@@ -26,6 +26,6 @@ For each joystick, record the exact SKU, plate orientation, bolt positions, shaf
 
 These are purchasing checks, not interchangeable specifications. Compare the actual piece against its drawing when it arrives.
 
-The [manufacturer hardware profiles](../../reference/hardware-profiles/) contain our first drawing-reviewed dimensional records, including documented snap-in thickness limits. They remain physically untested.
+The [manufacturer hardware profiles](../../reference/hardware-profiles/) contain our manufacturer-documented dimensional records, including documented snap-in thickness limits. They remain physically untested.
 
 See [clearance examples](../panel-and-mounting/) and the [hardware sources](../../reference/sources/). For historical terminology and measurements, Slagcoin's [component anatomy](https://www.slagcoin.com/joystick/joystick_components.html) and [Paik4Life FAQ archive](https://archive.supercombo.gg/t/the-sanwa-and-seimitsu-faq/18028) remain useful reading.

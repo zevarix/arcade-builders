@@ -5,7 +5,7 @@ sidebar:
   order: 7
 ---
 
-These are drawing-reviewed reference records for the exact named Seimitsu parts and plate variants, not qualified drilling templates. Each model links to the manufacturer drawing, page 1. The drawings were reviewed on December 12, 2026; no revision number was printed. An upload-directory date does not identify a production revision.
+These reference records describe exact named models and plate variants from manufacturer drawings or official specifications, not qualified drilling templates. Every model links to its evidence. The Seimitsu drawings (page 1) and Sanwa product listings were reviewed on December 12, 2026; neither establishes a production revision. The Industrias Lorenzo English drawings (page 2) identify document revision 2.0.0, not an individual part revision.
 
 :::caution[Do not cut from this table alone]
 All profiles are physically untested. The current editor still uses generic circular geometry. These records do not change a saved design, choose a drilling diameter automatically, or verify underside collisions. Measure the actual hardware and mounting stack before machining.
@@ -13,20 +13,49 @@ All profiles are physically untested. The current editor still uses generic circ
 
 ## Buttons
 
-All dimensions below are in millimeters. Hole means nominal mounting hole; flange is the visible outer diameter. Body is the specific diameter callout in the drawing, not an envelope over retaining hardware. Above seat is the cap top above the flange underside. Depth runs from the flange underside to the bare terminal tip, **not** from the panel underside and not to the end of a plugged-in connector.
+All dimensions are in millimeters. Hole means nominal panel mounting hole; flange is the visible outer diameter where documented. A maximum-only specification is not a complete fit range. Unknown values are never assumed to be zero.
 
-| Drawing / model | Fixing | Hole | Flange | Cap | Body | Above seat | Seat to terminal | Nut radius | Nut thickness | Panel range |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| [Seimitsu PS-14-D](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-D.pdf) | snap-in | 24 | 26.7 | 20 | 23.6 | 4.5 | 32.5 | Unknown | Unknown | 1.2–3 |
-| [Seimitsu PS-14-G](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-G.pdf) | snap-in | 30 | 34.5 | 26.2 | 29.8 | 5.2 | 33.2 | Unknown | Unknown | 1.2–3 |
-| [Seimitsu PS-14-DN](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-DN.pdf) | threaded | 24 | 26.7 | 19.8 | 22.4 | 6.4 | 31.2 | R14.2 | 6 | Unknown |
-| [Seimitsu PS-14-GN](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-GN.pdf) | threaded | 30 | 33 | 24.4 | 28.2 | 6.9 | 34.3 | R17.5 | 6 | Unknown |
+| Manufacturer / model | Fixing | Hole | Flange | Panel thickness | Evidence |
+| --- | --- | ---: | ---: | --- | --- |
+| [Seimitsu PS-14-D](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-D.pdf) | snap-in | 24 | 26.7 | 1.2–3 | Drawing p. 1 |
+| [Seimitsu PS-14-G](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-G.pdf) | snap-in | 30 | 34.5 | 1.2–3 | Drawing p. 1 |
+| [Seimitsu PS-14-DN](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-DN.pdf) | threaded | 24 | 26.7 | Unknown | Drawing p. 1 |
+| [Seimitsu PS-14-GN](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-GN.pdf) | threaded | 30 | 33 | Unknown | Drawing p. 1 |
+| [Sanwa Denshi OBSF-24](https://www.sanwa-d.shop/shopdetail/000000000110/) | snap-in | 24 ± 0.1 | Unknown | Max 3.9 (min unknown) | Official specification |
+| [Sanwa Denshi OBSF-30](https://www.sanwa-d.shop/shopdetail/000000000109/) | snap-in | 30 ± 0.1 | Unknown | Max 3.9 (min unknown) | Official specification |
+| [Sanwa Denshi OBSN-24](https://www.sanwa-d.shop/shopdetail/000000000179/) | threaded | 24 ± 0.1 | Unknown | Max 5 (min unknown) | Official specification |
+| [Sanwa Denshi OBSN-30](https://www.sanwa-d.shop/shopdetail/000000000178/) | threaded | 30 ± 0.1 | Unknown | Max 5 (min unknown) | Official specification |
+| [Industrias Lorenzo PSL (A0201)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=986) | threaded | 28.5 | 33.5 | 1–20 | Drawing p. 2, rev 2.0.0 |
+| [Industrias Lorenzo PSL-L (A0211)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=988) | threaded | 28.5 | 33.5 | 1–25 | Drawing p. 2, rev 2.0.0 |
+| [Industrias Lorenzo PSL-L/CV (A0213)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=992) | threaded | 28.5 | 33.5 | 1–25 | Drawing p. 2, rev 2.0.0 |
 
-The threaded drawings call out the outer nut radius. A GN nut therefore occupies a nominal 35 mm diameter (2 × 17.5); it extends beyond the 33 mm visible flange. The DN nut occupies a nominal 28.4 mm diameter. That is not the total underside clearance: the switch, terminals, connectors, tool access and wiring remain to measure. Unknown is not zero.
+### Additional dimensional callouts
+
+Body is the indicated diameter or nominal thread designation, not a maximum retaining-hardware envelope. Above seat measures from the cap top to the flange seating plane. The Seimitsu seat-to-terminal dimension ends at the bare terminal tip; iL overall and seat-to-body-end dimensions refer to the illustrated assembly. None includes a qualified connector envelope.
+
+| Model | Cap | Body / thread | Above seat | Seat to bare terminal | Seat to body end | Overall length | Nut radius | Nut thickness |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: |
+| [Seimitsu PS-14-D](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-D.pdf) | 20 | 23.6 | 4.5 | 32.5 | Unknown | Unknown | Unknown | Unknown |
+| [Seimitsu PS-14-G](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-G.pdf) | 26.2 | 29.8 | 5.2 | 33.2 | Unknown | Unknown | Unknown | Unknown |
+| [Seimitsu PS-14-DN](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-DN.pdf) | 19.8 | 22.4 | 6.4 | 31.2 | Unknown | Unknown | R14.2 | 6 |
+| [Seimitsu PS-14-GN](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-GN.pdf) | 24.4 | 28.2 | 6.9 | 34.3 | Unknown | Unknown | R17.5 | 6 |
+| [Sanwa Denshi OBSF-24](https://www.sanwa-d.shop/shopdetail/000000000110/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [Sanwa Denshi OBSF-30](https://www.sanwa-d.shop/shopdetail/000000000109/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [Sanwa Denshi OBSN-24](https://www.sanwa-d.shop/shopdetail/000000000179/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [Sanwa Denshi OBSN-30](https://www.sanwa-d.shop/shopdetail/000000000178/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [Industrias Lorenzo PSL (A0201)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=986) | 22 | M28 | 7.6 | Unknown | 31.2 | 65 | Unknown | Unknown |
+| [Industrias Lorenzo PSL-L (A0211)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=988) | 22.4 | M28 | 7.8 | Unknown | 35.7 | 70 | Unknown | Unknown |
+| [Industrias Lorenzo PSL-L/CV (A0213)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=992) | 22.3 | M28 | 6.5 | Unknown | 35.7 | 68 | Unknown | Unknown |
+
+The standard-model Sanwa official listings specify SW-68, nominal 24/30 mm holes with ±0.1 mm tolerance, and maximum thickness 3.9 mm (OBSF) or 5 mm (OBSN). They do not supply complete flange or retainer dimensions or a minimum thickness. Some other variants have different published limits; do not generalize these values.
+
+The iL A0201, A0211 and A0213 technical drawings specify M28 body threads and a separate 28.5 mm panel opening, not 28 mm or an exact 1-1/8 inch hole. The standard PSL has a 20 mm upper thickness limit; the long concave and convex models specify 25 mm. Switch options include 6.35 mm and 4.75 mm terminals and mini-switch variants; measure the selected switch, mating connector and cable.
+
+The Seimitsu threaded drawings call out the outer nut radius. A GN nut therefore occupies a nominal 35 mm diameter (2 × 17.5); it extends beyond the 33 mm visible flange. The DN nut occupies a nominal 28.4 mm diameter. That is not the total underside clearance: the switch, terminals, connectors, tool access and wiring remain to measure. Unknown is not zero.
 
 ### Worked example: a 3/4-inch wood panel
 
-A 0.75-inch panel is 19.05 mm thick. The PS-14-G and PS-14-D drawings specify a 1.2–3.0 mm mounting plate. A full-thickness 19.05 mm mounting location is outside that documented range. Do not assume a threaded alternative fits either: the reviewed GN and DN drawings do not specify an allowable panel thickness. Determine a safe mounting method and test a sample of the actual panel stack.
+A 0.75-inch panel is 19.05 mm thick. The PS-14-G and PS-14-D drawings specify a 1.2–3.0 mm mounting plate. A full-thickness 19.05 mm mounting location is outside that documented range and the Sanwa standard-model maximums. The GN and DN drawings do not specify allowable thickness. The iL PSL, PSL-L and PSL-L/CV drawings do include 19.05 mm within their documented ranges; this establishes only one dimension, not actual fit. Verify thread engagement, material, added layers, nut access and connectors with the actual hardware before cutting.
 
 ## Joystick levers
 
@@ -43,6 +72,6 @@ The LS-32 SE drawing measures to the exposed thread tip; the LS-32-01 SS drawing
 
 Record the exact SKU and revision of the physical part, instrument resolution, measured flange/retainer and plate pattern, effective panel thickness, connector and wiring space, and an actual sample fit. Keep independent measurements separate from manufacturer callouts. See [hardware selection](../../build/hardware/) and [mounting clearances](../../build/panel-and-mounting/).
 
-The public machine-readable catalog uses millimeters and explicit null values for unknown dimensions. The editable design format continues to use inches. The catalog is available at [hardware-catalog.json](../../../hardware-catalog.json). No manufacturer drawings or photographs are redistributed here.
+The public machine-readable catalog version 2 uses millimeters and explicit null values for unknown dimensions, including unknown lower thickness bounds and manufacturer specification page numbers. This is a separate catalog version; editable design format v1 remains unchanged and uses inches. The catalog is available at [hardware-catalog.json](../../../hardware-catalog.json). No manufacturer drawings or photographs are redistributed here.
 
-Sanwa, Industrias Lorenzo, SUZOHAPP, Ultimarc and other variants remain research work. See the [source register](../sources/) and [issue #16](https://github.com/zevarix/arcade-builders/issues/16).
+Complete envelopes, current physical revisions, SUZOHAPP, Ultimarc and other variants remain research work. See the [source register](../sources/) and [issue #16](https://github.com/zevarix/arcade-builders/issues/16).

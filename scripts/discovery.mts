@@ -117,7 +117,7 @@ export async function writeDiscovery(output: string): Promise<void> {
     new URL('design.schema.json', siteRoot).href +
     '): Shape and range constraints; application validation also checks cross-field and membership rules.\n- [Manufacturer hardware catalog](' +
     new URL('hardware-catalog.json', siteRoot).href +
-    '): Drawing-reviewed dimensions in millimeters, explicit unknowns, no physical fit qualification.\n- [Source repository](https://github.com/zevarix/arcade-builders): MIT-licensed source, issues and engineering guidance.\n';
+    '): Manufacturer-documented dimensions in millimeters, explicit unknowns, no physical fit qualification.\n- [Source repository](https://github.com/zevarix/arcade-builders): MIT-licensed source, issues and engineering guidance.\n';
   for (const [heading, prefix] of sections) {
     llms += '\n## ' + heading + '\n\n';
     for (const p of pages.filter((p) => p.path.startsWith(prefix)))

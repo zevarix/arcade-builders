@@ -69,7 +69,7 @@ The searchable Astro Starlight handbook connects the software to the workshop. L
 | [Your first project](handbook/src/content/docs/start/first-project.md) | Create a measured controller design. |
 | [Groups and presets](handbook/src/content/docs/studio/groups-and-layouts.md) | Organize controls and choose arrangements. |
 | [Hardware selection](handbook/src/content/docs/build/hardware.md) | Understand real joystick and button dimensions. |
-| [Manufacturer hardware profiles](handbook/src/content/docs/reference/hardware-profiles.md) | First six drawing-reviewed records; physical fit remains untested. |
+| [Manufacturer hardware profiles](handbook/src/content/docs/reference/hardware-profiles.md) | Thirteen manufacturer-documented records across Seimitsu, Sanwa and Industrias Lorenzo; physical fit remains untested. |
 | [Panel and mounting](handbook/src/content/docs/build/panel-and-mounting.md) | Check fit and mounting requirements. |
 | [Cabinet planning](handbook/src/content/docs/cabinet/planning.md) | Prepare for a future complete cabinet. |
 | [Design format for agents](handbook/src/content/docs/reference/design-format.md) | Exchange version-one editable JSON. |
@@ -132,7 +132,7 @@ CI checks Chromium, Firefox and WebKit, accessibility, model/export coverage and
 | Stage | Direction |
 | --- | --- |
 | **Current — Controller studio** | Measured top-panel design, groups, presets, local storage and exports. |
-| **Next — Hardware library** | Initial drawing-reviewed catalog; expand model coverage, establish full mounting footprints and qualify physical fit. |
+| **Next — Hardware library** | Initial manufacturer-documented catalog; expand model coverage, establish full mounting footprints and qualify physical fit. |
 | Printable plans | Calibrated full-size tiling and multiple controllers. |
 | Docking | Portable sticks that fit a repeatable modular shelf. |
 | Cabinet studio | Side profiles, display and marquee modules, ventilation and cut planning. |
