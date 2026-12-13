@@ -79,8 +79,27 @@ The base plate designation is part of the profile. These are dimensions of the i
 | --- | --- | ---: | ---: | --- | ---: | --- |
 | [Seimitsu LS-32 (SE base)](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-32.pdf) | 97 × 65 | 1.6 | 5 | 37.24 (thread-tip) | 39.66 | M6 x 1.0 |
 | [Seimitsu LS-32-01 (SS base)](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-32-01.pdf) | 91.6 × 59 | 1.6 | 4.9 | 27.54 (shaft-shoulder) | 39.66 | M6 x 1.0 |
+| [Seimitsu LS-32-SC (SE base)](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-32-SC.pdf) | 97 × 65 | 1.6 | 5 | 27.54 (shaft-shoulder) | 39.66 | M6 x 1.0 |
+| [Seimitsu LS-40 (SE base)](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-40.pdf) | 97 × 65 | 1.6 | 5 | 39.93 (thread-tip) | 40.57 | M6 x 1.0 |
+| [Seimitsu LS-56 (VF base)](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-56.pdf) | 75 × 65 | 1.6 | 4.5 | 32.15 (shaft-shoulder) | 38.1 | M6 x 1.0 |
+| [Seimitsu LS-56-01 (VF base)](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-56-01.pdf) | 75 × 65 | 1.6 | 4.5 | 32.15 (shaft-shoulder) | 38.1 | M6 x 1.0 |
+| [Seimitsu LS-58-01 (SS base)](https://seimitsu.co.jp/wp-content/uploads/2024/05/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-58-01.pdf) | 91.6 × 59 | 1.6 | 4.9 | 32.15 (ball-underside) | 38.1 | Unknown |
 
 The LS-32 SE drawing measures to the exposed thread tip; the LS-32-01 SS drawing uses the shaft shoulder. Do not subtract these values as though their upper reference were identical. A flat and stepped plate are different installation conditions. The exact shaft opening, complete slot geometry, mounted depth and cable envelope remain unknown. Seimitsu also [announced an LS-32 family retaining-ring change on August 25, 2023](https://seimitsu.co.jp/post-2391/); confirm the actual unit revision.
+
+### Partial mounting callouts
+
+Absolute X/Y offsets below are the magnitudes of indicated round-hole offsets from the shaft centerlines, not signed coordinates or a complete bolt pattern. The SE holes are staggered; the VF drawings depict two round holes on the horizontal centerline. Do not infer unmarked slot centers or lengths from the table. The side-view span is one illustrated width, not an installed or moving underside envelope.
+
+| Model | Absolute X offset (mm) | Absolute Y offset (mm) | Illustrated side-view span (mm) |
+| --- | ---: | ---: | ---: |
+| [Seimitsu LS-32-SC (SE base)](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-32-SC.pdf) | 42.5 | 10 | 88.4 |
+| [Seimitsu LS-40 (SE base)](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-40.pdf) | 42.5 | 10 | 88.4 |
+| [Seimitsu LS-56 (VF base)](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-56.pdf) | 32.5 | 0 | 67.3 |
+| [Seimitsu LS-56-01 (VF base)](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-56-01.pdf) | 32.5 | 0 | 64 |
+| [Seimitsu LS-58-01 (SS base)](https://seimitsu.co.jp/wp-content/uploads/2024/05/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-58-01.pdf) | 40 | 0 | 64 |
+
+The LS-58-01 SS P=40 drawing labels a 59 mm mounting-tab span and a separate 65 mm central span. Its upper height is measured to the ball underside, not the thread tip; the drawing does not identify the shaft thread. The LS-56 and LS-56-01 VF drawings have the same plate dimensions but different illustrated side-view spans (67.3 and 64 mm). Do not infer interchangeable connector clearances.
 
 ## Next evidence required
 

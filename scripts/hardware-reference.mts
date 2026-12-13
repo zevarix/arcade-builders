@@ -20,7 +20,9 @@ const missing = (value: number | null): string => (value === null ? 'Unknown' : 
 export function renderHardwareReference(): string {
   validateCatalog(hardwareCatalog);
   const buttons = hardwareCatalog.profiles.filter((p) => p.kind === 'button');
-  const levers = hardwareCatalog.profiles.filter((p) => p.kind === 'lever');
+  const levers: readonly LeverProfile[] = hardwareCatalog.profiles.filter(
+    (p) => p.kind === 'lever',
+  );
   const thickness = (p: ButtonProfile): string => {
     const range = p.panelThicknessMm;
     if (!range) return 'Unknown';
@@ -61,7 +63,7 @@ export function renderHardwareReference(): string {
       p.roundMountHoleDiameterMm,
       p.upperShaftReferenceHeightMm + ' (' + p.upperShaftReference + ')',
       p.plateTopToBottomMm,
-      p.shaftThread,
+      p.shaftThread ?? 'Unknown',
     ].join(' | '),
   );
   const example = buttons.find((p) => p.id === 'seimitsu-ps-14-g');
@@ -119,6 +121,29 @@ export function renderHardwareReference(): string {
     ...leverRows.map((row) => '| ' + row + ' |'),
     '',
     'The LS-32 SE drawing measures to the exposed thread tip; the LS-32-01 SS drawing uses the shaft shoulder. Do not subtract these values as though their upper reference were identical. A flat and stepped plate are different installation conditions. The exact shaft opening, complete slot geometry, mounted depth and cable envelope remain unknown. Seimitsu also [announced an LS-32 family retaining-ring change on August 25, 2023](https://seimitsu.co.jp/post-2391/); confirm the actual unit revision.',
+    '',
+    '### Partial mounting callouts',
+    '',
+    'Absolute X/Y offsets below are the magnitudes of indicated round-hole offsets from the shaft centerlines, not signed coordinates or a complete bolt pattern. The SE holes are staggered; the VF drawings depict two round holes on the horizontal centerline. Do not infer unmarked slot centers or lengths from the table. The side-view span is one illustrated width, not an installed or moving underside envelope.',
+    '',
+    '| Model | Absolute X offset (mm) | Absolute Y offset (mm) | Illustrated side-view span (mm) |',
+    '| --- | ---: | ---: | ---: |',
+    ...levers.flatMap((p) =>
+      p.mountingCallouts
+        ? [
+            '| ' +
+              [
+                label(p),
+                p.mountingCallouts.roundHoleAbsXmm,
+                p.mountingCallouts.roundHoleAbsYmm,
+                p.mountingCallouts.sideViewSpanMm,
+              ].join(' | ') +
+              ' |',
+          ]
+        : [],
+    ),
+    '',
+    'The LS-58-01 SS P=40 drawing labels a 59 mm mounting-tab span and a separate 65 mm central span. Its upper height is measured to the ball underside, not the thread tip; the drawing does not identify the shaft thread. The LS-56 and LS-56-01 VF drawings have the same plate dimensions but different illustrated side-view spans (67.3 and 64 mm). Do not infer interchangeable connector clearances.',
     '',
     '## Next evidence required',
     '',
