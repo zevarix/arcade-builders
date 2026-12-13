@@ -1,9 +1,11 @@
-// Manufacturer drawing evidence, not a machining qualification.
+import { sanwaButtonProfiles, lorenzoButtonProfiles } from './manufacturer-buttons.mts';
+
+// Manufacturer evidence, not a machining qualification.
 // Preserve the manufacturer's millimeters and named measurement reference planes.
-export interface DrawingEvidence {
+export interface ManufacturerEvidence {
   readonly url: string;
   readonly title: string;
-  readonly page: number;
+  readonly page: number | null;
   readonly reviewedOn: string;
   readonly revision: string | null;
 }
@@ -12,8 +14,8 @@ interface ProfileIdentity {
   readonly id: string;
   readonly manufacturer: string;
   readonly model: string;
-  readonly source: DrawingEvidence;
-  readonly evidence: 'manufacturer-drawing';
+  readonly source: ManufacturerEvidence;
+  readonly evidence: 'manufacturer-drawing' | 'manufacturer-specification';
   readonly physicalFit: 'not-tested';
   readonly unresolved: readonly string[];
 }
@@ -22,16 +24,21 @@ export interface ButtonProfile extends ProfileIdentity {
   readonly kind: 'button';
   readonly mounting: 'snap-in' | 'threaded';
   readonly holeDiameterMm: number;
-  readonly flangeDiameterMm: number;
-  readonly capDiameterMm: number;
+  readonly holeToleranceMm: number | null;
+  readonly flangeDiameterMm: number | null;
+  readonly capDiameterMm: number | null;
   // Diameter indicated on the drawing, not a maximum envelope over clips/nut.
-  readonly bodyCalloutDiameterMm: number;
-  readonly aboveFlangeSeatMm: number;
+  readonly bodyCalloutDiameterMm: number | null;
+  readonly aboveFlangeSeatMm: number | null;
   // Flange underside to bare terminal tip, not installed clearance below panel.
-  readonly flangeSeatToTerminalTipMm: number;
+  readonly flangeSeatToTerminalTipMm: number | null;
   readonly retainerOutsideRadiusMm: number | null;
   readonly retainerThicknessMm: number | null;
-  readonly panelThicknessMm: { readonly min: number; readonly max: number } | null;
+  readonly panelThicknessMm: { readonly min: number | null; readonly max: number } | null;
+  readonly overallLengthMm: number | null;
+  readonly bodyThread: string | null;
+  readonly flangeSeatToBodyEndMm: number | null;
+  readonly switchDescription: string | null;
   readonly fullUnderPanelEnvelopeMm: null;
   readonly connectorEnvelopeMm: null;
 }
@@ -57,12 +64,12 @@ export interface LeverProfile extends ProfileIdentity {
 
 export type HardwareProfile = ButtonProfile | LeverProfile;
 export interface HardwareCatalog {
-  readonly version: 1;
+  readonly version: 2;
   readonly units: 'mm';
   readonly profiles: readonly HardwareProfile[];
 }
 
-const drawing = (model: string, title = model): DrawingEvidence => ({
+const drawing = (model: string, title = model): ManufacturerEvidence => ({
   url:
     'https://seimitsu.co.jp/wp-content/uploads/2023/11/' +
     encodeURIComponent('寸法図用_' + model) +
@@ -75,7 +82,7 @@ const drawing = (model: string, title = model): DrawingEvidence => ({
   revision: null,
 });
 
-const identity = (id: string, model: string, source: DrawingEvidence) => ({
+const identity = (id: string, model: string, source: ManufacturerEvidence) => ({
   id,
   manufacturer: 'Seimitsu',
   model,
@@ -95,12 +102,21 @@ const leverUnresolved = [
   'Confirm current revision; the manufacturer announced a retaining-ring change in 2023.',
 ] as const;
 
+const originalButtonUnknowns = {
+  holeToleranceMm: null,
+  overallLengthMm: null,
+  bodyThread: null,
+  flangeSeatToBodyEndMm: null,
+  switchDescription: null,
+} as const;
+
 export const hardwareCatalog = {
-  version: 1,
+  version: 2,
   units: 'mm',
   profiles: [
     {
       ...identity('seimitsu-ps-14-d', 'PS-14-D', drawing('PS-14-D')),
+      ...originalButtonUnknowns,
       kind: 'button',
       mounting: 'snap-in',
       holeDiameterMm: 24,
@@ -118,6 +134,7 @@ export const hardwareCatalog = {
     },
     {
       ...identity('seimitsu-ps-14-g', 'PS-14-G', drawing('PS-14-G')),
+      ...originalButtonUnknowns,
       kind: 'button',
       mounting: 'snap-in',
       holeDiameterMm: 30,
@@ -139,6 +156,7 @@ export const hardwareCatalog = {
         'PS-14-DN',
         drawing('PS-14-DN', 'PS-14-DN / PS-14-DN-C / PS-14-DN-K'),
       ),
+      ...originalButtonUnknowns,
       kind: 'button',
       mounting: 'threaded',
       holeDiameterMm: 24,
@@ -163,6 +181,7 @@ export const hardwareCatalog = {
         'PS-14-GN',
         drawing('PS-14-GN', 'PS-14-GN / PS-14-GN-C / PS-14-KN'),
       ),
+      ...originalButtonUnknowns,
       kind: 'button',
       mounting: 'threaded',
       holeDiameterMm: 30,
@@ -219,6 +238,8 @@ export const hardwareCatalog = {
       connectorEnvelopeMm: null,
       unresolved: leverUnresolved,
     },
+    ...sanwaButtonProfiles,
+    ...lorenzoButtonProfiles,
   ],
 } as const satisfies HardwareCatalog;
 
@@ -229,7 +250,7 @@ function positive(value: number, name: string): void {
 // Trusted, typed source catalog only. Do not use this as a parser for imported
 // designs or external catalogs. The build checks it before publishing anything.
 export function validateCatalog(catalog: HardwareCatalog): void {
-  if (catalog.version !== 1 || catalog.units !== 'mm' || !catalog.profiles.length)
+  if (catalog.version !== 2 || catalog.units !== 'mm' || !catalog.profiles.length)
     throw Error('Invalid hardware catalog');
   const ids = new Set<string>();
   for (const p of catalog.profiles) {
@@ -237,56 +258,95 @@ export function validateCatalog(catalog: HardwareCatalog): void {
       throw Error('Invalid or duplicate hardware ID');
     ids.add(p.id);
     const source = new URL(p.source.url);
+    // Recognize only the reviewed manufacturer document routes. Do not accept
+    // an arbitrary redirected URL or claim a web listing is a drawing.
+    const seimitsu =
+      p.manufacturer === 'Seimitsu' &&
+      source.origin === 'https://seimitsu.co.jp' &&
+      source.pathname.startsWith('/wp-content/uploads/') &&
+      source.pathname.endsWith('.pdf') &&
+      !source.search;
+    const sanwa =
+      p.manufacturer === 'Sanwa Denshi' &&
+      source.origin === 'https://www.sanwa-d.shop' &&
+      /^\/shopdetail\/[0-9]+\/$/.test(source.pathname) &&
+      !source.search;
+    const lorenzo =
+      p.manufacturer === 'Industrias Lorenzo' &&
+      source.origin === 'https://www.industrias-lorenzo.com' &&
+      source.pathname === '/en/index.php' &&
+      /^\?controller=attachment&id_attachment=[0-9]+$/.test(source.search);
     if (
-      source.origin !== 'https://seimitsu.co.jp' ||
+      !(seimitsu || sanwa || lorenzo) ||
       source.username ||
       source.password ||
-      source.search ||
       source.hash ||
-      !source.pathname.endsWith('.pdf') ||
-      !Number.isInteger(p.source.page) ||
-      p.source.page < 1 ||
       !/^\d{4}-\d{2}-\d{2}$/.test(p.source.reviewedOn) ||
       !p.source.title ||
-      !p.manufacturer ||
-      !p.model
+      !p.model ||
+      (sanwa
+        ? p.evidence !== 'manufacturer-specification' || p.source.page !== null
+        : p.evidence !== 'manufacturer-drawing' ||
+          p.source.page === null ||
+          !Number.isInteger(p.source.page) ||
+          p.source.page < 1) ||
+      (lorenzo && !p.source.revision)
     )
       throw Error('Invalid hardware evidence: ' + p.id);
     if (
-      p.evidence !== 'manufacturer-drawing' ||
       p.physicalFit !== 'not-tested' ||
       !p.unresolved.length ||
       p.fullUnderPanelEnvelopeMm !== null ||
       p.connectorEnvelopeMm !== null
     )
-      throw Error('Drawing-only profile cannot claim physical qualification');
+      throw Error('Reference profile cannot claim physical qualification');
     if (p.kind === 'button') {
+      positive(p.holeDiameterMm, 'hole diameter');
       for (const [name, value] of Object.entries({
-        hole: p.holeDiameterMm,
         flange: p.flangeDiameterMm,
         cap: p.capDiameterMm,
         body: p.bodyCalloutDiameterMm,
         above: p.aboveFlangeSeatMm,
         depth: p.flangeSeatToTerminalTipMm,
+        tolerance: p.holeToleranceMm,
+        overall: p.overallLengthMm,
+        bodyLength: p.flangeSeatToBodyEndMm,
       }))
-        positive(value, name);
-      if (p.flangeDiameterMm < p.holeDiameterMm || p.capDiameterMm > p.flangeDiameterMm)
+        if (value !== null) positive(value, name);
+      if (
+        p.flangeDiameterMm !== null &&
+        (p.flangeDiameterMm < p.holeDiameterMm ||
+          (p.capDiameterMm !== null && p.capDiameterMm > p.flangeDiameterMm))
+      )
         throw Error('Inconsistent button geometry');
-      if (p.mounting === 'threaded') {
-        if (p.retainerOutsideRadiusMm === null || p.retainerThicknessMm === null)
-          throw Error('Missing documented threaded retainer dimensions');
+      if (
+        p.overallLengthMm !== null &&
+        p.aboveFlangeSeatMm !== null &&
+        p.overallLengthMm <= p.aboveFlangeSeatMm
+      )
+        throw Error('Inconsistent axial length');
+      if (p.holeToleranceMm !== null && p.holeToleranceMm >= p.holeDiameterMm)
+        throw Error('Inconsistent hole tolerance');
+      // A threaded button may have no documented nut dimensions. Keep them
+      // unknown instead of deriving them from the hole or flange.
+      if (
+        p.mounting === 'snap-in' &&
+        (p.retainerOutsideRadiusMm !== null || p.retainerThicknessMm !== null)
+      )
+        throw Error('Snap-in clip envelope must not be invented from a nut dimension');
+      if (p.retainerOutsideRadiusMm !== null) {
         positive(p.retainerOutsideRadiusMm, 'retainer radius');
-        positive(p.retainerThicknessMm, 'retainer thickness');
         if (2 * p.retainerOutsideRadiusMm < p.holeDiameterMm)
           throw Error('Inconsistent retainer geometry');
-      } else if (p.retainerOutsideRadiusMm !== null || p.retainerThicknessMm !== null) {
-        throw Error('Snap-in clip envelope must not be invented from a nut dimension');
       }
+      if (p.retainerThicknessMm !== null) positive(p.retainerThicknessMm, 'retainer thickness');
       if (p.panelThicknessMm !== null) {
-        positive(p.panelThicknessMm.min, 'minimum panel thickness');
         positive(p.panelThicknessMm.max, 'maximum panel thickness');
-        if (p.panelThicknessMm.min > p.panelThicknessMm.max)
-          throw Error('Reversed panel thickness range');
+        if (p.panelThicknessMm.min !== null) {
+          positive(p.panelThicknessMm.min, 'minimum panel thickness');
+          if (p.panelThicknessMm.min > p.panelThicknessMm.max)
+            throw Error('Reversed panel thickness range');
+        }
       }
     } else {
       for (const [name, value] of Object.entries({
@@ -310,7 +370,10 @@ export function validateCatalog(catalog: HardwareCatalog): void {
 }
 
 export type ThicknessAssessment =
-  'within-documented-range' | 'outside-documented-range' | 'not-documented';
+  | 'within-documented-range'
+  | 'outside-documented-range'
+  | 'not-above-documented-maximum'
+  | 'not-documented';
 
 // This evaluates only one documented dimension, never actual fit.
 export function assessPanelThickness(
@@ -320,7 +383,7 @@ export function assessPanelThickness(
   positive(thicknessMm, 'panel thickness');
   const range = profile.panelThicknessMm;
   if (range === null) return 'not-documented';
-  return thicknessMm >= range.min && thicknessMm <= range.max
-    ? 'within-documented-range'
-    : 'outside-documented-range';
+  if (thicknessMm > range.max || (range.min !== null && thicknessMm < range.min))
+    return 'outside-documented-range';
+  return range.min === null ? 'not-above-documented-maximum' : 'within-documented-range';
 }

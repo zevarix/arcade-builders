@@ -76,7 +76,7 @@ export async function checkPublicSite(allowPendingCertificate: boolean): Promise
     (await text(transport + 'llms.txt')).includes(publicRoot + 'examples/fight-stick.json'),
   );
   const hardware = record(JSON.parse(await text(transport + 'hardware-catalog.json')) as unknown);
-  assert.equal(hardware['version'], 1);
+  assert.equal(hardware['version'], hardwareCatalog.version);
   assert.equal(hardware['units'], 'mm');
   const profiles = array(hardware['profiles']);
   assert.ok(profiles.length >= 1);
@@ -233,6 +233,7 @@ export async function checkSourceLinks(): Promise<void> {
     'www.osha.gov',
     'www.rockler.com',
     'www.sanwa-d.co.jp',
+    'www.sanwa-d.shop',
     'www.slagcoin.com',
     'www.ultimarc.com',
     'www.woodcraft.com',
