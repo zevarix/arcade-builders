@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="18in" height="12in" viewBox="0 0 18 12">
+<title>Arcade Builders — controller layout</title>
+<rect x=".025" y=".025" width="17.95" height="11.95" rx="0.25" fill="#b04b2c" stroke="#17191c" stroke-width=".05"/>
+<g data-part="stick"><title>Joystick</title><circle cx="4.25" cy="6.1" r="1.1" fill="#17191c"/><circle cx="4.25" cy="6.1" r="0.649" fill="#17191c"/></g>
+<g data-part="b1"><title>Button 1</title><circle cx="9.4" cy="5.45" r="0.66" fill="#17191c"/><circle cx="9.4" cy="5.45" r="0.5214000000000001" fill="#17191c"/></g>
+<g data-part="b2"><title>Button 2</title><circle cx="11.1" cy="5.1" r="0.66" fill="#17191c"/><circle cx="11.1" cy="5.1" r="0.5214000000000001" fill="#17191c"/></g>
+<g data-part="b3"><title>Button 3</title><circle cx="12.8" cy="5.25" r="0.66" fill="#17191c"/><circle cx="12.8" cy="5.25" r="0.5214000000000001" fill="#17191c"/></g>
+<g data-part="b4"><title>Button 4</title><circle cx="9.4" cy="7.1" r="0.66" fill="#17191c"/><circle cx="9.4" cy="7.1" r="0.5214000000000001" fill="#bd252b"/></g>
+<g data-part="b5"><title>Button 5</title><circle cx="11.1" cy="6.75" r="0.66" fill="#17191c"/><circle cx="11.1" cy="6.75" r="0.5214000000000001" fill="#bd252b"/></g>
+<g data-part="b6"><title>Button 6</title><circle cx="12.8" cy="6.9" r="0.66" fill="#17191c"/><circle cx="12.8" cy="6.9" r="0.5214000000000001" fill="#bd252b"/></g>
+<g data-part="coin"><title>Coin</title><circle cx="7.95" cy="2.2" r="0.66" fill="#17191c"/><circle cx="7.95" cy="2.2" r="0.5214000000000001" fill="#f2f0e9"/></g>
+<g data-part="start"><title>Start</title><circle cx="9.95" cy="2.2" r="0.66" fill="#17191c"/><circle cx="9.95" cy="2.2" r="0.5214000000000001" fill="#f2f0e9"/></g>
+</svg>

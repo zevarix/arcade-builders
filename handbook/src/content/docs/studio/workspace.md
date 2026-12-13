@@ -31,6 +31,8 @@ Enter width and depth from the intended outside top-panel dimensions. Thickness 
 
 ## Decorate the panel
 
+Use **Examples** in the studio navigation to browse complete measured sample designs. Choose a preview to open its share link, then confirm or keep your current workspace. Each example also has editable JSON and an appearance SVG.
+
 Choose **Panel artwork** in the drawing toolbar to open the Diagonal Bands preset. Every band has a color, width, gap after the band, and opacity; add or remove up to six bands. The preset uses an independent green artwork background; edit that color or turn it off to reveal the panel color. The physical panel and trim colors are unchanged. Angle rotates the original vertical bands clockwise, and the signed offset shifts them perpendicular to their length. Width, gap and offset follow the displayed measurement units. Changes stay in the dialog preview until **Apply pattern**; Cancel leaves the design untouched. Remove artwork clears the decoration without changing the physical panel or its controls. Resize the panel to reveal more or less of the same physically measured repeat rather than stretching the pattern.
 
 Artwork is shown in Appearance only; drilling and underside views do not contain decorative geometry. The actual-size artwork SVG download is for printing the decorative surface without the controls, not for cutting. Verify physical print scale. Patterns are saved as compact parameters in version-seven designs and remain editable in JSON, share links and archives. User image uploads and text layers are separate planned features.

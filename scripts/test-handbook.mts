@@ -12,7 +12,7 @@ import { captureFailure } from '../tests/browser-diagnostics.mts';
 import { checkAssetBudget } from './asset-budget.mts';
 import { hardwareCatalog } from '../hardware/catalog.mts';
 import { controlDeckCatalog } from '../hardware/deck-catalog.mts';
-import { normalizeDesign } from '../.build/editor/model.mjs';
+import { inspectDesign, normalizeDesign, svgDocument } from '../.build/editor/model.mjs';
 import { required, record, array } from '../tests/tooling-helpers.mts';
 import { monetization, validateMonetization } from '../config/monetization.mts';
 
@@ -180,8 +180,8 @@ void test('combined Pages build has working handbook navigation, local assets an
     const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) =>
       required(m[1]),
     );
-    assert.equal(urls.length, 27);
-    assert.equal(new Set(urls).size, 27);
+    assert.equal(urls.length, 28);
+    assert.equal(new Set(urls).size, 28);
     assert.ok(urls.every((u) => u.startsWith(publicRoot)));
     for (const url of urls)
       assert.equal((await page.request.get(origin + new URL(url).pathname)).status(), 200, url);
@@ -276,6 +276,72 @@ void test('combined Pages build has working handbook navigation, local assets an
       );
     });
     assert.equal(await page.locator('#member-count').textContent(), '6 / 9');
+    const showcase = normalizeDesign(
+      (await (await discovery('examples/xbox-series-two-player.json')).json()) as unknown,
+    );
+    assert.equal(showcase.version, 7);
+    assert.equal(showcase.parts.length, 30);
+    assert.deepEqual(inspectDesign(showcase), []);
+    assert.equal(
+      await (await discovery('examples/xbox-series-two-player.svg')).text(),
+      svgDocument(showcase),
+    );
+    assert.ok((await llms.text()).includes(publicRoot + 'examples/'));
+    assert.ok(urls.includes(publicRoot + 'examples/'));
+    const previous = await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1'));
+    const openGallery = async () => {
+      await page.getByRole('link', { name: 'Examples', exact: true }).click();
+      await page.waitForURL(origin + mount + '/examples/index.html');
+      assert.equal(await page.locator('article[data-example]').count(), 2);
+      assert.ok(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        'Gallery must fit the viewport',
+      );
+      await checkAccessibility(page, 'example gallery');
+      assert.equal(
+        await page.locator('link[rel=canonical]').getAttribute('href'),
+        publicRoot + 'examples/',
+      );
+      const preview = page.locator('article[data-example="xbox-series-two-player"] img');
+      await preview.evaluate(async (element) => {
+        if (!(element instanceof HTMLImageElement)) throw Error('Missing showcase image');
+        await element.decode();
+        if (!element.naturalWidth) throw Error('Showcase image did not load');
+      });
+      await page
+        .getByRole('link', { name: 'Open Xbox Series X|S style - two player', exact: true })
+        .click();
+      await page.locator('#share-accept').waitFor();
+      assert.equal(
+        await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')),
+        previous,
+      );
+      assert.equal(
+        await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7')),
+        null,
+      );
+    };
+    await openGallery();
+    await page.locator('#share-close').click();
+    await page.waitForFunction(() => location.hash === '');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openGallery();
+    await page.locator('#share-accept').click();
+    await page.waitForFunction(() => location.hash === '');
+    await page.locator('.component').first().waitFor();
+    assert.equal(await page.locator('.component').count(), 30);
+    assert.deepEqual(
+      normalizeDesign(
+        JSON.parse(
+          required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7'))),
+        ) as unknown,
+      ),
+      showcase,
+    );
+    assert.equal(await page.locator('#layout [data-panel-artwork]').count(), 1);
+    await page.locator('#undo').click();
+    assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7')), null);
+    await page.setViewportSize({ width: 1440, height: 1000 });
     const ads = await discovery('ads.txt');
     assert.equal(ads.status(), monetization.adsensePublisherId ? 200 : 404);
     if (monetization.adsensePublisherId)

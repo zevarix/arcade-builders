@@ -20,7 +20,8 @@
     "check:site": "npm run build:editor && node scripts/site-health.mts",
     "check:sources": "npm run build:editor && node scripts/site-health.mts --sources",
     "test:fuzz": "npm run build:editor && node --test model.fuzz.test.ts",
-    "hardware:reference": "node scripts/hardware-reference.mts --write"
+    "hardware:reference": "node scripts/hardware-reference.mts --write",
+    "examples:generate": "npm run build:editor && node scripts/showcase.mts --write"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
