@@ -22,7 +22,7 @@ const lever = (id: string): LeverProfile => {
 
 void test('manufacturer catalog retains source identity and explicit unknowns', () => {
   validateCatalog(hardwareCatalog);
-  assert.equal(hardwareCatalog.profiles.length, 24);
+  assert.equal(hardwareCatalog.profiles.length, 26);
   assert.ok(
     hardwareCatalog.profiles.every(
       (p) =>
@@ -58,6 +58,8 @@ void test('manufacturer catalog retains source identity and explicit unknowns', 
       'seimitsu-ls-56-vf',
       'seimitsu-ls-56-01-vf',
       'seimitsu-ls-58-01-ss',
+      'il-a03442',
+      'il-a03551',
     ],
   );
 });
@@ -337,4 +339,103 @@ void test('partial lever callouts cannot exceed plate bounds or imply complete t
     { ...callouts, sideViewSpanMm: 0 },
   ])
     assert.throws(() => validateCatalog(withLever({ ...p, mountingCallouts: bad })));
+});
+
+void test('iL lever drawings preserve different mounting feature shapes and variant heights', () => {
+  const euro = lever('il-a03442');
+  const magnetic = lever('il-a03551');
+  assert.deepEqual([euro.plateWidthMm, euro.plateDepthMm, euro.plateThicknessMm], [91, 79, 8.8]);
+  assert.deepEqual(
+    [magnetic.plateWidthMm, magnetic.plateDepthMm, magnetic.plateThicknessMm],
+    [95.4, 63.3, 2],
+  );
+  assert.equal(euro.source.revision, '2.0.0');
+  assert.equal(magnetic.source.revision, '3.0.0');
+  assert.equal(euro.panelMountingCallouts?.page, 2);
+  assert.equal(magnetic.panelMountingCallouts?.page, 3);
+  assert.deepEqual(euro.panelMountingCallouts?.groups, [
+    {
+      shape: 'round',
+      diameterMm: 5.9,
+      flatWidthMm: null,
+      flatAxis: null,
+      columns: 2,
+      rows: 2,
+      spacingXmm: 75.9,
+      spacingYmm: 65.6,
+    },
+    {
+      shape: 'flattened-round',
+      diameterMm: 9.9,
+      flatWidthMm: 7.4,
+      flatAxis: 'x',
+      columns: 2,
+      rows: 2,
+      spacingXmm: 77.4,
+      spacingYmm: 46.3,
+    },
+  ]);
+  assert.deepEqual(magnetic.panelMountingCallouts?.groups, [
+    {
+      shape: 'flattened-round',
+      diameterMm: 9,
+      flatWidthMm: 7,
+      flatAxis: 'x',
+      columns: 2,
+      rows: 2,
+      spacingXmm: 76,
+      spacingYmm: 46.5,
+    },
+    {
+      shape: 'flattened-round',
+      diameterMm: 8,
+      flatWidthMm: 5.3,
+      flatAxis: 'y',
+      columns: 2,
+      rows: 1,
+      spacingXmm: 74.4,
+      spacingYmm: null,
+    },
+  ]);
+  assert.equal(euro.illustratedOverallLengthMm, 146.5);
+  assert.equal(euro.upperShaftReferenceHeightMm, 86.95);
+  assert.equal(euro.upperShaftReference, 'handle-top');
+  assert.equal(magnetic.illustratedOverallLengthMm, 126);
+  assert.equal(magnetic.roundMountHoleDiameterMm, null);
+  assert.deepEqual(magnetic.handleHeightOptions, [
+    { dustCoverLengthMm: 24, handleTopAbovePlateMm: 70 },
+    { dustCoverLengthMm: 34, handleTopAbovePlateMm: 80 },
+    { dustCoverLengthMm: 41, handleTopAbovePlateMm: 87 },
+  ]);
+  for (const p of [euro, magnetic]) {
+    assert.equal(p.shaftOpeningDiameterMm, 35);
+    assert.equal(p.plateTopToBottomMm, null);
+    assert.equal(p.completeMountPattern, null);
+    assert.equal(p.installedDepthMm, null);
+    assert.equal(p.connectorEnvelopeMm, null);
+  }
+});
+void test('panel mounting callouts reject invalid shapes, widths and spans', () => {
+  const p = lever('il-a03442');
+  const panel = required(p.panelMountingCallouts);
+  const round = required(panel.groups[0]);
+  const flat = required(panel.groups[1]);
+  const withLever = (profile: LeverProfile): HardwareCatalog => ({
+    version: 2,
+    units: 'mm',
+    profiles: [profile],
+  });
+  for (const groups of [
+    [{ ...round, flatWidthMm: 3 }],
+    [{ ...flat, flatWidthMm: 10 }, round],
+    [{ ...flat, flatAxis: null }, round],
+    [{ ...flat, spacingXmm: 100 }, round],
+    [{ ...flat, spacingYmm: null }, round],
+  ])
+    assert.throws(() =>
+      validateCatalog(withLever({ ...p, panelMountingCallouts: { ...panel, groups } })),
+    );
+  assert.throws(() => validateCatalog(withLever({ ...p, shaftOpeningDiameterMm: 100 })));
+  assert.throws(() => validateCatalog(withLever({ ...p, roundMountHoleDiameterMm: 8 })));
+  assert.throws(() => validateCatalog(withLever({ ...p, upperShaftReferenceHeightMm: null })));
 });
