@@ -12,6 +12,7 @@ Arcade Builders can exchange editable designs with other software and AI assista
 - [Version-two JSON Schema (draft 2020-12)](../../../design-v2.schema.json)
 - [Version-three JSON Schema (draft 2020-12)](../../../design-v3.schema.json)
 - [Version-four JSON Schema (draft 2020-12)](../../../design-v4.schema.json)
+- [Version-five JSON Schema (draft 2020-12)](../../../design-v5.schema.json)
 - [Public documentation index for agents](../../../llms.txt)
 
 ## Self-contained share links
@@ -49,6 +50,10 @@ Adding measured mounting holes opts into version three. [Version-three JSON Sche
 ## Independent and group-linked panel pockets (version 4)
 
 Version four adds optional top-level `pockets` records, each with a stable `id`, `label`, absolute panel-center `x`/`y`, `width`, `height`, corner `radius` and blind `depth`. All measurements are inches. Width and height are 0.125–60 in, radius 0–half the smaller side, center coordinates -200–200 in, and depth 0.001–2 in strictly less than panel thickness. A circle is represented by equal width and height and radius half the width. Optional `groupId` attaches a pocket to an existing group; at most one per group and 100 pockets total. Omit the group ID for manual independent placement. Empty pocket arrays are omitted. Groups translate/copy their attached pocket once; rearranging members does not automatically resize it. Remove or detach a pocket before ungrouping. Older readers reject v4, which uses its own save slot. Removing pockets does not downgrade the file.
+
+## Offset recesses (version 5)
+
+A circular component recess may include an optional strict `offset` object such as `{"x":0.125,"y":-0.1}` in canonical inches relative to the control center (right and toward player are positive). The complete primary opening must remain inside the pocket with positive margin. Nonzero offsets use v5 and its separate autosave slot; earlier readers reject v5. Ordinary edits and removing the offset do not downgrade v5. Zero offsets are omitted. Other v1–v4 geometry remains supported. This is geometric planning, not a qualified machining pattern.
 
 ## Optional measured blind recess (version 2)
 

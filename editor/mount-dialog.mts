@@ -3,6 +3,7 @@ import {
   mountingProjection,
   mountingCapsule,
   mountingPath,
+  recessCenter,
   projectedMounts,
 } from '../model.mjs';
 import type { Design, Component, MountingHole } from '../model.mjs';
@@ -44,6 +45,14 @@ export function openMountDialog({ getDesign, getPart, commit, safe }: Actions): 
       right = part.x + r,
       top = part.y - r,
       bottom = part.y + r;
+    if (part.recess) {
+      const c = recessCenter(part),
+        r = part.recess.diameter / 2;
+      left = Math.min(left, c.x - r);
+      right = Math.max(right, c.x + r);
+      top = Math.min(top, c.y - r);
+      bottom = Math.max(bottom, c.y + r);
+    }
     for (const m of mounts) {
       const { a, b, radius } = mountingCapsule(m);
       left = Math.min(left, a[0] - radius, b[0] - radius);
@@ -89,8 +98,8 @@ export function openMountDialog({ getDesign, getPart, commit, safe }: Actions): 
     if (part.recess)
       drawing.append(
         el('circle', {
-          cx: part.x,
-          cy: part.y,
+          cx: recessCenter(part).x,
+          cy: recessCenter(part).y,
           r: part.recess.diameter / 2,
           fill: 'none',
           stroke: '#92400e',

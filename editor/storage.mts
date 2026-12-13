@@ -7,6 +7,7 @@ export const DESIGN_KEY = 'arcade-planner/design-v1';
 export const DECK_DESIGN_KEY = 'arcade-planner/design-v2';
 export const MOUNT_DESIGN_KEY = 'arcade-planner/design-v3';
 export const POCKET_DESIGN_KEY = 'arcade-planner/design-v4';
+export const OFFSET_DESIGN_KEY = 'arcade-planner/design-v5';
 export const THEME_KEY = 'arcade-planner/appearance-v1';
 export const storage = {
   get(key: string): unknown {
@@ -27,17 +28,24 @@ export const storage = {
   },
 };
 export function saveDesign(design: Design): boolean {
-  if (design.version === 4) return storage.set(POCKET_DESIGN_KEY, design);
+  if (design.version === 5) return storage.set(OFFSET_DESIGN_KEY, design);
   if (
     !storage.set(
-      design.version === 3 ? MOUNT_DESIGN_KEY : design.version === 2 ? DECK_DESIGN_KEY : DESIGN_KEY,
+      design.version === 4
+        ? POCKET_DESIGN_KEY
+        : design.version === 3
+          ? MOUNT_DESIGN_KEY
+          : design.version === 2
+            ? DECK_DESIGN_KEY
+            : DESIGN_KEY,
       design,
     )
   )
     return false;
   // Write the intended active version before retiring higher-version slots.
   try {
-    localStorage.removeItem(POCKET_DESIGN_KEY);
+    localStorage.removeItem(OFFSET_DESIGN_KEY);
+    if (design.version < 4) localStorage.removeItem(POCKET_DESIGN_KEY);
     if (design.version < 3) localStorage.removeItem(MOUNT_DESIGN_KEY);
     if (design.version === 1) localStorage.removeItem(DECK_DESIGN_KEY);
     return true;
@@ -47,6 +55,12 @@ export function saveDesign(design: Design): boolean {
 }
 export function readDesign(): { design: Design; message: string } {
   try {
+    const offset = localStorage.getItem(OFFSET_DESIGN_KEY);
+    if (offset !== null) {
+      const design = normalizeDesign(JSON.parse(offset) as unknown);
+      if (design.version !== 5) throw Error('Unexpected offset design version');
+      return { design, message: 'Saved version-five design locally on this device' };
+    }
     const pocket = localStorage.getItem(POCKET_DESIGN_KEY);
     if (pocket !== null) {
       const design = normalizeDesign(JSON.parse(pocket) as unknown);

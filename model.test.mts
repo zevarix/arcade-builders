@@ -55,6 +55,7 @@ import {
   legendSymbols,
   setUndersideEnvelope,
   setRecessPocket,
+  recessCenter,
   setMountingHoles,
   mountingProjection,
   projectedMounts,
@@ -493,7 +494,7 @@ void test('extended controls preserve version-one designs and require explicit v
   assert.equal(deck.version, 2);
   assert.deepEqual(deck.parts.slice(0, legacy.parts.length), legacy.parts);
   assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(deck)) as unknown), deck);
-  assert.throws(() => normalizeDesign({ ...deck, version: 5 }));
+  assert.throws(() => normalizeDesign({ ...deck, version: 6 }));
   for (const invalid of [
     { ...ball, hole: 0 },
     { ...ball, hole: -1 },
@@ -1575,4 +1576,110 @@ void test('manual connection keeps existing independent pockets and rejects clip
     { ...p, id: 'b', x: 8, y: 7 },
   ]);
   assert.throws(() => planConnection(bad, ['panel:a', 'panel:b'], 'joined'), /Resolve conflicts/);
+});
+
+void test('offset recesses follow their controls and preserve exact containment and conflicts', async () => {
+  const base = normalizeDesign({
+    ...defaultDesign(),
+    panel: { ...defaultDesign().panel, width: 36 },
+    parts: [createPart('button', 'a', 6, 4), createPart('button', 'b', 12, 4)],
+    groups: [{ id: 'p1', label: 'Player 1', members: ['a', 'b'] }],
+  });
+  const pocket = { diameter: 2.5, depth: 0.5, offset: { x: 0.375, y: -0.125 } };
+  const d = setRecessPocket(base, 'a', pocket);
+  assert.equal(d.version, 5);
+  assert.deepEqual(recessCenter(component(d, 'a')), { x: 6.375, y: 3.875 });
+  assert.deepEqual(component(d, 'a').recess, pocket);
+  assert.deepEqual(recessProjection(d).warnings, []);
+  assert.equal(mountingThickness(d, component(d, 'a')), 0.25);
+  assert.deepEqual(await decodeShare(await encodeShare(d)), d);
+  assert.throws(() => normalizeDesign({ ...d, version: 4 }), /version 5/);
+  assert.throws(
+    () => setRecessPocket(base, 'a', { ...pocket, offset: { x: 1, y: 0 } }),
+    /fully contain/,
+  );
+  assert.throws(() => setRecessPocket(base, 'a', { ...pocket, offset: { x: 0, y: NaN } }));
+  assert.throws(() =>
+    normalizeDesign({
+      ...d,
+      parts: [{ ...component(d, 'a'), recess: { ...pocket, offset: { x: 0.1 } } }],
+    }),
+  );
+  assert.throws(() =>
+    normalizeDesign({
+      ...d,
+      parts: [
+        { ...component(d, 'a'), recess: { ...pocket, offset: { x: 0.1, y: 0, extra: true } } },
+      ],
+    }),
+  );
+  assert.throws(() =>
+    normalizeDesign({
+      ...d,
+      parts: [{ ...component(d, 'a'), recess: { ...pocket, extra: true } }],
+    }),
+  );
+  const concentric = setRecessPocket(d, 'a', { diameter: 2.5, depth: 0.5, offset: { x: 0, y: 0 } });
+  assert.deepEqual(component(concentric, 'a').recess, { diameter: 2.5, depth: 0.5 });
+  assert.equal(concentric.version, 5);
+  assert.equal(setRecessPocket(d, 'a', undefined).version, 5);
+  const changed = normalizeDesign({
+    ...d,
+    parts: d.parts.map((p) => (p.id === 'b' ? { ...p, x: 8, y: 4 } : p)),
+  });
+  assert.match(recessProjection(changed).warnings.join(' '), /overlap or touch/);
+  assert.equal(mountingThickness(changed, component(changed, 'a')), null);
+  assert.deepEqual(
+    recessProjection(setRecessPocket(changed, 'a', { diameter: 2.5, depth: 0.5 })).warnings,
+    [],
+  );
+  const edge = normalizeDesign({
+    ...d,
+    parts: d.parts.map((p) => (p.id === 'a' ? { ...p, x: 35, y: 4 } : p)),
+  });
+  assert.match(recessProjection(edge).warnings.join(' '), /panel outline/);
+  const mount = setMountingHoles(d, 'a', [
+    { kind: 'through', diameter: 0.125, offsetX: 1.5, offsetY: 0 },
+  ]);
+  assert.match(mountingProjection(mount).warnings.join(' '), /recess.*overlap/);
+  assert.equal(mount.version, 5);
+  const panel = setPanelPockets(d, [
+    {
+      id: 'manual',
+      label: 'Manual',
+      x: 7.75,
+      y: 3.875,
+      width: 0.5,
+      height: 0.5,
+      radius: 0.25,
+      depth: 0.25,
+    },
+  ]);
+  assert.equal(panel.version, 5);
+  assert.match(panelPocketProjection(panel).warnings.join(' '), /individual recess overlap/);
+  assert.equal(
+    setUndersideEnvelope(d, 'a', { width: 2, depth: 2, offsetX: 0, offsetY: 0, height: null })
+      .version,
+    5,
+  );
+  const moved = movePart(d, 'a', 7, 5);
+  assert.deepEqual(recessCenter(component(moved, 'a')), { x: 7.375, y: 4.875 });
+  const copy = duplicateGroup(d, 'p1', 'p2', 'Player 2', ['a2', 'b2'], 16, 0);
+  assert.deepEqual(recessCenter(component(copy, 'a2')), { x: 22.375, y: 3.875 });
+  assert.deepEqual(component(copy, 'a2').recess, pocket);
+  assert.match(
+    svgDocument(d, 'clearance'),
+    /data-recess-pocket="a".*?<circle cx="6\.375" cy="3\.875"/,
+  );
+  assert.doesNotMatch(svgDocument(d, 'drill'), /data-recess-pocket/);
+  const pair = setRecessPocket(d, 'b', {
+    diameter: 2.5,
+    depth: 0.5,
+    offset: { x: -0.375, y: -0.125 },
+  });
+  assert.equal(required(connectionSources(pair)[0]).pocket.x, 6.375);
+  const connected = planConnection(pair, ['part:a', 'part:b'], 'joined');
+  assert.deepEqual(connected.issues, []);
+  assert.equal(connected.next.version, 5);
+  assert.equal(connected.proposed.x, 9);
 });

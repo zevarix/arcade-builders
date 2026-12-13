@@ -687,20 +687,22 @@
             <p id="recess-context" class="group-hint"></p>
           </div>
           <p class="group-hint">
-            Concentric blind pocket from the underside. Enter actual dimensions; the through-opening
-            remains unchanged.
+            Circular blind pocket from the underside. Offsets are relative to the control center;
+            right and toward the player are positive. Leave both zero for a centered pocket.
           </p>
           <div class="fields layout-spacing">
             <label
               >Pocket diameter <input id="recess-diameter" type="number" step="any" autofocus
             /></label>
             <label>Pocket depth <input id="recess-depth" type="number" step="any" /></label>
+            <label>X offset <input id="recess-x" type="number" step="any" value="0" /></label>
+            <label>Y offset <input id="recess-y" type="number" step="any" value="0" /></label>
           </div>
           <div class="layout-preview">
             <svg
               id="recess-preview"
               role="img"
-              aria-label="Cross-section of planned remaining material and recess"
+              aria-label="Cross-section along the direction of the pocket offset"
             ></svg>
           </div>
           <p id="recess-feedback" class="layout-feedback" role="status"></p>

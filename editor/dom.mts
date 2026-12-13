@@ -132,6 +132,8 @@ const elements = {
   'recess-context': requireElement('recess-context', HTMLParagraphElement),
   'recess-diameter': requireElement('recess-diameter', HTMLInputElement),
   'recess-depth': requireElement('recess-depth', HTMLInputElement),
+  'recess-x': requireElement('recess-x', HTMLInputElement),
+  'recess-y': requireElement('recess-y', HTMLInputElement),
   'recess-feedback': requireElement('recess-feedback', HTMLParagraphElement),
   'recess-preview': requireElement('recess-preview', SVGSVGElement),
   'recess-apply': requireElement('recess-apply', HTMLButtonElement),
