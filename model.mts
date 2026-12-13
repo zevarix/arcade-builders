@@ -23,6 +23,7 @@ export interface Component {
   hole: number;
   color: string;
   rim: string;
+  hardwareProfileId?: string;
 }
 export interface ComponentGroup {
   id: string;
@@ -181,6 +182,15 @@ export function normalizeDesign(raw: unknown): Design {
     if (ids.has(partId)) throw new Error('Duplicate part ID');
     ids.add(partId);
     const diameter = number(p['diameter'], 0.25, 8, 'visible diameter');
+    const reference = p['hardwareProfileId'];
+    if (
+      reference !== undefined &&
+      (p['kind'] === 'stick' ||
+        typeof reference !== 'string' ||
+        reference.length > 64 ||
+        !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(reference))
+    )
+      throw new Error('Invalid button hardware reference');
     return {
       id: partId,
       kind: p['kind'],
@@ -191,6 +201,7 @@ export function normalizeDesign(raw: unknown): Design {
       hole: number(p['hole'], 0.125, diameter, 'hole diameter'),
       color: color(p['color']),
       rim: color(p['rim']),
+      ...(reference === undefined ? {} : { hardwareProfileId: reference }),
     };
   });
   const rawGroups = raw['groups'] === undefined ? [] : raw['groups'];

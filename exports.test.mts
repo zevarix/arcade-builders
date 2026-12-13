@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as pdf from 'pdf-lib';
 import { defaultDesign, createPart } from './.build/editor/model.mjs';
 import { buildPlan, pngDimensions } from './.build/editor/exports.mjs';
+import { applyButtonProfile } from './.build/editor/hardware/button-profiles.mjs';
 void test('PNG dimensions preserve aspect ratio and bound maximum size', () => {
   assert.deepEqual(pngDimensions(defaultDesign()), { width: 3000, height: 2000 });
   const d = defaultDesign();
@@ -26,4 +27,31 @@ void test('large and invalid layouts paginate safely, including Unicode labels',
   const data = await buildPlan(d, pdf, 'mm');
   const doc = await pdf.PDFDocument.load(data);
   assert.ok(doc.getPageCount() > 4);
+});
+
+void test('PDF includes component-specific hardware reference notices', async () => {
+  const design = applyButtonProfile(defaultDesign(), 'b1', 'sanwa-obsf-30');
+  const data = await buildPlan(design, pdf, 'in');
+  const doc = await pdf.PDFDocument.load(data);
+  const contents: string[] = [];
+  for (const page of doc.getPages()) {
+    const streams = page.node.Contents();
+    const objects =
+      streams instanceof pdf.PDFArray
+        ? streams.asArray().map((entry) => doc.context.lookup(entry))
+        : [streams];
+    for (const stream of objects) {
+      if (stream instanceof pdf.PDFRawStream) {
+        const operators = Buffer.from(pdf.decodePDFRawStream(stream).decode()).toString('ascii');
+        for (const match of operators.matchAll(/<([a-f0-9]+)> Tj/gi)) {
+          contents.push(Buffer.from(match[1] ?? '', 'hex').toString('latin1'));
+        }
+      }
+    }
+  }
+  const text = contents.join(' ');
+  assert.match(text, /Button 1 \(Sanwa Denshi OBSF-30\)/);
+  assert.match(text, /flange diameter is unknown/);
+  assert.match(text, /outside the documented maximum 3.9 mm/);
+  assert.match(text, /Physical fit is not tested/);
 });

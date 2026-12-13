@@ -1,5 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {
+  applyButtonProfile,
+  clearButtonReference,
+  hardwareReferenceWarnings,
+  getButtonProfile,
+  referenceNotes,
+  thicknessNote,
+} from './.build/editor/hardware/button-profiles.mjs';
 import type { Point } from './.build/editor/model.mjs';
 import { required, component } from './tests/tooling-helpers.mts';
 import {
@@ -336,4 +344,96 @@ void test('typed model boundary rejects invalid nested data and keeps v1 default
   assert.deepEqual(normalizeDesign(legacy), d);
   assert.equal(supportsGroupLayout('constructor', 6), false);
   assert.throws(() => layoutDefaultSpacing('constructor', 1.32), /Unknown layout preset/);
+});
+
+void test('documented button geometry is explicit, exact, isolated and backward-compatible', () => {
+  const initial = createGroup(defaultDesign(), 'g', 'Grouped buttons', ['b1', 'b2']);
+  const original = component(initial, 'b1');
+  const chosen = applyButtonProfile(initial, 'b1', 'il-a0201');
+  const actual = component(chosen, 'b1');
+  assert.deepEqual(actual, {
+    ...original,
+    diameter: 33.5 / 25.4,
+    hole: 28.5 / 25.4,
+    hardwareProfileId: 'il-a0201',
+  });
+  assert.deepEqual(
+    chosen.parts.filter((p) => p.id !== 'b1'),
+    initial.parts.filter((p) => p.id !== 'b1'),
+  );
+  assert.deepEqual(chosen.groups, initial.groups);
+  assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(chosen)) as unknown), chosen);
+  assert.match(hardwareReferenceWarnings(chosen).join(' '), /within the documented range/);
+  assert.match(hardwareReferenceWarnings(chosen).join(' '), /Physical fit is not tested/);
+  const cleared = clearButtonReference(chosen, 'b1');
+  assert.deepEqual(component(cleared, 'b1'), {
+    ...original,
+    diameter: 33.5 / 25.4,
+    hole: 28.5 / 25.4,
+  });
+  assert.deepEqual(cleared.groups, initial.groups);
+  const sanwa = applyButtonProfile(initial, 'b1', 'sanwa-obsf-30');
+  assert.equal(component(sanwa, 'b1').diameter, original.diameter);
+  assert.equal(component(sanwa, 'b1').hole, 30 / 25.4);
+  assert.match(hardwareReferenceWarnings(sanwa).join(' '), /outside the documented maximum 3.9 mm/);
+  assert.match(hardwareReferenceWarnings(sanwa).join(' '), /flange diameter is unknown/);
+  const thin = required(getButtonProfile('sanwa-obsf-30'));
+  assert.match(thicknessNote(thin, 3.5 / 25.4), /minimum thickness is unknown/);
+  const small = normalizeDesign({
+    ...initial,
+    parts: initial.parts.map((p) => (p.id === 'b1' ? { ...p, diameter: 1.1, hole: 1 } : p)),
+  });
+  assert.throws(() => applyButtonProfile(small, 'b1', 'sanwa-obsf-30'), /larger than/);
+  assert.throws(() => applyButtonProfile(initial, 'stick', 'il-a0201'), /button or auxiliary/);
+  assert.throws(() => applyButtonProfile(initial, 'b1', 'unknown-model'), /button or auxiliary/);
+  assert.equal(
+    component(applyButtonProfile(initial, 'coin', 'il-a0201'), 'coin').hardwareProfileId,
+    'il-a0201',
+  );
+  const edited = normalizeDesign({
+    ...chosen,
+    parts: chosen.parts.map((p) => (p.id === 'b1' ? { ...p, hole: 1 } : p)),
+  });
+  assert.match(
+    referenceNotes(component(edited, 'b1'), edited.panel.thickness).join(' '),
+    /Saved dimensions differ/,
+  );
+  const unknown = normalizeDesign({
+    ...initial,
+    parts: initial.parts.map((p) =>
+      p.id === 'b1' ? { ...p, hardwareProfileId: 'future-model' } : p,
+    ),
+  });
+  assert.deepEqual(component(unknown, 'b1'), { ...original, hardwareProfileId: 'future-model' });
+  assert.match(hardwareReferenceWarnings(unknown).join(' '), /not in the current catalog/);
+  assert.deepEqual(clearButtonReference(unknown, 'b1'), initial);
+  for (const invalid of [
+    null,
+    42,
+    '',
+    'https://invalid.example',
+    '<svg>',
+    'x'.repeat(65),
+    'bad--id',
+  ]) {
+    assert.throws(
+      () =>
+        normalizeDesign({
+          ...initial,
+          parts: [{ ...original, hardwareProfileId: invalid }],
+          groups: [],
+        }),
+      /Invalid button hardware reference/,
+    );
+  }
+  assert.throws(
+    () =>
+      normalizeDesign({
+        ...initial,
+        parts: [{ ...component(initial, 'stick'), hardwareProfileId: 'il-a0201' }],
+        groups: [],
+      }),
+    /Invalid button hardware reference/,
+  );
+  assert.equal(component(normalizeDesign(defaultDesign()), 'b1').hardwareProfileId, undefined);
 });

@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-The **Controls** section offers joystick, action button and auxiliary button components. These are generic planning objects rather than a manufacturer parts catalog.
+The **Controls** section offers joystick, action button and auxiliary button components. These start as generic planning objects. Action and auxiliary buttons can optionally use a documented manufacturer reference.
 
 ## Add and edit
 
@@ -14,6 +14,14 @@ Use the appropriate add button to insert a component. Select it in the list or o
 Set the outer diameter to the actual visible envelope rather than assuming it equals the mounting hole. A 30 mm designation may describe a hole even when the flange is wider. Set the hole from the component's drawing or a test fit.
 
 Duplicate creates a separate component that can be changed independently. It does not automatically join the original's group.
+
+## Apply a documented button reference
+
+Select an action or auxiliary button and choose **Choose hardware reference**. Select the manufacturer and model to preview the nominal hole and, where documented, flange diameter. Review the source, panel thickness comparison and unresolved measurements. For a model with no documented flange, the editor retains your outer diameter; a hole larger than that diameter cannot be applied.
+
+**Apply reference** changes only the selected button's hole, documented flange (if known) and reference ID, as one undoable edit. It never changes centers, groups or colors. A panel outside the documented mounting range is a planning warning, not a fit check: a routed or layered panel may require a different mounting arrangement. Confirm the actual mounting stack, retained hardware and connector clearance before cutting.
+
+You can edit the dimensions afterward. If they differ from the known reference, the inspector flags the difference. **Clear reference** removes the reference ID while keeping your dimensions. Saved dimensions are never silently recalculated, even if a catalog record changes. A reference with an unknown ID remains visible but inert. See the [hardware profile library](../../reference/hardware-profiles/) for sources and limits.
 
 ## Move accurately
 

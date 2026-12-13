@@ -79,7 +79,7 @@ export function renderHardwareReference(): string {
     'These reference records describe exact named models and plate variants from manufacturer drawings or official specifications, not qualified drilling templates. Every model links to its evidence. The Seimitsu drawings (page 1) and Sanwa product listings were reviewed on December 12, 2026; neither establishes a production revision. The Industrias Lorenzo English drawings (page 2) identify document revision 2.0.0, not an individual part revision.',
     '',
     ':::caution[Do not cut from this table alone]',
-    'All profiles are physically untested. The current editor still uses generic circular geometry. These records do not change a saved design, choose a drilling diameter automatically, or verify underside collisions. Measure the actual hardware and mounting stack before machining.',
+    'All profiles are physically untested. The editor uses circular planning geometry. For action and auxiliary buttons, explicitly applying a reference sets the documented nominal hole and any known flange diameter; saved geometry never changes automatically. Lever references remain documentation only. The editor does not verify underside collisions. Measure the actual hardware and mounting stack before machining.',
     ':::',
     '',
     '## Buttons',

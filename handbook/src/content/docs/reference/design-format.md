@@ -17,6 +17,8 @@ The top-level version is the integer 1. All physical measurements are in inches,
 
 The panel contains width, depth, thickness, radius, color and trim. The parts array contains unique IDs, a kind (stick, button or auxiliary), label, X and Y, visible diameter, hole diameter, face color and rim color. Colors are six-digit hexadecimal RGB strings.
 
+Action and auxiliary buttons may include an optional `hardwareProfileId`: a lowercase, hyphen-separated catalog identifier of at most 64 characters. Joysticks cannot carry this button reference. The exact stored hole and outer diameters remain authoritative; a catalog update never changes them automatically. Safe unknown IDs are retained and flagged, with no network lookup. Older files without the field remain valid.
+
 Groups are optional in older documents. Each group has a unique ID, label and members array of part IDs. A part can belong to at most one group. Group membership does not change coordinates; dragging a member translates the entire group.
 
 ## Example minimal document

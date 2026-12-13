@@ -726,3 +726,143 @@ void test('imported Unicode labels produce parseable SVG and preserve original J
     await page.close();
   }
 });
+
+void test('documented button reference preview, cancel, apply, history, import and manual override', async () => {
+  const { page, errors } = await open();
+  const dialog = page.locator('#hardware-dialog');
+  const choose = page.locator('#hardware-choose');
+  const select = page.locator('#hardware-profile');
+  const apply = page.locator('#hardware-apply');
+  try {
+    await page.locator('#part-list').selectOption('b1');
+    await page.locator('#new-group').click();
+    await page.locator('#group-members input[data-part-id="b2"]').check();
+    const before = await stored(page);
+    await choose.click();
+    assert.equal(await select.locator('optgroup').count(), 3);
+    assert.equal(await select.locator('option').count(), 12);
+    await select.selectOption('il-a0201');
+    assert.match(await page.locator('#hardware-hole-preview').innerText(), /28.5 mm/);
+    assert.match(await page.locator('#hardware-outer-preview').innerText(), /33.5 mm flange/);
+    assert.match(
+      await page.locator('#hardware-thickness-preview').innerText(),
+      /within the documented range/,
+    );
+    assert.match(
+      (await page.locator('#hardware-source').getAttribute('href')) ?? '',
+      /^https:\/\/www\.industrias-lorenzo\.com\//,
+    );
+    assert.deepEqual(await stored(page), before);
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    assert.equal(await dialog.isVisible(), false);
+    assert.deepEqual(await stored(page), before);
+    await choose.click();
+    await select.selectOption('il-a0201');
+    await apply.click();
+    const chosen = await stored(page);
+    assert.deepEqual(component(chosen, 'b1'), {
+      ...component(before, 'b1'),
+      diameter: 33.5 / 25.4,
+      hole: 28.5 / 25.4,
+      hardwareProfileId: 'il-a0201',
+    });
+    assert.deepEqual(chosen.groups, before.groups);
+    assert.deepEqual(
+      chosen.parts.filter((p) => p.id !== 'b1'),
+      before.parts.filter((p) => p.id !== 'b1'),
+    );
+    assert.match(await page.locator('#warnings').innerText(), /Physical fit is not tested/);
+    await page.locator('#undo').click();
+    assert.deepEqual(await stored(page), before);
+    await page.locator('#redo').click();
+    assert.deepEqual(await stored(page), chosen);
+    await page.reload();
+    await page.locator('.component').first().waitFor();
+    await page.locator('#part-list').selectOption('b1');
+    assert.match(await page.locator('#hardware-current').innerText(), /Industrias Lorenzo PSL/);
+    await change(page, 'part-hole', 1);
+    assert.match(await page.locator('#hardware-notes').innerText(), /Saved dimensions differ/);
+    const edited = await stored(page);
+    await page.locator('#hardware-clear').click();
+    assert.equal(component(await stored(page), 'b1').hardwareProfileId, undefined);
+    assert.equal(component(await stored(page), 'b1').hole, 1);
+    const save = page.waitForEvent('download');
+    await page.locator('#save').click();
+    const bytes = await readFile(await (await save).path());
+    assert.equal(component(parseDesign(bytes.toString()), 'b1').hole, 1);
+    const future = {
+      ...edited,
+      parts: edited.parts.map((p) =>
+        p.id === 'b1' ? { ...p, hardwareProfileId: 'future-model' } : p,
+      ),
+    };
+    await page.locator('#file').setInputFiles({
+      name: 'future.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(future)),
+    });
+    await page.getByText('Design imported.', { exact: true }).waitFor({ state: 'attached' });
+    await page.locator('#part-list').selectOption('b1');
+    assert.match(await page.locator('#hardware-current').innerText(), /Unknown reference/);
+    assert.match(await page.locator('#warnings').innerText(), /Saved dimensions are unchanged/);
+    assert.deepEqual(await stored(page), future);
+    await page.locator('#part-list').selectOption('stick');
+    assert.equal(await choose.isVisible(), false);
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await page.close();
+  }
+});
+
+void test('mobile button reference handles unknown flange and incompatible geometry without inventing dimensions', async () => {
+  const context = await browser.newContext(touchContext);
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(url);
+  await page.locator('.component').first().waitFor();
+  try {
+    await page.locator('#part-list').selectOption('coin');
+    await change(page, 'part-hole', 1);
+    await change(page, 'part-diameter', 1.1);
+    const before = await stored(page);
+    await page.locator('#hardware-choose').click();
+    await page.locator('#hardware-profile').selectOption('sanwa-obsf-30');
+    assert.equal(await page.locator('#hardware-apply').isDisabled(), true);
+    assert.match(
+      await page.locator('#hardware-feedback').innerText(),
+      /larger than the current outer diameter/,
+    );
+    assert.match(await page.locator('#hardware-outer-preview').innerText(), /flange unknown/);
+    assert.match(
+      await page.locator('#hardware-thickness-preview').innerText(),
+      /outside the documented maximum/,
+    );
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true,
+    );
+    const dimensions = await page.locator('#hardware-dialog').boundingBox();
+    assert.ok(dimensions && dimensions.width <= 390 && dimensions.height <= 844);
+    await checkAccessibility(page, 'hardware reference mobile');
+    await page.keyboard.press('Escape');
+    assert.deepEqual(await stored(page), before);
+    await change(page, 'part-diameter', 1.32);
+    await page.locator('#hardware-choose').click();
+    await page.locator('#hardware-profile').selectOption('sanwa-obsf-30');
+    assert.equal(await page.locator('#hardware-apply').isDisabled(), false);
+    await page.locator('#hardware-apply').click();
+    assert.equal(component(await stored(page), 'coin').diameter, 1.32);
+    assert.equal(component(await stored(page), 'coin').hole, 30 / 25.4);
+    assert.match(await page.locator('#hardware-notes').innerText(), /flange diameter is unknown/);
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await context.close();
+  }
+});

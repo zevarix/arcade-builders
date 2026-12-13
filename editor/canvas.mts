@@ -1,4 +1,5 @@
 import { inspectDesign } from '../model.mjs';
+import { hardwareReferenceWarnings } from '../hardware/button-profiles.mjs';
 import type { Design, Point } from '../model.mjs';
 import { $, el, shown } from './dom.mjs';
 const svg = $('layout'),
@@ -240,6 +241,7 @@ export function drawCanvas(
   );
   svg.append(dim);
   const issues = inspectDesign(design);
+  const references = hardwareReferenceWarnings(design);
   for (const b of design.parts) {
     const r = b.diameter / 2,
       hole = b.hole / 2;
@@ -312,15 +314,18 @@ export function drawCanvas(
     (design.groups.length ? ' · ' + design.groups.length + ' groups' : '');
   const warnings = $('warnings');
   warnings.replaceChildren();
-  warnings.classList.toggle('problem', issues.length > 0);
-  if (issues.length) {
+  warnings.classList.toggle('problem', issues.length > 0 || references.length > 0);
+  if (issues.length || references.length) {
     warnings.append(
       document.createTextNode(
-        issues.length + ' visible-layout warning' + (issues.length === 1 ? '' : 's'),
+        issues.length +
+          ' visible-layout warning' +
+          (issues.length === 1 ? '' : 's') +
+          (references.length ? ' · ' + references.length + ' hardware reference notice(s)' : ''),
       ),
     );
     const list = document.createElement('ul');
-    for (const issue of issues) {
+    for (const issue of [...issues, ...references]) {
       const li = document.createElement('li');
       li.textContent = issue;
       list.append(li);

@@ -252,6 +252,14 @@
                 ><label>Outer diameter <input id="part-diameter" type="number" /></label
                 ><label>Hole diameter <input id="part-hole" type="number" /></label>
               </div>
+              <div id="hardware-controls" class="hardware-controls" hidden>
+                <p id="hardware-current" class="group-hint"></p>
+                <p id="hardware-notes" class="group-hint" hidden></p>
+                <div class="actions">
+                  <button id="hardware-choose" type="button">Choose hardware reference</button>
+                  <button id="hardware-clear" type="button" hidden>Clear reference</button>
+                </div>
+              </div>
               <div class="fields colors">
                 <label>Face color <input id="part-color" type="color" /></label
                 ><label>Rim color <input id="part-rim" type="color" /></label>
@@ -323,6 +331,39 @@
           <form method="dialog" class="actions layout-dialog-actions">
             <button value="cancel">Cancel</button
             ><button id="layout-apply" type="button" class="primary" disabled>Apply layout</button>
+          </form>
+        </dialog>
+        <dialog id="hardware-dialog" aria-labelledby="hardware-title">
+          <div class="layout-dialog-heading">
+            <span class="eyebrow">Documented button profiles</span>
+            <h1 id="hardware-title">Choose hardware reference</h1>
+            <p id="hardware-context" class="group-hint"></p>
+          </div>
+          <label class="layout-field"
+            >Manufacturer and model
+            <select id="hardware-profile" autofocus></select>
+          </label>
+          <div id="hardware-evidence" hidden>
+            <p class="group-hint">
+              Source: <a id="hardware-source" target="_blank" rel="noopener noreferrer"></a>
+            </p>
+            <p id="hardware-evidence-note" class="group-hint"></p>
+            <p id="hardware-unresolved" class="group-hint"></p>
+          </div>
+          <dl id="hardware-dimensions" class="hardware-dimensions" hidden>
+            <dt>Hole diameter</dt>
+            <dd id="hardware-hole-preview"></dd>
+            <dt>Outer diameter</dt>
+            <dd id="hardware-outer-preview"></dd>
+            <dt>Panel thickness</dt>
+            <dd id="hardware-thickness-preview"></dd>
+          </dl>
+          <p id="hardware-feedback" class="layout-feedback" role="status"></p>
+          <form method="dialog" class="actions layout-dialog-actions">
+            <button value="cancel">Cancel</button>
+            <button id="hardware-apply" type="button" class="primary" disabled>
+              Apply reference
+            </button>
           </form>
         </dialog>
         <p class="sr-only" role="status" id="status" aria-live="polite"></p>
