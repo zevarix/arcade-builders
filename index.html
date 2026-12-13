@@ -49,7 +49,7 @@
         <svg id="layout" xmlns="http://www.w3.org/2000/svg" aria-label="Interactive top-down controller layout"></svg>
         <button id="canvas-remove" class="canvas-remove" type="button" aria-label="Remove selected component" hidden><span><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4l8 8m0-8-8 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span></button>
       </div>
-      <div class="drawing-footer"><span id="size-summary"></span><span>Drag controls or use the inspector. Select a control and click × to remove it. Arrow keys nudge a focused control.</span></div>
+      <div class="drawing-footer"><span id="size-summary"></span><span>Drag a control or any group member to move it. Select a control and click × to remove it. Arrow keys nudge the selected item or group.</span></div>
       <div id="warnings" class="warnings" aria-live="polite"></div>
     </section>
     <aside class="inspector" aria-label="Design inspector">
@@ -61,7 +61,17 @@
         <div class="actions add-actions"><button id="add-stick" type="button">+ Joystick</button><button id="add-button" type="button">+ Button</button><button id="add-aux" type="button">+ Aux</button></div>
         <label class="sr-only" for="part-list">Select component</label><select id="part-list" size="5"></select>
       </section>
-      <section id="part-inspector"><span class="eyebrow">03 / Selected component</span><h2 id="part-heading">Component</h2>
+      <section class="group-inspector"><span class="eyebrow">03 / Arrangement</span><h2>Groups <span id="group-count" class="count"></span></h2>
+        <div class="actions group-actions"><label class="sr-only" for="group-list">Active group</label><select id="group-list"><option value="">No group selected</option></select><button id="new-group" type="button">+ Group</button></div>
+        <p id="group-empty" class="group-hint">Create a group to move several controls together without changing their spacing.</p>
+        <div id="group-editor" hidden>
+          <label class="group-name">Group name <input id="group-name" maxlength="60"></label>
+          <p class="group-hint">Check controls to add or transfer them; uncheck to remove them from this group. Their positions stay the same.</p>
+          <fieldset class="group-members"><legend>Group members <span id="member-count" class="count"></span></legend><div id="group-members"></div></fieldset>
+          <button id="ungroup" type="button">Ungroup all</button>
+        </div>
+      </section>
+      <section id="part-inspector"><span class="eyebrow">04 / Selected component</span><h2 id="part-heading">Component</h2><p id="part-group" class="group-hint" hidden></p>
         <div class="fields"><label class="wide">Name <input id="part-name" maxlength="60"></label><label>X <input id="part-x" type="number"></label><label>Y <input id="part-y" type="number"></label><label>Outer diameter <input id="part-diameter" type="number"></label><label>Hole diameter <input id="part-hole" type="number"></label></div>
         <div class="fields colors"><label>Face color <input id="part-color" type="color"></label><label>Rim color <input id="part-rim" type="color"></label></div>
         <div id="swatches" class="swatches" aria-label="Quick component colors"></div>

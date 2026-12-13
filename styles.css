@@ -36,3 +36,34 @@ footer{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin
 .brand{display:block;min-width:0;width:100%;max-width:190px;padding:6px;background:#0b1020;border-radius:7px}
 .brand img{display:block;width:100%;height:auto}
 @media(max-width:850px){.brand{max-width:168px}}
+
+/* Named groups are an editor-only overlay; their members retain independent appearance. */
+.group-outline{opacity:.52}
+.group-outline[data-active=true]{opacity:1}
+.group-outline-shadow{stroke:#111;stroke-width:3px;stroke-dasharray:5px 3px}
+.group-outline-line{stroke:#fff;stroke-width:1.2px;stroke-dasharray:5px 3px}
+.group-outline[data-active=true] .group-outline-shadow{stroke-width:4px}
+.group-outline[data-active=true] .group-outline-line{stroke-width:2px}
+.group-actions{display:flex;gap:6px;flex-wrap:nowrap}
+.group-actions select{flex:1;min-width:0;width:100%}
+.group-hint{font-size:12px;color:var(--ink-2);line-height:1.4;margin:8px 0}
+.group-name{display:grid;gap:4px;color:var(--ink-2);font-size:11px;font-weight:600;margin-top:12px}
+.group-name input{width:100%}
+.group-members{min-width:0;margin:10px 0;padding:6px 0;border:0}
+.group-members legend{padding:0;font-size:12px;font-weight:600}
+#group-members{max-height:12rem;overflow:auto;scrollbar-width:thin}
+.group-member{display:flex;align-items:center;gap:8px;min-height:30px;padding:4px 3px;font-size:12px;cursor:pointer;overflow-wrap:anywhere}
+.group-member:hover{background:var(--panel)}
+.group-member input{flex:none;accent-color:var(--ink);width:16px;height:16px;margin:0}
+.group-member small{color:var(--ink-2)}
+@media(pointer:coarse){.group-member{min-height:44px}}
+
+@media(max-width:850px){.inspector .group-inspector{grid-column:1/-1}}
+@supports not (accent-color: auto){
+  .group-member{position:relative;padding-left:26px}
+  .group-member input{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .group-member span::before{content:"";position:absolute;left:3px;top:50%;transform:translateY(-50%);width:16px;height:16px;border:1px solid var(--line-2);background:var(--card);border-radius:3px}
+  .group-member input:checked+span::before{background:var(--ink);border-color:var(--ink)}
+  .group-member input:checked+span::after{content:"✓";position:absolute;left:6px;top:50%;transform:translateY(-50%);font-weight:700;color:var(--on-ink)}
+  .group-member input:focus-visible+span::before{outline:2px solid var(--ink);outline-offset:2px}
+}

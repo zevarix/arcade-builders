@@ -1,4 +1,4 @@
-import { defaultDesign,normalizeDesign,resizePanel,movePart,inspectDesign,svgDocument,createPart,COLORS } from './model.mjs';
+import { defaultDesign,normalizeDesign,resizePanel,movePart,inspectDesign,svgDocument,createPart,COLORS,createGroup,groupForPart,setGroupMember,removeGroup,deletePart } from './model.mjs';
 import { palettes } from './vendor/themes.mjs';
 import { buildPlan, pngImage } from './exports.mjs';
 const $=id=>document.getElementById(id), svg=$('layout'), root=document.documentElement;
@@ -6,7 +6,7 @@ const canvas=svg.parentElement, canvasRemove=$('canvas-remove');
 // Preserve the legacy storage namespace across the product rename.
 const DESIGN_KEY='arcade-planner/design-v1', THEME_KEY='arcade-planner/appearance-v1';
 const storage={get(key){try{return JSON.parse(localStorage.getItem(key));}catch{return null;}},set(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{return false;}}};
-let design=defaultDesign(), selected='b1', past=[],future=[],drag=null;
+let design=defaultDesign(), selected='b1', activeGroup=null, past=[],future=[],drag=null;
 try {
   const saved=localStorage.getItem(DESIGN_KEY);
   if(saved!==null){design=normalizeDesign(JSON.parse(saved));$('save-state').textContent='Saved locally on this device';}
@@ -15,12 +15,15 @@ try {
   $('save-state').textContent='Saved design unavailable - use Save JSON to keep a backup';
 }
 if(!design.parts.some(p=>p.id===selected))selected=design.parts[0]?.id??null;
+activeGroup=groupForPart(design,selected)?.id??design.groups[0]?.id??null;
 const ns='http://www.w3.org/2000/svg', round=v=>Math.round(v*10000)/10000;
 const factor=()=>$('units').value==='mm'?25.4:1;
 const shown=v=>String(round(v*factor()));
 const snap=()=>Number($('snap').value);
 const status=s=>{$('status').textContent=s;};
 const part=()=>design.parts.find(p=>p.id===selected);
+const selectedGroup=()=>groupForPart(design,selected);
+const currentGroup=()=>design.groups.find(g=>g.id===activeGroup);
 function save(){
   const saved=storage.set(DESIGN_KEY,design);
   $('save-state').textContent=saved?'Saved locally on this device':'Not saved - browser storage unavailable. Save JSON to keep your work.';
@@ -84,6 +87,23 @@ function updateRemoveButton(){
   canvasRemove.style.left=(best.x-half)+'px';
   canvasRemove.style.top=(best.y-half)+'px';
 }
+function updateGroupOutlines(){
+  svg.querySelector('.group-outlines')?.remove();
+  const layer=el('g',{class:'group-outlines','pointer-events':'none','aria-hidden':'true'});
+  for(const group of design.groups){
+    const members=design.parts.filter(p=>group.members.includes(p.id));
+    if(!members.length)continue;
+    const left=Math.min(...members.map(p=>p.x-p.diameter/2))-.16;
+    const top=Math.min(...members.map(p=>p.y-p.diameter/2))-.16;
+    const right=Math.max(...members.map(p=>p.x+p.diameter/2))+.16;
+    const bottom=Math.max(...members.map(p=>p.y+p.diameter/2))+.16;
+    const outline=el('g',{class:'group-outline','data-group-id':group.id,'data-active':group.id===activeGroup});
+    const geometry={x:left,y:top,width:right-left,height:bottom-top,rx:.25,fill:'none','vector-effect':'non-scaling-stroke'};
+    outline.append(el('rect',{...geometry,class:'group-outline-shadow'}),el('rect',{...geometry,class:'group-outline-line'}));
+    layer.append(outline);
+  }
+  svg.insertBefore(layer,svg.querySelector('.component'));
+}
 function draw(){
   const {width:w,depth:h,radius,color,trim}=design.panel,drill=$('view').value==='drill',pad=Math.max(w,h)*.065+.32;
   svg.setAttribute('viewBox',[-pad,-pad,w+pad*2,h+pad*2].join(' '));
@@ -116,12 +136,50 @@ function draw(){
     g.append(el('circle',{class:'selection',r:r+.09}));
     svg.append(g);
   }
-  $('size-summary').textContent=shown(w)+' × '+shown(h)+' '+$('units').value+' · '+design.parts.length+' components';
+  updateGroupOutlines();
+  $('size-summary').textContent=shown(w)+' × '+shown(h)+' '+$('units').value+' · '+design.parts.length+' components'+(design.groups.length?' · '+design.groups.length+' groups':'');
   const warnings=$('warnings');warnings.replaceChildren();
   warnings.classList.toggle('problem',issues.length>0);
   if(issues.length){warnings.append(document.createTextNode(issues.length+' visible-layout warning'+(issues.length===1?'':'s')));const list=document.createElement('ul');for(const issue of issues){const li=document.createElement('li');li.textContent=issue;list.append(li);}warnings.append(list);}
   else warnings.textContent='No visible overlaps or edge conflicts. Underside mounting clearance is not checked.';
   updateRemoveButton();
+}
+function groupFields(){
+  const group=currentGroup(), memberGroup=selectedGroup();
+  $('group-count').textContent=design.groups.length?String(design.groups.length):'';
+  const options=design.groups.map(g=>new Option(g.label+' ('+g.members.length+')',g.id));
+  $('group-list').replaceChildren(...(options.length?options:[new Option('No groups yet','')]));
+  $('group-list').disabled=!options.length;
+  $('group-list').value=activeGroup??'';
+  $('new-group').disabled=design.groups.length>=100;
+  $('group-empty').hidden=!!group;
+  $('group-editor').hidden=!group;
+  const partGroup=$('part-group');
+  partGroup.hidden=!memberGroup;
+  partGroup.textContent=memberGroup?memberGroup.label+' · moving X/Y moves the whole group. Color and size apply to this component only.':'';
+  if(!group)return;
+  $('group-name').value=group.label;
+  $('member-count').textContent=group.members.length+' / '+design.parts.length;
+  const list=$('group-members'),scroll=list.scrollTop;
+  list.replaceChildren();
+  for(const p of design.parts){
+    const membership=groupForPart(design,p.id);
+    const label=document.createElement('label');label.className='group-member';
+    const input=document.createElement('input');input.type='checkbox';input.dataset.partId=p.id;input.checked=group.members.includes(p.id);
+    const caption=document.createElement('span');caption.textContent=p.label;
+    if(membership&&membership.id!==group.id){
+      const other=document.createElement('small');other.textContent=' · in '+membership.label;
+      caption.append(other);
+    }
+    input.addEventListener('change',()=>{
+      const include=input.checked;
+      safe(()=>commit(setGroupMember(design,group.id,p.id,include),p.label+(include?' added to ':' removed from ')+group.label+'.'));
+      const replacement=Array.from(list.querySelectorAll('input')).find(el=>el.dataset.partId===p.id);
+      replacement?.focus({preventScroll:true});
+    });
+    label.append(input,caption);list.append(label);
+  }
+  list.scrollTop=scroll;
 }
 function fields(){
   const p=design.panel,b=part(),f=factor();
@@ -139,18 +197,42 @@ function fields(){
     $('part-color').value=b.color;$('part-rim').value=b.rim;
     for(const c of $('swatches').children)c.setAttribute('aria-pressed',String(c.dataset.color===b.color));
   }
+  groupFields();
   $('undo').disabled=!past.length;$('redo').disabled=!future.length;
 }
-function render(){if(!part())selected=design.parts[0]?.id??null;draw();fields();}
-function select(id,focus=false){selected=id;fields();for(const g of svg.querySelectorAll('.component')){g.dataset.selected=String(g.dataset.id===id);g.setAttribute('aria-pressed',g.dataset.selected);if(focus&&g.dataset.id===id)g.focus();}updateRemoveButton();}
+function render(){if(!part())selected=design.parts[0]?.id??null;if(!currentGroup())activeGroup=selectedGroup()?.id??design.groups[0]?.id??null;draw();fields();}
+function select(id,focus=false){selected=id;activeGroup=selectedGroup()?.id??activeGroup;fields();for(const g of svg.querySelectorAll('.component')){g.dataset.selected=String(g.dataset.id===id);g.setAttribute('aria-pressed',g.dataset.selected);if(focus&&g.dataset.id===id)g.focus();}updateGroupOutlines();updateRemoveButton();}
 function changePart(changes,message){if(!part())return;commit({...design,parts:design.parts.map(p=>p.id===selected?{...p,...changes}:p)},message);}
 function setNumber(id,fn){$(id).addEventListener('change',()=>safe(()=>{const v=$(id).valueAsNumber;if(!Number.isFinite(v))throw Error('Enter a valid measurement.');fn(round(v/factor()));}));}
 for(const k of ['width','depth'])setNumber(k,v=>commit(resizePanel(design,k==='width'?v:design.panel.width,k==='depth'?v:design.panel.depth),'Panel resized.'));
 for(const k of ['thickness','radius'])setNumber(k,v=>commit({...design,panel:{...design.panel,[k]:v}}));
 for(const [id,k] of [['wood','color'],['trim','trim']])$(id).addEventListener('change',()=>safe(()=>commit({...design,panel:{...design.panel,[k]:$(id).value}})));
 $('part-list').addEventListener('change',()=>select($('part-list').value));
+$('group-list').addEventListener('change',()=>{
+  activeGroup=$('group-list').value||null;
+  groupFields();updateGroupOutlines();
+});
+$('new-group').addEventListener('click',()=>safe(()=>{
+  const groupId=crypto.randomUUID();
+  let n=1;
+  while(design.groups.some(g=>g.label==='Group '+n))n++;
+  const members=part()&&!selectedGroup()?[selected]:[];
+  activeGroup=groupId;
+  commit(createGroup(design,groupId,'Group '+n,members),'Group created.');
+  $('group-name').focus();
+  $('group-name').select();
+}));
+$('group-name').addEventListener('change',()=>safe(()=>{
+  const group=currentGroup();if(!group)return;
+  commit({...design,groups:design.groups.map(g=>g.id===group.id?{...g,label:$('group-name').value}:g)},'Group renamed.');
+}));
+$('ungroup').addEventListener('click',()=>safe(()=>{
+  const group=currentGroup();if(!group)return;
+  commit(removeGroup(design,group.id),group.label+' ungrouped. Components kept in place.');
+  $('group-list').focus();
+}));
 $('part-name').addEventListener('change',()=>safe(()=>changePart({label:$('part-name').value})));
-for(const k of ['x','y'])setNumber('part-'+k,v=>commit(movePart(design,selected,k==='x'?v:part().x,k==='y'?v:part().y),'Component moved.'));
+for(const k of ['x','y'])setNumber('part-'+k,v=>commit(movePart(design,selected,k==='x'?v:part().x,k==='y'?v:part().y),selectedGroup()?'Group moved.':'Component moved.'));
 for(const k of ['diameter','hole'])setNumber('part-'+k,v=>changePart({[k]:v}));
 for(const k of ['color','rim'])$('part-'+k).addEventListener('change',()=>safe(()=>changePart({[k]:$('part-'+k).value})));
 const colorNames=['Black','Red','Orange','Yellow','Green','Blue','Purple','Pink','White','Gray'];
@@ -164,7 +246,7 @@ $('duplicate').addEventListener('click',()=>safe(()=>{const b=part(),id=crypto.r
 function removeSelected(fromCanvas=false){
   const b=part();
   if(!b||drag)return;
-  commit({...design,parts:design.parts.filter(p=>p.id!==b.id)},b.label+' removed. Undo is available.');
+  commit(deletePart(design,b.id),b.label+' removed. Undo is available.');
   if(fromCanvas&&selected)select(selected,true);
   else if(!selected)$('add-button').focus();
 }
@@ -173,7 +255,7 @@ canvasRemove.addEventListener('click',()=>safe(()=>removeSelected(true)));
 new ResizeObserver(updateRemoveButton).observe(canvas);
 for(const id of ['view','grid'])$(id).addEventListener('change',draw);
 $('units').addEventListener('change',render);
-$('reset').addEventListener('click',()=>{if(confirm('Reset this design to the default layout? You can undo this.')){selected='b1';commit(defaultDesign(),'Design reset.');}});
+$('reset').addEventListener('click',()=>{if(confirm('Reset this design to the default layout? You can undo this.')){selected='b1';activeGroup=null;commit(defaultDesign(),'Design reset.');}});
 $('undo').addEventListener('click',()=>{if(past.length){future.push(design);design=past.pop();save();render();status('Undone.');}});
 $('redo').addEventListener('click',()=>{if(future.length){past.push(design);design=future.pop();save();render();status('Redone.');}});
 function pointerPoint(e){const matrix=svg.getScreenCTM();if(!matrix)return null;return new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());}
@@ -181,16 +263,18 @@ svg.addEventListener('pointerdown',e=>{
   const g=e.target.closest('.component');if(!g||e.button!==0||drag)return;
   const point=pointerPoint(e);if(!point)return;
   e.preventDefault();select(g.dataset.id,true);const b=part();
-  drag={id:b.id,pointer:e.pointerId,dx:point.x-b.x,dy:point.y-b.y,before:design};canvasRemove.hidden=true;svg.setPointerCapture(e.pointerId);
+  drag={id:b.id,pointer:e.pointerId,dx:point.x-b.x,dy:point.y-b.y,before:design,startX:e.clientX,startY:e.clientY,moved:false};canvasRemove.hidden=true;svg.setPointerCapture(e.pointerId);
 });
 svg.addEventListener('pointermove',e=>{
   if(!drag||e.pointerId!==drag.pointer)return;const point=pointerPoint(e);if(!point)return;
-  design=movePart(design,drag.id,point.x-drag.dx,point.y-drag.dy,snap());draw();const b=part();$('part-x').value=shown(b.x);$('part-y').value=shown(b.y);
+  if(!drag.moved&&Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)<3)return;
+  drag.moved=true;
+  design=movePart(drag.before,drag.id,point.x-drag.dx,point.y-drag.dy,snap());draw();const b=part();$('part-x').value=shown(b.x);$('part-y').value=shown(b.y);
 });
 function finishDrag(e,cancel=false){
   if(!drag||e.pointerId!==drag.pointer)return;
   const before=drag.before,id=drag.id;drag=null;
-  if(cancel)design=before;else if(JSON.stringify(before)!==JSON.stringify(design)){remember(before);save();status('Component moved.');}
+  if(cancel)design=before;else if(JSON.stringify(before)!==JSON.stringify(design)){remember(before);save();status(groupForPart(design,id)?'Group moved.':'Component moved.');}
   render();select(id,true);
 }
 svg.addEventListener('pointerup',e=>finishDrag(e));
@@ -200,7 +284,7 @@ svg.addEventListener('keydown',e=>{
   const g=e.target.closest('.component');if(!g)return;
   if(e.key==='Enter'||e.key===' '){e.preventDefault();select(g.dataset.id,true);return;}
   const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!delta)return;
-  e.preventDefault();selected=g.dataset.id;const b=part(),step=(snap()||.05)*(e.shiftKey?4:1);commit(movePart(design,b.id,b.x+delta[0]*step,b.y+delta[1]*step),'Component moved.');select(b.id,true);
+  e.preventDefault();selected=g.dataset.id;activeGroup=selectedGroup()?.id??activeGroup;const b=part(),step=(snap()||.05)*(e.shiftKey?4:1);commit(movePart(design,b.id,b.x+delta[0]*step,b.y+delta[1]*step),selectedGroup()?'Group moved.':'Component moved.');select(b.id,true);
 });
 function download(content,type,name){const url=URL.createObjectURL(content instanceof Blob?content:new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 let exporting=false;
@@ -232,7 +316,7 @@ $('export-pdf').addEventListener('click',()=>exportFile($('export-pdf'),async()=
 $('import').addEventListener('click',()=>$('file').click());
 $('file').addEventListener('change',async()=>{
   const f=$('file').files[0];if(!f)return;
-  try{if(f.size>1024*1024)throw Error('Design file exceeds 1 MB.');const next=normalizeDesign(JSON.parse(await f.text()));selected=next.parts[0]?.id??null;commit(next,'Design imported.');save();}
+  try{if(f.size>1024*1024)throw Error('Design file exceeds 1 MB.');const next=normalizeDesign(JSON.parse(await f.text()));selected=next.parts[0]?.id??null;activeGroup=groupForPart(next,selected)?.id??next.groups[0]?.id??null;commit(next,'Design imported.');save();}
   catch(e){status('Could not open design: '+e.message);$('warnings').classList.add('problem');$('warnings').textContent='Could not open design: '+e.message;}
   finally{$('file').value='';}
 });
