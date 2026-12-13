@@ -4,6 +4,7 @@ import {
   inspectDesign,
   undersideProjection,
   playerNumber,
+  recessProjection,
 } from '../model.mjs';
 import type { Design, ComponentGroup } from '../model.mjs';
 import { $, el, factor, shown, units, errorMessage } from './dom.mjs';
@@ -124,7 +125,7 @@ export function openGroupDuplicate({ getDesign, currentGroup, commitCopy }: Acti
           : 'Original component labels will be kept.';
       const warnings = inspectDesign(next);
       const underside = undersideProjection(next);
-      const combined = [...warnings, ...underside.warnings];
+      const combined = [...warnings, ...underside.warnings, ...recessProjection(next).warnings];
       feedback.textContent = combined.length
         ? combined.slice(0, 5).join(' ') +
           (combined.length > 5 ? ' Additional conflicts: ' + (combined.length - 5) + '.' : '')

@@ -1,4 +1,5 @@
 import type { Design, Component } from '../model.mjs';
+import { mountingThickness, recessProjection } from '../model.mjs';
 import { getButtonProfile, profileName } from './button-profiles.mjs';
 import { getDeckOption } from './deck-profiles.mjs';
 
@@ -11,7 +12,7 @@ export interface RecessAdvice {
 }
 
 export function recessAdvisories(design: Design): RecessAdvice[] {
-  const thickness = design.panel.thickness * MM;
+  const { affected } = recessProjection(design);
   const out: RecessAdvice[] = [];
   const add = (p: Component, marker: string, message: string): void => {
     out.push({
@@ -29,6 +30,17 @@ export function recessAdvisories(design: Design): RecessAdvice[] {
       : deck
         ? deck.profile.manufacturer + ' ' + deck.profile.model
         : 'Unknown reference';
+    const local = mountingThickness(design, p, affected);
+    if (local === null) {
+      add(
+        p,
+        '?',
+        name +
+          ': planned recess operations conflict; local thickness comparison withheld. Resolve the interference before considering another reduction.',
+      );
+      continue;
+    }
+    const thickness = local * MM;
     const range = button?.panelThicknessMm;
     if (range) {
       if (thickness > range.max + 1e-7) {
@@ -41,11 +53,13 @@ export function recessAdvisories(design: Design): RecessAdvice[] {
           p,
           'R ' + mm(thickness - range.max),
           name +
-            ': full panel ' +
+            (p.recess ? ': planned local material ' : ': full panel ') +
             mm(thickness) +
             '; documented maximum ' +
             mm(range.max) +
-            '. Minimum local reduction by arithmetic: ' +
+            (p.recess
+              ? '. Minimum additional reduction by arithmetic: '
+              : '. Minimum local reduction by arithmetic: ') +
             mm(thickness - range.max) +
             '. ' +
             (range.min === null

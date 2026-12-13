@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { exportSvg } from './.build/editor/exports.mjs';
 import { gzipSync } from 'node:zlib';
 import { recessAdvisories } from './.build/editor/hardware/recess-advice.mjs';
 import { encodeShare, decodeShare, MAX_SHARE_TOKEN } from './.build/editor/editor/share-codec.mjs';
@@ -52,6 +53,9 @@ import {
   legendDescription,
   legendSymbols,
   setUndersideEnvelope,
+  setRecessPocket,
+  recessProjection,
+  mountingThickness,
   undersideProjection,
   undersideCoverage,
   setDesignTitle,
@@ -1087,4 +1091,61 @@ void test('player group duplication renames only matching explicit player prefix
       .map((p) => p.label),
     labels,
   );
+});
+
+void test('measured recess preserves through-opening, local material and design compatibility', async () => {
+  const original = applyButtonProfile(defaultDesign(), 'b1', 'sanwa-obsf-30');
+  const d = setRecessPocket(original, 'b1', { diameter: 1.5, depth: 0.625 });
+  const part = component(d, 'b1');
+  assert.equal(d.version, 2);
+  assert.equal(part.hole, component(original, 'b1').hole);
+  assert.equal(d.panel.thickness, 0.75);
+  assert.equal(mountingThickness(d, part), 0.125);
+  assert.deepEqual(recessProjection(d).warnings, []);
+  assert.match(
+    hardwareReferenceWarnings(d).join(' '),
+    /Planned local material thickness 3.175 mm is not above/,
+  );
+  assert.deepEqual(recessAdvisories(d), []);
+  assert.deepEqual(await decodeShare(await encodeShare(d)), d);
+  assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(d)) as unknown), d);
+  assert.deepEqual(component(setRecessPocket(d, 'b1', undefined), 'b1'), component(original, 'b1'));
+  assert.throws(() => normalizeDesign({ ...d, version: 1 }));
+  assert.throws(
+    () => normalizeDesign({ ...d, panel: { ...d.panel, thickness: 0.625 } }),
+    /depth must be less/,
+  );
+  for (const invalid of [
+    { diameter: 1, depth: 0.5 },
+    { diameter: 1.5, depth: 0.75 },
+    { diameter: 1.5, depth: 0 },
+    { diameter: 1.5, depth: NaN },
+  ])
+    assert.throws(() => setRecessPocket(original, 'b1', invalid));
+  const unknown = normalizeDesign({
+    ...original,
+    version: 2,
+    parts: [createPart('spinner', 's', 4, 4)],
+  });
+  assert.throws(
+    () => setRecessPocket(unknown, 's', { diameter: 1.5, depth: 0.5 }),
+    /known through-opening/,
+  );
+  const overlap = setRecessPocket(d, 'b2', { diameter: 2, depth: 0.5 });
+  const projection = recessProjection(overlap);
+  assert.ok(projection.affected.has('b1') && projection.affected.has('b2'));
+  assert.ok(
+    projection.warnings.some((w) => w.includes('recess /') && w.includes('overlap or touch')),
+  );
+  assert.equal(mountingThickness(overlap, component(overlap, 'b1')), null);
+  assert.match(hardwareReferenceWarnings(overlap).join(' '), /not assessed/);
+  assert.equal(required(recessAdvisories(overlap)[0]).marker, '?');
+  const edge = movePart(d, 'b1', 0, 5);
+  assert.ok(recessProjection(edge).warnings.some((w) => w.includes('panel outline')));
+  assert.match(exportSvg(d, 'clearance'), /data-recess-pocket="b1"/);
+  assert.equal(exportSvg(d, 'drill'), svgDocument({ ...original, version: 2 }, 'drill'));
+  const group = createGroup(resizePanel(d, 36, 12), 'p1', 'Player 1', ['b1']);
+  const copied = duplicateGroup(group, 'p1', 'p2', 'Player 2', ['copy'], 18, 0);
+  assert.deepEqual(component(copied, 'copy').recess, part.recess);
+  assert.deepEqual(component(movePart(copied, 'copy', 28, 5), 'copy').recess, part.recess);
 });

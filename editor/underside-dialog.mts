@@ -1,4 +1,9 @@
-import { setUndersideEnvelope, undersideProjection, undersideCoverage } from '../model.mjs';
+import {
+  setUndersideEnvelope,
+  undersideProjection,
+  undersideCoverage,
+  setRecessPocket,
+} from '../model.mjs';
 import type { Component, Design, UndersideEnvelope } from '../model.mjs';
 import { $, shown, units, factor, errorMessage } from './dom.mjs';
 
@@ -16,7 +21,7 @@ const fields = [
   ['underside-height', 'height'],
 ] as const;
 
-export function renderUndersideControls(part: Component | undefined): void {
+export function renderUndersideControls(part: Component | undefined, design: Design): void {
   $('underside-controls').hidden = !part;
   if (!part) return;
   const u = part.underside;
@@ -31,9 +36,47 @@ export function renderUndersideControls(part: Component | undefined): void {
       '.'
     : 'Footprint unknown. Measure the actual housing and required clearance.';
   $('underside-clear').hidden = !u;
+  const r = part.recess;
+  $('recess-summary').textContent = r
+    ? 'Blind pocket: ' +
+      shown(r.diameter) +
+      ' ' +
+      units() +
+      ' diameter × ' +
+      shown(r.depth) +
+      ' ' +
+      units() +
+      ' depth; remaining material ' +
+      shown(design.panel.thickness - r.depth) +
+      ' ' +
+      units() +
+      '.'
+    : 'No measured recess. Review thickness advisory before planning one.';
+  $('recess-edit').disabled = part.hole === null;
+  $('recess-clear').hidden = !r;
 }
 
 export function initializeUndersideDialog({ getDesign, getPart, commit, safe }: Actions): void {
+  $('recess-edit').addEventListener('click', () => {
+    void import('./recess-dialog.mjs')
+      .then(({ openRecessDialog }) => openRecessDialog({ getDesign, getPart, commit, safe }))
+      .catch((e: unknown) =>
+        safe(() => {
+          throw e;
+        }),
+      );
+  });
+  $('recess-clear').addEventListener('click', () =>
+    safe(() => {
+      const part = getPart();
+      if (!part?.recess) return;
+      commit(
+        setRecessPocket(getDesign(), part.id, undefined),
+        'Recess cleared. Through-opening unchanged.',
+      );
+      $('recess-edit').focus();
+    }),
+  );
   const dialog = $('underside-dialog');
   let draft: {
     source: Design;

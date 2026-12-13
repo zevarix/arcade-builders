@@ -40,6 +40,10 @@ Version two preserves the legacy component fields and adds the kinds `trackball`
 
 Adding a trackball or spinner explicitly changes the active design to version two. Legacy designs remain version one; ordinary edits never promote them. A version-two file is intentionally rejected by a version-one editor. Separate local save slots protect extended designs from older editors. Keep portable JSON backups; importing a version-one design or intentionally resetting/undoing back to version one replaces the active extended save.
 
+## Optional measured blind recess (version 2)
+
+A control with a known circular opening can store `recess`, for example `{"diameter":1.5,"depth":0.5}`. Both numbers are canonical inches. The circular pocket is centered on the control, extends upward from the underside, and must have a diameter larger than the through-opening and a positive depth smaller than panel thickness (diameter 0.125–60 in; depth 0.001–2 in, subject to those constraints). Omit this field when no recess is planned. It never changes the through-opening. Conflict checks compare planned circular operations and the panel boundary; local material thickness is withheld when conflicts exist. Earlier v2 editors may omit this optional metadata when resaving, so preserve portable JSON backups.
+
 ## Optional measured underside envelope (version 2)
 
 Any control in version two may contain `underside`, an axis-aligned rectangular projection measured independently of its visible diameter and panel opening. Example: `{"width":3,"depth":2,"offsetX":0.25,"offsetY":-0.5,"height":null}`. Width/depth are positive inches (0.125–60); signed center offsets are inches relative to the component center (-60 to 60). Height is inches below the panel underside (0.01–60), or null when unknown. Omit the entire object for an unknown footprint. These are user-entered measurements, not catalog-derived mounting geometry.

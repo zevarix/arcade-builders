@@ -278,7 +278,7 @@ function fields() {
   }
   renderHardwareReference(b, design);
   renderLegendControls(b);
-  renderUndersideControls(b);
+  renderUndersideControls(b, design);
   groupFields();
   $('undo').disabled = !history.canUndo;
   $('redo').disabled = !history.canRedo;

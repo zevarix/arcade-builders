@@ -1,6 +1,12 @@
 import { hardwareCatalog, assessPanelThickness } from './catalog.mjs';
 import type { ButtonProfile } from './catalog.mjs';
-import { createPart, isButtonControl, normalizeDesign } from '../model.mjs';
+import {
+  createPart,
+  isButtonControl,
+  normalizeDesign,
+  mountingThickness,
+  recessProjection,
+} from '../model.mjs';
 import type { Component, Design } from '../model.mjs';
 
 // The source catalog remains in millimeters. Store exact converted dimensions
@@ -76,11 +82,18 @@ function mmText(value: number): string {
   return String(Math.round(value * 10000) / 10000) + ' mm';
 }
 
-export function thicknessNote(profile: ButtonProfile, thicknessInches: number): string {
+export function thicknessNote(
+  profile: ButtonProfile,
+  thicknessInches: number | null,
+  local = false,
+): string {
+  if (thicknessInches === null)
+    return 'Mounting thickness not assessed because planned recess operations conflict.';
   const thickness = thicknessInches * MM_PER_INCH;
   const range = profile.panelThicknessMm;
   const assessment = assessPanelThickness(profile, thickness);
-  const panel = 'Full panel thickness ' + mmText(thickness);
+  const panel =
+    (local ? 'Planned local material thickness ' : 'Full panel thickness ') + mmText(thickness);
   if (range === null) return panel + '; allowable mounting thickness is not documented.';
   const limit =
     range.min === null
@@ -102,7 +115,11 @@ export function thicknessNote(profile: ButtonProfile, thicknessInches: number): 
 // manual dimension edit can make the stored geometry differ; report it, do not
 // recalculate it. A half-unit of the editor's four-decimal inch display is
 // allowed for display rounding only, not as a machining tolerance.
-export function referenceNotes(part: Component, thicknessInches: number): string[] {
+export function referenceNotes(
+  part: Component,
+  thicknessInches: number,
+  effective: number | null = part.recess ? null : thicknessInches,
+): string[] {
   if (!part.hardwareProfileId) return [];
   const profile = getButtonProfile(part.hardwareProfileId);
   if (!profile)
@@ -119,7 +136,7 @@ export function referenceNotes(part: Component, thicknessInches: number): string
     notes.push('Saved dimensions differ from the current reference. They have not been changed.');
   if (profile.flangeDiameterMm === null)
     notes.push('Manufacturer flange diameter is unknown; the outer diameter is user-supplied.');
-  notes.push(thicknessNote(profile, thicknessInches));
+  notes.push(thicknessNote(profile, effective, part.recess !== undefined));
   notes.push(
     'Physical fit is not tested; hidden hardware, retention and connector clearances are not checked.',
   );
@@ -128,6 +145,7 @@ export function referenceNotes(part: Component, thicknessInches: number): string
 
 export function hardwareReferenceWarnings(design: Design): string[] {
   const warnings: string[] = [];
+  const { affected } = recessProjection(design);
   for (const part of design.parts) {
     const reference = referenceName(part);
     if (reference)
@@ -136,7 +154,11 @@ export function hardwareReferenceWarnings(design: Design): string[] {
           ' (' +
           reference +
           '): ' +
-          referenceNotes(part, design.panel.thickness).join(' '),
+          referenceNotes(
+            part,
+            design.panel.thickness,
+            mountingThickness(design, part, affected),
+          ).join(' '),
       );
   }
   return warnings;

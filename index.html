@@ -359,6 +359,11 @@
                     <button id="underside-edit" type="button">Edit measured footprint</button>
                     <button id="underside-clear" type="button" hidden>Clear footprint</button>
                   </div>
+                  <p id="recess-summary" class="group-hint"></p>
+                  <div class="actions">
+                    <button id="recess-edit" type="button">Edit recess</button>
+                    <button id="recess-clear" type="button" hidden>Clear recess</button>
+                  </div>
                 </div>
                 <div id="legend-controls" class="legend-controls" hidden>
                   <h3>Button face</h3>
@@ -553,6 +558,35 @@
             <button id="share-accept" type="button" class="primary" hidden>
               Open shared design
             </button>
+          </form>
+        </dialog>
+        <dialog id="recess-dialog" aria-labelledby="recess-title">
+          <div class="layout-dialog-heading">
+            <span class="eyebrow">Underside machining plan</span>
+            <h1 id="recess-title">Measured round recess</h1>
+            <p id="recess-context" class="group-hint"></p>
+          </div>
+          <p class="group-hint">
+            Concentric blind pocket from the underside. Enter actual dimensions; the through-opening
+            remains unchanged.
+          </p>
+          <div class="fields layout-spacing">
+            <label
+              >Pocket diameter <input id="recess-diameter" type="number" step="any" autofocus
+            /></label>
+            <label>Pocket depth <input id="recess-depth" type="number" step="any" /></label>
+          </div>
+          <div class="layout-preview">
+            <svg
+              id="recess-preview"
+              role="img"
+              aria-label="Cross-section of planned remaining material and recess"
+            ></svg>
+          </div>
+          <p id="recess-feedback" class="layout-feedback" role="status"></p>
+          <form method="dialog" class="actions layout-dialog-actions">
+            <button value="cancel">Cancel</button>
+            <button id="recess-apply" type="button" class="primary" disabled>Apply recess</button>
           </form>
         </dialog>
         <dialog id="group-duplicate-dialog" aria-labelledby="duplicate-group-title">
