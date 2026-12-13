@@ -527,6 +527,7 @@ void test('layout dialog previews six-button Mortal Kombat without modifying the
     const before = await stored(page);
     await page.locator('#group-layout').click();
     const dialog = page.locator('#layout-dialog');
+    await dialog.waitFor();
     assert.equal(await dialog.isVisible(), true);
     await page.locator('#layout-preset').selectOption('mortal-kombat');
     assert.equal(await page.locator('#layout-vertical').isDisabled(), true);
@@ -692,6 +693,7 @@ void test('default editor light and dark accessibility, including the layout dia
     await page.locator('#new-group').click();
     await page.locator('#group-members input[data-part-id="b2"]').check();
     await page.locator('#group-layout').click();
+    await page.locator('#layout-dialog').waitFor();
     await checkAccessibility(page, 'layout dialog');
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('#layout-dialog').isVisible(), false);
@@ -1430,6 +1432,7 @@ void test('Mortal Kombat row and hybrid layouts expose distinct choices and pres
       await page.locator('#group-members input[data-part-id="' + id + '"]').check();
     const before = await stored(page);
     await page.locator('#group-layout').click();
+    await page.locator('#layout-dialog').waitFor();
     const select = page.locator('#layout-preset');
     assert.equal(
       await select
