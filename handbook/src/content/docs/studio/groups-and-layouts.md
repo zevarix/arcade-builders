@@ -21,7 +21,7 @@ You can change the color or diameter of one member independently. Group outlines
 
 Select the source group and choose **Duplicate group**. Give the copy its own group name (for example Player 2), and enter X/Y offsets in the displayed measurement units. The preview suggests a placement beside the original and uses blue dashed outlines for the copied controls. Enlarge the panel first if there is not enough room; duplication never changes its dimensions or independently moves members to fit. Review overlap and known underside projection warnings before applying.
 
-The copy receives new component and group identities, retaining relative spacing, component labels, colors, legends, hardware references and measured footprints. Move or edit either group independently. Rename the copied component labels as needed. The whole copy is one undoable edit.
+The copy receives new component and group identities, retaining relative spacing, colors, legends, hardware references and measured footprints. If the source and destination have explicit player numbers (Player 1, P1, Player 2, P2), **Rename player prefixes** is enabled by default. The preview lists matching copied label changes, such as `p1: A` to `p2: A`. Unrelated labels, mismatched prefixes, and labels that would exceed 60 characters are kept. Uncheck to retain all labels. The original group and face legends remain unchanged. Move or edit either group independently. The whole copy is one undoable edit.
 
 ## Layout presets
 

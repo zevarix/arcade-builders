@@ -34,6 +34,7 @@ import {
   createPart,
   createGroup,
   duplicateGroup,
+  playerNumber,
   groupForPart,
   setGroupMember,
   removeGroup,
@@ -1005,4 +1006,85 @@ void test('recess advisories derive documented excess without inventing pocket g
   assert.match(ambiguous.message, /Confirm actual stack and trim/);
   const thin = normalizeDesign({ ...ball, panel: { ...ball.panel, thickness: 0.5 } });
   assert.deepEqual(recessAdvisories(thin), []);
+});
+
+void test('player group duplication renames only matching explicit player prefixes', () => {
+  const base = defaultDesign();
+  const labels = [
+    'p1: a',
+    'P1: Guide',
+    'Player 1: Start',
+    'P10: X',
+    'Button 1',
+    'P2: B',
+    '  PLAYER  1 - Y',
+    'P1ABC',
+    'p1: ' + 'x'.repeat(56),
+  ];
+  const source = normalizeDesign({
+    ...base,
+    panel: { ...base.panel, width: 36 },
+    parts: base.parts.map((p, i) => ({ ...p, label: required(labels[i]) })),
+    groups: [{ id: 'p1', label: 'player 1', members: base.parts.map((p) => p.id) }],
+  });
+  const ids = source.parts.map((p) => 'copy-' + p.id);
+  const copy = (destination: string, rename = true) =>
+    duplicateGroup(source, 'p1', 'new-group', destination, ids, 18, 0, rename);
+  const renamed = copy('Player 2');
+  assert.deepEqual(
+    renamed.parts.slice(source.parts.length).map((p) => p.label),
+    [
+      'p2: a',
+      'P2: Guide',
+      'Player 2: Start',
+      'P10: X',
+      'Button 1',
+      'P2: B',
+      '  PLAYER  2 - Y',
+      'P1ABC',
+      'p2: ' + 'x'.repeat(56),
+    ],
+  );
+  assert.deepEqual(renamed.parts.slice(0, source.parts.length), source.parts);
+  assert.deepEqual(
+    copy('Player 2', false)
+      .parts.slice(source.parts.length)
+      .map((p) => p.label),
+    labels,
+  );
+  assert.deepEqual(
+    copy('Side B')
+      .parts.slice(source.parts.length)
+      .map((p) => p.label),
+    labels,
+  );
+  assert.deepEqual(
+    copy('P1')
+      .parts.slice(source.parts.length)
+      .map((p) => p.label),
+    labels,
+  );
+  assert.equal(required(copy('P10').parts.at(-1)).label, labels.at(-1));
+  assert.equal(required(copy('P10').parts[source.parts.length]).label, 'p10: a');
+  for (const [input, expected] of [
+    [' P2 ', 2],
+    ['player  3', 3],
+    ['P10', 10],
+    ['P01', null],
+    ['Player 0', null],
+    ['Player 1000', null],
+    ['Team 1', null],
+    ['Player 1 copy', null],
+  ] as const)
+    assert.equal(playerNumber(input), expected);
+  const unnumbered = normalizeDesign({
+    ...source,
+    groups: [{ ...required(source.groups[0]), label: 'Left side' }],
+  });
+  assert.deepEqual(
+    duplicateGroup(unnumbered, 'p1', 'new-group', 'Player 2', ids, 18, 0)
+      .parts.slice(source.parts.length)
+      .map((p) => p.label),
+    labels,
+  );
 });
