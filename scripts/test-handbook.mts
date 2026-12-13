@@ -115,6 +115,11 @@ void test('combined Pages build has working handbook navigation, local assets an
     await page.goto(origin + mount + '/');
     await page.locator('.component').first().waitFor();
     assert.equal(await page.title(), 'Arcade Builders — Arcade Stick Layout Designer');
+    const favicon = await page.locator('link[rel~="icon"]').getAttribute('href');
+    assert.equal(
+      (await page.request.get(new URL(required(favicon), page.url()).href)).status(),
+      200,
+    );
     const publicRoot = mount
       ? 'https://zevarix.github.io/arcade-builders/'
       : 'https://arcade.builders/';
@@ -212,6 +217,10 @@ void test('combined Pages build has working handbook navigation, local assets an
       assert.equal(required(response).status(), 200, route);
       const h1 = page.locator('main h1');
       assert.equal(await h1.count(), 1, route);
+      const icon = required(await page.locator('link[rel~="icon"]').getAttribute('href'));
+      const iconResponse = await page.request.get(new URL(icon, page.url()).href);
+      assert.equal(iconResponse.status(), 200, route + ' favicon');
+      assert.match(iconResponse.headers()['content-type'] ?? '', /image\/png/);
       assert.equal(
         await page.locator('link[rel=canonical]').getAttribute('href'),
         'https://' + (mount ? 'zevarix.github.io' : 'arcade.builders') + route,

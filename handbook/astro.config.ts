@@ -14,6 +14,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'Arcade Builders Handbook',
+      favicon: '/favicon.png',
       description: 'Design, build, wire and test your own arcade controllers and cabinets.',
       components: {
         MarkdownContent: './src/components/MarkdownContent.astro',

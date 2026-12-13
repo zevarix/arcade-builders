@@ -19,6 +19,7 @@ const initialAssets = [
   'vendor/themes.css',
   'vendor/themes.mjs',
   'brand/web/logo-full-color.webp',
+  'brand/web/favicon.png',
 ];
 export async function checkAssetBudget(output: string): Promise<void> {
   let initial = 0;

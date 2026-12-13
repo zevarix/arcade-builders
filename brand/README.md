@@ -44,3 +44,5 @@ To regenerate the derivatives, run npm ci to install the pinned sharp 0.35.5 dev
 
 The supplied social-preview.jpg is served as social-card metadata. The
 original banner is used in the repository README.
+
+The generated 64×64 PNG favicon contains the existing full-color mark on its midnight surface, without cropping. The generator copies it into the handbook public assets so standalone development and the combined site use the same icon.

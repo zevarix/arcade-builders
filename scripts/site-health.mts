@@ -40,14 +40,15 @@ export function sitemapRoutes(xml: string): string[] {
   assert.equal(new Set(urls).size, urls.length, 'Duplicate sitemap URL');
   for (const url of urls) {
     const value = new URL(url);
-    assert.equal(value.origin, new URL(publicRoot).origin, 'Unexpected sitemap origin');
+    if (value.origin !== 'https://arcade.builders') throw Error('Unexpected sitemap origin');
     assert.ok(
       value.pathname === '/' || value.pathname.startsWith('/docs/'),
       'Unexpected sitemap route',
     );
     assert.ok(!value.search && !value.hash && !value.username && !value.password);
   }
-  assert.ok(urls.includes(publicRoot) && urls.includes(publicRoot + 'docs/'));
+  const canonicalUrls = new Set(urls);
+  assert.ok(canonicalUrls.has(publicRoot) && canonicalUrls.has(publicRoot + 'docs/'));
   return urls;
 }
 
