@@ -13,6 +13,10 @@ The editor saves the active design and appearance preferences in your browser's 
 
 The handbook stores reading preferences locally. Its search index is served with the site and searches in the browser.
 
+## Share links
+
+A share link is an explicit portable copy of the design encoded in a URL fragment. It is not a cloud save or encrypted storage. The site does not upload the payload, but people and services receiving the link can read it. Open a link only after reviewing the confirmation; invalid links do not replace local saves.
+
 ## Hosting and links
 
 The website is hosted on GitHub Pages. Hosting providers may process ordinary request information, such as IP addresses, to serve and secure the website. See [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). External references and sponsor links lead to independent websites with their own privacy practices.

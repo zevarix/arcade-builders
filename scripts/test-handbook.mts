@@ -123,6 +123,15 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
     await studioMode.getByRole('button', { name: 'Dark' }).click();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+    await page.locator('#share-design').click();
+    await page.locator('#share-link').waitFor();
+    const link = new URL(await page.locator('#share-link').inputValue());
+    assert.equal(link.origin, origin);
+    assert.equal(link.pathname, mount + '/');
+    assert.ok(link.hash.startsWith('#design=v1.'));
+    await page.locator('#share-close').click();
+    const archiveModule = await page.request.get(origin + mount + '/editor/archive.mjs');
+    assert.equal(archiveModule.status(), 200);
     const sharedModeCss = await page.request.get(origin + mount + '/vendor/mode-control.css');
     assert.equal(sharedModeCss.status(), 200);
     assert.deepEqual(await sharedModeCss.body(), await readFile('vendor/mode-control.css'));

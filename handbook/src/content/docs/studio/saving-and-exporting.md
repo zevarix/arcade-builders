@@ -15,6 +15,12 @@ Click **Save JSON** and store the file with your project. Open it later using **
 
 One active local design is retained per browser and origin. A version-two design is saved in a separate slot from the older version-one snapshot, so an older editor cannot overwrite the extended geometry. Intentionally returning to version one replaces the active extended save; keep JSON backups of both projects. Private browsing, clearing site data, using a different browser, or changing from a GitHub Pages address to a custom domain may isolate or erase local saves. Multiple open tabs share the save; the last committed edit wins. Keep separate JSON files when working on several designs.
 
+## Share a design link
+
+Select **Share design** to create a self-contained compressed link. The complete normalized JSON is gzip-compressed and encoded in a URL fragment after `#design=v1.`. The transport version is independent of the design version. Nothing is uploaded, and the fragment is not sent in ordinary HTTP requests. Anyone with the link can decode the design; it is not encrypted and may remain in browser history or messaging services.
+
+The recipient sees the title, panel size and component count before explicitly opening the shared design. **Keep current** leaves their workspace untouched. Opening replaces the active workspace and can be undone during the session. Save JSON backups first. Invalid, oversized or unsupported links do not modify the workspace. If compression is unavailable or a link is too large, share JSON instead.
+
 ## Choose an export
 
 | Format | What it contains | Use |
@@ -23,6 +29,9 @@ One active local design is retained per browser and origin. A version-two design
 | SVG | Vector panel geometry at physical dimensions | Drawing and further editing |
 | PNG | Raster preview, 3,000 px longest edge | Share a design |
 | PDF | US Letter plan, scaled overview, parts count, hole coordinates and warnings | Review and transfer measurements |
+| ZIP archive | One complete snapshot: JSON, layout and drilling SVG/PNG, PDF plan, clearance views when entered, manifest | Share or back up the entire package |
+
+**Export archive** creates a standard ZIP locally from one design snapshot and the selected units. It includes all listed views, not just the current canvas view. The manifest identifies the contents and limitations. Extract the JSON to reopen the design. No files are uploaded.
 
 The PDF includes visible layout warnings and individual documented button-reference limitations (including unknown or changed references and panel thickness comparisons). These are provisional planning notes, not a qualification of physical fit.
 

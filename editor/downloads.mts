@@ -68,6 +68,20 @@ export function initializeDownloads(getDesign: () => Design): void {
         );
       }),
   );
+  $('export-archive').addEventListener(
+    'click',
+    () =>
+      void exportFile($('export-archive'), async () => {
+        const snapshot = normalizeDesign(getDesign());
+        const measurementUnits = units();
+        const { buildArchive } = await import('./archive.mjs');
+        download(
+          await buildArchive(snapshot, measurementUnits, await loadPdfLib()),
+          'application/zip',
+          designFileStem(snapshot) + '-archive.zip',
+        );
+      }),
+  );
   $('export-pdf').addEventListener(
     'click',
     () =>
