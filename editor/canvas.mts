@@ -281,7 +281,8 @@ export function drawCanvas(
       transform: 'translate(' + b.x + ' ' + b.y + ')',
       role: 'button',
       tabindex: 0,
-      'aria-label': b.label + '. Arrow keys move.',
+      'aria-label': b.label + '. Arrow keys move; F2 edits.',
+      'aria-keyshortcuts': 'F2',
       'aria-pressed': b.id === selected,
     });
     g.append(

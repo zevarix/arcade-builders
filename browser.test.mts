@@ -2794,3 +2794,89 @@ void test('measured plate dialog retains orientation, unknown thickness and non-
     await context.close();
   }
 });
+
+void test('keyboard focus handoff reaches selected canvas and inspector without geometry changes', async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const page = await context.newPage(),
+    errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const key = (k: string) => page.keyboard.press(k);
+  const reach = async (selector: string, direction = 'Tab') => {
+    for (let i = 0; i < 180; i++) {
+      if (await page.evaluate((s) => document.activeElement?.matches(s) ?? false, selector))
+        return i;
+      await key(direction);
+    }
+    throw Error('Could not reach ' + selector + ' with ' + direction);
+  };
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    await reach('#part-list');
+    await key('Home');
+    await key('ArrowDown');
+    assert.equal(await page.locator('#part-list').inputValue(), 'b1');
+    assert.equal(await reach('#list-focus-canvas'), 1);
+    await key('Enter');
+    assert.equal(await reach('[data-id="b1"]'), 0);
+    const selected = page.locator('[data-id="b1"] .selection');
+    assert.equal(await selected.evaluate((e) => getComputedStyle(e).strokeDasharray), 'none');
+    assert.equal(await page.locator('[data-id="b1"]').getAttribute('aria-keyshortcuts'), 'F2');
+    assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')), null);
+    assert.equal(await page.locator('#undo').isEnabled(), false);
+    await key('ArrowRight');
+    const before = await stored(page);
+    assert.equal(component(before, 'b1').x, 9.525);
+    await key('F2');
+    assert.equal(await reach('#part-name'), 0);
+    assert.deepEqual(await stored(page), before);
+    await key('F2');
+    assert.equal(await reach('#part-name'), 0);
+    await reach('#part-inspector > summary', 'Shift+Tab');
+    await key('Enter');
+    assert.equal(await page.locator('#part-inspector').getAttribute('open'), null);
+    await reach('#edit-selected');
+    await key('Space');
+    assert.equal(await reach('#part-name'), 0);
+    assert.notEqual(await page.locator('#part-inspector').getAttribute('open'), null);
+    assert.equal(await reach('#inspector-focus-canvas', 'Shift+Tab'), 1);
+    await key('Space');
+    assert.equal(await reach('[data-id="b1"]'), 0);
+    await key('ArrowDown');
+    const moved = await stored(page);
+    assert.equal(component(moved, 'b1').y, component(before, 'b1').y + 0.125);
+    await reach('#undo', 'Shift+Tab');
+    await key('Enter');
+    assert.deepEqual(await stored(page), before);
+    await reach('#redo');
+    await key('Enter');
+    assert.deepEqual(await stored(page), moved);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await reach('#edit-selected');
+    await key('Enter');
+    assert.equal(await reach('#part-name'), 0);
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true,
+    );
+    await checkAccessibility(page, 'focus handoff mobile');
+    assert.deepEqual(await stored(page), moved);
+    await page.locator('#file').setInputFiles({
+      name: 'empty.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({ ...defaultDesign(), parts: [], groups: [] })),
+    });
+    await page.waitForFunction(
+      () => document.getElementById('status')?.textContent === 'Design imported.',
+    );
+    assert.equal(await page.locator('#edit-selected').isEnabled(), false);
+    assert.equal(await page.locator('#list-focus-canvas').isEnabled(), false);
+    assert.equal(await page.locator('#part-inspector').isVisible(), false);
+    assert.deepEqual(errors, []);
+  } catch (e) {
+    await captureFailure([page]);
+    throw e;
+  } finally {
+    await context.close();
+  }
+});

@@ -300,6 +300,14 @@ button:disabled {
   stroke-width: 0.055;
   stroke-dasharray: 0.14 0.09;
 }
+.component:focus .selection {
+  stroke-dasharray: none;
+  stroke-width: 0.085;
+}
+.focus-canvas {
+  width: 100%;
+  margin: 6px 0 10px;
+}
 .component .selection {
   fill: none;
   stroke: transparent;
