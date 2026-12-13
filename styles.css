@@ -205,6 +205,21 @@ button:disabled {
 .primary:hover {
   background: var(--ink-hover);
 }
+.design-title-field {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+#design-title {
+  width: min(100%, 28rem);
+  margin-top: 4px;
+}
+.topbar > div:first-child {
+  min-width: 0;
+  flex: 1;
+}
 .editor {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 292px;

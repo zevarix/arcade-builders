@@ -15,6 +15,10 @@ The studio is the working surface where you design the controller's top panel. I
 - The right inspector (below the drawing on narrow screens) has independently collapsible Enclosure, Components, Arrangement and Selected component sections. Select their headers to expand or collapse them; the browser remembers your choices. Enclosure and Arrangement start collapsed, while Components and Selected component start open. Face and rim colors are at the top of the selected component section. Selecting a different control or adding one opens that section.
 - The project actions open or save JSON and export drawings and plans.
 
+## Name the layout
+
+Enter a Layout title at the top of the studio. The name is saved with the design, can be undone, and is used in download filenames and the PDF plan. Leave it blank for an untitled design.
+
 ## Set the panel
 
 Enter width and depth from the intended outside top-panel dimensions. Thickness and corner radius describe the top piece, not the entire controller box. Resizing the panel leaves controls at their existing coordinates; they may now extend outside it. Inspect the warnings instead of assuming a resize fixes the layout.

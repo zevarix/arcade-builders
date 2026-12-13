@@ -50,6 +50,7 @@ export interface ComponentGroup {
 }
 export interface Design {
   version: 1 | 2;
+  title?: string;
   panel: Panel;
   parts: Component[];
   groups: ComponentGroup[];
@@ -426,6 +427,29 @@ export function undersideCoverage(design: Design): string {
   );
 }
 
+// Title is portable metadata, never geometry. A blank edit removes it.
+export function setDesignTitle(design: Design, title: string): Design {
+  if (title.length > 100 || hasControlCharacters(title)) throw Error('Invalid layout title');
+  const next = { ...design };
+  if (!title.trim()) delete next.title;
+  else next.title = title.trim();
+  return normalizeDesign(next);
+}
+
+// Keep names portable and bounded. Prefix prevents reserved Windows device
+// names (CON, NUL, etc.); the unnamed layout keeps its historic filenames.
+export function designFileStem(design: Design): string {
+  const slug = (design.title ?? '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80)
+    .replace(/-+$/g, '');
+  return slug ? 'arcade-' + slug : 'arcade-controller';
+}
+
 export function normalizeDesign(raw: unknown): Design {
   if (
     !isRecord(raw) ||
@@ -523,7 +547,16 @@ export function normalizeDesign(raw: unknown): Design {
     });
     return { id: groupId, label: name(g['label']), members };
   });
-  return { version, panel, parts, groups };
+  const title = raw['title'];
+  if (
+    title !== undefined &&
+    (typeof title !== 'string' ||
+      !title.trim() ||
+      title.length > 100 ||
+      hasControlCharacters(title))
+  )
+    throw Error('Invalid layout title');
+  return { version, ...(title === undefined ? {} : { title }), panel, parts, groups };
 }
 export function resizePanel(design: Design, width: number, depth: number): Design {
   return normalizeDesign({
@@ -1091,7 +1124,9 @@ function clearanceSvg(d: Design): string {
     ' ' +
     p.depth +
     '">\n' +
-    '<title>Arcade Builders — underside projection, not cuts</title><desc>' +
+    '<title>' +
+    (d.title === undefined ? 'Arcade Builders' : esc(d.title) + ' | Arcade Builders') +
+    ' — underside projection, not cuts</title><desc>' +
     esc([undersideCoverage(d), ...u.warnings].join(' ')) +
     '</desc>' +
     '<rect width="' +
@@ -1211,7 +1246,9 @@ export function svgDocument(raw: unknown, mode: DrawingMode = 'layout'): string 
     p.width +
     ' ' +
     p.depth +
-    '">\n<title>Arcade Builders — ' +
+    '">\n<title>' +
+    (d.title === undefined ? 'Arcade Builders' : esc(d.title) + ' | Arcade Builders') +
+    ' — ' +
     (drill ? 'provisional drilling layout' : 'controller layout') +
     '</title>\n<rect x=".025" y=".025" width="' +
     (p.width - 0.05) +

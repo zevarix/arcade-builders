@@ -1,4 +1,4 @@
-import { normalizeDesign, svgDocument } from '../model.mjs';
+import { normalizeDesign, svgDocument, designFileStem } from '../model.mjs';
 import type { Design } from '../model.mjs';
 import { buildPlan, pngImage } from '../exports.mjs';
 import { $, drawingMode, units, errorMessage } from './dom.mjs';
@@ -45,14 +45,14 @@ export function initializeDownloads(getDesign: () => Design): void {
     download(
       JSON.stringify(getDesign(), null, 2) + '\n',
       'application/json',
-      'arcade-controller.json',
+      designFileStem(getDesign()) + '.json',
     ),
   );
   $('export').addEventListener('click', () =>
     download(
       svgDocument(getDesign(), drawingMode()),
       'image/svg+xml',
-      'arcade-controller-' + $('view').value + '.svg',
+      designFileStem(getDesign()) + '-' + drawingMode() + '.svg',
     ),
   );
   $('export-png').addEventListener(
@@ -61,7 +61,11 @@ export function initializeDownloads(getDesign: () => Design): void {
       void exportFile($('export-png'), async () => {
         const snapshot = normalizeDesign(getDesign()),
           mode = drawingMode();
-        download(await pngImage(snapshot, mode), 'image/png', 'arcade-controller-' + mode + '.png');
+        download(
+          await pngImage(snapshot, mode),
+          'image/png',
+          designFileStem(snapshot) + '-' + mode + '.png',
+        );
       }),
   );
   $('export-pdf').addEventListener(
@@ -73,7 +77,7 @@ export function initializeDownloads(getDesign: () => Design): void {
         download(
           new Uint8Array(await buildPlan(snapshot, await loadPdfLib(), measurementUnits)),
           'application/pdf',
-          'arcade-controller-build-plan.pdf',
+          designFileStem(snapshot) + '-build-plan.pdf',
         );
       }),
   );

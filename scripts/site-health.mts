@@ -114,6 +114,10 @@ export async function checkPublicSite(allowPendingCertificate: boolean): Promise
     assert.equal(await page.locator('.component').count(), 9);
     assert.equal(await page.evaluate(() => isSecureContext), secure);
     if (secure) {
+      // The inspector now starts with Arrangement collapsed. Exercise the
+      // visible disclosure, not hidden controls or forced clicks.
+      const arrangement = page.locator('#arrangement-inspector:not([open]) > summary');
+      if (await arrangement.isVisible()) await arrangement.click();
       await page.locator('#new-group').click();
       await page.locator('#group-members input[data-part-id="b2"]').check();
       await page.waitForFunction(() => document.querySelectorAll('.group-outline').length === 1);

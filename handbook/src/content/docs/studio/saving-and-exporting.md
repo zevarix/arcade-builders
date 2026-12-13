@@ -9,6 +9,8 @@ The studio saves the current design automatically in browser storage. It reports
 
 ## Keep a portable project
 
+Give your layout a title to identify it when reopening or sharing files. The title is saved in JSON, SVG document metadata and the PDF plan. Download filenames use a bounded, portable version of the title; PNG uses the filename rather than adding text inside the physical drawing. Untitled designs keep their existing filenames.
+
 Click **Save JSON** and store the file with your project. Open it later using **Open design**. The file contains panel geometry, controls, any optional button reference IDs, decorative face legends and groups. Older editors may discard legend metadata if they resave a newer file; keep the original JSON. Exact saved dimensions remain authoritative. Older version-one files without group metadata can still be opened.
 
 One active local design is retained per browser and origin. A version-two design is saved in a separate slot from the older version-one snapshot, so an older editor cannot overwrite the extended geometry. Intentionally returning to version one replaces the active extended save; keep JSON backups of both projects. Private browsing, clearing site data, using a different browser, or changing from a GitHub Pages address to a custom domain may isolate or erase local saves. Multiple open tabs share the save; the last committed edit wins. Keep separate JSON files when working on several designs.

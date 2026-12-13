@@ -48,6 +48,8 @@ import {
   setUndersideEnvelope,
   undersideProjection,
   undersideCoverage,
+  setDesignTitle,
+  designFileStem,
 } from './.build/editor/model.mjs';
 void test('preserves the dockable layout and editable panel dimensions', () => {
   const design = defaultDesign();
@@ -820,4 +822,37 @@ void test('Mortal Kombat row and hybrid variants retain separate counts, roles a
   }
   assert.deepEqual(applyGroupLayout(result, 'mk', seven, 2, 1.5), result);
   assert.throws(() => applyGroupLayout(grouped, 'mk', seven, 0.5, 0.5), /overlap/);
+});
+
+void test('optional layout titles preserve measured geometry and produce safe filenames', () => {
+  const base = defaultDesign();
+  assert.equal(designFileStem(base), 'arcade-controller');
+  for (const version of [1, 2] as const) {
+    const source = normalizeDesign({ ...base, version });
+    const titled = setDesignTitle(source, '  Café / CON: <test>  ');
+    assert.equal(titled.title, 'Café / CON: <test>');
+    assert.equal(titled.version, version);
+    assert.deepEqual(titled.parts, source.parts);
+    assert.deepEqual(titled.groups, source.groups);
+    assert.deepEqual(titled.panel, source.panel);
+    assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(titled)) as unknown), titled);
+    assert.equal(designFileStem(titled), 'arcade-cafe-con-test');
+    for (const mode of ['layout', 'drill', 'clearance'] as const) {
+      const svg = svgDocument(titled, mode);
+      assert.match(svg, /<title>Café \/ CON: &lt;test&gt; \| Arcade Builders/);
+      assert.equal(
+        svg.replace('Café / CON: &lt;test&gt; | Arcade Builders', 'Arcade Builders'),
+        svgDocument(source, mode),
+      );
+    }
+    assert.equal(resizePanel(titled, 20, 12).title, titled.title);
+    assert.equal(movePart(titled, 'b1', 10, 5).title, titled.title);
+    assert.deepEqual(setDesignTitle(titled, ' '), source);
+    for (const invalid of [null, 123, '', ' ', 'x'.repeat(101), 'bad\nname', 'bad\u007f'])
+      assert.throws(() => normalizeDesign({ ...source, title: invalid }), /Invalid layout title/);
+    assert.throws(() => setDesignTitle(source, '\n'), /Invalid layout title/);
+  }
+  assert.equal(designFileStem(setDesignTitle(base, '日本語')), 'arcade-controller');
+  assert.equal(designFileStem(setDesignTitle(base, 'NUL')), 'arcade-nul');
+  assert.equal(designFileStem(setDesignTitle(base, 'x'.repeat(100))).length, 87);
 });

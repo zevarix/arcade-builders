@@ -16,6 +16,7 @@ import {
   legendSymbols,
   legendArtwork,
   setButtonLegend,
+  setDesignTitle,
 } from './model.mjs';
 import type { Design, Component, ComponentKind, Point, ButtonLegend, LegendInk } from './model.mjs';
 import {
@@ -224,6 +225,7 @@ function legendInk(): LegendInk {
 }
 
 function fields() {
+  $('design-title').value = design.title ?? '';
   const p = design.panel,
     b = part(),
     f = factor();
@@ -330,6 +332,15 @@ for (const [id, k] of [
   $(id).addEventListener('change', () =>
     safe(() => commit({ ...design, panel: { ...design.panel, [k]: $(id).value } })),
   );
+$('design-title').addEventListener('change', () =>
+  safe(() => commit(setDesignTitle(design, $('design-title').value), 'Layout title updated.')),
+);
+$('design-title').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    $('design-title').blur();
+  }
+});
 $('part-list').addEventListener('change', () => select($('part-list').value));
 $('group-list').addEventListener('change', () => {
   activeGroup = $('group-list').value || null;

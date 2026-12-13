@@ -16,6 +16,8 @@ Arcade Builders can exchange editable designs with other software and AI assista
 
 The top-level version is the integer 1 for legacy designs or 2 for extended control-deck designs. Existing version-one files retain their meaning and are not automatically upgraded. All physical measurements are in inches, regardless of the interface's displayed units. X increases rightward from the left edge; Y increases toward the player from the rear edge. Component positions refer to centers.
 
+An optional top-level `title` identifies a design in either version. It is a nonblank string of at most 100 characters without control characters. Omit it for an untitled layout. Older editors may omit this metadata on resave. The title does not change panel dimensions, coordinates or cutting geometry.
+
 The panel contains width, depth, thickness, radius, color and trim. The parts array contains unique IDs, a kind (stick, button or auxiliary), label, X and Y, visible diameter, hole diameter, face color and rim color. Colors are six-digit hexadecimal RGB strings.
 
 Action and auxiliary buttons may include an optional `hardwareProfileId`: a lowercase, hyphen-separated catalog identifier of at most 64 characters. Joysticks cannot carry this button reference. The exact stored hole and outer diameters remain authoritative; a catalog update never changes them automatically. Safe unknown IDs are retained and flagged, with no network lookup. Older files without the field remain valid.
