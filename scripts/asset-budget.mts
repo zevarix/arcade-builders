@@ -16,6 +16,8 @@ const initialAssets = [
   'editor/history.mjs',
   'editor/hardware-dialog.mjs',
   'hardware/button-profiles.mjs',
+  'hardware/deck-catalog.mjs',
+  'hardware/deck-profiles.mjs',
   'hardware/catalog.mjs',
   'hardware/manufacturer-buttons.mjs',
   'editor/layout-dialog.mjs',

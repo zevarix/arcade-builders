@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as pdf from 'pdf-lib';
 import { defaultDesign, createPart } from './.build/editor/model.mjs';
 import { buildPlan, pngDimensions } from './.build/editor/exports.mjs';
+import { applyDeckReference } from './.build/editor/hardware/deck-profiles.mjs';
 import { applyButtonProfile } from './.build/editor/hardware/button-profiles.mjs';
 void test('PNG dimensions preserve aspect ratio and bound maximum size', () => {
   assert.deepEqual(pngDimensions(defaultDesign()), { width: 3000, height: 2000 });
@@ -106,4 +107,40 @@ void test('PDF schedules identify decorative legends separately from component n
       }
   }
   assert.match(contents.join(' '), /Button 1 Face legend: Start \/ play 9\.4 5\.45 1\.125 1\.32/);
+});
+
+void test('PDF records selected deck configurations and unresolved mounting evidence', async () => {
+  const base = defaultDesign();
+  const raw = {
+    ...base,
+    version: 2 as const,
+    parts: [createPart('trackball', 'ball', 4, 9), createPart('spinner', 'dial', 14, 9)],
+  };
+  const design = applyDeckReference(
+    applyDeckReference(raw, 'ball', 'ultimarc-u-trak', 'with-trim-mm'),
+    'dial',
+    'ultimarc-spintrak',
+    'large',
+  );
+  const doc = await pdf.PDFDocument.load(await buildPlan(design, pdf, 'in'));
+  const contents: string[] = [];
+  for (const page of doc.getPages()) {
+    const streams = page.node.Contents();
+    const objects =
+      streams instanceof pdf.PDFArray
+        ? streams.asArray().map((entry) => doc.context.lookup(entry))
+        : [streams];
+    for (const stream of objects)
+      if (stream instanceof pdf.PDFRawStream) {
+        const operators = Buffer.from(pdf.decodePDFRawStream(stream).decode()).toString('ascii');
+        for (const match of operators.matchAll(/<([a-f0-9]+)> Tj/gi))
+          contents.push(Buffer.from(match[1] ?? '', 'hex').toString('latin1'));
+      }
+  }
+  const text = contents.join(' ');
+  assert.match(text, /Ultimarc U-Trak FlushMount Arcade Trackball/);
+  assert.match(text, /Published unit limits disagree/);
+  assert.match(text, /No fastener holes generated/);
+  assert.match(text, /Ultimarc SpinTrak Rotary Control/);
+  assert.match(text, /mounting bore is undocumented/);
 });

@@ -30,6 +30,7 @@ export interface Component {
   rim: string;
   hardwareProfileId?: string;
   legend?: ButtonLegend;
+  deckReference?: { profileId: string; optionId: string };
 }
 export interface ComponentGroup {
   id: string;
@@ -321,6 +322,18 @@ export function normalizeDesign(raw: unknown): Design {
     ids.add(partId);
     const diameter = number(p['diameter'], 0.25, 8, 'visible diameter');
     const reference = p['hardwareProfileId'];
+    const deckReference = p['deckReference'];
+    let savedDeckReference: Component['deckReference'];
+    if (deckReference !== undefined) {
+      if (!deck || version !== 2 || !isRecord(deckReference))
+        throw Error('Invalid control-deck reference');
+      const profileId = deckReference['profileId'],
+        optionId = deckReference['optionId'];
+      const valid = (v: unknown): v is string =>
+        typeof v === 'string' && v.length <= 64 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(v);
+      if (!valid(profileId) || !valid(optionId)) throw Error('Invalid control-deck reference ID');
+      savedDeckReference = { profileId, optionId };
+    }
     const legend = p['legend'];
     if (legend !== undefined && !isButtonControl(p['kind']))
       throw Error('Only buttons support face legends');
@@ -347,6 +360,7 @@ export function normalizeDesign(raw: unknown): Design {
       rim: color(p['rim']),
       ...(reference === undefined ? {} : { hardwareProfileId: reference }),
       ...(legend === undefined ? {} : { legend: normalizeLegend(legend) }),
+      ...(savedDeckReference === undefined ? {} : { deckReference: savedDeckReference }),
     };
   });
   const rawGroups = raw['groups'] === undefined ? [] : raw['groups'];
@@ -796,7 +810,9 @@ export function deckPlanningWarnings(design: Design): string[] {
         ': ' +
         (p.hole === null
           ? 'Panel opening unknown; omitted from drilling exports. '
-          : 'User-entered circular opening is provisional. ') +
+          : p.deckReference
+            ? 'Saved circular opening is provisional. '
+            : 'User-entered circular opening is provisional. ') +
         'Mounting fasteners, housing, underside and connector clearances are not checked.',
     );
 }

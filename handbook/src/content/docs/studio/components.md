@@ -17,7 +17,9 @@ Duplicate creates a separate component that can be changed independently. It doe
 
 ### Trackballs and spinners
 
-Choose **+ Trackball** or **+ Spinner**. The initial visible size is illustrative, not a manufacturer fit specification. Set the visible ball/knob diameter independently of the actual circular panel opening. Leave the hole field blank if the opening is unknown; known openings may be larger than the visible control. The Hole centers view marks unknown openings and the drilling exports omit them. The inspector links to the manufacturer research. The catalog is reference-only for these components; no mounting pattern or underside clearance is generated.
+Choose **+ Trackball** or **+ Spinner**. The initial visible size is illustrative, not a manufacturer fit specification. Set the visible ball/knob diameter independently of the actual circular panel opening. Leave the hole field blank if the opening is unknown; known openings may be larger than the visible control. The Hole centers view marks unknown openings and the drilling exports omit them. The inspector links to the manufacturer research. No complete mounting pattern or underside clearance is generated.
+
+Use **Choose hardware reference** to preview a model and configuration. For U-Trak, choose trim configuration and the specific published inch or millimeter opening, including the separate 90 mm alternate. The source uses rounded or inconsistent mixed-unit labels, so the editor does not silently convert one label into the other. For SpinTrak, select a visible knob or mini-wheel diameter (the latter is a circular envelope only). Applying retains your existing opening because the bore is undocumented; blank remains unknown. Flyweight choice and installed clearances are not modeled. Review the source and thickness warnings before applying. **Clear reference** keeps the saved geometry; manual changes are flagged, not reverted.
 
 Adding either control creates a version-two design. Move, group, duplicate, recolor and undo it as with other controls. Save JSON for a portable backup; older editors cannot open version-two files.
 

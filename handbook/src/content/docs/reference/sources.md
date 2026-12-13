@@ -92,7 +92,7 @@ Slagcoin also thanks Paik4Life, Timoe/TMO, Jaxel/Crooked Jester, TheRealNeoGeo, 
 - [Ultimarc SpinTrak](https://www.ultimarc.com/trackballs-and-spinners/spinners/spintrak/) and [accessories](https://www.ultimarc.com/trackballs-and-spinners/spinner-accessories/): spinner and optional knobs, flyweights and wheel; its dimensional illustration was not retrievable during this pass, so mounting bore and complete envelope are unresolved.
 - [SUZOHAPP trackballs and mounting accessories](https://na.suzohapp.com/products/trackballs/): exact assemblies and mounting plates need separate model-specific evidence; shipping dimensions must not be used as cutout dimensions.
 
-The [control-deck component design proposal](https://github.com/zevarix/arcade-builders/blob/main/docs/CONTROL-DECK-COMPONENTS.md) records this research and a measured model for future trackball and spinner support. The version-one companion [control-deck catalog](../../../control-deck-catalog.json) records two typed manufacturer references without changing the existing button/lever catalog. Generic trackball and spinner placement is available; these are not yet selectable manufacturer profiles or qualified machining plans.
+The [control-deck component design proposal](https://github.com/zevarix/arcade-builders/blob/main/docs/CONTROL-DECK-COMPONENTS.md) records this research and a measured model for future trackball and spinner support. The version-one companion [control-deck catalog](../../../control-deck-catalog.json) records two typed manufacturer references without changing the existing button/lever catalog. Trackball and spinner placement and explicit reference selection are available; these are not qualified machining plans.
 
 ## Research still to do
 

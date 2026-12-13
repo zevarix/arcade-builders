@@ -1,16 +1,27 @@
 import type { Component, Design } from '../model.mjs';
-import { inspectDesign, isButtonControl } from '../model.mjs';
+import { inspectDesign, isButtonControl, isDeckControl } from '../model.mjs';
 import {
   buttonProfiles,
   getButtonProfile,
-  profileName,
   referenceName,
   referenceNotes,
   thicknessNote,
   applyButtonProfile,
   clearButtonReference,
 } from '../hardware/button-profiles.mjs';
+import {
+  deckOptions,
+  getDeckOption,
+  deckReferenceName,
+  deckReferenceNotes,
+  deckThicknessNote,
+  applyDeckReference,
+  clearDeckReference,
+} from '../hardware/deck-profiles.mjs';
+import type { DeckOption } from '../hardware/deck-profiles.mjs';
 import { $, shown, units, errorMessage } from './dom.mjs';
+
+const optionKey = (option: DeckOption): string => option.profile.id + '/' + option.id;
 
 interface ProfileActions {
   getDesign: () => Design;
@@ -20,14 +31,23 @@ interface ProfileActions {
 }
 
 export function renderHardwareReference(part: Component | undefined, design: Design): void {
-  const available = part !== undefined && isButtonControl(part.kind);
+  const available = part !== undefined && (isButtonControl(part.kind) || isDeckControl(part.kind));
   $('hardware-controls').hidden = !available;
   if (!available) return;
-  const name = referenceName(part);
-  $('hardware-current').textContent = name ? 'Reference: ' + name : 'Generic button geometry';
-  $('hardware-notes').textContent = referenceNotes(part, design.panel.thickness).join(' ');
+  const deck = isDeckControl(part.kind);
+  const name = deck ? deckReferenceName(part) : referenceName(part);
+  $('hardware-current').textContent = name
+    ? 'Reference: ' + name
+    : deck
+      ? 'Generic control geometry'
+      : 'Generic button geometry';
+  $('hardware-notes').textContent = (
+    deck
+      ? deckReferenceNotes(part, design.panel.thickness)
+      : referenceNotes(part, design.panel.thickness)
+  ).join(' ');
   $('hardware-notes').hidden = !name;
-  $('hardware-clear').hidden = !part.hardwareProfileId;
+  $('hardware-clear').hidden = deck ? !part.deckReference : !part.hardwareProfileId;
 }
 
 export function initializeHardwareDialog({
@@ -41,6 +61,43 @@ export function initializeHardwareDialog({
   let draft: { source: Design; partId: string } | null = null;
   let candidate: Design | null = null;
 
+  function previewDeck(source: Design, current: Component, option: DeckOption): void {
+    const feedback = $('hardware-feedback');
+    $('hardware-evidence').hidden = false;
+    $('hardware-source').href = option.profile.source.url;
+    $('hardware-source').textContent = option.profile.source.title;
+    $('hardware-evidence-note').textContent =
+      'Manufacturer evidence · selected configuration · physical fit not tested.';
+    $('hardware-unresolved').textContent = option.profile.unresolved.join(' ');
+    $('hardware-dimensions').hidden = false;
+    const measure = (value: number | null): string =>
+      value === null ? 'Unknown' : shown(value) + ' ' + units();
+    $('hardware-hole-preview').textContent =
+      measure(current.hole) +
+      (option.hole === undefined ? ' (retained; bore undocumented)' : ' → ' + measure(option.hole));
+    $('hardware-outer-preview').textContent =
+      measure(current.diameter) + ' → ' + measure(option.diameter) + ' (visible size)';
+    $('hardware-thickness-preview').textContent = deckThicknessNote(option, source.panel.thickness);
+    try {
+      const next = applyDeckReference(source, current.id, option.profile.id, option.id);
+      const before = new Set(inspectDesign(source));
+      const added = inspectDesign(next).filter((w) => !before.has(w));
+      const selected = next.parts.find((p) => p.id === current.id);
+      if (!selected) throw Error('Selected component unavailable.');
+      feedback.textContent = [
+        ...added,
+        ...deckReferenceNotes(selected, source.panel.thickness),
+        'Apply only as a planning reference.',
+      ].join(' ');
+      feedback.classList.add('problem');
+      candidate = next;
+      $('hardware-apply').disabled = false;
+    } catch (error) {
+      feedback.textContent = errorMessage(error) + ' Your design has not changed.';
+      feedback.classList.add('problem');
+    }
+  }
+
   function preview(): void {
     candidate = null;
     $('hardware-apply').disabled = true;
@@ -50,6 +107,12 @@ export function initializeHardwareDialog({
     feedback.classList.remove('problem');
     const profile = getButtonProfile(select.value);
     const current = draft?.source.parts.find((p) => p.id === draft?.partId);
+    if (draft && current && isDeckControl(current.kind)) {
+      const option = deckOptions(current.kind).find((o) => optionKey(o) === select.value);
+      if (option) previewDeck(draft.source, current, option);
+      else feedback.textContent = 'Choose a documented configuration to preview its dimensions.';
+      return;
+    }
     if (!draft || !profile || current?.hole == null || !isButtonControl(current.kind)) {
       feedback.textContent =
         'Choose a manufacturer and model to preview its documented dimensions.';
@@ -120,9 +183,24 @@ export function initializeHardwareDialog({
   $('hardware-choose').addEventListener('click', () =>
     safe(() => {
       const current = getPart();
-      if (!current || !isButtonControl(current.kind)) return;
+      if (!current || (!isButtonControl(current.kind) && !isDeckControl(current.kind))) return;
       draft = { source: getDesign(), partId: current.id };
       $('hardware-context').textContent = current.label + ' · selected component only';
+      if (isDeckControl(current.kind)) {
+        const options = deckOptions(current.kind);
+        const group = document.createElement('optgroup');
+        group.label = options[0]
+          ? options[0].profile.manufacturer + ' ' + options[0].profile.model
+          : 'Documented configurations';
+        for (const option of options) group.append(new Option(option.label, optionKey(option)));
+        select.replaceChildren(new Option('Choose a configuration', ''), group);
+        const saved = getDeckOption(current);
+        select.value = saved ? optionKey(saved) : '';
+        dialog.returnValue = '';
+        preview();
+        dialog.showModal();
+        return;
+      }
       const manufacturers = new Map<string, HTMLOptGroupElement>();
       for (const profile of buttonProfiles) {
         let group = manufacturers.get(profile.manufacturer);
@@ -156,12 +234,12 @@ export function initializeHardwareDialog({
         return;
       }
       const next = candidate;
-      const name = getButtonProfile(select.value);
+      const selected = next.parts.find((p) => p.id === draft?.partId);
+      const name =
+        selected &&
+        (isDeckControl(selected.kind) ? deckReferenceName(selected) : referenceName(selected));
       dialog.close('apply');
-      commit(
-        next,
-        (name ? profileName(name) : 'Hardware reference') + ' applied. Undo is available.',
-      );
+      commit(next, (name ?? 'Hardware reference') + ' applied. Undo is available.');
     }),
   );
   dialog.addEventListener('close', () => {
@@ -172,9 +250,11 @@ export function initializeHardwareDialog({
   $('hardware-clear').addEventListener('click', () =>
     safe(() => {
       const current = getPart();
-      if (!current?.hardwareProfileId) return;
+      if (!current || (!current.hardwareProfileId && !current.deckReference)) return;
       commit(
-        clearButtonReference(getDesign(), current.id),
+        isDeckControl(current.kind)
+          ? clearDeckReference(getDesign(), current.id)
+          : clearButtonReference(getDesign(), current.id),
         'Hardware reference cleared. Dimensions kept.',
       );
       $('hardware-choose').focus();

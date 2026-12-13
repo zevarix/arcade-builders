@@ -8,7 +8,7 @@ sidebar:
 These reference records describe exact named models and plate variants from manufacturer drawings or official specifications, not qualified drilling templates. Every model links to its evidence. The Seimitsu drawings (page 1) and Sanwa product listings were reviewed on December 12–13, 2026; neither establishes a production revision. The Industrias Lorenzo English drawings identify document revisions 2.0.0 or 3.0.0, not individual part revisions. The lever records include elevation and panel mounting page references.
 
 :::caution[Do not cut from this table alone]
-All profiles are physically untested. The editor uses circular planning geometry. For action and auxiliary buttons, explicitly applying a reference sets the documented nominal hole and any known flange diameter; saved geometry never changes automatically. Lever references remain documentation only. The editor does not verify underside collisions. Measure the actual hardware and mounting stack before machining.
+All profiles are physically untested. The editor uses circular planning geometry. For action and auxiliary buttons, explicitly applying a reference sets the documented nominal hole and any known flange diameter; saved geometry never changes automatically. Lever references remain documentation only. Trackball and spinner references support explicit configuration selection; mounting features remain unqualified. The editor does not verify underside collisions. Measure the actual hardware and mounting stack before machining.
 :::
 
 ## Buttons
@@ -134,7 +134,7 @@ The JLX2-TPML-8YT-SK silent variant is a further research lead: its listing desc
 
 ## Trackballs and spinners
 
-Generic trackballs and spinners can be placed in the studio; these manufacturer profiles are not yet selectable references. The version-one [control-deck catalog](../../../control-deck-catalog.json) is separate from the unchanged version-two button/lever catalog. Neither qualifies a machining plan.
+Trackball and spinner references can be explicitly selected in the studio. Choose the published opening basis or accessory size; an undocumented bore is not inferred. The version-one [control-deck catalog](../../../control-deck-catalog.json) is separate from the unchanged version-two button/lever catalog. Neither qualifies a machining plan.
 
 ### [Ultimarc U-Trak](https://www.ultimarc.com/trackballs-and-spinners/trackballs/u-trak/)
 

@@ -998,7 +998,7 @@ void test('trackball and spinner placement preserves legacy autosaves and export
     assert.equal(component(await v2(), ballId).hole, null);
     assert.deepEqual(await stored(page), legacy);
     assert.equal(await page.locator('#part-hole').inputValue(), '');
-    assert.equal(await page.locator('#hardware-controls').isVisible(), false);
+    assert.equal(await page.locator('#hardware-controls').isVisible(), true);
     assert.equal(await page.locator('#deck-notice').isVisible(), true);
     // Undo the opt-in version change, then redo it without touching the legacy save.
     await page.locator('#undo').click();
@@ -1184,6 +1184,99 @@ void test('button legend picker previews and persists decorative icons and text 
       true,
     );
     await checkAccessibility(page, 'button legend picker mobile');
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure(context.pages());
+    throw error;
+  } finally {
+    await context.close();
+  }
+});
+
+void test('trackball and spinner reference picker previews variants and preserves unknown bores', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const v2 = async (): Promise<Design> =>
+    parseDesign(
+      required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v2'))),
+    );
+  const choose = page.locator('#hardware-choose'),
+    select = page.locator('#hardware-profile');
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    await page.locator('#add-trackball').click();
+    const ball = await page.locator('#part-list').inputValue();
+    const before = await v2();
+    await choose.click();
+    assert.equal(await select.locator('option').count(), 6);
+    await select.selectOption('ultimarc-u-trak/without-trim-in');
+    assert.match(await page.locator('#hardware-hole-preview').innerText(), /3.25 in/);
+    assert.match(
+      await page.locator('#hardware-thickness-preview').innerText(),
+      /Published unit limits disagree/,
+    );
+    assert.match(
+      await page.locator('#hardware-feedback').innerText(),
+      /No fastener holes generated/,
+    );
+    assert.deepEqual(await v2(), before);
+    await page.locator('#hardware-dialog').getByRole('button', { name: 'Cancel' }).click();
+    assert.deepEqual(await v2(), before);
+    await choose.click();
+    await select.selectOption('ultimarc-u-trak/with-trim-mm');
+    await page.locator('#hardware-apply').click();
+    const applied = await v2();
+    assert.equal(component(applied, ball).hole, 86 / 25.4);
+    assert.deepEqual(component(applied, ball).deckReference, {
+      profileId: 'ultimarc-u-trak',
+      optionId: 'with-trim-mm',
+    });
+    assert.match(await page.locator('#hardware-current').innerText(), /With trim/);
+    await page.locator('#undo').click();
+    assert.deepEqual(await v2(), before);
+    await page.locator('#redo').click();
+    assert.deepEqual(await v2(), applied);
+    await page.locator('#part-list').selectOption(ball);
+    await change(page, 'part-hole', 3.5);
+    assert.match(await page.locator('#hardware-notes').innerText(), /Saved dimensions differ/);
+    await page.locator('#hardware-clear').click();
+    assert.equal(component(await v2(), ball).hole, 3.5);
+    assert.equal(component(await v2(), ball).deckReference, undefined);
+    await page.locator('#add-spinner').click();
+    const spinner = await page.locator('#part-list').inputValue();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await choose.click();
+    assert.equal(await select.locator('option').count(), 4);
+    await select.selectOption('ultimarc-spintrak/large');
+    assert.match(await page.locator('#hardware-hole-preview').innerText(), /Unknown.*retained/);
+    await checkAccessibility(page, 'control-deck hardware reference mobile');
+    await page.locator('#hardware-apply').click();
+    assert.equal(component(await v2(), spinner).hole, null);
+    assert.equal(component(await v2(), spinner).diameter, 42 / 25.4);
+    await change(page, 'part-hole', 1.125);
+    await choose.click();
+    await select.selectOption('ultimarc-spintrak/medium-sculptured');
+    await page.locator('#hardware-apply').click();
+    assert.equal(component(await v2(), spinner).hole, 1.125);
+    assert.equal(component(await v2(), spinner).diameter, 38 / 25.4);
+    const final = await v2();
+    await page.reload();
+    await page.locator('[data-id="' + spinner + '"]').waitFor();
+    assert.deepEqual(await v2(), final);
+    await page.locator('#part-list').selectOption(spinner);
+    await choose.click();
+    assert.equal(await select.inputValue(), 'ultimarc-spintrak/medium-sculptured');
+    await page.keyboard.press('Escape');
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true,
+    );
     assert.deepEqual(errors, []);
   } catch (error) {
     await captureFailure(context.pages());

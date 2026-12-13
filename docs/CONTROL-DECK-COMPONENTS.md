@@ -1,6 +1,6 @@
 # Control-deck components: evidence and proposed geometry model
 
-Design proposal for [issue #68](https://github.com/zevarix/arcade-builders/issues/68); manufacturer evidence tracked by #16. This is an original implementation proposal, not a shipping component format or an approved machining template. The existing button/lever catalog and editable design v1 remain compatible. The separately versioned typed evidence catalog remains independent. The generic placement phase uses design v2 for distinct trackball/spinner controls and independent nullable circular openings. Detailed mount/underside geometry and reference application remain follow-up work.
+Design proposal for [issue #68](https://github.com/zevarix/arcade-builders/issues/68); manufacturer evidence tracked by #16. This is an original implementation proposal, not a shipping component format or an approved machining template. The existing button/lever catalog and editable design v1 remain compatible. The separately versioned typed evidence catalog remains independent. The generic placement phase uses design v2 for distinct trackball/spinner controls and independent nullable circular openings. Explicit reference application preserves the chosen mounting variant or visible accessory. Detailed mount/underside geometry remains follow-up work.
 
 ## Manufacturer evidence
 
