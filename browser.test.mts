@@ -1196,6 +1196,16 @@ void test('button legend picker previews and persists decorative icons and text 
         await page.locator('#legend-preview [data-legend] path').getAttribute('d'),
         geometry,
       );
+      const bounds = await path.evaluate((element) => {
+        if (!(element instanceof SVGGraphicsElement)) throw Error('Expected SVG legend');
+        const { x, y, width, height } = element.getBBox();
+        return { x, y, width, height };
+      });
+      assert.ok(Math.abs(bounds.x + bounds.width / 2) < 0.01, 'Horizontally centered');
+      assert.ok(Math.abs(bounds.y + bounds.height / 2) < 0.01, 'Vertically centered');
+      assert.ok(Math.abs(bounds.width - (5 + silhouettes.length * 6)) < 0.01);
+      assert.ok(Math.abs(bounds.height - 9) < 0.01, 'Identical height for all counts');
+      assert.ok(bounds.x >= -12 && bounds.x + bounds.width <= 12);
       silhouettes.push(geometry);
       const pending = page.waitForEvent('download');
       await page.locator('#export').click();
