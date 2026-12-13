@@ -426,7 +426,12 @@ button:disabled {
   padding: 6px 8px;
 }
 .add-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin-bottom: 10px;
+}
+.add-actions button {
+  white-space: normal;
 }
 #part-list {
   width: 100%;

@@ -1,6 +1,6 @@
 import { hardwareCatalog, assessPanelThickness } from './catalog.mjs';
 import type { ButtonProfile } from './catalog.mjs';
-import { isButtonControl, normalizeDesign } from '../model.mjs';
+import { createPart, isButtonControl, normalizeDesign } from '../model.mjs';
 import type { Component, Design } from '../model.mjs';
 
 // The source catalog remains in millimeters. Store exact converted dimensions
@@ -14,6 +14,19 @@ export const buttonProfiles: readonly ButtonProfile[] = hardwareCatalog.profiles
 
 export function getButtonProfile(id: string | undefined): ButtonProfile | undefined {
   return buttonProfiles.find((profile) => profile.id === id);
+}
+
+// Explicit compact creation uses documented flange and bore, not a
+// guessed reduction of the ordinary auxiliary button.
+export function createCompactAuxiliary(id: string, x: number, y: number): Component {
+  const profile = getButtonProfile('seimitsu-ps-14-dn');
+  if (profile?.flangeDiameterMm == null) throw Error('Compact auxiliary reference is unavailable.');
+  return {
+    ...createPart('auxiliary', id, x, y, 'Compact auxiliary'),
+    diameter: profile.flangeDiameterMm / MM_PER_INCH,
+    hole: profile.holeDiameterMm / MM_PER_INCH,
+    hardwareProfileId: profile.id,
+  };
 }
 
 export function profileName(profile: ButtonProfile): string {

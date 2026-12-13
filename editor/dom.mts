@@ -52,6 +52,7 @@ const elements = {
   'add-stick': requireElement('add-stick', HTMLButtonElement),
   'add-button': requireElement('add-button', HTMLButtonElement),
   'add-aux': requireElement('add-aux', HTMLButtonElement),
+  'add-compact-aux': requireElement('add-compact-aux', HTMLButtonElement),
   'add-trackball': requireElement('add-trackball', HTMLButtonElement),
   'add-spinner': requireElement('add-spinner', HTMLButtonElement),
   'part-list': requireElement('part-list', HTMLSelectElement),

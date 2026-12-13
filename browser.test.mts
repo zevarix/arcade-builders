@@ -1158,7 +1158,7 @@ void test('button legend picker previews and persists decorative icons and text 
     await page.locator('#part-list').selectOption('b1');
     const before = await stored(page);
     const face = page.locator('#layout [data-id="b1"]');
-    assert.equal(await page.locator('#legend-choice option').count(), 20);
+    assert.equal(await page.locator('#legend-choice option').count(), 24);
     await page.locator('#legend-choice').selectOption('icon:play');
     assert.equal(await face.locator('[data-legend] path').count(), 1);
     assert.equal(await page.locator('#legend-preview [data-legend] path').count(), 1);
@@ -1812,6 +1812,60 @@ void test('archive download is a consistent design snapshot with all relevant fi
   } catch (error) {
     await captureFailure([page]);
     throw error;
+  } finally {
+    await page.close();
+  }
+});
+
+void test('compact auxiliary creation and system symbols preserve ordinary controls', async () => {
+  const { page, errors } = await open();
+  try {
+    const before = defaultDesign();
+    await page.locator('#add-compact-aux').click();
+    const saved = await stored(page);
+    const id = await page.locator('#part-list').inputValue();
+    const small = component(saved, id);
+    assert.equal(small.kind, 'auxiliary');
+    assert.equal(small.hole, 24 / 25.4);
+    assert.equal(small.diameter, 26.7 / 25.4);
+    assert.deepEqual(saved.parts.slice(0, before.parts.length), before.parts);
+    assert.match(await page.locator('#hardware-current').innerText(), /PS-14-DN/);
+    assert.match(
+      await page.locator('#hardware-notes').innerText(),
+      /allowable mounting thickness is not documented/,
+    );
+    for (const symbol of ['guide', 'share', 'view', 'select', 'menu']) {
+      await page.locator('#legend-choice').selectOption('icon:' + symbol);
+      assert.equal(
+        await page.locator('#layout [data-id="' + id + '"] [data-legend] path').count(),
+        1,
+      );
+      assert.deepEqual(component(await stored(page), id).legend, {
+        kind: 'icon',
+        id: symbol,
+        ink: 'auto',
+      });
+    }
+    await page.locator('#undo').click();
+    assert.deepEqual(component(await stored(page), id).legend, {
+      kind: 'icon',
+      id: 'select',
+      ink: 'auto',
+    });
+    await page.locator('#add-aux').click();
+    assert.equal(
+      component(await stored(page), await page.locator('#part-list').inputValue()).diameter,
+      1.32,
+    );
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true,
+    );
+    assert.deepEqual(errors, []);
+  } catch (e) {
+    await captureFailure([page]);
+    throw e;
   } finally {
     await page.close();
   }
