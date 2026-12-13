@@ -1,6 +1,8 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { chromium } from 'playwright';
+import { browserEngine, touchContext } from './tests/browser-engine.mts';
+import { checkAccessibility } from './tests/accessibility.mts';
+import { captureFailure } from './tests/browser-diagnostics.mts';
 import type { Browser, Page } from 'playwright';
 import type { Server } from 'node:http';
 import type { Design, Point } from './.build/editor/model.mjs';
@@ -14,7 +16,7 @@ before(async () => {
   const address = server.address();
   assert.ok(address && typeof address !== 'string');
   url = 'http://127.0.0.1:' + address.port;
-  browser = await chromium.launch({ headless: true });
+  browser = await browserEngine.launch({ headless: true });
 });
 after(async () => {
   await browser?.close();
@@ -83,6 +85,9 @@ void test('controller editor: color, dimensions, theme, units, keyboard, drag, u
     assert.equal(await page.locator('#width').inputValue(), '20');
     assert.equal(await page.locator('html').getAttribute('data-palette'), 'gaming/arcade/cps2');
     assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
   } finally {
     await page.close();
   }
@@ -125,6 +130,9 @@ void test('component edits, JSON round trip and actual-scale SVG export', async 
       .waitFor();
     assert.equal(await page.locator('.component').count(), 10);
     assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
   } finally {
     await page.close();
   }
@@ -141,6 +149,9 @@ void test('mobile canvas and inspector stay inside viewport', async () => {
     await page.getByRole('button', { name: 'Set face color Yellow' }).click();
     assert.equal(component(await stored(page), 'b3').color, '#f6c744');
     assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
   } finally {
     await page.close();
   }
@@ -164,6 +175,9 @@ void test('PNG and PDF downloads use the edited dimensions and local PDF library
     const plan = await PDFDocument.load(pdfBytes);
     assert.equal(plan.getPageCount(), 2);
     assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
   } finally {
     await page.close();
   }
@@ -193,6 +207,9 @@ void test('automatically saves across tabs, with explicit failure and recovery f
     assert.equal((await stored(reopened)).panel.width, 22);
     assert.equal(await reopened.locator('#width').inputValue(), '23');
     await reopened.evaluate(() => localStorage.removeItem('arcade-planner/design-v1'));
+  } catch (error) {
+    await captureFailure(ctx.pages());
+    throw error;
   } finally {
     await ctx.close();
   }
@@ -231,6 +248,9 @@ void test('Arcade Builders branding preserves existing local design storage', as
       1,
     );
     assert.equal(errors.length, 0);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
   } finally {
     await page.close();
   }
@@ -271,6 +291,9 @@ void test('canvas remove targets the selected component and is undoable and auto
     const svg = await readFile(await (await ready).path(), 'utf8');
     assert.doesNotMatch(svg, /canvas-remove|Remove Joystick/);
     assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
   } finally {
     await page.close();
   }
@@ -278,9 +301,7 @@ void test('canvas remove targets the selected component and is undoable and auto
 
 void test('canvas remove has a touch-sized target and supports removing the last part', async () => {
   const ctx = await browser.newContext({
-    viewport: { width: 390, height: 844 },
-    isMobile: true,
-    hasTouch: true,
+    ...touchContext,
   });
   try {
     const page = await ctx.newPage();
@@ -322,6 +343,9 @@ void test('canvas remove has a touch-sized target and supports removing the last
     await page.locator('#undo').click();
     assert.equal(await page.locator('.component').count(), 1);
     assert.equal(await remove.isVisible(), true);
+  } catch (error) {
+    await captureFailure(ctx.pages());
+    throw error;
   } finally {
     await ctx.close();
   }
@@ -419,6 +443,9 @@ void test('named groups move together, preserve membership through saves, and un
     );
     assert.deepEqual(await stored(page), nudged);
     assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
   } finally {
     await page.close();
   }
@@ -426,9 +453,7 @@ void test('named groups move together, preserve membership through saves, and un
 
 void test('group membership controls support touch and explicit transfer between named groups', async () => {
   const ctx = await browser.newContext({
-    viewport: { width: 390, height: 844 },
-    isMobile: true,
-    hasTouch: true,
+    ...touchContext,
   });
   try {
     const page = await ctx.newPage();
@@ -461,6 +486,9 @@ void test('group membership controls support touch and explicit transfer between
     assert.ok(row.height >= 44);
     await page.locator('#group-list').selectOption(second);
     assert.equal(await page.locator('#group-members input[data-part-id="b2"]').isChecked(), true);
+  } catch (error) {
+    await captureFailure(ctx.pages());
+    throw error;
   } finally {
     await ctx.close();
   }
@@ -515,15 +543,16 @@ void test('layout dialog previews six-button Mortal Kombat without modifying the
     await page.locator('#group-layout').waitFor();
     assert.deepEqual(await stored(page), after);
     assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
   } finally {
     await page.close();
   }
 });
 void test('five-button Mortal Kombat preview has no Run; spacing uses millimeters and unsupported presets are disabled', async () => {
   const ctx = await browser.newContext({
-    viewport: { width: 390, height: 844 },
-    isMobile: true,
-    hasTouch: true,
+    ...touchContext,
   });
   try {
     const page = await ctx.newPage();
@@ -558,6 +587,9 @@ void test('five-button Mortal Kombat preview has no Run; spacing uses millimeter
     assert.ok(Math.abs(b('b4').y - b('b1').y - 2) < 1e-8);
     assert.equal(required(d.groups[0]).members.length, 5);
     assert.equal(b('b6').x, 12.8); // ungrouped sixth button has not been repositioned
+  } catch (error) {
+    await captureFailure(ctx.pages());
+    throw error;
   } finally {
     await ctx.close();
   }
@@ -611,7 +643,38 @@ void test('Slagcoin layouts expose measured defaults, source links and preserve 
     await page.locator('#undo').click();
     assert.deepEqual(await stored(page), before);
     assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
   } finally {
     await page.close();
+  }
+});
+
+void test('default editor light and dark accessibility, including the layout dialog', async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(url);
+  await page.locator('.component').first().waitFor();
+  try {
+    for (const mode of ['light', 'dark']) {
+      await page.locator('#theme-mode').selectOption(mode);
+      await checkAccessibility(page, 'editor ' + mode);
+    }
+    await page.locator('#part-list').selectOption('b1');
+    await page.locator('#new-group').click();
+    await page.locator('#group-members input[data-part-id="b2"]').check();
+    await page.locator('#group-layout').click();
+    await checkAccessibility(page, 'layout dialog');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#layout-dialog').isVisible(), false);
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure(context.pages());
+    throw error;
+  } finally {
+    await context.close();
   }
 });

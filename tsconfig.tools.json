@@ -7,5 +7,5 @@
     "erasableSyntaxOnly": true,
     "declaration": false
   },
-  "include": ["scripts/**/*.mts", "config/**/*.mts", "*.test.mts", "tests/tooling-helpers.mts"]
+  "include": ["scripts/**/*.mts", "config/**/*.mts", "*.test.mts", "tests/**/*.mts"]
 }

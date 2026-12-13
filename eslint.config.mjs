@@ -15,6 +15,7 @@ export default defineConfig(
     'handbook/.astro/**',
     'playwright-report/**',
     'test-results/**',
+    'release-candidate/**',
   ]),
   {
     files: ['**/*.{js,mjs,cjs}'],

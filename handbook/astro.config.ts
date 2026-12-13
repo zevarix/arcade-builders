@@ -15,7 +15,10 @@ export default defineConfig({
     starlight({
       title: 'Arcade Builders Handbook',
       description: 'Design, build, wire and test your own arcade controllers and cabinets.',
-      components: { MarkdownContent: './src/components/MarkdownContent.astro' },
+      components: {
+        MarkdownContent: './src/components/MarkdownContent.astro',
+        Search: './src/components/Search.astro',
+      },
       head: [
         {
           tag: 'meta',

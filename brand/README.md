@@ -38,7 +38,7 @@ brand surface, independently of the selected Zevarix Themes palette.
 See [the comparison sheet](web/edge-review.jpg) for original and cleaned
 composites against light and dark backgrounds.
 
-To regenerate the derivatives, run npm ci to install the pinned sharp 0.34.5 development dependency, then run:
+To regenerate the derivatives, run npm ci to install the pinned sharp 0.35.5 development dependency, then run:
 
     node scripts/prepare-brand.mts
 

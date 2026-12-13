@@ -1,6 +1,6 @@
 // Reproduce the web-ready brand assets without modifying the approved source kit.
-// Run with Node.js and sharp 0.34.5 installed in a temporary tools directory:
-// node scripts/prepare-brand.mts /absolute/path/to/node_modules/sharp
+// Run after npm ci with the pinned development dependency:
+// node scripts/prepare-brand.mts
 import sharp from 'sharp';
 import type { OverlayOptions } from 'sharp';
 import { mkdir } from 'node:fs/promises';
@@ -10,7 +10,7 @@ function at<T>(values: readonly T[], index: number): T {
   if (value === undefined) throw Error('Invalid image index');
   return value;
 }
-if (sharp.versions.sharp !== '0.34.5') throw Error('Expected sharp 0.34.5');
+if (sharp.versions.sharp !== '0.35.5') throw Error('Expected sharp 0.35.5');
 await mkdir('brand/web', { recursive: true });
 const names = ['logo-full-color', 'logo-black', 'logo-white'];
 const originals: string[] = [],

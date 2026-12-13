@@ -1,0 +1,262 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { pathToFileURL } from 'node:url';
+import { readFile } from 'node:fs/promises';
+import { normalizeDesign } from '../.build/editor/model.mjs';
+import { required, record } from '../tests/tooling-helpers.mts';
+
+const publicRoot = 'https://arcade.builders/';
+const repo = 'https://github.com/zevarix/arcade-builders';
+const pendingCertificateCodes = new Set([
+  'ERR_TLS_CERT_ALTNAME_INVALID',
+  'CERT_HAS_EXPIRED',
+  'DEPTH_ZERO_SELF_SIGNED_CERT',
+  'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
+  'SELF_SIGNED_CERT_IN_CHAIN',
+]);
+export function certificateError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const cause = error.cause;
+  return (
+    typeof cause === 'object' &&
+    cause !== null &&
+    'code' in cause &&
+    typeof cause.code === 'string' &&
+    pendingCertificateCodes.has(cause.code)
+  );
+}
+async function request(url: string): Promise<Response> {
+  return fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(12000) });
+}
+async function text(url: string): Promise<string> {
+  const result = await request(url);
+  assert.equal(result.status, 200, url);
+  return result.text();
+}
+
+export function sitemapRoutes(xml: string): string[] {
+  const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => required(m[1]));
+  assert.ok(urls.length >= 2 && urls.length <= 100, 'Unexpected sitemap size');
+  assert.equal(new Set(urls).size, urls.length, 'Duplicate sitemap URL');
+  for (const url of urls) {
+    const value = new URL(url);
+    assert.equal(value.origin, new URL(publicRoot).origin, 'Unexpected sitemap origin');
+    assert.ok(
+      value.pathname === '/' || value.pathname.startsWith('/docs/'),
+      'Unexpected sitemap route',
+    );
+    assert.ok(!value.search && !value.hash && !value.username && !value.password);
+  }
+  assert.ok(urls.includes(publicRoot) && urls.includes(publicRoot + 'docs/'));
+  return urls;
+}
+
+export async function checkPublicSite(allowPendingCertificate: boolean): Promise<void> {
+  let transport = publicRoot;
+  try {
+    const root = await request(publicRoot);
+    await root.body?.cancel();
+    assert.equal(root.status, 200, 'Secure editor response');
+  } catch (error) {
+    if (!allowPendingCertificate || !certificateError(error)) throw error;
+    transport = 'http://arcade.builders/';
+    console.warn(
+      'BLOCKED: valid HTTPS unavailable (tracked in ' +
+        repo +
+        '/issues/3). Checking only public read-only HTTP content; no TLS verification bypass.',
+    );
+  }
+  const secure = transport === publicRoot;
+  const robots = await text(transport + 'robots.txt');
+  assert.ok(robots.includes('Sitemap: ' + publicRoot + 'sitemap.xml'));
+  const routes = sitemapRoutes(await text(transport + 'sitemap.xml'));
+  assert.ok(
+    (await text(transport + 'llms.txt')).includes(publicRoot + 'examples/fight-stick.json'),
+  );
+  const example: unknown = JSON.parse(await text(transport + 'examples/fight-stick.json'));
+  assert.equal(normalizeDesign(example).parts.length, 9);
+  const schema: unknown = JSON.parse(await text(transport + 'design.schema.json'));
+  assert.equal(record(record(record(schema)['properties'])['version'])['const'], 1);
+  for (const route of routes) {
+    const path = new URL(route).pathname.slice(1);
+    const body = await text(transport + path);
+    assert.ok(
+      body.includes('<link rel="canonical" href="' + route + '"'),
+      'Missing canonical: ' + route,
+    );
+  }
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+    const page = await context.newPage();
+    const errors: string[] = [],
+      badAssets: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('response', (r) => {
+      if (r.url().startsWith(transport) && r.status() >= 400)
+        badAssets.push(r.url() + ' ' + r.status());
+    });
+    assert.equal(required(await page.goto(transport)).status(), 200);
+    await page.locator('.component').first().waitFor();
+    assert.equal(await page.locator('.component').count(), 9);
+    assert.equal(await page.evaluate(() => isSecureContext), secure);
+    if (secure) {
+      await page.locator('#new-group').click();
+      await page.locator('#group-members input[data-part-id="b2"]').check();
+      await page.waitForFunction(() => document.querySelectorAll('.group-outline').length === 1);
+      await page.reload();
+      await page.locator('.group-outline').first().waitFor();
+    }
+    await page.getByRole('link', { name: 'Handbook' }).click();
+    await page.waitForURL(transport + 'docs/');
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await page.getByPlaceholder('Search').fill('retaining nut');
+    await page.locator('.pagefind-ui__result-link').first().waitFor({ timeout: 20000 });
+    assert.deepEqual(errors, []);
+    assert.deepEqual(badAssets, []);
+  } finally {
+    await browser.close();
+  }
+  if (secure) {
+    for (const url of [
+      'http://arcade.builders/',
+      'https://www.arcade.builders/',
+      'http://www.arcade.builders/',
+    ]) {
+      let current = url;
+      for (let hops = 0; hops < 4 && current !== publicRoot; hops++) {
+        const response = await request(current);
+        await response.body?.cancel();
+        assert.ok([301, 302, 307, 308].includes(response.status), 'Expected redirect: ' + current);
+        current = new URL(required(response.headers.get('location')), current).href;
+        assert.ok(
+          [
+            'http://arcade.builders/',
+            'https://arcade.builders/',
+            'https://www.arcade.builders/',
+            'http://www.arcade.builders/',
+          ].includes(current),
+          'Unexpected redirect destination',
+        );
+      }
+      assert.equal(current, publicRoot, 'Redirect did not reach the secure apex: ' + url);
+    }
+  }
+  console.log(
+    JSON.stringify({
+      transport,
+      secure,
+      canonicalPages: routes.length,
+      search: 'passed',
+      editor: secure ? 'saved group verified' : 'read-only rendered',
+      https: secure ? 'passed' : 'blocked by #3',
+    }),
+  );
+}
+
+// Review a small rotating set of already-cited public sources; no crawling, cookies,
+// credentials or follow-through to an unreviewed host. 404/410 requires confirmation.
+export type SourceResult = 'available' | 'broken' | 'inconclusive';
+export function sourceResult(status: number, confirmation?: number): SourceResult {
+  if (status >= 200 && status < 300) return 'available';
+  if ((status === 404 || status === 410) && (confirmation === 404 || confirmation === 410))
+    return 'broken';
+  return 'inconclusive';
+}
+async function sourceStatus(url: URL, allowedHosts: Set<string>): Promise<number> {
+  let current = url;
+  for (let i = 0; i < 4; i++) {
+    if (
+      current.protocol !== 'https:' ||
+      current.port ||
+      current.username ||
+      current.password ||
+      !allowedHosts.has(current.hostname)
+    )
+      return 0;
+    try {
+      const response = await fetch(current, {
+        redirect: 'manual',
+        signal: AbortSignal.timeout(8000),
+        headers: { 'user-agent': 'ArcadeBuildersLinkCheck/1.0', range: 'bytes=0-1023' },
+      });
+      await response.body?.cancel();
+      if ([301, 302, 303, 307, 308].includes(response.status)) {
+        const location = response.headers.get('location');
+        if (!location) return 0;
+        current = new URL(location, current);
+        continue;
+      }
+      return response.status;
+    } catch {
+      return 0;
+    }
+  }
+  return 0;
+}
+export async function checkSourceLinks(): Promise<void> {
+  const source = await readFile('handbook/src/content/docs/reference/sources.md', 'utf8');
+  const urls = [
+    ...new Set([...source.matchAll(/\]\((https:\/\/[^)\s]+)\)/g)].map((m) => required(m[1]))),
+  ]
+    .map((u) => new URL(u))
+    .sort((a, b) => a.href.localeCompare(b.href));
+  // Restrict requests and redirects to reviewed public source hosts. New hosts
+  // must be added deliberately; do not turn documentation into a general URL fetcher.
+  const hosts = new Set([
+    'archive.supercombo.gg',
+    'docs.astro.build',
+    'forum.digikey.com',
+    'github.com',
+    'gp2040-ce.info',
+    'groovygamegear.com',
+    'kowalarcade.wordpress.com',
+    'na.suzohapp.com',
+    'sdtechin.com',
+    'seimitsu.co.jp',
+    'starlight.astro.build',
+    'stores.horiusa.com',
+    'wiki.arcadecontrols.com',
+    'www.industrias-lorenzo.com',
+    'www.osha.gov',
+    'www.rockler.com',
+    'www.sanwa-d.co.jp',
+    'www.slagcoin.com',
+    'www.ultimarc.com',
+    'www.woodcraft.com',
+  ]);
+  assert.ok(
+    urls.every((url) => hosts.has(url.hostname)),
+    'Review new source hosts before scheduling requests',
+  );
+  const batchSize = 6;
+  const offset =
+    (Math.floor(Date.now() / 86400000) % Math.ceil(urls.length / batchSize)) * batchSize;
+  const batch = urls.slice(offset, offset + batchSize);
+  const report = [];
+  for (const url of batch) {
+    const status = await sourceStatus(url, hosts);
+    let confirmation: number | undefined;
+    if (status === 404 || status === 410) {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      confirmation = await sourceStatus(url, hosts);
+    }
+    report.push({
+      url: url.href,
+      status,
+      confirmation,
+      result: sourceResult(status, confirmation),
+    });
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  console.log(JSON.stringify({ sourceLinks: report, total: urls.length, offset }, null, 2));
+  assert.ok(
+    report.every((r) => r.result !== 'broken'),
+    'Confirmed broken source link; review the report',
+  );
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  if (process.argv.includes('--sources')) await checkSourceLinks();
+  else await checkPublicSite(process.env['ALLOW_PENDING_TLS'] === '1');
+}
