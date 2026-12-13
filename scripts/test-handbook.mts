@@ -117,6 +117,15 @@ void test('combined Pages build has working handbook navigation, local assets an
     await page.goto(origin + mount + '/');
     await page.locator('.component').first().waitFor();
     assert.equal(await page.title(), 'Arcade Builders — Arcade Stick Layout Designer');
+    const credits = [
+      ['Peder Klockmann', 'https://www.pederklockmann.com/'],
+      ['Zevarix Studios', 'https://zevarix.com/'],
+    ] as const;
+    for (const [name, href] of credits)
+      assert.equal(
+        await page.locator('footer').getByRole('link', { name, exact: true }).getAttribute('href'),
+        href,
+      );
     const studioMode = page.getByRole('group', { name: 'Interface mode' });
     assert.equal(await studioMode.getByRole('button').count(), 2);
     await studioMode.getByRole('button', { name: 'Light' }).click();
@@ -275,6 +284,11 @@ void test('combined Pages build has working handbook navigation, local assets an
     await page.getByRole('link', { name: 'Handbook' }).click();
     await page.waitForURL(origin + docs);
     assert.equal(await page.locator('main h1').innerText(), 'Arcade Builders Handbook');
+    for (const [name, href] of credits)
+      assert.equal(
+        await page.locator('main').getByRole('link', { name, exact: true }).getAttribute('href'),
+        href,
+      );
 
     const routes = (await walk(join(output, 'docs')))
       .filter((p) => p.endsWith(sep + 'index.html'))
