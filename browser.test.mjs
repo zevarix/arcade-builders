@@ -125,3 +125,63 @@ test('Arcade Builders branding preserves existing local design storage',async()=
     assert.equal(errors.length,0);
   }finally{await page.close();}
 });
+
+test('canvas remove targets the selected component and is undoable and autosaved',async()=>{
+  const {page,errors}=await open();
+  try{
+    await page.locator('[data-id="b3"] circle').first().click();
+    const remove=page.locator('#canvas-remove');
+    assert.equal(await remove.count(),1);
+    assert.equal(await remove.getAttribute('aria-label'),'Remove Button 3');
+    assert.equal(await remove.isVisible(),true);
+    await remove.click();
+    assert.equal(await page.locator('.component').count(),8);
+    assert.equal(await page.locator('[data-id="b3"]').count(),0);
+    assert.equal((await stored(page)).parts.some(p=>p.id==='b3'),false);
+    assert.equal(await page.locator('[data-id="b2"]').count(),1);
+    await page.locator('#undo').click();
+    assert.equal(await page.locator('[data-id="b3"]').count(),1);
+    await page.locator('#redo').click();
+    assert.equal(await page.locator('[data-id="b3"]').count(),0);
+    await page.reload();await page.locator('.component').first().waitFor();
+    assert.equal(await page.locator('[data-id="b3"]').count(),0);
+    await page.locator('#part-list').selectOption('stick');
+    assert.equal(await remove.getAttribute('aria-label'),'Remove Joystick');
+    await remove.focus();await page.keyboard.press('Enter');
+    assert.equal(await page.locator('[data-id="stick"]').count(),0);
+    await page.locator('#undo').click();
+    assert.equal(await page.locator('[data-id="stick"]').count(),1);
+    const ready=page.waitForEvent('download');await page.locator('#export').click();
+    const svg=await readFile(await (await ready).path(),'utf8');
+    assert.doesNotMatch(svg,/canvas-remove|Remove Joystick/);
+    assert.deepEqual(errors,[]);
+  }finally{await page.close();}
+});
+
+test('canvas remove has a touch-sized target and supports removing the last part',async()=>{
+  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  try{
+    const page=await ctx.newPage();await page.goto(url);await page.locator('.component').first().waitFor();
+    const remove=page.locator('#canvas-remove');
+    assert.equal(await remove.count(),1);
+    await page.locator('[data-id="b6"] circle').first().tap();
+    assert.equal(await remove.getAttribute('aria-label'),'Remove Button 6');
+    const box=await remove.boundingBox();
+    assert.ok(box.width>=44&&box.height>=44);
+    const canvas=await page.locator('.canvas').boundingBox();
+    assert.ok(box.x>=canvas.x&&box.y>=canvas.y&&box.x+box.width<=canvas.x+canvas.width&&box.y+box.height<=canvas.y+canvas.height);
+    await remove.tap();
+    assert.equal(await page.locator('[data-id="b6"]').count(),0);
+    const data=await stored(page);
+    data.parts=data.parts.filter(p=>p.id==='b5');
+    await page.locator('#file').setInputFiles({name:'single.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+    await page.locator('[data-id="b5"]').waitFor();
+    assert.equal(await page.locator('.component').count(),1);
+    await remove.tap();
+    assert.equal(await page.locator('.component').count(),0);
+    assert.equal(await remove.isVisible(),false);
+    await page.locator('#undo').click();
+    assert.equal(await page.locator('.component').count(),1);
+    assert.equal(await remove.isVisible(),true);
+  }finally{await ctx.close();}
+});

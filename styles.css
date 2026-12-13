@@ -22,3 +22,12 @@ footer{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin
 .save-state,.export-state{margin:0;font-size:11px;color:var(--ink-2);text-align:right}
 .save-state.problem,.export-state.problem{color:var(--ink);background:var(--amber-bg);border-radius:4px;padding:4px 8px}
 @media(max-width:850px){.project-actions{justify-items:start}.project-actions .actions{justify-content:flex-start}.save-state,.export-state{text-align:left}}
+
+/* Canvas selection actions stay independent of physical SVG dimensions. */
+.canvas{position:relative}
+.canvas .canvas-remove{position:absolute;z-index:1;display:grid;place-items:center;width:28px;height:28px;min-width:28px;min-height:28px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;touch-action:manipulation}
+.canvas-remove span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--on-ink);border:1px solid var(--on-ink);box-shadow:0 1px 4px #0005;pointer-events:none}
+.canvas .canvas-remove svg{display:block;width:14px;height:14px;max-height:none;pointer-events:none}
+.canvas-remove:hover span{background:var(--ink-hover)}
+.canvas-remove:focus-visible{outline:2px solid var(--ink);outline-offset:1px;box-shadow:0 0 0 2px var(--on-ink)}
+@media(pointer:coarse){.canvas .canvas-remove{width:44px;height:44px;min-width:44px;min-height:44px}}

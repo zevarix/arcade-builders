@@ -37,8 +37,11 @@
         <label>Snap <select id="snap"><option value=".125">⅛″ / 3.175 mm</option><option value=".25">¼″ / 6.35 mm</option><option value=".05">0.05″ / 1.27 mm</option><option value="0">Off</option></select></label>
         <label class="check"><input id="grid" type="checkbox" checked> Grid</label>
       </div>
-      <div class="canvas"><svg id="layout" xmlns="http://www.w3.org/2000/svg" aria-label="Interactive top-down controller layout"></svg></div>
-      <div class="drawing-footer"><span id="size-summary"></span><span>Drag controls or use the inspector. Arrow keys nudge a focused control.</span></div>
+      <div class="canvas">
+        <svg id="layout" xmlns="http://www.w3.org/2000/svg" aria-label="Interactive top-down controller layout"></svg>
+        <button id="canvas-remove" class="canvas-remove" type="button" aria-label="Remove selected component" hidden><span><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4l8 8m0-8-8 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span></button>
+      </div>
+      <div class="drawing-footer"><span id="size-summary"></span><span>Drag controls or use the inspector. Select a control and click × to remove it. Arrow keys nudge a focused control.</span></div>
       <div id="warnings" class="warnings" aria-live="polite"></div>
     </section>
     <aside class="inspector" aria-label="Design inspector">
