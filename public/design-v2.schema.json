@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Arcade Builders design v2",
+  "description": "Editable version-two JSON, preserving version-one geometry with optional unknown openings for generic trackballs and spinners. The editor additionally validates cross-field geometry, identities and group membership.",
+  "type": "object",
+  "required": ["version", "panel", "parts"],
+  "properties": {
+    "version": {
+      "const": 2
+    },
+    "panel": {
+      "type": "object",
+      "required": ["width", "depth", "thickness", "radius", "color", "trim"],
+      "properties": {
+        "width": {
+          "type": "number",
+          "minimum": 4,
+          "maximum": 60
+        },
+        "depth": {
+          "type": "number",
+          "minimum": 4,
+          "maximum": 60
+        },
+        "thickness": {
+          "type": "number",
+          "minimum": 0.125,
+          "maximum": 2
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 30
+        },
+        "color": {
+          "$ref": "#/$defs/color"
+        },
+        "trim": {
+          "$ref": "#/$defs/color"
+        }
+      }
+    },
+    "parts": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "label", "x", "y", "diameter", "hole", "color", "rim"],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "kind": {
+            "enum": ["stick", "button", "auxiliary", "trackball", "spinner"]
+          },
+          "label": {
+            "$ref": "#/$defs/label"
+          },
+          "x": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 100
+          },
+          "y": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 100
+          },
+          "diameter": {
+            "type": "number",
+            "minimum": 0.25,
+            "maximum": 8
+          },
+          "hole": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.125,
+                "maximum": 8
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Circular panel opening in inches; null means unknown, not zero. Legacy components require a number."
+          },
+          "color": {
+            "$ref": "#/$defs/color"
+          },
+          "rim": {
+            "$ref": "#/$defs/color"
+          },
+          "hardwareProfileId": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "description": "Optional documented button reference; exact saved geometry is authoritative. Unknown safe IDs are retained, not resolved to external content."
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "enum": ["stick", "trackball", "spinner"]
+                }
+              }
+            },
+            "then": {
+              "not": {
+                "required": ["hardwareProfileId"]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "enum": ["stick", "button", "auxiliary"]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "hole": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "groups": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "members"],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "label": {
+            "$ref": "#/$defs/label"
+          },
+          "members": {
+            "type": "array",
+            "maxItems": 100,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "pattern": "^[^\\u0000-\\u001F\\u007F]+$"
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    }
+  }
+}

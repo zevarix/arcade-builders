@@ -5,6 +5,7 @@ import {
   inspectDesign,
   layoutDefaultSpacing,
   supportsGroupLayout,
+  faceScale,
 } from '../model.mjs';
 import type { Design, ComponentGroup } from '../model.mjs';
 import { $, el, shown, round, factor, errorMessage } from './dom.mjs';
@@ -53,7 +54,12 @@ export function initializeLayoutDialog({
       g.append(el('title', {}, b.label + (label ? ' / ' + label : '')));
       g.append(
         el('circle', { r, fill: b.rim, stroke: '#111', 'stroke-width': 0.025 }),
-        el('circle', { r: r * (b.kind === 'stick' ? 0.59 : 0.79), fill: b.color }),
+        el('circle', {
+          r: r * faceScale(b.kind),
+          fill: b.color,
+          stroke: b.rim,
+          'stroke-width': 0.02,
+        }),
       );
       if (included) {
         g.append(

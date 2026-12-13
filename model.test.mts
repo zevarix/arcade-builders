@@ -28,6 +28,8 @@ import {
   layoutDefaultSpacing,
   supportsGroupLayout,
   GROUP_LAYOUTS,
+  deckPlanningWarnings,
+  faceScale,
 } from './.build/editor/model.mjs';
 void test('preserves the dockable layout and editable panel dimensions', () => {
   const design = defaultDesign();
@@ -436,4 +438,69 @@ void test('documented button geometry is explicit, exact, isolated and backward-
     /Invalid button hardware reference/,
   );
   assert.equal(component(normalizeDesign(defaultDesign()), 'b1').hardwareProfileId, undefined);
+});
+
+void test('extended controls preserve version-one designs and require explicit version two', () => {
+  const legacy = defaultDesign();
+  const ball = createPart('trackball', 'ball', 4, 9);
+  const spinner = createPart('spinner', 'dial', 12, 9);
+  assert.equal(ball.hole, null);
+  assert.equal(spinner.hole, null);
+  assert.equal(faceScale('trackball'), 1);
+  assert.equal(faceScale('spinner'), 1);
+  assert.deepEqual(normalizeDesign(legacy), legacy);
+  assert.throws(() => normalizeDesign({ ...legacy, parts: [...legacy.parts, ball] }), /version 2/);
+  const deck = normalizeDesign({ ...legacy, version: 2, parts: [...legacy.parts, ball, spinner] });
+  assert.equal(deck.version, 2);
+  assert.deepEqual(deck.parts.slice(0, legacy.parts.length), legacy.parts);
+  assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(deck)) as unknown), deck);
+  assert.throws(() => normalizeDesign({ ...deck, version: 3 }));
+  for (const invalid of [
+    { ...ball, hole: 0 },
+    { ...ball, hole: -1 },
+    { ...ball, hole: NaN },
+    { ...ball, hole: 9 },
+    { ...ball, hole: undefined },
+    { ...ball, hardwareProfileId: 'sanwa-obsf-30' },
+    { ...required(legacy.parts[0]), hole: null },
+  ])
+    assert.throws(() => normalizeDesign({ ...deck, parts: [invalid] }));
+  assert.throws(() => applyButtonProfile(deck, 'ball', 'sanwa-obsf-30'));
+  assert.throws(() => applyButtonProfile(deck, 'dial', 'sanwa-obsf-30'));
+  const measured = normalizeDesign({ ...deck, parts: [{ ...ball, hole: 3.25 }, spinner] });
+  assert.equal(component(measured, 'ball').hole, 3.25);
+  assert.equal(component(measured, 'ball').diameter, 3);
+  const edge = movePart(measured, 'ball', 100, 100);
+  assert.equal(component(edge, 'ball').x, measured.panel.width - 1.625);
+  assert.equal(component(edge, 'ball').y, measured.panel.depth - 1.625);
+  const grouped = createGroup(measured, 'deck', 'Deck controls', ['ball', 'dial']);
+  const moved = movePart(grouped, 'ball', 5, 8);
+  assert.equal(component(moved, 'dial').x - component(moved, 'ball').x, 8);
+  assert.equal(component(moved, 'dial').y - component(moved, 'ball').y, 0);
+  assert.equal(deletePart(moved, 'ball').version, 2);
+  assert.equal(resizePanel(deck, 20, 14).version, 2);
+});
+
+void test('extended opening geometry stays independent and unknown openings are never exported as cuts', () => {
+  const legacy = defaultDesign();
+  const ball = { ...createPart('trackball', 'ball', 1.6, 4), hole: 3.5 };
+  const spinner = createPart('spinner', 'dial', 10, 4);
+  const design = normalizeDesign({ ...legacy, version: 2, parts: [ball, spinner] });
+  assert.ok(inspectDesign(design).some((w) => w.includes('edge')));
+  const close = normalizeDesign({ ...design, parts: [ball, { ...spinner, x: 4, y: 4 }] });
+  assert.ok(inspectDesign(close).some((w) => w.includes('overlap')));
+  const warnings = deckPlanningWarnings(design);
+  assert.match(warnings[0] ?? '', /User-entered circular opening is provisional/);
+  assert.match(warnings[1] ?? '', /opening unknown; omitted/);
+  assert.deepEqual(deckPlanningWarnings(legacy), []);
+  const layout = svgDocument(design, 'layout');
+  assert.match(layout, /data-part="ball"/);
+  assert.match(layout, /data-part="dial"/);
+  assert.match(layout, /ellipse/);
+  const drill = svgDocument(design, 'drill');
+  assert.match(drill, /data-part="ball"/);
+  assert.match(drill, /r="1.75"/);
+  assert.doesNotMatch(drill, /data-part="dial"/);
+  assert.match(drill, /Unknown openings omitted/);
+  assert.doesNotMatch(svgDocument(legacy, 'drill'), /Unknown openings omitted/);
 });

@@ -1,5 +1,5 @@
 // Canonical design types. All geometry is measured in inches.
-export type ComponentKind = 'stick' | 'button' | 'auxiliary';
+export type ComponentKind = 'stick' | 'button' | 'auxiliary' | 'trackball' | 'spinner';
 export type DrawingMode = 'layout' | 'drill';
 export type MeasurementUnits = 'in' | 'mm';
 export type Point = [number, number];
@@ -20,7 +20,8 @@ export interface Component {
   x: number;
   y: number;
   diameter: number;
-  hole: number;
+  // Null is permitted only for version-two trackballs/spinners.
+  hole: number | null;
   color: string;
   rim: string;
   hardwareProfileId?: string;
@@ -31,7 +32,7 @@ export interface ComponentGroup {
   members: string[];
 }
 export interface Design {
-  version: 1;
+  version: 1 | 2;
   panel: Panel;
   parts: Component[];
   groups: ComponentGroup[];
@@ -64,7 +65,26 @@ export const PART_TYPES = Object.freeze({
   stick: { label: 'Joystick', diameter: 2.2, hole: 1.125, color: '#17191c' },
   button: { label: 'Action button', diameter: 1.32, hole: 1.125, color: '#bd252b' },
   auxiliary: { label: 'Auxiliary button', diameter: 1.32, hole: 1.125, color: '#f2f0e9' },
+  // Illustrative visible sizes only; never infer mounting bores.
+  trackball: { label: 'Trackball', diameter: 3, hole: null, color: '#f2f0e9' },
+  spinner: { label: 'Spinner', diameter: 1.5, hole: null, color: '#74777d' },
 });
+export function isDeckControl(kind: ComponentKind): boolean {
+  return kind === 'trackball' || kind === 'spinner';
+}
+
+export function isButtonControl(kind: ComponentKind): boolean {
+  return kind === 'button' || kind === 'auxiliary';
+}
+
+export function planningDiameter(part: Component): number {
+  return Math.max(part.diameter, part.hole ?? 0);
+}
+
+export function faceScale(kind: ComponentKind): number {
+  return isDeckControl(kind) ? 1 : kind === 'stick' ? 0.59 : 0.79;
+}
+
 export const COLORS = [
   '#17191c',
   '#bd252b',
@@ -157,12 +177,13 @@ export function defaultDesign(): Design {
 export function normalizeDesign(raw: unknown): Design {
   if (
     !isRecord(raw) ||
-    raw['version'] !== 1 ||
+    (raw['version'] !== 1 && raw['version'] !== 2) ||
     !isRecord(raw['panel']) ||
     !Array.isArray(raw['parts']) ||
     raw['parts'].length > 100
   )
     throw new Error('Unsupported design file');
+  const version = raw['version'];
   const p = raw['panel'];
   const width = number(p['width'], 4, 60, 'panel width'),
     depth = number(p['depth'], 4, 60, 'panel depth');
@@ -178,6 +199,8 @@ export function normalizeDesign(raw: unknown): Design {
   const rawParts: unknown[] = raw['parts'];
   const parts = rawParts.map((p): Component => {
     if (!isRecord(p) || !isComponentKind(p['kind'])) throw new Error('Unknown component');
+    const deck = isDeckControl(p['kind']);
+    if (deck && version !== 2) throw Error('Trackballs and spinners require design version 2');
     const partId = id(p['id']);
     if (ids.has(partId)) throw new Error('Duplicate part ID');
     ids.add(partId);
@@ -185,7 +208,7 @@ export function normalizeDesign(raw: unknown): Design {
     const reference = p['hardwareProfileId'];
     if (
       reference !== undefined &&
-      (p['kind'] === 'stick' ||
+      (!isButtonControl(p['kind']) ||
         typeof reference !== 'string' ||
         reference.length > 64 ||
         !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(reference))
@@ -198,7 +221,10 @@ export function normalizeDesign(raw: unknown): Design {
       x: number(p['x'], -100, 100, 'X'),
       y: number(p['y'], -100, 100, 'Y'),
       diameter,
-      hole: number(p['hole'], 0.125, diameter, 'hole diameter'),
+      hole:
+        deck && p['hole'] === null
+          ? null
+          : number(p['hole'], 0.125, deck ? 8 : diameter, 'hole diameter'),
       color: color(p['color']),
       rim: color(p['rim']),
       ...(reference === undefined ? {} : { hardwareProfileId: reference }),
@@ -224,7 +250,7 @@ export function normalizeDesign(raw: unknown): Design {
     });
     return { id: groupId, label: name(g['label']), members };
   });
-  return { version: 1, panel, parts, groups };
+  return { version, panel, parts, groups };
 }
 export function resizePanel(design: Design, width: number, depth: number): Design {
   return normalizeDesign({
@@ -307,7 +333,7 @@ export function movePart(design: Design, partId: string, x: number, y: number, s
       let min = -Infinity,
         max = Infinity;
       for (const p of members) {
-        const radius = p.diameter / 2;
+        const radius = planningDiameter(p) / 2;
         min = Math.max(min, radius - p[key], -100 - p[key]);
         max = Math.min(max, size - radius - p[key], 100 - p[key]);
       }
@@ -327,8 +353,8 @@ export function movePart(design: Design, partId: string, x: number, y: number, s
     ...design,
     parts: design.parts.map((p) => {
       if (p.id !== partId) return p;
-      const rx = Math.min(p.diameter / 2, design.panel.width / 2),
-        ry = Math.min(p.diameter / 2, design.panel.depth / 2);
+      const rx = Math.min(planningDiameter(p) / 2, design.panel.width / 2),
+        ry = Math.min(planningDiameter(p) / 2, design.panel.depth / 2);
       return {
         ...p,
         x: round(clamp(snapTo(x), rx, design.panel.width - rx)),
@@ -619,7 +645,7 @@ export function inspectDesign(design: Design): string[] {
   const warnings: string[] = [],
     { width, depth, radius } = design.panel;
   for (const p of design.parts) {
-    const r = p.diameter / 2;
+    const r = planningDiameter(p) / 2;
     const dx = Math.max(radius - p.x, p.x - (width - radius), 0);
     const dy = Math.max(radius - p.y, p.y - (depth - radius), 0);
     if (
@@ -635,11 +661,27 @@ export function inspectDesign(design: Design): string[] {
     for (let j = i + 1; j < design.parts.length; j++) {
       const a = at(design.parts, i),
         b = at(design.parts, j);
-      if (Math.hypot(a.x - b.x, a.y - b.y) < (a.diameter + b.diameter) / 2 - 1e-6)
+      if (Math.hypot(a.x - b.x, a.y - b.y) < (planningDiameter(a) + planningDiameter(b)) / 2 - 1e-6)
         warnings.push(a.label + ' / ' + b.label + ' overlap.');
     }
   return warnings;
 }
+// Warnings are separate from the capped visible geometry checks. A missing
+// mounting opening is never converted to a hole or a positive fit claim.
+export function deckPlanningWarnings(design: Design): string[] {
+  return design.parts
+    .filter((p) => isDeckControl(p.kind))
+    .map(
+      (p) =>
+        p.label +
+        ': ' +
+        (p.hole === null
+          ? 'Panel opening unknown; omitted from drilling exports. '
+          : 'User-entered circular opening is provisional. ') +
+        'Mounting fasteners, housing, underside and connector clearances are not checked.',
+    );
+}
+
 const xmlEntities: Readonly<Record<string, string>> = Object.freeze({
   '&': '&amp;',
   '<': '&lt;',
@@ -661,7 +703,8 @@ export function svgDocument(raw: unknown, mode: DrawingMode = 'layout'): string 
     drill = mode === 'drill';
   const parts = d.parts
     .map((b) => {
-      const r = (drill ? b.hole : b.diameter) / 2;
+      if (drill && b.hole === null) return '';
+      const r = (drill ? (b.hole ?? 0) : b.diameter) / 2;
       const common = '<g data-part="' + esc(b.id) + '"><title>' + esc(b.label) + '</title>';
       if (drill)
         return (
@@ -682,6 +725,41 @@ export function svgDocument(raw: unknown, mode: DrawingMode = 'layout'): string 
           (b.y - 0.18) +
           'v.36" fill="none" stroke="#000" stroke-width=".018"/></g>'
         );
+      if (isDeckControl(b.kind)) {
+        return (
+          common +
+          '<g transform="translate(' +
+          b.x +
+          ' ' +
+          b.y +
+          ')">' +
+          '<circle r="' +
+          r +
+          '" fill="' +
+          b.color +
+          '" stroke="' +
+          b.rim +
+          '" stroke-width=".035"/>' +
+          (b.kind === 'trackball'
+            ? '<ellipse cx="' +
+              -r * 0.15 +
+              '" cy="' +
+              -r * 0.17 +
+              '" rx="' +
+              r * 0.22 +
+              '" ry="' +
+              r * 0.13 +
+              '" fill="#fff" fill-opacity=".25"/>'
+            : '<path d="M0 ' +
+              -r * 0.7 +
+              'V' +
+              -r * 0.25 +
+              '" stroke="' +
+              b.rim +
+              '" stroke-width=".055" stroke-linecap="round"/>') +
+          '</g></g>'
+        );
+      }
       return (
         common +
         '<circle cx="' +
@@ -697,7 +775,7 @@ export function svgDocument(raw: unknown, mode: DrawingMode = 'layout'): string 
         '" cy="' +
         b.y +
         '" r="' +
-        r * (b.kind === 'stick' ? 0.59 : 0.79) +
+        r * faceScale(b.kind) +
         '" fill="' +
         b.color +
         '"/></g>'
@@ -727,6 +805,9 @@ export function svgDocument(raw: unknown, mode: DrawingMode = 'layout'): string 
     (drill ? 'black' : p.trim) +
     '" stroke-width=".05"/>\n' +
     parts +
+    (drill && d.version === 2
+      ? '\n<text x=".1" y=".24" font-size=".14" fill="#000">PROVISIONAL - openings only</text><text x=".1" y=".42" font-size=".14" fill="#000">Unknown openings omitted</text>'
+      : '') +
     '\n</svg>\n'
   );
 }

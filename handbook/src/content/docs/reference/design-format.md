@@ -1,6 +1,6 @@
 ---
 title: "Editable design format for developers and agents"
-description: "Generate, validate and import version-one Arcade Builders JSON designs."
+description: "Generate, validate and import version-one and version-two Arcade Builders JSON designs."
 sidebar:
   order: 5
 ---
@@ -8,18 +8,25 @@ sidebar:
 Arcade Builders can exchange editable designs with other software and AI assistants using JSON. There is no account or upload API. Generate or edit a JSON file locally, then use **Open design** in the studio. A valid file is not automatically a safe machining plan.
 
 - [Download an editable six-button example](../../../examples/fight-stick.json)
-- [JSON Schema (draft 2020-12)](../../../design.schema.json)
+- [Version-one JSON Schema (draft 2020-12)](../../../design.schema.json)
+- [Version-two JSON Schema (draft 2020-12)](../../../design-v2.schema.json)
 - [Public documentation index for agents](../../../llms.txt)
 
 ## Coordinate system and document
 
-The top-level version is the integer 1. All physical measurements are in inches, regardless of the interface's displayed units. X increases rightward from the left edge; Y increases toward the player from the rear edge. Component positions refer to centers.
+The top-level version is the integer 1 for legacy designs or 2 for extended control-deck designs. Existing version-one files retain their meaning and are not automatically upgraded. All physical measurements are in inches, regardless of the interface's displayed units. X increases rightward from the left edge; Y increases toward the player from the rear edge. Component positions refer to centers.
 
 The panel contains width, depth, thickness, radius, color and trim. The parts array contains unique IDs, a kind (stick, button or auxiliary), label, X and Y, visible diameter, hole diameter, face color and rim color. Colors are six-digit hexadecimal RGB strings.
 
 Action and auxiliary buttons may include an optional `hardwareProfileId`: a lowercase, hyphen-separated catalog identifier of at most 64 characters. Joysticks cannot carry this button reference. The exact stored hole and outer diameters remain authoritative; a catalog update never changes them automatically. Safe unknown IDs are retained and flagged, with no network lookup. Older files without the field remain valid.
 
 Groups are optional in older documents. Each group has a unique ID, label and members array of part IDs. A part can belong to at most one group. Group membership does not change coordinates; dragging a member translates the entire group.
+
+## Extended controls (version 2)
+
+Version two preserves the legacy component fields and adds the kinds `trackball` and `spinner`. For those two kinds only, `diameter` is the actual visible ball or knob diameter and `hole` is an independent circular panel opening in inches, or JSON `null` if unknown. The opening can be larger than the visible component. Neither is a housing envelope, complete bolt pattern or mounting-depth specification. Hardware reference IDs are still restricted to action/auxiliary buttons; the new generic controls are not automatically linked to the research catalog.
+
+Adding a trackball or spinner explicitly changes the active design to version two. Legacy designs remain version one; ordinary edits never promote them. A version-two file is intentionally rejected by a version-one editor. Separate local save slots protect extended designs from older editors. Keep portable JSON backups; importing a version-one design or intentionally resetting/undoing back to version one replaces the active extended save.
 
 ## Example minimal document
 
@@ -41,7 +48,7 @@ Groups are optional in older documents. Each group has a unique ID, label and me
 
 ## Validation and boundaries
 
-Use the schema for basic structure and numeric ranges. The editor's validator is authoritative: it also checks group references, unique identities, trimmed nonempty labels, the relationship between hole and outer diameter, and corner radius relative to panel dimensions. It permits out-of-panel positions for inspection and warns about visible overlaps. Use actual hardware specifications before producing workshop dimensions.
+Use the schema for basic structure and numeric ranges. The editor's validator is authoritative: it also checks group references, unique identities, trimmed nonempty labels, legacy hole/outer-diameter limits and the extended-control nullable opening rules, and corner radius relative to panel dimensions. It permits out-of-panel positions for inspection and warns about visible overlaps. Use actual hardware specifications before producing workshop dimensions.
 
 Keep the original JSON until you have verified the imported result. Do not overwrite a user's saved design without their permission. The editor supports one locally saved active design per origin; importing is an intentional state change. Exports and the machine-readable example are independent of any agent service.
 

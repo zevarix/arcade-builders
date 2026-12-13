@@ -1,4 +1,10 @@
-import { normalizeDesign, inspectDesign, svgDocument } from './model.mjs';
+import {
+  normalizeDesign,
+  inspectDesign,
+  svgDocument,
+  deckPlanningWarnings,
+  planningDiameter,
+} from './model.mjs';
 import { hardwareReferenceWarnings } from './hardware/button-profiles.mjs';
 import type { DrawingMode, MeasurementUnits } from './model.mjs';
 import type { PDFPage, PDFFont, RGB } from 'pdf-lib';
@@ -190,16 +196,18 @@ export async function buildPlan(
   page.drawSvgPath(panelPath, { x, y: top, color: pale, borderColor: ink, borderWidth: 1 });
   const plotted = d.parts.filter((b) => b.x >= 0 && b.x <= p.width && b.y >= 0 && b.y <= p.depth);
   for (const b of plotted) {
+    if (b.hole === null) continue;
+    const envelope = planningDiameter(b) / 2;
     const cx = x + b.x * s,
       cy = top - b.y * s,
       outer = (b.diameter * s) / 2,
       hole = (b.hole * s) / 2;
     // Clip invalid visible envelopes to a bounded drawing: their exact positions remain in the schedule.
     if (
-      b.x - b.diameter / 2 < 0 ||
-      b.x + b.diameter / 2 > p.width ||
-      b.y - b.diameter / 2 < 0 ||
-      b.y + b.diameter / 2 > p.depth
+      b.x - envelope < 0 ||
+      b.x + envelope > p.width ||
+      b.y - envelope < 0 ||
+      b.y + envelope > p.depth
     )
       continue;
     page.drawCircle({ x: cx, y: cy, size: outer, borderColor: line, borderWidth: 0.5 });
@@ -228,7 +236,9 @@ export async function buildPlan(
   y = top - ph - 30;
   y = paragraph(
     page,
-    'Scaled overview - not a full-size drilling template. Numbered holes correspond to the schedule. Out-of-bounds components are omitted from this drawing but retained in the schedule.',
+    d.version === 2
+      ? 'Provisional overview. Unknown openings and out-of-bounds components are omitted from the drawing but retained in the schedule. Mounting features are not checked.'
+      : 'Scaled overview - not a full-size drilling template. Numbered holes correspond to the schedule. Out-of-bounds components are omitted from this drawing but retained in the schedule.',
     M,
     y,
     CONTENT,
@@ -239,7 +249,7 @@ export async function buildPlan(
   y -= 20;
   text(page, 'PARTS AND MATERIALS', M, y, 10, bold, muted);
   y -= 18;
-  const quantities = { stick: 0, button: 0, auxiliary: 0 };
+  const quantities = { stick: 0, button: 0, auxiliary: 0, trackball: 0, spinner: 0 };
   for (const b of d.parts) quantities[b.kind]++;
   y = paragraph(
     page,
@@ -264,7 +274,10 @@ export async function buildPlan(
       quantities.button +
       ' action button(s)  /  ' +
       quantities.auxiliary +
-      ' auxiliary button(s).',
+      ' auxiliary button(s).' +
+      (d.version === 2
+        ? ' / ' + quantities.trackball + ' trackball(s) / ' + quantities.spinner + ' spinner(s).'
+        : ''),
     M,
     y,
     CONTENT,
@@ -294,7 +307,7 @@ export async function buildPlan(
   };
   function schedulePage() {
     const result = pageWith(
-      'Hole center schedule',
+      d.version === 2 ? 'Component center schedule' : 'Hole center schedule',
       'Origin: rear-left corner. X increases rightward; Y increases toward the player. Values are ' +
         units +
         '.',
@@ -323,7 +336,7 @@ export async function buildPlan(
     for (const [j, label] of rows.entries())
       text(schedule.page, label, column(1) + 2, yy - 8 - j * 14, 10);
     for (const [j, v] of [b.x, b.y, b.hole, b.diameter].entries())
-      text(schedule.page, n(v), column(j + 2) + 2, yy - 8, 9);
+      text(schedule.page, v === null ? 'Unknown' : n(v), column(j + 2) + 2, yy - 8, 9);
     schedule.y -= height;
   }
   const warnings = inspectDesign(d);
@@ -336,7 +349,7 @@ export async function buildPlan(
     );
   // Preserve every component-specific reference notice, even when the visible
   // conflict list is capped. These are planning limitations, not fit approval.
-  messages.push(...hardwareReferenceWarnings(d));
+  messages.push(...hardwareReferenceWarnings(d), ...deckPlanningWarnings(d));
   if (lostGlyphs)
     messages.push(
       'Some characters could not be represented in this PDF font and appear as question marks. The JSON and SVG retain the original labels.',

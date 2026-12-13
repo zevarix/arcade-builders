@@ -30,7 +30,7 @@ function renderDeckReference(): string[] {
   return [
     '## Trackballs and spinners',
     '',
-    'These research references are not yet selectable editor components. The version-one [control-deck catalog](../../../control-deck-catalog.json) is separate from the unchanged version-two button/lever catalog. Neither qualifies a machining plan.',
+    'Generic trackballs and spinners can be placed in the studio; these manufacturer profiles are not yet selectable references. The version-one [control-deck catalog](../../../control-deck-catalog.json) is separate from the unchanged version-two button/lever catalog. Neither qualifies a machining plan.',
     '',
     '### [Ultimarc U-Trak](' + ball.source.url + ')',
     '',

@@ -183,6 +183,15 @@ void test('combined Pages build has working handbook navigation, local assets an
       record(record(record((await schema.json()) as unknown)['properties'])['version'])['const'],
       1,
     );
+    const advancedSchema = await discovery('design-v2.schema.json');
+    assert.equal(advancedSchema.status(), 200);
+    assert.equal(
+      record(record(record((await advancedSchema.json()) as unknown)['properties'])['version'])[
+        'const'
+      ],
+      2,
+    );
+    assert.ok((await llms.text()).includes(publicRoot + 'design-v2.schema.json'));
     const example = await discovery('examples/fight-stick.json');
     assert.equal(example.status(), 200);
     const model = normalizeDesign((await example.json()) as unknown);

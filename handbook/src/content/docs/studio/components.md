@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-The **Controls** section offers joystick, action button and auxiliary button components. These start as generic planning objects. Action and auxiliary buttons can optionally use a documented manufacturer reference.
+The **Controls** section offers joystick, action button, auxiliary button, trackball and spinner components. These start as generic planning objects. Action and auxiliary buttons can optionally use a documented manufacturer reference.
 
 ## Add and edit
 
@@ -14,6 +14,12 @@ Use the appropriate add button to insert a component. Select it in the list or o
 Set the outer diameter to the actual visible envelope rather than assuming it equals the mounting hole. A 30 mm designation may describe a hole even when the flange is wider. Set the hole from the component's drawing or a test fit.
 
 Duplicate creates a separate component that can be changed independently. It does not automatically join the original's group.
+
+### Trackballs and spinners
+
+Choose **+ Trackball** or **+ Spinner**. The initial visible size is illustrative, not a manufacturer fit specification. Set the visible ball/knob diameter independently of the actual circular panel opening. Leave the hole field blank if the opening is unknown; known openings may be larger than the visible control. The Hole centers view marks unknown openings and the drilling exports omit them. The inspector links to the manufacturer research. The catalog is reference-only for these components; no mounting pattern or underside clearance is generated.
+
+Adding either control creates a version-two design. Move, group, duplicate, recolor and undo it as with other controls. Save JSON for a portable backup; older editors cannot open version-two files.
 
 ## Apply a documented button reference
 

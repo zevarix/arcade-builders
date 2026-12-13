@@ -247,6 +247,8 @@
                 <button id="add-stick" type="button">+ Joystick</button
                 ><button id="add-button" type="button">+ Button</button
                 ><button id="add-aux" type="button">+ Aux</button>
+                <button id="add-trackball" type="button">+ Trackball</button>
+                <button id="add-spinner" type="button">+ Spinner</button>
               </div>
               <label class="sr-only" for="part-list">Select component</label
               ><select id="part-list" size="5"></select>
@@ -293,6 +295,13 @@
                 ><label>Outer diameter <input id="part-diameter" type="number" /></label
                 ><label>Hole diameter <input id="part-hole" type="number" /></label>
               </div>
+              <p id="deck-notice" class="group-hint" hidden>
+                Visible diameter and panel opening are independent. Leave the hole blank when
+                unknown. Generic planning only; mounting and underside clearances are not checked.
+                <a href="./docs/reference/hardware-profiles/#trackballs-and-spinners"
+                  >Hardware references</a
+                >
+              </p>
               <div id="hardware-controls" class="hardware-controls" hidden>
                 <p id="hardware-current" class="group-hint"></p>
                 <p id="hardware-notes" class="group-hint" hidden></p>
