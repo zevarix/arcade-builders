@@ -1,5 +1,5 @@
-// Generated from Zevarix Themes 172b5412ed1ab8e362e85dbe1b5ce330d06aaef0
-export const revision = "172b5412ed1ab8e362e85dbe1b5ce330d06aaef0";
+// Generated from Zevarix Themes 3a20e8cb5a6e398e87e61df7863646a1572fe2a6
+export const revision = "3a20e8cb5a6e398e87e61df7863646a1572fe2a6";
 export const palettes = [
   {
     "key": "gaming/consoles/nintendo/nessy",
@@ -2565,6 +2565,31 @@ export const palettes = [
       }
     ],
     "source": "The white NAOMI mainboard case, the black NAOMI wordmark whose O is coloured with the Dreamcast swirl's blue, and Sega's blue."
+  },
+  {
+    "key": "gaming/arcade/arcade-midnight",
+    "name": "Arcade Midnight",
+    "group": "Arcade",
+    "collection": "gaming/arcade",
+    "pop": [
+      {
+        "label": "Midnight",
+        "hex": "#0b1020"
+      },
+      {
+        "label": "Marquee cyan",
+        "hex": "#22d3ee"
+      },
+      {
+        "label": "Marquee pink",
+        "hex": "#ec4899"
+      },
+      {
+        "label": "Sky blue",
+        "hex": "#7dd3fc"
+      }
+    ],
+    "source": "Original Zevarix Themes coloration developed for Arcade Builders with ChatGPT. The fixed midnight navigation surface reflects the Arcade Builders mark; blue and cyan provide restrained interface emphasis. No manufacturer color reproduction is intended."
   },
   {
     "key": "nature/landscapes/sonoran-dusk",

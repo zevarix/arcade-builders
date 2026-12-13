@@ -1,48 +1,46 @@
-/* Adapt the pinned Zevarix Themes NES semantic palette to Starlight.
-   Source: zevarix/themes@172b5412ed1ab8e362e85dbe1b5ce330d06aaef0.
-   Full upstream attribution remains in ../../../vendor at repository root. */
+/* Map the generated, pinned Arcade Midnight tokens to Starlight roles.
+   Palette values and shared selector styling are owned by Zevarix Themes.
+   See vendor/THEMES-CREDITS.md for the exact revision. */
 :root,
 header.header {
   --sl-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --sl-color-white: #f0f0ec;
-  --sl-color-gray-1: #e5e5e1;
-  --sl-color-gray-2: #adadad;
-  --sl-color-gray-3: #9c9c9c;
-  --sl-color-gray-4: #4d4d4d;
-  --sl-color-gray-5: #3a3a3a;
-  --sl-color-gray-6: #232323;
-  --sl-color-black: #161616;
-  --sl-color-accent-low: #3d2322;
-  --sl-color-accent: #f0524f;
-  --sl-color-accent-high: #ffb7b4;
+  --sl-color-white: var(--zt-ink);
+  --sl-color-gray-1: var(--zt-ink);
+  --sl-color-gray-2: var(--zt-ink-2);
+  --sl-color-gray-3: var(--zt-ink-3);
+  --sl-color-gray-4: var(--zt-line-2);
+  --sl-color-gray-5: var(--zt-panel);
+  --sl-color-gray-6: var(--zt-card);
+  --sl-color-black: var(--zt-ground);
+  --sl-color-accent-low: var(--zt-panel);
+  --sl-color-accent: var(--zt-detail);
+  --sl-color-accent-high: var(--zt-detail);
+  --sl-color-text: var(--zt-ink-2);
+  --sl-color-text-accent: var(--zt-detail);
+  --sl-color-text-invert: var(--zt-ground);
+  --sl-color-bg: var(--zt-ground);
+  --sl-color-bg-nav: var(--zt-card);
+  --sl-color-bg-sidebar: var(--zt-sidebar);
+  --sl-color-bg-inline-code: var(--zt-panel);
+  --sl-color-bg-accent: var(--zt-detail);
+  --sl-color-hairline: var(--zt-line);
+  --sl-color-hairline-light: var(--zt-line);
+  --sl-color-hairline-shade: var(--zt-line);
 }
+
 :root[data-theme='light'] {
-  --sl-color-white: #191919;
-  --sl-color-gray-1: #333333;
-  --sl-color-gray-2: #4c4c4c;
-  --sl-color-gray-3: #666666;
-  --sl-color-gray-4: #b3b3ae;
-  --sl-color-gray-5: #cfcfcb;
-  --sl-color-gray-6: #e8e8e6;
-  --sl-color-gray-7: #f7f7f4;
-  --sl-color-black: #f7f7f4;
-  --sl-color-accent-low: #fbeae9;
-  --sl-color-accent: #bc2322;
-  --sl-color-accent-high: #821916;
+  --sl-color-gray-5: var(--zt-line);
+  --sl-color-gray-6: var(--zt-panel);
+  --sl-color-gray-7: var(--zt-ground);
+  --sl-color-bg-sidebar: var(--zt-panel);
 }
-/* The full-color mark is designed for the midnight brand surface.
-   Keep the navigation's native controls and semantic tokens dark independently
-   of the reader's theme; do not change the sidebar or article palette. */
+
+/* Keep the header, native search surface and mobile menu midnight in both modes. */
 header.header {
   color-scheme: only dark;
-  --sl-color-bg-nav: #0b1020;
-  --sl-color-text: var(--sl-color-gray-2);
-  --sl-color-text-accent: var(--sl-color-white);
-  --sl-color-bg: var(--sl-color-black);
-  --sl-color-bg-inline-code: var(--sl-color-gray-5);
-  --sl-color-hairline: var(--sl-color-gray-6);
-  --sl-color-hairline-light: var(--sl-color-gray-5);
-  --sl-color-hairline-shade: var(--sl-color-gray-5);
+  --sl-color-bg-nav: var(--zt-sidebar);
+  --sl-color-text: var(--zt-side-ink);
+  --sl-color-text-accent: var(--zt-side-strong);
   background-color: var(--sl-color-bg-nav);
   color: var(--sl-color-text);
 }
@@ -52,20 +50,45 @@ header.header .site-title img {
   max-width: 110px;
   object-fit: contain;
 }
-/* Starlight positions the mobile menu button beside, not inside, the header. */
 .sl-menu-button {
   color-scheme: only dark;
-  background-color: #0b1020;
-  color: #f0f0ec;
-  border: 1px solid #4d4d4d;
+  background-color: var(--zt-sidebar);
+  color: var(--zt-side-ink);
+  border: 1px solid var(--zt-side-line);
 }
 .sl-menu-button:has(~ :popover-open) {
-  background-color: #232323;
+  background-color: var(--zt-sidebar-2);
 }
 header.header :is(a, button, select):focus-visible,
 .sl-menu-button:focus-visible {
-  outline: 2px solid #ffb7b4;
+  outline: 2px solid var(--zt-detail);
   outline-offset: 2px;
+}
+
+/* The control reflects the reading mode even on the fixed dark header.
+   Root aliases resolve before the header receives its dark palette tokens. */
+:root {
+  --mode-control-track: var(--zt-track);
+  --mode-control-selected: var(--zt-ink);
+  --mode-control-active-text: var(--zt-on-ink);
+  --mode-control-text: var(--zt-ink-2);
+  --mode-control-border: var(--zt-line-2);
+  --mode-control-selection-line: var(--zt-ink);
+  --mode-control-focus: var(--zt-ink);
+}
+[data-handbook-mode-control] {
+  flex-shrink: 0;
+}
+[data-handbook-mode-control]:not([data-ready])::before {
+  transition: none;
+}
+[data-handbook-mode-control] > button[aria-pressed='true']:focus-visible {
+  outline-color: var(--mode-control-active-text);
+}
+@media (max-width: 49.999rem), (pointer: coarse) {
+  [data-handbook-mode-control] {
+    --mode-control-min-height: 44px;
+  }
 }
 .sl-markdown-content img {
   height: auto;

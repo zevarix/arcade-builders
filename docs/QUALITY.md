@@ -6,7 +6,7 @@ Validate retains the required `test` check and runs Chromium on every PR with st
 
 The initial Chromium model/export unit coverage baseline is 97.14% lines, 86.57% branches and 98.73% functions. The coverage regression limits are 95%, 84% and 95% respectively. The remaining uncovered PNG rendering paths are exercised in browser tests; Node coverage is not whole-application browser coverage. Review missed paths before tightening limits.
 
-Axe checks default editor light/dark, the group layout dialog, handbook home light/dark, and a mobile handbook guide. Automated violations fail the check. Incomplete rules need manual assessment, especially contrast on dynamic SVG and across all 122 palettes. No WCAG conformance claim follows from a green scan. Existing keyboard, pointer, touch, export and saved-design tests remain in place.
+Axe checks default editor light/dark, the group layout dialog, handbook home light/dark, and a mobile handbook guide. Automated violations fail the check. Incomplete rules need manual assessment, especially contrast on dynamic SVG and across all 123 palettes. No WCAG conformance claim follows from a green scan. Existing keyboard, pointer, touch, export and saved-design tests remain in place.
 
 Measure actual static assets rather than enforce unstable shared-runner timing: the initial editor asset allowlist has a 600 KiB uncompressed budget and the lazy PDF library has a separate 600 KiB limit. Both assembled site-base tests enforce these budgets. Adjust only after reviewing the measured baseline and the value of a change. Failure screenshots from isolated test contexts are retained for five days in Actions; no user projects or real personal data.
 
@@ -27,6 +27,17 @@ The initial fuzz run exposed an XML export defect: JSON labels can contain code
 points forbidden in XML 1.0. The exporter replaces those code points with the
 Unicode replacement character without modifying the design or JSON. Valid
 supplementary Unicode characters and escaped markup remain intact.
+
+## Handbook appearance
+
+The two-state selector uses the exact upstream Zevarix Themes shared CSS.
+Both assembled site-base checks exercise fresh system Light/Dark defaults,
+legacy Auto, explicit preference persistence across navigation/reload, keyboard
+activation, the sliding indicator, reduced motion, stable midnight navigation,
+and mobile synchronization/overflow. The main reading surfaces and accent
+colors must match Arcade Midnight in each mode. Axe checks also cover the
+hardware reference and mobile guide; incomplete color-contrast rules remain
+subject to manual review.
 
 ## Public site health
 

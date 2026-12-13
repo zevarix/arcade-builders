@@ -288,7 +288,45 @@ void test('combined Pages build has working handbook navigation, local assets an
     }
 
     await page.goto(origin + docs);
-    const appearance = page.locator('header starlight-theme-select select');
+    const appearance = page.locator('header [data-handbook-mode-control]');
+    const buttons = appearance.locator('button[data-mode]');
+    const choose = (mode: 'light' | 'dark') =>
+      appearance.locator('button[data-mode="' + mode + '"]');
+    async function assertTheme(mode: 'light' | 'dark'): Promise<void> {
+      await page.waitForFunction((expected) => {
+        const controls = Array.from(document.querySelectorAll('[data-handbook-mode-control]'));
+        return (
+          document.documentElement.dataset['theme'] === expected &&
+          controls.length > 0 &&
+          controls.every(
+            (control) =>
+              control.getAttribute('data-ready') === 'true' &&
+              control.querySelectorAll('button[aria-pressed="true"]').length === 1 &&
+              control.querySelector('button[aria-pressed="true"]')?.getAttribute('data-mode') ===
+                expected,
+          )
+        );
+      }, mode);
+    }
+    assert.equal(await buttons.count(), 2);
+    assert.deepEqual(
+      await buttons.allTextContents().then((labels) => labels.map((label) => label.trim())),
+      ['Light', 'Dark'],
+    );
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.evaluate(() => localStorage.removeItem('starlight-theme'));
+    await page.reload();
+    await assertTheme('light');
+    assert.equal(await page.evaluate(() => localStorage.getItem('starlight-theme')), null);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await assertTheme('dark');
+    await page.reload();
+    await assertTheme('dark');
+    await page.evaluate(() => localStorage.setItem('starlight-theme', 'auto'));
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.reload();
+    await assertTheme('light');
+
     const colors = () =>
       page.evaluate(() => {
         const style = (s: string) => {
@@ -303,38 +341,69 @@ void test('combined Pages build has working handbook navigation, local assets an
           logo: style('header .site-title img').backgroundColor,
           title: style('header .site-title').color,
           search: style('header button[data-open-modal]').color,
-          selector: style('header starlight-theme-select select').color,
           github: style('header .social-icons a').color,
           body: style('body').backgroundColor,
           sidebar: style('.sidebar-pane').backgroundColor,
+          accent: style('html').getPropertyValue('--sl-color-text-accent').trim(),
+          active: style('header [data-handbook-mode-control] button[aria-pressed="true"]').color,
         };
       });
-    await appearance.selectOption('light');
+    const indicator = () =>
+      appearance.evaluate((e) => ({
+        transform: getComputedStyle(e, '::before').transform,
+        duration: getComputedStyle(e, '::before').transitionDuration,
+        selected: getComputedStyle(e, '::before').backgroundColor,
+      }));
+    await choose('light').click();
+    await assertTheme('light');
     const light = await colors();
+    const lightIndicator = await indicator();
     await checkAccessibility(page, 'handbook home light');
     assert.equal(light.mode, 'light');
     assert.equal(light.header, 'rgb(11, 16, 32)');
     assert.match(light.headerScheme, /dark/);
     assert.equal(light.logo, 'rgba(0, 0, 0, 0)');
-    assert.equal(light.body, 'rgb(247, 247, 244)');
-    assert.equal(light.sidebar, 'rgb(247, 247, 244)');
-    await appearance.selectOption('dark');
+    assert.equal(light.body, 'rgb(245, 247, 250)');
+    assert.equal(light.sidebar, 'rgb(232, 237, 245)');
+    assert.equal(light.accent, '#176b91');
+    assert.equal(lightIndicator.selected, 'rgb(24, 36, 56)');
+    assert.ok(lightIndicator.duration.split(',').some((d) => parseFloat(d) > 0));
+    assert.equal(await page.evaluate(() => localStorage.getItem('starlight-theme')), 'light');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await assertTheme('light');
+    await choose('dark').focus();
+    await page.keyboard.press('Space');
+    await assertTheme('dark');
+    await appearance.evaluate((e) =>
+      Promise.all(e.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => undefined))),
+    );
     const dark = await colors();
+    const darkIndicator = await indicator();
     await checkAccessibility(page, 'handbook home dark');
     assert.equal(dark.mode, 'dark');
-    for (const key of [
-      'header',
-      'headerScheme',
-      'logo',
-      'title',
-      'search',
-      'selector',
-      'github',
-    ] as const)
+    for (const key of ['header', 'headerScheme', 'logo', 'title', 'search', 'github'] as const)
       assert.equal(dark[key], light[key], key);
-    assert.equal(dark.body, 'rgb(22, 22, 22)');
-    assert.notEqual(dark.sidebar, light.sidebar);
-    await appearance.selectOption('light');
+    assert.equal(dark.body, 'rgb(20, 27, 43)');
+    assert.equal(dark.sidebar, 'rgb(11, 16, 32)');
+    assert.equal(dark.accent, '#7dd3fc');
+    assert.notEqual(darkIndicator.transform, lightIndicator.transform);
+    assert.equal(darkIndicator.selected, 'rgb(242, 246, 252)');
+    assert.equal(await page.evaluate(() => localStorage.getItem('starlight-theme')), 'dark');
+    await page.goto(origin + docs + 'start/first-project/');
+    await assertTheme('dark');
+    await page.reload();
+    await assertTheme('dark');
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+    await assertTheme('dark');
+    assert.equal((await indicator()).duration, '0s');
+    await choose('light').click();
+    await assertTheme('light');
+    await page.goto(origin + docs);
+    await assertTheme('light');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    console.log(
+      'Verified two-state theme control, system initialization, legacy auto, keyboard selection, sliding indicator, persistence and reduced motion.',
+    );
     const search = page.getByRole('button', { name: 'Search', exact: true });
     await search.click();
     const box = page.getByPlaceholder('Search');
@@ -371,16 +440,27 @@ void test('combined Pages build has working handbook navigation, local assets an
       await menu.evaluate((e) => getComputedStyle(e).backgroundColor),
       'rgb(11, 16, 32)',
     );
-    assert.equal(await menu.evaluate((e) => getComputedStyle(e).color), 'rgb(240, 240, 236)');
+    assert.equal(await menu.evaluate((e) => getComputedStyle(e).color), 'rgb(231, 239, 249)');
     await menu.click();
-    const mobileAppearance = page.locator('.sidebar-pane starlight-theme-select select');
-    await mobileAppearance.selectOption('dark');
+    const mobileAppearance = page.locator('.sidebar-pane [data-handbook-mode-control]');
+    assert.equal(await mobileAppearance.locator('button').count(), 2);
+    await mobileAppearance.getByRole('button', { name: 'Dark', exact: true }).click();
+    await assertTheme('dark');
     assert.equal(
       await page.locator('header.header').evaluate((e) => getComputedStyle(e).backgroundColor),
       'rgb(11, 16, 32)',
     );
-    assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
-    await mobileAppearance.selectOption('light');
+    assert.ok(
+      required(
+        await mobileAppearance.getByRole('button', { name: 'Dark', exact: true }).boundingBox(),
+      ).height >= 44,
+    );
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true,
+    );
+    await mobileAppearance.getByRole('button', { name: 'Light', exact: true }).click();
+    await assertTheme('light');
     await menu.click();
     await page.goto(origin + docs);
     await page.getByRole('link', { name: 'Open the controller studio', exact: true }).click();
