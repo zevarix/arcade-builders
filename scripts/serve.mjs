@@ -9,7 +9,8 @@ export function serve(port=0){
     const server=createServer(async(req,res)=>{
       try {
         const path=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
-        const file=resolve(root,'.'+(path==='/'?'/index.html':path));
+        const modulePath=['/model.mjs','/exports.mjs'].includes(path)?'/.build/editor'+path:path;
+        const file=resolve(root,'.'+(path==='/'?'/index.html':modulePath));
         if(!file.startsWith(root+sep)||file.split(sep).slice(-1)[0].startsWith('.')||!Object.hasOwn(mime,extname(file))){res.writeHead(404);res.end('Not found');return;}
         const bytes=await readFile(file);
         res.writeHead(200,{'Content-Type':mime[extname(file)],'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(bytes);

@@ -6,7 +6,7 @@ import {resolve,relative,sep,extname,join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
 import {chromium} from 'playwright';
-import {normalizeDesign} from '../model.mjs';
+import {normalizeDesign} from '../.build/editor/model.mjs';
 import {monetization,validateMonetization} from '../config/monetization.mjs';
 
 const mount=process.env.TEST_SITE_BASE??'/arcade-builders';

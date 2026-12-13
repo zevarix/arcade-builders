@@ -17,6 +17,7 @@ production preview, build the handbook and assemble the app and handbook
 with scripts/assemble-site.mjs into a new empty destination. The root app-only
 dev server does not build the docs.
 
+    npm run build:editor
     npm --prefix handbook run build
     npm run test:handbook
 

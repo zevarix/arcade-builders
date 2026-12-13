@@ -1,12 +1,15 @@
 import { normalizeDesign, inspectDesign, svgDocument } from './model.mjs';
+import type { DrawingMode, MeasurementUnits } from './model.mjs';
+import type { PDFPage, PDFFont, RGB } from 'pdf-lib';
+type PdfLibrary = Pick<typeof import('pdf-lib'), 'PDFDocument' | 'StandardFonts' | 'rgb'>;
 
-export function pngDimensions(raw) {
+export function pngDimensions(raw:unknown):{width:number;height:number} {
   const {width,depth}=normalizeDesign(raw).panel;
   const scale=3000/Math.max(width,depth);
   return {width:Math.round(width*scale),height:Math.round(depth*scale)};
 }
 
-export async function pngImage(raw,mode='layout') {
+export async function pngImage(raw:unknown,mode:DrawingMode='layout'):Promise<Blob> {
   const d=normalizeDesign(raw),size=pngDimensions(d);
   const url=URL.createObjectURL(new Blob([svgDocument(d,mode)],{type:'image/svg+xml'}));
   try {
@@ -18,11 +21,11 @@ export async function pngImage(raw,mode='layout') {
     const ctx=canvas.getContext('2d');
     if(!ctx)throw Error('PNG rendering is unavailable.');
     ctx.drawImage(image,0,0,size.width,size.height);
-    return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('PNG encoding failed.')),'image/png'));
+    return await new Promise<Blob>((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('PNG encoding failed.')),'image/png'));
   } finally {URL.revokeObjectURL(url);}
 }
 
-export async function buildPlan(raw,lib,units='in') {
+export async function buildPlan(raw:unknown,lib:PdfLibrary,units:MeasurementUnits='in'):Promise<Uint8Array> {
   const d=normalizeDesign(raw),p=d.panel;
   if(!['in','mm'].includes(units))throw Error('Unsupported measurement units');
   const {PDFDocument,StandardFonts,rgb}=lib;
@@ -33,12 +36,12 @@ export async function buildPlan(raw,lib,units='in') {
   const W=612,H=792,M=42,CONTENT=W-2*M;
   const ink=rgb(.12,.14,.17),muted=rgb(.31,.35,.40),line=rgb(.78,.81,.84),pale=rgb(.95,.96,.97);
   const factor=units==='mm'?25.4:1;
-  const n=v=>String(Math.round(v*factor*10000)/10000),measure=v=>n(v)+' '+units;
+  const n=(v:number):string=>String(Math.round(v*factor*10000)/10000),measure=(v:number):string=>n(v)+' '+units;
   let lostGlyphs=false;
-  function printable(text,f=font) {
+  function printable(text:unknown,f:PDFFont=font):string {
     return Array.from(String(text),c=>{try{f.encodeText(c);return c;}catch{lostGlyphs=true;return '?';}}).join('');
   }
-  function wrap(text,width,size=10,f=font){
+  function wrap(text:unknown,width:number,size=10,f:PDFFont=font):string[]{
     const words=printable(text,f).split(/\s+/),out=[];
     let row='';
     for(const word of words){
@@ -54,13 +57,13 @@ export async function buildPlan(raw,lib,units='in') {
     if(row)out.push(row);
     return out.length?out:[''];
   }
-  const text=(page,value,x,y,size=10,f=font,color=ink)=>page.drawText(printable(value,f),{x,y,size,font:f,color});
-  function paragraph(page,value,x,y,width=CONTENT,size=10,f=font,color=muted){
+  const text=(page:PDFPage,value:unknown,x:number,y:number,size=10,f:PDFFont=font,color:RGB=ink)=>page.drawText(printable(value,f),{x,y,size,font:f,color});
+  function paragraph(page:PDFPage,value:unknown,x:number,y:number,width=CONTENT,size=10,f:PDFFont=font,color:RGB=muted):number{
     for(const row of wrap(value,width,size,f)){text(page,row,x,y,size,f,color);y-=size+4;}
     return y;
   }
-  function rule(page,y){page.drawLine({start:{x:M,y},end:{x:W-M,y},thickness:.6,color:line});}
-  function pageWith(title,subtitle){
+  function rule(page:PDFPage,y:number){page.drawLine({start:{x:M,y},end:{x:W-M,y},thickness:.6,color:line});}
+  function pageWith(title:string,subtitle:string){
     const page=doc.addPage([W,H]);
     text(page,'ARCADE BUILDERS  /  CONTROLLER STUDIO',M,H-43,9,bold,muted);
     text(page,title,M,H-76,22,bold);
@@ -113,11 +116,12 @@ export async function buildPlan(raw,lib,units='in') {
 
   const cols=[M,M+27,M+245,M+325,M+405,M+477];
   const labels=['#','Component','X','Y','Hole dia.','Outer dia.'];
+  const column=(index:number):number=>{const x=cols[index];if(x===undefined)throw Error('Unknown schedule column');return x;};
   function schedulePage(){
     const result=pageWith('Hole center schedule','Origin: rear-left corner. X increases rightward; Y increases toward the player. Values are '+units+'.');
     let yy=result.y;
     result.page.drawRectangle({x:M,y:yy-10,width:CONTENT,height:24,color:pale});
-    for(let i=0;i<labels.length;i++)text(result.page,labels[i],cols[i]+2,yy-2,9,bold);
+    for(const [i,label] of labels.entries())text(result.page,label,column(i)+2,yy-2,9,bold);
     return {page:result.page,y:yy-25};
   }
   let schedule=schedulePage();
@@ -126,9 +130,9 @@ export async function buildPlan(raw,lib,units='in') {
     if(schedule.y-height<78)schedule=schedulePage();
     const yy=schedule.y;
     if(i%2===1)schedule.page.drawRectangle({x:M,y:yy-height+5,width:CONTENT,height,color:pale});
-    text(schedule.page,i+1,cols[0]+2,yy-8,10,bold);
-    for(const [j,label] of rows.entries())text(schedule.page,label,cols[1]+2,yy-8-j*14,10);
-    for(const [j,v] of [b.x,b.y,b.hole,b.diameter].entries())text(schedule.page,n(v),cols[j+2]+2,yy-8,9);
+    text(schedule.page,i+1,column(0)+2,yy-8,10,bold);
+    for(const [j,label] of rows.entries())text(schedule.page,label,column(1)+2,yy-8-j*14,10);
+    for(const [j,v] of [b.x,b.y,b.hole,b.diameter].entries())text(schedule.page,n(v),column(j+2)+2,yy-8,9);
     schedule.y-=height;
   }
   const warnings=inspectDesign(d);

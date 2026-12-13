@@ -30,3 +30,7 @@ The Starlight handbook is independently built under handbook/ and served under /
 ## Discoverability and funding boundary
 
 The site assembler produces a canonical sitemap, robots.txt, llms.txt, design.schema.json and an importable example. Starlight supplies indexable HTML. Search and agent discovery are not claims of rankings. The controller editor and handbook currently share browser origin storage. Optional sponsorships use static text after eligible building guides only. AdSense ownership verification may use an actual owner-supplied publisher ID; remote advertising scripts remain prohibited on the shared origin until privacy isolation and provider requirements are reviewed. See docs/MONETIZATION.md and issue #4.
+
+## Application language and architecture
+
+The owner selected TypeScript as the primary language for Arcade Builders. Use a modular, framework-independent typed geometry core shared by the browser editor, exports, design examples and future cabinet features. TypeScript compiles to ES modules; keep GitHub Pages, local saves and the existing HTML/SVG presentation. The handbook remains Astro Starlight. Prefer measured performance evidence before introducing WebAssembly or a native engine. See docs/TYPESCRIPT.md for the staged migration and compatibility contract.

@@ -26,3 +26,9 @@ Run npm test and npm run test:browser. Browser tests use Playwright; the runtime
 
 - Generate sitemap, canonical metadata, robots.txt, llms.txt and design examples from the deployed site and authoritative model. Keep public schema guidance accurate and run both handbook deployment tests.
 - Keep the editor and its exports free of advertising and third-party tracking. A static, clearly labeled sponsor placement after building guides is the only currently supported advertisement. Do not inject AdSense scripts into the shared origin; follow the privacy and activation gates in docs/MONETIZATION.md. Never publish placeholder publisher IDs or synthetic endorsements.
+
+## TypeScript direction
+
+- TypeScript is the primary first-party application language. Extend the strict typed core in model.mts and exports.mts. Do not edit or commit generated .build/editor modules. Preserve the existing browser module paths, JSON v1 and storage keys.
+- Treat imported JSON as unknown and use runtime validation before constructing typed models. Strict typing, including unchecked-index checks, must remain enabled. Avoid any, unsafe assertions and suppression directives in production code.
+- Run npm run typecheck and compile the core from source for tests and deployment. Continue the UI and tooling migration incrementally under their owning issues; no framework rewrite or native/Wasm dependency without a separate justified decision.

@@ -1,6 +1,6 @@
 import {readFile, writeFile, readdir, mkdir} from 'node:fs/promises';
 import {join,relative,sep} from 'node:path';
-import {defaultDesign,createGroup,normalizeDesign} from '../model.mjs';
+import {defaultDesign,createGroup,normalizeDesign} from '../.build/editor/model.mjs';
 import {monetization} from '../config/monetization.mjs';
 
 const allowed=new Set(['https://arcade.builders/docs/','https://zevarix.github.io/arcade-builders/docs/']);

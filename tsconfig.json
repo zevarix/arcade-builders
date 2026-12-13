@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noEmitOnError": true,
+    "verbatimModuleSyntax": true,
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "types": [],
+    "skipLibCheck": false,
+    "rootDir": ".",
+    "outDir": ".build/editor",
+    "noUncheckedIndexedAccess": true,
+    "declaration": true
+  },
+  "include": [
+    "model.mts",
+    "exports.mts"
+  ]
+}

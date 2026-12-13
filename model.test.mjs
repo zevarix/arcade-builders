@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultDesign, normalizeDesign, resizePanel, movePart, inspectDesign, svgDocument, createPart, createGroup, groupForPart, setGroupMember, removeGroup, deletePart, applyGroupLayout, groupLayoutSlots, layoutDefaultSpacing, supportsGroupLayout, GROUP_LAYOUTS } from './model.mjs';
+import { defaultDesign, normalizeDesign, resizePanel, movePart, inspectDesign, svgDocument, createPart, createGroup, groupForPart, setGroupMember, removeGroup, deletePart, applyGroupLayout, groupLayoutSlots, layoutDefaultSpacing, supportsGroupLayout, GROUP_LAYOUTS } from './.build/editor/model.mjs';
 test('preserves the dockable layout and editable panel dimensions', () => {
   const design = defaultDesign();
   assert.equal(design.parts.length, 9);
@@ -186,4 +186,15 @@ test('Slagcoin reference defaults reproduce the published center measurements',(
   const p=groupLayoutSlots('sega-p2',8,...layoutDefaultSpacing('sega-p2',1.32));
   const scaled=groupLayoutSlots('sega-p2',8,2*36/25.4,39/25.4);
   scaled.forEach(([x,y],i)=>{near(x,p[i][0]*2);near(y,p[i][1]);});
+});
+
+test('typed model boundary rejects invalid nested data and keeps v1 defaults',()=>{
+  const d=defaultDesign();
+  for(const raw of [null,undefined,42,[],{...d,panel:[]},{...d,parts:[null]},{...d,parts:[{...d.parts[0],kind:'__proto__'}]},{...d,groups:[{id:'g',label:'Group',members:[9]}]}]){
+    assert.throws(()=>normalizeDesign(raw));
+  }
+  const legacy={version:d.version,panel:d.panel,parts:d.parts};
+  assert.deepEqual(normalizeDesign(legacy),d);
+  assert.equal(supportsGroupLayout('constructor',6),false);
+  assert.throws(()=>layoutDefaultSpacing('constructor',1.32),/Unknown layout preset/);
 });

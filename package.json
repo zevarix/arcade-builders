@@ -5,15 +5,18 @@
   "type": "module",
   "description": "Measured SVG arcade controller planner",
   "scripts": {
-    "start": "node scripts/serve.mjs",
-    "test": "node --test model.test.mjs exports.test.mjs",
-    "test:browser": "node --test browser.test.mjs",
+    "start": "npm run build:editor && node scripts/serve.mjs",
+    "test": "npm run build:editor && npm run typecheck && node --test model.test.mjs exports.test.mjs",
+    "test:browser": "npm run build:editor && node --test browser.test.mjs",
     "test:all": "npm test && npm run test:browser",
-    "test:handbook": "node --test scripts/test-handbook.mjs"
+    "test:handbook": "npm run build:editor && node --test scripts/test-handbook.mjs",
+    "build:editor": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.typecheck.json"
   },
   "devDependencies": {
     "pdf-lib": "1.17.1",
-    "playwright": "1.63.0"
+    "playwright": "1.63.0",
+    "typescript": "6.0.3"
   },
   "engines": {
     "node": ">=22"

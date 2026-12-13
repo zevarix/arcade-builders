@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [
+    "model.mts",
+    "exports.mts",
+    "tests/type-contract.test.mts"
+  ]
+}

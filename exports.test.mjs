@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as pdf from 'pdf-lib';
-import { defaultDesign, createPart } from './model.mjs';
-import { buildPlan, pngDimensions } from './exports.mjs';
+import { defaultDesign, createPart } from './.build/editor/model.mjs';
+import { buildPlan, pngDimensions } from './.build/editor/exports.mjs';
 test('PNG dimensions preserve aspect ratio and bound maximum size',()=>{
   assert.deepEqual(pngDimensions(defaultDesign()),{width:3000,height:2000});
   const d=defaultDesign();d.panel.width=4;d.panel.depth=60;
