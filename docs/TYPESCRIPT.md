@@ -16,9 +16,9 @@ The core remains framework-independent. The same model drives editing, plans and
 
 ## Tooling and handbook
 
-Node scripts, test suites, discovery generation and monetization configuration use native, erasable TypeScript in Node 22.23.4 or newer. The tools project checks these sources and the compiled model declarations without emitting a second runtime. Astro configuration and integration code use TypeScript; Astro templates remain Astro. JSON, CSS and HTML remain their native formats.
+Node scripts, test suites, discovery generation and monetization configuration use native, erasable TypeScript in Node 26 LTS (26.15.0 or newer within major 26). The tools project checks these sources and the compiled model declarations without emitting a second runtime. Astro configuration and integration code use TypeScript; Astro templates remain Astro. JSON, CSS and HTML remain their native formats.
 
-The only handwritten JavaScript is `eslint.config.mjs`, a small tool bootstrap. Native TypeScript config loading in the pinned ESLint/Node 22 combination requires an unstable flag; avoid another loader dependency just to rename it. Vendored JS and compiler-generated browser modules remain JavaScript. First-party declaration sidecars describe the pinned vendor contracts without modifying vendor assets.
+The only handwritten JavaScript is `eslint.config.mjs`, a small tool bootstrap. Retain the existing ESM ESLint bootstrap during runtime qualification; do not introduce a loader dependency or unrelated config migration. Vendored JS and compiler-generated browser modules remain JavaScript. First-party declaration sidecars describe the pinned vendor contracts without modifying vendor assets.
 
 ## Build and compatibility
 

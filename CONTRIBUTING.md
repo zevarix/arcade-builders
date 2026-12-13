@@ -15,7 +15,7 @@ A small, focused contribution with clear evidence is preferable to an unrelated 
 
 ## Local development
 
-Install Node.js 22.23.4 or newer, Git, and npm. Fork the repository or create a focused branch if you have write access. From a clean checkout:
+Install Node.js 26 LTS (26.15.0 or newer within major 26), Git, and npm. Use the pinned version in `.nvmrc`; on minimal Linux systems the official Node binary may also require the distribution's libatomic runtime library. Fork the repository or create a focused branch if you have write access. From a clean checkout:
 
 ```sh
 npm ci

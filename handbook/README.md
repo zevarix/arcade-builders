@@ -6,7 +6,7 @@ only when building the handbook. Nothing here introduces a hosted editor API.
 
 ## Local development
 
-Use Node 22.23.4 or newer. From repository root:
+Use Node 26 LTS (26.15.0 or newer within major 26), with the exact tested version in the root `.nvmrc`. From repository root:
 
     npm ci
     npm --prefix handbook ci
