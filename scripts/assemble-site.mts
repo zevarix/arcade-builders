@@ -51,6 +51,8 @@ for (const module of [
   'recess-dialog.mjs',
   'mount-dialog.mjs',
   'panel-pocket-dialog.mjs',
+  'connect-pockets-dialog.mjs',
+  'pocket-connection.mjs',
 ])
   await cp(resolve(root, '.build/editor/editor', module), resolve(output, 'editor', module));
 await mkdir(resolve(output, 'hardware'));

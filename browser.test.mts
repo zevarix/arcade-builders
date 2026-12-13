@@ -2519,3 +2519,109 @@ void test('independent panel pocket and group-linked pocket save, duplicate, and
     await context.close();
   }
 });
+
+void test('connect selected measured recesses only after preview and explicit acceptance', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage(),
+    errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    const base = defaultDesign(),
+      initial: Design = {
+        ...base,
+        version: 2,
+        panel: { ...base.panel, width: 36 },
+        parts: [
+          { ...component(base, 'b1'), x: 6, y: 4, recess: { diameter: 2, depth: 0.5 } },
+          { ...component(base, 'b2'), x: 12, y: 4, recess: { diameter: 2, depth: 0.5 } },
+          { ...component(base, 'b3'), x: 25, y: 8, recess: { diameter: 2, depth: 0.25 } },
+        ],
+        groups: [{ id: 'p1', label: 'Player 1', members: ['b1', 'b2'] }],
+      };
+    await page.locator('#file').setInputFiles({
+      name: 'design.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(initial)),
+    });
+    await page.waitForFunction(
+      () => document.getElementById('status')?.textContent === 'Design imported.',
+    );
+    await page.locator('#view').selectOption('clearance');
+    await page.locator('#connect-pockets').click();
+    const dialog = page.locator('#connect-dialog');
+    await dialog.waitFor();
+    const pick = (id: string) => page.locator('#connect-list input[value="part:' + id + '"]');
+    await pick('b1').check();
+    await pick('b3').check();
+    assert.equal(await page.locator('#connect-apply').isEnabled(), false);
+    assert.match(await page.locator('#connect-feedback').innerText(), /matching measured depths/);
+    await pick('b3').uncheck();
+    await pick('b2').check();
+    assert.equal(await page.locator('#connect-apply').isEnabled(), true);
+    assert.equal(await page.locator('[data-connection="selected"]').count(), 2);
+    assert.equal(await page.locator('[data-connection="proposed"]').count(), 1);
+    assert.match(
+      await page.locator('#connect-feedback').innerText(),
+      /Gross additional pocket area 8\.858 in²; nominal volume 4\.429 in³/,
+    );
+    const v2 = async () =>
+      parseDesign(
+        required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v2'))),
+      );
+    const v4 = async () =>
+      parseDesign(
+        required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v4'))),
+      );
+    assert.deepEqual(await v2(), initial);
+    await page.locator('#connect-radius').fill('1.1');
+    assert.equal(await page.locator('#connect-apply').isEnabled(), false);
+    await page.locator('#connect-radius').fill('');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await checkAccessibility(page, 'connect measured pockets mobile');
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    assert.deepEqual(await v2(), initial);
+    await page.locator('#connect-pockets').click();
+    await dialog.waitFor();
+    await pick('b1').check();
+    await pick('b2').check();
+    await page.locator('#connect-apply').click();
+    const saved = await v4();
+    assert.equal(saved.pockets?.length, 1);
+    assert.equal(saved.pockets?.[0]?.groupId, 'p1');
+    assert.equal(component(saved, 'b1').recess, undefined);
+    assert.deepEqual(component(saved, 'b3'), component(initial, 'b3'));
+    assert.equal(await page.locator('[data-panel-pocket]').count(), 1);
+    assert.equal(await page.locator('[data-recess-pocket="b3"]').count(), 1);
+    const dl = page.waitForEvent('download');
+    await page.locator('#export-archive').click();
+    const zip = readStoredZip(await readFile(await (await dl).path()));
+    assert.deepEqual(parseDesign(required(zip.get('arcade-controller.json')).toString()), saved);
+    assert.match(
+      required(zip.get('arcade-controller-clearance.svg')).toString(),
+      /data-panel-pocket/,
+    );
+    assert.doesNotMatch(
+      required(zip.get('arcade-controller-drill.svg')).toString(),
+      /data-panel-pocket/,
+    );
+    await page.locator('#undo').click();
+    assert.deepEqual(await v2(), initial);
+    assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v4')), null);
+    await page.locator('#redo').click();
+    assert.deepEqual(await v4(), saved);
+    await page.reload();
+    await page.locator('.component').first().waitFor();
+    assert.deepEqual(await v4(), saved);
+    assert.deepEqual(errors, []);
+  } catch (e) {
+    await captureFailure([page]);
+    throw e;
+  } finally {
+    await context.close();
+  }
+});
