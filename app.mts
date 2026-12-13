@@ -42,7 +42,6 @@ import {
 import { initializeHardwareDialog, renderHardwareReference } from './editor/hardware-dialog.mjs';
 import { createCompactAuxiliary } from './hardware/button-profiles.mjs';
 import { initializeDownloads } from './editor/downloads.mjs';
-import { initializeShareDialog } from './editor/share-dialog.mjs';
 import { initializeInspectorPanels } from './editor/inspector.mjs';
 import { initializeUndersideDialog, renderUndersideControls } from './editor/underside-dialog.mjs';
 
@@ -511,7 +510,7 @@ function add(kind: ComponentKind, compact = false): void {
   selected = id;
   const next = {
     ...design,
-    version: isDeckControl(kind) ? 2 : design.version,
+    version: isDeckControl(kind) && design.version === 1 ? 2 : design.version,
     parts: [...design.parts, b],
   };
   commit(
@@ -694,12 +693,34 @@ $('file').addEventListener('change', () => {
   void importDesign();
 });
 render();
-initializeShareDialog(
-  () => design,
-  (next) => {
-    selected = next.parts[0]?.id ?? null;
-    activeGroup = groupForPart(next, selected)?.id ?? next.groups[0]?.id ?? null;
-    commit(next, 'Shared design opened.');
-    save();
-  },
-);
+let shareOpener: Promise<() => Promise<void>> | undefined;
+function loadShare() {
+  shareOpener ??= import('./editor/share-dialog.mjs').then(({ initializeShareDialog }) =>
+    initializeShareDialog(
+      () => design,
+      (next) => {
+        selected = next.parts[0]?.id ?? null;
+        activeGroup = groupForPart(next, selected)?.id ?? next.groups[0]?.id ?? null;
+        commit(next, 'Shared design opened.');
+        save();
+      },
+    ),
+  );
+  return shareOpener;
+}
+function shareError(error: unknown): void {
+  shareOpener = undefined;
+  safe(() => {
+    throw error;
+  });
+}
+$('share-design').addEventListener('click', () => {
+  void loadShare()
+    .then((open) => open())
+    .catch(shareError);
+});
+function checkIncomingShare(): void {
+  if (location.hash.startsWith('#design=') && !shareOpener) void loadShare().catch(shareError);
+}
+window.addEventListener('hashchange', checkIncomingShare);
+checkIncomingShare();

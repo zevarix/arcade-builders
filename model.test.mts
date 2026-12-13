@@ -23,7 +23,7 @@ import {
   deckReferenceName,
   deckReferenceWarnings,
 } from './.build/editor/hardware/deck-profiles.mjs';
-import type { Point } from './.build/editor/model.mjs';
+import type { Point, MountingHole } from './.build/editor/model.mjs';
 import { required, component } from './tests/tooling-helpers.mts';
 import {
   defaultDesign,
@@ -54,6 +54,9 @@ import {
   legendSymbols,
   setUndersideEnvelope,
   setRecessPocket,
+  setMountingHoles,
+  mountingProjection,
+  projectedMounts,
   recessProjection,
   mountingThickness,
   undersideProjection,
@@ -484,7 +487,7 @@ void test('extended controls preserve version-one designs and require explicit v
   assert.equal(deck.version, 2);
   assert.deepEqual(deck.parts.slice(0, legacy.parts.length), legacy.parts);
   assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(deck)) as unknown), deck);
-  assert.throws(() => normalizeDesign({ ...deck, version: 3 }));
+  assert.throws(() => normalizeDesign({ ...deck, version: 4 }));
   for (const invalid of [
     { ...ball, hole: 0 },
     { ...ball, hole: -1 },
@@ -1148,4 +1151,80 @@ void test('measured recess preserves through-opening, local material and design 
   const copied = duplicateGroup(group, 'p1', 'p2', 'Player 2', ['copy'], 18, 0);
   assert.deepEqual(component(copied, 'copy').recess, part.recess);
   assert.deepEqual(component(movePart(copied, 'copy', 28, 5), 'copy').recess, part.recess);
+});
+
+void test('version-three mounting holes preserve measured offsets, separation, history-compatible data and legacy geometry', async () => {
+  const base = defaultDesign();
+  const mounts: MountingHole[] = [
+    { kind: 'through', diameter: 0.125, offsetX: -1.5, offsetY: -1.5 },
+    { kind: 'blind', diameter: 0.2, offsetX: 1.5, offsetY: 1.5, depth: 0.25 },
+  ];
+  const d = setMountingHoles(base, 'stick', mounts);
+  assert.equal(d.version, 3);
+  assert.deepEqual(component(d, 'stick').mounts, mounts);
+  assert.equal(component(d, 'stick').hole, component(base, 'stick').hole);
+  assert.deepEqual(mountingProjection(d).warnings, []);
+  const projected = projectedMounts(d);
+  assert.equal(required(projected[0]).x, component(base, 'stick').x - 1.5);
+  assert.equal(required(projected[1]).y, component(base, 'stick').y + 1.5);
+  assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(d)) as unknown), d);
+  assert.deepEqual(await decodeShare(await encodeShare(d)), d);
+  assert.throws(() => normalizeDesign({ ...d, version: 2 }), /version 3/);
+  assert.throws(() => normalizeDesign({ ...d, version: 1 }), /version 3/);
+  assert.equal(setMountingHoles(d, 'stick', []).version, 3);
+  assert.equal(component(setMountingHoles(d, 'stick', []), 'stick').mounts, undefined);
+  assert.deepEqual(setMountingHoles(base, 'stick', []), base);
+  assert.equal(setRecessPocket(d, 'b1', { diameter: 1.5, depth: 0.25 }).version, 3);
+  assert.equal(
+    setUndersideEnvelope(d, 'b1', { width: 2, depth: 2, offsetX: 0, offsetY: 0, height: null })
+      .version,
+    3,
+  );
+  assert.throws(
+    () => normalizeDesign({ ...d, panel: { ...d.panel, thickness: 0.25 } }),
+    /Blind hole depth/,
+  );
+  for (const invalid of [
+    { kind: 'blind', diameter: 0.125, offsetX: 1, offsetY: 1, depth: 0.75 },
+    { kind: 'through', diameter: 0.125, offsetX: 1, offsetY: 1, depth: 0.2 },
+    { kind: 'slot', diameter: 0.125, offsetX: 1, offsetY: 1 },
+    { kind: 'through', diameter: 0, offsetX: 1, offsetY: 1 },
+    { kind: 'through', diameter: 0.125, offsetX: 61, offsetY: 1 },
+  ])
+    assert.throws(() =>
+      normalizeDesign({ ...d, parts: [{ ...component(d, 'stick'), mounts: [invalid] }] }),
+    );
+  assert.throws(() =>
+    setMountingHoles(
+      d,
+      'stick',
+      Array.from({ length: 17 }, () => required(mounts[0])),
+    ),
+  );
+  const crowded = setMountingHoles(d, 'stick', [
+    { ...required(mounts[0]), offsetX: 0, offsetY: 0 },
+  ]);
+  assert.match(mountingProjection(crowded).warnings.join(' '), /overlap or touch/);
+  assert.equal(mountingThickness(crowded, component(crowded, 'stick')), null);
+  const edge = setMountingHoles(d, 'stick', [{ ...required(mounts[0]), offsetX: -10 }]);
+  assert.match(mountingProjection(edge).warnings.join(' '), /panel outline/);
+  assert.match(svgDocument(d, 'drill'), /data-mount="stick:0"/);
+  assert.doesNotMatch(svgDocument(d, 'drill'), /data-mount="stick:1"/);
+  assert.match(svgDocument(d, 'clearance'), /data-mount="stick:1"/);
+  assert.doesNotMatch(svgDocument(d, 'clearance'), /data-mount="stick:0"/);
+  assert.doesNotMatch(svgDocument(d, 'layout'), /data-mount=/);
+  const copy = duplicateGroup(
+    createGroup(resizePanel(d, 36, 12), 'p1', 'Player 1', ['stick']),
+    'p1',
+    'p2',
+    'Player 2',
+    ['copy'],
+    18,
+    0,
+  );
+  assert.deepEqual(component(copy, 'copy').mounts, mounts);
+  assert.equal(
+    required(projectedMounts(copy).find((m) => m.partId === 'copy' && m.index === 0)).x,
+    required(projected[0]).x + 18,
+  );
 });

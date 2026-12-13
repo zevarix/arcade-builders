@@ -1,4 +1,4 @@
-import { setRecessPocket, recessProjection, mountingThickness } from '../model.mjs';
+import { setRecessPocket, machiningProjection, mountingThickness } from '../model.mjs';
 import type { Component, Design } from '../model.mjs';
 import { recessAdvisories } from '../hardware/recess-advice.mjs';
 import { $, shown, units, factor, errorMessage, el } from './dom.mjs';
@@ -48,7 +48,7 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
       const diameter = read('recess-diameter', original?.diameter),
         depth = read('recess-depth', original?.depth);
       const next = setRecessPocket(source, part.id, { diameter, depth });
-      const result = recessProjection(next);
+      const result = machiningProjection(next);
       const chosen = next.parts.find((p) => p.id === part.id);
       if (!chosen) throw Error('Selected control unavailable.');
       const local = mountingThickness(next, chosen, result.affected);

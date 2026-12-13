@@ -2176,3 +2176,105 @@ void test('measured recess dialog previews remaining material and preserves dist
     await context.close();
   }
 });
+
+void test('measured mounting dialog saves v3 and separates through and blind downloads', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const v3 = async () =>
+    parseDesign(
+      required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v3'))),
+    );
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    await expandInspector(page);
+    await change(page, 'width', 20);
+    const before = await stored(page);
+    await page.locator('#part-list').selectOption('stick');
+    await page.locator('#mount-edit').click();
+    const dialog = page.locator('#mount-dialog');
+    await dialog.waitFor();
+    await page.locator('#mount-add-through').click();
+    const rows = dialog.locator('.mount-row');
+    assert.equal(await page.locator('#mount-apply').isEnabled(), false);
+    const enter = async (i: number, key: string, value: string) =>
+      rows
+        .nth(i)
+        .locator('[data-field="' + key + '"]')
+        .fill(value);
+    await enter(0, 'x', '-1.5');
+    await enter(0, 'y', '-1.5');
+    await enter(0, 'diameter', '.125');
+    await page.locator('#mount-add-blind').click();
+    await enter(1, 'x', '1.5');
+    await enter(1, 'y', '1.5');
+    await enter(1, 'diameter', '.2');
+    await enter(1, 'depth', '.75');
+    assert.equal(await page.locator('#mount-apply').isEnabled(), false);
+    await enter(1, 'depth', '.25');
+    assert.equal(await page.locator('#mount-apply').isEnabled(), true);
+    assert.deepEqual(await stored(page), before);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await checkAccessibility(page, 'measured mounting holes mobile');
+    await page.locator('#mount-apply').click();
+    const saved = await v3();
+    assert.equal(saved.version, 3);
+    assert.equal(component(saved, 'stick').mounts?.length, 2);
+    assert.deepEqual(await stored(page), before);
+    await page.locator('#view').selectOption('drill');
+    assert.equal(await page.locator('#layout [data-mount="stick:0"]').count(), 1);
+    assert.equal(await page.locator('#layout [data-mount="stick:1"]').count(), 0);
+    await page.locator('#view').selectOption('clearance');
+    assert.equal(await page.locator('#layout [data-mount="stick:1"]').count(), 1);
+    assert.equal(await page.locator('#layout [data-mount="stick:0"]').count(), 0);
+    const dl = page.waitForEvent('download');
+    await page.locator('#export-archive').click();
+    const entries = readStoredZip(await readFile(await (await dl).path()));
+    assert.match(
+      required(entries.get('arcade-controller-drill.svg')).toString(),
+      /data-mount="stick:0"/,
+    );
+    assert.doesNotMatch(
+      required(entries.get('arcade-controller-drill.svg')).toString(),
+      /data-mount="stick:1"/,
+    );
+    assert.match(
+      required(entries.get('arcade-controller-clearance.svg')).toString(),
+      /data-mount="stick:1"/,
+    );
+    assert.deepEqual(
+      parseDesign(required(entries.get('arcade-controller.json')).toString()),
+      saved,
+    );
+    await page.locator('#undo').click();
+    assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v3')), null);
+    assert.deepEqual(await stored(page), before);
+    await page.locator('#redo').click();
+    assert.deepEqual(await v3(), saved);
+    await page.reload();
+    await page.locator('.component').first().waitFor();
+    await page.locator('#part-list').selectOption('stick');
+    await page.locator('#mount-edit').click();
+    await dialog.waitFor();
+    assert.equal(await rows.count(), 2);
+    await rows.nth(1).getByRole('button', { name: 'Remove hole' }).click();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    assert.deepEqual(await v3(), saved);
+    await page.locator('#mount-edit').click();
+    await dialog.waitFor();
+    await rows.nth(1).getByRole('button', { name: 'Remove hole' }).click();
+    await page.locator('#mount-apply').click();
+    assert.equal(component(await v3(), 'stick').mounts?.length, 1);
+    assert.deepEqual(errors, []);
+  } catch (e) {
+    await captureFailure([page]);
+    throw e;
+  } finally {
+    await context.close();
+  }
+});

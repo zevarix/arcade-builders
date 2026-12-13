@@ -119,7 +119,9 @@ export async function writeDiscovery(output: string): Promise<void> {
     new URL('design.schema.json', siteRoot).href +
     '): Version-one shape and range constraints. Application validation also checks cross-field and membership rules.\n- [Version-two JSON schema](' +
     new URL('design-v2.schema.json', siteRoot).href +
-    '): Extended controls, independent nullable circular panel openings.\n- [Manufacturer hardware catalog](' +
+    '): Extended controls, independent nullable circular panel openings.\n- [Version-three JSON schema](' +
+    new URL('design-v3.schema.json', siteRoot).href +
+    '): Explicit circular through and blind mounting holes.\n- [Manufacturer hardware catalog](' +
     new URL('hardware-catalog.json', siteRoot).href +
     '): Manufacturer-documented dimensions in millimeters, explicit unknowns, no physical fit qualification.\n- [Control-deck research catalog](' +
     new URL('control-deck-catalog.json', siteRoot).href +

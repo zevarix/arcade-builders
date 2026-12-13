@@ -1,6 +1,11 @@
 import { controlDeckCatalog } from './deck-catalog.mjs';
 import type { DeckProfile, PublishedPair } from './deck-catalog.mjs';
-import { normalizeDesign, isDeckControl, mountingThickness, recessProjection } from '../model.mjs';
+import {
+  normalizeDesign,
+  isDeckControl,
+  mountingThickness,
+  machiningProjection,
+} from '../model.mjs';
 import type { Component, ComponentKind, Design } from '../model.mjs';
 
 const MM = 25.4;
@@ -109,7 +114,7 @@ export function applyDeckReference(
   const part = source.parts.find((p) => p.id === id);
   const option =
     part && deckOptions(part.kind).find((o) => o.profile.id === profileId && o.id === optionId);
-  if (!part || !option || source.version !== 2)
+  if (!part || !option || source.version === 1)
     throw Error('Choose a documented configuration for this control.');
   return normalizeDesign({
     ...source,
@@ -144,7 +149,7 @@ export function deckThicknessNote(
   local = false,
 ): string {
   if (thickness === null)
-    return 'Mounting thickness not assessed because planned recess operations conflict.';
+    return 'Mounting thickness not assessed because planned mounting or recess operations conflict.';
   const p = option.profile;
   if (p.kind === 'spinner') return 'Allowable mounting thickness is not documented.';
   const max = p.maxPanelThickness;
@@ -204,7 +209,7 @@ export function deckReferenceNotes(
 }
 
 export function deckReferenceWarnings(design: Design): string[] {
-  const { affected } = recessProjection(design);
+  const { affected } = machiningProjection(design);
   return design.parts
     .filter((p) => isDeckControl(p.kind) && p.deckReference !== undefined)
     .map(

@@ -6,7 +6,8 @@ import {
   isDeckControl,
   undersideProjection,
   undersideCoverage,
-  recessProjection,
+  machiningProjection,
+  projectedMounts,
 } from '../model.mjs';
 import { hardwareReferenceWarnings } from '../hardware/button-profiles.mjs';
 import { deckReferenceWarnings } from '../hardware/deck-profiles.mjs';
@@ -255,7 +256,7 @@ export function drawCanvas(
   svg.append(dim);
   const issues = inspectDesign(design);
   const underside = undersideProjection(design);
-  const recess = recessProjection(design);
+  const recess = machiningProjection(design);
   const advice = clearance ? recessAdvisories(design) : [];
   const showUndersideChecks = clearance || underside.rectangles.length > 0;
   const references = [
@@ -454,6 +455,36 @@ export function drawCanvas(
       }
     svg.insertBefore(layer, svg.querySelector('.component'));
   }
+  if (drill || clearance) {
+    const mountLayer = el('g', { 'pointer-events': 'none', 'aria-hidden': 'true' });
+    for (const m of projectedMounts(design)) {
+      if ((m.hole.kind === 'blind') !== clearance) continue;
+      const stroke = recess.affected.has(m.partId) ? '#b91c1c' : clearance ? '#92400e' : '#111';
+      const g = el('g', { 'data-mount': m.partId + ':' + m.index });
+      g.append(
+        el('title', {}, m.label + ' ' + m.hole.kind),
+        el('circle', {
+          cx: m.x,
+          cy: m.y,
+          r: m.hole.diameter / 2,
+          fill: 'none',
+          stroke,
+          'stroke-width': 0.025,
+          ...(clearance ? { 'stroke-dasharray': '.08 .04' } : {}),
+        }),
+      );
+      if (m.hole.kind === 'blind')
+        g.append(
+          el(
+            'text',
+            { x: m.x, y: m.y - 0.12, 'text-anchor': 'middle', 'font-size': 0.12, fill: stroke },
+            'B ' + shown(m.hole.depth) + ' ' + $('units').value,
+          ),
+        );
+      mountLayer.append(g);
+    }
+    svg.append(mountLayer);
+  }
   updateGroupOutlines(design, activeGroup);
   $('size-summary').textContent =
     shown(w) +
@@ -480,7 +511,7 @@ export function drawCanvas(
     warnings.append(
       document.createTextNode(
         issues.length +
-          (design.version === 2 ? ' layout geometry warning' : ' visible-layout warning') +
+          (design.version !== 1 ? ' layout geometry warning' : ' visible-layout warning') +
           (issues.length === 1 ? '' : 's') +
           (references.length ? ' · ' + references.length + ' hardware reference notice(s)' : ''),
       ),
@@ -495,13 +526,36 @@ export function drawCanvas(
   } else
     warnings.textContent =
       'No visible overlaps or edge conflicts. Full installed hardware clearance is not verified.';
-  if (recess.warnings.length || (clearance && design.parts.some((p) => p.recess))) {
+  if (
+    recess.warnings.length ||
+    (clearance &&
+      design.parts.some(
+        (p) => p.recess !== undefined || p.mounts?.some((m) => m.kind === 'blind') === true,
+      )) ||
+    (drill && design.parts.some((p) => p.mounts?.some((m) => m.kind === 'through')))
+  ) {
     const note = document.createElement('p');
     note.textContent =
-      'Planned blind pockets (P = depth). Not through-cuts. Verify remaining material and hardware seating.';
+      'Mounting and recess checks. P = pocket depth; B = blind hole depth. Neither is a through-cut. Verify hardware seating and material.';
     const list = document.createElement('ul');
     const messages = [
       ...recess.warnings,
+      ...projectedMounts(design)
+        .filter((m) => (clearance ? m.hole.kind === 'blind' : drill && m.hole.kind === 'through'))
+        .map(
+          (m) =>
+            m.label +
+            ': ' +
+            m.hole.kind +
+            ', diameter ' +
+            shown(m.hole.diameter) +
+            ' ' +
+            $('units').value +
+            (m.hole.kind === 'blind'
+              ? ', depth ' + shown(m.hole.depth) + ' ' + $('units').value
+              : '') +
+            '.',
+        ),
       ...(clearance
         ? design.parts.flatMap((p) =>
             p.recess

@@ -5,7 +5,7 @@ import {
   isButtonControl,
   normalizeDesign,
   mountingThickness,
-  recessProjection,
+  machiningProjection,
 } from '../model.mjs';
 import type { Component, Design } from '../model.mjs';
 
@@ -88,7 +88,7 @@ export function thicknessNote(
   local = false,
 ): string {
   if (thicknessInches === null)
-    return 'Mounting thickness not assessed because planned recess operations conflict.';
+    return 'Mounting thickness not assessed because planned mounting or recess operations conflict.';
   const thickness = thicknessInches * MM_PER_INCH;
   const range = profile.panelThicknessMm;
   const assessment = assessPanelThickness(profile, thickness);
@@ -145,7 +145,7 @@ export function referenceNotes(
 
 export function hardwareReferenceWarnings(design: Design): string[] {
   const warnings: string[] = [];
-  const { affected } = recessProjection(design);
+  const { affected } = machiningProjection(design);
   for (const part of design.parts) {
     const reference = referenceName(part);
     if (reference)

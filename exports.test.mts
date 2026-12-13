@@ -8,6 +8,7 @@ import {
   createPart,
   setUndersideEnvelope,
   setRecessPocket,
+  setMountingHoles,
   setDesignTitle,
   svgDocument,
 } from './.build/editor/model.mjs';
@@ -295,4 +296,35 @@ void test('PDF and underside SVG retain explicit blind-pocket measurements', asy
   assert.match(text, /diameter 1\.5 in, depth below underside 0\.625 in/);
   assert.match(text, /remaining material 0\.125 in/);
   assert.match(text, /structural strength/);
+});
+
+void test('PDF distinguishes through and blind mounting operations with measured centers and depths', async () => {
+  const d = setMountingHoles(defaultDesign(), 'stick', [
+    { kind: 'through', diameter: 0.125, offsetX: -1.5, offsetY: -1.5 },
+    { kind: 'blind', diameter: 0.2, offsetX: 1.5, offsetY: 1.5, depth: 0.25 },
+  ]);
+  const doc = await pdf.PDFDocument.load(await buildPlan(d, pdf, 'in'));
+  const contents: string[] = [];
+  for (const page of doc.getPages()) {
+    const streams = page.node.Contents();
+    const objects =
+      streams instanceof pdf.PDFArray
+        ? streams.asArray().map((entry) => doc.context.lookup(entry))
+        : [streams];
+    for (const stream of objects)
+      if (stream instanceof pdf.PDFRawStream) {
+        const operators = Buffer.from(pdf.decodePDFRawStream(stream).decode()).toString('ascii');
+        for (const match of operators.matchAll(/<([a-f0-9]+)> Tj/gi))
+          contents.push(Buffer.from(match[1] ?? '', 'hex').toString('latin1'));
+      }
+  }
+  const text = contents.join(' ');
+  assert.match(
+    text,
+    /mounting hole 1: through mounting hole, center X 2\.75 in, Y 4\.6 in, diameter 0\.125 in/,
+  );
+  assert.match(
+    text,
+    /mounting hole 2: blind from underside, depth 0\.25 in, center X 5\.75 in, Y 7\.6 in, diameter 0\.2 in/,
+  );
 });

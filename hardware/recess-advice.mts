@@ -1,5 +1,5 @@
 import type { Design, Component } from '../model.mjs';
-import { mountingThickness, recessProjection } from '../model.mjs';
+import { mountingThickness, machiningProjection } from '../model.mjs';
 import { getButtonProfile, profileName } from './button-profiles.mjs';
 import { getDeckOption } from './deck-profiles.mjs';
 
@@ -12,7 +12,7 @@ export interface RecessAdvice {
 }
 
 export function recessAdvisories(design: Design): RecessAdvice[] {
-  const { affected } = recessProjection(design);
+  const { affected } = machiningProjection(design);
   const out: RecessAdvice[] = [];
   const add = (p: Component, marker: string, message: string): void => {
     out.push({
@@ -36,7 +36,7 @@ export function recessAdvisories(design: Design): RecessAdvice[] {
         p,
         '?',
         name +
-          ': planned recess operations conflict; local thickness comparison withheld. Resolve the interference before considering another reduction.',
+          ': planned mounting or recess operations conflict; local thickness comparison withheld. Resolve the interference before considering another reduction.',
       );
       continue;
     }

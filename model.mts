@@ -32,6 +32,12 @@ export interface RecessPocket {
   depth: number;
 }
 
+export type MountingHole = {
+  diameter: number;
+  offsetX: number;
+  offsetY: number;
+} & ({ kind: 'through' } | { kind: 'blind'; depth: number });
+
 export interface Component {
   id: string;
   kind: ComponentKind;
@@ -48,6 +54,7 @@ export interface Component {
   deckReference?: { profileId: string; optionId: string };
   underside?: UndersideEnvelope;
   recess?: RecessPocket;
+  mounts?: MountingHole[];
 }
 export interface ComponentGroup {
   id: string;
@@ -55,7 +62,7 @@ export interface ComponentGroup {
   members: string[];
 }
 export interface Design {
-  version: 1 | 2;
+  version: 1 | 2 | 3;
   title?: string;
   panel: Panel;
   parts: Component[];
@@ -333,7 +340,7 @@ export function setUndersideEnvelope(
   if (!design.parts.some((p) => p.id === partId)) throw Error('Unknown component');
   return normalizeDesign({
     ...design,
-    version: envelope === undefined ? design.version : 2,
+    version: envelope === undefined || design.version === 3 ? design.version : 2,
     parts: design.parts.map((p) => {
       if (p.id !== partId) return p;
       const next = { ...p };
@@ -354,7 +361,7 @@ export function setRecessPocket(
   if (!design.parts.some((p) => p.id === partId)) throw Error('Unknown component');
   return normalizeDesign({
     ...design,
-    version: pocket === undefined ? design.version : 2,
+    version: pocket === undefined || design.version === 3 ? design.version : 2,
     parts: design.parts.map((p) => {
       if (p.id !== partId) return p;
       const next = { ...p };
@@ -400,12 +407,129 @@ export function recessProjection(design: Design): { affected: Set<string>; warni
   return { affected, warnings };
 }
 
+function normalizeMounts(
+  raw: unknown,
+  version: Design['version'],
+  thickness: number,
+): MountingHole[] {
+  if (version !== 3 || !Array.isArray(raw) || raw.length > 16)
+    throw Error('Mounting holes require design version 3 (at most 16 per control).');
+  const rows: unknown[] = raw;
+  return rows.map((m) => {
+    if (
+      !isRecord(m) ||
+      Object.keys(m).some((k) => !['kind', 'diameter', 'offsetX', 'offsetY', 'depth'].includes(k))
+    )
+      throw Error('Invalid mounting hole');
+    const base = {
+      diameter: number(m['diameter'], 0.02, 8, 'mounting hole diameter'),
+      offsetX: number(m['offsetX'], -60, 60, 'mounting X offset'),
+      offsetY: number(m['offsetY'], -60, 60, 'mounting Y offset'),
+    };
+    if (m['kind'] === 'through' && !Object.hasOwn(m, 'depth')) return { ...base, kind: 'through' };
+    if (m['kind'] === 'blind') {
+      const depth = number(m['depth'], 0.001, 2, 'blind hole depth');
+      if (depth >= thickness)
+        throw Error('Blind hole depth must be less than full panel thickness.');
+      return { ...base, kind: 'blind', depth };
+    }
+    throw Error('Invalid mounting operation or depth.');
+  });
+}
+
+export function setMountingHoles(design: Design, partId: string, mounts: MountingHole[]): Design {
+  if (!design.parts.some((p) => p.id === partId)) throw Error('Unknown component');
+  return normalizeDesign({
+    ...design,
+    version: mounts.length ? 3 : design.version,
+    parts: design.parts.map((p) => {
+      if (p.id !== partId) return p;
+      const next = { ...p };
+      if (mounts.length) next.mounts = mounts;
+      else delete next.mounts;
+      return next;
+    }),
+  });
+}
+export interface ProjectedMount {
+  partId: string;
+  index: number;
+  label: string;
+  x: number;
+  y: number;
+  hole: MountingHole;
+}
+export function projectedMounts(design: Design): ProjectedMount[] {
+  return design.parts.flatMap((p) =>
+    (p.mounts ?? []).map((hole, index) => ({
+      partId: p.id,
+      index,
+      label: p.label + ' mounting hole ' + (index + 1),
+      x: p.x + hole.offsetX,
+      y: p.y + hole.offsetY,
+      hole,
+    })),
+  );
+}
+export function mountingProjection(design: Design): { affected: Set<string>; warnings: string[] } {
+  const holes = projectedMounts(design),
+    affected = new Set<string>(),
+    warnings: string[] = [];
+  let omitted = 0;
+  const add = (m: ProjectedMount, otherId: string, message: string) => {
+    affected.add(m.partId);
+    affected.add(otherId);
+    if (warnings.length < 100) warnings.push(message);
+    else omitted++;
+  };
+  const { width, depth, radius } = design.panel;
+  for (const [i, m] of holes.entries()) {
+    const r = m.hole.diameter / 2;
+    const qx = Math.abs(m.x - width / 2) - (width / 2 - radius),
+      qy = Math.abs(m.y - depth / 2) - (depth / 2 - radius);
+    if (
+      Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - radius + r >=
+      -1e-7
+    )
+      add(m, m.partId, m.label + ' touches or extends beyond the panel outline.');
+    for (const p of design.parts) {
+      if (p.id === m.partId && p.hole === null)
+        add(m, p.id, m.label + ': primary opening unknown; confirm separation.');
+      const size = p.recess?.diameter ?? p.hole ?? p.diameter;
+      if (Math.hypot(m.x - p.x, m.y - p.y) <= r + size / 2 + 1e-7)
+        add(
+          m,
+          p.id,
+          m.label +
+            ' / ' +
+            p.label +
+            (p.recess ? ' recess' : p.hole === null ? ' (unknown opening envelope)' : ' opening') +
+            ' overlap or touch.',
+        );
+    }
+    for (const other of holes.slice(i + 1))
+      if (Math.hypot(m.x - other.x, m.y - other.y) <= r + other.hole.diameter / 2 + 1e-7)
+        add(m, other.partId, m.label + ' / ' + other.label + ' overlap or touch.');
+  }
+  if (omitted)
+    warnings.push(omitted + ' additional mounting conflicts; review all measured operations.');
+  return { affected, warnings };
+}
+export function machiningProjection(design: Design): { affected: Set<string>; warnings: string[] } {
+  const recess = recessProjection(design),
+    mounts = mountingProjection(design);
+  return {
+    affected: new Set([...recess.affected, ...mounts.affected]),
+    warnings: [...recess.warnings, ...mounts.warnings],
+  };
+}
+
 // This is a local geometric web thickness only, not retention, strength,
 // or layered-panel qualification. Conflicting operations withhold the value.
 export function mountingThickness(
   design: Design,
   part: Component,
-  affected = recessProjection(design).affected,
+  affected = machiningProjection(design).affected,
 ): number | null {
   if (affected.has(part.id)) return null;
   return design.panel.thickness - (part.recess?.depth ?? 0);
@@ -530,7 +654,7 @@ export function designFileStem(design: Design): string {
 export function normalizeDesign(raw: unknown): Design {
   if (
     !isRecord(raw) ||
-    (raw['version'] !== 1 && raw['version'] !== 2) ||
+    (raw['version'] !== 1 && raw['version'] !== 2 && raw['version'] !== 3) ||
     !isRecord(raw['panel']) ||
     !Array.isArray(raw['parts']) ||
     raw['parts'].length > 100
@@ -550,10 +674,11 @@ export function normalizeDesign(raw: unknown): Design {
   };
   const ids = new Set<string>();
   const rawParts: unknown[] = raw['parts'];
+  let mountingCount = 0;
   const parts = rawParts.map((p): Component => {
     if (!isRecord(p) || !isComponentKind(p['kind'])) throw new Error('Unknown component');
     const deck = isDeckControl(p['kind']);
-    if (deck && version !== 2) throw Error('Trackballs and spinners require design version 2');
+    if (deck && version === 1) throw Error('Trackballs and spinners require design version 2');
     const partId = id(p['id']);
     if (ids.has(partId)) throw new Error('Duplicate part ID');
     ids.add(partId);
@@ -561,14 +686,14 @@ export function normalizeDesign(raw: unknown): Design {
     const reference = p['hardwareProfileId'];
     const underside = p['underside'];
     const recess = p['recess'];
-    if (recess !== undefined && (version !== 2 || !isRecord(recess)))
+    if (recess !== undefined && (version === 1 || !isRecord(recess)))
       throw Error('Recess pockets require design version 2');
-    if (underside !== undefined && version !== 2)
+    if (underside !== undefined && version === 1)
       throw Error('Underside envelopes require design version 2');
     const deckReference = p['deckReference'];
     let savedDeckReference: Component['deckReference'];
     if (deckReference !== undefined) {
-      if (!deck || version !== 2 || !isRecord(deckReference))
+      if (!deck || version === 1 || !isRecord(deckReference))
         throw Error('Invalid control-deck reference');
       const profileId = deckReference['profileId'],
         optionId = deckReference['optionId'];
@@ -592,6 +717,10 @@ export function normalizeDesign(raw: unknown): Design {
       deck && p['hole'] === null
         ? null
         : number(p['hole'], 0.125, deck ? 8 : diameter, 'hole diameter');
+    const mounts =
+      p['mounts'] === undefined ? [] : normalizeMounts(p['mounts'], version, panel.thickness);
+    mountingCount += mounts.length;
+    if (mountingCount > 256) throw Error('Too many mounting holes in this design.');
     let pocket: RecessPocket | undefined;
     if (isRecord(recess)) {
       const pocketDiameter = number(recess['diameter'], 0.125, 60, 'recess diameter');
@@ -617,6 +746,7 @@ export function normalizeDesign(raw: unknown): Design {
       ...(savedDeckReference === undefined ? {} : { deckReference: savedDeckReference }),
       ...(underside === undefined ? {} : { underside: normalizeUnderside(underside) }),
       ...(pocket === undefined ? {} : { recess: pocket }),
+      ...(mounts.length ? { mounts } : {}),
     };
   });
   const rawGroups = raw['groups'] === undefined ? [] : raw['groups'];
@@ -1233,6 +1363,48 @@ function svgLegend(part: Component): string {
   );
 }
 
+function mountingSvg(d: Design, blind: boolean): string {
+  const { affected } = mountingProjection(d);
+  return projectedMounts(d)
+    .filter((m) => (m.hole.kind === 'blind') === blind)
+    .map((m) => {
+      const stroke = affected.has(m.partId) ? '#b91c1c' : blind ? '#92400e' : '#111';
+      const label =
+        m.hole.kind === 'blind' ? 'Blind depth ' + m.hole.depth + ' in' : 'Through mounting hole';
+      return (
+        '<g data-mount="' +
+        esc(m.partId) +
+        ':' +
+        m.index +
+        '"><title>' +
+        esc(m.label + '; ' + label) +
+        '</title><circle cx="' +
+        m.x +
+        '" cy="' +
+        m.y +
+        '" r="' +
+        m.hole.diameter / 2 +
+        '" fill="none" stroke="' +
+        stroke +
+        '" stroke-width=".025"' +
+        (blind ? ' stroke-dasharray=".08 .04"' : '') +
+        '/>' +
+        (m.hole.kind === 'blind'
+          ? '<text x="' +
+            m.x +
+            '" y="' +
+            (m.y - 0.12) +
+            '" text-anchor="middle" font-size=".12" fill="' +
+            stroke +
+            '">B ' +
+            round(m.hole.depth * 25.4) +
+            ' mm</text>'
+          : '') +
+        '</g>'
+      );
+    })
+    .join('');
+}
 function clearanceSvg(d: Design, advisories: readonly ClearanceAnnotation[]): string {
   const p = d.panel;
   const u = undersideProjection(d);
@@ -1258,7 +1430,7 @@ function clearanceSvg(d: Design, advisories: readonly ClearanceAnnotation[]): st
         '" stroke-width=".035" stroke-dasharray=".12 .07"/></g>',
     )
     .join('\n');
-  const recess = recessProjection(d);
+  const recess = machiningProjection(d);
   const pockets = d.parts
     .flatMap((b) =>
       b.recess
@@ -1361,6 +1533,7 @@ function clearanceSvg(d: Design, advisories: readonly ClearanceAnnotation[]): st
     '\n' +
     centers +
     pockets +
+    mountingSvg(d, true) +
     markers +
     '<text x=".12" y=".2" font-size=".13" fill="#111">UNDERSIDE PROJECTION — NOT CUTS</text>' +
     '<text x=".12" y=".4" font-size=".12" fill="#111">' +
@@ -1370,6 +1543,9 @@ function clearanceSvg(d: Design, advisories: readonly ClearanceAnnotation[]): st
     ' unknown footprints</text>' +
     (advisories.length
       ? '<text x=".12" y=".6" font-size=".12" fill="#92400e">R: reduction (mm); ?: verify; !: too thin</text>'
+      : '') +
+    (d.version === 3 && projectedMounts(d).some((m) => m.hole.kind === 'blind')
+      ? '<text x=".12" y="1" font-size=".12" fill="#92400e">B: blind mounting hole depth from underside (mm)</text>'
       : '') +
     (pockets
       ? '<text x=".12" y=".8" font-size=".12" fill="#92400e">P: planned blind pocket depth (mm); verify before machining</text>'
@@ -1501,7 +1677,11 @@ export function svgDocument(
     (drill ? 'black' : p.trim) +
     '" stroke-width=".05"/>\n' +
     parts +
-    (drill && d.version === 2
+    (drill && d.version === 3 ? mountingSvg(d, false) : '') +
+    (drill && d.version === 3
+      ? '<desc>' + esc(machiningProjection(d).warnings.join(' ')) + '</desc>'
+      : '') +
+    (drill && d.version !== 1
       ? '\n<text x=".1" y=".24" font-size=".14" fill="#000">PROVISIONAL - openings only</text><text x=".1" y=".42" font-size=".14" fill="#000">Unknown openings omitted</text>'
       : '') +
     '\n</svg>\n'

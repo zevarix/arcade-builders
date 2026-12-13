@@ -202,6 +202,15 @@ void test('combined Pages build has working handbook navigation, local assets an
       ],
       2,
     );
+    const mountingSchema = await discovery('design-v3.schema.json');
+    assert.equal(mountingSchema.status(), 200);
+    assert.equal(
+      record(record(record((await mountingSchema.json()) as unknown)['properties'])['version'])[
+        'const'
+      ],
+      3,
+    );
+    assert.ok((await llms.text()).includes(publicRoot + 'design-v3.schema.json'));
     assert.ok((await llms.text()).includes(publicRoot + 'design-v2.schema.json'));
     const example = await discovery('examples/fight-stick.json');
     assert.equal(example.status(), 200);

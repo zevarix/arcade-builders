@@ -6,7 +6,7 @@ import {
   layoutDefaultSpacing,
   supportsGroupLayout,
   faceScale,
-  recessProjection,
+  machiningProjection,
 } from '../model.mjs';
 import type { Design, ComponentGroup } from '../model.mjs';
 import { $, el, shown, round, factor, errorMessage, legendElement } from './dom.mjs';
@@ -150,7 +150,7 @@ export function initializeLayoutDialog({
       previewLayout(candidate, layoutDraft.groupId, preset);
       const geometryWarnings = (d: Design) => [
         ...inspectDesign(d),
-        ...recessProjection(d).warnings,
+        ...machiningProjection(d).warnings,
       ];
       const before = new Set(geometryWarnings(layoutDraft.source)),
         newWarnings = geometryWarnings(candidate).filter((w) => !before.has(w));

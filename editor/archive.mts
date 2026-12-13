@@ -100,7 +100,12 @@ export async function buildArchive(
     { mode: 'drill', role: 'Provisional circular openings' },
   ];
   if (
-    snapshot.parts.some((p) => p.underside !== undefined || p.recess !== undefined) ||
+    snapshot.parts.some(
+      (p) =>
+        p.underside !== undefined ||
+        p.recess !== undefined ||
+        p.mounts?.some((m) => m.kind === 'blind'),
+    ) ||
     recessAdvisories(snapshot).length
   )
     views.push({ mode: 'clearance', role: 'Measured underside projection, not cuts' });
@@ -126,7 +131,7 @@ export async function buildArchive(
     files,
     visibleWarnings: inspectDesign(snapshot).length,
     limitations:
-      'Planning references only. Confirm actual hardware, mounting features, underside clearance and print scale. No physical fit qualification. Clearance views are included when measured footprints, measured recesses or recess advisories exist.',
+      'Planning references only. Confirm actual hardware, mounting features, underside clearance and print scale. No physical fit qualification. Clearance views are included when measured footprints, measured recesses, blind mounting holes or recess advisories exist.',
   };
   entries.push({
     name: 'manifest.json',
