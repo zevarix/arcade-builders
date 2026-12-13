@@ -25,7 +25,7 @@ export function openPanelPatternDialog({ getDesign, commit, safe }: Actions): vo
   const hint = document.createElement('p');
   hint.className = 'group-hint';
   hint.textContent =
-    'Diagonal Bands · original editable pattern. Angles rotate clockwise from vertical; gaps show the wood color. Measurements in ' +
+    'Diagonal Bands · original editable pattern. Angles rotate clockwise from vertical; choose an artwork background or use the panel color. Measurements in ' +
     unit +
     '.';
   heading.append(title, hint);
@@ -54,6 +54,7 @@ export function openPanelPatternDialog({ getDesign, commit, safe }: Actions): vo
   artworkLink.download = designFileStem(source) + '-artwork.svg';
   let candidate: Design | undefined, previewUrl: string | undefined, artworkUrl: string | undefined;
   let readAngle: () => number, readOffset: () => number;
+  let readBackground: () => string | undefined;
   let readers: (() => PanelBand)[] = [];
   const removeButtons: HTMLButtonElement[] = [];
   function numberField(
@@ -80,8 +81,10 @@ export function openPanelPatternDialog({ getDesign, commit, safe }: Actions): vo
     return () => (input.value === initial ? original : input.valueAsNumber / multiplier);
   }
   function readPattern(): PanelPattern {
+    const background = readBackground();
     return {
       kind: 'bands',
+      ...(background === undefined ? {} : { background }),
       angle: readAngle(),
       offset: readOffset(),
       bands: readers.map((read) => read()),
@@ -132,6 +135,24 @@ export function openPanelPatternDialog({ getDesign, commit, safe }: Actions): vo
     controls.replaceChildren();
     rows.replaceChildren();
     removeButtons.length = 0;
+    const backgroundLabel = document.createElement('label'),
+      useBackground = document.createElement('input'),
+      colorLabel = document.createElement('label'),
+      background = document.createElement('input');
+    useBackground.type = 'checkbox';
+    useBackground.id = 'artwork-use-background';
+    useBackground.checked = pattern.background !== undefined;
+    backgroundLabel.append(useBackground, ' Use artwork background');
+    background.type = 'color';
+    background.id = 'artwork-background';
+    background.value = pattern.background ?? source.panel.color;
+    background.disabled = !useBackground.checked;
+    colorLabel.append('Background color', background);
+    useBackground.addEventListener('input', () => {
+      background.disabled = !useBackground.checked;
+    });
+    controls.append(backgroundLabel, colorLabel);
+    readBackground = () => (useBackground.checked ? background.value : undefined);
     readAngle = numberField(controls, 'Angle (°)', 'artwork-angle', pattern.angle, 1, 0, 179.9999);
     readOffset = numberField(
       controls,

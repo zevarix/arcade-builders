@@ -530,6 +530,9 @@
         "kind": {
           "const": "bands"
         },
+        "background": {
+          "$ref": "#/$defs/color"
+        },
         "angle": {
           "type": "number",
           "minimum": 0,

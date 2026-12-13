@@ -1805,13 +1805,22 @@ void test('procedural bands preserve measured geometry, version boundaries and p
   assert.deepEqual(decorated.panelPattern, preset);
   assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(decorated)) as unknown), decorated);
   const tile = required(panelPatternTile(decorated));
-  assert.equal(tile.width, 9.95);
+  assert.ok(Math.abs(tile.width - 20.6) < 1e-9);
   assert.deepEqual(
     tile.rects.map((r) => r.x),
-    [0, 0, 4.75, 6.7],
+    [0, 0, 3.1, 7.1],
   );
-  assert.equal(tile.rects[0]?.color, original.panel.color);
-  assert.equal(tile.transform, 'rotate(35) translate(0 0)');
+  assert.equal(tile.rects[0]?.color, '#2cba4f');
+  assert.equal(tile.transform, 'rotate(41) translate(3.5 0)');
+  const { background: initialBackground, ...withoutBackground } = preset;
+  assert.equal(initialBackground, '#2cba4f');
+  const wood = setPanelPattern(original, withoutBackground);
+  assert.equal(required(panelPatternTile(wood)).rects[0]?.color, original.panel.color);
+  assert.equal(wood.panelPattern?.background, undefined);
+  assert.equal(
+    setPanelPattern(original, { ...preset, background: '#ABCDEF' }).panelPattern?.background,
+    '#abcdef',
+  );
   const plain = setPanelPattern(decorated, undefined);
   assert.equal(plain.version, 7);
   assert.equal(plain.panelPattern, undefined);
@@ -1823,7 +1832,7 @@ void test('procedural bands preserve measured geometry, version boundaries and p
     art = artworkSvg(decorated);
   assert.match(layout, /data-panel-artwork="bands"/);
   assert.match(art, /width="18in" height="12in"/);
-  assert.match(art, /patternTransform="rotate\(35\) translate\(0 0\)"/);
+  assert.match(art, /patternTransform="rotate\(41\) translate\(3\.5 0\)"/);
   assert.doesNotMatch(art, /data-part=|data-mount=|data-recess=/);
   assert.ok(layout.includes(required(/<defs>.*?<\/defs>/.exec(art)?.[0])));
   assert.deepEqual(await decodeShare(await encodeShare(decorated)), decorated);
@@ -1848,6 +1857,8 @@ void test('procedural bands preserve measured geometry, version boundaries and p
     {},
     { ...preset, kind: 'remote' },
     { ...preset, extra: 'x' },
+    { ...preset, background: 'url(https://example.com/)' },
+    { ...preset, background: null },
     { ...preset, angle: 180 },
     { ...preset, offset: 61 },
     { ...preset, bands: [] },
@@ -1869,6 +1880,7 @@ void test('procedural bands preserve measured geometry, version boundaries and p
   });
   assert.deepEqual(varied.panelPattern, {
     kind: 'bands',
+    background: '#2cba4f',
     angle: 0,
     offset: -5,
     bands: [{ color: '#abcdef', width: 0.125, gap: 0, opacity: 0 }],

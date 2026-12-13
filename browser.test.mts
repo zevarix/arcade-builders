@@ -1395,6 +1395,7 @@ void test('measured underside dialog preserves geometry and exports a separate c
     const legacy = await stored(page);
     await page.locator('#part-list').selectOption('b1');
     await page.locator('#underside-edit').click();
+    await dialog.waitFor();
     assert.equal(await page.locator('#underside-apply').isEnabled(), false);
     await enter('3', '2.5', '.25', '-.25', '2');
     assert.match(await page.locator('#underside-feedback').innerText(), /1 of 9/);
@@ -1402,6 +1403,7 @@ void test('measured underside dialog preserves geometry and exports a separate c
     assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v2')), null);
     assert.deepEqual(await stored(page), legacy);
     await page.locator('#underside-edit').click();
+    await dialog.waitFor();
     await enter('3', '2.5', '.25', '-.25', '2');
     await page.locator('#underside-apply').click();
     const first = await v2();
@@ -1415,6 +1417,7 @@ void test('measured underside dialog preserves geometry and exports a separate c
     assert.deepEqual(await stored(page), legacy);
     await page.locator('#part-list').selectOption('b2');
     await page.locator('#underside-edit').click();
+    await dialog.waitFor();
     await enter('3', '2.5', '0', '0', '');
     assert.match(await page.locator('#underside-feedback').innerText(), /overlap or touch/);
     await page.locator('#underside-apply').click();
@@ -1450,6 +1453,7 @@ void test('measured underside dialog preserves geometry and exports a separate c
     await page.setViewportSize({ width: 390, height: 844 });
     await page.locator('#units').selectOption('mm');
     await page.locator('#underside-edit').click();
+    await dialog.waitFor();
     assert.equal(await page.locator('#underside-width').inputValue(), '76.2');
     assert.equal(await page.locator('#underside-height').inputValue(), '');
     await checkAccessibility(page, 'measured underside dialog mobile');
@@ -3056,7 +3060,14 @@ void test('panel artwork previews, edits, persists, shares and exports measured 
     await page.locator('#units').selectOption('mm');
     await page.locator('#panel-artwork').click();
     await dialog.waitFor();
-    assert.equal(await dialog.locator('#artwork-width-0').inputValue(), '88.9');
+    assert.equal(await dialog.locator('#artwork-width-0').inputValue(), '45.72');
+    assert.equal(await dialog.locator('#artwork-angle').inputValue(), '41');
+    assert.equal(await dialog.locator('#artwork-background').inputValue(), '#2cba4f');
+    await dialog.locator('#artwork-use-background').uncheck();
+    assert.equal(await dialog.locator('#artwork-background').isEnabled(), false);
+    await dialog.locator('#artwork-use-background').check();
+    assert.equal(await dialog.locator('#artwork-background').isEnabled(), true);
+    await dialog.locator('#artwork-background').fill('#335577');
     await dialog.locator('#artwork-width-0').fill('50.8');
     await dialog.locator('#artwork-angle').fill('45');
     await dialog.locator('#artwork-offset').fill('-25.4');
@@ -3068,6 +3079,7 @@ void test('panel artwork previews, edits, persists, shares and exports measured 
     const print = await pendingPrint;
     assert.match(await readFile(await print.path(), 'utf8'), /width="18in" height="12in"/);
     assert.doesNotMatch(await readFile(await print.path(), 'utf8'), /data-part=/);
+    assert.match(await readFile(await print.path(), 'utf8'), /fill="#335577"/);
     await dialog.locator('#artwork-apply').click();
     await dialog.waitFor({ state: 'detached' });
     const d = await current(),
@@ -3075,6 +3087,7 @@ void test('panel artwork previews, edits, persists, shares and exports measured 
     assert.equal(d.version, 7);
     assert.equal(pattern.angle, 45);
     assert.equal(pattern.offset, -1);
+    assert.equal(pattern.background, '#335577');
     assert.deepEqual(pattern.bands[0], { color: '#112233', width: 2, gap: 1, opacity: 0.5 });
     assert.deepEqual(d.panel, defaultDesign().panel);
     assert.deepEqual(d.parts, defaultDesign().parts);

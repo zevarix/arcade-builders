@@ -41,4 +41,4 @@ The manufacturer-documented hardware catalog lives in hardware/catalog.mts, with
 
 ## Procedural panel artwork
 
-Version seven adds an optional bounded repeat pattern made of colored bands in canonical inches. The saved parameters, not preset names or image files, are authoritative. Artwork is independent of measured panel/part geometry and omitted from drilling and clearance drawings. It is included in appearance exports and a separate PDF preview; the actual-size artwork-only SVG is a decorative print resource, not a cut file. Text, shapes and local image assets remain separate work.
+Version seven adds an optional bounded repeat pattern made of colored bands in canonical inches and an optional independent artwork background color. The saved parameters, not preset names or image files, are authoritative. Artwork is independent of measured panel/part geometry and omitted from drilling and clearance drawings. It is included in appearance exports and a separate PDF preview; the actual-size artwork-only SVG is a decorative print resource, not a cut file. Text, shapes and local image assets remain separate work.

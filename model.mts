@@ -95,6 +95,7 @@ export interface PanelBand {
 }
 export interface PanelPattern {
   kind: 'bands';
+  background?: string;
   angle: number;
   offset: number;
   bands: PanelBand[];
@@ -325,7 +326,7 @@ function normalizePanelPattern(raw: unknown): PanelPattern {
   if (
     !isRecord(raw) ||
     raw['kind'] !== 'bands' ||
-    Object.keys(raw).some((k) => !['kind', 'angle', 'offset', 'bands'].includes(k)) ||
+    Object.keys(raw).some((k) => !['kind', 'background', 'angle', 'offset', 'bands'].includes(k)) ||
     !Array.isArray(raw['bands']) ||
     raw['bands'].length < 1 ||
     raw['bands'].length > 6
@@ -336,6 +337,7 @@ function normalizePanelPattern(raw: unknown): PanelPattern {
   const bands: unknown[] = raw['bands'];
   return {
     kind: 'bands',
+    ...(raw['background'] === undefined ? {} : { background: color(raw['background']) }),
     angle,
     offset: number(raw['offset'], -60, 60, 'band offset'),
     bands: bands.map((b) => {
@@ -375,7 +377,10 @@ export function panelPatternTile(design: Design) {
   return {
     width: x,
     transform: 'rotate(' + pattern.angle + ') translate(' + pattern.offset + ' 0)',
-    rects: [{ x: 0, width: x, color: design.panel.color, opacity: 1 }, ...rects],
+    rects: [
+      { x: 0, width: x, color: pattern.background ?? design.panel.color, opacity: 1 },
+      ...rects,
+    ],
   };
 }
 const hasControlCharacters = (v: string): boolean =>

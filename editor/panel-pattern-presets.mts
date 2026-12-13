@@ -3,12 +3,13 @@ import type { PanelPattern } from '../model.mjs';
 export function diagonalBands(): PanelPattern {
   return {
     kind: 'bands',
-    angle: 35,
-    offset: 0,
+    background: '#2cba4f',
+    angle: 41,
+    offset: 3.5,
     bands: [
-      { color: '#12291b', width: 3.5, gap: 1.25, opacity: 0.7 },
-      { color: '#e3fbdc', width: 0.45, gap: 1.5, opacity: 0.23 },
-      { color: '#7cb48b', width: 1.25, gap: 2, opacity: 0.7 },
+      { color: '#7cb48b', width: 1.8, gap: 1.3, opacity: 0.7 },
+      { color: '#12291b', width: 3.1, gap: 0.9, opacity: 0.7 },
+      { color: '#e3fbdc', width: 1.1, gap: 12.4, opacity: 0.23 },
     ],
   };
 }
