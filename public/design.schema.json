@@ -81,8 +81,30 @@
           },
           "rim": {
             "$ref": "#/$defs/color"
+          },
+          "hardwareProfileId": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "description": "Optional documented button reference; exact saved geometry is authoritative. Unknown safe IDs are retained, not resolved to external content."
           }
-        }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "stick"
+                }
+              }
+            },
+            "then": {
+              "not": {
+                "required": ["hardwareProfileId"]
+              }
+            }
+          }
+        ]
       }
     },
     "groups": {

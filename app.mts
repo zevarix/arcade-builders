@@ -24,6 +24,7 @@ import {
   updateRemoveButton as positionRemoveButton,
 } from './editor/canvas.mjs';
 import { initializeLayoutDialog } from './editor/layout-dialog.mjs';
+import { initializeHardwareDialog, renderHardwareReference } from './editor/hardware-dialog.mjs';
 import { initializeDownloads } from './editor/downloads.mjs';
 
 interface DragState {
@@ -200,6 +201,7 @@ function fields() {
     for (const c of $('swatches').querySelectorAll('button'))
       c.setAttribute('aria-pressed', String(c.dataset['color'] === b.color));
   }
+  renderHardwareReference(b, design);
   groupFields();
   $('undo').disabled = !history.canUndo;
   $('redo').disabled = !history.canRedo;
@@ -300,6 +302,7 @@ $('ungroup').addEventListener('click', () =>
   }),
 );
 initializeLayoutDialog({ getDesign: () => design, currentGroup, commit, safe });
+initializeHardwareDialog({ getDesign: () => design, getPart: part, commit, safe });
 $('part-name').addEventListener('change', () =>
   safe(() => changePart({ label: $('part-name').value })),
 );

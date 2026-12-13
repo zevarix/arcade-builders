@@ -9,7 +9,7 @@ The studio saves the current design automatically in browser storage. It reports
 
 ## Keep a portable project
 
-Click **Save JSON** and store the file with your project. Open it later using **Open design**. The file contains panel geometry, controls and groups. Older version-one files without group metadata can still be opened.
+Click **Save JSON** and store the file with your project. Open it later using **Open design**. The file contains panel geometry, controls, any optional button reference IDs and groups. Exact saved dimensions remain authoritative. Older version-one files without group metadata can still be opened.
 
 Only one active local design is retained per browser and origin. Private browsing, clearing site data, using a different browser, or changing from a GitHub Pages address to a custom domain may isolate or erase local saves. Multiple open tabs share the save; the last committed edit wins. Keep separate JSON files when working on several designs.
 
@@ -21,6 +21,8 @@ Only one active local design is retained per browser and origin. Private browsin
 | SVG | Vector panel geometry at physical dimensions | Drawing and further editing |
 | PNG | Raster preview, 3,000 px longest edge | Share a design |
 | PDF | US Letter plan, scaled overview, parts count, hole coordinates and warnings | Review and transfer measurements |
+
+The PDF includes visible layout warnings and individual documented button-reference limitations (including unknown or changed references and panel thickness comparisons). These are provisional planning notes, not a qualification of physical fit.
 
 The selected canvas view determines the SVG and PNG drawing style. The PDF is a separate top-panel plan, not a complete enclosure cut list. Some labels outside its built-in font's supported character set may show replacement characters; original labels remain in JSON. SVG and PNG retain valid Unicode labels, but replace code points that cannot be represented in valid XML.
 

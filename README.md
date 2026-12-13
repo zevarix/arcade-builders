@@ -42,6 +42,7 @@ No accounts. No cloud design storage. No ads in the editor or exported plans.
 | Measured workspace | Editable real-world geometry, grid, snapping, keyboard nudging and precise position fields. |
 | Groups and arcade layouts | Move controls together; preview straight, curved, staggered, Street Fighter, Sega P1/P2, Hori, Vewlix and Mortal Kombat arrangements. |
 | Custom appearance | Choose panel, button and rim colors independently of the interface's 122 light/dark themes. |
+| Documented button references | Preview and apply manufacturer-specified nominal holes and known flanges; keep editable dimensions and review thickness/fit limitations. |
 | Geometry checks | Find visible component overlaps and panel-edge conflicts before committing to a layout. |
 | Local editing | Automatic local saves, undo/redo, independent JSON backups and no account required. |
 

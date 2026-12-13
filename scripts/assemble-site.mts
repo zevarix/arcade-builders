@@ -37,10 +37,14 @@ for (const module of [
   'dom.mjs',
   'downloads.mjs',
   'history.mjs',
+  'hardware-dialog.mjs',
   'layout-dialog.mjs',
   'storage.mjs',
 ])
   await cp(resolve(root, '.build/editor/editor', module), resolve(output, 'editor', module));
+await mkdir(resolve(output, 'hardware'));
+for (const module of ['button-profiles.mjs', 'catalog.mjs', 'manufacturer-buttons.mjs'])
+  await cp(resolve(root, '.build/editor/hardware', module), resolve(output, 'hardware', module));
 await cp(resolve(root, 'handbook/dist'), resolve(output, 'docs'), { recursive: true });
 await cp(resolve(root, 'public/design.schema.json'), resolve(output, 'design.schema.json'));
 await writeDiscovery(output);

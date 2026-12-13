@@ -767,7 +767,8 @@ footer p {
 }
 
 /* The native dialog contains an isolated, measured arrangement preview. */
-#layout-dialog {
+#layout-dialog,
+#hardware-dialog {
   box-sizing: border-box;
   width: min(34rem, calc(100% - 24px));
   max-height: calc(100% - 24px);
@@ -778,10 +779,12 @@ footer p {
   background: var(--card);
   color: var(--ink);
 }
-#layout-dialog:modal {
+#layout-dialog:modal,
+#hardware-dialog:modal {
   overscroll-behavior: contain;
 }
-#layout-dialog::backdrop {
+#layout-dialog::backdrop,
+#hardware-dialog::backdrop {
   background: #0008;
   overflow: hidden;
   overscroll-behavior: contain;
@@ -844,9 +847,46 @@ footer p {
   #layout-dialog button,
   #layout-dialog select,
   #layout-dialog input,
+  #hardware-dialog button,
+  #hardware-dialog select,
+  .hardware-controls button,
   .group-inspector #group-layout {
     min-height: 44px;
   }
+}
+
+/* Documented hardware is an optional reference, not an installed-fit claim. */
+.hardware-controls {
+  margin: 12px 0;
+  padding: 8px 0;
+  border-block: 1px solid var(--line);
+}
+.hardware-controls .actions {
+  flex-wrap: wrap;
+}
+.hardware-controls .actions button {
+  white-space: normal;
+}
+.hardware-dimensions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.hardware-dimensions dt {
+  font-weight: 600;
+}
+.hardware-dimensions dd {
+  margin: 0;
+}
+#hardware-dialog a {
+  color: var(--ink);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
 }
 
 /* Keep documentation reachable on both desktop and mobile. */
