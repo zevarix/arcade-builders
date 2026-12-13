@@ -31,7 +31,7 @@ TypeScript is the primary language for first-party application code. The typed g
 
 ## Run
 
-Use Node.js 22 or newer (the handbook requires 22.23.4 or newer).
+Use Node.js 22.13 or newer (the handbook requires 22.23.4 or newer).
 
     npm ci
     npm start

@@ -1,200 +1,329 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultDesign, normalizeDesign, resizePanel, movePart, inspectDesign, svgDocument, createPart, createGroup, groupForPart, setGroupMember, removeGroup, deletePart, applyGroupLayout, groupLayoutSlots, layoutDefaultSpacing, supportsGroupLayout, GROUP_LAYOUTS } from './.build/editor/model.mjs';
+import {
+  defaultDesign,
+  normalizeDesign,
+  resizePanel,
+  movePart,
+  inspectDesign,
+  svgDocument,
+  createPart,
+  createGroup,
+  groupForPart,
+  setGroupMember,
+  removeGroup,
+  deletePart,
+  applyGroupLayout,
+  groupLayoutSlots,
+  layoutDefaultSpacing,
+  supportsGroupLayout,
+  GROUP_LAYOUTS,
+} from './.build/editor/model.mjs';
 test('preserves the dockable layout and editable panel dimensions', () => {
   const design = defaultDesign();
   assert.equal(design.parts.length, 9);
-  assert.equal(design.panel.width,18);
-  assert.equal(design.panel.depth,12);
-  assert.equal(design.parts.find(p=>p.id==='b1').x,9.4);
-  const resized=resizePanel(design,20,14);
-  assert.equal(resized.panel.width,20);
-  assert.deepEqual(resized.parts,design.parts);
+  assert.equal(design.panel.width, 18);
+  assert.equal(design.panel.depth, 12);
+  assert.equal(design.parts.find((p) => p.id === 'b1').x, 9.4);
+  const resized = resizePanel(design, 20, 14);
+  assert.equal(resized.panel.width, 20);
+  assert.deepEqual(resized.parts, design.parts);
 });
-test('movement preserves dimensions, snaps, and clamps the selected part',()=>{
-  const d=defaultDesign();
-  const m=movePart(d,'stick',100,-4,.125);
-  assert.equal(m.parts[0].x,16.9);
-  assert.equal(m.parts[0].y,1.1);
-  assert.deepEqual(m.parts.slice(1),d.parts.slice(1));
+test('movement preserves dimensions, snaps, and clamps the selected part', () => {
+  const d = defaultDesign();
+  const m = movePart(d, 'stick', 100, -4, 0.125);
+  assert.equal(m.parts[0].x, 16.9);
+  assert.equal(m.parts[0].y, 1.1);
+  assert.deepEqual(m.parts.slice(1), d.parts.slice(1));
 });
-test('warnings flag visible overlaps and components outside resized panel',()=>{
-  const d=defaultDesign();
-  const m=movePart(d,'b1',d.parts[0].x,d.parts[0].y);
-  assert.ok(inspectDesign(m).some(w=>w.includes('overlap')));
-  assert.ok(inspectDesign(resizePanel(d,8,6)).some(w=>w.includes('edge')));
+test('warnings flag visible overlaps and components outside resized panel', () => {
+  const d = defaultDesign();
+  const m = movePart(d, 'b1', d.parts[0].x, d.parts[0].y);
+  assert.ok(inspectDesign(m).some((w) => w.includes('overlap')));
+  assert.ok(inspectDesign(resizePanel(d, 8, 6)).some((w) => w.includes('edge')));
 });
-test('validates file imports and rejects malformed geometry and colors',()=>{
-  const d=defaultDesign();
-  assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(d))),d);
-  assert.throws(()=>normalizeDesign({...d,panel:{...d.panel,width:NaN}}));
-  assert.throws(()=>normalizeDesign({...d,parts:[{...d.parts[0],color:'"><script>'}]}));
-  assert.throws(()=>normalizeDesign({...d,parts:[d.parts[0],d.parts[0]]}));
+test('validates file imports and rejects malformed geometry and colors', () => {
+  const d = defaultDesign();
+  assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(d))), d);
+  assert.throws(() => normalizeDesign({ ...d, panel: { ...d.panel, width: NaN } }));
+  assert.throws(() => normalizeDesign({ ...d, parts: [{ ...d.parts[0], color: '"><script>' }] }));
+  assert.throws(() => normalizeDesign({ ...d, parts: [d.parts[0], d.parts[0]] }));
 });
-test('creates independent parts and exports true-scale SVG with escaped names',()=>{
-  const d=defaultDesign();
-  const part=createPart('button','new',4,4);
-  assert.equal(part.kind,'button');
-  d.parts.push({...part,label:'A&B <test>'});
-  const svg=svgDocument(d);
-  assert.match(svg,/width="18in" height="12in"/);
-  assert.match(svg,/A&amp;B &lt;test&gt;/);
-  assert.match(svgDocument(d,'drill'),/data-part="new"/);
-  assert.doesNotMatch(svgDocument(d,'drill'),/fill="#b04b2c"/);
+test('creates independent parts and exports true-scale SVG with escaped names', () => {
+  const d = defaultDesign();
+  const part = createPart('button', 'new', 4, 4);
+  assert.equal(part.kind, 'button');
+  d.parts.push({ ...part, label: 'A&B <test>' });
+  const svg = svgDocument(d);
+  assert.match(svg, /width="18in" height="12in"/);
+  assert.match(svg, /A&amp;B &lt;test&gt;/);
+  assert.match(svgDocument(d, 'drill'), /data-part="new"/);
+  assert.doesNotMatch(svgDocument(d, 'drill'), /fill="#b04b2c"/);
 });
 
-test('groups preserve relative geometry and only move members',()=>{
-  const d=defaultDesign();
-  const g=createGroup(d,'actions','Action buttons',['b1','b2','b3']);
-  assert.deepEqual(g.parts,d.parts);
-  const moved=movePart(g,'b2',13.2,6.25,.125);
-  const old=g.parts.find(p=>p.id==='b2'),anchor=moved.parts.find(p=>p.id==='b2');
-  assert.equal(anchor.x,13.25);assert.equal(anchor.y,6.25);
-  for(const p of g.parts){
-    const q=moved.parts.find(x=>x.id===p.id);
-    if(['b1','b2','b3'].includes(p.id)){
-      assert.ok(Math.abs((q.x-p.x)-(anchor.x-old.x))<1e-9);
-      assert.ok(Math.abs((q.y-p.y)-(anchor.y-old.y))<1e-9);
-    }else assert.deepEqual(q,p);
+test('groups preserve relative geometry and only move members', () => {
+  const d = defaultDesign();
+  const g = createGroup(d, 'actions', 'Action buttons', ['b1', 'b2', 'b3']);
+  assert.deepEqual(g.parts, d.parts);
+  const moved = movePart(g, 'b2', 13.2, 6.25, 0.125);
+  const old = g.parts.find((p) => p.id === 'b2'),
+    anchor = moved.parts.find((p) => p.id === 'b2');
+  assert.equal(anchor.x, 13.25);
+  assert.equal(anchor.y, 6.25);
+  for (const p of g.parts) {
+    const q = moved.parts.find((x) => x.id === p.id);
+    if (['b1', 'b2', 'b3'].includes(p.id)) {
+      assert.ok(Math.abs(q.x - p.x - (anchor.x - old.x)) < 1e-9);
+      assert.ok(Math.abs(q.y - p.y - (anchor.y - old.y)) < 1e-9);
+    } else assert.deepEqual(q, p);
   }
-  const edge=movePart(g,'b2',999,999,.125);
-  const b1=edge.parts.find(p=>p.id==='b1'),b3=edge.parts.find(p=>p.id==='b3');
-  assert.ok(Math.abs(b3.x+b3.diameter/2-g.panel.width)<1e-9);
-  assert.ok(Math.abs(b3.x-b1.x-3.4)<1e-9);
-  assert.ok(edge.parts.every(p=>p.x+p.diameter/2<=g.panel.width+1e-9&&p.y+p.diameter/2<=g.panel.depth+1e-9));
+  const edge = movePart(g, 'b2', 999, 999, 0.125);
+  const b1 = edge.parts.find((p) => p.id === 'b1'),
+    b3 = edge.parts.find((p) => p.id === 'b3');
+  assert.ok(Math.abs(b3.x + b3.diameter / 2 - g.panel.width) < 1e-9);
+  assert.ok(Math.abs(b3.x - b1.x - 3.4) < 1e-9);
+  assert.ok(
+    edge.parts.every(
+      (p) =>
+        p.x + p.diameter / 2 <= g.panel.width + 1e-9 &&
+        p.y + p.diameter / 2 <= g.panel.depth + 1e-9,
+    ),
+  );
 });
-test('membership edits, transfer, ungroup and deletion preserve surviving geometry',()=>{
-  const d=defaultDesign(),g=createGroup(d,'a','Action',['b1','b2']);
-  const h=createGroup(g,'b','Other',['coin']);
-  const added=setGroupMember(h,'a','b3',true);
-  const removed=setGroupMember(added,'a','b2',false);
-  const transferred=setGroupMember(removed,'b','b1',true);
-  assert.deepEqual(transferred.parts,d.parts);
-  assert.deepEqual(transferred.groups.map(g=>g.members),[['b3'],['coin','b1']]);
-  assert.equal(groupForPart(transferred,'b1').id,'b');
-  const deleted=deletePart(transferred,'coin');
-  assert.deepEqual(deleted.groups[1].members,['b1']);
-  assert.deepEqual(deleted.parts,d.parts.filter(p=>p.id!=='coin'));
-  const ungrouped=removeGroup(deleted,'b');
-  assert.deepEqual(ungrouped.parts,deleted.parts);
-  assert.equal(groupForPart(ungrouped,'b1'),undefined);
+test('membership edits, transfer, ungroup and deletion preserve surviving geometry', () => {
+  const d = defaultDesign(),
+    g = createGroup(d, 'a', 'Action', ['b1', 'b2']);
+  const h = createGroup(g, 'b', 'Other', ['coin']);
+  const added = setGroupMember(h, 'a', 'b3', true);
+  const removed = setGroupMember(added, 'a', 'b2', false);
+  const transferred = setGroupMember(removed, 'b', 'b1', true);
+  assert.deepEqual(transferred.parts, d.parts);
+  assert.deepEqual(
+    transferred.groups.map((g) => g.members),
+    [['b3'], ['coin', 'b1']],
+  );
+  assert.equal(groupForPart(transferred, 'b1').id, 'b');
+  const deleted = deletePart(transferred, 'coin');
+  assert.deepEqual(deleted.groups[1].members, ['b1']);
+  assert.deepEqual(
+    deleted.parts,
+    d.parts.filter((p) => p.id !== 'coin'),
+  );
+  const ungrouped = removeGroup(deleted, 'b');
+  assert.deepEqual(ungrouped.parts, deleted.parts);
+  assert.equal(groupForPart(ungrouped, 'b1'), undefined);
 });
-test('group metadata round trips, old projects load, malformed membership fails closed',()=>{
-  const d=defaultDesign();
-  const {groups:ignored,...legacy}=d;
-  assert.deepEqual(normalizeDesign(legacy),d);
-  const g=createGroup(d,'actions','Action buttons',['b1','b2']);
-  assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(g))),g);
-  assert.throws(()=>normalizeDesign({...g,groups:[{id:'g',label:'Invalid',members:['missing']}]}));
-  assert.throws(()=>normalizeDesign({...g,groups:[{id:'g',label:'Invalid',members:['b1','b1']}]}));
-  assert.throws(()=>normalizeDesign({...g,groups:[...g.groups,{id:'h',label:'Invalid',members:['b1']}]}));
-  assert.equal(svgDocument(g),svgDocument(d));
+test('group metadata round trips, old projects load, malformed membership fails closed', () => {
+  const d = defaultDesign();
+  const legacy = { version: d.version, panel: d.panel, parts: d.parts };
+  assert.deepEqual(normalizeDesign(legacy), d);
+  const g = createGroup(d, 'actions', 'Action buttons', ['b1', 'b2']);
+  assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(g))), g);
+  assert.throws(() =>
+    normalizeDesign({ ...g, groups: [{ id: 'g', label: 'Invalid', members: ['missing'] }] }),
+  );
+  assert.throws(() =>
+    normalizeDesign({ ...g, groups: [{ id: 'g', label: 'Invalid', members: ['b1', 'b1'] }] }),
+  );
+  assert.throws(() =>
+    normalizeDesign({
+      ...g,
+      groups: [...g.groups, { id: 'h', label: 'Invalid', members: ['b1'] }],
+    }),
+  );
+  assert.equal(svgDocument(g), svgDocument(d));
 });
-test('oversized groups keep relative spacing after shrinking the panel',()=>{
-  const d=createGroup(defaultDesign(),'wide','Wide',['stick','b3']);
-  const small=resizePanel(d,5,12);
-  const moved=movePart(small,'stick',2,7);
-  const a=moved.parts.find(p=>p.id==='stick'),b=moved.parts.find(p=>p.id==='b3');
-  assert.equal(a.x,small.parts.find(p=>p.id==='stick').x);
-  assert.equal(b.x,small.parts.find(p=>p.id==='b3').x);
-  assert.ok(Math.abs(a.y-7)<1e-9);
-  assert.ok(Math.abs(b.y-small.parts.find(p=>p.id==='b3').y-(7-6.1))<1e-9);
+test('oversized groups keep relative spacing after shrinking the panel', () => {
+  const d = createGroup(defaultDesign(), 'wide', 'Wide', ['stick', 'b3']);
+  const small = resizePanel(d, 5, 12);
+  const moved = movePart(small, 'stick', 2, 7);
+  const a = moved.parts.find((p) => p.id === 'stick'),
+    b = moved.parts.find((p) => p.id === 'b3');
+  assert.equal(a.x, small.parts.find((p) => p.id === 'stick').x);
+  assert.equal(b.x, small.parts.find((p) => p.id === 'b3').x);
+  assert.ok(Math.abs(a.y - 7) < 1e-9);
+  assert.ok(Math.abs(b.y - small.parts.find((p) => p.id === 'b3').y - (7 - 6.1)) < 1e-9);
 });
 
-
-test('Mortal Kombat five and six button presets preserve dice-five geometry with optional Run',()=>{
-  for(const count of [5,6]){
-    const original=defaultDesign();
-    const ids=['b1','b2','b3','b4','b5','b6'].slice(0,count);
-    const d=createGroup(original,'mk','MK',[...ids,'stick','coin']);
-    const result=applyGroupLayout(d,'mk','mortal-kombat',2,2);
-    const points=ids.map(id=>result.parts.find(p=>p.id===id));
-    const [hp,hk,block,lp,lk,run]=points;
-    const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8);
-    near(hp.x,lp.x);near(hk.x,lk.x);near(hp.y,hk.y);near(lp.y,lk.y);
-    near(hk.x-hp.x,2);near(lp.y-hp.y,2);
-    near(block.x,(hp.x+hk.x)/2);near(block.y,(hp.y+lp.y)/2);
-    if(run){assert.ok(run.x<lp.x);assert.ok(run.y>lp.y);}
-    for(const part of original.parts){
-      const moved=result.parts.find(p=>p.id===part.id);
-      if(ids.includes(part.id)){const {x,y,...rest}=moved;const {x:ox,y:oy,...old}=part;assert.deepEqual(rest,old);}
-      else assert.deepEqual(moved,part);
+test('Mortal Kombat five and six button presets preserve dice-five geometry with optional Run', () => {
+  for (const count of [5, 6]) {
+    const original = defaultDesign();
+    const ids = ['b1', 'b2', 'b3', 'b4', 'b5', 'b6'].slice(0, count);
+    const d = createGroup(original, 'mk', 'MK', [...ids, 'stick', 'coin']);
+    const result = applyGroupLayout(d, 'mk', 'mortal-kombat', 2, 2);
+    const points = ids.map((id) => result.parts.find((p) => p.id === id));
+    const [hp, hk, block, lp, lk, run] = points;
+    const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-8);
+    near(hp.x, lp.x);
+    near(hk.x, lk.x);
+    near(hp.y, hk.y);
+    near(lp.y, lk.y);
+    near(hk.x - hp.x, 2);
+    near(lp.y - hp.y, 2);
+    near(block.x, (hp.x + hk.x) / 2);
+    near(block.y, (hp.y + lp.y) / 2);
+    if (run) {
+      assert.ok(run.x < lp.x);
+      assert.ok(run.y > lp.y);
     }
-    assert.deepEqual(result.groups,d.groups);
-    assert.equal(result.parts.length,original.parts.length);
+    for (const part of original.parts) {
+      const moved = result.parts.find((p) => p.id === part.id);
+      if (ids.includes(part.id)) assert.deepEqual({ ...moved, x: part.x, y: part.y }, part);
+      else assert.deepEqual(moved, part);
+    }
+    assert.deepEqual(result.groups, d.groups);
+    assert.equal(result.parts.length, original.parts.length);
   }
 });
-test('straight, curved, and Street Fighter layouts support appropriate counts',()=>{
-  const d=createGroup(defaultDesign(),'actions','Actions',['b1','b2','b3','b4','b5','b6']);
-  for(const preset of ['straight','curved','staggered','street-fighter']){
-    const p=applyGroupLayout(d,'actions',preset,1.7,1.65);
-    const a=p.parts.filter(b=>b.kind==='button');
-    for(let c=0;c<3;c++)assert.ok(Math.abs(a[c+3].y-a[c].y-1.65)<1e-8);
-    if(preset==='straight'||preset==='street-fighter')assert.equal(a[0].y,a[1].y);
-    else assert.notEqual(a[0].y,a[1].y);
-    assert.deepEqual(p.parts.filter(b=>b.kind!=='button'),d.parts.filter(b=>b.kind!=='button'));
-    assert.deepEqual(applyGroupLayout(p,'actions',preset,1.7,1.65),p);
+test('straight, curved, and Street Fighter layouts support appropriate counts', () => {
+  const d = createGroup(defaultDesign(), 'actions', 'Actions', [
+    'b1',
+    'b2',
+    'b3',
+    'b4',
+    'b5',
+    'b6',
+  ]);
+  for (const preset of ['straight', 'curved', 'staggered', 'street-fighter']) {
+    const p = applyGroupLayout(d, 'actions', preset, 1.7, 1.65);
+    const a = p.parts.filter((b) => b.kind === 'button');
+    for (let c = 0; c < 3; c++) assert.ok(Math.abs(a[c + 3].y - a[c].y - 1.65) < 1e-8);
+    if (preset === 'straight' || preset === 'street-fighter') assert.equal(a[0].y, a[1].y);
+    else assert.notEqual(a[0].y, a[1].y);
+    assert.deepEqual(
+      p.parts.filter((b) => b.kind !== 'button'),
+      d.parts.filter((b) => b.kind !== 'button'),
+    );
+    assert.deepEqual(applyGroupLayout(p, 'actions', preset, 1.7, 1.65), p);
   }
-  const four=createGroup(defaultDesign(),'four','Four',['b1','b2','b3','b4']);
-  assert.throws(()=>applyGroupLayout(four,'four','mortal-kombat',2,2),/five or six/);
-  assert.throws(()=>applyGroupLayout(four,'four','street-fighter',2,2),/six/);
-  assert.equal(applyGroupLayout(four,'four','straight',2,2).parts.length,9);
+  const four = createGroup(defaultDesign(), 'four', 'Four', ['b1', 'b2', 'b3', 'b4']);
+  assert.throws(() => applyGroupLayout(four, 'four', 'mortal-kombat', 2, 2), /five or six/);
+  assert.throws(() => applyGroupLayout(four, 'four', 'street-fighter', 2, 2), /six/);
+  assert.equal(applyGroupLayout(four, 'four', 'straight', 2, 2).parts.length, 9);
 });
-test('layout application rejects invalid spacing, unsupported presets and impossible panel fit',()=>{
-  const d=createGroup(defaultDesign(),'actions','Actions',['b1','b2','b3','b4','b5','b6']);
-  const before=JSON.stringify(d);
-  assert.throws(()=>applyGroupLayout(d,'actions','straight',.5,1.5),/overlap/);
-  assert.throws(()=>applyGroupLayout(d,'actions','straight',2,0),/spacing/);
-  assert.throws(()=>applyGroupLayout(d,'actions','bogus',2,2),/Unknown/);
-  assert.throws(()=>applyGroupLayout(resizePanel(d,4,4),'actions','straight',3,3),/fit/);
-  assert.equal(JSON.stringify(d),before);
+test('layout application rejects invalid spacing, unsupported presets and impossible panel fit', () => {
+  const d = createGroup(defaultDesign(), 'actions', 'Actions', [
+    'b1',
+    'b2',
+    'b3',
+    'b4',
+    'b5',
+    'b6',
+  ]);
+  const before = JSON.stringify(d);
+  assert.throws(() => applyGroupLayout(d, 'actions', 'straight', 0.5, 1.5), /overlap/);
+  assert.throws(() => applyGroupLayout(d, 'actions', 'straight', 2, 0), /spacing/);
+  assert.throws(() => applyGroupLayout(d, 'actions', 'bogus', 2, 2), /Unknown/);
+  assert.throws(() => applyGroupLayout(resizePanel(d, 4, 4), 'actions', 'straight', 3, 3), /fit/);
+  assert.equal(JSON.stringify(d), before);
 });
 
-test('Slagcoin reference defaults reproduce the published center measurements',()=>{
-  const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8);
-  const inMM=(slot)=>slot.map(x=>x*25.4);
-  const expected={
-    'street-fighter':[[0,0],[38.1,0],[76.2,0],[0,34.925],[38.1,34.925],[76.2,34.925]],
-    'sega-p1':[[7,14],[40,0],[75.5,6],[109.5,21],[0,52.5],[33,38.5],[69,44.5],[103,59.5]],
-    'sega-p2':[[0,20],[30.5,0],[66.5,0],[102,9],[0,59],[30.5,39],[66.5,39],[102,48]],
-    'hori-transition':[[0,27],[31.25,9],[66.25,0],[102.25,0],[0,63],[31.25,45],[66.25,36],[102.25,36]],
-    'vewlix':[[7,14],[40,0],[76,0],[112,0],[0,52],[33,39],[69,39],[105,39]]
+test('Slagcoin reference defaults reproduce the published center measurements', () => {
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-8);
+  const inMM = (slot) => slot.map((x) => x * 25.4);
+  const expected = {
+    'street-fighter': [
+      [0, 0],
+      [38.1, 0],
+      [76.2, 0],
+      [0, 34.925],
+      [38.1, 34.925],
+      [76.2, 34.925],
+    ],
+    'sega-p1': [
+      [7, 14],
+      [40, 0],
+      [75.5, 6],
+      [109.5, 21],
+      [0, 52.5],
+      [33, 38.5],
+      [69, 44.5],
+      [103, 59.5],
+    ],
+    'sega-p2': [
+      [0, 20],
+      [30.5, 0],
+      [66.5, 0],
+      [102, 9],
+      [0, 59],
+      [30.5, 39],
+      [66.5, 39],
+      [102, 48],
+    ],
+    'hori-transition': [
+      [0, 27],
+      [31.25, 9],
+      [66.25, 0],
+      [102.25, 0],
+      [0, 63],
+      [31.25, 45],
+      [66.25, 36],
+      [102.25, 36],
+    ],
+    vewlix: [
+      [7, 14],
+      [40, 0],
+      [76, 0],
+      [112, 0],
+      [0, 52],
+      [33, 39],
+      [69, 39],
+      [105, 39],
+    ],
   };
-  for(const [id,points] of Object.entries(expected)){
-    const spacing=layoutDefaultSpacing(id,1.32);
-    const slots=groupLayoutSlots(id,points.length,...spacing).map(inMM);
-    assert.equal(slots.length,points.length);
-    slots.forEach((point,i)=>point.forEach((v,j)=>near(v,points[i][j])));
-    assert.ok(GROUP_LAYOUTS[id].reference.url.startsWith('https://www.slagcoin.com/joystick/layout/'));
-    const six=groupLayoutSlots(id,6,...spacing).map(inMM);
-    const subset=points.length===6?points:[...points.slice(0,3),...points.slice(4,7)];
-    six.forEach((point,i)=>point.forEach((v,j)=>near(v,subset[i][j])));
-    const d=defaultDesign();
-    if(points.length===8)d.parts.push(createPart('button','b7',13.8,5.25),createPart('button','b8',13.8,6.9));
-    const members=d.parts.filter(p=>p.kind==='button').map(p=>p.id);
-    const grouped=createGroup(d,'ref','Reference',members);
-    const applied=applyGroupLayout(grouped,'ref',id,...spacing);
-    assert.deepEqual(applied.groups,grouped.groups);
-    assert.deepEqual(applied.parts.filter(p=>p.kind!=='button'),d.parts.filter(p=>p.kind!=='button'));
-    assert.equal(applied.parts.length,d.parts.length);
+  for (const [id, points] of Object.entries(expected)) {
+    const spacing = layoutDefaultSpacing(id, 1.32);
+    const slots = groupLayoutSlots(id, points.length, ...spacing).map(inMM);
+    assert.equal(slots.length, points.length);
+    slots.forEach((point, i) => point.forEach((v, j) => near(v, points[i][j])));
+    assert.ok(
+      GROUP_LAYOUTS[id].reference.url.startsWith('https://www.slagcoin.com/joystick/layout/'),
+    );
+    const six = groupLayoutSlots(id, 6, ...spacing).map(inMM);
+    const subset = points.length === 6 ? points : [...points.slice(0, 3), ...points.slice(4, 7)];
+    six.forEach((point, i) => point.forEach((v, j) => near(v, subset[i][j])));
+    const d = defaultDesign();
+    if (points.length === 8)
+      d.parts.push(createPart('button', 'b7', 13.8, 5.25), createPart('button', 'b8', 13.8, 6.9));
+    const members = d.parts.filter((p) => p.kind === 'button').map((p) => p.id);
+    const grouped = createGroup(d, 'ref', 'Reference', members);
+    const applied = applyGroupLayout(grouped, 'ref', id, ...spacing);
+    assert.deepEqual(applied.groups, grouped.groups);
+    assert.deepEqual(
+      applied.parts.filter((p) => p.kind !== 'button'),
+      d.parts.filter((p) => p.kind !== 'button'),
+    );
+    assert.equal(applied.parts.length, d.parts.length);
   }
-  const pitch=layoutDefaultSpacing('vewlix',1.32);
-  assert.equal(groupLayoutSlots('vewlix',7,...pitch).length,7);
-  assert.equal(supportsGroupLayout('sega-p1',7),false);
-  assert.equal(supportsGroupLayout('vewlix',7),true);
-  assert.throws(()=>groupLayoutSlots('hori-transition',5,...pitch),/6 or 8/);
-  const p=groupLayoutSlots('sega-p2',8,...layoutDefaultSpacing('sega-p2',1.32));
-  const scaled=groupLayoutSlots('sega-p2',8,2*36/25.4,39/25.4);
-  scaled.forEach(([x,y],i)=>{near(x,p[i][0]*2);near(y,p[i][1]);});
+  const pitch = layoutDefaultSpacing('vewlix', 1.32);
+  assert.equal(groupLayoutSlots('vewlix', 7, ...pitch).length, 7);
+  assert.equal(supportsGroupLayout('sega-p1', 7), false);
+  assert.equal(supportsGroupLayout('vewlix', 7), true);
+  assert.throws(() => groupLayoutSlots('hori-transition', 5, ...pitch), /6 or 8/);
+  const p = groupLayoutSlots('sega-p2', 8, ...layoutDefaultSpacing('sega-p2', 1.32));
+  const scaled = groupLayoutSlots('sega-p2', 8, (2 * 36) / 25.4, 39 / 25.4);
+  scaled.forEach(([x, y], i) => {
+    near(x, p[i][0] * 2);
+    near(y, p[i][1]);
+  });
 });
 
-test('typed model boundary rejects invalid nested data and keeps v1 defaults',()=>{
-  const d=defaultDesign();
-  for(const raw of [null,undefined,42,[],{...d,panel:[]},{...d,parts:[null]},{...d,parts:[{...d.parts[0],kind:'__proto__'}]},{...d,groups:[{id:'g',label:'Group',members:[9]}]}]){
-    assert.throws(()=>normalizeDesign(raw));
+test('typed model boundary rejects invalid nested data and keeps v1 defaults', () => {
+  const d = defaultDesign();
+  for (const raw of [
+    null,
+    undefined,
+    42,
+    [],
+    { ...d, panel: [] },
+    { ...d, parts: [null] },
+    { ...d, parts: [{ ...d.parts[0], kind: '__proto__' }] },
+    { ...d, groups: [{ id: 'g', label: 'Group', members: [9] }] },
+  ]) {
+    assert.throws(() => normalizeDesign(raw));
   }
-  const legacy={version:d.version,panel:d.panel,parts:d.parts};
-  assert.deepEqual(normalizeDesign(legacy),d);
-  assert.equal(supportsGroupLayout('constructor',6),false);
-  assert.throws(()=>layoutDefaultSpacing('constructor',1.32),/Unknown layout preset/);
+  const legacy = { version: d.version, panel: d.panel, parts: d.parts };
+  assert.deepEqual(normalizeDesign(legacy), d);
+  assert.equal(supportsGroupLayout('constructor', 6), false);
+  assert.throws(() => layoutDefaultSpacing('constructor', 1.32), /Unknown layout preset/);
 });

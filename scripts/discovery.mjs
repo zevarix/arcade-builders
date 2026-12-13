@@ -1,56 +1,136 @@
-import {readFile, writeFile, readdir, mkdir} from 'node:fs/promises';
-import {join,relative,sep} from 'node:path';
-import {defaultDesign,createGroup,normalizeDesign} from '../.build/editor/model.mjs';
-import {monetization} from '../config/monetization.mjs';
+import { readFile, writeFile, readdir, mkdir } from 'node:fs/promises';
+import { join, relative, sep } from 'node:path';
+import { defaultDesign, createGroup, normalizeDesign } from '../.build/editor/model.mjs';
+import { monetization } from '../config/monetization.mjs';
 
-const allowed=new Set(['https://arcade.builders/docs/','https://zevarix.github.io/arcade-builders/docs/']);
-const unescape=s=>s.replace(/&(?:amp|quot|apos|lt|gt|#39|#x27);/g,m=>({'&amp;':'&','&quot;':'"','&apos;':"'",'&lt;':'<','&gt;':'>','&#39;':"'",'&#x27;':"'"})[m]);
-const escapeXml=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'})[c]);
-const one=(html,regex,label)=>{const m=html.match(regex);if(!m)throw Error('Missing '+label);return unescape(m[1]);};
-async function walk(dir){
-  const entries=await readdir(dir,{withFileTypes:true});
-  return (await Promise.all(entries.map(e=>e.isDirectory()?walk(join(dir,e.name)):join(dir,e.name)))).flat();
+const allowed = new Set([
+  'https://arcade.builders/docs/',
+  'https://zevarix.github.io/arcade-builders/docs/',
+]);
+const unescape = (s) =>
+  s.replace(
+    /&(?:amp|quot|apos|lt|gt|#39|#x27);/g,
+    (m) =>
+      ({
+        '&amp;': '&',
+        '&quot;': '"',
+        '&apos;': "'",
+        '&lt;': '<',
+        '&gt;': '>',
+        '&#39;': "'",
+        '&#x27;': "'",
+      })[m],
+  );
+const escapeXml = (s) =>
+  s.replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c],
+  );
+const one = (html, regex, label) => {
+  const m = html.match(regex);
+  if (!m) throw Error('Missing ' + label);
+  return unescape(m[1]);
+};
+async function walk(dir) {
+  const entries = await readdir(dir, { withFileTypes: true });
+  return (
+    await Promise.all(
+      entries.map((e) => (e.isDirectory() ? walk(join(dir, e.name)) : join(dir, e.name))),
+    )
+  ).flat();
 }
-const canonical=html=>one(html,/<link rel="canonical" href="([^"]+)"/,'canonical');
-const title=html=>one(html,/<meta property="og:title" content="([^"]+)"/,'Open Graph title');
-const description=html=>one(html,/<meta name="description" content="([^"]+)"/,'description');
-const cleanMd=s=>s.replace(/[\r\n]+/g,' ').replace(/([\\[\]])/g,'\\$1');
+const canonical = (html) => one(html, /<link rel="canonical" href="([^"]+)"/, 'canonical');
+const title = (html) =>
+  one(html, /<meta property="og:title" content="([^"]+)"/, 'Open Graph title');
+const description = (html) =>
+  one(html, /<meta name="description" content="([^"]+)"/, 'description');
+const cleanMd = (s) => s.replace(/[\r\n]+/g, ' ').replace(/([\\[\]])/g, '\\$1');
 
-export async function writeDiscovery(output){
-  const docDir=join(output,'docs');
-  const docsBase=canonical(await readFile(join(docDir,'index.html'),'utf8'));
-  if(!allowed.has(docsBase))throw Error('Unexpected handbook canonical origin: '+docsBase);
-  const siteRoot=new URL('../',docsBase).href;
-  const pages=[];
-  for(const file of (await walk(docDir)).filter(p=>p.endsWith(sep+'index.html')).sort()){
-    const path=relative(docDir,file).replace(/index\.html$/,'').split(sep).join('/');
-    const html=await readFile(file,'utf8');
-    const url=new URL(path,docsBase).href;
-    if(canonical(html)!==url)throw Error('Canonical mismatch: '+path);
-    pages.push({path,url,title:title(html),description:description(html)});
+export async function writeDiscovery(output) {
+  const docDir = join(output, 'docs');
+  const docsBase = canonical(await readFile(join(docDir, 'index.html'), 'utf8'));
+  if (!allowed.has(docsBase)) throw Error('Unexpected handbook canonical origin: ' + docsBase);
+  const siteRoot = new URL('../', docsBase).href;
+  const pages = [];
+  for (const file of (await walk(docDir)).filter((p) => p.endsWith(sep + 'index.html')).sort()) {
+    const path = relative(docDir, file)
+      .replace(/index\.html$/, '')
+      .split(sep)
+      .join('/');
+    const html = await readFile(file, 'utf8');
+    const url = new URL(path, docsBase).href;
+    if (canonical(html) !== url) throw Error('Canonical mismatch: ' + path);
+    pages.push({ path, url, title: title(html), description: description(html) });
   }
-  if(!pages.some(p=>p.path===''))throw Error('Missing handbook home');
-  const indexFile=join(output,'index.html');
-  const template=await readFile(indexFile,'utf8');
-  let index=template.replaceAll('https://arcade.builders/',siteRoot);
-  if(monetization.adsensePublisherId){
-    const id=monetization.adsensePublisherId;
-    index=index.replace('</head>','<meta name="google-adsense-account" content="'+id+'">\n</head>');
-    await writeFile(join(output,'ads.txt'),'google.com, '+id.slice(3)+', DIRECT, f08c47fec0942fa0\n');
+  if (!pages.some((p) => p.path === '')) throw Error('Missing handbook home');
+  const indexFile = join(output, 'index.html');
+  const template = await readFile(indexFile, 'utf8');
+  let index = template.replaceAll('https://arcade.builders/', siteRoot);
+  if (monetization.adsensePublisherId) {
+    const id = monetization.adsensePublisherId;
+    index = index.replace(
+      '</head>',
+      '<meta name="google-adsense-account" content="' + id + '">\n</head>',
+    );
+    await writeFile(
+      join(output, 'ads.txt'),
+      'google.com, ' + id.slice(3) + ', DIRECT, f08c47fec0942fa0\n',
+    );
   }
-  await writeFile(indexFile,index);
-  const urls=[siteRoot,...pages.map(p=>p.url)];
-  await writeFile(join(output,'sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls.map(u=>'  <url><loc>'+escapeXml(u)+'</loc></url>').join('\n')+'\n</urlset>\n');
-  await writeFile(join(output,'robots.txt'),'User-agent: *\nDisallow:\n\nSitemap: '+new URL('sitemap.xml',siteRoot).href+'\n');
-  const sections=[['Start here','start/'],['Studio','studio/'],['Controller building','build/'],['Cabinet building','cabinet/'],['Reference','reference/']];
-  let llms='# Arcade Builders\n\n> Free open-source arcade controller layout designer and arcade-building handbook. The studio edits measured top-panel geometry in the browser and exports JSON, SVG, PNG and PDF. No account is required.\n\nDesigns are local to the browser. Use JSON import/export for portability. Geometry is in inches; X starts at the left edge and Y at the rear. Visible circular clearances are provisional; verify actual hardware, underside mounting, and print scale. Cabinet guides describe physical planning, not a cabinet CAD feature.\n\n## Start\n\n- [Controller studio]('+siteRoot+'): Edit a design.\n- [Handbook]('+docsBase+'): Learn the software and workshop workflow.\n- [Editable example]('+new URL('examples/fight-stick.json',siteRoot).href+'): A version-one six-button fight stick with an action-button group.\n- [JSON schema]('+new URL('design.schema.json',siteRoot).href+'): Shape and range constraints; application validation also checks cross-field and membership rules.\n- [Source repository](https://github.com/zevarix/arcade-builders): MIT-licensed source, issues and engineering guidance.\n';
-  for(const [heading,prefix] of sections){
-    llms+='\n## '+heading+'\n\n';
-    for(const p of pages.filter(p=>p.path.startsWith(prefix)))llms+='- ['+cleanMd(p.title)+']('+p.url+'): '+cleanMd(p.description)+'\n';
+  await writeFile(indexFile, index);
+  const urls = [siteRoot, ...pages.map((p) => p.url)];
+  await writeFile(
+    join(output, 'sitemap.xml'),
+    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+      urls.map((u) => '  <url><loc>' + escapeXml(u) + '</loc></url>').join('\n') +
+      '\n</urlset>\n',
+  );
+  await writeFile(
+    join(output, 'robots.txt'),
+    'User-agent: *\nDisallow:\n\nSitemap: ' + new URL('sitemap.xml', siteRoot).href + '\n',
+  );
+  const sections = [
+    ['Start here', 'start/'],
+    ['Studio', 'studio/'],
+    ['Controller building', 'build/'],
+    ['Cabinet building', 'cabinet/'],
+    ['Reference', 'reference/'],
+  ];
+  let llms =
+    '# Arcade Builders\n\n> Free open-source arcade controller layout designer and arcade-building handbook. The studio edits measured top-panel geometry in the browser and exports JSON, SVG, PNG and PDF. No account is required.\n\nDesigns are local to the browser. Use JSON import/export for portability. Geometry is in inches; X starts at the left edge and Y at the rear. Visible circular clearances are provisional; verify actual hardware, underside mounting, and print scale. Cabinet guides describe physical planning, not a cabinet CAD feature.\n\n## Start\n\n- [Controller studio](' +
+    siteRoot +
+    '): Edit a design.\n- [Handbook](' +
+    docsBase +
+    '): Learn the software and workshop workflow.\n- [Editable example](' +
+    new URL('examples/fight-stick.json', siteRoot).href +
+    '): A version-one six-button fight stick with an action-button group.\n- [JSON schema](' +
+    new URL('design.schema.json', siteRoot).href +
+    '): Shape and range constraints; application validation also checks cross-field and membership rules.\n- [Source repository](https://github.com/zevarix/arcade-builders): MIT-licensed source, issues and engineering guidance.\n';
+  for (const [heading, prefix] of sections) {
+    llms += '\n## ' + heading + '\n\n';
+    for (const p of pages.filter((p) => p.path.startsWith(prefix)))
+      llms += '- [' + cleanMd(p.title) + '](' + p.url + '): ' + cleanMd(p.description) + '\n';
   }
-  await writeFile(join(output,'llms.txt'),llms);
-  await mkdir(join(output,'examples'),{recursive:true});
-  const sample=normalizeDesign(createGroup(defaultDesign(),'action-buttons','Action buttons',['b1','b2','b3','b4','b5','b6']));
-  await writeFile(join(output,'examples','fight-stick.json'),JSON.stringify(sample,null,2)+'\n');
-  console.log('Discovery: '+urls.length+' canonical pages, sitemap, robots, llms.txt and example for '+siteRoot);
+  await writeFile(join(output, 'llms.txt'), llms);
+  await mkdir(join(output, 'examples'), { recursive: true });
+  const sample = normalizeDesign(
+    createGroup(defaultDesign(), 'action-buttons', 'Action buttons', [
+      'b1',
+      'b2',
+      'b3',
+      'b4',
+      'b5',
+      'b6',
+    ]),
+  );
+  await writeFile(
+    join(output, 'examples', 'fight-stick.json'),
+    JSON.stringify(sample, null, 2) + '\n',
+  );
+  console.log(
+    'Discovery: ' +
+      urls.length +
+      ' canonical pages, sitemap, robots, llms.txt and example for ' +
+      siteRoot,
+  );
 }

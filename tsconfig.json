@@ -6,20 +6,23 @@
     "strict": true,
     "noEmitOnError": true,
     "verbatimModuleSyntax": true,
-    "lib": [
-      "ES2022",
-      "DOM",
-      "DOM.Iterable"
-    ],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": [],
     "skipLibCheck": false,
     "rootDir": ".",
     "outDir": ".build/editor",
     "noUncheckedIndexedAccess": true,
-    "declaration": true
+    "declaration": true,
+    "exactOptionalPropertyTypes": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noImplicitReturns": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "allowUnreachableCode": false,
+    "allowUnusedLabels": false,
+    "isolatedModules": true
   },
-  "include": [
-    "model.mts",
-    "exports.mts"
-  ]
+  "include": ["model.mts", "exports.mts"]
 }

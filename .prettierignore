@@ -1,0 +1,10 @@
+vendor/
+.build/
+_site/
+.theme-source/
+handbook/dist/
+handbook/.astro/
+node_modules/
+playwright-report/
+test-results/
+**/package-lock.json

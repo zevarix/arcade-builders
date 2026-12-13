@@ -3,9 +3,5 @@
   "compilerOptions": {
     "noEmit": true
   },
-  "include": [
-    "model.mts",
-    "exports.mts",
-    "tests/type-contract.test.mts"
-  ]
+  "include": ["model.mts", "exports.mts", "tests/type-contract.test.mts"]
 }

@@ -3,25 +3,14 @@
   "title": "Arcade Builders design v1",
   "description": "Shape of editable version-one JSON. All distances are inches. The application additionally validates corner radius against panel dimensions, hole against visible diameter, IDs, group references and membership.",
   "type": "object",
-  "required": [
-    "version",
-    "panel",
-    "parts"
-  ],
+  "required": ["version", "panel", "parts"],
   "properties": {
     "version": {
       "const": 1
     },
     "panel": {
       "type": "object",
-      "required": [
-        "width",
-        "depth",
-        "thickness",
-        "radius",
-        "color",
-        "trim"
-      ],
+      "required": ["width", "depth", "thickness", "radius", "color", "trim"],
       "properties": {
         "width": {
           "type": "number",
@@ -56,27 +45,13 @@
       "maxItems": 100,
       "items": {
         "type": "object",
-        "required": [
-          "id",
-          "kind",
-          "label",
-          "x",
-          "y",
-          "diameter",
-          "hole",
-          "color",
-          "rim"
-        ],
+        "required": ["id", "kind", "label", "x", "y", "diameter", "hole", "color", "rim"],
         "properties": {
           "id": {
             "$ref": "#/$defs/id"
           },
           "kind": {
-            "enum": [
-              "stick",
-              "button",
-              "auxiliary"
-            ]
+            "enum": ["stick", "button", "auxiliary"]
           },
           "label": {
             "$ref": "#/$defs/label"
@@ -115,11 +90,7 @@
       "maxItems": 100,
       "items": {
         "type": "object",
-        "required": [
-          "id",
-          "label",
-          "members"
-        ],
+        "required": ["id", "label", "members"],
         "properties": {
           "id": {
             "$ref": "#/$defs/id"

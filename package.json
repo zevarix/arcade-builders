@@ -11,14 +11,25 @@
     "test:all": "npm test && npm run test:browser",
     "test:handbook": "npm run build:editor && node --test scripts/test-handbook.mjs",
     "build:editor": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.typecheck.json"
+    "typecheck": "tsc -p tsconfig.typecheck.json",
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "eslint . --fix --max-warnings 0",
+    "format": "prettier --write \"**/*.{js,mjs,cjs,ts,mts,astro,css,html,json,yml,yaml}\"",
+    "format:check": "prettier --check \"**/*.{js,mjs,cjs,ts,mts,astro,css,html,json,yml,yaml}\""
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "eslint-config-prettier": "10.2.0",
+    "globals": "17.15.0",
     "pdf-lib": "1.17.1",
     "playwright": "1.63.0",
-    "typescript": "6.0.3"
+    "prettier": "3.10.2",
+    "prettier-plugin-astro": "1.1.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13.0"
   }
 }
