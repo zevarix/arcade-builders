@@ -923,6 +923,24 @@ footer p {
   padding: 8px;
   border-radius: 5px;
 }
+.rename-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  min-height: 44px;
+}
+#group-duplicate-dialog .rename-choice input {
+  min-height: 20px;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.rename-preview {
+  overflow-wrap: anywhere;
+  padding-left: 24px;
+  font-size: 12px;
+}
 .layout-dialog-actions {
   justify-content: flex-end;
   margin-top: 14px;

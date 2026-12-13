@@ -1,4 +1,10 @@
-import { duplicateGroup, planningDiameter, inspectDesign, undersideProjection } from '../model.mjs';
+import {
+  duplicateGroup,
+  planningDiameter,
+  inspectDesign,
+  undersideProjection,
+  playerNumber,
+} from '../model.mjs';
 import type { Design, ComponentGroup } from '../model.mjs';
 import { $, el, factor, shown, units, errorMessage } from './dom.mjs';
 
@@ -20,14 +26,15 @@ export function openGroupDuplicate({ getDesign, currentGroup, commitCopy }: Acti
     newIds = group.members.map(() => crypto.randomUUID());
   const left = Math.min(...members.map((p) => p.x - planningDiameter(p) / 2));
   const right = Math.max(...members.map((p) => p.x + planningDiameter(p) / 2));
-  const player = /^Player (\d{1,2})$/i.exec(group.label);
+  const player = playerNumber(group.label);
   let name = group.label.slice(0, 55) + ' copy';
-  if (player) {
-    let n = Number(player[1]) + 1;
-    while (source.groups.some((g) => g.label.toLowerCase() === ('Player ' + n).toLowerCase())) n++;
-    name = 'Player ' + n;
+  if (player !== null) {
+    let n = player + 1;
+    while (source.groups.some((g) => playerNumber(g.label) === n)) n++;
+    if (n <= 999) name = 'Player ' + n;
   }
   $('duplicate-group-name').value = name;
+  $('duplicate-group-rename').checked = true;
   $('duplicate-group-x').value = shown(right - left + 0.5);
   $('duplicate-group-y').value = '0';
   $('duplicate-group-context').textContent =
@@ -80,6 +87,14 @@ export function openGroupDuplicate({ getDesign, currentGroup, commitCopy }: Acti
     $('duplicate-group-apply').disabled = true;
     const feedback = $('duplicate-group-feedback');
     feedback.classList.remove('problem');
+    const rename = $('duplicate-group-rename').checked;
+    const list = $('duplicate-group-labels'),
+      summary = $('duplicate-group-label-summary');
+    list.replaceChildren();
+    list.hidden = true;
+    summary.textContent = rename
+      ? 'Preview available when placement is valid.'
+      : 'Original component labels will be kept.';
     try {
       const dx = $('duplicate-group-x').valueAsNumber / factor(),
         dy = $('duplicate-group-y').valueAsNumber / factor();
@@ -91,7 +106,22 @@ export function openGroupDuplicate({ getDesign, currentGroup, commitCopy }: Acti
         newIds,
         dx,
         dy,
+        rename,
       );
+      for (const [i, copied] of next.parts.slice(source.parts.length).entries()) {
+        const old = source.parts.find((p) => p.id === group.members[i]);
+        if (old && old.label !== copied.label) {
+          const item = document.createElement('li');
+          item.textContent = old.label + ' → ' + copied.label;
+          list.append(item);
+        }
+      }
+      list.hidden = !list.childElementCount;
+      summary.textContent = list.childElementCount
+        ? list.childElementCount + ' component label(s) will be renamed.'
+        : rename
+          ? 'No matching player prefixes to rename.'
+          : 'Original component labels will be kept.';
       const warnings = inspectDesign(next);
       const underside = undersideProjection(next);
       const combined = [...warnings, ...underside.warnings];
@@ -111,6 +141,7 @@ export function openGroupDuplicate({ getDesign, currentGroup, commitCopy }: Acti
   }
   for (const field of ['duplicate-group-name', 'duplicate-group-x', 'duplicate-group-y'] as const)
     $(field).addEventListener('input', update, options);
+  $('duplicate-group-rename').addEventListener('change', update, options);
   $('duplicate-group-apply').addEventListener(
     'click',
     () => {

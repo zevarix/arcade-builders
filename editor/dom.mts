@@ -71,6 +71,12 @@ const elements = {
   'duplicate-group-context': requireElement('duplicate-group-context', HTMLParagraphElement),
   'duplicate-group-x': requireElement('duplicate-group-x', HTMLInputElement),
   'duplicate-group-y': requireElement('duplicate-group-y', HTMLInputElement),
+  'duplicate-group-rename': requireElement('duplicate-group-rename', HTMLInputElement),
+  'duplicate-group-label-summary': requireElement(
+    'duplicate-group-label-summary',
+    HTMLParagraphElement,
+  ),
+  'duplicate-group-labels': requireElement('duplicate-group-labels', HTMLUListElement),
   'duplicate-group-feedback': requireElement('duplicate-group-feedback', HTMLParagraphElement),
   'duplicate-group-preview': requireElement('duplicate-group-preview', SVGSVGElement),
   'duplicate-group-apply': requireElement('duplicate-group-apply', HTMLButtonElement),

@@ -587,6 +587,20 @@ export function createGroup(
     groups: [...(design.groups ?? []), { id: groupId, label, members: [...members] }],
   });
 }
+// Recognize an explicit player identifier, not arbitrary digits in names.
+export function playerNumber(label: string): number | null {
+  const match = /^(?:p|player +)([1-9]\d{0,2})$/i.exec(label.trim());
+  return match ? Number(match[1]) : null;
+}
+function copiedPlayerLabel(label: string, from: number | null, to: number | null): string {
+  if (from === null || to === null || from === to) return label;
+  const match = /^( *(?:p|player +))([1-9]\d{0,2})(?=$|[ :_-])/i.exec(label);
+  if (!match || Number(match[2]) !== from) return label;
+  const next = (match[1] ?? '') + to + label.slice(match[0].length);
+  // Do not truncate a user's suffix. The dialog previews unchanged labels.
+  return next.length <= 60 ? next : label;
+}
+
 // Duplicate a rigid arrangement with explicit translation. Never resize the
 // panel, snap individual members, or reuse identities.
 export function duplicateGroup(
@@ -597,6 +611,7 @@ export function duplicateGroup(
   memberIds: string[],
   dx: number,
   dy: number,
+  renamePrefixes = true,
 ): Design {
   const design = normalizeDesign(raw);
   const group = design.groups.find((g) => g.id === groupId);
@@ -612,7 +627,15 @@ export function duplicateGroup(
   const copies = group.members.map((member, i) => {
     const original = design.parts.find((p) => p.id === member);
     if (!original) throw Error('Unknown group member');
-    const p = { ...original, id: at(memberIds, i), x: original.x + dx, y: original.y + dy };
+    const p = {
+      ...original,
+      label: renamePrefixes
+        ? copiedPlayerLabel(original.label, playerNumber(group.label), playerNumber(label))
+        : original.label,
+      id: at(memberIds, i),
+      x: original.x + dx,
+      y: original.y + dy,
+    };
     const { width, depth, radius } = design.panel;
     const qx = Math.abs(p.x - width / 2) - (width / 2 - radius),
       qy = Math.abs(p.y - depth / 2) - (depth / 2 - radius);

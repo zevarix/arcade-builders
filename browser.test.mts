@@ -1997,3 +1997,86 @@ void test('underside view exposes thickness advisory and archive without creatin
     await context.close();
   }
 });
+
+void test('smart player renaming previews destination labels and supports opt-out', async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    const base = defaultDesign();
+    const original: Design = {
+      ...base,
+      panel: { ...base.panel, width: 36 },
+      parts: base.parts.map((p) =>
+        p.id === 'b1'
+          ? { ...p, label: 'p1: a', legend: { kind: 'text', text: 'A', ink: 'auto' } }
+          : p.id === 'b2'
+            ? { ...p, label: 'Player 1: B' }
+            : p,
+      ),
+      groups: [{ id: 'p1', label: 'player 1', members: ['b1', 'b2', 'coin'] }],
+    };
+    await page.locator('#file').setInputFiles({
+      name: 'player.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(original)),
+    });
+    await page.waitForFunction(
+      () => document.getElementById('status')?.textContent === 'Design imported.',
+    );
+    await expandInspector(page);
+    await page.locator('#group-list').selectOption('p1');
+    await page.locator('#duplicate-group').click();
+    await page.locator('#group-duplicate-dialog').waitFor();
+    assert.equal(
+      await page.locator('#group-duplicate-dialog').evaluate((e) => e.matches(':modal')),
+      true,
+    );
+    await page.locator('#duplicate-group-x').fill('18');
+    const rename = page.locator('#duplicate-group-rename'),
+      list = page.locator('#duplicate-group-labels');
+    assert.equal(await rename.isChecked(), true);
+    assert.equal(await page.locator('#duplicate-group-name').inputValue(), 'Player 2');
+    assert.deepEqual(await list.locator('li').allTextContents(), [
+      'p1: a → p2: a',
+      'Player 1: B → Player 2: B',
+    ]);
+    await page.locator('#duplicate-group-name').fill('Player 3');
+    assert.deepEqual(await list.locator('li').allTextContents(), [
+      'p1: a → p3: a',
+      'Player 1: B → Player 3: B',
+    ]);
+    await rename.uncheck();
+    assert.equal(await list.isVisible(), false);
+    assert.match(
+      await page.locator('#duplicate-group-label-summary').innerText(),
+      /Original component labels will be kept/,
+    );
+    await rename.check();
+    await page.locator('#duplicate-group-name').fill('Player 2');
+    await checkAccessibility(page, 'smart rename preview mobile');
+    assert.deepEqual(await stored(page), original);
+    await page.locator('#duplicate-group-apply').click();
+    const saved = await stored(page);
+    assert.deepEqual(saved.parts.slice(0, original.parts.length), original.parts);
+    const copy = saved.parts.slice(original.parts.length);
+    assert.deepEqual(
+      copy.map((p) => p.label),
+      ['p2: a', 'Player 2: B', component(original, 'coin').label],
+    );
+    assert.deepEqual(required(copy[0]).legend, component(original, 'b1').legend);
+    await page.locator('#undo').click();
+    assert.deepEqual(await stored(page), original);
+    await page.locator('#redo').click();
+    assert.deepEqual(await stored(page), saved);
+    assert.deepEqual(errors, []);
+  } catch (e) {
+    await captureFailure([page]);
+    throw e;
+  } finally {
+    await context.close();
+  }
+});
