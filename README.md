@@ -13,7 +13,7 @@ Arcade Builders is a local-first, static web application for measured top-down c
 - Enter the actual wood-panel width, depth, thickness and corner radius, in inches or millimeters.
 - Drag individual controls, use keyboard arrows or enter precise center coordinates. Optional snapping and a one-inch reference grid help with positioning.
 - Customize each joystick and button face, rim, wood finish and edge trim.
-- Add, duplicate, remove or relabel controls; adjust visible and hole diameters.
+- Add, duplicate, remove or relabel controls; adjust visible and hole diameters. Select a control and use the small canvas × to remove it, or use Remove in the inspector. Undo restores removed controls.
 - Inspect visible overlaps and edge conflicts.
 - Undo and redo, save a design as JSON, reopen designs, and export vector SVG layouts with real-world dimensions or PNG previews (3000 pixels on the longest edge). Export a PDF top-panel build plan with a scaled drawing, measurements, numbered hole centers, component counts and layout warnings.
 - Choose from all 122 light/dark palettes in the pinned Zevarix Themes snapshot. Workspace appearance never changes a design's physical colors.

@@ -2,6 +2,7 @@ import { defaultDesign,normalizeDesign,resizePanel,movePart,inspectDesign,svgDoc
 import { palettes } from './vendor/themes.mjs';
 import { buildPlan, pngImage } from './exports.mjs';
 const $=id=>document.getElementById(id), svg=$('layout'), root=document.documentElement;
+const canvas=svg.parentElement, canvasRemove=$('canvas-remove');
 // Preserve the legacy storage namespace across the product rename.
 const DESIGN_KEY='arcade-planner/design-v1', THEME_KEY='arcade-planner/appearance-v1';
 const storage={get(key){try{return JSON.parse(localStorage.getItem(key));}catch{return null;}},set(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{return false;}}};
@@ -52,6 +53,37 @@ const appearance=storage.get(THEME_KEY);
 $('theme-palette').value=palettes.some(p=>p.key===appearance?.palette)?appearance.palette:'gaming/consoles/nintendo/nessy';
 $('theme-mode').value=appearance?.mode==='light'?'light':'dark';applyAppearance();
 $('theme-palette').addEventListener('change',applyAppearance);$('theme-mode').addEventListener('change',applyAppearance);
+// Position an editor-only native button in CSS pixels, outside the measured SVG.
+function updateRemoveButton(){
+  const b=part(),matrix=svg.getScreenCTM();
+  if(!b||drag||!matrix){canvasRemove.hidden=true;return;}
+  const bounds=canvas.getBoundingClientRect();
+  const scale=Math.hypot(matrix.a,matrix.b);
+  const toCanvas=(x,y)=>{
+    const point=new DOMPoint(x,y).matrixTransform(matrix);
+    return {x:point.x-bounds.left,y:point.y-bounds.top};
+  };
+  const center=toCanvas(b.x,b.y);
+  if(!scale||center.x<0||center.y<0||center.x>bounds.width||center.y>bounds.height){canvasRemove.hidden=true;return;}
+  canvasRemove.setAttribute('aria-label','Remove '+b.label);
+  canvasRemove.title='Remove '+b.label;
+  canvasRemove.hidden=false;
+  const half=canvasRemove.offsetWidth/2, margin=3, r=b.diameter*scale/2;
+  const diagonal=r*Math.SQRT1_2+half+margin, straight=r+half+margin;
+  const clamp=(v,size)=>Math.max(half+margin,Math.min(size-half-margin,v));
+  const circles=design.parts.map(p=>({...toCanvas(p.x,p.y),r:p.diameter*scale/2}));
+  // Prefer the upper right; use another free position near an edge or crowded controls.
+  const offsets=[[diagonal,-diagonal],[-diagonal,-diagonal],[diagonal,diagonal],[-diagonal,diagonal],[0,-straight],[straight,0],[0,straight],[-straight,0]];
+  let best=null;
+  for(const [dx,dy] of offsets){
+    const x=clamp(center.x+dx,bounds.width), y=clamp(center.y+dy,bounds.height);
+    const overlap=circles.reduce((sum,c)=>sum+Math.max(0,c.r+margin-Math.hypot(Math.max(0,Math.abs(c.x-x)-half),Math.max(0,Math.abs(c.y-y)-half))),0);
+    const score=overlap*100+Math.hypot(x-center.x-dx,y-center.y-dy);
+    if(!best||score<best.score)best={x,y,score};
+  }
+  canvasRemove.style.left=(best.x-half)+'px';
+  canvasRemove.style.top=(best.y-half)+'px';
+}
 function draw(){
   const {width:w,depth:h,radius,color,trim}=design.panel,drill=$('view').value==='drill',pad=Math.max(w,h)*.065+.32;
   svg.setAttribute('viewBox',[-pad,-pad,w+pad*2,h+pad*2].join(' '));
@@ -89,6 +121,7 @@ function draw(){
   warnings.classList.toggle('problem',issues.length>0);
   if(issues.length){warnings.append(document.createTextNode(issues.length+' visible-layout warning'+(issues.length===1?'':'s')));const list=document.createElement('ul');for(const issue of issues){const li=document.createElement('li');li.textContent=issue;list.append(li);}warnings.append(list);}
   else warnings.textContent='No visible overlaps or edge conflicts. Underside mounting clearance is not checked.';
+  updateRemoveButton();
 }
 function fields(){
   const p=design.panel,b=part(),f=factor();
@@ -109,7 +142,7 @@ function fields(){
   $('undo').disabled=!past.length;$('redo').disabled=!future.length;
 }
 function render(){if(!part())selected=design.parts[0]?.id??null;draw();fields();}
-function select(id,focus=false){selected=id;fields();for(const g of svg.querySelectorAll('.component')){g.dataset.selected=String(g.dataset.id===id);g.setAttribute('aria-pressed',g.dataset.selected);if(focus&&g.dataset.id===id)g.focus();}}
+function select(id,focus=false){selected=id;fields();for(const g of svg.querySelectorAll('.component')){g.dataset.selected=String(g.dataset.id===id);g.setAttribute('aria-pressed',g.dataset.selected);if(focus&&g.dataset.id===id)g.focus();}updateRemoveButton();}
 function changePart(changes,message){if(!part())return;commit({...design,parts:design.parts.map(p=>p.id===selected?{...p,...changes}:p)},message);}
 function setNumber(id,fn){$(id).addEventListener('change',()=>safe(()=>{const v=$(id).valueAsNumber;if(!Number.isFinite(v))throw Error('Enter a valid measurement.');fn(round(v/factor()));}));}
 for(const k of ['width','depth'])setNumber(k,v=>commit(resizePanel(design,k==='width'?v:design.panel.width,k==='depth'?v:design.panel.depth),'Panel resized.'));
@@ -128,7 +161,16 @@ function add(kind){
 }
 for(const [id,kind] of [['add-stick','stick'],['add-button','button'],['add-aux','auxiliary']])$(id).addEventListener('click',()=>safe(()=>add(kind)));
 $('duplicate').addEventListener('click',()=>safe(()=>{const b=part(),id=crypto.randomUUID();selected=id;let next={...design,parts:[...design.parts,{...b,id,label:(b.label.slice(0,55)+' copy'),x:b.x+.5,y:b.y+.5}]};commit(movePart(next,id,b.x+.5,b.y+.5),'Component duplicated.');}));
-$('remove').addEventListener('click',()=>safe(()=>commit({...design,parts:design.parts.filter(b=>b.id!==selected)},'Component removed.')));
+function removeSelected(fromCanvas=false){
+  const b=part();
+  if(!b||drag)return;
+  commit({...design,parts:design.parts.filter(p=>p.id!==b.id)},b.label+' removed. Undo is available.');
+  if(fromCanvas&&selected)select(selected,true);
+  else if(!selected)$('add-button').focus();
+}
+$('remove').addEventListener('click',()=>safe(()=>removeSelected()));
+canvasRemove.addEventListener('click',()=>safe(()=>removeSelected(true)));
+new ResizeObserver(updateRemoveButton).observe(canvas);
 for(const id of ['view','grid'])$(id).addEventListener('change',draw);
 $('units').addEventListener('change',render);
 $('reset').addEventListener('click',()=>{if(confirm('Reset this design to the default layout? You can undo this.')){selected='b1';commit(defaultDesign(),'Design reset.');}});
@@ -139,7 +181,7 @@ svg.addEventListener('pointerdown',e=>{
   const g=e.target.closest('.component');if(!g||e.button!==0||drag)return;
   const point=pointerPoint(e);if(!point)return;
   e.preventDefault();select(g.dataset.id,true);const b=part();
-  drag={id:b.id,pointer:e.pointerId,dx:point.x-b.x,dy:point.y-b.y,before:design};svg.setPointerCapture(e.pointerId);
+  drag={id:b.id,pointer:e.pointerId,dx:point.x-b.x,dy:point.y-b.y,before:design};canvasRemove.hidden=true;svg.setPointerCapture(e.pointerId);
 });
 svg.addEventListener('pointermove',e=>{
   if(!drag||e.pointerId!==drag.pointer)return;const point=pointerPoint(e);if(!point)return;
