@@ -1,17 +1,45 @@
 name: Pull request labels
 on:
-  pull_request_target:
-    types: [opened, reopened, synchronize, ready_for_review]
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
 permissions: {}
+concurrency:
+  group: community-pr-labels
+  cancel-in-progress: false
 jobs:
   label-pr:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: write
     steps:
-      # Trusted base configuration and PR file metadata only. Never check out or run PR code here.
+      # Only trusted main workflow code and GitHub metadata. No PR checkout, artifacts or secrets.
+      - name: List open pull requests
+        id: open
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          numbers=$(gh pr list --state open --base main --limit 50 --json number --jq '.[].number')
+          if [ -z "$numbers" ]; then
+            echo 'No open pull requests.'
+            exit 0
+          fi
+          if printf '%s\n' "$numbers" | grep -qvE '^[1-9][0-9]*$'; then
+            echo 'Unexpected PR number output.' >&2
+            exit 1
+          fi
+          {
+            echo 'numbers<<END_PR_NUMBERS'
+            printf '%s\n' "$numbers"
+            echo 'END_PR_NUMBERS'
+          } >> "$GITHUB_OUTPUT"
       - uses: actions/labeler@8558fd74291d67161a8a78ce36a881fa63b766a9 # v5
+        if: steps.open.outputs.numbers != ''
         with:
+          pr-number: ${{ steps.open.outputs.numbers }}
           sync-labels: false
