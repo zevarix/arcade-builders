@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
 import { readFile } from 'node:fs/promises';
-import { normalizeDesign } from '../.build/editor/model.mjs';
+import { inspectDesign, normalizeDesign, svgDocument } from '../.build/editor/model.mjs';
 import { required, record, array } from '../tests/tooling-helpers.mts';
 import { hardwareCatalog } from '../hardware/catalog.mts';
 import { controlDeckCatalog } from '../hardware/deck-catalog.mts';
@@ -44,7 +44,9 @@ export function sitemapRoutes(xml: string): string[] {
     const value = new URL(url);
     if (value.origin !== 'https://arcade.builders') throw Error('Unexpected sitemap origin');
     assert.ok(
-      value.pathname === '/' || value.pathname.startsWith('/docs/'),
+      value.pathname === '/' ||
+        value.pathname === '/examples/' ||
+        value.pathname.startsWith('/docs/'),
       'Unexpected sitemap route',
     );
     assert.ok(!value.search && !value.hash && !value.username && !value.password);
@@ -86,6 +88,18 @@ export async function checkPublicSite(allowPendingCertificate: boolean): Promise
   assert.deepEqual(deck, controlDeckCatalog);
   const example: unknown = JSON.parse(await text(transport + 'examples/fight-stick.json'));
   assert.equal(normalizeDesign(example).parts.length, 9);
+  const showcase = normalizeDesign(
+    JSON.parse(await text(transport + 'examples/xbox-series-two-player.json')) as unknown,
+  );
+  assert.equal(showcase.version, 7);
+  assert.equal(showcase.parts.length, 30);
+  assert.deepEqual(inspectDesign(showcase), []);
+  assert.equal(
+    await text(transport + 'examples/xbox-series-two-player.svg'),
+    svgDocument(showcase),
+  );
+  assert.ok(routes.includes(publicRoot + 'examples/'));
+
   const schema: unknown = JSON.parse(await text(transport + 'design.schema.json'));
   assert.equal(record(record(record(schema)['properties'])['version'])['const'], 1);
   const advancedSchema: unknown = JSON.parse(await text(transport + 'design-v2.schema.json'));

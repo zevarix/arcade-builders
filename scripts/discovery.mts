@@ -1,6 +1,6 @@
 import { readFile, writeFile, readdir, mkdir } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
-import { defaultDesign, createGroup, normalizeDesign } from '../.build/editor/model.mjs';
+import { verifyShowcases } from './showcase.mts';
 import { monetization } from '../config/monetization.mts';
 import { hardwareCatalog, validateCatalog } from '../hardware/catalog.mts';
 import { controlDeckCatalog, validateControlDeckCatalog } from '../hardware/deck-catalog.mts';
@@ -90,7 +90,7 @@ export async function writeDiscovery(output: string): Promise<void> {
     );
   }
   await writeFile(indexFile, index);
-  const urls = [siteRoot, ...pages.map((p) => p.url)];
+  const urls = [siteRoot, new URL('examples/', siteRoot).href, ...pages.map((p) => p.url)];
   await writeFile(
     join(output, 'sitemap.xml'),
     '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
@@ -113,7 +113,11 @@ export async function writeDiscovery(output: string): Promise<void> {
     siteRoot +
     '): Edit a design.\n- [Handbook](' +
     docsBase +
-    '): Learn the software and workshop workflow.\n- [Editable example](' +
+    '): Learn the software and workshop workflow.\n- [Example gallery](' +
+    new URL('examples/', siteRoot).href +
+    '): Open complete, editable arcade layouts.\n- [Two-player Xbox-style example](' +
+    new URL('examples/xbox-series-two-player.json', siteRoot).href +
+    '): Two stations with editable green artwork.\n- [Editable example](' +
     new URL('examples/fight-stick.json', siteRoot).href +
     '): A version-one six-button fight stick with an action-button group.\n- [JSON schema](' +
     new URL('design.schema.json', siteRoot).href +
@@ -149,24 +153,16 @@ export async function writeDiscovery(output: string): Promise<void> {
     JSON.stringify(controlDeckCatalog, null, 2) + '\n',
   );
   await mkdir(join(output, 'examples'), { recursive: true });
-  const sample = normalizeDesign(
-    createGroup(defaultDesign(), 'action-buttons', 'Action buttons', [
-      'b1',
-      'b2',
-      'b3',
-      'b4',
-      'b5',
-      'b6',
-    ]),
-  );
-  await writeFile(
-    join(output, 'examples', 'fight-stick.json'),
-    JSON.stringify(sample, null, 2) + '\n',
-  );
+  for (const [path, contents] of await verifyShowcases()) {
+    await writeFile(
+      join(output, 'examples', path),
+      path === 'index.html' ? contents.replaceAll('https://arcade.builders/', siteRoot) : contents,
+    );
+  }
   console.log(
     'Discovery: ' +
       urls.length +
-      ' canonical pages, sitemap, robots, llms.txt and example for ' +
+      ' canonical pages, sitemap, robots, llms.txt and examples for ' +
       siteRoot,
   );
 }

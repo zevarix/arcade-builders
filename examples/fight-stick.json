@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "panel": {
+    "width": 18,
+    "depth": 12,
+    "thickness": 0.75,
+    "radius": 0.25,
+    "color": "#b04b2c",
+    "trim": "#17191c"
+  },
+  "parts": [
+    {
+      "id": "stick",
+      "kind": "stick",
+      "label": "Joystick",
+      "x": 4.25,
+      "y": 6.1,
+      "diameter": 2.2,
+      "hole": 1.125,
+      "color": "#17191c",
+      "rim": "#17191c"
+    },
+    {
+      "id": "b1",
+      "kind": "button",
+      "label": "Button 1",
+      "x": 9.4,
+      "y": 5.45,
+      "diameter": 1.32,
+      "hole": 1.125,
+      "color": "#17191c",
+      "rim": "#17191c"
+    },
+    {
+      "id": "b2",
+      "kind": "button",
+      "label": "Button 2",
+      "x": 11.1,
+      "y": 5.1,
+      "diameter": 1.32,
+      "hole": 1.125,
+      "color": "#17191c",
+      "rim": "#17191c"
+    },
+    {
+      "id": "b3",
+      "kind": "button",
+      "label": "Button 3",
+      "x": 12.8,
+      "y": 5.25,
+      "diameter": 1.32,
+      "hole": 1.125,
+      "color": "#17191c",
+      "rim": "#17191c"
+    },
+    {
+      "id": "b4",
+      "kind": "button",
+      "label": "Button 4",
+      "x": 9.4,
+      "y": 7.1,
+      "diameter": 1.32,
+      "hole": 1.125,
+      "color": "#bd252b",
+      "rim": "#17191c"
+    },
+    {
+      "id": "b5",
+      "kind": "button",
+      "label": "Button 5",
+      "x": 11.1,
+      "y": 6.75,
+      "diameter": 1.32,
+      "hole": 1.125,
+      "color": "#bd252b",
+      "rim": "#17191c"
+    },
+    {
+      "id": "b6",
+      "kind": "button",
+      "label": "Button 6",
+      "x": 12.8,
+      "y": 6.9,
+      "diameter": 1.32,
+      "hole": 1.125,
+      "color": "#bd252b",
+      "rim": "#17191c"
+    },
+    {
+      "id": "coin",
+      "kind": "auxiliary",
+      "label": "Coin",
+      "x": 7.95,
+      "y": 2.2,
+      "diameter": 1.32,
+      "hole": 1.125,
+      "color": "#f2f0e9",
+      "rim": "#17191c"
+    },
+    {
+      "id": "start",
+      "kind": "auxiliary",
+      "label": "Start",
+      "x": 9.95,
+      "y": 2.2,
+      "diameter": 1.32,
+      "hole": 1.125,
+      "color": "#f2f0e9",
+      "rim": "#17191c"
+    }
+  ],
+  "groups": [
+    {
+      "id": "action-buttons",
+      "label": "Action buttons",
+      "members": ["b1", "b2", "b3", "b4", "b5", "b6"]
+    }
+  ]
+}
