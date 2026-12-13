@@ -39,7 +39,6 @@ import {
   updateGroupOutlines as renderGroupOutlines,
   updateRemoveButton as positionRemoveButton,
 } from './editor/canvas.mjs';
-import { initializeLayoutDialog } from './editor/layout-dialog.mjs';
 import { initializeHardwareDialog, renderHardwareReference } from './editor/hardware-dialog.mjs';
 import { createCompactAuxiliary } from './hardware/button-profiles.mjs';
 import { initializeDownloads } from './editor/downloads.mjs';
@@ -278,7 +277,7 @@ function fields() {
   }
   renderHardwareReference(b, design);
   renderLegendControls(b);
-  renderUndersideControls(b);
+  renderUndersideControls(b, design);
   groupFields();
   $('undo').disabled = !history.canUndo;
   $('redo').disabled = !history.canRedo;
@@ -408,7 +407,20 @@ $('duplicate-group').addEventListener('click', () => {
       }),
     );
 });
-initializeLayoutDialog({ getDesign: () => design, currentGroup, commit, safe });
+let layoutOpener: Promise<() => void> | undefined;
+$('group-layout').addEventListener('click', () => {
+  layoutOpener ??= import('./editor/layout-dialog.mjs').then(({ initializeLayoutDialog }) =>
+    initializeLayoutDialog({ getDesign: () => design, currentGroup, commit, safe }),
+  );
+  void layoutOpener
+    .then((open) => open())
+    .catch((error: unknown) => {
+      layoutOpener = undefined;
+      safe(() => {
+        throw error;
+      });
+    });
+});
 initializeHardwareDialog({ getDesign: () => design, getPart: part, commit, safe });
 initializeUndersideDialog({ getDesign: () => design, getPart: part, commit, safe });
 $('part-name').addEventListener('change', () =>

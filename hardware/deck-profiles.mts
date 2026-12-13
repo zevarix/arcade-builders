@@ -1,6 +1,6 @@
 import { controlDeckCatalog } from './deck-catalog.mjs';
 import type { DeckProfile, PublishedPair } from './deck-catalog.mjs';
-import { normalizeDesign, isDeckControl } from '../model.mjs';
+import { normalizeDesign, isDeckControl, mountingThickness, recessProjection } from '../model.mjs';
 import type { Component, ComponentKind, Design } from '../model.mjs';
 
 const MM = 25.4;
@@ -138,13 +138,19 @@ export function clearDeckReference(design: Design, id: string): Design {
   });
 }
 
-export function deckThicknessNote(option: DeckOption, thickness: number): string {
+export function deckThicknessNote(
+  option: DeckOption,
+  thickness: number | null,
+  local = false,
+): string {
+  if (thickness === null)
+    return 'Mounting thickness not assessed because planned recess operations conflict.';
   const p = option.profile;
   if (p.kind === 'spinner') return 'Allowable mounting thickness is not documented.';
   const max = p.maxPanelThickness;
   const mm = thickness * MM;
   const label =
-    'Full panel thickness ' +
+    (local ? 'Planned local material thickness ' : 'Full panel thickness ') +
     Math.round(mm * 10000) / 10000 +
     ' mm. Listed maximum: ' +
     pair(max) +
@@ -161,7 +167,11 @@ export function deckThicknessNote(option: DeckOption, thickness: number): string
   );
 }
 
-export function deckReferenceNotes(part: Component, thickness: number): string[] {
+export function deckReferenceNotes(
+  part: Component,
+  thickness: number,
+  effective: number | null = part.recess ? null : thickness,
+): string[] {
   if (!part.deckReference) return [];
   const o = getDeckOption(part);
   if (!o) return ['Reference unavailable; saved dimensions unchanged. Verify the actual hardware.'];
@@ -186,7 +196,7 @@ export function deckReferenceNotes(part: Component, thickness: number): string[]
         'Preferred trim thickness: ' + pair(variant.preferredThickness) + '. Confirm actual stack.',
       );
   }
-  notes.push(deckThicknessNote(o, thickness));
+  notes.push(deckThicknessNote(o, effective, part.recess !== undefined));
   notes.push(
     'Physical fit not tested; complete mounting pattern, underside and connector clearance remain unknown.',
   );
@@ -194,6 +204,7 @@ export function deckReferenceNotes(part: Component, thickness: number): string[]
 }
 
 export function deckReferenceWarnings(design: Design): string[] {
+  const { affected } = recessProjection(design);
   return design.parts
     .filter((p) => isDeckControl(p.kind) && p.deckReference !== undefined)
     .map(
@@ -202,6 +213,8 @@ export function deckReferenceWarnings(design: Design): string[] {
         ' (' +
         deckReferenceName(p) +
         '): ' +
-        deckReferenceNotes(p, design.panel.thickness).join(' '),
+        deckReferenceNotes(p, design.panel.thickness, mountingThickness(design, p, affected)).join(
+          ' ',
+        ),
     );
 }

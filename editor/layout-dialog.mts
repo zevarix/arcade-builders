@@ -6,6 +6,7 @@ import {
   layoutDefaultSpacing,
   supportsGroupLayout,
   faceScale,
+  recessProjection,
 } from '../model.mjs';
 import type { Design, ComponentGroup } from '../model.mjs';
 import { $, el, shown, round, factor, errorMessage, legendElement } from './dom.mjs';
@@ -20,7 +21,7 @@ export function initializeLayoutDialog({
   currentGroup,
   commit,
   safe,
-}: LayoutActions): void {
+}: LayoutActions): () => void {
   // Native modal keeps the draft isolated until Apply, and returns focus on close.
   const layoutDialog = $('layout-dialog'),
     layoutPreview = $('layout-preview');
@@ -147,15 +148,19 @@ export function initializeLayoutDialog({
         v = square ? h : parse(vertical, ref?.pitchY);
       const candidate = applyGroupLayout(layoutDraft.source, layoutDraft.groupId, preset, h, v);
       previewLayout(candidate, layoutDraft.groupId, preset);
-      const before = new Set(inspectDesign(layoutDraft.source)),
-        newWarnings = inspectDesign(candidate).filter((w) => !before.has(w));
+      const geometryWarnings = (d: Design) => [
+        ...inspectDesign(d),
+        ...recessProjection(d).warnings,
+      ];
+      const before = new Set(geometryWarnings(layoutDraft.source)),
+        newWarnings = geometryWarnings(candidate).filter((w) => !before.has(w));
       layoutCandidate = candidate;
       apply.disabled = false;
       feedback.classList.toggle('problem', newWarnings.length > 0);
       feedback.textContent = newWarnings.length
         ? 'Preview: ' +
           newWarnings.length +
-          ' new visible warning(s), including ' +
+          ' new geometry warning(s), including ' +
           newWarnings[0] +
           ' Review the layout after applying.'
         : 'Preview ready. Apply to update the group, or Cancel to keep your design.';
@@ -173,8 +178,9 @@ export function initializeLayoutDialog({
     $('layout-horizontal').value = shown(horizontal);
     $('layout-vertical').value = shown(vertical);
   }
-  $('group-layout').addEventListener('click', () =>
+  const open = () =>
     safe(() => {
+      if (layoutDialog.open) return;
       const group = currentGroup();
       if (!group) return;
       const count = groupActionButtons(getDesign(), group.id).length;
@@ -202,8 +208,7 @@ export function initializeLayoutDialog({
       layoutDialog.returnValue = '';
       previewGroupLayout();
       layoutDialog.showModal();
-    }),
-  );
+    });
   $('layout-preset').addEventListener('change', () => {
     if (layoutDraft) {
       setLayoutSpacing($('layout-preset').value);
@@ -232,4 +237,5 @@ export function initializeLayoutDialog({
     layoutCandidate = null;
     layoutDialog.returnValue = '';
   });
+  return open;
 }

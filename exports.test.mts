@@ -7,6 +7,7 @@ import {
   defaultDesign,
   createPart,
   setUndersideEnvelope,
+  setRecessPocket,
   setDesignTitle,
   svgDocument,
 } from './.build/editor/model.mjs';
@@ -263,4 +264,35 @@ void test('recess notes appear in clearance exports and PDF but not drilling geo
   assert.match(text, /Minimum local reduction by arithmetic: 15\.15 mm/);
   assert.match(text, /Forstner bit/);
   assert.match(text, /remaining material strength are unverified/);
+});
+
+void test('PDF and underside SVG retain explicit blind-pocket measurements', async () => {
+  const d = setRecessPocket(applyButtonProfile(defaultDesign(), 'b1', 'sanwa-obsf-30'), 'b1', {
+    diameter: 1.5,
+    depth: 0.625,
+  });
+  const svg = exportSvg(d, 'clearance');
+  assert.match(svg, /data-recess-pocket="b1"/);
+  assert.match(svg, /P 15\.875 mm/);
+  assert.doesNotMatch(exportSvg(d, 'drill'), /data-recess-pocket/);
+  const doc = await pdf.PDFDocument.load(await buildPlan(d, pdf, 'in'));
+  const contents: string[] = [];
+  for (const page of doc.getPages()) {
+    const streams = page.node.Contents();
+    const objects =
+      streams instanceof pdf.PDFArray
+        ? streams.asArray().map((entry) => doc.context.lookup(entry))
+        : [streams];
+    for (const stream of objects)
+      if (stream instanceof pdf.PDFRawStream) {
+        const operators = Buffer.from(pdf.decodePDFRawStream(stream).decode()).toString('ascii');
+        for (const match of operators.matchAll(/<([a-f0-9]+)> Tj/gi))
+          contents.push(Buffer.from(match[1] ?? '', 'hex').toString('latin1'));
+      }
+  }
+  const text = contents.join(' ');
+  assert.match(text, /planned blind recess/);
+  assert.match(text, /diameter 1\.5 in, depth below underside 0\.625 in/);
+  assert.match(text, /remaining material 0\.125 in/);
+  assert.match(text, /structural strength/);
 });

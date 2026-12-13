@@ -20,7 +20,6 @@ const initialAssets = [
   'hardware/recess-advice.mjs',
   'hardware/catalog.mjs',
   'hardware/manufacturer-buttons.mjs',
-  'editor/layout-dialog.mjs',
   'editor/storage.mjs',
   'editor/underside-dialog.mjs',
   'editor/inspector.mjs',
@@ -39,6 +38,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
   const exports = (await stat(join(output, 'exports.mjs'))).size;
   const archive = (await stat(join(output, 'editor/archive.mjs'))).size;
   const groupDuplicate = (await stat(join(output, 'editor/group-duplicate.mjs'))).size;
+  const recessDialog = (await stat(join(output, 'editor/recess-dialog.mjs'))).size;
+  const layoutDialog = (await stat(join(output, 'editor/layout-dialog.mjs'))).size;
   console.log(
     JSON.stringify({
       assetBudget: {
@@ -52,6 +53,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
         archiveLimit: 32 * 1024,
         groupDuplicateBytes: groupDuplicate,
         groupDuplicateLimit: 16 * 1024,
+        recessDialogBytes: recessDialog,
+        recessDialogLimit: 16 * 1024,
+        layoutDialogBytes: layoutDialog,
+        layoutDialogLimit: 16 * 1024,
       },
     }),
   );
@@ -60,4 +65,6 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(exports <= 32 * 1024, 'Lazy export module exceeds 32 KiB uncompressed');
   assert.ok(archive <= 32 * 1024, 'Lazy archive module exceeds 32 KiB uncompressed');
   assert.ok(groupDuplicate <= 16 * 1024, 'Lazy group duplicate module exceeds 16 KiB uncompressed');
+  assert.ok(recessDialog <= 16 * 1024, 'Lazy recess dialog exceeds 16 KiB uncompressed');
+  assert.ok(layoutDialog <= 16 * 1024, 'Lazy layout dialog exceeds 16 KiB uncompressed');
 }

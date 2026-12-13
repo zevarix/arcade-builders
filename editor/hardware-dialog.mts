@@ -1,5 +1,11 @@
 import type { Component, Design } from '../model.mjs';
-import { inspectDesign, isButtonControl, isDeckControl } from '../model.mjs';
+import {
+  inspectDesign,
+  isButtonControl,
+  isDeckControl,
+  mountingThickness,
+  recessProjection,
+} from '../model.mjs';
 import {
   buttonProfiles,
   getButtonProfile,
@@ -43,8 +49,8 @@ export function renderHardwareReference(part: Component | undefined, design: Des
       : 'Generic button geometry';
   $('hardware-notes').textContent = (
     deck
-      ? deckReferenceNotes(part, design.panel.thickness)
-      : referenceNotes(part, design.panel.thickness)
+      ? deckReferenceNotes(part, design.panel.thickness, mountingThickness(design, part))
+      : referenceNotes(part, design.panel.thickness, mountingThickness(design, part))
   ).join(' ');
   $('hardware-notes').hidden = !name;
   $('hardware-clear').hidden = deck ? !part.deckReference : !part.hardwareProfileId;
@@ -84,9 +90,16 @@ export function initializeHardwareDialog({
       const added = inspectDesign(next).filter((w) => !before.has(w));
       const selected = next.parts.find((p) => p.id === current.id);
       if (!selected) throw Error('Selected component unavailable.');
+      const effective = mountingThickness(next, selected);
+      $('hardware-thickness-preview').textContent = deckThicknessNote(
+        option,
+        effective,
+        selected.recess !== undefined,
+      );
       feedback.textContent = [
         ...added,
-        ...deckReferenceNotes(selected, source.panel.thickness),
+        ...recessProjection(next).warnings,
+        ...deckReferenceNotes(selected, source.panel.thickness, effective),
         'Apply only as a planning reference.',
       ].join(' ');
       feedback.classList.add('problem');
@@ -161,10 +174,17 @@ export function initializeHardwareDialog({
       const next = applyButtonProfile(draft.source, draft.partId, profile.id);
       const before = new Set(inspectDesign(draft.source));
       const added = inspectDesign(next).filter((warning) => !before.has(warning));
-      const notes = referenceNotes(
-        next.parts.find((p) => p.id === draft?.partId) ?? current,
-        next.panel.thickness,
+      const selected = next.parts.find((p) => p.id === current.id) ?? current;
+      const effective = mountingThickness(next, selected);
+      $('hardware-thickness-preview').textContent = thicknessNote(
+        profile,
+        effective,
+        selected.recess !== undefined,
       );
+      const notes = [
+        ...recessProjection(next).warnings,
+        ...referenceNotes(selected, next.panel.thickness, effective),
+      ];
       // A warning never means a physical fit was established. Explicit Apply
       // permits provisional planning even when the full panel is too thick.
       feedback.textContent =

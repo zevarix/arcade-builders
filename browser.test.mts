@@ -527,6 +527,7 @@ void test('layout dialog previews six-button Mortal Kombat without modifying the
     const before = await stored(page);
     await page.locator('#group-layout').click();
     const dialog = page.locator('#layout-dialog');
+    await dialog.waitFor();
     assert.equal(await dialog.isVisible(), true);
     await page.locator('#layout-preset').selectOption('mortal-kombat');
     assert.equal(await page.locator('#layout-vertical').isDisabled(), true);
@@ -692,6 +693,7 @@ void test('default editor light and dark accessibility, including the layout dia
     await page.locator('#new-group').click();
     await page.locator('#group-members input[data-part-id="b2"]').check();
     await page.locator('#group-layout').click();
+    await page.locator('#layout-dialog').waitFor();
     await checkAccessibility(page, 'layout dialog');
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('#layout-dialog').isVisible(), false);
@@ -1430,6 +1432,7 @@ void test('Mortal Kombat row and hybrid layouts expose distinct choices and pres
       await page.locator('#group-members input[data-part-id="' + id + '"]').check();
     const before = await stored(page);
     await page.locator('#group-layout').click();
+    await page.locator('#layout-dialog').waitFor();
     const select = page.locator('#layout-preset');
     assert.equal(
       await select
@@ -2072,6 +2075,99 @@ void test('smart player renaming previews destination labels and supports opt-ou
     assert.deepEqual(await stored(page), original);
     await page.locator('#redo').click();
     assert.deepEqual(await stored(page), saved);
+    assert.deepEqual(errors, []);
+  } catch (e) {
+    await captureFailure([page]);
+    throw e;
+  } finally {
+    await context.close();
+  }
+});
+
+void test('measured recess dialog previews remaining material and preserves distinct blind geometry', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const v2 = async () =>
+    parseDesign(
+      required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v2'))),
+    );
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    await expandInspector(page);
+    const source = applyButtonProfile(defaultDesign(), 'b1', 'sanwa-obsf-30');
+    await page.locator('#file').setInputFiles({
+      name: 'reference.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(source)),
+    });
+    await page.waitForFunction(
+      () => document.getElementById('status')?.textContent === 'Design imported.',
+    );
+    await page.locator('#part-list').selectOption('b1');
+    await page.locator('#recess-edit').click();
+    await page.locator('#recess-dialog').waitFor();
+    assert.equal(await page.locator('#recess-apply').isEnabled(), false);
+    await page.locator('#recess-diameter').fill('1.5');
+    await page.locator('#recess-depth').fill('.75');
+    assert.equal(await page.locator('#recess-apply').isEnabled(), false);
+    await page.locator('#recess-depth').fill('.625');
+    assert.equal(await page.locator('#recess-apply').isEnabled(), true);
+    assert.match(
+      await page.locator('#recess-feedback').innerText(),
+      /Remaining material by arithmetic: 0.125 in/,
+    );
+    assert.deepEqual(await stored(page), source);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await checkAccessibility(page, 'measured recess dialog mobile');
+    await page.locator('#recess-dialog').getByRole('button', { name: 'Cancel' }).click();
+    assert.deepEqual(await stored(page), source);
+    await page.locator('#recess-edit').click();
+    await page.locator('#recess-diameter').fill('1.5');
+    await page.locator('#recess-depth').fill('.625');
+    await page.locator('#recess-apply').click();
+    const saved = await v2();
+    assert.deepEqual(component(saved, 'b1').recess, { diameter: 1.5, depth: 0.625 });
+    assert.equal(component(saved, 'b1').hole, component(source, 'b1').hole);
+    assert.equal(saved.panel.thickness, 0.75);
+    assert.match(
+      await page.locator('#hardware-notes').innerText(),
+      /Planned local material thickness 3.175 mm/,
+    );
+    await page.locator('#view').selectOption('clearance');
+    assert.equal(await page.locator('[data-recess-pocket="b1"]').count(), 1);
+    assert.equal(await page.locator('[data-recess-advice="b1"]').count(), 0);
+    await page.locator('#view').selectOption('drill');
+    assert.equal(await page.locator('[data-recess-pocket]').count(), 0);
+    const dl = page.waitForEvent('download');
+    await page.locator('#export-archive').click();
+    const entries = readStoredZip(await readFile(await (await dl).path()));
+    assert.match(
+      required(entries.get('arcade-controller-clearance.svg')).toString(),
+      /data-recess-pocket="b1"/,
+    );
+    assert.doesNotMatch(
+      required(entries.get('arcade-controller-drill.svg')).toString(),
+      /data-recess-pocket/,
+    );
+    assert.deepEqual(
+      parseDesign(required(entries.get('arcade-controller.json')).toString()),
+      saved,
+    );
+    await page.locator('#undo').click();
+    assert.deepEqual(await stored(page), source);
+    await page.locator('#redo').click();
+    assert.deepEqual(await v2(), saved);
+    await page.reload();
+    await page.locator('.component').first().waitFor();
+    await page.locator('#part-list').selectOption('b1');
+    await page.locator('#recess-clear').click();
+    assert.equal(component(await v2(), 'b1').recess, undefined);
     assert.deepEqual(errors, []);
   } catch (e) {
     await captureFailure([page]);

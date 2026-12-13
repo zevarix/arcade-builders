@@ -7,6 +7,7 @@ import {
   legendDescription,
   undersideProjection,
   undersideCoverage,
+  recessProjection,
 } from './model.mjs';
 import { hardwareReferenceWarnings } from './hardware/button-profiles.mjs';
 import { deckReferenceWarnings } from './hardware/deck-profiles.mjs';
@@ -376,6 +377,30 @@ export async function buildPlan(
     ...deckReferenceWarnings(d),
   );
   messages.push(...recessAdvisories(d).map((a) => 'Recess advisory (not a cut): ' + a.message));
+  const recess = recessProjection(d);
+  for (const b of d.parts)
+    if (b.recess)
+      messages.push(
+        b.label +
+          ': planned blind recess, center X ' +
+          measure(b.x) +
+          ', Y ' +
+          measure(b.y) +
+          ', diameter ' +
+          measure(b.recess.diameter) +
+          ', depth below underside ' +
+          measure(b.recess.depth) +
+          ', remaining material ' +
+          measure(p.thickness - b.recess.depth) +
+          '. ' +
+          (recess.affected.has(b.id)
+            ? 'Conflicting geometry: local thickness assessment withheld. '
+            : '') +
+          'Verify actual seating, tool clearance and structural strength; not a qualified machining plan.',
+      );
+  messages.push(...recess.warnings.slice(0, 40));
+  if (recess.warnings.length > 40)
+    messages.push(recess.warnings.length - 40 + ' additional recess conflicts; review the editor.');
   const underside = undersideProjection(d);
   if (underside.rectangles.length) {
     messages.push('Underside projection - not cuts. ' + undersideCoverage(d));

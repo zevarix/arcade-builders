@@ -191,6 +191,23 @@
                 ]
               }
             }
+          },
+          "recess": {
+            "type": "object",
+            "required": ["diameter", "depth"],
+            "description": "Measured concentric blind pocket from the underside. Diameter must exceed the known through-opening, depth must be less than panel thickness (runtime validation). All dimensions inches.",
+            "properties": {
+              "diameter": {
+                "type": "number",
+                "minimum": 0.125,
+                "maximum": 60
+              },
+              "depth": {
+                "type": "number",
+                "minimum": 0.001,
+                "maximum": 2
+              }
+            }
           }
         },
         "allOf": [

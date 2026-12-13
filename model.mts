@@ -27,6 +27,11 @@ export interface UndersideEnvelope {
   height: number | null;
 }
 
+export interface RecessPocket {
+  diameter: number;
+  depth: number;
+}
+
 export interface Component {
   id: string;
   kind: ComponentKind;
@@ -42,6 +47,7 @@ export interface Component {
   legend?: ButtonLegend;
   deckReference?: { profileId: string; optionId: string };
   underside?: UndersideEnvelope;
+  recess?: RecessPocket;
 }
 export interface ComponentGroup {
   id: string;
@@ -338,6 +344,73 @@ export function setUndersideEnvelope(
   });
 }
 
+// A concentric blind pocket is separate from the through-opening. Keep
+// invalid interference visible for review rather than silently move cuts.
+export function setRecessPocket(
+  design: Design,
+  partId: string,
+  pocket: RecessPocket | undefined,
+): Design {
+  if (!design.parts.some((p) => p.id === partId)) throw Error('Unknown component');
+  return normalizeDesign({
+    ...design,
+    version: pocket === undefined ? design.version : 2,
+    parts: design.parts.map((p) => {
+      if (p.id !== partId) return p;
+      const next = { ...p };
+      if (pocket === undefined) delete next.recess;
+      else next.recess = pocket;
+      return next;
+    }),
+  });
+}
+
+export function recessProjection(design: Design): { affected: Set<string>; warnings: string[] } {
+  const affected = new Set<string>(),
+    warnings: string[] = [];
+  const { width, depth, radius } = design.panel;
+  for (const p of design.parts) {
+    if (!p.recess) continue;
+    const r = p.recess.diameter / 2;
+    const qx = Math.abs(p.x - width / 2) - (width / 2 - radius),
+      qy = Math.abs(p.y - depth / 2) - (depth / 2 - radius);
+    const distance =
+      Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - radius;
+    if (distance + r >= -1e-7) {
+      affected.add(p.id);
+      warnings.push(p.label + ' recess touches or extends beyond the panel outline.');
+    }
+    for (const other of design.parts) {
+      if (other.id === p.id) continue;
+      const otherDiameter = other.recess?.diameter ?? other.hole ?? other.diameter;
+      if (Math.hypot(p.x - other.x, p.y - other.y) <= r + otherDiameter / 2 + 1e-7) {
+        affected.add(p.id);
+        affected.add(other.id);
+        if (!other.recess || p.id < other.id)
+          warnings.push(
+            p.label +
+              ' recess / ' +
+              other.label +
+              (other.recess ? ' recess' : other.hole === null ? ' (opening unknown)' : ' opening') +
+              ' overlap or touch.',
+          );
+      }
+    }
+  }
+  return { affected, warnings };
+}
+
+// This is a local geometric web thickness only, not retention, strength,
+// or layered-panel qualification. Conflicting operations withhold the value.
+export function mountingThickness(
+  design: Design,
+  part: Component,
+  affected = recessProjection(design).affected,
+): number | null {
+  if (affected.has(part.id)) return null;
+  return design.panel.thickness - (part.recess?.depth ?? 0);
+}
+
 export interface UndersideRectangle {
   partId: string;
   label: string;
@@ -487,6 +560,9 @@ export function normalizeDesign(raw: unknown): Design {
     const diameter = number(p['diameter'], 0.25, 8, 'visible diameter');
     const reference = p['hardwareProfileId'];
     const underside = p['underside'];
+    const recess = p['recess'];
+    if (recess !== undefined && (version !== 2 || !isRecord(recess)))
+      throw Error('Recess pockets require design version 2');
     if (underside !== undefined && version !== 2)
       throw Error('Underside envelopes require design version 2');
     const deckReference = p['deckReference'];
@@ -512,6 +588,20 @@ export function normalizeDesign(raw: unknown): Design {
         !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(reference))
     )
       throw new Error('Invalid button hardware reference');
+    const hole =
+      deck && p['hole'] === null
+        ? null
+        : number(p['hole'], 0.125, deck ? 8 : diameter, 'hole diameter');
+    let pocket: RecessPocket | undefined;
+    if (isRecord(recess)) {
+      const pocketDiameter = number(recess['diameter'], 0.125, 60, 'recess diameter');
+      const pocketDepth = number(recess['depth'], 0.001, 2, 'recess depth');
+      if (hole === null || pocketDiameter <= hole)
+        throw Error('Recess diameter must exceed a known through-opening.');
+      if (pocketDepth >= panel.thickness)
+        throw Error('Recess depth must be less than panel thickness.');
+      pocket = { diameter: pocketDiameter, depth: pocketDepth };
+    }
     return {
       id: partId,
       kind: p['kind'],
@@ -519,16 +609,14 @@ export function normalizeDesign(raw: unknown): Design {
       x: number(p['x'], -100, 100, 'X'),
       y: number(p['y'], -100, 100, 'Y'),
       diameter,
-      hole:
-        deck && p['hole'] === null
-          ? null
-          : number(p['hole'], 0.125, deck ? 8 : diameter, 'hole diameter'),
+      hole,
       color: color(p['color']),
       rim: color(p['rim']),
       ...(reference === undefined ? {} : { hardwareProfileId: reference }),
       ...(legend === undefined ? {} : { legend: normalizeLegend(legend) }),
       ...(savedDeckReference === undefined ? {} : { deckReference: savedDeckReference }),
       ...(underside === undefined ? {} : { underside: normalizeUnderside(underside) }),
+      ...(pocket === undefined ? {} : { recess: pocket }),
     };
   });
   const rawGroups = raw['groups'] === undefined ? [] : raw['groups'];
@@ -1170,6 +1258,43 @@ function clearanceSvg(d: Design, advisories: readonly ClearanceAnnotation[]): st
         '" stroke-width=".035" stroke-dasharray=".12 .07"/></g>',
     )
     .join('\n');
+  const recess = recessProjection(d);
+  const pockets = d.parts
+    .flatMap((b) =>
+      b.recess
+        ? [
+            '<g data-recess-pocket="' +
+              esc(b.id) +
+              '"><title>' +
+              esc(
+                b.label +
+                  ' blind recess; diameter ' +
+                  b.recess.diameter +
+                  ' in; depth ' +
+                  b.recess.depth +
+                  ' in; remaining ' +
+                  (p.thickness - b.recess.depth) +
+                  ' in',
+              ) +
+              '</title><circle cx="' +
+              b.x +
+              '" cy="' +
+              b.y +
+              '" r="' +
+              b.recess.diameter / 2 +
+              '" fill="none" stroke="' +
+              (recess.affected.has(b.id) ? '#b91c1c' : '#92400e') +
+              '" stroke-width=".04" stroke-dasharray=".14 .06"/><text x="' +
+              b.x +
+              '" y="' +
+              (b.y + 0.23) +
+              '" text-anchor="middle" font-size=".15" fill="#92400e">P ' +
+              Math.round(b.recess.depth * 25.4 * 10000) / 10000 +
+              ' mm</text></g>',
+          ]
+        : [],
+    )
+    .join('');
   const markers = advisories
     .flatMap((a) => {
       const b = d.parts.find((p) => p.id === a.partId);
@@ -1216,7 +1341,14 @@ function clearanceSvg(d: Design, advisories: readonly ClearanceAnnotation[]): st
     '<title>' +
     (d.title === undefined ? 'Arcade Builders' : esc(d.title) + ' | Arcade Builders') +
     ' — underside projection, not cuts</title><desc>' +
-    esc([undersideCoverage(d), ...u.warnings, ...advisories.map((a) => a.message)].join(' ')) +
+    esc(
+      [
+        undersideCoverage(d),
+        ...u.warnings,
+        ...recess.warnings,
+        ...advisories.map((a) => a.message),
+      ].join(' '),
+    ) +
     '</desc>' +
     '<rect width="' +
     p.width +
@@ -1228,6 +1360,7 @@ function clearanceSvg(d: Design, advisories: readonly ClearanceAnnotation[]): st
     footprints +
     '\n' +
     centers +
+    pockets +
     markers +
     '<text x=".12" y=".2" font-size=".13" fill="#111">UNDERSIDE PROJECTION — NOT CUTS</text>' +
     '<text x=".12" y=".4" font-size=".12" fill="#111">' +
@@ -1237,6 +1370,9 @@ function clearanceSvg(d: Design, advisories: readonly ClearanceAnnotation[]): st
     ' unknown footprints</text>' +
     (advisories.length
       ? '<text x=".12" y=".6" font-size=".12" fill="#92400e">R: reduction (mm); ?: verify; !: too thin</text>'
+      : '') +
+    (pockets
+      ? '<text x=".12" y=".8" font-size=".12" fill="#92400e">P: planned blind pocket depth (mm); verify before machining</text>'
       : '') +
     '\n</svg>\n'
   );

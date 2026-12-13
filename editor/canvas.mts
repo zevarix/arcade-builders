@@ -6,6 +6,7 @@ import {
   isDeckControl,
   undersideProjection,
   undersideCoverage,
+  recessProjection,
 } from '../model.mjs';
 import { hardwareReferenceWarnings } from '../hardware/button-profiles.mjs';
 import { deckReferenceWarnings } from '../hardware/deck-profiles.mjs';
@@ -254,6 +255,7 @@ export function drawCanvas(
   svg.append(dim);
   const issues = inspectDesign(design);
   const underside = undersideProjection(design);
+  const recess = recessProjection(design);
   const advice = clearance ? recessAdvisories(design) : [];
   const showUndersideChecks = clearance || underside.rectangles.length > 0;
   const references = [
@@ -425,6 +427,31 @@ export function drawCanvas(
       );
       layer.append(g);
     }
+    for (const p of design.parts)
+      if (p.recess) {
+        const pocket = el('g', {
+          'data-recess-pocket': p.id,
+          'data-conflict': recess.affected.has(p.id),
+        });
+        pocket.append(
+          el('title', {}, p.label + ' · planned blind recess, not through-hole'),
+          el('circle', {
+            cx: p.x,
+            cy: p.y,
+            r: p.recess.diameter / 2,
+            fill: 'none',
+            stroke: recess.affected.has(p.id) ? '#b91c1c' : '#92400e',
+            'stroke-width': 0.04,
+            'stroke-dasharray': '.14 .06',
+          }),
+          el(
+            'text',
+            { x: p.x, y: p.y + 0.23, 'text-anchor': 'middle', 'font-size': 0.15, fill: '#92400e' },
+            'P ' + shown(p.recess.depth) + ' ' + $('units').value,
+          ),
+        );
+        layer.append(pocket);
+      }
     svg.insertBefore(layer, svg.querySelector('.component'));
   }
   updateGroupOutlines(design, activeGroup);
@@ -445,6 +472,7 @@ export function drawCanvas(
     issues.length > 0 ||
       references.length > 0 ||
       advice.length > 0 ||
+      recess.warnings.length > 0 ||
       (showUndersideChecks &&
         (underside.warnings.length > 0 || underside.missing > 0 || underside.unknownHeight > 0)),
   );
@@ -467,6 +495,43 @@ export function drawCanvas(
   } else
     warnings.textContent =
       'No visible overlaps or edge conflicts. Full installed hardware clearance is not verified.';
+  if (recess.warnings.length || (clearance && design.parts.some((p) => p.recess))) {
+    const note = document.createElement('p');
+    note.textContent =
+      'Planned blind pockets (P = depth). Not through-cuts. Verify remaining material and hardware seating.';
+    const list = document.createElement('ul');
+    const messages = [
+      ...recess.warnings,
+      ...(clearance
+        ? design.parts.flatMap((p) =>
+            p.recess
+              ? [
+                  p.label +
+                    ': diameter ' +
+                    shown(p.recess.diameter) +
+                    ' ' +
+                    $('units').value +
+                    ', depth ' +
+                    shown(p.recess.depth) +
+                    ' ' +
+                    $('units').value +
+                    ', remaining material ' +
+                    shown(design.panel.thickness - p.recess.depth) +
+                    ' ' +
+                    $('units').value +
+                    '.',
+                ]
+              : [],
+          )
+        : []),
+    ];
+    for (const message of messages) {
+      const li = document.createElement('li');
+      li.textContent = message;
+      list.append(li);
+    }
+    warnings.append(note, list);
+  }
   if (showUndersideChecks) {
     const summary = document.createElement('p');
     summary.textContent = undersideCoverage(design);
