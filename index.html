@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-palette="gaming/consoles/nintendo/nessy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Design your own arcade controller with a measured, editable SVG layout.">
+<title>Arcade Planner — Controller studio</title>
+<link rel="stylesheet" href="./vendor/themes.css">
+<link rel="stylesheet" href="./styles.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<a class="skip-link" href="#workspace">Skip to controller workspace</a>
+<div class="shell">
+<aside class="sidebar">
+  <a class="brand" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="12" width="28" height="17" rx="3"/><path d="M10 20V7"/><circle cx="10" cy="6" r="4"/><circle cx="20" cy="18" r="1.7"/><circle cx="25" cy="22" r="1.7"/></svg><span>Arcade<br>Planner</span></a>
+  <p class="side-caption">Design your own hardware.</p>
+  <nav aria-label="Studio"><a href="#workspace" aria-current="page">Controller studio</a></nav>
+  <div class="side-footer"><span class="eyebrow">Appearance</span>
+    <label for="theme-palette">Palette</label><select id="theme-palette" aria-label="Interface palette"><option value="gaming/consoles/nintendo/nessy">NES</option></select>
+    <label for="theme-mode">Mode</label><select id="theme-mode" aria-label="Interface mode"><option value="dark">Dark</option><option value="light">Light</option></select>
+    <p><a href="https://github.com/zevarix/themes">Zevarix Themes</a><br>Light and dark palettes.</p>
+    <a href="https://github.com/zevarix/arcade-planner">View source</a>
+  </div>
+</aside>
+<main id="workspace">
+  <header class="topbar">
+    <div><span class="eyebrow">Controller studio</span><h1>Build your fight stick.</h1><p>Adjust the wood panel, place the controls, and make it yours.</p></div>
+    <div class="actions"><button id="import" type="button">Open design</button><button id="save" type="button">Save JSON</button><button id="export" class="primary" type="button">Export SVG</button><input id="file" type="file" accept=".json,application/json" hidden></div>
+  </header>
+  <div class="editor">
+    <section class="drawing" aria-label="Controller drawing">
+      <div class="drawing-header"><div><span class="eyebrow">Top panel</span><h2>Layout</h2></div><div class="actions"><button id="undo" type="button">Undo</button><button id="redo" type="button">Redo</button><button id="reset" type="button">Reset</button></div></div>
+      <div class="toolbar">
+        <label>View <select id="view"><option value="layout">Appearance</option><option value="drill">Hole centers</option></select></label>
+        <label>Units <select id="units"><option value="in">Inches</option><option value="mm">Millimeters</option></select></label>
+        <label>Snap <select id="snap"><option value=".125">⅛″ / 3.175 mm</option><option value=".25">¼″ / 6.35 mm</option><option value=".05">0.05″ / 1.27 mm</option><option value="0">Off</option></select></label>
+        <label class="check"><input id="grid" type="checkbox" checked> Grid</label>
+      </div>
+      <div class="canvas"><svg id="layout" xmlns="http://www.w3.org/2000/svg" aria-label="Interactive top-down controller layout"></svg></div>
+      <div class="drawing-footer"><span id="size-summary"></span><span>Drag controls or use the inspector. Arrow keys nudge a focused control.</span></div>
+      <div id="warnings" class="warnings" aria-live="polite"></div>
+    </section>
+    <aside class="inspector" aria-label="Design inspector">
+      <section><span class="eyebrow">01 / Enclosure</span><h2>Wood panel</h2>
+        <div class="fields"><label>Width <input id="width" type="number" min="4" max="60" step=".125"></label><label>Depth <input id="depth" type="number" min="4" max="60" step=".125"></label><label>Thickness <input id="thickness" type="number" min=".125" max="2" step=".125"></label><label>Corner radius <input id="radius" type="number" min="0" step=".125"></label></div>
+        <div class="fields colors"><label>Wood color <input id="wood" type="color"></label><label>Edge trim <input id="trim" type="color"></label></div>
+      </section>
+      <section><span class="eyebrow">02 / Components</span><h2>Controls <span id="count" class="count"></span></h2>
+        <div class="actions add-actions"><button id="add-stick" type="button">+ Joystick</button><button id="add-button" type="button">+ Button</button><button id="add-aux" type="button">+ Aux</button></div>
+        <label class="sr-only" for="part-list">Select component</label><select id="part-list" size="5"></select>
+      </section>
+      <section id="part-inspector"><span class="eyebrow">03 / Selected component</span><h2 id="part-heading">Component</h2>
+        <div class="fields"><label class="wide">Name <input id="part-name" maxlength="60"></label><label>X <input id="part-x" type="number"></label><label>Y <input id="part-y" type="number"></label><label>Outer diameter <input id="part-diameter" type="number"></label><label>Hole diameter <input id="part-hole" type="number"></label></div>
+        <div class="fields colors"><label>Face color <input id="part-color" type="color"></label><label>Rim color <input id="part-rim" type="color"></label></div>
+        <div id="swatches" class="swatches" aria-label="Quick component colors"></div>
+        <div class="actions"><button id="duplicate" type="button">Duplicate</button><button id="remove" type="button">Remove</button></div>
+      </section>
+    </aside>
+  </div>
+  <footer><p>Concept planning only. Confirm actual mounting plates, hole diameters, underside clearance, and print scale before drilling.</p><p>Powered by <a href="https://zevarix.github.io/themes/">Zevarix Themes</a>. Designs stay in your browser unless you export them.</p></footer>
+  <p class="sr-only" role="status" id="status" aria-live="polite"></p>
+  <noscript>Enable JavaScript to edit and export your controller design.</noscript>
+</main>
+</div>
+</body>
+</html>

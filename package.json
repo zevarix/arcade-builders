@@ -1,0 +1,19 @@
+{
+  "name": "arcade-planner",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Measured SVG arcade controller planner",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "node --test model.test.mjs",
+    "test:browser": "node --test browser.test.mjs",
+    "test:all": "npm test && npm run test:browser"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

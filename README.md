@@ -1,0 +1,47 @@
+# Arcade Planner
+
+Design your own arcade controller before cutting the wood.
+
+Arcade Planner is a local-first, static web application for measured top-down controller layouts. It begins with a single-player, six-button fight stick designed to be portable or dockable. The enclosure and controls are independent editable geometry, not an image.
+
+## Controller studio
+
+- Enter the actual wood-panel width, depth, thickness and corner radius, in inches or millimeters.
+- Drag individual controls, use keyboard arrows or enter precise center coordinates. Optional snapping and a one-inch reference grid help with positioning.
+- Customize each joystick and button face, rim, wood finish and edge trim.
+- Add, duplicate, remove or relabel controls; adjust visible and hole diameters.
+- Inspect visible overlaps and edge conflicts.
+- Undo and redo, save a design as JSON, reopen designs, and export vector SVG layouts with real-world dimensions. A hole-center view is available for preliminary drilling plans.
+- Choose from all 122 light/dark palettes in the pinned Zevarix Themes snapshot. Workspace appearance never changes a design's physical colors.
+- Edits and appearance preferences are stored in the current browser; JSON exports are portable backups. No accounts, telemetry, runtime service or external requests are required.
+
+## Run
+
+Use Node.js 22 or newer.
+
+    npm start
+
+Open the localhost URL printed by the server. The app is static HTML, CSS and ES modules, so any ordinary HTTP static host works; do not open the module-based page with file://.
+
+    npm test
+    npm ci
+    npx playwright install chromium
+    npm run test:browser
+
+## Design scope
+
+The current controller presets are starting geometry, not qualified hardware templates. Confirm manufacturer-specified hole sizes, joystick mounting-plate holes, underside switch bodies, wiring, structural cleats, panel thickness, clearances and actual print scale before making any cuts. The warnings check visible circular envelopes only, not internal hardware or structural integrity. SVG export is a measured planning drawing, not CNC-ready toolpaths or a certified drilling template. A second matching controller can be made from the same saved design. Cabinet and docking-shelf planning is intentionally future work.
+
+## Themes
+
+Interface design follows the Zevarix Themes web starter: system typography, sidebar navigation, semantic color roles and light/dark appearance. The generated local snapshot is pinned to [172b5412ed1ab8e362e85dbe1b5ce330d06aaef0](https://github.com/zevarix/themes/tree/172b5412ed1ab8e362e85dbe1b5ce330d06aaef0). Original license and palette credits are in vendor/. Refresh intentionally using an exact upstream checkout:
+
+    node scripts/import-themes.mjs /path/to/themes <40-character-commit-sha>
+
+See [Zevarix Themes](https://github.com/zevarix/themes) for source palettes and integration guidance.
+
+## Roadmap
+
+Controller studio first. Future milestones can add reusable component profiles with manufacturer dimensions, alternative layouts, full-size print tiling, physical docking arrangements, cabinet side profiles and cut plans. Keep the geometry model independent of the presentation.
+
+MIT licensed.

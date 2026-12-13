@@ -1,0 +1,5 @@
+node_modules/
+.theme-source
+playwright-report/
+test-results/
+.DS_Store

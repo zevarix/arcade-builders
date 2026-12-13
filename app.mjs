@@ -1,0 +1,161 @@
+import { defaultDesign,normalizeDesign,resizePanel,movePart,inspectDesign,svgDocument,createPart,COLORS } from './model.mjs';
+import { palettes } from './vendor/themes.mjs';
+const $=id=>document.getElementById(id), svg=$('layout'), root=document.documentElement;
+const DESIGN_KEY='arcade-planner/design-v1', THEME_KEY='arcade-planner/appearance-v1';
+const storage={get(key){try{return JSON.parse(localStorage.getItem(key));}catch{return null;}},set(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{return false;}}};
+let design=defaultDesign(), selected='b1', past=[],future=[],drag=null;
+try{const saved=storage.get(DESIGN_KEY);if(saved)design=normalizeDesign(saved);}catch{}
+if(!design.parts.some(p=>p.id===selected))selected=design.parts[0]?.id??null;
+const ns='http://www.w3.org/2000/svg', round=v=>Math.round(v*10000)/10000;
+const factor=()=>$('units').value==='mm'?25.4:1;
+const shown=v=>String(round(v*factor()));
+const snap=()=>Number($('snap').value);
+const status=s=>{$('status').textContent=s;};
+const part=()=>design.parts.find(p=>p.id===selected);
+function save(){if(!storage.set(DESIGN_KEY,design))status('Browser storage unavailable. Save JSON to keep your design.');}
+function remember(before){past.push(before);if(past.length>100)past.shift();future=[];}
+function commit(next,message){
+  const validated=normalizeDesign(next);
+  if(JSON.stringify(validated)!==JSON.stringify(design)){remember(design);design=validated;save();}
+  render();if(message)status(message);
+}
+function safe(fn){try{fn();}catch(e){status(e.message);render();$('warnings').textContent=e.message;$('warnings').classList.add('problem');}}
+function el(tag,attrs={},text){
+  const n=document.createElementNS(ns,tag);
+  for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));
+  if(text!==undefined)n.textContent=text;
+  return n;
+}
+function applyAppearance(){
+  root.dataset.palette=$('theme-palette').value;root.dataset.theme=$('theme-mode').value;
+  storage.set(THEME_KEY,{palette:root.dataset.palette,mode:root.dataset.theme});
+}
+const groups=new Map();
+for(const p of palettes){
+  if(!groups.has(p.collection)){const g=document.createElement('optgroup');g.label=p.group;groups.set(p.collection,g);}
+  const option=document.createElement('option');option.value=p.key;option.textContent=p.name;groups.get(p.collection).append(option);
+}
+$('theme-palette').replaceChildren(...groups.values());
+const appearance=storage.get(THEME_KEY);
+$('theme-palette').value=palettes.some(p=>p.key===appearance?.palette)?appearance.palette:'gaming/consoles/nintendo/nessy';
+$('theme-mode').value=appearance?.mode==='light'?'light':'dark';applyAppearance();
+$('theme-palette').addEventListener('change',applyAppearance);$('theme-mode').addEventListener('change',applyAppearance);
+function draw(){
+  const {width:w,depth:h,radius,color,trim}=design.panel,drill=$('view').value==='drill',pad=Math.max(w,h)*.065+.32;
+  svg.setAttribute('viewBox',[-pad,-pad,w+pad*2,h+pad*2].join(' '));
+  svg.setAttribute('role','group');
+  svg.replaceChildren();
+  const defs=el('defs'),clip=el('clipPath',{id:'panel-clip'});
+  clip.append(el('rect',{width:w,height:h,rx:radius}));defs.append(clip);
+  const pattern=el('pattern',{id:'inch-grid',width:1,height:1,patternUnits:'userSpaceOnUse'});
+  pattern.append(el('path',{d:'M1 0H0V1',fill:'none',stroke:drill?'#999':'#fff','stroke-opacity':drill?.5:.19,'stroke-width':.018}));defs.append(pattern);
+  svg.append(defs,el('rect',{width:w,height:h,rx:radius,fill:drill?'#fff':color,stroke:drill?'#151515':trim,'stroke-width':.09}));
+  if($('grid').checked)svg.append(el('rect',{width:w,height:h,fill:'url(#inch-grid)','clip-path':'url(#panel-clip)','pointer-events':'none'}));
+  const dim=el('g',{fill:'var(--ink)',stroke:'var(--ink-2)','stroke-width':.025,'pointer-events':'none'});
+  const offset=pad*.44,fs=Math.max(w,h)*.026;
+  dim.append(el('path',{d:'M0 '+(-offset)+'H'+w+'M0 '+(-offset-.13)+'v.26M'+w+' '+(-offset-.13)+'v.26M'+(-offset)+' 0V'+h+'M'+(-offset-.13)+' 0h.26M'+(-offset-.13)+' '+h+'h.26',fill:'none'}));
+  dim.append(el('text',{x:w/2,y:-offset-.14,'text-anchor':'middle','font-size':fs,stroke:'none'},shown(w)+' '+$('units').value));
+  dim.append(el('text',{transform:'translate('+(-offset-.15)+' '+(h/2)+') rotate(-90)','text-anchor':'middle','font-size':fs,stroke:'none'},shown(h)+' '+$('units').value));
+  dim.append(el('text',{x:w/2,y:h+pad*.55,'text-anchor':'middle','font-size':fs*.8,stroke:'none'},'FRONT / PLAYER'));
+  svg.append(dim);
+  const issues=inspectDesign(design);
+  for(const b of design.parts){
+    const r=b.diameter/2,hole=b.hole/2;
+    const g=el('g',{class:'component','data-id':b.id,'data-selected':b.id===selected,transform:'translate('+b.x+' '+b.y+')',role:'button',tabindex:0,'aria-label':b.label+'. Arrow keys move.','aria-pressed':b.id===selected});
+    g.append(el('title',{},b.label+' — '+shown(b.x)+', '+shown(b.y)+' '+$('units').value));
+    if(drill){
+      g.append(el('circle',{r,fill:'transparent',stroke:'#b6b6b6','stroke-dasharray':'.09 .08','stroke-width':.018}),el('circle',{r:hole,fill:'none',stroke:'#111','stroke-width':.025}),el('path',{d:'M-.17 0h.34M0 -.17v.34',fill:'none',stroke:'#111','stroke-width':.023}));
+    }else{
+      g.append(el('circle',{r,fill:b.rim,stroke:'#101010','stroke-width':.035}),el('circle',{r:r*(b.kind==='stick'?.59:.79),fill:b.color,stroke:'#ffffff','stroke-opacity':.18,'stroke-width':.022}));
+      if(b.kind==='stick')g.append(el('ellipse',{cx:-r*.15,cy:-r*.17,rx:r*.22,ry:r*.13,fill:'#fff','fill-opacity':.13}));
+    }
+    g.append(el('circle',{class:'selection',r:r+.09}));
+    svg.append(g);
+  }
+  $('size-summary').textContent=shown(w)+' × '+shown(h)+' '+$('units').value+' · '+design.parts.length+' components';
+  const warnings=$('warnings');warnings.replaceChildren();
+  warnings.classList.toggle('problem',issues.length>0);
+  if(issues.length){warnings.append(document.createTextNode(issues.length+' visible-layout warning'+(issues.length===1?'':'s')));const list=document.createElement('ul');for(const issue of issues){const li=document.createElement('li');li.textContent=issue;list.append(li);}warnings.append(list);}
+  else warnings.textContent='No visible overlaps or edge conflicts. Underside mounting clearance is not checked.';
+}
+function fields(){
+  const p=design.panel,b=part(),f=factor();
+  for(const k of ['width','depth','thickness','radius']){$(k).value=shown(p[k]);$(k).step=String(.125*f);}
+  for(const k of ['width','depth']){$(k).min=String(4*f);$(k).max=String(60*f);}
+  $('thickness').min=String(.125*f);$('thickness').max=String(2*f);$('radius').max=shown(Math.min(p.width,p.depth)/2);
+  $('wood').value=p.color;$('trim').value=p.trim;$('count').textContent=design.parts.length;
+  const list=$('part-list');list.replaceChildren();
+  for(const component of design.parts){const o=document.createElement('option');o.value=component.id;o.textContent=component.label;list.append(o);}
+  list.value=selected??'';
+  $('part-inspector').hidden=!b;
+  if(b){
+    $('part-heading').textContent=b.label;$('part-name').value=b.label;
+    for(const k of ['x','y','diameter','hole']){$('part-'+k).value=shown(b[k]);$('part-'+k).step=String(.05*f);}
+    $('part-color').value=b.color;$('part-rim').value=b.rim;
+    for(const c of $('swatches').children)c.setAttribute('aria-pressed',String(c.dataset.color===b.color));
+  }
+  $('undo').disabled=!past.length;$('redo').disabled=!future.length;
+}
+function render(){if(!part())selected=design.parts[0]?.id??null;draw();fields();}
+function select(id,focus=false){selected=id;fields();for(const g of svg.querySelectorAll('.component')){g.dataset.selected=String(g.dataset.id===id);g.setAttribute('aria-pressed',g.dataset.selected);if(focus&&g.dataset.id===id)g.focus();}}
+function changePart(changes,message){if(!part())return;commit({...design,parts:design.parts.map(p=>p.id===selected?{...p,...changes}:p)},message);}
+function setNumber(id,fn){$(id).addEventListener('change',()=>safe(()=>{const v=$(id).valueAsNumber;if(!Number.isFinite(v))throw Error('Enter a valid measurement.');fn(round(v/factor()));}));}
+for(const k of ['width','depth'])setNumber(k,v=>commit(resizePanel(design,k==='width'?v:design.panel.width,k==='depth'?v:design.panel.depth),'Panel resized.'));
+for(const k of ['thickness','radius'])setNumber(k,v=>commit({...design,panel:{...design.panel,[k]:v}}));
+for(const [id,k] of [['wood','color'],['trim','trim']])$(id).addEventListener('change',()=>safe(()=>commit({...design,panel:{...design.panel,[k]:$(id).value}})));
+$('part-list').addEventListener('change',()=>select($('part-list').value));
+$('part-name').addEventListener('change',()=>safe(()=>changePart({label:$('part-name').value})));
+for(const k of ['x','y'])setNumber('part-'+k,v=>commit(movePart(design,selected,k==='x'?v:part().x,k==='y'?v:part().y),'Component moved.'));
+for(const k of ['diameter','hole'])setNumber('part-'+k,v=>changePart({[k]:v}));
+for(const k of ['color','rim'])$('part-'+k).addEventListener('change',()=>safe(()=>changePart({[k]:$('part-'+k).value})));
+const colorNames=['Black','Red','Orange','Yellow','Green','Blue','Purple','Pink','White','Gray'];
+for(let i=0;i<COLORS.length;i++){const c=COLORS[i],button=document.createElement('button');button.type='button';button.dataset.color=c;button.style.setProperty('--swatch',c);button.setAttribute('aria-label','Set face color '+colorNames[i]);button.addEventListener('click',()=>safe(()=>changePart({color:c},'Component color changed.')));$('swatches').append(button);}
+function add(kind){
+  const id=crypto.randomUUID(),b=createPart(kind,id,design.panel.width/2,design.panel.depth/2);
+  selected=id;commit({...design,parts:[...design.parts,b]},'Component added.');
+}
+for(const [id,kind] of [['add-stick','stick'],['add-button','button'],['add-aux','auxiliary']])$(id).addEventListener('click',()=>safe(()=>add(kind)));
+$('duplicate').addEventListener('click',()=>safe(()=>{const b=part(),id=crypto.randomUUID();selected=id;let next={...design,parts:[...design.parts,{...b,id,label:(b.label.slice(0,55)+' copy'),x:b.x+.5,y:b.y+.5}]};commit(movePart(next,id,b.x+.5,b.y+.5),'Component duplicated.');}));
+$('remove').addEventListener('click',()=>safe(()=>commit({...design,parts:design.parts.filter(b=>b.id!==selected)},'Component removed.')));
+for(const id of ['view','grid'])$(id).addEventListener('change',draw);
+$('units').addEventListener('change',render);
+$('reset').addEventListener('click',()=>{if(confirm('Reset this design to the default layout? You can undo this.')){selected='b1';commit(defaultDesign(),'Design reset.');}});
+$('undo').addEventListener('click',()=>{if(past.length){future.push(design);design=past.pop();save();render();status('Undone.');}});
+$('redo').addEventListener('click',()=>{if(future.length){past.push(design);design=future.pop();save();render();status('Redone.');}});
+function pointerPoint(e){const matrix=svg.getScreenCTM();if(!matrix)return null;return new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());}
+svg.addEventListener('pointerdown',e=>{
+  const g=e.target.closest('.component');if(!g||e.button!==0||drag)return;
+  const point=pointerPoint(e);if(!point)return;
+  e.preventDefault();select(g.dataset.id,true);const b=part();
+  drag={id:b.id,pointer:e.pointerId,dx:point.x-b.x,dy:point.y-b.y,before:design};svg.setPointerCapture(e.pointerId);
+});
+svg.addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.pointer)return;const point=pointerPoint(e);if(!point)return;
+  design=movePart(design,drag.id,point.x-drag.dx,point.y-drag.dy,snap());draw();const b=part();$('part-x').value=shown(b.x);$('part-y').value=shown(b.y);
+});
+function finishDrag(e,cancel=false){
+  if(!drag||e.pointerId!==drag.pointer)return;
+  const before=drag.before,id=drag.id;drag=null;
+  if(cancel)design=before;else if(JSON.stringify(before)!==JSON.stringify(design)){remember(before);save();status('Component moved.');}
+  render();select(id,true);
+}
+svg.addEventListener('pointerup',e=>finishDrag(e));
+svg.addEventListener('pointercancel',e=>finishDrag(e,true));
+svg.addEventListener('lostpointercapture',e=>finishDrag(e));
+svg.addEventListener('keydown',e=>{
+  const g=e.target.closest('.component');if(!g)return;
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();select(g.dataset.id,true);return;}
+  const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!delta)return;
+  e.preventDefault();selected=g.dataset.id;const b=part(),step=(snap()||.05)*(e.shiftKey?4:1);commit(movePart(design,b.id,b.x+delta[0]*step,b.y+delta[1]*step),'Component moved.');select(b.id,true);
+});
+function download(content,type,name){const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+$('save').addEventListener('click',()=>download(JSON.stringify(design,null,2)+'\n','application/json','arcade-controller.json'));
+$('export').addEventListener('click',()=>download(svgDocument(design,$('view').value),'image/svg+xml','arcade-controller-'+$('view').value+'.svg'));
+$('import').addEventListener('click',()=>$('file').click());
+$('file').addEventListener('change',async()=>{
+  const f=$('file').files[0];if(!f)return;
+  try{if(f.size>1024*1024)throw Error('Design file exceeds 1 MB.');const next=normalizeDesign(JSON.parse(await f.text()));selected=next.parts[0]?.id??null;commit(next,'Design imported.');}
+  catch(e){status('Could not open design: '+e.message);$('warnings').classList.add('problem');$('warnings').textContent='Could not open design: '+e.message;}
+  finally{$('file').value='';}
+});
+render();
