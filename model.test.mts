@@ -551,7 +551,7 @@ void test('button-face legends preserve geometry, validate safe artwork and leav
   const original = defaultDesign();
   const withSymbol = setButtonLegend(original, 'b1', { kind: 'icon', id: 'play', ink: 'auto' });
   const b = component(withSymbol, 'b1');
-  assert.equal(legendSymbols().length, 22);
+  assert.equal(legendSymbols().length, 24);
   assert.equal(withSymbol.version, 1);
   assert.deepEqual(
     withSymbol.parts.filter((p) => p.id !== 'b1'),
@@ -569,10 +569,21 @@ void test('button-face legends preserve geometry, validate safe artwork and leav
   assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(withSymbol)) as unknown), withSymbol);
   assert.match(svgDocument(withSymbol), /data-legend="true"/);
   assert.equal(svgDocument(withSymbol, 'drill'), svgDocument(original, 'drill'));
-  for (const id of ['player-one', 'player-two']) {
+  let glyph: string | undefined;
+  for (const [i, id] of ['player-one', 'player-two', 'player-three', 'player-four'].entries()) {
     const players = setButtonLegend(original, 'b1', { kind: 'icon', id, ink: 'white' });
     const art = legendArtwork(component(players, 'b1'));
     assert.ok(art?.kind === 'path' && art.filled);
+    const figures = art.path.split('M').slice(1);
+    assert.equal(figures.length, i + 1);
+    for (const figure of figures) {
+      const match = /^(-?\d+) (-?\d+(?:\.\d+)?)(a.*)$/.exec(figure);
+      assert.ok(match);
+      const shape = required(match[3]);
+      glyph ??= shape;
+      assert.equal(shape, glyph, 'Player icons must repeat exactly the same glyph');
+    }
+
     assert.ok(svgDocument(players).includes('d="' + art.path + '" fill="#ffffff"'));
     assert.equal(svgDocument(players, 'drill'), svgDocument(original, 'drill'));
     assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(players)) as unknown), players);

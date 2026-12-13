@@ -152,19 +152,36 @@ interface LegendSymbol {
   path: string;
   filled?: true;
 }
+// Familiar public-information person pictogram convention; original compact
+// path, repeated at identical scale. See docs/ARTWORK-CREDITS.md.
+function playerSymbol(count: number, positions: Point[]): LegendSymbol {
+  const glyph =
+    'a1 1 0 1 1 0 2a1 1 0 1 1 0-2zm-1.5 2.7h3l1 1v2.6h-1v-2h-.5v4.7h-1.25v-3h-.5v3h-1.25v-4.7h-.5v2h-1v-2.6z';
+  return {
+    label: 'Player ' + count,
+    filled: true,
+    path: positions.map(([x, y]) => 'M' + x + ' ' + (y - 4.5) + glyph).join(''),
+  };
+}
 const LEGEND_SYMBOLS: Readonly<Record<string, LegendSymbol>> = Object.freeze({
   play: { label: 'Start / play', path: 'M-4 -7L7 0L-4 7Z' },
   coin: { label: 'Coin', path: 'M0 -7A7 7 0 1 0 0 7A7 7 0 1 0 0 -7M0 -4V4' },
-  'player-one': {
-    label: 'Player 1',
-    path: 'M0-9a3.5 3.5 0 1 1 0 7a3.5 3.5 0 1 1 0-7ZM-6 8V4a6 6 0 0 1 12 0v4Z',
-    filled: true,
-  },
-  'player-two': {
-    label: 'Player 2',
-    path: 'M-5-8a2.7 2.7 0 1 1 0 5.4a2.7 2.7 0 1 1 0-5.4ZM5-8a2.7 2.7 0 1 1 0 5.4a2.7 2.7 0 1 1 0-5.4ZM-9 7V2a4 4 0 0 1 8 0v5ZM1 7V2a4 4 0 0 1 8 0v5Z',
-    filled: true,
-  },
+  'player-one': playerSymbol(1, [[0, 0]]),
+  'player-two': playerSymbol(2, [
+    [-4, 0],
+    [4, 0],
+  ]),
+  'player-three': playerSymbol(3, [
+    [-4, -5],
+    [4, -5],
+    [0, 5],
+  ]),
+  'player-four': playerSymbol(4, [
+    [-4, -5],
+    [4, -5],
+    [-4, 5],
+    [4, 5],
+  ]),
   home: { label: 'Home', path: 'M-8 -1L0 -8L8 -1M-5 -3V7H5V-3M-2 7V2H2V7' },
   guide: { label: 'Guide', path: 'M0 -8L2 -2L8 0L2 2L0 8L-2 2L-8 0L-2 -2Z' },
   share: { label: 'Share', path: 'M-7 1V7H7V1M0 3V-8M-4 -4L0 -8L4 -4' },

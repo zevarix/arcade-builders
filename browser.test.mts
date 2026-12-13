@@ -1170,7 +1170,7 @@ void test('button legend picker previews and persists decorative icons and text 
     await page.locator('#part-list').selectOption('b1');
     const before = await stored(page);
     const face = page.locator('#layout [data-id="b1"]');
-    assert.equal(await page.locator('#legend-choice option').count(), 24);
+    assert.equal(await page.locator('#legend-choice option').count(), 26);
     await page.locator('#legend-choice').selectOption('icon:play');
     assert.equal(await face.locator('[data-legend] path').count(), 1);
     assert.equal(await page.locator('#legend-preview [data-legend] path').count(), 1);
@@ -1186,7 +1186,7 @@ void test('button legend picker previews and persists decorative icons and text 
     await page.locator('#legend-ink').selectOption('white');
     assert.equal(await face.locator('[data-legend] path').getAttribute('stroke'), '#ffffff');
     const silhouettes: string[] = [];
-    for (const id of ['player-one', 'player-two']) {
+    for (const id of ['player-one', 'player-two', 'player-three', 'player-four']) {
       await page.locator('#legend-choice').selectOption('icon:' + id);
       const path = face.locator('[data-legend] path');
       assert.equal(await path.getAttribute('fill'), '#ffffff');
@@ -1205,7 +1205,8 @@ void test('button legend picker previews and persists decorative icons and text 
         ),
       );
     }
-    assert.notEqual(silhouettes[0], silhouettes[1]);
+    assert.equal(new Set(silhouettes).size, 4);
+    for (const [i, path] of silhouettes.entries()) assert.equal(path.split('M').length - 1, i + 1);
     await page.locator('#legend-choice').selectOption('text');
     await page.locator('#legend-text').fill('2');
     await page.locator('#legend-text').press('Tab');
