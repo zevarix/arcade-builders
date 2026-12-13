@@ -3,7 +3,9 @@ import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { normalizeDesign } from '../.build/editor/model.mjs';
-import { required, record } from '../tests/tooling-helpers.mts';
+import { required, record, array } from '../tests/tooling-helpers.mts';
+import { hardwareCatalog } from '../hardware/catalog.mts';
+import { controlDeckCatalog } from '../hardware/deck-catalog.mts';
 
 const publicRoot = 'https://arcade.builders/';
 const repo = 'https://github.com/zevarix/arcade-builders';
@@ -74,10 +76,28 @@ export async function checkPublicSite(allowPendingCertificate: boolean): Promise
   assert.ok(
     (await text(transport + 'llms.txt')).includes(publicRoot + 'examples/fight-stick.json'),
   );
+  const hardware = record(JSON.parse(await text(transport + 'hardware-catalog.json')) as unknown);
+  assert.equal(hardware['version'], hardwareCatalog.version);
+  assert.equal(hardware['units'], 'mm');
+  const profiles = array(hardware['profiles']);
+  assert.ok(profiles.length >= 1);
+  assert.ok(profiles.every((p) => record(p)['physicalFit'] === 'not-tested'));
+  const deck: unknown = JSON.parse(await text(transport + 'control-deck-catalog.json'));
+  assert.deepEqual(deck, controlDeckCatalog);
   const example: unknown = JSON.parse(await text(transport + 'examples/fight-stick.json'));
   assert.equal(normalizeDesign(example).parts.length, 9);
   const schema: unknown = JSON.parse(await text(transport + 'design.schema.json'));
   assert.equal(record(record(record(schema)['properties'])['version'])['const'], 1);
+  const advancedSchema: unknown = JSON.parse(await text(transport + 'design-v2.schema.json'));
+  assert.equal(record(record(record(advancedSchema)['properties'])['version'])['const'], 2);
+  const mountingSchema: unknown = JSON.parse(await text(transport + 'design-v3.schema.json'));
+  assert.equal(record(record(record(mountingSchema)['properties'])['version'])['const'], 3);
+  const pocketSchema: unknown = JSON.parse(await text(transport + 'design-v4.schema.json'));
+  assert.equal(record(record(record(pocketSchema)['properties'])['version'])['const'], 4);
+  const offsetSchema: unknown = JSON.parse(await text(transport + 'design-v5.schema.json'));
+  assert.equal(record(record(record(offsetSchema)['properties'])['version'])['const'], 5);
+  const plateSchema: unknown = JSON.parse(await text(transport + 'design-v6.schema.json'));
+  assert.equal(record(record(record(plateSchema)['properties'])['version'])['const'], 6);
   for (const route of routes) {
     const path = new URL(route).pathname.slice(1);
     const body = await text(transport + path);
@@ -102,6 +122,10 @@ export async function checkPublicSite(allowPendingCertificate: boolean): Promise
     assert.equal(await page.locator('.component').count(), 9);
     assert.equal(await page.evaluate(() => isSecureContext), secure);
     if (secure) {
+      // The inspector now starts with Arrangement collapsed. Exercise the
+      // visible disclosure, not hidden controls or forced clicks.
+      const arrangement = page.locator('#arrangement-inspector:not([open]) > summary');
+      if (await arrangement.isVisible()) await arrangement.click();
       await page.locator('#new-group').click();
       await page.locator('#group-members input[data-part-id="b2"]').check();
       await page.waitForFunction(() => document.querySelectorAll('.group-outline').length === 1);
@@ -198,7 +222,12 @@ async function sourceStatus(url: URL, allowedHosts: Set<string>): Promise<number
 export async function checkSourceLinks(): Promise<void> {
   const source = await readFile('handbook/src/content/docs/reference/sources.md', 'utf8');
   const urls = [
-    ...new Set([...source.matchAll(/\]\((https:\/\/[^)\s]+)\)/g)].map((m) => required(m[1]))),
+    ...new Set(
+      [...source.matchAll(/\]\((https:\/\/[^)\s]+)\)/g)]
+        .map((m) => required(m[1]))
+        .concat(hardwareCatalog.profiles.map((p) => p.source.url))
+        .concat(controlDeckCatalog.profiles.flatMap((p) => [p.source.url, ...p.supportingSources])),
+    ),
   ]
     .map((u) => new URL(u))
     .sort((a, b) => a.href.localeCompare(b.href));
@@ -222,6 +251,7 @@ export async function checkSourceLinks(): Promise<void> {
     'www.osha.gov',
     'www.rockler.com',
     'www.sanwa-d.co.jp',
+    'www.sanwa-d.shop',
     'www.slagcoin.com',
     'www.ultimarc.com',
     'www.woodcraft.com',

@@ -1,6 +1,6 @@
 ---
 title: "Editable design format for developers and agents"
-description: "Generate, validate and import version-one Arcade Builders JSON designs."
+description: "Generate, validate and import version-one through version-four Arcade Builders JSON designs."
 sidebar:
   order: 5
 ---
@@ -8,16 +8,67 @@ sidebar:
 Arcade Builders can exchange editable designs with other software and AI assistants using JSON. There is no account or upload API. Generate or edit a JSON file locally, then use **Open design** in the studio. A valid file is not automatically a safe machining plan.
 
 - [Download an editable six-button example](../../../examples/fight-stick.json)
-- [JSON Schema (draft 2020-12)](../../../design.schema.json)
+- [Version-one JSON Schema (draft 2020-12)](../../../design.schema.json)
+- [Version-two JSON Schema (draft 2020-12)](../../../design-v2.schema.json)
+- [Version-three JSON Schema (draft 2020-12)](../../../design-v3.schema.json)
+- [Version-four JSON Schema (draft 2020-12)](../../../design-v4.schema.json)
+- [Version-five JSON Schema (draft 2020-12)](../../../design-v5.schema.json)
+- [Version-six JSON Schema (draft 2020-12)](../../../design-v6.schema.json)
 - [Public documentation index for agents](../../../llms.txt)
+
+## Self-contained share links
+
+A share URL uses the fragment `#design=v1.<payload>` (gzip-compressed UTF-8 design JSON, base64url without padding). The transport version is independent of the design version. Payload tokens are limited to 8,000 characters and expansion to 1 MiB; generated URLs must be no more than 8,192 characters. Receivers validate the decoded JSON and explicitly confirm opening. This is not encryption or remote storage. Use a portable JSON file for large designs.
 
 ## Coordinate system and document
 
-The top-level version is the integer 1. All physical measurements are in inches, regardless of the interface's displayed units. X increases rightward from the left edge; Y increases toward the player from the rear edge. Component positions refer to centers.
+The top-level version is the integer 1 for legacy designs or 2 for extended control-deck designs. Existing version-one files retain their meaning and are not automatically upgraded. All physical measurements are in inches, regardless of the interface's displayed units. X increases rightward from the left edge; Y increases toward the player from the rear edge. Component positions refer to centers.
+
+An optional top-level `title` identifies a design in either version. It is a nonblank string of at most 100 characters without control characters. Omit it for an untitled layout. Older editors may omit this metadata on resave. The title does not change panel dimensions, coordinates or cutting geometry.
 
 The panel contains width, depth, thickness, radius, color and trim. The parts array contains unique IDs, a kind (stick, button or auxiliary), label, X and Y, visible diameter, hole diameter, face color and rim color. Colors are six-digit hexadecimal RGB strings.
 
+Action and auxiliary buttons may include an optional `hardwareProfileId`: a lowercase, hyphen-separated catalog identifier of at most 64 characters. Joysticks cannot carry this button reference. The exact stored hole and outer diameters remain authoritative; a catalog update never changes them automatically. Safe unknown IDs are retained and flagged, with no network lookup. Older files without the field remain valid.
+
 Groups are optional in older documents. Each group has a unique ID, label and members array of part IDs. A part can belong to at most one group. Group membership does not change coordinates; dragging a member translates the entire group.
+
+## Optional button-face artwork
+
+Both design versions accept an optional `legend` on action and auxiliary buttons. A symbol uses `{"kind":"icon","id":"play","ink":"auto"}`; custom text uses `{"kind":"text","text":"START","ink":"white"}`. Ink is auto, black or white. Icon IDs are lowercase hyphen-separated identifiers up to 40 characters; unrecognized safe IDs remain inert. Custom text is one to eight printable ASCII characters and cannot be entirely whitespace. The app never imports arbitrary SVG paths or HTML. Legends are appearance-only and are not drilling geometry.
+
+Older editors that predate legends may discard this optional metadata when resaving, so preserve the original portable JSON. Existing files without legends remain unchanged.
+
+## Extended controls (version 2)
+
+Version two preserves the legacy component fields and adds the kinds `trackball` and `spinner`. For those two kinds only, `diameter` is the actual visible ball or knob diameter and `hole` is an independent circular panel opening in inches, or JSON `null` if unknown. The opening can be larger than the visible component. Neither is a housing envelope, complete bolt pattern or mounting-depth specification. The legacy `hardwareProfileId` is restricted to action/auxiliary buttons. Trackballs and spinners may instead carry `deckReference`, for example `{"profileId":"ultimarc-u-trak","optionId":"without-trim-mm"}`. Both IDs are lowercase hyphen-separated identifiers of at most 64 characters. Unknown safe combinations are retained but inactive. The saved geometry is authoritative, and catalog changes do not silently recalculate it. Earlier version-two editors may omit the new reference metadata when resaving; keep portable backups.
+
+Adding a trackball or spinner explicitly changes the active design to version two. Legacy designs remain version one; ordinary edits never promote them. A version-two file is intentionally rejected by a version-one editor. Separate local save slots protect extended designs from older editors. Keep portable JSON backups; importing a version-one design or intentionally resetting/undoing back to version one replaces the active extended save.
+
+## Mounting holes and slots (version 3)
+
+Adding measured mounting holes opts into version three. [Version-three JSON Schema](../../../design-v3.schema.json) retains all v2 fields and adds optional component `mounts` arrays. Entries are `{"kind":"through","diameter":0.125,"offsetX":-1,"offsetY":1}` or `{"kind":"blind","diameter":0.2,"offsetX":1,"offsetY":1,"depth":0.25}`. Dimensions are inches, relative to the component center; blind depth is from the original underside and strictly less than full panel thickness. Through entries have no depth. An optional strict `slot` object, for example `{"length":0.75,"angle":45}`, replaces the circle with a round-ended slot. `diameter` then means width, `length` is overall length (greater than width, at most 12 in), and `angle` is clockwise degrees in [0, 180). Earlier v3 editors reject the additional key instead of misreading the slot as a hole. Diameters are 0.02–8 inches, offsets -60 to 60 inches, depth 0.001–2 inches (cross-field limits apply). At most 16 holes per control and 256 total. Empty lists are omitted. Older readers reject v3; it has a separate local save slot. Removing holes does not downgrade the design. Existing v1 and v2 data remain unchanged unless explicitly edited.
+
+## Independent and group-linked panel pockets (version 4)
+
+Version four adds optional top-level `pockets` records, each with a stable `id`, `label`, absolute panel-center `x`/`y`, `width`, `height`, corner `radius` and blind `depth`. All measurements are inches. Width and height are 0.125–60 in, radius 0–half the smaller side, center coordinates -200–200 in, and depth 0.001–2 in strictly less than panel thickness. A circle is represented by equal width and height and radius half the width. Optional `groupId` attaches a pocket to an existing group; at most one per group and 100 pockets total. Omit the group ID for manual independent placement. Empty pocket arrays are omitted. Groups translate/copy their attached pocket once; rearranging members does not automatically resize it. Remove or detach a pocket before ungrouping. Older readers reject v4, which uses its own save slot. Removing pockets does not downgrade the file.
+
+## Measured mounting plates (version 6)
+
+A component may have a separate rectangular `plate` record with measured width, depth, signed center offsets `offsetX` and `offsetY`, clockwise `angle` (degrees in [0, 180)) and nullable material `thickness`. Width/depth are 0.125–60 inches, offsets -60–60 inches, thickness 0.001–2 inches or null. A plate is hardware geometry, not a cut, not an automatic fastener pattern, and not a complete installed envelope. Version six has its own save slot and earlier readers reject it. Ordinary edits and clearing a plate do not downgrade it.
+
+## Offset recesses (version 5)
+
+A circular component recess may include an optional strict `offset` object such as `{"x":0.125,"y":-0.1}` in canonical inches relative to the control center (right and toward player are positive). The complete primary opening must remain inside the pocket with positive margin. Nonzero offsets use v5 and its separate autosave slot; earlier readers reject v5. Ordinary edits and removing the offset do not downgrade v5. Zero offsets are omitted. Other v1–v4 geometry remains supported. This is geometric planning, not a qualified machining pattern.
+
+## Optional measured blind recess (version 2)
+
+A control with a known circular opening can store `recess`, for example `{"diameter":1.5,"depth":0.5}`. Both numbers are canonical inches. The circular pocket is centered on the control, extends upward from the underside, and must have a diameter larger than the through-opening and a positive depth smaller than panel thickness (diameter 0.125–60 in; depth 0.001–2 in, subject to those constraints). Omit this field when no recess is planned. It never changes the through-opening. Conflict checks compare planned circular operations and the panel boundary; local material thickness is withheld when conflicts exist. Earlier v2 editors may omit this optional metadata when resaving, so preserve portable JSON backups.
+
+## Optional measured underside envelope (version 2)
+
+Any control in version two may contain `underside`, an axis-aligned rectangular projection measured independently of its visible diameter and panel opening. Example: `{"width":3,"depth":2,"offsetX":0.25,"offsetY":-0.5,"height":null}`. Width/depth are positive inches (0.125–60); signed center offsets are inches relative to the component center (-60 to 60). Height is inches below the panel underside (0.01–60), or null when unknown. Omit the entire object for an unknown footprint. These are user-entered measurements, not catalog-derived mounting geometry.
+
+The clearance view tests projected rectangles for overlap/contact and the panel boundary, not vertical collision or installed fit. No rectangle is a cut. Adding one opts into version two; older version-two editors may omit the optional envelope when resaving, so retain the original JSON.
 
 ## Example minimal document
 
@@ -39,7 +90,7 @@ Groups are optional in older documents. Each group has a unique ID, label and me
 
 ## Validation and boundaries
 
-Use the schema for basic structure and numeric ranges. The editor's validator is authoritative: it also checks group references, unique identities, trimmed nonempty labels, the relationship between hole and outer diameter, and corner radius relative to panel dimensions. It permits out-of-panel positions for inspection and warns about visible overlaps. Use actual hardware specifications before producing workshop dimensions.
+Use the schema for basic structure and numeric ranges. The editor's validator is authoritative: it also checks group references, unique identities, trimmed nonempty labels, legacy hole/outer-diameter limits and the extended-control nullable opening rules, and corner radius relative to panel dimensions. It permits out-of-panel positions for inspection and warns about visible overlaps. Use actual hardware specifications before producing workshop dimensions.
 
 Keep the original JSON until you have verified the imported result. Do not overwrite a user's saved design without their permission. The editor supports one locally saved active design per origin; importing is an intentional state change. Exports and the machine-readable example are independent of any agent service.
 

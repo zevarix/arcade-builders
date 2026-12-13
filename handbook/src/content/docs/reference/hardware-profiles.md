@@ -1,0 +1,166 @@
+---
+title: "Manufacturer hardware profiles"
+description: "Traceable model-specific dimensions, mounting references and qualification gaps."
+sidebar:
+  order: 7
+---
+
+These reference records describe exact named models and plate variants from manufacturer drawings or official specifications, not qualified drilling templates. Every model links to its evidence. The Seimitsu drawings (page 1) and Sanwa product listings were reviewed on December 12–13, 2026; neither establishes a production revision. The Industrias Lorenzo English drawings identify document revisions 2.0.0 or 3.0.0, not individual part revisions. The lever records include elevation and panel mounting page references.
+
+:::caution[Do not cut from this table alone]
+All profiles are physically untested. The editor uses circular planning geometry. For action and auxiliary buttons, explicitly applying a reference sets the documented nominal hole and any known flange diameter; saved geometry never changes automatically. Lever references remain documentation only. Trackball and spinner references support explicit configuration selection; mounting features remain unqualified. The editor does not verify underside collisions. Measure the actual hardware and mounting stack before machining.
+:::
+
+## Buttons
+
+All dimensions are in millimeters. Hole means nominal panel mounting hole; flange is the visible outer diameter where documented. A maximum-only specification is not a complete fit range. Unknown values are never assumed to be zero.
+
+| Manufacturer / model | Fixing | Hole | Flange | Panel thickness | Evidence |
+| --- | --- | ---: | ---: | --- | --- |
+| [Seimitsu PS-14-D](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-D.pdf) | snap-in | 24 | 26.7 | 1.2–3 | Drawing p. 1 |
+| [Seimitsu PS-14-G](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-G.pdf) | snap-in | 30 | 34.5 | 1.2–3 | Drawing p. 1 |
+| [Seimitsu PS-14-DN](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-DN.pdf) | threaded | 24 | 26.7 | Unknown | Drawing p. 1 |
+| [Seimitsu PS-14-GN](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-GN.pdf) | threaded | 30 | 33 | Unknown | Drawing p. 1 |
+| [Sanwa Denshi OBSF-24](https://www.sanwa-d.shop/shopdetail/000000000110/) | snap-in | 24 ± 0.1 | Unknown | Max 3.9 (min unknown) | Official specification |
+| [Sanwa Denshi OBSF-30](https://www.sanwa-d.shop/shopdetail/000000000109/) | snap-in | 30 ± 0.1 | Unknown | Max 3.9 (min unknown) | Official specification |
+| [Sanwa Denshi OBSN-24](https://www.sanwa-d.shop/shopdetail/000000000179/) | threaded | 24 ± 0.1 | Unknown | Max 5 (min unknown) | Official specification |
+| [Sanwa Denshi OBSN-30](https://www.sanwa-d.shop/shopdetail/000000000178/) | threaded | 30 ± 0.1 | Unknown | Max 5 (min unknown) | Official specification |
+| [Sanwa Denshi OBSFE-24](https://www.sanwa-d.shop/shopdetail/000000000112/) | snap-in | 24 ± 0.1 | Unknown | Max 3.9 (min unknown) | Official specification |
+| [Sanwa Denshi OBSFE-30](https://www.sanwa-d.shop/shopdetail/000000000111/) | snap-in | 30 ± 0.1 | Unknown | Max 3.9 (min unknown) | Official specification |
+| [Sanwa Denshi OBSF-30RG](https://www.sanwa-d.shop/shopdetail/000000000180/) | snap-in | 30 ± 0.1 | Unknown | Max 3.7 (min unknown) | Official specification |
+| [Sanwa Denshi OBSC-30](https://www.sanwa-d.shop/shopdetail/000000000177/) | snap-in | 30 ± 0.1 | Unknown | Max 3.9 (min unknown) | Official specification |
+| [Sanwa Denshi OBSJ-30](https://www.sanwa-d.shop/shopdetail/000000000174/) | snap-in | 30 ± 0.1 | Unknown | Max 3.9 (min unknown) | Official specification |
+| [Industrias Lorenzo PSL (A0201)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=986) | threaded | 28.5 | 33.5 | 1–20 | Drawing p. 2, rev 2.0.0 |
+| [Industrias Lorenzo PSL-L (A0211)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=988) | threaded | 28.5 | 33.5 | 1–25 | Drawing p. 2, rev 2.0.0 |
+| [Industrias Lorenzo PSL-L/CV (A0213)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=992) | threaded | 28.5 | 33.5 | 1–25 | Drawing p. 2, rev 2.0.0 |
+| [Industrias Lorenzo PSL-MI (A0204)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=998) | threaded | 28.5 | 34 | 1–20 | Drawing p. 2, rev 3.0.0 |
+
+### Additional dimensional callouts
+
+Body is the indicated diameter or nominal thread designation, not a maximum retaining-hardware envelope. Above seat measures from the cap top to the flange seating plane. The Seimitsu seat-to-terminal dimension ends at the bare terminal tip; iL overall and seat-to-body-end dimensions refer to the illustrated assembly. None includes a qualified connector envelope.
+
+| Model | Cap | Body / thread | Above seat | Seat to bare terminal | Seat to body end | Overall length | Nut radius | Nut thickness |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: |
+| [Seimitsu PS-14-D](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-D.pdf) | 20 | 23.6 | 4.5 | 32.5 | Unknown | Unknown | Unknown | Unknown |
+| [Seimitsu PS-14-G](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-G.pdf) | 26.2 | 29.8 | 5.2 | 33.2 | Unknown | Unknown | Unknown | Unknown |
+| [Seimitsu PS-14-DN](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-DN.pdf) | 19.8 | 22.4 | 6.4 | 31.2 | Unknown | Unknown | R14.2 | 6 |
+| [Seimitsu PS-14-GN](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-GN.pdf) | 24.4 | 28.2 | 6.9 | 34.3 | Unknown | Unknown | R17.5 | 6 |
+| [Sanwa Denshi OBSF-24](https://www.sanwa-d.shop/shopdetail/000000000110/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [Sanwa Denshi OBSF-30](https://www.sanwa-d.shop/shopdetail/000000000109/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [Sanwa Denshi OBSN-24](https://www.sanwa-d.shop/shopdetail/000000000179/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [Sanwa Denshi OBSN-30](https://www.sanwa-d.shop/shopdetail/000000000178/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [Sanwa Denshi OBSFE-24](https://www.sanwa-d.shop/shopdetail/000000000112/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [Sanwa Denshi OBSFE-30](https://www.sanwa-d.shop/shopdetail/000000000111/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [Sanwa Denshi OBSF-30RG](https://www.sanwa-d.shop/shopdetail/000000000180/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [Sanwa Denshi OBSC-30](https://www.sanwa-d.shop/shopdetail/000000000177/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [Sanwa Denshi OBSJ-30](https://www.sanwa-d.shop/shopdetail/000000000174/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [Industrias Lorenzo PSL (A0201)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=986) | 22 | M28 | 7.6 | Unknown | 31.2 | 65 | Unknown | Unknown |
+| [Industrias Lorenzo PSL-L (A0211)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=988) | 22.4 | M28 | 7.8 | Unknown | 35.7 | 70 | Unknown | Unknown |
+| [Industrias Lorenzo PSL-L/CV (A0213)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=992) | 22.3 | M28 | 6.5 | Unknown | 35.7 | 68 | Unknown | Unknown |
+| [Industrias Lorenzo PSL-MI (A0204)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=998) | 21.5 | 28 | 6.3 | Unknown | Unknown | 42.7 | Unknown | Unknown |
+
+The standard-model Sanwa official listings specify SW-68, nominal 24/30 mm holes with ±0.1 mm tolerance, and maximum thickness 3.9 mm (OBSF) or 5 mm (OBSN). They do not supply complete flange or retainer dimensions or a minimum thickness. The separately reviewed OBSFE-24/30 elastomer, OBSC-30 clear and OBSJ-30 metallic models specify 3.9 mm maximum. OBSF-30RG specifies 3.7 mm maximum and the RG-SG switch. Do not generalize these values. The official OBSC-24 listing identifies a 24 model but states a 30 mm mounting hole; it is excluded until this discrepancy is resolved.
+
+The iL A0201, A0211 and A0213 technical drawings specify M28 body threads and a separate 28.5 mm panel opening, not 28 mm or an exact 1-1/8 inch hole. The standard PSL has a 20 mm upper thickness limit; the long concave and convex models specify 25 mm. Switch options include 6.35 mm and 4.75 mm terminals and mini-switch variants; measure the selected switch, mating connector and cable.
+
+The A0204 PSL-MI English revision 3.0.0 drawing specifies a 28.5 mm panel opening, 34 mm flange, 21.5 mm cap, 42.7 mm illustrated overall length and 1–20 mm panel range. Its 28 mm body diameter callout does not explicitly designate a thread. It uses an internal miniature switch; the related unthreaded A0203 is not the same configuration.
+
+The Seimitsu threaded drawings call out the outer nut radius. A GN nut therefore occupies a nominal 35 mm diameter (2 × 17.5); it extends beyond the 33 mm visible flange. The DN nut occupies a nominal 28.4 mm diameter. That is not the total underside clearance: the switch, terminals, connectors, tool access and wiring remain to measure. Unknown is not zero.
+
+### Worked example: a 3/4-inch wood panel
+
+A 0.75-inch panel is 19.05 mm thick. The PS-14-G and PS-14-D drawings specify a 1.2–3.0 mm mounting plate. A full-thickness 19.05 mm mounting location is outside that documented range and the Sanwa standard-model maximums. The GN and DN drawings do not specify allowable thickness. The iL PSL, PSL-L, PSL-L/CV and PSL-MI drawings do include 19.05 mm within their documented ranges; this establishes only one dimension, not actual fit. Verify thread engagement, material, added layers, nut access and connectors with the actual hardware before cutting.
+
+## Joystick levers
+
+The base plate designation is part of the profile. These are dimensions of the indicated plate and round mounting-hole callout, not a full bolt/slot template. Vertical values reference the upper central plate plane in the drawing; they are not installed protrusion or depth below the finished panel.
+
+| Drawing / model | Plate width × depth (mm) | Plate thickness (mm) | Round hole (mm) | Upper shaft reference (mm) | Plate top to bottom (mm) | Shaft thread |
+| --- | --- | ---: | ---: | --- | ---: | --- |
+| [Seimitsu LS-32 (SE base)](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-32.pdf) | 97 × 65 | 1.6 | 5 | 37.24 (thread-tip) | 39.66 | M6 x 1.0 |
+| [Seimitsu LS-32-01 (SS base)](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-32-01.pdf) | 91.6 × 59 | 1.6 | 4.9 | 27.54 (shaft-shoulder) | 39.66 | M6 x 1.0 |
+| [Seimitsu LS-32-SC (SE base)](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-32-SC.pdf) | 97 × 65 | 1.6 | 5 | 27.54 (shaft-shoulder) | 39.66 | M6 x 1.0 |
+| [Seimitsu LS-40 (SE base)](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-40.pdf) | 97 × 65 | 1.6 | 5 | 39.93 (thread-tip) | 40.57 | M6 x 1.0 |
+| [Seimitsu LS-56 (VF base)](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-56.pdf) | 75 × 65 | 1.6 | 4.5 | 32.15 (shaft-shoulder) | 38.1 | M6 x 1.0 |
+| [Seimitsu LS-56-01 (VF base)](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-56-01.pdf) | 75 × 65 | 1.6 | 4.5 | 32.15 (shaft-shoulder) | 38.1 | M6 x 1.0 |
+| [Seimitsu LS-58-01 (SS base)](https://seimitsu.co.jp/wp-content/uploads/2024/05/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-58-01.pdf) | 91.6 × 59 | 1.6 | 4.9 | 32.15 (ball-underside) | 38.1 | Unknown |
+| [Industrias Lorenzo Eurojoystick/2 (P/E2, A03442)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=1022) | 91 × 79 | 8.8 | 5.9 | 86.95 (handle-top) | Unknown | Unknown |
+| [Industrias Lorenzo Magnetic Joystick (P/MI, A03551)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=1026) | 95.4 × 63.3 | 2 | Unknown | Unknown / variant-specific | Unknown | Unknown |
+
+The LS-32 SE drawing measures to the exposed thread tip; the LS-32-01 SS drawing uses the shaft shoulder. Do not subtract these values as though their upper reference were identical. A flat and stepped plate are different installation conditions. For those Seimitsu models, the shaft opening and complete slot geometry remain unknown. Mounted depth and cable envelope require verification for every model. Seimitsu also [announced an LS-32 family retaining-ring change on August 25, 2023](https://seimitsu.co.jp/post-2391/); confirm the actual unit revision.
+
+### Partial mounting callouts
+
+Absolute X/Y offsets below are the magnitudes of indicated round-hole offsets from the shaft centerlines, not signed coordinates or a complete bolt pattern. The SE holes are staggered; the VF drawings depict two round holes on the horizontal centerline. Do not infer unmarked slot centers or lengths from the table. The side-view span is one illustrated width, not an installed or moving underside envelope.
+
+| Model | Absolute X offset (mm) | Absolute Y offset (mm) | Illustrated side-view span (mm) |
+| --- | ---: | ---: | ---: |
+| [Seimitsu LS-32-SC (SE base)](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-32-SC.pdf) | 42.5 | 10 | 88.4 |
+| [Seimitsu LS-40 (SE base)](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-40.pdf) | 42.5 | 10 | 88.4 |
+| [Seimitsu LS-56 (VF base)](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-56.pdf) | 32.5 | 0 | 67.3 |
+| [Seimitsu LS-56-01 (VF base)](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-56-01.pdf) | 32.5 | 0 | 64 |
+| [Seimitsu LS-58-01 (SS base)](https://seimitsu.co.jp/wp-content/uploads/2024/05/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-58-01.pdf) | 40 | 0 | 64 |
+
+The LS-58-01 SS P=40 drawing labels a 59 mm mounting-tab span and a separate 65 mm central span. Its upper height is measured to the ball underside, not the thread tip; the drawing does not identify the shaft thread. The LS-56 and LS-56-01 VF drawings have the same plate dimensions but different illustrated side-view spans (67.3 and 64 mm). Do not infer interchangeable connector clearances.
+
+### Industrias Lorenzo panel mounting references
+
+The panel drawings specify a central shaft opening and several mounting feature groups. X and Y are the axes of the panel mounting illustration, not an assumed orientation in the finished cabinet. Flattened round features retain their indicated diameter and flat-to-flat width rather than being described as ordinary drill holes. These callouts are incomplete references, not signed coordinates, a cutting file, manufacturing tolerances or a fit guarantee.
+
+| Model / evidence | Shaft opening (mm) | Feature | Count | X center spacing (mm) | Y center spacing (mm) |
+| --- | ---: | --- | ---: | ---: | ---: |
+| [Industrias Lorenzo Eurojoystick/2 (P/E2, A03442)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=1022) (panel drawing p. 2) | 35 | Diameter 5.9 (round) | 4 | 75.9 | 65.6 |
+| [Industrias Lorenzo Eurojoystick/2 (P/E2, A03442)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=1022) (panel drawing p. 2) | 35 | Diameter 9.9; 7.4 across X flats | 4 | 77.4 | 46.3 |
+| [Industrias Lorenzo Magnetic Joystick (P/MI, A03551)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=1026) (panel drawing p. 3) | 35 | Diameter 9; 7 across X flats | 4 | 76 | 46.5 |
+| [Industrias Lorenzo Magnetic Joystick (P/MI, A03551)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=1026) (panel drawing p. 3) | 35 | Diameter 8; 5.3 across Y flats | 2 | 74.4 | Single row |
+
+For A03442, the illustrated standard assembly is 146.5 mm long with the handle top 86.95 mm above the plate. The PCB option is a distinct configuration. The right half-span label in the panel drawing appears inconsistent with the total round-hole center spacing, so no signed coordinates are inferred. Confirm the actual part and drawing with the manufacturer before machining.
+
+A03551 lists 70, 80 and 87 mm handle-top heights with 24, 34 and 41 mm dust covers respectively. Its illustrated 126 mm overall length is not a universal length for every shaft option. The 43.2 mm side-view dimension does not reach the lowest shaft tip; do not treat it as installed depth. Optional threaded shafts remain separate configurations.
+
+### Sanwa official mounting-size specifications
+
+These listings state a mounting size, not the overall plate dimensions. The no-plate JLF models specify two-point mounting; the flat-plate models specify a rectangular mounting size. Hole sizes, slot geometry, shaft opening and installed clearance remain unknown. The listed tilt is not a measured in-use result. All five list selectable 4/8-way operation and a separately sold ball top.
+
+| Model | Listed mounting size (mm) | Flat plate included | Shaft cover included | Tilt |
+| --- | --- | --- | --- | --- |
+| [Sanwa Denshi JLF-TP-8Y](https://www.sanwa-d.shop/shopdetail/000000000101/) | 65 (two-point) | No | No | ±8.5° |
+| [Sanwa Denshi JLF-TP-8Y-SK](https://www.sanwa-d.shop/shopdetail/000000000102/) | 65 (two-point) | No | Yes | ±8.5° |
+| [Sanwa Denshi JLF-TP-8YT](https://www.sanwa-d.shop/shopdetail/000000000100/) | 85 × 40 | Yes | No | ±8.5° |
+| [Sanwa Denshi JLF-TP-8YT-SK](https://www.sanwa-d.shop/shopdetail/000000000097/) | 85 × 40 | Yes | Yes | ±8.5° |
+| [Sanwa Denshi JLX2-TP-8YT-SK](https://www.sanwa-d.shop/shopdetail/000000000105/) | 85 × 40 | Yes | Yes | ±8.5° |
+
+The JLX2-TPML-8YT-SK silent variant is a further research lead: its listing describes compatibility with conventional mounting dimensions but does not independently state numeric dimensions. Do not transfer this table to that variant without further evidence.
+
+## Trackballs and spinners
+
+Trackball and spinner references can be explicitly selected in the studio. Choose the published opening basis or accessory size; an undocumented bore is not inferred. The version-one [control-deck catalog](../../../control-deck-catalog.json) is separate from the unchanged version-two button/lever catalog. Neither qualifies a machining plan.
+
+### [Ultimarc U-Trak](https://www.ultimarc.com/trackballs-and-spinners/trackballs/u-trak/)
+
+Nominal ball: 3 in. Maximum panel thickness as listed: 19 mm / 0.75 in (listed). The ball diameter is not the panel opening.
+
+- **Without trim:** 82 mm / 3.25 in (listed) panel opening.
+- **With trim:** Approx. 86 mm / 3.375 in (listed) panel opening. Alternate opening: 90 mm. Preferred thickness: 17 mm / 0.625 in (listed).
+
+The manufacturer publishes rounded or inconsistent inch/mm pairs. Verify the selected trim and panel stack instead of assuming exact conversions or machining tolerances. The illustrated housing height is 53 mm / 2 in (listed); installed depth is unknown.
+
+The top view shows 4 housing holes of diameter 5 mm and 81.32 by 81.32 mm spacing (3.2 in listed). Panel instructions specify blind insert bores of 6 mm / 0.25 in (listed), not through-panel holes. Signed positions and blind depth are unknown. Verify the actual unit, rearward arrow orientation and screw engagement.
+
+### [Ultimarc SpinTrak](https://www.ultimarc.com/trackballs-and-spinners/spinners/spintrak/)
+
+Published resolution: 1200 pulses per revolution. Knobs and flyweights are selected separately. Mounting bore, thickness limit and installed envelope remain unknown; the dimensional illustration could not be reviewed.
+
+- **medium-sculptured (knob):** 38 mm visible diameter.
+- **large (knob):** 42 mm visible diameter.
+- **mini-wheel (wheel):** 160 mm visible diameter.
+
+Small and large flyweights are separate options with unknown dimensions. Attachment size does not establish an opening or underside clearance. See the [official accessory list](https://www.ultimarc.com/trackballs-and-spinners/spinner-accessories/).
+
+## Next evidence required
+
+Record the exact SKU and revision of the physical part, instrument resolution, measured flange/retainer and plate pattern, effective panel thickness, connector and wiring space, and an actual sample fit. Keep independent measurements separate from manufacturer callouts. See [hardware selection](../../build/hardware/) and [mounting clearances](../../build/panel-and-mounting/).
+
+The public machine-readable catalog version 2 uses millimeters and explicit null values for unknown dimensions, including unknown lower thickness bounds and manufacturer specification page numbers. This is a separate catalog version; editable design format v1 remains unchanged and uses inches. The catalog is available at [hardware-catalog.json](../../../hardware-catalog.json). No manufacturer drawings or photographs are redistributed here.
+
+Complete envelopes, current physical revisions, SUZOHAPP, Ultimarc and other variants remain research work. See the [source register](../sources/) and [issue #16](https://github.com/zevarix/arcade-builders/issues/16).

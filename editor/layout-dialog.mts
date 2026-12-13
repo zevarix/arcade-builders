@@ -5,9 +5,12 @@ import {
   inspectDesign,
   layoutDefaultSpacing,
   supportsGroupLayout,
+  faceScale,
+  machiningProjection,
+  plateProjection,
 } from '../model.mjs';
 import type { Design, ComponentGroup } from '../model.mjs';
-import { $, el, shown, round, factor, errorMessage } from './dom.mjs';
+import { $, el, shown, round, factor, errorMessage, legendElement } from './dom.mjs';
 interface LayoutActions {
   getDesign: () => Design;
   currentGroup: () => ComponentGroup | undefined;
@@ -19,7 +22,7 @@ export function initializeLayoutDialog({
   currentGroup,
   commit,
   safe,
-}: LayoutActions): void {
+}: LayoutActions): () => void {
   // Native modal keeps the draft isolated until Apply, and returns focus on close.
   const layoutDialog = $('layout-dialog'),
     layoutPreview = $('layout-preview');
@@ -41,7 +44,7 @@ export function initializeLayoutDialog({
         'stroke-width': 0.06,
       }),
     );
-    const roles = preset === 'mortal-kombat' ? ['HP', 'HK', 'BL', 'LP', 'LK', 'RUN'] : null;
+    const roles = GROUP_LAYOUTS[preset]?.previewRoles;
     for (const b of candidate.parts) {
       const included = selectedIds.has(b.id),
         r = b.diameter / 2;
@@ -53,8 +56,15 @@ export function initializeLayoutDialog({
       g.append(el('title', {}, b.label + (label ? ' / ' + label : '')));
       g.append(
         el('circle', { r, fill: b.rim, stroke: '#111', 'stroke-width': 0.025 }),
-        el('circle', { r: r * (b.kind === 'stick' ? 0.59 : 0.79), fill: b.color }),
+        el('circle', {
+          r: r * faceScale(b.kind),
+          fill: b.color,
+          stroke: b.rim,
+          'stroke-width': 0.02,
+        }),
       );
+      const legend = legendElement(b, (r * faceScale(b.kind)) / 12);
+      if (legend && !label) g.append(legend);
       if (included) {
         g.append(
           el('circle', {
@@ -110,13 +120,19 @@ export function initializeLayoutDialog({
       ' (' +
       $('units').value +
       ')';
-    $('layout-reference').hidden = !ref;
+    const concept = entry.conceptSource;
+    $('layout-reference').hidden = !ref && !concept;
     if (ref) {
       $('layout-reference-link').href = ref.url;
+      $('layout-reference-link').textContent = 'Slagcoin dimensioned reference';
       $('layout-reference-note').textContent =
         preset === 'street-fighter'
           ? 'Defaults match the diagram dimensions.'
           : 'Defaults match the reference; changing either pitch scales that axis, including its unequal offsets.';
+    } else if (concept) {
+      $('layout-reference-link').href = concept.url;
+      $('layout-reference-link').textContent = concept.label;
+      $('layout-reference-note').textContent = concept.note;
     }
     vertical.disabled = square;
     if (square) vertical.value = horizontal.value;
@@ -133,15 +149,20 @@ export function initializeLayoutDialog({
         v = square ? h : parse(vertical, ref?.pitchY);
       const candidate = applyGroupLayout(layoutDraft.source, layoutDraft.groupId, preset, h, v);
       previewLayout(candidate, layoutDraft.groupId, preset);
-      const before = new Set(inspectDesign(layoutDraft.source)),
-        newWarnings = inspectDesign(candidate).filter((w) => !before.has(w));
+      const geometryWarnings = (d: Design) => [
+        ...inspectDesign(d),
+        ...machiningProjection(d).warnings,
+        ...plateProjection(d).warnings,
+      ];
+      const before = new Set(geometryWarnings(layoutDraft.source)),
+        newWarnings = geometryWarnings(candidate).filter((w) => !before.has(w));
       layoutCandidate = candidate;
       apply.disabled = false;
       feedback.classList.toggle('problem', newWarnings.length > 0);
       feedback.textContent = newWarnings.length
         ? 'Preview: ' +
           newWarnings.length +
-          ' new visible warning(s), including ' +
+          ' new geometry warning(s), including ' +
           newWarnings[0] +
           ' Review the layout after applying.'
         : 'Preview ready. Apply to update the group, or Cancel to keep your design.';
@@ -159,8 +180,9 @@ export function initializeLayoutDialog({
     $('layout-horizontal').value = shown(horizontal);
     $('layout-vertical').value = shown(vertical);
   }
-  $('group-layout').addEventListener('click', () =>
+  const open = () =>
     safe(() => {
+      if (layoutDialog.open) return;
       const group = currentGroup();
       if (!group) return;
       const count = groupActionButtons(getDesign(), group.id).length;
@@ -188,8 +210,7 @@ export function initializeLayoutDialog({
       layoutDialog.returnValue = '';
       previewGroupLayout();
       layoutDialog.showModal();
-    }),
-  );
+    });
   $('layout-preset').addEventListener('change', () => {
     if (layoutDraft) {
       setLayoutSpacing($('layout-preset').value);
@@ -218,4 +239,5 @@ export function initializeLayoutDialog({
     layoutCandidate = null;
     layoutDialog.returnValue = '';
   });
+  return open;
 }

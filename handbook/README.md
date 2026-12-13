@@ -6,7 +6,7 @@ only when building the handbook. Nothing here introduces a hosted editor API.
 
 ## Local development
 
-Use Node 22.23.4 or newer. From repository root:
+Use Node 26 LTS (26.15.0 or newer within major 26), with the exact tested version in the root `.nvmrc`. From repository root:
 
     npm ci
     npm --prefix handbook ci
@@ -25,6 +25,25 @@ Set HANDBOOK_BASE=/docs, HANDBOOK_SITE to the intended custom origin and
 TEST_SITE_BASE="" for custom-domain builds/tests. The Pages workflow derives
 these values from the actual Pages configuration.
 
+## Appearance
+
+The handbook uses the original Arcade Midnight palette from
+[Zevarix Themes](https://github.com/zevarix/themes/tree/3a20e8cb5a6e398e87e61df7863646a1572fe2a6/gaming/arcade).
+The midnight navigation header remains dark in both reading modes. The reader
+chooses Light or Dark using the existing upstream mode-control stylesheet, with
+a sliding selection indicator. On the first visit, the device preference
+determines the selected mode. Until an explicit choice, system changes are
+reflected; a user's Light/Dark choice is saved in the existing Starlight
+preference key and respected on navigation and reload. Legacy Auto preferences
+are resolved to the current device preference without a third visible option.
+
+The root theme importer generates vendor/handbook-theme.css from the pinned
+upstream palette and copies vendor/mode-control.css byte-for-byte. The local
+theme.css adapts these tokens to Starlight; do not hard-code another set of
+palette colors there. ThemeProvider.astro contains the minimal early inline
+bootstrap to avoid a flash of the wrong theme. The typed theme-mode module
+synchronizes the native buttons and handles storage and media preferences.
+
 ## Content and evidence
 
 - Write original instructions and original diagrams. Link to third-party
@@ -37,7 +56,6 @@ these values from the actual Pages configuration.
 - Document safety limits and prefer the relevant manufacturer manual.
 
 The source register records remaining research under issue #16.
-The current dependency audit's moderate build-chain findings are tracked in
-issue #17. Only trusted repository Markdown and SVG assets are compiled;
+The handbook uses a reviewed temporary parser override to address the build-chain advisories tracked in issue #17. See `docs/MAINTENANCE.md` for its compatibility checks and removal criterion. Only trusted repository Markdown and SVG assets are compiled;
 the deployed site serves static files, without an Astro server or public
 SVG processing endpoint. Keep build dependencies locked and review updates.

@@ -10,6 +10,8 @@ import { browserEngine } from '../tests/browser-engine.mts';
 import { checkAccessibility } from '../tests/accessibility.mts';
 import { captureFailure } from '../tests/browser-diagnostics.mts';
 import { checkAssetBudget } from './asset-budget.mts';
+import { hardwareCatalog } from '../hardware/catalog.mts';
+import { controlDeckCatalog } from '../hardware/deck-catalog.mts';
 import { normalizeDesign } from '../.build/editor/model.mjs';
 import { required, record, array } from '../tests/tooling-helpers.mts';
 import { monetization, validateMonetization } from '../config/monetization.mts';
@@ -115,6 +117,26 @@ void test('combined Pages build has working handbook navigation, local assets an
     await page.goto(origin + mount + '/');
     await page.locator('.component').first().waitFor();
     assert.equal(await page.title(), 'Arcade Builders — Arcade Stick Layout Designer');
+    const studioMode = page.getByRole('group', { name: 'Interface mode' });
+    assert.equal(await studioMode.getByRole('button').count(), 2);
+    await studioMode.getByRole('button', { name: 'Light' }).click();
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+    await studioMode.getByRole('button', { name: 'Dark' }).click();
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+    await page.locator('#share-design').click();
+    await page.locator('#share-link').waitFor();
+    const link = new URL(await page.locator('#share-link').inputValue());
+    assert.equal(link.origin, origin);
+    assert.equal(link.pathname, mount + '/');
+    assert.ok(link.hash.startsWith('#design=v1.'));
+    await page.locator('#share-close').click();
+    const adviceModule = await page.request.get(origin + mount + '/hardware/recess-advice.mjs');
+    assert.equal(adviceModule.status(), 200);
+    const archiveModule = await page.request.get(origin + mount + '/editor/archive.mjs');
+    assert.equal(archiveModule.status(), 200);
+    const sharedModeCss = await page.request.get(origin + mount + '/vendor/mode-control.css');
+    assert.equal(sharedModeCss.status(), 200);
+    assert.deepEqual(await sharedModeCss.body(), await readFile('vendor/mode-control.css'));
     const favicon = await page.locator('link[rel~="icon"]').getAttribute('href');
     assert.equal(
       (await page.request.get(new URL(required(favicon), page.url()).href)).status(),
@@ -149,20 +171,74 @@ void test('combined Pages build has working handbook navigation, local assets an
     const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) =>
       required(m[1]),
     );
-    assert.equal(urls.length, 26);
-    assert.equal(new Set(urls).size, 26);
+    assert.equal(urls.length, 27);
+    assert.equal(new Set(urls).size, 27);
     assert.ok(urls.every((u) => u.startsWith(publicRoot)));
     for (const url of urls)
       assert.equal((await page.request.get(origin + new URL(url).pathname)).status(), 200, url);
     const llms = await discovery('llms.txt');
     assert.equal(llms.status(), 200);
     assert.ok((await llms.text()).includes(publicRoot + 'examples/fight-stick.json'));
+    assert.ok((await llms.text()).includes(publicRoot + 'hardware-catalog.json'));
+    const catalog = await discovery('hardware-catalog.json');
+    assert.equal(catalog.status(), 200);
+    assert.deepEqual((await catalog.json()) as unknown, hardwareCatalog);
+    assert.ok((await llms.text()).includes(publicRoot + 'control-deck-catalog.json'));
+    const deck = await discovery('control-deck-catalog.json');
+    assert.equal(deck.status(), 200);
+    assert.deepEqual((await deck.json()) as unknown, controlDeckCatalog);
+    assert.ok(urls.includes(publicRoot + 'docs/reference/hardware-profiles/'));
     const schema = await discovery('design.schema.json');
     assert.equal(schema.status(), 200);
     assert.equal(
       record(record(record((await schema.json()) as unknown)['properties'])['version'])['const'],
       1,
     );
+    const advancedSchema = await discovery('design-v2.schema.json');
+    assert.equal(advancedSchema.status(), 200);
+    assert.equal(
+      record(record(record((await advancedSchema.json()) as unknown)['properties'])['version'])[
+        'const'
+      ],
+      2,
+    );
+    const mountingSchema = await discovery('design-v3.schema.json');
+    assert.equal(mountingSchema.status(), 200);
+    assert.equal(
+      record(record(record((await mountingSchema.json()) as unknown)['properties'])['version'])[
+        'const'
+      ],
+      3,
+    );
+    const pocketSchema = await discovery('design-v4.schema.json');
+    assert.equal(pocketSchema.status(), 200);
+    assert.equal(
+      record(record(record((await pocketSchema.json()) as unknown)['properties'])['version'])[
+        'const'
+      ],
+      4,
+    );
+    const offsetSchema = await discovery('design-v5.schema.json');
+    assert.equal(offsetSchema.status(), 200);
+    assert.equal(
+      record(record(record((await offsetSchema.json()) as unknown)['properties'])['version'])[
+        'const'
+      ],
+      5,
+    );
+    const plateSchema = await discovery('design-v6.schema.json');
+    assert.equal(plateSchema.status(), 200);
+    assert.equal(
+      record(record(record((await plateSchema.json()) as unknown)['properties'])['version'])[
+        'const'
+      ],
+      6,
+    );
+    assert.ok((await llms.text()).includes(publicRoot + 'design-v6.schema.json'));
+    assert.ok((await llms.text()).includes(publicRoot + 'design-v5.schema.json'));
+    assert.ok((await llms.text()).includes(publicRoot + 'design-v4.schema.json'));
+    assert.ok((await llms.text()).includes(publicRoot + 'design-v3.schema.json'));
+    assert.ok((await llms.text()).includes(publicRoot + 'design-v2.schema.json'));
     const example = await discovery('examples/fight-stick.json');
     assert.equal(example.status(), 200);
     const model = normalizeDesign((await example.json()) as unknown);
@@ -210,7 +286,7 @@ void test('combined Pages build has working handbook navigation, local assets an
             .split(sep)
             .join('/'),
       );
-    assert.equal(routes.length, 25);
+    assert.equal(routes.length, 26);
     const seen = new Set<string>();
     for (const route of routes) {
       const response = await page.goto(origin + route);
@@ -282,7 +358,71 @@ void test('combined Pages build has working handbook navigation, local assets an
     }
 
     await page.goto(origin + docs);
-    const appearance = page.locator('header starlight-theme-select select');
+    const header = page.locator('header.header');
+    const desktopBuilder = header.locator('.social-icons .builder-return');
+    const github = header.locator('.repository-link');
+    assert.equal(await desktopBuilder.getAttribute('href'), mount + '/');
+    assert.equal(await github.getAttribute('href'), 'https://github.com/zevarix/arcade-builders');
+    assert.ok(required(await github.locator('svg').boundingBox()).width >= 26);
+    for (const width of [1440, 1024, 800]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const action of [
+        desktopBuilder,
+        github,
+        header.locator('[data-handbook-mode-control]'),
+      ]) {
+        const b = required(await action.boundingBox());
+        assert.ok(
+          b.x >= 0 && b.x + b.width <= width + 1,
+          'Header action outside viewport at ' + width,
+        );
+      }
+      assert.ok(required(await desktopBuilder.boundingBox()).height >= 44);
+    }
+    await desktopBuilder.click();
+    await page.waitForURL(origin + mount + '/');
+    await page.locator('.component').first().waitFor();
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(origin + docs);
+    const appearance = page.locator('header [data-handbook-mode-control]');
+    const buttons = appearance.locator('button[data-mode]');
+    const choose = (mode: 'light' | 'dark') =>
+      appearance.locator('button[data-mode="' + mode + '"]');
+    async function assertTheme(mode: 'light' | 'dark'): Promise<void> {
+      await page.waitForFunction((expected) => {
+        const controls = Array.from(document.querySelectorAll('[data-handbook-mode-control]'));
+        return (
+          document.documentElement.dataset['theme'] === expected &&
+          controls.length > 0 &&
+          controls.every(
+            (control) =>
+              control.getAttribute('data-ready') === 'true' &&
+              control.querySelectorAll('button[aria-pressed="true"]').length === 1 &&
+              control.querySelector('button[aria-pressed="true"]')?.getAttribute('data-mode') ===
+                expected,
+          )
+        );
+      }, mode);
+    }
+    assert.equal(await buttons.count(), 2);
+    assert.deepEqual(
+      await buttons.allTextContents().then((labels) => labels.map((label) => label.trim())),
+      ['Light', 'Dark'],
+    );
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.evaluate(() => localStorage.removeItem('starlight-theme'));
+    await page.reload();
+    await assertTheme('light');
+    assert.equal(await page.evaluate(() => localStorage.getItem('starlight-theme')), null);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await assertTheme('dark');
+    await page.reload();
+    await assertTheme('dark');
+    await page.evaluate(() => localStorage.setItem('starlight-theme', 'auto'));
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.reload();
+    await assertTheme('light');
+
     const colors = () =>
       page.evaluate(() => {
         const style = (s: string) => {
@@ -297,38 +437,69 @@ void test('combined Pages build has working handbook navigation, local assets an
           logo: style('header .site-title img').backgroundColor,
           title: style('header .site-title').color,
           search: style('header button[data-open-modal]').color,
-          selector: style('header starlight-theme-select select').color,
           github: style('header .social-icons a').color,
           body: style('body').backgroundColor,
           sidebar: style('.sidebar-pane').backgroundColor,
+          accent: style('html').getPropertyValue('--sl-color-text-accent').trim(),
+          active: style('header [data-handbook-mode-control] button[aria-pressed="true"]').color,
         };
       });
-    await appearance.selectOption('light');
+    const indicator = () =>
+      appearance.evaluate((e) => ({
+        transform: getComputedStyle(e, '::before').transform,
+        duration: getComputedStyle(e, '::before').transitionDuration,
+        selected: getComputedStyle(e, '::before').backgroundColor,
+      }));
+    await choose('light').click();
+    await assertTheme('light');
     const light = await colors();
+    const lightIndicator = await indicator();
     await checkAccessibility(page, 'handbook home light');
     assert.equal(light.mode, 'light');
     assert.equal(light.header, 'rgb(11, 16, 32)');
     assert.match(light.headerScheme, /dark/);
     assert.equal(light.logo, 'rgba(0, 0, 0, 0)');
-    assert.equal(light.body, 'rgb(247, 247, 244)');
-    assert.equal(light.sidebar, 'rgb(247, 247, 244)');
-    await appearance.selectOption('dark');
+    assert.equal(light.body, 'rgb(245, 247, 250)');
+    assert.equal(light.sidebar, 'rgb(232, 237, 245)');
+    assert.equal(light.accent, '#176b91');
+    assert.equal(lightIndicator.selected, 'rgb(24, 36, 56)');
+    assert.ok(lightIndicator.duration.split(',').some((d) => parseFloat(d) > 0));
+    assert.equal(await page.evaluate(() => localStorage.getItem('starlight-theme')), 'light');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await assertTheme('light');
+    await choose('dark').focus();
+    await page.keyboard.press('Space');
+    await assertTheme('dark');
+    await appearance.evaluate((e) =>
+      Promise.all(e.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => undefined))),
+    );
     const dark = await colors();
+    const darkIndicator = await indicator();
     await checkAccessibility(page, 'handbook home dark');
     assert.equal(dark.mode, 'dark');
-    for (const key of [
-      'header',
-      'headerScheme',
-      'logo',
-      'title',
-      'search',
-      'selector',
-      'github',
-    ] as const)
+    for (const key of ['header', 'headerScheme', 'logo', 'title', 'search', 'github'] as const)
       assert.equal(dark[key], light[key], key);
-    assert.equal(dark.body, 'rgb(22, 22, 22)');
-    assert.notEqual(dark.sidebar, light.sidebar);
-    await appearance.selectOption('light');
+    assert.equal(dark.body, 'rgb(20, 27, 43)');
+    assert.equal(dark.sidebar, 'rgb(11, 16, 32)');
+    assert.equal(dark.accent, '#7dd3fc');
+    assert.notEqual(darkIndicator.transform, lightIndicator.transform);
+    assert.equal(darkIndicator.selected, 'rgb(242, 246, 252)');
+    assert.equal(await page.evaluate(() => localStorage.getItem('starlight-theme')), 'dark');
+    await page.goto(origin + docs + 'start/first-project/');
+    await assertTheme('dark');
+    await page.reload();
+    await assertTheme('dark');
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+    await assertTheme('dark');
+    assert.equal((await indicator()).duration, '0s');
+    await choose('light').click();
+    await assertTheme('light');
+    await page.goto(origin + docs);
+    await assertTheme('light');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    console.log(
+      'Verified two-state theme control, system initialization, legacy auto, keyboard selection, sliding indicator, persistence and reduced motion.',
+    );
     const search = page.getByRole('button', { name: 'Search', exact: true });
     await search.click();
     const box = page.getByPlaceholder('Search');
@@ -346,28 +517,63 @@ void test('combined Pages build has working handbook navigation, local assets an
     await result.waitFor({ timeout: 15000 });
     await page.keyboard.press('Escape');
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(origin + docs + 'reference/hardware-profiles/');
+    assert.equal(await page.locator('main h1').innerText(), 'Manufacturer hardware profiles');
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true,
+    );
+    await checkAccessibility(page, 'manufacturer hardware profiles mobile');
     await page.goto(origin + docs + 'build/panel-and-mounting/');
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       true,
     );
     await checkAccessibility(page, 'handbook guide mobile');
+    const mobileBuilder = header.locator('.mobile-builder .builder-return');
+    assert.equal(await mobileBuilder.getAttribute('href'), mount + '/');
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      const b = required(await mobileBuilder.boundingBox());
+      assert.ok(b.width >= 44 && b.height >= 44 && b.x + b.width <= width);
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        true,
+      );
+    }
+    await mobileBuilder.click();
+    await page.waitForURL(origin + mount + '/');
+    await page.locator('.component').first().waitFor();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(origin + docs + 'build/panel-and-mounting/');
+
     const menu = page.locator('.sl-menu-button');
     assert.equal(await menu.isVisible(), true);
     assert.equal(
       await menu.evaluate((e) => getComputedStyle(e).backgroundColor),
       'rgb(11, 16, 32)',
     );
-    assert.equal(await menu.evaluate((e) => getComputedStyle(e).color), 'rgb(240, 240, 236)');
+    assert.equal(await menu.evaluate((e) => getComputedStyle(e).color), 'rgb(231, 239, 249)');
     await menu.click();
-    const mobileAppearance = page.locator('.sidebar-pane starlight-theme-select select');
-    await mobileAppearance.selectOption('dark');
+    const mobileAppearance = page.locator('.sidebar-pane [data-handbook-mode-control]');
+    assert.equal(await mobileAppearance.locator('button').count(), 2);
+    await mobileAppearance.getByRole('button', { name: 'Dark', exact: true }).click();
+    await assertTheme('dark');
     assert.equal(
       await page.locator('header.header').evaluate((e) => getComputedStyle(e).backgroundColor),
       'rgb(11, 16, 32)',
     );
-    assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
-    await mobileAppearance.selectOption('light');
+    assert.ok(
+      required(
+        await mobileAppearance.getByRole('button', { name: 'Dark', exact: true }).boundingBox(),
+      ).height >= 44,
+    );
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true,
+    );
+    await mobileAppearance.getByRole('button', { name: 'Light', exact: true }).click();
+    await assertTheme('light');
     await menu.click();
     await page.goto(origin + docs);
     await page.getByRole('link', { name: 'Open the controller studio', exact: true }).click();

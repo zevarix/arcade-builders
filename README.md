@@ -1,6 +1,10 @@
 # Arcade Builders
 
-![Arcade Builders banner](brand/banner-original.png)
+![Arcade Builders — design your own arcade hardware](brand/banner-original.png)
+
+**Design first. Drill second.**
+
+A free, open-source arcade controller planner and practical building handbook. Lay out a fight stick in real dimensions, try different button arrangements, and export a measured plan before cutting the wood.
 
 [![Validate](https://github.com/zevarix/arcade-builders/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/zevarix/arcade-builders/actions/workflows/validate.yml)
 [![Cross-browser quality](https://github.com/zevarix/arcade-builders/actions/workflows/quality-matrix.yml/badge.svg?branch=main)](https://github.com/zevarix/arcade-builders/actions/workflows/quality-matrix.yml)
@@ -9,92 +13,153 @@
 [![Language: TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)](docs/TYPESCRIPT.md)
 [![Discussions](https://img.shields.io/badge/community-discussions-0e8a16?logo=github)](https://github.com/zevarix/arcade-builders/discussions)
 
-[Open the controller studio on GitHub Pages](https://zevarix.github.io/arcade-builders/).
+**[Website](https://arcade.builders/)** · **[Handbook](handbook/src/content/docs/index.md)** · **[Quick start](#quick-start)** · **[Roadmap](#roadmap)** · **[Contribute](CONTRIBUTING.md)**
 
-Design your own arcade controller before cutting the wood.
+No accounts. No cloud design storage. No ads in the editor or exported plans.
 
-Read the [Arcade Builders Handbook](https://zevarix.github.io/arcade-builders/docs/) for the studio interface, controller construction, wiring, finishes, cabinet planning and our source register.
-
-The intended public home is `arcade.builders`. Use the GitHub Pages address above until DNS and HTTPS are verified.
-
-Arcade Builders is a local-first, static web application for measured top-down controller layouts. It begins with a single-player, six-button fight stick designed to be portable or dockable. The enclosure and controls are independent editable geometry, not an image.
-
-## Community
-
-[Contribute](CONTRIBUTING.md) · [Discussions](https://github.com/zevarix/arcade-builders/discussions) · [Report an issue](https://github.com/zevarix/arcade-builders/issues/new/choose) · [Roadmap](https://github.com/zevarix/arcade-builders/milestones)
-
-See [support](SUPPORT.md), [accessibility](ACCESSIBILITY.md), [security reporting](SECURITY.md), and our [code of conduct](CODE_OF_CONDUCT.md). Share original designs, useful build experiences, and verified measurements.
-
-## Engineering direction
-
-TypeScript is the primary language for first-party application code. The typed geometry and export modules are model.mts and exports.mts; .build/editor contains generated JavaScript and declarations and is not committed. The browser interaction layer, tests, build tools, and handbook configuration also use TypeScript. See [TypeScript architecture](docs/TYPESCRIPT.md).
+> **Early development:** The site is deployed to GitHub Pages. Custom-domain HTTPS is still being provisioned ([#3](https://github.com/zevarix/arcade-builders/issues/3)); use the local quick start for editing until the certificate is verified.
 
 ## Controller studio
 
-- Enter the actual wood-panel width, depth, thickness and corner radius, in inches or millimeters.
-- Drag individual controls, use keyboard arrows or enter precise center coordinates. Optional snapping and a one-inch reference grid help with positioning.
-- Customize each joystick and button face, rim, wood finish and edge trim.
-- Add, duplicate, remove or relabel controls; adjust visible and hole diameters. Select a control and use the small canvas × to remove it, or use Remove in the inspector. Undo restores removed controls.
-- Create named groups in the inspector, check or uncheck components to change membership, and drag any member to reposition the whole group without changing its layout. Ungroup keeps all components in place. Groups persist in local saves and JSON. Existing designs without groups still load. Groups too large to fit a resized panel keep their spacing and cannot move on the affected axis.
-- Use **Layout** in a selected group to preview and apply straight, curved, generic staggered, Capcom USA Street Fighter, Sega Japanese P1/P2, Hori transition, Taito Vewlix, and Mortal Kombat arrangements. Adjust center spacing in inches or millimeters. The Mortal Kombat preset uses a square of four corner buttons with a central Block position; the optional sixth Run position is below-left. The preset only moves action buttons in that group, preserving their IDs, sizes, colors, and membership. Slots are assigned in the document's existing component order; game-inspired geometry is not a wiring or input-mapping template. Cancel leaves the design unchanged, and Undo restores the previous arrangement. References: [Mortal Kombat controls](https://strategywiki.org/wiki/Mortal_Kombat/Gameplay) and [Slagcoin panel layouts](https://www.slagcoin.com/joystick/layout.html). See [reference dimensions and limitations](docs/LAYOUT-REFERENCES.md).
-- Inspect visible overlaps and edge conflicts.
-- Undo and redo, save a design as JSON, reopen designs, and export vector SVG layouts with real-world dimensions or PNG previews (3000 pixels on the longest edge). Export a PDF top-panel build plan with a scaled drawing, measurements, numbered hole centers, component counts and layout warnings.
-- Choose from all 122 light/dark palettes in the pinned Zevarix Themes snapshot. Workspace appearance never changes a design's physical colors.
-- Edits and appearance preferences are automatically saved in the current browser and origin. The editor reports whether the latest edit was saved. Close and reopen the site to resume the latest design; use JSON for portable backups and multiple designs. Clearing site data, private browsing, changing browsers or changing site origins can remove or isolate saved work. Multiple open editor tabs share the same local save; the last committed edit wins. No accounts, telemetry or runtime service are required.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/studio-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/studio-light.webp">
+  <img alt="Arcade Builders editor with a measured 18 by 12 inch wood panel, joystick, grouped six action buttons and two auxiliary controls" src="docs/screenshots/studio-dark.webp">
+</picture>
 
-## Run
+*Actual controller studio in the NES palette. [Dark](docs/screenshots/studio-dark.webp) and [light](docs/screenshots/studio-light.webp) views.*
 
-Use Node.js 22.23.4 or newer.
+### From idea to build plan
 
-    npm ci
-    npm --prefix handbook ci
-    npm start
+1. **Size your panel.** Set width, depth, thickness and corner radius in inches or millimeters.
+2. **Arrange your controls.** Place joysticks and buttons, change physical colors, group controls and try layout presets.
+3. **Save and export.** Keep an editable JSON design, inspect hole centers, and export a drawing or PDF measurement schedule.
 
-Open the localhost URL printed by the server. The app is static HTML, CSS and ES modules. The browser editor and core are authored in strict TypeScript and compiled to ordinary browser JavaScript before serving. Use the assembled static output on a static host; do not open the module-based page with file://.
+### What you can do today
 
-    npm test
-    npm run typecheck
-    npx playwright install chromium
-    npm run test:browser
+| Feature | What it gives you |
+| --- | --- |
+| Measured workspace | Editable real-world geometry, grid, snapping, keyboard nudging and precise position fields. |
+| Groups and arcade layouts | Move controls together; preview straight, curved, staggered, Street Fighter, Sega P1/P2, Hori, Vewlix and Mortal Kombat arrangements. |
+| Custom appearance | Choose panel, button and rim colors independently of the interface's 123 light/dark palettes. |
+| Documented button references | Preview and apply manufacturer-specified nominal holes and known flanges; keep editable dimensions and review thickness/fit limitations. |
+| Geometry checks | Find visible component overlaps and panel-edge conflicts before committing to a layout. |
+| Local editing | Automatic local saves, undo/redo, independent JSON backups and no account required. |
 
-## Handbook
+The layout presets are planning starting points, not input mappings or manufacturer-qualified templates. See the [layout references](docs/LAYOUT-REFERENCES.md) for sources, measurements and limitations.
 
-The Starlight project is in handbook/. It builds separately from the editor and shares the same GitHub Pages deployment. Use Node 22.23.4 or newer and install its pinned lockfile:
+### Export formats
 
-    npm --prefix handbook ci
-    npm --prefix handbook run dev
-    npm --prefix handbook run build
+| Format | Best for |
+| --- | --- |
+| JSON | Editable, portable project backups and sharing. |
+| SVG | Vector layout at physical dimensions, or a hole-center drawing. |
+| PNG | Sharing a raster preview, 3,000 pixels on the longest edge. |
+| PDF | A US Letter overview with numbered hole positions, dimensions, quantities and warnings. |
 
-The default handbook base is /arcade-builders/docs. For a custom-domain deployment set HANDBOOK_SITE and HANDBOOK_BASE to the intended origin and /docs. Use npm run test:handbook after building and ensure the studio's dependencies and Playwright Chromium are installed. The production workflow compiles the TypeScript core and assembles the editor and handbook/dist without relocating the editor or its browser storage. For manual assembly run npm run build:editor first. Run npm run typecheck once before linting a fresh checkout; it builds declarations and generates Astro content types.
+> **Before cutting:** Check your actual hardware, flange and mounting-hole sizes, plate bolt patterns, underside clearances, enclosure strength and print scale. The current editor checks visible circular envelopes, not hidden hardware. The PDF overview is scaled, not a full-size drilling template. See [saving and exporting](handbook/src/content/docs/studio/saving-and-exporting.md) for details.
 
-All guides are original writing. Historical and current evidence is tracked in the handbook research register; reference diagrams are linked, not copied.
+## Arcade-building handbook
 
-## PDF and PNG exports
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/handbook-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/handbook.webp">
+  <img alt="The Arcade Builders Handbook with searchable navigation, construction guides and measurement-safety notes" src="docs/screenshots/handbook.webp">
+</picture>
 
-PDF export uses a locally vendored, pinned PDF-Lib 1.17.1 build, MIT license, and bundled dependency notices. No external service or network fetch outside the site is used. The PDF uses US Letter pages and a scaled overview, not an actual-size template. Non-Latin labels unsupported by its built-in font are indicated with replacement characters; JSON and SVG retain the original labels. PNG is intended for sharing rather than printing at a guaranteed physical scale.
+*Arcade Midnight by Zevarix Themes. The midnight header stays dark in both reading modes.*
 
-## Design scope
+The searchable Astro Starlight handbook connects the software to the workshop. Learn to plan a controller, choose components, work with panel materials, assemble an enclosure, wire low-voltage controls and check your finished build.
 
-The current controller presets are starting geometry, not qualified hardware templates. Confirm manufacturer-specified hole sizes, joystick mounting-plate holes, underside switch bodies, wiring, structural cleats, panel thickness, clearances and actual print scale before making any cuts. The warnings check visible circular envelopes only, not internal hardware or structural integrity. SVG export is a measured planning drawing, not CNC-ready toolpaths or a certified drilling template. A second matching controller can be made from the same saved design. Cabinet and docking-shelf planning is intentionally future work.
+| Start here | Learn |
+| --- | --- |
+| [Your first project](handbook/src/content/docs/start/first-project.md) | Create a measured controller design. |
+| [Groups and presets](handbook/src/content/docs/studio/groups-and-layouts.md) | Organize controls and choose arrangements. |
+| [Hardware selection](handbook/src/content/docs/build/hardware.md) | Understand real joystick and button dimensions. |
+| [Manufacturer hardware profiles](handbook/src/content/docs/reference/hardware-profiles.md) | Thirty-one button/lever records plus two Ultimarc control-deck research records; physical fit remains untested. |
+| [Panel and mounting](handbook/src/content/docs/build/panel-and-mounting.md) | Check fit and mounting requirements. |
+| [Cabinet planning](handbook/src/content/docs/cabinet/planning.md) | Prepare for a future complete cabinet. |
+| [Design format for agents](handbook/src/content/docs/reference/design-format.md) | Exchange version-one editable JSON. |
 
-## Themes
+All guides are original writing. Historical and current research is tracked in the [source register](handbook/src/content/docs/reference/sources.md); reference artwork is linked rather than copied.
 
-Interface design follows the Zevarix Themes web starter: system typography, sidebar navigation, semantic color roles and light/dark appearance. The generated local snapshot is pinned to [172b5412ed1ab8e362e85dbe1b5ce330d06aaef0](https://github.com/zevarix/themes/tree/172b5412ed1ab8e362e85dbe1b5ce330d06aaef0). Original license and palette credits are in vendor/. Refresh intentionally using an exact upstream checkout:
+## Quick start
 
-    node scripts/import-themes.mts /path/to/themes <40-character-commit-sha>
+Requires Git and Node.js **26 LTS (26.15.0 or newer within major 26)**. The exact tested version is in `.nvmrc`.
 
-See [Zevarix Themes](https://github.com/zevarix/themes) for source palettes and integration guidance.
+```sh
+git clone https://github.com/zevarix/arcade-builders.git
+cd arcade-builders
+npm ci
+npm --prefix handbook ci
+npm start
+```
+
+Open the localhost address printed by the server. The editor runs in your browser with no backend or external runtime dependency.
+
+For the handbook development server:
+
+```sh
+npm --prefix handbook run dev
+```
+
+For a production-equivalent build, testing instructions and both deployment paths, see [handbook development](handbook/README.md) and [contributor setup](CONTRIBUTING.md).
+
+**Keep your work portable.** Save JSON before clearing browser data or changing devices, browsers or site origins. The editor retains one active local design per origin; tabs share the save and the last committed edit wins. It is not a backup service.
+
+## Engineering
+
+Arcade Builders uses strict TypeScript and measured SVG geometry without a frontend framework. The browser interaction layer and build tooling use TypeScript, while Astro Starlight supplies the static handbook.
+
+| Source | Responsibility |
+| --- | --- |
+| [model.mts](model.mts) | Version-one design model, validation, geometry, groups and layout presets. |
+| [editor/](editor/) and [app.mts](app.mts) | Typed DOM, canvas, history, storage and interaction modules. |
+| [exports.mts](exports.mts) | Local SVG, PNG and PDF export adapters. |
+| [hardware/](hardware/) | Typed, source-attributed hardware dimensional records in millimeters. |
+| [handbook/](handbook/) | Searchable documentation and hardware research. |
+| [scripts/](scripts/) | Static build, discovery, test and asset tooling. |
+
+The compiler produces browser ES modules in an ignored build directory. The static site is assembled from an explicit asset allowlist.
+
+```sh
+npx playwright install chromium
+npm run typecheck
+npm run lint
+npm run format:check
+npm run test:all
+npm run test:fuzz
+npm run test:coverage
+```
+
+CI checks Chromium, Firefox and WebKit, accessibility, model/export coverage and asset budgets. Dependabot, CodeQL, dependency review, OpenSSF Scorecard and protected integration support maintenance. Read the [quality policy](docs/QUALITY.md), [TypeScript architecture](docs/TYPESCRIPT.md), [maintenance policy](docs/MAINTENANCE.md) and [release preparation](docs/RELEASES.md) for actual verification and limitations. A green workflow is not a safety certification.
 
 ## Roadmap
 
-Controller studio first. Future milestones can add reusable component profiles with manufacturer dimensions, alternative layouts, full-size print tiling, physical docking arrangements, cabinet side profiles and cut plans. Keep the geometry model independent of the presentation.
+| Stage | Direction |
+| --- | --- |
+| **Current — Controller studio** | Measured top-panel design, groups, presets, local storage and exports. |
+| **Next — Hardware library** | Initial manufacturer-documented catalog; expand model coverage, establish full mounting footprints and qualify physical fit. |
+| Printable plans | Calibrated full-size tiling and multiple controllers. |
+| Docking | Portable sticks that fit a repeatable modular shelf. |
+| Cabinet studio | Side profiles, display and marquee modules, ventilation and cut planning. |
 
-MIT licensed.
+Future stages are planned, not implemented. Track accepted work through [issues](https://github.com/zevarix/arcade-builders/issues) and [milestones](https://github.com/zevarix/arcade-builders/milestones).
 
-## Funding, SEO and agents
+## Community
 
-The combined Pages build publishes a root sitemap, robots.txt, llms.txt, a JSON schema and a validated example project. See [funding and discovery](docs/MONETIZATION.md) for the static sponsor placement, AdSense verification-only setup and the separate gates for serving ads. The editor and handbook have no ad-serving or tracking scripts.
+You don't need to write code to help. Share your original controller designs, verified hardware measurements, build lessons, documentation corrections or accessibility feedback.
 
-## Quality and release readiness
+[Contributing guide](CONTRIBUTING.md) · [Good first issues](https://github.com/zevarix/arcade-builders/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Build showcases](https://github.com/zevarix/arcade-builders/discussions/41) · [Discussions](https://github.com/zevarix/arcade-builders/discussions)
 
-See [automated quality checks](docs/QUALITY.md), [maintenance and security](docs/MAINTENANCE.md), and [release preparation](docs/RELEASES.md). The project uses GitHub-native security scanning, reviewed dependency updates, and strict TypeScript CI.
+For bugs, use the [issue forms](https://github.com/zevarix/arcade-builders/issues/new/choose). See [support](SUPPORT.md), [accessibility](ACCESSIBILITY.md), [security reporting](SECURITY.md) and the [code of conduct](CODE_OF_CONDUCT.md).
+
+## Credits and license
+
+- [Zevarix Themes](https://github.com/zevarix/themes) supplies the interface palette snapshot. The exact pinned revision and credits are in [vendor/THEMES-CREDITS.md](vendor/THEMES-CREDITS.md); regeneration uses `scripts/import-themes.mts`.
+- [Slagcoin](https://www.slagcoin.com/joystick.html) and the contributors credited in the [research register](handbook/src/content/docs/reference/sources.md) informed the original layout and construction guides.
+- [PDF-Lib](https://github.com/Hopding/pdf-lib) provides the pinned local PDF library; see its [license](vendor/PDF-LIB-LICENSE.md) and [dependency notices](vendor/PDF-LIB-DEPENDENCY-LICENSES.md).
+
+Arcade Builders is [MIT licensed](LICENSE).
+
+The project is local-first and ad-free in the editor. See the [privacy and funding policy](docs/MONETIZATION.md) for our transparent domain-cost recovery approach, public discovery files and agent-readable design format.

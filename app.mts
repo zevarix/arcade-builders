@@ -11,11 +11,27 @@ import {
   removeGroup,
   deletePart,
   groupActionButtons,
+  isDeckControl,
+  isButtonControl,
+  legendSymbols,
+  legendArtwork,
+  setButtonLegend,
+  setDesignTitle,
 } from './model.mjs';
-import type { Design, Component, ComponentKind, Point } from './model.mjs';
-import { $, factor, shown, snap, round, errorMessage, componentTarget } from './editor/dom.mjs';
+import type { Design, Component, ComponentKind, Point, ButtonLegend, LegendInk } from './model.mjs';
+import {
+  $,
+  factor,
+  shown,
+  snap,
+  round,
+  errorMessage,
+  componentTarget,
+  el,
+  legendElement,
+} from './editor/dom.mjs';
 import type { InputId } from './editor/dom.mjs';
-import { readDesign, storage, DESIGN_KEY } from './editor/storage.mjs';
+import { readDesign, saveDesign } from './editor/storage.mjs';
 import { DesignHistory } from './editor/history.mjs';
 import { initializeAppearance } from './editor/appearance.mjs';
 import {
@@ -23,8 +39,14 @@ import {
   updateGroupOutlines as renderGroupOutlines,
   updateRemoveButton as positionRemoveButton,
 } from './editor/canvas.mjs';
-import { initializeLayoutDialog } from './editor/layout-dialog.mjs';
+import {
+  initializeHardwareControls,
+  renderHardwareReference,
+} from './editor/hardware-controls.mjs';
+import { createCompactAuxiliary } from './hardware/button-profiles.mjs';
 import { initializeDownloads } from './editor/downloads.mjs';
+import { initializeInspectorPanels } from './editor/inspector.mjs';
+import { initializeUndersideDialog, renderUndersideControls } from './editor/underside-dialog.mjs';
 
 interface DragState {
   id: string;
@@ -40,6 +62,7 @@ const svg = $('layout'),
   canvasRemove = $('canvas-remove');
 const canvas = svg.parentElement;
 if (!canvas) throw Error('Missing editor canvas');
+initializeInspectorPanels();
 const loaded = readDesign();
 let design = loaded.design;
 let selected: string | null = design.parts.some((p) => p.id === 'b1')
@@ -56,7 +79,7 @@ const part = () => design.parts.find((p) => p.id === selected);
 const selectedGroup = () => groupForPart(design, selected);
 const currentGroup = () => design.groups.find((g) => g.id === activeGroup);
 function save() {
-  const saved = storage.set(DESIGN_KEY, design);
+  const saved = saveDesign(design);
   $('save-state').textContent = saved
     ? 'Saved locally on this device'
     : 'Not saved - browser storage unavailable. Save JSON to keep your work.';
@@ -90,12 +113,16 @@ function updateGroupOutlines(): void {
   renderGroupOutlines(design, activeGroup);
 }
 function draw(): void {
+  $('panel-pockets').hidden = $('view').value !== 'clearance';
+  $('connect-pockets').hidden = $('view').value !== 'clearance';
+  $('connect-pockets').disabled =
+    design.parts.filter((p) => p.recess !== undefined).length + (design.pockets?.length ?? 0) < 2;
   drawCanvas(design, selected, activeGroup, drag !== null);
 }
 function groupFields() {
   const group = currentGroup(),
     memberGroup = selectedGroup();
-  $('group-count').textContent = design.groups.length ? String(design.groups.length) : '';
+  $('group-count').textContent = String(design.groups.length);
   const options = design.groups.map(
     (g) => new Option(g.label + ' (' + g.members.length + ')', g.id),
   );
@@ -116,6 +143,15 @@ function groupFields() {
   if (!group) return;
   const buttonCount = groupActionButtons(design, group.id).length;
   $('group-layout').disabled = buttonCount < 2 || buttonCount > 12;
+  $('group-pocket').textContent = design.pockets?.some((p) => p.groupId === group.id)
+    ? 'Edit group pocket'
+    : 'Group pocket';
+  $('group-pocket').disabled =
+    !group.members.length && !design.pockets?.some((p) => p.groupId === group.id);
+  $('duplicate-group').disabled =
+    !group.members.length ||
+    design.parts.length + group.members.length > 100 ||
+    design.groups.length >= 100;
   $('group-layout-hint').textContent =
     buttonCount < 2
       ? 'Add at least two action buttons to use layouts.'
@@ -160,7 +196,52 @@ function groupFields() {
   }
   list.scrollTop = scroll;
 }
+function renderLegendControls(b: Component | undefined): void {
+  const available = b !== undefined && isButtonControl(b.kind);
+  $('legend-controls').hidden = !available;
+  if (!available) return;
+  const select = $('legend-choice');
+  const symbols = legendSymbols();
+  const options = [
+    new Option('None', 'none'),
+    ...symbols.map((s) => new Option(s.label, 'icon:' + s.id)),
+    new Option('Custom text', 'text'),
+  ];
+  const legend = b.legend;
+  if (legend?.kind === 'icon' && !symbols.some((s) => s.id === legend.id))
+    options.push(new Option('Unknown symbol: ' + legend.id, 'icon:' + legend.id));
+  select.replaceChildren(...options);
+  select.value = !legend ? 'none' : legend.kind === 'text' ? 'text' : 'icon:' + legend.id;
+  $('legend-text-field').hidden = legend?.kind !== 'text';
+  $('legend-text').value = legend?.kind === 'text' ? legend.text : '';
+  $('legend-ink').value = legend?.ink ?? 'auto';
+  $('legend-ink').disabled = !legend;
+  const preview = $('legend-preview');
+  preview.replaceChildren(
+    el('circle', { r: 15, fill: b.rim }),
+    el('circle', { r: 12, fill: b.color }),
+  );
+  const art = legendElement(b, 1);
+  if (art) preview.append(art);
+  $('legend-caption').textContent =
+    legend && !legendArtwork(b)
+      ? 'Unknown symbol preserved, not rendered. Choose another symbol or None.'
+      : 'Appearance only. No input mapping or drilling changes.';
+}
+
+function updateLegend(legend: ButtonLegend | undefined): void {
+  const b = part();
+  if (!b) return;
+  commit(setButtonLegend(design, b.id, legend), 'Button face updated.');
+}
+
+function legendInk(): LegendInk {
+  const value = $('legend-ink').value;
+  return value === 'black' || value === 'white' ? value : 'auto';
+}
+
 function fields() {
+  $('design-title').value = design.title ?? '';
   const p = design.panel,
     b = part(),
     f = factor();
@@ -178,6 +259,7 @@ function fields() {
   $('wood').value = p.color;
   $('trim').value = p.trim;
   $('count').textContent = String(design.parts.length);
+  $('panel-summary').textContent = shown(p.width) + ' × ' + shown(p.depth) + ' ' + $('units').value;
   const list = $('part-list');
   list.replaceChildren();
   for (const component of design.parts) {
@@ -192,14 +274,21 @@ function fields() {
     $('part-heading').textContent = b.label;
     $('part-name').value = b.label;
     for (const k of ['x', 'y', 'diameter', 'hole'] as const) {
-      $(`part-${k}`).value = shown(b[k]);
+      const value = b[k];
+      $(`part-${k}`).value = value === null ? '' : shown(value);
       $(`part-${k}`).step = String(0.05 * f);
     }
+    $('deck-notice').hidden = !isDeckControl(b.kind);
+    $('part-hole').placeholder = isDeckControl(b.kind) ? 'Unknown' : '';
+    $('part-hole').required = !isDeckControl(b.kind);
     $('part-color').value = b.color;
     $('part-rim').value = b.rim;
     for (const c of $('swatches').querySelectorAll('button'))
       c.setAttribute('aria-pressed', String(c.dataset['color'] === b.color));
   }
+  renderHardwareReference(b, design);
+  renderLegendControls(b);
+  renderUndersideControls(b, design);
   groupFields();
   $('undo').disabled = !history.canUndo;
   $('redo').disabled = !history.canRedo;
@@ -211,6 +300,7 @@ function render() {
   fields();
 }
 function select(id: string | null, focus = false): void {
+  if (id && id !== selected) $('part-inspector').open = true;
   selected = id;
   activeGroup = selectedGroup()?.id ?? activeGroup;
   fields();
@@ -258,6 +348,15 @@ for (const [id, k] of [
   $(id).addEventListener('change', () =>
     safe(() => commit({ ...design, panel: { ...design.panel, [k]: $(id).value } })),
   );
+$('design-title').addEventListener('change', () =>
+  safe(() => commit(setDesignTitle(design, $('design-title').value), 'Layout title updated.')),
+);
+$('design-title').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    $('design-title').blur();
+  }
+});
 $('part-list').addEventListener('change', () => select($('part-list').value));
 $('group-list').addEventListener('change', () => {
   activeGroup = $('group-list').value || null;
@@ -299,7 +398,72 @@ $('ungroup').addEventListener('click', () =>
     $('group-list').focus();
   }),
 );
-initializeLayoutDialog({ getDesign: () => design, currentGroup, commit, safe });
+function openPockets(groupId?: string): void {
+  void import('./editor/panel-pocket-dialog.mjs')
+    .then(({ openPanelPocketDialog }) =>
+      openPanelPocketDialog({
+        getDesign: () => design,
+        commit,
+        safe,
+        ...(groupId === undefined ? {} : { groupId }),
+      }),
+    )
+    .catch((error: unknown) =>
+      safe(() => {
+        throw error;
+      }),
+    );
+}
+$('panel-pockets').addEventListener('click', () => openPockets());
+$('connect-pockets').addEventListener('click', () => {
+  void import('./editor/connect-pockets-dialog.mjs')
+    .then(({ openConnectPockets }) => openConnectPockets({ getDesign: () => design, commit, safe }))
+    .catch((error: unknown) =>
+      safe(() => {
+        throw error;
+      }),
+    );
+});
+$('group-pocket').addEventListener('click', () => {
+  const group = currentGroup();
+  if (group) openPockets(group.id);
+});
+$('duplicate-group').addEventListener('click', () => {
+  void import('./editor/group-duplicate.mjs')
+    .then(({ openGroupDuplicate }) =>
+      openGroupDuplicate({
+        getDesign: () => design,
+        currentGroup,
+        commitCopy: (next, groupId, firstId) => {
+          selected = firstId;
+          activeGroup = groupId;
+          $('part-inspector').open = true;
+          commit(next, 'Group duplicated. Undo is available.');
+        },
+      }),
+    )
+    .catch((error: unknown) =>
+      safe(() => {
+        throw error;
+      }),
+    );
+});
+let layoutOpener: Promise<() => void> | undefined;
+$('group-layout').addEventListener('click', () => {
+  layoutOpener ??= import('./editor/layout-dialog.mjs').then(({ initializeLayoutDialog }) =>
+    initializeLayoutDialog({ getDesign: () => design, currentGroup, commit, safe }),
+  );
+  void layoutOpener
+    .then((open) => open())
+    .catch((error: unknown) => {
+      layoutOpener = undefined;
+      safe(() => {
+        throw error;
+      });
+    });
+});
+initializeHardwareControls({ getDesign: () => design, getPart: part, commit, safe });
+initializeUndersideDialog({ getDesign: () => design, getPart: part, commit, safe });
 $('part-name').addEventListener('change', () =>
   safe(() => changePart({ label: $('part-name').value })),
 );
@@ -312,12 +476,50 @@ for (const k of ['x', 'y'] as const)
       selectedGroup() ? 'Group moved.' : 'Component moved.',
     );
   });
-for (const k of ['diameter', 'hole'] as const)
-  setNumber(`part-${k}`, (v) => changePart({ [k]: v }));
+setNumber('part-diameter', (v) => changePart({ diameter: v }));
+$('part-hole').addEventListener('change', () =>
+  safe(() => {
+    const b = part();
+    if (!b) return;
+    const input = $('part-hole');
+    if (isDeckControl(b.kind) && input.value === '' && !input.validity.badInput) {
+      changePart({ hole: null }, 'Opening left unknown.');
+      return;
+    }
+    if (!Number.isFinite(input.valueAsNumber)) throw Error('Enter a valid measurement.');
+    changePart({ hole: round(input.valueAsNumber / factor()) });
+  }),
+);
 for (const k of ['color', 'rim'] as const)
   $(`part-${k}`).addEventListener('change', () =>
     safe(() => changePart({ [k]: $(`part-${k}`).value })),
   );
+$('legend-choice').addEventListener('change', () =>
+  safe(() => {
+    const value = $('legend-choice').value;
+    const ink = legendInk();
+    if (value === 'none') updateLegend(undefined);
+    else if (value === 'text') {
+      updateLegend({ kind: 'text', text: 'TEXT', ink });
+      $('legend-text').focus();
+      $('legend-text').select();
+    } else if (value.startsWith('icon:')) updateLegend({ kind: 'icon', id: value.slice(5), ink });
+  }),
+);
+$('legend-text').addEventListener('change', () =>
+  safe(() => {
+    const b = part();
+    if (b?.legend?.kind !== 'text') return;
+    updateLegend({ ...b.legend, text: $('legend-text').value });
+  }),
+);
+$('legend-ink').addEventListener('change', () =>
+  safe(() => {
+    const b = part();
+    if (!b?.legend) return;
+    updateLegend({ ...b.legend, ink: legendInk() });
+  }),
+);
 const colorNames = [
   'Black',
   'Red',
@@ -341,16 +543,34 @@ for (const [i, c] of COLORS.entries()) {
   );
   $('swatches').append(button);
 }
-function add(kind: ComponentKind): void {
+function add(kind: ComponentKind, compact = false): void {
   const id = crypto.randomUUID(),
-    b = createPart(kind, id, design.panel.width / 2, design.panel.depth / 2);
+    x = design.panel.width / 2,
+    y = design.panel.depth / 2,
+    b = compact ? createCompactAuxiliary(id, x, y) : createPart(kind, id, x, y);
+  $('part-inspector').open = true;
   selected = id;
-  commit({ ...design, parts: [...design.parts, b] }, 'Component added.');
+  const next = {
+    ...design,
+    version: isDeckControl(kind) && design.version === 1 ? 2 : design.version,
+    parts: [...design.parts, b],
+  };
+  commit(
+    next,
+    isDeckControl(kind)
+      ? 'Component added with an unknown opening. Version-two design; save JSON for portability.'
+      : compact
+        ? 'Compact 24 mm auxiliary added. Review its mounting reference before cutting.'
+        : 'Component added.',
+  );
 }
+$('add-compact-aux').addEventListener('click', () => safe(() => add('auxiliary', true)));
 for (const [id, kind] of [
   ['add-stick', 'stick'],
   ['add-button', 'button'],
   ['add-aux', 'auxiliary'],
+  ['add-trackball', 'trackball'],
+  ['add-spinner', 'spinner'],
 ] as const)
   $(id).addEventListener('click', () => safe(() => add(kind)));
 $('duplicate').addEventListener('click', () =>
@@ -515,3 +735,34 @@ $('file').addEventListener('change', () => {
   void importDesign();
 });
 render();
+let shareOpener: Promise<() => Promise<void>> | undefined;
+function loadShare() {
+  shareOpener ??= import('./editor/share-dialog.mjs').then(({ initializeShareDialog }) =>
+    initializeShareDialog(
+      () => design,
+      (next) => {
+        selected = next.parts[0]?.id ?? null;
+        activeGroup = groupForPart(next, selected)?.id ?? next.groups[0]?.id ?? null;
+        commit(next, 'Shared design opened.');
+        save();
+      },
+    ),
+  );
+  return shareOpener;
+}
+function shareError(error: unknown): void {
+  shareOpener = undefined;
+  safe(() => {
+    throw error;
+  });
+}
+$('share-design').addEventListener('click', () => {
+  void loadShare()
+    .then((open) => open())
+    .catch(shareError);
+});
+function checkIncomingShare(): void {
+  if (location.hash.startsWith('#design=') && !shareOpener) void loadShare().catch(shareError);
+}
+window.addEventListener('hashchange', checkIncomingShare);
+checkIncomingShare();

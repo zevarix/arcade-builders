@@ -8,23 +8,45 @@ const initialAssets = [
   'styles.css',
   'app.mjs',
   'model.mjs',
-  'exports.mjs',
   'editor/appearance.mjs',
   'editor/canvas.mjs',
   'editor/dom.mjs',
   'editor/downloads.mjs',
   'editor/history.mjs',
-  'editor/layout-dialog.mjs',
+  'editor/hardware-controls.mjs',
+  'hardware/button-profiles.mjs',
+  'hardware/deck-catalog.mjs',
+  'hardware/deck-profiles.mjs',
+  'hardware/recess-advice.mjs',
+  'hardware/catalog.mjs',
+  'hardware/manufacturer-buttons.mjs',
   'editor/storage.mjs',
+  'editor/underside-dialog.mjs',
+  'editor/inspector.mjs',
   'vendor/themes.css',
+  'vendor/mode-control.css',
   'vendor/themes.mjs',
-  'brand/web/logo-full-color.webp',
+  'brand/web/logo-studio.webp',
   'brand/web/favicon.png',
 ];
 export async function checkAssetBudget(output: string): Promise<void> {
   let initial = 0;
   for (const path of initialAssets) initial += (await stat(join(output, path))).size;
   const pdf = (await stat(join(output, 'vendor/pdf-lib.min.js'))).size;
+  const exports = (await stat(join(output, 'exports.mjs'))).size;
+  const archive = (await stat(join(output, 'editor/archive.mjs'))).size;
+  const groupDuplicate = (await stat(join(output, 'editor/group-duplicate.mjs'))).size;
+  const recessDialog = (await stat(join(output, 'editor/recess-dialog.mjs'))).size;
+  const plateDialog = (await stat(join(output, 'editor/plate-dialog.mjs'))).size;
+  const layoutDialog = (await stat(join(output, 'editor/layout-dialog.mjs'))).size;
+  const mountDialog = (await stat(join(output, 'editor/mount-dialog.mjs'))).size;
+  const shareCodec = (await stat(join(output, 'editor/share-codec.mjs'))).size;
+  const shareDialog = (await stat(join(output, 'editor/share-dialog.mjs'))).size;
+  const hardwareDialog = (await stat(join(output, 'editor/hardware-dialog.mjs'))).size;
+  const panelPocketDialog = (await stat(join(output, 'editor/panel-pocket-dialog.mjs'))).size;
+  const connection =
+    (await stat(join(output, 'editor/pocket-connection.mjs'))).size +
+    (await stat(join(output, 'editor/connect-pockets-dialog.mjs'))).size;
   console.log(
     JSON.stringify({
       assetBudget: {
@@ -32,9 +54,45 @@ export async function checkAssetBudget(output: string): Promise<void> {
         initialLimit: 600 * 1024,
         pdfBytes: pdf,
         pdfLimit: 600 * 1024,
+        exportBytes: exports,
+        exportLimit: 32 * 1024,
+        archiveBytes: archive,
+        archiveLimit: 32 * 1024,
+        groupDuplicateBytes: groupDuplicate,
+        groupDuplicateLimit: 16 * 1024,
+        recessDialogBytes: recessDialog,
+        recessDialogLimit: 16 * 1024,
+        plateDialogBytes: plateDialog,
+        plateDialogLimit: 16 * 1024,
+        layoutDialogBytes: layoutDialog,
+        layoutDialogLimit: 16 * 1024,
+        mountDialogBytes: mountDialog,
+        mountDialogLimit: 16 * 1024,
+        shareCodecBytes: shareCodec,
+        shareCodecLimit: 8 * 1024,
+        shareDialogBytes: shareDialog,
+        shareDialogLimit: 16 * 1024,
+        hardwareDialogBytes: hardwareDialog,
+        hardwareDialogLimit: 16 * 1024,
+        panelPocketDialogBytes: panelPocketDialog,
+        panelPocketDialogLimit: 16 * 1024,
+        connectionBytes: connection,
+        connectionLimit: 24 * 1024,
       },
     }),
   );
   assert.ok(initial <= 600 * 1024, 'Initial editor assets exceed 600 KiB uncompressed');
   assert.ok(pdf <= 600 * 1024, 'Lazy PDF bundle exceeds 600 KiB uncompressed');
+  assert.ok(exports <= 32 * 1024, 'Lazy export module exceeds 32 KiB uncompressed');
+  assert.ok(archive <= 32 * 1024, 'Lazy archive module exceeds 32 KiB uncompressed');
+  assert.ok(groupDuplicate <= 16 * 1024, 'Lazy group duplicate module exceeds 16 KiB uncompressed');
+  assert.ok(recessDialog <= 16 * 1024, 'Lazy recess dialog exceeds 16 KiB uncompressed');
+  assert.ok(plateDialog <= 16 * 1024, 'Lazy plate dialog exceeds 16 KiB');
+  assert.ok(layoutDialog <= 16 * 1024, 'Lazy layout dialog exceeds 16 KiB uncompressed');
+  assert.ok(mountDialog <= 16 * 1024, 'Lazy mounting dialog exceeds 16 KiB');
+  assert.ok(shareCodec <= 8 * 1024, 'Lazy share codec exceeds 8 KiB');
+  assert.ok(shareDialog <= 16 * 1024, 'Lazy share dialog exceeds 16 KiB');
+  assert.ok(hardwareDialog <= 16 * 1024, 'Lazy hardware dialog exceeds 16 KiB');
+  assert.ok(panelPocketDialog <= 16 * 1024, 'Lazy panel pocket dialog exceeds 16 KiB');
+  assert.ok(connection <= 24 * 1024, 'Lazy connection workflow exceeds 24 KiB');
 }

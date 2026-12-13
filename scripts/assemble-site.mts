@@ -10,13 +10,14 @@ const assets = [
   '.nojekyll',
   'LICENSE',
   'vendor/themes.css',
+  'vendor/mode-control.css',
   'vendor/themes.mjs',
   'vendor/THEMES-LICENSE',
   'vendor/THEMES-CREDITS.md',
   'vendor/pdf-lib.min.js',
   'vendor/PDF-LIB-LICENSE.md',
   'vendor/PDF-LIB-DEPENDENCY-LICENSES.md',
-  'brand/web/logo-full-color.webp',
+  'brand/web/logo-studio.webp',
   'brand/web/favicon.png',
   'brand/social-preview.jpg',
 ];
@@ -37,11 +38,40 @@ for (const module of [
   'dom.mjs',
   'downloads.mjs',
   'history.mjs',
+  'hardware-dialog.mjs',
+  'hardware-controls.mjs',
   'layout-dialog.mjs',
   'storage.mjs',
+  'underside-dialog.mjs',
+  'inspector.mjs',
+  'share-codec.mjs',
+  'share-dialog.mjs',
+  'archive.mjs',
+  'group-duplicate.mjs',
+  'recess-dialog.mjs',
+  'plate-dialog.mjs',
+  'mount-dialog.mjs',
+  'panel-pocket-dialog.mjs',
+  'connect-pockets-dialog.mjs',
+  'pocket-connection.mjs',
 ])
   await cp(resolve(root, '.build/editor/editor', module), resolve(output, 'editor', module));
+await mkdir(resolve(output, 'hardware'));
+for (const module of [
+  'button-profiles.mjs',
+  'catalog.mjs',
+  'manufacturer-buttons.mjs',
+  'deck-catalog.mjs',
+  'deck-profiles.mjs',
+  'recess-advice.mjs',
+])
+  await cp(resolve(root, '.build/editor/hardware', module), resolve(output, 'hardware', module));
 await cp(resolve(root, 'handbook/dist'), resolve(output, 'docs'), { recursive: true });
 await cp(resolve(root, 'public/design.schema.json'), resolve(output, 'design.schema.json'));
+await cp(resolve(root, 'public/design-v2.schema.json'), resolve(output, 'design-v2.schema.json'));
+await cp(resolve(root, 'public/design-v3.schema.json'), resolve(output, 'design-v3.schema.json'));
+await cp(resolve(root, 'public/design-v4.schema.json'), resolve(output, 'design-v4.schema.json'));
+await cp(resolve(root, 'public/design-v5.schema.json'), resolve(output, 'design-v5.schema.json'));
+await cp(resolve(root, 'public/design-v6.schema.json'), resolve(output, 'design-v6.schema.json'));
 await writeDiscovery(output);
 console.log('Assembled editor and handbook: ' + output);

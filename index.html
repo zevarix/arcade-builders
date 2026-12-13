@@ -50,7 +50,26 @@
         ]
       }
     </script>
+    <!-- Resolve the initial mode before the first paint, as in the handbook. -->
+    <script>
+      (() => {
+        let mode;
+        try {
+          const saved = JSON.parse(localStorage.getItem('arcade-planner/appearance-v1') || 'null');
+          mode = saved?.mode;
+        } catch {
+          // Storage may be blocked; use the system preference.
+        }
+        document.documentElement.dataset.theme =
+          mode === 'light' || mode === 'dark'
+            ? mode
+            : matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light';
+      })();
+    </script>
     <link rel="stylesheet" href="./vendor/themes.css" />
+    <link rel="stylesheet" href="./vendor/mode-control.css" />
     <link rel="stylesheet" href="./styles.css" />
     <script type="module" src="./app.mjs"></script>
   </head>
@@ -59,11 +78,7 @@
     <div class="shell">
       <aside class="sidebar">
         <a class="brand" href="./"
-          ><img
-            src="./brand/web/logo-full-color.webp"
-            alt="Arcade Builders"
-            width="640"
-            height="256"
+          ><img src="./brand/web/logo-studio.webp" alt="Arcade Builders" width="540" height="216"
         /></a>
         <p class="side-caption">Design your own hardware.</p>
         <nav aria-label="Studio">
@@ -75,11 +90,33 @@
           ><select id="theme-palette" aria-label="Interface palette">
             <option value="gaming/consoles/nintendo/nessy">NES</option>
           </select>
-          <label for="theme-mode">Mode</label
-          ><select id="theme-mode" aria-label="Interface mode">
-            <option value="dark">Dark</option>
-            <option value="light">Light</option>
-          </select>
+          <span class="mode-label">Mode</span>
+          <!-- Shared Zevarix Themes selector (MIT); see vendor/THEMES-CREDITS.md. -->
+          <div id="theme-mode" class="mode-control" role="group" aria-label="Interface mode">
+            <button type="button" data-mode="light" aria-pressed="false">
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="4" />
+                <path
+                  d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"
+                />
+              </svg>
+              Light
+            </button>
+            <button type="button" data-mode="dark" aria-pressed="true">
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M20 15.5A8.7 8.7 0 0 1 8.5 4 9 9 0 1 0 20 15.5Z" />
+              </svg>
+              Dark
+            </button>
+          </div>
+          <script>
+            document.querySelectorAll('#theme-mode button[data-mode]').forEach((button) => {
+              button.setAttribute(
+                'aria-pressed',
+                String(button.getAttribute('data-mode') === document.documentElement.dataset.theme),
+              );
+            });
+          </script>
           <p>
             <a href="https://github.com/zevarix/themes">Zevarix Themes</a><br />Light and dark
             palettes.
@@ -92,7 +129,14 @@
           <div>
             <span class="eyebrow">Controller studio</span>
             <h1>Design your arcade stick.</h1>
-            <p>Adjust the wood panel, place the controls, and make it yours.</p>
+            <label class="design-title-field" for="design-title">Layout title</label>
+            <input
+              id="design-title"
+              type="text"
+              maxlength="100"
+              placeholder="Untitled layout"
+              autocomplete="off"
+            />
           </div>
           <div class="project-actions">
             <div class="actions">
@@ -101,7 +145,9 @@
               ><button id="export" type="button">Export SVG</button
               ><button id="export-png" type="button">PNG</button
               ><button id="export-pdf" class="primary" type="button">PDF build plan</button
-              ><input id="file" type="file" accept=".json,application/json" hidden />
+              ><button id="export-archive" type="button">Export archive</button>
+              <button id="share-design" type="button">Share design</button>
+              <input id="file" type="file" accept=".json,application/json" hidden />
             </div>
             <p id="save-state" class="save-state" role="status">Checking browser storage...</p>
             <p id="export-state" class="export-state" role="status" hidden></p>
@@ -126,6 +172,7 @@
                 <select id="view">
                   <option value="layout">Appearance</option>
                   <option value="drill">Hole centers</option>
+                  <option value="clearance">Underside clearance</option>
                 </select></label
               >
               <label
@@ -145,6 +192,8 @@
                 </select></label
               >
               <label class="check"><input id="grid" type="checkbox" checked /> Grid</label>
+              <button id="panel-pockets" type="button" hidden>Panel pockets</button>
+              <button id="connect-pockets" type="button" hidden>Connect pockets</button>
             </div>
             <div class="canvas">
               <svg
@@ -181,87 +230,178 @@
             <div id="warnings" class="warnings" aria-live="polite"></div>
           </section>
           <aside class="inspector" aria-label="Design inspector">
-            <section>
-              <span class="eyebrow">01 / Enclosure</span>
-              <h2>Wood panel</h2>
-              <div class="fields">
-                <label>Width <input id="width" type="number" min="4" max="60" step=".125" /></label
-                ><label>Depth <input id="depth" type="number" min="4" max="60" step=".125" /></label
-                ><label
-                  >Thickness
-                  <input id="thickness" type="number" min=".125" max="2" step=".125" /></label
-                ><label
-                  >Corner radius <input id="radius" type="number" min="0" step=".125"
-                /></label>
-              </div>
-              <div class="fields colors">
-                <label>Wood color <input id="wood" type="color" /></label
-                ><label>Edge trim <input id="trim" type="color" /></label>
-              </div>
-            </section>
-            <section>
-              <span class="eyebrow">02 / Components</span>
-              <h2>Controls <span id="count" class="count"></span></h2>
-              <div class="actions add-actions">
-                <button id="add-stick" type="button">+ Joystick</button
-                ><button id="add-button" type="button">+ Button</button
-                ><button id="add-aux" type="button">+ Aux</button>
-              </div>
-              <label class="sr-only" for="part-list">Select component</label
-              ><select id="part-list" size="5"></select>
-            </section>
-            <section class="group-inspector">
-              <span class="eyebrow">03 / Arrangement</span>
-              <h2>Groups <span id="group-count" class="count"></span></h2>
-              <div class="actions group-actions">
-                <label class="sr-only" for="group-list">Active group</label
-                ><select id="group-list">
-                  <option value="">No group selected</option></select
-                ><button id="new-group" type="button">+ Group</button>
-              </div>
-              <p id="group-empty" class="group-hint">
-                Create a group to move several controls together without changing their spacing.
-              </p>
-              <div id="group-editor" hidden>
-                <label class="group-name"
-                  >Group name <input id="group-name" maxlength="60"
-                /></label>
-                <p class="group-hint">
-                  Check controls to add or transfer them; uncheck to remove them from this group.
-                  Their positions stay the same.
-                </p>
-                <fieldset class="group-members">
-                  <legend>Group members <span id="member-count" class="count"></span></legend>
-                  <div id="group-members"></div>
-                </fieldset>
-                <div class="actions">
-                  <button id="group-layout" type="button">Layout</button
-                  ><button id="ungroup" type="button">Ungroup all</button>
+            <details id="enclosure-inspector" class="inspector-section">
+              <summary>
+                <h2>
+                  <span class="eyebrow">01 / Enclosure</span><span>Wood panel</span
+                  ><span id="panel-summary" class="inspector-meta"></span>
+                </h2>
+              </summary>
+              <div class="inspector-body">
+                <div class="fields">
+                  <label
+                    >Width <input id="width" type="number" min="4" max="60" step=".125" /></label
+                  ><label
+                    >Depth <input id="depth" type="number" min="4" max="60" step=".125" /></label
+                  ><label
+                    >Thickness
+                    <input id="thickness" type="number" min=".125" max="2" step=".125" /></label
+                  ><label
+                    >Corner radius <input id="radius" type="number" min="0" step=".125"
+                  /></label>
                 </div>
-                <p id="group-layout-hint" class="group-hint"></p>
+                <div class="fields colors">
+                  <label>Wood color <input id="wood" type="color" /></label
+                  ><label>Edge trim <input id="trim" type="color" /></label>
+                </div>
               </div>
-            </section>
-            <section id="part-inspector">
-              <span class="eyebrow">04 / Selected component</span>
-              <h2 id="part-heading">Component</h2>
-              <p id="part-group" class="group-hint" hidden></p>
-              <div class="fields">
-                <label class="wide">Name <input id="part-name" maxlength="60" /></label
-                ><label>X <input id="part-x" type="number" /></label
-                ><label>Y <input id="part-y" type="number" /></label
-                ><label>Outer diameter <input id="part-diameter" type="number" /></label
-                ><label>Hole diameter <input id="part-hole" type="number" /></label>
+            </details>
+            <details id="components-inspector" class="inspector-section" open>
+              <summary>
+                <h2>
+                  <span class="eyebrow">02 / Components</span
+                  ><span>Controls <span id="count" class="count"></span></span>
+                </h2>
+              </summary>
+              <div class="inspector-body">
+                <div class="actions add-actions">
+                  <button id="add-stick" type="button">+ Joystick</button
+                  ><button id="add-button" type="button">+ Button</button
+                  ><button id="add-aux" type="button">+ Aux</button>
+                  <button id="add-compact-aux" type="button">+ Aux 24 mm</button>
+                  <button id="add-trackball" type="button">+ Trackball</button>
+                  <button id="add-spinner" type="button">+ Spinner</button>
+                </div>
+                <label class="sr-only" for="part-list">Select component</label
+                ><select id="part-list" size="5"></select>
               </div>
-              <div class="fields colors">
-                <label>Face color <input id="part-color" type="color" /></label
-                ><label>Rim color <input id="part-rim" type="color" /></label>
+            </details>
+            <details id="arrangement-inspector" class="inspector-section group-inspector">
+              <summary>
+                <h2>
+                  <span class="eyebrow">03 / Arrangement</span
+                  ><span>Groups <span id="group-count" class="count"></span></span>
+                </h2>
+              </summary>
+              <div class="inspector-body">
+                <div class="actions group-actions">
+                  <label class="sr-only" for="group-list">Active group</label
+                  ><select id="group-list">
+                    <option value="">No group selected</option></select
+                  ><button id="new-group" type="button">+ Group</button>
+                </div>
+                <p id="group-empty" class="group-hint">
+                  Create a group to move several controls together without changing their spacing.
+                </p>
+                <div id="group-editor" hidden>
+                  <label class="group-name"
+                    >Group name <input id="group-name" maxlength="60"
+                  /></label>
+                  <p class="group-hint">
+                    Check controls to add or transfer them; uncheck to remove them from this group.
+                    Their positions stay the same.
+                  </p>
+                  <fieldset class="group-members">
+                    <legend>Group members <span id="member-count" class="count"></span></legend>
+                    <div id="group-members"></div>
+                  </fieldset>
+                  <div class="actions">
+                    <button id="group-layout" type="button">Layout</button>
+                    <button id="duplicate-group" type="button">Duplicate group</button>
+                    <button id="group-pocket" type="button">Group pocket</button>
+                    <button id="ungroup" type="button">Ungroup all</button>
+                  </div>
+                  <p id="group-layout-hint" class="group-hint"></p>
+                </div>
               </div>
-              <div id="swatches" class="swatches" aria-label="Quick component colors"></div>
-              <div class="actions">
-                <button id="duplicate" type="button">Duplicate</button
-                ><button id="remove" type="button">Remove</button>
+            </details>
+            <details id="part-inspector" class="inspector-section" open>
+              <summary>
+                <h2>
+                  <span class="eyebrow">04 / Selected component</span
+                  ><span id="part-heading">Component</span>
+                </h2>
+              </summary>
+              <div class="inspector-body">
+                <div class="fields colors">
+                  <label>Face color <input id="part-color" type="color" /></label
+                  ><label>Rim color <input id="part-rim" type="color" /></label>
+                </div>
+                <div id="swatches" class="swatches" aria-label="Quick component colors"></div>
+                <p id="part-group" class="group-hint" hidden></p>
+                <div class="fields">
+                  <label class="wide">Name <input id="part-name" maxlength="60" /></label
+                  ><label>X <input id="part-x" type="number" /></label
+                  ><label>Y <input id="part-y" type="number" /></label
+                  ><label>Outer diameter <input id="part-diameter" type="number" /></label
+                  ><label>Hole diameter <input id="part-hole" type="number" /></label>
+                </div>
+                <p id="deck-notice" class="group-hint" hidden>
+                  Visible diameter and panel opening are independent. Leave the hole blank when
+                  unknown. Generic planning only; mounting and underside clearances are not checked.
+                  <a href="./docs/reference/hardware-profiles/#trackballs-and-spinners"
+                    >Hardware references</a
+                  >
+                </p>
+                <div id="hardware-controls" class="hardware-controls" hidden>
+                  <p id="hardware-current" class="group-hint"></p>
+                  <p id="hardware-notes" class="group-hint" hidden></p>
+                  <div class="actions">
+                    <button id="hardware-choose" type="button">Choose hardware reference</button>
+                    <button id="hardware-clear" type="button" hidden>Clear reference</button>
+                  </div>
+                </div>
+                <div id="underside-controls" class="hardware-controls" hidden>
+                  <h3>Underside clearance</h3>
+                  <p id="underside-summary" class="group-hint"></p>
+                  <div class="actions">
+                    <button id="underside-edit" type="button">Edit measured footprint</button>
+                    <button id="underside-clear" type="button" hidden>Clear footprint</button>
+                  </div>
+                  <p id="plate-summary" class="group-hint"></p>
+                  <div class="actions">
+                    <button id="plate-edit" type="button">Edit mounting plate</button
+                    ><button id="plate-clear" type="button" hidden>Clear plate</button>
+                  </div>
+                  <p id="recess-summary" class="group-hint"></p>
+                  <div class="actions">
+                    <button id="recess-edit" type="button">Edit recess</button>
+                    <button id="recess-clear" type="button" hidden>Clear recess</button>
+                  </div>
+                  <p id="mount-summary" class="group-hint"></p>
+                  <button id="mount-edit" type="button">Edit mounting holes / slots</button>
+                </div>
+                <div id="legend-controls" class="legend-controls" hidden>
+                  <h3>Button face</h3>
+                  <div class="legend-picker">
+                    <svg id="legend-preview" viewBox="-16 -16 32 32" aria-hidden="true"></svg>
+                    <label
+                      >Symbol or text
+                      <select id="legend-choice"></select>
+                    </label>
+                  </div>
+                  <div class="fields">
+                    <label id="legend-text-field" class="wide" hidden
+                      >Custom text (1–8 characters)
+                      <input id="legend-text" maxlength="8" autocomplete="off" />
+                    </label>
+                    <label class="wide"
+                      >Legend color
+                      <select id="legend-ink">
+                        <option value="auto">Auto contrast</option>
+                        <option value="black">Black</option>
+                        <option value="white">White</option>
+                      </select>
+                    </label>
+                  </div>
+                  <p id="legend-caption" class="group-hint"></p>
+                </div>
+                <div class="actions">
+                  <button id="duplicate" type="button">Duplicate</button
+                  ><button id="remove" type="button">Remove</button>
+                </div>
               </div>
-            </section>
+            </details>
           </aside>
         </div>
         <footer>
@@ -323,6 +463,330 @@
           <form method="dialog" class="actions layout-dialog-actions">
             <button value="cancel">Cancel</button
             ><button id="layout-apply" type="button" class="primary" disabled>Apply layout</button>
+          </form>
+        </dialog>
+        <dialog id="hardware-dialog" aria-labelledby="hardware-title">
+          <div class="layout-dialog-heading">
+            <span class="eyebrow">Documented hardware profiles</span>
+            <h1 id="hardware-title">Choose hardware reference</h1>
+            <p id="hardware-context" class="group-hint"></p>
+          </div>
+          <label class="layout-field"
+            >Manufacturer and configuration
+            <select id="hardware-profile" autofocus></select>
+          </label>
+          <div id="hardware-evidence" hidden>
+            <p class="group-hint">
+              Source: <a id="hardware-source" target="_blank" rel="noopener noreferrer"></a>
+            </p>
+            <p id="hardware-evidence-note" class="group-hint"></p>
+            <p id="hardware-unresolved" class="group-hint"></p>
+          </div>
+          <dl id="hardware-dimensions" class="hardware-dimensions" hidden>
+            <dt>Hole diameter</dt>
+            <dd id="hardware-hole-preview"></dd>
+            <dt>Outer diameter</dt>
+            <dd id="hardware-outer-preview"></dd>
+            <dt>Panel thickness</dt>
+            <dd id="hardware-thickness-preview"></dd>
+          </dl>
+          <p id="hardware-feedback" class="layout-feedback" role="status"></p>
+          <form method="dialog" class="actions layout-dialog-actions">
+            <button value="cancel">Cancel</button>
+            <button id="hardware-apply" type="button" class="primary" disabled>
+              Apply reference
+            </button>
+          </form>
+        </dialog>
+        <dialog id="underside-dialog" aria-labelledby="underside-title">
+          <div class="layout-dialog-heading">
+            <span class="eyebrow">Measured clearance</span>
+            <h1 id="underside-title">Underside footprint</h1>
+            <p id="underside-context" class="group-hint"></p>
+          </div>
+          <p class="group-hint">
+            Enter an axis-aligned rectangle measured around the actual housing, fasteners, moving
+            parts and required cable space. Offsets move its center relative to the control:
+            positive X right, positive Y toward the player. Height extends down from the panel
+            underside.
+          </p>
+          <div class="fields layout-spacing">
+            <label
+              >Footprint width
+              <input id="underside-width" type="number" step="any" inputmode="decimal" autofocus
+            /></label>
+            <label
+              >Footprint depth
+              <input id="underside-depth" type="number" step="any" inputmode="decimal"
+            /></label>
+            <label
+              >X center offset <input id="underside-x" type="number" step="any" inputmode="decimal"
+            /></label>
+            <label
+              >Y center offset <input id="underside-y" type="number" step="any" inputmode="decimal"
+            /></label>
+            <label class="wide"
+              >Height below panel (optional)
+              <input
+                id="underside-height"
+                type="number"
+                step="any"
+                inputmode="decimal"
+                placeholder="Unknown"
+            /></label>
+          </div>
+          <p id="underside-feedback" class="layout-feedback" role="status"></p>
+          <p class="group-hint">
+            A projection is not a drilling template or a three-dimensional fit check. No
+            manufacturer dimensions are inferred. Applying the footprint uses design version two.
+          </p>
+          <form method="dialog" class="actions layout-dialog-actions">
+            <button value="cancel">Cancel</button>
+            <button id="underside-apply" type="button" class="primary" disabled>
+              Apply footprint
+            </button>
+          </form>
+        </dialog>
+        <dialog id="share-dialog" aria-labelledby="share-heading">
+          <div class="layout-dialog-heading">
+            <span class="eyebrow">Portable layout</span>
+            <h1 id="share-heading">Share design</h1>
+          </div>
+          <p id="share-info" class="group-hint"></p>
+          <label id="share-link-field" class="layout-field" hidden
+            >Design link
+            <input id="share-link" type="text" readonly />
+          </label>
+          <p id="share-message" class="layout-feedback" role="status"></p>
+          <form method="dialog" class="actions layout-dialog-actions">
+            <button id="share-close" value="cancel">Close</button>
+            <button id="share-copy" type="button" hidden>Copy link</button>
+            <button id="share-accept" type="button" class="primary" hidden>
+              Open shared design
+            </button>
+          </form>
+        </dialog>
+        <dialog id="mount-dialog" aria-labelledby="mount-title">
+          <div class="layout-dialog-heading">
+            <span class="eyebrow">Measured operations</span>
+            <h1 id="mount-title">Mounting holes and slots</h1>
+            <p id="mount-context" class="group-hint"></p>
+          </div>
+          <p class="group-hint">
+            Offsets are relative to the control center (right and toward player are positive). Blind
+            depth starts at the original underside. Slots use overall length and width; 0° is
+            horizontal, 90° points toward the player. No manufacturer pattern is inferred. Adding
+            features uses design version three.
+          </p>
+          <div id="mount-rows"></div>
+          <div class="actions">
+            <button id="mount-add-through" type="button">+ Through hole</button
+            ><button id="mount-add-blind" type="button">+ Blind hole</button>
+            <button id="mount-add-through-slot" type="button">+ Through slot</button>
+            <button id="mount-add-blind-slot" type="button">+ Blind slot</button>
+          </div>
+          <div class="layout-preview">
+            <svg
+              id="mount-preview"
+              role="img"
+              aria-label="Measured mounting feature preview"
+              viewBox="0 0 4 3"
+            ></svg>
+          </div>
+          <p id="mount-feedback" class="layout-feedback" role="status"></p>
+          <form method="dialog" class="actions layout-dialog-actions">
+            <button value="cancel">Cancel</button
+            ><button id="mount-apply" type="button" class="primary" disabled>
+              Apply mounting features
+            </button>
+          </form>
+        </dialog>
+        <dialog id="connect-dialog" aria-labelledby="connect-title">
+          <div class="layout-dialog-heading">
+            <h1 id="connect-title">Connect measured pockets</h1>
+            <p id="connect-units" class="group-hint"></p>
+          </div>
+          <p class="group-hint">
+            Select separate recesses to replace with one enclosing blind pocket. No fastener holes
+            or slots are removed. The preview shows extra area, not a minimal toolpath.
+          </p>
+          <fieldset class="group-members">
+            <legend>Existing pockets</legend>
+            <div id="connect-list"></div>
+          </fieldset>
+          <label class="layout-field"
+            >Corner radius (blank uses smallest original radius)<input
+              id="connect-radius"
+              type="number"
+              step="any"
+          /></label>
+          <div class="layout-preview">
+            <svg
+              id="connect-preview"
+              role="img"
+              aria-label="Selected blue pocket outlines and proposed amber pocket"
+            ></svg>
+          </div>
+          <p id="connect-feedback" class="layout-feedback" role="status"></p>
+          <form method="dialog" class="actions layout-dialog-actions">
+            <button value="cancel">Cancel</button
+            ><button id="connect-apply" type="button" class="primary" disabled>
+              Replace selected pockets
+            </button>
+          </form>
+        </dialog>
+        <dialog id="panel-pocket-dialog" aria-labelledby="panel-pocket-title">
+          <div class="layout-dialog-heading">
+            <span class="eyebrow">Underside machining plan</span>
+            <h1 id="panel-pocket-title">Panel pockets</h1>
+            <p id="panel-pocket-units" class="group-hint"></p>
+          </div>
+          <label class="layout-field"
+            >Pocket to edit
+            <select id="panel-pocket-select"></select
+          ></label>
+          <p class="group-hint">
+            Choose New pocket for an independent operation. Changing the selection discards
+            unapplied edits. Attach to a group only if it should move and duplicate with that group.
+          </p>
+          <div class="fields layout-spacing">
+            <label class="wide">Pocket name <input id="panel-pocket-name" maxlength="60" /></label>
+            <label class="wide"
+              >Ownership
+              <select id="panel-pocket-owner"></select
+            ></label>
+            <label>Center X <input id="panel-pocket-x" type="number" step="any" /></label>
+            <label>Center Y <input id="panel-pocket-y" type="number" step="any" /></label>
+            <label>Width <input id="panel-pocket-width" type="number" step="any" /></label>
+            <label>Height <input id="panel-pocket-height" type="number" step="any" /></label>
+            <label>Corner radius <input id="panel-pocket-radius" type="number" step="any" /></label>
+            <label
+              >Depth from underside <input id="panel-pocket-depth" type="number" step="any"
+            /></label>
+          </div>
+          <p class="group-hint">
+            For a round pocket, use equal width and height and a corner radius of half that width.
+            No dimensions or tool size are inferred. Blue opening outlines are fully covered; red
+            marks indicate potential conflicts. Existing individual recesses are not merged.
+          </p>
+          <div class="layout-preview">
+            <svg
+              id="panel-pocket-preview"
+              role="img"
+              aria-label="Measured panel pocket preview"
+            ></svg>
+          </div>
+          <p id="panel-pocket-feedback" class="layout-feedback" role="status"></p>
+          <form method="dialog" class="actions layout-dialog-actions">
+            <button value="cancel">Cancel</button
+            ><button id="panel-pocket-remove" type="button" hidden>Remove pocket</button
+            ><button id="panel-pocket-apply" type="button" class="primary" disabled>
+              Apply pocket
+            </button>
+          </form>
+        </dialog>
+        <dialog id="plate-dialog" aria-labelledby="plate-title">
+          <div class="layout-dialog-heading">
+            <h1 id="plate-title">Measured mounting plate</h1>
+            <p id="plate-context" class="group-hint"></p>
+          </div>
+          <p class="group-hint">
+            Rectangular hardware outline beneath the panel, not a cut. Offsets are relative to the
+            control center; clockwise angle from positive X. Thickness may remain unknown. Enter
+            actual measurements; no fastener pattern is inferred.
+          </p>
+          <div class="fields layout-spacing">
+            <label>Plate width <input id="plate-width" type="number" step="any" autofocus /></label>
+            <label>Plate depth <input id="plate-depth" type="number" step="any" /></label>
+            <label>X offset <input id="plate-offsetX" type="number" step="any" /></label>
+            <label>Y offset <input id="plate-offsetY" type="number" step="any" /></label>
+            <label
+              >Clockwise angle (degrees) <input id="plate-angle" type="number" step="any"
+            /></label>
+            <label
+              >Material thickness (optional) <input id="plate-thickness" type="number" step="any"
+            /></label>
+          </div>
+          <div class="layout-preview">
+            <svg
+              id="plate-preview"
+              role="img"
+              aria-label="Projected mounting plate, openings and measured footprints"
+            ></svg>
+          </div>
+          <p id="plate-feedback" class="layout-feedback" role="status"></p>
+          <form method="dialog" class="actions layout-dialog-actions">
+            <button value="cancel">Cancel</button
+            ><button id="plate-apply" type="button" class="primary" disabled>Apply plate</button>
+          </form>
+        </dialog>
+        <dialog id="recess-dialog" aria-labelledby="recess-title">
+          <div class="layout-dialog-heading">
+            <span class="eyebrow">Underside machining plan</span>
+            <h1 id="recess-title">Measured round recess</h1>
+            <p id="recess-context" class="group-hint"></p>
+          </div>
+          <p class="group-hint">
+            Circular blind pocket from the underside. Offsets are relative to the control center;
+            right and toward the player are positive. Leave both zero for a centered pocket.
+          </p>
+          <div class="fields layout-spacing">
+            <label
+              >Pocket diameter <input id="recess-diameter" type="number" step="any" autofocus
+            /></label>
+            <label>Pocket depth <input id="recess-depth" type="number" step="any" /></label>
+            <label>X offset <input id="recess-x" type="number" step="any" value="0" /></label>
+            <label>Y offset <input id="recess-y" type="number" step="any" value="0" /></label>
+          </div>
+          <div class="layout-preview">
+            <svg
+              id="recess-preview"
+              role="img"
+              aria-label="Cross-section along the direction of the pocket offset"
+            ></svg>
+          </div>
+          <p id="recess-feedback" class="layout-feedback" role="status"></p>
+          <form method="dialog" class="actions layout-dialog-actions">
+            <button value="cancel">Cancel</button>
+            <button id="recess-apply" type="button" class="primary" disabled>Apply recess</button>
+          </form>
+        </dialog>
+        <dialog id="group-duplicate-dialog" aria-labelledby="duplicate-group-title">
+          <div class="layout-dialog-heading">
+            <span class="eyebrow">Arrangement</span>
+            <h1 id="duplicate-group-title">Duplicate group</h1>
+            <p id="duplicate-group-context" class="group-hint"></p>
+          </div>
+          <div class="fields layout-spacing">
+            <label class="wide"
+              >New group name <input id="duplicate-group-name" maxlength="60" autofocus
+            /></label>
+            <label>X offset <input id="duplicate-group-x" type="number" step="any" /></label>
+            <label>Y offset <input id="duplicate-group-y" type="number" step="any" /></label>
+          </div>
+          <label class="rename-choice"
+            ><input id="duplicate-group-rename" type="checkbox" checked /> Rename player
+            prefixes</label
+          >
+          <p id="duplicate-group-label-summary" class="group-hint" role="status"></p>
+          <ul id="duplicate-group-labels" class="rename-preview" hidden></ul>
+          <div class="layout-preview">
+            <svg
+              id="duplicate-group-preview"
+              role="img"
+              aria-label="Original controls and proposed copy"
+            ></svg>
+          </div>
+          <p class="group-hint">
+            Blue dashed outlines show the copy. Positive X moves right; positive Y moves toward the
+            player.
+          </p>
+          <p id="duplicate-group-feedback" class="layout-feedback" role="status"></p>
+          <form method="dialog" class="actions layout-dialog-actions">
+            <button value="cancel">Cancel</button>
+            <button id="duplicate-group-apply" type="button" class="primary" disabled>
+              Duplicate group
+            </button>
           </form>
         </dialog>
         <p class="sr-only" role="status" id="status" aria-live="polite"></p>

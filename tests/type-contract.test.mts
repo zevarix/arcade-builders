@@ -28,13 +28,13 @@ movePart(imported, 'stick', 1, 2);
 // @ts-expect-error Coordinates are numbers in inches.
 movePart(design, 'stick', '1', 2);
 // @ts-expect-error Unknown component kind.
-createPart('spinner', 'test', 1, 2);
+createPart('unsupported', 'test', 1, 2);
 // @ts-expect-error Unknown measurement unit.
 void buildPlan(defaultDesign(), library, 'cm');
 // @ts-expect-error Unknown drawing mode.
 svgDocument(design, 'other');
 // @ts-expect-error Group membership uses component IDs, not component objects.
 createGroup(design, 'actions', 'Action buttons', [component]);
-// @ts-expect-error Version-one design is the current contract.
-const invalid: Design = { ...defaultDesign(), version: 2 };
+// @ts-expect-error Unsupported future design version.
+const invalid: Design = { ...defaultDesign(), version: 7 };
 void invalid;

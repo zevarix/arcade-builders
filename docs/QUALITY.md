@@ -6,13 +6,13 @@ Validate retains the required `test` check and runs Chromium on every PR with st
 
 The initial Chromium model/export unit coverage baseline is 97.14% lines, 86.57% branches and 98.73% functions. The coverage regression limits are 95%, 84% and 95% respectively. The remaining uncovered PNG rendering paths are exercised in browser tests; Node coverage is not whole-application browser coverage. Review missed paths before tightening limits.
 
-Axe checks default editor light/dark, the group layout dialog, handbook home light/dark, and a mobile handbook guide. Automated violations fail the check. Incomplete rules need manual assessment, especially contrast on dynamic SVG and across all 122 palettes. No WCAG conformance claim follows from a green scan. Existing keyboard, pointer, touch, export and saved-design tests remain in place.
+Axe checks default editor light/dark, the group layout dialog, handbook home light/dark, and a mobile handbook guide. Automated violations fail the check. Incomplete rules need manual assessment, especially contrast on dynamic SVG and across all 123 palettes. No WCAG conformance claim follows from a green scan. Existing keyboard, pointer, touch, export and saved-design tests remain in place.
 
 Measure actual static assets rather than enforce unstable shared-runner timing: the initial editor asset allowlist has a 600 KiB uncompressed budget and the lazy PDF library has a separate 600 KiB limit. Both assembled site-base tests enforce these budgets. Adjust only after reviewing the measured baseline and the value of a change. Failure screenshots from isolated test contexts are retained for five days in Actions; no user projects or real personal data.
 
 ## Property-based testing
 
-The pinned fast-check development dependency exercises the real model and export
+The real fuzz suite is model.fuzz.test.ts (native ESM under the root package); the current OpenSSF detector recognizes .ts but not .mts. All compiler, lint and CI checks apply to it. The pinned fast-check development dependency exercises the real model and export
 code with generated valid designs, arbitrary JSON, malformed nested values,
 group translations and membership changes, layout geometry, and Unicode/XML
 edge cases. It runs seven properties at 300 successful generated cases each, plus
@@ -28,12 +28,23 @@ points forbidden in XML 1.0. The exporter replaces those code points with the
 Unicode replacement character without modifying the design or JSON. Valid
 supplementary Unicode characters and escaped markup remain intact.
 
+## Handbook appearance
+
+The two-state selector uses the exact upstream Zevarix Themes shared CSS.
+Both assembled site-base checks exercise fresh system Light/Dark defaults,
+legacy Auto, explicit preference persistence across navigation/reload, keyboard
+activation, the sliding indicator, reduced motion, stable midnight navigation,
+and mobile synchronization/overflow. The main reading surfaces and accent
+colors must match Arcade Midnight in each mode. Axe checks also cover the
+hardware reference and mobile guide; incomplete color-contrast rules remain
+subject to manual review.
+
 ## Public site health
 
 The public-site workflow runs after a successful main Validate workflow, daily, and on manual dispatch. It reads trusted main only, not artifacts of another workflow. It checks the actual public sitemap, robots, llms.txt, design example, canonical routes, rendered editor and handbook search. Secure runs additionally verify a locally saved group in a fresh isolated browser and HTTP/www redirects.
 
 Issue #3 owns the certificate cutover. If that issue remains open and TLS fails specifically for a certificate error, the check explicitly reports HTTPS as blocked and performs a separate read-only HTTP check of public content. It never ignores TLS errors or sends designs over HTTP. Once #3 closes, HTTPS failure fails the smoke check. No automated issue creation or repeated comments.
 
-A daily or manual source audit checks a rotating six-link batch from the curated handbook source register. Only HTTPS requests are used, with limited redirects to the register's approved hosts, bounded timeouts, pacing and confirmation of hard 404/410 responses. Timeout/rate-limit/403 responses are inconclusive; confirmed missing sources fail the check for maintainer review. This is not a license, accuracy or manufacturer-availability audit.
+A daily or manual source audit checks a rotating six-link batch from the curated handbook source register and the exact manufacturer drawings and specifications in the hardware catalog. Only HTTPS requests are used, with limited redirects to the register's approved hosts, bounded timeouts, pacing and confirmation of hard 404/410 responses. Timeout/rate-limit/403 responses are inconclusive; confirmed missing sources fail the check for maintainer review. This is not a license, accuracy or manufacturer-availability audit.
 
 See the corresponding Actions run summaries for actual results. A green build without a successful deployment smoke is not proof of a working website.

@@ -2,6 +2,9 @@ import { readFile, writeFile, readdir, mkdir } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import { defaultDesign, createGroup, normalizeDesign } from '../.build/editor/model.mjs';
 import { monetization } from '../config/monetization.mts';
+import { hardwareCatalog, validateCatalog } from '../hardware/catalog.mts';
+import { controlDeckCatalog, validateControlDeckCatalog } from '../hardware/deck-catalog.mts';
+import { renderHardwareReference } from './hardware-reference.mts';
 
 const allowed = new Set([
   'https://arcade.builders/docs/',
@@ -48,6 +51,14 @@ const description = (html: string) =>
 const cleanMd = (s: string) => s.replace(/[\r\n]+/g, ' ').replace(/([\\[\]])/g, '\\$1');
 
 export async function writeDiscovery(output: string): Promise<void> {
+  validateCatalog(hardwareCatalog);
+  validateControlDeckCatalog(controlDeckCatalog);
+  const reference = new URL(
+    '../handbook/src/content/docs/reference/hardware-profiles.md',
+    import.meta.url,
+  );
+  if ((await readFile(reference, 'utf8')) !== renderHardwareReference())
+    throw Error('Hardware reference is stale');
   const docDir = join(output, 'docs');
   const docsBase = canonical(await readFile(join(docDir, 'index.html'), 'utf8'));
   if (!allowed.has(docsBase)) throw Error('Unexpected handbook canonical origin: ' + docsBase);
@@ -106,13 +117,35 @@ export async function writeDiscovery(output: string): Promise<void> {
     new URL('examples/fight-stick.json', siteRoot).href +
     '): A version-one six-button fight stick with an action-button group.\n- [JSON schema](' +
     new URL('design.schema.json', siteRoot).href +
-    '): Shape and range constraints; application validation also checks cross-field and membership rules.\n- [Source repository](https://github.com/zevarix/arcade-builders): MIT-licensed source, issues and engineering guidance.\n';
+    '): Version-one shape and range constraints. Application validation also checks cross-field and membership rules.\n- [Version-two JSON schema](' +
+    new URL('design-v2.schema.json', siteRoot).href +
+    '): Extended controls, independent nullable circular panel openings.\n- [Version-three JSON schema](' +
+    new URL('design-v3.schema.json', siteRoot).href +
+    '): Measured holes and slots.\n- [Version-four JSON schema](' +
+    new URL('design-v4.schema.json', siteRoot).href +
+    '): Independent or group-linked rounded panel pockets.\n- [Version-five JSON schema](' +
+    new URL('design-v5.schema.json', siteRoot).href +
+    '): Component-relative offset recesses.\n- [Version-six JSON schema](' +
+    new URL('design-v6.schema.json', siteRoot).href +
+    '): Measured mounting plates, separate from cuts.\n- [Manufacturer hardware catalog](' +
+    new URL('hardware-catalog.json', siteRoot).href +
+    '): Manufacturer-documented dimensions in millimeters, explicit unknowns, no physical fit qualification.\n- [Control-deck research catalog](' +
+    new URL('control-deck-catalog.json', siteRoot).href +
+    '): Trackball and spinner evidence, configuration alternatives and explicit unknowns.\n- [Source repository](https://github.com/zevarix/arcade-builders): MIT-licensed source, issues and engineering guidance.\n';
   for (const [heading, prefix] of sections) {
     llms += '\n## ' + heading + '\n\n';
     for (const p of pages.filter((p) => p.path.startsWith(prefix)))
       llms += '- [' + cleanMd(p.title) + '](' + p.url + '): ' + cleanMd(p.description) + '\n';
   }
   await writeFile(join(output, 'llms.txt'), llms);
+  await writeFile(
+    join(output, 'hardware-catalog.json'),
+    JSON.stringify(hardwareCatalog, null, 2) + '\n',
+  );
+  await writeFile(
+    join(output, 'control-deck-catalog.json'),
+    JSON.stringify(controlDeckCatalog, null, 2) + '\n',
+  );
   await mkdir(join(output, 'examples'), { recursive: true });
   const sample = normalizeDesign(
     createGroup(defaultDesign(), 'action-buttons', 'Action buttons', [

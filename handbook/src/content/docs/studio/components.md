@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-The **Controls** section offers joystick, action button and auxiliary button components. These are generic planning objects rather than a manufacturer parts catalog.
+The **Controls** section offers joystick, action button, auxiliary button, trackball and spinner components. These start as generic planning objects. Action and auxiliary buttons can optionally use a documented manufacturer reference.
 
 ## Add and edit
 
@@ -14,6 +14,68 @@ Use the appropriate add button to insert a component. Select it in the list or o
 Set the outer diameter to the actual visible envelope rather than assuming it equals the mounting hole. A 30 mm designation may describe a hole even when the flange is wider. Set the hole from the component's drawing or a test fit.
 
 Duplicate creates a separate component that can be changed independently. It does not automatically join the original's group.
+
+### Compact auxiliary buttons
+
+Choose **+ Aux 24 mm** to add a compact auxiliary using the existing documented Seimitsu PS-14-DN reference (24 mm nominal mounting hole, 26.7 mm outer flange). The drawing does not establish allowable panel thickness or minimum thread engagement. Verify the actual part, nut and effective mounting stack; adding a compact control is not a fit approval. The original **+ Aux** retains its existing generic size. For another model, choose a documented reference or enter actual measured dimensions. Smaller 12/16 mm switches require their own mounting evidence.
+
+### Trackballs and spinners
+
+Choose **+ Trackball** or **+ Spinner**. The initial visible size is illustrative, not a manufacturer fit specification. Set the visible ball/knob diameter independently of the actual circular panel opening. Leave the hole field blank if the opening is unknown; known openings may be larger than the visible control. The Hole centers view marks unknown openings and the drilling exports omit them. The inspector links to the manufacturer research. No complete mounting pattern or underside clearance is generated.
+
+Use **Choose hardware reference** to preview a model and configuration. For U-Trak, choose trim configuration and the specific published inch or millimeter opening, including the separate 90 mm alternate. The source uses rounded or inconsistent mixed-unit labels, so the editor does not silently convert one label into the other. For SpinTrak, select a visible knob or mini-wheel diameter (the latter is a circular envelope only). Applying retains your existing opening because the bore is undocumented; blank remains unknown. Flyweight choice and installed clearances are not modeled. Review the source and thickness warnings before applying. **Clear reference** keeps the saved geometry; manual changes are flagged, not reverted.
+
+Adding either control creates a version-two design. Move, group, duplicate, recolor and undo it as with other controls. Save JSON for a portable backup; older editors cannot open version-two files.
+
+## Apply a documented button reference
+
+Select an action or auxiliary button and choose **Choose hardware reference**. Select the manufacturer and model to preview the nominal hole and, where documented, flange diameter. Review the source, panel thickness comparison and unresolved measurements. For a model with no documented flange, the editor retains your outer diameter; a hole larger than that diameter cannot be applied.
+
+**Apply reference** changes only the selected button's hole, documented flange (if known) and reference ID, as one undoable edit. It never changes centers, groups or colors. A panel outside the documented mounting range is a planning warning, not a fit check: a routed or layered panel may require a different mounting arrangement. Confirm the actual mounting stack, retained hardware and connector clearance before cutting.
+
+You can edit the dimensions afterward. If they differ from the known reference, the inspector flags the difference. **Clear reference** removes the reference ID while keeping your dimensions. Saved dimensions are never silently recalculated, even if a catalog record changes. A reference with an unknown ID remains visible but inert. See the [hardware profile library](../../reference/hardware-profiles/) for sources and limits.
+
+## Button-face symbols and legends
+
+Select an action or auxiliary button. In **Button face**, choose a built-in symbol, such as Start, Coin, Player 1/2, Home, Guide, Share, View, Select, Pause, Menu, Exit, an arrow, volume or power. Or choose **Custom text** and enter one to eight printable ASCII characters. The preview shows the selected button's actual face and rim colors. Auto contrast picks black or white against the face; you can override it with either color. Choose **None** to remove the legend.
+
+Each choice is an undoable edit. Legends are decorative only: the component name, positions, dimensions, hardware reference and electrical mapping do not change. The layout canvas and SVG/PNG layout exports show the artwork; Hole centers and drilling exports do not. The PDF schedule identifies the legend separately from the component name. Save JSON to retain legends.
+
+## Recess thickness advisories
+
+In **Underside clearance**, referenced controls with documented thickness limits show a marker at the control center when the full panel (or planned local material at a measured recess) exceeds that limit. `R` reports the minimum arithmetic reduction in millimeters; `?` means verify an unknown or conflicting limit, and `!` identifies a panel below a documented minimum. The notes retain the manufacturer limit and measured center. A suitable Forstner bit may create a measured round recess; a router may suit a larger or shaped pocket. Tool diameter, pocket geometry, local layered stack, fastener seating and remaining material strength must be verified separately. These are advisory markers, not cuts; no panel thickness or saved geometry changes. Conflicting published U-Trak unit limits are reported separately rather than choosing a target. Unknown limits never produce a numeric depth. Unreferenced controls have no thickness advisory; absence of a marker does not mean fit is verified.
+
+## Measure a mounting plate
+
+Choose **Edit mounting plate** under Underside clearance. Enter the actual rectangular width/depth, center offsets from the control, clockwise orientation, and material thickness if known. The plate follows the control and duplicates with it. The preview and underside drawing show the rotated outline separately from the recesses and panel openings. Projected interference against the panel boundary, other plates, other primary openings and measured housing footprints produces warnings. An overlap with the plate's own housing or opening is intentional and not assessed. No positive installed clearance or plate-to-fastener association is inferred; verify mounting plane, retainer seating, tool access and service clearance. Plates never appear as drilling contours.
+
+## Measured mounting holes and slots
+
+Select **Edit mounting holes / slots** under Underside clearance. Add a through or blind circle or round-ended slot; enter the measured diameter (slot width) and signed X/Y offsets relative to the control center. A slot also needs overall end-to-end length (greater than width) and clockwise angle from the positive X axis, from 0° up to but not including 180°. The preview uses these exact measurements. Blind holes additionally require depth measured upward from the original panel underside (not a recess floor). Add or remove rows and review the warnings before applying. No dimensions are inferred from unsigned manufacturer spacing. Version-three designs preserve these features through moves, duplication, undo and share.
+
+Only explicit through features appear in Hole centers; blind features appear in Underside clearance with B depth labels. The PDF records both operations separately. Projected contact, panel-edge interference and overlapping recesses prevent a positive local thickness assessment. Unknown openings, fastener seating, installed depth, strength, tool access and actual hardware still require verification. This is not a qualified pattern.
+
+## Plan a shared or manual panel pocket
+
+In Underside clearance, select **Panel pockets**. Choose a new pocket, enter its center, width, height, corner radius and depth; a circle has equal sides and radius half its width. Choose Manual — independent to keep it separate from groups, or attach it to a group. **Group pocket** in Arrangement opens the same editor. Position suggestions are not measured pocket dimensions. Blue openings are fully contained, red indicates a projected conflict. Partial or unknown openings, unrelated controls in group pockets, touching pockets, individual recesses or mounting features can withhold local thickness assessments. The remaining material applies to fully contained known primary openings only, not every member of a group. No minimum safe material, tool size, actual seating or physical fit is inferred.
+
+Individual component recesses remain available. A shared pocket never automatically connects or removes them. Group movement translates an attached pocket and group duplication copies it once; detached/manual pockets remain fixed. Clear or detach a group pocket before ungrouping.
+
+## Connect measured pockets
+
+In Underside clearance, choose **Connect pockets** after creating at least two individual recesses or panel pockets. Select exactly the original pockets to replace. They must be separate, have identical depths and share the same group or independent ownership. The proposed rounded envelope preserves every original contour; change its corner radius if needed. The preview identifies the original and proposed shapes, gross added footprint area and nominal additional volume (not adjusted for existing openings). Conflicts or newly covered unselected openings block replacement. Fastener holes and slots are not connected or removed. Apply replaces only the selected recesses in one undoable edit. An independent replacement no longer follows an individual component; a group-owned replacement moves with that group. Verify hardware, material and tool access before machining.
+
+## Plan a measured recess
+
+Select a control with a known through-opening, then **Edit recess** under Underside clearance. Enter the measured diameter and depth of a circular pocket from the bottom of the panel. X/Y offsets move the pocket relative to the control center without moving the opening; both zero retains a centered pocket. The entire known opening must remain inside the pocket with positive margin. The cross-section follows the offset direction and shows remaining material. No values are guessed from the manufacturer's maximum thickness. A pocket must be wider than the through-opening and shallower than the panel; changing the panel thickness or opening cannot silently invalidate these constraints. Cancel or **Clear recess** without changing the through-opening.
+
+The underside view identifies the pocket with a dashed circle and P depth label, and reports conflicts with the panel outline and other planned recesses/openings. Reference checks compare planned local material thickness when there is no detected conflict. This is only geometric arithmetic: the actual retainer contact area, layered construction, unknown hardware clearance, tool clearance and strength must still be verified. Do not use the plan as a machining approval. Recesses travel with the component. Centered recesses use version two or later; offset recesses use version five.
+
+## Measure underside clearance
+
+Select any control and choose **Edit measured footprint**. Enter a rectangle enclosing the actual housing and required mounting, cable and moving-part space. Width and depth are independent of the visible control. X/Y offsets describe the rectangle's center relative to the control center, positive right and toward the player. Height is measured down from the panel underside; leave it blank when unknown. The rectangle stays aligned with the panel axes.
+
+The dialog previews projection warnings before **Apply footprint**. Selecting **Underside clearance** in the View menu shows the rectangles; red indicates overlapping/touching projections or a footprint beyond the rounded panel outline. Even non-overlapping rectangles do not establish physical fit. Measure all relevant hardware and verify the finished enclosure and cable paths. **Clear footprint** restores the unknown state. Applying a footprint opts into design version two; undo, movement, grouping and duplication retain the entered dimensions. No mounting holes or catalog-derived housing sizes are inferred.
 
 ## Move accurately
 

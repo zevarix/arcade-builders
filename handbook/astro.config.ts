@@ -19,6 +19,9 @@ export default defineConfig({
       components: {
         MarkdownContent: './src/components/MarkdownContent.astro',
         Search: './src/components/Search.astro',
+        SocialIcons: './src/components/SocialIcons.astro',
+        ThemeProvider: './src/components/ThemeProvider.astro',
+        ThemeSelect: './src/components/ThemeSelect.astro',
       },
       head: [
         {
@@ -40,7 +43,11 @@ export default defineConfig({
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/zevarix/arcade-builders' },
       ],
-      customCss: ['./src/styles/theme.css'],
+      customCss: [
+        '../vendor/handbook-theme.css',
+        '../vendor/mode-control.css',
+        './src/styles/theme.css',
+      ],
       sidebar: [
         { label: 'Open controller studio', link: editor },
         {

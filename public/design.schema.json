@@ -81,8 +81,86 @@
           },
           "rim": {
             "$ref": "#/$defs/color"
+          },
+          "hardwareProfileId": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "description": "Optional documented button reference; exact saved geometry is authoritative. Unknown safe IDs are retained, not resolved to external content."
+          },
+          "legend": {
+            "description": "Optional decorative button-face artwork only. Safe unknown icon IDs are preserved but not rendered.",
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["kind", "id", "ink"],
+                "properties": {
+                  "kind": {
+                    "const": "icon"
+                  },
+                  "id": {
+                    "type": "string",
+                    "maxLength": 40,
+                    "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                  },
+                  "ink": {
+                    "enum": ["auto", "black", "white"]
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["kind", "text", "ink"],
+                "properties": {
+                  "kind": {
+                    "const": "text"
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 8,
+                    "pattern": "^[ -~]+$"
+                  },
+                  "ink": {
+                    "enum": ["auto", "black", "white"]
+                  }
+                }
+              }
+            ]
           }
-        }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "stick"
+                }
+              }
+            },
+            "then": {
+              "not": {
+                "required": ["hardwareProfileId"]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "not": {
+                    "enum": ["button", "auxiliary"]
+                  }
+                }
+              }
+            },
+            "then": {
+              "not": {
+                "required": ["legend"]
+              }
+            }
+          }
+        ]
       }
     },
     "groups": {
@@ -108,6 +186,13 @@
           }
         }
       }
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "pattern": "^(?=.*\\S)[^\\u0000-\\u001F\\u007F]+$",
+      "description": "Optional display title; metadata only, omitted when untitled."
     }
   },
   "$defs": {

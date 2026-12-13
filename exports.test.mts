@@ -1,8 +1,22 @@
 import test from 'node:test';
+import { storeZip } from './.build/editor/editor/archive.mjs';
+import { readStoredZip } from './tests/archive-reader.mts';
 import assert from 'node:assert/strict';
 import * as pdf from 'pdf-lib';
-import { defaultDesign, createPart } from './.build/editor/model.mjs';
-import { buildPlan, pngDimensions } from './.build/editor/exports.mjs';
+import {
+  defaultDesign,
+  createPart,
+  setUndersideEnvelope,
+  setRecessPocket,
+  setMountingPlate,
+  setMountingHoles,
+  setPanelPockets,
+  setDesignTitle,
+  svgDocument,
+} from './.build/editor/model.mjs';
+import { buildPlan, pngDimensions, exportSvg } from './.build/editor/exports.mjs';
+import { applyDeckReference } from './.build/editor/hardware/deck-profiles.mjs';
+import { applyButtonProfile } from './.build/editor/hardware/button-profiles.mjs';
 void test('PNG dimensions preserve aspect ratio and bound maximum size', () => {
   assert.deepEqual(pngDimensions(defaultDesign()), { width: 3000, height: 2000 });
   const d = defaultDesign();
@@ -26,4 +40,433 @@ void test('large and invalid layouts paginate safely, including Unicode labels',
   const data = await buildPlan(d, pdf, 'mm');
   const doc = await pdf.PDFDocument.load(data);
   assert.ok(doc.getPageCount() > 4);
+});
+
+void test('PDF includes component-specific hardware reference notices', async () => {
+  const design = applyButtonProfile(defaultDesign(), 'b1', 'sanwa-obsf-30');
+  const data = await buildPlan(design, pdf, 'in');
+  const doc = await pdf.PDFDocument.load(data);
+  const contents: string[] = [];
+  for (const page of doc.getPages()) {
+    const streams = page.node.Contents();
+    const objects =
+      streams instanceof pdf.PDFArray
+        ? streams.asArray().map((entry) => doc.context.lookup(entry))
+        : [streams];
+    for (const stream of objects) {
+      if (stream instanceof pdf.PDFRawStream) {
+        const operators = Buffer.from(pdf.decodePDFRawStream(stream).decode()).toString('ascii');
+        for (const match of operators.matchAll(/<([a-f0-9]+)> Tj/gi)) {
+          contents.push(Buffer.from(match[1] ?? '', 'hex').toString('latin1'));
+        }
+      }
+    }
+  }
+  const text = contents.join(' ');
+  assert.match(text, /Button 1 \(Sanwa Denshi OBSF-30\)/);
+  assert.match(text, /flange diameter is unknown/);
+  assert.match(text, /outside the documented maximum 3.9 mm/);
+  assert.match(text, /Physical fit is not tested/);
+});
+
+void test('extended PDF schedules retain unknown component centers without inventing holes', async () => {
+  const base = defaultDesign();
+  const ball = { ...createPart('trackball', 'ball', 4, 9), hole: 3.25 };
+  const dial = createPart('spinner', 'dial', 14, 9);
+  const data = await buildPlan({ ...base, version: 2, parts: [ball, dial] }, pdf, 'in');
+  const doc = await pdf.PDFDocument.load(data);
+  const contents: string[] = [];
+  for (const page of doc.getPages()) {
+    const streams = page.node.Contents();
+    const objects =
+      streams instanceof pdf.PDFArray
+        ? streams.asArray().map((entry) => doc.context.lookup(entry))
+        : [streams];
+    for (const stream of objects)
+      if (stream instanceof pdf.PDFRawStream) {
+        const operators = Buffer.from(pdf.decodePDFRawStream(stream).decode()).toString('ascii');
+        for (const match of operators.matchAll(/<([a-f0-9]+)> Tj/gi))
+          contents.push(Buffer.from(match[1] ?? '', 'hex').toString('latin1'));
+      }
+  }
+  const text = contents.join(' ');
+  assert.match(text, /Component center schedule/);
+  assert.match(text, /1 trackball\(s\).*1 spinner\(s\)/);
+  assert.match(text, /Trackball 4 9 3\.25 3/);
+  assert.match(text, /Spinner 14 9 Unknown 1\.5/);
+  assert.match(text, /Panel opening unknown; omitted from drilling exports/);
+  assert.match(text, /User-entered circular opening is provisional/);
+});
+
+void test('PDF schedules identify decorative legends separately from component names and holes', async () => {
+  const design = defaultDesign();
+  const b = design.parts.find((p) => p.id === 'b1');
+  assert.ok(b);
+  b.legend = { kind: 'icon', id: 'play', ink: 'auto' };
+  const doc = await pdf.PDFDocument.load(await buildPlan(design, pdf, 'in'));
+  const contents: string[] = [];
+  for (const page of doc.getPages()) {
+    const streams = page.node.Contents();
+    const objects =
+      streams instanceof pdf.PDFArray
+        ? streams.asArray().map((entry) => doc.context.lookup(entry))
+        : [streams];
+    for (const stream of objects)
+      if (stream instanceof pdf.PDFRawStream) {
+        const operators = Buffer.from(pdf.decodePDFRawStream(stream).decode()).toString('ascii');
+        for (const match of operators.matchAll(/<([a-f0-9]+)> Tj/gi))
+          contents.push(Buffer.from(match[1] ?? '', 'hex').toString('latin1'));
+      }
+  }
+  assert.match(contents.join(' '), /Button 1 Face legend: Start \/ play 9\.4 5\.45 1\.125 1\.32/);
+});
+
+void test('PDF records selected deck configurations and unresolved mounting evidence', async () => {
+  const base = defaultDesign();
+  const raw = {
+    ...base,
+    version: 2 as const,
+    parts: [createPart('trackball', 'ball', 4, 9), createPart('spinner', 'dial', 14, 9)],
+  };
+  const design = applyDeckReference(
+    applyDeckReference(raw, 'ball', 'ultimarc-u-trak', 'with-trim-mm'),
+    'dial',
+    'ultimarc-spintrak',
+    'large',
+  );
+  const doc = await pdf.PDFDocument.load(await buildPlan(design, pdf, 'in'));
+  const contents: string[] = [];
+  for (const page of doc.getPages()) {
+    const streams = page.node.Contents();
+    const objects =
+      streams instanceof pdf.PDFArray
+        ? streams.asArray().map((entry) => doc.context.lookup(entry))
+        : [streams];
+    for (const stream of objects)
+      if (stream instanceof pdf.PDFRawStream) {
+        const operators = Buffer.from(pdf.decodePDFRawStream(stream).decode()).toString('ascii');
+        for (const match of operators.matchAll(/<([a-f0-9]+)> Tj/gi))
+          contents.push(Buffer.from(match[1] ?? '', 'hex').toString('latin1'));
+      }
+  }
+  const text = contents.join(' ');
+  assert.match(text, /Ultimarc U-Trak FlushMount Arcade Trackball/);
+  assert.match(text, /Published unit limits disagree/);
+  assert.match(text, /No fastener holes generated/);
+  assert.match(text, /Ultimarc SpinTrak Rotary Control/);
+  assert.match(text, /mounting bore is undocumented/);
+});
+
+void test('PDF reports measured projected envelopes, unknown heights and conflicts without adding cuts', async () => {
+  let d = setUndersideEnvelope(defaultDesign(), 'b1', {
+    width: 3,
+    depth: 2.5,
+    offsetX: 0.25,
+    offsetY: -0.25,
+    height: 2,
+  });
+  d = setUndersideEnvelope(d, 'b2', { width: 3, depth: 2.5, offsetX: 0, offsetY: 0, height: null });
+  const doc = await pdf.PDFDocument.load(await buildPlan(d, pdf, 'in'));
+  const contents: string[] = [];
+  for (const page of doc.getPages()) {
+    const streams = page.node.Contents();
+    const objects =
+      streams instanceof pdf.PDFArray
+        ? streams.asArray().map((entry) => doc.context.lookup(entry))
+        : [streams];
+    for (const stream of objects)
+      if (stream instanceof pdf.PDFRawStream) {
+        const operators = Buffer.from(pdf.decodePDFRawStream(stream).decode()).toString('ascii');
+        for (const match of operators.matchAll(/<([a-f0-9]+)> Tj/gi))
+          contents.push(Buffer.from(match[1] ?? '', 'hex').toString('latin1'));
+      }
+  }
+  const text = contents.join(' ');
+  assert.match(text, /Underside projection - not cuts/);
+  assert.match(text, /7 footprint\(s\) unknown/);
+  assert.match(text, /Button 1: underside footprint 3 in x 2.5 in/);
+  assert.match(text, /height below panel Unknown/);
+  assert.match(text, /Button 1 \/ Button 2 underside envelopes overlap or touch/);
+});
+
+void test('named PDF includes visible title and supports long Unicode metadata', async () => {
+  const d = setDesignTitle(defaultDesign(), 'Compact controller & test');
+  const doc = await pdf.PDFDocument.load(await buildPlan(d, pdf, 'in'));
+  assert.equal(doc.getTitle(), 'Compact controller & test - Arcade Builders build plan');
+  const contents: string[] = [];
+  for (const page of doc.getPages()) {
+    const streams = page.node.Contents();
+    const objects =
+      streams instanceof pdf.PDFArray
+        ? streams.asArray().map((entry) => doc.context.lookup(entry))
+        : [streams];
+    for (const stream of objects)
+      if (stream instanceof pdf.PDFRawStream) {
+        const operators = Buffer.from(pdf.decodePDFRawStream(stream).decode()).toString('ascii');
+        for (const match of operators.matchAll(/<([a-f0-9]+)> Tj/gi))
+          contents.push(Buffer.from(match[1] ?? '', 'hex').toString('latin1'));
+      }
+  }
+  assert.match(contents.join(' '), /Layout: Compact controller & test/);
+  const long = '日本語 ' + 'W'.repeat(96);
+  const unicode = await pdf.PDFDocument.load(await buildPlan(setDesignTitle(d, long), pdf, 'mm'));
+  assert.equal(unicode.getTitle(), long + ' - Arcade Builders build plan');
+  assert.ok(unicode.getPageCount() >= 2);
+});
+
+void test('stored ZIP writer produces independently readable files and rejects unsafe names', async () => {
+  const first = new TextEncoder().encode('{"title":"Test"}');
+  const second = new Uint8Array([0, 1, 128, 255]);
+  const zip = await storeZip([
+    { name: 'design.json', data: first },
+    { name: 'preview.png', data: second },
+  ]).arrayBuffer();
+  const entries = readStoredZip(Buffer.from(zip));
+  assert.deepEqual(entries.get('design.json'), Buffer.from(first));
+  assert.deepEqual(entries.get('preview.png'), Buffer.from(second));
+  for (const name of ['../design.json', 'a/b.json', 'a\\b.json', 'a..b.json', '<bad>.json'])
+    assert.throws(() => storeZip([{ name, data: first }]), /filename/);
+  assert.throws(
+    () =>
+      storeZip([
+        { name: 'test.json', data: first },
+        { name: 'test.json', data: second },
+      ]),
+    /duplicate/,
+  );
+  assert.throws(() => storeZip([]), /count/);
+});
+
+void test('recess notes appear in clearance exports and PDF but not drilling geometry', async () => {
+  const source = applyButtonProfile(defaultDesign(), 'b1', 'sanwa-obsf-30');
+  const view = exportSvg(source, 'clearance');
+  assert.match(view, /data-recess-advice="b1"/);
+  assert.match(view, /R 15\.15 mm/);
+  assert.match(view, /Forstner bit/);
+  assert.match(view, /NOT CUTS/);
+  assert.equal(exportSvg(source, 'drill'), svgDocument(source, 'drill'));
+  assert.equal(exportSvg(source, 'layout'), svgDocument(source, 'layout'));
+  assert.equal(exportSvg(defaultDesign(), 'clearance'), svgDocument(defaultDesign(), 'clearance'));
+  const doc = await pdf.PDFDocument.load(await buildPlan(source, pdf, 'in'));
+  const contents: string[] = [];
+  for (const page of doc.getPages()) {
+    const streams = page.node.Contents();
+    const objects =
+      streams instanceof pdf.PDFArray
+        ? streams.asArray().map((entry) => doc.context.lookup(entry))
+        : [streams];
+    for (const stream of objects)
+      if (stream instanceof pdf.PDFRawStream) {
+        const operators = Buffer.from(pdf.decodePDFRawStream(stream).decode()).toString('ascii');
+        for (const match of operators.matchAll(/<([a-f0-9]+)> Tj/gi))
+          contents.push(Buffer.from(match[1] ?? '', 'hex').toString('latin1'));
+      }
+  }
+  const text = contents.join(' ');
+  assert.match(text, /Recess advisory \(not a cut\)/);
+  assert.match(text, /Minimum local reduction by arithmetic: 15\.15 mm/);
+  assert.match(text, /Forstner bit/);
+  assert.match(text, /remaining material strength are unverified/);
+});
+
+void test('PDF and underside SVG retain explicit blind-pocket measurements', async () => {
+  const d = setRecessPocket(applyButtonProfile(defaultDesign(), 'b1', 'sanwa-obsf-30'), 'b1', {
+    diameter: 1.5,
+    depth: 0.625,
+  });
+  const svg = exportSvg(d, 'clearance');
+  assert.match(svg, /data-recess-pocket="b1"/);
+  assert.match(svg, /P 15\.875 mm/);
+  assert.doesNotMatch(exportSvg(d, 'drill'), /data-recess-pocket/);
+  const doc = await pdf.PDFDocument.load(await buildPlan(d, pdf, 'in'));
+  const contents: string[] = [];
+  for (const page of doc.getPages()) {
+    const streams = page.node.Contents();
+    const objects =
+      streams instanceof pdf.PDFArray
+        ? streams.asArray().map((entry) => doc.context.lookup(entry))
+        : [streams];
+    for (const stream of objects)
+      if (stream instanceof pdf.PDFRawStream) {
+        const operators = Buffer.from(pdf.decodePDFRawStream(stream).decode()).toString('ascii');
+        for (const match of operators.matchAll(/<([a-f0-9]+)> Tj/gi))
+          contents.push(Buffer.from(match[1] ?? '', 'hex').toString('latin1'));
+      }
+  }
+  const text = contents.join(' ');
+  assert.match(text, /planned blind recess/);
+  assert.match(text, /diameter 1\.5 in, depth below underside 0\.625 in/);
+  assert.match(text, /remaining material 0\.125 in/);
+  assert.match(text, /structural strength/);
+});
+
+void test('PDF distinguishes through and blind mounting operations with measured centers and depths', async () => {
+  const d = setMountingHoles(defaultDesign(), 'stick', [
+    { kind: 'through', diameter: 0.125, offsetX: -1.5, offsetY: -1.5 },
+    { kind: 'blind', diameter: 0.2, offsetX: 1.5, offsetY: 1.5, depth: 0.25 },
+  ]);
+  const doc = await pdf.PDFDocument.load(await buildPlan(d, pdf, 'in'));
+  const contents: string[] = [];
+  for (const page of doc.getPages()) {
+    const streams = page.node.Contents();
+    const objects =
+      streams instanceof pdf.PDFArray
+        ? streams.asArray().map((entry) => doc.context.lookup(entry))
+        : [streams];
+    for (const stream of objects)
+      if (stream instanceof pdf.PDFRawStream) {
+        const operators = Buffer.from(pdf.decodePDFRawStream(stream).decode()).toString('ascii');
+        for (const match of operators.matchAll(/<([a-f0-9]+)> Tj/gi))
+          contents.push(Buffer.from(match[1] ?? '', 'hex').toString('latin1'));
+      }
+  }
+  const text = contents.join(' ');
+  assert.match(
+    text,
+    /mounting hole 1: through mounting hole, center X 2\.75 in, Y 4\.6 in, diameter 0\.125 in/,
+  );
+  assert.match(
+    text,
+    /mounting hole 2: blind from underside, depth 0\.25 in, center X 5\.75 in, Y 7\.6 in, diameter 0\.2 in/,
+  );
+});
+
+void test('PDF draws round-ended through slots and records both operation schedules', async () => {
+  const d = setMountingHoles(defaultDesign(), 'stick', [
+    {
+      kind: 'through',
+      diameter: 0.2,
+      offsetX: -1.5,
+      offsetY: -1.5,
+      slot: { length: 0.8, angle: 45 },
+    },
+    {
+      kind: 'blind',
+      diameter: 0.25,
+      offsetX: 1.5,
+      offsetY: 1.5,
+      depth: 0.25,
+      slot: { length: 1, angle: 90 },
+    },
+  ]);
+  const doc = await pdf.PDFDocument.load(await buildPlan(d, pdf, 'in'));
+  const contents: string[] = [];
+  for (const page of doc.getPages()) {
+    const streams = page.node.Contents();
+    const objects =
+      streams instanceof pdf.PDFArray
+        ? streams.asArray().map((entry) => doc.context.lookup(entry))
+        : [streams];
+    for (const stream of objects)
+      if (stream instanceof pdf.PDFRawStream) {
+        const operators = Buffer.from(pdf.decodePDFRawStream(stream).decode()).toString('ascii');
+        for (const match of operators.matchAll(/<([a-f0-9]+)> Tj/gi))
+          contents.push(Buffer.from(match[1] ?? '', 'hex').toString('latin1'));
+      }
+  }
+  const text = contents.join(' ');
+  assert.match(text, /mounting slot 1: through mounting slot/);
+  assert.match(text, /width 0\.2 in, overall length 0\.8 in, angle 45 deg clockwise/);
+  assert.match(text, /mounting slot 2: blind from underside, depth 0\.25 in/);
+  assert.match(text, /width 0\.25 in, overall length 1 in, angle 90 deg clockwise/);
+});
+
+void test('PDF identifies independent and group-linked panel pocket operations', async () => {
+  const d = setPanelPockets(defaultDesign(), [
+    {
+      id: 'manual',
+      label: 'Manual pocket',
+      x: 5,
+      y: 3,
+      width: 2,
+      height: 2,
+      radius: 1,
+      depth: 0.25,
+    },
+  ]);
+  const doc = await pdf.PDFDocument.load(await buildPlan(d, pdf, 'in'));
+  const contents: string[] = [];
+  for (const page of doc.getPages()) {
+    const streams = page.node.Contents();
+    const objects =
+      streams instanceof pdf.PDFArray
+        ? streams.asArray().map((entry) => doc.context.lookup(entry))
+        : [streams];
+    for (const stream of objects)
+      if (stream instanceof pdf.PDFRawStream) {
+        const operators = Buffer.from(pdf.decodePDFRawStream(stream).decode()).toString('ascii');
+        for (const match of operators.matchAll(/<([a-f0-9]+)> Tj/gi))
+          contents.push(Buffer.from(match[1] ?? '', 'hex').toString('latin1'));
+      }
+  }
+  const text = contents.join(' ');
+  assert.match(text, /Manual pocket: planned blind panel pocket, center X 5 in, Y 3 in/);
+  assert.match(text, /width 2 in, height 2 in, corner radius 1 in/);
+  assert.match(text, /remaining material 0\.5 in/);
+  assert.match(text, /Independent manual pocket/);
+});
+
+void test('PDF reports the actual offset recess center rather than the primary opening', async () => {
+  const d = setRecessPocket(defaultDesign(), 'b1', {
+    diameter: 2,
+    depth: 0.5,
+    offset: { x: 0.125, y: -0.125 },
+  });
+  const part = d.parts.find((p) => p.id === 'b1');
+  assert.ok(part);
+  const doc = await pdf.PDFDocument.load(await buildPlan(d, pdf, 'in'));
+  const contents: string[] = [];
+  for (const page of doc.getPages()) {
+    const streams = page.node.Contents();
+    const objects =
+      streams instanceof pdf.PDFArray
+        ? streams.asArray().map((entry) => doc.context.lookup(entry))
+        : [streams];
+    for (const stream of objects)
+      if (stream instanceof pdf.PDFRawStream) {
+        const operators = Buffer.from(pdf.decodePDFRawStream(stream).decode()).toString('ascii');
+        for (const match of operators.matchAll(/<([a-f0-9]+)> Tj/gi))
+          contents.push(Buffer.from(match[1] ?? '', 'hex').toString('latin1'));
+      }
+  }
+  assert.ok(
+    contents
+      .join(' ')
+      .includes(
+        'planned blind recess, center X ' +
+          Math.round((part.x + 0.125) * 10000) / 10000 +
+          ' in, Y ' +
+          Math.round((part.y - 0.125) * 10000) / 10000 +
+          ' in',
+      ),
+  );
+});
+
+void test('PDF records measured plate dimensions and unknown thickness separately from cuts', async () => {
+  const d = setMountingPlate(defaultDesign(), 'stick', {
+    width: 3,
+    depth: 2,
+    offsetX: 0.25,
+    offsetY: 0,
+    angle: 45,
+    thickness: null,
+  });
+  const doc = await pdf.PDFDocument.load(await buildPlan(d, pdf, 'in'));
+  const contents: string[] = [];
+  for (const page of doc.getPages()) {
+    const streams = page.node.Contents();
+    const objects =
+      streams instanceof pdf.PDFArray
+        ? streams.asArray().map((entry) => doc.context.lookup(entry))
+        : [streams];
+    for (const stream of objects)
+      if (stream instanceof pdf.PDFRawStream) {
+        const operators = Buffer.from(pdf.decodePDFRawStream(stream).decode()).toString('ascii');
+        for (const match of operators.matchAll(/<([a-f0-9]+)> Tj/gi))
+          contents.push(Buffer.from(match[1] ?? '', 'hex').toString('latin1'));
+      }
+  }
+  const text = contents.join(' ');
+  assert.match(text, /mounting plate \(hardware, not a cut\), 3 in x 2 in/);
+  assert.match(text, /offsets X 0\.25 in, Y 0 in, angle 45 deg clockwise, thickness Unknown/);
 });

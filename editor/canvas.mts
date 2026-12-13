@@ -1,6 +1,23 @@
-import { inspectDesign } from '../model.mjs';
+import {
+  inspectDesign,
+  deckPlanningWarnings,
+  faceScale,
+  planningDiameter,
+  isDeckControl,
+  undersideProjection,
+  undersideCoverage,
+  machiningProjection,
+  projectedMounts,
+  mountingPath,
+  panelPocketProjection,
+  recessCenter,
+  plateProjection,
+} from '../model.mjs';
+import { hardwareReferenceWarnings } from '../hardware/button-profiles.mjs';
+import { deckReferenceWarnings } from '../hardware/deck-profiles.mjs';
+import { recessAdvisories } from '../hardware/recess-advice.mjs';
 import type { Design, Point } from '../model.mjs';
-import { $, el, shown } from './dom.mjs';
+import { $, el, shown, legendElement } from './dom.mjs';
 const svg = $('layout'),
   canvasRemove = $('canvas-remove');
 const parent = svg.parentElement;
@@ -126,6 +143,8 @@ export function drawCanvas(
 ): void {
   const { width: w, depth: h, radius, color, trim } = design.panel,
     drill = $('view').value === 'drill',
+    clearance = $('view').value === 'clearance',
+    neutral = drill || clearance,
     pad = Math.max(w, h) * 0.065 + 0.32;
   svg.setAttribute('viewBox', [-pad, -pad, w + pad * 2, h + pad * 2].join(' '));
   svg.setAttribute('role', 'group');
@@ -144,8 +163,8 @@ export function drawCanvas(
     el('path', {
       d: 'M1 0H0V1',
       fill: 'none',
-      stroke: drill ? '#999' : '#fff',
-      'stroke-opacity': drill ? 0.5 : 0.19,
+      stroke: neutral ? '#999' : '#fff',
+      'stroke-opacity': neutral ? 0.5 : 0.19,
       'stroke-width': 0.018,
     }),
   );
@@ -156,8 +175,8 @@ export function drawCanvas(
       width: w,
       height: h,
       rx: radius,
-      fill: drill ? '#fff' : color,
-      stroke: drill ? '#151515' : trim,
+      fill: neutral ? '#fff' : color,
+      stroke: neutral ? '#151515' : trim,
       'stroke-width': 0.09,
     }),
   );
@@ -240,12 +259,24 @@ export function drawCanvas(
   );
   svg.append(dim);
   const issues = inspectDesign(design);
+  const underside = undersideProjection(design);
+  const recess = machiningProjection(design);
+  const advice = clearance ? recessAdvisories(design) : [];
+  const plateReport = plateProjection(design);
+  const showUndersideChecks =
+    clearance || underside.rectangles.length > 0 || plateReport.plates.length > 0;
+  const references = [
+    ...hardwareReferenceWarnings(design),
+    ...deckPlanningWarnings(design),
+    ...deckReferenceWarnings(design),
+  ];
   for (const b of design.parts) {
     const r = b.diameter / 2,
-      hole = b.hole / 2;
+      hole = b.hole === null ? null : b.hole / 2;
     const g = el('g', {
       class: 'component',
       'data-id': b.id,
+      'data-kind': b.kind,
       'data-selected': b.id === selected,
       transform: 'translate(' + b.x + ' ' + b.y + ')',
       role: 'button',
@@ -256,7 +287,38 @@ export function drawCanvas(
     g.append(
       el('title', {}, b.label + ' — ' + shown(b.x) + ', ' + shown(b.y) + ' ' + $('units').value),
     );
-    if (drill) {
+    if (clearance) {
+      g.append(
+        el('circle', {
+          r,
+          fill: 'transparent',
+          stroke: '#64748b',
+          'stroke-dasharray': '.08 .08',
+          'stroke-width': 0.025,
+        }),
+        el('circle', { r: 0.06, fill: '#334155' }),
+      );
+      const a = advice.find((item) => item.partId === b.id);
+      if (a)
+        g.append(
+          el(
+            'text',
+            {
+              'data-recess-advice': b.id,
+              y: -0.12,
+              'text-anchor': 'middle',
+              'font-size': Math.min(0.35, b.diameter * 0.25),
+              'font-weight': 'bold',
+              fill: '#92400e',
+              stroke: '#fff',
+              'stroke-width': 0.03,
+              'paint-order': 'stroke',
+              'pointer-events': 'none',
+            },
+            a.marker,
+          ),
+        );
+    } else if (drill) {
       g.append(
         el('circle', {
           r,
@@ -265,26 +327,50 @@ export function drawCanvas(
           'stroke-dasharray': '.09 .08',
           'stroke-width': 0.018,
         }),
-        el('circle', { r: hole, fill: 'none', stroke: '#111', 'stroke-width': 0.025 }),
-        el('path', {
-          d: 'M-.17 0h.34M0 -.17v.34',
-          fill: 'none',
-          stroke: '#111',
-          'stroke-width': 0.023,
-        }),
       );
+      if (hole !== null) {
+        g.append(
+          el('circle', {
+            r: hole,
+            fill: 'none',
+            stroke: '#111',
+            'stroke-width': 0.025,
+            'data-opening': 'known',
+          }),
+          el('path', {
+            d: 'M-.17 0h.34M0 -.17v.34',
+            fill: 'none',
+            stroke: '#111',
+            'stroke-width': 0.023,
+          }),
+        );
+      } else {
+        g.append(
+          el(
+            'text',
+            {
+              'text-anchor': 'middle',
+              y: 0.06,
+              'font-size': Math.min(0.18, r / 3),
+              fill: '#111',
+              stroke: 'none',
+            },
+            'Unknown',
+          ),
+        );
+      }
     } else {
       g.append(
         el('circle', { r, fill: b.rim, stroke: '#101010', 'stroke-width': 0.035 }),
         el('circle', {
-          r: r * (b.kind === 'stick' ? 0.59 : 0.79),
+          r: r * faceScale(b.kind),
           fill: b.color,
           stroke: '#ffffff',
           'stroke-opacity': 0.18,
           'stroke-width': 0.022,
         }),
       );
-      if (b.kind === 'stick')
+      if (b.kind === 'stick' || b.kind === 'trackball')
         g.append(
           el('ellipse', {
             cx: -r * 0.15,
@@ -295,9 +381,178 @@ export function drawCanvas(
             'fill-opacity': 0.13,
           }),
         );
+      if (isDeckControl(b.kind)) {
+        g.append(
+          el('circle', {
+            r,
+            fill: 'none',
+            stroke: b.rim,
+            'stroke-width': 0.035,
+            'pointer-events': 'none',
+          }),
+        );
+        if (b.kind === 'spinner')
+          g.append(
+            el('path', {
+              d: 'M0 ' + -r * 0.7 + 'V' + -r * 0.25,
+              stroke: b.rim,
+              'stroke-width': 0.055,
+              'stroke-linecap': 'round',
+              'pointer-events': 'none',
+            }),
+          );
+      }
     }
-    g.append(el('circle', { class: 'selection', r: r + 0.09 }));
+    if (!neutral) {
+      const legend = legendElement(b, (r * faceScale(b.kind)) / 12);
+      if (legend) g.append(legend);
+    }
+    g.append(el('circle', { class: 'selection', r: (drill ? planningDiameter(b) / 2 : r) + 0.09 }));
     svg.append(g);
+  }
+  if (clearance) {
+    const layer = el('g', {
+      'data-clearance-layer': 'true',
+      'pointer-events': 'none',
+      'aria-hidden': 'true',
+    });
+    for (const r of underside.rectangles) {
+      const g = el('g', { 'data-underside': r.partId, 'data-conflict': r.conflict });
+      g.append(
+        el('title', {}, r.label + ' — projected clearance, not a cut'),
+        el('rect', {
+          x: r.x,
+          y: r.y,
+          width: r.width,
+          height: r.depth,
+          fill: r.conflict ? '#fecaca' : '#bfdbfe',
+          'fill-opacity': 0.55,
+          stroke: r.conflict ? '#b91c1c' : '#1d4ed8',
+          'stroke-width': 0.035,
+          'stroke-dasharray': '.12 .07',
+        }),
+      );
+      layer.append(g);
+    }
+    for (const p of design.parts)
+      if (p.recess) {
+        const pocket = el('g', {
+          'data-recess-pocket': p.id,
+          'data-conflict': recess.affected.has(p.id),
+        });
+        pocket.append(
+          el('title', {}, p.label + ' · planned blind recess, not through-hole'),
+          el('circle', {
+            cx: recessCenter(p).x,
+            cy: recessCenter(p).y,
+            r: p.recess.diameter / 2,
+            fill: 'none',
+            stroke: recess.affected.has(p.id) ? '#b91c1c' : '#92400e',
+            'stroke-width': 0.04,
+            'stroke-dasharray': '.14 .06',
+          }),
+          el(
+            'text',
+            {
+              x: recessCenter(p).x,
+              y: recessCenter(p).y + 0.23,
+              'text-anchor': 'middle',
+              'font-size': 0.15,
+              fill: '#92400e',
+            },
+            'P ' + shown(p.recess.depth) + ' ' + $('units').value,
+          ),
+        );
+        layer.append(pocket);
+      }
+    const panelPockets = panelPocketProjection(design);
+    for (const p of design.pockets ?? []) {
+      const stroke = panelPockets.conflicts.has(p.id) ? '#b91c1c' : '#92400e';
+      const g = el('g', {
+        'data-panel-pocket': p.id,
+        'data-conflict': panelPockets.conflicts.has(p.id),
+      });
+      g.append(
+        el('title', {}, p.label + ' planned blind pocket'),
+        el('rect', {
+          x: p.x - p.width / 2,
+          y: p.y - p.height / 2,
+          width: p.width,
+          height: p.height,
+          rx: p.radius,
+          fill: 'none',
+          stroke,
+          'stroke-width': 0.04,
+          'stroke-dasharray': '.14 .06',
+        }),
+        el(
+          'text',
+          {
+            x: p.x,
+            y: p.y + p.height / 2 - 0.12,
+            'text-anchor': 'middle',
+            'font-size': 0.15,
+            fill: stroke,
+          },
+          'P ' + shown(p.depth) + ' ' + $('units').value,
+        ),
+      );
+      layer.append(g);
+    }
+    for (const p of plateReport.plates) {
+      const stroke = p.conflict ? '#b91c1c' : '#475569',
+        g = el('g', { 'data-plate': p.partId, 'data-conflict': p.conflict });
+      g.append(
+        el('title', {}, p.label + ' mounting plate, hardware only; not a cut'),
+        el('polygon', {
+          points: p.points.map((point) => point.join(',')).join(' '),
+          fill: 'none',
+          stroke,
+          'stroke-width': 0.045,
+          'stroke-dasharray': '.22 .08',
+        }),
+        el(
+          'text',
+          { x: p.x, y: p.y, 'font-size': 0.16, 'text-anchor': 'middle', fill: stroke },
+          'PLATE',
+        ),
+      );
+      layer.append(g);
+    }
+    svg.insertBefore(layer, svg.querySelector('.component'));
+  }
+  if (drill || clearance) {
+    const mountLayer = el('g', { 'pointer-events': 'none', 'aria-hidden': 'true' });
+    for (const m of projectedMounts(design)) {
+      if ((m.hole.kind === 'blind') !== clearance) continue;
+      const stroke = recess.affected.has(m.partId) ? '#b91c1c' : clearance ? '#92400e' : '#111';
+      const g = el('g', { 'data-mount': m.partId + ':' + m.index });
+      g.append(
+        el('title', {}, m.label + ' ' + m.hole.kind),
+        (() => {
+          const style = {
+            fill: 'none',
+            stroke,
+            'stroke-width': 0.025,
+            ...(clearance ? { 'stroke-dasharray': '.08 .04' } : {}),
+          };
+          const path = mountingPath(m);
+          return path === undefined
+            ? el('circle', { cx: m.x, cy: m.y, r: m.hole.diameter / 2, ...style })
+            : el('path', { d: path, ...style });
+        })(),
+      );
+      if (m.hole.kind === 'blind')
+        g.append(
+          el(
+            'text',
+            { x: m.x, y: m.y - 0.12, 'text-anchor': 'middle', 'font-size': 0.12, fill: stroke },
+            'B ' + shown(m.hole.depth) + ' ' + $('units').value,
+          ),
+        );
+      mountLayer.append(g);
+    }
+    svg.append(mountLayer);
   }
   updateGroupOutlines(design, activeGroup);
   $('size-summary').textContent =
@@ -312,15 +567,27 @@ export function drawCanvas(
     (design.groups.length ? ' · ' + design.groups.length + ' groups' : '');
   const warnings = $('warnings');
   warnings.replaceChildren();
-  warnings.classList.toggle('problem', issues.length > 0);
-  if (issues.length) {
+  warnings.classList.toggle(
+    'problem',
+    issues.length > 0 ||
+      references.length > 0 ||
+      advice.length > 0 ||
+      recess.warnings.length > 0 ||
+      plateReport.warnings.length > 0 ||
+      (showUndersideChecks &&
+        (underside.warnings.length > 0 || underside.missing > 0 || underside.unknownHeight > 0)),
+  );
+  if (issues.length || references.length) {
     warnings.append(
       document.createTextNode(
-        issues.length + ' visible-layout warning' + (issues.length === 1 ? '' : 's'),
+        issues.length +
+          (design.version !== 1 ? ' layout geometry warning' : ' visible-layout warning') +
+          (issues.length === 1 ? '' : 's') +
+          (references.length ? ' · ' + references.length + ' hardware reference notice(s)' : ''),
       ),
     );
     const list = document.createElement('ul');
-    for (const issue of issues) {
+    for (const issue of [...issues, ...references]) {
       const li = document.createElement('li');
       li.textContent = issue;
       list.append(li);
@@ -328,6 +595,143 @@ export function drawCanvas(
     warnings.append(list);
   } else
     warnings.textContent =
-      'No visible overlaps or edge conflicts. Underside mounting clearance is not checked.';
+      'No visible overlaps or edge conflicts. Full installed hardware clearance is not verified.';
+  if (
+    recess.warnings.length ||
+    (clearance && (design.pockets?.length ?? 0) > 0) ||
+    (clearance &&
+      design.parts.some(
+        (p) => p.recess !== undefined || p.mounts?.some((m) => m.kind === 'blind') === true,
+      )) ||
+    (drill && design.parts.some((p) => p.mounts?.some((m) => m.kind === 'through')))
+  ) {
+    const note = document.createElement('p');
+    note.textContent =
+      'Mounting and recess checks. P = pocket depth; B = blind hole depth. Neither is a through-cut. Verify hardware seating and material.';
+    const list = document.createElement('ul');
+    const messages = [
+      ...recess.warnings,
+      ...(clearance
+        ? (design.pockets ?? []).map(
+            (p) =>
+              p.label +
+              ': ' +
+              shown(p.width) +
+              ' × ' +
+              shown(p.height) +
+              ' ' +
+              $('units').value +
+              ', radius ' +
+              shown(p.radius) +
+              ', depth ' +
+              shown(p.depth) +
+              ', remaining ' +
+              shown(design.panel.thickness - p.depth) +
+              ' ' +
+              $('units').value +
+              ' (arithmetic only).',
+          )
+        : []),
+      ...projectedMounts(design)
+        .filter((m) => (clearance ? m.hole.kind === 'blind' : drill && m.hole.kind === 'through'))
+        .map(
+          (m) =>
+            m.label +
+            ': ' +
+            m.hole.kind +
+            (m.hole.slot ? ', width ' : ', diameter ') +
+            shown(m.hole.diameter) +
+            ' ' +
+            $('units').value +
+            (m.hole.slot
+              ? ', overall length ' +
+                shown(m.hole.slot.length) +
+                ' ' +
+                $('units').value +
+                ', angle ' +
+                m.hole.slot.angle +
+                '°'
+              : '') +
+            (m.hole.kind === 'blind'
+              ? ', depth ' + shown(m.hole.depth) + ' ' + $('units').value
+              : '') +
+            '.',
+        ),
+      ...(clearance
+        ? design.parts.flatMap((p) =>
+            p.recess
+              ? [
+                  p.label +
+                    ': diameter ' +
+                    shown(p.recess.diameter) +
+                    ' ' +
+                    $('units').value +
+                    (p.recess.offset
+                      ? ', center X ' +
+                        shown(recessCenter(p).x) +
+                        ', Y ' +
+                        shown(recessCenter(p).y) +
+                        ' ' +
+                        $('units').value
+                      : '') +
+                    ', depth ' +
+                    shown(p.recess.depth) +
+                    ' ' +
+                    $('units').value +
+                    ', remaining material ' +
+                    shown(design.panel.thickness - p.recess.depth) +
+                    ' ' +
+                    $('units').value +
+                    '.',
+                ]
+              : [],
+          )
+        : []),
+    ];
+    for (const message of messages) {
+      const li = document.createElement('li');
+      li.textContent = message;
+      list.append(li);
+    }
+    warnings.append(note, list);
+  }
+  if (showUndersideChecks) {
+    const summary = document.createElement('p');
+    summary.textContent = undersideCoverage(design);
+    warnings.append(summary);
+    if (clearance) {
+      const note = document.createElement('p');
+      note.textContent =
+        'Only referenced hardware has thickness advisories. No marker does not establish fit.';
+      warnings.append(note);
+    }
+    if (advice.length) {
+      const title = document.createElement('p');
+      title.textContent =
+        'Recess advisories (R = minimum reduction, ? = verify, ! = too thin; millimeters). Not cuts.';
+      const list = document.createElement('ul');
+      for (const a of advice) {
+        const item = document.createElement('li');
+        item.textContent = a.message;
+        list.append(item);
+      }
+      warnings.append(title, list);
+    }
+    if (plateReport.plates.length) {
+      const note = document.createElement('p');
+      note.textContent =
+        'Mounting plates are projected hardware outlines, not cuts. Installed plane, fastener seating and service clearance remain unverified.';
+      warnings.append(note);
+    }
+    if (underside.warnings.length || plateReport.warnings.length) {
+      const list = document.createElement('ul');
+      for (const warning of [...underside.warnings, ...plateReport.warnings]) {
+        const item = document.createElement('li');
+        item.textContent = warning;
+        list.append(item);
+      }
+      warnings.append(list);
+    }
+  }
   updateRemoveButton(design, selected, dragging);
 }

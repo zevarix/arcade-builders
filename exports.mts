@@ -1,4 +1,22 @@
-import { normalizeDesign, inspectDesign, svgDocument } from './model.mjs';
+import {
+  normalizeDesign,
+  inspectDesign,
+  svgDocument,
+  deckPlanningWarnings,
+  planningDiameter,
+  legendDescription,
+  undersideProjection,
+  undersideCoverage,
+  machiningProjection,
+  projectedMounts,
+  mountingCapsule,
+  mountingPath,
+  recessCenter,
+  plateProjection,
+} from './model.mjs';
+import { hardwareReferenceWarnings } from './hardware/button-profiles.mjs';
+import { deckReferenceWarnings } from './hardware/deck-profiles.mjs';
+import { recessAdvisories } from './hardware/recess-advice.mjs';
 import type { DrawingMode, MeasurementUnits } from './model.mjs';
 import type { PDFPage, PDFFont, RGB } from 'pdf-lib';
 type PdfLibrary = Pick<typeof import('pdf-lib'), 'PDFDocument' | 'StandardFonts' | 'rgb'>;
@@ -9,10 +27,15 @@ export function pngDimensions(raw: unknown): { width: number; height: number } {
   return { width: Math.round(width * scale), height: Math.round(depth * scale) };
 }
 
+export function exportSvg(raw: unknown, mode: DrawingMode = 'layout'): string {
+  const d = normalizeDesign(raw);
+  return svgDocument(d, mode, mode === 'clearance' ? recessAdvisories(d) : []);
+}
+
 export async function pngImage(raw: unknown, mode: DrawingMode = 'layout'): Promise<Blob> {
   const d = normalizeDesign(raw),
     size = pngDimensions(d);
-  const url = URL.createObjectURL(new Blob([svgDocument(d, mode)], { type: 'image/svg+xml' }));
+  const url = URL.createObjectURL(new Blob([exportSvg(d, mode)], { type: 'image/svg+xml' }));
   try {
     const image = new Image();
     image.src = url;
@@ -44,7 +67,11 @@ export async function buildPlan(
   if (!['in', 'mm'].includes(units)) throw Error('Unsupported measurement units');
   const { PDFDocument, StandardFonts, rgb } = lib;
   const doc = await PDFDocument.create();
-  doc.setTitle('Arcade Builders - Controller top panel build plan');
+  doc.setTitle(
+    d.title
+      ? d.title + ' - Arcade Builders build plan'
+      : 'Arcade Builders - Controller top panel build plan',
+  );
   doc.setCreator('Arcade Builders');
   const font = await doc.embedFont(StandardFonts.Helvetica),
     bold = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -126,7 +153,10 @@ export async function buildPlan(
     const page = doc.addPage([W, H]);
     text(page, 'ARCADE BUILDERS  /  CONTROLLER STUDIO', M, H - 43, 9, bold, muted);
     text(page, title, M, H - 76, 22, bold);
-    const y = paragraph(page, subtitle, M, H - 98, CONTENT, 10);
+    const subtitleY = d.title
+      ? paragraph(page, 'Layout: ' + d.title, M, H - 98, CONTENT, 11, bold, ink) - 3
+      : H - 98;
+    const y = paragraph(page, subtitle, M, subtitleY, CONTENT, 10);
     rule(page, y - 4);
     return { page, y: y - 24 };
   }
@@ -189,16 +219,18 @@ export async function buildPlan(
   page.drawSvgPath(panelPath, { x, y: top, color: pale, borderColor: ink, borderWidth: 1 });
   const plotted = d.parts.filter((b) => b.x >= 0 && b.x <= p.width && b.y >= 0 && b.y <= p.depth);
   for (const b of plotted) {
+    if (b.hole === null) continue;
+    const envelope = planningDiameter(b) / 2;
     const cx = x + b.x * s,
       cy = top - b.y * s,
       outer = (b.diameter * s) / 2,
       hole = (b.hole * s) / 2;
     // Clip invalid visible envelopes to a bounded drawing: their exact positions remain in the schedule.
     if (
-      b.x - b.diameter / 2 < 0 ||
-      b.x + b.diameter / 2 > p.width ||
-      b.y - b.diameter / 2 < 0 ||
-      b.y + b.diameter / 2 > p.depth
+      b.x - envelope < 0 ||
+      b.x + envelope > p.width ||
+      b.y - envelope < 0 ||
+      b.y + envelope > p.depth
     )
       continue;
     page.drawCircle({ x: cx, y: cy, size: outer, borderColor: line, borderWidth: 0.5 });
@@ -222,12 +254,37 @@ export async function buildPlan(
     const labelY = Math.min(top - 9, Math.max(top - ph + 2, cy + 1));
     text(page, number, labelX, labelY, size, bold);
   }
+  for (const m of projectedMounts(d)) {
+    const { a, b, radius } = mountingCapsule(m);
+    if (
+      m.hole.kind !== 'through' ||
+      [a, b].some(
+        ([cx, cy]) =>
+          cx - radius < 0 || cx + radius > p.width || cy - radius < 0 || cy + radius > p.depth,
+      )
+    )
+      continue;
+    const path = mountingPath(m);
+    if (path !== undefined) {
+      page.drawSvgPath(path, { x, y: top, scale: s, borderColor: ink, borderWidth: 0.8 / s });
+      continue;
+    }
+    page.drawCircle({
+      x: x + m.x * s,
+      y: top - m.y * s,
+      size: radius * s,
+      borderColor: ink,
+      borderWidth: 0.8,
+    });
+  }
   text(page, 'REAR / ORIGIN (0, 0)', x, top + 6, 8, bold, muted);
   text(page, 'FRONT / PLAYER', x, top - ph - 14, 8, bold, muted);
   y = top - ph - 30;
   y = paragraph(
     page,
-    'Scaled overview - not a full-size drilling template. Numbered holes correspond to the schedule. Out-of-bounds components are omitted from this drawing but retained in the schedule.',
+    d.version !== 1
+      ? 'Provisional overview. Unknown openings and out-of-bounds components are omitted from the drawing but retained in the schedule. Only entered circular and round-ended slot operations are checked in projection; no physical fit qualification.'
+      : 'Scaled overview - not a full-size drilling template. Numbered holes correspond to the schedule. Out-of-bounds components are omitted from this drawing but retained in the schedule.',
     M,
     y,
     CONTENT,
@@ -238,7 +295,7 @@ export async function buildPlan(
   y -= 20;
   text(page, 'PARTS AND MATERIALS', M, y, 10, bold, muted);
   y -= 18;
-  const quantities = { stick: 0, button: 0, auxiliary: 0 };
+  const quantities = { stick: 0, button: 0, auxiliary: 0, trackball: 0, spinner: 0 };
   for (const b of d.parts) quantities[b.kind]++;
   y = paragraph(
     page,
@@ -263,7 +320,10 @@ export async function buildPlan(
       quantities.button +
       ' action button(s)  /  ' +
       quantities.auxiliary +
-      ' auxiliary button(s).',
+      ' auxiliary button(s).' +
+      (d.version !== 1
+        ? ' / ' + quantities.trackball + ' trackball(s) / ' + quantities.spinner + ' spinner(s).'
+        : ''),
     M,
     y,
     CONTENT,
@@ -293,7 +353,7 @@ export async function buildPlan(
   };
   function schedulePage() {
     const result = pageWith(
-      'Hole center schedule',
+      d.version !== 1 ? 'Component center schedule' : 'Hole center schedule',
       'Origin: rear-left corner. X increases rightward; Y increases toward the player. Values are ' +
         units +
         '.',
@@ -306,7 +366,11 @@ export async function buildPlan(
   }
   let schedule = schedulePage();
   for (const [i, b] of d.parts.entries()) {
-    const rows = wrap(b.label, 212, 10),
+    const face = legendDescription(b);
+    const rows = [
+        ...wrap(b.label, 212, 10),
+        ...(face === undefined ? [] : wrap('Face legend: ' + face, 212, 10)),
+      ],
       height = Math.max(24, rows.length * 14 + 9);
     if (schedule.y - height < 78) schedule = schedulePage();
     const yy = schedule.y;
@@ -322,7 +386,7 @@ export async function buildPlan(
     for (const [j, label] of rows.entries())
       text(schedule.page, label, column(1) + 2, yy - 8 - j * 14, 10);
     for (const [j, v] of [b.x, b.y, b.hole, b.diameter].entries())
-      text(schedule.page, n(v), column(j + 2) + 2, yy - 8, 9);
+      text(schedule.page, v === null ? 'Unknown' : n(v), column(j + 2) + 2, yy - 8, 9);
     schedule.y -= height;
   }
   const warnings = inspectDesign(d);
@@ -333,6 +397,138 @@ export async function buildPlan(
         40 +
         ' additional warnings. Review the complete warning list in the editor.',
     );
+  // Preserve every component-specific reference notice, even when the visible
+  // conflict list is capped. These are planning limitations, not fit approval.
+  messages.push(
+    ...hardwareReferenceWarnings(d),
+    ...deckPlanningWarnings(d),
+    ...deckReferenceWarnings(d),
+  );
+  messages.push(...recessAdvisories(d).map((a) => 'Recess advisory (not a cut): ' + a.message));
+  const recess = machiningProjection(d);
+  for (const b of d.parts)
+    if (b.recess)
+      messages.push(
+        b.label +
+          ': planned blind recess, center X ' +
+          measure(recessCenter(b).x) +
+          ', Y ' +
+          measure(recessCenter(b).y) +
+          ', diameter ' +
+          measure(b.recess.diameter) +
+          ', depth below underside ' +
+          measure(b.recess.depth) +
+          ', remaining material ' +
+          measure(p.thickness - b.recess.depth) +
+          '. ' +
+          (recess.affected.has(b.id)
+            ? 'Conflicting geometry: local thickness assessment withheld. '
+            : '') +
+          'Verify actual seating, tool clearance and structural strength; not a qualified machining plan.',
+      );
+  messages.push(...recess.warnings.slice(0, 40));
+  if (recess.warnings.length > 40)
+    messages.push(recess.warnings.length - 40 + ' additional recess conflicts; review the editor.');
+  for (const m of projectedMounts(d))
+    messages.push(
+      m.label +
+        ': ' +
+        (m.hole.kind === 'blind'
+          ? 'blind from underside, depth ' + measure(m.hole.depth)
+          : m.hole.slot
+            ? 'through mounting slot'
+            : 'through mounting hole') +
+        ', center X ' +
+        measure(m.x) +
+        ', Y ' +
+        measure(m.y) +
+        (m.hole.slot ? ', width ' : ', diameter ') +
+        measure(m.hole.diameter) +
+        (m.hole.slot
+          ? ', overall length ' +
+            measure(m.hole.slot.length) +
+            ', angle ' +
+            m.hole.slot.angle +
+            ' deg clockwise'
+          : '') +
+        '. Verify before machining.',
+    );
+  for (const pocket of d.pockets ?? [])
+    messages.push(
+      pocket.label +
+        ': planned blind panel pocket, center X ' +
+        measure(pocket.x) +
+        ', Y ' +
+        measure(pocket.y) +
+        ', width ' +
+        measure(pocket.width) +
+        ', height ' +
+        measure(pocket.height) +
+        ', corner radius ' +
+        measure(pocket.radius) +
+        ', depth below underside ' +
+        measure(pocket.depth) +
+        ', remaining material ' +
+        measure(p.thickness - pocket.depth) +
+        '. ' +
+        (pocket.groupId
+          ? 'Attached to group ' +
+            (d.groups.find((g) => g.id === pocket.groupId)?.label ?? 'Unknown') +
+            '. '
+          : 'Independent manual pocket. ') +
+        'Verify actual seating, tool access and structural strength.',
+    );
+  const plateReport = plateProjection(d);
+  for (const b of d.parts)
+    if (b.plate)
+      messages.push(
+        b.label +
+          ': mounting plate (hardware, not a cut), ' +
+          measure(b.plate.width) +
+          ' x ' +
+          measure(b.plate.depth) +
+          ', offsets X ' +
+          measure(b.plate.offsetX) +
+          ', Y ' +
+          measure(b.plate.offsetY) +
+          ', angle ' +
+          b.plate.angle +
+          ' deg clockwise, thickness ' +
+          (b.plate.thickness === null ? 'Unknown' : measure(b.plate.thickness)) +
+          '. Verify installed plane, seating and service clearance.',
+      );
+  messages.push(...plateReport.warnings.slice(0, 40));
+  if (plateReport.warnings.length > 40)
+    messages.push(
+      plateReport.warnings.length - 40 + ' additional plate conflicts; review the editor.',
+    );
+  const underside = undersideProjection(d);
+  if (underside.rectangles.length) {
+    messages.push('Underside projection - not cuts. ' + undersideCoverage(d));
+    for (const b of d.parts) {
+      const u = b.underside;
+      if (u)
+        messages.push(
+          b.label +
+            ': underside footprint ' +
+            measure(u.width) +
+            ' x ' +
+            measure(u.depth) +
+            ', center offsets X ' +
+            measure(u.offsetX) +
+            ', Y ' +
+            measure(u.offsetY) +
+            ', height below panel ' +
+            (u.height === null ? 'Unknown' : measure(u.height)) +
+            '.',
+        );
+    }
+    messages.push(...underside.warnings.slice(0, 40));
+    if (underside.warnings.length > 40)
+      messages.push(
+        underside.warnings.length - 40 + ' additional projected conflicts; review the editor.',
+      );
+  }
   if (lostGlyphs)
     messages.push(
       'Some characters could not be represented in this PDF font and appear as question marks. The JSON and SVG retain the original labels.',
@@ -340,7 +536,7 @@ export async function buildPlan(
   messages.unshift(
     warnings.length
       ? warnings.length + ' visible layout warning(s). Correct these before machining.'
-      : 'No visible overlap or edge conflicts detected. Internal hardware clearances are not checked.',
+      : 'No visible overlap or edge conflicts detected. Full installed hardware clearance is not verified.',
   );
   let needsWarningHeader = true;
   for (const message of messages) {

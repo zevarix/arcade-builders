@@ -17,6 +17,14 @@ Groups let you move several controls together without changing their relative po
 
 You can change the color or diameter of one member independently. Group outlines are editor aids and are omitted from exported drawings. If a group is too large for a resized panel, it cannot move on an axis where it cannot fit.
 
+## Duplicate a complete player arrangement
+
+Select the source group and choose **Duplicate group**. Give the copy its own group name (for example Player 2), and enter X/Y offsets in the displayed measurement units. The preview suggests a placement beside the original and uses blue dashed outlines for the copied controls. Enlarge the panel first if there is not enough room; duplication never changes its dimensions or independently moves members to fit. Review overlap and known underside projection warnings before applying.
+
+The copy receives new component and group identities, retaining relative spacing, colors, legends, hardware references and measured footprints. If the source and destination have explicit player numbers (Player 1, P1, Player 2, P2), **Rename player prefixes** is enabled by default. The preview lists matching copied label changes, such as `p1: A` to `p2: A`. Unrelated labels, mismatched prefixes, and labels that would exceed 60 characters are kept. Uncheck to retain all labels. The original group and face legends remain unchanged. Move or edit either group independently. The whole copy is one undoable edit.
+
+A group may own one measured panel pocket via **Group pocket**. Moving or duplicating the group carries its pocket once; manual pockets are independent. Layout presets do not resize a pocket. Clear or detach it before ungrouping.
+
 ## Layout presets
 
 Select a group with two or more action buttons, then choose **Layout**. Preview a preset, adjust spacing if needed, and explicitly apply it. Cancel leaves the design unchanged.
@@ -27,10 +35,12 @@ Select a group with two or more action buttons, then choose **Layout**. Preview 
 | Staggered, Capcom USA Street Fighter | 6 |
 | Sega P1, Sega P2, Hori transition | 6 or 8 |
 | Taito Vewlix | 6, 7 or 8 |
-| Mortal Kombat | 5 or 6 |
+| Mortal Kombat classic X | 5 or 6 |
+| Mortal Kombat six-button rows | 6 |
+| Mortal Kombat seven-button hybrid | 7 |
 
 Only action buttons in the selected group are realigned. Joysticks and auxiliary buttons remain in place. Slot assignment follows the existing document component order, not an input-binding table. Unsupported counts are disabled. The preview flags new conflicts; an arrangement that overlaps its own visible buttons or cannot fit the panel cannot be applied.
 
-Slagcoin-derived presets expose reference pitches; altering either value scales that axis. See [layout geometry](../../reference/layouts/) for source links and limits. The five-button Mortal Kombat arrangement has a central Block position; the six-button variant adds Run below-left.
+Slagcoin-derived presets expose reference pitches; altering either value scales that axis. See [layout geometry](../../reference/layouts/) for source links and limits. The classic Mortal Kombat X has a central Block and optionally Run below-left. The separate six-button rows preset places Block in the upper middle and Run (or a second Block in MK2) in the lower middle. The seven-button hybrid has two middle Block positions and adds offset Run. The row and hybrid presets have independent adjustable horizontal and vertical spacing; their positions are conceptual, not OEM dimensions. Preview labels suggest game roles but do not change component names, artwork or electrical mappings.
 
 Save JSON to preserve both positions and group membership.

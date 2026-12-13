@@ -9,9 +9,17 @@ The studio saves the current design automatically in browser storage. It reports
 
 ## Keep a portable project
 
-Click **Save JSON** and store the file with your project. Open it later using **Open design**. The file contains panel geometry, controls and groups. Older version-one files without group metadata can still be opened.
+Give your layout a title to identify it when reopening or sharing files. The title is saved in JSON, SVG document metadata and the PDF plan. Download filenames use a bounded, portable version of the title; PNG uses the filename rather than adding text inside the physical drawing. Untitled designs keep their existing filenames.
 
-Only one active local design is retained per browser and origin. Private browsing, clearing site data, using a different browser, or changing from a GitHub Pages address to a custom domain may isolate or erase local saves. Multiple open tabs share the save; the last committed edit wins. Keep separate JSON files when working on several designs.
+Click **Save JSON** and store the file with your project. Open it later using **Open design**. The file contains panel geometry, controls, any optional button reference IDs, decorative face legends and groups. Older editors may discard legend metadata if they resave a newer file; keep the original JSON. Exact saved dimensions remain authoritative. Older version-one files without group metadata can still be opened.
+
+One active local design is retained per browser and origin. Versions three through six have separate save slots; use the current editor for mounting-feature and recess/pocket files. Avoid editing the same design concurrently in multiple tabs, and keep JSON backups. A version-two design is saved in a separate slot from the older version-one snapshot, so an older editor cannot overwrite the extended geometry. Intentionally returning to version one replaces the active extended save; keep JSON backups of both projects. Private browsing, clearing site data, using a different browser, or changing from a GitHub Pages address to a custom domain may isolate or erase local saves. Multiple open tabs share the save; the last committed edit wins. Keep separate JSON files when working on several designs.
+
+## Share a design link
+
+Select **Share design** to create a self-contained compressed link. The complete normalized JSON is gzip-compressed and encoded in a URL fragment after `#design=v1.`. The transport version is independent of the design version. Nothing is uploaded, and the fragment is not sent in ordinary HTTP requests. Anyone with the link can decode the design; it is not encrypted and may remain in browser history or messaging services.
+
+The recipient sees the title, panel size and component count before explicitly opening the shared design. **Keep current** leaves their workspace untouched. Opening replaces the active workspace and can be undone during the session. Save JSON backups first. Invalid, oversized or unsupported links do not modify the workspace. If compression is unavailable or a link is too large, share JSON instead.
 
 ## Choose an export
 
@@ -21,8 +29,13 @@ Only one active local design is retained per browser and origin. Private browsin
 | SVG | Vector panel geometry at physical dimensions | Drawing and further editing |
 | PNG | Raster preview, 3,000 px longest edge | Share a design |
 | PDF | US Letter plan, scaled overview, parts count, hole coordinates and warnings | Review and transfer measurements |
+| ZIP archive | One complete snapshot: JSON, layout and drilling SVG/PNG, PDF plan, clearance views when measured footprints, recesses, panel pockets, blind mounting holes or advisories exist, manifest | Share or back up the entire package |
 
-The selected canvas view determines the SVG and PNG drawing style. The PDF is a separate top-panel plan, not a complete enclosure cut list. Some labels outside its built-in font's supported character set may show replacement characters; original labels remain in JSON. SVG and PNG retain valid Unicode labels, but replace code points that cannot be represented in valid XML.
+**Export archive** creates a standard ZIP locally from one design snapshot and the selected units. It includes all listed views, not just the current canvas view. The manifest identifies the contents and limitations. Extract the JSON to reopen the design. No files are uploaded.
+
+The PDF includes visible layout warnings and individual documented button-reference limitations (including unknown or changed references and panel thickness comparisons). These are provisional planning notes, not a qualification of physical fit.
+
+The selected canvas view determines the SVG and PNG drawing style. Button-face legends are included only in the appearance view and its exports. The PDF component schedule names the legend but does not use it as a drilling mark. Version-two drilling views omit unknown openings rather than create a hole; exported drawings identify their provisional scope. PDF schedules retain those component centers and mark the opening Unknown. The separate Underside clearance SVG/PNG view shows measured projections, planned blind recess outlines and advisory markers, distinct from through-cut geometry. PDF plans include advisory locations, thickness calculations and conditional tool guidance; no pocket or depth is automatically generated. Explicitly entered pockets have a separate diameter, depth and remaining material schedule; these do not enter the hole-center drilling view. PDF plans record footprint sizes, offsets, entered heights and projected conflicts; unknowns are reported. No complete mounting pattern, three-dimensional clearance or noncircular cut is generated. The PDF is a separate top-panel plan, not a complete enclosure cut list. Some labels outside its built-in font's supported character set may show replacement characters; original labels remain in JSON. SVG and PNG retain valid Unicode labels, but replace code points that cannot be represented in valid XML.
 
 ## Before printing or cutting
 

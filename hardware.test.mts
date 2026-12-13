@@ -1,0 +1,591 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { hardwareCatalog, validateCatalog, assessPanelThickness } from './hardware/catalog.mts';
+import type { HardwareCatalog, ButtonProfile, LeverProfile } from './hardware/catalog.mts';
+import { renderHardwareReference } from './scripts/hardware-reference.mts';
+import { required } from './tests/tooling-helpers.mts';
+import { controlDeckCatalog, validateControlDeckCatalog } from './hardware/deck-catalog.mts';
+import type {
+  ControlDeckCatalog,
+  TrackballProfile,
+  SpinnerProfile,
+} from './hardware/deck-catalog.mts';
+
+const get = (id: string) => required(hardwareCatalog.profiles.find((p) => p.id === id));
+const button = (id: string): ButtonProfile => {
+  const p = get(id);
+  assert.equal(p.kind, 'button');
+  if (p.kind !== 'button') throw Error('Expected button');
+  return p;
+};
+const lever = (id: string): LeverProfile => {
+  const p = get(id);
+  assert.equal(p.kind, 'lever');
+  if (p.kind !== 'lever') throw Error('Expected lever');
+  return p;
+};
+
+void test('manufacturer catalog retains source identity and explicit unknowns', () => {
+  validateCatalog(hardwareCatalog);
+  assert.equal(hardwareCatalog.profiles.length, 31);
+  assert.ok(
+    hardwareCatalog.profiles.every(
+      (p) =>
+        p.physicalFit === 'not-tested' &&
+        p.connectorEnvelopeMm === null &&
+        p.fullUnderPanelEnvelopeMm === null,
+    ),
+  );
+  assert.deepEqual(
+    hardwareCatalog.profiles.map((p) => p.id),
+    [
+      'seimitsu-ps-14-d',
+      'seimitsu-ps-14-g',
+      'seimitsu-ps-14-dn',
+      'seimitsu-ps-14-gn',
+      'seimitsu-ls-32-se',
+      'seimitsu-ls-32-01-ss',
+      'sanwa-obsf-24',
+      'sanwa-obsf-30',
+      'sanwa-obsn-24',
+      'sanwa-obsn-30',
+      'sanwa-obsfe-24',
+      'sanwa-obsfe-30',
+      'sanwa-obsf-30rg',
+      'sanwa-obsc-30',
+      'sanwa-obsj-30',
+      'il-a0201',
+      'il-a0211',
+      'il-a0213',
+      'il-a0204',
+      'seimitsu-ls-32-sc-se',
+      'seimitsu-ls-40-se',
+      'seimitsu-ls-56-vf',
+      'seimitsu-ls-56-01-vf',
+      'seimitsu-ls-58-01-ss',
+      'il-a03442',
+      'il-a03551',
+      'sanwa-jlf-tp-8y',
+      'sanwa-jlf-tp-8y-sk',
+      'sanwa-jlf-tp-8yt',
+      'sanwa-jlf-tp-8yt-sk',
+      'sanwa-jlx2-tp-8yt-sk',
+    ],
+  );
+});
+void test('snap-in thickness ranges do not imply suitability for 3/4 inch wood', () => {
+  for (const id of ['seimitsu-ps-14-d', 'seimitsu-ps-14-g']) {
+    const p = button(id);
+    assert.deepEqual(p.panelThicknessMm, { min: 1.2, max: 3 });
+    assert.equal(assessPanelThickness(p, 1.2), 'within-documented-range');
+    assert.equal(assessPanelThickness(p, 3), 'within-documented-range');
+    assert.equal(assessPanelThickness(p, 19.05), 'outside-documented-range');
+    assert.equal(assessPanelThickness(p, 1.19), 'outside-documented-range');
+    assert.throws(() => assessPanelThickness(p, NaN));
+  }
+  for (const id of ['seimitsu-ps-14-dn', 'seimitsu-ps-14-gn'])
+    assert.equal(assessPanelThickness(button(id), 19.05), 'not-documented');
+});
+void test('button flange, nominal hole and nut are distinct dimensions', () => {
+  const g = button('seimitsu-ps-14-g'),
+    gn = button('seimitsu-ps-14-gn'),
+    dn = button('seimitsu-ps-14-dn');
+  assert.deepEqual(
+    [g.holeDiameterMm, g.flangeDiameterMm, g.flangeSeatToTerminalTipMm],
+    [30, 34.5, 33.2],
+  );
+  assert.deepEqual(
+    [gn.holeDiameterMm, gn.flangeDiameterMm, gn.retainerOutsideRadiusMm, gn.retainerThicknessMm],
+    [30, 33, 17.5, 6],
+  );
+  assert.deepEqual(
+    [dn.holeDiameterMm, dn.flangeDiameterMm, dn.retainerOutsideRadiusMm],
+    [24, 26.7, 14.2],
+  );
+});
+void test('SE and SS plate profiles retain their own dimensions and vertical references', () => {
+  const se = lever('seimitsu-ls-32-se'),
+    ss = lever('seimitsu-ls-32-01-ss');
+  assert.deepEqual(
+    [se.plateWidthMm, se.plateDepthMm, se.roundMountHoleDiameterMm, se.upperShaftReference],
+    [97, 65, 5, 'thread-tip'],
+  );
+  assert.deepEqual(
+    [ss.plateWidthMm, ss.plateDepthMm, ss.roundMountHoleDiameterMm, ss.upperShaftReference],
+    [91.6, 59, 4.9, 'shaft-shoulder'],
+  );
+  assert.equal(se.completeMountPattern, null);
+  assert.equal(ss.installedDepthMm, null);
+});
+void test('catalog validation rejects contradictory geometry and invalid provenance', () => {
+  const p = button('seimitsu-ps-14-g');
+  const withProfile = (profile: ButtonProfile): HardwareCatalog => ({
+    version: 2,
+    units: 'mm',
+    profiles: [profile],
+  });
+  assert.throws(() => validateCatalog({ ...hardwareCatalog, profiles: [p, p] }), /duplicate/);
+  assert.throws(() => validateCatalog(withProfile({ ...p, holeDiameterMm: NaN })));
+  assert.throws(() => validateCatalog(withProfile({ ...p, flangeDiameterMm: 20 })));
+  assert.throws(() => validateCatalog(withProfile({ ...p, panelThicknessMm: { min: 5, max: 1 } })));
+  assert.throws(() =>
+    validateCatalog(
+      withProfile({ ...p, source: { ...p.source, url: 'https://example.com/drawing.pdf' } }),
+    ),
+  );
+  assert.throws(() => validateCatalog(withProfile({ ...p, source: { ...p.source, page: 0 } })));
+});
+void test('handbook table is generated from the exact typed source catalog', async () => {
+  assert.equal(
+    await readFile(
+      new URL('./handbook/src/content/docs/reference/hardware-profiles.md', import.meta.url),
+      'utf8',
+    ),
+    renderHardwareReference(),
+  );
+});
+
+void test('Sanwa maximum-only specifications preserve unknown lower bound and envelope', () => {
+  for (const [id, hole, max] of [
+    ['sanwa-obsf-24', 24, 3.9],
+    ['sanwa-obsf-30', 30, 3.9],
+    ['sanwa-obsn-24', 24, 5],
+    ['sanwa-obsn-30', 30, 5],
+  ] as const) {
+    const p = button(id);
+    assert.equal(p.evidence, 'manufacturer-specification');
+    assert.equal(p.source.page, null);
+    assert.equal(p.holeDiameterMm, hole);
+    assert.equal(p.holeToleranceMm, 0.1);
+    assert.equal(p.flangeDiameterMm, null);
+    assert.equal(p.retainerOutsideRadiusMm, null);
+    assert.deepEqual(p.panelThicknessMm, { min: null, max });
+    assert.equal(assessPanelThickness(p, max), 'not-above-documented-maximum');
+    assert.equal(assessPanelThickness(p, max + 0.01), 'outside-documented-range');
+    assert.equal(assessPanelThickness(p, 19.05), 'outside-documented-range');
+  }
+});
+void test('iL technical sheets distinguish M28 thread, hole and illustrated assembly length', () => {
+  for (const [id, maximum, length, cap] of [
+    ['il-a0201', 20, 65, 22],
+    ['il-a0211', 25, 70, 22.4],
+    ['il-a0213', 25, 68, 22.3],
+  ] as const) {
+    const p = button(id);
+    assert.equal(p.source.page, 2);
+    assert.equal(p.source.revision, '2.0.0');
+    assert.equal(p.evidence, 'manufacturer-drawing');
+    assert.equal(p.bodyThread, 'M28');
+    assert.equal(p.holeDiameterMm, 28.5);
+    assert.equal(p.flangeDiameterMm, 33.5);
+    assert.equal(p.capDiameterMm, cap);
+    assert.equal(p.overallLengthMm, length);
+    assert.equal(p.flangeSeatToTerminalTipMm, null);
+    assert.equal(p.retainerOutsideRadiusMm, null);
+    assert.deepEqual(p.panelThicknessMm, { min: 1, max: maximum });
+    assert.equal(assessPanelThickness(p, 19.05), 'within-documented-range');
+    assert.equal(assessPanelThickness(p, maximum + 0.01), 'outside-documented-range');
+  }
+});
+void test('catalog evidence distinguishes product listings from technical drawings', () => {
+  const p = button('sanwa-obsf-30');
+  const q = button('il-a0201');
+  const one = (profile: ButtonProfile): HardwareCatalog => ({
+    version: 2,
+    units: 'mm',
+    profiles: [profile],
+  });
+  assert.throws(() => validateCatalog(one({ ...p, evidence: 'manufacturer-drawing' })));
+  assert.throws(() => validateCatalog(one({ ...p, source: { ...p.source, page: 1 } })));
+  assert.throws(() =>
+    validateCatalog(
+      one({ ...q, source: { ...q.source, url: q.source.url + '&redirect=https://example.com' } }),
+    ),
+  );
+  assert.throws(() => validateCatalog(one({ ...q, source: { ...q.source, revision: null } })));
+  assert.throws(() => validateCatalog(one({ ...q, overallLengthMm: 1 })));
+  assert.throws(() => validateCatalog(one({ ...p, holeToleranceMm: 31 })));
+});
+
+void test('reviewed Sanwa variants retain exact model-specific limits and evidence', () => {
+  for (const [id, hole, maximum, listing, switchName] of [
+    ['sanwa-obsfe-24', 24, 3.9, '000000000112', 'SW-68'],
+    ['sanwa-obsfe-30', 30, 3.9, '000000000111', 'SW-68'],
+    ['sanwa-obsf-30rg', 30, 3.7, '000000000180', 'RG-SG'],
+    ['sanwa-obsc-30', 30, 3.9, '000000000177', 'SW-68'],
+    ['sanwa-obsj-30', 30, 3.9, '000000000174', 'SW-68'],
+  ] as const) {
+    const p = button(id);
+    assert.equal(p.holeDiameterMm, hole);
+    assert.equal(p.holeToleranceMm, 0.1);
+    assert.equal(p.flangeDiameterMm, null);
+    assert.equal(p.mounting, 'snap-in');
+    assert.deepEqual(p.panelThicknessMm, { min: null, max: maximum });
+    assert.equal(p.source.url, 'https://www.sanwa-d.shop/shopdetail/' + listing + '/');
+    assert.ok(p.switchDescription?.startsWith(switchName));
+    assert.equal(assessPanelThickness(p, maximum), 'not-above-documented-maximum');
+    assert.equal(assessPanelThickness(p, maximum + 0.01), 'outside-documented-range');
+  }
+  assert.ok(!hardwareCatalog.profiles.some((p) => p.id === 'sanwa-obsc-24'));
+});
+
+void test('iL internal-switch PSL-MI retains the distinct revision and overall dimensions', () => {
+  const p = button('il-a0204');
+  assert.equal(p.source.revision, '3.0.0');
+  assert.equal(p.source.page, 2);
+  assert.equal(
+    p.source.url,
+    'https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=998',
+  );
+  assert.equal(p.mounting, 'threaded');
+  assert.deepEqual(
+    [
+      p.holeDiameterMm,
+      p.flangeDiameterMm,
+      p.capDiameterMm,
+      p.bodyCalloutDiameterMm,
+      p.aboveFlangeSeatMm,
+      p.overallLengthMm,
+    ],
+    [28.5, 34, 21.5, 28, 6.3, 42.7],
+  );
+  assert.equal(p.bodyThread, null);
+  assert.equal(p.flangeSeatToBodyEndMm, null);
+  assert.equal(p.connectorEnvelopeMm, null);
+  assert.deepEqual(p.panelThicknessMm, { min: 1, max: 20 });
+  assert.equal(assessPanelThickness(p, 19.05), 'within-documented-range');
+  assert.equal(assessPanelThickness(p, 20.01), 'outside-documented-range');
+});
+
+void test('new Seimitsu lever drawings distinguish plate, height reference and partial mounting callouts', () => {
+  for (const [id, plate, width, depth, hole, reference, upper, lower, thread, x, y, span] of [
+    [
+      'seimitsu-ls-32-sc-se',
+      'SE',
+      97,
+      65,
+      5,
+      'shaft-shoulder',
+      27.54,
+      39.66,
+      'M6 x 1.0',
+      42.5,
+      10,
+      88.4,
+    ],
+    ['seimitsu-ls-40-se', 'SE', 97, 65, 5, 'thread-tip', 39.93, 40.57, 'M6 x 1.0', 42.5, 10, 88.4],
+    [
+      'seimitsu-ls-56-vf',
+      'VF',
+      75,
+      65,
+      4.5,
+      'shaft-shoulder',
+      32.15,
+      38.1,
+      'M6 x 1.0',
+      32.5,
+      0,
+      67.3,
+    ],
+    [
+      'seimitsu-ls-56-01-vf',
+      'VF',
+      75,
+      65,
+      4.5,
+      'shaft-shoulder',
+      32.15,
+      38.1,
+      'M6 x 1.0',
+      32.5,
+      0,
+      64,
+    ],
+    ['seimitsu-ls-58-01-ss', 'SS', 91.6, 59, 4.9, 'ball-underside', 32.15, 38.1, null, 40, 0, 64],
+  ] as const) {
+    const p = lever(id);
+    assert.deepEqual(
+      [
+        p.plate,
+        p.plateWidthMm,
+        p.plateDepthMm,
+        p.roundMountHoleDiameterMm,
+        p.upperShaftReference,
+        p.upperShaftReferenceHeightMm,
+        p.plateTopToBottomMm,
+        p.shaftThread,
+      ],
+      [plate, width, depth, hole, reference, upper, lower, thread],
+    );
+    assert.deepEqual(p.mountingCallouts, {
+      roundHoleAbsXmm: x,
+      roundHoleAbsYmm: y,
+      sideViewSpanMm: span,
+    });
+    assert.equal(p.plateThicknessMm, 1.6);
+    assert.equal(p.source.page, 1);
+    assert.equal(p.source.revision, null);
+    assert.equal(p.source.reviewedOn, '2026-12-13');
+    assert.equal(p.completeMountPattern, null);
+    assert.equal(p.shaftOpeningDiameterMm, null);
+    assert.equal(p.installedDepthMm, null);
+    assert.ok(p.source.url.includes(id === 'seimitsu-ls-58-01-ss' ? '/2024/05/' : '/2023/11/'));
+  }
+});
+
+void test('partial lever callouts cannot exceed plate bounds or imply complete templates', () => {
+  const p = lever('seimitsu-ls-56-vf');
+  const callouts = required(p.mountingCallouts);
+  const withLever = (profile: LeverProfile): HardwareCatalog => ({
+    version: 2,
+    units: 'mm',
+    profiles: [profile],
+  });
+  for (const bad of [
+    { ...callouts, roundHoleAbsXmm: 40 },
+    { ...callouts, roundHoleAbsYmm: -1 },
+    { ...callouts, roundHoleAbsYmm: Infinity },
+    { ...callouts, sideViewSpanMm: 0 },
+  ])
+    assert.throws(() => validateCatalog(withLever({ ...p, mountingCallouts: bad })));
+});
+
+void test('iL lever drawings preserve different mounting feature shapes and variant heights', () => {
+  const euro = lever('il-a03442');
+  const magnetic = lever('il-a03551');
+  assert.deepEqual([euro.plateWidthMm, euro.plateDepthMm, euro.plateThicknessMm], [91, 79, 8.8]);
+  assert.deepEqual(
+    [magnetic.plateWidthMm, magnetic.plateDepthMm, magnetic.plateThicknessMm],
+    [95.4, 63.3, 2],
+  );
+  assert.equal(euro.source.revision, '2.0.0');
+  assert.equal(magnetic.source.revision, '3.0.0');
+  assert.equal(euro.panelMountingCallouts?.page, 2);
+  assert.equal(magnetic.panelMountingCallouts?.page, 3);
+  assert.deepEqual(euro.panelMountingCallouts?.groups, [
+    {
+      shape: 'round',
+      diameterMm: 5.9,
+      flatWidthMm: null,
+      flatAxis: null,
+      columns: 2,
+      rows: 2,
+      spacingXmm: 75.9,
+      spacingYmm: 65.6,
+    },
+    {
+      shape: 'flattened-round',
+      diameterMm: 9.9,
+      flatWidthMm: 7.4,
+      flatAxis: 'x',
+      columns: 2,
+      rows: 2,
+      spacingXmm: 77.4,
+      spacingYmm: 46.3,
+    },
+  ]);
+  assert.deepEqual(magnetic.panelMountingCallouts?.groups, [
+    {
+      shape: 'flattened-round',
+      diameterMm: 9,
+      flatWidthMm: 7,
+      flatAxis: 'x',
+      columns: 2,
+      rows: 2,
+      spacingXmm: 76,
+      spacingYmm: 46.5,
+    },
+    {
+      shape: 'flattened-round',
+      diameterMm: 8,
+      flatWidthMm: 5.3,
+      flatAxis: 'y',
+      columns: 2,
+      rows: 1,
+      spacingXmm: 74.4,
+      spacingYmm: null,
+    },
+  ]);
+  assert.equal(euro.illustratedOverallLengthMm, 146.5);
+  assert.equal(euro.upperShaftReferenceHeightMm, 86.95);
+  assert.equal(euro.upperShaftReference, 'handle-top');
+  assert.equal(magnetic.illustratedOverallLengthMm, 126);
+  assert.equal(magnetic.roundMountHoleDiameterMm, null);
+  assert.deepEqual(magnetic.handleHeightOptions, [
+    { dustCoverLengthMm: 24, handleTopAbovePlateMm: 70 },
+    { dustCoverLengthMm: 34, handleTopAbovePlateMm: 80 },
+    { dustCoverLengthMm: 41, handleTopAbovePlateMm: 87 },
+  ]);
+  for (const p of [euro, magnetic]) {
+    assert.equal(p.shaftOpeningDiameterMm, 35);
+    assert.equal(p.plateTopToBottomMm, null);
+    assert.equal(p.completeMountPattern, null);
+    assert.equal(p.installedDepthMm, null);
+    assert.equal(p.connectorEnvelopeMm, null);
+  }
+});
+void test('panel mounting callouts reject invalid shapes, widths and spans', () => {
+  const p = lever('il-a03442');
+  const panel = required(p.panelMountingCallouts);
+  const round = required(panel.groups[0]);
+  const flat = required(panel.groups[1]);
+  const withLever = (profile: LeverProfile): HardwareCatalog => ({
+    version: 2,
+    units: 'mm',
+    profiles: [profile],
+  });
+  for (const groups of [
+    [{ ...round, flatWidthMm: 3 }],
+    [{ ...flat, flatWidthMm: 10 }, round],
+    [{ ...flat, flatAxis: null }, round],
+    [{ ...flat, spacingXmm: 100 }, round],
+    [{ ...flat, spacingYmm: null }, round],
+  ])
+    assert.throws(() =>
+      validateCatalog(withLever({ ...p, panelMountingCallouts: { ...panel, groups } })),
+    );
+  assert.throws(() => validateCatalog(withLever({ ...p, shaftOpeningDiameterMm: 100 })));
+  assert.throws(() => validateCatalog(withLever({ ...p, roundMountHoleDiameterMm: 8 })));
+  assert.throws(() => validateCatalog(withLever({ ...p, upperShaftReferenceHeightMm: null })));
+});
+
+void test('Sanwa lever specifications preserve mounting size separately from unknown drilling geometry', () => {
+  for (const [model, listing, plate, cover, span, cross] of [
+    ['jlf-tp-8y', '000000000101', false, false, 65, null],
+    ['jlf-tp-8y-sk', '000000000102', false, true, 65, null],
+    ['jlf-tp-8yt', '000000000100', true, false, 85, 40],
+    ['jlf-tp-8yt-sk', '000000000097', true, true, 85, 40],
+    ['jlx2-tp-8yt-sk', '000000000105', true, true, 85, 40],
+  ] as const) {
+    const p = lever('sanwa-' + model);
+    assert.equal(p.evidence, 'manufacturer-specification');
+    assert.equal(p.source.page, null);
+    assert.equal(p.source.revision, null);
+    assert.equal(p.source.url, 'https://www.sanwa-d.shop/shopdetail/' + listing + '/');
+    assert.deepEqual(p.mountingSpecification, {
+      spanMm: span,
+      crossSpanMm: cross,
+      flatPlateIncluded: plate,
+      shaftCoverIncluded: cover,
+      tiltAngleDeg: 8.5,
+      modes: [4, 8],
+      ballIncluded: false,
+    });
+    for (const v of [
+      p.plateWidthMm,
+      p.plateDepthMm,
+      p.plateThicknessMm,
+      p.roundMountHoleDiameterMm,
+      p.shaftOpeningDiameterMm,
+      p.upperShaftReferenceHeightMm,
+      p.plateTopToBottomMm,
+      p.shaftThread,
+      p.completeMountPattern,
+      p.installedDepthMm,
+    ])
+      assert.equal(v, null);
+  }
+});
+
+void test('listing-only levers cannot invent a plate or a qualified mounting template', () => {
+  const p = lever('sanwa-jlf-tp-8y');
+  const spec = required(p.mountingSpecification);
+  const one = (profile: LeverProfile): HardwareCatalog => ({
+    version: 2,
+    units: 'mm',
+    profiles: [profile],
+  });
+  for (const bad of [
+    { ...p, plateWidthMm: 85 },
+    { ...p, shaftOpeningDiameterMm: 24 },
+    { ...p, mountingSpecification: { ...spec, spanMm: 0 } },
+    { ...p, mountingSpecification: { ...spec, crossSpanMm: 40 } },
+    { ...p, mountingSpecification: { ...spec, tiltAngleDeg: 90 } },
+  ])
+    assert.throws(() => validateCatalog(one(bad)));
+});
+
+void test('trackball mounting alternatives retain mixed-unit callouts and blind fasteners', () => {
+  validateControlDeckCatalog(controlDeckCatalog);
+  const p: TrackballProfile = required(
+    controlDeckCatalog.profiles.find((p) => p.kind === 'trackball'),
+  );
+  assert.equal(p.nominalBallDiameterIn, 3);
+  assert.deepEqual(
+    p.variants.map((v) => v.opening),
+    [
+      { mm: 82, inches: 3.25, approximate: false },
+      { mm: 86, inches: 3.375, approximate: true },
+    ],
+  );
+  assert.deepEqual(
+    p.variants.map((v) => v.alternateOpeningMm),
+    [null, 90],
+  );
+  assert.deepEqual(p.variants[1]?.preferredThickness, {
+    mm: 17,
+    inches: 0.625,
+    approximate: false,
+  });
+  assert.equal(p.mounting.method, 'blind-inserts');
+  assert.equal(p.mounting.housingHoleDiameterMm, 5);
+  assert.deepEqual(p.mounting.insertBore, { mm: 6, inches: 0.25, approximate: false });
+  assert.deepEqual(p.mounting.spacingMm, { x: 81.32, y: 81.32 });
+  assert.deepEqual(p.illustratedHousingHeight, { mm: 53, inches: 2, approximate: false });
+  assert.equal(p.mounting.signedPositions, null);
+  assert.equal(p.mounting.blindDepthMm, null);
+});
+void test('spinner accessory diameter does not establish bore or flyweight dimensions', () => {
+  const p: SpinnerProfile = required(controlDeckCatalog.profiles.find((p) => p.kind === 'spinner'));
+  assert.equal(p.pulsesPerRevolution, 1200);
+  assert.deepEqual(
+    p.attachments.map((a) => a.diameterMm),
+    [38, 42, 160],
+  );
+  assert.equal(p.openingDiameterMm, null);
+  assert.equal(p.dimensionalIllustration.reviewed, false);
+  assert.ok(p.flyweights.every((f) => f.diameterMm === null));
+  for (const profile of controlDeckCatalog.profiles) {
+    assert.equal(profile.completeMountPattern, null);
+    assert.equal(profile.installedDepthMm, null);
+    assert.equal(profile.connectorEnvelopeMm, null);
+    assert.equal(profile.physicalFit, 'not-tested');
+  }
+});
+void test('deck validation rejects inconsistent geometry and unsupported provenance', () => {
+  const p: TrackballProfile = required(
+    controlDeckCatalog.profiles.find((p) => p.kind === 'trackball'),
+  );
+  const s: SpinnerProfile = required(controlDeckCatalog.profiles.find((p) => p.kind === 'spinner'));
+  const one = (profile: TrackballProfile | SpinnerProfile): ControlDeckCatalog => ({
+    version: 1,
+    profiles: [profile],
+  });
+  const variant = required(p.variants[0]);
+  assert.throws(() => validateControlDeckCatalog({ version: 1, profiles: [p, p] }), /duplicate/);
+  assert.throws(() =>
+    validateControlDeckCatalog(one({ ...p, source: { ...p.source, url: 'https://example.com/' } })),
+  );
+  assert.throws(() => validateControlDeckCatalog(one({ ...p, nominalBallDiameterIn: NaN })));
+  assert.throws(() =>
+    validateControlDeckCatalog(
+      one({
+        ...p,
+        variants: [
+          { ...variant, opening: { mm: 10, inches: 0.5, approximate: false } },
+          required(p.variants[1]),
+        ],
+      }),
+    ),
+  );
+  assert.throws(() =>
+    validateControlDeckCatalog(one({ ...p, mounting: { ...p.mounting, fastenerCount: 3 } })),
+  );
+  assert.throws(() =>
+    validateControlDeckCatalog(
+      one({ ...s, attachments: [{ id: 'invalid', kind: 'knob', diameterMm: 0 }] }),
+    ),
+  );
+});

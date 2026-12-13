@@ -111,6 +111,7 @@ input[type='color'] {
   font-size: 12px;
 }
 .sidebar label,
+.sidebar .mode-label,
 .sidebar .eyebrow,
 .side-footer p {
   color: var(--sidebar-text);
@@ -135,10 +136,14 @@ main {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  padding-bottom: 24px;
+  gap: 20px;
+  padding-bottom: 16px;
   border-bottom: 1px solid var(--line);
-  margin-bottom: 24px;
+  margin-bottom: 16px;
+}
+.topbar h1 {
+  font-size: clamp(26px, 2.45vw, 34px);
+  margin-block: 5px 6px;
 }
 .eyebrow {
   display: block;
@@ -203,6 +208,21 @@ button:disabled {
 }
 .primary:hover {
   background: var(--ink-hover);
+}
+.design-title-field {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+#design-title {
+  width: min(100%, 28rem);
+  margin-top: 4px;
+}
+.topbar > div:first-child {
+  min-width: 0;
+  flex: 1;
 }
 .editor {
   display: grid;
@@ -313,12 +333,62 @@ button:disabled {
   max-height: 130px;
   overflow: auto;
 }
-.inspector section {
-  padding: 18px 18px 20px;
+.inspector-section {
   border-bottom: 1px solid var(--line);
+  min-width: 0;
 }
-.inspector section:last-child {
+.inspector-section:last-child {
   border: 0;
+}
+.inspector-section > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 60px;
+  padding: 12px 18px;
+}
+.inspector-section > summary::-webkit-details-marker {
+  display: none;
+}
+.inspector-section > summary::after {
+  content: '';
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  margin-right: 3px;
+}
+.inspector-section[open] > summary::after {
+  transform: rotate(225deg);
+}
+.inspector-section > summary:hover {
+  background: var(--panel);
+}
+.inspector-section > summary:focus-visible {
+  outline-offset: -3px;
+}
+.inspector-section > summary h2 {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+}
+.inspector-section > summary h2 > span {
+  display: block;
+}
+.inspector-meta {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--ink-2);
+  letter-spacing: 0;
+}
+.inspector-body {
+  padding: 2px 18px 16px;
 }
 .fields {
   display: grid;
@@ -356,7 +426,12 @@ button:disabled {
   padding: 6px 8px;
 }
 .add-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin-bottom: 10px;
+}
+.add-actions button {
+  white-space: normal;
 }
 #part-list {
   width: 100%;
@@ -411,8 +486,11 @@ footer p {
     grid-template-columns: minmax(0, 1fr) 250px;
     gap: 12px;
   }
-  .inspector section {
-    padding: 14px;
+  .inspector-section > summary {
+    padding: 10px 14px;
+  }
+  .inspector-body {
+    padding: 2px 14px 14px;
   }
   .topbar {
     align-items: start;
@@ -445,7 +523,8 @@ footer p {
   .side-footer p,
   .side-footer > a,
   .side-footer > .eyebrow,
-  .side-footer label {
+  .side-footer label,
+  .side-footer .mode-label {
     display: none;
   }
   .side-footer {
@@ -457,11 +536,7 @@ footer p {
     grid-template-columns: 1fr;
   }
   .inspector {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .inspector section:last-child {
-    grid-column: 1/-1;
+    display: block;
   }
   .canvas {
     min-height: 240px;
@@ -514,7 +589,8 @@ footer p {
   display: grid;
   gap: 6px;
   justify-items: end;
-  max-width: 100%;
+  min-width: 0;
+  max-width: min(100%, 520px);
 }
 .project-actions .actions {
   justify-content: flex-end;
@@ -718,11 +794,6 @@ footer p {
   }
 }
 
-@media (max-width: 850px) {
-  .inspector .group-inspector {
-    grid-column: 1/-1;
-  }
-}
 @supports not (accent-color: auto) {
   .group-member {
     position: relative;
@@ -767,7 +838,16 @@ footer p {
 }
 
 /* The native dialog contains an isolated, measured arrangement preview. */
-#layout-dialog {
+#layout-dialog,
+#hardware-dialog,
+#underside-dialog,
+#share-dialog,
+#group-duplicate-dialog,
+#recess-dialog,
+#mount-dialog,
+#panel-pocket-dialog,
+#connect-dialog,
+#plate-dialog {
   box-sizing: border-box;
   width: min(34rem, calc(100% - 24px));
   max-height: calc(100% - 24px);
@@ -778,13 +858,45 @@ footer p {
   background: var(--card);
   color: var(--ink);
 }
-#layout-dialog:modal {
+#layout-dialog:modal,
+#hardware-dialog:modal,
+#underside-dialog:modal,
+#share-dialog:modal,
+#group-duplicate-dialog:modal,
+#recess-dialog:modal,
+#mount-dialog:modal,
+#panel-pocket-dialog:modal,
+#connect-dialog:modal,
+#plate-dialog:modal {
   overscroll-behavior: contain;
 }
-#layout-dialog::backdrop {
+#layout-dialog::backdrop,
+#hardware-dialog::backdrop,
+#underside-dialog::backdrop,
+#share-dialog::backdrop,
+#group-duplicate-dialog::backdrop,
+#recess-dialog::backdrop,
+#mount-dialog::backdrop,
+#panel-pocket-dialog::backdrop,
+#connect-dialog::backdrop,
+#plate-dialog::backdrop {
   background: #0008;
   overflow: hidden;
   overscroll-behavior: contain;
+}
+#share-link {
+  width: 100%;
+  min-width: 0;
+}
+.mount-row {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin: 12px 0;
+  padding: 10px;
+}
+.mount-row .fields {
+  margin: 8px 0;
 }
 .layout-dialog-heading h1 {
   font-size: 24px;
@@ -836,6 +948,24 @@ footer p {
   padding: 8px;
   border-radius: 5px;
 }
+.rename-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  min-height: 44px;
+}
+#group-duplicate-dialog .rename-choice input {
+  min-height: 20px;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.rename-preview {
+  overflow-wrap: anywhere;
+  padding-left: 24px;
+  font-size: 12px;
+}
 .layout-dialog-actions {
   justify-content: flex-end;
   margin-top: 14px;
@@ -844,7 +974,160 @@ footer p {
   #layout-dialog button,
   #layout-dialog select,
   #layout-dialog input,
+  #hardware-dialog button,
+  #hardware-dialog select,
+  #underside-dialog button,
+  #underside-dialog input,
+  #share-dialog button,
+  #share-dialog input,
+  #group-duplicate-dialog input,
+  #group-duplicate-dialog button,
+  #recess-dialog input,
+  #recess-dialog button,
+  #mount-dialog input,
+  #mount-dialog button,
+  #panel-pocket-dialog button,
+  #panel-pocket-dialog input,
+  #panel-pocket-dialog select,
+  #connect-dialog button,
+  #connect-dialog input,
+  #plate-dialog input,
+  #plate-dialog button,
+  .hardware-controls button,
   .group-inspector #group-layout {
+    min-height: 44px;
+  }
+}
+
+/* Documented hardware is an optional reference, not an installed-fit claim. */
+.hardware-controls {
+  margin: 12px 0;
+  padding: 8px 0;
+  border-block: 1px solid var(--line);
+}
+.hardware-controls h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+.hardware-controls .actions {
+  flex-wrap: wrap;
+}
+.hardware-controls .actions button {
+  white-space: normal;
+}
+.hardware-dimensions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.hardware-dimensions dt {
+  font-weight: 600;
+}
+.hardware-dimensions dd {
+  margin: 0;
+}
+#hardware-dialog a {
+  color: var(--ink);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+/* Shared Zevarix Themes selector uses the active studio palette. */
+#theme-mode {
+  --mode-control-track: var(--track);
+  --mode-control-selected: var(--ink);
+  --mode-control-active-text: var(--on-ink);
+  --mode-control-text: var(--ink-2);
+  --mode-control-border: var(--line-2);
+  --mode-control-selection-line: var(--ink);
+  --mode-control-focus: var(--ink);
+  min-width: 0;
+}
+#theme-mode:not([data-ready])::before {
+  transition: none;
+}
+#theme-mode > button {
+  padding-inline: 4px;
+  gap: 4px;
+}
+@media (forced-colors: none) {
+  #theme-mode > button:hover {
+    background: transparent;
+  }
+  #theme-mode > button:focus-visible {
+    outline-color: var(--mode-control-focus);
+  }
+  #theme-mode > button[aria-pressed='true']:focus-visible {
+    outline-color: var(--mode-control-active-text);
+  }
+}
+@media (forced-colors: active) {
+  #theme-mode > button[aria-pressed='true']:hover {
+    background: Highlight;
+  }
+  #theme-mode > button[aria-pressed='true']:focus-visible {
+    outline-color: HighlightText;
+  }
+}
+@media (max-width: 850px), (pointer: coarse) {
+  #theme-mode {
+    --mode-control-min-height: 44px;
+  }
+}
+@media (min-width: 501px) and (max-width: 850px) {
+  .side-footer {
+    grid-template-columns: minmax(100px, 155px) minmax(132px, 1fr);
+  }
+}
+@media (max-width: 500px) {
+  .side-footer {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+/* Decorative button legends are separate from physical dimensions. */
+.legend-controls {
+  margin: 12px 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.legend-controls h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+.legend-picker {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.legend-picker svg {
+  width: 48px;
+  height: 48px;
+}
+.legend-picker label {
+  min-width: 0;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.legend-controls select {
+  width: 100%;
+}
+.legend-controls .fields {
+  margin-top: 8px;
+}
+.legend-controls input,
+.legend-controls select {
+  min-width: 0;
+}
+@media (pointer: coarse) {
+  .legend-controls input,
+  .legend-controls select {
     min-height: 44px;
   }
 }

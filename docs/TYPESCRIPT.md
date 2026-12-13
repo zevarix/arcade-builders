@@ -16,9 +16,9 @@ The core remains framework-independent. The same model drives editing, plans and
 
 ## Tooling and handbook
 
-Node scripts, test suites, discovery generation and monetization configuration use native, erasable TypeScript in Node 22.23.4 or newer. The tools project checks these sources and the compiled model declarations without emitting a second runtime. Astro configuration and integration code use TypeScript; Astro templates remain Astro. JSON, CSS and HTML remain their native formats.
+Node scripts, test suites, discovery generation and monetization configuration use native, erasable TypeScript in Node 26 LTS (26.15.0 or newer within major 26). The tools project checks these sources and the compiled model declarations without emitting a second runtime. Astro configuration and integration code use TypeScript; Astro templates remain Astro. JSON, CSS and HTML remain their native formats.
 
-The only handwritten JavaScript is `eslint.config.mjs`, a small tool bootstrap. Native TypeScript config loading in the pinned ESLint/Node 22 combination requires an unstable flag; avoid another loader dependency just to rename it. Vendored JS and compiler-generated browser modules remain JavaScript. First-party declaration sidecars describe the pinned vendor contracts without modifying vendor assets.
+The only handwritten JavaScript is `eslint.config.mjs`, a small tool bootstrap. Retain the existing ESM ESLint bootstrap during runtime qualification; do not introduce a loader dependency or unrelated config migration. Vendored JS and compiler-generated browser modules remain JavaScript. First-party declaration sidecars describe the pinned vendor contracts without modifying vendor assets.
 
 ## Build and compatibility
 
@@ -37,3 +37,5 @@ Use the published [typescript-eslint shared configurations](https://typescript-e
 Run `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run test:all`, and both handbook build/browser checks for deployment changes. Use `npm run lint:fix` and `npm run format` to fix source. Keep functions focused, useful types explicit, and comments meaningful.
 
 Future features should extend the typed model for qualified hardware profiles, mounting footprints, underside clearance and cabinet geometry. React and Rust/WebAssembly are not required; choose additional dependencies only against measured product needs.
+
+The source-reviewed hardware catalog is a separate strict TypeScript module in hardware/catalog.mts. It is consumed by Node tooling to produce a generated handbook table and public JSON, not by the current editor runtime. Update the evidence-bearing records, regenerate with npm run hardware:reference, and run the hardware tests and both assembled site checks. Do not confuse the catalog millimeters with canonical design inches or fill unknown dimensions with estimates.

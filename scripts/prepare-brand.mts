@@ -73,6 +73,12 @@ for (const name of names) {
     JSON.stringify({ name, width, height, cleared, softened, protectedAlphaAtLeast: 32 }),
   );
 }
+// The studio displays the mark at up to 178 CSS pixels; preserve 3x density.
+await sharp('brand/web/logo-full-color.png')
+  .resize({ width: 540 })
+  .webp({ quality: 90, alphaQuality: 100 })
+  .toFile('brand/web/logo-studio.webp');
+
 // Comparison sheet is only a repository review artifact, not a production asset.
 const thumbs: OverlayOptions[] = [];
 const sw = 600,

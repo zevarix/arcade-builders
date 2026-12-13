@@ -1,6 +1,30 @@
+import { planConnection, connectionSources } from './.build/editor/editor/pocket-connection.mjs';
 import test from 'node:test';
+import { exportSvg } from './.build/editor/exports.mjs';
+import { gzipSync } from 'node:zlib';
+import { recessAdvisories } from './.build/editor/hardware/recess-advice.mjs';
+import { encodeShare, decodeShare, MAX_SHARE_TOKEN } from './.build/editor/editor/share-codec.mjs';
 import assert from 'node:assert/strict';
-import type { Point } from './.build/editor/model.mjs';
+import {
+  applyButtonProfile,
+  clearButtonReference,
+  createCompactAuxiliary,
+  hardwareReferenceWarnings,
+  getButtonProfile,
+  referenceNotes,
+  thicknessNote,
+} from './.build/editor/hardware/button-profiles.mjs';
+import {
+  deckOptions,
+  getDeckOption,
+  applyDeckReference,
+  clearDeckReference,
+  deckThicknessNote,
+  deckReferenceNotes,
+  deckReferenceName,
+  deckReferenceWarnings,
+} from './.build/editor/hardware/deck-profiles.mjs';
+import type { Point, MountingHole, PanelPocket } from './.build/editor/model.mjs';
 import { required, component } from './tests/tooling-helpers.mts';
 import {
   defaultDesign,
@@ -11,6 +35,8 @@ import {
   svgDocument,
   createPart,
   createGroup,
+  duplicateGroup,
+  playerNumber,
   groupForPart,
   setGroupMember,
   removeGroup,
@@ -20,6 +46,32 @@ import {
   layoutDefaultSpacing,
   supportsGroupLayout,
   GROUP_LAYOUTS,
+  deckPlanningWarnings,
+  faceScale,
+  setButtonLegend,
+  legendColor,
+  legendArtwork,
+  legendDescription,
+  legendSymbols,
+  setUndersideEnvelope,
+  setRecessPocket,
+  setMountingPlate,
+  plateProjection,
+  recessCenter,
+  setMountingHoles,
+  mountingProjection,
+  projectedMounts,
+  mountingCapsule,
+  mountingPath,
+  setPanelPockets,
+  panelPocketProjection,
+  panelPocketFits,
+  recessProjection,
+  mountingThickness,
+  undersideProjection,
+  undersideCoverage,
+  setDesignTitle,
+  designFileStem,
 } from './.build/editor/model.mjs';
 void test('preserves the dockable layout and editable panel dimensions', () => {
   const design = defaultDesign();
@@ -336,4 +388,1376 @@ void test('typed model boundary rejects invalid nested data and keeps v1 default
   assert.deepEqual(normalizeDesign(legacy), d);
   assert.equal(supportsGroupLayout('constructor', 6), false);
   assert.throws(() => layoutDefaultSpacing('constructor', 1.32), /Unknown layout preset/);
+});
+
+void test('documented button geometry is explicit, exact, isolated and backward-compatible', () => {
+  const initial = createGroup(defaultDesign(), 'g', 'Grouped buttons', ['b1', 'b2']);
+  const original = component(initial, 'b1');
+  const chosen = applyButtonProfile(initial, 'b1', 'il-a0201');
+  const actual = component(chosen, 'b1');
+  assert.deepEqual(actual, {
+    ...original,
+    diameter: 33.5 / 25.4,
+    hole: 28.5 / 25.4,
+    hardwareProfileId: 'il-a0201',
+  });
+  assert.deepEqual(
+    chosen.parts.filter((p) => p.id !== 'b1'),
+    initial.parts.filter((p) => p.id !== 'b1'),
+  );
+  assert.deepEqual(chosen.groups, initial.groups);
+  assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(chosen)) as unknown), chosen);
+  assert.match(hardwareReferenceWarnings(chosen).join(' '), /within the documented range/);
+  assert.match(hardwareReferenceWarnings(chosen).join(' '), /Physical fit is not tested/);
+  const cleared = clearButtonReference(chosen, 'b1');
+  assert.deepEqual(component(cleared, 'b1'), {
+    ...original,
+    diameter: 33.5 / 25.4,
+    hole: 28.5 / 25.4,
+  });
+  assert.deepEqual(cleared.groups, initial.groups);
+  const sanwa = applyButtonProfile(initial, 'b1', 'sanwa-obsf-30');
+  assert.equal(component(sanwa, 'b1').diameter, original.diameter);
+  assert.equal(component(sanwa, 'b1').hole, 30 / 25.4);
+  assert.match(hardwareReferenceWarnings(sanwa).join(' '), /outside the documented maximum 3.9 mm/);
+  assert.match(hardwareReferenceWarnings(sanwa).join(' '), /flange diameter is unknown/);
+  const thin = required(getButtonProfile('sanwa-obsf-30'));
+  assert.match(thicknessNote(thin, 3.5 / 25.4), /minimum thickness is unknown/);
+  const small = normalizeDesign({
+    ...initial,
+    parts: initial.parts.map((p) => (p.id === 'b1' ? { ...p, diameter: 1.1, hole: 1 } : p)),
+  });
+  assert.throws(() => applyButtonProfile(small, 'b1', 'sanwa-obsf-30'), /larger than/);
+  assert.throws(() => applyButtonProfile(initial, 'stick', 'il-a0201'), /button or auxiliary/);
+  assert.throws(() => applyButtonProfile(initial, 'b1', 'unknown-model'), /button or auxiliary/);
+  assert.equal(
+    component(applyButtonProfile(initial, 'coin', 'il-a0201'), 'coin').hardwareProfileId,
+    'il-a0201',
+  );
+  const edited = normalizeDesign({
+    ...chosen,
+    parts: chosen.parts.map((p) => (p.id === 'b1' ? { ...p, hole: 1 } : p)),
+  });
+  assert.match(
+    referenceNotes(component(edited, 'b1'), edited.panel.thickness).join(' '),
+    /Saved dimensions differ/,
+  );
+  const unknown = normalizeDesign({
+    ...initial,
+    parts: initial.parts.map((p) =>
+      p.id === 'b1' ? { ...p, hardwareProfileId: 'future-model' } : p,
+    ),
+  });
+  assert.deepEqual(component(unknown, 'b1'), { ...original, hardwareProfileId: 'future-model' });
+  assert.match(hardwareReferenceWarnings(unknown).join(' '), /not in the current catalog/);
+  assert.deepEqual(clearButtonReference(unknown, 'b1'), initial);
+  for (const invalid of [
+    null,
+    42,
+    '',
+    'https://invalid.example',
+    '<svg>',
+    'x'.repeat(65),
+    'bad--id',
+  ]) {
+    assert.throws(
+      () =>
+        normalizeDesign({
+          ...initial,
+          parts: [{ ...original, hardwareProfileId: invalid }],
+          groups: [],
+        }),
+      /Invalid button hardware reference/,
+    );
+  }
+  assert.throws(
+    () =>
+      normalizeDesign({
+        ...initial,
+        parts: [{ ...component(initial, 'stick'), hardwareProfileId: 'il-a0201' }],
+        groups: [],
+      }),
+    /Invalid button hardware reference/,
+  );
+  assert.equal(component(normalizeDesign(defaultDesign()), 'b1').hardwareProfileId, undefined);
+});
+
+void test('extended controls preserve version-one designs and require explicit version two', () => {
+  const legacy = defaultDesign();
+  const ball = createPart('trackball', 'ball', 4, 9);
+  const spinner = createPart('spinner', 'dial', 12, 9);
+  assert.equal(ball.hole, null);
+  assert.equal(spinner.hole, null);
+  assert.equal(faceScale('trackball'), 1);
+  assert.equal(faceScale('spinner'), 1);
+  assert.deepEqual(normalizeDesign(legacy), legacy);
+  assert.throws(() => normalizeDesign({ ...legacy, parts: [...legacy.parts, ball] }), /version 2/);
+  const deck = normalizeDesign({ ...legacy, version: 2, parts: [...legacy.parts, ball, spinner] });
+  assert.equal(deck.version, 2);
+  assert.deepEqual(deck.parts.slice(0, legacy.parts.length), legacy.parts);
+  assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(deck)) as unknown), deck);
+  assert.throws(() => normalizeDesign({ ...deck, version: 7 }));
+  for (const invalid of [
+    { ...ball, hole: 0 },
+    { ...ball, hole: -1 },
+    { ...ball, hole: NaN },
+    { ...ball, hole: 9 },
+    { ...ball, hole: undefined },
+    { ...ball, hardwareProfileId: 'sanwa-obsf-30' },
+    { ...required(legacy.parts[0]), hole: null },
+  ])
+    assert.throws(() => normalizeDesign({ ...deck, parts: [invalid] }));
+  assert.throws(() => applyButtonProfile(deck, 'ball', 'sanwa-obsf-30'));
+  assert.throws(() => applyButtonProfile(deck, 'dial', 'sanwa-obsf-30'));
+  const measured = normalizeDesign({ ...deck, parts: [{ ...ball, hole: 3.25 }, spinner] });
+  assert.equal(component(measured, 'ball').hole, 3.25);
+  assert.equal(component(measured, 'ball').diameter, 3);
+  const edge = movePart(measured, 'ball', 100, 100);
+  assert.equal(component(edge, 'ball').x, measured.panel.width - 1.625);
+  assert.equal(component(edge, 'ball').y, measured.panel.depth - 1.625);
+  const grouped = createGroup(measured, 'deck', 'Deck controls', ['ball', 'dial']);
+  const moved = movePart(grouped, 'ball', 5, 8);
+  assert.equal(component(moved, 'dial').x - component(moved, 'ball').x, 8);
+  assert.equal(component(moved, 'dial').y - component(moved, 'ball').y, 0);
+  assert.equal(deletePart(moved, 'ball').version, 2);
+  assert.equal(resizePanel(deck, 20, 14).version, 2);
+});
+
+void test('extended opening geometry stays independent and unknown openings are never exported as cuts', () => {
+  const legacy = defaultDesign();
+  const ball = { ...createPart('trackball', 'ball', 1.6, 4), hole: 3.5 };
+  const spinner = createPart('spinner', 'dial', 10, 4);
+  const design = normalizeDesign({ ...legacy, version: 2, parts: [ball, spinner] });
+  assert.ok(inspectDesign(design).some((w) => w.includes('edge')));
+  const close = normalizeDesign({ ...design, parts: [ball, { ...spinner, x: 4, y: 4 }] });
+  assert.ok(inspectDesign(close).some((w) => w.includes('overlap')));
+  const warnings = deckPlanningWarnings(design);
+  assert.match(warnings[0] ?? '', /User-entered circular opening is provisional/);
+  assert.match(warnings[1] ?? '', /opening unknown; omitted/);
+  assert.deepEqual(deckPlanningWarnings(legacy), []);
+  const layout = svgDocument(design, 'layout');
+  assert.match(layout, /data-part="ball"/);
+  assert.match(layout, /data-part="dial"/);
+  assert.match(layout, /ellipse/);
+  const drill = svgDocument(design, 'drill');
+  assert.match(drill, /data-part="ball"/);
+  assert.match(drill, /r="1.75"/);
+  assert.doesNotMatch(drill, /data-part="dial"/);
+  assert.match(drill, /Unknown openings omitted/);
+  assert.doesNotMatch(svgDocument(legacy, 'drill'), /Unknown openings omitted/);
+});
+
+void test('button-face legends preserve geometry, validate safe artwork and leave drilling output unchanged', () => {
+  const original = defaultDesign();
+  const withSymbol = setButtonLegend(original, 'b1', { kind: 'icon', id: 'play', ink: 'auto' });
+  const b = component(withSymbol, 'b1');
+  assert.equal(legendSymbols().length, 22);
+  assert.equal(withSymbol.version, 1);
+  assert.deepEqual(
+    withSymbol.parts.filter((p) => p.id !== 'b1'),
+    original.parts.filter((p) => p.id !== 'b1'),
+  );
+  assert.deepEqual(setButtonLegend(withSymbol, 'b1', undefined), original);
+  assert.equal(legendColor(b), '#ffffff');
+  assert.equal(legendColor({ ...b, color: '#ffffff' }), '#000000');
+  assert.equal(
+    legendColor({ ...b, legend: { kind: 'icon', id: 'play', ink: 'black' } }),
+    '#000000',
+  );
+  assert.equal(legendArtwork(b)?.kind, 'path');
+  assert.equal(legendDescription(b), 'Start / play');
+  assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(withSymbol)) as unknown), withSymbol);
+  assert.match(svgDocument(withSymbol), /data-legend="true"/);
+  assert.equal(svgDocument(withSymbol, 'drill'), svgDocument(original, 'drill'));
+  const text = setButtonLegend(withSymbol, 'b1', { kind: 'text', text: '<&>!', ink: 'white' });
+  assert.match(svgDocument(text), /&lt;&amp;&gt;!/);
+  assert.equal(legendArtwork(component(text, 'b1'))?.kind, 'text');
+  assert.equal(svgDocument(text, 'drill'), svgDocument(original, 'drill'));
+  const future = setButtonLegend(original, 'b1', { kind: 'icon', id: 'future-safe', ink: 'auto' });
+  assert.equal(legendArtwork(component(future, 'b1')), undefined);
+  assert.equal(legendDescription(component(future, 'b1')), 'Unknown symbol (future-safe)');
+  assert.doesNotMatch(svgDocument(future), /data-legend/);
+  assert.deepEqual(normalizeDesign(future), future);
+  assert.throws(() =>
+    setButtonLegend(original, 'stick', { kind: 'icon', id: 'play', ink: 'auto' }),
+  );
+  for (const legend of [
+    { kind: 'icon', id: '__proto__', ink: 'auto' },
+    { kind: 'icon', id: '<svg>', ink: 'auto' },
+    { kind: 'icon', id: 'play', ink: 'red' },
+    { kind: 'text', text: '123456789', ink: 'auto' },
+    { kind: 'text', text: '  ', ink: 'auto' },
+    { kind: 'text', text: 'a\nb', ink: 'auto' },
+    { kind: 'text', text: 'é', ink: 'auto' },
+    { kind: 'html', text: '<b>', ink: 'auto' },
+    null,
+  ])
+    assert.throws(() =>
+      normalizeDesign({ ...original, parts: [{ ...component(original, 'b1'), legend }] }),
+    );
+  const v2 = normalizeDesign({
+    ...original,
+    version: 2,
+    parts: [...original.parts, createPart('spinner', 'dial', 3, 9)],
+  });
+  assert.equal(setButtonLegend(v2, 'b1', { kind: 'icon', id: 'coin', ink: 'auto' }).version, 2);
+  assert.throws(() => setButtonLegend(v2, 'dial', { kind: 'icon', id: 'coin', ink: 'auto' }));
+});
+
+void test('control-deck references apply explicit measurement bases and preserve measured openings', () => {
+  const base = defaultDesign();
+  const ball = createPart('trackball', 'ball', 4, 9);
+  const spinner = createPart('spinner', 'dial', 14, 9);
+  const source = normalizeDesign({ ...base, version: 2, parts: [...base.parts, ball, spinner] });
+  const grouped = createGroup(source, 'deck', 'Deck controls', ['ball', 'dial']);
+  assert.equal(deckOptions('trackball').length, 5);
+  assert.equal(deckOptions('spinner').length, 3);
+  assert.deepEqual(deckOptions('button'), []);
+  const mm = applyDeckReference(grouped, 'ball', 'ultimarc-u-trak', 'without-trim-mm');
+  const inch = applyDeckReference(grouped, 'ball', 'ultimarc-u-trak', 'without-trim-in');
+  assert.equal(component(mm, 'ball').diameter, 3);
+  assert.equal(component(mm, 'ball').hole, 82 / 25.4);
+  assert.equal(component(inch, 'ball').hole, 3.25);
+  assert.notEqual(component(mm, 'ball').hole, component(inch, 'ball').hole);
+  const trim = applyDeckReference(mm, 'ball', 'ultimarc-u-trak', 'with-trim-mm');
+  assert.equal(component(trim, 'ball').hole, 86 / 25.4);
+  const trimIn = applyDeckReference(mm, 'ball', 'ultimarc-u-trak', 'with-trim-in');
+  assert.equal(component(trimIn, 'ball').hole, 3.375);
+  const alternate = applyDeckReference(trim, 'ball', 'ultimarc-u-trak', 'with-trim-alternate-mm');
+  assert.equal(component(alternate, 'ball').hole, 90 / 25.4);
+  assert.deepEqual(alternate.groups, grouped.groups);
+  assert.deepEqual(
+    alternate.parts.filter((p) => p.id !== 'ball'),
+    grouped.parts.filter((p) => p.id !== 'ball'),
+  );
+  assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(alternate)) as unknown), alternate);
+  const opt = required(getDeckOption(component(trim, 'ball')));
+  assert.match(deckThicknessNote(opt, 0.75), /Published unit limits disagree/);
+  assert.match(deckThicknessNote(opt, 0.7), /Not above either/);
+  assert.match(deckThicknessNote(opt, 1), /Above both/);
+  assert.match(
+    deckReferenceNotes(component(trim, 'ball'), 0.75).join(' '),
+    /Preferred trim thickness/,
+  );
+  assert.match(deckReferenceWarnings(trim).join(' '), /blind depth unknown/);
+  assert.match(
+    deckReferenceNotes({ ...component(trim, 'ball'), hole: 3.5 }, 0.75).join(' '),
+    /Saved dimensions differ/,
+  );
+  const cleared = clearDeckReference(alternate, 'ball');
+  assert.equal(component(cleared, 'ball').hole, 90 / 25.4);
+  assert.equal(component(cleared, 'ball').deckReference, undefined);
+  assert.equal(deckReferenceName(component(cleared, 'ball')), undefined);
+  assert.deepEqual(deckReferenceNotes(component(cleared, 'ball'), 0.75), []);
+  const unknownBore = applyDeckReference(grouped, 'dial', 'ultimarc-spintrak', 'large');
+  assert.equal(component(unknownBore, 'dial').hole, null);
+  assert.equal(component(unknownBore, 'dial').diameter, 42 / 25.4);
+  assert.doesNotMatch(svgDocument(unknownBore, 'drill'), /data-part="dial"/);
+  const measured = normalizeDesign({
+    ...unknownBore,
+    parts: unknownBore.parts.map((p) => (p.id === 'dial' ? { ...p, hole: 1.125 } : p)),
+  });
+  const wheel = applyDeckReference(measured, 'dial', 'ultimarc-spintrak', 'mini-wheel');
+  assert.equal(component(wheel, 'dial').hole, 1.125);
+  assert.equal(component(wheel, 'dial').diameter, 160 / 25.4);
+  assert.match(deckReferenceName(component(wheel, 'dial')) ?? '', /circular envelope only/);
+  assert.match(deckReferenceWarnings(wheel).join(' '), /mounting bore is undocumented/);
+  assert.throws(() => applyDeckReference(grouped, 'b1', 'ultimarc-u-trak', 'without-trim-mm'));
+  assert.throws(() => applyDeckReference(grouped, 'ball', 'ultimarc-spintrak', 'large'));
+  assert.throws(() => applyDeckReference(grouped, 'ball', 'ultimarc-u-trak', 'unknown'));
+  const unknown = normalizeDesign({
+    ...grouped,
+    parts: [{ ...ball, deckReference: { profileId: 'future-trackball', optionId: 'safe-option' } }],
+    groups: [],
+  });
+  assert.match(
+    deckReferenceName(component(unknown, 'ball')) ?? '',
+    /Unknown control-deck reference/,
+  );
+  assert.match(deckReferenceWarnings(unknown).join(' '), /saved dimensions unchanged/);
+  assert.deepEqual(normalizeDesign(unknown), unknown);
+  for (const bad of [
+    null,
+    {},
+    { profileId: '<svg>', optionId: 'safe' },
+    { profileId: 'safe', optionId: '__proto__' },
+  ])
+    assert.throws(() =>
+      normalizeDesign({ ...grouped, parts: [{ ...ball, deckReference: bad }], groups: [] }),
+    );
+  assert.throws(() =>
+    normalizeDesign({
+      ...base,
+      parts: [{ ...component(base, 'b1'), deckReference: { profileId: 'safe', optionId: 'safe' } }],
+    }),
+  );
+});
+
+void test('measured underside rectangles are independent of cuts and require design version two', () => {
+  const base = defaultDesign();
+  const envelope = { width: 3, depth: 2, offsetX: 0.25, offsetY: -0.5, height: null };
+  const d = setUndersideEnvelope(base, 'b1', envelope);
+  assert.equal(d.version, 2);
+  assert.deepEqual(component(d, 'b1').underside, envelope);
+  assert.equal(component(base, 'b1').underside, undefined);
+  assert.equal(component(d, 'b1').diameter, component(base, 'b1').diameter);
+  assert.equal(component(d, 'b1').hole, component(base, 'b1').hole);
+  assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(d)) as unknown), d);
+  const p = undersideProjection(d);
+  assert.equal(p.missing, 8);
+  assert.equal(p.unknownHeight, 1);
+  const rect = required(p.rectangles[0]);
+  assert.equal(rect.x, component(d, 'b1').x + 0.25 - 1.5);
+  assert.equal(rect.y, component(d, 'b1').y - 0.5 - 1);
+  assert.equal(rect.conflict, false);
+  assert.match(undersideCoverage(d), /1 of 9 controls/);
+  assert.match(undersideCoverage(d), /8 footprint\(s\) unknown/);
+  const grouped = createGroup(d, 'test', 'Test group', ['b1', 'b2']);
+  const moved = movePart(grouped, 'b1', component(d, 'b1').x + 1, component(d, 'b1').y + 1);
+  assert.deepEqual(component(moved, 'b1').underside, envelope);
+  assert.equal(required(undersideProjection(moved).rectangles[0]).x, rect.x + 1);
+  assert.equal(required(undersideProjection(moved).rectangles[0]).y, rect.y + 1);
+  const layout = svgDocument(d, 'layout'),
+    drill = svgDocument(d, 'drill'),
+    clearance = svgDocument(d, 'clearance');
+  assert.doesNotMatch(layout, /data-underside/);
+  assert.doesNotMatch(drill, /data-underside/);
+  assert.match(clearance, /UNDERSIDE PROJECTION/);
+  assert.match(clearance, /data-underside="b1"/);
+  assert.doesNotMatch(clearance, /data-part=/);
+  const cleared = setUndersideEnvelope(d, 'b1', undefined);
+  assert.equal(cleared.version, 2);
+  assert.equal(component(cleared, 'b1').underside, undefined);
+  assert.equal(undersideProjection(cleared).missing, 9);
+  assert.equal(setUndersideEnvelope(base, 'b1', undefined).version, 1);
+  assert.throws(() => setUndersideEnvelope(base, 'missing', envelope));
+  assert.throws(() => normalizeDesign({ ...d, version: 1 }));
+  for (const invalid of [
+    null,
+    { ...envelope, width: 0 },
+    { ...envelope, depth: Infinity },
+    { ...envelope, offsetX: 61 },
+    { ...envelope, offsetY: -61 },
+    { ...envelope, height: 0 },
+    { ...envelope, height: undefined },
+  ])
+    assert.throws(() =>
+      normalizeDesign({ ...d, parts: [{ ...component(d, 'b1'), underside: invalid }] }),
+    );
+});
+
+void test('projected underside conflicts include contact and rounded panel corners, never infer absent footprints', () => {
+  const base = normalizeDesign({
+    ...defaultDesign(),
+    version: 2,
+    panel: { ...defaultDesign().panel, radius: 1 },
+    parts: [
+      createPart('button', 'a', 3, 3, 'A'),
+      createPart('button', 'b', 5, 3, 'B'),
+      createPart('trackball', 'c', 0.6, 0.6, 'C'),
+      createPart('spinner', 'unknown', 3, 3, 'Unknown'),
+    ],
+  });
+  const envelope = { width: 2, depth: 2, offsetX: 0, offsetY: 0, height: 1 };
+  let d = setUndersideEnvelope(base, 'a', envelope);
+  d = setUndersideEnvelope(d, 'b', { ...envelope, height: 4 });
+  d = setUndersideEnvelope(d, 'c', { ...envelope, width: 1, depth: 1, height: null });
+  const result = undersideProjection(d);
+  assert.equal(result.missing, 1);
+  assert.equal(result.unknownHeight, 1);
+  assert.deepEqual(
+    result.rectangles.map((r) => r.conflict),
+    [true, true, true],
+  );
+  assert.ok(result.warnings.some((w) => w.includes('A / B') && w.includes('overlap or touch')));
+  assert.ok(result.warnings.some((w) => w.includes('C underside envelope extends')));
+  assert.ok(!result.warnings.some((w) => w.includes('Unknown')));
+  const separated = movePart(d, 'b', 7, 3);
+  assert.ok(!undersideProjection(separated).warnings.some((w) => w.includes('A / B')));
+  assert.match(svgDocument(d, 'clearance'), /#b91c1c/);
+  assert.match(svgDocument(separated, 'clearance'), /#1d4ed8/);
+  assert.match(svgDocument(defaultDesign(), 'clearance'), /0 known \/ 9 unknown/);
+});
+
+void test('Mortal Kombat row and hybrid variants retain separate counts, roles and spacing', () => {
+  const six = 'mortal-kombat-six-row',
+    seven = 'mortal-kombat-seven-hybrid';
+  assert.equal(supportsGroupLayout(six, 6), true);
+  assert.equal(supportsGroupLayout(six, 5), false);
+  assert.equal(supportsGroupLayout(six, 7), false);
+  assert.equal(supportsGroupLayout(seven, 6), false);
+  assert.equal(supportsGroupLayout(seven, 7), true);
+  assert.equal(supportsGroupLayout('mortal-kombat', 7), false);
+  assert.deepEqual(groupLayoutSlots(six, 6, 2, 1.5), [
+    [0, 0],
+    [2, 0],
+    [4, 0],
+    [0, 1.5],
+    [2, 1.5],
+    [4, 1.5],
+  ]);
+  assert.deepEqual(groupLayoutSlots(seven, 7, 2, 1.5), [
+    [0, 0],
+    [2, 0],
+    [4, 0],
+    [0, 1.5],
+    [2, 1.5],
+    [4, 1.5],
+    [-2, 2.625],
+  ]);
+  assert.throws(() => groupLayoutSlots(seven, 6, 2, 1.5), /7 action buttons/);
+  assert.throws(() => groupLayoutSlots(six, 7, 2, 1.5), /6 action buttons/);
+  assert.deepEqual(required(GROUP_LAYOUTS[six]).previewRoles, [
+    'HP',
+    'BL',
+    'HK',
+    'LP',
+    'RUN',
+    'LK',
+  ]);
+  assert.deepEqual(required(GROUP_LAYOUTS[seven]).previewRoles, [
+    'HP',
+    'BL',
+    'HK',
+    'LP',
+    'BL',
+    'LK',
+    'RUN',
+  ]);
+  const base = defaultDesign();
+  const buttons = base.parts.filter((p) => p.kind === 'button').map((p) => p.id);
+  const source = normalizeDesign({
+    ...base,
+    parts: [...base.parts, createPart('button', 'b7', 10, 9)],
+    groups: [],
+  });
+  const grouped = createGroup(source, 'mk', 'MK', [...buttons, 'b7', 'stick', 'coin']);
+  const result = applyGroupLayout(grouped, 'mk', seven, 2, 1.5);
+  const b = (id: string) => component(result, id);
+  assert.ok(Math.abs(b('b7').x - b('b1').x + 2) < 1e-8);
+  assert.ok(Math.abs(b('b7').y - b('b4').y - 1.125) < 1e-8);
+  assert.deepEqual(result.groups, grouped.groups);
+  for (const p of grouped.parts) {
+    const next = component(result, p.id);
+    if (p.kind === 'button') assert.deepEqual({ ...next, x: p.x, y: p.y }, p);
+    else assert.deepEqual(next, p);
+  }
+  assert.deepEqual(applyGroupLayout(result, 'mk', seven, 2, 1.5), result);
+  assert.throws(() => applyGroupLayout(grouped, 'mk', seven, 0.5, 0.5), /overlap/);
+});
+
+void test('optional layout titles preserve measured geometry and produce safe filenames', () => {
+  const base = defaultDesign();
+  assert.equal(designFileStem(base), 'arcade-controller');
+  for (const version of [1, 2] as const) {
+    const source = normalizeDesign({ ...base, version });
+    const titled = setDesignTitle(source, '  Café / CON: <test>  ');
+    assert.equal(titled.title, 'Café / CON: <test>');
+    assert.equal(titled.version, version);
+    assert.deepEqual(titled.parts, source.parts);
+    assert.deepEqual(titled.groups, source.groups);
+    assert.deepEqual(titled.panel, source.panel);
+    assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(titled)) as unknown), titled);
+    assert.equal(designFileStem(titled), 'arcade-cafe-con-test');
+    for (const mode of ['layout', 'drill', 'clearance'] as const) {
+      const svg = svgDocument(titled, mode);
+      assert.match(svg, /<title>Café \/ CON: &lt;test&gt; \| Arcade Builders/);
+      assert.equal(
+        svg.replace('Café / CON: &lt;test&gt; | Arcade Builders', 'Arcade Builders'),
+        svgDocument(source, mode),
+      );
+    }
+    assert.equal(resizePanel(titled, 20, 12).title, titled.title);
+    assert.equal(movePart(titled, 'b1', 10, 5).title, titled.title);
+    assert.deepEqual(setDesignTitle(titled, ' '), source);
+    for (const invalid of [null, 123, '', ' ', 'x'.repeat(101), 'bad\nname', 'bad\u007f'])
+      assert.throws(() => normalizeDesign({ ...source, title: invalid }), /Invalid layout title/);
+    assert.throws(() => setDesignTitle(source, '\n'), /Invalid layout title/);
+  }
+  assert.equal(designFileStem(setDesignTitle(base, '日本語')), 'arcade-controller');
+  assert.equal(designFileStem(setDesignTitle(base, 'NUL')), 'arcade-nul');
+  assert.equal(designFileStem(setDesignTitle(base, 'x'.repeat(100))).length, 87);
+});
+
+void test('compressed share tokens round-trip full designs and reject invalid or excessive input', async () => {
+  const base = setDesignTitle(defaultDesign(), 'Café 日本語');
+  const v2 = setUndersideEnvelope(
+    setButtonLegend(base, 'b1', { kind: 'text', text: 'TEST', ink: 'auto' }),
+    'b1',
+    { width: 2, depth: 2, offsetX: 0.1, offsetY: -0.3, height: null },
+  );
+  for (const d of [base, v2]) {
+    const token = await encodeShare(d);
+    assert.match(token, /^v1\.[A-Za-z0-9_-]+$/);
+    assert.ok(token.length < MAX_SHARE_TOKEN);
+    assert.deepEqual(await decodeShare(token), d);
+  }
+  for (const invalid of [
+    'v2.abc',
+    'v1.',
+    'v1.abc=',
+    'v1.abc/def',
+    'v1.' + 'a'.repeat(MAX_SHARE_TOKEN),
+    'v1.bad',
+  ]) {
+    await assert.rejects(() => decodeShare(invalid));
+  }
+  const zip = (data: Buffer) => 'v1.' + gzipSync(data).toString('base64url');
+  await assert.rejects(
+    () => decodeShare(zip(Buffer.from('{"version":999}'))),
+    /Unsupported design/,
+  );
+  await assert.rejects(() => decodeShare(zip(Buffer.from([0xff, 0xfe]))));
+  const bomb = zip(Buffer.alloc(1024 * 1024 + 1, 65));
+  assert.ok(bomb.length < MAX_SHARE_TOKEN);
+  await assert.rejects(() => decodeShare(bomb), /size limit/);
+});
+
+void test('compact auxiliary uses the documented 24 mm hole and preserves the original default', () => {
+  const compact = createCompactAuxiliary('small', 3, 3);
+  assert.equal(compact.kind, 'auxiliary');
+  assert.equal(compact.diameter, 26.7 / 25.4);
+  assert.equal(compact.hole, 24 / 25.4);
+  assert.equal(compact.hardwareProfileId, 'seimitsu-ps-14-dn');
+  const base = defaultDesign();
+  assert.equal(component(base, 'coin').diameter, 1.32);
+  const d = normalizeDesign({ ...base, parts: [...base.parts, compact] });
+  assert.match(
+    hardwareReferenceWarnings(d).join(' '),
+    /allowable mounting thickness is not documented/,
+  );
+  for (const id of ['guide', 'share', 'view', 'select', 'menu']) {
+    const next = setButtonLegend(d, 'small', { kind: 'icon', id, ink: 'auto' });
+    const part = component(next, 'small');
+    assert.equal(legendArtwork(part)?.kind, 'path');
+    assert.equal(part.hole, compact.hole);
+    assert.equal(part.diameter, compact.diameter);
+    assert.equal(svgDocument(next, 'drill'), svgDocument(d, 'drill'));
+  }
+});
+
+void test('group duplication preserves complete metadata and rigid positions without resizing', () => {
+  const original = setUndersideEnvelope(
+    setButtonLegend(defaultDesign(), 'b1', { kind: 'icon', id: 'guide', ink: 'auto' }),
+    'b1',
+    { width: 2, depth: 3, offsetX: 0.1, offsetY: -0.2, height: 1 },
+  );
+  const source = createGroup(resizePanel(original, 36, 12), 'p1', 'Player 1', [
+    'stick',
+    'b1',
+    'b2',
+    'coin',
+  ]);
+  const ids = ['copy-stick', 'copy-b1', 'copy-b2', 'copy-coin'];
+  const copy = duplicateGroup(source, 'p1', 'p2', 'Player 2', ids, 18, 0);
+  assert.deepEqual(copy.panel, source.panel);
+  assert.equal(copy.version, 2);
+  assert.deepEqual(copy.parts.slice(0, source.parts.length), source.parts);
+  assert.deepEqual(copy.groups[1], { id: 'p2', label: 'Player 2', members: ids });
+  for (const [i, id] of ids.entries()) {
+    const old = component(source, required(source.groups[0]?.members[i]));
+    const next = component(copy, id);
+    assert.deepEqual(next, { ...old, id, x: old.x + 18, y: old.y });
+  }
+  const moved = movePart(
+    copy,
+    'copy-stick',
+    component(copy, 'copy-stick').x - 1,
+    component(copy, 'copy-stick').y,
+  );
+  assert.deepEqual(moved.parts.slice(0, source.parts.length), source.parts);
+  assert.equal(component(moved, 'copy-b1').x, component(copy, 'copy-b1').x - 1);
+  assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(copy)) as unknown), copy);
+  assert.throws(() => duplicateGroup(source, 'p1', 'p2', 'Player 2', ids, 50, 0), /does not fit/);
+  assert.throws(() => duplicateGroup(source, 'p1', 'p2', 'Player 2', ids, NaN, 0));
+  assert.throws(
+    () => duplicateGroup(source, 'p1', 'p2', 'Player 2', ['stick', 'x', 'y', 'z'], 18, 0),
+    /Duplicate part ID/,
+  );
+  assert.throws(() => duplicateGroup(source, 'p1', 'p2', 'Player 2', [], 18, 0));
+  assert.throws(() => duplicateGroup(source, 'missing', 'p2', 'Player 2', ids, 18, 0));
+});
+
+void test('recess advisories derive documented excess without inventing pocket geometry', () => {
+  const base = defaultDesign();
+  assert.deepEqual(recessAdvisories(base), []);
+  const thick = applyButtonProfile(base, 'b1', 'sanwa-obsf-30');
+  const original = JSON.stringify(thick);
+  const advice = required(recessAdvisories(thick)[0]);
+  assert.equal(advice.partId, 'b1');
+  assert.equal(advice.marker, 'R 15.15 mm');
+  assert.match(advice.message, /documented maximum 3.9 mm/);
+  assert.match(advice.message, /Minimum local reduction by arithmetic: 15.15 mm/);
+  assert.match(advice.message, /Forstner bit/);
+  assert.match(advice.message, /no cut generated/);
+  assert.equal(JSON.stringify(thick), original);
+  assert.deepEqual(
+    recessAdvisories(
+      normalizeDesign({ ...thick, panel: { ...thick.panel, thickness: 3.9 / 25.4 } }),
+    ),
+    [],
+  );
+  const manual = normalizeDesign({
+    ...thick,
+    parts: thick.parts.map((p) => (p.id === 'b1' ? { ...p, hole: 1 } : p)),
+  });
+  assert.match(required(recessAdvisories(manual)[0]).message, /Saved geometry differs/);
+  const compact = normalizeDesign({ ...base, parts: [createCompactAuxiliary('small', 3, 3)] });
+  assert.equal(required(recessAdvisories(compact)[0]).marker, '?');
+  assert.match(required(recessAdvisories(compact)[0]).message, /No numeric recess/);
+  const unknown = normalizeDesign({
+    ...base,
+    parts: [{ ...component(base, 'b1'), hardwareProfileId: 'unknown-safe' }],
+  });
+  assert.match(required(recessAdvisories(unknown)[0]).message, /Unknown reference/);
+  const deck = normalizeDesign({
+    ...base,
+    version: 2,
+    parts: [createPart('trackball', 'ball', 4, 4)],
+  });
+  const ball = applyDeckReference(deck, 'ball', 'ultimarc-u-trak', 'with-trim-mm');
+  const ambiguous = required(recessAdvisories(ball)[0]);
+  assert.equal(ambiguous.marker, '?');
+  assert.match(ambiguous.message, /metric basis 0.05 mm; inch basis 0 mm/);
+  assert.match(ambiguous.message, /Confirm actual stack and trim/);
+  const thin = normalizeDesign({ ...ball, panel: { ...ball.panel, thickness: 0.5 } });
+  assert.deepEqual(recessAdvisories(thin), []);
+});
+
+void test('player group duplication renames only matching explicit player prefixes', () => {
+  const base = defaultDesign();
+  const labels = [
+    'p1: a',
+    'P1: Guide',
+    'Player 1: Start',
+    'P10: X',
+    'Button 1',
+    'P2: B',
+    '  PLAYER  1 - Y',
+    'P1ABC',
+    'p1: ' + 'x'.repeat(56),
+  ];
+  const source = normalizeDesign({
+    ...base,
+    panel: { ...base.panel, width: 36 },
+    parts: base.parts.map((p, i) => ({ ...p, label: required(labels[i]) })),
+    groups: [{ id: 'p1', label: 'player 1', members: base.parts.map((p) => p.id) }],
+  });
+  const ids = source.parts.map((p) => 'copy-' + p.id);
+  const copy = (destination: string, rename = true) =>
+    duplicateGroup(source, 'p1', 'new-group', destination, ids, 18, 0, rename);
+  const renamed = copy('Player 2');
+  assert.deepEqual(
+    renamed.parts.slice(source.parts.length).map((p) => p.label),
+    [
+      'p2: a',
+      'P2: Guide',
+      'Player 2: Start',
+      'P10: X',
+      'Button 1',
+      'P2: B',
+      '  PLAYER  2 - Y',
+      'P1ABC',
+      'p2: ' + 'x'.repeat(56),
+    ],
+  );
+  assert.deepEqual(renamed.parts.slice(0, source.parts.length), source.parts);
+  assert.deepEqual(
+    copy('Player 2', false)
+      .parts.slice(source.parts.length)
+      .map((p) => p.label),
+    labels,
+  );
+  assert.deepEqual(
+    copy('Side B')
+      .parts.slice(source.parts.length)
+      .map((p) => p.label),
+    labels,
+  );
+  assert.deepEqual(
+    copy('P1')
+      .parts.slice(source.parts.length)
+      .map((p) => p.label),
+    labels,
+  );
+  assert.equal(required(copy('P10').parts.at(-1)).label, labels.at(-1));
+  assert.equal(required(copy('P10').parts[source.parts.length]).label, 'p10: a');
+  for (const [input, expected] of [
+    [' P2 ', 2],
+    ['player  3', 3],
+    ['P10', 10],
+    ['P01', null],
+    ['Player 0', null],
+    ['Player 1000', null],
+    ['Team 1', null],
+    ['Player 1 copy', null],
+  ] as const)
+    assert.equal(playerNumber(input), expected);
+  const unnumbered = normalizeDesign({
+    ...source,
+    groups: [{ ...required(source.groups[0]), label: 'Left side' }],
+  });
+  assert.deepEqual(
+    duplicateGroup(unnumbered, 'p1', 'new-group', 'Player 2', ids, 18, 0)
+      .parts.slice(source.parts.length)
+      .map((p) => p.label),
+    labels,
+  );
+});
+
+void test('measured recess preserves through-opening, local material and design compatibility', async () => {
+  const original = applyButtonProfile(defaultDesign(), 'b1', 'sanwa-obsf-30');
+  const d = setRecessPocket(original, 'b1', { diameter: 1.5, depth: 0.625 });
+  const part = component(d, 'b1');
+  assert.equal(d.version, 2);
+  assert.equal(part.hole, component(original, 'b1').hole);
+  assert.equal(d.panel.thickness, 0.75);
+  assert.equal(mountingThickness(d, part), 0.125);
+  assert.deepEqual(recessProjection(d).warnings, []);
+  assert.match(
+    hardwareReferenceWarnings(d).join(' '),
+    /Planned local material thickness 3.175 mm is not above/,
+  );
+  assert.deepEqual(recessAdvisories(d), []);
+  assert.deepEqual(await decodeShare(await encodeShare(d)), d);
+  assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(d)) as unknown), d);
+  assert.deepEqual(component(setRecessPocket(d, 'b1', undefined), 'b1'), component(original, 'b1'));
+  assert.throws(() => normalizeDesign({ ...d, version: 1 }));
+  assert.throws(
+    () => normalizeDesign({ ...d, panel: { ...d.panel, thickness: 0.625 } }),
+    /depth must be less/,
+  );
+  for (const invalid of [
+    { diameter: 1, depth: 0.5 },
+    { diameter: 1.5, depth: 0.75 },
+    { diameter: 1.5, depth: 0 },
+    { diameter: 1.5, depth: NaN },
+  ])
+    assert.throws(() => setRecessPocket(original, 'b1', invalid));
+  const unknown = normalizeDesign({
+    ...original,
+    version: 2,
+    parts: [createPart('spinner', 's', 4, 4)],
+  });
+  assert.throws(
+    () => setRecessPocket(unknown, 's', { diameter: 1.5, depth: 0.5 }),
+    /known through-opening/,
+  );
+  const overlap = setRecessPocket(d, 'b2', { diameter: 2, depth: 0.5 });
+  const projection = recessProjection(overlap);
+  assert.ok(projection.affected.has('b1') && projection.affected.has('b2'));
+  assert.ok(
+    projection.warnings.some((w) => w.includes('recess /') && w.includes('overlap or touch')),
+  );
+  assert.equal(mountingThickness(overlap, component(overlap, 'b1')), null);
+  assert.match(hardwareReferenceWarnings(overlap).join(' '), /not assessed/);
+  assert.equal(required(recessAdvisories(overlap)[0]).marker, '?');
+  const edge = movePart(d, 'b1', 0, 5);
+  assert.ok(recessProjection(edge).warnings.some((w) => w.includes('panel outline')));
+  assert.match(exportSvg(d, 'clearance'), /data-recess-pocket="b1"/);
+  assert.equal(exportSvg(d, 'drill'), svgDocument({ ...original, version: 2 }, 'drill'));
+  const group = createGroup(resizePanel(d, 36, 12), 'p1', 'Player 1', ['b1']);
+  const copied = duplicateGroup(group, 'p1', 'p2', 'Player 2', ['copy'], 18, 0);
+  assert.deepEqual(component(copied, 'copy').recess, part.recess);
+  assert.deepEqual(component(movePart(copied, 'copy', 28, 5), 'copy').recess, part.recess);
+});
+
+void test('version-three mounting holes preserve measured offsets, separation, history-compatible data and legacy geometry', async () => {
+  const base = defaultDesign();
+  const mounts: MountingHole[] = [
+    { kind: 'through', diameter: 0.125, offsetX: -1.5, offsetY: -1.5 },
+    { kind: 'blind', diameter: 0.2, offsetX: 1.5, offsetY: 1.5, depth: 0.25 },
+  ];
+  const d = setMountingHoles(base, 'stick', mounts);
+  assert.equal(d.version, 3);
+  assert.deepEqual(component(d, 'stick').mounts, mounts);
+  assert.equal(component(d, 'stick').hole, component(base, 'stick').hole);
+  assert.deepEqual(mountingProjection(d).warnings, []);
+  const projected = projectedMounts(d);
+  assert.equal(required(projected[0]).x, component(base, 'stick').x - 1.5);
+  assert.equal(required(projected[1]).y, component(base, 'stick').y + 1.5);
+  assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(d)) as unknown), d);
+  assert.deepEqual(await decodeShare(await encodeShare(d)), d);
+  assert.throws(() => normalizeDesign({ ...d, version: 2 }), /version 3/);
+  assert.throws(() => normalizeDesign({ ...d, version: 1 }), /version 3/);
+  assert.equal(setMountingHoles(d, 'stick', []).version, 3);
+  assert.equal(component(setMountingHoles(d, 'stick', []), 'stick').mounts, undefined);
+  assert.deepEqual(setMountingHoles(base, 'stick', []), base);
+  assert.equal(setRecessPocket(d, 'b1', { diameter: 1.5, depth: 0.25 }).version, 3);
+  assert.equal(
+    setUndersideEnvelope(d, 'b1', { width: 2, depth: 2, offsetX: 0, offsetY: 0, height: null })
+      .version,
+    3,
+  );
+  assert.throws(
+    () => normalizeDesign({ ...d, panel: { ...d.panel, thickness: 0.25 } }),
+    /Blind hole depth/,
+  );
+  for (const invalid of [
+    { kind: 'blind', diameter: 0.125, offsetX: 1, offsetY: 1, depth: 0.75 },
+    { kind: 'through', diameter: 0.125, offsetX: 1, offsetY: 1, depth: 0.2 },
+    { kind: 'slot', diameter: 0.125, offsetX: 1, offsetY: 1 },
+    { kind: 'through', diameter: 0, offsetX: 1, offsetY: 1 },
+    { kind: 'through', diameter: 0.125, offsetX: 61, offsetY: 1 },
+  ])
+    assert.throws(() =>
+      normalizeDesign({ ...d, parts: [{ ...component(d, 'stick'), mounts: [invalid] }] }),
+    );
+  assert.throws(() =>
+    setMountingHoles(
+      d,
+      'stick',
+      Array.from({ length: 17 }, () => required(mounts[0])),
+    ),
+  );
+  const crowded = setMountingHoles(d, 'stick', [
+    { ...required(mounts[0]), offsetX: 0, offsetY: 0 },
+  ]);
+  assert.match(mountingProjection(crowded).warnings.join(' '), /overlap or touch/);
+  assert.equal(mountingThickness(crowded, component(crowded, 'stick')), null);
+  const edge = setMountingHoles(d, 'stick', [{ ...required(mounts[0]), offsetX: -10 }]);
+  assert.match(mountingProjection(edge).warnings.join(' '), /panel outline/);
+  assert.match(svgDocument(d, 'drill'), /data-mount="stick:0"/);
+  assert.doesNotMatch(svgDocument(d, 'drill'), /data-mount="stick:1"/);
+  assert.match(svgDocument(d, 'clearance'), /data-mount="stick:1"/);
+  assert.doesNotMatch(svgDocument(d, 'clearance'), /data-mount="stick:0"/);
+  assert.doesNotMatch(svgDocument(d, 'layout'), /data-mount=/);
+  const copy = duplicateGroup(
+    createGroup(resizePanel(d, 36, 12), 'p1', 'Player 1', ['stick']),
+    'p1',
+    'p2',
+    'Player 2',
+    ['copy'],
+    18,
+    0,
+  );
+  assert.deepEqual(component(copy, 'copy').mounts, mounts);
+  assert.equal(
+    required(projectedMounts(copy).find((m) => m.partId === 'copy' && m.index === 0)).x,
+    required(projected[0]).x + 18,
+  );
+});
+
+void test('round-ended slots retain width, total length, orientation and exact projected separation', async () => {
+  const base = normalizeDesign({
+    ...defaultDesign(),
+    parts: [createPart('stick', 'stick', 8, 6)],
+    groups: [],
+  });
+  const slot: MountingHole = {
+    kind: 'through',
+    diameter: 0.2,
+    offsetX: -3,
+    offsetY: -3,
+    slot: { length: 2, angle: 0 },
+  };
+  const blind: MountingHole = {
+    kind: 'blind',
+    diameter: 0.2,
+    offsetX: 3,
+    offsetY: 3,
+    depth: 0.25,
+    slot: { length: 1, angle: 90 },
+  };
+  const d = setMountingHoles(base, 'stick', [slot, blind]);
+  assert.equal(d.version, 3);
+  assert.deepEqual(component(d, 'stick').mounts, [slot, blind]);
+  assert.deepEqual(mountingProjection(d).warnings, []);
+  const [horizontal, vertical] = projectedMounts(d);
+  const cap = mountingCapsule(required(horizontal));
+  assert.deepEqual(cap, { a: [4.1, 3], b: [5.9, 3], radius: 0.1 });
+  const v = mountingCapsule(required(vertical));
+  assert.ok(Math.abs(v.a[0] - 11) < 1e-9 && Math.abs(v.a[1] - 8.6) < 1e-9);
+  assert.match(
+    required(mountingPath(required(horizontal))),
+    /^M 4\.1000000000 3\.1000000000 L 5\.9000000000 3\.1000000000 A 0\.1000000000/,
+  );
+  assert.equal(
+    mountingPath({
+      ...required(horizontal),
+      hole: { kind: 'through', diameter: 0.2, offsetX: -3, offsetY: -3 },
+    }),
+    undefined,
+  );
+  assert.deepEqual(await decodeShare(await encodeShare(d)), d);
+  const conflict = (next: MountingHole) =>
+    mountingProjection(setMountingHoles(base, 'stick', [slot, next])).warnings.join(' ');
+  assert.match(conflict({ ...slot, slot: { length: 2, angle: 90 } }), /overlap or touch/);
+  assert.match(conflict({ ...slot, offsetY: -2.8 }), /overlap or touch/);
+  assert.equal(conflict({ ...slot, offsetY: -2.79 }), '');
+  assert.match(conflict({ ...slot, offsetX: -1, offsetY: -3 }), /overlap or touch/);
+  assert.match(
+    conflict({ kind: 'through', diameter: 0.2, offsetX: -2, offsetY: -3 }),
+    /overlap or touch/,
+  );
+  const nearOpening = setMountingHoles(base, 'stick', [
+    { ...slot, offsetX: -2.5, offsetY: 0, slot: { length: 4.5, angle: 0 } },
+  ]);
+  assert.match(mountingProjection(nearOpening).warnings.join(' '), /opening.*overlap/);
+  assert.equal(mountingThickness(nearOpening, component(nearOpening, 'stick')), null);
+  const edge = setMountingHoles(base, 'stick', [{ ...slot, offsetX: -7, offsetY: 0 }]);
+  assert.match(mountingProjection(edge).warnings.join(' '), /panel outline/);
+  for (const bad of [
+    { length: 0.2, angle: 0 },
+    { length: 13, angle: 0 },
+    { length: 2, angle: 180 },
+    { length: 2, angle: -1 },
+    { length: 2, angle: NaN },
+    { length: 2, angle: 0, extra: true },
+    null,
+  ])
+    assert.throws(() =>
+      normalizeDesign({
+        ...d,
+        parts: [{ ...component(d, 'stick'), mounts: [{ ...slot, slot: bad }] }],
+      }),
+    );
+  const drill = svgDocument(d, 'drill'),
+    underside = svgDocument(d, 'clearance');
+  assert.match(drill, /data-mount="stick:0".*?<path d="M /);
+  assert.doesNotMatch(drill, /data-mount="stick:1"/);
+  assert.match(underside, /data-mount="stick:1".*?<path d="M /);
+  assert.doesNotMatch(underside, /data-mount="stick:0"/);
+  const copy = duplicateGroup(
+    createGroup(resizePanel(d, 36, 12), 'p1', 'Player 1', ['stick']),
+    'p1',
+    'p2',
+    'Player 2',
+    ['copy'],
+    18,
+    0,
+  );
+  assert.deepEqual(component(copy, 'copy').mounts, [slot, blind]);
+  assert.equal(
+    required(projectedMounts(copy).find((m) => m.partId === 'copy' && m.index === 0)).x,
+    required(horizontal).x + 18,
+  );
+});
+
+void test('shared and manual rounded pockets preserve coverage, ownership and material thickness', async () => {
+  const base = normalizeDesign({
+    ...defaultDesign(),
+    panel: { ...defaultDesign().panel, width: 36 },
+    parts: [
+      createPart('button', 'a', 6, 4),
+      createPart('button', 'b', 8, 4),
+      createPart('stick', 'stick', 3, 4),
+      createPart('button', 'manual', 25, 8),
+    ],
+    groups: [{ id: 'p1', label: 'Player 1', members: ['a', 'b', 'stick'] }],
+  });
+  const p: PanelPocket = {
+    id: 'p1-pocket',
+    label: 'Player 1 pocket',
+    groupId: 'p1',
+    x: 7,
+    y: 4,
+    width: 4,
+    height: 2,
+    radius: 0.5,
+    depth: 0.5,
+  };
+  const manual: PanelPocket = {
+    id: 'manual-pocket',
+    label: 'Manual round pocket',
+    x: 25,
+    y: 8,
+    width: 2,
+    height: 2,
+    radius: 1,
+    depth: 0.25,
+  };
+  const design = setPanelPockets(base, [p, manual]),
+    report = panelPocketProjection(design);
+  assert.equal(design.version, 4);
+  assert.deepEqual(report.warnings, []);
+  assert.deepEqual([...report.coverage.keys()], ['a', 'b', 'manual']);
+  assert.equal(mountingThickness(design, component(design, 'a')), 0.25);
+  assert.equal(mountingThickness(design, component(design, 'stick')), 0.75);
+  assert.equal(mountingThickness(design, component(design, 'manual')), 0.5);
+  assert.deepEqual(await decodeShare(await encodeShare(design)), design);
+  assert.throws(() => normalizeDesign({ ...design, version: 3 }), /version 4/);
+  assert.throws(() => setPanelPockets(base, [{ ...p, radius: 1.1 }]), /corner radius/);
+  assert.throws(() => setPanelPockets(base, [{ ...p, depth: 0.75 }]), /depth must be less/);
+  assert.throws(() => setPanelPockets(base, [{ ...p, groupId: 'missing' }]), /pocket group/);
+  assert.throws(() => setPanelPockets(base, [p, { ...p, id: 'other' }]), /pocket group/);
+  assert.throws(() => removeGroup(design, 'p1'), /Clear or detach/);
+  const moved = movePart(design, 'a', 7, 5);
+  assert.equal(required(moved.pockets?.[0]).x, 8);
+  assert.equal(required(moved.pockets?.[0]).y, 5);
+  assert.deepEqual(moved.pockets?.[1], manual);
+  const copy = duplicateGroup(design, 'p1', 'p2', 'Player 2', ['a2', 'b2', 'stick2'], 12, 0);
+  assert.equal(copy.pockets?.length, 3);
+  assert.deepEqual(required(copy.pockets?.[2]), {
+    ...p,
+    id: 'p2-pocket',
+    label: 'Player 2 pocket',
+    groupId: 'p2',
+    x: 19,
+  });
+  assert.equal(mountingThickness(copy, component(copy, 'b2')), 0.25);
+  assert.equal(setPanelPockets(design, []).version, 4);
+  assert.equal(setPanelPockets(design, []).pockets, undefined);
+  assert.equal(
+    setMountingHoles(design, 'stick', [
+      { kind: 'blind', diameter: 0.125, offsetX: 0, offsetY: 2, depth: 0.25 },
+    ]).version,
+    4,
+  );
+  assert.equal(setRecessPocket(design, 'stick', { diameter: 2, depth: 0.25 }).version, 4);
+  assert.match(svgDocument(design, 'clearance'), /data-panel-pocket="p1-pocket"/);
+  assert.doesNotMatch(svgDocument(design, 'drill'), /data-panel-pocket/);
+});
+void test('rounded pockets reject positive thickness conclusions for partial coverage and interference', () => {
+  const base = normalizeDesign({
+    ...defaultDesign(),
+    parts: [
+      createPart('button', 'a', 6, 4),
+      createPart('button', 'b', 8, 4),
+      createPart('stick', 'stick', 3, 4),
+    ],
+    groups: [{ id: 'p1', label: 'Player 1', members: ['a', 'b'] }],
+  });
+  const p: PanelPocket = {
+    id: 'pocket',
+    label: 'Pocket',
+    groupId: 'p1',
+    x: 7,
+    y: 4,
+    width: 4,
+    height: 2,
+    radius: 0.5,
+    depth: 0.5,
+  };
+  const withPocket = (pocket: PanelPocket) => setPanelPockets(base, [pocket]);
+  const narrow = withPocket({ ...p, width: 2.5 });
+  assert.match(panelPocketProjection(narrow).warnings.join(' '), /opening not fully contained/);
+  assert.equal(mountingThickness(narrow, component(narrow, 'a')), null);
+  const wrong = withPocket({ ...p, x: 4, width: 4 });
+  assert.match(panelPocketProjection(wrong).warnings.join(' '), /not a group member/);
+  const edge = withPocket({ ...p, x: 1, width: 4 });
+  assert.equal(panelPocketFits(required(edge.pockets?.[0]), edge.panel), false);
+  assert.match(panelPocketProjection(edge).warnings.join(' '), /panel outline/);
+  const double = setPanelPockets(
+    base,
+    [p, { ...p, id: 'manual', x: 9, groupId: undefined }].map(({ groupId, ...rest }) => ({
+      ...rest,
+      ...(groupId === undefined ? {} : { groupId }),
+    })),
+  );
+  assert.match(panelPocketProjection(double).warnings.join(' '), /pockets overlap or touch/);
+  assert.equal(mountingThickness(double, component(double, 'a')), null);
+  const recess = setRecessPocket(withPocket(p), 'a', { diameter: 1.5, depth: 0.25 });
+  assert.match(panelPocketProjection(recess).warnings.join(' '), /individual recess overlap/);
+  const mounts = setMountingHoles(withPocket(p), 'stick', [
+    { kind: 'through', diameter: 0.125, offsetX: 1, offsetY: 0, slot: { length: 3, angle: 0 } },
+  ]);
+  assert.match(panelPocketProjection(mounts).warnings.join(' '), /mounting slot/);
+  assert.equal(mountingThickness(mounts, component(mounts, 'a')), null);
+});
+
+void test('connection previews preserve selected contours, exact common depth, ownership and unselected data', async () => {
+  const base = normalizeDesign({
+    ...defaultDesign(),
+    panel: { ...defaultDesign().panel, width: 36 },
+    parts: [
+      createPart('button', 'a', 6, 4),
+      createPart('button', 'b', 12, 4),
+      createPart('button', 'c', 25, 8),
+    ],
+    groups: [{ id: 'p1', label: 'Player 1', members: ['a', 'b'] }],
+  });
+  const individual = setRecessPocket(setRecessPocket(base, 'a', { diameter: 2, depth: 0.5 }), 'b', {
+    diameter: 2,
+    depth: 0.5,
+  });
+  const manual: PanelPocket = {
+    id: 'manual',
+    label: 'Manual',
+    x: 25,
+    y: 8,
+    width: 2,
+    height: 2,
+    radius: 1,
+    depth: 0.25,
+  };
+  const source = setPanelPockets(individual, [manual]);
+  assert.deepEqual(
+    connectionSources(source).map((s) => s.key),
+    ['part:a', 'part:b', 'panel:manual'],
+  );
+  const keys = ['part:a', 'part:b'],
+    plan = planConnection(source, keys, 'combined');
+  assert.deepEqual(plan.issues, []);
+  assert.deepEqual(plan.proposed, {
+    id: 'combined',
+    label: 'Connected group pocket',
+    x: 9,
+    y: 4,
+    width: 8,
+    height: 2,
+    radius: 1,
+    depth: 0.5,
+    groupId: 'p1',
+  });
+  assert.ok(Math.abs(plan.addedArea - (12 - Math.PI)) < 1e-9);
+  assert.ok(Math.abs(plan.grossVolume - (12 - Math.PI) / 2) < 1e-9);
+  assert.deepEqual(plan.next.pockets, [manual, plan.proposed]);
+  assert.equal(component(plan.next, 'a').recess, undefined);
+  assert.equal(component(source, 'a').recess?.diameter, 2);
+  assert.deepEqual(component(plan.next, 'c'), component(source, 'c'));
+  assert.equal(mountingThickness(plan.next, component(plan.next, 'a')), 0.25);
+  assert.deepEqual(await decodeShare(await encodeShare(plan.next)), plan.next);
+  assert.throws(() => planConnection(source, ['part:a'], 'combined'), /two distinct/);
+  assert.throws(() => planConnection(source, ['part:a', 'part:a'], 'combined'), /two distinct/);
+  assert.throws(
+    () => planConnection(source, ['part:a', 'missing'], 'combined'),
+    /no longer exists/,
+  );
+  assert.throws(() => planConnection(source, keys, 'manual'), /identity/);
+  assert.throws(
+    () => planConnection(source, ['part:a', 'panel:manual'], 'combined'),
+    /matching measured depths/,
+  );
+  assert.throws(() => planConnection(source, keys, 'combined', 1.1), /valid corner radius/);
+  const ungrouped = normalizeDesign({ ...source, groups: [] });
+  assert.equal(planConnection(ungrouped, keys, 'combined').proposed.groupId, undefined);
+  const ownerMismatch = normalizeDesign({
+    ...source,
+    groups: [{ id: 'p1', label: 'Player 1', members: ['a'] }],
+  });
+  assert.throws(() => planConnection(ownerMismatch, keys, 'combined'), /same ownership/);
+  const narrower = planConnection(source, keys, 'combined', 0.25);
+  assert.ok(narrower.addedArea > plan.addedArea);
+  const touching = normalizeDesign({
+    ...source,
+    parts: source.parts.map((p) => (p.id === 'b' ? { ...p, x: 8 } : p)),
+  });
+  assert.throws(() => planConnection(touching, keys, 'combined'), /overlap or touch/);
+  const conflicts = normalizeDesign({
+    ...source,
+    parts: [...source.parts, createPart('button', 'extra', 9, 4)],
+    groups: [{ id: 'p1', label: 'Player 1', members: ['a', 'b', 'extra'] }],
+  });
+  assert.match(planConnection(conflicts, keys, 'combined').issues.join(' '), /unselected opening/);
+  const fastener = setMountingHoles(source, 'c', [
+    { kind: 'blind', diameter: 0.25, offsetX: -16, offsetY: -4, depth: 0.25 },
+  ]);
+  const blocked = planConnection(fastener, keys, 'combined');
+  assert.match(blocked.issues.join(' '), /mounting hole/);
+  assert.deepEqual(component(blocked.next, 'c').mounts, component(fastener, 'c').mounts);
+});
+void test('manual connection keeps existing independent pockets and rejects clipped rounded corners', () => {
+  const empty = normalizeDesign({ ...defaultDesign(), parts: [], groups: [] });
+  const p: PanelPocket = {
+    id: 'a',
+    label: 'A',
+    x: 4,
+    y: 3,
+    width: 2,
+    height: 2,
+    radius: 0,
+    depth: 0.25,
+  };
+  const source = setPanelPockets(empty, [
+    p,
+    { ...p, id: 'b', x: 8, y: 7 },
+    { ...p, id: 'c', x: 15 },
+  ]);
+  const plan = planConnection(source, ['panel:a', 'panel:b'], 'joined', 0);
+  assert.deepEqual(plan.issues, []);
+  assert.equal(plan.addedArea, 28);
+  assert.equal(plan.grossVolume, 7);
+  assert.equal(plan.next.pockets?.[0]?.id, 'c');
+  assert.throws(
+    () => planConnection(source, ['panel:a', 'panel:b'], 'joined', 1),
+    /clip an original/,
+  );
+  const bad = setPanelPockets(empty, [
+    { ...p, x: 0.5 },
+    { ...p, id: 'b', x: 8, y: 7 },
+  ]);
+  assert.throws(() => planConnection(bad, ['panel:a', 'panel:b'], 'joined'), /Resolve conflicts/);
+});
+
+void test('offset recesses follow their controls and preserve exact containment and conflicts', async () => {
+  const base = normalizeDesign({
+    ...defaultDesign(),
+    panel: { ...defaultDesign().panel, width: 36 },
+    parts: [createPart('button', 'a', 6, 4), createPart('button', 'b', 12, 4)],
+    groups: [{ id: 'p1', label: 'Player 1', members: ['a', 'b'] }],
+  });
+  const pocket = { diameter: 2.5, depth: 0.5, offset: { x: 0.375, y: -0.125 } };
+  const d = setRecessPocket(base, 'a', pocket);
+  assert.equal(d.version, 5);
+  assert.deepEqual(recessCenter(component(d, 'a')), { x: 6.375, y: 3.875 });
+  assert.deepEqual(component(d, 'a').recess, pocket);
+  assert.deepEqual(recessProjection(d).warnings, []);
+  assert.equal(mountingThickness(d, component(d, 'a')), 0.25);
+  assert.deepEqual(await decodeShare(await encodeShare(d)), d);
+  assert.throws(() => normalizeDesign({ ...d, version: 4 }), /version 5/);
+  assert.throws(
+    () => setRecessPocket(base, 'a', { ...pocket, offset: { x: 1, y: 0 } }),
+    /fully contain/,
+  );
+  assert.throws(() => setRecessPocket(base, 'a', { ...pocket, offset: { x: 0, y: NaN } }));
+  assert.throws(() =>
+    normalizeDesign({
+      ...d,
+      parts: [{ ...component(d, 'a'), recess: { ...pocket, offset: { x: 0.1 } } }],
+    }),
+  );
+  assert.throws(() =>
+    normalizeDesign({
+      ...d,
+      parts: [
+        { ...component(d, 'a'), recess: { ...pocket, offset: { x: 0.1, y: 0, extra: true } } },
+      ],
+    }),
+  );
+  assert.throws(() =>
+    normalizeDesign({
+      ...d,
+      parts: [{ ...component(d, 'a'), recess: { ...pocket, extra: true } }],
+    }),
+  );
+  const concentric = setRecessPocket(d, 'a', { diameter: 2.5, depth: 0.5, offset: { x: 0, y: 0 } });
+  assert.deepEqual(component(concentric, 'a').recess, { diameter: 2.5, depth: 0.5 });
+  assert.equal(concentric.version, 5);
+  assert.equal(setRecessPocket(d, 'a', undefined).version, 5);
+  const changed = normalizeDesign({
+    ...d,
+    parts: d.parts.map((p) => (p.id === 'b' ? { ...p, x: 8, y: 4 } : p)),
+  });
+  assert.match(recessProjection(changed).warnings.join(' '), /overlap or touch/);
+  assert.equal(mountingThickness(changed, component(changed, 'a')), null);
+  assert.deepEqual(
+    recessProjection(setRecessPocket(changed, 'a', { diameter: 2.5, depth: 0.5 })).warnings,
+    [],
+  );
+  const edge = normalizeDesign({
+    ...d,
+    parts: d.parts.map((p) => (p.id === 'a' ? { ...p, x: 35, y: 4 } : p)),
+  });
+  assert.match(recessProjection(edge).warnings.join(' '), /panel outline/);
+  const mount = setMountingHoles(d, 'a', [
+    { kind: 'through', diameter: 0.125, offsetX: 1.5, offsetY: 0 },
+  ]);
+  assert.match(mountingProjection(mount).warnings.join(' '), /recess.*overlap/);
+  assert.equal(mount.version, 5);
+  const panel = setPanelPockets(d, [
+    {
+      id: 'manual',
+      label: 'Manual',
+      x: 7.75,
+      y: 3.875,
+      width: 0.5,
+      height: 0.5,
+      radius: 0.25,
+      depth: 0.25,
+    },
+  ]);
+  assert.equal(panel.version, 5);
+  assert.match(panelPocketProjection(panel).warnings.join(' '), /individual recess overlap/);
+  assert.equal(
+    setUndersideEnvelope(d, 'a', { width: 2, depth: 2, offsetX: 0, offsetY: 0, height: null })
+      .version,
+    5,
+  );
+  const moved = movePart(d, 'a', 7, 5);
+  assert.deepEqual(recessCenter(component(moved, 'a')), { x: 7.375, y: 4.875 });
+  const copy = duplicateGroup(d, 'p1', 'p2', 'Player 2', ['a2', 'b2'], 16, 0);
+  assert.deepEqual(recessCenter(component(copy, 'a2')), { x: 22.375, y: 3.875 });
+  assert.deepEqual(component(copy, 'a2').recess, pocket);
+  assert.match(
+    svgDocument(d, 'clearance'),
+    /data-recess-pocket="a".*?<circle cx="6\.375" cy="3\.875"/,
+  );
+  assert.doesNotMatch(svgDocument(d, 'drill'), /data-recess-pocket/);
+  const pair = setRecessPocket(d, 'b', {
+    diameter: 2.5,
+    depth: 0.5,
+    offset: { x: -0.375, y: -0.125 },
+  });
+  assert.equal(required(connectionSources(pair)[0]).pocket.x, 6.375);
+  const connected = planConnection(pair, ['part:a', 'part:b'], 'joined');
+  assert.deepEqual(connected.issues, []);
+  assert.equal(connected.next.version, 5);
+  assert.equal(connected.proposed.x, 9);
+});
+
+void test('measured oriented plates remain independent hardware geometry', async () => {
+  const base = normalizeDesign({
+    ...defaultDesign(),
+    panel: { ...defaultDesign().panel, width: 36 },
+    parts: [createPart('stick', 'stick', 6, 6), createPart('button', 'b', 13, 6)],
+    groups: [{ id: 'p1', label: 'Player 1', members: ['stick'] }],
+  });
+  const plate = { width: 4, depth: 2, offsetX: 0.25, offsetY: -0.5, angle: 90, thickness: null };
+  const d = setMountingPlate(base, 'stick', plate);
+  assert.equal(d.version, 6);
+  assert.deepEqual(component(d, 'stick').plate, plate);
+  assert.equal(component(d, 'stick').hole, component(base, 'stick').hole);
+  const report = plateProjection(d),
+    p = required(report.plates[0]);
+  assert.equal(p.x, 6.25);
+  assert.equal(p.y, 5.5);
+  assert.ok(Math.abs(Math.max(...p.points.map((v) => v[0])) - 7.25) < 1e-9);
+  assert.ok(Math.abs(Math.min(...p.points.map((v) => v[1])) - 3.5) < 1e-9);
+  assert.deepEqual(report.warnings, []);
+  assert.equal(mountingThickness(d, component(d, 'stick')), 0.75);
+  assert.deepEqual(await decodeShare(await encodeShare(d)), d);
+  assert.equal(setMountingPlate(d, 'stick', undefined).version, 6);
+  assert.equal(component(setMountingPlate(d, 'stick', undefined), 'stick').plate, undefined);
+  assert.throws(() => normalizeDesign({ ...d, version: 5 }), /version 6/);
+  for (const invalid of [
+    { ...plate, width: 0 },
+    { ...plate, angle: 180 },
+    { ...plate, offsetX: NaN },
+    { ...plate, thickness: 0 },
+    { ...plate, angle: -1 },
+  ])
+    assert.throws(() => setMountingPlate(base, 'stick', invalid));
+  assert.throws(() =>
+    normalizeDesign({
+      ...d,
+      parts: [{ ...component(d, 'stick'), plate: { ...plate, extra: true } }],
+    }),
+  );
+  const own = setUndersideEnvelope(d, 'stick', {
+    width: 3,
+    depth: 3,
+    offsetX: 0,
+    offsetY: 0,
+    height: null,
+  });
+  assert.deepEqual(plateProjection(own).warnings, []);
+  const other = setMountingPlate(d, 'b', { ...plate, offsetX: -6.75, offsetY: -0.5 });
+  assert.match(plateProjection(other).warnings.join(' '), /mounting plates overlap or touch/);
+  const opening = normalizeDesign({
+    ...d,
+    parts: d.parts.map((p) => (p.id === 'b' ? { ...p, x: 7.5, y: 5.5 } : p)),
+  });
+  assert.match(plateProjection(opening).warnings.join(' '), /opening overlap or touch/);
+  const envelope = setUndersideEnvelope(d, 'b', {
+    width: 2,
+    depth: 2,
+    offsetX: -6,
+    offsetY: 0,
+    height: null,
+  });
+  assert.match(plateProjection(envelope).warnings.join(' '), /underside envelope overlap/);
+  const edge = setMountingPlate(d, 'stick', { ...plate, offsetX: -5.5, angle: 45 });
+  assert.match(plateProjection(edge).warnings.join(' '), /panel outline/);
+  const copied = duplicateGroup(d, 'p1', 'p2', 'Player 2', ['copy'], 18, 0);
+  assert.deepEqual(component(copied, 'copy').plate, plate);
+  assert.equal(required(plateProjection(copied).plates[1]).x, 24.25);
+  assert.equal(required(plateProjection(movePart(d, 'stick', 7, 7)).plates[0]).x, 7.25);
+  assert.equal(
+    setRecessPocket(d, 'b', { diameter: 2, depth: 0.25, offset: { x: 0.125, y: 0 } }).version,
+    6,
+  );
+  assert.match(svgDocument(d, 'clearance'), /data-plate="stick".*?<polygon/);
+  assert.doesNotMatch(svgDocument(d, 'drill'), /data-plate/);
+  assert.doesNotMatch(svgDocument(d, 'layout'), /data-plate/);
 });
