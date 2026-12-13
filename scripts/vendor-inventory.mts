@@ -19,12 +19,14 @@ const components = [
   },
   {
     name: 'Zevarix Themes',
-    version: '172b5412ed1ab8e362e85dbe1b5ce330d06aaef0',
-    source: 'https://github.com/zevarix/themes/tree/172b5412ed1ab8e362e85dbe1b5ce330d06aaef0',
+    version: '3a20e8cb5a6e398e87e61df7863646a1572fe2a6',
+    source: 'https://github.com/zevarix/themes/tree/3a20e8cb5a6e398e87e61df7863646a1572fe2a6',
     license: 'MIT',
     files: [
       'vendor/themes.css',
       'vendor/themes.mjs',
+      'vendor/handbook-theme.css',
+      'vendor/mode-control.css',
       'vendor/THEMES-LICENSE',
       'vendor/THEMES-CREDITS.md',
     ],

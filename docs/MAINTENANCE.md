@@ -10,7 +10,7 @@ PR dependency review blocks newly introduced high or critical vulnerabilities. R
 
 ### Vendored runtime assets
 
-The pinned browser distribution of PDF-Lib (1.17.1), its dependency license notices, and Zevarix Themes snapshot at revision 172b5412ed1ab8e362e85dbe1b5ce330d06aaef0 are published separately from npm-installed build tools. Dependabot cannot be assumed to update those copies. On a relevant update, compare upstream evidence, verify license/credit files, regenerate in isolation, and test the exact browser artifact. Review vendor versions alongside ordinary dependency maintenance.
+The pinned browser distribution of PDF-Lib (1.17.1), its dependency license notices, and Zevarix Themes snapshot at revision 3a20e8cb5a6e398e87e61df7863646a1572fe2a6 are published separately from npm-installed build tools. Dependabot cannot be assumed to update those copies. On a relevant update, compare upstream evidence, verify license/credit files, regenerate in isolation, and test the exact browser artifact. Review vendor versions alongside ordinary dependency maintenance.
 
 ## GitHub automation
 

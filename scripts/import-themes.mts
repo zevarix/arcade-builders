@@ -58,6 +58,7 @@ walk(array(catalog['collections']));
 const palettes: Palette[] = [];
 const blocks: string[] = [],
   credits: string[] = [];
+const handbookTokens: Partial<Record<ThemeMode, string[]>> = {};
 for (const pack of packs) {
   if (!/^[a-z0-9/-]+$/.test(pack.path) || pack.path.includes('..'))
     throw Error('Invalid pack path');
@@ -95,6 +96,9 @@ for (const pack of packs) {
           throw Error('Invalid theme token ' + k);
         return '  --' + k + ': ' + v + ';';
       });
+      if (key === 'gaming/arcade/arcade-midnight') {
+        handbookTokens[mode] = lines.map((line) => line.replace('  --', '  --zt-'));
+      }
       const pops = p.pop.map((v, i) => {
         if (!/^#[a-f0-9]{3}([a-f0-9]{3})?$/i.test(v.hex)) throw Error('Invalid pop color');
         return '  --pop-' + (i + 1) + ': ' + v.hex + ';';
@@ -126,7 +130,27 @@ for (const pack of packs) {
   );
 }
 if (palettes.length !== catalog['paletteCount']) throw Error('Catalog count mismatch');
+const light = handbookTokens.light;
+const dark = handbookTokens.dark;
+if (!light || !dark) throw Error('Pinned Arcade Midnight palette is missing');
+const sharedSelector = readFileSync(join(source, 'shared/mode-control.css'), 'utf8');
+if (!sharedSelector.includes('.mode-control') || !sharedSelector.includes('prefers-reduced-motion'))
+  throw Error('Pinned theme selector stylesheet is missing its required contract');
 mkdirSync('vendor', { recursive: true });
+writeFileSync(
+  'vendor/handbook-theme.css',
+  '/* Generated from Zevarix Themes Arcade Midnight (MIT), pinned ' +
+    revision +
+    '. Do not edit; see THEMES-CREDITS.md. */\n' +
+    ':root, header.header, .sl-menu-button {\n' +
+    dark.join('\n') +
+    '\n}\n' +
+    ':root[data-theme="light"] {\n' +
+    light.join('\n') +
+    '\n}\n',
+);
+writeFileSync('vendor/mode-control.css', sharedSelector);
+
 writeFileSync(
   'vendor/themes.css',
   '/* Zevarix Themes, MIT; pinned ' +

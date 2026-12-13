@@ -41,7 +41,7 @@ No accounts. No cloud design storage. No ads in the editor or exported plans.
 | --- | --- |
 | Measured workspace | Editable real-world geometry, grid, snapping, keyboard nudging and precise position fields. |
 | Groups and arcade layouts | Move controls together; preview straight, curved, staggered, Street Fighter, Sega P1/P2, Hori, Vewlix and Mortal Kombat arrangements. |
-| Custom appearance | Choose panel, button and rim colors independently of the interface's 122 light/dark themes. |
+| Custom appearance | Choose panel, button and rim colors independently of the interface's 123 light/dark palettes. |
 | Geometry checks | Find visible component overlaps and panel-edge conflicts before committing to a layout. |
 | Local editing | Automatic local saves, undo/redo, independent JSON backups and no account required. |
 
@@ -60,7 +60,13 @@ The layout presets are planning starting points, not input mappings or manufactu
 
 ## Arcade-building handbook
 
-![The Arcade Builders Handbook with searchable navigation, construction guides and measurement-safety notes](docs/screenshots/handbook.webp)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/handbook-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/handbook.webp">
+  <img alt="The Arcade Builders Handbook with searchable navigation, construction guides and measurement-safety notes" src="docs/screenshots/handbook.webp">
+</picture>
+
+*Arcade Midnight by Zevarix Themes. The midnight header stays dark in both reading modes.*
 
 The searchable Astro Starlight handbook connects the software to the workshop. Learn to plan a controller, choose components, work with panel materials, assemble an enclosure, wire low-voltage controls and check your finished build.
 

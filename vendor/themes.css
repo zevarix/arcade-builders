@@ -1,4 +1,4 @@
-/* Zevarix Themes, MIT; pinned 172b5412ed1ab8e362e85dbe1b5ce330d06aaef0. See THEMES-LICENSE and THEMES-CREDITS.md. */
+/* Zevarix Themes, MIT; pinned 3a20e8cb5a6e398e87e61df7863646a1572fe2a6. See THEMES-LICENSE and THEMES-CREDITS.md. */
 :root[data-palette="gaming/consoles/nintendo/nessy"][data-theme="light"] {
   color-scheme: light;
   --ground: #e8e8e6;
@@ -8237,6 +8237,86 @@
   --pop-2: #0096dc;
   --pop-3: #17569b;
   --pop-4: #111111;
+}
+
+:root[data-palette="gaming/arcade/arcade-midnight"][data-theme="light"] {
+  color-scheme: light;
+  --ground: #f5f7fa;
+  --card: #ffffff;
+  --panel: #e8edf5;
+  --ink: #182438;
+  --ink-2: #33475f;
+  --ink-3: #52647b;
+  --line: #d7dfe9;
+  --line-2: #788ca5;
+  --sidebar: #0b1020;
+  --sidebar-2: #17243a;
+  --sidebar-text: #afbed2;
+  --side-ink: #e7eff9;
+  --side-strong: #ffffff;
+  --side-dim: #9aadc5;
+  --side-line: #34445c;
+  --track: #d7dfe9;
+  --switch-off-bg: #788ca5;
+  --on-ink: #ffffff;
+  --ink-hover: #33475f;
+  --detail: #176b91;
+  --red: #e42d2c;
+  --red-dark: #bc2322;
+  --red-soft: #fbeae9;
+  --amber: #8a5f00;
+  --amber-bg: #f8edd3;
+  --amber-line: #c99b2e;
+  --green: #1d7a38;
+  --green-dark: #155c2a;
+  --green-bg: #e3f0e6;
+  --info: #175cd3;
+  --info-bg: #e8effc;
+  --info-line: #84adff;
+  --pop-1: #0b1020;
+  --pop-2: #22d3ee;
+  --pop-3: #ec4899;
+  --pop-4: #7dd3fc;
+}
+
+:root[data-palette="gaming/arcade/arcade-midnight"][data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #141b2b;
+  --card: #1b2538;
+  --panel: #24334a;
+  --ink: #f2f6fc;
+  --ink-2: #c2cedf;
+  --ink-3: #a0b0c6;
+  --line: #34445c;
+  --line-2: #657c99;
+  --sidebar: #0b1020;
+  --sidebar-2: #17243a;
+  --sidebar-text: #afbed2;
+  --side-ink: #e7eff9;
+  --side-strong: #ffffff;
+  --side-dim: #9aadc5;
+  --side-line: #34445c;
+  --track: #303b50;
+  --switch-off-bg: #657c99;
+  --on-ink: #0b1020;
+  --ink-hover: #dbeafe;
+  --detail: #7dd3fc;
+  --red: #f0524f;
+  --red-dark: #d63a38;
+  --red-soft: #3d2322;
+  --amber: #d2a24a;
+  --amber-bg: #3a2f14;
+  --amber-line: #8a6d2a;
+  --green: #4caf6a;
+  --green-dark: #3a8a52;
+  --green-bg: #1e3324;
+  --info: #84adff;
+  --info-bg: #14273f;
+  --info-line: #2e5aa8;
+  --pop-1: #0b1020;
+  --pop-2: #22d3ee;
+  --pop-3: #ec4899;
+  --pop-4: #7dd3fc;
 }
 
 :root[data-palette="nature/landscapes/sonoran-dusk"][data-theme="light"] {
