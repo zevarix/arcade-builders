@@ -18,4 +18,4 @@ export function serve(port=0){
     server.once('error',reject);server.listen(port,'127.0.0.1',()=>done(server));
   });
 }
-if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){const server=await serve(Number(process.env.PORT||8080));console.log('Arcade Planner: http://127.0.0.1:'+server.address().port);}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){const server=await serve(Number(process.env.PORT||8080));console.log('Arcade Builders: http://127.0.0.1:'+server.address().port);}

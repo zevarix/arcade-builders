@@ -2,6 +2,7 @@ name: Validate
 on:
   push:
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -17,3 +18,32 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Assemble static site
+        run: |
+          mkdir -p _site/vendor
+          cp index.html app.mjs model.mjs exports.mjs styles.css .nojekyll LICENSE _site/
+          cp vendor/themes.css vendor/themes.mjs vendor/THEMES-LICENSE vendor/THEMES-CREDITS.md vendor/pdf-lib.min.js vendor/PDF-LIB-LICENSE.md vendor/PDF-LIB-DEPENDENCY-LICENSES.md _site/vendor/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

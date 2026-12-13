@@ -1,8 +1,12 @@
-# Arcade Planner
+# Arcade Builders
+
+[Open the controller studio on GitHub Pages](https://zevarix.github.io/arcade-builders/).
 
 Design your own arcade controller before cutting the wood.
 
-Arcade Planner is a local-first, static web application for measured top-down controller layouts. It begins with a single-player, six-button fight stick designed to be portable or dockable. The enclosure and controls are independent editable geometry, not an image.
+The intended public home is `arcade.builders`. Use the GitHub Pages address above until DNS and HTTPS are verified.
+
+Arcade Builders is a local-first, static web application for measured top-down controller layouts. It begins with a single-player, six-button fight stick designed to be portable or dockable. The enclosure and controls are independent editable geometry, not an image.
 
 ## Controller studio
 
@@ -11,9 +15,9 @@ Arcade Planner is a local-first, static web application for measured top-down co
 - Customize each joystick and button face, rim, wood finish and edge trim.
 - Add, duplicate, remove or relabel controls; adjust visible and hole diameters.
 - Inspect visible overlaps and edge conflicts.
-- Undo and redo, save a design as JSON, reopen designs, and export vector SVG layouts with real-world dimensions. A hole-center view is available for preliminary drilling plans.
+- Undo and redo, save a design as JSON, reopen designs, and export vector SVG layouts with real-world dimensions or PNG previews (3000 pixels on the longest edge). Export a PDF top-panel build plan with a scaled drawing, measurements, numbered hole centers, component counts and layout warnings.
 - Choose from all 122 light/dark palettes in the pinned Zevarix Themes snapshot. Workspace appearance never changes a design's physical colors.
-- Edits and appearance preferences are stored in the current browser; JSON exports are portable backups. No accounts, telemetry, runtime service or external requests are required.
+- Edits and appearance preferences are automatically saved in the current browser and origin. The editor reports whether the latest edit was saved. Close and reopen the site to resume the latest design; use JSON for portable backups and multiple designs. Clearing site data, private browsing, changing browsers or changing site origins can remove or isolate saved work. Multiple open editor tabs share the same local save; the last committed edit wins. No accounts, telemetry or runtime service are required.
 
 ## Run
 
@@ -27,6 +31,10 @@ Open the localhost URL printed by the server. The app is static HTML, CSS and ES
     npm ci
     npx playwright install chromium
     npm run test:browser
+
+## PDF and PNG exports
+
+PDF export uses a locally vendored, pinned PDF-Lib 1.17.1 build, MIT license, and bundled dependency notices. No external service or network fetch outside the site is used. The PDF uses US Letter pages and a scaled overview, not an actual-size template. Non-Latin labels unsupported by its built-in font are indicated with replacement characters; JSON and SVG retain the original labels. PNG is intended for sharing rather than printing at a guaranteed physical scale.
 
 ## Design scope
 

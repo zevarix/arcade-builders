@@ -1,10 +1,10 @@
 # Project scope
 
-Arcade Planner is an independent open-source, browser-based arcade hardware design tool.
+Arcade Builders is an independent open-source, browser-based arcade hardware design tool.
 
 ## Current milestone — Controller studio
 
-Edit a measured top-down wood panel, position components, choose physical colors, inspect visible geometry, save and reopen JSON, and export SVG. Use Zevarix Themes for the application shell. The first design is an 18 × 12-inch portable six-button controller with auxiliary controls, not a fixed physical requirement.
+Edit a measured top-down wood panel, position components, choose physical colors, inspect visible geometry, save and reopen JSON, and export SVG, PNG and PDF top-panel plans. Use Zevarix Themes for the application shell. The first design is an 18 × 12-inch portable six-button controller with auxiliary controls, not a fixed physical requirement.
 
 ## Future milestones
 
@@ -15,4 +15,10 @@ Edit a measured top-down wood panel, position components, choose physical colors
 
 The geometry model remains independent of screen zoom, appearance themes and future cabinet modules. Do not add cabinet functionality until the controller workflow is ready.
 
-GitHub issues own implementation and acceptance. A public source repository is the initial delivery, not a claim of hardware qualification or a live deployment.
+GitHub issues own implementation and acceptance. GitHub Pages is the public static deployment target. Browser-local autosave and JSON exports keep the workflow account-free. A published site is not a claim of hardware qualification.
+
+## Public identity and funding
+
+Arcade Builders is the product name. The intended public domain is `arcade.builders`; GitHub Pages remains the initial deployment target. Existing design JSON and storage keys remain compatible. A change of web origin requires JSON export/import to move browser-local designs.
+
+The core editor and exports remain free and account-free. The owner intends to recover about $40 per year for domain renewal through unobtrusive, transparent, project-relevant support or sponsorship. Ads must never obscure the canvas, gate editing or downloads, or appear inside exported plans. No advertising service or tracking is enabled by this decision; provider selection, hosting compatibility and privacy review belong to issue #4.

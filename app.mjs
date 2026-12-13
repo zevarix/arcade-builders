@@ -1,10 +1,18 @@
 import { defaultDesign,normalizeDesign,resizePanel,movePart,inspectDesign,svgDocument,createPart,COLORS } from './model.mjs';
 import { palettes } from './vendor/themes.mjs';
+import { buildPlan, pngImage } from './exports.mjs';
 const $=id=>document.getElementById(id), svg=$('layout'), root=document.documentElement;
+// Preserve the legacy storage namespace across the product rename.
 const DESIGN_KEY='arcade-planner/design-v1', THEME_KEY='arcade-planner/appearance-v1';
 const storage={get(key){try{return JSON.parse(localStorage.getItem(key));}catch{return null;}},set(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{return false;}}};
 let design=defaultDesign(), selected='b1', past=[],future=[],drag=null;
-try{const saved=storage.get(DESIGN_KEY);if(saved)design=normalizeDesign(saved);}catch{}
+try {
+  const saved=localStorage.getItem(DESIGN_KEY);
+  if(saved!==null){design=normalizeDesign(JSON.parse(saved));$('save-state').textContent='Saved locally on this device';}
+  else $('save-state').textContent='New design - edits auto-save on this device';
+} catch {
+  $('save-state').textContent='Saved design unavailable - use Save JSON to keep a backup';
+}
 if(!design.parts.some(p=>p.id===selected))selected=design.parts[0]?.id??null;
 const ns='http://www.w3.org/2000/svg', round=v=>Math.round(v*10000)/10000;
 const factor=()=>$('units').value==='mm'?25.4:1;
@@ -12,7 +20,11 @@ const shown=v=>String(round(v*factor()));
 const snap=()=>Number($('snap').value);
 const status=s=>{$('status').textContent=s;};
 const part=()=>design.parts.find(p=>p.id===selected);
-function save(){if(!storage.set(DESIGN_KEY,design))status('Browser storage unavailable. Save JSON to keep your design.');}
+function save(){
+  const saved=storage.set(DESIGN_KEY,design);
+  $('save-state').textContent=saved?'Saved locally on this device':'Not saved - browser storage unavailable. Save JSON to keep your work.';
+  $('save-state').classList.toggle('problem',!saved);
+}
 function remember(before){past.push(before);if(past.length>100)past.shift();future=[];}
 function commit(next,message){
   const validated=normalizeDesign(next);
@@ -148,13 +160,37 @@ svg.addEventListener('keydown',e=>{
   const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!delta)return;
   e.preventDefault();selected=g.dataset.id;const b=part(),step=(snap()||.05)*(e.shiftKey?4:1);commit(movePart(design,b.id,b.x+delta[0]*step,b.y+delta[1]*step),'Component moved.');select(b.id,true);
 });
-function download(content,type,name){const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function download(content,type,name){const url=URL.createObjectURL(content instanceof Blob?content:new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+let exporting=false;
+async function exportFile(button,create){
+  if(exporting)return;
+  exporting=true;button.disabled=true;
+  const message=$('export-state');message.hidden=false;message.textContent='Preparing download...';
+  message.classList.remove('problem');
+  try{await create();message.textContent='Download ready.';}
+  catch(error){message.textContent='Export failed: '+error.message;message.classList.add('problem');}
+  finally{exporting=false;button.disabled=false;}
+}
+async function loadPdfLib(){
+  if(!globalThis.PDFLib)await import('./vendor/pdf-lib.min.js');
+  if(!globalThis.PDFLib)throw Error('PDF library could not be loaded.');
+  return globalThis.PDFLib;
+}
 $('save').addEventListener('click',()=>download(JSON.stringify(design,null,2)+'\n','application/json','arcade-controller.json'));
 $('export').addEventListener('click',()=>download(svgDocument(design,$('view').value),'image/svg+xml','arcade-controller-'+$('view').value+'.svg'));
+$('export-png').addEventListener('click',()=>exportFile($('export-png'),async()=>{
+  const snapshot=normalizeDesign(design),mode=$('view').value;
+  download(await pngImage(snapshot,mode),'image/png','arcade-controller-'+mode+'.png');
+}));
+$('export-pdf').addEventListener('click',()=>exportFile($('export-pdf'),async()=>{
+  const snapshot=normalizeDesign(design),units=$('units').value;
+  download(await buildPlan(snapshot,await loadPdfLib(),units),'application/pdf','arcade-controller-build-plan.pdf');
+}));
+
 $('import').addEventListener('click',()=>$('file').click());
 $('file').addEventListener('change',async()=>{
   const f=$('file').files[0];if(!f)return;
-  try{if(f.size>1024*1024)throw Error('Design file exceeds 1 MB.');const next=normalizeDesign(JSON.parse(await f.text()));selected=next.parts[0]?.id??null;commit(next,'Design imported.');}
+  try{if(f.size>1024*1024)throw Error('Design file exceeds 1 MB.');const next=normalizeDesign(JSON.parse(await f.text()));selected=next.parts[0]?.id??null;commit(next,'Design imported.');save();}
   catch(e){status('Could not open design: '+e.message);$('warnings').classList.add('problem');$('warnings').textContent='Could not open design: '+e.message;}
   finally{$('file').value='';}
 });
