@@ -43,17 +43,32 @@ export interface ButtonProfile extends ProfileIdentity {
   readonly connectorEnvelopeMm: null;
 }
 
+// Center spacings are as dimensioned in the panel drawing. Flattened
+// round holes retain the indicated diameter and width across the flats;
+// these are not signed coordinates or manufacturing tolerances.
+interface PanelMountingGroup {
+  readonly shape: 'round' | 'flattened-round';
+  readonly diameterMm: number;
+  readonly flatWidthMm: number | null;
+  readonly flatAxis: 'x' | 'y' | null;
+  readonly columns: 2;
+  readonly rows: 1 | 2;
+  readonly spacingXmm: number;
+  readonly spacingYmm: number | null;
+}
+
 export interface LeverProfile extends ProfileIdentity {
   readonly kind: 'lever';
-  readonly plate: 'SE' | 'SS' | 'VF';
+  readonly plate: 'SE' | 'SS' | 'VF' | null;
   readonly plateWidthMm: number;
   readonly plateDepthMm: number;
   readonly plateThicknessMm: number;
-  readonly roundMountHoleDiameterMm: number;
+  readonly roundMountHoleDiameterMm: number | null;
   // All vertical measures refer to the upper central plate plane shown.
-  readonly upperShaftReference: 'thread-tip' | 'shaft-shoulder' | 'ball-underside';
-  readonly upperShaftReferenceHeightMm: number;
-  readonly plateTopToBottomMm: number;
+  readonly upperShaftReference:
+    'thread-tip' | 'shaft-shoulder' | 'ball-underside' | 'handle-top' | null;
+  readonly upperShaftReferenceHeightMm: number | null;
+  readonly plateTopToBottomMm: number | null;
   readonly shaftThread: 'M6 x 1.0' | null;
   // Partial drawing callouts only: absolute offsets of the indicated round
   // mounting hole from the shaft centerlines, not signed coordinates or slots.
@@ -63,7 +78,18 @@ export interface LeverProfile extends ProfileIdentity {
     readonly roundHoleAbsYmm: number;
     readonly sideViewSpanMm: number;
   };
-  readonly shaftOpeningDiameterMm: null;
+  // Manufacturer panel drawings can specify a central opening without
+  // establishing installed shaft clearance or a qualified complete pattern.
+  readonly shaftOpeningDiameterMm: number | null;
+  readonly panelMountingCallouts?: {
+    readonly page: number;
+    readonly groups: readonly PanelMountingGroup[];
+  };
+  readonly illustratedOverallLengthMm?: number;
+  readonly handleHeightOptions?: readonly {
+    readonly dustCoverLengthMm: number;
+    readonly handleTopAbovePlateMm: number;
+  }[];
   readonly completeMountPattern: null;
   readonly fullUnderPanelEnvelopeMm: null;
   readonly installedDepthMm: null;
@@ -114,7 +140,7 @@ const leverUnresolved = [
 // reference. The upload directory is a URL locator, not a revision date.
 function additionalLever(
   model: string,
-  plate: LeverProfile['plate'],
+  plate: NonNullable<LeverProfile['plate']>,
   uploadDirectory: '2023/11' | '2024/05',
   dimensions: Pick<
     LeverProfile,
@@ -158,6 +184,139 @@ function additionalLever(
     ],
   };
 }
+
+// iL source pages contain separate elevation and panel mounting drawings.
+// Keep the plan axes consistent with the panel mounting drawing, not the
+// orientation of the product illustration.
+const lorenzoLevers: readonly LeverProfile[] = [
+  {
+    id: 'il-a03442',
+    manufacturer: 'Industrias Lorenzo',
+    model: 'Eurojoystick/2 (P/E2, A03442)',
+    source: {
+      url: 'https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=1022',
+      title: 'A03442 Eurojoystick/2 technical data (English)',
+      page: 1,
+      reviewedOn: '2026-12-13',
+      revision: '2.0.0',
+    },
+    evidence: 'manufacturer-drawing',
+    kind: 'lever',
+    physicalFit: 'not-tested',
+    plate: null,
+    plateWidthMm: 91,
+    plateDepthMm: 79,
+    plateThicknessMm: 8.8,
+    roundMountHoleDiameterMm: 5.9,
+    upperShaftReference: 'handle-top',
+    upperShaftReferenceHeightMm: 86.95,
+    plateTopToBottomMm: null,
+    shaftThread: null,
+    shaftOpeningDiameterMm: 35,
+    illustratedOverallLengthMm: 146.5,
+    panelMountingCallouts: {
+      page: 2,
+      groups: [
+        {
+          shape: 'round',
+          diameterMm: 5.9,
+          flatWidthMm: null,
+          flatAxis: null,
+          columns: 2,
+          rows: 2,
+          spacingXmm: 75.9,
+          spacingYmm: 65.6,
+        },
+        {
+          shape: 'flattened-round',
+          diameterMm: 9.9,
+          flatWidthMm: 7.4,
+          flatAxis: 'x',
+          columns: 2,
+          rows: 2,
+          spacingXmm: 77.4,
+          spacingYmm: 46.3,
+        },
+      ],
+    },
+    completeMountPattern: null,
+    fullUnderPanelEnvelopeMm: null,
+    installedDepthMm: null,
+    connectorEnvelopeMm: null,
+    unresolved: [
+      'Standard A03442 only, not the separately illustrated A03442X1C PCB configuration on PDF page 3.',
+      'Use the dimensioned overall hole-center spacing; the page 2 right half-span callout appears inconsistent with the total. No signed coordinates inferred.',
+      'The overall and above-plate lengths refer to the illustrated assembly, not installed clearance.',
+      'Verify the actual part, plate orientation, mounting stack, hardware, tolerances and moving connector envelope before cutting.',
+    ],
+  },
+  {
+    id: 'il-a03551',
+    manufacturer: 'Industrias Lorenzo',
+    model: 'Magnetic Joystick (P/MI, A03551)',
+    source: {
+      url: 'https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=1026',
+      title: 'A03551 Magnetic Joystick technical data (English)',
+      page: 1,
+      reviewedOn: '2026-12-13',
+      revision: '3.0.0',
+    },
+    evidence: 'manufacturer-drawing',
+    kind: 'lever',
+    physicalFit: 'not-tested',
+    plate: null,
+    plateWidthMm: 95.4,
+    plateDepthMm: 63.3,
+    plateThicknessMm: 2,
+    roundMountHoleDiameterMm: null,
+    upperShaftReference: null,
+    upperShaftReferenceHeightMm: null,
+    plateTopToBottomMm: null,
+    shaftThread: null,
+    shaftOpeningDiameterMm: 35,
+    illustratedOverallLengthMm: 126,
+    handleHeightOptions: [
+      { dustCoverLengthMm: 24, handleTopAbovePlateMm: 70 },
+      { dustCoverLengthMm: 34, handleTopAbovePlateMm: 80 },
+      { dustCoverLengthMm: 41, handleTopAbovePlateMm: 87 },
+    ],
+    panelMountingCallouts: {
+      page: 3,
+      groups: [
+        {
+          shape: 'flattened-round',
+          diameterMm: 9,
+          flatWidthMm: 7,
+          flatAxis: 'x',
+          columns: 2,
+          rows: 2,
+          spacingXmm: 76,
+          spacingYmm: 46.5,
+        },
+        {
+          shape: 'flattened-round',
+          diameterMm: 8,
+          flatWidthMm: 5.3,
+          flatAxis: 'y',
+          columns: 2,
+          rows: 1,
+          spacingXmm: 74.4,
+          spacingYmm: null,
+        },
+      ],
+    },
+    completeMountPattern: null,
+    fullUnderPanelEnvelopeMm: null,
+    installedDepthMm: null,
+    connectorEnvelopeMm: null,
+    unresolved: [
+      'The drawing lists several dust-cover/shaft configurations; the illustrated overall length is not established for every option.',
+      'The 43.2 mm side-view callout does not reach the lowest shaft tip; it is not a complete below-plate depth.',
+      'Optional threaded and LED shafts are separate configurations, not the standard knob assembly.',
+      'Verify actual mounting hardware, panel stack, tolerances, travel and connector envelope before cutting.',
+    ],
+  },
+];
 
 const originalButtonUnknowns = {
   holeToleranceMm: null,
@@ -371,6 +530,7 @@ export const hardwareCatalog = {
         'The 32.15 mm upper dimension ends at the ball underside; thread and finished-panel protrusion are not specified.',
       ],
     ),
+    ...lorenzoLevers,
   ],
 } as const satisfies HardwareCatalog;
 
@@ -488,12 +648,25 @@ export function validateCatalog(catalog: HardwareCatalog): void {
         shaft: p.upperShaftReferenceHeightMm,
         underside: p.plateTopToBottomMm,
       }))
-        positive(value, name);
+        if (value !== null) positive(value, name);
+      if (
+        seimitsu &&
+        (p.plate === null ||
+          p.roundMountHoleDiameterMm === null ||
+          p.upperShaftReference === null ||
+          p.upperShaftReferenceHeightMm === null ||
+          p.plateTopToBottomMm === null ||
+          p.panelMountingCallouts !== undefined)
+      )
+        throw Error('Missing Seimitsu drawing dimensions');
+      if ((p.upperShaftReference === null) !== (p.upperShaftReferenceHeightMm === null))
+        throw Error('Missing height reference or measurement');
       const callouts = p.mountingCallouts;
       if (callouts) {
         positive(callouts.roundHoleAbsXmm, 'round-hole horizontal offset');
         positive(callouts.sideViewSpanMm, 'illustrated side-view span');
         if (
+          p.roundMountHoleDiameterMm === null ||
           !Number.isFinite(callouts.roundHoleAbsYmm) ||
           callouts.roundHoleAbsYmm < 0 ||
           callouts.roundHoleAbsXmm + p.roundMountHoleDiameterMm / 2 > p.plateWidthMm / 2 ||
@@ -501,9 +674,81 @@ export function validateCatalog(catalog: HardwareCatalog): void {
         )
           throw Error('Inconsistent round-hole callouts');
       }
+      const panel = p.panelMountingCallouts;
+      if (panel) {
+        if (
+          !lorenzo ||
+          !Number.isInteger(panel.page) ||
+          panel.page < 1 ||
+          !panel.groups.length ||
+          p.shaftOpeningDiameterMm === null ||
+          p.plate !== null ||
+          callouts
+        )
+          throw Error('Invalid panel mounting evidence');
+        positive(p.shaftOpeningDiameterMm, 'shaft opening');
+        if (p.shaftOpeningDiameterMm > Math.min(p.plateWidthMm, p.plateDepthMm))
+          throw Error('Inconsistent shaft opening');
+        for (const group of panel.groups) {
+          positive(group.diameterMm, 'feature diameter');
+          positive(group.spacingXmm, 'feature center spacing X');
+          if (
+            group.columns !== 2 ||
+            ![1, 2].includes(group.rows) ||
+            (group.rows === 1) !== (group.spacingYmm === null)
+          )
+            throw Error('Invalid feature group');
+          if (group.spacingYmm !== null) positive(group.spacingYmm, 'feature center spacing Y');
+          if (group.shape === 'round') {
+            if (group.flatWidthMm !== null || group.flatAxis !== null)
+              throw Error('Round hole cannot have flats');
+          } else if (group.shape === 'flattened-round') {
+            if (group.flatWidthMm === null || !['x', 'y'].includes(group.flatAxis ?? ''))
+              throw Error('Missing flattened hole dimension');
+            positive(group.flatWidthMm, 'flattened hole width');
+            if (group.flatWidthMm >= group.diameterMm) throw Error('Invalid flattened hole width');
+          } else throw Error('Unknown mounting feature');
+          const sizeX =
+            group.flatAxis === 'x' ? (group.flatWidthMm ?? group.diameterMm) : group.diameterMm;
+          const sizeY =
+            group.flatAxis === 'y' ? (group.flatWidthMm ?? group.diameterMm) : group.diameterMm;
+          if (
+            group.spacingXmm + sizeX > p.plateWidthMm ||
+            (group.spacingYmm ?? 0) + sizeY > p.plateDepthMm
+          )
+            throw Error('Mounting feature group exceeds plate dimensions');
+        }
+        const roundGroups = panel.groups.filter((g) => g.shape === 'round');
+        if (
+          p.roundMountHoleDiameterMm === null
+            ? roundGroups.length > 0
+            : !roundGroups.some((g) => g.diameterMm === p.roundMountHoleDiameterMm)
+        )
+          throw Error('Inconsistent round mounting hole callout');
+      } else if (p.shaftOpeningDiameterMm !== null || lorenzo)
+        throw Error('Missing panel mounting drawing evidence');
+      if (p.illustratedOverallLengthMm !== undefined) {
+        positive(p.illustratedOverallLengthMm, 'illustrated overall length');
+        if (
+          p.upperShaftReferenceHeightMm !== null &&
+          p.illustratedOverallLengthMm <= p.upperShaftReferenceHeightMm + p.plateThicknessMm
+        )
+          throw Error('Inconsistent lever overall length');
+      }
+      if (p.handleHeightOptions !== undefined) {
+        if (!p.handleHeightOptions.length || p.upperShaftReferenceHeightMm !== null)
+          throw Error('Variant heights must not be treated as one fixed height');
+        const covers = new Set<number>();
+        for (const option of p.handleHeightOptions) {
+          positive(option.dustCoverLengthMm, 'dust cover length');
+          positive(option.handleTopAbovePlateMm, 'handle height');
+          if (covers.has(option.dustCoverLengthMm)) throw Error('Duplicate height option');
+          covers.add(option.dustCoverLengthMm);
+        }
+      }
       if (
-        p.roundMountHoleDiameterMm > Math.min(p.plateWidthMm, p.plateDepthMm) ||
-        p.shaftOpeningDiameterMm !== null ||
+        (p.roundMountHoleDiameterMm !== null &&
+          p.roundMountHoleDiameterMm > Math.min(p.plateWidthMm, p.plateDepthMm)) ||
         p.completeMountPattern !== null ||
         p.installedDepthMm !== null
       )

@@ -5,7 +5,7 @@ sidebar:
   order: 7
 ---
 
-These reference records describe exact named models and plate variants from manufacturer drawings or official specifications, not qualified drilling templates. Every model links to its evidence. The Seimitsu drawings (page 1) and Sanwa product listings were reviewed on December 12–13, 2026; neither establishes a production revision. The Industrias Lorenzo English drawings (page 2) identify document revisions 2.0.0 or 3.0.0, not individual part revisions.
+These reference records describe exact named models and plate variants from manufacturer drawings or official specifications, not qualified drilling templates. Every model links to its evidence. The Seimitsu drawings (page 1) and Sanwa product listings were reviewed on December 12–13, 2026; neither establishes a production revision. The Industrias Lorenzo English drawings identify document revisions 2.0.0 or 3.0.0, not individual part revisions. The lever records include elevation and panel mounting page references.
 
 :::caution[Do not cut from this table alone]
 All profiles are physically untested. The editor uses circular planning geometry. For action and auxiliary buttons, explicitly applying a reference sets the documented nominal hole and any known flange diameter; saved geometry never changes automatically. Lever references remain documentation only. The editor does not verify underside collisions. Measure the actual hardware and mounting stack before machining.
@@ -84,8 +84,10 @@ The base plate designation is part of the profile. These are dimensions of the i
 | [Seimitsu LS-56 (VF base)](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-56.pdf) | 75 × 65 | 1.6 | 4.5 | 32.15 (shaft-shoulder) | 38.1 | M6 x 1.0 |
 | [Seimitsu LS-56-01 (VF base)](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-56-01.pdf) | 75 × 65 | 1.6 | 4.5 | 32.15 (shaft-shoulder) | 38.1 | M6 x 1.0 |
 | [Seimitsu LS-58-01 (SS base)](https://seimitsu.co.jp/wp-content/uploads/2024/05/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-58-01.pdf) | 91.6 × 59 | 1.6 | 4.9 | 32.15 (ball-underside) | 38.1 | Unknown |
+| [Industrias Lorenzo Eurojoystick/2 (P/E2, A03442)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=1022) | 91 × 79 | 8.8 | 5.9 | 86.95 (handle-top) | Unknown | Unknown |
+| [Industrias Lorenzo Magnetic Joystick (P/MI, A03551)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=1026) | 95.4 × 63.3 | 2 | Unknown | Unknown / variant-specific | Unknown | Unknown |
 
-The LS-32 SE drawing measures to the exposed thread tip; the LS-32-01 SS drawing uses the shaft shoulder. Do not subtract these values as though their upper reference were identical. A flat and stepped plate are different installation conditions. The exact shaft opening, complete slot geometry, mounted depth and cable envelope remain unknown. Seimitsu also [announced an LS-32 family retaining-ring change on August 25, 2023](https://seimitsu.co.jp/post-2391/); confirm the actual unit revision.
+The LS-32 SE drawing measures to the exposed thread tip; the LS-32-01 SS drawing uses the shaft shoulder. Do not subtract these values as though their upper reference were identical. A flat and stepped plate are different installation conditions. For those Seimitsu models, the shaft opening and complete slot geometry remain unknown. Mounted depth and cable envelope require verification for every model. Seimitsu also [announced an LS-32 family retaining-ring change on August 25, 2023](https://seimitsu.co.jp/post-2391/); confirm the actual unit revision.
 
 ### Partial mounting callouts
 
@@ -100,6 +102,21 @@ Absolute X/Y offsets below are the magnitudes of indicated round-hole offsets fr
 | [Seimitsu LS-58-01 (SS base)](https://seimitsu.co.jp/wp-content/uploads/2024/05/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-58-01.pdf) | 40 | 0 | 64 |
 
 The LS-58-01 SS P=40 drawing labels a 59 mm mounting-tab span and a separate 65 mm central span. Its upper height is measured to the ball underside, not the thread tip; the drawing does not identify the shaft thread. The LS-56 and LS-56-01 VF drawings have the same plate dimensions but different illustrated side-view spans (67.3 and 64 mm). Do not infer interchangeable connector clearances.
+
+### Industrias Lorenzo panel mounting references
+
+The panel drawings specify a central shaft opening and several mounting feature groups. X and Y are the axes of the panel mounting illustration, not an assumed orientation in the finished cabinet. Flattened round features retain their indicated diameter and flat-to-flat width rather than being described as ordinary drill holes. These callouts are incomplete references, not signed coordinates, a cutting file, manufacturing tolerances or a fit guarantee.
+
+| Model / evidence | Shaft opening (mm) | Feature | Count | X center spacing (mm) | Y center spacing (mm) |
+| --- | ---: | --- | ---: | ---: | ---: |
+| [Industrias Lorenzo Eurojoystick/2 (P/E2, A03442)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=1022) (panel drawing p. 2) | 35 | Diameter 5.9 (round) | 4 | 75.9 | 65.6 |
+| [Industrias Lorenzo Eurojoystick/2 (P/E2, A03442)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=1022) (panel drawing p. 2) | 35 | Diameter 9.9; 7.4 across X flats | 4 | 77.4 | 46.3 |
+| [Industrias Lorenzo Magnetic Joystick (P/MI, A03551)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=1026) (panel drawing p. 3) | 35 | Diameter 9; 7 across X flats | 4 | 76 | 46.5 |
+| [Industrias Lorenzo Magnetic Joystick (P/MI, A03551)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=1026) (panel drawing p. 3) | 35 | Diameter 8; 5.3 across Y flats | 2 | 74.4 | Single row |
+
+For A03442, the illustrated standard assembly is 146.5 mm long with the handle top 86.95 mm above the plate. The PCB option is a distinct configuration. The right half-span label in the panel drawing appears inconsistent with the total round-hole center spacing, so no signed coordinates are inferred. Confirm the actual part and drawing with the manufacturer before machining.
+
+A03551 lists 70, 80 and 87 mm handle-top heights with 24, 34 and 41 mm dust covers respectively. Its illustrated 126 mm overall length is not a universal length for every shaft option. The 43.2 mm side-view dimension does not reach the lowest shaft tip; do not treat it as installed depth. Optional threaded shafts remain separate configurations.
 
 ## Next evidence required
 

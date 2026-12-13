@@ -11,7 +11,7 @@ const label = (p: ButtonProfile | LeverProfile): string =>
   p.manufacturer +
   ' ' +
   p.model +
-  (p.kind === 'lever' ? ' (' + p.plate + ' base)' : '') +
+  (p.kind === 'lever' && p.plate !== null ? ' (' + p.plate + ' base)' : '') +
   '](' +
   p.source.url +
   ')';
@@ -60,9 +60,11 @@ export function renderHardwareReference(): string {
       label(p),
       p.plateWidthMm + ' × ' + p.plateDepthMm,
       p.plateThicknessMm,
-      p.roundMountHoleDiameterMm,
-      p.upperShaftReferenceHeightMm + ' (' + p.upperShaftReference + ')',
-      p.plateTopToBottomMm,
+      missing(p.roundMountHoleDiameterMm),
+      p.upperShaftReferenceHeightMm === null
+        ? 'Unknown / variant-specific'
+        : p.upperShaftReferenceHeightMm + ' (' + p.upperShaftReference + ')',
+      missing(p.plateTopToBottomMm),
       p.shaftThread ?? 'Unknown',
     ].join(' | '),
   );
@@ -78,7 +80,7 @@ export function renderHardwareReference(): string {
     '  order: 7',
     '---',
     '',
-    'These reference records describe exact named models and plate variants from manufacturer drawings or official specifications, not qualified drilling templates. Every model links to its evidence. The Seimitsu drawings (page 1) and Sanwa product listings were reviewed on December 12–13, 2026; neither establishes a production revision. The Industrias Lorenzo English drawings (page 2) identify document revisions 2.0.0 or 3.0.0, not individual part revisions.',
+    'These reference records describe exact named models and plate variants from manufacturer drawings or official specifications, not qualified drilling templates. Every model links to its evidence. The Seimitsu drawings (page 1) and Sanwa product listings were reviewed on December 12–13, 2026; neither establishes a production revision. The Industrias Lorenzo English drawings identify document revisions 2.0.0 or 3.0.0, not individual part revisions. The lever records include elevation and panel mounting page references.',
     '',
     ':::caution[Do not cut from this table alone]',
     'All profiles are physically untested. The editor uses circular planning geometry. For action and auxiliary buttons, explicitly applying a reference sets the documented nominal hole and any known flange diameter; saved geometry never changes automatically. Lever references remain documentation only. The editor does not verify underside collisions. Measure the actual hardware and mounting stack before machining.',
@@ -120,7 +122,7 @@ export function renderHardwareReference(): string {
     '| --- | --- | ---: | ---: | --- | ---: | --- |',
     ...leverRows.map((row) => '| ' + row + ' |'),
     '',
-    'The LS-32 SE drawing measures to the exposed thread tip; the LS-32-01 SS drawing uses the shaft shoulder. Do not subtract these values as though their upper reference were identical. A flat and stepped plate are different installation conditions. The exact shaft opening, complete slot geometry, mounted depth and cable envelope remain unknown. Seimitsu also [announced an LS-32 family retaining-ring change on August 25, 2023](https://seimitsu.co.jp/post-2391/); confirm the actual unit revision.',
+    'The LS-32 SE drawing measures to the exposed thread tip; the LS-32-01 SS drawing uses the shaft shoulder. Do not subtract these values as though their upper reference were identical. A flat and stepped plate are different installation conditions. For those Seimitsu models, the shaft opening and complete slot geometry remain unknown. Mounted depth and cable envelope require verification for every model. Seimitsu also [announced an LS-32 family retaining-ring change on August 25, 2023](https://seimitsu.co.jp/post-2391/); confirm the actual unit revision.',
     '',
     '### Partial mounting callouts',
     '',
@@ -144,6 +146,37 @@ export function renderHardwareReference(): string {
     ),
     '',
     'The LS-58-01 SS P=40 drawing labels a 59 mm mounting-tab span and a separate 65 mm central span. Its upper height is measured to the ball underside, not the thread tip; the drawing does not identify the shaft thread. The LS-56 and LS-56-01 VF drawings have the same plate dimensions but different illustrated side-view spans (67.3 and 64 mm). Do not infer interchangeable connector clearances.',
+    '',
+    '### Industrias Lorenzo panel mounting references',
+    '',
+    'The panel drawings specify a central shaft opening and several mounting feature groups. X and Y are the axes of the panel mounting illustration, not an assumed orientation in the finished cabinet. Flattened round features retain their indicated diameter and flat-to-flat width rather than being described as ordinary drill holes. These callouts are incomplete references, not signed coordinates, a cutting file, manufacturing tolerances or a fit guarantee.',
+    '',
+    '| Model / evidence | Shaft opening (mm) | Feature | Count | X center spacing (mm) | Y center spacing (mm) |',
+    '| --- | ---: | --- | ---: | ---: | ---: |',
+    ...levers.flatMap(
+      (p) =>
+        p.panelMountingCallouts?.groups.map(
+          (g) =>
+            '| ' +
+            [
+              label(p) + ' (panel drawing p. ' + p.panelMountingCallouts?.page + ')',
+              missing(p.shaftOpeningDiameterMm),
+              'Diameter ' +
+                g.diameterMm +
+                (g.shape === 'round'
+                  ? ' (round)'
+                  : '; ' + g.flatWidthMm + ' across ' + g.flatAxis?.toUpperCase() + ' flats'),
+              g.columns * g.rows,
+              g.spacingXmm,
+              g.spacingYmm ?? 'Single row',
+            ].join(' | ') +
+            ' |',
+        ) ?? [],
+    ),
+    '',
+    'For A03442, the illustrated standard assembly is 146.5 mm long with the handle top 86.95 mm above the plate. The PCB option is a distinct configuration. The right half-span label in the panel drawing appears inconsistent with the total round-hole center spacing, so no signed coordinates are inferred. Confirm the actual part and drawing with the manufacturer before machining.',
+    '',
+    'A03551 lists 70, 80 and 87 mm handle-top heights with 24, 34 and 41 mm dust covers respectively. Its illustrated 126 mm overall length is not a universal length for every shaft option. The 43.2 mm side-view dimension does not reach the lowest shaft tip; do not treat it as installed depth. Optional threaded shafts remain separate configurations.',
     '',
     '## Next evidence required',
     '',
