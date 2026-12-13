@@ -365,7 +365,7 @@
                     <button id="recess-clear" type="button" hidden>Clear recess</button>
                   </div>
                   <p id="mount-summary" class="group-hint"></p>
-                  <button id="mount-edit" type="button">Edit mounting holes</button>
+                  <button id="mount-edit" type="button">Edit mounting holes / slots</button>
                 </div>
                 <div id="legend-controls" class="legend-controls" hidden>
                   <h3>Button face</h3>
@@ -565,24 +565,35 @@
         <dialog id="mount-dialog" aria-labelledby="mount-title">
           <div class="layout-dialog-heading">
             <span class="eyebrow">Measured operations</span>
-            <h1 id="mount-title">Mounting holes</h1>
+            <h1 id="mount-title">Mounting holes and slots</h1>
             <p id="mount-context" class="group-hint"></p>
           </div>
           <p class="group-hint">
             Offsets are relative to the control center (right and toward player are positive). Blind
-            depth starts at the original underside. No manufacturer pattern is inferred. Adding
-            holes uses design version three.
+            depth starts at the original underside. Slots use overall length and width; 0° is
+            horizontal, 90° points toward the player. No manufacturer pattern is inferred. Adding
+            features uses design version three.
           </p>
           <div id="mount-rows"></div>
           <div class="actions">
             <button id="mount-add-through" type="button">+ Through hole</button
             ><button id="mount-add-blind" type="button">+ Blind hole</button>
+            <button id="mount-add-through-slot" type="button">+ Through slot</button>
+            <button id="mount-add-blind-slot" type="button">+ Blind slot</button>
+          </div>
+          <div class="layout-preview">
+            <svg
+              id="mount-preview"
+              role="img"
+              aria-label="Measured mounting feature preview"
+              viewBox="0 0 4 3"
+            ></svg>
           </div>
           <p id="mount-feedback" class="layout-feedback" role="status"></p>
           <form method="dialog" class="actions layout-dialog-actions">
             <button value="cancel">Cancel</button
             ><button id="mount-apply" type="button" class="primary" disabled>
-              Apply mounting holes
+              Apply mounting features
             </button>
           </form>
         </dialog>

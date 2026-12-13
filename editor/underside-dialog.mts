@@ -54,7 +54,7 @@ export function renderUndersideControls(part: Component | undefined, design: Des
     : 'No measured recess. Review thickness advisory before planning one.';
   $('recess-edit').disabled = part.hole === null;
   $('recess-clear').hidden = !r;
-  $('mount-summary').textContent = (part.mounts?.length ?? 0) + ' measured mounting holes.';
+  $('mount-summary').textContent = (part.mounts?.length ?? 0) + ' measured mounting features.';
 }
 
 export function initializeUndersideDialog({ getDesign, getPart, commit, safe }: Actions): void {

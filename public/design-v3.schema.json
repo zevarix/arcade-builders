@@ -235,6 +235,24 @@
                     },
                     "kind": {
                       "const": "through"
+                    },
+                    "slot": {
+                      "type": "object",
+                      "required": ["length", "angle"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "length": {
+                          "type": "number",
+                          "minimum": 0.02,
+                          "maximum": 12
+                        },
+                        "angle": {
+                          "type": "number",
+                          "minimum": 0,
+                          "exclusiveMaximum": 180
+                        }
+                      },
+                      "description": "Round-ended slot: length is overall length, greater than diameter (width); angle clockwise from positive X in degrees."
                     }
                   },
                   "additionalProperties": false
@@ -265,13 +283,31 @@
                       "type": "number",
                       "minimum": 0.001,
                       "maximum": 2
+                    },
+                    "slot": {
+                      "type": "object",
+                      "required": ["length", "angle"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "length": {
+                          "type": "number",
+                          "minimum": 0.02,
+                          "maximum": 12
+                        },
+                        "angle": {
+                          "type": "number",
+                          "minimum": 0,
+                          "exclusiveMaximum": 180
+                        }
+                      },
+                      "description": "Round-ended slot: length is overall length, greater than diameter (width); angle clockwise from positive X in degrees."
                     }
                   },
                   "additionalProperties": false
                 }
               ]
             },
-            "description": "Measured local circular through/blind mounting holes; depth is below underside, strictly less than panel thickness; maximum 256 across a design."
+            "description": "Measured local circular or round-ended slot operations; through or blind from original underside; up to 16 per component and 256 per design."
           }
         },
         "allOf": [

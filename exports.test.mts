@@ -328,3 +328,43 @@ void test('PDF distinguishes through and blind mounting operations with measured
     /mounting hole 2: blind from underside, depth 0\.25 in, center X 5\.75 in, Y 7\.6 in, diameter 0\.2 in/,
   );
 });
+
+void test('PDF draws round-ended through slots and records both operation schedules', async () => {
+  const d = setMountingHoles(defaultDesign(), 'stick', [
+    {
+      kind: 'through',
+      diameter: 0.2,
+      offsetX: -1.5,
+      offsetY: -1.5,
+      slot: { length: 0.8, angle: 45 },
+    },
+    {
+      kind: 'blind',
+      diameter: 0.25,
+      offsetX: 1.5,
+      offsetY: 1.5,
+      depth: 0.25,
+      slot: { length: 1, angle: 90 },
+    },
+  ]);
+  const doc = await pdf.PDFDocument.load(await buildPlan(d, pdf, 'in'));
+  const contents: string[] = [];
+  for (const page of doc.getPages()) {
+    const streams = page.node.Contents();
+    const objects =
+      streams instanceof pdf.PDFArray
+        ? streams.asArray().map((entry) => doc.context.lookup(entry))
+        : [streams];
+    for (const stream of objects)
+      if (stream instanceof pdf.PDFRawStream) {
+        const operators = Buffer.from(pdf.decodePDFRawStream(stream).decode()).toString('ascii');
+        for (const match of operators.matchAll(/<([a-f0-9]+)> Tj/gi))
+          contents.push(Buffer.from(match[1] ?? '', 'hex').toString('latin1'));
+      }
+  }
+  const text = contents.join(' ');
+  assert.match(text, /mounting slot 1: through mounting slot/);
+  assert.match(text, /width 0\.2 in, overall length 0\.8 in, angle 45 deg clockwise/);
+  assert.match(text, /mounting slot 2: blind from underside, depth 0\.25 in/);
+  assert.match(text, /width 0\.25 in, overall length 1 in, angle 90 deg clockwise/);
+});

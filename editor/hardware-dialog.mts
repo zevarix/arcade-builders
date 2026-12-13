@@ -13,7 +13,6 @@ import {
   referenceNotes,
   thicknessNote,
   applyButtonProfile,
-  clearButtonReference,
 } from '../hardware/button-profiles.mjs';
 import {
   deckOptions,
@@ -22,38 +21,17 @@ import {
   deckReferenceNotes,
   deckThicknessNote,
   applyDeckReference,
-  clearDeckReference,
 } from '../hardware/deck-profiles.mjs';
 import type { DeckOption } from '../hardware/deck-profiles.mjs';
 import { $, shown, units, errorMessage } from './dom.mjs';
 
 const optionKey = (option: DeckOption): string => option.profile.id + '/' + option.id;
 
-interface ProfileActions {
+export interface ProfileActions {
   getDesign: () => Design;
   getPart: () => Component | undefined;
   commit: (next: Design, message?: string) => void;
   safe: (action: () => void) => void;
-}
-
-export function renderHardwareReference(part: Component | undefined, design: Design): void {
-  const available = part !== undefined && (isButtonControl(part.kind) || isDeckControl(part.kind));
-  $('hardware-controls').hidden = !available;
-  if (!available) return;
-  const deck = isDeckControl(part.kind);
-  const name = deck ? deckReferenceName(part) : referenceName(part);
-  $('hardware-current').textContent = name
-    ? 'Reference: ' + name
-    : deck
-      ? 'Generic control geometry'
-      : 'Generic button geometry';
-  $('hardware-notes').textContent = (
-    deck
-      ? deckReferenceNotes(part, design.panel.thickness, mountingThickness(design, part))
-      : referenceNotes(part, design.panel.thickness, mountingThickness(design, part))
-  ).join(' ');
-  $('hardware-notes').hidden = !name;
-  $('hardware-clear').hidden = deck ? !part.deckReference : !part.hardwareProfileId;
 }
 
 export function initializeHardwareDialog({
@@ -61,7 +39,7 @@ export function initializeHardwareDialog({
   getPart,
   commit,
   safe,
-}: ProfileActions): void {
+}: ProfileActions): () => void {
   const dialog = $('hardware-dialog');
   const select = $('hardware-profile');
   let draft: { source: Design; partId: string } | null = null;
@@ -200,8 +178,9 @@ export function initializeHardwareDialog({
     }
   }
 
-  $('hardware-choose').addEventListener('click', () =>
+  const open = () =>
     safe(() => {
+      if (dialog.open) return;
       const current = getPart();
       if (!current || (!isButtonControl(current.kind) && !isDeckControl(current.kind))) return;
       draft = { source: getDesign(), partId: current.id };
@@ -241,8 +220,7 @@ export function initializeHardwareDialog({
       dialog.returnValue = '';
       preview();
       dialog.showModal();
-    }),
-  );
+    });
   select.addEventListener('change', preview);
   $('hardware-apply').addEventListener('click', () =>
     safe(() => {
@@ -267,17 +245,5 @@ export function initializeHardwareDialog({
     candidate = null;
     dialog.returnValue = '';
   });
-  $('hardware-clear').addEventListener('click', () =>
-    safe(() => {
-      const current = getPart();
-      if (!current || (!current.hardwareProfileId && !current.deckReference)) return;
-      commit(
-        isDeckControl(current.kind)
-          ? clearDeckReference(getDesign(), current.id)
-          : clearButtonReference(getDesign(), current.id),
-        'Hardware reference cleared. Dimensions kept.',
-      );
-      $('hardware-choose').focus();
-    }),
-  );
+  return open;
 }

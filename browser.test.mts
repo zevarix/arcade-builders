@@ -766,6 +766,7 @@ void test('documented button reference preview, cancel, apply, history, import a
     await page.locator('#group-members input[data-part-id="b2"]').check();
     const before = await stored(page);
     await choose.click();
+    await page.locator('#hardware-dialog').waitFor();
     assert.equal(await select.locator('optgroup').count(), 3);
     assert.equal(await select.locator('option').count(), 18);
     await select.selectOption('sanwa-obsf-30rg');
@@ -788,6 +789,7 @@ void test('documented button reference preview, cancel, apply, history, import a
     assert.equal(await dialog.isVisible(), false);
     assert.deepEqual(await stored(page), before);
     await choose.click();
+    await page.locator('#hardware-dialog').waitFor();
     await select.selectOption('il-a0201');
     await apply.click();
     const chosen = await stored(page);
@@ -1246,6 +1248,7 @@ void test('trackball and spinner reference picker previews variants and preserve
     const ball = await page.locator('#part-list').inputValue();
     const before = await v2();
     await choose.click();
+    await page.locator('#hardware-dialog').waitFor();
     assert.equal(await select.locator('option').count(), 6);
     await select.selectOption('ultimarc-u-trak/without-trim-in');
     assert.match(await page.locator('#hardware-hole-preview').innerText(), /3.25 in/);
@@ -1261,6 +1264,7 @@ void test('trackball and spinner reference picker previews variants and preserve
     await page.locator('#hardware-dialog').getByRole('button', { name: 'Cancel' }).click();
     assert.deepEqual(await v2(), before);
     await choose.click();
+    await page.locator('#hardware-dialog').waitFor();
     await select.selectOption('ultimarc-u-trak/with-trim-mm');
     await page.locator('#hardware-apply').click();
     const applied = await v2();
@@ -1284,6 +1288,7 @@ void test('trackball and spinner reference picker previews variants and preserve
     const spinner = await page.locator('#part-list').inputValue();
     await page.setViewportSize({ width: 390, height: 844 });
     await choose.click();
+    await page.locator('#hardware-dialog').waitFor();
     assert.equal(await select.locator('option').count(), 4);
     await select.selectOption('ultimarc-spintrak/large');
     assert.match(await page.locator('#hardware-hole-preview').innerText(), /Unknown.*retained/);
@@ -1293,6 +1298,7 @@ void test('trackball and spinner reference picker previews variants and preserve
     assert.equal(component(await v2(), spinner).diameter, 42 / 25.4);
     await change(page, 'part-hole', 1.125);
     await choose.click();
+    await page.locator('#hardware-dialog').waitFor();
     await select.selectOption('ultimarc-spintrak/medium-sculptured');
     await page.locator('#hardware-apply').click();
     assert.equal(component(await v2(), spinner).hole, 1.125);
@@ -1303,6 +1309,7 @@ void test('trackball and spinner reference picker previews variants and preserve
     assert.deepEqual(await v2(), final);
     await page.locator('#part-list').selectOption(spinner);
     await choose.click();
+    await page.locator('#hardware-dialog').waitFor();
     assert.equal(await select.inputValue(), 'ultimarc-spintrak/medium-sculptured');
     await page.keyboard.press('Escape');
     assert.equal(
@@ -2270,6 +2277,117 @@ void test('measured mounting dialog saves v3 and separates through and blind dow
     await rows.nth(1).getByRole('button', { name: 'Remove hole' }).click();
     await page.locator('#mount-apply').click();
     assert.equal(component(await v3(), 'stick').mounts?.length, 1);
+    assert.deepEqual(errors, []);
+  } catch (e) {
+    await captureFailure([page]);
+    throw e;
+  } finally {
+    await context.close();
+  }
+});
+
+void test('measured slots preview angles in millimeters and export exact separate contours', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const v3 = async () =>
+    parseDesign(
+      required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v3'))),
+    );
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    await expandInspector(page);
+    await change(page, 'width', 20);
+    const before = await stored(page);
+    await page.locator('#part-list').selectOption('stick');
+    await page.locator('#units').selectOption('mm');
+    await page.locator('#mount-edit').click();
+    const dialog = page.locator('#mount-dialog');
+    await dialog.waitFor();
+    await page.locator('#mount-add-through-slot').click();
+    const rows = dialog.locator('.mount-row');
+    const enter = async (i: number, key: string, value: string) =>
+      rows
+        .nth(i)
+        .locator('[data-field="' + key + '"]')
+        .fill(value);
+    await enter(0, 'x', '-38.1');
+    await enter(0, 'y', '-38.1');
+    await enter(0, 'diameter', '5.08');
+    await enter(0, 'length', '5.08');
+    assert.equal(await page.locator('#mount-apply').isEnabled(), false);
+    await enter(0, 'length', '20.32');
+    await enter(0, 'angle', '45');
+    await page.locator('#mount-add-blind-slot').click();
+    await enter(1, 'x', '38.1');
+    await enter(1, 'y', '38.1');
+    await enter(1, 'diameter', '6.35');
+    await enter(1, 'length', '25.4');
+    await enter(1, 'angle', '90');
+    await enter(1, 'depth', '6.35');
+    assert.equal(await page.locator('#mount-apply').isEnabled(), true);
+    const paths = await page
+      .locator('#mount-preview path')
+      .evaluateAll((es) => es.map((e) => e.getAttribute('d')));
+    assert.equal(paths.length, 2);
+    assert.deepEqual(await stored(page), before);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await checkAccessibility(page, 'round-ended slot preview mobile');
+    await page.locator('#mount-apply').click();
+    const saved = await v3(),
+      mounts = component(saved, 'stick').mounts;
+    assert.equal(mounts?.length, 2);
+    assert.ok(Math.abs((mounts?.[0]?.slot?.length ?? 0) - 0.8) < 1e-9);
+    assert.equal(mounts?.[0]?.slot?.angle, 45);
+    assert.equal(mounts?.[1]?.slot?.angle, 90);
+    await page.locator('#view').selectOption('drill');
+    assert.equal(await page.locator('[data-mount="stick:0"] path').getAttribute('d'), paths[0]);
+    assert.equal(await page.locator('[data-mount="stick:1"]').count(), 0);
+    const bbox = await page.locator('[data-mount="stick:0"] path').evaluate((e) => {
+      if (!(e instanceof SVGPathElement)) throw Error('Expected path');
+      const r = e.getBBox();
+      return { width: r.width, height: r.height };
+    });
+    const expected = 0.6 * Math.SQRT1_2 + 0.2;
+    // Browser SVG bounds approximate curved path segments. Exact dimensions
+    // and capsule endpoints are independently tested in the measured model.
+    assert.ok(
+      Math.abs(bbox.width - expected) < 0.0003 && Math.abs(bbox.height - expected) < 0.0003,
+      JSON.stringify({ bbox, expected }),
+    );
+    await page.locator('#view').selectOption('clearance');
+    assert.equal(await page.locator('[data-mount="stick:1"] path').getAttribute('d'), paths[1]);
+    assert.equal(await page.locator('[data-mount="stick:0"]').count(), 0);
+    const pending = page.waitForEvent('download');
+    await page.locator('#export-archive').click();
+    const zip = readStoredZip(await readFile(await (await pending).path()));
+    assert.equal(
+      required(zip.get('arcade-controller-drill.svg')).toString(),
+      svgDocument(saved, 'drill'),
+    );
+    assert.match(
+      required(zip.get('arcade-controller-clearance.svg')).toString(),
+      /data-mount="stick:1"/,
+    );
+    assert.deepEqual(parseDesign(required(zip.get('arcade-controller.json')).toString()), saved);
+    await page.locator('#undo').click();
+    assert.deepEqual(await stored(page), before);
+    await page.locator('#redo').click();
+    assert.deepEqual(await v3(), saved);
+    await page.reload();
+    await page.locator('.component').first().waitFor();
+    await page.locator('#part-list').selectOption('stick');
+    await page.locator('#mount-edit').click();
+    await dialog.waitFor();
+    assert.equal(await rows.nth(0).locator('[data-field=angle]').inputValue(), '45');
+    assert.equal(await rows.nth(1).locator('[data-field=angle]').inputValue(), '90');
+    await page.locator('#mount-apply').click();
+    assert.deepEqual(await v3(), saved);
     assert.deepEqual(errors, []);
   } catch (e) {
     await captureFailure([page]);
