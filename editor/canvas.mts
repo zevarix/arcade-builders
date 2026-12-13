@@ -9,6 +9,7 @@ import {
   machiningProjection,
   projectedMounts,
   mountingPath,
+  panelPocketProjection,
 } from '../model.mjs';
 import { hardwareReferenceWarnings } from '../hardware/button-profiles.mjs';
 import { deckReferenceWarnings } from '../hardware/deck-profiles.mjs';
@@ -454,6 +455,40 @@ export function drawCanvas(
         );
         layer.append(pocket);
       }
+    const panelPockets = panelPocketProjection(design);
+    for (const p of design.pockets ?? []) {
+      const stroke = panelPockets.conflicts.has(p.id) ? '#b91c1c' : '#92400e';
+      const g = el('g', {
+        'data-panel-pocket': p.id,
+        'data-conflict': panelPockets.conflicts.has(p.id),
+      });
+      g.append(
+        el('title', {}, p.label + ' planned blind pocket'),
+        el('rect', {
+          x: p.x - p.width / 2,
+          y: p.y - p.height / 2,
+          width: p.width,
+          height: p.height,
+          rx: p.radius,
+          fill: 'none',
+          stroke,
+          'stroke-width': 0.04,
+          'stroke-dasharray': '.14 .06',
+        }),
+        el(
+          'text',
+          {
+            x: p.x,
+            y: p.y + p.height / 2 - 0.12,
+            'text-anchor': 'middle',
+            'font-size': 0.15,
+            fill: stroke,
+          },
+          'P ' + shown(p.depth) + ' ' + $('units').value,
+        ),
+      );
+      layer.append(g);
+    }
     svg.insertBefore(layer, svg.querySelector('.component'));
   }
   if (drill || clearance) {
@@ -532,6 +567,7 @@ export function drawCanvas(
       'No visible overlaps or edge conflicts. Full installed hardware clearance is not verified.';
   if (
     recess.warnings.length ||
+    (clearance && (design.pockets?.length ?? 0) > 0) ||
     (clearance &&
       design.parts.some(
         (p) => p.recess !== undefined || p.mounts?.some((m) => m.kind === 'blind') === true,
@@ -544,6 +580,27 @@ export function drawCanvas(
     const list = document.createElement('ul');
     const messages = [
       ...recess.warnings,
+      ...(clearance
+        ? (design.pockets ?? []).map(
+            (p) =>
+              p.label +
+              ': ' +
+              shown(p.width) +
+              ' × ' +
+              shown(p.height) +
+              ' ' +
+              $('units').value +
+              ', radius ' +
+              shown(p.radius) +
+              ', depth ' +
+              shown(p.depth) +
+              ', remaining ' +
+              shown(design.panel.thickness - p.depth) +
+              ' ' +
+              $('units').value +
+              ' (arithmetic only).',
+          )
+        : []),
       ...projectedMounts(design)
         .filter((m) => (clearance ? m.hole.kind === 'blind' : drill && m.hole.kind === 'through'))
         .map(

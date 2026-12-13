@@ -51,6 +51,12 @@ Select **Edit mounting holes / slots** under Underside clearance. Add a through 
 
 Only explicit through features appear in Hole centers; blind features appear in Underside clearance with B depth labels. The PDF records both operations separately. Projected contact, panel-edge interference and overlapping recesses prevent a positive local thickness assessment. Unknown openings, fastener seating, installed depth, strength, tool access and actual hardware still require verification. This is not a qualified pattern.
 
+## Plan a shared or manual panel pocket
+
+In Underside clearance, select **Panel pockets**. Choose a new pocket, enter its center, width, height, corner radius and depth; a circle has equal sides and radius half its width. Choose Manual — independent to keep it separate from groups, or attach it to a group. **Group pocket** in Arrangement opens the same editor. Position suggestions are not measured pocket dimensions. Blue openings are fully contained, red indicates a projected conflict. Partial or unknown openings, unrelated controls in group pockets, touching pockets, individual recesses or mounting features can withhold local thickness assessments. The remaining material applies to fully contained known primary openings only, not every member of a group. No minimum safe material, tool size, actual seating or physical fit is inferred.
+
+Individual component recesses remain available. A shared pocket never automatically connects or removes them. Group movement translates an attached pocket and group duplication copies it once; detached/manual pockets remain fixed. Clear or detach a group pocket before ungrouping.
+
 ## Plan a measured recess
 
 Select a control with a known through-opening, then **Edit recess** under Underside clearance. Enter the measured diameter and depth of a centered circular pocket from the bottom of the panel. The cross-section shows the remaining material. No values are guessed from the manufacturer's maximum thickness. A pocket must be wider than the through-opening and shallower than the panel; changing the panel thickness or opening cannot silently invalidate these constraints. Cancel or **Clear recess** without changing the through-opening.

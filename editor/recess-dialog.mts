@@ -51,7 +51,7 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
       const result = machiningProjection(next);
       const chosen = next.parts.find((p) => p.id === part.id);
       if (!chosen) throw Error('Selected control unavailable.');
-      const local = mountingThickness(next, chosen, result.affected);
+      const local = mountingThickness(next, chosen, result);
       const advice = recessAdvisories(next).find((a) => a.partId === part.id);
       const remaining = source.panel.thickness - depth;
       const knownHole = part.hole ?? 0,

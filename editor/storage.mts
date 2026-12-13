@@ -6,6 +6,7 @@ export const DESIGN_KEY = 'arcade-planner/design-v1';
 // Older applications never access this slot. Preserve their legacy snapshot.
 export const DECK_DESIGN_KEY = 'arcade-planner/design-v2';
 export const MOUNT_DESIGN_KEY = 'arcade-planner/design-v3';
+export const POCKET_DESIGN_KEY = 'arcade-planner/design-v4';
 export const THEME_KEY = 'arcade-planner/appearance-v1';
 export const storage = {
   get(key: string): unknown {
@@ -26,11 +27,18 @@ export const storage = {
   },
 };
 export function saveDesign(design: Design): boolean {
-  if (design.version === 3) return storage.set(MOUNT_DESIGN_KEY, design);
-  if (!storage.set(design.version === 2 ? DECK_DESIGN_KEY : DESIGN_KEY, design)) return false;
+  if (design.version === 4) return storage.set(POCKET_DESIGN_KEY, design);
+  if (
+    !storage.set(
+      design.version === 3 ? MOUNT_DESIGN_KEY : design.version === 2 ? DECK_DESIGN_KEY : DESIGN_KEY,
+      design,
+    )
+  )
+    return false;
   // Write the intended active version before retiring higher-version slots.
   try {
-    localStorage.removeItem(MOUNT_DESIGN_KEY);
+    localStorage.removeItem(POCKET_DESIGN_KEY);
+    if (design.version < 3) localStorage.removeItem(MOUNT_DESIGN_KEY);
     if (design.version === 1) localStorage.removeItem(DECK_DESIGN_KEY);
     return true;
   } catch {
@@ -39,6 +47,12 @@ export function saveDesign(design: Design): boolean {
 }
 export function readDesign(): { design: Design; message: string } {
   try {
+    const pocket = localStorage.getItem(POCKET_DESIGN_KEY);
+    if (pocket !== null) {
+      const design = normalizeDesign(JSON.parse(pocket) as unknown);
+      if (design.version !== 4) throw Error('Unexpected pocket design version');
+      return { design, message: 'Saved version-four design locally on this device' };
+    }
     const mounting = localStorage.getItem(MOUNT_DESIGN_KEY);
     if (mounting !== null) {
       const design = normalizeDesign(JSON.parse(mounting) as unknown);

@@ -46,3 +46,5 @@ The supplied social-preview.jpg is served as social-card metadata. The
 original banner is used in the repository README.
 
 The generated 64×64 PNG favicon contains the existing full-color mark on its midnight surface, without cropping. The generator copies it into the handbook public assets so standalone development and the combined site use the same icon.
+
+The studio uses a dedicated 540-pixel WebP derived from the cleaned full-color artwork, preserving the original 640-pixel WebP and the source kit. The studio image supports at least three times its maximum displayed width.

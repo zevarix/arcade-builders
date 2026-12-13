@@ -9,6 +9,7 @@ import {
   setUndersideEnvelope,
   setRecessPocket,
   setMountingHoles,
+  setPanelPockets,
   setDesignTitle,
   svgDocument,
 } from './.build/editor/model.mjs';
@@ -367,4 +368,39 @@ void test('PDF draws round-ended through slots and records both operation schedu
   assert.match(text, /width 0\.2 in, overall length 0\.8 in, angle 45 deg clockwise/);
   assert.match(text, /mounting slot 2: blind from underside, depth 0\.25 in/);
   assert.match(text, /width 0\.25 in, overall length 1 in, angle 90 deg clockwise/);
+});
+
+void test('PDF identifies independent and group-linked panel pocket operations', async () => {
+  const d = setPanelPockets(defaultDesign(), [
+    {
+      id: 'manual',
+      label: 'Manual pocket',
+      x: 5,
+      y: 3,
+      width: 2,
+      height: 2,
+      radius: 1,
+      depth: 0.25,
+    },
+  ]);
+  const doc = await pdf.PDFDocument.load(await buildPlan(d, pdf, 'in'));
+  const contents: string[] = [];
+  for (const page of doc.getPages()) {
+    const streams = page.node.Contents();
+    const objects =
+      streams instanceof pdf.PDFArray
+        ? streams.asArray().map((entry) => doc.context.lookup(entry))
+        : [streams];
+    for (const stream of objects)
+      if (stream instanceof pdf.PDFRawStream) {
+        const operators = Buffer.from(pdf.decodePDFRawStream(stream).decode()).toString('ascii');
+        for (const match of operators.matchAll(/<([a-f0-9]+)> Tj/gi))
+          contents.push(Buffer.from(match[1] ?? '', 'hex').toString('latin1'));
+      }
+  }
+  const text = contents.join(' ');
+  assert.match(text, /Manual pocket: planned blind panel pocket, center X 5 in, Y 3 in/);
+  assert.match(text, /width 2 in, height 2 in, corner radius 1 in/);
+  assert.match(text, /remaining material 0\.5 in/);
+  assert.match(text, /Independent manual pocket/);
 });

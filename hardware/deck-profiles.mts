@@ -201,7 +201,13 @@ export function deckReferenceNotes(
         'Preferred trim thickness: ' + pair(variant.preferredThickness) + '. Confirm actual stack.',
       );
   }
-  notes.push(deckThicknessNote(o, effective, part.recess !== undefined));
+  notes.push(
+    deckThicknessNote(
+      o,
+      effective,
+      part.recess !== undefined || (effective !== null && effective < thickness),
+    ),
+  );
   notes.push(
     'Physical fit not tested; complete mounting pattern, underside and connector clearance remain unknown.',
   );
@@ -209,7 +215,7 @@ export function deckReferenceNotes(
 }
 
 export function deckReferenceWarnings(design: Design): string[] {
-  const { affected } = machiningProjection(design);
+  const projection = machiningProjection(design);
   return design.parts
     .filter((p) => isDeckControl(p.kind) && p.deckReference !== undefined)
     .map(
@@ -218,8 +224,10 @@ export function deckReferenceWarnings(design: Design): string[] {
         ' (' +
         deckReferenceName(p) +
         '): ' +
-        deckReferenceNotes(p, design.panel.thickness, mountingThickness(design, p, affected)).join(
-          ' ',
-        ),
+        deckReferenceNotes(
+          p,
+          design.panel.thickness,
+          mountingThickness(design, p, projection),
+        ).join(' '),
     );
 }

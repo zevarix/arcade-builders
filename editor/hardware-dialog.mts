@@ -72,7 +72,7 @@ export function initializeHardwareDialog({
       $('hardware-thickness-preview').textContent = deckThicknessNote(
         option,
         effective,
-        selected.recess !== undefined,
+        selected.recess !== undefined || (effective !== null && effective < next.panel.thickness),
       );
       feedback.textContent = [
         ...added,
@@ -157,7 +157,7 @@ export function initializeHardwareDialog({
       $('hardware-thickness-preview').textContent = thicknessNote(
         profile,
         effective,
-        selected.recess !== undefined,
+        selected.recess !== undefined || (effective !== null && effective < next.panel.thickness),
       );
       const notes = [
         ...machiningProjection(next).warnings,

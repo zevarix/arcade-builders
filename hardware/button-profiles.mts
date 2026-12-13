@@ -136,7 +136,13 @@ export function referenceNotes(
     notes.push('Saved dimensions differ from the current reference. They have not been changed.');
   if (profile.flangeDiameterMm === null)
     notes.push('Manufacturer flange diameter is unknown; the outer diameter is user-supplied.');
-  notes.push(thicknessNote(profile, effective, part.recess !== undefined));
+  notes.push(
+    thicknessNote(
+      profile,
+      effective,
+      part.recess !== undefined || (effective !== null && effective < thicknessInches),
+    ),
+  );
   notes.push(
     'Physical fit is not tested; hidden hardware, retention and connector clearances are not checked.',
   );
@@ -145,7 +151,7 @@ export function referenceNotes(
 
 export function hardwareReferenceWarnings(design: Design): string[] {
   const warnings: string[] = [];
-  const { affected } = machiningProjection(design);
+  const projection = machiningProjection(design);
   for (const part of design.parts) {
     const reference = referenceName(part);
     if (reference)
@@ -157,7 +163,7 @@ export function hardwareReferenceWarnings(design: Design): string[] {
           referenceNotes(
             part,
             design.panel.thickness,
-            mountingThickness(design, part, affected),
+            mountingThickness(design, part, projection),
           ).join(' '),
       );
   }

@@ -106,6 +106,7 @@ export async function buildArchive(
         p.recess !== undefined ||
         p.mounts?.some((m) => m.kind === 'blind'),
     ) ||
+    (snapshot.pockets?.length ?? 0) > 0 ||
     recessAdvisories(snapshot).length
   )
     views.push({ mode: 'clearance', role: 'Measured underside projection, not cuts' });
@@ -131,7 +132,7 @@ export async function buildArchive(
     files,
     visibleWarnings: inspectDesign(snapshot).length,
     limitations:
-      'Planning references only. Confirm actual hardware, mounting features, underside clearance and print scale. No physical fit qualification. Clearance views are included when measured footprints, measured recesses, blind mounting holes or recess advisories exist.',
+      'Planning references only. Confirm actual hardware, mounting features, underside clearance and print scale. No physical fit qualification. Clearance views are included when measured footprints, measured recesses, panel pockets, blind mounting holes or recess advisories exist.',
   };
   entries.push({
     name: 'manifest.json',

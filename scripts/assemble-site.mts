@@ -17,7 +17,7 @@ const assets = [
   'vendor/pdf-lib.min.js',
   'vendor/PDF-LIB-LICENSE.md',
   'vendor/PDF-LIB-DEPENDENCY-LICENSES.md',
-  'brand/web/logo-full-color.webp',
+  'brand/web/logo-studio.webp',
   'brand/web/favicon.png',
   'brand/social-preview.jpg',
 ];
@@ -50,6 +50,7 @@ for (const module of [
   'group-duplicate.mjs',
   'recess-dialog.mjs',
   'mount-dialog.mjs',
+  'panel-pocket-dialog.mjs',
 ])
   await cp(resolve(root, '.build/editor/editor', module), resolve(output, 'editor', module));
 await mkdir(resolve(output, 'hardware'));
@@ -66,5 +67,6 @@ await cp(resolve(root, 'handbook/dist'), resolve(output, 'docs'), { recursive: t
 await cp(resolve(root, 'public/design.schema.json'), resolve(output, 'design.schema.json'));
 await cp(resolve(root, 'public/design-v2.schema.json'), resolve(output, 'design-v2.schema.json'));
 await cp(resolve(root, 'public/design-v3.schema.json'), resolve(output, 'design-v3.schema.json'));
+await cp(resolve(root, 'public/design-v4.schema.json'), resolve(output, 'design-v4.schema.json'));
 await writeDiscovery(output);
 console.log('Assembled editor and handbook: ' + output);

@@ -64,8 +64,22 @@ export interface ComponentGroup {
   label: string;
   members: string[];
 }
+// A panel pocket is one measured operation, even if several openings are covered.
+// Equal width/height and half-width radius represent a circle.
+export interface PanelPocket {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  radius: number;
+  depth: number;
+  groupId?: string;
+}
 export interface Design {
-  version: 1 | 2 | 3;
+  version: 1 | 2 | 3 | 4;
+  pockets?: PanelPocket[];
   title?: string;
   panel: Panel;
   parts: Component[];
@@ -343,7 +357,7 @@ export function setUndersideEnvelope(
   if (!design.parts.some((p) => p.id === partId)) throw Error('Unknown component');
   return normalizeDesign({
     ...design,
-    version: envelope === undefined || design.version === 3 ? design.version : 2,
+    version: envelope === undefined || design.version >= 2 ? design.version : 2,
     parts: design.parts.map((p) => {
       if (p.id !== partId) return p;
       const next = { ...p };
@@ -364,7 +378,7 @@ export function setRecessPocket(
   if (!design.parts.some((p) => p.id === partId)) throw Error('Unknown component');
   return normalizeDesign({
     ...design,
-    version: pocket === undefined || design.version === 3 ? design.version : 2,
+    version: pocket === undefined || design.version >= 2 ? design.version : 2,
     parts: design.parts.map((p) => {
       if (p.id !== partId) return p;
       const next = { ...p };
@@ -415,7 +429,7 @@ function normalizeMounts(
   version: Design['version'],
   thickness: number,
 ): MountingHole[] {
-  if (version !== 3 || !Array.isArray(raw) || raw.length > 16)
+  if (version < 3 || !Array.isArray(raw) || raw.length > 16)
     throw Error('Mounting holes require design version 3 (at most 16 per control).');
   const rows: unknown[] = raw;
   return rows.map((m) => {
@@ -459,7 +473,7 @@ export function setMountingHoles(design: Design, partId: string, mounts: Mountin
   if (!design.parts.some((p) => p.id === partId)) throw Error('Unknown component');
   return normalizeDesign({
     ...design,
-    version: mounts.length ? 3 : design.version,
+    version: mounts.length && design.version < 3 ? 3 : design.version,
     parts: design.parts.map((p) => {
       if (p.id !== partId) return p;
       const next = { ...p };
@@ -614,12 +628,191 @@ export function mountingProjection(design: Design): { affected: Set<string>; war
     warnings.push(omitted + ' additional mounting conflicts; review all measured operations.');
   return { affected, warnings };
 }
-export function machiningProjection(design: Design): { affected: Set<string>; warnings: string[] } {
+function normalizePanelPockets(
+  raw: unknown,
+  version: Design['version'],
+  panel: Panel,
+  groupIds: Set<string>,
+): PanelPocket[] {
+  if (raw === undefined) return [];
+  if (version !== 4 || !Array.isArray(raw) || raw.length > 100)
+    throw Error('Panel pockets require design version 4 (at most 100).');
+  const ids = new Set<string>(),
+    owners = new Set<string>(),
+    rows: unknown[] = raw;
+  return rows.map((row) => {
+    if (
+      !isRecord(row) ||
+      Object.keys(row).some(
+        (k) =>
+          !['id', 'label', 'x', 'y', 'width', 'height', 'radius', 'depth', 'groupId'].includes(k),
+      )
+    )
+      throw Error('Invalid panel pocket');
+    const pocketId = id(row['id']),
+      groupId = row['groupId'];
+    if (ids.has(pocketId)) throw Error('Duplicate panel pocket ID');
+    ids.add(pocketId);
+    if (groupId !== undefined) {
+      if (typeof groupId !== 'string' || !groupIds.has(groupId) || owners.has(groupId))
+        throw Error('Invalid or duplicate pocket group');
+      owners.add(groupId);
+    }
+    const width = number(row['width'], 0.125, 60, 'pocket width'),
+      height = number(row['height'], 0.125, 60, 'pocket height');
+    const depth = number(row['depth'], 0.001, 2, 'pocket depth');
+    if (depth >= panel.thickness) throw Error('Pocket depth must be less than panel thickness.');
+    return {
+      id: pocketId,
+      label: name(row['label']),
+      x: number(row['x'], -200, 200, 'pocket X'),
+      y: number(row['y'], -200, 200, 'pocket Y'),
+      width,
+      height,
+      radius: number(row['radius'], 0, Math.min(width, height) / 2, 'pocket corner radius'),
+      depth,
+      ...(groupId === undefined ? {} : { groupId }),
+    };
+  });
+}
+export function setPanelPockets(design: Design, pockets: PanelPocket[]): Design {
+  return normalizeDesign({
+    ...design,
+    version: pockets.length ? 4 : design.version,
+    ...(pockets.length || design.version === 4 ? { pockets } : {}),
+  });
+}
+type RoundedOutline = Pick<PanelPocket, 'x' | 'y' | 'width' | 'height' | 'radius'>;
+function outlineDistance(o: RoundedOutline, p: Point): number {
+  const qx = Math.abs(p[0] - o.x) - (o.width / 2 - o.radius),
+    qy = Math.abs(p[1] - o.y) - (o.height / 2 - o.radius);
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - o.radius;
+}
+function outlineCore(o: RoundedOutline): Point[] {
+  const dx = o.width / 2 - o.radius,
+    dy = o.height / 2 - o.radius;
+  return [
+    [o.x - dx, o.y - dy],
+    [o.x + dx, o.y - dy],
+    [o.x + dx, o.y + dy],
+    [o.x - dx, o.y + dy],
+  ];
+}
+function roundedTouch(a: RoundedOutline, b: RoundedOutline): boolean {
+  const dx = Math.max(0, Math.abs(a.x - b.x) - (a.width / 2 - a.radius) - (b.width / 2 - b.radius));
+  const dy = Math.max(
+    0,
+    Math.abs(a.y - b.y) - (a.height / 2 - a.radius) - (b.height / 2 - b.radius),
+  );
+  return Math.hypot(dx, dy) <= a.radius + b.radius + 1e-7;
+}
+function capsuleTouchesPocket(c: Capsule, p: PanelPocket): boolean {
+  const dx = p.width / 2 - p.radius,
+    dy = p.height / 2 - p.radius;
+  if ([c.a, c.b].some((a) => Math.abs(a[0] - p.x) <= dx && Math.abs(a[1] - p.y) <= dy)) return true;
+  const points = outlineCore(p);
+  return points.some(
+    (a, i) =>
+      segmentDistance(c, { a, b: at(points, (i + 1) % 4), radius: 0 }) <=
+      c.radius + p.radius + 1e-7,
+  );
+}
+export function panelPocketFits(pocket: PanelPocket, panel: Panel): boolean {
+  const outline = {
+    x: panel.width / 2,
+    y: panel.depth / 2,
+    width: panel.width,
+    height: panel.depth,
+    radius: panel.radius,
+  };
+  return outlineCore(pocket).every(
+    (point) => outlineDistance(outline, point) + pocket.radius < -1e-7,
+  );
+}
+export function panelPocketProjection(design: Design): {
+  affected: Set<string>;
+  conflicts: Set<string>;
+  coverage: Map<string, PanelPocket>;
+  warnings: string[];
+} {
+  const affected = new Set<string>(),
+    conflicts = new Set<string>(),
+    coverage = new Map<string, PanelPocket>(),
+    warnings: string[] = [];
+  const pockets = design.pockets ?? [];
+  if (!pockets.length) return { affected, conflicts, coverage, warnings };
+  const mounts = projectedMounts(design);
+  let omitted = 0;
+  const warn = (p: PanelPocket, message: string) => {
+    conflicts.add(p.id);
+    if (warnings.length < 100) warnings.push(message);
+    else omitted++;
+  };
+  for (const [i, p] of pockets.entries()) {
+    const owner = design.groups.find((g) => g.id === p.groupId);
+    if (!panelPocketFits(p, design.panel))
+      warn(p, p.label + ' pocket touches or extends beyond the panel outline.');
+    for (const other of pockets.slice(i + 1))
+      if (roundedTouch(p, other)) {
+        conflicts.add(other.id);
+        warn(p, p.label + ' / ' + other.label + ' pockets overlap or touch.');
+      }
+    for (const b of design.parts) {
+      const distance = outlineDistance(p, [b.x, b.y]),
+        r = (b.hole ?? b.diameter) / 2;
+      if (distance > r + 1e-7 && (!b.recess || distance > b.recess.diameter / 2 + 1e-7)) continue;
+      if (b.recess && distance <= b.recess.diameter / 2 + 1e-7) {
+        affected.add(b.id);
+        warn(p, p.label + ' pocket / ' + b.label + ' individual recess overlap or touch.');
+      }
+      if (distance > r + 1e-7) continue;
+      if (b.hole === null || distance + r >= -1e-7 || (owner && !owner.members.includes(b.id))) {
+        affected.add(b.id);
+        warn(
+          p,
+          p.label +
+            ' pocket / ' +
+            b.label +
+            ' ' +
+            (b.hole === null
+              ? 'opening unknown'
+              : owner && !owner.members.includes(b.id)
+                ? 'not a group member'
+                : 'opening not fully contained') +
+            '.',
+        );
+      } else {
+        const prior = coverage.get(b.id);
+        if (prior) {
+          conflicts.add(prior.id);
+          warn(p, b.label + ' has overlapping pocket coverage.');
+        }
+        coverage.set(b.id, p);
+      }
+    }
+    for (const m of mounts)
+      if (capsuleTouchesPocket(mountingCapsule(m), p)) {
+        affected.add(m.partId);
+        warn(p, p.label + ' pocket / ' + m.label + ' overlap or touch.');
+      }
+  }
+  for (const [partId, pocket] of coverage) if (conflicts.has(pocket.id)) affected.add(partId);
+  if (omitted)
+    warnings.push(omitted + ' additional panel pocket conflicts; review the measured geometry.');
+  return { affected, conflicts, coverage, warnings };
+}
+export function machiningProjection(design: Design): {
+  affected: Set<string>;
+  warnings: string[];
+  coverage: Map<string, PanelPocket>;
+} {
   const recess = recessProjection(design),
-    mounts = mountingProjection(design);
+    mounts = mountingProjection(design),
+    pockets = panelPocketProjection(design);
   return {
-    affected: new Set([...recess.affected, ...mounts.affected]),
-    warnings: [...recess.warnings, ...mounts.warnings],
+    affected: new Set([...recess.affected, ...mounts.affected, ...pockets.affected]),
+    warnings: [...recess.warnings, ...mounts.warnings, ...pockets.warnings],
+    coverage: pockets.coverage,
   };
 }
 
@@ -628,10 +821,12 @@ export function machiningProjection(design: Design): { affected: Set<string>; wa
 export function mountingThickness(
   design: Design,
   part: Component,
-  affected = machiningProjection(design).affected,
+  projection = machiningProjection(design),
 ): number | null {
-  if (affected.has(part.id)) return null;
-  return design.panel.thickness - (part.recess?.depth ?? 0);
+  if (projection.affected.has(part.id)) return null;
+  return (
+    design.panel.thickness - (part.recess?.depth ?? projection.coverage.get(part.id)?.depth ?? 0)
+  );
 }
 
 export interface UndersideRectangle {
@@ -753,7 +948,10 @@ export function designFileStem(design: Design): string {
 export function normalizeDesign(raw: unknown): Design {
   if (
     !isRecord(raw) ||
-    (raw['version'] !== 1 && raw['version'] !== 2 && raw['version'] !== 3) ||
+    (raw['version'] !== 1 &&
+      raw['version'] !== 2 &&
+      raw['version'] !== 3 &&
+      raw['version'] !== 4) ||
     !isRecord(raw['panel']) ||
     !Array.isArray(raw['parts']) ||
     raw['parts'].length > 100
@@ -877,7 +1075,15 @@ export function normalizeDesign(raw: unknown): Design {
       hasControlCharacters(title))
   )
     throw Error('Invalid layout title');
-  return { version, ...(title === undefined ? {} : { title }), panel, parts, groups };
+  const pockets = normalizePanelPockets(raw['pockets'], version, panel, groupIds);
+  return {
+    version,
+    ...(title === undefined ? {} : { title }),
+    panel,
+    parts,
+    groups,
+    ...(pockets.length ? { pockets } : {}),
+  };
 }
 export function resizePanel(design: Design, width: number, depth: number): Design {
   return normalizeDesign({
@@ -962,10 +1168,24 @@ export function duplicateGroup(
       throw Error('Copy does not fit the panel. Adjust the offsets or enlarge the panel first.');
     return p;
   });
+  const attached = design.pockets?.find((p) => p.groupId === groupId);
+  const copy = attached
+    ? {
+        ...attached,
+        id: newGroupId.slice(0, 57) + '-pocket',
+        label: label.slice(0, 53) + ' pocket',
+        groupId: newGroupId,
+        x: attached.x + dx,
+        y: attached.y + dy,
+      }
+    : undefined;
+  if (copy && !panelPocketFits(copy, design.panel))
+    throw Error('Copied pocket does not fit the panel. Adjust the offsets.');
   return normalizeDesign({
     ...design,
     parts: [...design.parts, ...copies],
     groups: [...design.groups, { id: newGroupId, label, members: [...memberIds] }],
+    ...(copy ? { pockets: [...(design.pockets ?? []), copy] } : {}),
   });
 }
 export function setGroupMember(
@@ -992,6 +1212,8 @@ export function setGroupMember(
   return normalizeDesign({ ...design, groups });
 }
 export function removeGroup(design: Design, groupId: string): Design {
+  if (design.pockets?.some((p) => p.groupId === groupId))
+    throw Error('Clear or detach the group pocket before ungrouping.');
   return normalizeDesign({
     ...design,
     groups: (design.groups ?? []).filter((g) => g.id !== groupId),
@@ -1012,12 +1234,13 @@ export function movePart(design: Design, partId: string, x: number, y: number, s
     throw new Error('Invalid position');
   const snapTo = (v: number): number => (snap ? Math.round(v / snap) * snap : v);
   const group = groupForPart(design, partId);
-  if (group && group.members.length > 1) {
+  if (group && (group.members.length > 1 || design.pockets?.some((p) => p.groupId === group.id))) {
     const selected = design.parts.find((p) => p.id === partId);
     if (!selected) throw Error('Unknown group component');
     const anchor = selected;
     const ids = new Set(group.members);
     const members = design.parts.filter((p) => ids.has(p.id));
+    const pocket = design.pockets?.find((p) => p.groupId === group.id);
     // Compute one legal translation for the entire group. Never clamp or snap individual members.
     const axis = (key: Axis, size: number, target: number): number => {
       if (target === anchor[key]) return 0;
@@ -1027,6 +1250,11 @@ export function movePart(design: Design, partId: string, x: number, y: number, s
         const radius = planningDiameter(p) / 2;
         min = Math.max(min, radius - p[key], -100 - p[key]);
         max = Math.min(max, size - radius - p[key], 100 - p[key]);
+      }
+      if (pocket) {
+        const half = (key === 'x' ? pocket.width : pocket.height) / 2;
+        min = Math.max(min, half - pocket[key]);
+        max = Math.min(max, size - half - pocket[key]);
       }
       // A group larger than the panel cannot fit on this axis; retain its spacing and position.
       if (min > max) return 0;
@@ -1038,6 +1266,13 @@ export function movePart(design: Design, partId: string, x: number, y: number, s
     return {
       ...design,
       parts: design.parts.map((p) => (ids.has(p.id) ? { ...p, x: p.x + dx, y: p.y + dy } : p)),
+      ...(design.pockets
+        ? {
+            pockets: design.pockets.map((p) =>
+              p.groupId === group.id ? { ...p, x: p.x + dx, y: p.y + dy } : p,
+            ),
+          }
+        : {}),
     };
   }
   return {
@@ -1509,6 +1744,44 @@ function mountingSvg(d: Design, blind: boolean): string {
     })
     .join('');
 }
+function panelPocketSvg(d: Design): string {
+  const result = panelPocketProjection(d);
+  return (d.pockets ?? [])
+    .map(
+      (p) =>
+        '<g data-panel-pocket="' +
+        esc(p.id) +
+        '"><title>' +
+        esc(
+          p.label +
+            '; blind panel pocket; depth ' +
+            p.depth +
+            ' in; remaining ' +
+            (d.panel.thickness - p.depth) +
+            ' in',
+        ) +
+        '</title><rect x="' +
+        (p.x - p.width / 2) +
+        '" y="' +
+        (p.y - p.height / 2) +
+        '" width="' +
+        p.width +
+        '" height="' +
+        p.height +
+        '" rx="' +
+        p.radius +
+        '" fill="none" stroke="' +
+        (result.conflicts.has(p.id) ? '#b91c1c' : '#92400e') +
+        '" stroke-width=".04" stroke-dasharray=".14 .06"/><text x="' +
+        p.x +
+        '" y="' +
+        (p.y + p.height / 2 - 0.12) +
+        '" text-anchor="middle" font-size=".15" fill="#92400e">P ' +
+        round(p.depth * 25.4) +
+        ' mm</text></g>',
+    )
+    .join('');
+}
 function clearanceSvg(d: Design, advisories: readonly ClearanceAnnotation[]): string {
   const p = d.panel;
   const u = undersideProjection(d);
@@ -1637,6 +1910,7 @@ function clearanceSvg(d: Design, advisories: readonly ClearanceAnnotation[]): st
     '\n' +
     centers +
     pockets +
+    panelPocketSvg(d) +
     mountingSvg(d, true) +
     markers +
     '<text x=".12" y=".2" font-size=".13" fill="#111">UNDERSIDE PROJECTION — NOT CUTS</text>' +
@@ -1648,10 +1922,10 @@ function clearanceSvg(d: Design, advisories: readonly ClearanceAnnotation[]): st
     (advisories.length
       ? '<text x=".12" y=".6" font-size=".12" fill="#92400e">R: reduction (mm); ?: verify; !: too thin</text>'
       : '') +
-    (d.version === 3 && projectedMounts(d).some((m) => m.hole.kind === 'blind')
+    (d.version >= 3 && projectedMounts(d).some((m) => m.hole.kind === 'blind')
       ? '<text x=".12" y="1" font-size=".12" fill="#92400e">B: blind mounting hole depth from underside (mm)</text>'
       : '') +
-    (pockets
+    (pockets || d.pockets?.length
       ? '<text x=".12" y=".8" font-size=".12" fill="#92400e">P: planned blind pocket depth (mm); verify before machining</text>'
       : '') +
     '\n</svg>\n'
@@ -1781,8 +2055,8 @@ export function svgDocument(
     (drill ? 'black' : p.trim) +
     '" stroke-width=".05"/>\n' +
     parts +
-    (drill && d.version === 3 ? mountingSvg(d, false) : '') +
-    (drill && d.version === 3
+    (drill && d.version >= 3 ? mountingSvg(d, false) : '') +
+    (drill && d.version >= 3
       ? '<desc>' + esc(machiningProjection(d).warnings.join(' ')) + '</desc>'
       : '') +
     (drill && d.version !== 1

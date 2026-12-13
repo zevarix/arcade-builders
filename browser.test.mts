@@ -248,7 +248,14 @@ void test('Arcade Builders branding preserves existing local design storage', as
     });
     assert.equal(
       await logo.evaluate((img) => (img instanceof HTMLImageElement ? img.naturalWidth : 0)),
-      640,
+      540,
+    );
+    assert.ok(
+      await logo.evaluate(
+        (img) =>
+          img instanceof HTMLImageElement &&
+          img.naturalWidth >= 3 * img.getBoundingClientRect().width,
+      ),
     );
     assert.equal(await logo.getAttribute('alt'), 'Arcade Builders');
     for (const mode of ['light', 'dark']) {
@@ -2388,6 +2395,122 @@ void test('measured slots preview angles in millimeters and export exact separat
     assert.equal(await rows.nth(1).locator('[data-field=angle]').inputValue(), '90');
     await page.locator('#mount-apply').click();
     assert.deepEqual(await v3(), saved);
+    assert.deepEqual(errors, []);
+  } catch (e) {
+    await captureFailure([page]);
+    throw e;
+  } finally {
+    await context.close();
+  }
+});
+
+void test('independent panel pocket and group-linked pocket save, duplicate, and export separately', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const v4 = async () =>
+    parseDesign(
+      required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v4'))),
+    );
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    const base = defaultDesign();
+    const initial = {
+      ...base,
+      panel: { ...base.panel, width: 36 },
+      parts: base.parts.filter((p) => ['b1', 'b2', 'stick'].includes(p.id)),
+      groups: [{ id: 'p1', label: 'Player 1', members: ['b1', 'b2', 'stick'] }],
+    };
+    await page.locator('#file').setInputFiles({
+      name: 'design.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(initial)),
+    });
+    await page.waitForFunction(
+      () => document.getElementById('status')?.textContent === 'Design imported.',
+    );
+    await expandInspector(page);
+    const before = await stored(page);
+    await page.locator('#view').selectOption('clearance');
+    await page.locator('#panel-pockets').click();
+    const dialog = page.locator('#panel-pocket-dialog');
+    await dialog.waitFor();
+    assert.equal(await page.locator('#panel-pocket-owner').inputValue(), '');
+    const enter = async (k: string, v: string) => page.locator('#panel-pocket-' + k).fill(v);
+    for (const [key, value] of Object.entries({
+      x: '30',
+      y: '9',
+      width: '2',
+      height: '2',
+      radius: '1',
+      depth: '.75',
+    }))
+      await enter(key, value);
+    assert.equal(await page.locator('#panel-pocket-apply').isEnabled(), false);
+    await enter('depth', '.25');
+    assert.equal(await page.locator('#panel-pocket-apply').isEnabled(), true);
+    assert.deepEqual(await stored(page), before);
+    await page.locator('#panel-pocket-apply').click();
+    const independent = await v4();
+    assert.equal(independent.pockets?.[0]?.groupId, undefined);
+    await page.locator('#group-list').selectOption('p1');
+    await page.locator('#group-pocket').click();
+    await dialog.waitFor();
+    assert.equal(await page.locator('#panel-pocket-owner').inputValue(), 'p1');
+    const a = component(before, 'b1'),
+      b = component(before, 'b2');
+    await enter('x', String((a.x + b.x) / 2));
+    await enter('y', String((a.y + b.y) / 2));
+    await enter('width', String(Math.abs(a.x - b.x) + 1.5));
+    await enter('height', String(Math.abs(a.y - b.y) + 1.5));
+    await enter('radius', '.25');
+    await enter('depth', '.5');
+    assert.equal(await page.locator('#panel-pocket-apply').isEnabled(), true);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await checkAccessibility(page, 'manual and group pocket dialog mobile');
+    await page.locator('#panel-pocket-apply').click();
+    const shared = await v4();
+    assert.equal(shared.pockets?.length, 2);
+    assert.equal(shared.pockets?.[1]?.groupId, 'p1');
+    assert.equal(await page.locator('[data-panel-pocket]').count(), 2);
+    await page.locator('#duplicate-group').click();
+    await page.locator('#group-duplicate-dialog').waitFor();
+    await page.locator('#duplicate-group-x').fill('15');
+    await page.locator('#duplicate-group-y').fill('0');
+    await page.locator('#duplicate-group-apply').click();
+    const copied = await v4();
+    assert.equal(copied.pockets?.length, 3);
+    assert.equal(copied.pockets?.[2]?.groupId, copied.groups[1]?.id);
+    assert.deepEqual(copied.pockets?.[0], independent.pockets?.[0]);
+    await page.locator('#view').selectOption('drill');
+    assert.equal(await page.locator('[data-panel-pocket]').count(), 0);
+    const dl = page.waitForEvent('download');
+    await page.locator('#export-archive').click();
+    const entries = readStoredZip(await readFile(await (await dl).path()));
+    assert.match(
+      required(entries.get('arcade-controller-clearance.svg')).toString(),
+      /data-panel-pocket/,
+    );
+    assert.doesNotMatch(
+      required(entries.get('arcade-controller-drill.svg')).toString(),
+      /data-panel-pocket/,
+    );
+    assert.deepEqual(
+      parseDesign(required(entries.get('arcade-controller.json')).toString()),
+      copied,
+    );
+    await page.locator('#undo').click();
+    assert.deepEqual(await v4(), shared);
+    await page.locator('#redo').click();
+    assert.deepEqual(await v4(), copied);
+    await page.reload();
+    await page.locator('.component').first().waitFor();
+    assert.deepEqual(await v4(), copied);
     assert.deepEqual(errors, []);
   } catch (e) {
     await captureFailure([page]);

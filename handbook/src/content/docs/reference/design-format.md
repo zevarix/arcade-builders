@@ -1,6 +1,6 @@
 ---
 title: "Editable design format for developers and agents"
-description: "Generate, validate and import version-one, version-two and version-three Arcade Builders JSON designs."
+description: "Generate, validate and import version-one through version-four Arcade Builders JSON designs."
 sidebar:
   order: 5
 ---
@@ -11,6 +11,7 @@ Arcade Builders can exchange editable designs with other software and AI assista
 - [Version-one JSON Schema (draft 2020-12)](../../../design.schema.json)
 - [Version-two JSON Schema (draft 2020-12)](../../../design-v2.schema.json)
 - [Version-three JSON Schema (draft 2020-12)](../../../design-v3.schema.json)
+- [Version-four JSON Schema (draft 2020-12)](../../../design-v4.schema.json)
 - [Public documentation index for agents](../../../llms.txt)
 
 ## Self-contained share links
@@ -44,6 +45,10 @@ Adding a trackball or spinner explicitly changes the active design to version tw
 ## Mounting holes and slots (version 3)
 
 Adding measured mounting holes opts into version three. [Version-three JSON Schema](../../../design-v3.schema.json) retains all v2 fields and adds optional component `mounts` arrays. Entries are `{"kind":"through","diameter":0.125,"offsetX":-1,"offsetY":1}` or `{"kind":"blind","diameter":0.2,"offsetX":1,"offsetY":1,"depth":0.25}`. Dimensions are inches, relative to the component center; blind depth is from the original underside and strictly less than full panel thickness. Through entries have no depth. An optional strict `slot` object, for example `{"length":0.75,"angle":45}`, replaces the circle with a round-ended slot. `diameter` then means width, `length` is overall length (greater than width, at most 12 in), and `angle` is clockwise degrees in [0, 180). Earlier v3 editors reject the additional key instead of misreading the slot as a hole. Diameters are 0.02–8 inches, offsets -60 to 60 inches, depth 0.001–2 inches (cross-field limits apply). At most 16 holes per control and 256 total. Empty lists are omitted. Older readers reject v3; it has a separate local save slot. Removing holes does not downgrade the design. Existing v1 and v2 data remain unchanged unless explicitly edited.
+
+## Independent and group-linked panel pockets (version 4)
+
+Version four adds optional top-level `pockets` records, each with a stable `id`, `label`, absolute panel-center `x`/`y`, `width`, `height`, corner `radius` and blind `depth`. All measurements are inches. Width and height are 0.125–60 in, radius 0–half the smaller side, center coordinates -200–200 in, and depth 0.001–2 in strictly less than panel thickness. A circle is represented by equal width and height and radius half the width. Optional `groupId` attaches a pocket to an existing group; at most one per group and 100 pockets total. Omit the group ID for manual independent placement. Empty pocket arrays are omitted. Groups translate/copy their attached pocket once; rearranging members does not automatically resize it. Remove or detach a pocket before ungrouping. Older readers reject v4, which uses its own save slot. Removing pockets does not downgrade the file.
 
 ## Optional measured blind recess (version 2)
 

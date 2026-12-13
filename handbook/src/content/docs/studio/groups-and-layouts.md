@@ -23,6 +23,8 @@ Select the source group and choose **Duplicate group**. Give the copy its own gr
 
 The copy receives new component and group identities, retaining relative spacing, colors, legends, hardware references and measured footprints. If the source and destination have explicit player numbers (Player 1, P1, Player 2, P2), **Rename player prefixes** is enabled by default. The preview lists matching copied label changes, such as `p1: A` to `p2: A`. Unrelated labels, mismatched prefixes, and labels that would exceed 60 characters are kept. Uncheck to retain all labels. The original group and face legends remain unchanged. Move or edit either group independently. The whole copy is one undoable edit.
 
+A group may own one measured panel pocket via **Group pocket**. Moving or duplicating the group carries its pocket once; manual pockets are independent. Layout presets do not resize a pocket. Clear or detach it before ungrouping.
+
 ## Layout presets
 
 Select a group with two or more action buttons, then choose **Layout**. Preview a preset, adjust spacing if needed, and explicitly apply it. Cancel leaves the design unchanged.

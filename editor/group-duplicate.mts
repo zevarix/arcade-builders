@@ -25,8 +25,15 @@ export function openGroupDuplicate({ getDesign, currentGroup, commitCopy }: Acti
   const members = source.parts.filter((p) => ids.has(p.id));
   const groupId = crypto.randomUUID(),
     newIds = group.members.map(() => crypto.randomUUID());
-  const left = Math.min(...members.map((p) => p.x - planningDiameter(p) / 2));
-  const right = Math.max(...members.map((p) => p.x + planningDiameter(p) / 2));
+  const attached = source.pockets?.find((p) => p.groupId === group.id);
+  const left = Math.min(
+    ...members.map((p) => p.x - planningDiameter(p) / 2),
+    attached ? attached.x - attached.width / 2 : Infinity,
+  );
+  const right = Math.max(
+    ...members.map((p) => p.x + planningDiameter(p) / 2),
+    attached ? attached.x + attached.width / 2 : -Infinity,
+  );
   const player = playerNumber(group.label);
   let name = group.label.slice(0, 55) + ' copy';
   if (player !== null) {
@@ -57,6 +64,20 @@ export function openGroupDuplicate({ getDesign, currentGroup, commitCopy }: Acti
         'stroke-width': 0.05,
       }),
     );
+    for (const p of source.pockets ?? [])
+      preview.append(
+        el('rect', {
+          x: p.x - p.width / 2,
+          y: p.y - p.height / 2,
+          width: p.width,
+          height: p.height,
+          rx: p.radius,
+          fill: 'none',
+          stroke: '#92400e',
+          'stroke-width': 0.05,
+          'stroke-dasharray': '.14 .06',
+        }),
+      );
     for (const p of source.parts)
       preview.append(
         el('circle', {
@@ -69,6 +90,22 @@ export function openGroupDuplicate({ getDesign, currentGroup, commitCopy }: Acti
           opacity: ids.has(p.id) ? 1 : 0.45,
         }),
       );
+    if (next)
+      for (const p of next.pockets ?? [])
+        if (p.groupId === groupId)
+          preview.append(
+            el('rect', {
+              x: p.x - p.width / 2,
+              y: p.y - p.height / 2,
+              width: p.width,
+              height: p.height,
+              rx: p.radius,
+              fill: 'none',
+              stroke: '#2563eb',
+              'stroke-width': 0.06,
+              'stroke-dasharray': '.14 .06',
+            }),
+          );
     if (next)
       for (const p of next.parts.slice(source.parts.length))
         preview.append(
