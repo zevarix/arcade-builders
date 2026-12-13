@@ -44,7 +44,13 @@ for (const module of [
 ])
   await cp(resolve(root, '.build/editor/editor', module), resolve(output, 'editor', module));
 await mkdir(resolve(output, 'hardware'));
-for (const module of ['button-profiles.mjs', 'catalog.mjs', 'manufacturer-buttons.mjs'])
+for (const module of [
+  'button-profiles.mjs',
+  'catalog.mjs',
+  'manufacturer-buttons.mjs',
+  'deck-catalog.mjs',
+  'deck-profiles.mjs',
+])
   await cp(resolve(root, '.build/editor/hardware', module), resolve(output, 'hardware', module));
 await cp(resolve(root, 'handbook/dist'), resolve(output, 'docs'), { recursive: true });
 await cp(resolve(root, 'public/design.schema.json'), resolve(output, 'design.schema.json'));

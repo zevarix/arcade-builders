@@ -135,6 +135,23 @@
                 }
               }
             ]
+          },
+          "deckReference": {
+            "type": "object",
+            "required": ["profileId", "optionId"],
+            "properties": {
+              "profileId": {
+                "type": "string",
+                "maxLength": 64,
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              "optionId": {
+                "type": "string",
+                "maxLength": 64,
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              }
+            },
+            "description": "Optional reference to a manufacturer configuration. Exact saved geometry remains authoritative; unknown safe combinations are inactive."
           }
         },
         "allOf": [
@@ -181,6 +198,22 @@
             "then": {
               "not": {
                 "required": ["legend"]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "not": {
+                    "enum": ["trackball", "spinner"]
+                  }
+                }
+              }
+            },
+            "then": {
+              "not": {
+                "required": ["deckReference"]
               }
             }
           }

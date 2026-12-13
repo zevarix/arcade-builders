@@ -7,6 +7,7 @@ import {
   legendDescription,
 } from './model.mjs';
 import { hardwareReferenceWarnings } from './hardware/button-profiles.mjs';
+import { deckReferenceWarnings } from './hardware/deck-profiles.mjs';
 import type { DrawingMode, MeasurementUnits } from './model.mjs';
 import type { PDFPage, PDFFont, RGB } from 'pdf-lib';
 type PdfLibrary = Pick<typeof import('pdf-lib'), 'PDFDocument' | 'StandardFonts' | 'rgb'>;
@@ -354,7 +355,11 @@ export async function buildPlan(
     );
   // Preserve every component-specific reference notice, even when the visible
   // conflict list is capped. These are planning limitations, not fit approval.
-  messages.push(...hardwareReferenceWarnings(d), ...deckPlanningWarnings(d));
+  messages.push(
+    ...hardwareReferenceWarnings(d),
+    ...deckPlanningWarnings(d),
+    ...deckReferenceWarnings(d),
+  );
   if (lostGlyphs)
     messages.push(
       'Some characters could not be represented in this PDF font and appear as question marks. The JSON and SVG retain the original labels.',

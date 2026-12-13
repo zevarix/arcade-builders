@@ -8,6 +8,16 @@ import {
   referenceNotes,
   thicknessNote,
 } from './.build/editor/hardware/button-profiles.mjs';
+import {
+  deckOptions,
+  getDeckOption,
+  applyDeckReference,
+  clearDeckReference,
+  deckThicknessNote,
+  deckReferenceNotes,
+  deckReferenceName,
+  deckReferenceWarnings,
+} from './.build/editor/hardware/deck-profiles.mjs';
 import type { Point } from './.build/editor/model.mjs';
 import { required, component } from './tests/tooling-helpers.mts';
 import {
@@ -565,4 +575,93 @@ void test('button-face legends preserve geometry, validate safe artwork and leav
   });
   assert.equal(setButtonLegend(v2, 'b1', { kind: 'icon', id: 'coin', ink: 'auto' }).version, 2);
   assert.throws(() => setButtonLegend(v2, 'dial', { kind: 'icon', id: 'coin', ink: 'auto' }));
+});
+
+void test('control-deck references apply explicit measurement bases and preserve measured openings', () => {
+  const base = defaultDesign();
+  const ball = createPart('trackball', 'ball', 4, 9);
+  const spinner = createPart('spinner', 'dial', 14, 9);
+  const source = normalizeDesign({ ...base, version: 2, parts: [...base.parts, ball, spinner] });
+  const grouped = createGroup(source, 'deck', 'Deck controls', ['ball', 'dial']);
+  assert.equal(deckOptions('trackball').length, 5);
+  assert.equal(deckOptions('spinner').length, 3);
+  assert.deepEqual(deckOptions('button'), []);
+  const mm = applyDeckReference(grouped, 'ball', 'ultimarc-u-trak', 'without-trim-mm');
+  const inch = applyDeckReference(grouped, 'ball', 'ultimarc-u-trak', 'without-trim-in');
+  assert.equal(component(mm, 'ball').diameter, 3);
+  assert.equal(component(mm, 'ball').hole, 82 / 25.4);
+  assert.equal(component(inch, 'ball').hole, 3.25);
+  assert.notEqual(component(mm, 'ball').hole, component(inch, 'ball').hole);
+  const trim = applyDeckReference(mm, 'ball', 'ultimarc-u-trak', 'with-trim-mm');
+  assert.equal(component(trim, 'ball').hole, 86 / 25.4);
+  const trimIn = applyDeckReference(mm, 'ball', 'ultimarc-u-trak', 'with-trim-in');
+  assert.equal(component(trimIn, 'ball').hole, 3.375);
+  const alternate = applyDeckReference(trim, 'ball', 'ultimarc-u-trak', 'with-trim-alternate-mm');
+  assert.equal(component(alternate, 'ball').hole, 90 / 25.4);
+  assert.deepEqual(alternate.groups, grouped.groups);
+  assert.deepEqual(
+    alternate.parts.filter((p) => p.id !== 'ball'),
+    grouped.parts.filter((p) => p.id !== 'ball'),
+  );
+  assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(alternate)) as unknown), alternate);
+  const opt = required(getDeckOption(component(trim, 'ball')));
+  assert.match(deckThicknessNote(opt, 0.75), /Published unit limits disagree/);
+  assert.match(deckThicknessNote(opt, 0.7), /Not above either/);
+  assert.match(deckThicknessNote(opt, 1), /Above both/);
+  assert.match(
+    deckReferenceNotes(component(trim, 'ball'), 0.75).join(' '),
+    /Preferred trim thickness/,
+  );
+  assert.match(deckReferenceWarnings(trim).join(' '), /blind depth unknown/);
+  assert.match(
+    deckReferenceNotes({ ...component(trim, 'ball'), hole: 3.5 }, 0.75).join(' '),
+    /Saved dimensions differ/,
+  );
+  const cleared = clearDeckReference(alternate, 'ball');
+  assert.equal(component(cleared, 'ball').hole, 90 / 25.4);
+  assert.equal(component(cleared, 'ball').deckReference, undefined);
+  assert.equal(deckReferenceName(component(cleared, 'ball')), undefined);
+  assert.deepEqual(deckReferenceNotes(component(cleared, 'ball'), 0.75), []);
+  const unknownBore = applyDeckReference(grouped, 'dial', 'ultimarc-spintrak', 'large');
+  assert.equal(component(unknownBore, 'dial').hole, null);
+  assert.equal(component(unknownBore, 'dial').diameter, 42 / 25.4);
+  assert.doesNotMatch(svgDocument(unknownBore, 'drill'), /data-part="dial"/);
+  const measured = normalizeDesign({
+    ...unknownBore,
+    parts: unknownBore.parts.map((p) => (p.id === 'dial' ? { ...p, hole: 1.125 } : p)),
+  });
+  const wheel = applyDeckReference(measured, 'dial', 'ultimarc-spintrak', 'mini-wheel');
+  assert.equal(component(wheel, 'dial').hole, 1.125);
+  assert.equal(component(wheel, 'dial').diameter, 160 / 25.4);
+  assert.match(deckReferenceName(component(wheel, 'dial')) ?? '', /circular envelope only/);
+  assert.match(deckReferenceWarnings(wheel).join(' '), /mounting bore is undocumented/);
+  assert.throws(() => applyDeckReference(grouped, 'b1', 'ultimarc-u-trak', 'without-trim-mm'));
+  assert.throws(() => applyDeckReference(grouped, 'ball', 'ultimarc-spintrak', 'large'));
+  assert.throws(() => applyDeckReference(grouped, 'ball', 'ultimarc-u-trak', 'unknown'));
+  const unknown = normalizeDesign({
+    ...grouped,
+    parts: [{ ...ball, deckReference: { profileId: 'future-trackball', optionId: 'safe-option' } }],
+    groups: [],
+  });
+  assert.match(
+    deckReferenceName(component(unknown, 'ball')) ?? '',
+    /Unknown control-deck reference/,
+  );
+  assert.match(deckReferenceWarnings(unknown).join(' '), /saved dimensions unchanged/);
+  assert.deepEqual(normalizeDesign(unknown), unknown);
+  for (const bad of [
+    null,
+    {},
+    { profileId: '<svg>', optionId: 'safe' },
+    { profileId: 'safe', optionId: '__proto__' },
+  ])
+    assert.throws(() =>
+      normalizeDesign({ ...grouped, parts: [{ ...ball, deckReference: bad }], groups: [] }),
+    );
+  assert.throws(() =>
+    normalizeDesign({
+      ...base,
+      parts: [{ ...component(base, 'b1'), deckReference: { profileId: 'safe', optionId: 'safe' } }],
+    }),
+  );
 });

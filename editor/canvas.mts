@@ -6,6 +6,7 @@ import {
   isDeckControl,
 } from '../model.mjs';
 import { hardwareReferenceWarnings } from '../hardware/button-profiles.mjs';
+import { deckReferenceWarnings } from '../hardware/deck-profiles.mjs';
 import type { Design, Point } from '../model.mjs';
 import { $, el, shown, legendElement } from './dom.mjs';
 const svg = $('layout'),
@@ -247,7 +248,11 @@ export function drawCanvas(
   );
   svg.append(dim);
   const issues = inspectDesign(design);
-  const references = [...hardwareReferenceWarnings(design), ...deckPlanningWarnings(design)];
+  const references = [
+    ...hardwareReferenceWarnings(design),
+    ...deckPlanningWarnings(design),
+    ...deckReferenceWarnings(design),
+  ];
   for (const b of design.parts) {
     const r = b.diameter / 2,
       hole = b.hole === null ? null : b.hole / 2;
