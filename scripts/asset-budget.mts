@@ -37,6 +37,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   const archive = (await stat(join(output, 'editor/archive.mjs'))).size;
   const groupDuplicate = (await stat(join(output, 'editor/group-duplicate.mjs'))).size;
   const recessDialog = (await stat(join(output, 'editor/recess-dialog.mjs'))).size;
+  const plateDialog = (await stat(join(output, 'editor/plate-dialog.mjs'))).size;
   const layoutDialog = (await stat(join(output, 'editor/layout-dialog.mjs'))).size;
   const mountDialog = (await stat(join(output, 'editor/mount-dialog.mjs'))).size;
   const shareCodec = (await stat(join(output, 'editor/share-codec.mjs'))).size;
@@ -61,6 +62,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
         groupDuplicateLimit: 16 * 1024,
         recessDialogBytes: recessDialog,
         recessDialogLimit: 16 * 1024,
+        plateDialogBytes: plateDialog,
+        plateDialogLimit: 16 * 1024,
         layoutDialogBytes: layoutDialog,
         layoutDialogLimit: 16 * 1024,
         mountDialogBytes: mountDialog,
@@ -84,6 +87,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(archive <= 32 * 1024, 'Lazy archive module exceeds 32 KiB uncompressed');
   assert.ok(groupDuplicate <= 16 * 1024, 'Lazy group duplicate module exceeds 16 KiB uncompressed');
   assert.ok(recessDialog <= 16 * 1024, 'Lazy recess dialog exceeds 16 KiB uncompressed');
+  assert.ok(plateDialog <= 16 * 1024, 'Lazy plate dialog exceeds 16 KiB');
   assert.ok(layoutDialog <= 16 * 1024, 'Lazy layout dialog exceeds 16 KiB uncompressed');
   assert.ok(mountDialog <= 16 * 1024, 'Lazy mounting dialog exceeds 16 KiB');
   assert.ok(shareCodec <= 8 * 1024, 'Lazy share codec exceeds 8 KiB');

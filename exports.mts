@@ -12,6 +12,7 @@ import {
   mountingCapsule,
   mountingPath,
   recessCenter,
+  plateProjection,
 } from './model.mjs';
 import { hardwareReferenceWarnings } from './hardware/button-profiles.mjs';
 import { deckReferenceWarnings } from './hardware/deck-profiles.mjs';
@@ -476,6 +477,30 @@ export async function buildPlan(
             '. '
           : 'Independent manual pocket. ') +
         'Verify actual seating, tool access and structural strength.',
+    );
+  const plateReport = plateProjection(d);
+  for (const b of d.parts)
+    if (b.plate)
+      messages.push(
+        b.label +
+          ': mounting plate (hardware, not a cut), ' +
+          measure(b.plate.width) +
+          ' x ' +
+          measure(b.plate.depth) +
+          ', offsets X ' +
+          measure(b.plate.offsetX) +
+          ', Y ' +
+          measure(b.plate.offsetY) +
+          ', angle ' +
+          b.plate.angle +
+          ' deg clockwise, thickness ' +
+          (b.plate.thickness === null ? 'Unknown' : measure(b.plate.thickness)) +
+          '. Verify installed plane, seating and service clearance.',
+      );
+  messages.push(...plateReport.warnings.slice(0, 40));
+  if (plateReport.warnings.length > 40)
+    messages.push(
+      plateReport.warnings.length - 40 + ' additional plate conflicts; review the editor.',
     );
   const underside = undersideProjection(d);
   if (underside.rectangles.length) {

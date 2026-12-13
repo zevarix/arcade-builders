@@ -125,7 +125,9 @@ export async function writeDiscovery(output: string): Promise<void> {
     new URL('design-v4.schema.json', siteRoot).href +
     '): Independent or group-linked rounded panel pockets.\n- [Version-five JSON schema](' +
     new URL('design-v5.schema.json', siteRoot).href +
-    '): Component-relative offset recesses.\n- [Manufacturer hardware catalog](' +
+    '): Component-relative offset recesses.\n- [Version-six JSON schema](' +
+    new URL('design-v6.schema.json', siteRoot).href +
+    '): Measured mounting plates, separate from cuts.\n- [Manufacturer hardware catalog](' +
     new URL('hardware-catalog.json', siteRoot).href +
     '): Manufacturer-documented dimensions in millimeters, explicit unknowns, no physical fit qualification.\n- [Control-deck research catalog](' +
     new URL('control-deck-catalog.json', siteRoot).href +

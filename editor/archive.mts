@@ -103,6 +103,7 @@ export async function buildArchive(
     snapshot.parts.some(
       (p) =>
         p.underside !== undefined ||
+        p.plate !== undefined ||
         p.recess !== undefined ||
         p.mounts?.some((m) => m.kind === 'blind'),
     ) ||
@@ -132,7 +133,7 @@ export async function buildArchive(
     files,
     visibleWarnings: inspectDesign(snapshot).length,
     limitations:
-      'Planning references only. Confirm actual hardware, mounting features, underside clearance and print scale. No physical fit qualification. Clearance views are included when measured footprints, measured recesses, panel pockets, blind mounting holes or recess advisories exist.',
+      'Planning references only. Confirm actual hardware, mounting features, underside clearance and print scale. No physical fit qualification. Clearance views are included when measured footprints, mounting plates, measured recesses, panel pockets, blind mounting holes or recess advisories exist.',
   };
   entries.push({
     name: 'manifest.json',

@@ -11,6 +11,7 @@ import {
   mountingPath,
   panelPocketProjection,
   recessCenter,
+  plateProjection,
 } from '../model.mjs';
 import { hardwareReferenceWarnings } from '../hardware/button-profiles.mjs';
 import { deckReferenceWarnings } from '../hardware/deck-profiles.mjs';
@@ -261,7 +262,9 @@ export function drawCanvas(
   const underside = undersideProjection(design);
   const recess = machiningProjection(design);
   const advice = clearance ? recessAdvisories(design) : [];
-  const showUndersideChecks = clearance || underside.rectangles.length > 0;
+  const plateReport = plateProjection(design);
+  const showUndersideChecks =
+    clearance || underside.rectangles.length > 0 || plateReport.plates.length > 0;
   const references = [
     ...hardwareReferenceWarnings(design),
     ...deckPlanningWarnings(design),
@@ -496,6 +499,26 @@ export function drawCanvas(
       );
       layer.append(g);
     }
+    for (const p of plateReport.plates) {
+      const stroke = p.conflict ? '#b91c1c' : '#475569',
+        g = el('g', { 'data-plate': p.partId, 'data-conflict': p.conflict });
+      g.append(
+        el('title', {}, p.label + ' mounting plate, hardware only; not a cut'),
+        el('polygon', {
+          points: p.points.map((point) => point.join(',')).join(' '),
+          fill: 'none',
+          stroke,
+          'stroke-width': 0.045,
+          'stroke-dasharray': '.22 .08',
+        }),
+        el(
+          'text',
+          { x: p.x, y: p.y, 'font-size': 0.16, 'text-anchor': 'middle', fill: stroke },
+          'PLATE',
+        ),
+      );
+      layer.append(g);
+    }
     svg.insertBefore(layer, svg.querySelector('.component'));
   }
   if (drill || clearance) {
@@ -550,6 +573,7 @@ export function drawCanvas(
       references.length > 0 ||
       advice.length > 0 ||
       recess.warnings.length > 0 ||
+      plateReport.warnings.length > 0 ||
       (showUndersideChecks &&
         (underside.warnings.length > 0 || underside.missing > 0 || underside.unknownHeight > 0)),
   );
@@ -693,9 +717,15 @@ export function drawCanvas(
       }
       warnings.append(title, list);
     }
-    if (underside.warnings.length) {
+    if (plateReport.plates.length) {
+      const note = document.createElement('p');
+      note.textContent =
+        'Mounting plates are projected hardware outlines, not cuts. Installed plane, fastener seating and service clearance remain unverified.';
+      warnings.append(note);
+    }
+    if (underside.warnings.length || plateReport.warnings.length) {
       const list = document.createElement('ul');
-      for (const warning of underside.warnings) {
+      for (const warning of [...underside.warnings, ...plateReport.warnings]) {
         const item = document.createElement('li');
         item.textContent = warning;
         list.append(item);

@@ -846,7 +846,8 @@ footer p {
 #recess-dialog,
 #mount-dialog,
 #panel-pocket-dialog,
-#connect-dialog {
+#connect-dialog,
+#plate-dialog {
   box-sizing: border-box;
   width: min(34rem, calc(100% - 24px));
   max-height: calc(100% - 24px);
@@ -865,7 +866,8 @@ footer p {
 #recess-dialog:modal,
 #mount-dialog:modal,
 #panel-pocket-dialog:modal,
-#connect-dialog:modal {
+#connect-dialog:modal,
+#plate-dialog:modal {
   overscroll-behavior: contain;
 }
 #layout-dialog::backdrop,
@@ -876,7 +878,8 @@ footer p {
 #recess-dialog::backdrop,
 #mount-dialog::backdrop,
 #panel-pocket-dialog::backdrop,
-#connect-dialog::backdrop {
+#connect-dialog::backdrop,
+#plate-dialog::backdrop {
   background: #0008;
   overflow: hidden;
   overscroll-behavior: contain;
@@ -988,6 +991,8 @@ footer p {
   #panel-pocket-dialog select,
   #connect-dialog button,
   #connect-dialog input,
+  #plate-dialog input,
+  #plate-dialog button,
   .hardware-controls button,
   .group-inspector #group-layout {
     min-height: 44px;

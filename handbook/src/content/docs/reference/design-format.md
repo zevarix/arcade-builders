@@ -13,6 +13,7 @@ Arcade Builders can exchange editable designs with other software and AI assista
 - [Version-three JSON Schema (draft 2020-12)](../../../design-v3.schema.json)
 - [Version-four JSON Schema (draft 2020-12)](../../../design-v4.schema.json)
 - [Version-five JSON Schema (draft 2020-12)](../../../design-v5.schema.json)
+- [Version-six JSON Schema (draft 2020-12)](../../../design-v6.schema.json)
 - [Public documentation index for agents](../../../llms.txt)
 
 ## Self-contained share links
@@ -50,6 +51,10 @@ Adding measured mounting holes opts into version three. [Version-three JSON Sche
 ## Independent and group-linked panel pockets (version 4)
 
 Version four adds optional top-level `pockets` records, each with a stable `id`, `label`, absolute panel-center `x`/`y`, `width`, `height`, corner `radius` and blind `depth`. All measurements are inches. Width and height are 0.125–60 in, radius 0–half the smaller side, center coordinates -200–200 in, and depth 0.001–2 in strictly less than panel thickness. A circle is represented by equal width and height and radius half the width. Optional `groupId` attaches a pocket to an existing group; at most one per group and 100 pockets total. Omit the group ID for manual independent placement. Empty pocket arrays are omitted. Groups translate/copy their attached pocket once; rearranging members does not automatically resize it. Remove or detach a pocket before ungrouping. Older readers reject v4, which uses its own save slot. Removing pockets does not downgrade the file.
+
+## Measured mounting plates (version 6)
+
+A component may have a separate rectangular `plate` record with measured width, depth, signed center offsets `offsetX` and `offsetY`, clockwise `angle` (degrees in [0, 180)) and nullable material `thickness`. Width/depth are 0.125–60 inches, offsets -60–60 inches, thickness 0.001–2 inches or null. A plate is hardware geometry, not a cut, not an automatic fastener pattern, and not a complete installed envelope. Version six has its own save slot and earlier readers reject it. Ordinary edits and clearing a plate do not downgrade it.
 
 ## Offset recesses (version 5)
 

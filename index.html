@@ -358,6 +358,11 @@
                     <button id="underside-edit" type="button">Edit measured footprint</button>
                     <button id="underside-clear" type="button" hidden>Clear footprint</button>
                   </div>
+                  <p id="plate-summary" class="group-hint"></p>
+                  <div class="actions">
+                    <button id="plate-edit" type="button">Edit mounting plate</button
+                    ><button id="plate-clear" type="button" hidden>Clear plate</button>
+                  </div>
                   <p id="recess-summary" class="group-hint"></p>
                   <div class="actions">
                     <button id="recess-edit" type="button">Edit recess</button>
@@ -678,6 +683,41 @@
             ><button id="panel-pocket-apply" type="button" class="primary" disabled>
               Apply pocket
             </button>
+          </form>
+        </dialog>
+        <dialog id="plate-dialog" aria-labelledby="plate-title">
+          <div class="layout-dialog-heading">
+            <h1 id="plate-title">Measured mounting plate</h1>
+            <p id="plate-context" class="group-hint"></p>
+          </div>
+          <p class="group-hint">
+            Rectangular hardware outline beneath the panel, not a cut. Offsets are relative to the
+            control center; clockwise angle from positive X. Thickness may remain unknown. Enter
+            actual measurements; no fastener pattern is inferred.
+          </p>
+          <div class="fields layout-spacing">
+            <label>Plate width <input id="plate-width" type="number" step="any" autofocus /></label>
+            <label>Plate depth <input id="plate-depth" type="number" step="any" /></label>
+            <label>X offset <input id="plate-offsetX" type="number" step="any" /></label>
+            <label>Y offset <input id="plate-offsetY" type="number" step="any" /></label>
+            <label
+              >Clockwise angle (degrees) <input id="plate-angle" type="number" step="any"
+            /></label>
+            <label
+              >Material thickness (optional) <input id="plate-thickness" type="number" step="any"
+            /></label>
+          </div>
+          <div class="layout-preview">
+            <svg
+              id="plate-preview"
+              role="img"
+              aria-label="Projected mounting plate, openings and measured footprints"
+            ></svg>
+          </div>
+          <p id="plate-feedback" class="layout-feedback" role="status"></p>
+          <form method="dialog" class="actions layout-dialog-actions">
+            <button value="cancel">Cancel</button
+            ><button id="plate-apply" type="button" class="primary" disabled>Apply plate</button>
           </form>
         </dialog>
         <dialog id="recess-dialog" aria-labelledby="recess-title">

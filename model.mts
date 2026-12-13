@@ -42,6 +42,14 @@ export type MountingHole = {
   slot?: { length: number; angle: number };
 } & ({ kind: 'through' } | { kind: 'blind'; depth: number });
 
+export interface MountingPlate {
+  width: number;
+  depth: number;
+  offsetX: number;
+  offsetY: number;
+  angle: number;
+  thickness: number | null;
+}
 export interface Component {
   id: string;
   kind: ComponentKind;
@@ -59,6 +67,7 @@ export interface Component {
   underside?: UndersideEnvelope;
   recess?: RecessPocket;
   mounts?: MountingHole[];
+  plate?: MountingPlate;
 }
 export interface ComponentGroup {
   id: string;
@@ -79,7 +88,7 @@ export interface PanelPocket {
   groupId?: string;
 }
 export interface Design {
-  version: 1 | 2 | 3 | 4 | 5;
+  version: 1 | 2 | 3 | 4 | 5 | 6;
   pockets?: PanelPocket[];
   title?: string;
   panel: Panel;
@@ -844,6 +853,174 @@ export function mountingThickness(
   );
 }
 
+export function setMountingPlate(
+  design: Design,
+  partId: string,
+  plate: MountingPlate | undefined,
+): Design {
+  if (!design.parts.some((p) => p.id === partId)) throw Error('Unknown component');
+  return normalizeDesign({
+    ...design,
+    version: plate && design.version < 6 ? 6 : design.version,
+    parts: design.parts.map((p) => {
+      if (p.id !== partId) return p;
+      const next = { ...p };
+      if (plate) next.plate = plate;
+      else delete next.plate;
+      return next;
+    }),
+  });
+}
+function normalizePlate(raw: unknown, version: Design['version']): MountingPlate {
+  if (
+    version !== 6 ||
+    !isRecord(raw) ||
+    Object.keys(raw).some(
+      (k) => !['width', 'depth', 'offsetX', 'offsetY', 'angle', 'thickness'].includes(k),
+    )
+  )
+    throw Error('Mounting plates require design version 6 and measured rectangular geometry.');
+  const angle = number(raw['angle'], 0, 180, 'plate orientation');
+  if (angle === 180) throw Error('Plate orientation must be less than 180 degrees.');
+  return {
+    width: number(raw['width'], 0.125, 60, 'plate width'),
+    depth: number(raw['depth'], 0.125, 60, 'plate depth'),
+    offsetX: number(raw['offsetX'], -60, 60, 'plate X offset'),
+    offsetY: number(raw['offsetY'], -60, 60, 'plate Y offset'),
+    angle,
+    thickness:
+      raw['thickness'] === null ? null : number(raw['thickness'], 0.001, 2, 'plate thickness'),
+  };
+}
+interface PlateRectangle {
+  x: number;
+  y: number;
+  width: number;
+  depth: number;
+  angle: number;
+}
+function plateAxes(angle: number): Point[] {
+  const a = (angle * Math.PI) / 180;
+  return [
+    [Math.cos(a), Math.sin(a)],
+    [-Math.sin(a), Math.cos(a)],
+  ];
+}
+function rectangleCorners(r: PlateRectangle): Point[] {
+  const u = at(plateAxes(r.angle), 0),
+    v = at(plateAxes(r.angle), 1);
+  return [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ].map(([sx, sy]) => [
+    r.x + (((sx ?? 0) * r.width) / 2) * u[0] + (((sy ?? 0) * r.depth) / 2) * v[0],
+    r.y + (((sx ?? 0) * r.width) / 2) * u[1] + (((sy ?? 0) * r.depth) / 2) * v[1],
+  ]);
+}
+function platesTouch(a: PlateRectangle, b: PlateRectangle): boolean {
+  const ap = rectangleCorners(a),
+    bp = rectangleCorners(b);
+  return [...plateAxes(a.angle), ...plateAxes(b.angle)].every(([x, y]) => {
+    const av = ap.map((p) => p[0] * x + p[1] * y),
+      bv = bp.map((p) => p[0] * x + p[1] * y);
+    return Math.max(...av) + 1e-7 >= Math.min(...bv) && Math.max(...bv) + 1e-7 >= Math.min(...av);
+  });
+}
+function plateTouchesCircle(p: PlateRectangle, x: number, y: number, r: number): boolean {
+  const [u, v] = plateAxes(p.angle);
+  if (!u || !v) throw Error('Missing plate axes');
+  const dx = x - p.x,
+    dy = y - p.y;
+  return (
+    Math.hypot(
+      Math.max(0, Math.abs(dx * u[0] + dy * u[1]) - p.width / 2),
+      Math.max(0, Math.abs(dx * v[0] + dy * v[1]) - p.depth / 2),
+    ) <=
+    r + 1e-7
+  );
+}
+export interface ProjectedPlate extends PlateRectangle {
+  partId: string;
+  label: string;
+  points: Point[];
+  thickness: number | null;
+  conflict: boolean;
+}
+export function plateProjection(design: Design): { plates: ProjectedPlate[]; warnings: string[] } {
+  const plates = design.parts.flatMap((p): ProjectedPlate[] => {
+    if (!p.plate) return [];
+    const r = {
+      x: p.x + p.plate.offsetX,
+      y: p.y + p.plate.offsetY,
+      width: p.plate.width,
+      depth: p.plate.depth,
+      angle: p.plate.angle,
+    };
+    return [
+      {
+        ...r,
+        partId: p.id,
+        label: p.label,
+        points: rectangleCorners(r),
+        thickness: p.plate.thickness,
+        conflict: false,
+      },
+    ];
+  });
+  const warnings: string[] = [];
+  const panel = {
+    x: design.panel.width / 2,
+    y: design.panel.depth / 2,
+    width: design.panel.width,
+    height: design.panel.depth,
+    radius: design.panel.radius,
+  };
+  const warn = (p: ProjectedPlate, message: string) => {
+    p.conflict = true;
+    warnings.push(message);
+  };
+  for (const [i, p] of plates.entries()) {
+    if (p.points.some((point) => outlineDistance(panel, point) >= -1e-7))
+      warn(p, p.label + ' mounting plate touches or extends beyond the panel outline.');
+    for (const other of plates.slice(i + 1))
+      if (platesTouch(p, other)) {
+        other.conflict = true;
+        warn(p, p.label + ' / ' + other.label + ' mounting plates overlap or touch in projection.');
+      }
+    for (const b of design.parts) {
+      if (b.id === p.partId) continue;
+      if (plateTouchesCircle(p, b.x, b.y, (b.hole ?? b.diameter) / 2))
+        warn(
+          p,
+          p.label +
+            ' mounting plate / ' +
+            b.label +
+            (b.hole === null ? ' unknown opening envelope' : ' opening') +
+            ' overlap or touch in projection.',
+        );
+      if (
+        b.underside &&
+        platesTouch(p, {
+          x: b.x + b.underside.offsetX,
+          y: b.y + b.underside.offsetY,
+          width: b.underside.width,
+          depth: b.underside.depth,
+          angle: 0,
+        })
+      )
+        warn(
+          p,
+          p.label +
+            ' mounting plate / ' +
+            b.label +
+            ' underside envelope overlap or touch in projection.',
+        );
+    }
+  }
+  return { plates, warnings };
+}
 export interface UndersideRectangle {
   partId: string;
   label: string;
@@ -967,7 +1144,8 @@ export function normalizeDesign(raw: unknown): Design {
       raw['version'] !== 2 &&
       raw['version'] !== 3 &&
       raw['version'] !== 4 &&
-      raw['version'] !== 5) ||
+      raw['version'] !== 5 &&
+      raw['version'] !== 6) ||
     !isRecord(raw['panel']) ||
     !Array.isArray(raw['parts']) ||
     raw['parts'].length > 100
@@ -1044,7 +1222,7 @@ export function normalizeDesign(raw: unknown): Design {
         throw Error('Recess depth must be less than panel thickness.');
       let offset: RecessPocket['offset'];
       if (Object.hasOwn(recess, 'offset')) {
-        if (version !== 5) throw Error('Offset recesses require design version 5.');
+        if (version < 5) throw Error('Offset recesses require design version 5.');
         const rawOffset = recess['offset'];
         if (!isRecord(rawOffset) || Object.keys(rawOffset).some((k) => k !== 'x' && k !== 'y'))
           throw Error('Invalid recess offset.');
@@ -1055,7 +1233,7 @@ export function normalizeDesign(raw: unknown): Design {
         if (x !== 0 || y !== 0) offset = { x, y };
       }
       if (
-        version === 5 &&
+        version >= 5 &&
         Object.keys(recess).some((k) => !['diameter', 'depth', 'offset'].includes(k))
       )
         throw Error('Invalid recess geometry.');
@@ -1077,6 +1255,7 @@ export function normalizeDesign(raw: unknown): Design {
       ...(underside === undefined ? {} : { underside: normalizeUnderside(underside) }),
       ...(pocket === undefined ? {} : { recess: pocket }),
       ...(mounts.length ? { mounts } : {}),
+      ...(p['plate'] === undefined ? {} : { plate: normalizePlate(p['plate'], version) }),
     };
   });
   const rawGroups = raw['groups'] === undefined ? [] : raw['groups'];
@@ -1817,7 +1996,8 @@ function panelPocketSvg(d: Design): string {
 }
 function clearanceSvg(d: Design, advisories: readonly ClearanceAnnotation[]): string {
   const p = d.panel;
-  const u = undersideProjection(d);
+  const u = undersideProjection(d),
+    plateReport = plateProjection(d);
   const footprints = u.rectangles
     .map(
       (r) =>
@@ -1927,6 +2107,7 @@ function clearanceSvg(d: Design, advisories: readonly ClearanceAnnotation[]): st
       [
         undersideCoverage(d),
         ...u.warnings,
+        ...plateReport.warnings,
         ...recess.warnings,
         ...advisories.map((a) => a.message),
       ].join(' '),
@@ -1944,6 +2125,34 @@ function clearanceSvg(d: Design, advisories: readonly ClearanceAnnotation[]): st
     centers +
     pockets +
     panelPocketSvg(d) +
+    plateReport.plates
+      .map(
+        (p) =>
+          '<g data-plate="' +
+          esc(p.partId) +
+          '"><title>' +
+          esc(
+            p.label +
+              ' mounting plate, hardware only; ' +
+              p.width +
+              ' × ' +
+              p.depth +
+              ' in; angle ' +
+              p.angle +
+              ' degrees; thickness ' +
+              (p.thickness === null ? 'unknown' : p.thickness + ' in'),
+          ) +
+          '</title><polygon points="' +
+          p.points.map((point) => point.join(',')).join(' ') +
+          '" fill="none" stroke="' +
+          (p.conflict ? '#b91c1c' : '#475569') +
+          '" stroke-width=".045" stroke-dasharray=".22 .08"/><text x="' +
+          p.x +
+          '" y="' +
+          p.y +
+          '" font-size=".16" text-anchor="middle" fill="#475569">PLATE</text></g>',
+      )
+      .join('') +
     mountingSvg(d, true) +
     markers +
     '<text x=".12" y=".2" font-size=".13" fill="#111">UNDERSIDE PROJECTION — NOT CUTS</text>' +
@@ -1957,6 +2166,9 @@ function clearanceSvg(d: Design, advisories: readonly ClearanceAnnotation[]): st
       : '') +
     (d.version >= 3 && projectedMounts(d).some((m) => m.hole.kind === 'blind')
       ? '<text x=".12" y="1" font-size=".12" fill="#92400e">B: blind mounting hole depth from underside (mm)</text>'
+      : '') +
+    (plateReport.plates.length
+      ? '<text x=".12" y="1.2" font-size=".12" fill="#475569">PLATE: hardware outline only, not a cut</text>'
       : '') +
     (pockets || d.pockets?.length
       ? '<text x=".12" y=".8" font-size=".12" fill="#92400e">P: planned blind pocket depth (mm); verify before machining</text>'
