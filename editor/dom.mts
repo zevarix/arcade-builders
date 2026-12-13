@@ -56,6 +56,19 @@ const elements = {
   'group-layout-hint': requireElement('group-layout-hint', HTMLParagraphElement),
   'part-inspector': requireElement('part-inspector', HTMLElement),
   'part-heading': requireElement('part-heading', HTMLHeadingElement),
+  'underside-controls': requireElement('underside-controls', HTMLDivElement),
+  'underside-summary': requireElement('underside-summary', HTMLParagraphElement),
+  'underside-edit': requireElement('underside-edit', HTMLButtonElement),
+  'underside-clear': requireElement('underside-clear', HTMLButtonElement),
+  'underside-dialog': requireElement('underside-dialog', HTMLDialogElement),
+  'underside-context': requireElement('underside-context', HTMLParagraphElement),
+  'underside-width': requireElement('underside-width', HTMLInputElement),
+  'underside-depth': requireElement('underside-depth', HTMLInputElement),
+  'underside-x': requireElement('underside-x', HTMLInputElement),
+  'underside-y': requireElement('underside-y', HTMLInputElement),
+  'underside-height': requireElement('underside-height', HTMLInputElement),
+  'underside-feedback': requireElement('underside-feedback', HTMLParagraphElement),
+  'underside-apply': requireElement('underside-apply', HTMLButtonElement),
   'part-group': requireElement('part-group', HTMLParagraphElement),
   'deck-notice': requireElement('deck-notice', HTMLParagraphElement),
   'part-name': requireElement('part-name', HTMLInputElement),
@@ -166,7 +179,10 @@ export function legendElement(part: Component, scale: number): SVGGElement | und
 }
 export const round = (value: number): number => Math.round(value * 10000) / 10000;
 export const units = (): MeasurementUnits => ($('units').value === 'mm' ? 'mm' : 'in');
-export const drawingMode = (): DrawingMode => ($('view').value === 'drill' ? 'drill' : 'layout');
+export const drawingMode = (): DrawingMode => {
+  const mode = $('view').value;
+  return mode === 'drill' || mode === 'clearance' ? mode : 'layout';
+};
 export const factor = (): number => (units() === 'mm' ? 25.4 : 1);
 export const shown = (value: number): string => String(round(value * factor()));
 export const snap = (): number => Number($('snap').value);

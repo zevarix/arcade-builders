@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as pdf from 'pdf-lib';
-import { defaultDesign, createPart } from './.build/editor/model.mjs';
+import { defaultDesign, createPart, setUndersideEnvelope } from './.build/editor/model.mjs';
 import { buildPlan, pngDimensions } from './.build/editor/exports.mjs';
 import { applyDeckReference } from './.build/editor/hardware/deck-profiles.mjs';
 import { applyButtonProfile } from './.build/editor/hardware/button-profiles.mjs';
@@ -143,4 +143,36 @@ void test('PDF records selected deck configurations and unresolved mounting evid
   assert.match(text, /No fastener holes generated/);
   assert.match(text, /Ultimarc SpinTrak Rotary Control/);
   assert.match(text, /mounting bore is undocumented/);
+});
+
+void test('PDF reports measured projected envelopes, unknown heights and conflicts without adding cuts', async () => {
+  let d = setUndersideEnvelope(defaultDesign(), 'b1', {
+    width: 3,
+    depth: 2.5,
+    offsetX: 0.25,
+    offsetY: -0.25,
+    height: 2,
+  });
+  d = setUndersideEnvelope(d, 'b2', { width: 3, depth: 2.5, offsetX: 0, offsetY: 0, height: null });
+  const doc = await pdf.PDFDocument.load(await buildPlan(d, pdf, 'in'));
+  const contents: string[] = [];
+  for (const page of doc.getPages()) {
+    const streams = page.node.Contents();
+    const objects =
+      streams instanceof pdf.PDFArray
+        ? streams.asArray().map((entry) => doc.context.lookup(entry))
+        : [streams];
+    for (const stream of objects)
+      if (stream instanceof pdf.PDFRawStream) {
+        const operators = Buffer.from(pdf.decodePDFRawStream(stream).decode()).toString('ascii');
+        for (const match of operators.matchAll(/<([a-f0-9]+)> Tj/gi))
+          contents.push(Buffer.from(match[1] ?? '', 'hex').toString('latin1'));
+      }
+  }
+  const text = contents.join(' ');
+  assert.match(text, /Underside projection - not cuts/);
+  assert.match(text, /7 footprint\(s\) unknown/);
+  assert.match(text, /Button 1: underside footprint 3 in x 2.5 in/);
+  assert.match(text, /height below panel Unknown/);
+  assert.match(text, /Button 1 \/ Button 2 underside envelopes overlap or touch/);
 });

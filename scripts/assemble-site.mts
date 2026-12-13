@@ -41,6 +41,7 @@ for (const module of [
   'hardware-dialog.mjs',
   'layout-dialog.mjs',
   'storage.mjs',
+  'underside-dialog.mjs',
 ])
   await cp(resolve(root, '.build/editor/editor', module), resolve(output, 'editor', module));
 await mkdir(resolve(output, 'hardware'));

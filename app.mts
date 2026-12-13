@@ -41,6 +41,7 @@ import {
 import { initializeLayoutDialog } from './editor/layout-dialog.mjs';
 import { initializeHardwareDialog, renderHardwareReference } from './editor/hardware-dialog.mjs';
 import { initializeDownloads } from './editor/downloads.mjs';
+import { initializeUndersideDialog, renderUndersideControls } from './editor/underside-dialog.mjs';
 
 interface DragState {
   id: string;
@@ -266,6 +267,7 @@ function fields() {
   }
   renderHardwareReference(b, design);
   renderLegendControls(b);
+  renderUndersideControls(b);
   groupFields();
   $('undo').disabled = !history.canUndo;
   $('redo').disabled = !history.canRedo;
@@ -367,6 +369,7 @@ $('ungroup').addEventListener('click', () =>
 );
 initializeLayoutDialog({ getDesign: () => design, currentGroup, commit, safe });
 initializeHardwareDialog({ getDesign: () => design, getPart: part, commit, safe });
+initializeUndersideDialog({ getDesign: () => design, getPart: part, commit, safe });
 $('part-name').addEventListener('change', () =>
   safe(() => changePart({ label: $('part-name').value })),
 );

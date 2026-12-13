@@ -34,6 +34,12 @@ Version two preserves the legacy component fields and adds the kinds `trackball`
 
 Adding a trackball or spinner explicitly changes the active design to version two. Legacy designs remain version one; ordinary edits never promote them. A version-two file is intentionally rejected by a version-one editor. Separate local save slots protect extended designs from older editors. Keep portable JSON backups; importing a version-one design or intentionally resetting/undoing back to version one replaces the active extended save.
 
+## Optional measured underside envelope (version 2)
+
+Any control in version two may contain `underside`, an axis-aligned rectangular projection measured independently of its visible diameter and panel opening. Example: `{"width":3,"depth":2,"offsetX":0.25,"offsetY":-0.5,"height":null}`. Width/depth are positive inches (0.125–60); signed center offsets are inches relative to the component center (-60 to 60). Height is inches below the panel underside (0.01–60), or null when unknown. Omit the entire object for an unknown footprint. These are user-entered measurements, not catalog-derived mounting geometry.
+
+The clearance view tests projected rectangles for overlap/contact and the panel boundary, not vertical collision or installed fit. No rectangle is a cut. Adding one opts into version two; older version-two editors may omit the optional envelope when resaving, so retain the original JSON.
+
 ## Example minimal document
 
 ```json
