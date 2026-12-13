@@ -15,12 +15,14 @@ jobs:
           node-version: '22.23.4'
           cache: npm
       - run: npm ci
+      - run: npm --prefix handbook ci
+      - run: npm run build:editor
+      - run: npm --prefix handbook run sync
       - run: npm run lint
       - run: npm run format:check
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
-      - run: npm --prefix handbook ci
       - name: Validate handbook on GitHub project path
         env:
           ASTRO_TELEMETRY_DISABLED: '1'
@@ -72,7 +74,7 @@ jobs:
           HANDBOOK_BASE: ${{ steps.pages.outputs.base_path }}/docs
         run: npm --prefix handbook run build
       - name: Assemble static site
-        run: node scripts/assemble-site.mjs
+        run: node scripts/assemble-site.mts
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

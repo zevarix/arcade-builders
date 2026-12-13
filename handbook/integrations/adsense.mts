@@ -1,9 +1,10 @@
-import { monetization } from '../../config/monetization.mjs';
+import type { AstroIntegration } from 'astro';
+import { monetization } from '../../config/monetization.mts';
 
 // Ownership verification is deliberately separate from serving ads. On the
 // shared origin, an advertising script could access local controller designs.
 // No remote ad script is injected by this integration.
-export default function adsense() {
+export default function adsense(): AstroIntegration {
   return {
     name: 'arcade-builders-adsense-verification',
     hooks: {

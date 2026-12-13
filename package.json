@@ -5,13 +5,13 @@
   "type": "module",
   "description": "Measured SVG arcade controller planner",
   "scripts": {
-    "start": "npm run build:editor && node scripts/serve.mjs",
-    "test": "npm run build:editor && npm run typecheck && node --test model.test.mjs exports.test.mjs",
-    "test:browser": "npm run build:editor && node --test browser.test.mjs",
+    "start": "npm run build:editor && node scripts/serve.mts",
+    "test": "npm run typecheck && node --test model.test.mts exports.test.mts",
+    "test:browser": "npm run build:editor && node --test browser.test.mts",
     "test:all": "npm test && npm run test:browser",
-    "test:handbook": "npm run build:editor && node --test scripts/test-handbook.mjs",
+    "test:handbook": "npm run build:editor && node --test scripts/test-handbook.mts",
     "build:editor": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.typecheck.json",
+    "typecheck": "npm run build:editor && npm --prefix handbook run sync && tsc -p tsconfig.typecheck.json && tsc -p tsconfig.tools.json && tsc -p handbook/tsconfig.json",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix --max-warnings 0",
     "format": "prettier --write \"**/*.{js,mjs,cjs,ts,mts,astro,css,html,json,yml,yaml}\"",
@@ -19,6 +19,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@types/node": "22.20.8",
     "eslint": "10.17.0",
     "eslint-config-prettier": "10.2.0",
     "globals": "17.15.0",
@@ -26,10 +27,11 @@
     "playwright": "1.63.0",
     "prettier": "3.10.2",
     "prettier-plugin-astro": "1.1.2",
+    "sharp": "0.34.5",
     "typescript": "6.0.3",
     "typescript-eslint": "8.75.0"
   },
   "engines": {
-    "node": ">=22.13.0"
+    "node": ">=22.23.4"
   }
 }

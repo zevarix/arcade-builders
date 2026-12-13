@@ -14,7 +14,7 @@ Arcade Builders is a local-first, static web application for measured top-down c
 
 ## Engineering direction
 
-TypeScript is the primary language for first-party application code. The typed geometry and export modules are model.mts and exports.mts; .build/editor contains generated JavaScript and declarations and is not committed. The browser interaction layer remains JavaScript during the incremental migration. See [TypeScript architecture](docs/TYPESCRIPT.md).
+TypeScript is the primary language for first-party application code. The typed geometry and export modules are model.mts and exports.mts; .build/editor contains generated JavaScript and declarations and is not committed. The browser interaction layer, tests, build tools, and handbook configuration also use TypeScript. See [TypeScript architecture](docs/TYPESCRIPT.md).
 
 ## Controller studio
 
@@ -31,12 +31,13 @@ TypeScript is the primary language for first-party application code. The typed g
 
 ## Run
 
-Use Node.js 22.13 or newer (the handbook requires 22.23.4 or newer).
+Use Node.js 22.23.4 or newer.
 
     npm ci
+    npm --prefix handbook ci
     npm start
 
-Open the localhost URL printed by the server. The app is static HTML, CSS and ES modules. The geometry and export core is authored in strict TypeScript and compiled to ordinary browser JavaScript before serving. Use the assembled static output on a static host; do not open the module-based page with file://.
+Open the localhost URL printed by the server. The app is static HTML, CSS and ES modules. The browser editor and core are authored in strict TypeScript and compiled to ordinary browser JavaScript before serving. Use the assembled static output on a static host; do not open the module-based page with file://.
 
     npm test
     npm run typecheck
@@ -51,7 +52,7 @@ The Starlight project is in handbook/. It builds separately from the editor and 
     npm --prefix handbook run dev
     npm --prefix handbook run build
 
-The default handbook base is /arcade-builders/docs. For a custom-domain deployment set HANDBOOK_SITE and HANDBOOK_BASE to the intended origin and /docs. Use npm run test:handbook after building and ensure the studio's dependencies and Playwright Chromium are installed. The production workflow compiles the TypeScript core and assembles the editor and handbook/dist without relocating the editor or its browser storage. For manual assembly run npm run build:editor first.
+The default handbook base is /arcade-builders/docs. For a custom-domain deployment set HANDBOOK_SITE and HANDBOOK_BASE to the intended origin and /docs. Use npm run test:handbook after building and ensure the studio's dependencies and Playwright Chromium are installed. The production workflow compiles the TypeScript core and assembles the editor and handbook/dist without relocating the editor or its browser storage. For manual assembly run npm run build:editor first. Run npm run typecheck once before linting a fresh checkout; it builds declarations and generates Astro content types.
 
 All guides are original writing. Historical and current evidence is tracked in the handbook research register; reference diagrams are linked, not copied.
 
@@ -67,7 +68,7 @@ The current controller presets are starting geometry, not qualified hardware tem
 
 Interface design follows the Zevarix Themes web starter: system typography, sidebar navigation, semantic color roles and light/dark appearance. The generated local snapshot is pinned to [172b5412ed1ab8e362e85dbe1b5ce330d06aaef0](https://github.com/zevarix/themes/tree/172b5412ed1ab8e362e85dbe1b5ce330d06aaef0). Original license and palette credits are in vendor/. Refresh intentionally using an exact upstream checkout:
 
-    node scripts/import-themes.mjs /path/to/themes <40-character-commit-sha>
+    node scripts/import-themes.mts /path/to/themes <40-character-commit-sha>
 
 See [Zevarix Themes](https://github.com/zevarix/themes) for source palettes and integration guidance.
 

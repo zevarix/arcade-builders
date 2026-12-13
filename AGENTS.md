@@ -29,12 +29,12 @@ Run npm test and npm run test:browser. Browser tests use Playwright; the runtime
 
 ## TypeScript direction
 
-- TypeScript is the primary first-party application language. Extend the strict typed core in model.mts and exports.mts. Do not edit or commit generated .build/editor modules. Preserve the existing browser module paths, JSON v1 and storage keys.
+- TypeScript is required for first-party application, test, tooling and configuration code wherever supported without extra loaders or experimental tooling. Extend the strict typed core in model.mts and exports.mts and the focused editor/ modules. Do not edit or commit generated .build/editor modules. Preserve the existing browser module paths, JSON v1 and storage keys.
 - Treat imported JSON as unknown and use runtime validation before constructing typed models. Strict typing, including unchecked-index checks, must remain enabled. Avoid any, unsafe assertions and suppression directives in production code.
-- Run npm run typecheck and compile the core from source for tests and deployment. Continue the UI and tooling migration incrementally under their owning issues; no framework rewrite or native/Wasm dependency without a separate justified decision.
+- Run npm run typecheck and compile the core from source for tests and deployment. Do not reintroduce handwritten JavaScript modules; eslint.config.mjs is the only current bootstrap exception. No framework rewrite or native/Wasm dependency without a separate justified decision.
 
 ## Code quality
 
 - Preserve all strict compiler options in tsconfig.json, including exact optional properties, checked indexed access, explicit index signatures, unused declarations and control-flow checks. Do not weaken them to work around compilation errors.
-- Use the published ESLint recommended rules for JavaScript and typescript-eslint recommendedTypeChecked + stylisticTypeChecked for the typed core. Starlight config uses the non-type-aware TypeScript presets and the Astro build; keep the framework source formatted as well.
+- Use the published ESLint recommended rules for JavaScript and typescript-eslint recommendedTypeChecked + stylisticTypeChecked for all first-party TypeScript. Handbook configuration uses a dedicated strict Bundler-resolution project with skipLibCheck only for incompatible upstream dependency declarations; application and Node tooling projects retain full library checks. Keep Astro template source formatted and build validated.
 - Use Prettier and .editorconfig for consistent readable source. Run npm run lint, npm run format:check, npm run typecheck and the relevant tests before integration. Never hand-edit generated modules or format vendored assets. Keep functions focused, names meaningful and comments useful; do not silence failing lint rules to pass CI.

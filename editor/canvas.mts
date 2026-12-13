@@ -1,0 +1,333 @@
+import { inspectDesign } from '../model.mjs';
+import type { Design, Point } from '../model.mjs';
+import { $, el, shown } from './dom.mjs';
+const svg = $('layout'),
+  canvasRemove = $('canvas-remove');
+const parent = svg.parentElement;
+if (!parent) throw Error('Missing editor canvas');
+const canvas = parent;
+// Position an editor-only native button in CSS pixels, outside the measured SVG.
+export function updateRemoveButton(
+  design: Design,
+  selected: string | null,
+  dragging: boolean,
+): void {
+  const b = design.parts.find((p) => p.id === selected),
+    matrix = svg.getScreenCTM();
+  if (!b || dragging || !matrix) {
+    canvasRemove.hidden = true;
+    return;
+  }
+  const bounds = canvas.getBoundingClientRect();
+  const scale = Math.hypot(matrix.a, matrix.b);
+  const toCanvas = (x: number, y: number) => {
+    const point = new DOMPoint(x, y).matrixTransform(matrix);
+    return { x: point.x - bounds.left, y: point.y - bounds.top };
+  };
+  const center = toCanvas(b.x, b.y);
+  if (
+    !scale ||
+    center.x < 0 ||
+    center.y < 0 ||
+    center.x > bounds.width ||
+    center.y > bounds.height
+  ) {
+    canvasRemove.hidden = true;
+    return;
+  }
+  canvasRemove.setAttribute('aria-label', 'Remove ' + b.label);
+  canvasRemove.title = 'Remove ' + b.label;
+  canvasRemove.hidden = false;
+  const half = canvasRemove.offsetWidth / 2,
+    margin = 3,
+    r = (b.diameter * scale) / 2;
+  const diagonal = r * Math.SQRT1_2 + half + margin,
+    straight = r + half + margin;
+  const clamp = (v: number, size: number) =>
+    Math.max(half + margin, Math.min(size - half - margin, v));
+  const circles = design.parts.map((p) => ({ ...toCanvas(p.x, p.y), r: (p.diameter * scale) / 2 }));
+  // Prefer the upper right; use another free position near an edge or crowded controls.
+  const offsets: Point[] = [
+    [diagonal, -diagonal],
+    [-diagonal, -diagonal],
+    [diagonal, diagonal],
+    [-diagonal, diagonal],
+    [0, -straight],
+    [straight, 0],
+    [0, straight],
+    [-straight, 0],
+  ];
+  let best: { x: number; y: number; score: number } | null = null;
+  for (const [dx, dy] of offsets) {
+    const x = clamp(center.x + dx, bounds.width),
+      y = clamp(center.y + dy, bounds.height);
+    const overlap = circles.reduce(
+      (sum, c) =>
+        sum +
+        Math.max(
+          0,
+          c.r +
+            margin -
+            Math.hypot(
+              Math.max(0, Math.abs(c.x - x) - half),
+              Math.max(0, Math.abs(c.y - y) - half),
+            ),
+        ),
+      0,
+    );
+    const score = overlap * 100 + Math.hypot(x - center.x - dx, y - center.y - dy);
+    if (!best || score < best.score) best = { x, y, score };
+  }
+  if (!best) return;
+  canvasRemove.style.left = best.x - half + 'px';
+  canvasRemove.style.top = best.y - half + 'px';
+}
+export function updateGroupOutlines(design: Design, activeGroup: string | null): void {
+  svg.querySelector('.group-outlines')?.remove();
+  const layer = el('g', {
+    class: 'group-outlines',
+    'pointer-events': 'none',
+    'aria-hidden': 'true',
+  });
+  for (const group of design.groups) {
+    const members = design.parts.filter((p) => group.members.includes(p.id));
+    if (!members.length) continue;
+    const left = Math.min(...members.map((p) => p.x - p.diameter / 2)) - 0.16;
+    const top = Math.min(...members.map((p) => p.y - p.diameter / 2)) - 0.16;
+    const right = Math.max(...members.map((p) => p.x + p.diameter / 2)) + 0.16;
+    const bottom = Math.max(...members.map((p) => p.y + p.diameter / 2)) + 0.16;
+    const outline = el('g', {
+      class: 'group-outline',
+      'data-group-id': group.id,
+      'data-active': group.id === activeGroup,
+    });
+    const geometry = {
+      x: left,
+      y: top,
+      width: right - left,
+      height: bottom - top,
+      rx: 0.25,
+      fill: 'none',
+      'vector-effect': 'non-scaling-stroke',
+    };
+    outline.append(
+      el('rect', { ...geometry, class: 'group-outline-shadow' }),
+      el('rect', { ...geometry, class: 'group-outline-line' }),
+    );
+    layer.append(outline);
+  }
+  svg.insertBefore(layer, svg.querySelector('.component'));
+}
+export function drawCanvas(
+  design: Design,
+  selected: string | null,
+  activeGroup: string | null,
+  dragging: boolean,
+): void {
+  const { width: w, depth: h, radius, color, trim } = design.panel,
+    drill = $('view').value === 'drill',
+    pad = Math.max(w, h) * 0.065 + 0.32;
+  svg.setAttribute('viewBox', [-pad, -pad, w + pad * 2, h + pad * 2].join(' '));
+  svg.setAttribute('role', 'group');
+  svg.replaceChildren();
+  const defs = el('defs'),
+    clip = el('clipPath', { id: 'panel-clip' });
+  clip.append(el('rect', { width: w, height: h, rx: radius }));
+  defs.append(clip);
+  const pattern = el('pattern', {
+    id: 'inch-grid',
+    width: 1,
+    height: 1,
+    patternUnits: 'userSpaceOnUse',
+  });
+  pattern.append(
+    el('path', {
+      d: 'M1 0H0V1',
+      fill: 'none',
+      stroke: drill ? '#999' : '#fff',
+      'stroke-opacity': drill ? 0.5 : 0.19,
+      'stroke-width': 0.018,
+    }),
+  );
+  defs.append(pattern);
+  svg.append(
+    defs,
+    el('rect', {
+      width: w,
+      height: h,
+      rx: radius,
+      fill: drill ? '#fff' : color,
+      stroke: drill ? '#151515' : trim,
+      'stroke-width': 0.09,
+    }),
+  );
+  if ($('grid').checked)
+    svg.append(
+      el('rect', {
+        width: w,
+        height: h,
+        fill: 'url(#inch-grid)',
+        'clip-path': 'url(#panel-clip)',
+        'pointer-events': 'none',
+      }),
+    );
+  const dim = el('g', {
+    fill: 'var(--ink)',
+    stroke: 'var(--ink-2)',
+    'stroke-width': 0.025,
+    'pointer-events': 'none',
+  });
+  const offset = pad * 0.44,
+    fs = Math.max(w, h) * 0.026;
+  dim.append(
+    el('path', {
+      d:
+        'M0 ' +
+        -offset +
+        'H' +
+        w +
+        'M0 ' +
+        (-offset - 0.13) +
+        'v.26M' +
+        w +
+        ' ' +
+        (-offset - 0.13) +
+        'v.26M' +
+        -offset +
+        ' 0V' +
+        h +
+        'M' +
+        (-offset - 0.13) +
+        ' 0h.26M' +
+        (-offset - 0.13) +
+        ' ' +
+        h +
+        'h.26',
+      fill: 'none',
+    }),
+  );
+  dim.append(
+    el(
+      'text',
+      { x: w / 2, y: -offset - 0.14, 'text-anchor': 'middle', 'font-size': fs, stroke: 'none' },
+      shown(w) + ' ' + $('units').value,
+    ),
+  );
+  dim.append(
+    el(
+      'text',
+      {
+        transform: 'translate(' + (-offset - 0.15) + ' ' + h / 2 + ') rotate(-90)',
+        'text-anchor': 'middle',
+        'font-size': fs,
+        stroke: 'none',
+      },
+      shown(h) + ' ' + $('units').value,
+    ),
+  );
+  dim.append(
+    el(
+      'text',
+      {
+        x: w / 2,
+        y: h + pad * 0.55,
+        'text-anchor': 'middle',
+        'font-size': fs * 0.8,
+        stroke: 'none',
+      },
+      'FRONT / PLAYER',
+    ),
+  );
+  svg.append(dim);
+  const issues = inspectDesign(design);
+  for (const b of design.parts) {
+    const r = b.diameter / 2,
+      hole = b.hole / 2;
+    const g = el('g', {
+      class: 'component',
+      'data-id': b.id,
+      'data-selected': b.id === selected,
+      transform: 'translate(' + b.x + ' ' + b.y + ')',
+      role: 'button',
+      tabindex: 0,
+      'aria-label': b.label + '. Arrow keys move.',
+      'aria-pressed': b.id === selected,
+    });
+    g.append(
+      el('title', {}, b.label + ' — ' + shown(b.x) + ', ' + shown(b.y) + ' ' + $('units').value),
+    );
+    if (drill) {
+      g.append(
+        el('circle', {
+          r,
+          fill: 'transparent',
+          stroke: '#b6b6b6',
+          'stroke-dasharray': '.09 .08',
+          'stroke-width': 0.018,
+        }),
+        el('circle', { r: hole, fill: 'none', stroke: '#111', 'stroke-width': 0.025 }),
+        el('path', {
+          d: 'M-.17 0h.34M0 -.17v.34',
+          fill: 'none',
+          stroke: '#111',
+          'stroke-width': 0.023,
+        }),
+      );
+    } else {
+      g.append(
+        el('circle', { r, fill: b.rim, stroke: '#101010', 'stroke-width': 0.035 }),
+        el('circle', {
+          r: r * (b.kind === 'stick' ? 0.59 : 0.79),
+          fill: b.color,
+          stroke: '#ffffff',
+          'stroke-opacity': 0.18,
+          'stroke-width': 0.022,
+        }),
+      );
+      if (b.kind === 'stick')
+        g.append(
+          el('ellipse', {
+            cx: -r * 0.15,
+            cy: -r * 0.17,
+            rx: r * 0.22,
+            ry: r * 0.13,
+            fill: '#fff',
+            'fill-opacity': 0.13,
+          }),
+        );
+    }
+    g.append(el('circle', { class: 'selection', r: r + 0.09 }));
+    svg.append(g);
+  }
+  updateGroupOutlines(design, activeGroup);
+  $('size-summary').textContent =
+    shown(w) +
+    ' × ' +
+    shown(h) +
+    ' ' +
+    $('units').value +
+    ' · ' +
+    design.parts.length +
+    ' components' +
+    (design.groups.length ? ' · ' + design.groups.length + ' groups' : '');
+  const warnings = $('warnings');
+  warnings.replaceChildren();
+  warnings.classList.toggle('problem', issues.length > 0);
+  if (issues.length) {
+    warnings.append(
+      document.createTextNode(
+        issues.length + ' visible-layout warning' + (issues.length === 1 ? '' : 's'),
+      ),
+    );
+    const list = document.createElement('ul');
+    for (const issue of issues) {
+      const li = document.createElement('li');
+      li.textContent = issue;
+      list.append(li);
+    }
+    warnings.append(list);
+  } else
+    warnings.textContent =
+      'No visible overlaps or edge conflicts. Underside mounting clearance is not checked.';
+  updateRemoveButton(design, selected, dragging);
+}

@@ -1,52 +1,53 @@
 import { readFile, writeFile, readdir, mkdir } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import { defaultDesign, createGroup, normalizeDesign } from '../.build/editor/model.mjs';
-import { monetization } from '../config/monetization.mjs';
+import { monetization } from '../config/monetization.mts';
 
 const allowed = new Set([
   'https://arcade.builders/docs/',
   'https://zevarix.github.io/arcade-builders/docs/',
 ]);
-const unescape = (s) =>
-  s.replace(
-    /&(?:amp|quot|apos|lt|gt|#39|#x27);/g,
-    (m) =>
-      ({
-        '&amp;': '&',
-        '&quot;': '"',
-        '&apos;': "'",
-        '&lt;': '<',
-        '&gt;': '>',
-        '&#39;': "'",
-        '&#x27;': "'",
-      })[m],
-  );
-const escapeXml = (s) =>
-  s.replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c],
-  );
-const one = (html, regex, label) => {
+const decodedEntities: Readonly<Record<string, string>> = {
+  '&amp;': '&',
+  '&quot;': '"',
+  '&apos;': "'",
+  '&lt;': '<',
+  '&gt;': '>',
+  '&#39;': "'",
+  '&#x27;': "'",
+};
+const encodedEntities: Readonly<Record<string, string>> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&apos;',
+};
+const unescape = (s: string): string =>
+  s.replace(/&(?:amp|quot|apos|lt|gt|#39|#x27);/g, (m) => decodedEntities[m] ?? m);
+const escapeXml = (s: string): string => s.replace(/[&<>"']/g, (c) => encodedEntities[c] ?? c);
+const one = (html: string, regex: RegExp, label: string): string => {
   const m = html.match(regex);
-  if (!m) throw Error('Missing ' + label);
+  if (!m?.[1]) throw Error('Missing ' + label);
   return unescape(m[1]);
 };
-async function walk(dir) {
-  const entries = await readdir(dir, { withFileTypes: true });
-  return (
-    await Promise.all(
-      entries.map((e) => (e.isDirectory() ? walk(join(dir, e.name)) : join(dir, e.name))),
-    )
-  ).flat();
+async function walk(dir: string): Promise<string[]> {
+  const files: string[] = [];
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) files.push(...(await walk(path)));
+    else files.push(path);
+  }
+  return files;
 }
-const canonical = (html) => one(html, /<link rel="canonical" href="([^"]+)"/, 'canonical');
-const title = (html) =>
+const canonical = (html: string) => one(html, /<link rel="canonical" href="([^"]+)"/, 'canonical');
+const title = (html: string) =>
   one(html, /<meta property="og:title" content="([^"]+)"/, 'Open Graph title');
-const description = (html) =>
+const description = (html: string) =>
   one(html, /<meta name="description" content="([^"]+)"/, 'description');
-const cleanMd = (s) => s.replace(/[\r\n]+/g, ' ').replace(/([\\[\]])/g, '\\$1');
+const cleanMd = (s: string) => s.replace(/[\r\n]+/g, ' ').replace(/([\\[\]])/g, '\\$1');
 
-export async function writeDiscovery(output) {
+export async function writeDiscovery(output: string): Promise<void> {
   const docDir = join(output, 'docs');
   const docsBase = canonical(await readFile(join(docDir, 'index.html'), 'utf8'));
   if (!allowed.has(docsBase)) throw Error('Unexpected handbook canonical origin: ' + docsBase);
@@ -95,7 +96,7 @@ export async function writeDiscovery(output) {
     ['Controller building', 'build/'],
     ['Cabinet building', 'cabinet/'],
     ['Reference', 'reference/'],
-  ];
+  ] as const;
   let llms =
     '# Arcade Builders\n\n> Free open-source arcade controller layout designer and arcade-building handbook. The studio edits measured top-panel geometry in the browser and exports JSON, SVG, PNG and PDF. No account is required.\n\nDesigns are local to the browser. Use JSON import/export for portability. Geometry is in inches; X starts at the left edge and Y at the rear. Visible circular clearances are provisional; verify actual hardware, underside mounting, and print scale. Cabinet guides describe physical planning, not a cabinet CAD feature.\n\n## Start\n\n- [Controller studio](' +
     siteRoot +

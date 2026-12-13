@@ -14,7 +14,7 @@ Use Node 22.23.4 or newer. From repository root:
 
 The dev server hosts the handbook at /arcade-builders/docs/. For a combined
 production preview, build the handbook and assemble the app and handbook
-with scripts/assemble-site.mjs into a new empty destination. The root app-only
+with scripts/assemble-site.mts into a new empty destination. The root app-only
 dev server does not build the docs.
 
     npm run build:editor

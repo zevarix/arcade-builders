@@ -1,0 +1,221 @@
+import {
+  GROUP_LAYOUTS,
+  groupActionButtons,
+  applyGroupLayout,
+  inspectDesign,
+  layoutDefaultSpacing,
+  supportsGroupLayout,
+} from '../model.mjs';
+import type { Design, ComponentGroup } from '../model.mjs';
+import { $, el, shown, round, factor, errorMessage } from './dom.mjs';
+interface LayoutActions {
+  getDesign: () => Design;
+  currentGroup: () => ComponentGroup | undefined;
+  commit: (next: Design, message?: string) => void;
+  safe: (action: () => void) => void;
+}
+export function initializeLayoutDialog({
+  getDesign,
+  currentGroup,
+  commit,
+  safe,
+}: LayoutActions): void {
+  // Native modal keeps the draft isolated until Apply, and returns focus on close.
+  const layoutDialog = $('layout-dialog'),
+    layoutPreview = $('layout-preview');
+  let layoutDraft: { source: Design; groupId: string } | null = null,
+    layoutCandidate: Design | null = null;
+  function previewLayout(candidate: Design, groupId: string, preset: string): void {
+    const { width, depth, radius, color, trim } = candidate.panel;
+    const members = groupActionButtons(candidate, groupId);
+    const selectedIds = new Set(members.map((p) => p.id));
+    const pad = Math.max(width, depth) * 0.035;
+    layoutPreview.setAttribute('viewBox', [-pad, -pad, width + 2 * pad, depth + 2 * pad].join(' '));
+    layoutPreview.replaceChildren(
+      el('rect', {
+        width,
+        height: depth,
+        rx: radius,
+        fill: color,
+        stroke: trim,
+        'stroke-width': 0.06,
+      }),
+    );
+    const roles = preset === 'mortal-kombat' ? ['HP', 'HK', 'BL', 'LP', 'LK', 'RUN'] : null;
+    for (const b of candidate.parts) {
+      const included = selectedIds.has(b.id),
+        r = b.diameter / 2;
+      const g = el('g', {
+        transform: 'translate(' + b.x + ' ' + b.y + ')',
+        opacity: included ? 1 : 0.45,
+      });
+      const label = roles && included ? roles[members.indexOf(b)] : '';
+      g.append(el('title', {}, b.label + (label ? ' / ' + label : '')));
+      g.append(
+        el('circle', { r, fill: b.rim, stroke: '#111', 'stroke-width': 0.025 }),
+        el('circle', { r: r * (b.kind === 'stick' ? 0.59 : 0.79), fill: b.color }),
+      );
+      if (included) {
+        g.append(
+          el('circle', {
+            r: r + 0.06,
+            fill: 'none',
+            stroke: '#fff',
+            'stroke-width': 1.3,
+            'vector-effect': 'non-scaling-stroke',
+          }),
+        );
+        if (label)
+          g.append(
+            el(
+              'text',
+              {
+                'text-anchor': 'middle',
+                y: r * 0.16,
+                'font-size': r * 0.46,
+                'font-weight': 650,
+                fill: '#fff',
+                stroke: '#111',
+                'stroke-width': 0.025,
+                'paint-order': 'stroke',
+              },
+              label,
+            ),
+          );
+      }
+      layoutPreview.append(g);
+    }
+  }
+  function previewGroupLayout() {
+    if (!layoutDraft) return;
+    const preset = $('layout-preset').value,
+      square = preset === 'mortal-kombat';
+    const horizontal = $('layout-horizontal'),
+      vertical = $('layout-vertical');
+    const entry = GROUP_LAYOUTS[preset];
+    if (!entry) return;
+    const ref = entry.reference;
+    $('layout-description').textContent = entry.description;
+    $('layout-horizontal-caption').textContent =
+      (square
+        ? 'Square side'
+        : ref && preset !== 'street-fighter'
+          ? 'Horizontal reference pitch'
+          : 'Horizontal spacing') +
+      ' (' +
+      $('units').value +
+      ')';
+    $('layout-vertical-caption').textContent =
+      (ref && preset !== 'street-fighter' ? 'Vertical reference pitch' : 'Vertical spacing') +
+      ' (' +
+      $('units').value +
+      ')';
+    $('layout-reference').hidden = !ref;
+    if (ref) {
+      $('layout-reference-link').href = ref.url;
+      $('layout-reference-note').textContent =
+        preset === 'street-fighter'
+          ? 'Defaults match the diagram dimensions.'
+          : 'Defaults match the reference; changing either pitch scales that axis, including its unequal offsets.';
+    }
+    vertical.disabled = square;
+    if (square) vertical.value = horizontal.value;
+    const feedback = $('layout-feedback'),
+      apply = $('layout-apply');
+    layoutCandidate = null;
+    apply.disabled = true;
+    try {
+      const parse = (input: HTMLInputElement, nominal?: number) =>
+        ref && nominal !== undefined && input.value === shown(nominal / 25.4)
+          ? nominal / 25.4
+          : round(input.valueAsNumber / factor());
+      const h = parse(horizontal, ref?.pitchX),
+        v = square ? h : parse(vertical, ref?.pitchY);
+      const candidate = applyGroupLayout(layoutDraft.source, layoutDraft.groupId, preset, h, v);
+      previewLayout(candidate, layoutDraft.groupId, preset);
+      const before = new Set(inspectDesign(layoutDraft.source)),
+        newWarnings = inspectDesign(candidate).filter((w) => !before.has(w));
+      layoutCandidate = candidate;
+      apply.disabled = false;
+      feedback.classList.toggle('problem', newWarnings.length > 0);
+      feedback.textContent = newWarnings.length
+        ? 'Preview: ' +
+          newWarnings.length +
+          ' new visible warning(s), including ' +
+          newWarnings[0] +
+          ' Review the layout after applying.'
+        : 'Preview ready. Apply to update the group, or Cancel to keep your design.';
+    } catch (e) {
+      previewLayout(layoutDraft.source, layoutDraft.groupId, '');
+      feedback.classList.add('problem');
+      feedback.textContent = errorMessage(e) + ' The preview shows your unchanged design.';
+    }
+  }
+  function setLayoutSpacing(preset: string): void {
+    if (!layoutDraft) return;
+    const members = groupActionButtons(layoutDraft.source, layoutDraft.groupId);
+    const diameter = Math.max(...members.map((p) => p.diameter));
+    const [horizontal, vertical] = layoutDefaultSpacing(preset, diameter);
+    $('layout-horizontal').value = shown(horizontal);
+    $('layout-vertical').value = shown(vertical);
+  }
+  $('group-layout').addEventListener('click', () =>
+    safe(() => {
+      const group = currentGroup();
+      if (!group) return;
+      const count = groupActionButtons(getDesign(), group.id).length;
+      if (count < 2 || count > 12) return;
+      const design = getDesign();
+      layoutDraft = { source: design, groupId: group.id };
+      $('layout-context').textContent = group.label + ' · ' + count + ' action buttons';
+      const select = $('layout-preset');
+      select.replaceChildren();
+      for (const [id, entry] of Object.entries(GROUP_LAYOUTS)) {
+        const allowed = supportsGroupLayout(id, count);
+        const requirement = entry.counts ? ' (' + entry.counts.join('/') + ' buttons)' : '';
+        const option = new Option(entry.label + (!allowed ? requirement : ''), id);
+        option.disabled = !allowed;
+        select.append(option);
+      }
+      select.value = 'straight';
+      for (const id of ['layout-horizontal', 'layout-vertical'] as const) {
+        const input = $(id);
+        input.min = shown(0.125);
+        input.max = shown(12);
+        input.step = 'any';
+      }
+      setLayoutSpacing(select.value);
+      layoutDialog.returnValue = '';
+      previewGroupLayout();
+      layoutDialog.showModal();
+    }),
+  );
+  $('layout-preset').addEventListener('change', () => {
+    if (layoutDraft) {
+      setLayoutSpacing($('layout-preset').value);
+      previewGroupLayout();
+    }
+  });
+  for (const id of ['layout-horizontal', 'layout-vertical'] as const)
+    $(id).addEventListener('input', previewGroupLayout);
+  $('layout-apply').addEventListener('click', () =>
+    safe(() => {
+      if (!layoutDraft || !layoutCandidate) return;
+      if (getDesign() !== layoutDraft.source) {
+        $('layout-feedback').textContent =
+          'The design changed. Close and reopen the layout preview.';
+        $('layout-apply').disabled = true;
+        return;
+      }
+      const next = layoutCandidate,
+        label = GROUP_LAYOUTS[$('layout-preset').value]?.label ?? 'Layout';
+      layoutDialog.close('apply');
+      commit(next, label + ' applied. Undo is available.');
+    }),
+  );
+  layoutDialog.addEventListener('close', () => {
+    layoutDraft = null;
+    layoutCandidate = null;
+    layoutDialog.returnValue = '';
+  });
+}

@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node"],
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "declaration": false
+  },
+  "include": ["scripts/**/*.mts", "config/**/*.mts", "*.test.mts", "tests/tooling-helpers.mts"]
+}

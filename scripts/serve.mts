@@ -1,9 +1,11 @@
 import { createServer } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { Server } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { dirname, resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const mime = {
+const mime: Readonly<Record<string, string>> = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
@@ -15,18 +17,20 @@ const mime = {
   '.webp': 'image/webp',
   '.md': 'text/plain; charset=utf-8',
 };
-export function serve(port = 0) {
-  return new Promise((done, reject) => {
-    const server = createServer(async (req, res) => {
+export function serve(port = 0): Promise<Server> {
+  return new Promise<Server>((done, reject) => {
+    async function respond(req: IncomingMessage, res: ServerResponse): Promise<void> {
       try {
-        const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-        const modulePath = ['/model.mjs', '/exports.mjs'].includes(path)
-          ? '/.build/editor' + path
-          : path;
+        const path = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname);
+        const modulePath =
+          ['/app.mjs', '/model.mjs', '/exports.mjs'].includes(path) ||
+          /^\/editor\/[a-z-]+\.mjs$/.test(path)
+            ? '/.build/editor' + path
+            : path;
         const file = resolve(root, '.' + (path === '/' ? '/index.html' : modulePath));
         if (
           !file.startsWith(root + sep) ||
-          file.split(sep).slice(-1)[0].startsWith('.') ||
+          (file.split(sep).at(-1) ?? '').startsWith('.') ||
           !Object.hasOwn(mime, extname(file))
         ) {
           res.writeHead(404);
@@ -35,7 +39,7 @@ export function serve(port = 0) {
         }
         const bytes = await readFile(file);
         res.writeHead(200, {
-          'Content-Type': mime[extname(file)],
+          'Content-Type': mime[extname(file)] ?? 'application/octet-stream',
           'Cache-Control': 'no-store',
           'X-Content-Type-Options': 'nosniff',
         });
@@ -44,12 +48,17 @@ export function serve(port = 0) {
         res.writeHead(404);
         res.end('Not found');
       }
+    }
+    const server = createServer((req, res) => {
+      void respond(req, res);
     });
     server.once('error', reject);
     server.listen(port, '127.0.0.1', () => done(server));
   });
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const server = await serve(Number(process.env.PORT || 8080));
-  console.log('Arcade Builders: http://127.0.0.1:' + server.address().port);
+  const server = await serve(Number(process.env['PORT'] ?? 8080));
+  const address = server.address();
+  if (!address || typeof address === 'string') throw Error('Missing TCP server address');
+  console.log('Arcade Builders: http://127.0.0.1:' + address.port);
 }
