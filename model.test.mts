@@ -23,7 +23,7 @@ import {
   deckReferenceName,
   deckReferenceWarnings,
 } from './.build/editor/hardware/deck-profiles.mjs';
-import type { Point, MountingHole } from './.build/editor/model.mjs';
+import type { Point, MountingHole, PanelPocket } from './.build/editor/model.mjs';
 import { required, component } from './tests/tooling-helpers.mts';
 import {
   defaultDesign,
@@ -59,6 +59,9 @@ import {
   projectedMounts,
   mountingCapsule,
   mountingPath,
+  setPanelPockets,
+  panelPocketProjection,
+  panelPocketFits,
   recessProjection,
   mountingThickness,
   undersideProjection,
@@ -489,7 +492,7 @@ void test('extended controls preserve version-one designs and require explicit v
   assert.equal(deck.version, 2);
   assert.deepEqual(deck.parts.slice(0, legacy.parts.length), legacy.parts);
   assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(deck)) as unknown), deck);
-  assert.throws(() => normalizeDesign({ ...deck, version: 4 }));
+  assert.throws(() => normalizeDesign({ ...deck, version: 5 }));
   for (const invalid of [
     { ...ball, hole: 0 },
     { ...ball, hole: -1 },
@@ -1325,4 +1328,126 @@ void test('round-ended slots retain width, total length, orientation and exact p
     required(projectedMounts(copy).find((m) => m.partId === 'copy' && m.index === 0)).x,
     required(horizontal).x + 18,
   );
+});
+
+void test('shared and manual rounded pockets preserve coverage, ownership and material thickness', async () => {
+  const base = normalizeDesign({
+    ...defaultDesign(),
+    panel: { ...defaultDesign().panel, width: 36 },
+    parts: [
+      createPart('button', 'a', 6, 4),
+      createPart('button', 'b', 8, 4),
+      createPart('stick', 'stick', 3, 4),
+      createPart('button', 'manual', 25, 8),
+    ],
+    groups: [{ id: 'p1', label: 'Player 1', members: ['a', 'b', 'stick'] }],
+  });
+  const p: PanelPocket = {
+    id: 'p1-pocket',
+    label: 'Player 1 pocket',
+    groupId: 'p1',
+    x: 7,
+    y: 4,
+    width: 4,
+    height: 2,
+    radius: 0.5,
+    depth: 0.5,
+  };
+  const manual: PanelPocket = {
+    id: 'manual-pocket',
+    label: 'Manual round pocket',
+    x: 25,
+    y: 8,
+    width: 2,
+    height: 2,
+    radius: 1,
+    depth: 0.25,
+  };
+  const design = setPanelPockets(base, [p, manual]),
+    report = panelPocketProjection(design);
+  assert.equal(design.version, 4);
+  assert.deepEqual(report.warnings, []);
+  assert.deepEqual([...report.coverage.keys()], ['a', 'b', 'manual']);
+  assert.equal(mountingThickness(design, component(design, 'a')), 0.25);
+  assert.equal(mountingThickness(design, component(design, 'stick')), 0.75);
+  assert.equal(mountingThickness(design, component(design, 'manual')), 0.5);
+  assert.deepEqual(await decodeShare(await encodeShare(design)), design);
+  assert.throws(() => normalizeDesign({ ...design, version: 3 }), /version 4/);
+  assert.throws(() => setPanelPockets(base, [{ ...p, radius: 1.1 }]), /corner radius/);
+  assert.throws(() => setPanelPockets(base, [{ ...p, depth: 0.75 }]), /depth must be less/);
+  assert.throws(() => setPanelPockets(base, [{ ...p, groupId: 'missing' }]), /pocket group/);
+  assert.throws(() => setPanelPockets(base, [p, { ...p, id: 'other' }]), /pocket group/);
+  assert.throws(() => removeGroup(design, 'p1'), /Clear or detach/);
+  const moved = movePart(design, 'a', 7, 5);
+  assert.equal(required(moved.pockets?.[0]).x, 8);
+  assert.equal(required(moved.pockets?.[0]).y, 5);
+  assert.deepEqual(moved.pockets?.[1], manual);
+  const copy = duplicateGroup(design, 'p1', 'p2', 'Player 2', ['a2', 'b2', 'stick2'], 12, 0);
+  assert.equal(copy.pockets?.length, 3);
+  assert.deepEqual(required(copy.pockets?.[2]), {
+    ...p,
+    id: 'p2-pocket',
+    label: 'Player 2 pocket',
+    groupId: 'p2',
+    x: 19,
+  });
+  assert.equal(mountingThickness(copy, component(copy, 'b2')), 0.25);
+  assert.equal(setPanelPockets(design, []).version, 4);
+  assert.equal(setPanelPockets(design, []).pockets, undefined);
+  assert.equal(
+    setMountingHoles(design, 'stick', [
+      { kind: 'blind', diameter: 0.125, offsetX: 0, offsetY: 2, depth: 0.25 },
+    ]).version,
+    4,
+  );
+  assert.equal(setRecessPocket(design, 'stick', { diameter: 2, depth: 0.25 }).version, 4);
+  assert.match(svgDocument(design, 'clearance'), /data-panel-pocket="p1-pocket"/);
+  assert.doesNotMatch(svgDocument(design, 'drill'), /data-panel-pocket/);
+});
+void test('rounded pockets reject positive thickness conclusions for partial coverage and interference', () => {
+  const base = normalizeDesign({
+    ...defaultDesign(),
+    parts: [
+      createPart('button', 'a', 6, 4),
+      createPart('button', 'b', 8, 4),
+      createPart('stick', 'stick', 3, 4),
+    ],
+    groups: [{ id: 'p1', label: 'Player 1', members: ['a', 'b'] }],
+  });
+  const p: PanelPocket = {
+    id: 'pocket',
+    label: 'Pocket',
+    groupId: 'p1',
+    x: 7,
+    y: 4,
+    width: 4,
+    height: 2,
+    radius: 0.5,
+    depth: 0.5,
+  };
+  const withPocket = (pocket: PanelPocket) => setPanelPockets(base, [pocket]);
+  const narrow = withPocket({ ...p, width: 2.5 });
+  assert.match(panelPocketProjection(narrow).warnings.join(' '), /opening not fully contained/);
+  assert.equal(mountingThickness(narrow, component(narrow, 'a')), null);
+  const wrong = withPocket({ ...p, x: 4, width: 4 });
+  assert.match(panelPocketProjection(wrong).warnings.join(' '), /not a group member/);
+  const edge = withPocket({ ...p, x: 1, width: 4 });
+  assert.equal(panelPocketFits(required(edge.pockets?.[0]), edge.panel), false);
+  assert.match(panelPocketProjection(edge).warnings.join(' '), /panel outline/);
+  const double = setPanelPockets(
+    base,
+    [p, { ...p, id: 'manual', x: 9, groupId: undefined }].map(({ groupId, ...rest }) => ({
+      ...rest,
+      ...(groupId === undefined ? {} : { groupId }),
+    })),
+  );
+  assert.match(panelPocketProjection(double).warnings.join(' '), /pockets overlap or touch/);
+  assert.equal(mountingThickness(double, component(double, 'a')), null);
+  const recess = setRecessPocket(withPocket(p), 'a', { diameter: 1.5, depth: 0.25 });
+  assert.match(panelPocketProjection(recess).warnings.join(' '), /individual recess overlap/);
+  const mounts = setMountingHoles(withPocket(p), 'stick', [
+    { kind: 'through', diameter: 0.125, offsetX: 1, offsetY: 0, slot: { length: 3, angle: 0 } },
+  ]);
+  assert.match(panelPocketProjection(mounts).warnings.join(' '), /mounting slot/);
+  assert.equal(mountingThickness(mounts, component(mounts, 'a')), null);
 });

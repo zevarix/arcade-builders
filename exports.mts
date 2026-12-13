@@ -451,6 +451,31 @@ export async function buildPlan(
           : '') +
         '. Verify before machining.',
     );
+  for (const pocket of d.pockets ?? [])
+    messages.push(
+      pocket.label +
+        ': planned blind panel pocket, center X ' +
+        measure(pocket.x) +
+        ', Y ' +
+        measure(pocket.y) +
+        ', width ' +
+        measure(pocket.width) +
+        ', height ' +
+        measure(pocket.height) +
+        ', corner radius ' +
+        measure(pocket.radius) +
+        ', depth below underside ' +
+        measure(pocket.depth) +
+        ', remaining material ' +
+        measure(p.thickness - pocket.depth) +
+        '. ' +
+        (pocket.groupId
+          ? 'Attached to group ' +
+            (d.groups.find((g) => g.id === pocket.groupId)?.label ?? 'Unknown') +
+            '. '
+          : 'Independent manual pocket. ') +
+        'Verify actual seating, tool access and structural strength.',
+    );
   const underside = undersideProjection(d);
   if (underside.rectangles.length) {
     messages.push('Underside projection - not cuts. ' + undersideCoverage(d));

@@ -26,7 +26,7 @@ const initialAssets = [
   'vendor/themes.css',
   'vendor/mode-control.css',
   'vendor/themes.mjs',
-  'brand/web/logo-full-color.webp',
+  'brand/web/logo-studio.webp',
   'brand/web/favicon.png',
 ];
 export async function checkAssetBudget(output: string): Promise<void> {
@@ -42,6 +42,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   const shareCodec = (await stat(join(output, 'editor/share-codec.mjs'))).size;
   const shareDialog = (await stat(join(output, 'editor/share-dialog.mjs'))).size;
   const hardwareDialog = (await stat(join(output, 'editor/hardware-dialog.mjs'))).size;
+  const panelPocketDialog = (await stat(join(output, 'editor/panel-pocket-dialog.mjs'))).size;
   console.log(
     JSON.stringify({
       assetBudget: {
@@ -67,6 +68,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
         shareDialogLimit: 16 * 1024,
         hardwareDialogBytes: hardwareDialog,
         hardwareDialogLimit: 16 * 1024,
+        panelPocketDialogBytes: panelPocketDialog,
+        panelPocketDialogLimit: 16 * 1024,
       },
     }),
   );
@@ -81,4 +84,5 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(shareCodec <= 8 * 1024, 'Lazy share codec exceeds 8 KiB');
   assert.ok(shareDialog <= 16 * 1024, 'Lazy share dialog exceeds 16 KiB');
   assert.ok(hardwareDialog <= 16 * 1024, 'Lazy hardware dialog exceeds 16 KiB');
+  assert.ok(panelPocketDialog <= 16 * 1024, 'Lazy panel pocket dialog exceeds 16 KiB');
 }

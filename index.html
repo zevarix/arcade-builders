@@ -78,11 +78,7 @@
     <div class="shell">
       <aside class="sidebar">
         <a class="brand" href="./"
-          ><img
-            src="./brand/web/logo-full-color.webp"
-            alt="Arcade Builders"
-            width="640"
-            height="256"
+          ><img src="./brand/web/logo-studio.webp" alt="Arcade Builders" width="540" height="216"
         /></a>
         <p class="side-caption">Design your own hardware.</p>
         <nav aria-label="Studio">
@@ -196,6 +192,7 @@
                 </select></label
               >
               <label class="check"><input id="grid" type="checkbox" checked /> Grid</label>
+              <button id="panel-pockets" type="button" hidden>Panel pockets</button>
             </div>
             <div class="canvas">
               <svg
@@ -310,6 +307,7 @@
                   <div class="actions">
                     <button id="group-layout" type="button">Layout</button>
                     <button id="duplicate-group" type="button">Duplicate group</button>
+                    <button id="group-pocket" type="button">Group pocket</button>
                     <button id="ungroup" type="button">Ungroup all</button>
                   </div>
                   <p id="group-layout-hint" class="group-hint"></p>
@@ -594,6 +592,56 @@
             <button value="cancel">Cancel</button
             ><button id="mount-apply" type="button" class="primary" disabled>
               Apply mounting features
+            </button>
+          </form>
+        </dialog>
+        <dialog id="panel-pocket-dialog" aria-labelledby="panel-pocket-title">
+          <div class="layout-dialog-heading">
+            <span class="eyebrow">Underside machining plan</span>
+            <h1 id="panel-pocket-title">Panel pockets</h1>
+            <p id="panel-pocket-units" class="group-hint"></p>
+          </div>
+          <label class="layout-field"
+            >Pocket to edit
+            <select id="panel-pocket-select"></select
+          ></label>
+          <p class="group-hint">
+            Choose New pocket for an independent operation. Changing the selection discards
+            unapplied edits. Attach to a group only if it should move and duplicate with that group.
+          </p>
+          <div class="fields layout-spacing">
+            <label class="wide">Pocket name <input id="panel-pocket-name" maxlength="60" /></label>
+            <label class="wide"
+              >Ownership
+              <select id="panel-pocket-owner"></select
+            ></label>
+            <label>Center X <input id="panel-pocket-x" type="number" step="any" /></label>
+            <label>Center Y <input id="panel-pocket-y" type="number" step="any" /></label>
+            <label>Width <input id="panel-pocket-width" type="number" step="any" /></label>
+            <label>Height <input id="panel-pocket-height" type="number" step="any" /></label>
+            <label>Corner radius <input id="panel-pocket-radius" type="number" step="any" /></label>
+            <label
+              >Depth from underside <input id="panel-pocket-depth" type="number" step="any"
+            /></label>
+          </div>
+          <p class="group-hint">
+            For a round pocket, use equal width and height and a corner radius of half that width.
+            No dimensions or tool size are inferred. Blue opening outlines are fully covered; red
+            marks indicate potential conflicts. Existing individual recesses are not merged.
+          </p>
+          <div class="layout-preview">
+            <svg
+              id="panel-pocket-preview"
+              role="img"
+              aria-label="Measured panel pocket preview"
+            ></svg>
+          </div>
+          <p id="panel-pocket-feedback" class="layout-feedback" role="status"></p>
+          <form method="dialog" class="actions layout-dialog-actions">
+            <button value="cancel">Cancel</button
+            ><button id="panel-pocket-remove" type="button" hidden>Remove pocket</button
+            ><button id="panel-pocket-apply" type="button" class="primary" disabled>
+              Apply pocket
             </button>
           </form>
         </dialog>

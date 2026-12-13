@@ -12,7 +12,7 @@ export interface RecessAdvice {
 }
 
 export function recessAdvisories(design: Design): RecessAdvice[] {
-  const { affected } = machiningProjection(design);
+  const projection = machiningProjection(design);
   const out: RecessAdvice[] = [];
   const add = (p: Component, marker: string, message: string): void => {
     out.push({
@@ -30,7 +30,7 @@ export function recessAdvisories(design: Design): RecessAdvice[] {
       : deck
         ? deck.profile.manufacturer + ' ' + deck.profile.model
         : 'Unknown reference';
-    const local = mountingThickness(design, p, affected);
+    const local = mountingThickness(design, p, projection);
     if (local === null) {
       add(
         p,
@@ -53,11 +53,11 @@ export function recessAdvisories(design: Design): RecessAdvice[] {
           p,
           'R ' + mm(thickness - range.max),
           name +
-            (p.recess ? ': planned local material ' : ': full panel ') +
+            (local < design.panel.thickness ? ': planned local material ' : ': full panel ') +
             mm(thickness) +
             '; documented maximum ' +
             mm(range.max) +
-            (p.recess
+            (local < design.panel.thickness
               ? '. Minimum additional reduction by arithmetic: '
               : '. Minimum local reduction by arithmetic: ') +
             mm(thickness - range.max) +

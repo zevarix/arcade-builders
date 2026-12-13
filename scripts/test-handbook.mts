@@ -210,6 +210,15 @@ void test('combined Pages build has working handbook navigation, local assets an
       ],
       3,
     );
+    const pocketSchema = await discovery('design-v4.schema.json');
+    assert.equal(pocketSchema.status(), 200);
+    assert.equal(
+      record(record(record((await pocketSchema.json()) as unknown)['properties'])['version'])[
+        'const'
+      ],
+      4,
+    );
+    assert.ok((await llms.text()).includes(publicRoot + 'design-v4.schema.json'));
     assert.ok((await llms.text()).includes(publicRoot + 'design-v3.schema.json'));
     assert.ok((await llms.text()).includes(publicRoot + 'design-v2.schema.json'));
     const example = await discovery('examples/fight-stick.json');

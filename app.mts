@@ -113,6 +113,7 @@ function updateGroupOutlines(): void {
   renderGroupOutlines(design, activeGroup);
 }
 function draw(): void {
+  $('panel-pockets').hidden = $('view').value !== 'clearance';
   drawCanvas(design, selected, activeGroup, drag !== null);
 }
 function groupFields() {
@@ -139,6 +140,11 @@ function groupFields() {
   if (!group) return;
   const buttonCount = groupActionButtons(design, group.id).length;
   $('group-layout').disabled = buttonCount < 2 || buttonCount > 12;
+  $('group-pocket').textContent = design.pockets?.some((p) => p.groupId === group.id)
+    ? 'Edit group pocket'
+    : 'Group pocket';
+  $('group-pocket').disabled =
+    !group.members.length && !design.pockets?.some((p) => p.groupId === group.id);
   $('duplicate-group').disabled =
     !group.members.length ||
     design.parts.length + group.members.length > 100 ||
@@ -389,6 +395,27 @@ $('ungroup').addEventListener('click', () =>
     $('group-list').focus();
   }),
 );
+function openPockets(groupId?: string): void {
+  void import('./editor/panel-pocket-dialog.mjs')
+    .then(({ openPanelPocketDialog }) =>
+      openPanelPocketDialog({
+        getDesign: () => design,
+        commit,
+        safe,
+        ...(groupId === undefined ? {} : { groupId }),
+      }),
+    )
+    .catch((error: unknown) =>
+      safe(() => {
+        throw error;
+      }),
+    );
+}
+$('panel-pockets').addEventListener('click', () => openPockets());
+$('group-pocket').addEventListener('click', () => {
+  const group = currentGroup();
+  if (group) openPockets(group.id);
+});
 $('duplicate-group').addEventListener('click', () => {
   void import('./editor/group-duplicate.mjs')
     .then(({ openGroupDuplicate }) =>
