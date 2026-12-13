@@ -754,3 +754,70 @@ void test('projected underside conflicts include contact and rounded panel corne
   assert.match(svgDocument(separated, 'clearance'), /#1d4ed8/);
   assert.match(svgDocument(defaultDesign(), 'clearance'), /0 known \/ 9 unknown/);
 });
+
+void test('Mortal Kombat row and hybrid variants retain separate counts, roles and spacing', () => {
+  const six = 'mortal-kombat-six-row',
+    seven = 'mortal-kombat-seven-hybrid';
+  assert.equal(supportsGroupLayout(six, 6), true);
+  assert.equal(supportsGroupLayout(six, 5), false);
+  assert.equal(supportsGroupLayout(six, 7), false);
+  assert.equal(supportsGroupLayout(seven, 6), false);
+  assert.equal(supportsGroupLayout(seven, 7), true);
+  assert.equal(supportsGroupLayout('mortal-kombat', 7), false);
+  assert.deepEqual(groupLayoutSlots(six, 6, 2, 1.5), [
+    [0, 0],
+    [2, 0],
+    [4, 0],
+    [0, 1.5],
+    [2, 1.5],
+    [4, 1.5],
+  ]);
+  assert.deepEqual(groupLayoutSlots(seven, 7, 2, 1.5), [
+    [0, 0],
+    [2, 0],
+    [4, 0],
+    [0, 1.5],
+    [2, 1.5],
+    [4, 1.5],
+    [-2, 2.625],
+  ]);
+  assert.throws(() => groupLayoutSlots(seven, 6, 2, 1.5), /7 action buttons/);
+  assert.throws(() => groupLayoutSlots(six, 7, 2, 1.5), /6 action buttons/);
+  assert.deepEqual(required(GROUP_LAYOUTS[six]).previewRoles, [
+    'HP',
+    'BL',
+    'HK',
+    'LP',
+    'RUN',
+    'LK',
+  ]);
+  assert.deepEqual(required(GROUP_LAYOUTS[seven]).previewRoles, [
+    'HP',
+    'BL',
+    'HK',
+    'LP',
+    'BL',
+    'LK',
+    'RUN',
+  ]);
+  const base = defaultDesign();
+  const buttons = base.parts.filter((p) => p.kind === 'button').map((p) => p.id);
+  const source = normalizeDesign({
+    ...base,
+    parts: [...base.parts, createPart('button', 'b7', 10, 9)],
+    groups: [],
+  });
+  const grouped = createGroup(source, 'mk', 'MK', [...buttons, 'b7', 'stick', 'coin']);
+  const result = applyGroupLayout(grouped, 'mk', seven, 2, 1.5);
+  const b = (id: string) => component(result, id);
+  assert.ok(Math.abs(b('b7').x - b('b1').x + 2) < 1e-8);
+  assert.ok(Math.abs(b('b7').y - b('b4').y - 1.125) < 1e-8);
+  assert.deepEqual(result.groups, grouped.groups);
+  for (const p of grouped.parts) {
+    const next = component(result, p.id);
+    if (p.kind === 'button') assert.deepEqual({ ...next, x: p.x, y: p.y }, p);
+    else assert.deepEqual(next, p);
+  }
+  assert.deepEqual(applyGroupLayout(result, 'mk', seven, 2, 1.5), result);
+  assert.throws(() => applyGroupLayout(grouped, 'mk', seven, 0.5, 0.5), /overlap/);
+});

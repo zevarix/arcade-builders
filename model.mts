@@ -66,6 +66,8 @@ interface LayoutPreset {
   description: string;
   counts?: number[];
   reference?: LayoutReference;
+  conceptSource?: { url: string; label: string; note: string };
+  previewRoles?: readonly string[];
 }
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -769,10 +771,35 @@ export const GROUP_LAYOUTS: Readonly<Record<string, LayoutPreset>> = Object.free
     ),
   },
   'mortal-kombat': {
-    label: 'Mortal Kombat style',
+    label: 'Mortal Kombat classic X',
     description:
       'Four corners and a center Block position; six buttons add a lower-left Run position.',
     counts: [5, 6],
+    previewRoles: ['HP', 'HK', 'BL', 'LP', 'LK', 'RUN'],
+  },
+  'mortal-kombat-six-row': {
+    label: 'Mortal Kombat six-button rows',
+    description:
+      'Two rows of three: HP / Block / HK above LP / Run or second Block / LK. Suggested roles only.',
+    counts: [6],
+    previewRoles: ['HP', 'BL', 'HK', 'LP', 'RUN', 'LK'],
+    conceptSource: {
+      url: 'https://www.mkt-jcpenney.com/prod/mkt/images/user-manual-afdbf372-0ea9-4552-8d07-812779d5ce8d.pdf#page=4',
+      label: 'Arcade1Up Collectorcade controls (p. 3)',
+      note: 'Illustrated positions only; lower middle is Block in MK2 or Run in MK3/UMK3. Spacing is editable, not measured OEM geometry.',
+    },
+  },
+  'mortal-kombat-seven-hybrid': {
+    label: 'Mortal Kombat seven-button hybrid',
+    description:
+      'Two rows of three with both middle positions for Block, plus an offset lower-left Run. Suggested roles only.',
+    counts: [7],
+    previewRoles: ['HP', 'BL', 'HK', 'LP', 'BL', 'LK', 'RUN'],
+    conceptSource: {
+      url: 'https://xlarcade.com/products/mortal-kombat-style-7-button-metal-control-panel',
+      label: 'XL Arcade seven-button panel',
+      note: 'Reproduction panel shows the offset extra position; its seven-button overlay identifies Run. Editable conceptual spacing, not a machining template.',
+    },
   },
 });
 export function supportsGroupLayout(preset: string, count: number): boolean {
@@ -830,6 +857,20 @@ export function groupLayoutSlots(
         ? 'This preset needs ' + counts.join(' or ') + ' action buttons.'
         : 'This preset needs two to twelve action buttons.',
     );
+  }
+  if (preset === 'mortal-kombat-six-row' || preset === 'mortal-kombat-seven-hybrid') {
+    const slots: Point[] = [
+      [0, 0],
+      [horizontal, 0],
+      [2 * horizontal, 0],
+      [0, vertical],
+      [horizontal, vertical],
+      [2 * horizontal, vertical],
+    ];
+    // Explicit conceptual spacing for the extra Run position, not extracted
+    // dimensions from a photograph. Counts are checked above.
+    if (preset === 'mortal-kombat-seven-hybrid') slots.push([-horizontal, 1.75 * vertical]);
+    return slots;
   }
   const ref = entry.reference;
   if (ref) {

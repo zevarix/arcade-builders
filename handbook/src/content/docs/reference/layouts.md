@@ -17,8 +17,14 @@ The studio's reference layouts are independent numeric interpretations of dimens
 
 Pitches for unequal layouts are scaling parameters; not every adjacent button center is separated by that exact value. Six-button subsets use the first three columns of both rows. Vewlix seven uses four upper and three lower positions.
 
-![Illustrative five and six button Mortal Kombat arrangements](../../../assets/diagrams/mortal-kombat.svg)
+![Illustrative classic five, classic six, two-row six and hybrid seven button Mortal Kombat arrangements](../../../assets/diagrams/mortal-kombat.svg)
 
-The Mortal Kombat preset uses the dice-five arrangement: four square corners and center Block. The six-button version adds a Run position below-left. Its square side is adjustable; it is a conceptual layout rather than measured OEM artwork. Straight, curved and staggered are also generic arrangements.
+### Mortal Kombat alternatives
+
+- **Classic X (five or six):** four square corners around a central Block; the six-button version adds Run below-left. The square side is adjustable.
+- **Six-button rows:** HP / Block / HK above LP / Run or Block / LK. The [Arcade1Up Collectorcade owner's manual, printed page 3](https://www.mkt-jcpenney.com/prod/mkt/images/user-manual-afdbf372-0ea9-4552-8d07-812779d5ce8d.pdf#page=4) shows lower-middle Block for MK2 and Run for MK3/UMK3.
+- **Seven-button hybrid:** two rows of three with both middle positions available for Block, plus an offset Run. See [XL Arcade's six-button panel](https://xlarcade.com/products/mortal-kombat-style-6-button-metal-control-panel), [seven-button panel](https://xlarcade.com/products/mortal-kombat-style-7-button-metal-control-panel) and [seven-button overlay](https://xlarcade.com/products/mortal-kombat-1-cpo-7-button). The separate Start position is auxiliary, not part of this action-button count.
+
+The new row presets use independent adjustable pitches. The hybrid's Run center is placed one horizontal pitch left of the first column and 0.75 vertical pitch below the lower row. These are original editable planning proportions, not measurements inferred from a photograph. None of these Mortal Kombat presets is a qualified OEM cutting template. Roles in the preview do not change the component's name, face legend or input mapping. Straight, curved and staggered are also generic arrangements.
 
 [Use layout presets](../../studio/groups-and-layouts/) to compare these in your own panel. Always verify actual visible and hidden component dimensions before choosing a final layout. For the historical control descriptions, see [Mortal Kombat gameplay](https://strategywiki.org/wiki/Mortal_Kombat/Gameplay).
