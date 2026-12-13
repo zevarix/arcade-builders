@@ -37,7 +37,7 @@ You can edit the dimensions afterward. If they differ from the known reference, 
 
 ## Button-face symbols and legends
 
-Select an action or auxiliary button. In **Button face**, choose a built-in symbol, such as Start, Coin, Player 1–4, Home, Guide, Share, View, Select, Pause, Menu, Exit, an arrow, volume or power. Player 1 through Player 4 show one to four equal-size full-person silhouettes; use **Custom text** for numeric labels or enter one to eight printable ASCII characters. The preview shows the selected button's actual face and rim colors. Auto contrast picks black or white against the face; you can override it with either color. Choose **None** to remove the legend.
+Select an action or auxiliary button. In **Button face**, choose a built-in symbol, such as Start, Coin, Player 1–4, Home, Guide, Share, View, Select, Pause, Menu, Exit, an arrow, volume or power. Player 1 through Player 4 show one to four equal-size full-person silhouettes in a single centered horizontal row; use **Custom text** for numeric labels or enter one to eight printable ASCII characters. The preview shows the selected button's actual face and rim colors. Auto contrast picks black or white against the face; you can override it with either color. Choose **None** to remove the legend.
 
 Each choice is an undoable edit. Legends are decorative only: the component name, positions, dimensions, hardware reference and electrical mapping do not change. The layout canvas and SVG/PNG layout exports show the artwork; Hole centers and drilling exports do not. The PDF schedule identifies the legend separately from the component name. Save JSON to retain legends.
 

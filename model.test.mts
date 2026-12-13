@@ -576,9 +576,15 @@ void test('button-face legends preserve geometry, validate safe artwork and leav
     assert.ok(art?.kind === 'path' && art.filled);
     const figures = art.path.split('M').slice(1);
     assert.equal(figures.length, i + 1);
-    for (const figure of figures) {
+    for (const [j, figure] of figures.entries()) {
       const match = /^(-?\d+) (-?\d+(?:\.\d+)?)(a.*)$/.exec(figure);
       assert.ok(match);
+      assert.equal(Number(required(match[1])), (j - i / 2) * 6, 'Centered horizontal spacing');
+      assert.equal(
+        Number(required(match[2])),
+        -4.5,
+        'All figures share the same vertical position',
+      );
       const shape = required(match[3]);
       glyph ??= shape;
       assert.equal(shape, glyph, 'Player icons must repeat exactly the same glyph');

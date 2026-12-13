@@ -1,7 +1,7 @@
 # Artwork provenance
 
 The player-count icons use original compact geometric full-person paths, with
-one shared silhouette repeated by translation only. The familiar public
+one shared silhouette repeated by horizontal translation only, with the same dimensions and spacing for all four counts. The familiar public
 information pictogram convention is documented by the AIGA / U.S. Department
 of Transportation Symbols for Transportation collection (1970s), published
 as public domain by SEGD:
