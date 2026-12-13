@@ -69,6 +69,7 @@ The searchable Astro Starlight handbook connects the software to the workshop. L
 | [Your first project](handbook/src/content/docs/start/first-project.md) | Create a measured controller design. |
 | [Groups and presets](handbook/src/content/docs/studio/groups-and-layouts.md) | Organize controls and choose arrangements. |
 | [Hardware selection](handbook/src/content/docs/build/hardware.md) | Understand real joystick and button dimensions. |
+| [Manufacturer hardware profiles](handbook/src/content/docs/reference/hardware-profiles.md) | First six drawing-reviewed records; physical fit remains untested. |
 | [Panel and mounting](handbook/src/content/docs/build/panel-and-mounting.md) | Check fit and mounting requirements. |
 | [Cabinet planning](handbook/src/content/docs/cabinet/planning.md) | Prepare for a future complete cabinet. |
 | [Design format for agents](handbook/src/content/docs/reference/design-format.md) | Exchange version-one editable JSON. |
@@ -108,6 +109,7 @@ Arcade Builders uses strict TypeScript and measured SVG geometry without a front
 | [model.mts](model.mts) | Version-one design model, validation, geometry, groups and layout presets. |
 | [editor/](editor/) and [app.mts](app.mts) | Typed DOM, canvas, history, storage and interaction modules. |
 | [exports.mts](exports.mts) | Local SVG, PNG and PDF export adapters. |
+| [hardware/](hardware/) | Typed, source-attributed hardware dimensional records in millimeters. |
 | [handbook/](handbook/) | Searchable documentation and hardware research. |
 | [scripts/](scripts/) | Static build, discovery, test and asset tooling. |
 
@@ -130,7 +132,7 @@ CI checks Chromium, Firefox and WebKit, accessibility, model/export coverage and
 | Stage | Direction |
 | --- | --- |
 | **Current — Controller studio** | Measured top-panel design, groups, presets, local storage and exports. |
-| **Next — Hardware library** | Traceable manufacturer profiles, mounting footprints and underside envelopes. |
+| **Next — Hardware library** | Initial drawing-reviewed catalog; expand model coverage, establish full mounting footprints and qualify physical fit. |
 | Printable plans | Calibrated full-size tiling and multiple controllers. |
 | Docking | Portable sticks that fit a repeatable modular shelf. |
 | Cabinet studio | Side profiles, display and marquee modules, ventilation and cut planning. |
