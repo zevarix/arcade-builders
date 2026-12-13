@@ -314,12 +314,62 @@ button:disabled {
   max-height: 130px;
   overflow: auto;
 }
-.inspector section {
-  padding: 18px 18px 20px;
+.inspector-section {
   border-bottom: 1px solid var(--line);
+  min-width: 0;
 }
-.inspector section:last-child {
+.inspector-section:last-child {
   border: 0;
+}
+.inspector-section > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 60px;
+  padding: 12px 18px;
+}
+.inspector-section > summary::-webkit-details-marker {
+  display: none;
+}
+.inspector-section > summary::after {
+  content: '';
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  margin-right: 3px;
+}
+.inspector-section[open] > summary::after {
+  transform: rotate(225deg);
+}
+.inspector-section > summary:hover {
+  background: var(--panel);
+}
+.inspector-section > summary:focus-visible {
+  outline-offset: -3px;
+}
+.inspector-section > summary h2 {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+}
+.inspector-section > summary h2 > span {
+  display: block;
+}
+.inspector-meta {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--ink-2);
+  letter-spacing: 0;
+}
+.inspector-body {
+  padding: 2px 18px 16px;
 }
 .fields {
   display: grid;
@@ -412,8 +462,11 @@ footer p {
     grid-template-columns: minmax(0, 1fr) 250px;
     gap: 12px;
   }
-  .inspector section {
-    padding: 14px;
+  .inspector-section > summary {
+    padding: 10px 14px;
+  }
+  .inspector-body {
+    padding: 2px 14px 14px;
   }
   .topbar {
     align-items: start;
@@ -459,11 +512,7 @@ footer p {
     grid-template-columns: 1fr;
   }
   .inspector {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .inspector section:last-child {
-    grid-column: 1/-1;
+    display: block;
   }
   .canvas {
     min-height: 240px;
@@ -720,11 +769,6 @@ footer p {
   }
 }
 
-@media (max-width: 850px) {
-  .inspector .group-inspector {
-    grid-column: 1/-1;
-  }
-}
 @supports not (accent-color: auto) {
   .group-member {
     position: relative;

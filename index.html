@@ -223,137 +223,163 @@
             <div id="warnings" class="warnings" aria-live="polite"></div>
           </section>
           <aside class="inspector" aria-label="Design inspector">
-            <section>
-              <span class="eyebrow">01 / Enclosure</span>
-              <h2>Wood panel</h2>
-              <div class="fields">
-                <label>Width <input id="width" type="number" min="4" max="60" step=".125" /></label
-                ><label>Depth <input id="depth" type="number" min="4" max="60" step=".125" /></label
-                ><label
-                  >Thickness
-                  <input id="thickness" type="number" min=".125" max="2" step=".125" /></label
-                ><label
-                  >Corner radius <input id="radius" type="number" min="0" step=".125"
-                /></label>
-              </div>
-              <div class="fields colors">
-                <label>Wood color <input id="wood" type="color" /></label
-                ><label>Edge trim <input id="trim" type="color" /></label>
-              </div>
-            </section>
-            <section>
-              <span class="eyebrow">02 / Components</span>
-              <h2>Controls <span id="count" class="count"></span></h2>
-              <div class="actions add-actions">
-                <button id="add-stick" type="button">+ Joystick</button
-                ><button id="add-button" type="button">+ Button</button
-                ><button id="add-aux" type="button">+ Aux</button>
-                <button id="add-trackball" type="button">+ Trackball</button>
-                <button id="add-spinner" type="button">+ Spinner</button>
-              </div>
-              <label class="sr-only" for="part-list">Select component</label
-              ><select id="part-list" size="5"></select>
-            </section>
-            <section class="group-inspector">
-              <span class="eyebrow">03 / Arrangement</span>
-              <h2>Groups <span id="group-count" class="count"></span></h2>
-              <div class="actions group-actions">
-                <label class="sr-only" for="group-list">Active group</label
-                ><select id="group-list">
-                  <option value="">No group selected</option></select
-                ><button id="new-group" type="button">+ Group</button>
-              </div>
-              <p id="group-empty" class="group-hint">
-                Create a group to move several controls together without changing their spacing.
-              </p>
-              <div id="group-editor" hidden>
-                <label class="group-name"
-                  >Group name <input id="group-name" maxlength="60"
-                /></label>
-                <p class="group-hint">
-                  Check controls to add or transfer them; uncheck to remove them from this group.
-                  Their positions stay the same.
-                </p>
-                <fieldset class="group-members">
-                  <legend>Group members <span id="member-count" class="count"></span></legend>
-                  <div id="group-members"></div>
-                </fieldset>
-                <div class="actions">
-                  <button id="group-layout" type="button">Layout</button
-                  ><button id="ungroup" type="button">Ungroup all</button>
-                </div>
-                <p id="group-layout-hint" class="group-hint"></p>
-              </div>
-            </section>
-            <section id="part-inspector">
-              <span class="eyebrow">04 / Selected component</span>
-              <h2 id="part-heading">Component</h2>
-              <p id="part-group" class="group-hint" hidden></p>
-              <div class="fields">
-                <label class="wide">Name <input id="part-name" maxlength="60" /></label
-                ><label>X <input id="part-x" type="number" /></label
-                ><label>Y <input id="part-y" type="number" /></label
-                ><label>Outer diameter <input id="part-diameter" type="number" /></label
-                ><label>Hole diameter <input id="part-hole" type="number" /></label>
-              </div>
-              <p id="deck-notice" class="group-hint" hidden>
-                Visible diameter and panel opening are independent. Leave the hole blank when
-                unknown. Generic planning only; mounting and underside clearances are not checked.
-                <a href="./docs/reference/hardware-profiles/#trackballs-and-spinners"
-                  >Hardware references</a
-                >
-              </p>
-              <div id="hardware-controls" class="hardware-controls" hidden>
-                <p id="hardware-current" class="group-hint"></p>
-                <p id="hardware-notes" class="group-hint" hidden></p>
-                <div class="actions">
-                  <button id="hardware-choose" type="button">Choose hardware reference</button>
-                  <button id="hardware-clear" type="button" hidden>Clear reference</button>
-                </div>
-              </div>
-              <div id="underside-controls" class="hardware-controls" hidden>
-                <h3>Underside clearance</h3>
-                <p id="underside-summary" class="group-hint"></p>
-                <div class="actions">
-                  <button id="underside-edit" type="button">Edit measured footprint</button>
-                  <button id="underside-clear" type="button" hidden>Clear footprint</button>
-                </div>
-              </div>
-              <div class="fields colors">
-                <label>Face color <input id="part-color" type="color" /></label
-                ><label>Rim color <input id="part-rim" type="color" /></label>
-              </div>
-              <div id="swatches" class="swatches" aria-label="Quick component colors"></div>
-              <div id="legend-controls" class="legend-controls" hidden>
-                <h3>Button face</h3>
-                <div class="legend-picker">
-                  <svg id="legend-preview" viewBox="-16 -16 32 32" aria-hidden="true"></svg>
-                  <label
-                    >Symbol or text
-                    <select id="legend-choice"></select>
-                  </label>
-                </div>
+            <details id="enclosure-inspector" class="inspector-section">
+              <summary>
+                <h2>
+                  <span class="eyebrow">01 / Enclosure</span><span>Wood panel</span
+                  ><span id="panel-summary" class="inspector-meta"></span>
+                </h2>
+              </summary>
+              <div class="inspector-body">
                 <div class="fields">
-                  <label id="legend-text-field" class="wide" hidden
-                    >Custom text (1–8 characters)
-                    <input id="legend-text" maxlength="8" autocomplete="off" />
-                  </label>
-                  <label class="wide"
-                    >Legend color
-                    <select id="legend-ink">
-                      <option value="auto">Auto contrast</option>
-                      <option value="black">Black</option>
-                      <option value="white">White</option>
-                    </select>
-                  </label>
+                  <label
+                    >Width <input id="width" type="number" min="4" max="60" step=".125" /></label
+                  ><label
+                    >Depth <input id="depth" type="number" min="4" max="60" step=".125" /></label
+                  ><label
+                    >Thickness
+                    <input id="thickness" type="number" min=".125" max="2" step=".125" /></label
+                  ><label
+                    >Corner radius <input id="radius" type="number" min="0" step=".125"
+                  /></label>
                 </div>
-                <p id="legend-caption" class="group-hint"></p>
+                <div class="fields colors">
+                  <label>Wood color <input id="wood" type="color" /></label
+                  ><label>Edge trim <input id="trim" type="color" /></label>
+                </div>
               </div>
-              <div class="actions">
-                <button id="duplicate" type="button">Duplicate</button
-                ><button id="remove" type="button">Remove</button>
+            </details>
+            <details id="components-inspector" class="inspector-section" open>
+              <summary>
+                <h2>
+                  <span class="eyebrow">02 / Components</span
+                  ><span>Controls <span id="count" class="count"></span></span>
+                </h2>
+              </summary>
+              <div class="inspector-body">
+                <div class="actions add-actions">
+                  <button id="add-stick" type="button">+ Joystick</button
+                  ><button id="add-button" type="button">+ Button</button
+                  ><button id="add-aux" type="button">+ Aux</button>
+                  <button id="add-trackball" type="button">+ Trackball</button>
+                  <button id="add-spinner" type="button">+ Spinner</button>
+                </div>
+                <label class="sr-only" for="part-list">Select component</label
+                ><select id="part-list" size="5"></select>
               </div>
-            </section>
+            </details>
+            <details id="arrangement-inspector" class="inspector-section group-inspector">
+              <summary>
+                <h2>
+                  <span class="eyebrow">03 / Arrangement</span
+                  ><span>Groups <span id="group-count" class="count"></span></span>
+                </h2>
+              </summary>
+              <div class="inspector-body">
+                <div class="actions group-actions">
+                  <label class="sr-only" for="group-list">Active group</label
+                  ><select id="group-list">
+                    <option value="">No group selected</option></select
+                  ><button id="new-group" type="button">+ Group</button>
+                </div>
+                <p id="group-empty" class="group-hint">
+                  Create a group to move several controls together without changing their spacing.
+                </p>
+                <div id="group-editor" hidden>
+                  <label class="group-name"
+                    >Group name <input id="group-name" maxlength="60"
+                  /></label>
+                  <p class="group-hint">
+                    Check controls to add or transfer them; uncheck to remove them from this group.
+                    Their positions stay the same.
+                  </p>
+                  <fieldset class="group-members">
+                    <legend>Group members <span id="member-count" class="count"></span></legend>
+                    <div id="group-members"></div>
+                  </fieldset>
+                  <div class="actions">
+                    <button id="group-layout" type="button">Layout</button
+                    ><button id="ungroup" type="button">Ungroup all</button>
+                  </div>
+                  <p id="group-layout-hint" class="group-hint"></p>
+                </div>
+              </div>
+            </details>
+            <details id="part-inspector" class="inspector-section" open>
+              <summary>
+                <h2>
+                  <span class="eyebrow">04 / Selected component</span
+                  ><span id="part-heading">Component</span>
+                </h2>
+              </summary>
+              <div class="inspector-body">
+                <div class="fields colors">
+                  <label>Face color <input id="part-color" type="color" /></label
+                  ><label>Rim color <input id="part-rim" type="color" /></label>
+                </div>
+                <div id="swatches" class="swatches" aria-label="Quick component colors"></div>
+                <p id="part-group" class="group-hint" hidden></p>
+                <div class="fields">
+                  <label class="wide">Name <input id="part-name" maxlength="60" /></label
+                  ><label>X <input id="part-x" type="number" /></label
+                  ><label>Y <input id="part-y" type="number" /></label
+                  ><label>Outer diameter <input id="part-diameter" type="number" /></label
+                  ><label>Hole diameter <input id="part-hole" type="number" /></label>
+                </div>
+                <p id="deck-notice" class="group-hint" hidden>
+                  Visible diameter and panel opening are independent. Leave the hole blank when
+                  unknown. Generic planning only; mounting and underside clearances are not checked.
+                  <a href="./docs/reference/hardware-profiles/#trackballs-and-spinners"
+                    >Hardware references</a
+                  >
+                </p>
+                <div id="hardware-controls" class="hardware-controls" hidden>
+                  <p id="hardware-current" class="group-hint"></p>
+                  <p id="hardware-notes" class="group-hint" hidden></p>
+                  <div class="actions">
+                    <button id="hardware-choose" type="button">Choose hardware reference</button>
+                    <button id="hardware-clear" type="button" hidden>Clear reference</button>
+                  </div>
+                </div>
+                <div id="underside-controls" class="hardware-controls" hidden>
+                  <h3>Underside clearance</h3>
+                  <p id="underside-summary" class="group-hint"></p>
+                  <div class="actions">
+                    <button id="underside-edit" type="button">Edit measured footprint</button>
+                    <button id="underside-clear" type="button" hidden>Clear footprint</button>
+                  </div>
+                </div>
+                <div id="legend-controls" class="legend-controls" hidden>
+                  <h3>Button face</h3>
+                  <div class="legend-picker">
+                    <svg id="legend-preview" viewBox="-16 -16 32 32" aria-hidden="true"></svg>
+                    <label
+                      >Symbol or text
+                      <select id="legend-choice"></select>
+                    </label>
+                  </div>
+                  <div class="fields">
+                    <label id="legend-text-field" class="wide" hidden
+                      >Custom text (1–8 characters)
+                      <input id="legend-text" maxlength="8" autocomplete="off" />
+                    </label>
+                    <label class="wide"
+                      >Legend color
+                      <select id="legend-ink">
+                        <option value="auto">Auto contrast</option>
+                        <option value="black">Black</option>
+                        <option value="white">White</option>
+                      </select>
+                    </label>
+                  </div>
+                  <p id="legend-caption" class="group-hint"></p>
+                </div>
+                <div class="actions">
+                  <button id="duplicate" type="button">Duplicate</button
+                  ><button id="remove" type="button">Remove</button>
+                </div>
+              </div>
+            </details>
           </aside>
         </div>
         <footer>

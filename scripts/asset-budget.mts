@@ -23,6 +23,7 @@ const initialAssets = [
   'editor/layout-dialog.mjs',
   'editor/storage.mjs',
   'editor/underside-dialog.mjs',
+  'editor/inspector.mjs',
   'vendor/themes.css',
   'vendor/mode-control.css',
   'vendor/themes.mjs',
