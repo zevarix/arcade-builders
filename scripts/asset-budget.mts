@@ -37,6 +37,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   for (const path of initialAssets) initial += (await stat(join(output, path))).size;
   const pdf = (await stat(join(output, 'vendor/pdf-lib.min.js'))).size;
   const archive = (await stat(join(output, 'editor/archive.mjs'))).size;
+  const groupDuplicate = (await stat(join(output, 'editor/group-duplicate.mjs'))).size;
   console.log(
     JSON.stringify({
       assetBudget: {
@@ -46,10 +47,13 @@ export async function checkAssetBudget(output: string): Promise<void> {
         pdfLimit: 600 * 1024,
         archiveBytes: archive,
         archiveLimit: 32 * 1024,
+        groupDuplicateBytes: groupDuplicate,
+        groupDuplicateLimit: 16 * 1024,
       },
     }),
   );
   assert.ok(initial <= 600 * 1024, 'Initial editor assets exceed 600 KiB uncompressed');
   assert.ok(pdf <= 600 * 1024, 'Lazy PDF bundle exceeds 600 KiB uncompressed');
   assert.ok(archive <= 32 * 1024, 'Lazy archive module exceeds 32 KiB uncompressed');
+  assert.ok(groupDuplicate <= 16 * 1024, 'Lazy group duplicate module exceeds 16 KiB uncompressed');
 }

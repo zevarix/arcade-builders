@@ -841,7 +841,8 @@ footer p {
 #layout-dialog,
 #hardware-dialog,
 #underside-dialog,
-#share-dialog {
+#share-dialog,
+#group-duplicate-dialog {
   box-sizing: border-box;
   width: min(34rem, calc(100% - 24px));
   max-height: calc(100% - 24px);
@@ -855,13 +856,15 @@ footer p {
 #layout-dialog:modal,
 #hardware-dialog:modal,
 #underside-dialog:modal,
-#share-dialog:modal {
+#share-dialog:modal,
+#group-duplicate-dialog:modal {
   overscroll-behavior: contain;
 }
 #layout-dialog::backdrop,
 #hardware-dialog::backdrop,
 #underside-dialog::backdrop,
-#share-dialog::backdrop {
+#share-dialog::backdrop,
+#group-duplicate-dialog::backdrop {
   background: #0008;
   overflow: hidden;
   overscroll-behavior: contain;
@@ -934,6 +937,8 @@ footer p {
   #underside-dialog input,
   #share-dialog button,
   #share-dialog input,
+  #group-duplicate-dialog input,
+  #group-duplicate-dialog button,
   .hardware-controls button,
   .group-inspector #group-layout {
     min-height: 44px;

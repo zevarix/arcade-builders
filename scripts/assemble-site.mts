@@ -46,6 +46,7 @@ for (const module of [
   'share-codec.mjs',
   'share-dialog.mjs',
   'archive.mjs',
+  'group-duplicate.mjs',
 ])
   await cp(resolve(root, '.build/editor/editor', module), resolve(output, 'editor', module));
 await mkdir(resolve(output, 'hardware'));

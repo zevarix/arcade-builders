@@ -587,6 +587,47 @@ export function createGroup(
     groups: [...(design.groups ?? []), { id: groupId, label, members: [...members] }],
   });
 }
+// Duplicate a rigid arrangement with explicit translation. Never resize the
+// panel, snap individual members, or reuse identities.
+export function duplicateGroup(
+  raw: unknown,
+  groupId: string,
+  newGroupId: string,
+  label: string,
+  memberIds: string[],
+  dx: number,
+  dy: number,
+): Design {
+  const design = normalizeDesign(raw);
+  const group = design.groups.find((g) => g.id === groupId);
+  if (!group?.members.length) throw Error('Choose a group with at least one component.');
+  if (
+    memberIds.length !== group.members.length ||
+    design.parts.length + memberIds.length > 100 ||
+    design.groups.length >= 100
+  )
+    throw Error('Group copy exceeds the design component or group limit.');
+  number(dx, -100, 100, 'X offset');
+  number(dy, -100, 100, 'Y offset');
+  const copies = group.members.map((member, i) => {
+    const original = design.parts.find((p) => p.id === member);
+    if (!original) throw Error('Unknown group member');
+    const p = { ...original, id: at(memberIds, i), x: original.x + dx, y: original.y + dy };
+    const { width, depth, radius } = design.panel;
+    const qx = Math.abs(p.x - width / 2) - (width / 2 - radius),
+      qy = Math.abs(p.y - depth / 2) - (depth / 2 - radius);
+    const distance =
+      Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - radius;
+    if (distance + planningDiameter(p) / 2 > 1e-7)
+      throw Error('Copy does not fit the panel. Adjust the offsets or enlarge the panel first.');
+    return p;
+  });
+  return normalizeDesign({
+    ...design,
+    parts: [...design.parts, ...copies],
+    groups: [...design.groups, { id: newGroupId, label, members: [...memberIds] }],
+  });
+}
 export function setGroupMember(
   design: Design,
   groupId: string,

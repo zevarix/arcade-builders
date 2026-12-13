@@ -1870,3 +1870,68 @@ void test('compact auxiliary creation and system symbols preserve ordinary contr
     await page.close();
   }
 });
+
+void test('duplicate player group previews placement and saves one independent copy', async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(url);
+  await page.locator('.component').first().waitFor();
+  await expandInspector(page);
+  try {
+    await change(page, 'width', 36);
+    await page.locator('#part-list').selectOption('b1');
+    await page.locator('#new-group').click();
+    await page.locator('#group-name').fill('Player 1');
+    await page.locator('#group-name').press('Tab');
+    for (const id of ['stick', 'b2', 'coin'])
+      await page.locator('#group-members input[data-part-id="' + id + '"]').check();
+    const before = await stored(page);
+    const source = required(before.groups[0]);
+    await page.locator('#duplicate-group').click();
+    await page.locator('#group-duplicate-dialog').waitFor();
+    assert.equal(await page.locator('#duplicate-group-name').inputValue(), 'Player 2');
+    await page.locator('#duplicate-group-x').fill('50');
+    assert.equal(await page.locator('#duplicate-group-apply').isEnabled(), false);
+    assert.match(await page.locator('#duplicate-group-feedback').innerText(), /does not fit/);
+    await page.locator('#group-duplicate-dialog').getByRole('button', { name: 'Cancel' }).click();
+    assert.deepEqual(await stored(page), before);
+    await page.locator('#duplicate-group').click();
+    await page.locator('#duplicate-group-x').fill('18');
+    await page.locator('#duplicate-group-y').fill('0');
+    assert.equal(await page.locator('#duplicate-group-apply').isEnabled(), true);
+    assert.deepEqual(await stored(page), before);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await checkAccessibility(page, 'duplicate group mobile');
+    await page.locator('#duplicate-group-apply').click();
+    const after = await stored(page);
+    const copied = required(after.groups[1]);
+    assert.equal(copied.label, 'Player 2');
+    assert.equal(after.parts.length, before.parts.length + source.members.length);
+    assert.deepEqual(after.parts.slice(0, before.parts.length), before.parts);
+    for (const [i, id] of copied.members.entries()) {
+      const original = component(before, required(source.members[i]));
+      assert.deepEqual(component(after, id), {
+        ...original,
+        id,
+        x: original.x + 18,
+        y: original.y,
+      });
+    }
+    assert.equal(await page.locator('#group-list').inputValue(), copied.id);
+    await page.locator('#undo').click();
+    assert.deepEqual(await stored(page), before);
+    await page.locator('#redo').click();
+    assert.deepEqual(await stored(page), after);
+    await page.reload();
+    await page.locator('.component').first().waitFor();
+    assert.deepEqual(await stored(page), after);
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await context.close();
+  }
+});

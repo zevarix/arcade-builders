@@ -32,6 +32,7 @@ import {
   svgDocument,
   createPart,
   createGroup,
+  duplicateGroup,
   groupForPart,
   setGroupMember,
   removeGroup,
@@ -915,4 +916,46 @@ void test('compact auxiliary uses the documented 24 mm hole and preserves the or
     assert.equal(part.diameter, compact.diameter);
     assert.equal(svgDocument(next, 'drill'), svgDocument(d, 'drill'));
   }
+});
+
+void test('group duplication preserves complete metadata and rigid positions without resizing', () => {
+  const original = setUndersideEnvelope(
+    setButtonLegend(defaultDesign(), 'b1', { kind: 'icon', id: 'guide', ink: 'auto' }),
+    'b1',
+    { width: 2, depth: 3, offsetX: 0.1, offsetY: -0.2, height: 1 },
+  );
+  const source = createGroup(resizePanel(original, 36, 12), 'p1', 'Player 1', [
+    'stick',
+    'b1',
+    'b2',
+    'coin',
+  ]);
+  const ids = ['copy-stick', 'copy-b1', 'copy-b2', 'copy-coin'];
+  const copy = duplicateGroup(source, 'p1', 'p2', 'Player 2', ids, 18, 0);
+  assert.deepEqual(copy.panel, source.panel);
+  assert.equal(copy.version, 2);
+  assert.deepEqual(copy.parts.slice(0, source.parts.length), source.parts);
+  assert.deepEqual(copy.groups[1], { id: 'p2', label: 'Player 2', members: ids });
+  for (const [i, id] of ids.entries()) {
+    const old = component(source, required(source.groups[0]?.members[i]));
+    const next = component(copy, id);
+    assert.deepEqual(next, { ...old, id, x: old.x + 18, y: old.y });
+  }
+  const moved = movePart(
+    copy,
+    'copy-stick',
+    component(copy, 'copy-stick').x - 1,
+    component(copy, 'copy-stick').y,
+  );
+  assert.deepEqual(moved.parts.slice(0, source.parts.length), source.parts);
+  assert.equal(component(moved, 'copy-b1').x, component(copy, 'copy-b1').x - 1);
+  assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(copy)) as unknown), copy);
+  assert.throws(() => duplicateGroup(source, 'p1', 'p2', 'Player 2', ids, 50, 0), /does not fit/);
+  assert.throws(() => duplicateGroup(source, 'p1', 'p2', 'Player 2', ids, NaN, 0));
+  assert.throws(
+    () => duplicateGroup(source, 'p1', 'p2', 'Player 2', ['stick', 'x', 'y', 'z'], 18, 0),
+    /Duplicate part ID/,
+  );
+  assert.throws(() => duplicateGroup(source, 'p1', 'p2', 'Player 2', [], 18, 0));
+  assert.throws(() => duplicateGroup(source, 'missing', 'p2', 'Player 2', ids, 18, 0));
 });
