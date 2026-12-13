@@ -76,7 +76,7 @@ The searchable Astro Starlight handbook connects the software to the workshop. L
 | [Your first project](handbook/src/content/docs/start/first-project.md) | Create a measured controller design. |
 | [Groups and presets](handbook/src/content/docs/studio/groups-and-layouts.md) | Organize controls and choose arrangements. |
 | [Hardware selection](handbook/src/content/docs/build/hardware.md) | Understand real joystick and button dimensions. |
-| [Manufacturer hardware profiles](handbook/src/content/docs/reference/hardware-profiles.md) | Thirty-one manufacturer-documented records across Seimitsu, Sanwa and Industrias Lorenzo; physical fit remains untested. |
+| [Manufacturer hardware profiles](handbook/src/content/docs/reference/hardware-profiles.md) | Thirty-one button/lever records plus two Ultimarc control-deck research records; physical fit remains untested. |
 | [Panel and mounting](handbook/src/content/docs/build/panel-and-mounting.md) | Check fit and mounting requirements. |
 | [Cabinet planning](handbook/src/content/docs/cabinet/planning.md) | Prepare for a future complete cabinet. |
 | [Design format for agents](handbook/src/content/docs/reference/design-format.md) | Exchange version-one editable JSON. |

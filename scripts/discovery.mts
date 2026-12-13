@@ -3,6 +3,7 @@ import { join, relative, sep } from 'node:path';
 import { defaultDesign, createGroup, normalizeDesign } from '../.build/editor/model.mjs';
 import { monetization } from '../config/monetization.mts';
 import { hardwareCatalog, validateCatalog } from '../hardware/catalog.mts';
+import { controlDeckCatalog, validateControlDeckCatalog } from '../hardware/deck-catalog.mts';
 import { renderHardwareReference } from './hardware-reference.mts';
 
 const allowed = new Set([
@@ -51,6 +52,7 @@ const cleanMd = (s: string) => s.replace(/[\r\n]+/g, ' ').replace(/([\\[\]])/g, 
 
 export async function writeDiscovery(output: string): Promise<void> {
   validateCatalog(hardwareCatalog);
+  validateControlDeckCatalog(controlDeckCatalog);
   const reference = new URL(
     '../handbook/src/content/docs/reference/hardware-profiles.md',
     import.meta.url,
@@ -117,7 +119,9 @@ export async function writeDiscovery(output: string): Promise<void> {
     new URL('design.schema.json', siteRoot).href +
     '): Shape and range constraints; application validation also checks cross-field and membership rules.\n- [Manufacturer hardware catalog](' +
     new URL('hardware-catalog.json', siteRoot).href +
-    '): Manufacturer-documented dimensions in millimeters, explicit unknowns, no physical fit qualification.\n- [Source repository](https://github.com/zevarix/arcade-builders): MIT-licensed source, issues and engineering guidance.\n';
+    '): Manufacturer-documented dimensions in millimeters, explicit unknowns, no physical fit qualification.\n- [Control-deck research catalog](' +
+    new URL('control-deck-catalog.json', siteRoot).href +
+    '): Trackball and spinner evidence, configuration alternatives and explicit unknowns.\n- [Source repository](https://github.com/zevarix/arcade-builders): MIT-licensed source, issues and engineering guidance.\n';
   for (const [heading, prefix] of sections) {
     llms += '\n## ' + heading + '\n\n';
     for (const p of pages.filter((p) => p.path.startsWith(prefix)))
@@ -127,6 +131,10 @@ export async function writeDiscovery(output: string): Promise<void> {
   await writeFile(
     join(output, 'hardware-catalog.json'),
     JSON.stringify(hardwareCatalog, null, 2) + '\n',
+  );
+  await writeFile(
+    join(output, 'control-deck-catalog.json'),
+    JSON.stringify(controlDeckCatalog, null, 2) + '\n',
   );
   await mkdir(join(output, 'examples'), { recursive: true });
   const sample = normalizeDesign(

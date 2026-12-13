@@ -1,6 +1,6 @@
 # Control-deck components: evidence and proposed geometry model
 
-Design proposal for [issue #68](https://github.com/zevarix/arcade-builders/issues/68); manufacturer evidence tracked by #16. This is an original implementation proposal, not a shipping component format or an approved machining template. The existing button/lever catalog and editable design v1 remain unchanged until the model is reviewed.
+Design proposal for [issue #68](https://github.com/zevarix/arcade-builders/issues/68); manufacturer evidence tracked by #16. This is an original implementation proposal, not a shipping component format or an approved machining template. The existing button/lever catalog and editable design v1 remain unchanged. The first implementation publishes a separately versioned typed control-deck evidence catalog, not editable geometry.
 
 ## Manufacturer evidence
 

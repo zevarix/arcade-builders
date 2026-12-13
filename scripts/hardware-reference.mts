@@ -2,6 +2,8 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { hardwareCatalog, validateCatalog, assessPanelThickness } from '../hardware/catalog.mts';
 import type { ButtonProfile, LeverProfile } from '../hardware/catalog.mts';
+import { controlDeckCatalog, validateControlDeckCatalog } from '../hardware/deck-catalog.mts';
+import type { PublishedPair } from '../hardware/deck-catalog.mts';
 
 const reference = fileURLToPath(
   new URL('../handbook/src/content/docs/reference/hardware-profiles.md', import.meta.url),
@@ -16,6 +18,77 @@ const label = (p: ButtonProfile | LeverProfile): string =>
   p.source.url +
   ')';
 const missing = (value: number | null): string => (value === null ? 'Unknown' : String(value));
+
+function renderDeckReference(): string[] {
+  validateControlDeckCatalog(controlDeckCatalog);
+  const pair = (v: PublishedPair): string =>
+    (v.approximate ? 'Approx. ' : '') + v.mm + ' mm / ' + v.inches + ' in (listed)';
+  const ball = controlDeckCatalog.profiles.find((p) => p.kind === 'trackball');
+  const spinner = controlDeckCatalog.profiles.find((p) => p.kind === 'spinner');
+  if (!ball || !spinner) throw Error('Missing control-deck profiles');
+  const m = ball.mounting;
+  return [
+    '## Trackballs and spinners',
+    '',
+    'These research references are not yet selectable editor components. The version-one [control-deck catalog](../../../control-deck-catalog.json) is separate from the unchanged version-two button/lever catalog. Neither qualifies a machining plan.',
+    '',
+    '### [Ultimarc U-Trak](' + ball.source.url + ')',
+    '',
+    'Nominal ball: ' +
+      ball.nominalBallDiameterIn +
+      ' in. Maximum panel thickness as listed: ' +
+      pair(ball.maxPanelThickness) +
+      '. The ball diameter is not the panel opening.',
+    '',
+    ...ball.variants.map(
+      (v) =>
+        '- **' +
+        (v.trim ? 'With trim' : 'Without trim') +
+        ':** ' +
+        pair(v.opening) +
+        ' panel opening.' +
+        (v.alternateOpeningMm === null
+          ? ''
+          : ' Alternate opening: ' + v.alternateOpeningMm + ' mm.') +
+        (v.preferredThickness === null
+          ? ''
+          : ' Preferred thickness: ' + pair(v.preferredThickness) + '.'),
+    ),
+    '',
+    'The manufacturer publishes rounded or inconsistent inch/mm pairs. Verify the selected trim and panel stack instead of assuming exact conversions or machining tolerances. The illustrated housing height is ' +
+      pair(ball.illustratedHousingHeight) +
+      '; installed depth is unknown.',
+    '',
+    'The top view shows ' +
+      m.fastenerCount +
+      ' housing holes of diameter ' +
+      m.housingHoleDiameterMm +
+      ' mm and ' +
+      m.spacingMm.x +
+      ' by ' +
+      m.spacingMm.y +
+      ' mm spacing (' +
+      m.listedSpacingIn +
+      ' in listed). Panel instructions specify blind insert bores of ' +
+      pair(m.insertBore) +
+      ', not through-panel holes. Signed positions and blind depth are unknown. Verify the actual unit, rearward arrow orientation and screw engagement.',
+    '',
+    '### [Ultimarc SpinTrak](' + spinner.source.url + ')',
+    '',
+    'Published resolution: ' +
+      spinner.pulsesPerRevolution +
+      ' pulses per revolution. Knobs and flyweights are selected separately. Mounting bore, thickness limit and installed envelope remain unknown; the dimensional illustration could not be reviewed.',
+    '',
+    ...spinner.attachments.map(
+      (a) => '- **' + a.id + ' (' + a.kind + '):** ' + a.diameterMm + ' mm visible diameter.',
+    ),
+    '',
+    'Small and large flyweights are separate options with unknown dimensions. Attachment size does not establish an opening or underside clearance. See the [official accessory list](' +
+      spinner.supportingSources[0] +
+      ').',
+    '',
+  ];
+}
 
 export function renderHardwareReference(): string {
   validateCatalog(hardwareCatalog);
@@ -206,6 +279,7 @@ export function renderHardwareReference(): string {
     '',
     'The JLX2-TPML-8YT-SK silent variant is a further research lead: its listing describes compatibility with conventional mounting dimensions but does not independently state numeric dimensions. Do not transfer this table to that variant without further evidence.',
     '',
+    ...renderDeckReference(),
     '## Next evidence required',
     '',
     'Record the exact SKU and revision of the physical part, instrument resolution, measured flange/retainer and plate pattern, effective panel thickness, connector and wiring space, and an actual sample fit. Keep independent measurements separate from manufacturer callouts. See [hardware selection](../../build/hardware/) and [mounting clearances](../../build/panel-and-mounting/).',

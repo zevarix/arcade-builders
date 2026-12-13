@@ -11,6 +11,7 @@ import { checkAccessibility } from '../tests/accessibility.mts';
 import { captureFailure } from '../tests/browser-diagnostics.mts';
 import { checkAssetBudget } from './asset-budget.mts';
 import { hardwareCatalog } from '../hardware/catalog.mts';
+import { controlDeckCatalog } from '../hardware/deck-catalog.mts';
 import { normalizeDesign } from '../.build/editor/model.mjs';
 import { required, record, array } from '../tests/tooling-helpers.mts';
 import { monetization, validateMonetization } from '../config/monetization.mts';
@@ -171,6 +172,10 @@ void test('combined Pages build has working handbook navigation, local assets an
     const catalog = await discovery('hardware-catalog.json');
     assert.equal(catalog.status(), 200);
     assert.deepEqual((await catalog.json()) as unknown, hardwareCatalog);
+    assert.ok((await llms.text()).includes(publicRoot + 'control-deck-catalog.json'));
+    const deck = await discovery('control-deck-catalog.json');
+    assert.equal(deck.status(), 200);
+    assert.deepEqual((await deck.json()) as unknown, controlDeckCatalog);
     assert.ok(urls.includes(publicRoot + 'docs/reference/hardware-profiles/'));
     const schema = await discovery('design.schema.json');
     assert.equal(schema.status(), 200);
