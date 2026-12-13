@@ -30,6 +30,11 @@ import {
   GROUP_LAYOUTS,
   deckPlanningWarnings,
   faceScale,
+  setButtonLegend,
+  legendColor,
+  legendArtwork,
+  legendDescription,
+  legendSymbols,
 } from './.build/editor/model.mjs';
 void test('preserves the dockable layout and editable panel dimensions', () => {
   const design = defaultDesign();
@@ -503,4 +508,61 @@ void test('extended opening geometry stays independent and unknown openings are 
   assert.doesNotMatch(drill, /data-part="dial"/);
   assert.match(drill, /Unknown openings omitted/);
   assert.doesNotMatch(svgDocument(legacy, 'drill'), /Unknown openings omitted/);
+});
+
+void test('button-face legends preserve geometry, validate safe artwork and leave drilling output unchanged', () => {
+  const original = defaultDesign();
+  const withSymbol = setButtonLegend(original, 'b1', { kind: 'icon', id: 'play', ink: 'auto' });
+  const b = component(withSymbol, 'b1');
+  assert.equal(legendSymbols().length, 18);
+  assert.equal(withSymbol.version, 1);
+  assert.deepEqual(
+    withSymbol.parts.filter((p) => p.id !== 'b1'),
+    original.parts.filter((p) => p.id !== 'b1'),
+  );
+  assert.deepEqual(setButtonLegend(withSymbol, 'b1', undefined), original);
+  assert.equal(legendColor(b), '#ffffff');
+  assert.equal(legendColor({ ...b, color: '#ffffff' }), '#000000');
+  assert.equal(
+    legendColor({ ...b, legend: { kind: 'icon', id: 'play', ink: 'black' } }),
+    '#000000',
+  );
+  assert.equal(legendArtwork(b)?.kind, 'path');
+  assert.equal(legendDescription(b), 'Start / play');
+  assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(withSymbol)) as unknown), withSymbol);
+  assert.match(svgDocument(withSymbol), /data-legend="true"/);
+  assert.equal(svgDocument(withSymbol, 'drill'), svgDocument(original, 'drill'));
+  const text = setButtonLegend(withSymbol, 'b1', { kind: 'text', text: '<&>!', ink: 'white' });
+  assert.match(svgDocument(text), /&lt;&amp;&gt;!/);
+  assert.equal(legendArtwork(component(text, 'b1'))?.kind, 'text');
+  assert.equal(svgDocument(text, 'drill'), svgDocument(original, 'drill'));
+  const future = setButtonLegend(original, 'b1', { kind: 'icon', id: 'future-safe', ink: 'auto' });
+  assert.equal(legendArtwork(component(future, 'b1')), undefined);
+  assert.equal(legendDescription(component(future, 'b1')), 'Unknown symbol (future-safe)');
+  assert.doesNotMatch(svgDocument(future), /data-legend/);
+  assert.deepEqual(normalizeDesign(future), future);
+  assert.throws(() =>
+    setButtonLegend(original, 'stick', { kind: 'icon', id: 'play', ink: 'auto' }),
+  );
+  for (const legend of [
+    { kind: 'icon', id: '__proto__', ink: 'auto' },
+    { kind: 'icon', id: '<svg>', ink: 'auto' },
+    { kind: 'icon', id: 'play', ink: 'red' },
+    { kind: 'text', text: '123456789', ink: 'auto' },
+    { kind: 'text', text: '  ', ink: 'auto' },
+    { kind: 'text', text: 'a\nb', ink: 'auto' },
+    { kind: 'text', text: 'é', ink: 'auto' },
+    { kind: 'html', text: '<b>', ink: 'auto' },
+    null,
+  ])
+    assert.throws(() =>
+      normalizeDesign({ ...original, parts: [{ ...component(original, 'b1'), legend }] }),
+    );
+  const v2 = normalizeDesign({
+    ...original,
+    version: 2,
+    parts: [...original.parts, createPart('spinner', 'dial', 3, 9)],
+  });
+  assert.equal(setButtonLegend(v2, 'b1', { kind: 'icon', id: 'coin', ink: 'auto' }).version, 2);
+  assert.throws(() => setButtonLegend(v2, 'dial', { kind: 'icon', id: 'coin', ink: 'auto' }));
 });

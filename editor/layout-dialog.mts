@@ -8,7 +8,7 @@ import {
   faceScale,
 } from '../model.mjs';
 import type { Design, ComponentGroup } from '../model.mjs';
-import { $, el, shown, round, factor, errorMessage } from './dom.mjs';
+import { $, el, shown, round, factor, errorMessage, legendElement } from './dom.mjs';
 interface LayoutActions {
   getDesign: () => Design;
   currentGroup: () => ComponentGroup | undefined;
@@ -61,6 +61,8 @@ export function initializeLayoutDialog({
           'stroke-width': 0.02,
         }),
       );
+      const legend = legendElement(b, (r * faceScale(b.kind)) / 12);
+      if (legend) g.append(legend);
       if (included) {
         g.append(
           el('circle', {

@@ -1,4 +1,5 @@
-import type { DrawingMode, MeasurementUnits } from '../model.mjs';
+import type { Component, DrawingMode, MeasurementUnits } from '../model.mjs';
+import { legendArtwork } from '../model.mjs';
 
 // Validate the actual markup at the DOM boundary, without unchecked casts.
 function requireElement<T extends Element>(id: string, type: new () => T): T {
@@ -82,6 +83,13 @@ const elements = {
   'part-hole': requireElement('part-hole', HTMLInputElement),
   'part-color': requireElement('part-color', HTMLInputElement),
   'part-rim': requireElement('part-rim', HTMLInputElement),
+  'legend-controls': requireElement('legend-controls', HTMLDivElement),
+  'legend-choice': requireElement('legend-choice', HTMLSelectElement),
+  'legend-text': requireElement('legend-text', HTMLInputElement),
+  'legend-text-field': requireElement('legend-text-field', HTMLLabelElement),
+  'legend-ink': requireElement('legend-ink', HTMLSelectElement),
+  'legend-preview': requireElement('legend-preview', SVGSVGElement),
+  'legend-caption': requireElement('legend-caption', HTMLParagraphElement),
   swatches: requireElement('swatches', HTMLDivElement),
   duplicate: requireElement('duplicate', HTMLButtonElement),
   remove: requireElement('remove', HTMLButtonElement),
@@ -116,6 +124,45 @@ export function el<K extends keyof SVGElementTagNameMap>(
   for (const [key, value] of Object.entries(attrs)) element.setAttribute(key, String(value));
   if (text !== undefined) element.textContent = text;
   return element;
+}
+export function legendElement(part: Component, scale: number): SVGGElement | undefined {
+  const art = legendArtwork(part);
+  if (!art) return undefined;
+  const group = el('g', {
+    'data-legend': 'true',
+    transform: 'scale(' + scale + ')',
+    'aria-hidden': 'true',
+    'pointer-events': 'none',
+  });
+  if (art.kind === 'path')
+    group.append(
+      el('path', {
+        d: art.path,
+        fill: 'none',
+        stroke: art.color,
+        'stroke-width': 1.8,
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+      }),
+    );
+  else
+    group.append(
+      el(
+        'text',
+        {
+          x: 0,
+          y: art.size * 0.34,
+          'text-anchor': 'middle',
+          'font-family': 'monospace',
+          'font-weight': 'bold',
+          'font-size': art.size,
+          fill: art.color,
+          stroke: 'none',
+        },
+        art.text,
+      ),
+    );
+  return group;
 }
 export const round = (value: number): number => Math.round(value * 10000) / 10000;
 export const units = (): MeasurementUnits => ($('units').value === 'mm' ? 'mm' : 'in');

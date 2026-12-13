@@ -12,9 +12,23 @@ import {
   deletePart,
   groupActionButtons,
   isDeckControl,
+  isButtonControl,
+  legendSymbols,
+  legendArtwork,
+  setButtonLegend,
 } from './model.mjs';
-import type { Design, Component, ComponentKind, Point } from './model.mjs';
-import { $, factor, shown, snap, round, errorMessage, componentTarget } from './editor/dom.mjs';
+import type { Design, Component, ComponentKind, Point, ButtonLegend, LegendInk } from './model.mjs';
+import {
+  $,
+  factor,
+  shown,
+  snap,
+  round,
+  errorMessage,
+  componentTarget,
+  el,
+  legendElement,
+} from './editor/dom.mjs';
 import type { InputId } from './editor/dom.mjs';
 import { readDesign, saveDesign } from './editor/storage.mjs';
 import { DesignHistory } from './editor/history.mjs';
@@ -162,6 +176,50 @@ function groupFields() {
   }
   list.scrollTop = scroll;
 }
+function renderLegendControls(b: Component | undefined): void {
+  const available = b !== undefined && isButtonControl(b.kind);
+  $('legend-controls').hidden = !available;
+  if (!available) return;
+  const select = $('legend-choice');
+  const symbols = legendSymbols();
+  const options = [
+    new Option('None', 'none'),
+    ...symbols.map((s) => new Option(s.label, 'icon:' + s.id)),
+    new Option('Custom text', 'text'),
+  ];
+  const legend = b.legend;
+  if (legend?.kind === 'icon' && !symbols.some((s) => s.id === legend.id))
+    options.push(new Option('Unknown symbol: ' + legend.id, 'icon:' + legend.id));
+  select.replaceChildren(...options);
+  select.value = !legend ? 'none' : legend.kind === 'text' ? 'text' : 'icon:' + legend.id;
+  $('legend-text-field').hidden = legend?.kind !== 'text';
+  $('legend-text').value = legend?.kind === 'text' ? legend.text : '';
+  $('legend-ink').value = legend?.ink ?? 'auto';
+  $('legend-ink').disabled = !legend;
+  const preview = $('legend-preview');
+  preview.replaceChildren(
+    el('circle', { r: 15, fill: b.rim }),
+    el('circle', { r: 12, fill: b.color }),
+  );
+  const art = legendElement(b, 1);
+  if (art) preview.append(art);
+  $('legend-caption').textContent =
+    legend && !legendArtwork(b)
+      ? 'Unknown symbol preserved, not rendered. Choose another symbol or None.'
+      : 'Appearance only. No input mapping or drilling changes.';
+}
+
+function updateLegend(legend: ButtonLegend | undefined): void {
+  const b = part();
+  if (!b) return;
+  commit(setButtonLegend(design, b.id, legend), 'Button face updated.');
+}
+
+function legendInk(): LegendInk {
+  const value = $('legend-ink').value;
+  return value === 'black' || value === 'white' ? value : 'auto';
+}
+
 function fields() {
   const p = design.panel,
     b = part(),
@@ -207,6 +265,7 @@ function fields() {
       c.setAttribute('aria-pressed', String(c.dataset['color'] === b.color));
   }
   renderHardwareReference(b, design);
+  renderLegendControls(b);
   groupFields();
   $('undo').disabled = !history.canUndo;
   $('redo').disabled = !history.canRedo;
@@ -338,6 +397,32 @@ for (const k of ['color', 'rim'] as const)
   $(`part-${k}`).addEventListener('change', () =>
     safe(() => changePart({ [k]: $(`part-${k}`).value })),
   );
+$('legend-choice').addEventListener('change', () =>
+  safe(() => {
+    const value = $('legend-choice').value;
+    const ink = legendInk();
+    if (value === 'none') updateLegend(undefined);
+    else if (value === 'text') {
+      updateLegend({ kind: 'text', text: 'TEXT', ink });
+      $('legend-text').focus();
+      $('legend-text').select();
+    } else if (value.startsWith('icon:')) updateLegend({ kind: 'icon', id: value.slice(5), ink });
+  }),
+);
+$('legend-text').addEventListener('change', () =>
+  safe(() => {
+    const b = part();
+    if (b?.legend?.kind !== 'text') return;
+    updateLegend({ ...b.legend, text: $('legend-text').value });
+  }),
+);
+$('legend-ink').addEventListener('change', () =>
+  safe(() => {
+    const b = part();
+    if (!b?.legend) return;
+    updateLegend({ ...b.legend, ink: legendInk() });
+  }),
+);
 const colorNames = [
   'Black',
   'Red',

@@ -13,6 +13,10 @@ export interface Panel {
   color: string;
   trim: string;
 }
+export type LegendInk = 'auto' | 'black' | 'white';
+export type ButtonLegend =
+  { kind: 'icon'; id: string; ink: LegendInk } | { kind: 'text'; text: string; ink: LegendInk };
+
 export interface Component {
   id: string;
   kind: ComponentKind;
@@ -25,6 +29,7 @@ export interface Component {
   color: string;
   rim: string;
   hardwareProfileId?: string;
+  legend?: ButtonLegend;
 }
 export interface ComponentGroup {
   id: string;
@@ -83,6 +88,116 @@ export function planningDiameter(part: Component): number {
 
 export function faceScale(kind: ComponentKind): number {
   return isDeckControl(kind) ? 1 : kind === 'stick' ? 0.59 : 0.79;
+}
+
+// Original geometric symbols in a normalized 24-unit face. Only these
+// trusted paths are rendered; imported IDs never become SVG markup.
+const LEGEND_SYMBOLS = Object.freeze({
+  play: { label: 'Start / play', path: 'M-4 -7L7 0L-4 7Z' },
+  coin: { label: 'Coin', path: 'M0 -7A7 7 0 1 0 0 7A7 7 0 1 0 0 -7M0 -4V4' },
+  'player-one': { label: 'Player 1', path: 'M-2 -5L1 -7V7M-3 7H5' },
+  'player-two': { label: 'Player 2', path: 'M-5 -4Q-5 -7 0 -7Q6 -7 5 -2L-5 7H6' },
+  home: { label: 'Home', path: 'M-8 -1L0 -8L8 -1M-5 -3V7H5V-3M-2 7V2H2V7' },
+  pause: { label: 'Pause', path: 'M-5 -7V7M5 -7V7' },
+  menu: { label: 'Menu', path: 'M-7 -5H7M-7 0H7M-7 5H7' },
+  exit: { label: 'Exit', path: 'M0 -7H-7V7H0M-2 0H8M4 -4L8 0L4 4' },
+  up: { label: 'Up arrow', path: 'M0 7V-7M-6 -1L0 -7L6 -1' },
+  down: { label: 'Down arrow', path: 'M0 -7V7M-6 1L0 7L6 1' },
+  left: { label: 'Left arrow', path: 'M7 0H-7M-1 -6L-7 0L-1 6' },
+  right: { label: 'Right arrow', path: 'M-7 0H7M1 -6L7 0L1 6' },
+  plus: { label: 'Plus', path: 'M-7 0H7M0 -7V7' },
+  minus: { label: 'Minus', path: 'M-7 0H7' },
+  'volume-up': { label: 'Volume up', path: 'M-8 -3H-5L-1 -7V7L-5 3H-8ZM2 0H8M5 -3V3' },
+  'volume-down': { label: 'Volume down', path: 'M-8 -3H-5L-1 -7V7L-5 3H-8ZM2 0H8' },
+  power: { label: 'Power', path: 'M0 -8V0M-4 -5A7 7 0 1 0 4 -5' },
+  service: {
+    label: 'Service / settings',
+    path: 'M-2 -7H2L3 -4L6 -4L8 0L6 3H3L2 7H-2L-3 3H-6L-8 0L-6 -4H-3ZM0 -2A2 2 0 1 0 0 2A2 2 0 1 0 0 -2',
+  },
+} satisfies Record<string, { label: string; path: string }>);
+
+export function legendSymbols(): { id: string; label: string }[] {
+  return Object.entries(LEGEND_SYMBOLS).map(([id, symbol]) => ({ id, label: symbol.label }));
+}
+
+function findLegend(id: string): { label: string; path: string } | undefined {
+  return Object.hasOwn(LEGEND_SYMBOLS, id)
+    ? Object.entries(LEGEND_SYMBOLS).find(([key]) => key === id)?.[1]
+    : undefined;
+}
+
+function normalizeLegend(value: unknown): ButtonLegend {
+  if (!isRecord(value)) throw Error('Invalid button legend');
+  const ink = value['ink'];
+  if (ink !== 'auto' && ink !== 'black' && ink !== 'white') throw Error('Invalid legend ink');
+  if (value['kind'] === 'icon') {
+    const id = value['id'];
+    if (typeof id !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || id.length > 40)
+      throw Error('Invalid legend symbol');
+    return { kind: 'icon', id, ink };
+  }
+  const text = value['text'];
+  if (
+    value['kind'] !== 'text' ||
+    typeof text !== 'string' ||
+    !/^[ -~]{1,8}$/.test(text) ||
+    !text.trim()
+  )
+    throw Error('Enter 1 to 8 printable ASCII characters for a button legend.');
+  return { kind: 'text', text, ink };
+}
+
+// Choose the higher WCAG contrast against the actual face color, not the
+// interface theme. User-selected black or white remains explicit.
+export function legendColor(part: Component): string {
+  if (part.legend?.ink === 'black') return '#000000';
+  if (part.legend?.ink === 'white') return '#ffffff';
+  const channels = [1, 3, 5]
+    .map((i) => parseInt(part.color.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  const luminance = 0.2126 * at(channels, 0) + 0.7152 * at(channels, 1) + 0.0722 * at(channels, 2);
+  return luminance > Math.sqrt(0.05 * 1.05) - 0.05 ? '#000000' : '#ffffff';
+}
+
+export type LegendArtwork =
+  | { kind: 'path'; path: string; color: string }
+  | { kind: 'text'; text: string; size: number; color: string };
+
+export function legendArtwork(part: Component): LegendArtwork | undefined {
+  const legend = part.legend;
+  if (!legend || !isButtonControl(part.kind)) return undefined;
+  const color = legendColor(part);
+  if (legend.kind === 'text')
+    return { kind: 'text', text: legend.text, size: Math.min(8, 16 / legend.text.length), color };
+  const symbol = findLegend(legend.id);
+  return symbol ? { kind: 'path', path: symbol.path, color } : undefined;
+}
+
+export function legendDescription(part: Component): string | undefined {
+  const legend = part.legend;
+  if (!legend) return undefined;
+  return legend.kind === 'text'
+    ? legend.text
+    : (findLegend(legend.id)?.label ?? 'Unknown symbol (' + legend.id + ')');
+}
+
+export function setButtonLegend(
+  design: Design,
+  partId: string,
+  legend: ButtonLegend | undefined,
+): Design {
+  const part = design.parts.find((p) => p.id === partId);
+  if (!part || !isButtonControl(part.kind)) throw Error('Select a button to edit its face legend.');
+  return normalizeDesign({
+    ...design,
+    parts: design.parts.map((p) => {
+      if (p.id !== partId) return p;
+      const next = { ...p };
+      if (legend === undefined) delete next.legend;
+      else next.legend = legend;
+      return next;
+    }),
+  });
 }
 
 export const COLORS = [
@@ -206,6 +321,9 @@ export function normalizeDesign(raw: unknown): Design {
     ids.add(partId);
     const diameter = number(p['diameter'], 0.25, 8, 'visible diameter');
     const reference = p['hardwareProfileId'];
+    const legend = p['legend'];
+    if (legend !== undefined && !isButtonControl(p['kind']))
+      throw Error('Only buttons support face legends');
     if (
       reference !== undefined &&
       (!isButtonControl(p['kind']) ||
@@ -228,6 +346,7 @@ export function normalizeDesign(raw: unknown): Design {
       color: color(p['color']),
       rim: color(p['rim']),
       ...(reference === undefined ? {} : { hardwareProfileId: reference }),
+      ...(legend === undefined ? {} : { legend: normalizeLegend(legend) }),
     };
   });
   const rawGroups = raw['groups'] === undefined ? [] : raw['groups'];
@@ -697,6 +816,39 @@ const esc = (s: unknown): string =>
   String(s)
     .replace(/[\uD800-\uDFFF\uFFFE\uFFFF]/gu, '\uFFFD')
     .replace(/[&<>"']/g, (c) => xmlEntities[c] ?? c);
+function svgLegend(part: Component): string {
+  const art = legendArtwork(part);
+  if (!art) return '';
+  const scale = ((part.diameter / 2) * faceScale(part.kind)) / 12;
+  const drawing =
+    art.kind === 'path'
+      ? '<path d="' +
+        art.path +
+        '" fill="none" stroke="' +
+        art.color +
+        '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
+      : '<text x="0" y="' +
+        art.size * 0.34 +
+        '" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="' +
+        art.size +
+        '" fill="' +
+        art.color +
+        '">' +
+        esc(art.text) +
+        '</text>';
+  return (
+    '<g data-legend="true" transform="translate(' +
+    part.x +
+    ' ' +
+    part.y +
+    ') scale(' +
+    scale +
+    ')">' +
+    drawing +
+    '</g>'
+  );
+}
+
 export function svgDocument(raw: unknown, mode: DrawingMode = 'layout'): string {
   const d = normalizeDesign(raw),
     p = d.panel,
@@ -778,7 +930,9 @@ export function svgDocument(raw: unknown, mode: DrawingMode = 'layout'): string 
         r * faceScale(b.kind) +
         '" fill="' +
         b.color +
-        '"/></g>'
+        '"/>' +
+        svgLegend(b) +
+        '</g>'
       );
     })
     .join('\n');

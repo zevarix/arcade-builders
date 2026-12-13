@@ -29,6 +29,12 @@ Select an action or auxiliary button and choose **Choose hardware reference**. S
 
 You can edit the dimensions afterward. If they differ from the known reference, the inspector flags the difference. **Clear reference** removes the reference ID while keeping your dimensions. Saved dimensions are never silently recalculated, even if a catalog record changes. A reference with an unknown ID remains visible but inert. See the [hardware profile library](../../reference/hardware-profiles/) for sources and limits.
 
+## Button-face symbols and legends
+
+Select an action or auxiliary button. In **Button face**, choose a built-in symbol, such as Start, Coin, Player 1/2, Home, Pause, Menu, Exit, an arrow, volume or power. Or choose **Custom text** and enter one to eight printable ASCII characters. The preview shows the selected button's actual face and rim colors. Auto contrast picks black or white against the face; you can override it with either color. Choose **None** to remove the legend.
+
+Each choice is an undoable edit. Legends are decorative only: the component name, positions, dimensions, hardware reference and electrical mapping do not change. The layout canvas and SVG/PNG layout exports show the artwork; Hole centers and drilling exports do not. The PDF schedule identifies the legend separately from the component name. Save JSON to retain legends.
+
 ## Move accurately
 
 Drag a component with a pointer, or focus it and use the arrow keys. Shift + arrow moves in larger increments. Grid snap applies to pointer movement. For precise measurements, enter X and Y in the inspector. A grouped component moves its group when you change its center.

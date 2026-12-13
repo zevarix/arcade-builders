@@ -1114,3 +1114,81 @@ void test('trackball and spinner placement preserves legacy autosaves and export
     await context.close();
   }
 });
+
+void test('button legend picker previews and persists decorative icons and text without changing drilling geometry', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    await change(page, 'width', 20);
+    await page.locator('#part-list').selectOption('b1');
+    const before = await stored(page);
+    const face = page.locator('#layout [data-id="b1"]');
+    assert.equal(await page.locator('#legend-choice option').count(), 20);
+    await page.locator('#legend-choice').selectOption('icon:play');
+    assert.equal(await face.locator('[data-legend] path').count(), 1);
+    assert.equal(await page.locator('#legend-preview [data-legend] path').count(), 1);
+    assert.deepEqual(component(await stored(page), 'b1').legend, {
+      kind: 'icon',
+      id: 'play',
+      ink: 'auto',
+    });
+    const compare = component(await stored(page), 'b1');
+    const { legend: ignored, ...geometry } = compare;
+    assert.ok(ignored);
+    assert.deepEqual(geometry, component(before, 'b1'));
+    await page.locator('#legend-ink').selectOption('white');
+    assert.equal(await face.locator('[data-legend] path').getAttribute('stroke'), '#ffffff');
+    await page.locator('#legend-choice').selectOption('text');
+    await page.locator('#legend-text').fill('<&>!');
+    await page.locator('#legend-text').press('Tab');
+    assert.equal(await face.locator('[data-legend] text').textContent(), '<&>!');
+    const download = page.waitForEvent('download');
+    await page.locator('#export').click();
+    assert.match(await readFile(await (await download).path(), 'utf8'), /&lt;&amp;&gt;!/);
+    const pngDownload = page.waitForEvent('download');
+    await page.locator('#export-png').click();
+    assert.equal(
+      (await readFile(await (await pngDownload).path())).subarray(1, 4).toString(),
+      'PNG',
+    );
+    await page.locator('#view').selectOption('drill');
+    assert.equal(await face.locator('[data-legend]').count(), 0);
+    const drillDownload = page.waitForEvent('download');
+    await page.locator('#export').click();
+    assert.doesNotMatch(await readFile(await (await drillDownload).path(), 'utf8'), /data-legend/);
+    await page.locator('#view').selectOption('layout');
+    await page.reload();
+    await page.locator('.component').first().waitFor();
+    assert.equal(await page.locator('#legend-text').inputValue(), '<&>!');
+    await page.locator('#legend-choice').selectOption('none');
+    assert.equal(component(await stored(page), 'b1').legend, undefined);
+    await page.locator('#undo').click();
+    assert.equal(await face.locator('[data-legend] text').textContent(), '<&>!');
+    await page.locator('#duplicate').click();
+    const copy = component(await stored(page), await page.locator('#part-list').inputValue());
+    assert.deepEqual(copy.legend, { kind: 'text', text: '<&>!', ink: 'white' });
+    await page.locator('#part-list').selectOption('stick');
+    assert.equal(await page.locator('#legend-controls').isVisible(), false);
+    await page.locator('#part-list').selectOption('coin');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('#legend-choice').selectOption('icon:coin');
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true,
+    );
+    await checkAccessibility(page, 'button legend picker mobile');
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure(context.pages());
+    throw error;
+  } finally {
+    await context.close();
+  }
+});

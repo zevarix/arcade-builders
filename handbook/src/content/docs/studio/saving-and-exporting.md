@@ -9,7 +9,7 @@ The studio saves the current design automatically in browser storage. It reports
 
 ## Keep a portable project
 
-Click **Save JSON** and store the file with your project. Open it later using **Open design**. The file contains panel geometry, controls, any optional button reference IDs and groups. Exact saved dimensions remain authoritative. Older version-one files without group metadata can still be opened.
+Click **Save JSON** and store the file with your project. Open it later using **Open design**. The file contains panel geometry, controls, any optional button reference IDs, decorative face legends and groups. Older editors may discard legend metadata if they resave a newer file; keep the original JSON. Exact saved dimensions remain authoritative. Older version-one files without group metadata can still be opened.
 
 One active local design is retained per browser and origin. A version-two design is saved in a separate slot from the older version-one snapshot, so an older editor cannot overwrite the extended geometry. Intentionally returning to version one replaces the active extended save; keep JSON backups of both projects. Private browsing, clearing site data, using a different browser, or changing from a GitHub Pages address to a custom domain may isolate or erase local saves. Multiple open tabs share the save; the last committed edit wins. Keep separate JSON files when working on several designs.
 
@@ -24,7 +24,7 @@ One active local design is retained per browser and origin. A version-two design
 
 The PDF includes visible layout warnings and individual documented button-reference limitations (including unknown or changed references and panel thickness comparisons). These are provisional planning notes, not a qualification of physical fit.
 
-The selected canvas view determines the SVG and PNG drawing style. Version-two drilling views omit unknown openings rather than create a hole; exported drawings identify their provisional scope. PDF schedules retain those component centers and mark the opening Unknown. Mounting patterns, underside clearances and noncircular cuts are not generated. The PDF is a separate top-panel plan, not a complete enclosure cut list. Some labels outside its built-in font's supported character set may show replacement characters; original labels remain in JSON. SVG and PNG retain valid Unicode labels, but replace code points that cannot be represented in valid XML.
+The selected canvas view determines the SVG and PNG drawing style. Button-face legends are included only in the appearance view and its exports. The PDF component schedule names the legend but does not use it as a drilling mark. Version-two drilling views omit unknown openings rather than create a hole; exported drawings identify their provisional scope. PDF schedules retain those component centers and mark the opening Unknown. Mounting patterns, underside clearances and noncircular cuts are not generated. The PDF is a separate top-panel plan, not a complete enclosure cut list. Some labels outside its built-in font's supported character set may show replacement characters; original labels remain in JSON. SVG and PNG retain valid Unicode labels, but replace code points that cannot be represented in valid XML.
 
 ## Before printing or cutting
 
