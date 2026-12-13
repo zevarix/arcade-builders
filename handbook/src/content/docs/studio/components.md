@@ -23,14 +23,14 @@ Drag a component with a pointer, or focus it and use the arrow keys. Shift + arr
 
 To edit a controller without a pointer:
 
-1. Tab through the page until focus reaches the control list or canvas.
-2. Tab to a component in the control list and activate it.
-3. Use an arrow key to move the focused component. Hold Shift while pressing an arrow key for a larger movement.
-4. Open the inspector with the keyboard and enter the X and Y center measurements for precise placement.
-5. To remove the component, focus **Remove** in the inspector. The control is removed, while the rest of the design and any other group members remain in place.
-6. Use undo or redo to reverse or restore a design change, or save JSON to keep a permanent backup.
+1. Press Tab until focus reaches the **Select component** control list. This is a native select: use Up and Down to choose a component. These keys change the selection; they do not move the component.
+2. Press Tab to reach the canvas component. Press Enter or Space to select it.
+3. With the canvas component focused, use an arrow key to move it. Hold Shift while pressing an arrow key for a larger movement.
+4. The inspector is already available for the selected component. Tab to its X or Y field, enter the new center measurement, then move focus away from the field to commit it.
+5. To remove the component, Tab to **Remove** in the inspector and press Enter or Space to activate it. The control is removed, while the rest of the design remains in place.
+6. Use the **Undo** or **Redo** buttons to reverse or restore a design change, or save JSON to keep a permanent backup.
 
-For group changes, select the group in the Groups inspector and use the same arrow-key and measurement controls. The group translates together; layout presets can realign only the action buttons in that group.
+To create a group, first choose an ungrouped component in the control list, then focus **+ Group** and press Enter or Space. That component becomes the initial member, and focus moves to the group name field. To work with an existing group, focus the group selector and use Up or Down to choose it; selecting a group does not move it. Tab to the membership checkboxes and press Space to add or remove components. Then focus a grouped component on the canvas and move it with the arrow keys, or change that member's X or Y field in the inspector. Moving a member translates all group members together.
 
 Keyboard support is limited to the controls documented above. Layout previews, dragging, pointer-only gestures and screen-reader operation are not covered by this workflow. The app does not announce a screen-reader-compatible model of every canvas position.
 
