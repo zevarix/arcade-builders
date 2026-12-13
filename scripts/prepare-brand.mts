@@ -1,16 +1,16 @@
 // Reproduce the web-ready brand assets without modifying the approved source kit.
-// Run with Node.js and sharp 0.34.5 installed in a temporary tools directory:
-// node scripts/prepare-brand.mts /absolute/path/to/node_modules/sharp
+// Run after npm ci with the pinned development dependency:
+// node scripts/prepare-brand.mts
 import sharp from 'sharp';
 import type { OverlayOptions } from 'sharp';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, cp } from 'node:fs/promises';
 
 function at<T>(values: readonly T[], index: number): T {
   const value = values[index];
   if (value === undefined) throw Error('Invalid image index');
   return value;
 }
-if (sharp.versions.sharp !== '0.34.5') throw Error('Expected sharp 0.34.5');
+if (sharp.versions.sharp !== '0.35.5') throw Error('Expected sharp 0.35.5');
 await mkdir('brand/web', { recursive: true });
 const names = ['logo-full-color', 'logo-black', 'logo-white'];
 const originals: string[] = [],
@@ -108,3 +108,12 @@ await sharp({
   .composite(thumbs)
   .jpeg({ quality: 85 })
   .toFile('brand/web/edge-review.jpg');
+
+// Small square browser icon derived from the approved mark; no cropping or recoloring.
+await sharp('brand/web/logo-full-color.png')
+  .resize(64, 64, { fit: 'contain', background: '#0b1020' })
+  .flatten({ background: '#0b1020' })
+  .png({ compressionLevel: 9 })
+  .toFile('brand/web/favicon.png');
+await mkdir('handbook/public', { recursive: true });
+await cp('brand/web/favicon.png', 'handbook/public/favicon.png');

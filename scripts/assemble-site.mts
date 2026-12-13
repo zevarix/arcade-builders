@@ -17,6 +17,7 @@ const assets = [
   'vendor/PDF-LIB-LICENSE.md',
   'vendor/PDF-LIB-DEPENDENCY-LICENSES.md',
   'brand/web/logo-full-color.webp',
+  'brand/web/favicon.png',
   'brand/social-preview.jpg',
 ];
 if (!(await stat(resolve(root, 'handbook/dist/index.html'))).isFile())

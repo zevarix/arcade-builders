@@ -6,7 +6,10 @@ import { readdir, readFile, stat, mkdtemp, rm } from 'node:fs/promises';
 import { resolve, relative, sep, extname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { chromium } from 'playwright';
+import { browserEngine } from '../tests/browser-engine.mts';
+import { checkAccessibility } from '../tests/accessibility.mts';
+import { captureFailure } from '../tests/browser-diagnostics.mts';
+import { checkAssetBudget } from './asset-budget.mts';
 import { normalizeDesign } from '../.build/editor/model.mjs';
 import { required, record, array } from '../tests/tooling-helpers.mts';
 import { monetization, validateMonetization } from '../config/monetization.mts';
@@ -34,6 +37,7 @@ const assembled = spawnSync(process.execPath, ['scripts/assemble-site.mts', outp
   stdio: 'inherit',
 });
 if (assembled.status !== 0) throw Error('Static site assembly failed');
+await checkAssetBudget(output);
 
 async function walk(dir: string): Promise<string[]> {
   const files: string[] = [];
@@ -92,9 +96,10 @@ void test('combined Pages build has working handbook navigation, local assets an
   const address = server.address();
   assert.ok(address && typeof address !== 'string');
   const origin = 'http://127.0.0.1:' + address.port;
-  const browser = await chromium.launch();
+  const browser = await browserEngine.launch();
   try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+    const page = await context.newPage();
     const errors: string[] = [],
       badAssets: string[] = [],
       unexpectedRequests: string[] = [];
@@ -110,6 +115,11 @@ void test('combined Pages build has working handbook navigation, local assets an
     await page.goto(origin + mount + '/');
     await page.locator('.component').first().waitFor();
     assert.equal(await page.title(), 'Arcade Builders — Arcade Stick Layout Designer');
+    const favicon = await page.locator('link[rel~="icon"]').getAttribute('href');
+    assert.equal(
+      (await page.request.get(new URL(required(favicon), page.url()).href)).status(),
+      200,
+    );
     const publicRoot = mount
       ? 'https://zevarix.github.io/arcade-builders/'
       : 'https://arcade.builders/';
@@ -207,6 +217,10 @@ void test('combined Pages build has working handbook navigation, local assets an
       assert.equal(required(response).status(), 200, route);
       const h1 = page.locator('main h1');
       assert.equal(await h1.count(), 1, route);
+      const icon = required(await page.locator('link[rel~="icon"]').getAttribute('href'));
+      const iconResponse = await page.request.get(new URL(icon, page.url()).href);
+      assert.equal(iconResponse.status(), 200, route + ' favicon');
+      assert.match(iconResponse.headers()['content-type'] ?? '', /image\/png/);
       assert.equal(
         await page.locator('link[rel=canonical]').getAttribute('href'),
         'https://' + (mount ? 'zevarix.github.io' : 'arcade.builders') + route,
@@ -291,6 +305,7 @@ void test('combined Pages build has working handbook navigation, local assets an
       });
     await appearance.selectOption('light');
     const light = await colors();
+    await checkAccessibility(page, 'handbook home light');
     assert.equal(light.mode, 'light');
     assert.equal(light.header, 'rgb(11, 16, 32)');
     assert.match(light.headerScheme, /dark/);
@@ -299,6 +314,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.equal(light.sidebar, 'rgb(247, 247, 244)');
     await appearance.selectOption('dark');
     const dark = await colors();
+    await checkAccessibility(page, 'handbook home dark');
     assert.equal(dark.mode, 'dark');
     for (const key of [
       'header',
@@ -335,6 +351,7 @@ void test('combined Pages build has working handbook navigation, local assets an
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       true,
     );
+    await checkAccessibility(page, 'handbook guide mobile');
     const menu = page.locator('.sl-menu-button');
     assert.equal(await menu.isVisible(), true);
     assert.equal(
@@ -368,6 +385,9 @@ void test('combined Pages build has working handbook navigation, local assets an
         mount +
         '/',
     );
+  } catch (error) {
+    await captureFailure(browser.contexts().flatMap((c) => c.pages()));
+    throw error;
   } finally {
     await browser.close();
     await new Promise<void>((resolve, reject) =>

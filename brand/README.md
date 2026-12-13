@@ -38,9 +38,11 @@ brand surface, independently of the selected Zevarix Themes palette.
 See [the comparison sheet](web/edge-review.jpg) for original and cleaned
 composites against light and dark backgrounds.
 
-To regenerate the derivatives, run npm ci to install the pinned sharp 0.34.5 development dependency, then run:
+To regenerate the derivatives, run npm ci to install the pinned sharp 0.35.5 development dependency, then run:
 
     node scripts/prepare-brand.mts
 
 The supplied social-preview.jpg is served as social-card metadata. The
 original banner is used in the repository README.
+
+The generated 64×64 PNG favicon contains the existing full-color mark on its midnight surface, without cropping. The generator copies it into the handbook public assets so standalone development and the combined site use the same icon.

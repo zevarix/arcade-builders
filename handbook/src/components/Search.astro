@@ -1,0 +1,13 @@
+---
+import DefaultSearch from '@astrojs/starlight/components/Search.astro';
+---
+
+<DefaultSearch {...Astro.props} />
+
+<style is:global>
+  /* The default accessible name is "Search". Keep the visible label identical.
+     The native keyboard shortcut and aria-keyshortcuts remain available. */
+  site-search button[data-open-modal] > kbd {
+    display: none !important;
+  }
+</style>

@@ -87,3 +87,7 @@ MIT licensed.
 ## Funding, SEO and agents
 
 The combined Pages build publishes a root sitemap, robots.txt, llms.txt, a JSON schema and a validated example project. See [funding and discovery](docs/MONETIZATION.md) for the static sponsor placement, AdSense verification-only setup and the separate gates for serving ads. The editor and handbook have no ad-serving or tracking scripts.
+
+## Quality and release readiness
+
+See [automated quality checks](docs/QUALITY.md), [maintenance and security](docs/MAINTENANCE.md), and [release preparation](docs/RELEASES.md). The project uses GitHub-native security scanning, reviewed dependency updates, and strict TypeScript CI.

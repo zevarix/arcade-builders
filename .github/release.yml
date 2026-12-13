@@ -1,0 +1,18 @@
+changelog:
+  exclude:
+    labels:
+      - duplicate
+      - invalid
+  categories:
+    - title: Security and dependency maintenance
+      labels: [security, dependencies]
+    - title: Controller studio
+      labels: ['area: studio']
+    - title: Hardware and measurement research
+      labels: ['area: hardware']
+    - title: Handbook and documentation
+      labels: ['area: handbook', documentation]
+    - title: Community and maintenance
+      labels: [community, maintenance, 'area: ci']
+    - title: Other changes
+      labels: ['*']

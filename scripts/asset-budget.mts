@@ -1,0 +1,40 @@
+import { stat } from 'node:fs/promises';
+import { join } from 'node:path';
+import assert from 'node:assert/strict';
+
+// Uncompressed file budgets are deterministic, unlike wall-clock timing on shared CI.
+const initialAssets = [
+  'index.html',
+  'styles.css',
+  'app.mjs',
+  'model.mjs',
+  'exports.mjs',
+  'editor/appearance.mjs',
+  'editor/canvas.mjs',
+  'editor/dom.mjs',
+  'editor/downloads.mjs',
+  'editor/history.mjs',
+  'editor/layout-dialog.mjs',
+  'editor/storage.mjs',
+  'vendor/themes.css',
+  'vendor/themes.mjs',
+  'brand/web/logo-full-color.webp',
+  'brand/web/favicon.png',
+];
+export async function checkAssetBudget(output: string): Promise<void> {
+  let initial = 0;
+  for (const path of initialAssets) initial += (await stat(join(output, path))).size;
+  const pdf = (await stat(join(output, 'vendor/pdf-lib.min.js'))).size;
+  console.log(
+    JSON.stringify({
+      assetBudget: {
+        initialEditorBytes: initial,
+        initialLimit: 600 * 1024,
+        pdfBytes: pdf,
+        pdfLimit: 600 * 1024,
+      },
+    }),
+  );
+  assert.ok(initial <= 600 * 1024, 'Initial editor assets exceed 600 KiB uncompressed');
+  assert.ok(pdf <= 600 * 1024, 'Lazy PDF bundle exceeds 600 KiB uncompressed');
+}

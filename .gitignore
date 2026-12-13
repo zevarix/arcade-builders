@@ -10,3 +10,5 @@ _site/
 
 # Compiled TypeScript editor modules
 .build/
+
+release-candidate/

@@ -31,3 +31,7 @@ The owner retains administration and can modify or disable a misconfigured repos
 GitHub issues own implementation; milestones define readiness/release boundaries. Discussions host questions, ideas and showcases. The Starlight handbook is canonical; the wiki is an index of curated community resources, not a parallel engineering state store.
 
 Labels are routing aids, not authority or commitments. Review new reports for duplicates, quality, privacy and scope. Mark a starter issue only when it has a small, independently useful scope. No automated stale issue closures, mass pings or review approval. See [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+## Quality and release preparation
+
+See [automated product quality](QUALITY.md) and [release preparation](RELEASES.md). Review actual browser, accessibility, live-site and supply-chain results. Candidate archives are review artifacts, not tags or published releases; require current publication authority.

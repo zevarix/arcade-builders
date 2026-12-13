@@ -1,0 +1,21 @@
+# Automated product quality
+
+## Baseline and gates
+
+Validate retains the required `test` check and runs Chromium on every PR with strict TypeScript, lint and formatting, model/export tests and both Pages base paths. Cross-browser quality adds Firefox and WebKit on standard GitHub-hosted runners. They exercise the existing editor and handbook suites, including narrow viewports and touch emulation; Firefox does not support the Playwright isMobile setting. These are engine tests, not physical-device Safari certification.
+
+The initial Chromium model/export unit coverage baseline is 97.14% lines, 86.57% branches and 98.73% functions. The coverage regression limits are 95%, 84% and 95% respectively. The remaining uncovered PNG rendering paths are exercised in browser tests; Node coverage is not whole-application browser coverage. Review missed paths before tightening limits.
+
+Axe checks default editor light/dark, the group layout dialog, handbook home light/dark, and a mobile handbook guide. Automated violations fail the check. Incomplete rules need manual assessment, especially contrast on dynamic SVG and across all 122 palettes. No WCAG conformance claim follows from a green scan. Existing keyboard, pointer, touch, export and saved-design tests remain in place.
+
+Measure actual static assets rather than enforce unstable shared-runner timing: the initial editor asset allowlist has a 600 KiB uncompressed budget and the lazy PDF library has a separate 600 KiB limit. Both assembled site-base tests enforce these budgets. Adjust only after reviewing the measured baseline and the value of a change. Failure screenshots from isolated test contexts are retained for five days in Actions; no user projects or real personal data.
+
+## Public site health
+
+The public-site workflow runs after a successful main Validate workflow, daily, and on manual dispatch. It reads trusted main only, not artifacts of another workflow. It checks the actual public sitemap, robots, llms.txt, design example, canonical routes, rendered editor and handbook search. Secure runs additionally verify a locally saved group in a fresh isolated browser and HTTP/www redirects.
+
+Issue #3 owns the certificate cutover. If that issue remains open and TLS fails specifically for a certificate error, the check explicitly reports HTTPS as blocked and performs a separate read-only HTTP check of public content. It never ignores TLS errors or sends designs over HTTP. Once #3 closes, HTTPS failure fails the smoke check. No automated issue creation or repeated comments.
+
+A daily or manual source audit checks a rotating six-link batch from the curated handbook source register. Only HTTPS requests are used, with limited redirects to the register's approved hosts, bounded timeouts, pacing and confirmation of hard 404/410 responses. Timeout/rate-limit/403 responses are inconclusive; confirmed missing sources fail the check for maintainer review. This is not a license, accuracy or manufacturer-availability audit.
+
+See the corresponding Actions run summaries for actual results. A green build without a successful deployment smoke is not proof of a working website.

@@ -1,0 +1,47 @@
+name: Public site health
+on:
+  workflow_run:
+    workflows: [Validate]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '17 8 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: read
+concurrency:
+  group: public-site-health
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.repository == 'zevarix/arcade-builders' && github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Only trusted current main; never consume artifacts from workflow_run.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22.23.4'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Verify the deployed website
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          state=$(gh issue view 3 --json state --jq .state)
+          export ALLOW_PENDING_TLS=0
+          if [ "$state" = OPEN ]; then export ALLOW_PENDING_TLS=1; fi
+          npm run check:site 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Check a rotating batch of cited sources
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          set -euo pipefail
+          npm run check:sources 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

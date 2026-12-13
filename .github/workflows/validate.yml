@@ -23,6 +23,7 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm test
+      - run: npm run test:coverage
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
       - name: Validate handbook on GitHub project path
@@ -40,6 +41,14 @@ jobs:
         run: |
           npm --prefix handbook run build
           npm run test:handbook
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure()
+        with:
+          name: chromium-failures
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 5
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

@@ -6,7 +6,7 @@
   "description": "Measured SVG arcade controller planner",
   "scripts": {
     "start": "npm run build:editor && node scripts/serve.mts",
-    "test": "npm run typecheck && node --test model.test.mts exports.test.mts",
+    "test": "npm run typecheck && node --test model.test.mts exports.test.mts site-health.test.mts",
     "test:browser": "npm run build:editor && node --test browser.test.mts",
     "test:all": "npm test && npm run test:browser",
     "test:handbook": "npm run build:editor && node --test scripts/test-handbook.mts",
@@ -15,9 +15,13 @@
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix --max-warnings 0",
     "format": "prettier --write \"**/*.{js,mjs,cjs,ts,mts,astro,css,html,json,yml,yaml}\"",
-    "format:check": "prettier --check \"**/*.{js,mjs,cjs,ts,mts,astro,css,html,json,yml,yaml}\""
+    "format:check": "prettier --check \"**/*.{js,mjs,cjs,ts,mts,astro,css,html,json,yml,yaml}\"",
+    "test:coverage": "npm run build:editor && node --test --experimental-test-coverage --test-coverage-include='.build/editor/model.mjs' --test-coverage-include='.build/editor/exports.mjs' --test-coverage-lines=95 --test-coverage-branches=84 --test-coverage-functions=95 model.test.mts exports.test.mts",
+    "check:site": "npm run build:editor && node scripts/site-health.mts",
+    "check:sources": "npm run build:editor && node scripts/site-health.mts --sources"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@eslint/js": "10.0.1",
     "@types/node": "22.20.8",
     "eslint": "10.17.0",
@@ -27,7 +31,7 @@
     "playwright": "1.63.0",
     "prettier": "3.10.2",
     "prettier-plugin-astro": "1.1.2",
-    "sharp": "0.34.5",
+    "sharp": "0.35.5",
     "typescript": "6.0.3",
     "typescript-eslint": "8.75.0"
   },
