@@ -270,6 +270,8 @@ function fields() {
   }
   list.value = selected ?? '';
   $('part-inspector').hidden = !b;
+  for (const id of ['list-focus-canvas', 'inspector-focus-canvas', 'edit-selected'] as const)
+    $(id).disabled = !b;
   if (b) {
     $('part-heading').textContent = b.label;
     $('part-name').value = b.label;
@@ -311,6 +313,12 @@ function select(id: string | null, focus = false): void {
   }
   updateGroupOutlines();
   updateRemoveButton();
+}
+function focusInspector(id: string | null): void {
+  if (!design.parts.some((p) => p.id === id)) return;
+  select(id);
+  $('part-inspector').open = true;
+  $('part-name').focus();
 }
 function changePart(changes: Partial<Component>, message?: string): void {
   if (!part()) return;
@@ -358,6 +366,9 @@ $('design-title').addEventListener('keydown', (event) => {
   }
 });
 $('part-list').addEventListener('change', () => select($('part-list').value));
+for (const id of ['list-focus-canvas', 'inspector-focus-canvas'] as const)
+  $(id).addEventListener('click', () => select(selected, true));
+$('edit-selected').addEventListener('click', () => focusInspector(selected));
 $('group-list').addEventListener('change', () => {
   activeGroup = $('group-list').value || null;
   groupFields();
@@ -686,6 +697,11 @@ svg.addEventListener('lostpointercapture', (e) => finishDrag(e));
 svg.addEventListener('keydown', (e) => {
   const g = componentTarget(e);
   if (!g) return;
+  if (e.key === 'F2' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+    e.preventDefault();
+    focusInspector(g.dataset['id'] ?? null);
+    return;
+  }
   if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault();
     select(g.dataset['id'] ?? null, true);

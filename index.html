@@ -192,6 +192,7 @@
                 </select></label
               >
               <label class="check"><input id="grid" type="checkbox" checked /> Grid</label>
+              <button id="edit-selected" type="button">Edit selected</button>
               <button id="panel-pockets" type="button" hidden>Panel pockets</button>
               <button id="connect-pockets" type="button" hidden>Connect pockets</button>
             </div>
@@ -272,8 +273,11 @@
                   <button id="add-trackball" type="button">+ Trackball</button>
                   <button id="add-spinner" type="button">+ Spinner</button>
                 </div>
-                <label class="sr-only" for="part-list">Select component</label
-                ><select id="part-list" size="5"></select>
+                <div class="component-list-row">
+                  <label class="sr-only" for="part-list">Select component</label>
+                  <select id="part-list" size="5"></select>
+                  <button id="list-focus-canvas" type="button">Focus on canvas</button>
+                </div>
               </div>
             </details>
             <details id="arrangement-inspector" class="inspector-section group-inspector">
@@ -327,8 +331,16 @@
                   <label>Face color <input id="part-color" type="color" /></label
                   ><label>Rim color <input id="part-rim" type="color" /></label>
                 </div>
-                <div id="swatches" class="swatches" aria-label="Quick component colors"></div>
+                <div
+                  id="swatches"
+                  class="swatches"
+                  role="group"
+                  aria-label="Quick component colors"
+                ></div>
                 <p id="part-group" class="group-hint" hidden></p>
+                <button id="inspector-focus-canvas" class="focus-canvas" type="button">
+                  Focus on canvas
+                </button>
                 <div class="fields">
                   <label class="wide">Name <input id="part-name" maxlength="60" /></label
                   ><label>X <input id="part-x" type="number" /></label

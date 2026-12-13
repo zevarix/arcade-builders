@@ -15,6 +15,12 @@ The studio is the working surface where you design the controller's top panel. I
 - The right inspector (below the drawing on narrow screens) has independently collapsible Enclosure, Components, Arrangement and Selected component sections. Select their headers to expand or collapse them; the browser remembers your choices. Enclosure and Arrangement start collapsed, while Components and Selected component start open. Face and rim colors are at the top of the selected component section. Selecting a different control or adding one opens that section.
 - The project actions open or save JSON and export drawings and plans.
 
+## Move focus between canvas and inspector
+
+Choose a control in the component list, then Tab to **Focus on canvas** and activate it with Enter or Space. This focuses that same control on the measured drawing, without moving it. Use arrow keys to nudge it; Shift increases the step.
+
+With a canvas component focused, press **F2** to select it, expand Selected component if necessary, and focus its Name field. The drawing toolbar's **Edit selected** button opens the same inspector. Edit X/Y or other fields normally. From the Name field, Shift + Tab reaches the inspector's **Focus on canvas** button in one step. Activate it to return to the selected drawing object. The focused drawing object uses a solid outline; selection alone uses a dashed outline. These navigation actions do not create design edits or history entries. F2 is handled only on a focused canvas component, not in ordinary inputs.
+
 ## Name the layout
 
 Enter a Layout title at the top of the studio. The name is saved with the design, can be undone, and is used in download filenames and the PDF plan. Leave it blank for an untitled design.

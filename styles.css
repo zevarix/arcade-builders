@@ -300,6 +300,14 @@ button:disabled {
   stroke-width: 0.055;
   stroke-dasharray: 0.14 0.09;
 }
+.component:focus .selection {
+  stroke-dasharray: none;
+  stroke-width: 0.085;
+}
+.focus-canvas {
+  width: 100%;
+  margin: 6px 0 10px;
+}
 .component .selection {
   fill: none;
   stroke: transparent;
@@ -433,7 +441,17 @@ button:disabled {
 .add-actions button {
   white-space: normal;
 }
+.component-list-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 80px;
+  gap: 8px;
+  align-items: end;
+}
+.component-list-row button {
+  min-height: 44px;
+}
 #part-list {
+  min-width: 0;
   width: 100%;
   padding: 6px;
   min-height: 110px;
