@@ -86,6 +86,14 @@ Slagcoin also thanks Paik4Life, Timoe/TMO, Jaxel/Crooked Jester, TheRealNeoGeo, 
 - [OSHA woodworking eTool](https://www.osha.gov/etools/woodworking): tool, dust, noise and finish hazards; follow the actual tool and finish manuals.
 - [Starlight](https://starlight.astro.build/) and [Astro GitHub Pages deployment guide](https://docs.astro.build/en/guides/deploy/github/): this documentation site's implementation.
 
+## Extended control-deck research
+
+- [Ultimarc U-Trak](https://www.ultimarc.com/trackballs-and-spinners/trackballs/u-trak/): official installation instructions and dimensioned top/side illustrations distinguish the nominal ball, alternative trim-dependent openings, underside mounting and housing depth. Mixed-unit callouts need confirmation on the actual mounting stack.
+- [Ultimarc SpinTrak](https://www.ultimarc.com/trackballs-and-spinners/spinners/spintrak/) and [accessories](https://www.ultimarc.com/trackballs-and-spinners/spinner-accessories/): spinner and optional knobs, flyweights and wheel; its dimensional illustration was not retrievable during this pass, so mounting bore and complete envelope are unresolved.
+- [SUZOHAPP trackballs and mounting accessories](https://na.suzohapp.com/products/trackballs/): exact assemblies and mounting plates need separate model-specific evidence; shipping dimensions must not be used as cutout dimensions.
+
+The [control-deck component design proposal](https://github.com/zevarix/arcade-builders/blob/main/docs/CONTROL-DECK-COMPONENTS.md) records this research and a measured model for future trackball and spinner support. These are not yet selectable editor profiles or qualified machining plans.
+
 ## Research still to do
 
 The thirty-one [manufacturer hardware profiles](../hardware-profiles/) use eleven Seimitsu drawings, fourteen official Sanwa product specifications and six Industrias Lorenzo drawings (English revisions 2.0.0 and 3.0.0; individual drawing pages identified in the records), with explicit unknown dimensions and measurement reference planes. The [official OBSC-24 listing](https://www.sanwa-d.shop/shopdetail/000000000176/) conflicts with itself on the hole diameter and is excluded until confirmed. Physical fit, current production revisions, other manufacturers, exact mounting-plate templates, all historical layout variants, detailed cable/board profiles and cabinet cut-list qualification still require evidence. Further investigate the historic contributor and vendor links that have not been recovered. Record the exact revision and evidence for each proposed product specification; when a manufacturer drawing and a physical part differ, surface the discrepancy rather than guessing.
