@@ -196,3 +196,91 @@ test('canvas remove has a touch-sized target and supports removing the last part
     assert.equal(await remove.isVisible(),true);
   }finally{await ctx.close();}
 });
+
+test('named groups move together, preserve membership through saves, and ungroup without moving parts',async()=>{
+  const {page,errors}=await open();
+  const byId=(d,id)=>d.parts.find(p=>p.id===id);
+  const delta=(d,a,b)=>[byId(d,b).x-byId(d,a).x,byId(d,b).y-byId(d,a).y];
+  const sameDelta=(a,b)=>a.forEach((v,i)=>assert.ok(Math.abs(v-b[i])<1e-8));
+  try{
+    await page.locator('#part-list').selectOption('b1');
+    await page.locator('#new-group').click();
+    const name=page.locator('#group-name');
+    await name.fill('Action buttons');await name.press('Tab');
+    for(const id of ['b2','b3','b4','b5','b6'])await page.locator('#group-members input[data-part-id="'+id+'"]').check();
+    let before=await stored(page);
+    assert.equal(before.groups[0].label,'Action buttons');
+    assert.deepEqual(before.groups[0].members,['b1','b2','b3','b4','b5','b6']);
+    assert.equal(await page.locator('.group-outline').count(),1);
+    assert.equal(byId(before,'b1').x,9.4);
+    await page.getByRole('button',{name:'Set face color Blue'}).click();
+    const colored=await stored(page);
+    assert.equal(byId(colored,'b1').color,'#287cc6');
+    assert.deepEqual(colored.parts.filter(p=>p.id!=='b1'),before.parts.filter(p=>p.id!=='b1'));
+    before=colored;
+    await page.locator('[data-id="b3"] circle').first().scrollIntoViewIfNeeded();
+    const b=await page.locator('[data-id="b3"] circle').first().boundingBox();
+    await page.mouse.move(b.x+b.width/2,b.y+b.height/2);
+    await page.mouse.down();
+    await page.mouse.move(b.x+b.width/2-36,b.y+b.height/2+25,{steps:5});
+    await page.mouse.up();
+    let moved=await stored(page);
+    assert.ok(byId(moved,'b3').x<byId(before,'b3').x);
+    for(const id of before.groups[0].members)sameDelta(delta(before,'b1',id),delta(moved,'b1',id));
+    assert.deepEqual(byId(moved,'stick'),byId(before,'stick'));
+    await page.locator('#undo').click();assert.deepEqual(await stored(page),before);
+    await page.locator('#redo').click();assert.deepEqual(await stored(page),moved);
+    await page.locator('#part-list').selectOption('b2');
+    await change(page,'part-x',byId(moved,'b2').x+0.5);
+    let precise=await stored(page);
+    for(const id of before.groups[0].members)sameDelta(delta(moved,'b1',id),delta(precise,'b1',id));
+    assert.ok(Math.abs(byId(precise,'b1').x-byId(moved,'b1').x-.5)<1e-8);
+    await page.locator('#group-members input[data-part-id="b6"]').uncheck();
+    let detached=await stored(page);
+    assert.deepEqual(detached.parts,precise.parts);
+    assert.equal(detached.groups[0].members.includes('b6'),false);
+    await page.locator('[data-id="b1"]').focus();await page.keyboard.press('ArrowDown');
+    let nudged=await stored(page);
+    assert.deepEqual(byId(nudged,'b6'),byId(detached,'b6'));
+    for(const id of detached.groups[0].members)sameDelta(delta(detached,'b1',id),delta(nudged,'b1',id));
+    const downloadReady=page.waitForEvent('download');await page.locator('#save').click();
+    const json=JSON.parse(await readFile(await (await downloadReady).path(),'utf8'));
+    assert.deepEqual(json,nudged);
+    await page.reload();await page.locator('#group-name').waitFor();
+    assert.equal(await page.locator('#group-name').inputValue(),'Action buttons');
+    assert.equal(await page.locator('#group-members input[data-part-id="b6"]').isChecked(),false);
+    await page.locator('#part-list').selectOption('b2');await page.locator('#canvas-remove').click();
+    const removed=await stored(page);assert.equal(removed.groups[0].members.includes('b2'),false);
+    await page.locator('#undo').click();assert.deepEqual(await stored(page),nudged);
+    await page.locator('#ungroup').click();
+    const ungrouped=await stored(page);
+    assert.deepEqual(ungrouped.groups,[]);assert.deepEqual(ungrouped.parts,nudged.parts);
+    await page.locator('#file').setInputFiles({name:'grouped.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(json))});
+    await page.waitForFunction(()=>document.querySelectorAll('.group-outline').length===1&&document.querySelector('#group-name').value==='Action buttons');
+    assert.deepEqual(await stored(page),nudged);
+    assert.deepEqual(errors,[]);
+  }finally{await page.close();}
+});
+
+test('group membership controls support touch and explicit transfer between named groups',async()=>{
+  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  try{
+    const page=await ctx.newPage();await page.goto(url);await page.locator('.component').first().waitFor();
+    await page.locator('#new-group').tap();
+    let d=await stored(page);const first=d.groups[0].id;
+    await page.locator('#group-members input[data-part-id="b2"]').check();
+    await page.locator('#part-list').selectOption('coin');
+    await page.locator('#new-group').tap();
+    d=await stored(page);const second=d.groups[1].id;
+    assert.deepEqual(d.groups[1].members,['coin']);
+    await page.locator('#group-members input[data-part-id="b2"]').locator('..').tap();
+    d=await stored(page);assert.deepEqual(d.groups[0].members,['b1']);assert.deepEqual(d.groups[1].members,['coin','b2']);
+    await page.locator('#group-list').selectOption(first);
+    assert.equal(await page.locator('#group-members input[data-part-id="b2"]').isChecked(),false);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+    const row=await page.locator('#group-members input[data-part-id="b1"]').locator('..').boundingBox();
+    assert.ok(row.height>=44);
+    await page.locator('#group-list').selectOption(second);
+    assert.equal(await page.locator('#group-members input[data-part-id="b2"]').isChecked(),true);
+  }finally{await ctx.close();}
+});
