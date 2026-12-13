@@ -45,16 +45,24 @@ export interface ButtonProfile extends ProfileIdentity {
 
 export interface LeverProfile extends ProfileIdentity {
   readonly kind: 'lever';
-  readonly plate: 'SE' | 'SS';
+  readonly plate: 'SE' | 'SS' | 'VF';
   readonly plateWidthMm: number;
   readonly plateDepthMm: number;
   readonly plateThicknessMm: number;
   readonly roundMountHoleDiameterMm: number;
   // All vertical measures refer to the upper central plate plane shown.
-  readonly upperShaftReference: 'thread-tip' | 'shaft-shoulder';
+  readonly upperShaftReference: 'thread-tip' | 'shaft-shoulder' | 'ball-underside';
   readonly upperShaftReferenceHeightMm: number;
   readonly plateTopToBottomMm: number;
-  readonly shaftThread: 'M6 x 1.0';
+  readonly shaftThread: 'M6 x 1.0' | null;
+  // Partial drawing callouts only: absolute offsets of the indicated round
+  // mounting hole from the shaft centerlines, not signed coordinates or slots.
+  // The side-view span is not a complete moving/installed envelope.
+  readonly mountingCallouts?: {
+    readonly roundHoleAbsXmm: number;
+    readonly roundHoleAbsYmm: number;
+    readonly sideViewSpanMm: number;
+  };
   readonly shaftOpeningDiameterMm: null;
   readonly completeMountPattern: null;
   readonly fullUnderPanelEnvelopeMm: null;
@@ -101,6 +109,55 @@ const leverUnresolved = [
   'Moving underside envelope, connector/harness clearance and physical fit.',
   'Confirm current revision; the manufacturer announced a retaining-ring change in 2023.',
 ] as const;
+
+// Additional levers preserve the actual drawing's plate variant and vertical
+// reference. The upload directory is a URL locator, not a revision date.
+function additionalLever(
+  model: string,
+  plate: LeverProfile['plate'],
+  uploadDirectory: '2023/11' | '2024/05',
+  dimensions: Pick<
+    LeverProfile,
+    | 'plateWidthMm'
+    | 'plateDepthMm'
+    | 'roundMountHoleDiameterMm'
+    | 'upperShaftReference'
+    | 'upperShaftReferenceHeightMm'
+    | 'plateTopToBottomMm'
+    | 'shaftThread'
+  > & { readonly mountingCallouts: NonNullable<LeverProfile['mountingCallouts']> },
+  specificLimits: readonly string[] = [],
+): LeverProfile {
+  return {
+    ...identity('seimitsu-' + model.toLowerCase() + '-' + plate.toLowerCase(), model, {
+      url:
+        'https://seimitsu.co.jp/wp-content/uploads/' +
+        uploadDirectory +
+        '/' +
+        encodeURIComponent('寸法図用_' + model) +
+        '.pdf',
+      title: model + ' (' + plate + (model === 'LS-58-01' ? ' base P=40)' : ' base)'),
+      page: 1,
+      reviewedOn: '2026-12-13',
+      revision: null,
+    }),
+    kind: 'lever',
+    plate,
+    plateThicknessMm: 1.6,
+    ...dimensions,
+    shaftOpeningDiameterMm: null,
+    completeMountPattern: null,
+    fullUnderPanelEnvelopeMm: null,
+    installedDepthMm: null,
+    connectorEnvelopeMm: null,
+    unresolved: [
+      'Verify actual plate, mounting points and any slots; partial round-hole offsets are not a complete machining template.',
+      'Shaft opening, finished mounting stack, moving underside clearance and cable/connector envelope.',
+      'Production revision and physical fit.',
+      ...specificLimits,
+    ],
+  };
+}
 
 const originalButtonUnknowns = {
   holeToleranceMm: null,
@@ -240,6 +297,80 @@ export const hardwareCatalog = {
     },
     ...sanwaButtonProfiles,
     ...lorenzoButtonProfiles,
+    additionalLever(
+      'LS-32-SC',
+      'SE',
+      '2023/11',
+      {
+        plateWidthMm: 97,
+        plateDepthMm: 65,
+        roundMountHoleDiameterMm: 5,
+        upperShaftReference: 'shaft-shoulder',
+        upperShaftReferenceHeightMm: 27.54,
+        plateTopToBottomMm: 39.66,
+        shaftThread: 'M6 x 1.0',
+        mountingCallouts: { roundHoleAbsXmm: 42.5, roundHoleAbsYmm: 10, sideViewSpanMm: 88.4 },
+      },
+      [
+        'SE round holes are staggered; do not treat absolute offsets as a symmetric rectangular pattern.',
+        'Confirm LS-32 family retaining-ring revision (2023 manufacturer notice).',
+      ],
+    ),
+    additionalLever(
+      'LS-40',
+      'SE',
+      '2023/11',
+      {
+        plateWidthMm: 97,
+        plateDepthMm: 65,
+        roundMountHoleDiameterMm: 5,
+        upperShaftReference: 'thread-tip',
+        upperShaftReferenceHeightMm: 39.93,
+        plateTopToBottomMm: 40.57,
+        shaftThread: 'M6 x 1.0',
+        mountingCallouts: { roundHoleAbsXmm: 42.5, roundHoleAbsYmm: 10, sideViewSpanMm: 88.4 },
+      },
+      ['SE round holes are staggered; slot geometry remains unqualified.'],
+    ),
+    additionalLever('LS-56', 'VF', '2023/11', {
+      plateWidthMm: 75,
+      plateDepthMm: 65,
+      roundMountHoleDiameterMm: 4.5,
+      upperShaftReference: 'shaft-shoulder',
+      upperShaftReferenceHeightMm: 32.15,
+      plateTopToBottomMm: 38.1,
+      shaftThread: 'M6 x 1.0',
+      mountingCallouts: { roundHoleAbsXmm: 32.5, roundHoleAbsYmm: 0, sideViewSpanMm: 67.3 },
+    }),
+    additionalLever('LS-56-01', 'VF', '2023/11', {
+      plateWidthMm: 75,
+      plateDepthMm: 65,
+      roundMountHoleDiameterMm: 4.5,
+      upperShaftReference: 'shaft-shoulder',
+      upperShaftReferenceHeightMm: 32.15,
+      plateTopToBottomMm: 38.1,
+      shaftThread: 'M6 x 1.0',
+      mountingCallouts: { roundHoleAbsXmm: 32.5, roundHoleAbsYmm: 0, sideViewSpanMm: 64 },
+    }),
+    additionalLever(
+      'LS-58-01',
+      'SS',
+      '2024/05',
+      {
+        plateWidthMm: 91.6,
+        plateDepthMm: 59,
+        roundMountHoleDiameterMm: 4.9,
+        upperShaftReference: 'ball-underside',
+        upperShaftReferenceHeightMm: 32.15,
+        plateTopToBottomMm: 38.1,
+        shaftThread: null,
+        mountingCallouts: { roundHoleAbsXmm: 40, roundHoleAbsYmm: 0, sideViewSpanMm: 64 },
+      },
+      [
+        'SS P=40 drawing: 59 mm mounting-tab span and a separate 65 mm central span.',
+        'The 32.15 mm upper dimension ends at the ball underside; thread and finished-panel protrusion are not specified.',
+      ],
+    ),
   ],
 } as const satisfies HardwareCatalog;
 
@@ -358,6 +489,18 @@ export function validateCatalog(catalog: HardwareCatalog): void {
         underside: p.plateTopToBottomMm,
       }))
         positive(value, name);
+      const callouts = p.mountingCallouts;
+      if (callouts) {
+        positive(callouts.roundHoleAbsXmm, 'round-hole horizontal offset');
+        positive(callouts.sideViewSpanMm, 'illustrated side-view span');
+        if (
+          !Number.isFinite(callouts.roundHoleAbsYmm) ||
+          callouts.roundHoleAbsYmm < 0 ||
+          callouts.roundHoleAbsXmm + p.roundMountHoleDiameterMm / 2 > p.plateWidthMm / 2 ||
+          callouts.roundHoleAbsYmm + p.roundMountHoleDiameterMm / 2 > p.plateDepthMm / 2
+        )
+          throw Error('Inconsistent round-hole callouts');
+      }
       if (
         p.roundMountHoleDiameterMm > Math.min(p.plateWidthMm, p.plateDepthMm) ||
         p.shaftOpeningDiameterMm !== null ||

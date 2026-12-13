@@ -22,7 +22,7 @@ const lever = (id: string): LeverProfile => {
 
 void test('manufacturer catalog retains source identity and explicit unknowns', () => {
   validateCatalog(hardwareCatalog);
-  assert.equal(hardwareCatalog.profiles.length, 19);
+  assert.equal(hardwareCatalog.profiles.length, 24);
   assert.ok(
     hardwareCatalog.profiles.every(
       (p) =>
@@ -53,6 +53,11 @@ void test('manufacturer catalog retains source identity and explicit unknowns', 
       'il-a0211',
       'il-a0213',
       'il-a0204',
+      'seimitsu-ls-32-sc-se',
+      'seimitsu-ls-40-se',
+      'seimitsu-ls-56-vf',
+      'seimitsu-ls-56-01-vf',
+      'seimitsu-ls-58-01-ss',
     ],
   );
 });
@@ -238,4 +243,98 @@ void test('iL internal-switch PSL-MI retains the distinct revision and overall d
   assert.deepEqual(p.panelThicknessMm, { min: 1, max: 20 });
   assert.equal(assessPanelThickness(p, 19.05), 'within-documented-range');
   assert.equal(assessPanelThickness(p, 20.01), 'outside-documented-range');
+});
+
+void test('new Seimitsu lever drawings distinguish plate, height reference and partial mounting callouts', () => {
+  for (const [id, plate, width, depth, hole, reference, upper, lower, thread, x, y, span] of [
+    [
+      'seimitsu-ls-32-sc-se',
+      'SE',
+      97,
+      65,
+      5,
+      'shaft-shoulder',
+      27.54,
+      39.66,
+      'M6 x 1.0',
+      42.5,
+      10,
+      88.4,
+    ],
+    ['seimitsu-ls-40-se', 'SE', 97, 65, 5, 'thread-tip', 39.93, 40.57, 'M6 x 1.0', 42.5, 10, 88.4],
+    [
+      'seimitsu-ls-56-vf',
+      'VF',
+      75,
+      65,
+      4.5,
+      'shaft-shoulder',
+      32.15,
+      38.1,
+      'M6 x 1.0',
+      32.5,
+      0,
+      67.3,
+    ],
+    [
+      'seimitsu-ls-56-01-vf',
+      'VF',
+      75,
+      65,
+      4.5,
+      'shaft-shoulder',
+      32.15,
+      38.1,
+      'M6 x 1.0',
+      32.5,
+      0,
+      64,
+    ],
+    ['seimitsu-ls-58-01-ss', 'SS', 91.6, 59, 4.9, 'ball-underside', 32.15, 38.1, null, 40, 0, 64],
+  ] as const) {
+    const p = lever(id);
+    assert.deepEqual(
+      [
+        p.plate,
+        p.plateWidthMm,
+        p.plateDepthMm,
+        p.roundMountHoleDiameterMm,
+        p.upperShaftReference,
+        p.upperShaftReferenceHeightMm,
+        p.plateTopToBottomMm,
+        p.shaftThread,
+      ],
+      [plate, width, depth, hole, reference, upper, lower, thread],
+    );
+    assert.deepEqual(p.mountingCallouts, {
+      roundHoleAbsXmm: x,
+      roundHoleAbsYmm: y,
+      sideViewSpanMm: span,
+    });
+    assert.equal(p.plateThicknessMm, 1.6);
+    assert.equal(p.source.page, 1);
+    assert.equal(p.source.revision, null);
+    assert.equal(p.source.reviewedOn, '2026-12-13');
+    assert.equal(p.completeMountPattern, null);
+    assert.equal(p.shaftOpeningDiameterMm, null);
+    assert.equal(p.installedDepthMm, null);
+    assert.ok(p.source.url.includes(id === 'seimitsu-ls-58-01-ss' ? '/2024/05/' : '/2023/11/'));
+  }
+});
+
+void test('partial lever callouts cannot exceed plate bounds or imply complete templates', () => {
+  const p = lever('seimitsu-ls-56-vf');
+  const callouts = required(p.mountingCallouts);
+  const withLever = (profile: LeverProfile): HardwareCatalog => ({
+    version: 2,
+    units: 'mm',
+    profiles: [profile],
+  });
+  for (const bad of [
+    { ...callouts, roundHoleAbsXmm: 40 },
+    { ...callouts, roundHoleAbsYmm: -1 },
+    { ...callouts, roundHoleAbsYmm: Infinity },
+    { ...callouts, sideViewSpanMm: 0 },
+  ])
+    assert.throws(() => validateCatalog(withLever({ ...p, mountingCallouts: bad })));
 });
