@@ -11,6 +11,7 @@ import {
   projectedMounts,
   mountingCapsule,
   mountingPath,
+  recessCenter,
 } from './model.mjs';
 import { hardwareReferenceWarnings } from './hardware/button-profiles.mjs';
 import { deckReferenceWarnings } from './hardware/deck-profiles.mjs';
@@ -409,9 +410,9 @@ export async function buildPlan(
       messages.push(
         b.label +
           ': planned blind recess, center X ' +
-          measure(b.x) +
+          measure(recessCenter(b).x) +
           ', Y ' +
-          measure(b.y) +
+          measure(recessCenter(b).y) +
           ', diameter ' +
           measure(b.recess.diameter) +
           ', depth below underside ' +

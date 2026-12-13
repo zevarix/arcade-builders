@@ -404,3 +404,39 @@ void test('PDF identifies independent and group-linked panel pocket operations',
   assert.match(text, /remaining material 0\.5 in/);
   assert.match(text, /Independent manual pocket/);
 });
+
+void test('PDF reports the actual offset recess center rather than the primary opening', async () => {
+  const d = setRecessPocket(defaultDesign(), 'b1', {
+    diameter: 2,
+    depth: 0.5,
+    offset: { x: 0.125, y: -0.125 },
+  });
+  const part = d.parts.find((p) => p.id === 'b1');
+  assert.ok(part);
+  const doc = await pdf.PDFDocument.load(await buildPlan(d, pdf, 'in'));
+  const contents: string[] = [];
+  for (const page of doc.getPages()) {
+    const streams = page.node.Contents();
+    const objects =
+      streams instanceof pdf.PDFArray
+        ? streams.asArray().map((entry) => doc.context.lookup(entry))
+        : [streams];
+    for (const stream of objects)
+      if (stream instanceof pdf.PDFRawStream) {
+        const operators = Buffer.from(pdf.decodePDFRawStream(stream).decode()).toString('ascii');
+        for (const match of operators.matchAll(/<([a-f0-9]+)> Tj/gi))
+          contents.push(Buffer.from(match[1] ?? '', 'hex').toString('latin1'));
+      }
+  }
+  assert.ok(
+    contents
+      .join(' ')
+      .includes(
+        'planned blind recess, center X ' +
+          Math.round((part.x + 0.125) * 10000) / 10000 +
+          ' in, Y ' +
+          Math.round((part.y - 0.125) * 10000) / 10000 +
+          ' in',
+      ),
+  );
+});

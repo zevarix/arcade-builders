@@ -7,6 +7,7 @@ import {
   roundedTouch,
   outlineCore,
   outlineDistance,
+  recessCenter,
 } from '../model.mjs';
 import type { Design, PanelPocket } from '../model.mjs';
 
@@ -26,8 +27,7 @@ export function connectionSources(design: Design): ConnectionSource[] {
         pocket: {
           id: p.id,
           label: p.label,
-          x: p.x,
-          y: p.y,
+          ...recessCenter(p),
           width: p.recess.diameter,
           height: p.recess.diameter,
           radius: p.recess.diameter / 2,

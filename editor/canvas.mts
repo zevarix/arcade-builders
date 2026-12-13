@@ -10,6 +10,7 @@ import {
   projectedMounts,
   mountingPath,
   panelPocketProjection,
+  recessCenter,
 } from '../model.mjs';
 import { hardwareReferenceWarnings } from '../hardware/button-profiles.mjs';
 import { deckReferenceWarnings } from '../hardware/deck-profiles.mjs';
@@ -439,8 +440,8 @@ export function drawCanvas(
         pocket.append(
           el('title', {}, p.label + ' · planned blind recess, not through-hole'),
           el('circle', {
-            cx: p.x,
-            cy: p.y,
+            cx: recessCenter(p).x,
+            cy: recessCenter(p).y,
             r: p.recess.diameter / 2,
             fill: 'none',
             stroke: recess.affected.has(p.id) ? '#b91c1c' : '#92400e',
@@ -449,7 +450,13 @@ export function drawCanvas(
           }),
           el(
             'text',
-            { x: p.x, y: p.y + 0.23, 'text-anchor': 'middle', 'font-size': 0.15, fill: '#92400e' },
+            {
+              x: recessCenter(p).x,
+              y: recessCenter(p).y + 0.23,
+              'text-anchor': 'middle',
+              'font-size': 0.15,
+              fill: '#92400e',
+            },
             'P ' + shown(p.recess.depth) + ' ' + $('units').value,
           ),
         );
@@ -635,6 +642,14 @@ export function drawCanvas(
                     shown(p.recess.diameter) +
                     ' ' +
                     $('units').value +
+                    (p.recess.offset
+                      ? ', center X ' +
+                        shown(recessCenter(p).x) +
+                        ', Y ' +
+                        shown(recessCenter(p).y) +
+                        ' ' +
+                        $('units').value
+                      : '') +
                     ', depth ' +
                     shown(p.recess.depth) +
                     ' ' +

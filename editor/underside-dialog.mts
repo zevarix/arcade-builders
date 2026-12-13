@@ -46,7 +46,11 @@ export function renderUndersideControls(part: Component | undefined, design: Des
       shown(r.depth) +
       ' ' +
       units() +
-      ' depth; remaining material ' +
+      ' depth; ' +
+      (r.offset
+        ? 'offset X ' + shown(r.offset.x) + ', Y ' + shown(r.offset.y) + ' ' + units() + '; '
+        : '') +
+      'remaining material ' +
       shown(design.panel.thickness - r.depth) +
       ' ' +
       units() +

@@ -2625,3 +2625,87 @@ void test('connect selected measured recesses only after preview and explicit ac
     await context.close();
   }
 });
+
+void test('offset recess preview validates containment and saves shifted coordinates', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage(),
+    errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    const base = defaultDesign(),
+      initial: Design = { ...base, parts: [{ ...component(base, 'b1'), x: 6, y: 4 }], groups: [] };
+    await page.locator('#file').setInputFiles({
+      name: 'design.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(initial)),
+    });
+    await page.waitForFunction(
+      () => document.getElementById('status')?.textContent === 'Design imported.',
+    );
+    await page.locator('#recess-edit').click();
+    await page.locator('#recess-dialog').waitFor();
+    await page.locator('#recess-diameter').fill('2.5');
+    await page.locator('#recess-depth').fill('.5');
+    await page.locator('#recess-x').fill('1');
+    assert.equal(await page.locator('#recess-apply').isEnabled(), false);
+    assert.match(await page.locator('#recess-feedback').innerText(), /fully contain/);
+    await page.locator('#recess-x').fill('.375');
+    await page.locator('#recess-y').fill('-.125');
+    assert.equal(await page.locator('#recess-apply').isEnabled(), true);
+    assert.deepEqual(await stored(page), initial);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await checkAccessibility(page, 'offset recess mobile');
+    await page.locator('#recess-apply').click();
+    const v5 = async () =>
+      parseDesign(
+        required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v5'))),
+      );
+    const saved = await v5();
+    assert.deepEqual(component(saved, 'b1').recess, {
+      diameter: 2.5,
+      depth: 0.5,
+      offset: { x: 0.375, y: -0.125 },
+    });
+    assert.equal(component(saved, 'b1').hole, component(initial, 'b1').hole);
+    await page.locator('#view').selectOption('clearance');
+    const circle = page.locator('[data-recess-pocket="b1"] circle');
+    assert.equal(await circle.getAttribute('cx'), '6.375');
+    assert.equal(await circle.getAttribute('cy'), '3.875');
+    const dl = page.waitForEvent('download');
+    await page.locator('#export-archive').click();
+    const zip = readStoredZip(await readFile(await (await dl).path()));
+    assert.match(
+      required(zip.get('arcade-controller-clearance.svg')).toString(),
+      /data-recess-pocket="b1".*?<circle cx="6\.375" cy="3\.875"/,
+    );
+    assert.doesNotMatch(
+      required(zip.get('arcade-controller-drill.svg')).toString(),
+      /data-recess-pocket/,
+    );
+    assert.deepEqual(parseDesign(required(zip.get('arcade-controller.json')).toString()), saved);
+    await page.locator('#undo').click();
+    assert.deepEqual(await stored(page), initial);
+    assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v5')), null);
+    await page.locator('#redo').click();
+    assert.deepEqual(await v5(), saved);
+    await page.reload();
+    await page.locator('.component').first().waitFor();
+    await page.locator('#recess-edit').click();
+    await page.locator('#recess-dialog').waitFor();
+    assert.equal(await page.locator('#recess-x').inputValue(), '0.375');
+    assert.equal(await page.locator('#recess-y').inputValue(), '-0.125');
+    await page.locator('#recess-apply').click();
+    assert.deepEqual(await v5(), saved);
+    assert.deepEqual(errors, []);
+  } catch (e) {
+    await captureFailure([page]);
+    throw e;
+  } finally {
+    await context.close();
+  }
+});

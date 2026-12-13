@@ -30,6 +30,7 @@ export interface UndersideEnvelope {
 export interface RecessPocket {
   diameter: number;
   depth: number;
+  offset?: { x: number; y: number };
 }
 
 export type MountingHole = {
@@ -78,7 +79,7 @@ export interface PanelPocket {
   groupId?: string;
 }
 export interface Design {
-  version: 1 | 2 | 3 | 4;
+  version: 1 | 2 | 3 | 4 | 5;
   pockets?: PanelPocket[];
   title?: string;
   panel: Panel;
@@ -378,7 +379,12 @@ export function setRecessPocket(
   if (!design.parts.some((p) => p.id === partId)) throw Error('Unknown component');
   return normalizeDesign({
     ...design,
-    version: pocket === undefined || design.version >= 2 ? design.version : 2,
+    version:
+      pocket?.offset && design.version < 5
+        ? 5
+        : pocket === undefined || design.version >= 2
+          ? design.version
+          : 2,
     parts: design.parts.map((p) => {
       if (p.id !== partId) return p;
       const next = { ...p };
@@ -389,15 +395,19 @@ export function setRecessPocket(
   });
 }
 
+export function recessCenter(part: Component): { x: number; y: number } {
+  return { x: part.x + (part.recess?.offset?.x ?? 0), y: part.y + (part.recess?.offset?.y ?? 0) };
+}
 export function recessProjection(design: Design): { affected: Set<string>; warnings: string[] } {
   const affected = new Set<string>(),
     warnings: string[] = [];
   const { width, depth, radius } = design.panel;
   for (const p of design.parts) {
     if (!p.recess) continue;
-    const r = p.recess.diameter / 2;
-    const qx = Math.abs(p.x - width / 2) - (width / 2 - radius),
-      qy = Math.abs(p.y - depth / 2) - (depth / 2 - radius);
+    const r = p.recess.diameter / 2,
+      center = recessCenter(p);
+    const qx = Math.abs(center.x - width / 2) - (width / 2 - radius),
+      qy = Math.abs(center.y - depth / 2) - (depth / 2 - radius);
     const distance =
       Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - radius;
     if (distance + r >= -1e-7) {
@@ -407,7 +417,11 @@ export function recessProjection(design: Design): { affected: Set<string>; warni
     for (const other of design.parts) {
       if (other.id === p.id) continue;
       const otherDiameter = other.recess?.diameter ?? other.hole ?? other.diameter;
-      if (Math.hypot(p.x - other.x, p.y - other.y) <= r + otherDiameter / 2 + 1e-7) {
+      const otherCenter = recessCenter(other);
+      if (
+        Math.hypot(center.x - otherCenter.x, center.y - otherCenter.y) <=
+        r + otherDiameter / 2 + 1e-7
+      ) {
         affected.add(p.id);
         affected.add(other.id);
         if (!other.recess || p.id < other.id)
@@ -606,7 +620,8 @@ export function mountingProjection(design: Design): { affected: Set<string>; war
       if (p.id === m.partId && p.hole === null)
         add(m, p.id, m.label + ': primary opening unknown; confirm separation.');
       const size = p.recess?.diameter ?? p.hole ?? p.diameter;
-      if (pointSegmentDistance([p.x, p.y], capsule.a, capsule.b) <= r + size / 2 + 1e-7)
+      const center = recessCenter(p);
+      if (pointSegmentDistance([center.x, center.y], capsule.a, capsule.b) <= r + size / 2 + 1e-7)
         add(
           m,
           p.id,
@@ -635,7 +650,7 @@ function normalizePanelPockets(
   groupIds: Set<string>,
 ): PanelPocket[] {
   if (raw === undefined) return [];
-  if (version !== 4 || !Array.isArray(raw) || raw.length > 100)
+  if (version < 4 || !Array.isArray(raw) || raw.length > 100)
     throw Error('Panel pockets require design version 4 (at most 100).');
   const ids = new Set<string>(),
     owners = new Set<string>(),
@@ -678,8 +693,8 @@ function normalizePanelPockets(
 export function setPanelPockets(design: Design, pockets: PanelPocket[]): Design {
   return normalizeDesign({
     ...design,
-    version: pockets.length ? 4 : design.version,
-    ...(pockets.length || design.version === 4 ? { pockets } : {}),
+    version: pockets.length && design.version < 4 ? 4 : design.version,
+    ...(pockets.length || design.version >= 4 ? { pockets } : {}),
   });
 }
 type RoundedOutline = Pick<PanelPocket, 'x' | 'y' | 'width' | 'height' | 'radius'>;
@@ -760,8 +775,8 @@ export function panelPocketProjection(design: Design): {
     for (const b of design.parts) {
       const distance = outlineDistance(p, [b.x, b.y]),
         r = (b.hole ?? b.diameter) / 2;
-      if (distance > r + 1e-7 && (!b.recess || distance > b.recess.diameter / 2 + 1e-7)) continue;
-      if (b.recess && distance <= b.recess.diameter / 2 + 1e-7) {
+      const center = recessCenter(b);
+      if (b.recess && outlineDistance(p, [center.x, center.y]) <= b.recess.diameter / 2 + 1e-7) {
         affected.add(b.id);
         warn(p, p.label + ' pocket / ' + b.label + ' individual recess overlap or touch.');
       }
@@ -951,7 +966,8 @@ export function normalizeDesign(raw: unknown): Design {
     (raw['version'] !== 1 &&
       raw['version'] !== 2 &&
       raw['version'] !== 3 &&
-      raw['version'] !== 4) ||
+      raw['version'] !== 4 &&
+      raw['version'] !== 5) ||
     !isRecord(raw['panel']) ||
     !Array.isArray(raw['parts']) ||
     raw['parts'].length > 100
@@ -1026,7 +1042,24 @@ export function normalizeDesign(raw: unknown): Design {
         throw Error('Recess diameter must exceed a known through-opening.');
       if (pocketDepth >= panel.thickness)
         throw Error('Recess depth must be less than panel thickness.');
-      pocket = { diameter: pocketDiameter, depth: pocketDepth };
+      let offset: RecessPocket['offset'];
+      if (Object.hasOwn(recess, 'offset')) {
+        if (version !== 5) throw Error('Offset recesses require design version 5.');
+        const rawOffset = recess['offset'];
+        if (!isRecord(rawOffset) || Object.keys(rawOffset).some((k) => k !== 'x' && k !== 'y'))
+          throw Error('Invalid recess offset.');
+        const x = number(rawOffset['x'], -60, 60, 'recess X offset'),
+          y = number(rawOffset['y'], -60, 60, 'recess Y offset');
+        if (Math.hypot(x, y) + hole / 2 >= pocketDiameter / 2 - 1e-7)
+          throw Error('Offset recess must fully contain the through-opening with positive margin.');
+        if (x !== 0 || y !== 0) offset = { x, y };
+      }
+      if (
+        version === 5 &&
+        Object.keys(recess).some((k) => !['diameter', 'depth', 'offset'].includes(k))
+      )
+        throw Error('Invalid recess geometry.');
+      pocket = { diameter: pocketDiameter, depth: pocketDepth, ...(offset ? { offset } : {}) };
     }
     return {
       id: partId,
@@ -1826,17 +1859,17 @@ function clearanceSvg(d: Design, advisories: readonly ClearanceAnnotation[]): st
                   ' in',
               ) +
               '</title><circle cx="' +
-              b.x +
+              recessCenter(b).x +
               '" cy="' +
-              b.y +
+              recessCenter(b).y +
               '" r="' +
               b.recess.diameter / 2 +
               '" fill="none" stroke="' +
               (recess.affected.has(b.id) ? '#b91c1c' : '#92400e') +
               '" stroke-width=".04" stroke-dasharray=".14 .06"/><text x="' +
-              b.x +
+              recessCenter(b).x +
               '" y="' +
-              (b.y + 0.23) +
+              (recessCenter(b).y + 0.23) +
               '" text-anchor="middle" font-size=".15" fill="#92400e">P ' +
               Math.round(b.recess.depth * 25.4 * 10000) / 10000 +
               ' mm</text></g>',
