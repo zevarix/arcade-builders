@@ -740,7 +740,11 @@ void test('documented button reference preview, cancel, apply, history, import a
     const before = await stored(page);
     await choose.click();
     assert.equal(await select.locator('optgroup').count(), 3);
-    assert.equal(await select.locator('option').count(), 12);
+    assert.equal(await select.locator('option').count(), 18);
+    await select.selectOption('sanwa-obsf-30rg');
+    assert.match(await page.locator('#hardware-thickness-preview').innerText(), /maximum 3.7 mm/);
+    await select.selectOption('il-a0204');
+    assert.match(await page.locator('#hardware-outer-preview').innerText(), /34 mm flange/);
     await select.selectOption('il-a0201');
     assert.match(await page.locator('#hardware-hole-preview').innerText(), /28.5 mm/);
     assert.match(await page.locator('#hardware-outer-preview').innerText(), /33.5 mm flange/);

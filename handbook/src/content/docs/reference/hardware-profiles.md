@@ -5,7 +5,7 @@ sidebar:
   order: 7
 ---
 
-These reference records describe exact named models and plate variants from manufacturer drawings or official specifications, not qualified drilling templates. Every model links to its evidence. The Seimitsu drawings (page 1) and Sanwa product listings were reviewed on December 12, 2026; neither establishes a production revision. The Industrias Lorenzo English drawings (page 2) identify document revision 2.0.0, not an individual part revision.
+These reference records describe exact named models and plate variants from manufacturer drawings or official specifications, not qualified drilling templates. Every model links to its evidence. The Seimitsu drawings (page 1) and Sanwa product listings were reviewed on December 12–13, 2026; neither establishes a production revision. The Industrias Lorenzo English drawings (page 2) identify document revisions 2.0.0 or 3.0.0, not individual part revisions.
 
 :::caution[Do not cut from this table alone]
 All profiles are physically untested. The editor uses circular planning geometry. For action and auxiliary buttons, explicitly applying a reference sets the documented nominal hole and any known flange diameter; saved geometry never changes automatically. Lever references remain documentation only. The editor does not verify underside collisions. Measure the actual hardware and mounting stack before machining.
@@ -25,9 +25,15 @@ All dimensions are in millimeters. Hole means nominal panel mounting hole; flang
 | [Sanwa Denshi OBSF-30](https://www.sanwa-d.shop/shopdetail/000000000109/) | snap-in | 30 ± 0.1 | Unknown | Max 3.9 (min unknown) | Official specification |
 | [Sanwa Denshi OBSN-24](https://www.sanwa-d.shop/shopdetail/000000000179/) | threaded | 24 ± 0.1 | Unknown | Max 5 (min unknown) | Official specification |
 | [Sanwa Denshi OBSN-30](https://www.sanwa-d.shop/shopdetail/000000000178/) | threaded | 30 ± 0.1 | Unknown | Max 5 (min unknown) | Official specification |
+| [Sanwa Denshi OBSFE-24](https://www.sanwa-d.shop/shopdetail/000000000112/) | snap-in | 24 ± 0.1 | Unknown | Max 3.9 (min unknown) | Official specification |
+| [Sanwa Denshi OBSFE-30](https://www.sanwa-d.shop/shopdetail/000000000111/) | snap-in | 30 ± 0.1 | Unknown | Max 3.9 (min unknown) | Official specification |
+| [Sanwa Denshi OBSF-30RG](https://www.sanwa-d.shop/shopdetail/000000000180/) | snap-in | 30 ± 0.1 | Unknown | Max 3.7 (min unknown) | Official specification |
+| [Sanwa Denshi OBSC-30](https://www.sanwa-d.shop/shopdetail/000000000177/) | snap-in | 30 ± 0.1 | Unknown | Max 3.9 (min unknown) | Official specification |
+| [Sanwa Denshi OBSJ-30](https://www.sanwa-d.shop/shopdetail/000000000174/) | snap-in | 30 ± 0.1 | Unknown | Max 3.9 (min unknown) | Official specification |
 | [Industrias Lorenzo PSL (A0201)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=986) | threaded | 28.5 | 33.5 | 1–20 | Drawing p. 2, rev 2.0.0 |
 | [Industrias Lorenzo PSL-L (A0211)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=988) | threaded | 28.5 | 33.5 | 1–25 | Drawing p. 2, rev 2.0.0 |
 | [Industrias Lorenzo PSL-L/CV (A0213)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=992) | threaded | 28.5 | 33.5 | 1–25 | Drawing p. 2, rev 2.0.0 |
+| [Industrias Lorenzo PSL-MI (A0204)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=998) | threaded | 28.5 | 34 | 1–20 | Drawing p. 2, rev 3.0.0 |
 
 ### Additional dimensional callouts
 
@@ -43,19 +49,27 @@ Body is the indicated diameter or nominal thread designation, not a maximum reta
 | [Sanwa Denshi OBSF-30](https://www.sanwa-d.shop/shopdetail/000000000109/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
 | [Sanwa Denshi OBSN-24](https://www.sanwa-d.shop/shopdetail/000000000179/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
 | [Sanwa Denshi OBSN-30](https://www.sanwa-d.shop/shopdetail/000000000178/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [Sanwa Denshi OBSFE-24](https://www.sanwa-d.shop/shopdetail/000000000112/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [Sanwa Denshi OBSFE-30](https://www.sanwa-d.shop/shopdetail/000000000111/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [Sanwa Denshi OBSF-30RG](https://www.sanwa-d.shop/shopdetail/000000000180/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [Sanwa Denshi OBSC-30](https://www.sanwa-d.shop/shopdetail/000000000177/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [Sanwa Denshi OBSJ-30](https://www.sanwa-d.shop/shopdetail/000000000174/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
 | [Industrias Lorenzo PSL (A0201)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=986) | 22 | M28 | 7.6 | Unknown | 31.2 | 65 | Unknown | Unknown |
 | [Industrias Lorenzo PSL-L (A0211)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=988) | 22.4 | M28 | 7.8 | Unknown | 35.7 | 70 | Unknown | Unknown |
 | [Industrias Lorenzo PSL-L/CV (A0213)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=992) | 22.3 | M28 | 6.5 | Unknown | 35.7 | 68 | Unknown | Unknown |
+| [Industrias Lorenzo PSL-MI (A0204)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=998) | 21.5 | 28 | 6.3 | Unknown | Unknown | 42.7 | Unknown | Unknown |
 
-The standard-model Sanwa official listings specify SW-68, nominal 24/30 mm holes with ±0.1 mm tolerance, and maximum thickness 3.9 mm (OBSF) or 5 mm (OBSN). They do not supply complete flange or retainer dimensions or a minimum thickness. Some other variants have different published limits; do not generalize these values.
+The standard-model Sanwa official listings specify SW-68, nominal 24/30 mm holes with ±0.1 mm tolerance, and maximum thickness 3.9 mm (OBSF) or 5 mm (OBSN). They do not supply complete flange or retainer dimensions or a minimum thickness. The separately reviewed OBSFE-24/30 elastomer, OBSC-30 clear and OBSJ-30 metallic models specify 3.9 mm maximum. OBSF-30RG specifies 3.7 mm maximum and the RG-SG switch. Do not generalize these values. The official OBSC-24 listing identifies a 24 model but states a 30 mm mounting hole; it is excluded until this discrepancy is resolved.
 
 The iL A0201, A0211 and A0213 technical drawings specify M28 body threads and a separate 28.5 mm panel opening, not 28 mm or an exact 1-1/8 inch hole. The standard PSL has a 20 mm upper thickness limit; the long concave and convex models specify 25 mm. Switch options include 6.35 mm and 4.75 mm terminals and mini-switch variants; measure the selected switch, mating connector and cable.
+
+The A0204 PSL-MI English revision 3.0.0 drawing specifies a 28.5 mm panel opening, 34 mm flange, 21.5 mm cap, 42.7 mm illustrated overall length and 1–20 mm panel range. Its 28 mm body diameter callout does not explicitly designate a thread. It uses an internal miniature switch; the related unthreaded A0203 is not the same configuration.
 
 The Seimitsu threaded drawings call out the outer nut radius. A GN nut therefore occupies a nominal 35 mm diameter (2 × 17.5); it extends beyond the 33 mm visible flange. The DN nut occupies a nominal 28.4 mm diameter. That is not the total underside clearance: the switch, terminals, connectors, tool access and wiring remain to measure. Unknown is not zero.
 
 ### Worked example: a 3/4-inch wood panel
 
-A 0.75-inch panel is 19.05 mm thick. The PS-14-G and PS-14-D drawings specify a 1.2–3.0 mm mounting plate. A full-thickness 19.05 mm mounting location is outside that documented range and the Sanwa standard-model maximums. The GN and DN drawings do not specify allowable thickness. The iL PSL, PSL-L and PSL-L/CV drawings do include 19.05 mm within their documented ranges; this establishes only one dimension, not actual fit. Verify thread engagement, material, added layers, nut access and connectors with the actual hardware before cutting.
+A 0.75-inch panel is 19.05 mm thick. The PS-14-G and PS-14-D drawings specify a 1.2–3.0 mm mounting plate. A full-thickness 19.05 mm mounting location is outside that documented range and the Sanwa standard-model maximums. The GN and DN drawings do not specify allowable thickness. The iL PSL, PSL-L, PSL-L/CV and PSL-MI drawings do include 19.05 mm within their documented ranges; this establishes only one dimension, not actual fit. Verify thread engagement, material, added layers, nut access and connectors with the actual hardware before cutting.
 
 ## Joystick levers
 

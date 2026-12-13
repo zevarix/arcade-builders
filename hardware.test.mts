@@ -22,7 +22,7 @@ const lever = (id: string): LeverProfile => {
 
 void test('manufacturer catalog retains source identity and explicit unknowns', () => {
   validateCatalog(hardwareCatalog);
-  assert.equal(hardwareCatalog.profiles.length, 13);
+  assert.equal(hardwareCatalog.profiles.length, 19);
   assert.ok(
     hardwareCatalog.profiles.every(
       (p) =>
@@ -44,9 +44,15 @@ void test('manufacturer catalog retains source identity and explicit unknowns', 
       'sanwa-obsf-30',
       'sanwa-obsn-24',
       'sanwa-obsn-30',
+      'sanwa-obsfe-24',
+      'sanwa-obsfe-30',
+      'sanwa-obsf-30rg',
+      'sanwa-obsc-30',
+      'sanwa-obsj-30',
       'il-a0201',
       'il-a0211',
       'il-a0213',
+      'il-a0204',
     ],
   );
 });
@@ -182,4 +188,54 @@ void test('catalog evidence distinguishes product listings from technical drawin
   assert.throws(() => validateCatalog(one({ ...q, source: { ...q.source, revision: null } })));
   assert.throws(() => validateCatalog(one({ ...q, overallLengthMm: 1 })));
   assert.throws(() => validateCatalog(one({ ...p, holeToleranceMm: 31 })));
+});
+
+void test('reviewed Sanwa variants retain exact model-specific limits and evidence', () => {
+  for (const [id, hole, maximum, listing, switchName] of [
+    ['sanwa-obsfe-24', 24, 3.9, '000000000112', 'SW-68'],
+    ['sanwa-obsfe-30', 30, 3.9, '000000000111', 'SW-68'],
+    ['sanwa-obsf-30rg', 30, 3.7, '000000000180', 'RG-SG'],
+    ['sanwa-obsc-30', 30, 3.9, '000000000177', 'SW-68'],
+    ['sanwa-obsj-30', 30, 3.9, '000000000174', 'SW-68'],
+  ] as const) {
+    const p = button(id);
+    assert.equal(p.holeDiameterMm, hole);
+    assert.equal(p.holeToleranceMm, 0.1);
+    assert.equal(p.flangeDiameterMm, null);
+    assert.equal(p.mounting, 'snap-in');
+    assert.deepEqual(p.panelThicknessMm, { min: null, max: maximum });
+    assert.equal(p.source.url, 'https://www.sanwa-d.shop/shopdetail/' + listing + '/');
+    assert.ok(p.switchDescription?.startsWith(switchName));
+    assert.equal(assessPanelThickness(p, maximum), 'not-above-documented-maximum');
+    assert.equal(assessPanelThickness(p, maximum + 0.01), 'outside-documented-range');
+  }
+  assert.ok(!hardwareCatalog.profiles.some((p) => p.id === 'sanwa-obsc-24'));
+});
+
+void test('iL internal-switch PSL-MI retains the distinct revision and overall dimensions', () => {
+  const p = button('il-a0204');
+  assert.equal(p.source.revision, '3.0.0');
+  assert.equal(p.source.page, 2);
+  assert.equal(
+    p.source.url,
+    'https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=998',
+  );
+  assert.equal(p.mounting, 'threaded');
+  assert.deepEqual(
+    [
+      p.holeDiameterMm,
+      p.flangeDiameterMm,
+      p.capDiameterMm,
+      p.bodyCalloutDiameterMm,
+      p.aboveFlangeSeatMm,
+      p.overallLengthMm,
+    ],
+    [28.5, 34, 21.5, 28, 6.3, 42.7],
+  );
+  assert.equal(p.bodyThread, null);
+  assert.equal(p.flangeSeatToBodyEndMm, null);
+  assert.equal(p.connectorEnvelopeMm, null);
+  assert.deepEqual(p.panelThicknessMm, { min: 1, max: 20 });
+  assert.equal(assessPanelThickness(p, 19.05), 'within-documented-range');
+  assert.equal(assessPanelThickness(p, 20.01), 'outside-documented-range');
 });
