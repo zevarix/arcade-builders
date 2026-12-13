@@ -43,4 +43,4 @@ Use the schema for basic structure and numeric ranges. The editor's validator is
 
 Keep the original JSON until you have verified the imported result. Do not overwrite a user's saved design without their permission. The editor supports one locally saved active design per origin; importing is an intentional state change. Exports and the machine-readable example are independent of any agent service.
 
-See the [source model](https://github.com/zevarix/arcade-builders/blob/main/model.mjs) for exact validation logic and the [saving guide](../../studio/saving-and-exporting/) for backup behavior.
+See the [source model](https://github.com/zevarix/arcade-builders/blob/main/model.mts) for exact validation logic and the [saving guide](../../studio/saving-and-exporting/) for backup behavior.

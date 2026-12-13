@@ -12,6 +12,10 @@ The intended public home is `arcade.builders`. Use the GitHub Pages address abov
 
 Arcade Builders is a local-first, static web application for measured top-down controller layouts. It begins with a single-player, six-button fight stick designed to be portable or dockable. The enclosure and controls are independent editable geometry, not an image.
 
+## Engineering direction
+
+TypeScript is the primary language for first-party application code. The typed geometry and export modules are model.mts and exports.mts; .build/editor contains generated JavaScript and declarations and is not committed. The browser interaction layer remains JavaScript during the incremental migration. See [TypeScript architecture](docs/TYPESCRIPT.md).
+
 ## Controller studio
 
 - Enter the actual wood-panel width, depth, thickness and corner radius, in inches or millimeters.
@@ -27,14 +31,15 @@ Arcade Builders is a local-first, static web application for measured top-down c
 
 ## Run
 
-Use Node.js 22 or newer.
+Use Node.js 22.13 or newer (the handbook requires 22.23.4 or newer).
 
+    npm ci
     npm start
 
-Open the localhost URL printed by the server. The app is static HTML, CSS and ES modules, so any ordinary HTTP static host works; do not open the module-based page with file://.
+Open the localhost URL printed by the server. The app is static HTML, CSS and ES modules. The geometry and export core is authored in strict TypeScript and compiled to ordinary browser JavaScript before serving. Use the assembled static output on a static host; do not open the module-based page with file://.
 
     npm test
-    npm ci
+    npm run typecheck
     npx playwright install chromium
     npm run test:browser
 
@@ -46,7 +51,7 @@ The Starlight project is in handbook/. It builds separately from the editor and 
     npm --prefix handbook run dev
     npm --prefix handbook run build
 
-The default handbook base is /arcade-builders/docs. For a custom-domain deployment set HANDBOOK_SITE and HANDBOOK_BASE to the intended origin and /docs. Use npm run test:handbook after building and ensure the studio's dependencies and Playwright Chromium are installed. The production workflow assembles the existing editor and handbook/dist without relocating the editor or its browser storage.
+The default handbook base is /arcade-builders/docs. For a custom-domain deployment set HANDBOOK_SITE and HANDBOOK_BASE to the intended origin and /docs. Use npm run test:handbook after building and ensure the studio's dependencies and Playwright Chromium are installed. The production workflow compiles the TypeScript core and assembles the editor and handbook/dist without relocating the editor or its browser storage. For manual assembly run npm run build:editor first.
 
 All guides are original writing. Historical and current evidence is tracked in the handbook research register; reference diagrams are linked, not copied.
 

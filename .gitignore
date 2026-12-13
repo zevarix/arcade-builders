@@ -7,3 +7,6 @@ test-results/
 handbook/dist/
 handbook/.astro/
 _site/
+
+# Compiled TypeScript editor modules
+.build/

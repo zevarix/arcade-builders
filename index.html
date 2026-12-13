@@ -1,109 +1,332 @@
 <!doctype html>
 <html lang="en" data-theme="dark" data-palette="gaming/consoles/nintendo/nessy">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Free arcade stick and fightstick layout designer. Plan measured wood panels, arrange joystick and button groups, and export SVG, PNG, JSON and PDF build plans.">
-<title>Arcade Builders — Arcade Stick Layout Designer</title>
-<link rel="canonical" href="https://arcade.builders/">
-<meta property="og:url" content="https://arcade.builders/">
-<meta property="og:site_name" content="Arcade Builders">
-<meta property="og:type" content="website">
-<meta property="og:title" content="Arcade Builders — Arcade Stick Layout Designer">
-<meta property="og:description" content="Free arcade controller designer with editable layouts, measured build plans and an arcade-building handbook.">
-<meta property="og:image" content="https://arcade.builders/brand/social-preview.jpg">
-<meta property="og:image:width" content="1280">
-<meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="Arcade Builders brand artwork">
-<meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">
-{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://arcade.builders/#website","name":"Arcade Builders","url":"https://arcade.builders/"},{"@type":"WebApplication","@id":"https://arcade.builders/#studio","name":"Arcade Builders Controller Studio","url":"https://arcade.builders/","description":"Free browser-based arcade controller layout designer with measured SVG, PNG, JSON and PDF exports.","applicationCategory":"DesignApplication","operatingSystem":"Any","browserRequirements":"Modern browser with JavaScript and a secure context","offers":{"@type":"Offer","price":0,"priceCurrency":"USD"},"isAccessibleForFree":true,"license":"https://github.com/zevarix/arcade-builders/blob/main/LICENSE","softwareHelp":{"@type":"CreativeWork","url":"https://arcade.builders/docs/"}}]}
-</script>
-<link rel="stylesheet" href="./vendor/themes.css">
-<link rel="stylesheet" href="./styles.css">
-<script type="module" src="./app.mjs"></script>
-</head>
-<body>
-<a class="skip-link" href="#workspace">Skip to controller workspace</a>
-<div class="shell">
-<aside class="sidebar">
-  <a class="brand" href="./"><img src="./brand/web/logo-full-color.webp" alt="Arcade Builders" width="640" height="256"></a>
-  <p class="side-caption">Design your own hardware.</p>
-  <nav aria-label="Studio"><a href="#workspace" aria-current="page">Controller studio</a><a href="./docs/" class="handbook-link">Handbook</a></nav>
-  <div class="side-footer"><span class="eyebrow">Appearance</span>
-    <label for="theme-palette">Palette</label><select id="theme-palette" aria-label="Interface palette"><option value="gaming/consoles/nintendo/nessy">NES</option></select>
-    <label for="theme-mode">Mode</label><select id="theme-mode" aria-label="Interface mode"><option value="dark">Dark</option><option value="light">Light</option></select>
-    <p><a href="https://github.com/zevarix/themes">Zevarix Themes</a><br>Light and dark palettes.</p>
-    <a href="https://github.com/zevarix/arcade-builders">View source</a>
-  </div>
-</aside>
-<main id="workspace">
-  <header class="topbar">
-    <div><span class="eyebrow">Controller studio</span><h1>Design your arcade stick.</h1><p>Adjust the wood panel, place the controls, and make it yours.</p></div>
-    <div class="project-actions"><div class="actions"><button id="import" type="button">Open design</button><button id="save" type="button">Save JSON</button><button id="export" type="button">Export SVG</button><button id="export-png" type="button">PNG</button><button id="export-pdf" class="primary" type="button">PDF build plan</button><input id="file" type="file" accept=".json,application/json" hidden></div><p id="save-state" class="save-state" role="status">Checking browser storage...</p><p id="export-state" class="export-state" role="status" hidden></p></div>
-  </header>
-  <div class="editor">
-    <section class="drawing" aria-label="Controller drawing">
-      <div class="drawing-header"><div><span class="eyebrow">Top panel</span><h2>Layout</h2></div><div class="actions"><button id="undo" type="button">Undo</button><button id="redo" type="button">Redo</button><button id="reset" type="button">Reset</button></div></div>
-      <div class="toolbar">
-        <label>View <select id="view"><option value="layout">Appearance</option><option value="drill">Hole centers</option></select></label>
-        <label>Units <select id="units"><option value="in">Inches</option><option value="mm">Millimeters</option></select></label>
-        <label>Snap <select id="snap"><option value=".125">⅛″ / 3.175 mm</option><option value=".25">¼″ / 6.35 mm</option><option value=".05">0.05″ / 1.27 mm</option><option value="0">Off</option></select></label>
-        <label class="check"><input id="grid" type="checkbox" checked> Grid</label>
-      </div>
-      <div class="canvas">
-        <svg id="layout" xmlns="http://www.w3.org/2000/svg" aria-label="Interactive top-down controller layout"></svg>
-        <button id="canvas-remove" class="canvas-remove" type="button" aria-label="Remove selected component" hidden><span><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4l8 8m0-8-8 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span></button>
-      </div>
-      <div class="drawing-footer"><span id="size-summary"></span><span>Drag a control or any group member to move it. Select a control and click × to remove it. Arrow keys nudge the selected item or group.</span></div>
-      <div id="warnings" class="warnings" aria-live="polite"></div>
-    </section>
-    <aside class="inspector" aria-label="Design inspector">
-      <section><span class="eyebrow">01 / Enclosure</span><h2>Wood panel</h2>
-        <div class="fields"><label>Width <input id="width" type="number" min="4" max="60" step=".125"></label><label>Depth <input id="depth" type="number" min="4" max="60" step=".125"></label><label>Thickness <input id="thickness" type="number" min=".125" max="2" step=".125"></label><label>Corner radius <input id="radius" type="number" min="0" step=".125"></label></div>
-        <div class="fields colors"><label>Wood color <input id="wood" type="color"></label><label>Edge trim <input id="trim" type="color"></label></div>
-      </section>
-      <section><span class="eyebrow">02 / Components</span><h2>Controls <span id="count" class="count"></span></h2>
-        <div class="actions add-actions"><button id="add-stick" type="button">+ Joystick</button><button id="add-button" type="button">+ Button</button><button id="add-aux" type="button">+ Aux</button></div>
-        <label class="sr-only" for="part-list">Select component</label><select id="part-list" size="5"></select>
-      </section>
-      <section class="group-inspector"><span class="eyebrow">03 / Arrangement</span><h2>Groups <span id="group-count" class="count"></span></h2>
-        <div class="actions group-actions"><label class="sr-only" for="group-list">Active group</label><select id="group-list"><option value="">No group selected</option></select><button id="new-group" type="button">+ Group</button></div>
-        <p id="group-empty" class="group-hint">Create a group to move several controls together without changing their spacing.</p>
-        <div id="group-editor" hidden>
-          <label class="group-name">Group name <input id="group-name" maxlength="60"></label>
-          <p class="group-hint">Check controls to add or transfer them; uncheck to remove them from this group. Their positions stay the same.</p>
-          <fieldset class="group-members"><legend>Group members <span id="member-count" class="count"></span></legend><div id="group-members"></div></fieldset>
-          <div class="actions"><button id="group-layout" type="button">Layout</button><button id="ungroup" type="button">Ungroup all</button></div>
-          <p id="group-layout-hint" class="group-hint"></p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Free arcade stick and fightstick layout designer. Plan measured wood panels, arrange joystick and button groups, and export SVG, PNG, JSON and PDF build plans."
+    />
+    <title>Arcade Builders — Arcade Stick Layout Designer</title>
+    <link rel="canonical" href="https://arcade.builders/" />
+    <meta property="og:url" content="https://arcade.builders/" />
+    <meta property="og:site_name" content="Arcade Builders" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Arcade Builders — Arcade Stick Layout Designer" />
+    <meta
+      property="og:description"
+      content="Free arcade controller designer with editable layouts, measured build plans and an arcade-building handbook."
+    />
+    <meta property="og:image" content="https://arcade.builders/brand/social-preview.jpg" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="Arcade Builders brand artwork" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://arcade.builders/#website",
+            "name": "Arcade Builders",
+            "url": "https://arcade.builders/"
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://arcade.builders/#studio",
+            "name": "Arcade Builders Controller Studio",
+            "url": "https://arcade.builders/",
+            "description": "Free browser-based arcade controller layout designer with measured SVG, PNG, JSON and PDF exports.",
+            "applicationCategory": "DesignApplication",
+            "operatingSystem": "Any",
+            "browserRequirements": "Modern browser with JavaScript and a secure context",
+            "offers": { "@type": "Offer", "price": 0, "priceCurrency": "USD" },
+            "isAccessibleForFree": true,
+            "license": "https://github.com/zevarix/arcade-builders/blob/main/LICENSE",
+            "softwareHelp": { "@type": "CreativeWork", "url": "https://arcade.builders/docs/" }
+          }
+        ]
+      }
+    </script>
+    <link rel="stylesheet" href="./vendor/themes.css" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./app.mjs"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#workspace">Skip to controller workspace</a>
+    <div class="shell">
+      <aside class="sidebar">
+        <a class="brand" href="./"
+          ><img
+            src="./brand/web/logo-full-color.webp"
+            alt="Arcade Builders"
+            width="640"
+            height="256"
+        /></a>
+        <p class="side-caption">Design your own hardware.</p>
+        <nav aria-label="Studio">
+          <a href="#workspace" aria-current="page">Controller studio</a
+          ><a href="./docs/" class="handbook-link">Handbook</a>
+        </nav>
+        <div class="side-footer">
+          <span class="eyebrow">Appearance</span> <label for="theme-palette">Palette</label
+          ><select id="theme-palette" aria-label="Interface palette">
+            <option value="gaming/consoles/nintendo/nessy">NES</option>
+          </select>
+          <label for="theme-mode">Mode</label
+          ><select id="theme-mode" aria-label="Interface mode">
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+          </select>
+          <p>
+            <a href="https://github.com/zevarix/themes">Zevarix Themes</a><br />Light and dark
+            palettes.
+          </p>
+          <a href="https://github.com/zevarix/arcade-builders">View source</a>
         </div>
-      </section>
-      <section id="part-inspector"><span class="eyebrow">04 / Selected component</span><h2 id="part-heading">Component</h2><p id="part-group" class="group-hint" hidden></p>
-        <div class="fields"><label class="wide">Name <input id="part-name" maxlength="60"></label><label>X <input id="part-x" type="number"></label><label>Y <input id="part-y" type="number"></label><label>Outer diameter <input id="part-diameter" type="number"></label><label>Hole diameter <input id="part-hole" type="number"></label></div>
-        <div class="fields colors"><label>Face color <input id="part-color" type="color"></label><label>Rim color <input id="part-rim" type="color"></label></div>
-        <div id="swatches" class="swatches" aria-label="Quick component colors"></div>
-        <div class="actions"><button id="duplicate" type="button">Duplicate</button><button id="remove" type="button">Remove</button></div>
-      </section>
-    </aside>
-  </div>
-  <footer><p>Concept planning only. Confirm actual mounting plates, hole diameters, underside clearance, and print scale before drilling.</p><p>Powered by <a href="https://zevarix.github.io/themes/">Zevarix Themes</a>. Designs stay in your browser unless you export them. <a href="./docs/reference/privacy/">Privacy &amp; funding</a> · <a href="./docs/reference/design-format/">Design format</a>.</p></footer>
-  <dialog id="layout-dialog" aria-labelledby="layout-title">
-    <div class="layout-dialog-heading"><span class="eyebrow">Group arrangement</span><h1 id="layout-title">Layout preset</h1><p id="layout-context" class="group-hint"></p></div>
-    <label class="layout-field">Arrangement <select id="layout-preset" autofocus></select></label>
-    <p id="layout-description" class="group-hint"></p>
-    <p id="layout-reference" class="group-hint" hidden><a id="layout-reference-link" href="https://www.slagcoin.com/joystick/layout.html" target="_blank" rel="noopener noreferrer">Slagcoin dimensioned reference</a>. <span id="layout-reference-note"></span></p>
-    <div class="fields layout-spacing">
-      <label id="layout-horizontal-label"><span id="layout-horizontal-caption">Horizontal spacing</span><input id="layout-horizontal" type="number" inputmode="decimal"></label>
-      <label id="layout-vertical-label"><span id="layout-vertical-caption">Vertical spacing</span><input id="layout-vertical" type="number" inputmode="decimal"></label>
+      </aside>
+      <main id="workspace">
+        <header class="topbar">
+          <div>
+            <span class="eyebrow">Controller studio</span>
+            <h1>Design your arcade stick.</h1>
+            <p>Adjust the wood panel, place the controls, and make it yours.</p>
+          </div>
+          <div class="project-actions">
+            <div class="actions">
+              <button id="import" type="button">Open design</button
+              ><button id="save" type="button">Save JSON</button
+              ><button id="export" type="button">Export SVG</button
+              ><button id="export-png" type="button">PNG</button
+              ><button id="export-pdf" class="primary" type="button">PDF build plan</button
+              ><input id="file" type="file" accept=".json,application/json" hidden />
+            </div>
+            <p id="save-state" class="save-state" role="status">Checking browser storage...</p>
+            <p id="export-state" class="export-state" role="status" hidden></p>
+          </div>
+        </header>
+        <div class="editor">
+          <section class="drawing" aria-label="Controller drawing">
+            <div class="drawing-header">
+              <div>
+                <span class="eyebrow">Top panel</span>
+                <h2>Layout</h2>
+              </div>
+              <div class="actions">
+                <button id="undo" type="button">Undo</button
+                ><button id="redo" type="button">Redo</button
+                ><button id="reset" type="button">Reset</button>
+              </div>
+            </div>
+            <div class="toolbar">
+              <label
+                >View
+                <select id="view">
+                  <option value="layout">Appearance</option>
+                  <option value="drill">Hole centers</option>
+                </select></label
+              >
+              <label
+                >Units
+                <select id="units">
+                  <option value="in">Inches</option>
+                  <option value="mm">Millimeters</option>
+                </select></label
+              >
+              <label
+                >Snap
+                <select id="snap">
+                  <option value=".125">⅛″ / 3.175 mm</option>
+                  <option value=".25">¼″ / 6.35 mm</option>
+                  <option value=".05">0.05″ / 1.27 mm</option>
+                  <option value="0">Off</option>
+                </select></label
+              >
+              <label class="check"><input id="grid" type="checkbox" checked /> Grid</label>
+            </div>
+            <div class="canvas">
+              <svg
+                id="layout"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-label="Interactive top-down controller layout"
+              ></svg>
+              <button
+                id="canvas-remove"
+                class="canvas-remove"
+                type="button"
+                aria-label="Remove selected component"
+                hidden
+              >
+                <span
+                  ><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                    <path
+                      d="M4 4l8 8m0-8-8 8"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                    /></svg
+                ></span>
+              </button>
+            </div>
+            <div class="drawing-footer">
+              <span id="size-summary"></span
+              ><span
+                >Drag a control or any group member to move it. Select a control and click × to
+                remove it. Arrow keys nudge the selected item or group.</span
+              >
+            </div>
+            <div id="warnings" class="warnings" aria-live="polite"></div>
+          </section>
+          <aside class="inspector" aria-label="Design inspector">
+            <section>
+              <span class="eyebrow">01 / Enclosure</span>
+              <h2>Wood panel</h2>
+              <div class="fields">
+                <label>Width <input id="width" type="number" min="4" max="60" step=".125" /></label
+                ><label>Depth <input id="depth" type="number" min="4" max="60" step=".125" /></label
+                ><label
+                  >Thickness
+                  <input id="thickness" type="number" min=".125" max="2" step=".125" /></label
+                ><label
+                  >Corner radius <input id="radius" type="number" min="0" step=".125"
+                /></label>
+              </div>
+              <div class="fields colors">
+                <label>Wood color <input id="wood" type="color" /></label
+                ><label>Edge trim <input id="trim" type="color" /></label>
+              </div>
+            </section>
+            <section>
+              <span class="eyebrow">02 / Components</span>
+              <h2>Controls <span id="count" class="count"></span></h2>
+              <div class="actions add-actions">
+                <button id="add-stick" type="button">+ Joystick</button
+                ><button id="add-button" type="button">+ Button</button
+                ><button id="add-aux" type="button">+ Aux</button>
+              </div>
+              <label class="sr-only" for="part-list">Select component</label
+              ><select id="part-list" size="5"></select>
+            </section>
+            <section class="group-inspector">
+              <span class="eyebrow">03 / Arrangement</span>
+              <h2>Groups <span id="group-count" class="count"></span></h2>
+              <div class="actions group-actions">
+                <label class="sr-only" for="group-list">Active group</label
+                ><select id="group-list">
+                  <option value="">No group selected</option></select
+                ><button id="new-group" type="button">+ Group</button>
+              </div>
+              <p id="group-empty" class="group-hint">
+                Create a group to move several controls together without changing their spacing.
+              </p>
+              <div id="group-editor" hidden>
+                <label class="group-name"
+                  >Group name <input id="group-name" maxlength="60"
+                /></label>
+                <p class="group-hint">
+                  Check controls to add or transfer them; uncheck to remove them from this group.
+                  Their positions stay the same.
+                </p>
+                <fieldset class="group-members">
+                  <legend>Group members <span id="member-count" class="count"></span></legend>
+                  <div id="group-members"></div>
+                </fieldset>
+                <div class="actions">
+                  <button id="group-layout" type="button">Layout</button
+                  ><button id="ungroup" type="button">Ungroup all</button>
+                </div>
+                <p id="group-layout-hint" class="group-hint"></p>
+              </div>
+            </section>
+            <section id="part-inspector">
+              <span class="eyebrow">04 / Selected component</span>
+              <h2 id="part-heading">Component</h2>
+              <p id="part-group" class="group-hint" hidden></p>
+              <div class="fields">
+                <label class="wide">Name <input id="part-name" maxlength="60" /></label
+                ><label>X <input id="part-x" type="number" /></label
+                ><label>Y <input id="part-y" type="number" /></label
+                ><label>Outer diameter <input id="part-diameter" type="number" /></label
+                ><label>Hole diameter <input id="part-hole" type="number" /></label>
+              </div>
+              <div class="fields colors">
+                <label>Face color <input id="part-color" type="color" /></label
+                ><label>Rim color <input id="part-rim" type="color" /></label>
+              </div>
+              <div id="swatches" class="swatches" aria-label="Quick component colors"></div>
+              <div class="actions">
+                <button id="duplicate" type="button">Duplicate</button
+                ><button id="remove" type="button">Remove</button>
+              </div>
+            </section>
+          </aside>
+        </div>
+        <footer>
+          <p>
+            Concept planning only. Confirm actual mounting plates, hole diameters, underside
+            clearance, and print scale before drilling.
+          </p>
+          <p>
+            Powered by <a href="https://zevarix.github.io/themes/">Zevarix Themes</a>. Designs stay
+            in your browser unless you export them.
+            <a href="./docs/reference/privacy/">Privacy &amp; funding</a> ·
+            <a href="./docs/reference/design-format/">Design format</a>.
+          </p>
+        </footer>
+        <dialog id="layout-dialog" aria-labelledby="layout-title">
+          <div class="layout-dialog-heading">
+            <span class="eyebrow">Group arrangement</span>
+            <h1 id="layout-title">Layout preset</h1>
+            <p id="layout-context" class="group-hint"></p>
+          </div>
+          <label class="layout-field"
+            >Arrangement
+            <select id="layout-preset" autofocus></select
+          ></label>
+          <p id="layout-description" class="group-hint"></p>
+          <p id="layout-reference" class="group-hint" hidden>
+            <a
+              id="layout-reference-link"
+              href="https://www.slagcoin.com/joystick/layout.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Slagcoin dimensioned reference</a
+            >. <span id="layout-reference-note"></span>
+          </p>
+          <div class="fields layout-spacing">
+            <label id="layout-horizontal-label"
+              ><span id="layout-horizontal-caption">Horizontal spacing</span
+              ><input id="layout-horizontal" type="number" inputmode="decimal"
+            /></label>
+            <label id="layout-vertical-label"
+              ><span id="layout-vertical-caption">Vertical spacing</span
+              ><input id="layout-vertical" type="number" inputmode="decimal"
+            /></label>
+          </div>
+          <div class="layout-preview">
+            <svg
+              id="layout-preview"
+              xmlns="http://www.w3.org/2000/svg"
+              role="img"
+              aria-label="Proposed controller arrangement"
+            ></svg>
+          </div>
+          <p id="layout-feedback" role="status" class="layout-feedback"></p>
+          <p class="group-hint">
+            Only action buttons in this group will move. Reference dimensions are not manufacturer
+            drilling templates. Visible button clearance is checked; retaining nuts and underside
+            hardware are not.
+          </p>
+          <form method="dialog" class="actions layout-dialog-actions">
+            <button value="cancel">Cancel</button
+            ><button id="layout-apply" type="button" class="primary" disabled>Apply layout</button>
+          </form>
+        </dialog>
+        <p class="sr-only" role="status" id="status" aria-live="polite"></p>
+        <noscript>Enable JavaScript to edit and export your controller design.</noscript>
+      </main>
     </div>
-    <div class="layout-preview"><svg id="layout-preview" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Proposed controller arrangement"></svg></div>
-    <p id="layout-feedback" role="status" class="layout-feedback"></p>
-    <p class="group-hint">Only action buttons in this group will move. Reference dimensions are not manufacturer drilling templates. Visible button clearance is checked; retaining nuts and underside hardware are not.</p>
-    <form method="dialog" class="actions layout-dialog-actions"><button value="cancel">Cancel</button><button id="layout-apply" type="button" class="primary" disabled>Apply layout</button></form>
-  </dialog>
-  <p class="sr-only" role="status" id="status" aria-live="polite"></p>
-  <noscript>Enable JavaScript to edit and export your controller design.</noscript>
-</main>
-</div>
-</body>
+  </body>
 </html>

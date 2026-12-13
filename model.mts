@@ -1,0 +1,714 @@
+// Canonical design types. All geometry is measured in inches.
+export type ComponentKind = 'stick' | 'button' | 'auxiliary';
+export type DrawingMode = 'layout' | 'drill';
+export type MeasurementUnits = 'in' | 'mm';
+export type Point = [number, number];
+type Axis = 'x' | 'y';
+
+export interface Panel {
+  width: number;
+  depth: number;
+  thickness: number;
+  radius: number;
+  color: string;
+  trim: string;
+}
+export interface Component {
+  id: string;
+  kind: ComponentKind;
+  label: string;
+  x: number;
+  y: number;
+  diameter: number;
+  hole: number;
+  color: string;
+  rim: string;
+}
+export interface ComponentGroup {
+  id: string;
+  label: string;
+  members: string[];
+}
+export interface Design {
+  version: 1;
+  panel: Panel;
+  parts: Component[];
+  groups: ComponentGroup[];
+}
+interface LayoutReference {
+  url: string;
+  pitchX: number;
+  pitchY: number;
+  top: Point[];
+  bottom: Point[];
+}
+interface LayoutPreset {
+  label: string;
+  description: string;
+  counts?: number[];
+  reference?: LayoutReference;
+}
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
+const isComponentKind = (value: unknown): value is ComponentKind =>
+  typeof value === 'string' && Object.hasOwn(PART_TYPES, value);
+function at<T>(items: readonly T[], index: number): T {
+  const value = items[index];
+  if (value === undefined) throw Error('Unexpected geometry index');
+  return value;
+}
+
+// Geometry is stored in inches, independent of screen zoom and display units.
+export const PART_TYPES = Object.freeze({
+  stick: { label: 'Joystick', diameter: 2.2, hole: 1.125, color: '#17191c' },
+  button: { label: 'Action button', diameter: 1.32, hole: 1.125, color: '#bd252b' },
+  auxiliary: { label: 'Auxiliary button', diameter: 1.32, hole: 1.125, color: '#f2f0e9' },
+});
+export const COLORS = [
+  '#17191c',
+  '#bd252b',
+  '#e87722',
+  '#f6c744',
+  '#38a66b',
+  '#287cc6',
+  '#7449a8',
+  '#d75d96',
+  '#f2f0e9',
+  '#74777d',
+];
+const clamp = (v: number, min: number, max: number): number => Math.min(max, Math.max(min, v));
+const round = (v: number): number => Math.round(v * 10000) / 10000;
+const number = (v: unknown, min: number, max: number, label: string): number => {
+  if (typeof v !== 'number' || !Number.isFinite(v) || v < min || v > max)
+    throw new Error('Invalid ' + label);
+  return v;
+};
+const color = (v: unknown): string => {
+  if (typeof v !== 'string' || !/^#[0-9a-f]{6}$/i.test(v)) throw new Error('Invalid color');
+  return v.toLowerCase();
+};
+const hasControlCharacters = (v: string): boolean =>
+  Array.from(v).some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127);
+const name = (v: unknown, max = 60): string => {
+  if (typeof v !== 'string' || !v.trim() || v.length > max || hasControlCharacters(v))
+    throw new Error('Invalid label');
+  return v;
+};
+const id = (v: unknown): string => {
+  if (typeof v !== 'string' || !/^[a-z0-9_-]{1,64}$/i.test(v)) throw new Error('Invalid part ID');
+  return v;
+};
+export function createPart(
+  kind: ComponentKind,
+  partId: string,
+  x: number,
+  y: number,
+  label?: string,
+): Component {
+  const type = PART_TYPES[kind];
+  if (!Object.hasOwn(PART_TYPES, kind)) throw new Error('Unknown component');
+  return {
+    id: partId,
+    kind,
+    label: label ?? type.label,
+    x,
+    y,
+    diameter: type.diameter,
+    hole: type.hole,
+    color: type.color,
+    rim: '#17191c',
+  };
+}
+export function defaultDesign(): Design {
+  const parts = [createPart('stick', 'stick', 4.25, 6.1)];
+  for (let row = 0; row < 2; row++)
+    for (let col = 0; col < 3; col++) {
+      const n = row * 3 + col + 1;
+      parts.push({
+        ...createPart(
+          'button',
+          'b' + n,
+          round(9.4 + 1.7 * col),
+          round(5.1 + 1.65 * row + at([0.35, 0, 0.15], col)),
+          'Button ' + n,
+        ),
+        color: row === 0 ? '#17191c' : '#bd252b',
+      });
+    }
+  parts.push(
+    createPart('auxiliary', 'coin', 7.95, 2.2, 'Coin'),
+    createPart('auxiliary', 'start', 9.95, 2.2, 'Start'),
+  );
+  return {
+    version: 1,
+    panel: {
+      width: 18,
+      depth: 12,
+      thickness: 0.75,
+      radius: 0.25,
+      color: '#b04b2c',
+      trim: '#17191c',
+    },
+    parts,
+    groups: [],
+  };
+}
+export function normalizeDesign(raw: unknown): Design {
+  if (
+    !isRecord(raw) ||
+    raw['version'] !== 1 ||
+    !isRecord(raw['panel']) ||
+    !Array.isArray(raw['parts']) ||
+    raw['parts'].length > 100
+  )
+    throw new Error('Unsupported design file');
+  const p = raw['panel'];
+  const width = number(p['width'], 4, 60, 'panel width'),
+    depth = number(p['depth'], 4, 60, 'panel depth');
+  const panel = {
+    width,
+    depth,
+    thickness: number(p['thickness'], 0.125, 2, 'panel thickness'),
+    radius: number(p['radius'], 0, Math.min(width, depth) / 2, 'corner radius'),
+    color: color(p['color']),
+    trim: color(p['trim']),
+  };
+  const ids = new Set<string>();
+  const rawParts: unknown[] = raw['parts'];
+  const parts = rawParts.map((p): Component => {
+    if (!isRecord(p) || !isComponentKind(p['kind'])) throw new Error('Unknown component');
+    const partId = id(p['id']);
+    if (ids.has(partId)) throw new Error('Duplicate part ID');
+    ids.add(partId);
+    const diameter = number(p['diameter'], 0.25, 8, 'visible diameter');
+    return {
+      id: partId,
+      kind: p['kind'],
+      label: name(p['label']),
+      x: number(p['x'], -100, 100, 'X'),
+      y: number(p['y'], -100, 100, 'Y'),
+      diameter,
+      hole: number(p['hole'], 0.125, diameter, 'hole diameter'),
+      color: color(p['color']),
+      rim: color(p['rim']),
+    };
+  });
+  const rawGroups = raw['groups'] === undefined ? [] : raw['groups'];
+  if (!Array.isArray(rawGroups) || rawGroups.length > 100) throw new Error('Invalid groups');
+  const groupIds = new Set<string>(),
+    memberships = new Set<string>();
+  const groupRecords: unknown[] = rawGroups;
+  const groups = groupRecords.map((g): ComponentGroup => {
+    if (!isRecord(g) || !Array.isArray(g['members']) || g['members'].length > 100)
+      throw new Error('Invalid group');
+    const groupId = id(g['id']);
+    if (groupIds.has(groupId)) throw new Error('Duplicate group ID');
+    groupIds.add(groupId);
+    const memberIds: unknown[] = g['members'];
+    const members = memberIds.map((member): string => {
+      if (typeof member !== 'string' || !ids.has(member) || memberships.has(member))
+        throw new Error('Invalid or duplicate group member');
+      memberships.add(member);
+      return member;
+    });
+    return { id: groupId, label: name(g['label']), members };
+  });
+  return { version: 1, panel, parts, groups };
+}
+export function resizePanel(design: Design, width: number, depth: number): Design {
+  return normalizeDesign({
+    ...design,
+    panel: {
+      ...design.panel,
+      width,
+      depth,
+      radius: Math.min(design.panel.radius, width / 2, depth / 2),
+    },
+  });
+}
+export function groupForPart(design: Design, partId: string | null): ComponentGroup | undefined {
+  return (design.groups ?? []).find((g) => partId !== null && g.members.includes(partId));
+}
+export function createGroup(
+  design: Design,
+  groupId: string,
+  label: string,
+  members: string[] = [],
+): Design {
+  return normalizeDesign({
+    ...design,
+    groups: [...(design.groups ?? []), { id: groupId, label, members: [...members] }],
+  });
+}
+export function setGroupMember(
+  design: Design,
+  groupId: string,
+  partId: string,
+  include: boolean,
+): Design {
+  if (
+    !design.parts.some((p) => p.id === partId) ||
+    !(design.groups ?? []).some((g) => g.id === groupId)
+  )
+    throw new Error('Unknown group or component');
+  const groups = design.groups.map((g) => {
+    if (g.id === groupId) {
+      if (include && g.members.includes(partId)) return g;
+      return {
+        ...g,
+        members: include ? [...g.members, partId] : g.members.filter((m) => m !== partId),
+      };
+    }
+    return include ? { ...g, members: g.members.filter((m) => m !== partId) } : g;
+  });
+  return normalizeDesign({ ...design, groups });
+}
+export function removeGroup(design: Design, groupId: string): Design {
+  return normalizeDesign({
+    ...design,
+    groups: (design.groups ?? []).filter((g) => g.id !== groupId),
+  });
+}
+export function deletePart(design: Design, partId: string): Design {
+  return normalizeDesign({
+    ...design,
+    parts: design.parts.filter((p) => p.id !== partId),
+    groups: (design.groups ?? []).map((g) => ({
+      ...g,
+      members: g.members.filter((m) => m !== partId),
+    })),
+  });
+}
+export function movePart(design: Design, partId: string, x: number, y: number, snap = 0): Design {
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(snap) || snap < 0)
+    throw new Error('Invalid position');
+  const snapTo = (v: number): number => (snap ? Math.round(v / snap) * snap : v);
+  const group = groupForPart(design, partId);
+  if (group && group.members.length > 1) {
+    const selected = design.parts.find((p) => p.id === partId);
+    if (!selected) throw Error('Unknown group component');
+    const anchor = selected;
+    const ids = new Set(group.members);
+    const members = design.parts.filter((p) => ids.has(p.id));
+    // Compute one legal translation for the entire group. Never clamp or snap individual members.
+    const axis = (key: Axis, size: number, target: number): number => {
+      if (target === anchor[key]) return 0;
+      let min = -Infinity,
+        max = Infinity;
+      for (const p of members) {
+        const radius = p.diameter / 2;
+        min = Math.max(min, radius - p[key], -100 - p[key]);
+        max = Math.min(max, size - radius - p[key], 100 - p[key]);
+      }
+      // A group larger than the panel cannot fit on this axis; retain its spacing and position.
+      if (min > max) return 0;
+      // If imported/resized geometry is outside the panel, permit movement toward it without jumping.
+      return clamp(snapTo(target) - anchor[key], Math.min(0, min), Math.max(0, max));
+    };
+    const dx = axis('x', design.panel.width, x),
+      dy = axis('y', design.panel.depth, y);
+    return {
+      ...design,
+      parts: design.parts.map((p) => (ids.has(p.id) ? { ...p, x: p.x + dx, y: p.y + dy } : p)),
+    };
+  }
+  return {
+    ...design,
+    parts: design.parts.map((p) => {
+      if (p.id !== partId) return p;
+      const rx = Math.min(p.diameter / 2, design.panel.width / 2),
+        ry = Math.min(p.diameter / 2, design.panel.depth / 2);
+      return {
+        ...p,
+        x: round(clamp(snapTo(x), rx, design.panel.width - rx)),
+        y: round(clamp(snapTo(y), ry, design.panel.depth - ry)),
+      };
+    }),
+  };
+}
+// Reference values are button-center coordinates in millimeters, independently
+// transcribed from the dimension labels on Slagcoin's diagrams, not copied artwork.
+// A six-button subset uses the first three columns of each row.
+const reference = (
+  diagram: string,
+  pitchX: number,
+  pitchY: number,
+  top: Point[],
+  bottom: Point[],
+): LayoutReference => ({
+  url: 'https://www.slagcoin.com/joystick/layout/' + diagram,
+  pitchX,
+  pitchY,
+  top,
+  bottom,
+});
+export const GROUP_LAYOUTS: Readonly<Record<string, LayoutPreset>> = Object.freeze({
+  straight: { label: 'Straight', description: 'Evenly spaced rows of buttons.' },
+  curved: { label: 'Curved', description: 'Rows follow a gentle rising curve.' },
+  staggered: {
+    label: 'Staggered',
+    description: 'Six buttons in two gently staggered rows.',
+    counts: [6],
+  },
+  'street-fighter': {
+    label: 'Capcom USA Street Fighter',
+    description:
+      'Six buttons in straight rows: 1½-inch columns and 1⅜-inch rows at reference size.',
+    counts: [6],
+    reference: reference(
+      'american_m.png',
+      38.1,
+      34.925,
+      [
+        [0, 0],
+        [38.1, 0],
+        [76.2, 0],
+      ],
+      [
+        [0, 34.925],
+        [38.1, 34.925],
+        [76.2, 34.925],
+      ],
+    ),
+  },
+  'sega-p1': {
+    label: 'Sega Japanese P1 (slanted)',
+    description: 'Slanted Japanese arcade arrangement; six buttons use the first three columns.',
+    counts: [6, 8],
+    reference: reference(
+      'sega1_m.png',
+      36,
+      38.5,
+      [
+        [7, 14],
+        [40, 0],
+        [75.5, 6],
+        [109.5, 21],
+      ],
+      [
+        [0, 52.5],
+        [33, 38.5],
+        [69, 44.5],
+        [103, 59.5],
+      ],
+    ),
+  },
+  'sega-p2': {
+    label: 'Sega Japanese P2',
+    description: 'Non-slanted Japanese arcade arrangement with arched rows.',
+    counts: [6, 8],
+    reference: reference(
+      'sega2_m.png',
+      36,
+      39,
+      [
+        [0, 20],
+        [30.5, 0],
+        [66.5, 0],
+        [102, 9],
+      ],
+      [
+        [0, 59],
+        [30.5, 39],
+        [66.5, 39],
+        [102, 48],
+      ],
+    ),
+  },
+  'hori-transition': {
+    label: 'Hori transition',
+    description: 'Rising columns with a level third and fourth column.',
+    counts: [6, 8],
+    reference: reference(
+      'hori36_m.png',
+      36,
+      36,
+      [
+        [0, 27],
+        [31.25, 9],
+        [66.25, 0],
+        [102.25, 0],
+      ],
+      [
+        [0, 63],
+        [31.25, 45],
+        [66.25, 36],
+        [102.25, 36],
+      ],
+    ),
+  },
+  vewlix: {
+    label: 'Taito Vewlix',
+    description:
+      'Offset rows; seven buttons use four above and three below, and eight use the optional lower-right position. Some screw-in nuts may not fit.',
+    counts: [6, 7, 8],
+    reference: reference(
+      'vewlix_m.png',
+      36,
+      39,
+      [
+        [7, 14],
+        [40, 0],
+        [76, 0],
+        [112, 0],
+      ],
+      [
+        [0, 52],
+        [33, 39],
+        [69, 39],
+        [105, 39],
+      ],
+    ),
+  },
+  'mortal-kombat': {
+    label: 'Mortal Kombat style',
+    description:
+      'Four corners and a center Block position; six buttons add a lower-left Run position.',
+    counts: [5, 6],
+  },
+});
+export function supportsGroupLayout(preset: string, count: number): boolean {
+  if (!Object.hasOwn(GROUP_LAYOUTS, preset) || !Number.isInteger(count)) return false;
+  const entry = GROUP_LAYOUTS[preset];
+  if (!entry) return false;
+  return entry.counts ? entry.counts.includes(count) : count >= 2 && count <= 12;
+}
+export function layoutDefaultSpacing(preset: string, diameter: number): Point {
+  const entry = GROUP_LAYOUTS[preset];
+  if (!Object.hasOwn(GROUP_LAYOUTS, preset) || !entry) throw new Error('Unknown layout preset');
+  if (entry.reference) return [entry.reference.pitchX / 25.4, entry.reference.pitchY / 25.4];
+  const horizontal =
+    preset === 'mortal-kombat'
+      ? Math.max(2, diameter * Math.SQRT2 + 0.12)
+      : Math.max(1.7, diameter + 0.15);
+  return [horizontal, preset === 'mortal-kombat' ? horizontal : Math.max(1.65, diameter + 0.12)];
+}
+export function groupActionButtons(design: Design, groupId: string): Component[] {
+  const group = (design.groups ?? []).find((g) => g.id === groupId);
+  if (!group) throw new Error('Unknown group');
+  return design.parts.filter((p) => p.kind === 'button' && group.members.includes(p.id));
+}
+export function groupLayoutSlots(
+  preset: string,
+  count: number,
+  horizontal: number,
+  vertical: number,
+): Point[] {
+  const entry = GROUP_LAYOUTS[preset];
+  if (!Object.hasOwn(GROUP_LAYOUTS, preset) || !entry) throw new Error('Unknown layout preset');
+  number(horizontal, 0.125, 12, 'horizontal spacing');
+  number(vertical, 0.125, 12, 'vertical spacing');
+  if (preset === 'mortal-kombat') {
+    if (count !== 5 && count !== 6)
+      throw new Error('Mortal Kombat needs five or six action buttons.');
+    if (Math.abs(horizontal - vertical) > 1e-8)
+      throw new Error('Mortal Kombat uses equal square spacing.');
+    const s = horizontal;
+    const slots: Point[] = [
+      [0, 0],
+      [s, 0],
+      [s / 2, s / 2],
+      [0, s],
+      [s, s],
+    ];
+    if (count === 6) slots.push([-0.8 * s, 1.5 * s]);
+    return slots;
+  }
+  if (!supportsGroupLayout(preset, count)) {
+    if (preset === 'street-fighter') throw new Error('Street Fighter needs six action buttons.');
+    const counts = entry.counts;
+    throw new Error(
+      counts
+        ? 'This preset needs ' + counts.join(' or ') + ' action buttons.'
+        : 'This preset needs two to twelve action buttons.',
+    );
+  }
+  const ref = entry.reference;
+  if (ref) {
+    const topCount = count === 6 ? 3 : 4;
+    const bottomCount = count - topCount;
+    return [...ref.top.slice(0, topCount), ...ref.bottom.slice(0, bottomCount)].map(
+      ([x, y]): Point => [(x / ref.pitchX) * horizontal, (y / ref.pitchY) * vertical],
+    );
+  }
+  const cols = count <= 3 ? count : Math.ceil(count / 2);
+  return Array.from({ length: count }, (_, i): Point => {
+    const col = i % cols,
+      row = Math.floor(i / cols),
+      t = cols === 1 ? 0 : col / (cols - 1);
+    const stagger =
+      preset === 'staggered'
+        ? at([0.21, 0, 0.09], col)
+        : preset === 'curved'
+          ? 0.3 * (1 - t) ** 2
+          : 0;
+    return [horizontal * col, round(vertical * row) + round(vertical * stagger)];
+  });
+}
+// Center the new shape around the existing button centers. Fit by translating the whole
+// shape, never by independently clamping its slots. The immutable part order gives a
+// deterministic slot assignment independent of earlier presets and group-add order.
+export function applyGroupLayout(
+  raw: unknown,
+  groupId: string,
+  preset: string,
+  horizontal: number,
+  vertical: number,
+): Design {
+  const design = normalizeDesign(raw),
+    buttons = groupActionButtons(design, groupId);
+  const slots = groupLayoutSlots(preset, buttons.length, horizontal, vertical).map(
+    ([x, y]): Point => [round(x), round(y)],
+  );
+  const n = buttons.length,
+    panel = design.panel;
+  const placed = buttons.map((p, i) => {
+    const [x, y] = at(slots, i);
+    return { ...p, x, y };
+  });
+  for (let i = 0; i < n; i++)
+    for (let j = i + 1; j < n; j++) {
+      const a = at(placed, i),
+        b = at(placed, j);
+      if (Math.hypot(a.x - b.x, a.y - b.y) < (a.diameter + b.diameter) / 2 - 1e-7)
+        throw new Error('Buttons would overlap. Increase center spacing.');
+    }
+  const translate = (key: Axis, size: number): number => {
+    const min = Math.max(...placed.map((p) => p.diameter / 2 - p[key]));
+    const max = Math.min(...placed.map((p) => size - p.diameter / 2 - p[key]));
+    const low = Math.ceil((min - 1e-9) * 10000) / 10000,
+      high = Math.floor((max + 1e-9) * 10000) / 10000;
+    if (low > high)
+      throw new Error(
+        'This layout does not fit the wood panel. Reduce spacing or enlarge the panel.',
+      );
+    const center = buttons.reduce((a, p) => a + p[key], 0) / n;
+    const relative = placed.reduce((a, p) => a + p[key], 0) / n;
+    return clamp(round(center - relative), low, high);
+  };
+  const dx = translate('x', panel.width),
+    dy = translate('y', panel.depth);
+  const mapped = new Map(
+    placed.map((p) => [p.id, { ...p, x: round(p.x + dx), y: round(p.y + dy) }]),
+  );
+  for (const p of mapped.values()) {
+    // Signed distance to the rounded rectangle, including the complete circular envelope.
+    const qx = Math.abs(p.x - panel.width / 2) - (panel.width / 2 - panel.radius);
+    const qy = Math.abs(p.y - panel.depth / 2) - (panel.depth / 2 - panel.radius);
+    const distance =
+      Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - panel.radius;
+    if (distance + p.diameter / 2 > 1e-7)
+      throw new Error(
+        'This layout does not fit the rounded panel corners. Move the group inward or adjust spacing.',
+      );
+  }
+  return normalizeDesign({ ...design, parts: design.parts.map((p) => mapped.get(p.id) ?? p) });
+}
+export function inspectDesign(design: Design): string[] {
+  const warnings: string[] = [],
+    { width, depth, radius } = design.panel;
+  for (const p of design.parts) {
+    const r = p.diameter / 2;
+    const dx = Math.max(radius - p.x, p.x - (width - radius), 0);
+    const dy = Math.max(radius - p.y, p.y - (depth - radius), 0);
+    if (
+      p.x - r < 0 ||
+      p.x + r > width ||
+      p.y - r < 0 ||
+      p.y + r > depth ||
+      (radius > 0 && dx > 0 && dy > 0 && Math.hypot(dx, dy) + r > radius)
+    )
+      warnings.push(p.label + ' extends beyond the panel edge.');
+  }
+  for (let i = 0; i < design.parts.length; i++)
+    for (let j = i + 1; j < design.parts.length; j++) {
+      const a = at(design.parts, i),
+        b = at(design.parts, j);
+      if (Math.hypot(a.x - b.x, a.y - b.y) < (a.diameter + b.diameter) / 2 - 1e-6)
+        warnings.push(a.label + ' / ' + b.label + ' overlap.');
+    }
+  return warnings;
+}
+const xmlEntities: Readonly<Record<string, string>> = Object.freeze({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&apos;',
+});
+const esc = (s: unknown): string => String(s).replace(/[&<>"']/g, (c) => xmlEntities[c] ?? c);
+export function svgDocument(raw: unknown, mode: DrawingMode = 'layout'): string {
+  const d = normalizeDesign(raw),
+    p = d.panel,
+    drill = mode === 'drill';
+  const parts = d.parts
+    .map((b) => {
+      const r = (drill ? b.hole : b.diameter) / 2;
+      const common = '<g data-part="' + esc(b.id) + '"><title>' + esc(b.label) + '</title>';
+      if (drill)
+        return (
+          common +
+          '<circle cx="' +
+          b.x +
+          '" cy="' +
+          b.y +
+          '" r="' +
+          r +
+          '" fill="none" stroke="#000" stroke-width=".025"/><path d="M' +
+          (b.x - 0.18) +
+          ' ' +
+          b.y +
+          'h.36M' +
+          b.x +
+          ' ' +
+          (b.y - 0.18) +
+          'v.36" fill="none" stroke="#000" stroke-width=".018"/></g>'
+        );
+      return (
+        common +
+        '<circle cx="' +
+        b.x +
+        '" cy="' +
+        b.y +
+        '" r="' +
+        r +
+        '" fill="' +
+        b.rim +
+        '"/><circle cx="' +
+        b.x +
+        '" cy="' +
+        b.y +
+        '" r="' +
+        r * (b.kind === 'stick' ? 0.59 : 0.79) +
+        '" fill="' +
+        b.color +
+        '"/></g>'
+      );
+    })
+    .join('\n');
+  return (
+    '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="' +
+    p.width +
+    'in" height="' +
+    p.depth +
+    'in" viewBox="0 0 ' +
+    p.width +
+    ' ' +
+    p.depth +
+    '">\n<title>Arcade Builders — ' +
+    (drill ? 'provisional drilling layout' : 'controller layout') +
+    '</title>\n<rect x=".025" y=".025" width="' +
+    (p.width - 0.05) +
+    '" height="' +
+    (p.depth - 0.05) +
+    '" rx="' +
+    p.radius +
+    '" fill="' +
+    (drill ? 'white' : p.color) +
+    '" stroke="' +
+    (drill ? 'black' : p.trim) +
+    '" stroke-width=".05"/>\n' +
+    parts +
+    '\n</svg>\n'
+  );
+}
