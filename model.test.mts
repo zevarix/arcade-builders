@@ -1,5 +1,6 @@
 import test from 'node:test';
 import { gzipSync } from 'node:zlib';
+import { recessAdvisories } from './.build/editor/hardware/recess-advice.mjs';
 import { encodeShare, decodeShare, MAX_SHARE_TOKEN } from './.build/editor/editor/share-codec.mjs';
 import assert from 'node:assert/strict';
 import {
@@ -958,4 +959,50 @@ void test('group duplication preserves complete metadata and rigid positions wit
   );
   assert.throws(() => duplicateGroup(source, 'p1', 'p2', 'Player 2', [], 18, 0));
   assert.throws(() => duplicateGroup(source, 'missing', 'p2', 'Player 2', ids, 18, 0));
+});
+
+void test('recess advisories derive documented excess without inventing pocket geometry', () => {
+  const base = defaultDesign();
+  assert.deepEqual(recessAdvisories(base), []);
+  const thick = applyButtonProfile(base, 'b1', 'sanwa-obsf-30');
+  const original = JSON.stringify(thick);
+  const advice = required(recessAdvisories(thick)[0]);
+  assert.equal(advice.partId, 'b1');
+  assert.equal(advice.marker, 'R 15.15 mm');
+  assert.match(advice.message, /documented maximum 3.9 mm/);
+  assert.match(advice.message, /Minimum local reduction by arithmetic: 15.15 mm/);
+  assert.match(advice.message, /Forstner bit/);
+  assert.match(advice.message, /no cut generated/);
+  assert.equal(JSON.stringify(thick), original);
+  assert.deepEqual(
+    recessAdvisories(
+      normalizeDesign({ ...thick, panel: { ...thick.panel, thickness: 3.9 / 25.4 } }),
+    ),
+    [],
+  );
+  const manual = normalizeDesign({
+    ...thick,
+    parts: thick.parts.map((p) => (p.id === 'b1' ? { ...p, hole: 1 } : p)),
+  });
+  assert.match(required(recessAdvisories(manual)[0]).message, /Saved geometry differs/);
+  const compact = normalizeDesign({ ...base, parts: [createCompactAuxiliary('small', 3, 3)] });
+  assert.equal(required(recessAdvisories(compact)[0]).marker, '?');
+  assert.match(required(recessAdvisories(compact)[0]).message, /No numeric recess/);
+  const unknown = normalizeDesign({
+    ...base,
+    parts: [{ ...component(base, 'b1'), hardwareProfileId: 'unknown-safe' }],
+  });
+  assert.match(required(recessAdvisories(unknown)[0]).message, /Unknown reference/);
+  const deck = normalizeDesign({
+    ...base,
+    version: 2,
+    parts: [createPart('trackball', 'ball', 4, 4)],
+  });
+  const ball = applyDeckReference(deck, 'ball', 'ultimarc-u-trak', 'with-trim-mm');
+  const ambiguous = required(recessAdvisories(ball)[0]);
+  assert.equal(ambiguous.marker, '?');
+  assert.match(ambiguous.message, /metric basis 0.05 mm; inch basis 0 mm/);
+  assert.match(ambiguous.message, /Confirm actual stack and trim/);
+  const thin = normalizeDesign({ ...ball, panel: { ...ball.panel, thickness: 0.5 } });
+  assert.deepEqual(recessAdvisories(thin), []);
 });

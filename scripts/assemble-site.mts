@@ -56,6 +56,7 @@ for (const module of [
   'manufacturer-buttons.mjs',
   'deck-catalog.mjs',
   'deck-profiles.mjs',
+  'recess-advice.mjs',
 ])
   await cp(resolve(root, '.build/editor/hardware', module), resolve(output, 'hardware', module));
 await cp(resolve(root, 'handbook/dist'), resolve(output, 'docs'), { recursive: true });

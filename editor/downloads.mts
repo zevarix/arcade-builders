@@ -1,6 +1,5 @@
-import { normalizeDesign, svgDocument, designFileStem } from '../model.mjs';
+import { normalizeDesign, designFileStem } from '../model.mjs';
 import type { Design } from '../model.mjs';
-import { buildPlan, pngImage } from '../exports.mjs';
 import { $, drawingMode, units, errorMessage } from './dom.mjs';
 
 export function initializeDownloads(getDesign: () => Design): void {
@@ -48,12 +47,19 @@ export function initializeDownloads(getDesign: () => Design): void {
       designFileStem(getDesign()) + '.json',
     ),
   );
-  $('export').addEventListener('click', () =>
-    download(
-      svgDocument(getDesign(), drawingMode()),
-      'image/svg+xml',
-      designFileStem(getDesign()) + '-' + drawingMode() + '.svg',
-    ),
+  $('export').addEventListener(
+    'click',
+    () =>
+      void exportFile($('export'), async () => {
+        const snapshot = normalizeDesign(getDesign()),
+          mode = drawingMode();
+        const { exportSvg } = await import('../exports.mjs');
+        download(
+          exportSvg(snapshot, mode),
+          'image/svg+xml',
+          designFileStem(snapshot) + '-' + mode + '.svg',
+        );
+      }),
   );
   $('export-png').addEventListener(
     'click',
@@ -61,6 +67,7 @@ export function initializeDownloads(getDesign: () => Design): void {
       void exportFile($('export-png'), async () => {
         const snapshot = normalizeDesign(getDesign()),
           mode = drawingMode();
+        const { pngImage } = await import('../exports.mjs');
         download(
           await pngImage(snapshot, mode),
           'image/png',
@@ -88,6 +95,7 @@ export function initializeDownloads(getDesign: () => Design): void {
       void exportFile($('export-pdf'), async () => {
         const snapshot = normalizeDesign(getDesign()),
           measurementUnits = units();
+        const { buildPlan } = await import('../exports.mjs');
         download(
           new Uint8Array(await buildPlan(snapshot, await loadPdfLib(), measurementUnits)),
           'application/pdf',

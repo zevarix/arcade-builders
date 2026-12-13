@@ -1122,7 +1122,7 @@ function svgLegend(part: Component): string {
   );
 }
 
-function clearanceSvg(d: Design): string {
+function clearanceSvg(d: Design, advisories: readonly ClearanceAnnotation[]): string {
   const p = d.panel;
   const u = undersideProjection(d);
   const footprints = u.rectangles
@@ -1147,6 +1147,27 @@ function clearanceSvg(d: Design): string {
         '" stroke-width=".035" stroke-dasharray=".12 .07"/></g>',
     )
     .join('\n');
+  const markers = advisories
+    .flatMap((a) => {
+      const b = d.parts.find((p) => p.id === a.partId);
+      if (!b) return [];
+      return [
+        '<g data-recess-advice="' +
+          esc(b.id) +
+          '"><title>' +
+          esc(a.message) +
+          '</title><text x="' +
+          b.x +
+          '" y="' +
+          (b.y - 0.12) +
+          '" text-anchor="middle" font-size="' +
+          Math.min(0.35, b.diameter * 0.25) +
+          '" font-weight="bold" fill="#92400e" stroke="#fff" stroke-width=".03" paint-order="stroke">' +
+          esc(a.marker) +
+          '</text></g>',
+      ];
+    })
+    .join('');
   const centers = d.parts
     .map(
       (b) =>
@@ -1172,7 +1193,7 @@ function clearanceSvg(d: Design): string {
     '<title>' +
     (d.title === undefined ? 'Arcade Builders' : esc(d.title) + ' | Arcade Builders') +
     ' — underside projection, not cuts</title><desc>' +
-    esc([undersideCoverage(d), ...u.warnings].join(' ')) +
+    esc([undersideCoverage(d), ...u.warnings, ...advisories.map((a) => a.message)].join(' ')) +
     '</desc>' +
     '<rect width="' +
     p.width +
@@ -1184,19 +1205,33 @@ function clearanceSvg(d: Design): string {
     footprints +
     '\n' +
     centers +
+    markers +
     '<text x=".12" y=".2" font-size=".13" fill="#111">UNDERSIDE PROJECTION — NOT CUTS</text>' +
     '<text x=".12" y=".4" font-size=".12" fill="#111">' +
     u.rectangles.length +
     ' known / ' +
     u.missing +
     ' unknown footprints</text>' +
+    (advisories.length
+      ? '<text x=".12" y=".6" font-size=".12" fill="#92400e">R: reduction (mm); ?: verify; !: too thin</text>'
+      : '') +
     '\n</svg>\n'
   );
 }
 
-export function svgDocument(raw: unknown, mode: DrawingMode = 'layout'): string {
+export interface ClearanceAnnotation {
+  partId: string;
+  marker: string;
+  message: string;
+}
+
+export function svgDocument(
+  raw: unknown,
+  mode: DrawingMode = 'layout',
+  advisories: readonly ClearanceAnnotation[] = [],
+): string {
   const d = normalizeDesign(raw);
-  if (mode === 'clearance') return clearanceSvg(d);
+  if (mode === 'clearance') return clearanceSvg(d, advisories);
   const p = d.panel,
     drill = mode === 'drill';
   const parts = d.parts

@@ -9,6 +9,7 @@ import {
 } from '../model.mjs';
 import { hardwareReferenceWarnings } from '../hardware/button-profiles.mjs';
 import { deckReferenceWarnings } from '../hardware/deck-profiles.mjs';
+import { recessAdvisories } from '../hardware/recess-advice.mjs';
 import type { Design, Point } from '../model.mjs';
 import { $, el, shown, legendElement } from './dom.mjs';
 const svg = $('layout'),
@@ -253,6 +254,7 @@ export function drawCanvas(
   svg.append(dim);
   const issues = inspectDesign(design);
   const underside = undersideProjection(design);
+  const advice = clearance ? recessAdvisories(design) : [];
   const showUndersideChecks = clearance || underside.rectangles.length > 0;
   const references = [
     ...hardwareReferenceWarnings(design),
@@ -287,6 +289,26 @@ export function drawCanvas(
         }),
         el('circle', { r: 0.06, fill: '#334155' }),
       );
+      const a = advice.find((item) => item.partId === b.id);
+      if (a)
+        g.append(
+          el(
+            'text',
+            {
+              'data-recess-advice': b.id,
+              y: -0.12,
+              'text-anchor': 'middle',
+              'font-size': Math.min(0.35, b.diameter * 0.25),
+              'font-weight': 'bold',
+              fill: '#92400e',
+              stroke: '#fff',
+              'stroke-width': 0.03,
+              'paint-order': 'stroke',
+              'pointer-events': 'none',
+            },
+            a.marker,
+          ),
+        );
     } else if (drill) {
       g.append(
         el('circle', {
@@ -422,6 +444,7 @@ export function drawCanvas(
     'problem',
     issues.length > 0 ||
       references.length > 0 ||
+      advice.length > 0 ||
       (showUndersideChecks &&
         (underside.warnings.length > 0 || underside.missing > 0 || underside.unknownHeight > 0)),
   );
@@ -448,6 +471,24 @@ export function drawCanvas(
     const summary = document.createElement('p');
     summary.textContent = undersideCoverage(design);
     warnings.append(summary);
+    if (clearance) {
+      const note = document.createElement('p');
+      note.textContent =
+        'Only referenced hardware has thickness advisories. No marker does not establish fit.';
+      warnings.append(note);
+    }
+    if (advice.length) {
+      const title = document.createElement('p');
+      title.textContent =
+        'Recess advisories (R = minimum reduction, ? = verify, ! = too thin; millimeters). Not cuts.';
+      const list = document.createElement('ul');
+      for (const a of advice) {
+        const item = document.createElement('li');
+        item.textContent = a.message;
+        list.append(item);
+      }
+      warnings.append(title, list);
+    }
     if (underside.warnings.length) {
       const list = document.createElement('ul');
       for (const warning of underside.warnings) {

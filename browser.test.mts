@@ -14,6 +14,7 @@ import {
   svgDocument,
 } from './.build/editor/model.mjs';
 import { readStoredZip } from './tests/archive-reader.mts';
+import { applyButtonProfile } from './.build/editor/hardware/button-profiles.mjs';
 import { readFile } from 'node:fs/promises';
 import { PDFDocument } from 'pdf-lib';
 import { serve } from './scripts/serve.mts';
@@ -1931,6 +1932,67 @@ void test('duplicate player group previews placement and saves one independent c
   } catch (error) {
     await captureFailure([page]);
     throw error;
+  } finally {
+    await context.close();
+  }
+});
+
+void test('underside view exposes thickness advisory and archive without creating cut geometry', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    const design = applyButtonProfile(defaultDesign(), 'b1', 'sanwa-obsf-30');
+    await page.locator('#file').setInputFiles({
+      name: 'reference.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(design)),
+    });
+    await page.waitForFunction(
+      () => document.getElementById('status')?.textContent === 'Design imported.',
+    );
+    await page.locator('#view').selectOption('clearance');
+    assert.equal(await page.locator('[data-recess-advice="b1"]').textContent(), 'R 15.15 mm');
+    assert.match(await page.locator('#warnings').innerText(), /Forstner bit/);
+    assert.match(await page.locator('#warnings').innerText(), /no cut generated/);
+    assert.deepEqual(await stored(page), design);
+    const pending = page.waitForEvent('download');
+    await page.locator('#export').click();
+    assert.match(await readFile(await (await pending).path(), 'utf8'), /R 15\.15 mm/);
+    await page.locator('#view').selectOption('drill');
+    assert.equal(await page.locator('[data-recess-advice]').count(), 0);
+    const drill = page.waitForEvent('download');
+    await page.locator('#export').click();
+    assert.equal(await readFile(await (await drill).path(), 'utf8'), svgDocument(design, 'drill'));
+    const archive = page.waitForEvent('download');
+    await page.locator('#export-archive').click();
+    const entries = readStoredZip(await readFile(await (await archive).path()));
+    assert.match(
+      required(entries.get('arcade-controller-clearance.svg')).toString(),
+      /R 15\.15 mm/,
+    );
+    assert.equal(
+      required(entries.get('arcade-controller-clearance.png')).subarray(1, 4).toString(),
+      'PNG',
+    );
+    assert.deepEqual(
+      parseDesign(required(entries.get('arcade-controller.json')).toString()),
+      design,
+    );
+    await expandInspector(page);
+    await change(page, 'thickness', 0.125);
+    await page.locator('#view').selectOption('clearance');
+    assert.equal(await page.locator('[data-recess-advice]').count(), 0);
+    assert.deepEqual(errors, []);
+  } catch (e) {
+    await captureFailure([page]);
+    throw e;
   } finally {
     await context.close();
   }

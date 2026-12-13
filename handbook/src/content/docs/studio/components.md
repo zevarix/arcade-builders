@@ -41,6 +41,10 @@ Select an action or auxiliary button. In **Button face**, choose a built-in symb
 
 Each choice is an undoable edit. Legends are decorative only: the component name, positions, dimensions, hardware reference and electrical mapping do not change. The layout canvas and SVG/PNG layout exports show the artwork; Hole centers and drilling exports do not. The PDF schedule identifies the legend separately from the component name. Save JSON to retain legends.
 
+## Recess thickness advisories
+
+In **Underside clearance**, referenced controls with documented thickness limits show a marker at the control center when the full panel exceeds that limit. `R` reports the minimum arithmetic reduction in millimeters; `?` means verify an unknown or conflicting limit, and `!` identifies a panel below a documented minimum. The notes retain the manufacturer limit and measured center. A suitable Forstner bit may create a measured round recess; a router may suit a larger or shaped pocket. Tool diameter, pocket geometry, local layered stack, fastener seating and remaining material strength must be verified separately. These are advisory markers, not cuts; no panel thickness or saved geometry changes. Conflicting published U-Trak unit limits are reported separately rather than choosing a target. Unknown limits never produce a numeric depth. Unreferenced controls have no thickness advisory; absence of a marker does not mean fit is verified.
+
 ## Measure underside clearance
 
 Select any control and choose **Edit measured footprint**. Enter a rectangle enclosing the actual housing and required mounting, cable and moving-part space. Width and depth are independent of the visible control. X/Y offsets describe the rectangle's center relative to the control center, positive right and toward the player. Height is measured down from the panel underside; leave it blank when unknown. The rectangle stays aligned with the panel axes.

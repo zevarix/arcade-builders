@@ -10,6 +10,7 @@ import {
 } from './model.mjs';
 import { hardwareReferenceWarnings } from './hardware/button-profiles.mjs';
 import { deckReferenceWarnings } from './hardware/deck-profiles.mjs';
+import { recessAdvisories } from './hardware/recess-advice.mjs';
 import type { DrawingMode, MeasurementUnits } from './model.mjs';
 import type { PDFPage, PDFFont, RGB } from 'pdf-lib';
 type PdfLibrary = Pick<typeof import('pdf-lib'), 'PDFDocument' | 'StandardFonts' | 'rgb'>;
@@ -20,10 +21,15 @@ export function pngDimensions(raw: unknown): { width: number; height: number } {
   return { width: Math.round(width * scale), height: Math.round(depth * scale) };
 }
 
+export function exportSvg(raw: unknown, mode: DrawingMode = 'layout'): string {
+  const d = normalizeDesign(raw);
+  return svgDocument(d, mode, mode === 'clearance' ? recessAdvisories(d) : []);
+}
+
 export async function pngImage(raw: unknown, mode: DrawingMode = 'layout'): Promise<Blob> {
   const d = normalizeDesign(raw),
     size = pngDimensions(d);
-  const url = URL.createObjectURL(new Blob([svgDocument(d, mode)], { type: 'image/svg+xml' }));
+  const url = URL.createObjectURL(new Blob([exportSvg(d, mode)], { type: 'image/svg+xml' }));
   try {
     const image = new Image();
     image.src = url;
@@ -369,6 +375,7 @@ export async function buildPlan(
     ...deckPlanningWarnings(d),
     ...deckReferenceWarnings(d),
   );
+  messages.push(...recessAdvisories(d).map((a) => 'Recess advisory (not a cut): ' + a.message));
   const underside = undersideProjection(d);
   if (underside.rectangles.length) {
     messages.push('Underside projection - not cuts. ' + undersideCoverage(d));
