@@ -1,10 +1,12 @@
-# Arcade Planner
+# Arcade Builders
 
-[Open the controller studio on GitHub Pages](https://zevarix.github.io/arcade-planner/).
+[Open the controller studio on GitHub Pages](https://zevarix.github.io/arcade-builders/).
 
 Design your own arcade controller before cutting the wood.
 
-Arcade Planner is a local-first, static web application for measured top-down controller layouts. It begins with a single-player, six-button fight stick designed to be portable or dockable. The enclosure and controls are independent editable geometry, not an image.
+The intended public home is `arcade.builders`. Use the GitHub Pages address above until DNS and HTTPS are verified.
+
+Arcade Builders is a local-first, static web application for measured top-down controller layouts. It begins with a single-player, six-button fight stick designed to be portable or dockable. The enclosure and controls are independent editable geometry, not an image.
 
 ## Controller studio
 

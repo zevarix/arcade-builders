@@ -13,7 +13,7 @@ test('PDF plan is a valid multi-page printable document with measurements',async
   assert.equal(Buffer.from(data).subarray(0,5).toString(),'%PDF-');
   const doc=await pdf.PDFDocument.load(data);
   assert.equal(doc.getPageCount(),2);
-  assert.equal(doc.getTitle(),'Arcade Planner - Controller top panel build plan');
+  assert.equal(doc.getTitle(),'Arcade Builders - Controller top panel build plan');
   assert.deepEqual(doc.getPage(0).getSize(),{width:612,height:792});
 });
 test('large and invalid layouts paginate safely, including Unicode labels',async()=>{

@@ -1,4 +1,4 @@
-# Arcade Planner
+# Arcade Builders
 
 This is an independent public project, not part of Retro Distro. GitHub issues and milestones are the durable work queue; keep scope, acceptance evidence and unfinished work recoverable there.
 

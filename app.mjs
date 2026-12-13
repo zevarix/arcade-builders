@@ -2,6 +2,7 @@ import { defaultDesign,normalizeDesign,resizePanel,movePart,inspectDesign,svgDoc
 import { palettes } from './vendor/themes.mjs';
 import { buildPlan, pngImage } from './exports.mjs';
 const $=id=>document.getElementById(id), svg=$('layout'), root=document.documentElement;
+// Preserve the legacy storage namespace across the product rename.
 const DESIGN_KEY='arcade-planner/design-v1', THEME_KEY='arcade-planner/appearance-v1';
 const storage={get(key){try{return JSON.parse(localStorage.getItem(key));}catch{return null;}},set(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{return false;}}};
 let design=defaultDesign(), selected='b1', past=[],future=[],drag=null;

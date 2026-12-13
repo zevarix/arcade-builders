@@ -27,8 +27,8 @@ export async function buildPlan(raw,lib,units='in') {
   if(!['in','mm'].includes(units))throw Error('Unsupported measurement units');
   const {PDFDocument,StandardFonts,rgb}=lib;
   const doc=await PDFDocument.create();
-  doc.setTitle('Arcade Planner - Controller top panel build plan');
-  doc.setCreator('Arcade Planner');
+  doc.setTitle('Arcade Builders - Controller top panel build plan');
+  doc.setCreator('Arcade Builders');
   const font=await doc.embedFont(StandardFonts.Helvetica),bold=await doc.embedFont(StandardFonts.HelveticaBold);
   const W=612,H=792,M=42,CONTENT=W-2*M;
   const ink=rgb(.12,.14,.17),muted=rgb(.31,.35,.40),line=rgb(.78,.81,.84),pale=rgb(.95,.96,.97);
@@ -62,7 +62,7 @@ export async function buildPlan(raw,lib,units='in') {
   function rule(page,y){page.drawLine({start:{x:M,y},end:{x:W-M,y},thickness:.6,color:line});}
   function pageWith(title,subtitle){
     const page=doc.addPage([W,H]);
-    text(page,'ARCADE PLANNER  /  CONTROLLER STUDIO',M,H-43,9,bold,muted);
+    text(page,'ARCADE BUILDERS  /  CONTROLLER STUDIO',M,H-43,9,bold,muted);
     text(page,title,M,H-76,22,bold);
     const y=paragraph(page,subtitle,M,H-98,CONTENT,10);
     rule(page,y-4);
@@ -146,7 +146,7 @@ export async function buildPlan(raw,lib,units='in') {
   const pages=doc.getPages();
   for(const [i,pg] of pages.entries()){
     rule(pg,58);
-    text(pg,'Arcade Planner | Preliminary top panel plan | Not a drilling template',M,42,8,font,muted);
+    text(pg,'Arcade Builders | Preliminary top panel plan | Not a drilling template',M,42,8,font,muted);
     text(pg,(i+1)+' / '+pages.length,W-M-35,42,8,bold,muted);
   }
   return doc.save();
