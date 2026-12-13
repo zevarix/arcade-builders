@@ -85,7 +85,7 @@ All guides are original writing. Historical and current research is tracked in t
 
 ## Quick start
 
-Requires Git and Node.js **22.23.4 or newer**.
+Requires Git and Node.js **26 LTS (26.15.0 or newer within major 26)**. The exact tested version is in `.nvmrc`.
 
 ```sh
 git clone https://github.com/zevarix/arcade-builders.git

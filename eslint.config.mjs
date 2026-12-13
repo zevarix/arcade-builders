@@ -1,4 +1,4 @@
-// Keep the ESLint bootstrap in ESM: native TS config loading on Node 22 still requires an unstable flag.
+// Keep the existing ESM ESLint bootstrap independent of the TypeScript application build.
 import js from '@eslint/js';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
