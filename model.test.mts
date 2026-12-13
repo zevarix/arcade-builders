@@ -555,7 +555,7 @@ void test('button-face legends preserve geometry, validate safe artwork and leav
   const original = defaultDesign();
   const withSymbol = setButtonLegend(original, 'b1', { kind: 'icon', id: 'play', ink: 'auto' });
   const b = component(withSymbol, 'b1');
-  assert.equal(legendSymbols().length, 24);
+  assert.equal(legendSymbols().length, 32);
   assert.equal(withSymbol.version, 1);
   assert.deepEqual(
     withSymbol.parts.filter((p) => p.id !== 'b1'),
@@ -598,6 +598,28 @@ void test('button-face legends preserve geometry, validate safe artwork and leav
     assert.equal(svgDocument(players, 'drill'), svgDocument(original, 'drill'));
     assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(players)) as unknown), players);
   }
+  const shapes = new Set<string>();
+  for (const id of [
+    'square',
+    'triangle',
+    'circle',
+    'cross',
+    'capture',
+    'touchpad',
+    'create',
+    'mute',
+  ]) {
+    const design = setButtonLegend(original, 'b1', { kind: 'icon', id, ink: 'white' });
+    const part = component(design, 'b1');
+    const art = legendArtwork(part);
+    assert.ok(art?.kind === 'path' && !art.filled);
+    shapes.add(art.path);
+    assert.equal(legendDescription(part), legendSymbols().find((item) => item.id === id)?.label);
+    assert.ok(svgDocument(design).includes('d="' + art.path + '" fill="none" stroke="#ffffff"'));
+    assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(design)) as unknown), design);
+    assert.equal(svgDocument(design, 'drill'), svgDocument(original, 'drill'));
+  }
+  assert.equal(shapes.size, 8);
   const numeral = setButtonLegend(original, 'b1', { kind: 'text', text: '2', ink: 'auto' });
   assert.equal(legendArtwork(component(numeral, 'b1'))?.kind, 'text');
   const text = setButtonLegend(withSymbol, 'b1', { kind: 'text', text: '<&>!', ink: 'white' });

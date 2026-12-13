@@ -1170,7 +1170,7 @@ void test('button legend picker previews and persists decorative icons and text 
     await page.locator('#part-list').selectOption('b1');
     const before = await stored(page);
     const face = page.locator('#layout [data-id="b1"]');
-    assert.equal(await page.locator('#legend-choice option').count(), 26);
+    assert.equal(await page.locator('#legend-choice option').count(), 34);
     await page.locator('#legend-choice').selectOption('icon:play');
     assert.equal(await face.locator('[data-legend] path').count(), 1);
     assert.equal(await page.locator('#legend-preview [data-legend] path').count(), 1);
@@ -1217,6 +1217,52 @@ void test('button legend picker previews and persists decorative icons and text 
     }
     assert.equal(new Set(silhouettes).size, 4);
     for (const [i, path] of silhouettes.entries()) assert.equal(path.split('M').length - 1, i + 1);
+    for (const id of [
+      'square',
+      'triangle',
+      'circle',
+      'cross',
+      'capture',
+      'touchpad',
+      'create',
+      'mute',
+    ]) {
+      await page.locator('#legend-choice').selectOption('icon:' + id);
+      const path = face.locator('[data-legend] path');
+      const geometry = required(await path.getAttribute('d'));
+      assert.equal(await path.getAttribute('fill'), 'none');
+      assert.equal(await path.getAttribute('stroke'), '#ffffff');
+      assert.equal(
+        await page.locator('#legend-preview [data-legend] path').getAttribute('d'),
+        geometry,
+      );
+      const fits = await path.evaluate((element) => {
+        if (!(element instanceof SVGGraphicsElement)) throw Error('Expected SVG path');
+        const { x, y, width, height } = element.getBBox();
+        return x >= -10 && x + width <= 10 && y >= -10 && y + height <= 10;
+      });
+      assert.ok(fits, 'Console symbol fits normalized face');
+      // Exercise all eight interactive choices and an actual downloaded export.
+      // The model test verifies every canonical path in an SVG; avoid the
+      // browser's rapid-download limit when cycling through the picker.
+      if (id === 'mute') {
+        const pending = page.waitForEvent('download');
+        await page.locator('#export').click();
+        assert.ok(
+          (await readFile(await (await pending).path(), 'utf8')).includes(
+            'd="' + geometry + '" fill="none" stroke="#ffffff"',
+          ),
+        );
+      }
+      assert.deepEqual(component(await stored(page), 'b1').legend, {
+        kind: 'icon',
+        id,
+        ink: 'white',
+      });
+    }
+    await page.reload();
+    await page.locator('.component').first().waitFor();
+    assert.equal(await page.locator('#legend-choice').inputValue(), 'icon:mute');
     await page.locator('#legend-choice').selectOption('text');
     await page.locator('#legend-text').fill('2');
     await page.locator('#legend-text').press('Tab');

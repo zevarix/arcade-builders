@@ -88,16 +88,19 @@ export async function checkPublicSite(allowPendingCertificate: boolean): Promise
   assert.deepEqual(deck, controlDeckCatalog);
   const example: unknown = JSON.parse(await text(transport + 'examples/fight-stick.json'));
   assert.equal(normalizeDesign(example).parts.length, 9);
-  const showcase = normalizeDesign(
-    JSON.parse(await text(transport + 'examples/xbox-series-two-player.json')) as unknown,
-  );
-  assert.equal(showcase.version, 7);
-  assert.equal(showcase.parts.length, 30);
-  assert.deepEqual(inspectDesign(showcase), []);
-  assert.equal(
-    await text(transport + 'examples/xbox-series-two-player.svg'),
-    svgDocument(showcase),
-  );
+  for (const [slug, count] of [
+    ['xbox-series-two-player', 30],
+    ['ps5-two-player', 32],
+    ['switch-2-two-player', 36],
+  ] as const) {
+    const showcase = normalizeDesign(
+      JSON.parse(await text(transport + 'examples/' + slug + '.json')) as unknown,
+    );
+    assert.equal(showcase.version, 7);
+    assert.equal(showcase.parts.length, count);
+    assert.deepEqual(inspectDesign(showcase), []);
+    assert.equal(await text(transport + 'examples/' + slug + '.svg'), svgDocument(showcase));
+  }
   assert.ok(routes.includes(publicRoot + 'examples/'));
 
   const schema: unknown = JSON.parse(await text(transport + 'design.schema.json'));
