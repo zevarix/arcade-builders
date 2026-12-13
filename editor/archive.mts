@@ -97,7 +97,7 @@ export async function buildArchive(
   add(stem + '.json', utf8.encode(JSON.stringify(snapshot, null, 2) + '\n'), 'Editable design');
   const views: { mode: DrawingMode; role: string }[] = [
     { mode: 'layout', role: 'Appearance drawing' },
-    { mode: 'drill', role: 'Provisional circular openings' },
+    { mode: 'drill', role: 'Provisional through openings and mounting features' },
   ];
   if (
     snapshot.parts.some(
