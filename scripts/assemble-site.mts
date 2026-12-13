@@ -1,4 +1,4 @@
-import { cp, mkdir, stat, readFile, writeFile } from 'node:fs/promises';
+import { cp, mkdir, stat } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { writeDiscovery } from './discovery.mts';
@@ -73,19 +73,5 @@ await cp(resolve(root, 'public/design-v3.schema.json'), resolve(output, 'design-
 await cp(resolve(root, 'public/design-v4.schema.json'), resolve(output, 'design-v4.schema.json'));
 await cp(resolve(root, 'public/design-v5.schema.json'), resolve(output, 'design-v5.schema.json'));
 await cp(resolve(root, 'public/design-v6.schema.json'), resolve(output, 'design-v6.schema.json'));
-// Keep readable source and raw-text elements intact. The studio has no
-// whitespace-preserving body copy; remove indentation from its published
-// markup only. The browser checks exercise the actual assembled document.
-const indexPath = resolve(output, 'index.html');
-const html = await readFile(indexPath, 'utf8');
-const rawText =
-  /(<(?:script|style|pre|textarea|listing|xmp)\b[^>]*>[\s\S]*?<\/(?:script|style|pre|textarea|listing|xmp)\s*>)/gi;
-await writeFile(
-  indexPath,
-  html
-    .split(rawText)
-    .map((part, i) => (i % 2 ? part : part.replace(/^[ \t]+/gm, '')))
-    .join(''),
-);
 await writeDiscovery(output);
 console.log('Assembled editor and handbook: ' + output);
