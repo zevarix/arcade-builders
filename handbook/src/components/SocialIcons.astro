@@ -1,0 +1,14 @@
+---
+import config from 'virtual:starlight/user-config';
+import { Icon } from '@astrojs/starlight/components';
+
+import BuilderLink from './BuilderLink.astro';
+---
+
+<BuilderLink />
+{(config.social ?? []).map(({ label, href, icon }) => (
+  <a class="repository-link" href={href} aria-label={label} rel="me">
+    <Icon name={icon} />
+    <span>{label}</span>
+  </a>
+))}

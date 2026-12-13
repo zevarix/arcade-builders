@@ -340,6 +340,32 @@ void test('combined Pages build has working handbook navigation, local assets an
     }
 
     await page.goto(origin + docs);
+    const header = page.locator('header.header');
+    const desktopBuilder = header.locator('.social-icons .builder-return');
+    const github = header.locator('.repository-link');
+    assert.equal(await desktopBuilder.getAttribute('href'), mount + '/');
+    assert.equal(await github.getAttribute('href'), 'https://github.com/zevarix/arcade-builders');
+    assert.ok(required(await github.locator('svg').boundingBox()).width >= 26);
+    for (const width of [1440, 1024, 800]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const action of [
+        desktopBuilder,
+        github,
+        header.locator('[data-handbook-mode-control]'),
+      ]) {
+        const b = required(await action.boundingBox());
+        assert.ok(
+          b.x >= 0 && b.x + b.width <= width + 1,
+          'Header action outside viewport at ' + width,
+        );
+      }
+      assert.ok(required(await desktopBuilder.boundingBox()).height >= 44);
+    }
+    await desktopBuilder.click();
+    await page.waitForURL(origin + mount + '/');
+    await page.locator('.component').first().waitFor();
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(origin + docs);
     const appearance = page.locator('header [data-handbook-mode-control]');
     const buttons = appearance.locator('button[data-mode]');
     const choose = (mode: 'light' | 'dark') =>
@@ -486,6 +512,23 @@ void test('combined Pages build has working handbook navigation, local assets an
       true,
     );
     await checkAccessibility(page, 'handbook guide mobile');
+    const mobileBuilder = header.locator('.mobile-builder .builder-return');
+    assert.equal(await mobileBuilder.getAttribute('href'), mount + '/');
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      const b = required(await mobileBuilder.boundingBox());
+      assert.ok(b.width >= 44 && b.height >= 44 && b.x + b.width <= width);
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        true,
+      );
+    }
+    await mobileBuilder.click();
+    await page.waitForURL(origin + mount + '/');
+    await page.locator('.component').first().waitFor();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(origin + docs + 'build/panel-and-mounting/');
+
     const menu = page.locator('.sl-menu-button');
     assert.equal(await menu.isVisible(), true);
     assert.equal(
