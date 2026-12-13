@@ -1,4 +1,4 @@
-import { defaultDesign,normalizeDesign,resizePanel,movePart,inspectDesign,svgDocument,createPart,COLORS,createGroup,groupForPart,setGroupMember,removeGroup,deletePart,GROUP_LAYOUTS,groupActionButtons,applyGroupLayout } from './model.mjs';
+import { defaultDesign,normalizeDesign,resizePanel,movePart,inspectDesign,svgDocument,createPart,COLORS,createGroup,groupForPart,setGroupMember,removeGroup,deletePart,GROUP_LAYOUTS,groupActionButtons,applyGroupLayout,supportsGroupLayout,layoutDefaultSpacing } from './model.mjs';
 import { palettes } from './vendor/themes.mjs';
 import { buildPlan, pngImage } from './exports.mjs';
 const $=id=>document.getElementById(id), svg=$('layout'), root=document.documentElement;
@@ -262,15 +262,22 @@ function previewGroupLayout(){
   if(!layoutDraft)return;
   const preset=$('layout-preset').value,square=preset==='mortal-kombat';
   const horizontal=$('layout-horizontal'),vertical=$('layout-vertical');
-  $('layout-description').textContent=GROUP_LAYOUTS[preset].description;
-  $('layout-horizontal-caption').textContent=(square?'Square side':'Horizontal spacing')+' ('+$('units').value+')';
-  $('layout-vertical-caption').textContent='Vertical spacing ('+$('units').value+')';
+  const entry=GROUP_LAYOUTS[preset],ref=entry.reference;
+  $('layout-description').textContent=entry.description;
+  $('layout-horizontal-caption').textContent=(square?'Square side':ref&&preset!=='street-fighter'?'Horizontal reference pitch':'Horizontal spacing')+' ('+$('units').value+')';
+  $('layout-vertical-caption').textContent=(ref&&preset!=='street-fighter'?'Vertical reference pitch':'Vertical spacing')+' ('+$('units').value+')';
+  $('layout-reference').hidden=!ref;
+  if(ref){
+    $('layout-reference-link').href=ref.url;
+    $('layout-reference-note').textContent=preset==='street-fighter'?'Defaults match the diagram dimensions.':'Defaults match the reference; changing either pitch scales that axis, including its unequal offsets.';
+  }
   vertical.disabled=square;
   if(square)vertical.value=horizontal.value;
   const feedback=$('layout-feedback'),apply=$('layout-apply');
   layoutCandidate=null;apply.disabled=true;
   try{
-    const h=round(horizontal.valueAsNumber/factor()),v=square?h:round(vertical.valueAsNumber/factor());
+    const parse=(input,nominal)=>ref&&input.value===shown(nominal/25.4)?nominal/25.4:round(input.valueAsNumber/factor());
+    const h=parse(horizontal,ref?.pitchX),v=square?h:parse(vertical,ref?.pitchY);
     const candidate=applyGroupLayout(layoutDraft.source,layoutDraft.groupId,preset,h,v);
     previewLayout(candidate,layoutDraft.groupId,preset);
     const before=new Set(inspectDesign(layoutDraft.source)),newWarnings=inspectDesign(candidate).filter(w=>!before.has(w));
@@ -286,8 +293,7 @@ function previewGroupLayout(){
 function setLayoutSpacing(preset){
   const members=groupActionButtons(layoutDraft.source,layoutDraft.groupId);
   const diameter=Math.max(...members.map(p=>p.diameter));
-  const horizontal=preset==='mortal-kombat'?Math.max(2,diameter*Math.SQRT2+.12):Math.max(1.7,diameter+.15);
-  const vertical=preset==='mortal-kombat'?horizontal:Math.max(1.65,diameter+.12);
+  const [horizontal,vertical]=layoutDefaultSpacing(preset,diameter);
   $('layout-horizontal').value=shown(horizontal);
   $('layout-vertical').value=shown(vertical);
 }
@@ -300,8 +306,8 @@ $('group-layout').addEventListener('click',()=>safe(()=>{
   const select=$('layout-preset');
   select.replaceChildren();
   for(const [id,entry] of Object.entries(GROUP_LAYOUTS)){
-    const allowed=id==='mortal-kombat'?(count===5||count===6):id==='street-fighter'?count===6:true;
-    const requirement=id==='mortal-kombat'?' (5 or 6 buttons)':id==='street-fighter'?' (6 buttons)':'';
+    const allowed=supportsGroupLayout(id,count);
+    const requirement=entry.counts?' ('+entry.counts.join('/')+' buttons)':'';
     const option=new Option(entry.label+(!allowed?requirement:''),id);
     option.disabled=!allowed;select.append(option);
   }
