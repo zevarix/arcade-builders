@@ -58,7 +58,7 @@ void test('controller editor: color, dimensions, theme, units, keyboard, drag, u
     assert.equal(d.panel.depth, 14);
     assert.equal(component(d, 'b1').x, 9.4);
     await page.locator('#theme-palette').selectOption('gaming/arcade/cps2');
-    await page.locator('#theme-mode').selectOption('light');
+    await page.locator('#theme-mode button[data-mode=light]').click();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
     assert.equal(await page.locator('html').getAttribute('data-palette'), 'gaming/arcade/cps2');
     assert.equal(component(await stored(page), 'b1').color, '#287cc6');
@@ -231,7 +231,7 @@ void test('Arcade Builders branding preserves existing local design storage', as
     );
     assert.equal(await logo.getAttribute('alt'), 'Arcade Builders');
     for (const mode of ['light', 'dark']) {
-      await page.locator('#theme-mode').selectOption(mode);
+      await page.locator('#theme-mode button[data-mode=' + mode + ']').click();
       assert.equal(
         await page.locator('.brand').evaluate((el) => getComputedStyle(el).backgroundColor),
         'rgb(11, 16, 32)',
@@ -660,7 +660,7 @@ void test('default editor light and dark accessibility, including the layout dia
   await page.locator('.component').first().waitFor();
   try {
     for (const mode of ['light', 'dark']) {
-      await page.locator('#theme-mode').selectOption(mode);
+      await page.locator('#theme-mode button[data-mode=' + mode + ']').click();
       await checkAccessibility(page, 'editor ' + mode);
     }
     await page.locator('#part-list').selectOption('b1');
@@ -865,6 +865,108 @@ void test('mobile button reference handles unknown flange and incompatible geome
     assert.deepEqual(errors, []);
   } catch (error) {
     await captureFailure([page]);
+    throw error;
+  } finally {
+    await context.close();
+  }
+});
+
+void test('studio uses the shared two-option mode control with system defaults and saved preferences', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+    colorScheme: 'light',
+  });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const root = page.locator('html');
+  const control = page.getByRole('group', { name: 'Interface mode' });
+  const light = control.getByRole('button', { name: 'Light' });
+  const dark = control.getByRole('button', { name: 'Dark' });
+  const assertMode = async (mode: 'light' | 'dark') => {
+    await page.waitForFunction(
+      (expected) =>
+        document.documentElement.dataset['theme'] === expected &&
+        document
+          .querySelector('#theme-mode button[aria-pressed=true]')
+          ?.getAttribute('data-mode') === expected,
+      mode,
+    );
+    assert.equal(await control.locator('button[aria-pressed=true]').count(), 1);
+  };
+  const selection = () =>
+    control.evaluate((el) => ({
+      transform: getComputedStyle(el, '::before').transform,
+      duration: getComputedStyle(el, '::before').transitionDuration,
+    }));
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    await assertMode('light');
+    assert.deepEqual(
+      await control
+        .getByRole('button')
+        .allTextContents()
+        .then((t) => t.map((x) => x.trim())),
+      ['Light', 'Dark'],
+    );
+    assert.equal(await root.getAttribute('data-palette'), 'gaming/consoles/nintendo/nessy');
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem('arcade-planner/appearance-v1')),
+      null,
+    );
+    await page.locator('#theme-palette').selectOption('gaming/arcade/cps2');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await assertMode('dark');
+    const darkStyle = await selection();
+    await light.focus();
+    await page.keyboard.press('Space');
+    await assertMode('light');
+    await control.evaluate((e) =>
+      Promise.all(e.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => undefined))),
+    );
+    const lightStyle = await selection();
+    assert.notEqual(lightStyle.transform, darkStyle.transform);
+    assert.ok(lightStyle.duration.split(',').some((d) => parseFloat(d) > 0));
+    await page.reload();
+    await assertMode('light');
+    assert.equal(await root.getAttribute('data-palette'), 'gaming/arcade/cps2');
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+    await dark.click();
+    await assertMode('dark');
+    assert.equal((await selection()).duration, '0s');
+    for (const width of [1024, 768, 390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        true,
+      );
+      const bounds = required(await control.boundingBox());
+      for (const button of [light, dark]) {
+        const b = required(await button.boundingBox());
+        assert.ok(b.x >= bounds.x && b.x + b.width <= bounds.x + bounds.width + 1);
+        if (width <= 850) assert.ok(b.height >= 44);
+      }
+    }
+    await light.click();
+    await assertMode('light');
+    await checkAccessibility(page, 'studio mobile light mode selector');
+    await page.reload();
+    await assertMode('light');
+    // Preserve the old storage format and saved dark choice even on a light OS.
+    await page.evaluate(() => {
+      localStorage.setItem(
+        'arcade-planner/appearance-v1',
+        JSON.stringify({ palette: 'gaming/consoles/nintendo/nessy', mode: 'dark' }),
+      );
+    });
+    await page.reload();
+    await assertMode('dark');
+    assert.equal(await root.getAttribute('data-palette'), 'gaming/consoles/nintendo/nessy');
+    assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')), null);
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure(context.pages());
     throw error;
   } finally {
     await context.close();

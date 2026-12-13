@@ -21,6 +21,7 @@ const initialAssets = [
   'editor/layout-dialog.mjs',
   'editor/storage.mjs',
   'vendor/themes.css',
+  'vendor/mode-control.css',
   'vendor/themes.mjs',
   'brand/web/logo-full-color.webp',
   'brand/web/favicon.png',

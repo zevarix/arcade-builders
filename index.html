@@ -50,7 +50,26 @@
         ]
       }
     </script>
+    <!-- Resolve the initial mode before the first paint, as in the handbook. -->
+    <script>
+      (() => {
+        let mode;
+        try {
+          const saved = JSON.parse(localStorage.getItem('arcade-planner/appearance-v1') || 'null');
+          mode = saved?.mode;
+        } catch {
+          // Storage may be blocked; use the system preference.
+        }
+        document.documentElement.dataset.theme =
+          mode === 'light' || mode === 'dark'
+            ? mode
+            : matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light';
+      })();
+    </script>
     <link rel="stylesheet" href="./vendor/themes.css" />
+    <link rel="stylesheet" href="./vendor/mode-control.css" />
     <link rel="stylesheet" href="./styles.css" />
     <script type="module" src="./app.mjs"></script>
   </head>
@@ -75,11 +94,33 @@
           ><select id="theme-palette" aria-label="Interface palette">
             <option value="gaming/consoles/nintendo/nessy">NES</option>
           </select>
-          <label for="theme-mode">Mode</label
-          ><select id="theme-mode" aria-label="Interface mode">
-            <option value="dark">Dark</option>
-            <option value="light">Light</option>
-          </select>
+          <span class="mode-label">Mode</span>
+          <!-- Shared Zevarix Themes selector (MIT); see vendor/THEMES-CREDITS.md. -->
+          <div id="theme-mode" class="mode-control" role="group" aria-label="Interface mode">
+            <button type="button" data-mode="light" aria-pressed="false">
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="4" />
+                <path
+                  d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"
+                />
+              </svg>
+              Light
+            </button>
+            <button type="button" data-mode="dark" aria-pressed="true">
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M20 15.5A8.7 8.7 0 0 1 8.5 4 9 9 0 1 0 20 15.5Z" />
+              </svg>
+              Dark
+            </button>
+          </div>
+          <script>
+            document.querySelectorAll('#theme-mode button[data-mode]').forEach((button) => {
+              button.setAttribute(
+                'aria-pressed',
+                String(button.getAttribute('data-mode') === document.documentElement.dataset.theme),
+              );
+            });
+          </script>
           <p>
             <a href="https://github.com/zevarix/themes">Zevarix Themes</a><br />Light and dark
             palettes.
