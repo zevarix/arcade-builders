@@ -111,6 +111,71 @@ export function movePart(design,partId,x,y,snap=0){
     return {...p,x:round(clamp(snapTo(x),rx,design.panel.width-rx)),y:round(clamp(snapTo(y),ry,design.panel.depth-ry))};
   })};
 }
+// Presets are illustrative control arrangements, not measured cabinet drilling templates.
+export const GROUP_LAYOUTS = Object.freeze({
+  straight:{label:'Straight',description:'Evenly spaced rows of buttons.'},
+  curved:{label:'Curved',description:'Rows follow a gentle rising curve.'},
+  'street-fighter':{label:'Street Fighter style',description:'Six buttons in two staggered rows of three.'},
+  'mortal-kombat':{label:'Mortal Kombat style',description:'Four corners and a center Block position; six buttons add a lower-left Run position.'}
+});
+export function groupActionButtons(design,groupId){
+  const group=(design.groups??[]).find(g=>g.id===groupId);
+  if(!group)throw new Error('Unknown group');
+  return design.parts.filter(p=>p.kind==='button'&&group.members.includes(p.id));
+}
+export function groupLayoutSlots(preset,count,horizontal,vertical){
+  if(!Object.hasOwn(GROUP_LAYOUTS,preset))throw new Error('Unknown layout preset');
+  number(horizontal,.125,12,'horizontal spacing');
+  number(vertical,.125,12,'vertical spacing');
+  if(preset==='mortal-kombat'){
+    if(count!==5&&count!==6)throw new Error('Mortal Kombat needs five or six action buttons.');
+    if(Math.abs(horizontal-vertical)>1e-8)throw new Error('Mortal Kombat uses equal square spacing.');
+    const s=horizontal;
+    const slots=[[0,0],[s,0],[s/2,s/2],[0,s],[s,s]];
+    if(count===6)slots.push([-.8*s,1.5*s]);
+    return slots;
+  }
+  if(preset==='street-fighter'&&count!==6)throw new Error('Street Fighter needs six action buttons.');
+  if(count<2||count>12)throw new Error('This preset needs two to twelve action buttons.');
+  const cols=count<=3?count:Math.ceil(count/2);
+  return Array.from({length:count},(_,i)=>{
+    const col=i%cols,row=Math.floor(i/cols),t=cols===1?0:col/(cols-1);
+    const stagger=preset==='street-fighter'?[.21,0,.09][col]:preset==='curved'?.30*(1-t)**2:0;
+    return [horizontal*col,round(vertical*row)+round(vertical*stagger)];
+  });
+}
+// Center the new shape around the existing button centers. Fit by translating the whole
+// shape, never by independently clamping its slots. The immutable part order gives a
+// deterministic slot assignment independent of earlier presets and group-add order.
+export function applyGroupLayout(raw,groupId,preset,horizontal,vertical){
+  const design=normalizeDesign(raw),buttons=groupActionButtons(design,groupId);
+  const slots=groupLayoutSlots(preset,buttons.length,horizontal,vertical).map(([x,y])=>[round(x),round(y)]);
+  const n=buttons.length,panel=design.panel;
+  const placed=buttons.map((p,i)=>({...p,x:slots[i][0],y:slots[i][1]}));
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+    const a=placed[i],b=placed[j];
+    if(Math.hypot(a.x-b.x,a.y-b.y)<(a.diameter+b.diameter)/2-1e-7)throw new Error('Buttons would overlap. Increase center spacing.');
+  }
+  const translate=(key,size)=>{
+    const min=Math.max(...placed.map(p=>p.diameter/2-p[key]));
+    const max=Math.min(...placed.map(p=>size-p.diameter/2-p[key]));
+    const low=Math.ceil((min-1e-9)*10000)/10000,high=Math.floor((max+1e-9)*10000)/10000;
+    if(low>high)throw new Error('This layout does not fit the wood panel. Reduce spacing or enlarge the panel.');
+    const center=buttons.reduce((a,p)=>a+p[key],0)/n;
+    const relative=placed.reduce((a,p)=>a+p[key],0)/n;
+    return clamp(round(center-relative),low,high);
+  };
+  const dx=translate('x',panel.width),dy=translate('y',panel.depth);
+  const mapped=new Map(placed.map(p=>[p.id,{...p,x:round(p.x+dx),y:round(p.y+dy)}]));
+  for(const p of mapped.values()){
+    // Signed distance to the rounded rectangle, including the complete circular envelope.
+    const qx=Math.abs(p.x-panel.width/2)-(panel.width/2-panel.radius);
+    const qy=Math.abs(p.y-panel.depth/2)-(panel.depth/2-panel.radius);
+    const distance=Math.hypot(Math.max(qx,0),Math.max(qy,0))+Math.min(Math.max(qx,qy),0)-panel.radius;
+    if(distance+p.diameter/2>1e-7)throw new Error('This layout does not fit the rounded panel corners. Move the group inward or adjust spacing.');
+  }
+  return normalizeDesign({...design,parts:design.parts.map(p=>mapped.get(p.id)??p)});
+}
 export function inspectDesign(design){
   const warnings=[],{width,depth,radius}=design.panel;
   for(const p of design.parts){

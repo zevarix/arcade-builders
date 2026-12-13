@@ -1,4 +1,4 @@
-import { defaultDesign,normalizeDesign,resizePanel,movePart,inspectDesign,svgDocument,createPart,COLORS,createGroup,groupForPart,setGroupMember,removeGroup,deletePart } from './model.mjs';
+import { defaultDesign,normalizeDesign,resizePanel,movePart,inspectDesign,svgDocument,createPart,COLORS,createGroup,groupForPart,setGroupMember,removeGroup,deletePart,GROUP_LAYOUTS,groupActionButtons,applyGroupLayout } from './model.mjs';
 import { palettes } from './vendor/themes.mjs';
 import { buildPlan, pngImage } from './exports.mjs';
 const $=id=>document.getElementById(id), svg=$('layout'), root=document.documentElement;
@@ -158,6 +158,9 @@ function groupFields(){
   partGroup.hidden=!memberGroup;
   partGroup.textContent=memberGroup?memberGroup.label+' · moving X/Y moves the whole group. Color and size apply to this component only.':'';
   if(!group)return;
+  const buttonCount=groupActionButtons(design,group.id).length;
+  $('group-layout').disabled=buttonCount<2||buttonCount>12;
+  $('group-layout-hint').textContent=buttonCount<2?'Add at least two action buttons to use layouts.':buttonCount>12?'Layouts support up to twelve action buttons.':'Preview and arrange '+buttonCount+' action buttons.';
   $('group-name').value=group.label;
   $('member-count').textContent=group.members.length+' / '+design.parts.length;
   const list=$('group-members'),scroll=list.scrollTop;
@@ -231,6 +234,95 @@ $('ungroup').addEventListener('click',()=>safe(()=>{
   commit(removeGroup(design,group.id),group.label+' ungrouped. Components kept in place.');
   $('group-list').focus();
 }));
+// Native modal keeps the draft isolated until Apply, and returns focus on close.
+const layoutDialog=$('layout-dialog'),layoutPreview=$('layout-preview');
+let layoutDraft=null,layoutCandidate=null;
+function previewLayout(candidate,groupId,preset){
+  const {width,depth,radius,color,trim}=candidate.panel;
+  const members=groupActionButtons(candidate,groupId);
+  const selectedIds=new Set(members.map(p=>p.id));
+  const pad=Math.max(width,depth)*.035;
+  layoutPreview.setAttribute('viewBox',[-pad,-pad,width+2*pad,depth+2*pad].join(' '));
+  layoutPreview.replaceChildren(el('rect',{width,height:depth,rx:radius,fill:color,stroke:trim,'stroke-width':.06}));
+  const roles=preset==='mortal-kombat'?['HP','HK','BL','LP','LK','RUN']:null;
+  for(const b of candidate.parts){
+    const included=selectedIds.has(b.id),r=b.diameter/2;
+    const g=el('g',{transform:'translate('+b.x+' '+b.y+')',opacity:included?1:.45});
+    const label=roles&&included?roles[members.indexOf(b)]:'';
+    g.append(el('title',{},b.label+(label?' / '+label:'')));
+    g.append(el('circle',{r,fill:b.rim,stroke:'#111','stroke-width':.025}),el('circle',{r:r*(b.kind==='stick'?.59:.79),fill:b.color}));
+    if(included){
+      g.append(el('circle',{r:r+.06,fill:'none',stroke:'#fff','stroke-width':1.3,'vector-effect':'non-scaling-stroke'}));
+      if(label)g.append(el('text',{'text-anchor':'middle',y:r*.16,'font-size':r*.46,'font-weight':650,fill:'#fff',stroke:'#111','stroke-width':.025,'paint-order':'stroke'},label));
+    }
+    layoutPreview.append(g);
+  }
+}
+function previewGroupLayout(){
+  if(!layoutDraft)return;
+  const preset=$('layout-preset').value,square=preset==='mortal-kombat';
+  const horizontal=$('layout-horizontal'),vertical=$('layout-vertical');
+  $('layout-description').textContent=GROUP_LAYOUTS[preset].description;
+  $('layout-horizontal-caption').textContent=(square?'Square side':'Horizontal spacing')+' ('+$('units').value+')';
+  $('layout-vertical-caption').textContent='Vertical spacing ('+$('units').value+')';
+  vertical.disabled=square;
+  if(square)vertical.value=horizontal.value;
+  const feedback=$('layout-feedback'),apply=$('layout-apply');
+  layoutCandidate=null;apply.disabled=true;
+  try{
+    const h=round(horizontal.valueAsNumber/factor()),v=square?h:round(vertical.valueAsNumber/factor());
+    const candidate=applyGroupLayout(layoutDraft.source,layoutDraft.groupId,preset,h,v);
+    previewLayout(candidate,layoutDraft.groupId,preset);
+    const before=new Set(inspectDesign(layoutDraft.source)),newWarnings=inspectDesign(candidate).filter(w=>!before.has(w));
+    layoutCandidate=candidate;apply.disabled=false;
+    feedback.classList.toggle('problem',newWarnings.length>0);
+    feedback.textContent=newWarnings.length?'Preview: '+newWarnings.length+' new visible warning(s), including '+newWarnings[0]+' Review the layout after applying.':'Preview ready. Apply to update the group, or Cancel to keep your design.';
+  }catch(e){
+    previewLayout(layoutDraft.source,layoutDraft.groupId,'');
+    feedback.classList.add('problem');
+    feedback.textContent=e.message+' The preview shows your unchanged design.';
+  }
+}
+function setLayoutSpacing(preset){
+  const members=groupActionButtons(layoutDraft.source,layoutDraft.groupId);
+  const diameter=Math.max(...members.map(p=>p.diameter));
+  const horizontal=preset==='mortal-kombat'?Math.max(2,diameter*Math.SQRT2+.12):Math.max(1.7,diameter+.15);
+  const vertical=preset==='mortal-kombat'?horizontal:Math.max(1.65,diameter+.12);
+  $('layout-horizontal').value=shown(horizontal);
+  $('layout-vertical').value=shown(vertical);
+}
+$('group-layout').addEventListener('click',()=>safe(()=>{
+  const group=currentGroup();if(!group)return;
+  const count=groupActionButtons(design,group.id).length;
+  if(count<2||count>12)return;
+  layoutDraft={source:design,groupId:group.id};
+  $('layout-context').textContent=group.label+' · '+count+' action buttons';
+  const select=$('layout-preset');
+  select.replaceChildren();
+  for(const [id,entry] of Object.entries(GROUP_LAYOUTS)){
+    const allowed=id==='mortal-kombat'?(count===5||count===6):id==='street-fighter'?count===6:true;
+    const requirement=id==='mortal-kombat'?' (5 or 6 buttons)':id==='street-fighter'?' (6 buttons)':'';
+    const option=new Option(entry.label+(!allowed?requirement:''),id);
+    option.disabled=!allowed;select.append(option);
+  }
+  select.value='straight';
+  for(const id of ['layout-horizontal','layout-vertical']){
+    const input=$(id);input.min=shown(.125);input.max=shown(12);input.step='any';
+  }
+  setLayoutSpacing(select.value);
+  layoutDialog.returnValue='';
+  previewGroupLayout();layoutDialog.showModal();
+}));
+$('layout-preset').addEventListener('change',()=>{if(layoutDraft){setLayoutSpacing($('layout-preset').value);previewGroupLayout();}});
+for(const id of ['layout-horizontal','layout-vertical'])$(id).addEventListener('input',previewGroupLayout);
+$('layout-apply').addEventListener('click',()=>safe(()=>{
+  if(!layoutDraft||!layoutCandidate)return;
+  if(design!==layoutDraft.source){$('layout-feedback').textContent='The design changed. Close and reopen the layout preview.';$('layout-apply').disabled=true;return;}
+  const next=layoutCandidate,label=GROUP_LAYOUTS[$('layout-preset').value].label;
+  layoutDialog.close('apply');
+  commit(next,label+' applied. Undo is available.');
+}));
+layoutDialog.addEventListener('close',()=>{layoutDraft=null;layoutCandidate=null;layoutDialog.returnValue='';});
 $('part-name').addEventListener('change',()=>safe(()=>changePart({label:$('part-name').value})));
 for(const k of ['x','y'])setNumber('part-'+k,v=>commit(movePart(design,selected,k==='x'?v:part().x,k==='y'?v:part().y),selectedGroup()?'Group moved.':'Component moved.'));
 for(const k of ['diameter','hole'])setNumber('part-'+k,v=>changePart({[k]:v}));

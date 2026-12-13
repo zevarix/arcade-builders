@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultDesign, normalizeDesign, resizePanel, movePart, inspectDesign, svgDocument, createPart, createGroup, groupForPart, setGroupMember, removeGroup, deletePart } from './model.mjs';
+import { defaultDesign, normalizeDesign, resizePanel, movePart, inspectDesign, svgDocument, createPart, createGroup, groupForPart, setGroupMember, removeGroup, deletePart, applyGroupLayout } from './model.mjs';
 test('preserves the dockable layout and editable panel dimensions', () => {
   const design = defaultDesign();
   assert.equal(design.parts.length, 9);
@@ -99,4 +99,53 @@ test('oversized groups keep relative spacing after shrinking the panel',()=>{
   assert.equal(b.x,small.parts.find(p=>p.id==='b3').x);
   assert.ok(Math.abs(a.y-7)<1e-9);
   assert.ok(Math.abs(b.y-small.parts.find(p=>p.id==='b3').y-(7-6.1))<1e-9);
+});
+
+
+test('Mortal Kombat five and six button presets preserve dice-five geometry with optional Run',()=>{
+  for(const count of [5,6]){
+    const original=defaultDesign();
+    const ids=['b1','b2','b3','b4','b5','b6'].slice(0,count);
+    const d=createGroup(original,'mk','MK',[...ids,'stick','coin']);
+    const result=applyGroupLayout(d,'mk','mortal-kombat',2,2);
+    const points=ids.map(id=>result.parts.find(p=>p.id===id));
+    const [hp,hk,block,lp,lk,run]=points;
+    const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8);
+    near(hp.x,lp.x);near(hk.x,lk.x);near(hp.y,hk.y);near(lp.y,lk.y);
+    near(hk.x-hp.x,2);near(lp.y-hp.y,2);
+    near(block.x,(hp.x+hk.x)/2);near(block.y,(hp.y+lp.y)/2);
+    if(run){assert.ok(run.x<lp.x);assert.ok(run.y>lp.y);}
+    for(const part of original.parts){
+      const moved=result.parts.find(p=>p.id===part.id);
+      if(ids.includes(part.id)){const {x,y,...rest}=moved;const {x:ox,y:oy,...old}=part;assert.deepEqual(rest,old);}
+      else assert.deepEqual(moved,part);
+    }
+    assert.deepEqual(result.groups,d.groups);
+    assert.equal(result.parts.length,original.parts.length);
+  }
+});
+test('straight, curved, and Street Fighter layouts support appropriate counts',()=>{
+  const d=createGroup(defaultDesign(),'actions','Actions',['b1','b2','b3','b4','b5','b6']);
+  for(const preset of ['straight','curved','street-fighter']){
+    const p=applyGroupLayout(d,'actions',preset,1.7,1.65);
+    const a=p.parts.filter(b=>b.kind==='button');
+    for(let c=0;c<3;c++)assert.ok(Math.abs(a[c+3].y-a[c].y-1.65)<1e-8);
+    if(preset==='straight')assert.equal(a[0].y,a[1].y);
+    else assert.notEqual(a[0].y,a[1].y);
+    assert.deepEqual(p.parts.filter(b=>b.kind!=='button'),d.parts.filter(b=>b.kind!=='button'));
+    assert.deepEqual(applyGroupLayout(p,'actions',preset,1.7,1.65),p);
+  }
+  const four=createGroup(defaultDesign(),'four','Four',['b1','b2','b3','b4']);
+  assert.throws(()=>applyGroupLayout(four,'four','mortal-kombat',2,2),/five or six/);
+  assert.throws(()=>applyGroupLayout(four,'four','street-fighter',2,2),/six/);
+  assert.equal(applyGroupLayout(four,'four','straight',2,2).parts.length,9);
+});
+test('layout application rejects invalid spacing, unsupported presets and impossible panel fit',()=>{
+  const d=createGroup(defaultDesign(),'actions','Actions',['b1','b2','b3','b4','b5','b6']);
+  const before=JSON.stringify(d);
+  assert.throws(()=>applyGroupLayout(d,'actions','straight',.5,1.5),/overlap/);
+  assert.throws(()=>applyGroupLayout(d,'actions','straight',2,0),/spacing/);
+  assert.throws(()=>applyGroupLayout(d,'actions','bogus',2,2),/Unknown/);
+  assert.throws(()=>applyGroupLayout(resizePanel(d,4,4),'actions','straight',3,3),/fit/);
+  assert.equal(JSON.stringify(d),before);
 });
