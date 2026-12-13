@@ -8,7 +8,7 @@ function requireElement<T extends Element>(id: string, type: new () => T): T {
 }
 const elements = {
   'theme-palette': requireElement('theme-palette', HTMLSelectElement),
-  'theme-mode': requireElement('theme-mode', HTMLSelectElement),
+  'theme-mode': requireElement('theme-mode', HTMLDivElement),
   workspace: requireElement('workspace', HTMLElement),
   import: requireElement('import', HTMLButtonElement),
   save: requireElement('save', HTMLButtonElement),

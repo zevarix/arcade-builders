@@ -10,6 +10,7 @@ const assets = [
   '.nojekyll',
   'LICENSE',
   'vendor/themes.css',
+  'vendor/mode-control.css',
   'vendor/themes.mjs',
   'vendor/THEMES-LICENSE',
   'vendor/THEMES-CREDITS.md',

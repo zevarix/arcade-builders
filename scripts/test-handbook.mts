@@ -116,6 +116,15 @@ void test('combined Pages build has working handbook navigation, local assets an
     await page.goto(origin + mount + '/');
     await page.locator('.component').first().waitFor();
     assert.equal(await page.title(), 'Arcade Builders — Arcade Stick Layout Designer');
+    const studioMode = page.getByRole('group', { name: 'Interface mode' });
+    assert.equal(await studioMode.getByRole('button').count(), 2);
+    await studioMode.getByRole('button', { name: 'Light' }).click();
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+    await studioMode.getByRole('button', { name: 'Dark' }).click();
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+    const sharedModeCss = await page.request.get(origin + mount + '/vendor/mode-control.css');
+    assert.equal(sharedModeCss.status(), 200);
+    assert.deepEqual(await sharedModeCss.body(), await readFile('vendor/mode-control.css'));
     const favicon = await page.locator('link[rel~="icon"]').getAttribute('href');
     assert.equal(
       (await page.request.get(new URL(required(favicon), page.url()).href)).status(),

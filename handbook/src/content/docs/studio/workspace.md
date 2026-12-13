@@ -25,6 +25,6 @@ X is measured from the left edge, and Y from the rear edge toward the player. Bo
 
 ## Appearance
 
-Choose a Zevarix Themes palette and a light or dark interface. Wood, trim and control colors belong to your design and are independent of that choice.
+Choose a Zevarix Themes palette, then use the same sliding Light/Dark control as the handbook. On the first visit the studio follows the device color preference. Choosing a mode saves it for later visits. Changing the palette does not change your chosen mode or the design. Studio and handbook appearance preferences are saved separately; wood, trim and control colors belong to your design.
 
 The visual warnings identify configured circular overlap or edge problems. They are not a check for hidden nuts, clips, plates or mounting bolts. Read [panel and mounting](../../build/panel-and-mounting/) before building.

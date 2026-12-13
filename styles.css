@@ -111,6 +111,7 @@ input[type='color'] {
   font-size: 12px;
 }
 .sidebar label,
+.sidebar .mode-label,
 .sidebar .eyebrow,
 .side-footer p {
   color: var(--sidebar-text);
@@ -445,7 +446,8 @@ footer p {
   .side-footer p,
   .side-footer > a,
   .side-footer > .eyebrow,
-  .side-footer label {
+  .side-footer label,
+  .side-footer .mode-label {
     display: none;
   }
   .side-footer {
@@ -887,6 +889,59 @@ footer p {
   color: var(--ink);
   text-decoration: underline;
   overflow-wrap: anywhere;
+}
+
+/* Shared Zevarix Themes selector uses the active studio palette. */
+#theme-mode {
+  --mode-control-track: var(--track);
+  --mode-control-selected: var(--ink);
+  --mode-control-active-text: var(--on-ink);
+  --mode-control-text: var(--ink-2);
+  --mode-control-border: var(--line-2);
+  --mode-control-selection-line: var(--ink);
+  --mode-control-focus: var(--ink);
+  min-width: 0;
+}
+#theme-mode:not([data-ready])::before {
+  transition: none;
+}
+#theme-mode > button {
+  padding-inline: 4px;
+  gap: 4px;
+}
+@media (forced-colors: none) {
+  #theme-mode > button:hover {
+    background: transparent;
+  }
+  #theme-mode > button:focus-visible {
+    outline-color: var(--mode-control-focus);
+  }
+  #theme-mode > button[aria-pressed='true']:focus-visible {
+    outline-color: var(--mode-control-active-text);
+  }
+}
+@media (forced-colors: active) {
+  #theme-mode > button[aria-pressed='true']:hover {
+    background: Highlight;
+  }
+  #theme-mode > button[aria-pressed='true']:focus-visible {
+    outline-color: HighlightText;
+  }
+}
+@media (max-width: 850px), (pointer: coarse) {
+  #theme-mode {
+    --mode-control-min-height: 44px;
+  }
+}
+@media (min-width: 501px) and (max-width: 850px) {
+  .side-footer {
+    grid-template-columns: minmax(100px, 155px) minmax(132px, 1fr);
+  }
+}
+@media (max-width: 500px) {
+  .side-footer {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
 }
 
 /* Keep documentation reachable on both desktop and mobile. */
