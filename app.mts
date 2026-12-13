@@ -1,0 +1,517 @@
+import {
+  defaultDesign,
+  normalizeDesign,
+  resizePanel,
+  movePart,
+  createPart,
+  COLORS,
+  createGroup,
+  groupForPart,
+  setGroupMember,
+  removeGroup,
+  deletePart,
+  groupActionButtons,
+} from './model.mjs';
+import type { Design, Component, ComponentKind, Point } from './model.mjs';
+import { $, factor, shown, snap, round, errorMessage, componentTarget } from './editor/dom.mjs';
+import type { InputId } from './editor/dom.mjs';
+import { readDesign, storage, DESIGN_KEY } from './editor/storage.mjs';
+import { DesignHistory } from './editor/history.mjs';
+import { initializeAppearance } from './editor/appearance.mjs';
+import {
+  drawCanvas,
+  updateGroupOutlines as renderGroupOutlines,
+  updateRemoveButton as positionRemoveButton,
+} from './editor/canvas.mjs';
+import { initializeLayoutDialog } from './editor/layout-dialog.mjs';
+import { initializeDownloads } from './editor/downloads.mjs';
+
+interface DragState {
+  id: string;
+  pointer: number;
+  dx: number;
+  dy: number;
+  before: Design;
+  startX: number;
+  startY: number;
+  moved: boolean;
+}
+const svg = $('layout'),
+  canvasRemove = $('canvas-remove');
+const canvas = svg.parentElement;
+if (!canvas) throw Error('Missing editor canvas');
+const loaded = readDesign();
+let design = loaded.design;
+let selected: string | null = design.parts.some((p) => p.id === 'b1')
+  ? 'b1'
+  : (design.parts[0]?.id ?? null);
+let activeGroup: string | null = groupForPart(design, selected)?.id ?? design.groups[0]?.id ?? null;
+let drag: DragState | null = null;
+const history = new DesignHistory();
+$('save-state').textContent = loaded.message;
+const status = (s: string) => {
+  $('status').textContent = s;
+};
+const part = () => design.parts.find((p) => p.id === selected);
+const selectedGroup = () => groupForPart(design, selected);
+const currentGroup = () => design.groups.find((g) => g.id === activeGroup);
+function save() {
+  const saved = storage.set(DESIGN_KEY, design);
+  $('save-state').textContent = saved
+    ? 'Saved locally on this device'
+    : 'Not saved - browser storage unavailable. Save JSON to keep your work.';
+  $('save-state').classList.toggle('problem', !saved);
+}
+function commit(next: unknown, message?: string): void {
+  const validated = normalizeDesign(next);
+  if (JSON.stringify(validated) !== JSON.stringify(design)) {
+    history.remember(design);
+    design = validated;
+    save();
+  }
+  render();
+  if (message) status(message);
+}
+function safe(fn: () => void): void {
+  try {
+    fn();
+  } catch (e) {
+    status(errorMessage(e));
+    render();
+    $('warnings').textContent = errorMessage(e);
+    $('warnings').classList.add('problem');
+  }
+}
+initializeAppearance();
+function updateRemoveButton(): void {
+  positionRemoveButton(design, selected, drag !== null);
+}
+function updateGroupOutlines(): void {
+  renderGroupOutlines(design, activeGroup);
+}
+function draw(): void {
+  drawCanvas(design, selected, activeGroup, drag !== null);
+}
+function groupFields() {
+  const group = currentGroup(),
+    memberGroup = selectedGroup();
+  $('group-count').textContent = design.groups.length ? String(design.groups.length) : '';
+  const options = design.groups.map(
+    (g) => new Option(g.label + ' (' + g.members.length + ')', g.id),
+  );
+  $('group-list').replaceChildren(
+    ...(options.length ? options : [new Option('No groups yet', '')]),
+  );
+  $('group-list').disabled = !options.length;
+  $('group-list').value = activeGroup ?? '';
+  $('new-group').disabled = design.groups.length >= 100;
+  $('group-empty').hidden = !!group;
+  $('group-editor').hidden = !group;
+  const partGroup = $('part-group');
+  partGroup.hidden = !memberGroup;
+  partGroup.textContent = memberGroup
+    ? memberGroup.label +
+      ' · moving X/Y moves the whole group. Color and size apply to this component only.'
+    : '';
+  if (!group) return;
+  const buttonCount = groupActionButtons(design, group.id).length;
+  $('group-layout').disabled = buttonCount < 2 || buttonCount > 12;
+  $('group-layout-hint').textContent =
+    buttonCount < 2
+      ? 'Add at least two action buttons to use layouts.'
+      : buttonCount > 12
+        ? 'Layouts support up to twelve action buttons.'
+        : 'Preview and arrange ' + buttonCount + ' action buttons.';
+  $('group-name').value = group.label;
+  $('member-count').textContent = group.members.length + ' / ' + design.parts.length;
+  const list = $('group-members'),
+    scroll = list.scrollTop;
+  list.replaceChildren();
+  for (const p of design.parts) {
+    const membership = groupForPart(design, p.id);
+    const label = document.createElement('label');
+    label.className = 'group-member';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.dataset['partId'] = p.id;
+    input.checked = group.members.includes(p.id);
+    const caption = document.createElement('span');
+    caption.textContent = p.label;
+    if (membership && membership.id !== group.id) {
+      const other = document.createElement('small');
+      other.textContent = ' · in ' + membership.label;
+      caption.append(other);
+    }
+    input.addEventListener('change', () => {
+      const include = input.checked;
+      safe(() =>
+        commit(
+          setGroupMember(design, group.id, p.id, include),
+          p.label + (include ? ' added to ' : ' removed from ') + group.label + '.',
+        ),
+      );
+      const replacement = Array.from(list.querySelectorAll('input')).find(
+        (el) => el.dataset['partId'] === p.id,
+      );
+      replacement?.focus({ preventScroll: true });
+    });
+    label.append(input, caption);
+    list.append(label);
+  }
+  list.scrollTop = scroll;
+}
+function fields() {
+  const p = design.panel,
+    b = part(),
+    f = factor();
+  for (const k of ['width', 'depth', 'thickness', 'radius'] as const) {
+    $(k).value = shown(p[k]);
+    $(k).step = String(0.125 * f);
+  }
+  for (const k of ['width', 'depth'] as const) {
+    $(k).min = String(4 * f);
+    $(k).max = String(60 * f);
+  }
+  $('thickness').min = String(0.125 * f);
+  $('thickness').max = String(2 * f);
+  $('radius').max = shown(Math.min(p.width, p.depth) / 2);
+  $('wood').value = p.color;
+  $('trim').value = p.trim;
+  $('count').textContent = String(design.parts.length);
+  const list = $('part-list');
+  list.replaceChildren();
+  for (const component of design.parts) {
+    const o = document.createElement('option');
+    o.value = component.id;
+    o.textContent = component.label;
+    list.append(o);
+  }
+  list.value = selected ?? '';
+  $('part-inspector').hidden = !b;
+  if (b) {
+    $('part-heading').textContent = b.label;
+    $('part-name').value = b.label;
+    for (const k of ['x', 'y', 'diameter', 'hole'] as const) {
+      $(`part-${k}`).value = shown(b[k]);
+      $(`part-${k}`).step = String(0.05 * f);
+    }
+    $('part-color').value = b.color;
+    $('part-rim').value = b.rim;
+    for (const c of $('swatches').querySelectorAll('button'))
+      c.setAttribute('aria-pressed', String(c.dataset['color'] === b.color));
+  }
+  groupFields();
+  $('undo').disabled = !history.canUndo;
+  $('redo').disabled = !history.canRedo;
+}
+function render() {
+  if (!part()) selected = design.parts[0]?.id ?? null;
+  if (!currentGroup()) activeGroup = selectedGroup()?.id ?? design.groups[0]?.id ?? null;
+  draw();
+  fields();
+}
+function select(id: string | null, focus = false): void {
+  selected = id;
+  activeGroup = selectedGroup()?.id ?? activeGroup;
+  fields();
+  for (const g of svg.querySelectorAll<SVGGElement>('.component')) {
+    g.dataset['selected'] = String(g.dataset['id'] === id);
+    g.setAttribute('aria-pressed', g.dataset['selected']);
+    if (focus && g.dataset['id'] === id) g.focus();
+  }
+  updateGroupOutlines();
+  updateRemoveButton();
+}
+function changePart(changes: Partial<Component>, message?: string): void {
+  if (!part()) return;
+  commit(
+    { ...design, parts: design.parts.map((p) => (p.id === selected ? { ...p, ...changes } : p)) },
+    message,
+  );
+}
+function setNumber(id: InputId, fn: (value: number) => void): void {
+  $(id).addEventListener('change', () =>
+    safe(() => {
+      const v = $(id).valueAsNumber;
+      if (!Number.isFinite(v)) throw Error('Enter a valid measurement.');
+      fn(round(v / factor()));
+    }),
+  );
+}
+for (const k of ['width', 'depth'] as const)
+  setNumber(k, (v) =>
+    commit(
+      resizePanel(
+        design,
+        k === 'width' ? v : design.panel.width,
+        k === 'depth' ? v : design.panel.depth,
+      ),
+      'Panel resized.',
+    ),
+  );
+for (const k of ['thickness', 'radius'] as const)
+  setNumber(k, (v) => commit({ ...design, panel: { ...design.panel, [k]: v } }));
+for (const [id, k] of [
+  ['wood', 'color'],
+  ['trim', 'trim'],
+] as const)
+  $(id).addEventListener('change', () =>
+    safe(() => commit({ ...design, panel: { ...design.panel, [k]: $(id).value } })),
+  );
+$('part-list').addEventListener('change', () => select($('part-list').value));
+$('group-list').addEventListener('change', () => {
+  activeGroup = $('group-list').value || null;
+  groupFields();
+  updateGroupOutlines();
+});
+$('new-group').addEventListener('click', () =>
+  safe(() => {
+    const groupId = crypto.randomUUID();
+    let n = 1;
+    while (design.groups.some((g) => g.label === 'Group ' + n)) n++;
+    const members = selected && part() && !selectedGroup() ? [selected] : [];
+    activeGroup = groupId;
+    commit(createGroup(design, groupId, 'Group ' + n, members), 'Group created.');
+    $('group-name').focus();
+    $('group-name').select();
+  }),
+);
+$('group-name').addEventListener('change', () =>
+  safe(() => {
+    const group = currentGroup();
+    if (!group) return;
+    commit(
+      {
+        ...design,
+        groups: design.groups.map((g) =>
+          g.id === group.id ? { ...g, label: $('group-name').value } : g,
+        ),
+      },
+      'Group renamed.',
+    );
+  }),
+);
+$('ungroup').addEventListener('click', () =>
+  safe(() => {
+    const group = currentGroup();
+    if (!group) return;
+    commit(removeGroup(design, group.id), group.label + ' ungrouped. Components kept in place.');
+    $('group-list').focus();
+  }),
+);
+initializeLayoutDialog({ getDesign: () => design, currentGroup, commit, safe });
+$('part-name').addEventListener('change', () =>
+  safe(() => changePart({ label: $('part-name').value })),
+);
+for (const k of ['x', 'y'] as const)
+  setNumber(`part-${k}`, (v) => {
+    const b = part();
+    if (!b) return;
+    commit(
+      movePart(design, b.id, k === 'x' ? v : b.x, k === 'y' ? v : b.y),
+      selectedGroup() ? 'Group moved.' : 'Component moved.',
+    );
+  });
+for (const k of ['diameter', 'hole'] as const)
+  setNumber(`part-${k}`, (v) => changePart({ [k]: v }));
+for (const k of ['color', 'rim'] as const)
+  $(`part-${k}`).addEventListener('change', () =>
+    safe(() => changePart({ [k]: $(`part-${k}`).value })),
+  );
+const colorNames = [
+  'Black',
+  'Red',
+  'Orange',
+  'Yellow',
+  'Green',
+  'Blue',
+  'Purple',
+  'Pink',
+  'White',
+  'Gray',
+];
+for (const [i, c] of COLORS.entries()) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset['color'] = c;
+  button.style.setProperty('--swatch', c);
+  button.setAttribute('aria-label', 'Set face color ' + colorNames[i]);
+  button.addEventListener('click', () =>
+    safe(() => changePart({ color: c }, 'Component color changed.')),
+  );
+  $('swatches').append(button);
+}
+function add(kind: ComponentKind): void {
+  const id = crypto.randomUUID(),
+    b = createPart(kind, id, design.panel.width / 2, design.panel.depth / 2);
+  selected = id;
+  commit({ ...design, parts: [...design.parts, b] }, 'Component added.');
+}
+for (const [id, kind] of [
+  ['add-stick', 'stick'],
+  ['add-button', 'button'],
+  ['add-aux', 'auxiliary'],
+] as const)
+  $(id).addEventListener('click', () => safe(() => add(kind)));
+$('duplicate').addEventListener('click', () =>
+  safe(() => {
+    const b = part(),
+      id = crypto.randomUUID();
+    if (!b) return;
+    selected = id;
+    const next: Design = {
+      ...design,
+      parts: [
+        ...design.parts,
+        { ...b, id, label: b.label.slice(0, 55) + ' copy', x: b.x + 0.5, y: b.y + 0.5 },
+      ],
+    };
+    commit(movePart(next, id, b.x + 0.5, b.y + 0.5), 'Component duplicated.');
+  }),
+);
+function removeSelected(fromCanvas = false) {
+  const b = part();
+  if (!b || drag) return;
+  commit(deletePart(design, b.id), b.label + ' removed. Undo is available.');
+  if (fromCanvas && selected) select(selected, true);
+  else if (!selected) $('add-button').focus();
+}
+$('remove').addEventListener('click', () => safe(() => removeSelected()));
+canvasRemove.addEventListener('click', () => safe(() => removeSelected(true)));
+new ResizeObserver(updateRemoveButton).observe(canvas);
+for (const id of ['view', 'grid'] as const) $(id).addEventListener('change', draw);
+$('units').addEventListener('change', render);
+$('reset').addEventListener('click', () => {
+  if (confirm('Reset this design to the default layout? You can undo this.')) {
+    selected = 'b1';
+    activeGroup = null;
+    commit(defaultDesign(), 'Design reset.');
+  }
+});
+$('undo').addEventListener('click', () => {
+  const next = history.undo(design);
+  if (next) {
+    design = next;
+    save();
+    render();
+    status('Undone.');
+  }
+});
+$('redo').addEventListener('click', () => {
+  const next = history.redo(design);
+  if (next) {
+    design = next;
+    save();
+    render();
+    status('Redone.');
+  }
+});
+function pointerPoint(e: PointerEvent): DOMPoint | null {
+  const matrix = svg.getScreenCTM();
+  if (!matrix) return null;
+  return new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse());
+}
+svg.addEventListener('pointerdown', (e) => {
+  const g = componentTarget(e);
+  if (!g || e.button !== 0 || drag) return;
+  const point = pointerPoint(e);
+  if (!point) return;
+  e.preventDefault();
+  select(g.dataset['id'] ?? null, true);
+  const b = part();
+  if (!b) return;
+  drag = {
+    id: b.id,
+    pointer: e.pointerId,
+    dx: point.x - b.x,
+    dy: point.y - b.y,
+    before: design,
+    startX: e.clientX,
+    startY: e.clientY,
+    moved: false,
+  };
+  canvasRemove.hidden = true;
+  svg.setPointerCapture(e.pointerId);
+});
+svg.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== drag?.pointer) return;
+  const point = pointerPoint(e);
+  if (!point) return;
+  if (!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 3) return;
+  drag.moved = true;
+  design = movePart(drag.before, drag.id, point.x - drag.dx, point.y - drag.dy, snap());
+  draw();
+  const b = part();
+  if (!b) return;
+  $('part-x').value = shown(b.x);
+  $('part-y').value = shown(b.y);
+});
+function finishDrag(e: PointerEvent, cancel = false): void {
+  if (e.pointerId !== drag?.pointer) return;
+  const before = drag.before,
+    id = drag.id;
+  drag = null;
+  if (cancel) design = before;
+  else if (JSON.stringify(before) !== JSON.stringify(design)) {
+    history.remember(before);
+    save();
+    status(groupForPart(design, id) ? 'Group moved.' : 'Component moved.');
+  }
+  render();
+  select(id, true);
+}
+svg.addEventListener('pointerup', (e) => finishDrag(e));
+svg.addEventListener('pointercancel', (e) => finishDrag(e, true));
+svg.addEventListener('lostpointercapture', (e) => finishDrag(e));
+svg.addEventListener('keydown', (e) => {
+  const g = componentTarget(e);
+  if (!g) return;
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    select(g.dataset['id'] ?? null, true);
+    return;
+  }
+  const directions: Record<string, Point> = {
+    ArrowLeft: [-1, 0],
+    ArrowRight: [1, 0],
+    ArrowUp: [0, -1],
+    ArrowDown: [0, 1],
+  };
+  const delta = Object.hasOwn(directions, e.key) ? directions[e.key] : undefined;
+  if (!delta) return;
+  e.preventDefault();
+  selected = g.dataset['id'] ?? null;
+  activeGroup = selectedGroup()?.id ?? activeGroup;
+  const b = part();
+  if (!b) return;
+  const step = (snap() || 0.05) * (e.shiftKey ? 4 : 1);
+  commit(
+    movePart(design, b.id, b.x + delta[0] * step, b.y + delta[1] * step),
+    selectedGroup() ? 'Group moved.' : 'Component moved.',
+  );
+  select(b.id, true);
+});
+initializeDownloads(() => design);
+$('import').addEventListener('click', () => $('file').click());
+async function importDesign(): Promise<void> {
+  const f = $('file').files?.[0];
+  if (!f) return;
+  try {
+    if (f.size > 1024 * 1024) throw Error('Design file exceeds 1 MB.');
+    const next = normalizeDesign(JSON.parse(await f.text()) as unknown);
+    selected = next.parts[0]?.id ?? null;
+    activeGroup = groupForPart(next, selected)?.id ?? next.groups[0]?.id ?? null;
+    commit(next, 'Design imported.');
+    save();
+  } catch (e) {
+    status('Could not open design: ' + errorMessage(e));
+    $('warnings').classList.add('problem');
+    $('warnings').textContent = 'Could not open design: ' + errorMessage(e);
+  } finally {
+    $('file').value = '';
+  }
+}
+$('file').addEventListener('change', () => {
+  void importDesign();
+});
+render();

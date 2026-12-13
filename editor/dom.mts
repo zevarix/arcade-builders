@@ -1,0 +1,113 @@
+import type { DrawingMode, MeasurementUnits } from '../model.mjs';
+
+// Validate the actual markup at the DOM boundary, without unchecked casts.
+function requireElement<T extends Element>(id: string, type: new () => T): T {
+  const element = document.getElementById(id);
+  if (!(element instanceof type)) throw Error('Missing or incorrect editor element: ' + id);
+  return element;
+}
+const elements = {
+  'theme-palette': requireElement('theme-palette', HTMLSelectElement),
+  'theme-mode': requireElement('theme-mode', HTMLSelectElement),
+  workspace: requireElement('workspace', HTMLElement),
+  import: requireElement('import', HTMLButtonElement),
+  save: requireElement('save', HTMLButtonElement),
+  export: requireElement('export', HTMLButtonElement),
+  'export-png': requireElement('export-png', HTMLButtonElement),
+  'export-pdf': requireElement('export-pdf', HTMLButtonElement),
+  file: requireElement('file', HTMLInputElement),
+  'save-state': requireElement('save-state', HTMLParagraphElement),
+  'export-state': requireElement('export-state', HTMLParagraphElement),
+  undo: requireElement('undo', HTMLButtonElement),
+  redo: requireElement('redo', HTMLButtonElement),
+  reset: requireElement('reset', HTMLButtonElement),
+  view: requireElement('view', HTMLSelectElement),
+  units: requireElement('units', HTMLSelectElement),
+  snap: requireElement('snap', HTMLSelectElement),
+  grid: requireElement('grid', HTMLInputElement),
+  layout: requireElement('layout', SVGSVGElement),
+  'canvas-remove': requireElement('canvas-remove', HTMLButtonElement),
+  'size-summary': requireElement('size-summary', HTMLSpanElement),
+  warnings: requireElement('warnings', HTMLDivElement),
+  width: requireElement('width', HTMLInputElement),
+  depth: requireElement('depth', HTMLInputElement),
+  thickness: requireElement('thickness', HTMLInputElement),
+  radius: requireElement('radius', HTMLInputElement),
+  wood: requireElement('wood', HTMLInputElement),
+  trim: requireElement('trim', HTMLInputElement),
+  count: requireElement('count', HTMLSpanElement),
+  'add-stick': requireElement('add-stick', HTMLButtonElement),
+  'add-button': requireElement('add-button', HTMLButtonElement),
+  'add-aux': requireElement('add-aux', HTMLButtonElement),
+  'part-list': requireElement('part-list', HTMLSelectElement),
+  'group-count': requireElement('group-count', HTMLSpanElement),
+  'group-list': requireElement('group-list', HTMLSelectElement),
+  'new-group': requireElement('new-group', HTMLButtonElement),
+  'group-empty': requireElement('group-empty', HTMLParagraphElement),
+  'group-editor': requireElement('group-editor', HTMLDivElement),
+  'group-name': requireElement('group-name', HTMLInputElement),
+  'member-count': requireElement('member-count', HTMLSpanElement),
+  'group-members': requireElement('group-members', HTMLDivElement),
+  'group-layout': requireElement('group-layout', HTMLButtonElement),
+  ungroup: requireElement('ungroup', HTMLButtonElement),
+  'group-layout-hint': requireElement('group-layout-hint', HTMLParagraphElement),
+  'part-inspector': requireElement('part-inspector', HTMLElement),
+  'part-heading': requireElement('part-heading', HTMLHeadingElement),
+  'part-group': requireElement('part-group', HTMLParagraphElement),
+  'part-name': requireElement('part-name', HTMLInputElement),
+  'part-x': requireElement('part-x', HTMLInputElement),
+  'part-y': requireElement('part-y', HTMLInputElement),
+  'part-diameter': requireElement('part-diameter', HTMLInputElement),
+  'part-hole': requireElement('part-hole', HTMLInputElement),
+  'part-color': requireElement('part-color', HTMLInputElement),
+  'part-rim': requireElement('part-rim', HTMLInputElement),
+  swatches: requireElement('swatches', HTMLDivElement),
+  duplicate: requireElement('duplicate', HTMLButtonElement),
+  remove: requireElement('remove', HTMLButtonElement),
+  'layout-dialog': requireElement('layout-dialog', HTMLDialogElement),
+  'layout-context': requireElement('layout-context', HTMLParagraphElement),
+  'layout-preset': requireElement('layout-preset', HTMLSelectElement),
+  'layout-description': requireElement('layout-description', HTMLParagraphElement),
+  'layout-reference': requireElement('layout-reference', HTMLParagraphElement),
+  'layout-reference-link': requireElement('layout-reference-link', HTMLAnchorElement),
+  'layout-reference-note': requireElement('layout-reference-note', HTMLSpanElement),
+  'layout-horizontal-caption': requireElement('layout-horizontal-caption', HTMLSpanElement),
+  'layout-horizontal': requireElement('layout-horizontal', HTMLInputElement),
+  'layout-vertical-caption': requireElement('layout-vertical-caption', HTMLSpanElement),
+  'layout-vertical': requireElement('layout-vertical', HTMLInputElement),
+  'layout-preview': requireElement('layout-preview', SVGSVGElement),
+  'layout-feedback': requireElement('layout-feedback', HTMLParagraphElement),
+  'layout-apply': requireElement('layout-apply', HTMLButtonElement),
+  status: requireElement('status', HTMLParagraphElement),
+};
+export function $<K extends keyof typeof elements>(id: K): (typeof elements)[K] {
+  return elements[id];
+}
+export type InputId = {
+  [K in keyof typeof elements]: (typeof elements)[K] extends HTMLInputElement ? K : never;
+}[keyof typeof elements];
+export function el<K extends keyof SVGElementTagNameMap>(
+  tag: K,
+  attrs: Record<string, string | number | boolean> = {},
+  text?: string,
+): SVGElementTagNameMap[K] {
+  const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [key, value] of Object.entries(attrs)) element.setAttribute(key, String(value));
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+export const round = (value: number): number => Math.round(value * 10000) / 10000;
+export const units = (): MeasurementUnits => ($('units').value === 'mm' ? 'mm' : 'in');
+export const drawingMode = (): DrawingMode => ($('view').value === 'drill' ? 'drill' : 'layout');
+export const factor = (): number => (units() === 'mm' ? 25.4 : 1);
+export const shown = (value: number): string => String(round(value * factor()));
+export const snap = (): number => Number($('snap').value);
+export function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+export function componentTarget(event: Event): SVGGElement | undefined {
+  const target = event.target;
+  if (!(target instanceof Element)) return undefined;
+  const group = target.closest('.component');
+  return group instanceof SVGGElement && group.dataset['id'] ? group : undefined;
+}

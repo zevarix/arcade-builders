@@ -1,19 +1,21 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { readdir, readFile, stat, mkdtemp, rm } from 'node:fs/promises';
 import { resolve, relative, sep, extname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { chromium } from 'playwright';
 import { normalizeDesign } from '../.build/editor/model.mjs';
-import { monetization, validateMonetization } from '../config/monetization.mjs';
+import { required, record, array } from '../tests/tooling-helpers.mts';
+import { monetization, validateMonetization } from '../config/monetization.mts';
 
-const mount = process.env.TEST_SITE_BASE ?? '/arcade-builders';
+const mount = process.env['TEST_SITE_BASE'] ?? '/arcade-builders';
 const docs = mount + '/docs/';
 const temp = await mkdtemp(join(tmpdir(), 'arcade-pages-test-'));
 const output = join(temp, 'site');
-const mime = {
+const mime: Readonly<Record<string, string>> = {
   '.html': 'text/html',
   '.css': 'text/css',
   '.js': 'text/javascript',
@@ -28,21 +30,22 @@ const mime = {
   '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8',
 };
-const assembled = spawnSync(process.execPath, ['scripts/assemble-site.mjs', output], {
+const assembled = spawnSync(process.execPath, ['scripts/assemble-site.mts', output], {
   stdio: 'inherit',
 });
 if (assembled.status !== 0) throw Error('Static site assembly failed');
 
-async function walk(dir) {
-  const entries = await readdir(dir, { withFileTypes: true });
-  return (
-    await Promise.all(
-      entries.map((e) => (e.isDirectory() ? walk(join(dir, e.name)) : join(dir, e.name))),
-    )
-  ).flat();
+async function walk(dir: string): Promise<string[]> {
+  const files: string[] = [];
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) files.push(...(await walk(path)));
+    else files.push(path);
+  }
+  return files;
 }
 
-test('monetization configuration rejects placeholders, unsafe destinations and ad activation', () => {
+void test('monetization configuration rejects placeholders, unsafe destinations and ad activation', () => {
   assert.deepEqual(validateMonetization({ adsensePublisherId: null, sponsor: null }), {
     adsensePublisherId: null,
     sponsor: null,
@@ -65,31 +68,36 @@ test('monetization configuration rejects placeholders, unsafe destinations and a
   );
 });
 
-test('combined Pages build has working handbook navigation, local assets and search', async () => {
-  const server = createServer(async (req, res) => {
+void test('combined Pages build has working handbook navigation, local assets and search', async () => {
+  async function respond(req: IncomingMessage, res: ServerResponse): Promise<void> {
     try {
-      const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+      const path = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname);
       if (mount && !path.startsWith(mount + '/')) throw Error('outside site');
       const tail = path.slice(mount.length);
       let file = resolve(output, '.' + tail);
       if (file !== output && !file.startsWith(output + sep)) throw Error('outside directory');
       if ((await stat(file)).isDirectory()) file = join(file, 'index.html');
       const data = await readFile(file);
-      res.writeHead(200, { 'content-type': mime[extname(file)] || 'application/octet-stream' });
+      res.writeHead(200, { 'content-type': mime[extname(file)] ?? 'application/octet-stream' });
       res.end(data);
     } catch {
       res.writeHead(404);
       res.end('Not found');
     }
+  }
+  const server = createServer((req, res) => {
+    void respond(req, res);
   });
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  const origin = 'http://127.0.0.1:' + server.address().port;
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const origin = 'http://127.0.0.1:' + address.port;
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
-    const errors = [],
-      badAssets = [],
-      unexpectedRequests = [];
+    const errors: string[] = [],
+      badAssets: string[] = [],
+      unexpectedRequests: string[] = [];
     page.on('request', (r) => {
       if (/^https?:/.test(r.url()) && !r.url().startsWith(origin + '/'))
         unexpectedRequests.push(r.url());
@@ -107,23 +115,30 @@ test('combined Pages build has working handbook navigation, local assets and sea
       : 'https://arcade.builders/';
     assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), publicRoot);
     assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'), publicRoot);
-    const data = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
-    assert.equal(data['@graph'][1].url, publicRoot);
-    assert.equal(data['@graph'][1].offers.price, 0);
+    const data = record(
+      JSON.parse(
+        required(await page.locator('script[type="application/ld+json"]').textContent()),
+      ) as unknown,
+    );
+    const application = record(required(array(data['@graph'])[1]));
+    assert.equal(application['url'], publicRoot);
+    assert.equal(record(application['offers'])['price'], 0);
     assert.equal(
       await page
         .locator('.article-sponsor, ins.adsbygoogle, script[src*="googlesyndication"]')
         .count(),
       0,
     );
-    const discovery = async (name) => await page.request.get(origin + mount + '/' + name);
+    const discovery = async (name: string) => await page.request.get(origin + mount + '/' + name);
     const robots = await discovery('robots.txt');
     assert.equal(robots.status(), 200);
     assert.match(await robots.text(), /User-agent: \*/);
     assert.ok((await robots.text()).includes(publicRoot + 'sitemap.xml'));
     const sitemap = await discovery('sitemap.xml');
     assert.equal(sitemap.status(), 200);
-    const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) =>
+      required(m[1]),
+    );
     assert.equal(urls.length, 26);
     assert.equal(new Set(urls).size, 26);
     assert.ok(urls.every((u) => u.startsWith(publicRoot)));
@@ -134,20 +149,30 @@ test('combined Pages build has working handbook navigation, local assets and sea
     assert.ok((await llms.text()).includes(publicRoot + 'examples/fight-stick.json'));
     const schema = await discovery('design.schema.json');
     assert.equal(schema.status(), 200);
-    assert.equal((await schema.json()).properties.version.const, 1);
+    assert.equal(
+      record(record(record((await schema.json()) as unknown)['properties'])['version'])['const'],
+      1,
+    );
     const example = await discovery('examples/fight-stick.json');
     assert.equal(example.status(), 200);
-    const model = await example.json();
-    assert.equal(normalizeDesign(model).parts.length, 9);
-    assert.equal(model.groups[0].members.length, 6);
+    const model = normalizeDesign((await example.json()) as unknown);
+    assert.equal(model.parts.length, 9);
+    assert.equal(required(model.groups[0]).members.length, 6);
     await page.locator('#file').setInputFiles({
       name: 'fight-stick.json',
       mimeType: 'application/json',
       buffer: Buffer.from(JSON.stringify(model)),
     });
-    await page.waitForFunction(
-      () => JSON.parse(localStorage.getItem('arcade-planner/design-v1'))?.groups?.length === 1,
-    );
+    await page.waitForFunction(() => {
+      const raw: unknown = JSON.parse(localStorage.getItem('arcade-planner/design-v1') ?? 'null');
+      return (
+        typeof raw === 'object' &&
+        raw !== null &&
+        'groups' in raw &&
+        Array.isArray(raw.groups) &&
+        raw.groups.length === 1
+      );
+    });
     assert.equal(await page.locator('#member-count').textContent(), '6 / 9');
     const ads = await discovery('ads.txt');
     assert.equal(ads.status(), monetization.adsensePublisherId ? 200 : 404);
@@ -176,17 +201,19 @@ test('combined Pages build has working handbook navigation, local assets and sea
             .join('/'),
       );
     assert.equal(routes.length, 25);
-    const seen = new Set();
+    const seen = new Set<string>();
     for (const route of routes) {
       const response = await page.goto(origin + route);
-      assert.equal(response.status(), 200, route);
+      assert.equal(required(response).status(), 200, route);
       const h1 = page.locator('main h1');
       assert.equal(await h1.count(), 1, route);
       assert.equal(
         await page.locator('link[rel=canonical]').getAttribute('href'),
         'https://' + (mount ? 'zevarix.github.io' : 'arcade.builders') + route,
       );
-      assert.ok((await page.locator('meta[name=description]').getAttribute('content')).trim());
+      assert.ok(
+        required(await page.locator('meta[name=description]').getAttribute('content')).trim(),
+      );
       assert.equal(
         await page.locator('meta[property="og:image"]').getAttribute('content'),
         publicRoot + 'brand/social-preview.jpg',
@@ -211,7 +238,7 @@ test('combined Pages build has working handbook navigation, local assets and sea
         assert.equal(await placement.locator('a').getAttribute('href'), monetization.sponsor.url);
         assert.equal(
           await placement.evaluate((e) =>
-            e.previousElementSibling.classList.contains('sl-markdown-content'),
+            e.previousElementSibling?.classList.contains('sl-markdown-content'),
           ),
           true,
         );
@@ -222,15 +249,16 @@ test('combined Pages build has working handbook navigation, local assets and sea
 
       const refs = await page
         .locator('main a[href], nav a[href], header a[href]')
-        .evaluateAll((els) => els.map((e) => e.href));
+        .evaluateAll((els) => els.filter((e) => e instanceof HTMLAnchorElement).map((e) => e.href));
       for (const href of refs) {
         const target = new URL(href);
         if (target.origin !== origin) continue;
         if (target.pathname.startsWith(mount + '/')) seen.add(target.pathname);
       }
       const broken = await page.locator('main img').evaluateAll(async (imgs) => {
-        await Promise.all(imgs.map((i) => i.decode().catch(() => {})));
-        return imgs.filter((i) => !i.naturalWidth).map((i) => i.src);
+        const images = imgs.filter((i) => i instanceof HTMLImageElement);
+        await Promise.all(images.map((i) => i.decode().catch(() => undefined)));
+        return images.filter((i) => !i.naturalWidth).map((i) => i.src);
       });
       assert.deepEqual(broken, [], route);
     }
@@ -243,9 +271,13 @@ test('combined Pages build has working handbook navigation, local assets and sea
     const appearance = page.locator('header starlight-theme-select select');
     const colors = () =>
       page.evaluate(() => {
-        const style = (s) => getComputedStyle(document.querySelector(s));
+        const style = (s: string) => {
+          const e = document.querySelector(s);
+          if (!e) throw Error('Missing ' + s);
+          return getComputedStyle(e);
+        };
         return {
-          mode: document.documentElement.dataset.theme,
+          mode: document.documentElement.dataset['theme'],
           header: style('header.header').backgroundColor,
           headerScheme: style('header.header').colorScheme,
           logo: style('header .site-title img').backgroundColor,
@@ -268,7 +300,15 @@ test('combined Pages build has working handbook navigation, local assets and sea
     await appearance.selectOption('dark');
     const dark = await colors();
     assert.equal(dark.mode, 'dark');
-    for (const key of ['header', 'headerScheme', 'logo', 'title', 'search', 'selector', 'github'])
+    for (const key of [
+      'header',
+      'headerScheme',
+      'logo',
+      'title',
+      'search',
+      'selector',
+      'github',
+    ] as const)
       assert.equal(dark[key], light[key], key);
     assert.equal(dark.body, 'rgb(22, 22, 22)');
     assert.notEqual(dark.sidebar, light.sidebar);
@@ -330,7 +370,9 @@ test('combined Pages build has working handbook navigation, local assets and sea
     );
   } finally {
     await browser.close();
-    await new Promise((r) => server.close(r));
+    await new Promise<void>((resolve, reject) =>
+      server.close((error) => (error ? reject(error) : resolve())),
+    );
     await rm(temp, { recursive: true, force: true });
   }
 });

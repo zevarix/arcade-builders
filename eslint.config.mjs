@@ -1,3 +1,4 @@
+// Keep the ESLint bootstrap in ESM: native TS config loading on Node 22 still requires an unstable flag.
 import js from '@eslint/js';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
@@ -21,16 +22,7 @@ export default defineConfig(
     languageOptions: { globals: globals.node },
   },
   {
-    files: ['app.mjs'],
-    languageOptions: { globals: globals.browser },
-  },
-  {
-    // Playwright's evaluate callbacks execute in a browser, not Node.
-    files: ['**/*.test.mjs', 'scripts/test-handbook.mjs'],
-    languageOptions: { globals: { ...globals.node, ...globals.browser } },
-  },
-  {
-    files: ['**/*.mts'],
+    files: ['**/*.mts', 'handbook/astro.config.ts', 'handbook/src/**/*.ts'],
     extends: [
       js.configs.recommended,
       tseslint.configs.recommendedTypeChecked,
@@ -38,16 +30,10 @@ export default defineConfig(
     ],
     languageOptions: {
       parserOptions: {
-        project: './tsconfig.typecheck.json',
+        project: ['./tsconfig.typecheck.json', './tsconfig.tools.json', './handbook/tsconfig.json'],
         tsconfigRootDir: import.meta.dirname,
       },
     },
-  },
-  {
-    // Starlight has a separate generated content project. Its own build
-    // validates framework integration; lint the handwritten config syntax.
-    files: ['handbook/src/**/*.ts'],
-    extends: [js.configs.recommended, tseslint.configs.recommended, tseslint.configs.stylistic],
   },
   prettier,
 );

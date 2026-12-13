@@ -1,11 +1,11 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
-import adsense from './integrations/adsense.js';
+import adsense from './integrations/adsense.mts';
 
-const site = new URL(process.env.HANDBOOK_SITE || 'https://zevarix.github.io');
+const site = new URL(process.env['HANDBOOK_SITE'] ?? 'https://zevarix.github.io');
 // Canonical metadata names the intended secure origin even during certificate provisioning.
 site.protocol = 'https:';
-const base = process.env.HANDBOOK_BASE || '/arcade-builders/docs';
+const base = process.env['HANDBOOK_BASE'] ?? '/arcade-builders/docs';
 const editor = new URL(base.replace(/\/docs\/?$/, '/'), site).href;
 export default defineConfig({
   site: site.origin,

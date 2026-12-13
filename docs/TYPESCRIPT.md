@@ -1,56 +1,39 @@
 # TypeScript architecture
 
-Owner decision: TypeScript is the primary first-party application language.
+Owner decision: use TypeScript for all practical first-party code, not only the geometry engine.
 
-## Phase 1 — typed model and exports
+## Application modules
 
-- `model.mts`: the canonical version-one design types, runtime input validation,
-  geometric editing, named groups, reference layouts, overlap warnings and SVG.
-- `exports.mts`: PNG and PDF adapters with typed inputs and PDF-Lib interfaces.
-  The PDF-Lib import is type-only; the existing local vendor bundle is unchanged.
-- `app.mjs`: existing DOM and SVG interaction layer, pending incremental migration.
-- `handbook/`: existing Astro Starlight documentation.
+- `model.mts`: canonical version-one design types, runtime validation, geometry, groups, reference layouts, overlap warnings and SVG.
+- `exports.mts`: PNG and PDF generation. The PDF-Lib import is type-only; the existing local vendor bundle is unchanged.
+- `app.mts`: application coordination, selection, inspector and input interactions.
+- `editor/dom.mts`: runtime-checked DOM lookups, units, SVG creation and event boundaries.
+- `editor/canvas.mts`: measured rendering, group outlines and removal affordance.
+- `editor/layout-dialog.mts`: isolated draft preview and explicit commit.
+- `editor/appearance.mts`, `storage.mts`, `history.mts`, `downloads.mts`: independent interface concerns.
 
-The core remains framework-independent. Use the same model for editing, exported
-plans and machine-readable sample generation. The canonical document stores
-dimensions in inches; the UI converts display units. TypeScript does not replace
-runtime validation of JSON or physical verification of hardware dimensions.
+The core remains framework-independent. The same model drives editing, plans and machine-readable examples. TypeScript does not replace runtime validation or physical qualification.
+
+## Tooling and handbook
+
+Node scripts, test suites, discovery generation and monetization configuration use native, erasable TypeScript in Node 22.23.4 or newer. The tools project checks these sources and the compiled model declarations without emitting a second runtime. Astro configuration and integration code use TypeScript; Astro templates remain Astro. JSON, CSS and HTML remain their native formats.
+
+The only handwritten JavaScript is `eslint.config.mjs`, a small tool bootstrap. Native TypeScript config loading in the pinned ESLint/Node 22 combination requires an unstable flag; avoid another loader dependency just to rename it. Vendored JS and compiler-generated browser modules remain JavaScript. First-party declaration sidecars describe the pinned vendor contracts without modifying vendor assets.
 
 ## Build and compatibility
 
-`npm ci` installs the pinned compiler. `npm run build:editor` runs strict tsc with
-unchecked indexed access checks and emits ES2022 modules and declarations into
-the ignored `.build/editor/` directory. `npm run typecheck` also checks compile-only
-contract tests. Generated files are not source and are never committed.
+Install both pinned lockfiles: `npm ci` and `npm --prefix handbook ci`. `npm run build:editor` emits ES2022 modules and declarations to ignored `.build/editor/`. `npm run typecheck` compiles the editor, generates Astro content declarations, then checks application, Node tools/tests and handbook configuration. Run it before linting a fresh checkout.
 
-The dev server maps the browser's existing /model.mjs and /exports.mjs requests
-to compiled modules. The Pages assembler copies those modules to the same public
-paths. Both test and deploy jobs compile from source. There is no new runtime
-framework, server, CDN requirement or TypeScript transpiler in the browser.
+The dev server and Pages assembler preserve public `app.mjs`, `model.mjs`, `exports.mjs` and `editor/*.mjs` paths. Only approved runtime assets are published; TS source, declarations, test and build tooling are not. No new browser dependency, server, CDN or in-browser transpilation.
 
-Keep version-one JSON, existing localStorage keys, groups, measurements, undo,
-exports and public paths compatible. Treat untrusted input as unknown and reject
-invalid data at the model boundary. Do not weaken strictness with any or blanket
-assertions.
+Keep JSON v1, localStorage keys, measurements, layouts, exports and public paths compatible. Treat untrusted input as unknown and validate before use.
 
-## Next phases
+## Quality gates
 
-1. Migrate the DOM interaction layer into typed selection, history, drag state,
-   persistence, measurement input and layout-preview modules. Type DOM lookups and
-   event boundaries, retaining the current UI and tests.
-2. Migrate first-party discovery/build tooling where typing pays off; align the
-   JSON schema with model validation. Keep vendor code and generated files separate.
-3. Extend types for qualified manufacturer hardware profiles, mounting footprints,
-   underside clearances and later cabinet geometry. Do not imply new hardware
-   certification merely from a successful compile.
+All owner-selected compiler flags remain enabled. The editor and Node tooling projects retain full declaration checking. The handbook uses Bundler resolution and skips dependency declaration checking because Astro/Starlight ship incompatible third-party declaration files under the exact optional-property and module-resolution settings. This exception is limited to that project; first-party TypeScript remains strict and type-aware linted, and Astro builds/tests validate templates and integration behavior.
 
-React or Rust/WebAssembly is not required by this decision. Choose additional
-rendering libraries or native acceleration only against measured product needs.
+Use the published [typescript-eslint shared configurations](https://typescript-eslint.io/users/configs/): recommendedTypeChecked and stylisticTypeChecked. ESLint recommended covers the remaining bootstrap. Prettier owns formatting with eslint-config-prettier and editorconfig. Tool versions are pinned. Do not silence lint errors or weaken strict flags.
 
-## Compiler, lint and formatting policy
+Run `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run test:all`, and both handbook build/browser checks for deployment changes. Use `npm run lint:fix` and `npm run format` to fix source. Keep functions focused, useful types explicit, and comments meaningful.
 
-All owner-selected strictness flags are enabled in the root tsconfig.json, including exact optional properties, unchecked indexed access, explicit index-signature access, unused code and control-flow checks, isolated modules and verbatim module syntax. Use unknown at external data boundaries and narrow before use.
-
-Use the published [typescript-eslint shared configurations](https://typescript-eslint.io/users/configs/): recommendedTypeChecked and stylisticTypeChecked on typed core code. Transitional JavaScript uses ESLint recommended; the Starlight content config uses syntax-based TypeScript presets and the handbook build. Prettier owns formatting, with eslint-config-prettier preventing conflicting lint rules and .editorconfig providing editor defaults. All tool versions are pinned. Generated JavaScript, dependencies and third-party assets are excluded.
-
-Run npm run lint, npm run format:check, npm run typecheck and npm run test:all. Use npm run lint:fix and npm run format to fix source locally. Formatting is not an excuse to mix unrelated behavior changes into a patch. CI requires zero lint warnings. Avoid blanket suppressions and preserve compile-only negative tests.
+Future features should extend the typed model for qualified hardware profiles, mounting footprints, underside clearance and cabinet geometry. React and Rust/WebAssembly are not required; choose additional dependencies only against measured product needs.

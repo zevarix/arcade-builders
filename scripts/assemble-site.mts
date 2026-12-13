@@ -1,12 +1,11 @@
 import { cp, mkdir, stat } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { writeDiscovery } from './discovery.mjs';
+import { writeDiscovery } from './discovery.mts';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const output = resolve(process.argv[2] || '_site');
+const output = resolve(process.argv[2] ?? '_site');
 const assets = [
   'index.html',
-  'app.mjs',
   'styles.css',
   '.nojekyll',
   'LICENSE',
@@ -28,8 +27,19 @@ for (const asset of assets) {
   await mkdir(dirname(destination), { recursive: true });
   await cp(resolve(root, asset), destination);
 }
-for (const module of ['model.mjs', 'exports.mjs'])
+for (const module of ['app.mjs', 'model.mjs', 'exports.mjs'])
   await cp(resolve(root, '.build/editor', module), resolve(output, module));
+await mkdir(resolve(output, 'editor'));
+for (const module of [
+  'appearance.mjs',
+  'canvas.mjs',
+  'dom.mjs',
+  'downloads.mjs',
+  'history.mjs',
+  'layout-dialog.mjs',
+  'storage.mjs',
+])
+  await cp(resolve(root, '.build/editor/editor', module), resolve(output, 'editor', module));
 await cp(resolve(root, 'handbook/dist'), resolve(output, 'docs'), { recursive: true });
 await cp(resolve(root, 'public/design.schema.json'), resolve(output, 'design.schema.json'));
 await writeDiscovery(output);

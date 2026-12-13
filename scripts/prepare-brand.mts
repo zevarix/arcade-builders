@@ -1,16 +1,20 @@
 // Reproduce the web-ready brand assets without modifying the approved source kit.
 // Run with Node.js and sharp 0.34.5 installed in a temporary tools directory:
-// node scripts/prepare-brand.mjs /absolute/path/to/node_modules/sharp
-import { createRequire } from 'node:module';
+// node scripts/prepare-brand.mts /absolute/path/to/node_modules/sharp
+import sharp from 'sharp';
+import type { OverlayOptions } from 'sharp';
 import { mkdir } from 'node:fs/promises';
-import { resolve } from 'node:path';
-const require = createRequire(import.meta.url);
-const sharp = require(process.argv[2] ? resolve(process.argv[2]) : 'sharp');
+
+function at<T>(values: readonly T[], index: number): T {
+  const value = values[index];
+  if (value === undefined) throw Error('Invalid image index');
+  return value;
+}
 if (sharp.versions.sharp !== '0.34.5') throw Error('Expected sharp 0.34.5');
 await mkdir('brand/web', { recursive: true });
 const names = ['logo-full-color', 'logo-black', 'logo-white'];
-const originals = [],
-  cleaned = [];
+const originals: string[] = [],
+  cleaned: string[] = [];
 for (const name of names) {
   const { data, info } = await sharp('brand/' + name + '.png')
     .ensureAlpha()
@@ -18,6 +22,13 @@ for (const name of names) {
     .toBuffer({ resolveWithObject: true });
   const { width, height } = info,
     out = Buffer.from(data);
+  if (info.channels !== 4 || data.length !== width * height * 4)
+    throw Error('Expected RGBA pixel data');
+  const alpha = (index: number): number => {
+    const value = data[index];
+    if (value === undefined) throw Error('Invalid alpha index');
+    return value;
+  };
   let cleared = 0,
     softened = 0;
   // Remove only faint alpha noise; preserve every RGB and alpha value at alpha >=32.
@@ -25,7 +36,7 @@ for (const name of names) {
   for (let y = 0; y < height; y++)
     for (let x = 0; x < width; x++) {
       const i = (y * width + x) * 4,
-        a = data[i + 3];
+        a = alpha(i + 3);
       let next = a;
       if (a < 32) {
         if (a <= 6) next = 0;
@@ -33,7 +44,7 @@ for (const name of names) {
           let near = false;
           for (let yy = Math.max(0, y - 2); yy <= Math.min(height - 1, y + 2) && !near; yy++)
             for (let xx = Math.max(0, x - 2); xx <= Math.min(width - 1, x + 2); xx++)
-              if (data[(yy * width + xx) * 4 + 3] >= 32) {
+              if (alpha((yy * width + xx) * 4 + 3) >= 32) {
                 near = true;
                 break;
               }
@@ -63,7 +74,7 @@ for (const name of names) {
   );
 }
 // Comparison sheet is only a repository review artifact, not a production asset.
-const thumbs = [];
+const thumbs: OverlayOptions[] = [];
 const sw = 600,
   sh = 240,
   header = 24;
@@ -71,9 +82,9 @@ for (let i = 0; i < names.length; i++) {
   const backgrounds =
     i === 2 ? ['#0b1020', '#233146'] : i === 1 ? ['#ffffff', '#ece6da'] : ['#0b1020', '#ffffff'];
   for (let j = 0; j < backgrounds.length; j++) {
-    const bg = backgrounds[j];
+    const bg = at(backgrounds, j);
     for (let k = 0; k < 2; k++) {
-      const path = k === 0 ? originals[i] : cleaned[i];
+      const path = k === 0 ? at(originals, i) : at(cleaned, i);
       const buff = await sharp(path)
         .resize(sw, sh, { fit: 'contain', background: bg })
         .flatten({ background: bg })
@@ -83,7 +94,7 @@ for (let i = 0; i < names.length; i++) {
     }
     const label = Buffer.from(
       '<svg width="1200" height="24" xmlns="http://www.w3.org/2000/svg"><rect width="1200" height="24" fill="#eee"/><g font-family="sans-serif" font-size="14" fill="#111"><text x="12" y="17">Original - ' +
-        names[i] +
+        at(names, i) +
         ' on ' +
         bg +
         '</text><text x="612" y="17">Cleaned - same artwork, alpha only</text></g></svg>',

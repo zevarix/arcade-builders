@@ -1,71 +1,83 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import type { Browser, Page } from 'playwright';
+import type { Server } from 'node:http';
+import type { Design, Point } from './.build/editor/model.mjs';
+import { required, component, parseDesign } from './tests/tooling-helpers.mts';
 import { readFile } from 'node:fs/promises';
 import { PDFDocument } from 'pdf-lib';
-import { serve } from './scripts/serve.mjs';
-let browser, server, url;
+import { serve } from './scripts/serve.mts';
+let browser: Browser, server: Server | undefined, url: string;
 before(async () => {
   server = await serve();
-  url = 'http://127.0.0.1:' + server.address().port;
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  url = 'http://127.0.0.1:' + address.port;
   browser = await chromium.launch({ headless: true });
 });
 after(async () => {
   await browser?.close();
-  await new Promise((r) => (server ? server.close(r) : r()));
+  if (server)
+    await new Promise<void>((resolve, reject) =>
+      server?.close((error) => (error ? reject(error) : resolve())),
+    );
 });
 async function open(viewport = { width: 1440, height: 1000 }) {
   const page = await browser.newPage({ viewport, acceptDownloads: true });
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(url);
   await page.locator('.component').first().waitFor();
   return { page, errors };
 }
-const change = async (page, id, value) => {
+const change = async (page: Page, id: string, value: number | string) => {
   const input = page.locator('#' + id);
   await input.fill(String(value));
   await input.press('Tab');
 };
 // Keep the original storage key so rebranding does not discard existing designs.
-const stored = (page) =>
-  page.evaluate(() => JSON.parse(localStorage.getItem('arcade-planner/design-v1')));
-test('controller editor: color, dimensions, theme, units, keyboard, drag, undo and persistence', async () => {
+const stored = async (page: Page): Promise<Design> =>
+  parseDesign(
+    required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1'))),
+  );
+void test('controller editor: color, dimensions, theme, units, keyboard, drag, undo and persistence', async () => {
   const { page, errors } = await open();
   try {
     assert.equal(await page.locator('.component').count(), 9);
     assert.equal(await page.locator('#theme-palette option').count(), 122);
     await page.locator('#part-list').selectOption('b1');
     await page.getByRole('button', { name: 'Set face color Blue' }).click();
-    assert.equal((await stored(page)).parts.find((p) => p.id === 'b1').color, '#287cc6');
+    assert.equal(component(await stored(page), 'b1').color, '#287cc6');
     await change(page, 'width', 20);
     await change(page, 'depth', 14);
     let d = await stored(page);
     assert.equal(d.panel.width, 20);
     assert.equal(d.panel.depth, 14);
-    assert.equal(d.parts.find((p) => p.id === 'b1').x, 9.4);
+    assert.equal(component(d, 'b1').x, 9.4);
     await page.locator('#theme-palette').selectOption('gaming/arcade/cps2');
     await page.locator('#theme-mode').selectOption('light');
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
     assert.equal(await page.locator('html').getAttribute('data-palette'), 'gaming/arcade/cps2');
-    assert.equal((await stored(page)).parts.find((p) => p.id === 'b1').color, '#287cc6');
+    assert.equal(component(await stored(page), 'b1').color, '#287cc6');
     await page.locator('#units').selectOption('mm');
     assert.equal(await page.locator('#width').inputValue(), '508');
     await page.locator('#units').selectOption('in');
     await page.locator('[data-id="stick"]').focus();
     await page.keyboard.press('ArrowRight');
-    assert.equal((await stored(page)).parts.find((p) => p.id === 'stick').x, 4.375);
+    assert.equal(component(await stored(page), 'stick').x, 4.375);
     const b = await page.locator('[data-id="b2"] circle').first().boundingBox();
+    assert.ok(b, 'Expected visible bounding box');
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
     await page.mouse.down();
     await page.mouse.move(b.x + b.width / 2 + 32, b.y + b.height / 2 + 20, { steps: 5 });
     await page.mouse.up();
     d = await stored(page);
-    assert.ok(d.parts.find((p) => p.id === 'b2').x > 11.1);
+    assert.ok(component(d, 'b2').x > 11.1);
     await page.locator('#undo').click();
-    assert.equal((await stored(page)).parts.find((p) => p.id === 'b2').x, 11.1);
+    assert.equal(component(await stored(page), 'b2').x, 11.1);
     await page.locator('#redo').click();
-    assert.ok((await stored(page)).parts.find((p) => p.id === 'b2').x > 11.1);
+    assert.ok(component(await stored(page), 'b2').x > 11.1);
     await page.reload();
     await page.locator('.component').first().waitFor();
     assert.equal(await page.locator('#width').inputValue(), '20');
@@ -75,7 +87,7 @@ test('controller editor: color, dimensions, theme, units, keyboard, drag, undo a
     await page.close();
   }
 });
-test('component edits, JSON round trip and actual-scale SVG export', async () => {
+void test('component edits, JSON round trip and actual-scale SVG export', async () => {
   const { page, errors } = await open();
   try {
     await page.locator('#add-button').click();
@@ -88,7 +100,7 @@ test('component edits, JSON round trip and actual-scale SVG export', async () =>
     await page.locator('#save').click();
     const download = await savePromise;
     const data = await readFile(await download.path(), 'utf8');
-    assert.equal(JSON.parse(data).parts.length, 10);
+    assert.equal(parseDesign(data).parts.length, 10);
     await page.locator('#view').selectOption('drill');
     const svgPromise = page.waitForEvent('download');
     await page.locator('#export').click();
@@ -117,7 +129,7 @@ test('component edits, JSON round trip and actual-scale SVG export', async () =>
     await page.close();
   }
 });
-test('mobile canvas and inspector stay inside viewport', async () => {
+void test('mobile canvas and inspector stay inside viewport', async () => {
   const { page, errors } = await open({ width: 390, height: 844 });
   try {
     assert.equal(
@@ -127,14 +139,14 @@ test('mobile canvas and inspector stay inside viewport', async () => {
     assert.equal(await page.locator('.component').count(), 9);
     await page.locator('#part-list').selectOption('b3');
     await page.getByRole('button', { name: 'Set face color Yellow' }).click();
-    assert.equal((await stored(page)).parts.find((p) => p.id === 'b3').color, '#f6c744');
+    assert.equal(component(await stored(page), 'b3').color, '#f6c744');
     assert.deepEqual(errors, []);
   } finally {
     await page.close();
   }
 });
 
-test('PNG and PDF downloads use the edited dimensions and local PDF library', async () => {
+void test('PNG and PDF downloads use the edited dimensions and local PDF library', async () => {
   const { page, errors } = await open();
   try {
     await change(page, 'width', 24);
@@ -156,7 +168,7 @@ test('PNG and PDF downloads use the edited dimensions and local PDF library', as
     await page.close();
   }
 });
-test('automatically saves across tabs, with explicit failure and recovery feedback', async () => {
+void test('automatically saves across tabs, with explicit failure and recovery feedback', async () => {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   try {
     const page = await ctx.newPage();
@@ -186,14 +198,20 @@ test('automatically saves across tabs, with explicit failure and recovery feedba
   }
 });
 
-test('Arcade Builders branding preserves existing local design storage', async () => {
+void test('Arcade Builders branding preserves existing local design storage', async () => {
   const { page, errors } = await open();
   try {
     assert.match(await page.title(), /Arcade Builders/);
     assert.equal(await page.getByRole('link', { name: 'Arcade Builders', exact: true }).count(), 1);
     const logo = page.locator('.brand img');
-    await logo.evaluate((img) => img.decode());
-    assert.equal(await logo.evaluate((img) => img.naturalWidth), 640);
+    await logo.evaluate((img) => {
+      if (!(img instanceof HTMLImageElement)) throw Error('Logo is not an image');
+      return img.decode();
+    });
+    assert.equal(
+      await logo.evaluate((img) => (img instanceof HTMLImageElement ? img.naturalWidth : 0)),
+      640,
+    );
     assert.equal(await logo.getAttribute('alt'), 'Arcade Builders');
     for (const mode of ['light', 'dark']) {
       await page.locator('#theme-mode').selectOption(mode);
@@ -218,7 +236,7 @@ test('Arcade Builders branding preserves existing local design storage', async (
   }
 });
 
-test('canvas remove targets the selected component and is undoable and autosaved', async () => {
+void test('canvas remove targets the selected component and is undoable and autosaved', async () => {
   const { page, errors } = await open();
   try {
     await page.locator('[data-id="b3"] circle').first().click();
@@ -258,7 +276,7 @@ test('canvas remove targets the selected component and is undoable and autosaved
   }
 });
 
-test('canvas remove has a touch-sized target and supports removing the last part', async () => {
+void test('canvas remove has a touch-sized target and supports removing the last part', async () => {
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 844 },
     isMobile: true,
@@ -273,8 +291,10 @@ test('canvas remove has a touch-sized target and supports removing the last part
     await page.locator('[data-id="b6"] circle').first().tap();
     assert.equal(await remove.getAttribute('aria-label'), 'Remove Button 6');
     const box = await remove.boundingBox();
+    assert.ok(box, 'Expected visible bounding box');
     assert.ok(box.width >= 44 && box.height >= 44);
     const canvas = await page.locator('.canvas').boundingBox();
+    assert.ok(canvas, 'Expected visible bounding box');
     assert.ok(
       box.x >= canvas.x &&
         box.y >= canvas.y &&
@@ -307,11 +327,15 @@ test('canvas remove has a touch-sized target and supports removing the last part
   }
 });
 
-test('named groups move together, preserve membership through saves, and ungroup without moving parts', async () => {
+void test('named groups move together, preserve membership through saves, and ungroup without moving parts', async () => {
   const { page, errors } = await open();
-  const byId = (d, id) => d.parts.find((p) => p.id === id);
-  const delta = (d, a, b) => [byId(d, b).x - byId(d, a).x, byId(d, b).y - byId(d, a).y];
-  const sameDelta = (a, b) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 1e-8));
+  const byId = component;
+  const delta = (d: Design, a: string, b: string): Point => [
+    byId(d, b).x - byId(d, a).x,
+    byId(d, b).y - byId(d, a).y,
+  ];
+  const sameDelta = (a: Point, b: Point) =>
+    a.forEach((v, i) => assert.ok(Math.abs(v - required(b[i])) < 1e-8));
   try {
     await page.locator('#part-list').selectOption('b1');
     await page.locator('#new-group').click();
@@ -321,8 +345,8 @@ test('named groups move together, preserve membership through saves, and ungroup
     for (const id of ['b2', 'b3', 'b4', 'b5', 'b6'])
       await page.locator('#group-members input[data-part-id="' + id + '"]').check();
     let before = await stored(page);
-    assert.equal(before.groups[0].label, 'Action buttons');
-    assert.deepEqual(before.groups[0].members, ['b1', 'b2', 'b3', 'b4', 'b5', 'b6']);
+    assert.equal(required(before.groups[0]).label, 'Action buttons');
+    assert.deepEqual(required(before.groups[0]).members, ['b1', 'b2', 'b3', 'b4', 'b5', 'b6']);
     assert.equal(await page.locator('.group-outline').count(), 1);
     assert.equal(byId(before, 'b1').x, 9.4);
     await page.getByRole('button', { name: 'Set face color Blue' }).click();
@@ -335,13 +359,14 @@ test('named groups move together, preserve membership through saves, and ungroup
     before = colored;
     await page.locator('[data-id="b3"] circle').first().scrollIntoViewIfNeeded();
     const b = await page.locator('[data-id="b3"] circle').first().boundingBox();
+    assert.ok(b, 'Expected visible bounding box');
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
     await page.mouse.down();
     await page.mouse.move(b.x + b.width / 2 - 36, b.y + b.height / 2 + 25, { steps: 5 });
     await page.mouse.up();
-    let moved = await stored(page);
+    const moved = await stored(page);
     assert.ok(byId(moved, 'b3').x < byId(before, 'b3').x);
-    for (const id of before.groups[0].members)
+    for (const id of required(before.groups[0]).members)
       sameDelta(delta(before, 'b1', id), delta(moved, 'b1', id));
     assert.deepEqual(byId(moved, 'stick'), byId(before, 'stick'));
     await page.locator('#undo').click();
@@ -350,23 +375,23 @@ test('named groups move together, preserve membership through saves, and ungroup
     assert.deepEqual(await stored(page), moved);
     await page.locator('#part-list').selectOption('b2');
     await change(page, 'part-x', byId(moved, 'b2').x + 0.5);
-    let precise = await stored(page);
-    for (const id of before.groups[0].members)
+    const precise = await stored(page);
+    for (const id of required(before.groups[0]).members)
       sameDelta(delta(moved, 'b1', id), delta(precise, 'b1', id));
     assert.ok(Math.abs(byId(precise, 'b1').x - byId(moved, 'b1').x - 0.5) < 1e-8);
     await page.locator('#group-members input[data-part-id="b6"]').uncheck();
-    let detached = await stored(page);
+    const detached = await stored(page);
     assert.deepEqual(detached.parts, precise.parts);
-    assert.equal(detached.groups[0].members.includes('b6'), false);
+    assert.equal(required(detached.groups[0]).members.includes('b6'), false);
     await page.locator('[data-id="b1"]').focus();
     await page.keyboard.press('ArrowDown');
-    let nudged = await stored(page);
+    const nudged = await stored(page);
     assert.deepEqual(byId(nudged, 'b6'), byId(detached, 'b6'));
-    for (const id of detached.groups[0].members)
+    for (const id of required(detached.groups[0]).members)
       sameDelta(delta(detached, 'b1', id), delta(nudged, 'b1', id));
     const downloadReady = page.waitForEvent('download');
     await page.locator('#save').click();
-    const json = JSON.parse(await readFile(await (await downloadReady).path(), 'utf8'));
+    const json = parseDesign(await readFile(await (await downloadReady).path(), 'utf8'));
     assert.deepEqual(json, nudged);
     await page.reload();
     await page.locator('#group-name').waitFor();
@@ -375,7 +400,7 @@ test('named groups move together, preserve membership through saves, and ungroup
     await page.locator('#part-list').selectOption('b2');
     await page.locator('#canvas-remove').click();
     const removed = await stored(page);
-    assert.equal(removed.groups[0].members.includes('b2'), false);
+    assert.equal(required(removed.groups[0]).members.includes('b2'), false);
     await page.locator('#undo').click();
     assert.deepEqual(await stored(page), nudged);
     await page.locator('#ungroup').click();
@@ -390,7 +415,7 @@ test('named groups move together, preserve membership through saves, and ungroup
     await page.waitForFunction(
       () =>
         document.querySelectorAll('.group-outline').length === 1 &&
-        document.querySelector('#group-name').value === 'Action buttons',
+        document.querySelector<HTMLInputElement>('#group-name')?.value === 'Action buttons',
     );
     assert.deepEqual(await stored(page), nudged);
     assert.deepEqual(errors, []);
@@ -399,7 +424,7 @@ test('named groups move together, preserve membership through saves, and ungroup
   }
 });
 
-test('group membership controls support touch and explicit transfer between named groups', async () => {
+void test('group membership controls support touch and explicit transfer between named groups', async () => {
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 844 },
     isMobile: true,
@@ -411,17 +436,17 @@ test('group membership controls support touch and explicit transfer between name
     await page.locator('.component').first().waitFor();
     await page.locator('#new-group').tap();
     let d = await stored(page);
-    const first = d.groups[0].id;
+    const first = required(d.groups[0]).id;
     await page.locator('#group-members input[data-part-id="b2"]').check();
     await page.locator('#part-list').selectOption('coin');
     await page.locator('#new-group').tap();
     d = await stored(page);
-    const second = d.groups[1].id;
-    assert.deepEqual(d.groups[1].members, ['coin']);
+    const second = required(d.groups[1]).id;
+    assert.deepEqual(required(d.groups[1]).members, ['coin']);
     await page.locator('#group-members input[data-part-id="b2"]').locator('..').tap();
     d = await stored(page);
-    assert.deepEqual(d.groups[0].members, ['b1']);
-    assert.deepEqual(d.groups[1].members, ['coin', 'b2']);
+    assert.deepEqual(required(d.groups[0]).members, ['b1']);
+    assert.deepEqual(required(d.groups[1]).members, ['coin', 'b2']);
     await page.locator('#group-list').selectOption(first);
     assert.equal(await page.locator('#group-members input[data-part-id="b2"]').isChecked(), false);
     assert.equal(
@@ -432,6 +457,7 @@ test('group membership controls support touch and explicit transfer between name
       .locator('#group-members input[data-part-id="b1"]')
       .locator('..')
       .boundingBox();
+    assert.ok(row, 'Expected visible bounding box');
     assert.ok(row.height >= 44);
     await page.locator('#group-list').selectOption(second);
     assert.equal(await page.locator('#group-members input[data-part-id="b2"]').isChecked(), true);
@@ -440,7 +466,7 @@ test('group membership controls support touch and explicit transfer between name
   }
 });
 
-test('layout dialog previews six-button Mortal Kombat without modifying the saved design until Apply', async () => {
+void test('layout dialog previews six-button Mortal Kombat without modifying the saved design until Apply', async () => {
   const { page, errors } = await open();
   try {
     await page.locator('#part-list').selectOption('b1');
@@ -471,18 +497,14 @@ test('layout dialog previews six-button Mortal Kombat without modifying the save
     await page.locator('#layout-apply').click();
     assert.equal(await dialog.isVisible(), false);
     const after = await stored(page),
-      b = (id) => after.parts.find((p) => p.id === id),
-      near = (a, v) => assert.ok(Math.abs(a - v) < 1e-8);
+      b = (id: string) => component(after, id),
+      near = (a: number, v: number) => assert.ok(Math.abs(a - v) < 1e-8);
     near(b('b2').x - b('b1').x, 2.5);
     near(b('b4').y - b('b1').y, 2.5);
     near(b('b3').x, (b('b1').x + b('b2').x) / 2);
     near(b('b3').y, (b('b1').y + b('b4').y) / 2);
     assert.ok(b('b6').x < b('b4').x && b('b6').y > b('b4').y);
-    for (const id of ['stick', 'coin', 'start'])
-      assert.deepEqual(
-        b(id),
-        before.parts.find((p) => p.id === id),
-      );
+    for (const id of ['stick', 'coin', 'start']) assert.deepEqual(b(id), component(before, id));
     assert.deepEqual(after.groups, before.groups);
     assert.equal(after.parts.length, before.parts.length);
     await page.locator('#undo').click();
@@ -497,7 +519,7 @@ test('layout dialog previews six-button Mortal Kombat without modifying the save
     await page.close();
   }
 });
-test('five-button Mortal Kombat preview has no Run; spacing uses millimeters and unsupported presets are disabled', async () => {
+void test('five-button Mortal Kombat preview has no Run; spacing uses millimeters and unsupported presets are disabled', async () => {
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 844 },
     isMobile: true,
@@ -516,7 +538,7 @@ test('five-button Mortal Kombat preview has no Run; spacing uses millimeters and
     assert.equal(
       await page
         .locator('#layout-preset option[value="street-fighter"]')
-        .evaluate((option) => option.disabled),
+        .evaluate((option) => option instanceof HTMLOptionElement && option.disabled),
       true,
     );
     await page.locator('#layout-preset').selectOption('mortal-kombat');
@@ -527,20 +549,21 @@ test('five-button Mortal Kombat preview has no Run; spacing uses millimeters and
     await page.locator('#layout-horizontal').fill('50.8');
     assert.equal(await page.locator('#layout-vertical').inputValue(), '50.8');
     const size = await page.locator('#layout-dialog').boundingBox();
+    assert.ok(size, 'Expected visible bounding box');
     assert.ok(size.width <= 390 && size.height <= 844);
     await page.locator('#layout-apply').tap();
     const d = await stored(page),
-      b = (id) => d.parts.find((p) => p.id === id);
+      b = (id: string) => component(d, id);
     assert.ok(Math.abs(b('b2').x - b('b1').x - 2) < 1e-8);
     assert.ok(Math.abs(b('b4').y - b('b1').y - 2) < 1e-8);
-    assert.equal(d.groups[0].members.length, 5);
+    assert.equal(required(d.groups[0]).members.length, 5);
     assert.equal(b('b6').x, 12.8); // ungrouped sixth button has not been repositioned
   } finally {
     await ctx.close();
   }
 });
 
-test('Slagcoin layouts expose measured defaults, source links and preserve six-button group geometry', async () => {
+void test('Slagcoin layouts expose measured defaults, source links and preserve six-button group geometry', async () => {
   const { page, errors } = await open();
   try {
     await page.locator('#part-list').selectOption('b1');
@@ -579,18 +602,12 @@ test('Slagcoin layouts expose measured defaults, source links and preserve six-b
     await select.selectOption('street-fighter');
     await page.locator('#layout-apply').click();
     const applied = await stored(page),
-      b = (id) => applied.parts.find((p) => p.id === id);
+      b = (id: string) => component(applied, id);
     assert.ok(Math.abs(b('b2').x - b('b1').x - 1.5) < 1e-8);
     assert.ok(Math.abs(b('b4').y - b('b1').y - 1.375) < 1e-8);
     assert.equal(b('b1').y, b('b2').y);
-    assert.deepEqual(
-      b('stick'),
-      before.parts.find((p) => p.id === 'stick'),
-    );
-    assert.deepEqual(
-      b('coin'),
-      before.parts.find((p) => p.id === 'coin'),
-    );
+    assert.deepEqual(b('stick'), component(before, 'stick'));
+    assert.deepEqual(b('coin'), component(before, 'coin'));
     await page.locator('#undo').click();
     assert.deepEqual(await stored(page), before);
     assert.deepEqual(errors, []);
