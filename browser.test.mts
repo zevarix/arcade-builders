@@ -6,7 +6,14 @@ import { captureFailure } from './tests/browser-diagnostics.mts';
 import type { Browser, Page } from 'playwright';
 import type { Server } from 'node:http';
 import type { Design, Point } from './.build/editor/model.mjs';
-import { required, component, parseDesign } from './tests/tooling-helpers.mts';
+import { required, component, parseDesign, record, array } from './tests/tooling-helpers.mts';
+import {
+  defaultDesign,
+  setDesignTitle,
+  setUndersideEnvelope,
+  svgDocument,
+} from './.build/editor/model.mjs';
+import { readStoredZip } from './tests/archive-reader.mts';
 import { readFile } from 'node:fs/promises';
 import { PDFDocument } from 'pdf-lib';
 import { serve } from './scripts/serve.mts';
@@ -1641,6 +1648,164 @@ void test('layout titles persist through edits, history, import and actual downl
     await title.fill('New name');
     await title.press('Enter');
     assert.equal((await stored(page)).title, 'New name');
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await page.close();
+  }
+});
+
+void test('shareable design link requires explicit acceptance and retains the previous workspace', async () => {
+  const { page, errors } = await open();
+  const receiverContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const receiver = await receiverContext.newPage();
+  try {
+    const d = setUndersideEnvelope(setDesignTitle(defaultDesign(), 'Shared design'), 'b1', {
+      width: 2,
+      depth: 2,
+      offsetX: 0.25,
+      offsetY: 0,
+      height: null,
+    });
+    await page.locator('#file').setInputFiles({
+      name: 'design.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(d)),
+    });
+    await page.waitForFunction(
+      () => document.getElementById('status')?.textContent === 'Design imported.',
+    );
+    await page.locator('#share-design').click();
+    await page.locator('#share-link').waitFor();
+    const shared = await page.locator('#share-link').inputValue();
+    assert.ok(shared.startsWith(url + '/#design=v1.'));
+    assert.ok(shared.length <= 8192);
+    assert.equal(new URL(page.url()).hash, '');
+    await page.locator('#share-close').click();
+    await receiver.goto(url);
+    await receiver.locator('.component').first().waitFor();
+    await expandInspector(receiver);
+    await change(receiver, 'width', 24);
+    const previous = await stored(receiver);
+    await receiver.goto(shared);
+    await receiver.locator('#share-accept').waitFor();
+    assert.match(await receiver.locator('#share-info').innerText(), /Shared design/);
+    assert.deepEqual(await stored(receiver), previous);
+    assert.equal(
+      await receiver.evaluate(() => localStorage.getItem('arcade-planner/design-v2')),
+      null,
+    );
+    await checkAccessibility(receiver, 'shared design confirmation mobile');
+    await receiver.locator('#share-close').click();
+    await receiver.waitForFunction(() => location.hash === '');
+    assert.deepEqual(await stored(receiver), previous);
+    await receiver.goto(shared);
+    await receiver.locator('#share-accept').click();
+    await receiver.waitForFunction(() => location.hash === '');
+    const current = await receiver.evaluate(() => localStorage.getItem('arcade-planner/design-v2'));
+    assert.deepEqual(parseDesign(required(current)), d);
+    assert.equal(await receiver.locator('#design-title').inputValue(), d.title);
+    await receiver.locator('#undo').click();
+    assert.deepEqual(await stored(receiver), previous);
+    await receiver.goto(url + '/#design=v1.bad');
+    await receiver.waitForFunction(() =>
+      document.getElementById('share-message')?.textContent?.includes('Could not open'),
+    );
+    assert.equal(await receiver.locator('#share-accept').isVisible(), false);
+    await receiver.locator('#share-close').click();
+    await receiver.waitForFunction(() => location.hash === '');
+    assert.deepEqual(await stored(receiver), previous);
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page, receiver]);
+    throw error;
+  } finally {
+    await page.close();
+    await receiverContext.close();
+  }
+});
+
+void test('archive download is a consistent design snapshot with all relevant files', async () => {
+  const { page, errors } = await open();
+  try {
+    const d = setUndersideEnvelope(setDesignTitle(defaultDesign(), 'Workshop package'), 'b1', {
+      width: 2,
+      depth: 2,
+      offsetX: 0,
+      offsetY: 0,
+      height: 1,
+    });
+    await page.locator('#file').setInputFiles({
+      name: 'design.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(d)),
+    });
+    await page.waitForFunction(
+      () => document.getElementById('status')?.textContent === 'Design imported.',
+    );
+    await page.locator('#units').selectOption('mm');
+    await page.locator('#view').selectOption('drill');
+    const pending = page.waitForEvent('download');
+    await page.locator('#export-archive').click();
+    await page.locator('#design-title').fill('Changed after export');
+    await page.locator('#design-title').press('Enter');
+    const zip = await pending;
+    assert.equal(zip.suggestedFilename(), 'arcade-workshop-package-archive.zip');
+    const entries = readStoredZip(await readFile(await zip.path()));
+    const stem = 'arcade-workshop-package';
+    assert.deepEqual(
+      [...entries.keys()].sort(),
+      [
+        'manifest.json',
+        stem + '.json',
+        stem + '-layout.svg',
+        stem + '-layout.png',
+        stem + '-drill.svg',
+        stem + '-drill.png',
+        stem + '-clearance.svg',
+        stem + '-clearance.png',
+        stem + '-build-plan.pdf',
+      ].sort(),
+    );
+    assert.deepEqual(parseDesign(required(entries.get(stem + '.json')).toString()), d);
+    for (const mode of ['layout', 'drill', 'clearance'] as const) {
+      assert.equal(
+        required(entries.get(stem + '-' + mode + '.svg')).toString(),
+        svgDocument(d, mode),
+      );
+      assert.equal(
+        required(entries.get(stem + '-' + mode + '.png'))
+          .subarray(1, 4)
+          .toString(),
+        'PNG',
+      );
+    }
+    const plan = await PDFDocument.load(required(entries.get(stem + '-build-plan.pdf')));
+    assert.equal(plan.getTitle(), 'Workshop package - Arcade Builders build plan');
+    const manifest = record(
+      JSON.parse(required(entries.get('manifest.json')).toString()) as unknown,
+    );
+    assert.equal(manifest['title'], 'Workshop package');
+    assert.equal(manifest['units'], 'mm');
+    assert.equal(manifest['archiveVersion'], 1);
+    assert.equal(array(manifest['files']).length, 8);
+    // Ordinary designs omit the clearance drawings, rather than imply measurements.
+    await page.locator('#file').setInputFiles({
+      name: 'simple.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(defaultDesign())),
+    });
+    await page.waitForFunction(
+      () => document.getElementById('status')?.textContent === 'Design imported.',
+    );
+    const simple = page.waitForEvent('download');
+    await page.locator('#export-archive').click();
+    const simpleFile = await simple;
+    const simpleEntries = readStoredZip(await readFile(await simpleFile.path()));
+    assert.equal(simpleEntries.size, 7);
+    assert.ok(![...simpleEntries.keys()].some((name) => name.includes('clearance')));
     assert.deepEqual(errors, []);
   } catch (error) {
     await captureFailure([page]);

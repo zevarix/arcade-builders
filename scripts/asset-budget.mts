@@ -24,6 +24,8 @@ const initialAssets = [
   'editor/storage.mjs',
   'editor/underside-dialog.mjs',
   'editor/inspector.mjs',
+  'editor/share-codec.mjs',
+  'editor/share-dialog.mjs',
   'vendor/themes.css',
   'vendor/mode-control.css',
   'vendor/themes.mjs',
@@ -34,6 +36,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   let initial = 0;
   for (const path of initialAssets) initial += (await stat(join(output, path))).size;
   const pdf = (await stat(join(output, 'vendor/pdf-lib.min.js'))).size;
+  const archive = (await stat(join(output, 'editor/archive.mjs'))).size;
   console.log(
     JSON.stringify({
       assetBudget: {
@@ -41,9 +44,12 @@ export async function checkAssetBudget(output: string): Promise<void> {
         initialLimit: 600 * 1024,
         pdfBytes: pdf,
         pdfLimit: 600 * 1024,
+        archiveBytes: archive,
+        archiveLimit: 32 * 1024,
       },
     }),
   );
   assert.ok(initial <= 600 * 1024, 'Initial editor assets exceed 600 KiB uncompressed');
   assert.ok(pdf <= 600 * 1024, 'Lazy PDF bundle exceeds 600 KiB uncompressed');
+  assert.ok(archive <= 32 * 1024, 'Lazy archive module exceeds 32 KiB uncompressed');
 }

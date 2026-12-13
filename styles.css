@@ -580,7 +580,8 @@ footer p {
   display: grid;
   gap: 6px;
   justify-items: end;
-  max-width: 100%;
+  min-width: 0;
+  max-width: min(100%, 600px);
 }
 .project-actions .actions {
   justify-content: flex-end;
@@ -830,7 +831,8 @@ footer p {
 /* The native dialog contains an isolated, measured arrangement preview. */
 #layout-dialog,
 #hardware-dialog,
-#underside-dialog {
+#underside-dialog,
+#share-dialog {
   box-sizing: border-box;
   width: min(34rem, calc(100% - 24px));
   max-height: calc(100% - 24px);
@@ -843,15 +845,21 @@ footer p {
 }
 #layout-dialog:modal,
 #hardware-dialog:modal,
-#underside-dialog:modal {
+#underside-dialog:modal,
+#share-dialog:modal {
   overscroll-behavior: contain;
 }
 #layout-dialog::backdrop,
 #hardware-dialog::backdrop,
-#underside-dialog::backdrop {
+#underside-dialog::backdrop,
+#share-dialog::backdrop {
   background: #0008;
   overflow: hidden;
   overscroll-behavior: contain;
+}
+#share-link {
+  width: 100%;
+  min-width: 0;
 }
 .layout-dialog-heading h1 {
   font-size: 24px;
@@ -915,6 +923,8 @@ footer p {
   #hardware-dialog select,
   #underside-dialog button,
   #underside-dialog input,
+  #share-dialog button,
+  #share-dialog input,
   .hardware-controls button,
   .group-inspector #group-layout {
     min-height: 44px;

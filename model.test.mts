@@ -1,4 +1,6 @@
 import test from 'node:test';
+import { gzipSync } from 'node:zlib';
+import { encodeShare, decodeShare, MAX_SHARE_TOKEN } from './.build/editor/editor/share-codec.mjs';
 import assert from 'node:assert/strict';
 import {
   applyButtonProfile,
@@ -855,4 +857,38 @@ void test('optional layout titles preserve measured geometry and produce safe fi
   assert.equal(designFileStem(setDesignTitle(base, '日本語')), 'arcade-controller');
   assert.equal(designFileStem(setDesignTitle(base, 'NUL')), 'arcade-nul');
   assert.equal(designFileStem(setDesignTitle(base, 'x'.repeat(100))).length, 87);
+});
+
+void test('compressed share tokens round-trip full designs and reject invalid or excessive input', async () => {
+  const base = setDesignTitle(defaultDesign(), 'Café 日本語');
+  const v2 = setUndersideEnvelope(
+    setButtonLegend(base, 'b1', { kind: 'text', text: 'TEST', ink: 'auto' }),
+    'b1',
+    { width: 2, depth: 2, offsetX: 0.1, offsetY: -0.3, height: null },
+  );
+  for (const d of [base, v2]) {
+    const token = await encodeShare(d);
+    assert.match(token, /^v1\.[A-Za-z0-9_-]+$/);
+    assert.ok(token.length < MAX_SHARE_TOKEN);
+    assert.deepEqual(await decodeShare(token), d);
+  }
+  for (const invalid of [
+    'v2.abc',
+    'v1.',
+    'v1.abc=',
+    'v1.abc/def',
+    'v1.' + 'a'.repeat(MAX_SHARE_TOKEN),
+    'v1.bad',
+  ]) {
+    await assert.rejects(() => decodeShare(invalid));
+  }
+  const zip = (data: Buffer) => 'v1.' + gzipSync(data).toString('base64url');
+  await assert.rejects(
+    () => decodeShare(zip(Buffer.from('{"version":999}'))),
+    /Unsupported design/,
+  );
+  await assert.rejects(() => decodeShare(zip(Buffer.from([0xff, 0xfe]))));
+  const bomb = zip(Buffer.alloc(1024 * 1024 + 1, 65));
+  assert.ok(bomb.length < MAX_SHARE_TOKEN);
+  await assert.rejects(() => decodeShare(bomb), /size limit/);
 });

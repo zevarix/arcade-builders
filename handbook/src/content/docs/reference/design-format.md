@@ -12,6 +12,10 @@ Arcade Builders can exchange editable designs with other software and AI assista
 - [Version-two JSON Schema (draft 2020-12)](../../../design-v2.schema.json)
 - [Public documentation index for agents](../../../llms.txt)
 
+## Self-contained share links
+
+A share URL uses the fragment `#design=v1.<payload>` (gzip-compressed UTF-8 design JSON, base64url without padding). The transport version is independent of the design version. Payload tokens are limited to 8,000 characters and expansion to 1 MiB; generated URLs must be no more than 8,192 characters. Receivers validate the decoded JSON and explicitly confirm opening. This is not encryption or remote storage. Use a portable JSON file for large designs.
+
 ## Coordinate system and document
 
 The top-level version is the integer 1 for legacy designs or 2 for extended control-deck designs. Existing version-one files retain their meaning and are not automatically upgraded. All physical measurements are in inches, regardless of the interface's displayed units. X increases rightward from the left edge; Y increases toward the player from the rear edge. Component positions refer to centers.

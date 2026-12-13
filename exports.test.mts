@@ -1,4 +1,6 @@
 import test from 'node:test';
+import { storeZip } from './.build/editor/editor/archive.mjs';
+import { readStoredZip } from './tests/archive-reader.mts';
 import assert from 'node:assert/strict';
 import * as pdf from 'pdf-lib';
 import {
@@ -205,4 +207,27 @@ void test('named PDF includes visible title and supports long Unicode metadata',
   const unicode = await pdf.PDFDocument.load(await buildPlan(setDesignTitle(d, long), pdf, 'mm'));
   assert.equal(unicode.getTitle(), long + ' - Arcade Builders build plan');
   assert.ok(unicode.getPageCount() >= 2);
+});
+
+void test('stored ZIP writer produces independently readable files and rejects unsafe names', async () => {
+  const first = new TextEncoder().encode('{"title":"Test"}');
+  const second = new Uint8Array([0, 1, 128, 255]);
+  const zip = await storeZip([
+    { name: 'design.json', data: first },
+    { name: 'preview.png', data: second },
+  ]).arrayBuffer();
+  const entries = readStoredZip(Buffer.from(zip));
+  assert.deepEqual(entries.get('design.json'), Buffer.from(first));
+  assert.deepEqual(entries.get('preview.png'), Buffer.from(second));
+  for (const name of ['../design.json', 'a/b.json', 'a\\b.json', 'a..b.json', '<bad>.json'])
+    assert.throws(() => storeZip([{ name, data: first }]), /filename/);
+  assert.throws(
+    () =>
+      storeZip([
+        { name: 'test.json', data: first },
+        { name: 'test.json', data: second },
+      ]),
+    /duplicate/,
+  );
+  assert.throws(() => storeZip([]), /count/);
 });

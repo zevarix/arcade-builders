@@ -42,6 +42,7 @@ import {
 import { initializeLayoutDialog } from './editor/layout-dialog.mjs';
 import { initializeHardwareDialog, renderHardwareReference } from './editor/hardware-dialog.mjs';
 import { initializeDownloads } from './editor/downloads.mjs';
+import { initializeShareDialog } from './editor/share-dialog.mjs';
 import { initializeInspectorPanels } from './editor/inspector.mjs';
 import { initializeUndersideDialog, renderUndersideControls } from './editor/underside-dialog.mjs';
 
@@ -651,3 +652,12 @@ $('file').addEventListener('change', () => {
   void importDesign();
 });
 render();
+initializeShareDialog(
+  () => design,
+  (next) => {
+    selected = next.parts[0]?.id ?? null;
+    activeGroup = groupForPart(next, selected)?.id ?? next.groups[0]?.id ?? null;
+    commit(next, 'Shared design opened.');
+    save();
+  },
+);
