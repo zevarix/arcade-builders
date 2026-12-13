@@ -15,6 +15,10 @@ Set the outer diameter to the actual visible envelope rather than assuming it eq
 
 Duplicate creates a separate component that can be changed independently. It does not automatically join the original's group.
 
+### Compact auxiliary buttons
+
+Choose **+ Aux 24 mm** to add a compact auxiliary using the existing documented Seimitsu PS-14-DN reference (24 mm nominal mounting hole, 26.7 mm outer flange). The drawing does not establish allowable panel thickness or minimum thread engagement. Verify the actual part, nut and effective mounting stack; adding a compact control is not a fit approval. The original **+ Aux** retains its existing generic size. For another model, choose a documented reference or enter actual measured dimensions. Smaller 12/16 mm switches require their own mounting evidence.
+
 ### Trackballs and spinners
 
 Choose **+ Trackball** or **+ Spinner**. The initial visible size is illustrative, not a manufacturer fit specification. Set the visible ball/knob diameter independently of the actual circular panel opening. Leave the hole field blank if the opening is unknown; known openings may be larger than the visible control. The Hole centers view marks unknown openings and the drilling exports omit them. The inspector links to the manufacturer research. No complete mounting pattern or underside clearance is generated.
@@ -33,7 +37,7 @@ You can edit the dimensions afterward. If they differ from the known reference, 
 
 ## Button-face symbols and legends
 
-Select an action or auxiliary button. In **Button face**, choose a built-in symbol, such as Start, Coin, Player 1/2, Home, Pause, Menu, Exit, an arrow, volume or power. Or choose **Custom text** and enter one to eight printable ASCII characters. The preview shows the selected button's actual face and rim colors. Auto contrast picks black or white against the face; you can override it with either color. Choose **None** to remove the legend.
+Select an action or auxiliary button. In **Button face**, choose a built-in symbol, such as Start, Coin, Player 1/2, Home, Guide, Share, View, Select, Pause, Menu, Exit, an arrow, volume or power. Or choose **Custom text** and enter one to eight printable ASCII characters. The preview shows the selected button's actual face and rim colors. Auto contrast picks black or white against the face; you can override it with either color. Choose **None** to remove the legend.
 
 Each choice is an undoable edit. Legends are decorative only: the component name, positions, dimensions, hardware reference and electrical mapping do not change. The layout canvas and SVG/PNG layout exports show the artwork; Hole centers and drilling exports do not. The PDF schedule identifies the legend separately from the component name. Save JSON to retain legends.
 

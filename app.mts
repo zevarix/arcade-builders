@@ -41,6 +41,7 @@ import {
 } from './editor/canvas.mjs';
 import { initializeLayoutDialog } from './editor/layout-dialog.mjs';
 import { initializeHardwareDialog, renderHardwareReference } from './editor/hardware-dialog.mjs';
+import { createCompactAuxiliary } from './hardware/button-profiles.mjs';
 import { initializeDownloads } from './editor/downloads.mjs';
 import { initializeShareDialog } from './editor/share-dialog.mjs';
 import { initializeInspectorPanels } from './editor/inspector.mjs';
@@ -465,9 +466,11 @@ for (const [i, c] of COLORS.entries()) {
   );
   $('swatches').append(button);
 }
-function add(kind: ComponentKind): void {
+function add(kind: ComponentKind, compact = false): void {
   const id = crypto.randomUUID(),
-    b = createPart(kind, id, design.panel.width / 2, design.panel.depth / 2);
+    x = design.panel.width / 2,
+    y = design.panel.depth / 2,
+    b = compact ? createCompactAuxiliary(id, x, y) : createPart(kind, id, x, y);
   $('part-inspector').open = true;
   selected = id;
   const next = {
@@ -479,9 +482,12 @@ function add(kind: ComponentKind): void {
     next,
     isDeckControl(kind)
       ? 'Component added with an unknown opening. Version-two design; save JSON for portability.'
-      : 'Component added.',
+      : compact
+        ? 'Compact 24 mm auxiliary added. Review its mounting reference before cutting.'
+        : 'Component added.',
   );
 }
+$('add-compact-aux').addEventListener('click', () => safe(() => add('auxiliary', true)));
 for (const [id, kind] of [
   ['add-stick', 'stick'],
   ['add-button', 'button'],

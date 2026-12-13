@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {
   applyButtonProfile,
   clearButtonReference,
+  createCompactAuxiliary,
   hardwareReferenceWarnings,
   getButtonProfile,
   referenceNotes,
@@ -531,7 +532,7 @@ void test('button-face legends preserve geometry, validate safe artwork and leav
   const original = defaultDesign();
   const withSymbol = setButtonLegend(original, 'b1', { kind: 'icon', id: 'play', ink: 'auto' });
   const b = component(withSymbol, 'b1');
-  assert.equal(legendSymbols().length, 18);
+  assert.equal(legendSymbols().length, 22);
   assert.equal(withSymbol.version, 1);
   assert.deepEqual(
     withSymbol.parts.filter((p) => p.id !== 'b1'),
@@ -891,4 +892,27 @@ void test('compressed share tokens round-trip full designs and reject invalid or
   const bomb = zip(Buffer.alloc(1024 * 1024 + 1, 65));
   assert.ok(bomb.length < MAX_SHARE_TOKEN);
   await assert.rejects(() => decodeShare(bomb), /size limit/);
+});
+
+void test('compact auxiliary uses the documented 24 mm hole and preserves the original default', () => {
+  const compact = createCompactAuxiliary('small', 3, 3);
+  assert.equal(compact.kind, 'auxiliary');
+  assert.equal(compact.diameter, 26.7 / 25.4);
+  assert.equal(compact.hole, 24 / 25.4);
+  assert.equal(compact.hardwareProfileId, 'seimitsu-ps-14-dn');
+  const base = defaultDesign();
+  assert.equal(component(base, 'coin').diameter, 1.32);
+  const d = normalizeDesign({ ...base, parts: [...base.parts, compact] });
+  assert.match(
+    hardwareReferenceWarnings(d).join(' '),
+    /allowable mounting thickness is not documented/,
+  );
+  for (const id of ['guide', 'share', 'view', 'select', 'menu']) {
+    const next = setButtonLegend(d, 'small', { kind: 'icon', id, ink: 'auto' });
+    const part = component(next, 'small');
+    assert.equal(legendArtwork(part)?.kind, 'path');
+    assert.equal(part.hole, compact.hole);
+    assert.equal(part.diameter, compact.diameter);
+    assert.equal(svgDocument(next, 'drill'), svgDocument(d, 'drill'));
+  }
 });
