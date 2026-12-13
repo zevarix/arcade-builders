@@ -1,7 +1,8 @@
 /* Adapt the pinned Zevarix Themes NES semantic palette to Starlight.
    Source: zevarix/themes@172b5412ed1ab8e362e85dbe1b5ce330d06aaef0.
    Full upstream attribution remains in ../../../vendor at repository root. */
-:root {
+:root,
+header.header {
   --sl-font: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --sl-color-white:#f0f0ec;
   --sl-color-gray-1:#e5e5e1;
@@ -29,5 +30,36 @@
   --sl-color-accent:#bc2322;
   --sl-color-accent-high:#821916;
 }
-.site-title img{background:#0b1020;padding:3px;border-radius:5px;max-width:110px;object-fit:contain;}
+/* The full-color mark is designed for the midnight brand surface.
+   Keep the navigation's native controls and semantic tokens dark independently
+   of the reader's theme; do not change the sidebar or article palette. */
+header.header {
+  color-scheme: only dark;
+  --sl-color-bg-nav:#0b1020;
+  --sl-color-text:var(--sl-color-gray-2);
+  --sl-color-text-accent:var(--sl-color-white);
+  --sl-color-bg:var(--sl-color-black);
+  --sl-color-bg-inline-code:var(--sl-color-gray-5);
+  --sl-color-hairline:var(--sl-color-gray-6);
+  --sl-color-hairline-light:var(--sl-color-gray-5);
+  --sl-color-hairline-shade:var(--sl-color-gray-5);
+  background-color:var(--sl-color-bg-nav);
+  color:var(--sl-color-text);
+}
+header.header .site-title img{background:transparent;padding:3px;max-width:110px;object-fit:contain;}
+/* Starlight positions the mobile menu button beside, not inside, the header. */
+.sl-menu-button {
+  color-scheme: only dark;
+  background-color:#0b1020;
+  color:#f0f0ec;
+  border:1px solid #4d4d4d;
+}
+.sl-menu-button:has(~ :popover-open) {
+  background-color:#232323;
+}
+header.header :is(a,button,select):focus-visible,
+.sl-menu-button:focus-visible {
+  outline:2px solid #ffb7b4;
+  outline-offset:2px;
+}
 .sl-markdown-content img{height:auto;}

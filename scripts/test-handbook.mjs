@@ -74,6 +74,37 @@ test('combined Pages build has working handbook navigation, local assets and sea
     }
 
     await page.goto(origin+docs);
+    const appearance=page.locator('header starlight-theme-select select');
+    const colors=()=>page.evaluate(()=>{
+      const style=s=>getComputedStyle(document.querySelector(s));
+      return {
+        mode:document.documentElement.dataset.theme,
+        header:style('header.header').backgroundColor,
+        headerScheme:style('header.header').colorScheme,
+        logo:style('header .site-title img').backgroundColor,
+        title:style('header .site-title').color,
+        search:style('header button[data-open-modal]').color,
+        selector:style('header starlight-theme-select select').color,
+        github:style('header .social-icons a').color,
+        body:style('body').backgroundColor,
+        sidebar:style('.sidebar-pane').backgroundColor
+      };
+    });
+    await appearance.selectOption('light');
+    const light=await colors();
+    assert.equal(light.mode,'light');
+    assert.equal(light.header,'rgb(11, 16, 32)');
+    assert.match(light.headerScheme,/dark/);
+    assert.equal(light.logo,'rgba(0, 0, 0, 0)');
+    assert.equal(light.body,'rgb(247, 247, 244)');
+    assert.equal(light.sidebar,'rgb(247, 247, 244)');
+    await appearance.selectOption('dark');
+    const dark=await colors();
+    assert.equal(dark.mode,'dark');
+    for(const key of ['header','headerScheme','logo','title','search','selector','github'])assert.equal(dark[key],light[key],key);
+    assert.equal(dark.body,'rgb(22, 22, 22)');
+    assert.notEqual(dark.sidebar,light.sidebar);
+    await appearance.selectOption('light');
     const search=page.getByRole('button',{name:'Search',exact:true});
     await search.click();
     const box=page.getByPlaceholder('Search');
@@ -86,6 +117,17 @@ test('combined Pages build has working handbook navigation, local assets and sea
     await page.setViewportSize({width:390,height:844});
     await page.goto(origin+docs+'build/panel-and-mounting/');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    const menu=page.locator('.sl-menu-button');
+    assert.equal(await menu.isVisible(),true);
+    assert.equal(await menu.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(11, 16, 32)');
+    assert.equal(await menu.evaluate(e=>getComputedStyle(e).color),'rgb(240, 240, 236)');
+    await menu.click();
+    const mobileAppearance=page.locator('.sidebar-pane starlight-theme-select select');
+    await mobileAppearance.selectOption('dark');
+    assert.equal(await page.locator('header.header').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(11, 16, 32)');
+    assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+    await mobileAppearance.selectOption('light');
+    await menu.click();
     await page.goto(origin+docs);
     await page.getByRole('link',{name:'Open the controller studio',exact:true}).click();
     await page.waitForURL(origin+mount+'/');
