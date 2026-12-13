@@ -1,7 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as pdf from 'pdf-lib';
-import { defaultDesign, createPart, setUndersideEnvelope } from './.build/editor/model.mjs';
+import {
+  defaultDesign,
+  createPart,
+  setUndersideEnvelope,
+  setDesignTitle,
+} from './.build/editor/model.mjs';
 import { buildPlan, pngDimensions } from './.build/editor/exports.mjs';
 import { applyDeckReference } from './.build/editor/hardware/deck-profiles.mjs';
 import { applyButtonProfile } from './.build/editor/hardware/button-profiles.mjs';
@@ -175,4 +180,29 @@ void test('PDF reports measured projected envelopes, unknown heights and conflic
   assert.match(text, /Button 1: underside footprint 3 in x 2.5 in/);
   assert.match(text, /height below panel Unknown/);
   assert.match(text, /Button 1 \/ Button 2 underside envelopes overlap or touch/);
+});
+
+void test('named PDF includes visible title and supports long Unicode metadata', async () => {
+  const d = setDesignTitle(defaultDesign(), 'Compact controller & test');
+  const doc = await pdf.PDFDocument.load(await buildPlan(d, pdf, 'in'));
+  assert.equal(doc.getTitle(), 'Compact controller & test - Arcade Builders build plan');
+  const contents: string[] = [];
+  for (const page of doc.getPages()) {
+    const streams = page.node.Contents();
+    const objects =
+      streams instanceof pdf.PDFArray
+        ? streams.asArray().map((entry) => doc.context.lookup(entry))
+        : [streams];
+    for (const stream of objects)
+      if (stream instanceof pdf.PDFRawStream) {
+        const operators = Buffer.from(pdf.decodePDFRawStream(stream).decode()).toString('ascii');
+        for (const match of operators.matchAll(/<([a-f0-9]+)> Tj/gi))
+          contents.push(Buffer.from(match[1] ?? '', 'hex').toString('latin1'));
+      }
+  }
+  assert.match(contents.join(' '), /Layout: Compact controller & test/);
+  const long = '日本語 ' + 'W'.repeat(96);
+  const unicode = await pdf.PDFDocument.load(await buildPlan(setDesignTitle(d, long), pdf, 'mm'));
+  assert.equal(unicode.getTitle(), long + ' - Arcade Builders build plan');
+  assert.ok(unicode.getPageCount() >= 2);
 });

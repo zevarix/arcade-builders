@@ -17,6 +17,7 @@ const elements = {
   'export-png': requireElement('export-png', HTMLButtonElement),
   'export-pdf': requireElement('export-pdf', HTMLButtonElement),
   file: requireElement('file', HTMLInputElement),
+  'design-title': requireElement('design-title', HTMLInputElement),
   'save-state': requireElement('save-state', HTMLParagraphElement),
   'export-state': requireElement('export-state', HTMLParagraphElement),
   undo: requireElement('undo', HTMLButtonElement),

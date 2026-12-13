@@ -55,7 +55,11 @@ export async function buildPlan(
   if (!['in', 'mm'].includes(units)) throw Error('Unsupported measurement units');
   const { PDFDocument, StandardFonts, rgb } = lib;
   const doc = await PDFDocument.create();
-  doc.setTitle('Arcade Builders - Controller top panel build plan');
+  doc.setTitle(
+    d.title
+      ? d.title + ' - Arcade Builders build plan'
+      : 'Arcade Builders - Controller top panel build plan',
+  );
   doc.setCreator('Arcade Builders');
   const font = await doc.embedFont(StandardFonts.Helvetica),
     bold = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -137,7 +141,10 @@ export async function buildPlan(
     const page = doc.addPage([W, H]);
     text(page, 'ARCADE BUILDERS  /  CONTROLLER STUDIO', M, H - 43, 9, bold, muted);
     text(page, title, M, H - 76, 22, bold);
-    const y = paragraph(page, subtitle, M, H - 98, CONTENT, 10);
+    const subtitleY = d.title
+      ? paragraph(page, 'Layout: ' + d.title, M, H - 98, CONTENT, 11, bold, ink) - 3
+      : H - 98;
+    const y = paragraph(page, subtitle, M, subtitleY, CONTENT, 10);
     rule(page, y - 4);
     return { page, y: y - 24 };
   }

@@ -1573,3 +1573,79 @@ void test('inspector disclosures remember preferences and put colors within easy
     await context.close();
   }
 });
+
+void test('layout titles persist through edits, history, import and actual downloads', async () => {
+  const { page, errors } = await open();
+  const title = page.locator('#design-title');
+  try {
+    assert.equal(await title.inputValue(), '');
+    await title.fill('Arcade / Test & <name>');
+    await title.press('Enter');
+    const first = await stored(page);
+    assert.equal(first.title, 'Arcade / Test & <name>');
+    await page.locator('#undo').click();
+    assert.equal(await title.inputValue(), '');
+    await page.locator('#redo').click();
+    assert.equal(await title.inputValue(), first.title);
+    await page.reload();
+    await page.locator('.component').first().waitFor();
+    assert.equal(await title.inputValue(), first.title);
+    await page.locator('#part-list').selectOption('b2');
+    await page.getByRole('button', { name: 'Set face color Blue' }).click();
+    const edited = await stored(page);
+    assert.equal(edited.title, first.title);
+    const json = page.waitForEvent('download');
+    await page.locator('#save').click();
+    const jsonFile = await json;
+    assert.equal(jsonFile.suggestedFilename(), 'arcade-arcade-test-name.json');
+    const bytes = await readFile(await jsonFile.path());
+    assert.deepEqual(parseDesign(bytes.toString()), edited);
+    for (const mode of ['layout', 'drill', 'clearance']) {
+      await page.locator('#view').selectOption(mode);
+      const pending = page.waitForEvent('download');
+      await page.locator('#export').click();
+      const file = await pending;
+      assert.equal(file.suggestedFilename(), 'arcade-arcade-test-name-' + mode + '.svg');
+      assert.match(
+        await readFile(await file.path(), 'utf8'),
+        /<title>Arcade \/ Test &amp; &lt;name&gt; \| Arcade Builders/,
+      );
+    }
+    const png = page.waitForEvent('download');
+    await page.locator('#export-png').click();
+    assert.equal((await png).suggestedFilename(), 'arcade-arcade-test-name-clearance.png');
+    const pdf = page.waitForEvent('download');
+    await page.locator('#export-pdf').click();
+    const pdfFile = await pdf;
+    assert.equal(pdfFile.suggestedFilename(), 'arcade-arcade-test-name-build-plan.pdf');
+    assert.equal(
+      (await PDFDocument.load(await readFile(await pdfFile.path()))).getTitle(),
+      'Arcade / Test & <name> - Arcade Builders build plan',
+    );
+    await title.fill('');
+    await title.press('Tab');
+    assert.equal((await stored(page)).title, undefined);
+    await page
+      .locator('#file')
+      .setInputFiles({ name: 'named.json', mimeType: 'application/json', buffer: bytes });
+    await page.waitForFunction(
+      () => document.getElementById('status')?.textContent === 'Design imported.',
+    );
+    assert.deepEqual(await stored(page), edited);
+    assert.equal(await title.inputValue(), edited.title);
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true,
+    );
+    await title.fill('New name');
+    await title.press('Enter');
+    assert.equal((await stored(page)).title, 'New name');
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await page.close();
+  }
+});
