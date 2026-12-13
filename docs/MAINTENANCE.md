@@ -8,6 +8,10 @@ Dependabot checks the root npm project, the handbook npm project, and GitHub Act
 
 PR dependency review blocks newly introduced high or critical vulnerabilities. Review lower severities as well; this is a regression gate, not proof that the existing dependency graph is clean. Review package licenses and new dependencies in each PR, including build-only dependencies. The project does not impose an unreviewed blanket license allowlist or vulnerability exception list. Do not use force upgrades/downgrades, blanket ignores, or dismissals to silence advisories.
 
+### Coordinated major toolchain upgrades
+
+Keep Node declaration types aligned with the tested Node 22 runtime. Dependabot skips ordinary major version updates for @types/node; review runtime and declaration majors together. TypeScript 7 requires a compatible typescript-eslint peer range and a dedicated toolchain qualification (#116). Do not bypass peer resolution or strict checks.
+
 ### Temporary handbook parser compatibility override
 
 Issue #17 tracks the patched `css-what` 8.1.0 dependency. SVGO 4.1.0 and css-select 6.0.0 still declare the older major. The handbook pins only these two dependency edges to 8.1.0. Upstream's v8 transition makes the package ESM-only; the pinned Node 22.23.4 supports both consumers. Qualification includes installed resolution checks, selector matching and parsing in ESM/CommonJS, SVG optimization equivalence, npm audit and both full assembled handbook configurations. The exact lockfile is reviewed; no advisory is dismissed. Remove the override and requalify when upstream publishes a compatible patched dependency graph. Do not generalize this exception to other dependencies or Node versions.

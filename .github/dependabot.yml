@@ -11,6 +11,10 @@ updates:
     labels:
       - dependencies
       - maintenance
+    # Declaration types must track the pinned Node runtime major (#116).
+    ignore:
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
       compatible-editor:
         applies-to: version-updates
