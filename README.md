@@ -1,5 +1,7 @@
 # Arcade Builders
 
+![Arcade Builders banner](brand/banner-original.png)
+
 [Open the controller studio on GitHub Pages](https://zevarix.github.io/arcade-builders/).
 
 Design your own arcade controller before cutting the wood.

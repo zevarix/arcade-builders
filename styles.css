@@ -31,3 +31,8 @@ footer{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin
 .canvas-remove:hover span{background:var(--ink-hover)}
 .canvas-remove:focus-visible{outline:2px solid var(--ink);outline-offset:1px;box-shadow:0 0 0 2px var(--on-ink)}
 @media(pointer:coarse){.canvas .canvas-remove{width:44px;height:44px;min-width:44px;min-height:44px}}
+
+/* Approved full-color artwork uses its own dark brand surface in every workspace palette. */
+.brand{display:block;min-width:0;width:100%;max-width:190px;padding:6px;background:#0b1020;border-radius:7px}
+.brand img{display:block;width:100%;height:auto}
+@media(max-width:850px){.brand{max-width:168px}}

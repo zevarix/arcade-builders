@@ -120,7 +120,18 @@ test('Arcade Builders branding preserves existing local design storage',async()=
   const {page,errors}=await open();
   try{
     assert.match(await page.title(), /Arcade Builders/);
-    assert.match(await page.locator('.brand').innerText(), /Arcade\s+Builders/);
+    assert.equal(await page.getByRole('link',{name:'Arcade Builders',exact:true}).count(),1);
+    const logo=page.locator('.brand img');
+    await logo.evaluate(img=>img.decode());
+    assert.equal(await logo.evaluate(img=>img.naturalWidth),640);
+    assert.equal(await logo.getAttribute('alt'),'Arcade Builders');
+    for(const mode of ['light','dark']){
+      await page.locator('#theme-mode').selectOption(mode);
+      assert.equal(await page.locator('.brand').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(11, 16, 32)');
+      assert.equal(await logo.isVisible(),true);
+    }
+    await page.setViewportSize({width:390,height:844});
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
     assert.equal(await page.locator('a[href="https://github.com/zevarix/arcade-builders"]').count(),1);
     assert.equal(errors.length,0);
   }finally{await page.close();}
