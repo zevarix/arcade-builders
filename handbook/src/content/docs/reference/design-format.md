@@ -22,6 +22,12 @@ Action and auxiliary buttons may include an optional `hardwareProfileId`: a lowe
 
 Groups are optional in older documents. Each group has a unique ID, label and members array of part IDs. A part can belong to at most one group. Group membership does not change coordinates; dragging a member translates the entire group.
 
+## Optional button-face artwork
+
+Both design versions accept an optional `legend` on action and auxiliary buttons. A symbol uses `{"kind":"icon","id":"play","ink":"auto"}`; custom text uses `{"kind":"text","text":"START","ink":"white"}`. Ink is auto, black or white. Icon IDs are lowercase hyphen-separated identifiers up to 40 characters; unrecognized safe IDs remain inert. Custom text is one to eight printable ASCII characters and cannot be entirely whitespace. The app never imports arbitrary SVG paths or HTML. Legends are appearance-only and are not drilling geometry.
+
+Older editors that predate legends may discard this optional metadata when resaving, so preserve the original portable JSON. Existing files without legends remain unchanged.
+
 ## Extended controls (version 2)
 
 Version two preserves the legacy component fields and adds the kinds `trackball` and `spinner`. For those two kinds only, `diameter` is the actual visible ball or knob diameter and `hole` is an independent circular panel opening in inches, or JSON `null` if unknown. The opening can be larger than the visible component. Neither is a housing envelope, complete bolt pattern or mounting-depth specification. Hardware reference IDs are still restricted to action/auxiliary buttons; the new generic controls are not automatically linked to the research catalog.

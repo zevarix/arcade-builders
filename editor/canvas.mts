@@ -7,7 +7,7 @@ import {
 } from '../model.mjs';
 import { hardwareReferenceWarnings } from '../hardware/button-profiles.mjs';
 import type { Design, Point } from '../model.mjs';
-import { $, el, shown } from './dom.mjs';
+import { $, el, shown, legendElement } from './dom.mjs';
 const svg = $('layout'),
   canvasRemove = $('canvas-remove');
 const parent = svg.parentElement;
@@ -349,6 +349,10 @@ export function drawCanvas(
             }),
           );
       }
+    }
+    if (!drill) {
+      const legend = legendElement(b, (r * faceScale(b.kind)) / 12);
+      if (legend) g.append(legend);
     }
     g.append(el('circle', { class: 'selection', r: (drill ? planningDiameter(b) / 2 : r) + 0.09 }));
     svg.append(g);

@@ -4,6 +4,7 @@ import {
   svgDocument,
   deckPlanningWarnings,
   planningDiameter,
+  legendDescription,
 } from './model.mjs';
 import { hardwareReferenceWarnings } from './hardware/button-profiles.mjs';
 import type { DrawingMode, MeasurementUnits } from './model.mjs';
@@ -320,7 +321,11 @@ export async function buildPlan(
   }
   let schedule = schedulePage();
   for (const [i, b] of d.parts.entries()) {
-    const rows = wrap(b.label, 212, 10),
+    const face = legendDescription(b);
+    const rows = [
+        ...wrap(b.label, 212, 10),
+        ...(face === undefined ? [] : wrap('Face legend: ' + face, 212, 10)),
+      ],
       height = Math.max(24, rows.length * 14 + 9);
     if (schedule.y - height < 78) schedule = schedulePage();
     const yy = schedule.y;

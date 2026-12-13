@@ -84,3 +84,26 @@ void test('extended PDF schedules retain unknown component centers without inven
   assert.match(text, /Panel opening unknown; omitted from drilling exports/);
   assert.match(text, /User-entered circular opening is provisional/);
 });
+
+void test('PDF schedules identify decorative legends separately from component names and holes', async () => {
+  const design = defaultDesign();
+  const b = design.parts.find((p) => p.id === 'b1');
+  assert.ok(b);
+  b.legend = { kind: 'icon', id: 'play', ink: 'auto' };
+  const doc = await pdf.PDFDocument.load(await buildPlan(design, pdf, 'in'));
+  const contents: string[] = [];
+  for (const page of doc.getPages()) {
+    const streams = page.node.Contents();
+    const objects =
+      streams instanceof pdf.PDFArray
+        ? streams.asArray().map((entry) => doc.context.lookup(entry))
+        : [streams];
+    for (const stream of objects)
+      if (stream instanceof pdf.PDFRawStream) {
+        const operators = Buffer.from(pdf.decodePDFRawStream(stream).decode()).toString('ascii');
+        for (const match of operators.matchAll(/<([a-f0-9]+)> Tj/gi))
+          contents.push(Buffer.from(match[1] ?? '', 'hex').toString('latin1'));
+      }
+  }
+  assert.match(contents.join(' '), /Button 1 Face legend: Start \/ play 9\.4 5\.45 1\.125 1\.32/);
+});

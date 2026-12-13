@@ -315,6 +315,31 @@
                 ><label>Rim color <input id="part-rim" type="color" /></label>
               </div>
               <div id="swatches" class="swatches" aria-label="Quick component colors"></div>
+              <div id="legend-controls" class="legend-controls" hidden>
+                <h3>Button face</h3>
+                <div class="legend-picker">
+                  <svg id="legend-preview" viewBox="-16 -16 32 32" aria-hidden="true"></svg>
+                  <label
+                    >Symbol or text
+                    <select id="legend-choice"></select>
+                  </label>
+                </div>
+                <div class="fields">
+                  <label id="legend-text-field" class="wide" hidden
+                    >Custom text (1–8 characters)
+                    <input id="legend-text" maxlength="8" autocomplete="off" />
+                  </label>
+                  <label class="wide"
+                    >Legend color
+                    <select id="legend-ink">
+                      <option value="auto">Auto contrast</option>
+                      <option value="black">Black</option>
+                      <option value="white">White</option>
+                    </select>
+                  </label>
+                </div>
+                <p id="legend-caption" class="group-hint"></p>
+              </div>
               <div class="actions">
                 <button id="duplicate" type="button">Duplicate</button
                 ><button id="remove" type="button">Remove</button>
