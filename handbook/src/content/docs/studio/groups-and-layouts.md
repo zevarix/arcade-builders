@@ -17,6 +17,12 @@ Groups let you move several controls together without changing their relative po
 
 You can change the color or diameter of one member independently. Group outlines are editor aids and are omitted from exported drawings. If a group is too large for a resized panel, it cannot move on an axis where it cannot fit.
 
+## Duplicate a complete player arrangement
+
+Select the source group and choose **Duplicate group**. Give the copy its own group name (for example Player 2), and enter X/Y offsets in the displayed measurement units. The preview suggests a placement beside the original and uses blue dashed outlines for the copied controls. Enlarge the panel first if there is not enough room; duplication never changes its dimensions or independently moves members to fit. Review overlap and known underside projection warnings before applying.
+
+The copy receives new component and group identities, retaining relative spacing, component labels, colors, legends, hardware references and measured footprints. Move or edit either group independently. Rename the copied component labels as needed. The whole copy is one undoable edit.
+
 ## Layout presets
 
 Select a group with two or more action buttons, then choose **Layout**. Preview a preset, adjust spacing if needed, and explicitly apply it. Cancel leaves the design unchanged.

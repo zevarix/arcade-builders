@@ -138,6 +138,10 @@ function groupFields() {
   if (!group) return;
   const buttonCount = groupActionButtons(design, group.id).length;
   $('group-layout').disabled = buttonCount < 2 || buttonCount > 12;
+  $('duplicate-group').disabled =
+    !group.members.length ||
+    design.parts.length + group.members.length > 100 ||
+    design.groups.length >= 100;
   $('group-layout-hint').textContent =
     buttonCount < 2
       ? 'Add at least two action buttons to use layouts.'
@@ -384,6 +388,26 @@ $('ungroup').addEventListener('click', () =>
     $('group-list').focus();
   }),
 );
+$('duplicate-group').addEventListener('click', () => {
+  void import('./editor/group-duplicate.mjs')
+    .then(({ openGroupDuplicate }) =>
+      openGroupDuplicate({
+        getDesign: () => design,
+        currentGroup,
+        commitCopy: (next, groupId, firstId) => {
+          selected = firstId;
+          activeGroup = groupId;
+          $('part-inspector').open = true;
+          commit(next, 'Group duplicated. Undo is available.');
+        },
+      }),
+    )
+    .catch((error: unknown) =>
+      safe(() => {
+        throw error;
+      }),
+    );
+});
 initializeLayoutDialog({ getDesign: () => design, currentGroup, commit, safe });
 initializeHardwareDialog({ getDesign: () => design, getPart: part, commit, safe });
 initializeUndersideDialog({ getDesign: () => design, getPart: part, commit, safe });

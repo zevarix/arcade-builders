@@ -308,8 +308,9 @@
                     <div id="group-members"></div>
                   </fieldset>
                   <div class="actions">
-                    <button id="group-layout" type="button">Layout</button
-                    ><button id="ungroup" type="button">Ungroup all</button>
+                    <button id="group-layout" type="button">Layout</button>
+                    <button id="duplicate-group" type="button">Duplicate group</button>
+                    <button id="ungroup" type="button">Ungroup all</button>
                   </div>
                   <p id="group-layout-hint" class="group-hint"></p>
                 </div>
@@ -551,6 +552,38 @@
             <button id="share-copy" type="button" hidden>Copy link</button>
             <button id="share-accept" type="button" class="primary" hidden>
               Open shared design
+            </button>
+          </form>
+        </dialog>
+        <dialog id="group-duplicate-dialog" aria-labelledby="duplicate-group-title">
+          <div class="layout-dialog-heading">
+            <span class="eyebrow">Arrangement</span>
+            <h1 id="duplicate-group-title">Duplicate group</h1>
+            <p id="duplicate-group-context" class="group-hint"></p>
+          </div>
+          <div class="fields layout-spacing">
+            <label class="wide"
+              >New group name <input id="duplicate-group-name" maxlength="60" autofocus
+            /></label>
+            <label>X offset <input id="duplicate-group-x" type="number" step="any" /></label>
+            <label>Y offset <input id="duplicate-group-y" type="number" step="any" /></label>
+          </div>
+          <div class="layout-preview">
+            <svg
+              id="duplicate-group-preview"
+              role="img"
+              aria-label="Original controls and proposed copy"
+            ></svg>
+          </div>
+          <p class="group-hint">
+            Blue dashed outlines show the copy. Positive X moves right; positive Y moves toward the
+            player.
+          </p>
+          <p id="duplicate-group-feedback" class="layout-feedback" role="status"></p>
+          <form method="dialog" class="actions layout-dialog-actions">
+            <button value="cancel">Cancel</button>
+            <button id="duplicate-group-apply" type="button" class="primary" disabled>
+              Duplicate group
             </button>
           </form>
         </dialog>
