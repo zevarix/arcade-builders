@@ -856,16 +856,7 @@ footer p {
 }
 
 /* The native dialog contains an isolated, measured arrangement preview. */
-#layout-dialog,
-#hardware-dialog,
-#underside-dialog,
-#share-dialog,
-#group-duplicate-dialog,
-#recess-dialog,
-#mount-dialog,
-#panel-pocket-dialog,
-#connect-dialog,
-#plate-dialog {
+#workspace dialog {
   box-sizing: border-box;
   width: min(34rem, calc(100% - 24px));
   max-height: calc(100% - 24px);
@@ -876,28 +867,10 @@ footer p {
   background: var(--card);
   color: var(--ink);
 }
-#layout-dialog:modal,
-#hardware-dialog:modal,
-#underside-dialog:modal,
-#share-dialog:modal,
-#group-duplicate-dialog:modal,
-#recess-dialog:modal,
-#mount-dialog:modal,
-#panel-pocket-dialog:modal,
-#connect-dialog:modal,
-#plate-dialog:modal {
+#workspace dialog:modal {
   overscroll-behavior: contain;
 }
-#layout-dialog::backdrop,
-#hardware-dialog::backdrop,
-#underside-dialog::backdrop,
-#share-dialog::backdrop,
-#group-duplicate-dialog::backdrop,
-#recess-dialog::backdrop,
-#mount-dialog::backdrop,
-#panel-pocket-dialog::backdrop,
-#connect-dialog::backdrop,
-#plate-dialog::backdrop {
+#workspace dialog::backdrop {
   background: #0008;
   overflow: hidden;
   overscroll-behavior: contain;
@@ -989,28 +962,7 @@ footer p {
   margin-top: 14px;
 }
 @media (pointer: coarse) {
-  #layout-dialog button,
-  #layout-dialog select,
-  #layout-dialog input,
-  #hardware-dialog button,
-  #hardware-dialog select,
-  #underside-dialog button,
-  #underside-dialog input,
-  #share-dialog button,
-  #share-dialog input,
-  #group-duplicate-dialog input,
-  #group-duplicate-dialog button,
-  #recess-dialog input,
-  #recess-dialog button,
-  #mount-dialog input,
-  #mount-dialog button,
-  #panel-pocket-dialog button,
-  #panel-pocket-dialog input,
-  #panel-pocket-dialog select,
-  #connect-dialog button,
-  #connect-dialog input,
-  #plate-dialog input,
-  #plate-dialog button,
+  #workspace dialog :is(button, select, input),
   .hardware-controls button,
   .group-inspector #group-layout {
     min-height: 44px;
