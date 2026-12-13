@@ -90,6 +90,8 @@ export async function checkPublicSite(allowPendingCertificate: boolean): Promise
   assert.equal(record(record(record(schema)['properties'])['version'])['const'], 1);
   const advancedSchema: unknown = JSON.parse(await text(transport + 'design-v2.schema.json'));
   assert.equal(record(record(record(advancedSchema)['properties'])['version'])['const'], 2);
+  const mountingSchema: unknown = JSON.parse(await text(transport + 'design-v3.schema.json'));
+  assert.equal(record(record(record(mountingSchema)['properties'])['version'])['const'], 3);
   for (const route of routes) {
     const path = new URL(route).pathname.slice(1);
     const body = await text(transport + path);

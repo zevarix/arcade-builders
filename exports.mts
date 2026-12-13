@@ -7,7 +7,8 @@ import {
   legendDescription,
   undersideProjection,
   undersideCoverage,
-  recessProjection,
+  machiningProjection,
+  projectedMounts,
 } from './model.mjs';
 import { hardwareReferenceWarnings } from './hardware/button-profiles.mjs';
 import { deckReferenceWarnings } from './hardware/deck-profiles.mjs';
@@ -249,13 +250,31 @@ export async function buildPlan(
     const labelY = Math.min(top - 9, Math.max(top - ph + 2, cy + 1));
     text(page, number, labelX, labelY, size, bold);
   }
+  for (const m of projectedMounts(d)) {
+    const radius = m.hole.diameter / 2;
+    if (
+      m.hole.kind !== 'through' ||
+      m.x - radius < 0 ||
+      m.x + radius > p.width ||
+      m.y - radius < 0 ||
+      m.y + radius > p.depth
+    )
+      continue;
+    page.drawCircle({
+      x: x + m.x * s,
+      y: top - m.y * s,
+      size: radius * s,
+      borderColor: ink,
+      borderWidth: 0.8,
+    });
+  }
   text(page, 'REAR / ORIGIN (0, 0)', x, top + 6, 8, bold, muted);
   text(page, 'FRONT / PLAYER', x, top - ph - 14, 8, bold, muted);
   y = top - ph - 30;
   y = paragraph(
     page,
-    d.version === 2
-      ? 'Provisional overview. Unknown openings and out-of-bounds components are omitted from the drawing but retained in the schedule. Mounting features are not checked.'
+    d.version !== 1
+      ? 'Provisional overview. Unknown openings and out-of-bounds components are omitted from the drawing but retained in the schedule. Only entered circular operations are checked in projection; no physical fit qualification.'
       : 'Scaled overview - not a full-size drilling template. Numbered holes correspond to the schedule. Out-of-bounds components are omitted from this drawing but retained in the schedule.',
     M,
     y,
@@ -293,7 +312,7 @@ export async function buildPlan(
       ' action button(s)  /  ' +
       quantities.auxiliary +
       ' auxiliary button(s).' +
-      (d.version === 2
+      (d.version !== 1
         ? ' / ' + quantities.trackball + ' trackball(s) / ' + quantities.spinner + ' spinner(s).'
         : ''),
     M,
@@ -325,7 +344,7 @@ export async function buildPlan(
   };
   function schedulePage() {
     const result = pageWith(
-      d.version === 2 ? 'Component center schedule' : 'Hole center schedule',
+      d.version !== 1 ? 'Component center schedule' : 'Hole center schedule',
       'Origin: rear-left corner. X increases rightward; Y increases toward the player. Values are ' +
         units +
         '.',
@@ -377,7 +396,7 @@ export async function buildPlan(
     ...deckReferenceWarnings(d),
   );
   messages.push(...recessAdvisories(d).map((a) => 'Recess advisory (not a cut): ' + a.message));
-  const recess = recessProjection(d);
+  const recess = machiningProjection(d);
   for (const b of d.parts)
     if (b.recess)
       messages.push(
@@ -401,6 +420,21 @@ export async function buildPlan(
   messages.push(...recess.warnings.slice(0, 40));
   if (recess.warnings.length > 40)
     messages.push(recess.warnings.length - 40 + ' additional recess conflicts; review the editor.');
+  for (const m of projectedMounts(d))
+    messages.push(
+      m.label +
+        ': ' +
+        (m.hole.kind === 'blind'
+          ? 'blind from underside, depth ' + measure(m.hole.depth)
+          : 'through mounting hole') +
+        ', center X ' +
+        measure(m.x) +
+        ', Y ' +
+        measure(m.y) +
+        ', diameter ' +
+        measure(m.hole.diameter) +
+        '. Verify before machining.',
+    );
   const underside = undersideProjection(d);
   if (underside.rectangles.length) {
     messages.push('Underside projection - not cuts. ' + undersideCoverage(d));

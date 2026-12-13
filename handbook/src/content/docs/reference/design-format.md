@@ -1,6 +1,6 @@
 ---
 title: "Editable design format for developers and agents"
-description: "Generate, validate and import version-one and version-two Arcade Builders JSON designs."
+description: "Generate, validate and import version-one, version-two and version-three Arcade Builders JSON designs."
 sidebar:
   order: 5
 ---
@@ -10,6 +10,7 @@ Arcade Builders can exchange editable designs with other software and AI assista
 - [Download an editable six-button example](../../../examples/fight-stick.json)
 - [Version-one JSON Schema (draft 2020-12)](../../../design.schema.json)
 - [Version-two JSON Schema (draft 2020-12)](../../../design-v2.schema.json)
+- [Version-three JSON Schema (draft 2020-12)](../../../design-v3.schema.json)
 - [Public documentation index for agents](../../../llms.txt)
 
 ## Self-contained share links
@@ -39,6 +40,10 @@ Older editors that predate legends may discard this optional metadata when resav
 Version two preserves the legacy component fields and adds the kinds `trackball` and `spinner`. For those two kinds only, `diameter` is the actual visible ball or knob diameter and `hole` is an independent circular panel opening in inches, or JSON `null` if unknown. The opening can be larger than the visible component. Neither is a housing envelope, complete bolt pattern or mounting-depth specification. The legacy `hardwareProfileId` is restricted to action/auxiliary buttons. Trackballs and spinners may instead carry `deckReference`, for example `{"profileId":"ultimarc-u-trak","optionId":"without-trim-mm"}`. Both IDs are lowercase hyphen-separated identifiers of at most 64 characters. Unknown safe combinations are retained but inactive. The saved geometry is authoritative, and catalog changes do not silently recalculate it. Earlier version-two editors may omit the new reference metadata when resaving; keep portable backups.
 
 Adding a trackball or spinner explicitly changes the active design to version two. Legacy designs remain version one; ordinary edits never promote them. A version-two file is intentionally rejected by a version-one editor. Separate local save slots protect extended designs from older editors. Keep portable JSON backups; importing a version-one design or intentionally resetting/undoing back to version one replaces the active extended save.
+
+## Mounting holes (version 3)
+
+Adding measured mounting holes opts into version three. [Version-three JSON Schema](../../../design-v3.schema.json) retains all v2 fields and adds optional component `mounts` arrays. Entries are `{"kind":"through","diameter":0.125,"offsetX":-1,"offsetY":1}` or `{"kind":"blind","diameter":0.2,"offsetX":1,"offsetY":1,"depth":0.25}`. Dimensions are inches, relative to the component center; blind depth is from the original underside and strictly less than full panel thickness. Through entries have no depth. Diameters are 0.02–8 inches, offsets -60 to 60 inches, depth 0.001–2 inches (cross-field limits apply). At most 16 holes per control and 256 total. Empty lists are omitted. Older readers reject v3; it has a separate local save slot. Removing holes does not downgrade the design. Existing v1 and v2 data remain unchanged unless explicitly edited.
 
 ## Optional measured blind recess (version 2)
 

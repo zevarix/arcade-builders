@@ -4,7 +4,7 @@ import {
   isButtonControl,
   isDeckControl,
   mountingThickness,
-  recessProjection,
+  machiningProjection,
 } from '../model.mjs';
 import {
   buttonProfiles,
@@ -98,7 +98,7 @@ export function initializeHardwareDialog({
       );
       feedback.textContent = [
         ...added,
-        ...recessProjection(next).warnings,
+        ...machiningProjection(next).warnings,
         ...deckReferenceNotes(selected, source.panel.thickness, effective),
         'Apply only as a planning reference.',
       ].join(' ');
@@ -182,7 +182,7 @@ export function initializeHardwareDialog({
         selected.recess !== undefined,
       );
       const notes = [
-        ...recessProjection(next).warnings,
+        ...machiningProjection(next).warnings,
         ...referenceNotes(selected, next.panel.thickness, effective),
       ];
       // A warning never means a physical fit was established. Explicit Apply

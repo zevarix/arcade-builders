@@ -1,13 +1,12 @@
 import type { Design } from '../model.mjs';
 import { normalizeDesign } from '../model.mjs';
-import { encodeShare, decodeShare } from './share-codec.mjs';
 import { $, errorMessage } from './dom.mjs';
 
 const PREFIX = '#design=';
 export function initializeShareDialog(
   getDesign: () => Design,
   accept: (design: Design) => void,
-): void {
+): () => Promise<void> {
   const dialog = $('share-dialog');
   let incoming: string | null = null;
   let candidate: Design | null = null;
@@ -39,7 +38,9 @@ export function initializeShareDialog(
       null,
     );
     try {
-      const token = await encodeShare(normalizeDesign(getDesign()));
+      const snapshot = normalizeDesign(getDesign());
+      const { encodeShare } = await import('./share-codec.mjs');
+      const token = await encodeShare(snapshot);
       if (attempt !== generation || !dialog.open) return;
       const url = new URL(location.href);
       url.search = '';
@@ -66,6 +67,7 @@ export function initializeShareDialog(
       fragment,
     );
     try {
+      const { decodeShare } = await import('./share-codec.mjs');
       const next = await decodeShare(fragment.slice(PREFIX.length));
       if (attempt !== generation || !dialog.open) return;
       candidate = next;
@@ -90,9 +92,6 @@ export function initializeShareDialog(
       }
     }
   }
-  $('share-design').addEventListener('click', () => {
-    void createLink();
-  });
   $('share-link').addEventListener('click', () => $('share-link').select());
   $('share-copy').addEventListener('click', () => {
     const input = $('share-link');
@@ -136,4 +135,5 @@ export function initializeShareDialog(
     void openLink();
   });
   void openLink();
+  return createLink;
 }

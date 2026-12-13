@@ -364,6 +364,8 @@
                     <button id="recess-edit" type="button">Edit recess</button>
                     <button id="recess-clear" type="button" hidden>Clear recess</button>
                   </div>
+                  <p id="mount-summary" class="group-hint"></p>
+                  <button id="mount-edit" type="button">Edit mounting holes</button>
                 </div>
                 <div id="legend-controls" class="legend-controls" hidden>
                   <h3>Button face</h3>
@@ -557,6 +559,30 @@
             <button id="share-copy" type="button" hidden>Copy link</button>
             <button id="share-accept" type="button" class="primary" hidden>
               Open shared design
+            </button>
+          </form>
+        </dialog>
+        <dialog id="mount-dialog" aria-labelledby="mount-title">
+          <div class="layout-dialog-heading">
+            <span class="eyebrow">Measured operations</span>
+            <h1 id="mount-title">Mounting holes</h1>
+            <p id="mount-context" class="group-hint"></p>
+          </div>
+          <p class="group-hint">
+            Offsets are relative to the control center (right and toward player are positive). Blind
+            depth starts at the original underside. No manufacturer pattern is inferred. Adding
+            holes uses design version three.
+          </p>
+          <div id="mount-rows"></div>
+          <div class="actions">
+            <button id="mount-add-through" type="button">+ Through hole</button
+            ><button id="mount-add-blind" type="button">+ Blind hole</button>
+          </div>
+          <p id="mount-feedback" class="layout-feedback" role="status"></p>
+          <form method="dialog" class="actions layout-dialog-actions">
+            <button value="cancel">Cancel</button
+            ><button id="mount-apply" type="button" class="primary" disabled>
+              Apply mounting holes
             </button>
           </form>
         </dialog>

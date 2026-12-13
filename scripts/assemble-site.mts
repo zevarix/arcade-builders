@@ -48,6 +48,7 @@ for (const module of [
   'archive.mjs',
   'group-duplicate.mjs',
   'recess-dialog.mjs',
+  'mount-dialog.mjs',
 ])
   await cp(resolve(root, '.build/editor/editor', module), resolve(output, 'editor', module));
 await mkdir(resolve(output, 'hardware'));
@@ -63,5 +64,6 @@ for (const module of [
 await cp(resolve(root, 'handbook/dist'), resolve(output, 'docs'), { recursive: true });
 await cp(resolve(root, 'public/design.schema.json'), resolve(output, 'design.schema.json'));
 await cp(resolve(root, 'public/design-v2.schema.json'), resolve(output, 'design-v2.schema.json'));
+await cp(resolve(root, 'public/design-v3.schema.json'), resolve(output, 'design-v3.schema.json'));
 await writeDiscovery(output);
 console.log('Assembled editor and handbook: ' + output);

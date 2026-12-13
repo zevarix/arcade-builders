@@ -23,8 +23,6 @@ const initialAssets = [
   'editor/storage.mjs',
   'editor/underside-dialog.mjs',
   'editor/inspector.mjs',
-  'editor/share-codec.mjs',
-  'editor/share-dialog.mjs',
   'vendor/themes.css',
   'vendor/mode-control.css',
   'vendor/themes.mjs',
@@ -40,6 +38,9 @@ export async function checkAssetBudget(output: string): Promise<void> {
   const groupDuplicate = (await stat(join(output, 'editor/group-duplicate.mjs'))).size;
   const recessDialog = (await stat(join(output, 'editor/recess-dialog.mjs'))).size;
   const layoutDialog = (await stat(join(output, 'editor/layout-dialog.mjs'))).size;
+  const mountDialog = (await stat(join(output, 'editor/mount-dialog.mjs'))).size;
+  const shareCodec = (await stat(join(output, 'editor/share-codec.mjs'))).size;
+  const shareDialog = (await stat(join(output, 'editor/share-dialog.mjs'))).size;
   console.log(
     JSON.stringify({
       assetBudget: {
@@ -57,6 +58,12 @@ export async function checkAssetBudget(output: string): Promise<void> {
         recessDialogLimit: 16 * 1024,
         layoutDialogBytes: layoutDialog,
         layoutDialogLimit: 16 * 1024,
+        mountDialogBytes: mountDialog,
+        mountDialogLimit: 16 * 1024,
+        shareCodecBytes: shareCodec,
+        shareCodecLimit: 8 * 1024,
+        shareDialogBytes: shareDialog,
+        shareDialogLimit: 16 * 1024,
       },
     }),
   );
@@ -67,4 +74,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(groupDuplicate <= 16 * 1024, 'Lazy group duplicate module exceeds 16 KiB uncompressed');
   assert.ok(recessDialog <= 16 * 1024, 'Lazy recess dialog exceeds 16 KiB uncompressed');
   assert.ok(layoutDialog <= 16 * 1024, 'Lazy layout dialog exceeds 16 KiB uncompressed');
+  assert.ok(mountDialog <= 16 * 1024, 'Lazy mounting dialog exceeds 16 KiB');
+  assert.ok(shareCodec <= 8 * 1024, 'Lazy share codec exceeds 8 KiB');
+  assert.ok(shareDialog <= 16 * 1024, 'Lazy share dialog exceeds 16 KiB');
 }
