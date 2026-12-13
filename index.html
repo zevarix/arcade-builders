@@ -3,16 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Design your own arcade controller with a measured, editable SVG layout.">
-<title>Arcade Builders — Controller studio</title>
+<meta name="description" content="Free arcade stick and fightstick layout designer. Plan measured wood panels, arrange joystick and button groups, and export SVG, PNG, JSON and PDF build plans.">
+<title>Arcade Builders — Arcade Stick Layout Designer</title>
+<link rel="canonical" href="https://arcade.builders/">
+<meta property="og:url" content="https://arcade.builders/">
+<meta property="og:site_name" content="Arcade Builders">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Arcade Builders — Controller studio">
-<meta property="og:description" content="Design your own arcade controller before cutting the wood.">
-<meta property="og:image" content="https://zevarix.github.io/arcade-builders/brand/social-preview.jpg">
+<meta property="og:title" content="Arcade Builders — Arcade Stick Layout Designer">
+<meta property="og:description" content="Free arcade controller designer with editable layouts, measured build plans and an arcade-building handbook.">
+<meta property="og:image" content="https://arcade.builders/brand/social-preview.jpg">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="Arcade Builders brand artwork">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://arcade.builders/#website","name":"Arcade Builders","url":"https://arcade.builders/"},{"@type":"WebApplication","@id":"https://arcade.builders/#studio","name":"Arcade Builders Controller Studio","url":"https://arcade.builders/","description":"Free browser-based arcade controller layout designer with measured SVG, PNG, JSON and PDF exports.","applicationCategory":"DesignApplication","operatingSystem":"Any","browserRequirements":"Modern browser with JavaScript and a secure context","offers":{"@type":"Offer","price":0,"priceCurrency":"USD"},"isAccessibleForFree":true,"license":"https://github.com/zevarix/arcade-builders/blob/main/LICENSE","softwareHelp":{"@type":"CreativeWork","url":"https://arcade.builders/docs/"}}]}
+</script>
 <link rel="stylesheet" href="./vendor/themes.css">
 <link rel="stylesheet" href="./styles.css">
 <script type="module" src="./app.mjs"></script>
@@ -33,7 +39,7 @@
 </aside>
 <main id="workspace">
   <header class="topbar">
-    <div><span class="eyebrow">Controller studio</span><h1>Build your fight stick.</h1><p>Adjust the wood panel, place the controls, and make it yours.</p></div>
+    <div><span class="eyebrow">Controller studio</span><h1>Design your arcade stick.</h1><p>Adjust the wood panel, place the controls, and make it yours.</p></div>
     <div class="project-actions"><div class="actions"><button id="import" type="button">Open design</button><button id="save" type="button">Save JSON</button><button id="export" type="button">Export SVG</button><button id="export-png" type="button">PNG</button><button id="export-pdf" class="primary" type="button">PDF build plan</button><input id="file" type="file" accept=".json,application/json" hidden></div><p id="save-state" class="save-state" role="status">Checking browser storage...</p><p id="export-state" class="export-state" role="status" hidden></p></div>
   </header>
   <div class="editor">
@@ -80,7 +86,7 @@
       </section>
     </aside>
   </div>
-  <footer><p>Concept planning only. Confirm actual mounting plates, hole diameters, underside clearance, and print scale before drilling.</p><p>Powered by <a href="https://zevarix.github.io/themes/">Zevarix Themes</a>. Designs stay in your browser unless you export them.</p></footer>
+  <footer><p>Concept planning only. Confirm actual mounting plates, hole diameters, underside clearance, and print scale before drilling.</p><p>Powered by <a href="https://zevarix.github.io/themes/">Zevarix Themes</a>. Designs stay in your browser unless you export them. <a href="./docs/reference/privacy/">Privacy &amp; funding</a> · <a href="./docs/reference/design-format/">Design format</a>.</p></footer>
   <dialog id="layout-dialog" aria-labelledby="layout-title">
     <div class="layout-dialog-heading"><span class="eyebrow">Group arrangement</span><h1 id="layout-title">Layout preset</h1><p id="layout-context" class="group-hint"></p></div>
     <label class="layout-field">Arrangement <select id="layout-preset" autofocus></select></label>

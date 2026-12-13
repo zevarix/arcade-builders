@@ -1,0 +1,46 @@
+---
+title: "Editable design format for developers and agents"
+description: "Generate, validate and import version-one Arcade Builders JSON designs."
+sidebar:
+  order: 5
+---
+
+Arcade Builders can exchange editable designs with other software and AI assistants using JSON. There is no account or upload API. Generate or edit a JSON file locally, then use **Open design** in the studio. A valid file is not automatically a safe machining plan.
+
+- [Download an editable six-button example](../../../examples/fight-stick.json)
+- [JSON Schema (draft 2020-12)](../../../design.schema.json)
+- [Public documentation index for agents](../../../llms.txt)
+
+## Coordinate system and document
+
+The top-level version is the integer 1. All physical measurements are in inches, regardless of the interface's displayed units. X increases rightward from the left edge; Y increases toward the player from the rear edge. Component positions refer to centers.
+
+The panel contains width, depth, thickness, radius, color and trim. The parts array contains unique IDs, a kind (stick, button or auxiliary), label, X and Y, visible diameter, hole diameter, face color and rim color. Colors are six-digit hexadecimal RGB strings.
+
+Groups are optional in older documents. Each group has a unique ID, label and members array of part IDs. A part can belong to at most one group. Group membership does not change coordinates; dragging a member translates the entire group.
+
+## Example minimal document
+
+```json
+{
+  "version": 1,
+  "panel": {
+    "width": 18,
+    "depth": 12,
+    "thickness": 0.75,
+    "radius": 0.25,
+    "color": "#b04b2c",
+    "trim": "#17191c"
+  },
+  "parts": [],
+  "groups": []
+}
+```
+
+## Validation and boundaries
+
+Use the schema for basic structure and numeric ranges. The editor's validator is authoritative: it also checks group references, unique identities, trimmed nonempty labels, the relationship between hole and outer diameter, and corner radius relative to panel dimensions. It permits out-of-panel positions for inspection and warns about visible overlaps. Use actual hardware specifications before producing workshop dimensions.
+
+Keep the original JSON until you have verified the imported result. Do not overwrite a user's saved design without their permission. The editor supports one locally saved active design per origin; importing is an intentional state change. Exports and the machine-readable example are independent of any agent service.
+
+See the [source model](https://github.com/zevarix/arcade-builders/blob/main/model.mjs) for exact validation logic and the [saving guide](../../studio/saving-and-exporting/) for backup behavior.

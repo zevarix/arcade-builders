@@ -1,14 +1,24 @@
 import {defineConfig} from 'astro/config';
 import starlight from '@astrojs/starlight';
+import adsense from './integrations/adsense.js';
 
-const site = process.env.HANDBOOK_SITE || 'https://zevarix.github.io';
+const site = new URL(process.env.HANDBOOK_SITE || 'https://zevarix.github.io');
+// Canonical metadata names the intended secure origin even during certificate provisioning.
+site.protocol='https:';
 const base = process.env.HANDBOOK_BASE || '/arcade-builders/docs';
 const editor = new URL(base.replace(/\/docs\/?$/, '/') , site).href;
 export default defineConfig({
-  site, base, trailingSlash:'always',
+  site:site.origin, base, trailingSlash:'always',
   integrations:[starlight({
     title:'Arcade Builders Handbook',
     description:'Design, build, wire and test your own arcade controllers and cabinets.',
+    components:{MarkdownContent:'./src/components/MarkdownContent.astro'},
+    head:[
+      {tag:'meta',attrs:{property:'og:image',content:new URL('brand/social-preview.jpg',editor).href}},
+      {tag:'meta',attrs:{property:'og:image:width',content:'1280'}},
+      {tag:'meta',attrs:{property:'og:image:height',content:'640'}},
+      {tag:'meta',attrs:{property:'og:image:alt',content:'Arcade Builders brand artwork'}}
+    ],
     logo:{src:'./src/assets/logo.webp',replacesTitle:false},
     editLink:{baseUrl:'https://github.com/zevarix/arcade-builders/edit/main/handbook/'},
     social:[{icon:'github',label:'GitHub',href:'https://github.com/zevarix/arcade-builders'}],
@@ -21,5 +31,5 @@ export default defineConfig({
       {label:'Build a cabinet',items:[{autogenerate:{directory:'cabinet'}}]},
       {label:'Reference library',items:[{autogenerate:{directory:'reference'}}]}
     ]
-  })]
+  }),adsense()]
 });

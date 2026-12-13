@@ -21,3 +21,8 @@ Run npm test and npm run test:browser. Browser tests use Playwright; the runtime
 - Update relevant Starlight pages when user-facing behavior changes.
 - Attribute research and prefer current model-specific documentation to historic advice. Do not copy third-party artwork or prose.
 - Run the handbook build and browser link/search tests for both deployment bases when changing the handbook or deployment. See handbook/README.md.
+
+## Public discovery and funding
+
+- Generate sitemap, canonical metadata, robots.txt, llms.txt and design examples from the deployed site and authoritative model. Keep public schema guidance accurate and run both handbook deployment tests.
+- Keep the editor and its exports free of advertising and third-party tracking. A static, clearly labeled sponsor placement after building guides is the only currently supported advertisement. Do not inject AdSense scripts into the shared origin; follow the privacy and activation gates in docs/MONETIZATION.md. Never publish placeholder publisher IDs or synthetic endorsements.

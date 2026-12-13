@@ -6,12 +6,14 @@ import {resolve,relative,sep,extname,join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
 import {chromium} from 'playwright';
+import {normalizeDesign} from '../model.mjs';
+import {monetization,validateMonetization} from '../config/monetization.mjs';
 
 const mount=process.env.TEST_SITE_BASE??'/arcade-builders';
 const docs=mount+'/docs/';
 const temp=await mkdtemp(join(tmpdir(),'arcade-pages-test-'));
 const output=join(temp,'site');
-const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.xml':'application/xml','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.wasm':'application/wasm','.woff2':'font/woff2'};
+const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.xml':'application/xml','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.wasm':'application/wasm','.woff2':'font/woff2','.txt':'text/plain; charset=utf-8'};
 const assembled=spawnSync(process.execPath,['scripts/assemble-site.mjs',output],{stdio:'inherit'});
 if(assembled.status!==0)throw Error('Static site assembly failed');
 
@@ -19,6 +21,13 @@ async function walk(dir){
   const entries=await readdir(dir,{withFileTypes:true});
   return (await Promise.all(entries.map(e=>e.isDirectory()?walk(join(dir,e.name)):join(dir,e.name)))).flat();
 }
+
+test('monetization configuration rejects placeholders, unsafe destinations and ad activation',()=>{
+  assert.deepEqual(validateMonetization({adsensePublisherId:null,sponsor:null}),{adsensePublisherId:null,sponsor:null});
+  assert.throws(()=>validateMonetization({adsensePublisherId:'ca-pub-XXXXXXXXXXXXXX',sponsor:null}),/publisher ID/);
+  assert.throws(()=>validateMonetization({adsensePublisherId:null,sponsor:{name:'Example',description:'Example',url:'javascript:alert(1)'}}),/HTTPS/);
+  assert.throws(()=>validateMonetization({adsensePublisherId:null,sponsor:null,serveAds:true}),/Unknown/);
+});
 
 test('combined Pages build has working handbook navigation, local assets and search',async()=>{
   const server=createServer(async(req,res)=>{
@@ -38,24 +47,74 @@ test('combined Pages build has working handbook navigation, local assets and sea
   const browser=await chromium.launch();
   try{
     const page=await browser.newPage({viewport:{width:1440,height:1000}});
-    const errors=[],badAssets=[];
+    const errors=[],badAssets=[],unexpectedRequests=[];
+    page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(origin+'/'))unexpectedRequests.push(r.url());});
     page.on('pageerror',e=>errors.push(e.message));
     page.on('response',r=>{if(r.url().startsWith(origin)&&r.status()>=400)badAssets.push(r.url()+' '+r.status());});
     await page.goto(origin+mount+'/');
     await page.locator('.component').first().waitFor();
-    assert.equal(await page.title(),'Arcade Builders — Controller studio');
+    assert.equal(await page.title(),'Arcade Builders — Arcade Stick Layout Designer');
+    const publicRoot=mount?'https://zevarix.github.io/arcade-builders/':'https://arcade.builders/';
+    assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),publicRoot);
+    assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'),publicRoot);
+    const data=JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+    assert.equal(data['@graph'][1].url,publicRoot);
+    assert.equal(data['@graph'][1].offers.price,0);
+    assert.equal(await page.locator('.article-sponsor, ins.adsbygoogle, script[src*="googlesyndication"]').count(),0);
+    const discovery=async name=>await page.request.get(origin+mount+'/'+name);
+    const robots=await discovery('robots.txt');
+    assert.equal(robots.status(),200);assert.match(await robots.text(),/User-agent: \*/);
+    assert.ok((await robots.text()).includes(publicRoot+'sitemap.xml'));
+    const sitemap=await discovery('sitemap.xml');
+    assert.equal(sitemap.status(),200);
+    const urls=[...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
+    assert.equal(urls.length,26);assert.equal(new Set(urls).size,26);
+    assert.ok(urls.every(u=>u.startsWith(publicRoot)));
+    for(const url of urls)assert.equal((await page.request.get(origin+new URL(url).pathname)).status(),200,url);
+    const llms=await discovery('llms.txt');
+    assert.equal(llms.status(),200);assert.ok((await llms.text()).includes(publicRoot+'examples/fight-stick.json'));
+    const schema=await discovery('design.schema.json');assert.equal(schema.status(),200);
+    assert.equal((await schema.json()).properties.version.const,1);
+    const example=await discovery('examples/fight-stick.json');
+    assert.equal(example.status(),200);
+    const model=await example.json();assert.equal(normalizeDesign(model).parts.length,9);assert.equal(model.groups[0].members.length,6);
+    await page.locator('#file').setInputFiles({name:'fight-stick.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(model))});
+    await page.waitForFunction(()=>JSON.parse(localStorage.getItem('arcade-planner/design-v1'))?.groups?.length===1);
+    assert.equal(await page.locator('#member-count').textContent(),'6 / 9');
+    const ads=await discovery('ads.txt');
+    assert.equal(ads.status(),monetization.adsensePublisherId?200:404);
+    if(monetization.adsensePublisherId)assert.equal((await ads.text()).trim(),'google.com, '+monetization.adsensePublisherId.slice(3)+', DIRECT, f08c47fec0942fa0');
+    assert.equal(await page.locator('meta[name=google-adsense-account]').count(),monetization.adsensePublisherId?1:0);
+    assert.equal((await discovery('ads.txt.example')).status(),404);
     await page.getByRole('link',{name:'Handbook'}).click();
     await page.waitForURL(origin+docs);
     assert.equal(await page.locator('main h1').innerText(),'Arcade Builders Handbook');
 
     const routes=(await walk(join(output,'docs'))).filter(p=>p.endsWith(sep+'index.html')).map(p=>docs+relative(join(output,'docs'),p).replace(/index\.html$/,'').split(sep).join('/'));
-    assert.equal(routes.length,23);
+    assert.equal(routes.length,25);
     const seen=new Set();
     for(const route of routes){
       const response=await page.goto(origin+route);
       assert.equal(response.status(),200,route);
       const h1=page.locator('main h1');
       assert.equal(await h1.count(),1,route);
+      assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),'https://'+(mount?'zevarix.github.io':'arcade.builders')+route);
+      assert.ok((await page.locator('meta[name=description]').getAttribute('content')).trim());
+      assert.equal(await page.locator('meta[property="og:image"]').getAttribute('content'),publicRoot+'brand/social-preview.jpg');
+      assert.equal(await page.locator('ins.adsbygoogle, script[src*="googlesyndication"]').count(),0);
+      const eligible=/\/docs\/(build|cabinet)\//.test(route);
+      assert.equal(await page.locator('.article-sponsor').count(),eligible&&monetization.sponsor?1:0,route);
+      if(eligible&&monetization.sponsor){
+        const placement=page.locator('.article-sponsor');
+        assert.equal(await placement.getAttribute('aria-label'),'Advertisement');
+        assert.equal(await placement.locator('a').getAttribute('rel'),'sponsored noopener noreferrer');
+        assert.equal(await placement.locator('a').getAttribute('href'),monetization.sponsor.url);
+        assert.equal(await placement.evaluate(e=>e.previousElementSibling.classList.contains('sl-markdown-content')),true);
+        await page.emulateMedia({media:'print'});
+        assert.equal(await placement.isVisible(),false);
+        await page.emulateMedia({media:'screen'});
+      }
+
       const refs=await page.locator('main a[href], nav a[href], header a[href]').evaluateAll(els=>els.map(e=>e.href));
       for(const href of refs){
         const target=new URL(href);
@@ -134,6 +193,7 @@ test('combined Pages build has working handbook navigation, local assets and sea
     await page.locator('.component').first().waitFor();
     assert.deepEqual(errors,[]);
     assert.deepEqual(badAssets,[]);
+    assert.deepEqual(unexpectedRequests,[]);
     console.log('Verified '+routes.length+' handbook pages, '+seen.size+' unique internal paths, images, search, mobile and editor return at '+mount+'/');
   }finally{
     await browser.close();await new Promise(r=>server.close(r));await rm(temp,{recursive:true,force:true});

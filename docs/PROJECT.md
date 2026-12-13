@@ -26,3 +26,7 @@ The core editor and exports remain free and account-free. The owner intends to r
 ## Public handbook
 
 The Starlight handbook is independently built under handbook/ and served under /docs/ beside the existing editor. Separate software usage from physical building guidance. Prefer current manufacturer documentation and verified measurements to historical or subjective advice. Attribute sources and retain a research register. Keep physical instructions provisional until qualified. The site is static and does not accept untrusted markup at runtime.
+
+## Discoverability and funding boundary
+
+The site assembler produces a canonical sitemap, robots.txt, llms.txt, design.schema.json and an importable example. Starlight supplies indexable HTML. Search and agent discovery are not claims of rankings. The controller editor and handbook currently share browser origin storage. Optional sponsorships use static text after eligible building guides only. AdSense ownership verification may use an actual owner-supplied publisher ID; remote advertising scripts remain prohibited on the shared origin until privacy isolation and provider requirements are reviewed. See docs/MONETIZATION.md and issue #4.

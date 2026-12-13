@@ -1,0 +1,22 @@
+---
+import {monetization} from '../../../config/monetization.mjs';
+
+// One optional first-party sponsor placement, after the article. No network
+// request, ad loader, storage access, or placeholder when no sponsor is set.
+const entryId=Astro.locals.starlightRoute.entry.id.replace(/\/$/,'');
+const sponsor=monetization.sponsor;
+const eligible=/^(build|cabinet)\//.test(entryId);
+---
+{eligible&&sponsor&&(
+  <aside class="article-sponsor" aria-label="Advertisement" data-pagefind-ignore>
+    <p class="sponsor-label">Advertisement</p>
+    <p><a href={sponsor.url} rel="sponsored noopener noreferrer" referrerpolicy="no-referrer">{sponsor.name}</a> — {sponsor.description}</p>
+  </aside>
+)}
+<style>
+  .article-sponsor{margin-block:2rem 1rem;padding:1rem 1.25rem;border:1px solid var(--sl-color-hairline-light);border-radius:.5rem;background:var(--sl-color-bg-sidebar);font-size:var(--sl-text-sm);overflow-wrap:anywhere}
+  .article-sponsor p{margin:0}
+  .article-sponsor p+p{margin-top:.35rem}
+  .sponsor-label{font-size:var(--sl-text-xs);color:var(--sl-color-gray-2)}
+  @media print{.article-sponsor{display:none}}
+</style>
