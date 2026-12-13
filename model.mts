@@ -147,11 +147,24 @@ export function faceScale(kind: ComponentKind): number {
 
 // Original geometric symbols in a normalized 24-unit face. Only these
 // trusted paths are rendered; imported IDs never become SVG markup.
-const LEGEND_SYMBOLS = Object.freeze({
+interface LegendSymbol {
+  label: string;
+  path: string;
+  filled?: true;
+}
+const LEGEND_SYMBOLS: Readonly<Record<string, LegendSymbol>> = Object.freeze({
   play: { label: 'Start / play', path: 'M-4 -7L7 0L-4 7Z' },
   coin: { label: 'Coin', path: 'M0 -7A7 7 0 1 0 0 7A7 7 0 1 0 0 -7M0 -4V4' },
-  'player-one': { label: 'Player 1', path: 'M-2 -5L1 -7V7M-3 7H5' },
-  'player-two': { label: 'Player 2', path: 'M-5 -4Q-5 -7 0 -7Q6 -7 5 -2L-5 7H6' },
+  'player-one': {
+    label: 'Player 1',
+    path: 'M0-9a3.5 3.5 0 1 1 0 7a3.5 3.5 0 1 1 0-7ZM-6 8V4a6 6 0 0 1 12 0v4Z',
+    filled: true,
+  },
+  'player-two': {
+    label: 'Player 2',
+    path: 'M-5-8a2.7 2.7 0 1 1 0 5.4a2.7 2.7 0 1 1 0-5.4ZM5-8a2.7 2.7 0 1 1 0 5.4a2.7 2.7 0 1 1 0-5.4ZM-9 7V2a4 4 0 0 1 8 0v5ZM1 7V2a4 4 0 0 1 8 0v5Z',
+    filled: true,
+  },
   home: { label: 'Home', path: 'M-8 -1L0 -8L8 -1M-5 -3V7H5V-3M-2 7V2H2V7' },
   guide: { label: 'Guide', path: 'M0 -8L2 -2L8 0L2 2L0 8L-2 2L-8 0L-2 -2Z' },
   share: { label: 'Share', path: 'M-7 1V7H7V1M0 3V-8M-4 -4L0 -8L4 -4' },
@@ -173,16 +186,14 @@ const LEGEND_SYMBOLS = Object.freeze({
     label: 'Service / settings',
     path: 'M-2 -7H2L3 -4L6 -4L8 0L6 3H3L2 7H-2L-3 3H-6L-8 0L-6 -4H-3ZM0 -2A2 2 0 1 0 0 2A2 2 0 1 0 0 -2',
   },
-} satisfies Record<string, { label: string; path: string }>);
+});
 
 export function legendSymbols(): { id: string; label: string }[] {
   return Object.entries(LEGEND_SYMBOLS).map(([id, symbol]) => ({ id, label: symbol.label }));
 }
 
-function findLegend(id: string): { label: string; path: string } | undefined {
-  return Object.hasOwn(LEGEND_SYMBOLS, id)
-    ? Object.entries(LEGEND_SYMBOLS).find(([key]) => key === id)?.[1]
-    : undefined;
+function findLegend(id: string): LegendSymbol | undefined {
+  return Object.hasOwn(LEGEND_SYMBOLS, id) ? LEGEND_SYMBOLS[id] : undefined;
 }
 
 function normalizeLegend(value: unknown): ButtonLegend {
@@ -219,7 +230,7 @@ export function legendColor(part: Component): string {
 }
 
 export type LegendArtwork =
-  | { kind: 'path'; path: string; color: string }
+  | { kind: 'path'; path: string; color: string; filled?: true }
   | { kind: 'text'; text: string; size: number; color: string };
 
 export function legendArtwork(part: Component): LegendArtwork | undefined {
@@ -229,7 +240,14 @@ export function legendArtwork(part: Component): LegendArtwork | undefined {
   if (legend.kind === 'text')
     return { kind: 'text', text: legend.text, size: Math.min(8, 16 / legend.text.length), color };
   const symbol = findLegend(legend.id);
-  return symbol ? { kind: 'path', path: symbol.path, color } : undefined;
+  return symbol
+    ? {
+        kind: 'path',
+        path: symbol.path,
+        color,
+        ...(symbol.filled ? { filled: true } : {}),
+      }
+    : undefined;
 }
 
 export function legendDescription(part: Component): string | undefined {
@@ -1884,9 +1902,11 @@ function svgLegend(part: Component): string {
     art.kind === 'path'
       ? '<path d="' +
         art.path +
-        '" fill="none" stroke="' +
-        art.color +
-        '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
+        (art.filled
+          ? '" fill="' + art.color + '"/>'
+          : '" fill="none" stroke="' +
+            art.color +
+            '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>')
       : '<text x="0" y="' +
         art.size * 0.34 +
         '" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="' +

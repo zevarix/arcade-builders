@@ -1185,7 +1185,31 @@ void test('button legend picker previews and persists decorative icons and text 
     assert.deepEqual(geometry, component(before, 'b1'));
     await page.locator('#legend-ink').selectOption('white');
     assert.equal(await face.locator('[data-legend] path').getAttribute('stroke'), '#ffffff');
+    const silhouettes: string[] = [];
+    for (const id of ['player-one', 'player-two']) {
+      await page.locator('#legend-choice').selectOption('icon:' + id);
+      const path = face.locator('[data-legend] path');
+      assert.equal(await path.getAttribute('fill'), '#ffffff');
+      assert.equal(await path.getAttribute('stroke'), 'none');
+      const geometry = required(await path.getAttribute('d'));
+      assert.equal(
+        await page.locator('#legend-preview [data-legend] path').getAttribute('d'),
+        geometry,
+      );
+      silhouettes.push(geometry);
+      const pending = page.waitForEvent('download');
+      await page.locator('#export').click();
+      assert.ok(
+        (await readFile(await (await pending).path(), 'utf8')).includes(
+          'd="' + geometry + '" fill="#ffffff"',
+        ),
+      );
+    }
+    assert.notEqual(silhouettes[0], silhouettes[1]);
     await page.locator('#legend-choice').selectOption('text');
+    await page.locator('#legend-text').fill('2');
+    await page.locator('#legend-text').press('Tab');
+    assert.equal(await face.locator('[data-legend] text').textContent(), '2');
     await page.locator('#legend-text').fill('<&>!');
     await page.locator('#legend-text').press('Tab');
     assert.equal(await face.locator('[data-legend] text').textContent(), '<&>!');

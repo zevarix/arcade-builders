@@ -269,8 +269,8 @@ export function legendElement(part: Component, scale: number): SVGGElement | und
     group.append(
       el('path', {
         d: art.path,
-        fill: 'none',
-        stroke: art.color,
+        fill: art.filled ? art.color : 'none',
+        stroke: art.filled ? 'none' : art.color,
         'stroke-width': 1.8,
         'stroke-linecap': 'round',
         'stroke-linejoin': 'round',

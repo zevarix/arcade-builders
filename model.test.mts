@@ -569,6 +569,16 @@ void test('button-face legends preserve geometry, validate safe artwork and leav
   assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(withSymbol)) as unknown), withSymbol);
   assert.match(svgDocument(withSymbol), /data-legend="true"/);
   assert.equal(svgDocument(withSymbol, 'drill'), svgDocument(original, 'drill'));
+  for (const id of ['player-one', 'player-two']) {
+    const players = setButtonLegend(original, 'b1', { kind: 'icon', id, ink: 'white' });
+    const art = legendArtwork(component(players, 'b1'));
+    assert.ok(art?.kind === 'path' && art.filled);
+    assert.ok(svgDocument(players).includes('d="' + art.path + '" fill="#ffffff"'));
+    assert.equal(svgDocument(players, 'drill'), svgDocument(original, 'drill'));
+    assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(players)) as unknown), players);
+  }
+  const numeral = setButtonLegend(original, 'b1', { kind: 'text', text: '2', ink: 'auto' });
+  assert.equal(legendArtwork(component(numeral, 'b1'))?.kind, 'text');
   const text = setButtonLegend(withSymbol, 'b1', { kind: 'text', text: '<&>!', ink: 'white' });
   assert.match(svgDocument(text), /&lt;&amp;&gt;!/);
   assert.equal(legendArtwork(component(text, 'b1'))?.kind, 'text');
