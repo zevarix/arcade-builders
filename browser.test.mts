@@ -2880,3 +2880,84 @@ void test('keyboard focus handoff reaches selected canvas and inspector without 
     await context.close();
   }
 });
+
+void test('archive encoding failure offers no partial download and allows a safe retry', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage(),
+    errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  let downloads = 0;
+  page.on('download', () => downloads++);
+  try {
+    await page.addInitScript(() => {
+      const original: unknown = Object.getOwnPropertyDescriptor(
+        HTMLCanvasElement.prototype,
+        'toBlob',
+      )?.value;
+      if (typeof original !== 'function') throw Error('PNG encoder unavailable in test.');
+      let encodes = 0;
+      HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
+        if (type === 'image/png' && ++encodes === 2) {
+          callback(null);
+          return;
+        }
+        Reflect.apply(original, this, [callback, type, quality]);
+      };
+    });
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    const source = setDesignTitle(defaultDesign(), 'Retry workshop');
+    await page.locator('#file').setInputFiles({
+      name: 'design.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(source)),
+    });
+    await page.waitForFunction(
+      () => document.getElementById('status')?.textContent === 'Design imported.',
+    );
+    await page.locator('#export-archive').click();
+    await page.waitForFunction(
+      () =>
+        document.getElementById('export-state')?.textContent ===
+        'Export failed: PNG encoding failed.',
+    );
+    assert.equal(downloads, 0);
+    assert.equal(await page.locator('#export-archive').isEnabled(), true);
+    assert.equal(
+      await page.locator('#export-state').evaluate((e) => e.classList.contains('problem')),
+      true,
+    );
+    assert.deepEqual(await stored(page), source);
+    const pending = page.waitForEvent('download');
+    await page.locator('#export-archive').click();
+    const download = await pending;
+    assert.equal(download.suggestedFilename(), 'arcade-retry-workshop-archive.zip');
+    const entries = readStoredZip(await readFile(await download.path()));
+    assert.equal(entries.size, 7);
+    assert.deepEqual(
+      parseDesign(required(entries.get('arcade-retry-workshop.json')).toString()),
+      source,
+    );
+    const manifest = record(
+      JSON.parse(required(entries.get('manifest.json')).toString()) as unknown,
+    );
+    assert.equal(manifest['archiveVersion'], 1);
+    assert.equal(array(manifest['files']).length, 6);
+    assert.match(
+      JSON.stringify(manifest['files']),
+      /Provisional through openings and mounting features/,
+    );
+    assert.equal(await page.locator('#export-state').innerText(), 'Download ready.');
+    assert.equal(downloads, 1);
+    assert.deepEqual(await stored(page), source);
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await context.close();
+  }
+});
