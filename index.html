@@ -167,6 +167,7 @@
                 <select id="view">
                   <option value="layout">Appearance</option>
                   <option value="drill">Hole centers</option>
+                  <option value="clearance">Underside clearance</option>
                 </select></label
               >
               <label
@@ -310,6 +311,14 @@
                   <button id="hardware-clear" type="button" hidden>Clear reference</button>
                 </div>
               </div>
+              <div id="underside-controls" class="hardware-controls" hidden>
+                <h3>Underside clearance</h3>
+                <p id="underside-summary" class="group-hint"></p>
+                <div class="actions">
+                  <button id="underside-edit" type="button">Edit measured footprint</button>
+                  <button id="underside-clear" type="button" hidden>Clear footprint</button>
+                </div>
+              </div>
               <div class="fields colors">
                 <label>Face color <input id="part-color" type="color" /></label
                 ><label>Rim color <input id="part-rim" type="color" /></label>
@@ -438,6 +447,55 @@
             <button value="cancel">Cancel</button>
             <button id="hardware-apply" type="button" class="primary" disabled>
               Apply reference
+            </button>
+          </form>
+        </dialog>
+        <dialog id="underside-dialog" aria-labelledby="underside-title">
+          <div class="layout-dialog-heading">
+            <span class="eyebrow">Measured clearance</span>
+            <h1 id="underside-title">Underside footprint</h1>
+            <p id="underside-context" class="group-hint"></p>
+          </div>
+          <p class="group-hint">
+            Enter an axis-aligned rectangle measured around the actual housing, fasteners, moving
+            parts and required cable space. Offsets move its center relative to the control:
+            positive X right, positive Y toward the player. Height extends down from the panel
+            underside.
+          </p>
+          <div class="fields layout-spacing">
+            <label
+              >Footprint width
+              <input id="underside-width" type="number" step="any" inputmode="decimal" autofocus
+            /></label>
+            <label
+              >Footprint depth
+              <input id="underside-depth" type="number" step="any" inputmode="decimal"
+            /></label>
+            <label
+              >X center offset <input id="underside-x" type="number" step="any" inputmode="decimal"
+            /></label>
+            <label
+              >Y center offset <input id="underside-y" type="number" step="any" inputmode="decimal"
+            /></label>
+            <label class="wide"
+              >Height below panel (optional)
+              <input
+                id="underside-height"
+                type="number"
+                step="any"
+                inputmode="decimal"
+                placeholder="Unknown"
+            /></label>
+          </div>
+          <p id="underside-feedback" class="layout-feedback" role="status"></p>
+          <p class="group-hint">
+            A projection is not a drilling template or a three-dimensional fit check. No
+            manufacturer dimensions are inferred. Applying the footprint uses design version two.
+          </p>
+          <form method="dialog" class="actions layout-dialog-actions">
+            <button value="cancel">Cancel</button>
+            <button id="underside-apply" type="button" class="primary" disabled>
+              Apply footprint
             </button>
           </form>
         </dialog>

@@ -152,6 +152,45 @@
               }
             },
             "description": "Optional reference to a manufacturer configuration. Exact saved geometry remains authoritative; unknown safe combinations are inactive."
+          },
+          "underside": {
+            "type": "object",
+            "required": ["width", "depth", "offsetX", "offsetY", "height"],
+            "description": "User-measured axis-aligned projected clearance envelope in inches, independent of cuts. Offsets are relative to component center; height is below panel underside, null if unknown. Omit object if footprint unknown.",
+            "properties": {
+              "width": {
+                "type": "number",
+                "minimum": 0.125,
+                "maximum": 60
+              },
+              "depth": {
+                "type": "number",
+                "minimum": 0.125,
+                "maximum": 60
+              },
+              "offsetX": {
+                "type": "number",
+                "minimum": -60,
+                "maximum": 60
+              },
+              "offsetY": {
+                "type": "number",
+                "minimum": -60,
+                "maximum": 60
+              },
+              "height": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0.01,
+                    "maximum": 60
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
           }
         },
         "allOf": [

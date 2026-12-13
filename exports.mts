@@ -5,6 +5,8 @@ import {
   deckPlanningWarnings,
   planningDiameter,
   legendDescription,
+  undersideProjection,
+  undersideCoverage,
 } from './model.mjs';
 import { hardwareReferenceWarnings } from './hardware/button-profiles.mjs';
 import { deckReferenceWarnings } from './hardware/deck-profiles.mjs';
@@ -360,6 +362,33 @@ export async function buildPlan(
     ...deckPlanningWarnings(d),
     ...deckReferenceWarnings(d),
   );
+  const underside = undersideProjection(d);
+  if (underside.rectangles.length) {
+    messages.push('Underside projection - not cuts. ' + undersideCoverage(d));
+    for (const b of d.parts) {
+      const u = b.underside;
+      if (u)
+        messages.push(
+          b.label +
+            ': underside footprint ' +
+            measure(u.width) +
+            ' x ' +
+            measure(u.depth) +
+            ', center offsets X ' +
+            measure(u.offsetX) +
+            ', Y ' +
+            measure(u.offsetY) +
+            ', height below panel ' +
+            (u.height === null ? 'Unknown' : measure(u.height)) +
+            '.',
+        );
+    }
+    messages.push(...underside.warnings.slice(0, 40));
+    if (underside.warnings.length > 40)
+      messages.push(
+        underside.warnings.length - 40 + ' additional projected conflicts; review the editor.',
+      );
+  }
   if (lostGlyphs)
     messages.push(
       'Some characters could not be represented in this PDF font and appear as question marks. The JSON and SVG retain the original labels.',
@@ -367,7 +396,7 @@ export async function buildPlan(
   messages.unshift(
     warnings.length
       ? warnings.length + ' visible layout warning(s). Correct these before machining.'
-      : 'No visible overlap or edge conflicts detected. Internal hardware clearances are not checked.',
+      : 'No visible overlap or edge conflicts detected. Full installed hardware clearance is not verified.',
   );
   let needsWarningHeader = true;
   for (const message of messages) {

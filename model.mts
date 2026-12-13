@@ -1,6 +1,6 @@
 // Canonical design types. All geometry is measured in inches.
 export type ComponentKind = 'stick' | 'button' | 'auxiliary' | 'trackball' | 'spinner';
-export type DrawingMode = 'layout' | 'drill';
+export type DrawingMode = 'layout' | 'drill' | 'clearance';
 export type MeasurementUnits = 'in' | 'mm';
 export type Point = [number, number];
 type Axis = 'x' | 'y';
@@ -17,6 +17,16 @@ export type LegendInk = 'auto' | 'black' | 'white';
 export type ButtonLegend =
   { kind: 'icon'; id: string; ink: LegendInk } | { kind: 'text'; text: string; ink: LegendInk };
 
+// User-measured axis-aligned projected keep-out, relative to the control
+// center. Height is measured down from the panel underside, not the top.
+export interface UndersideEnvelope {
+  width: number;
+  depth: number;
+  offsetX: number;
+  offsetY: number;
+  height: number | null;
+}
+
 export interface Component {
   id: string;
   kind: ComponentKind;
@@ -31,6 +41,7 @@ export interface Component {
   hardwareProfileId?: string;
   legend?: ButtonLegend;
   deckReference?: { profileId: string; optionId: string };
+  underside?: UndersideEnvelope;
 }
 export interface ComponentGroup {
   id: string;
@@ -290,6 +301,129 @@ export function defaultDesign(): Design {
     groups: [],
   };
 }
+function normalizeUnderside(raw: unknown): UndersideEnvelope {
+  if (!isRecord(raw)) throw Error('Invalid underside envelope');
+  return {
+    width: number(raw['width'], 0.125, 60, 'underside width'),
+    depth: number(raw['depth'], 0.125, 60, 'underside depth'),
+    offsetX: number(raw['offsetX'], -60, 60, 'underside X offset'),
+    offsetY: number(raw['offsetY'], -60, 60, 'underside Y offset'),
+    height: raw['height'] === null ? null : number(raw['height'], 0.01, 60, 'underside height'),
+  };
+}
+
+export function setUndersideEnvelope(
+  design: Design,
+  partId: string,
+  envelope: UndersideEnvelope | undefined,
+): Design {
+  if (!design.parts.some((p) => p.id === partId)) throw Error('Unknown component');
+  return normalizeDesign({
+    ...design,
+    version: envelope === undefined ? design.version : 2,
+    parts: design.parts.map((p) => {
+      if (p.id !== partId) return p;
+      const next = { ...p };
+      if (envelope === undefined) delete next.underside;
+      else next.underside = envelope;
+      return next;
+    }),
+  });
+}
+
+export interface UndersideRectangle {
+  partId: string;
+  label: string;
+  x: number;
+  y: number;
+  width: number;
+  depth: number;
+  height: number | null;
+  conflict: boolean;
+}
+
+export function undersideProjection(design: Design): {
+  rectangles: UndersideRectangle[];
+  missing: number;
+  unknownHeight: number;
+  warnings: string[];
+} {
+  const rectangles = design.parts.flatMap((p): UndersideRectangle[] => {
+    const u = p.underside;
+    return u
+      ? [
+          {
+            partId: p.id,
+            label: p.label,
+            x: p.x + u.offsetX - u.width / 2,
+            y: p.y + u.offsetY - u.depth / 2,
+            width: u.width,
+            depth: u.depth,
+            height: u.height,
+            conflict: false,
+          },
+        ]
+      : [];
+  });
+  const warnings: string[] = [];
+  const { width, depth, radius } = design.panel;
+  // A rectangle lies within the convex rounded panel only if every corner
+  // lies within it. This checks the panel outline, not enclosure walls.
+  const outside = (x: number, y: number): boolean => {
+    const qx = Math.abs(x - width / 2) - (width / 2 - radius);
+    const qy = Math.abs(y - depth / 2) - (depth / 2 - radius);
+    return (
+      Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - radius > 1e-7
+    );
+  };
+  for (const r of rectangles) {
+    if ([r.x, r.x + r.width].some((x) => [r.y, r.y + r.depth].some((y) => outside(x, y)))) {
+      r.conflict = true;
+      warnings.push(r.label + ' underside envelope extends beyond the panel outline.');
+    }
+  }
+  for (let i = 0; i < rectangles.length; i++)
+    for (let j = i + 1; j < rectangles.length; j++) {
+      const a = at(rectangles, i),
+        b = at(rectangles, j);
+      // Touching footprints have no demonstrated clearance. Height is not
+      // used to excuse overlap: no vertical interval/stack is modeled.
+      if (
+        a.x <= b.x + b.width + 1e-7 &&
+        b.x <= a.x + a.width + 1e-7 &&
+        a.y <= b.y + b.depth + 1e-7 &&
+        b.y <= a.y + a.depth + 1e-7
+      ) {
+        a.conflict = true;
+        b.conflict = true;
+        warnings.push(
+          a.label + ' / ' + b.label + ' underside envelopes overlap or touch in projection.',
+        );
+      }
+    }
+  return {
+    rectangles,
+    missing: design.parts.length - rectangles.length,
+    unknownHeight: rectangles.filter((r) => r.height === null).length,
+    warnings,
+  };
+}
+
+export function undersideCoverage(design: Design): string {
+  const u = undersideProjection(design);
+  return (
+    u.rectangles.length +
+    ' of ' +
+    design.parts.length +
+    ' controls have measured footprints; ' +
+    u.missing +
+    ' footprint(s) unknown; ' +
+    u.unknownHeight +
+    ' entered footprint(s) have unknown height. ' +
+    'Projected checks only; full installed clearance is not verified.'
+  );
+}
+
 export function normalizeDesign(raw: unknown): Design {
   if (
     !isRecord(raw) ||
@@ -322,6 +456,9 @@ export function normalizeDesign(raw: unknown): Design {
     ids.add(partId);
     const diameter = number(p['diameter'], 0.25, 8, 'visible diameter');
     const reference = p['hardwareProfileId'];
+    const underside = p['underside'];
+    if (underside !== undefined && version !== 2)
+      throw Error('Underside envelopes require design version 2');
     const deckReference = p['deckReference'];
     let savedDeckReference: Component['deckReference'];
     if (deckReference !== undefined) {
@@ -361,6 +498,7 @@ export function normalizeDesign(raw: unknown): Design {
       ...(reference === undefined ? {} : { hardwareProfileId: reference }),
       ...(legend === undefined ? {} : { legend: normalizeLegend(legend) }),
       ...(savedDeckReference === undefined ? {} : { deckReference: savedDeckReference }),
+      ...(underside === undefined ? {} : { underside: normalizeUnderside(underside) }),
     };
   });
   const rawGroups = raw['groups'] === undefined ? [] : raw['groups'];
@@ -813,7 +951,7 @@ export function deckPlanningWarnings(design: Design): string[] {
           : p.deckReference
             ? 'Saved circular opening is provisional. '
             : 'User-entered circular opening is provisional. ') +
-        'Mounting fasteners, housing, underside and connector clearances are not checked.',
+        'Complete mounting fasteners, housing and connector clearances are not verified.',
     );
 }
 
@@ -865,9 +1003,80 @@ function svgLegend(part: Component): string {
   );
 }
 
+function clearanceSvg(d: Design): string {
+  const p = d.panel;
+  const u = undersideProjection(d);
+  const footprints = u.rectangles
+    .map(
+      (r) =>
+        '<g data-underside="' +
+        esc(r.partId) +
+        '"><title>' +
+        esc(r.label) +
+        '</title><rect x="' +
+        r.x +
+        '" y="' +
+        r.y +
+        '" width="' +
+        r.width +
+        '" height="' +
+        r.depth +
+        '" fill="' +
+        (r.conflict ? '#fecaca' : '#bfdbfe') +
+        '" fill-opacity=".55" stroke="' +
+        (r.conflict ? '#b91c1c' : '#1d4ed8') +
+        '" stroke-width=".035" stroke-dasharray=".12 .07"/></g>',
+    )
+    .join('\n');
+  const centers = d.parts
+    .map(
+      (b) =>
+        '<g><title>' +
+        esc(b.label) +
+        '</title><circle cx="' +
+        b.x +
+        '" cy="' +
+        b.y +
+        '" r=".06" fill="#334155"/></g>',
+    )
+    .join('\n');
+  return (
+    '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="' +
+    p.width +
+    'in" height="' +
+    p.depth +
+    'in" viewBox="0 0 ' +
+    p.width +
+    ' ' +
+    p.depth +
+    '">\n' +
+    '<title>Arcade Builders — underside projection, not cuts</title><desc>' +
+    esc([undersideCoverage(d), ...u.warnings].join(' ')) +
+    '</desc>' +
+    '<rect width="' +
+    p.width +
+    '" height="' +
+    p.depth +
+    '" rx="' +
+    p.radius +
+    '" fill="#fff" stroke="#334155" stroke-width=".035"/>' +
+    footprints +
+    '\n' +
+    centers +
+    '<text x=".12" y=".2" font-size=".13" fill="#111">UNDERSIDE PROJECTION — NOT CUTS</text>' +
+    '<text x=".12" y=".4" font-size=".12" fill="#111">' +
+    u.rectangles.length +
+    ' known / ' +
+    u.missing +
+    ' unknown footprints</text>' +
+    '\n</svg>\n'
+  );
+}
+
 export function svgDocument(raw: unknown, mode: DrawingMode = 'layout'): string {
-  const d = normalizeDesign(raw),
-    p = d.panel,
+  const d = normalizeDesign(raw);
+  if (mode === 'clearance') return clearanceSvg(d);
+  const p = d.panel,
     drill = mode === 'drill';
   const parts = d.parts
     .map((b) => {

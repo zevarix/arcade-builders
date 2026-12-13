@@ -1285,3 +1285,107 @@ void test('trackball and spinner reference picker previews variants and preserve
     await context.close();
   }
 });
+
+void test('measured underside dialog preserves geometry and exports a separate clearance projection', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const v2 = async (): Promise<Design> =>
+    parseDesign(
+      required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v2'))),
+    );
+  const dialog = page.locator('#underside-dialog');
+  const enter = async (width: string, depth: string, x: string, y: string, height: string) => {
+    await page.locator('#underside-width').fill(width);
+    await page.locator('#underside-depth').fill(depth);
+    await page.locator('#underside-x').fill(x);
+    await page.locator('#underside-y').fill(y);
+    await page.locator('#underside-height').fill(height);
+  };
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    await change(page, 'width', 20);
+    const legacy = await stored(page);
+    await page.locator('#part-list').selectOption('b1');
+    await page.locator('#underside-edit').click();
+    assert.equal(await page.locator('#underside-apply').isEnabled(), false);
+    await enter('3', '2.5', '.25', '-.25', '2');
+    assert.match(await page.locator('#underside-feedback').innerText(), /1 of 9/);
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v2')), null);
+    assert.deepEqual(await stored(page), legacy);
+    await page.locator('#underside-edit').click();
+    await enter('3', '2.5', '.25', '-.25', '2');
+    await page.locator('#underside-apply').click();
+    const first = await v2();
+    assert.deepEqual(component(first, 'b1').underside, {
+      width: 3,
+      depth: 2.5,
+      offsetX: 0.25,
+      offsetY: -0.25,
+      height: 2,
+    });
+    assert.deepEqual(await stored(page), legacy);
+    await page.locator('#part-list').selectOption('b2');
+    await page.locator('#underside-edit').click();
+    await enter('3', '2.5', '0', '0', '');
+    assert.match(await page.locator('#underside-feedback').innerText(), /overlap or touch/);
+    await page.locator('#underside-apply').click();
+    const both = await v2();
+    assert.equal(component(both, 'b2').underside?.height, null);
+    await page.locator('#view').selectOption('clearance');
+    assert.equal(await page.locator('#layout [data-underside]').count(), 2);
+    assert.equal(await page.locator('#layout [data-conflict=true]').count(), 2);
+    assert.match(await page.locator('#warnings').innerText(), /7 footprint\(s\) unknown/);
+    assert.equal(await page.locator('#layout [data-opening]').count(), 0);
+    await page.locator('#undo').click();
+    assert.deepEqual(await v2(), first);
+    await page.locator('#redo').click();
+    assert.deepEqual(await v2(), both);
+    const svg = page.waitForEvent('download');
+    await page.locator('#export').click();
+    const svgText = await readFile(await (await svg).path(), 'utf8');
+    assert.match(svgText, /UNDERSIDE PROJECTION/);
+    assert.match(svgText, /data-underside="b1"/);
+    assert.match(svgText, /7 unknown footprints/);
+    const png = page.waitForEvent('download');
+    await page.locator('#export-png').click();
+    assert.equal((await readFile(await (await png).path())).subarray(1, 4).toString(), 'PNG');
+    await page.locator('#view').selectOption('drill');
+    assert.equal(await page.locator('#layout [data-underside]').count(), 0);
+    const drill = page.waitForEvent('download');
+    await page.locator('#export').click();
+    assert.doesNotMatch(await readFile(await (await drill).path(), 'utf8'), /data-underside/);
+    await page.reload();
+    await page.locator('.component').first().waitFor();
+    assert.deepEqual(await v2(), both);
+    await page.locator('#part-list').selectOption('b2');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('#units').selectOption('mm');
+    await page.locator('#underside-edit').click();
+    assert.equal(await page.locator('#underside-width').inputValue(), '76.2');
+    assert.equal(await page.locator('#underside-height').inputValue(), '');
+    await checkAccessibility(page, 'measured underside dialog mobile');
+    await page.locator('#underside-apply').click();
+    assert.deepEqual(await v2(), both);
+    await page.locator('#underside-clear').click();
+    assert.equal(component(await v2(), 'b2').underside, undefined);
+    await page.locator('#undo').click();
+    assert.deepEqual(await v2(), both);
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true,
+    );
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure(context.pages());
+    throw error;
+  } finally {
+    await context.close();
+  }
+});

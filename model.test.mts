@@ -45,6 +45,9 @@ import {
   legendArtwork,
   legendDescription,
   legendSymbols,
+  setUndersideEnvelope,
+  undersideProjection,
+  undersideCoverage,
 } from './.build/editor/model.mjs';
 void test('preserves the dockable layout and editable panel dimensions', () => {
   const design = defaultDesign();
@@ -664,4 +667,90 @@ void test('control-deck references apply explicit measurement bases and preserve
       parts: [{ ...component(base, 'b1'), deckReference: { profileId: 'safe', optionId: 'safe' } }],
     }),
   );
+});
+
+void test('measured underside rectangles are independent of cuts and require design version two', () => {
+  const base = defaultDesign();
+  const envelope = { width: 3, depth: 2, offsetX: 0.25, offsetY: -0.5, height: null };
+  const d = setUndersideEnvelope(base, 'b1', envelope);
+  assert.equal(d.version, 2);
+  assert.deepEqual(component(d, 'b1').underside, envelope);
+  assert.equal(component(base, 'b1').underside, undefined);
+  assert.equal(component(d, 'b1').diameter, component(base, 'b1').diameter);
+  assert.equal(component(d, 'b1').hole, component(base, 'b1').hole);
+  assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(d)) as unknown), d);
+  const p = undersideProjection(d);
+  assert.equal(p.missing, 8);
+  assert.equal(p.unknownHeight, 1);
+  const rect = required(p.rectangles[0]);
+  assert.equal(rect.x, component(d, 'b1').x + 0.25 - 1.5);
+  assert.equal(rect.y, component(d, 'b1').y - 0.5 - 1);
+  assert.equal(rect.conflict, false);
+  assert.match(undersideCoverage(d), /1 of 9 controls/);
+  assert.match(undersideCoverage(d), /8 footprint\(s\) unknown/);
+  const grouped = createGroup(d, 'test', 'Test group', ['b1', 'b2']);
+  const moved = movePart(grouped, 'b1', component(d, 'b1').x + 1, component(d, 'b1').y + 1);
+  assert.deepEqual(component(moved, 'b1').underside, envelope);
+  assert.equal(required(undersideProjection(moved).rectangles[0]).x, rect.x + 1);
+  assert.equal(required(undersideProjection(moved).rectangles[0]).y, rect.y + 1);
+  const layout = svgDocument(d, 'layout'),
+    drill = svgDocument(d, 'drill'),
+    clearance = svgDocument(d, 'clearance');
+  assert.doesNotMatch(layout, /data-underside/);
+  assert.doesNotMatch(drill, /data-underside/);
+  assert.match(clearance, /UNDERSIDE PROJECTION/);
+  assert.match(clearance, /data-underside="b1"/);
+  assert.doesNotMatch(clearance, /data-part=/);
+  const cleared = setUndersideEnvelope(d, 'b1', undefined);
+  assert.equal(cleared.version, 2);
+  assert.equal(component(cleared, 'b1').underside, undefined);
+  assert.equal(undersideProjection(cleared).missing, 9);
+  assert.equal(setUndersideEnvelope(base, 'b1', undefined).version, 1);
+  assert.throws(() => setUndersideEnvelope(base, 'missing', envelope));
+  assert.throws(() => normalizeDesign({ ...d, version: 1 }));
+  for (const invalid of [
+    null,
+    { ...envelope, width: 0 },
+    { ...envelope, depth: Infinity },
+    { ...envelope, offsetX: 61 },
+    { ...envelope, offsetY: -61 },
+    { ...envelope, height: 0 },
+    { ...envelope, height: undefined },
+  ])
+    assert.throws(() =>
+      normalizeDesign({ ...d, parts: [{ ...component(d, 'b1'), underside: invalid }] }),
+    );
+});
+
+void test('projected underside conflicts include contact and rounded panel corners, never infer absent footprints', () => {
+  const base = normalizeDesign({
+    ...defaultDesign(),
+    version: 2,
+    panel: { ...defaultDesign().panel, radius: 1 },
+    parts: [
+      createPart('button', 'a', 3, 3, 'A'),
+      createPart('button', 'b', 5, 3, 'B'),
+      createPart('trackball', 'c', 0.6, 0.6, 'C'),
+      createPart('spinner', 'unknown', 3, 3, 'Unknown'),
+    ],
+  });
+  const envelope = { width: 2, depth: 2, offsetX: 0, offsetY: 0, height: 1 };
+  let d = setUndersideEnvelope(base, 'a', envelope);
+  d = setUndersideEnvelope(d, 'b', { ...envelope, height: 4 });
+  d = setUndersideEnvelope(d, 'c', { ...envelope, width: 1, depth: 1, height: null });
+  const result = undersideProjection(d);
+  assert.equal(result.missing, 1);
+  assert.equal(result.unknownHeight, 1);
+  assert.deepEqual(
+    result.rectangles.map((r) => r.conflict),
+    [true, true, true],
+  );
+  assert.ok(result.warnings.some((w) => w.includes('A / B') && w.includes('overlap or touch')));
+  assert.ok(result.warnings.some((w) => w.includes('C underside envelope extends')));
+  assert.ok(!result.warnings.some((w) => w.includes('Unknown')));
+  const separated = movePart(d, 'b', 7, 3);
+  assert.ok(!undersideProjection(separated).warnings.some((w) => w.includes('A / B')));
+  assert.match(svgDocument(d, 'clearance'), /#b91c1c/);
+  assert.match(svgDocument(separated, 'clearance'), /#1d4ed8/);
+  assert.match(svgDocument(defaultDesign(), 'clearance'), /0 known \/ 9 unknown/);
 });

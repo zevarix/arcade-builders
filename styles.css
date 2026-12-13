@@ -770,7 +770,8 @@ footer p {
 
 /* The native dialog contains an isolated, measured arrangement preview. */
 #layout-dialog,
-#hardware-dialog {
+#hardware-dialog,
+#underside-dialog {
   box-sizing: border-box;
   width: min(34rem, calc(100% - 24px));
   max-height: calc(100% - 24px);
@@ -782,11 +783,13 @@ footer p {
   color: var(--ink);
 }
 #layout-dialog:modal,
-#hardware-dialog:modal {
+#hardware-dialog:modal,
+#underside-dialog:modal {
   overscroll-behavior: contain;
 }
 #layout-dialog::backdrop,
-#hardware-dialog::backdrop {
+#hardware-dialog::backdrop,
+#underside-dialog::backdrop {
   background: #0008;
   overflow: hidden;
   overscroll-behavior: contain;
@@ -851,6 +854,8 @@ footer p {
   #layout-dialog input,
   #hardware-dialog button,
   #hardware-dialog select,
+  #underside-dialog button,
+  #underside-dialog input,
   .hardware-controls button,
   .group-inspector #group-layout {
     min-height: 44px;
@@ -862,6 +867,10 @@ footer p {
   margin: 12px 0;
   padding: 8px 0;
   border-block: 1px solid var(--line);
+}
+.hardware-controls h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
 }
 .hardware-controls .actions {
   flex-wrap: wrap;

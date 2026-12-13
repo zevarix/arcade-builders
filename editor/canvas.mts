@@ -4,6 +4,8 @@ import {
   faceScale,
   planningDiameter,
   isDeckControl,
+  undersideProjection,
+  undersideCoverage,
 } from '../model.mjs';
 import { hardwareReferenceWarnings } from '../hardware/button-profiles.mjs';
 import { deckReferenceWarnings } from '../hardware/deck-profiles.mjs';
@@ -134,6 +136,8 @@ export function drawCanvas(
 ): void {
   const { width: w, depth: h, radius, color, trim } = design.panel,
     drill = $('view').value === 'drill',
+    clearance = $('view').value === 'clearance',
+    neutral = drill || clearance,
     pad = Math.max(w, h) * 0.065 + 0.32;
   svg.setAttribute('viewBox', [-pad, -pad, w + pad * 2, h + pad * 2].join(' '));
   svg.setAttribute('role', 'group');
@@ -152,8 +156,8 @@ export function drawCanvas(
     el('path', {
       d: 'M1 0H0V1',
       fill: 'none',
-      stroke: drill ? '#999' : '#fff',
-      'stroke-opacity': drill ? 0.5 : 0.19,
+      stroke: neutral ? '#999' : '#fff',
+      'stroke-opacity': neutral ? 0.5 : 0.19,
       'stroke-width': 0.018,
     }),
   );
@@ -164,8 +168,8 @@ export function drawCanvas(
       width: w,
       height: h,
       rx: radius,
-      fill: drill ? '#fff' : color,
-      stroke: drill ? '#151515' : trim,
+      fill: neutral ? '#fff' : color,
+      stroke: neutral ? '#151515' : trim,
       'stroke-width': 0.09,
     }),
   );
@@ -248,6 +252,8 @@ export function drawCanvas(
   );
   svg.append(dim);
   const issues = inspectDesign(design);
+  const underside = undersideProjection(design);
+  const showUndersideChecks = clearance || underside.rectangles.length > 0;
   const references = [
     ...hardwareReferenceWarnings(design),
     ...deckPlanningWarnings(design),
@@ -270,7 +276,18 @@ export function drawCanvas(
     g.append(
       el('title', {}, b.label + ' — ' + shown(b.x) + ', ' + shown(b.y) + ' ' + $('units').value),
     );
-    if (drill) {
+    if (clearance) {
+      g.append(
+        el('circle', {
+          r,
+          fill: 'transparent',
+          stroke: '#64748b',
+          'stroke-dasharray': '.08 .08',
+          'stroke-width': 0.025,
+        }),
+        el('circle', { r: 0.06, fill: '#334155' }),
+      );
+    } else if (drill) {
       g.append(
         el('circle', {
           r,
@@ -355,12 +372,38 @@ export function drawCanvas(
           );
       }
     }
-    if (!drill) {
+    if (!neutral) {
       const legend = legendElement(b, (r * faceScale(b.kind)) / 12);
       if (legend) g.append(legend);
     }
     g.append(el('circle', { class: 'selection', r: (drill ? planningDiameter(b) / 2 : r) + 0.09 }));
     svg.append(g);
+  }
+  if (clearance) {
+    const layer = el('g', {
+      'data-clearance-layer': 'true',
+      'pointer-events': 'none',
+      'aria-hidden': 'true',
+    });
+    for (const r of underside.rectangles) {
+      const g = el('g', { 'data-underside': r.partId, 'data-conflict': r.conflict });
+      g.append(
+        el('title', {}, r.label + ' — projected clearance, not a cut'),
+        el('rect', {
+          x: r.x,
+          y: r.y,
+          width: r.width,
+          height: r.depth,
+          fill: r.conflict ? '#fecaca' : '#bfdbfe',
+          'fill-opacity': 0.55,
+          stroke: r.conflict ? '#b91c1c' : '#1d4ed8',
+          'stroke-width': 0.035,
+          'stroke-dasharray': '.12 .07',
+        }),
+      );
+      layer.append(g);
+    }
+    svg.insertBefore(layer, svg.querySelector('.component'));
   }
   updateGroupOutlines(design, activeGroup);
   $('size-summary').textContent =
@@ -375,7 +418,13 @@ export function drawCanvas(
     (design.groups.length ? ' · ' + design.groups.length + ' groups' : '');
   const warnings = $('warnings');
   warnings.replaceChildren();
-  warnings.classList.toggle('problem', issues.length > 0 || references.length > 0);
+  warnings.classList.toggle(
+    'problem',
+    issues.length > 0 ||
+      references.length > 0 ||
+      (showUndersideChecks &&
+        (underside.warnings.length > 0 || underside.missing > 0 || underside.unknownHeight > 0)),
+  );
   if (issues.length || references.length) {
     warnings.append(
       document.createTextNode(
@@ -394,6 +443,20 @@ export function drawCanvas(
     warnings.append(list);
   } else
     warnings.textContent =
-      'No visible overlaps or edge conflicts. Underside mounting clearance is not checked.';
+      'No visible overlaps or edge conflicts. Full installed hardware clearance is not verified.';
+  if (showUndersideChecks) {
+    const summary = document.createElement('p');
+    summary.textContent = undersideCoverage(design);
+    warnings.append(summary);
+    if (underside.warnings.length) {
+      const list = document.createElement('ul');
+      for (const warning of underside.warnings) {
+        const item = document.createElement('li');
+        item.textContent = warning;
+        list.append(item);
+      }
+      warnings.append(list);
+    }
+  }
   updateRemoveButton(design, selected, dragging);
 }

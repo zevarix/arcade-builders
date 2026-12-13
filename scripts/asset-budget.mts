@@ -22,6 +22,7 @@ const initialAssets = [
   'hardware/manufacturer-buttons.mjs',
   'editor/layout-dialog.mjs',
   'editor/storage.mjs',
+  'editor/underside-dialog.mjs',
   'vendor/themes.css',
   'vendor/mode-control.css',
   'vendor/themes.mjs',

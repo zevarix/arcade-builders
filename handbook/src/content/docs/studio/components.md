@@ -37,6 +37,12 @@ Select an action or auxiliary button. In **Button face**, choose a built-in symb
 
 Each choice is an undoable edit. Legends are decorative only: the component name, positions, dimensions, hardware reference and electrical mapping do not change. The layout canvas and SVG/PNG layout exports show the artwork; Hole centers and drilling exports do not. The PDF schedule identifies the legend separately from the component name. Save JSON to retain legends.
 
+## Measure underside clearance
+
+Select any control and choose **Edit measured footprint**. Enter a rectangle enclosing the actual housing and required mounting, cable and moving-part space. Width and depth are independent of the visible control. X/Y offsets describe the rectangle's center relative to the control center, positive right and toward the player. Height is measured down from the panel underside; leave it blank when unknown. The rectangle stays aligned with the panel axes.
+
+The dialog previews projection warnings before **Apply footprint**. Selecting **Underside clearance** in the View menu shows the rectangles; red indicates overlapping/touching projections or a footprint beyond the rounded panel outline. Even non-overlapping rectangles do not establish physical fit. Measure all relevant hardware and verify the finished enclosure and cable paths. **Clear footprint** restores the unknown state. Applying a footprint opts into design version two; undo, movement, grouping and duplication retain the entered dimensions. No mounting holes or catalog-derived housing sizes are inferred.
+
 ## Move accurately
 
 Drag a component with a pointer, or focus it and use the arrow keys. Shift + arrow moves in larger increments. Grid snap applies to pointer movement. For precise measurements, enter X and Y in the inspector. A grouped component moves its group when you change its center.
