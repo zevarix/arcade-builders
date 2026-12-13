@@ -12,6 +12,12 @@ The intended public home is `arcade.builders`. Use the GitHub Pages address abov
 
 Arcade Builders is a local-first, static web application for measured top-down controller layouts. It begins with a single-player, six-button fight stick designed to be portable or dockable. The enclosure and controls are independent editable geometry, not an image.
 
+## Community
+
+[Contribute](CONTRIBUTING.md) · [Discussions](https://github.com/zevarix/arcade-builders/discussions) · [Report an issue](https://github.com/zevarix/arcade-builders/issues/new/choose) · [Roadmap](https://github.com/zevarix/arcade-builders/milestones)
+
+See [support](SUPPORT.md), [accessibility](ACCESSIBILITY.md), [security reporting](SECURITY.md), and our [code of conduct](CODE_OF_CONDUCT.md). Share original designs, useful build experiences, and verified measurements.
+
 ## Engineering direction
 
 TypeScript is the primary language for first-party application code. The typed geometry and export modules are model.mts and exports.mts; .build/editor contains generated JavaScript and declarations and is not committed. The browser interaction layer, tests, build tools, and handbook configuration also use TypeScript. See [TypeScript architecture](docs/TYPESCRIPT.md).

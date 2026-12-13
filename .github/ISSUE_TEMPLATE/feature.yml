@@ -1,0 +1,32 @@
+name: Feature request
+description: Propose an actionable improvement to Arcade Builders.
+title: 'Feature: '
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: Share only information you have permission to publish. Remove private designs,
+        personal information, credentials and private file paths. Security concerns
+        belong in [private reporting](https://github.com/zevarix/arcade-builders/security/advisories/new).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or goal
+      description: What are you trying to accomplish?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: Describe the behavior you would like.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: How would we verify it?
+      description: Useful examples, expected result and alternatives.
+    validations:
+      required: false

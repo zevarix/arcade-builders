@@ -1,0 +1,55 @@
+name: Hardware profile and measurement
+description: Contribute traceable dimensions or verified fit evidence.
+title: 'Hardware: '
+labels:
+  - 'area: hardware'
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: Share only information you have permission to publish. Remove private designs,
+        personal information, credentials and private file paths. Security concerns
+        belong in [private reporting](https://github.com/zevarix/arcade-builders/security/advisories/new).
+  - type: input
+    id: model
+    attributes:
+      label: Manufacturer, model and revision
+      description: Identify the exact hardware. Do not include a personal serial number.
+    validations:
+      required: true
+  - type: textarea
+    id: dimensions
+    attributes:
+      label: Dimensions and units
+      description: Hole size, flange, depth, plate footprint and underside clearance
+        as applicable. State units for every measurement.
+    validations:
+      required: true
+  - type: dropdown
+    id: confidence
+    attributes:
+      label: Evidence basis
+      options:
+        - Manufacturer documentation
+        - Physical measurement
+        - Both documentation and measurement
+        - Unverified estimate
+      description: An estimate is not a qualified drilling template.
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Source and measurement method
+      description: Provide the source URL, document revision or measurement method and
+        instrument resolution. Explain missing values.
+    validations:
+      required: true
+  - type: textarea
+    id: fit
+    attributes:
+      label: Fit evidence and limitations
+      description: Tested panel/material/thickness and what remains unverified; attach
+        only authorized sanitized images.
+    validations:
+      required: false
