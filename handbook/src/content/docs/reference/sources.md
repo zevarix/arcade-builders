@@ -1,0 +1,93 @@
+---
+title: "Research sources and attribution"
+description: "Where our guidance comes from, what was reviewed, and what remains to validate."
+sidebar:
+  order: 4
+---
+
+The Arcade Builders handbook is original work. It was informed by Slagcoin's [joystick guide](https://www.slagcoin.com/joystick.html) and [reference list](https://www.slagcoin.com/joystick/references.html), contemporary manufacturer resources, and independent community documentation. Slagcoin's material dates primarily to 2008–2009. Its author and the contributors named below deserve credit.
+
+Our first research pass accessed all 17 sections and located important sources behind them. This is a topic and source survey, not an exhaustive audit of every statement, link, product, measurement or photograph.
+
+## How we choose evidence
+
+| Question | Preferred evidence |
+| --- | --- |
+| What is a current part's size and mounting requirement? | Exact current manufacturer drawing and physical measurement |
+| Will this board work with my console? | Board maker and firmware documentation for that revision, then a host test |
+| What is a historic arcade arrangement? | Dimensioned historical reference, original drawings if available, and measured hardware |
+| How does a lever feel? | Clearly identified independent reviews and personal testing |
+| Is a cutting or electrical technique safe? | Tool/material instructions, applicable safety guidance and qualified expertise |
+
+We do not reuse another author's illustrations, product rankings, photographs, charts or prose as our own. Source-derived layout coordinates are independently represented in our model. The source guide and community archives are not a substitute for real-world qualification.
+
+## Slagcoin topic coverage
+
+| Original guide | Our corresponding chapter |
+| --- | --- |
+| [Introduction](https://www.slagcoin.com/joystick/introduction.html) | [First project](../../start/first-project/) |
+| [Joystick versus pad](https://www.slagcoin.com/joystick/pad.html) | [Hardware](../../build/hardware/) and [ergonomics](../../build/ergonomics/) |
+| [Basic parts](https://www.slagcoin.com/joystick/basic.html) | [Hardware](../../build/hardware/) and [wiring](../../build/wiring/) |
+| [Joystick components](https://www.slagcoin.com/joystick/joystick_components.html) | [Glossary](../glossary/) and [hardware](../../build/hardware/) |
+| [Attributes and brands](https://www.slagcoin.com/joystick/attributes_brands.html) | [Hardware selection](../../build/hardware/) |
+| [Engagement and restrictors](https://www.slagcoin.com/joystick/restrictors.html) | [Hardware selection](../../build/hardware/) |
+| [Panel layout](https://www.slagcoin.com/joystick/layout.html) | [Ergonomics](../../build/ergonomics/) and [presets](../layouts/) |
+| [Tools](https://www.slagcoin.com/joystick/tools.html) | [Tools and safety](../../build/tools-and-safety/) |
+| [Mounting and layering](https://www.slagcoin.com/joystick/mounting_layering.html) | [Panel and mounting](../../build/panel-and-mounting/) |
+| [Controller box](https://www.slagcoin.com/joystick/box.html) | [Enclosure](../../build/enclosure/) |
+| [PCB and wiring](https://www.slagcoin.com/joystick/pcb_wiring.html) | [Low-voltage wiring](../../build/wiring/) |
+| [Materials and decoration](https://www.slagcoin.com/joystick/decoration.html) | [Materials and finishing](../../build/materials-and-finishing/) |
+| [Example ingredients](https://www.slagcoin.com/joystick/example1.html) | [First controller checklist](../../build/first-controller/) |
+| [Detailed example](https://www.slagcoin.com/joystick/example2.html) | [First controller checklist](../../build/first-controller/) |
+| [Other examples](https://www.slagcoin.com/joystick/example3.html) | [Enclosure](../../build/enclosure/) |
+| [Controller makers](https://www.slagcoin.com/joystick/brand_controllers.html) | [Hardware](../../build/hardware/) and source register below |
+| [Links and references](https://www.slagcoin.com/joystick/references.html) | This register |
+
+## Sources Slagcoin credited: research register
+
+"Located" means a relevant current or archived source was found in the first pass. It does not mean every model or recommendation is validated. "Historical lead" means the name is preserved from the reference list but we have not established a reliable current destination or reviewed it in depth. Do not use an unverified historic vendor domain to order parts.
+
+| Named source | Status and intended use |
+| --- | --- |
+| Sanwa | Located — [official product history](https://www.sanwa-d.co.jp/product/index.html); identify lever and button families, then obtain exact drawings |
+| Seimitsu | Located — [official manufacturer](https://seimitsu.co.jp/); find model-specific product data |
+| Happ | Located — [SUZOHAPP joystick catalog](https://na.suzohapp.com/products/joysticks/); legacy names do not establish current availability |
+| Suzo | Located — same contemporary SUZOHAPP catalog; preserve distinction between historic products |
+| Industrias Lorenzo | Located — [official arcade joystick catalog](https://www.industrias-lorenzo.com/en/8-joysticks); obtain exact plate and pushbutton specifications |
+| TaeYoung | Historical manufacturer lead; [kowal's review index](https://kowalarcade.wordpress.com/arcade-parts/joystick/) includes Korean lever models; current primary model drawings not yet established |
+| Ultimarc | Located — [I-PAC2 product/support](https://www.ultimarc.com/control-interfaces/i-pacs/i-pac2/); board modes, wiring and testing |
+| Groovy Game Gear | Located — [catalog](https://groovygamegear.com/webstore/); specialty hardware and historical innovation; store notice dated Nov 25, 2026 reports new orders paused, so not a purchasing recommendation |
+| Lizard Lick Amusements | Historical vendor lead; current availability not established |
+| Akihabara Shop / TheRealNeoGeo | Historical vendor and technical contributor lead; current sales and model documents need verification |
+| Gremlin Solutions | Historical UK vendor lead |
+| Arcade Shop | Historical German vendor lead |
+| Hori | Located — [official US stick catalog](https://stores.horiusa.com/arcade-sticks/); reference for serviceable cases and contemporary platform-specific products |
+| Arcade-in-a-Box | Historical custom controller maker lead |
+| Woodcraft | Located — [woodworking resource](https://www.woodcraft.com/); tools and material education |
+| Rockler | Located — [woodworking resource](https://www.rockler.com/); fixtures, materials and techniques |
+| Electronics123 | Historical specialty electronics vendor lead |
+| Digi-Key | Located — [contact terminology](https://forum.digikey.com/t/what-are-normally-open-and-normally-closed-switches/35388); switch data and electronic component selection |
+| McMaster-Carr | Hardware supplier lead; exact product data not reviewed yet |
+| Harbor Freight | Tool supplier lead; specific tool instructions and suitability need verification |
+| Byrdo | Historical custom builder and enclosure inspiration |
+| Arcade Controls | Located — [BYOAC wiki](https://wiki.arcadecontrols.com/wiki/Main_Page); cabinet designs, controls, construction, materials |
+| Shoryuken | Located — [archived technical discussions](https://archive.supercombo.gg/); useful historical community evidence |
+| kowal | Located — [joystick review index](https://kowalarcade.wordpress.com/arcade-parts/joystick/); measured independent comparisons; review opinions and unit revisions are not manufacturer specifications |
+| Joystick Vault | Historical gallery lead; images remain their creators' work |
+| SD Tekken / MarkMan | Located — [SDTECHIN history](https://sdtechin.com/about/staff/); historical controller review research, specific reviews still to be assessed |
+| Toodles | Located in archived discussions of the Cthulhu board and [historical input testing](https://archive.supercombo.gg/t/how-much-does-your-arcade-stick-lag-arcade-stick-input-lag-testing-results-thread/170154); no blanket compatibility or latency claims |
+
+Slagcoin also thanks Paik4Life, Timoe/TMO, Jaxel/Crooked Jester, TheRealNeoGeo, Byrdo, kowal and Toodles for their respective technical and design contributions. We located [Paik4Life's Sanwa and Seimitsu FAQ](https://archive.supercombo.gg/t/the-sanwa-and-seimitsu-faq/18028) in the Shoryuken archive. Its historical terminology and compatibility context are valuable, but the posts predate many modern products. Jaxel and TheRealNeoGeo's contributions to the Hori and Vewlix references are credited in the original guide.
+
+## Current supplementary references
+
+- [GP2040-CE official wiring](https://gp2040-ce.info/controller-build/wiring/), [GPIO configuration](https://gp2040-ce.info/web-configurator/menu-pages/gpio-pin-mapping/), [console compatibility](https://gp2040-ce.info/faq/faq-console-compatibility/) and [troubleshooting](https://gp2040-ce.info/faq/faq-troubleshooting/): board-specific modern controller workflow.
+- [BYOAC building](https://wiki.arcadecontrols.com/index.php/Building), [controls](https://wiki.arcadecontrols.com/wiki/Controls) and [basics](https://wiki.arcadecontrols.com/index.php/Basics): cabinet and modular control concepts.
+- [OSHA woodworking eTool](https://www.osha.gov/etools/woodworking): tool, dust, noise and finish hazards; follow the actual tool and finish manuals.
+- [Starlight](https://starlight.astro.build/) and [Astro GitHub Pages deployment guide](https://docs.astro.build/en/guides/deploy/github/): this documentation site's implementation.
+
+## Research still to do
+
+We need part-specific drawings and physical checks before a verified component library, exact mounting-plate templates, all historical layout variants, detailed cable/board profiles, documented source revisions and cabinet cut-list qualification. Further investigate the historic contributor and vendor links that have not been recovered. Record the exact revision and evidence for each proposed product specification; when a manufacturer drawing and a physical part differ, surface the discrepancy rather than guessing.
+
+Last initial source survey: December 12, 2026 (Arizona time). Report corrections or further sources in [GitHub Issues](https://github.com/zevarix/arcade-builders/issues).
