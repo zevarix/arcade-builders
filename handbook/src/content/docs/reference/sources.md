@@ -88,6 +88,6 @@ Slagcoin also thanks Paik4Life, Timoe/TMO, Jaxel/Crooked Jester, TheRealNeoGeo, 
 
 ## Research still to do
 
-We need part-specific drawings and physical checks before a verified component library, exact mounting-plate templates, all historical layout variants, detailed cable/board profiles, documented source revisions and cabinet cut-list qualification. Further investigate the historic contributor and vendor links that have not been recovered. Record the exact revision and evidence for each proposed product specification; when a manufacturer drawing and a physical part differ, surface the discrepancy rather than guessing.
+The first six [manufacturer hardware profiles](../hardware-profiles/) have been transcribed from Seimitsu drawings, with explicit unknown dimensions and measurement reference planes. Physical fit, current production revisions, other manufacturers, exact mounting-plate templates, all historical layout variants, detailed cable/board profiles and cabinet cut-list qualification still require evidence. Further investigate the historic contributor and vendor links that have not been recovered. Record the exact revision and evidence for each proposed product specification; when a manufacturer drawing and a physical part differ, surface the discrepancy rather than guessing.
 
 Last initial source survey: December 12, 2026 (Arizona time). Report corrections or further sources in [GitHub Issues](https://github.com/zevarix/arcade-builders/issues).

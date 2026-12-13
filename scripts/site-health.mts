@@ -3,7 +3,8 @@ import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { normalizeDesign } from '../.build/editor/model.mjs';
-import { required, record } from '../tests/tooling-helpers.mts';
+import { required, record, array } from '../tests/tooling-helpers.mts';
+import { hardwareCatalog } from '../hardware/catalog.mts';
 
 const publicRoot = 'https://arcade.builders/';
 const repo = 'https://github.com/zevarix/arcade-builders';
@@ -74,6 +75,12 @@ export async function checkPublicSite(allowPendingCertificate: boolean): Promise
   assert.ok(
     (await text(transport + 'llms.txt')).includes(publicRoot + 'examples/fight-stick.json'),
   );
+  const hardware = record(JSON.parse(await text(transport + 'hardware-catalog.json')) as unknown);
+  assert.equal(hardware['version'], 1);
+  assert.equal(hardware['units'], 'mm');
+  const profiles = array(hardware['profiles']);
+  assert.ok(profiles.length >= 1);
+  assert.ok(profiles.every((p) => record(p)['physicalFit'] === 'not-tested'));
   const example: unknown = JSON.parse(await text(transport + 'examples/fight-stick.json'));
   assert.equal(normalizeDesign(example).parts.length, 9);
   const schema: unknown = JSON.parse(await text(transport + 'design.schema.json'));
@@ -198,7 +205,11 @@ async function sourceStatus(url: URL, allowedHosts: Set<string>): Promise<number
 export async function checkSourceLinks(): Promise<void> {
   const source = await readFile('handbook/src/content/docs/reference/sources.md', 'utf8');
   const urls = [
-    ...new Set([...source.matchAll(/\]\((https:\/\/[^)\s]+)\)/g)].map((m) => required(m[1]))),
+    ...new Set(
+      [...source.matchAll(/\]\((https:\/\/[^)\s]+)\)/g)]
+        .map((m) => required(m[1]))
+        .concat(hardwareCatalog.profiles.map((p) => p.source.url)),
+    ),
   ]
     .map((u) => new URL(u))
     .sort((a, b) => a.href.localeCompare(b.href));

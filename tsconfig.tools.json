@@ -7,5 +7,12 @@
     "erasableSyntaxOnly": true,
     "declaration": false
   },
-  "include": ["scripts/**/*.mts", "config/**/*.mts", "*.test.mts", "*.test.ts", "tests/**/*.mts"]
+  "include": [
+    "scripts/**/*.mts",
+    "config/**/*.mts",
+    "*.test.mts",
+    "*.test.ts",
+    "tests/**/*.mts",
+    "hardware/**/*.mts"
+  ]
 }

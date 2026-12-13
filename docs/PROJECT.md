@@ -34,3 +34,7 @@ The site assembler produces a canonical sitemap, robots.txt, llms.txt, design.sc
 ## Application language and architecture
 
 The owner selected TypeScript for all practical first-party code in Arcade Builders, including the editor, tests, build tools and handbook configuration. Use a modular, framework-independent typed geometry core shared by the browser editor, exports, design examples and future cabinet features. TypeScript compiles to ES modules; keep GitHub Pages, local saves and the existing HTML/SVG presentation. The handbook remains Astro Starlight. Prefer measured performance evidence before introducing WebAssembly or a native engine. See docs/TYPESCRIPT.md for the staged migration and compatibility contract.
+
+## Hardware evidence boundary
+
+The first drawing-reviewed hardware catalog lives in hardware/catalog.mts, with a deterministic generated handbook reference and public hardware-catalog.json. Manufacturer measurements retain their original millimeter units and exact reference planes; unknown values remain null. This catalog is a research foundation, not an applied part selector or qualified fit model. The editor and saved version-one designs remain independent of catalog revisions. See issue #16 for physical qualification and future component integration.

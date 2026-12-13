@@ -10,6 +10,7 @@ import { browserEngine } from '../tests/browser-engine.mts';
 import { checkAccessibility } from '../tests/accessibility.mts';
 import { captureFailure } from '../tests/browser-diagnostics.mts';
 import { checkAssetBudget } from './asset-budget.mts';
+import { hardwareCatalog } from '../hardware/catalog.mts';
 import { normalizeDesign } from '../.build/editor/model.mjs';
 import { required, record, array } from '../tests/tooling-helpers.mts';
 import { monetization, validateMonetization } from '../config/monetization.mts';
@@ -149,14 +150,19 @@ void test('combined Pages build has working handbook navigation, local assets an
     const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) =>
       required(m[1]),
     );
-    assert.equal(urls.length, 26);
-    assert.equal(new Set(urls).size, 26);
+    assert.equal(urls.length, 27);
+    assert.equal(new Set(urls).size, 27);
     assert.ok(urls.every((u) => u.startsWith(publicRoot)));
     for (const url of urls)
       assert.equal((await page.request.get(origin + new URL(url).pathname)).status(), 200, url);
     const llms = await discovery('llms.txt');
     assert.equal(llms.status(), 200);
     assert.ok((await llms.text()).includes(publicRoot + 'examples/fight-stick.json'));
+    assert.ok((await llms.text()).includes(publicRoot + 'hardware-catalog.json'));
+    const catalog = await discovery('hardware-catalog.json');
+    assert.equal(catalog.status(), 200);
+    assert.deepEqual((await catalog.json()) as unknown, hardwareCatalog);
+    assert.ok(urls.includes(publicRoot + 'docs/reference/hardware-profiles/'));
     const schema = await discovery('design.schema.json');
     assert.equal(schema.status(), 200);
     assert.equal(
@@ -210,7 +216,7 @@ void test('combined Pages build has working handbook navigation, local assets an
             .split(sep)
             .join('/'),
       );
-    assert.equal(routes.length, 25);
+    assert.equal(routes.length, 26);
     const seen = new Set<string>();
     for (const route of routes) {
       const response = await page.goto(origin + route);
@@ -346,6 +352,13 @@ void test('combined Pages build has working handbook navigation, local assets an
     await result.waitFor({ timeout: 15000 });
     await page.keyboard.press('Escape');
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(origin + docs + 'reference/hardware-profiles/');
+    assert.equal(await page.locator('main h1').innerText(), 'Manufacturer hardware profiles');
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true,
+    );
+    await checkAccessibility(page, 'manufacturer hardware profiles mobile');
     await page.goto(origin + docs + 'build/panel-and-mounting/');
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
