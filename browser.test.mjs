@@ -2,6 +2,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { readFile } from 'node:fs/promises';
+import { PDFDocument } from 'pdf-lib';
 import { serve } from './scripts/serve.mjs';
 let browser,server,url;
 before(async()=>{server=await serve();url='http://127.0.0.1:'+server.address().port;browser=await chromium.launch({headless:true});});
@@ -70,4 +71,46 @@ test('mobile canvas and inspector stay inside viewport',async()=>{
     assert.equal((await stored(page)).parts.find(p=>p.id==='b3').color,'#f6c744');
     assert.deepEqual(errors,[]);
   }finally{await page.close();}
+});
+
+test('PNG and PDF downloads use the edited dimensions and local PDF library',async()=>{
+  const {page,errors}=await open();
+  try{
+    await change(page,'width',24);
+    await change(page,'depth',12);
+    assert.match(await page.locator('#save-state').innerText(),/Saved locally/);
+    const pngReady=page.waitForEvent('download');
+    await page.locator('#export-png').click();
+    const png=await readFile(await (await pngReady).path());
+    assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+    assert.equal(png.readUInt32BE(16),3000);
+    assert.equal(png.readUInt32BE(20),1500);
+    const pdfReady=page.waitForEvent('download');
+    await page.locator('#export-pdf').click();
+    const pdfBytes=await readFile(await (await pdfReady).path());
+    const plan=await PDFDocument.load(pdfBytes);
+    assert.equal(plan.getPageCount(),2);
+    assert.deepEqual(errors,[]);
+  }finally{await page.close();}
+});
+test('automatically saves across tabs, with explicit failure and recovery feedback',async()=>{
+  const ctx=await browser.newContext({viewport:{width:1440,height:1000}});
+  try{
+    const page=await ctx.newPage();await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    assert.match(await page.locator('#save-state').innerText(),/New design/);
+    await change(page,'width',22);
+    assert.match(await page.locator('#save-state').innerText(),/Saved locally/);
+    await page.close();
+    const reopened=await ctx.newPage();await reopened.goto(url);
+    await reopened.locator('.component').first().waitFor();
+    assert.equal(await reopened.locator('#width').inputValue(),'22');
+    assert.match(await reopened.locator('#save-state').innerText(),/Saved locally/);
+    await reopened.evaluate(()=>{Storage.prototype.setItem=function(){throw Error('Storage blocked');};});
+    await change(reopened,'width',23);
+    assert.match(await reopened.locator('#save-state').innerText(),/Not saved/);
+    assert.equal((await stored(reopened)).panel.width,22);
+    assert.equal(await reopened.locator('#width').inputValue(),'23');
+    await reopened.evaluate(()=>localStorage.removeItem('arcade-planner/design-v1'));
+  }finally{await ctx.close();}
 });

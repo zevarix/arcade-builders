@@ -7,11 +7,11 @@ This is an independent public project, not part of Retro Distro. GitHub issues a
 - Controller planning first; cabinet planning is not implemented yet.
 - Keep SVG and editable physical dimensions canonical. Geometry is stored in inches independently of screen size or display units.
 - Use the pinned Zevarix Themes tokens and starter conventions for interface appearance. Keep physical design colors separate. Retain upstream license, credits and revision on updates.
-- Keep the app static and local-first. No accounts, server dependencies, telemetry or private data by default.
+- Keep the app static and local-first. No accounts, server dependencies, telemetry or private data by default. Browser-local saves are not cloud backups; preserve portable JSON.
 - Do not label generic geometry a qualified hardware drilling template. Warn about visible geometry conflicts and disclose what is not checked.
 - Validate imported data; avoid untrusted HTML or SVG injection.
 - Use focused branches, exact-head tests and review, and clear PR acceptance evidence. Preserve unrelated work. No unrelated deployment, paid services, credentials or destructive operations without authorization.
 
 ## Validation
 
-Run npm test and npm run test:browser. Browser tests use Playwright; the runtime has no external dependencies. Verify user-visible workflows and mobile layout. Do not claim validation that was not run.
+Run npm test and npm run test:browser. Browser tests use Playwright; the runtime has no external network dependencies; PDF-Lib is a pinned local vendor asset. Verify user-visible workflows and mobile layout. Do not claim validation that was not run.
