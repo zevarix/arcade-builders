@@ -10,6 +10,24 @@ Axe checks default editor light/dark, the group layout dialog, handbook home lig
 
 Measure actual static assets rather than enforce unstable shared-runner timing: the initial editor asset allowlist has a 600 KiB uncompressed budget and the lazy PDF library has a separate 600 KiB limit. Both assembled site-base tests enforce these budgets. Adjust only after reviewing the measured baseline and the value of a change. Failure screenshots from isolated test contexts are retained for five days in Actions; no user projects or real personal data.
 
+## Property-based testing
+
+The pinned fast-check development dependency exercises the real model and export
+code with generated valid designs, arbitrary JSON, malformed nested values,
+group translations and membership changes, layout geometry, and Unicode/XML
+edge cases. It runs seven properties at 300 successful generated cases each, plus
+a direct regression test, in the required Validate unit-test command and in
+release-candidate preparation. The default seed is 531216; run
+`FUZZ_SEED=12345 npm run test:fuzz` for a reproducible alternate seed. A failure
+includes its seed, shrink path and counterexample; keep the smallest useful
+regression. The generated cases are test data, not manufacturer-qualified
+hardware measurements.
+
+The initial fuzz run exposed an XML export defect: JSON labels can contain code
+points forbidden in XML 1.0. The exporter replaces those code points with the
+Unicode replacement character without modifying the design or JSON. Valid
+supplementary Unicode characters and escaped markup remain intact.
+
 ## Public site health
 
 The public-site workflow runs after a successful main Validate workflow, daily, and on manual dispatch. It reads trusted main only, not artifacts of another workflow. It checks the actual public sitemap, robots, llms.txt, design example, canonical routes, rendered editor and handbook search. Secure runs additionally verify a locally saved group in a fresh isolated browser and HTTP/www redirects.

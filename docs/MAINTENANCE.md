@@ -35,3 +35,32 @@ Labels are routing aids, not authority or commitments. Review new reports for du
 ## Quality and release preparation
 
 See [automated product quality](QUALITY.md) and [release preparation](RELEASES.md). Review actual browser, accessibility, live-site and supply-chain results. Candidate archives are review artifacts, not tags or published releases; require current publication authority.
+
+
+## OpenSSF improvement plan
+
+The first [Scorecard report](https://github.com/zevarix/arcade-builders/actions/runs/49072987571)
+measured 6.1/10 at commit 3e545c06328d7d75c153e4c4fee0302b473597f2. Scorecard
+is a risk signal, not a certification. Review the current workflow artifact
+rather than treating that historical baseline as a live score. The README's
+Scorecard workflow badge reports analysis success, not an aggregate score.
+
+- Exercise the real parser and geometry with fast-check; investigate reduced
+  counterexamples rather than adding a test dependency solely for recognition.
+- Keep CodeQL active for supported changes and require successful browser and
+  validation checks before integration. Assess branch rules against real bot and
+  fork behavior before changing required review or security settings.
+- Resolve upstream advisories through qualified compatible updates (#17).
+- Recruit genuine independent human reviewers before requiring approvals; never
+  manufacture reviews or use another account to approve one's own changes.
+- Evaluate the free OpenSSF Best Practices criteria using actual evidence.
+  Applying for a badge requires truthful project declarations and owner approval;
+  do not claim one prematurely.
+- When the owner authorizes a versioned release, use the existing checksum,
+  SBOM and provenance process, and evaluate the signature format expected by
+  consumers. Attestations for candidate archives are not published signed releases.
+- Maintain the project over time. Age and independent contributor diversity
+  improve only through genuine sustained activity.
+
+Do not add unnecessary packages, publish empty releases, expose privileged
+runners, or weaken safety gates to optimize a score.

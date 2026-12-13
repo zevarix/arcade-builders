@@ -27,6 +27,7 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run test:coverage
+      - run: npm run test:fuzz
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
       - name: Build and test candidate
