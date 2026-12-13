@@ -47,7 +47,7 @@ void test('controller editor: color, dimensions, theme, units, keyboard, drag, u
   const { page, errors } = await open();
   try {
     assert.equal(await page.locator('.component').count(), 9);
-    assert.equal(await page.locator('#theme-palette option').count(), 122);
+    assert.equal(await page.locator('#theme-palette option').count(), 123);
     await page.locator('#part-list').selectOption('b1');
     await page.getByRole('button', { name: 'Set face color Blue' }).click();
     assert.equal(component(await stored(page), 'b1').color, '#287cc6');
