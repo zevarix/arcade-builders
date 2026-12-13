@@ -38,9 +38,11 @@ jobs:
       - uses: actions/configure-pages@v5
       - name: Assemble static site
         run: |
-          mkdir -p _site/vendor
+          mkdir -p _site/vendor _site/brand/web
           cp index.html app.mjs model.mjs exports.mjs styles.css .nojekyll LICENSE _site/
           cp vendor/themes.css vendor/themes.mjs vendor/THEMES-LICENSE vendor/THEMES-CREDITS.md vendor/pdf-lib.min.js vendor/PDF-LIB-LICENSE.md vendor/PDF-LIB-DEPENDENCY-LICENSES.md _site/vendor/
+          cp brand/web/logo-full-color.webp _site/brand/web/
+          cp brand/social-preview.jpg _site/brand/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
