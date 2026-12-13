@@ -87,8 +87,22 @@ export interface PanelPocket {
   depth: number;
   groupId?: string;
 }
+export interface PanelBand {
+  color: string;
+  width: number;
+  gap: number;
+  opacity: number;
+}
+export interface PanelPattern {
+  kind: 'bands';
+  background?: string;
+  angle: number;
+  offset: number;
+  bands: PanelBand[];
+}
 export interface Design {
-  version: 1 | 2 | 3 | 4 | 5 | 6;
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  panelPattern?: PanelPattern;
   pockets?: PanelPocket[];
   title?: string;
   panel: Panel;
@@ -308,6 +322,67 @@ const color = (v: unknown): string => {
   if (typeof v !== 'string' || !/^#[0-9a-f]{6}$/i.test(v)) throw new Error('Invalid color');
   return v.toLowerCase();
 };
+function normalizePanelPattern(raw: unknown): PanelPattern {
+  if (
+    !isRecord(raw) ||
+    raw['kind'] !== 'bands' ||
+    Object.keys(raw).some((k) => !['kind', 'background', 'angle', 'offset', 'bands'].includes(k)) ||
+    !Array.isArray(raw['bands']) ||
+    raw['bands'].length < 1 ||
+    raw['bands'].length > 6
+  )
+    throw Error('Invalid panel pattern.');
+  const angle = number(raw['angle'], 0, 180, 'band angle');
+  if (angle === 180) throw Error('Band angle must be less than 180 degrees.');
+  const bands: unknown[] = raw['bands'];
+  return {
+    kind: 'bands',
+    ...(raw['background'] === undefined ? {} : { background: color(raw['background']) }),
+    angle,
+    offset: number(raw['offset'], -60, 60, 'band offset'),
+    bands: bands.map((b) => {
+      if (
+        !isRecord(b) ||
+        Object.keys(b).some((k) => !['color', 'width', 'gap', 'opacity'].includes(k))
+      )
+        throw Error('Invalid pattern band.');
+      return {
+        color: color(b['color']),
+        width: number(b['width'], 0.125, 24, 'band width'),
+        gap: number(b['gap'], 0, 24, 'band gap'),
+        opacity: number(b['opacity'], 0, 1, 'band opacity'),
+      };
+    }),
+  };
+}
+export function setPanelPattern(design: Design, pattern: PanelPattern | undefined): Design {
+  const next = { ...design };
+  if (pattern) {
+    next.version = 7;
+    next.panelPattern = pattern;
+  } else delete next.panelPattern;
+  return normalizeDesign(next);
+}
+// Shared physical repeat tile. Positive angle rotates vertical bands clockwise;
+// offset is measured along the rotated horizontal (normal) axis.
+export function panelPatternTile(design: Design) {
+  const pattern = design.panelPattern;
+  if (!pattern) return undefined;
+  let x = 0;
+  const rects = pattern.bands.map((b) => {
+    const r = { x, width: b.width, color: b.color, opacity: b.opacity };
+    x += b.width + b.gap;
+    return r;
+  });
+  return {
+    width: x,
+    transform: 'rotate(' + pattern.angle + ') translate(' + pattern.offset + ' 0)',
+    rects: [
+      { x: 0, width: x, color: pattern.background ?? design.panel.color, opacity: 1 },
+      ...rects,
+    ],
+  };
+}
 const hasControlCharacters = (v: string): boolean =>
   Array.from(v).some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127);
 const name = (v: unknown, max = 60): string => {
@@ -899,7 +974,7 @@ export function setMountingPlate(
 }
 function normalizePlate(raw: unknown, version: Design['version']): MountingPlate {
   if (
-    version !== 6 ||
+    version < 6 ||
     !isRecord(raw) ||
     Object.keys(raw).some(
       (k) => !['width', 'depth', 'offsetX', 'offsetY', 'angle', 'thickness'].includes(k),
@@ -1171,7 +1246,8 @@ export function normalizeDesign(raw: unknown): Design {
       raw['version'] !== 3 &&
       raw['version'] !== 4 &&
       raw['version'] !== 5 &&
-      raw['version'] !== 6) ||
+      raw['version'] !== 6 &&
+      raw['version'] !== 7) ||
     !isRecord(raw['panel']) ||
     !Array.isArray(raw['parts']) ||
     raw['parts'].length > 100
@@ -1314,6 +1390,10 @@ export function normalizeDesign(raw: unknown): Design {
   )
     throw Error('Invalid layout title');
   const pockets = normalizePanelPockets(raw['pockets'], version, panel, groupIds);
+  if (raw['panelPattern'] !== undefined && version < 7)
+    throw Error('Panel patterns require design version 7.');
+  const pattern =
+    raw['panelPattern'] === undefined ? undefined : normalizePanelPattern(raw['panelPattern']);
   return {
     version,
     ...(title === undefined ? {} : { title }),
@@ -1321,6 +1401,7 @@ export function normalizeDesign(raw: unknown): Design {
     parts,
     groups,
     ...(pockets.length ? { pockets } : {}),
+    ...(pattern ? { panelPattern: pattern } : {}),
   };
 }
 export function resizePanel(design: Design, width: number, depth: number): Design {
@@ -2211,6 +2292,17 @@ export interface ClearanceAnnotation {
   message: string;
 }
 
+export function panelPatternDefinition(design: Design): string {
+  const tile = panelPatternTile(design);
+  if (!tile) return '';
+  return `<defs><pattern id="panel-art-pattern" data-panel-artwork="bands" patternUnits="userSpaceOnUse" width="${tile.width}" height="1" patternTransform="${tile.transform}">${tile.rects
+    .map(
+      (r) =>
+        `<rect x="${r.x}" width="${r.width}" height="1" fill="${r.color}" fill-opacity="${r.opacity}"/>`,
+    )
+    .join('')}</pattern></defs>\n`;
+}
+
 export function svgDocument(
   raw: unknown,
   mode: DrawingMode = 'layout',
@@ -2220,6 +2312,7 @@ export function svgDocument(
   if (mode === 'clearance') return clearanceSvg(d, advisories);
   const p = d.panel,
     drill = mode === 'drill';
+  const artwork = !drill && d.panelPattern;
   const parts = d.parts
     .map((b) => {
       if (drill && b.hole === null) return '';
@@ -2316,14 +2409,16 @@ export function svgDocument(
     (d.title === undefined ? 'Arcade Builders' : esc(d.title) + ' | Arcade Builders') +
     ' — ' +
     (drill ? 'provisional drilling layout' : 'controller layout') +
-    '</title>\n<rect x=".025" y=".025" width="' +
+    '</title>\n' +
+    (artwork ? panelPatternDefinition(d) : '') +
+    '<rect x=".025" y=".025" width="' +
     (p.width - 0.05) +
     '" height="' +
     (p.depth - 0.05) +
     '" rx="' +
     p.radius +
     '" fill="' +
-    (drill ? 'white' : p.color) +
+    (drill ? 'white' : artwork ? 'url(#panel-art-pattern)' : p.color) +
     '" stroke="' +
     (drill ? 'black' : p.trim) +
     '" stroke-width=".05"/>\n' +

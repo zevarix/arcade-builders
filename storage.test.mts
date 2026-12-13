@@ -35,14 +35,14 @@ void test('versioned storage preserves snapshots, precedence and write-before-re
       design: base,
       message: 'New design - edits auto-save on this device',
     });
-    for (const version of [1, 2, 3, 4, 5, 6] as const) {
+    for (const version of [1, 2, 3, 4, 5, 6, 7] as const) {
       const d = normalizeDesign({ ...base, version });
       assert.equal(saveDesign(d), true);
       assert.deepEqual(readDesign().design, d);
       assert.equal(values.size, version);
       assert.equal(values.get(key(version)), JSON.stringify(d));
     }
-    assert.equal(readDesign().message, 'Saved version-six design locally on this device');
+    assert.equal(readDesign().message, 'Saved version-seven design locally on this device');
     const before = new Map(values);
     operations.length = 0;
     failWrite = true;
@@ -58,7 +58,7 @@ void test('versioned storage preserves snapshots, precedence and write-before-re
     assert.equal(saveDesign(base), true);
     assert.deepEqual(operations, [
       'set:' + key(1),
-      ...[6, 5, 4, 3, 2].map((v) => 'remove:' + key(v)),
+      ...[7, 6, 5, 4, 3, 2].map((v) => 'remove:' + key(v)),
     ]);
     assert.equal(values.size, 1);
     assert.deepEqual(readDesign(), { design: base, message: 'Saved locally on this device' });
@@ -66,13 +66,13 @@ void test('versioned storage preserves snapshots, precedence and write-before-re
     const v3 = normalizeDesign({ ...base, version: 3 });
     assert.equal(saveDesign(v2), true);
     assert.equal(saveDesign(v3), true);
-    values.set(key(6), '{');
+    values.set(key(7), '{');
     const corrupt = new Map(values);
     assert.match(readDesign().message, /Saved design unavailable/);
     assert.deepEqual(values, corrupt);
-    values.set(key(6), JSON.stringify(v3));
+    values.set(key(7), JSON.stringify(v3));
     assert.match(readDesign().message, /Saved design unavailable/);
-    values.delete(key(6));
+    values.delete(key(7));
     assert.deepEqual(readDesign().design, v3);
     assert.equal(saveDesign(v2), true);
     assert.deepEqual(readDesign().design, v2);

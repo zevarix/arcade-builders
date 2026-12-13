@@ -1,6 +1,6 @@
 ---
 title: "Editable design format for developers and agents"
-description: "Generate, validate and import version-one through version-four Arcade Builders JSON designs."
+description: "Generate, validate and import version-one through version-seven Arcade Builders JSON designs."
 sidebar:
   order: 5
 ---
@@ -14,6 +14,7 @@ Arcade Builders can exchange editable designs with other software and AI assista
 - [Version-four JSON Schema (draft 2020-12)](../../../design-v4.schema.json)
 - [Version-five JSON Schema (draft 2020-12)](../../../design-v5.schema.json)
 - [Version-six JSON Schema (draft 2020-12)](../../../design-v6.schema.json)
+- [Version-seven JSON Schema (draft 2020-12)](../../../design-v7.schema.json)
 - [Public documentation index for agents](../../../llms.txt)
 
 ## Self-contained share links
@@ -22,7 +23,7 @@ A share URL uses the fragment `#design=v1.<payload>` (gzip-compressed UTF-8 desi
 
 ## Coordinate system and document
 
-The top-level version is the integer 1 for legacy designs or 2 for extended control-deck designs. Existing version-one files retain their meaning and are not automatically upgraded. All physical measurements are in inches, regardless of the interface's displayed units. X increases rightward from the left edge; Y increases toward the player from the rear edge. Component positions refer to centers.
+The top-level version is an integer from 1 through 7. Version 1 is the legacy layout; subsequent versions opt into the features documented below. Existing version-one files retain their meaning and are not automatically upgraded. All physical measurements are in inches, regardless of the interface's displayed units. X increases rightward from the left edge; Y increases toward the player from the rear edge. Component positions refer to centers.
 
 An optional top-level `title` identifies a design in either version. It is a nonblank string of at most 100 characters without control characters. Omit it for an untitled layout. Older editors may omit this metadata on resave. The title does not change panel dimensions, coordinates or cutting geometry.
 
@@ -51,6 +52,10 @@ Adding measured mounting holes opts into version three. [Version-three JSON Sche
 ## Independent and group-linked panel pockets (version 4)
 
 Version four adds optional top-level `pockets` records, each with a stable `id`, `label`, absolute panel-center `x`/`y`, `width`, `height`, corner `radius` and blind `depth`. All measurements are inches. Width and height are 0.125–60 in, radius 0–half the smaller side, center coordinates -200–200 in, and depth 0.001–2 in strictly less than panel thickness. A circle is represented by equal width and height and radius half the width. Optional `groupId` attaches a pocket to an existing group; at most one per group and 100 pockets total. Omit the group ID for manual independent placement. Empty pocket arrays are omitted. Groups translate/copy their attached pocket once; rearranging members does not automatically resize it. Remove or detach a pocket before ungrouping. Older readers reject v4, which uses its own save slot. Removing pockets does not downgrade the file.
+
+## Procedural panel decoration (version 7)
+
+Version seven retains the geometry of earlier designs, adding an optional top-level `panelPattern` object: `{"kind":"bands","background":"#2cba4f","angle":41,"offset":3.5,"bands":[{"color":"#12291b","width":3.1,"gap":0.9,"opacity":0.7}]}`. Angle is clockwise from vertical in [0, 180); offset is signed inches from -60 to 60 along the normal to the bands. A repeat consists of one to six bands, each with six-digit RGB color, width 0.125–24 inches, gap 0–24 inches, and opacity 0–1. An optional six-digit RGB background color fills the artwork surface; if omitted, gaps show the panel base color. Unknown keys or kinds are rejected. No image bytes, remote URLs or executable markup are accepted. The pattern is independent of the panel dimensions and all cuts. Version seven has a separate autosave slot; earlier readers reject it. Removing decoration does not downgrade the design.
 
 ## Measured mounting plates (version 6)
 

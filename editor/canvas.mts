@@ -12,6 +12,7 @@ import {
   panelPocketProjection,
   recessCenter,
   plateProjection,
+  panelPatternTile,
 } from '../model.mjs';
 import { hardwareReferenceWarnings } from '../hardware/button-profiles.mjs';
 import { deckReferenceWarnings } from '../hardware/deck-profiles.mjs';
@@ -169,13 +170,29 @@ export function drawCanvas(
     }),
   );
   defs.append(pattern);
+  const tile = neutral ? undefined : panelPatternTile(design);
+  if (tile) {
+    const art = el('pattern', {
+      id: 'panel-art-pattern',
+      'data-panel-artwork': 'bands',
+      patternUnits: 'userSpaceOnUse',
+      width: tile.width,
+      height: 1,
+      patternTransform: tile.transform,
+    });
+    for (const r of tile.rects)
+      art.append(
+        el('rect', { x: r.x, width: r.width, height: 1, fill: r.color, 'fill-opacity': r.opacity }),
+      );
+    defs.append(art);
+  }
   svg.append(
     defs,
     el('rect', {
       width: w,
       height: h,
       rx: radius,
-      fill: neutral ? '#fff' : color,
+      fill: neutral ? '#fff' : tile ? 'url(#panel-art-pattern)' : color,
       stroke: neutral ? '#151515' : trim,
       'stroke-width': 0.09,
     }),

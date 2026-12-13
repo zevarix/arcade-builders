@@ -13,7 +13,7 @@ Give your layout a title to identify it when reopening or sharing files. The tit
 
 Click **Save JSON** and store the file with your project. Open it later using **Open design**. The file contains panel geometry, controls, any optional button reference IDs, decorative face legends and groups. Older editors may discard legend metadata if they resave a newer file; keep the original JSON. Exact saved dimensions remain authoritative. Older version-one files without group metadata can still be opened.
 
-One active local design is retained per browser and origin. Versions three through six have separate save slots; use the current editor for mounting-feature and recess/pocket files. Avoid editing the same design concurrently in multiple tabs, and keep JSON backups. A version-two design is saved in a separate slot from the older version-one snapshot, so an older editor cannot overwrite the extended geometry. Intentionally returning to version one replaces the active extended save; keep JSON backups of both projects. Private browsing, clearing site data, using a different browser, or changing from a GitHub Pages address to a custom domain may isolate or erase local saves. Multiple open tabs share the save; the last committed edit wins. Keep separate JSON files when working on several designs.
+One active local design is retained per browser and origin. Versions three through seven have separate save slots; use the current editor for mounting-feature and recess/pocket files. Avoid editing the same design concurrently in multiple tabs, and keep JSON backups. A version-two design is saved in a separate slot from the older version-one snapshot, so an older editor cannot overwrite the extended geometry. Intentionally returning to version one replaces the active extended save; keep JSON backups of both projects. Private browsing, clearing site data, using a different browser, or changing from a GitHub Pages address to a custom domain may isolate or erase local saves. Multiple open tabs share the save; the last committed edit wins. Keep separate JSON files when working on several designs.
 
 ## Share a design link
 
@@ -29,9 +29,11 @@ The recipient sees the title, panel size and component count before explicitly o
 | SVG | Vector panel geometry at physical dimensions | Drawing and further editing |
 | PNG | Raster preview, 3,000 px longest edge | Share a design |
 | PDF | US Letter plan, scaled overview, parts count, hole coordinates and warnings | Review and transfer measurements |
-| ZIP archive | One complete snapshot: JSON, layout and drilling SVG/PNG, PDF plan, clearance views when measured footprints, recesses, panel pockets, blind mounting holes or advisories exist, manifest | Share or back up the entire package |
+| ZIP archive | One complete snapshot: JSON, layout and drilling SVG/PNG, PDF plan, clearance views when measured footprints, mounting plates, recesses, panel pockets, blind mounting holes or advisories exist, artwork-only SVG when decorated, manifest | Share or back up the entire package |
 
 **Export archive** creates a standard ZIP locally from one design snapshot and the selected units. It includes all listed views, not just the current canvas view. The manifest identifies the contents and limitations. Extract the JSON to reopen the design. No files are uploaded.
+
+A decorated version-seven design contains the pattern parameters in its editable JSON and share link. The archive includes an additional actual-size vector artwork SVG. The build plan adds a separate scaled appearance preview; machining pages remain undecorated. Open the JSON to resume editing the pattern.
 
 The PDF includes visible layout warnings and individual documented button-reference limitations (including unknown or changed references and panel thickness comparisons). These are provisional planning notes, not a qualification of physical fit.
 

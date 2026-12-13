@@ -369,6 +369,17 @@ $('part-list').addEventListener('change', () => select($('part-list').value));
 for (const id of ['list-focus-canvas', 'inspector-focus-canvas'] as const)
   $(id).addEventListener('click', () => select(selected, true));
 $('edit-selected').addEventListener('click', () => focusInspector(selected));
+$('panel-artwork').addEventListener('click', () => {
+  void import('./editor/panel-pattern-dialog.mjs')
+    .then(({ openPanelPatternDialog }) =>
+      openPanelPatternDialog({ getDesign: () => design, commit, safe }),
+    )
+    .catch((error: unknown) =>
+      safe(() => {
+        throw error;
+      }),
+    );
+});
 $('group-list').addEventListener('change', () => {
   activeGroup = $('group-list').value || null;
   groupFields();

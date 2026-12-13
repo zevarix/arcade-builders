@@ -32,6 +32,10 @@ const initialAssets = [
 export async function checkAssetBudget(output: string): Promise<void> {
   let initial = 0;
   for (const path of initialAssets) initial += (await stat(join(output, path))).size;
+  const footprintDialog = (await stat(join(output, 'editor/footprint-dialog.mjs'))).size;
+  const patternDialog =
+    (await stat(join(output, 'editor/panel-pattern-dialog.mjs'))).size +
+    (await stat(join(output, 'editor/panel-pattern-presets.mjs'))).size;
   const pdf = (await stat(join(output, 'vendor/pdf-lib.min.js'))).size;
   const exports = (await stat(join(output, 'exports.mjs'))).size;
   const archive = (await stat(join(output, 'editor/archive.mjs'))).size;
@@ -52,6 +56,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
       assetBudget: {
         initialEditorBytes: initial,
         initialLimit: 600 * 1024,
+        footprintDialogBytes: footprintDialog,
+        footprintDialogLimit: 16 * 1024,
+        patternDialogBytes: patternDialog,
+        patternDialogLimit: 16 * 1024,
         pdfBytes: pdf,
         pdfLimit: 600 * 1024,
         exportBytes: exports,
@@ -82,6 +90,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
     }),
   );
   assert.ok(initial <= 600 * 1024, 'Initial editor assets exceed 600 KiB uncompressed');
+  assert.ok(footprintDialog <= 16 * 1024, 'Lazy footprint dialog exceeds 16 KiB');
+  assert.ok(patternDialog <= 16 * 1024, 'Lazy artwork dialog exceeds 16 KiB');
   assert.ok(pdf <= 600 * 1024, 'Lazy PDF bundle exceeds 600 KiB uncompressed');
   assert.ok(exports <= 32 * 1024, 'Lazy export module exceeds 32 KiB uncompressed');
   assert.ok(archive <= 32 * 1024, 'Lazy archive module exceeds 32 KiB uncompressed');
