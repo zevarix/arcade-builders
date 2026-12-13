@@ -85,13 +85,14 @@
     <div class="layout-dialog-heading"><span class="eyebrow">Group arrangement</span><h1 id="layout-title">Layout preset</h1><p id="layout-context" class="group-hint"></p></div>
     <label class="layout-field">Arrangement <select id="layout-preset" autofocus></select></label>
     <p id="layout-description" class="group-hint"></p>
+    <p id="layout-reference" class="group-hint" hidden><a id="layout-reference-link" href="https://www.slagcoin.com/joystick/layout.html" target="_blank" rel="noopener noreferrer">Slagcoin dimensioned reference</a>. <span id="layout-reference-note"></span></p>
     <div class="fields layout-spacing">
       <label id="layout-horizontal-label"><span id="layout-horizontal-caption">Horizontal spacing</span><input id="layout-horizontal" type="number" inputmode="decimal"></label>
       <label id="layout-vertical-label"><span id="layout-vertical-caption">Vertical spacing</span><input id="layout-vertical" type="number" inputmode="decimal"></label>
     </div>
     <div class="layout-preview"><svg id="layout-preview" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Proposed controller arrangement"></svg></div>
     <p id="layout-feedback" role="status" class="layout-feedback"></p>
-    <p class="group-hint">Only action buttons in this group will move. Game-inspired presets are illustrative, not manufacturer drilling templates.</p>
+    <p class="group-hint">Only action buttons in this group will move. Reference dimensions are not manufacturer drilling templates. Visible button clearance is checked; retaining nuts and underside hardware are not.</p>
     <form method="dialog" class="actions layout-dialog-actions"><button value="cancel">Cancel</button><button id="layout-apply" type="button" class="primary" disabled>Apply layout</button></form>
   </dialog>
   <p class="sr-only" role="status" id="status" aria-live="polite"></p>

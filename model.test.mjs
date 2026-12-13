@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultDesign, normalizeDesign, resizePanel, movePart, inspectDesign, svgDocument, createPart, createGroup, groupForPart, setGroupMember, removeGroup, deletePart, applyGroupLayout } from './model.mjs';
+import { defaultDesign, normalizeDesign, resizePanel, movePart, inspectDesign, svgDocument, createPart, createGroup, groupForPart, setGroupMember, removeGroup, deletePart, applyGroupLayout, groupLayoutSlots, layoutDefaultSpacing, supportsGroupLayout, GROUP_LAYOUTS } from './model.mjs';
 test('preserves the dockable layout and editable panel dimensions', () => {
   const design = defaultDesign();
   assert.equal(design.parts.length, 9);
@@ -126,11 +126,11 @@ test('Mortal Kombat five and six button presets preserve dice-five geometry with
 });
 test('straight, curved, and Street Fighter layouts support appropriate counts',()=>{
   const d=createGroup(defaultDesign(),'actions','Actions',['b1','b2','b3','b4','b5','b6']);
-  for(const preset of ['straight','curved','street-fighter']){
+  for(const preset of ['straight','curved','staggered','street-fighter']){
     const p=applyGroupLayout(d,'actions',preset,1.7,1.65);
     const a=p.parts.filter(b=>b.kind==='button');
     for(let c=0;c<3;c++)assert.ok(Math.abs(a[c+3].y-a[c].y-1.65)<1e-8);
-    if(preset==='straight')assert.equal(a[0].y,a[1].y);
+    if(preset==='straight'||preset==='street-fighter')assert.equal(a[0].y,a[1].y);
     else assert.notEqual(a[0].y,a[1].y);
     assert.deepEqual(p.parts.filter(b=>b.kind!=='button'),d.parts.filter(b=>b.kind!=='button'));
     assert.deepEqual(applyGroupLayout(p,'actions',preset,1.7,1.65),p);
@@ -148,4 +148,42 @@ test('layout application rejects invalid spacing, unsupported presets and imposs
   assert.throws(()=>applyGroupLayout(d,'actions','bogus',2,2),/Unknown/);
   assert.throws(()=>applyGroupLayout(resizePanel(d,4,4),'actions','straight',3,3),/fit/);
   assert.equal(JSON.stringify(d),before);
+});
+
+test('Slagcoin reference defaults reproduce the published center measurements',()=>{
+  const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8);
+  const inMM=(slot)=>slot.map(x=>x*25.4);
+  const expected={
+    'street-fighter':[[0,0],[38.1,0],[76.2,0],[0,34.925],[38.1,34.925],[76.2,34.925]],
+    'sega-p1':[[7,14],[40,0],[75.5,6],[109.5,21],[0,52.5],[33,38.5],[69,44.5],[103,59.5]],
+    'sega-p2':[[0,20],[30.5,0],[66.5,0],[102,9],[0,59],[30.5,39],[66.5,39],[102,48]],
+    'hori-transition':[[0,27],[31.25,9],[66.25,0],[102.25,0],[0,63],[31.25,45],[66.25,36],[102.25,36]],
+    'vewlix':[[7,14],[40,0],[76,0],[112,0],[0,52],[33,39],[69,39],[105,39]]
+  };
+  for(const [id,points] of Object.entries(expected)){
+    const spacing=layoutDefaultSpacing(id,1.32);
+    const slots=groupLayoutSlots(id,points.length,...spacing).map(inMM);
+    assert.equal(slots.length,points.length);
+    slots.forEach((point,i)=>point.forEach((v,j)=>near(v,points[i][j])));
+    assert.ok(GROUP_LAYOUTS[id].reference.url.startsWith('https://www.slagcoin.com/joystick/layout/'));
+    const six=groupLayoutSlots(id,6,...spacing).map(inMM);
+    const subset=points.length===6?points:[...points.slice(0,3),...points.slice(4,7)];
+    six.forEach((point,i)=>point.forEach((v,j)=>near(v,subset[i][j])));
+    const d=defaultDesign();
+    if(points.length===8)d.parts.push(createPart('button','b7',13.8,5.25),createPart('button','b8',13.8,6.9));
+    const members=d.parts.filter(p=>p.kind==='button').map(p=>p.id);
+    const grouped=createGroup(d,'ref','Reference',members);
+    const applied=applyGroupLayout(grouped,'ref',id,...spacing);
+    assert.deepEqual(applied.groups,grouped.groups);
+    assert.deepEqual(applied.parts.filter(p=>p.kind!=='button'),d.parts.filter(p=>p.kind!=='button'));
+    assert.equal(applied.parts.length,d.parts.length);
+  }
+  const pitch=layoutDefaultSpacing('vewlix',1.32);
+  assert.equal(groupLayoutSlots('vewlix',7,...pitch).length,7);
+  assert.equal(supportsGroupLayout('sega-p1',7),false);
+  assert.equal(supportsGroupLayout('vewlix',7),true);
+  assert.throws(()=>groupLayoutSlots('hori-transition',5,...pitch),/6 or 8/);
+  const p=groupLayoutSlots('sega-p2',8,...layoutDefaultSpacing('sega-p2',1.32));
+  const scaled=groupLayoutSlots('sega-p2',8,2*36/25.4,39/25.4);
+  scaled.forEach(([x,y],i)=>{near(x,p[i][0]*2);near(y,p[i][1]);});
 });

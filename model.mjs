@@ -111,13 +111,51 @@ export function movePart(design,partId,x,y,snap=0){
     return {...p,x:round(clamp(snapTo(x),rx,design.panel.width-rx)),y:round(clamp(snapTo(y),ry,design.panel.depth-ry))};
   })};
 }
-// Presets are illustrative control arrangements, not measured cabinet drilling templates.
+// Reference values are button-center coordinates in millimeters, independently
+// transcribed from the dimension labels on Slagcoin's diagrams, not copied artwork.
+// A six-button subset uses the first three columns of each row.
+const reference = (diagram, pitchX, pitchY, top, bottom) => ({
+  url:'https://www.slagcoin.com/joystick/layout/'+diagram,
+  pitchX,pitchY,top,bottom
+});
 export const GROUP_LAYOUTS = Object.freeze({
   straight:{label:'Straight',description:'Evenly spaced rows of buttons.'},
   curved:{label:'Curved',description:'Rows follow a gentle rising curve.'},
-  'street-fighter':{label:'Street Fighter style',description:'Six buttons in two staggered rows of three.'},
-  'mortal-kombat':{label:'Mortal Kombat style',description:'Four corners and a center Block position; six buttons add a lower-left Run position.'}
+  staggered:{label:'Staggered',description:'Six buttons in two gently staggered rows.',counts:[6]},
+  'street-fighter':{
+    label:'Capcom USA Street Fighter',description:'Six buttons in straight rows: 1½-inch columns and 1⅜-inch rows at reference size.',counts:[6],
+    reference:reference('american_m.png',38.1,34.925,[[0,0],[38.1,0],[76.2,0]],[[0,34.925],[38.1,34.925],[76.2,34.925]])
+  },
+  'sega-p1':{
+    label:'Sega Japanese P1 (slanted)',description:'Slanted Japanese arcade arrangement; six buttons use the first three columns.',counts:[6,8],
+    reference:reference('sega1_m.png',36,38.5,[[7,14],[40,0],[75.5,6],[109.5,21]],[[0,52.5],[33,38.5],[69,44.5],[103,59.5]])
+  },
+  'sega-p2':{
+    label:'Sega Japanese P2',description:'Non-slanted Japanese arcade arrangement with arched rows.',counts:[6,8],
+    reference:reference('sega2_m.png',36,39,[[0,20],[30.5,0],[66.5,0],[102,9]],[[0,59],[30.5,39],[66.5,39],[102,48]])
+  },
+  'hori-transition':{
+    label:'Hori transition',description:'Rising columns with a level third and fourth column.',counts:[6,8],
+    reference:reference('hori36_m.png',36,36,[[0,27],[31.25,9],[66.25,0],[102.25,0]],[[0,63],[31.25,45],[66.25,36],[102.25,36]])
+  },
+  vewlix:{
+    label:'Taito Vewlix',description:'Offset rows; seven buttons use four above and three below, and eight use the optional lower-right position. Some screw-in nuts may not fit.',counts:[6,7,8],
+    reference:reference('vewlix_m.png',36,39,[[7,14],[40,0],[76,0],[112,0]],[[0,52],[33,39],[69,39],[105,39]])
+  },
+  'mortal-kombat':{label:'Mortal Kombat style',description:'Four corners and a center Block position; six buttons add a lower-left Run position.',counts:[5,6]}
 });
+export function supportsGroupLayout(preset,count){
+  if(!Object.hasOwn(GROUP_LAYOUTS,preset)||!Number.isInteger(count))return false;
+  const entry=GROUP_LAYOUTS[preset];
+  return entry.counts?entry.counts.includes(count):count>=2&&count<=12;
+}
+export function layoutDefaultSpacing(preset,diameter){
+  const entry=GROUP_LAYOUTS[preset];
+  if(!entry)throw new Error('Unknown layout preset');
+  if(entry.reference)return [entry.reference.pitchX/25.4,entry.reference.pitchY/25.4];
+  const horizontal=preset==='mortal-kombat'?Math.max(2,diameter*Math.SQRT2+.12):Math.max(1.7,diameter+.15);
+  return [horizontal,preset==='mortal-kombat'?horizontal:Math.max(1.65,diameter+.12)];
+}
 export function groupActionButtons(design,groupId){
   const group=(design.groups??[]).find(g=>g.id===groupId);
   if(!group)throw new Error('Unknown group');
@@ -135,12 +173,22 @@ export function groupLayoutSlots(preset,count,horizontal,vertical){
     if(count===6)slots.push([-.8*s,1.5*s]);
     return slots;
   }
-  if(preset==='street-fighter'&&count!==6)throw new Error('Street Fighter needs six action buttons.');
-  if(count<2||count>12)throw new Error('This preset needs two to twelve action buttons.');
+  if(!supportsGroupLayout(preset,count)){
+    if(preset==='street-fighter')throw new Error('Street Fighter needs six action buttons.');
+    const counts=GROUP_LAYOUTS[preset].counts;
+    throw new Error(counts?'This preset needs '+counts.join(' or ')+' action buttons.':'This preset needs two to twelve action buttons.');
+  }
+  const ref=GROUP_LAYOUTS[preset].reference;
+  if(ref){
+    const topCount=count===6?3:4;
+    const bottomCount=count-topCount;
+    return [...ref.top.slice(0,topCount),...ref.bottom.slice(0,bottomCount)]
+      .map(([x,y])=>[x/ref.pitchX*horizontal,y/ref.pitchY*vertical]);
+  }
   const cols=count<=3?count:Math.ceil(count/2);
   return Array.from({length:count},(_,i)=>{
     const col=i%cols,row=Math.floor(i/cols),t=cols===1?0:col/(cols-1);
-    const stagger=preset==='street-fighter'?[.21,0,.09][col]:preset==='curved'?.30*(1-t)**2:0;
+    const stagger=preset==='staggered'?[.21,0,.09][col]:preset==='curved'?.30*(1-t)**2:0;
     return [horizontal*col,round(vertical*row)+round(vertical*stagger)];
   });
 }

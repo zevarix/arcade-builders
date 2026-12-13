@@ -349,3 +349,44 @@ test('five-button Mortal Kombat preview has no Run; spacing uses millimeters and
     assert.equal(b('b6').x,12.8); // ungrouped sixth button has not been repositioned
   }finally{await ctx.close();}
 });
+
+test('Slagcoin layouts expose measured defaults, source links and preserve six-button group geometry',async()=>{
+  const {page,errors}=await open();
+  try{
+    await page.locator('#part-list').selectOption('b1');
+    await page.locator('#new-group').click();
+    for(const id of ['b2','b3','b4','b5','b6','stick','coin'])await page.locator('#group-members input[data-part-id="'+id+'"]').check();
+    const before=await stored(page);
+    await page.locator('#units').selectOption('mm');
+    await page.locator('#group-layout').click();
+    const select=page.locator('#layout-preset'),h=page.locator('#layout-horizontal'),v=page.locator('#layout-vertical');
+    await select.selectOption('street-fighter');
+    assert.equal(await h.inputValue(),'38.1');
+    assert.equal(await v.inputValue(),'34.925');
+    assert.equal(await page.locator('#layout-reference-link').getAttribute('href'),'https://www.slagcoin.com/joystick/layout/american_m.png');
+    assert.equal(await page.locator('#layout-apply').isEnabled(),true);
+    await select.selectOption('sega-p1');
+    assert.equal(await h.inputValue(),'36');
+    assert.equal(await v.inputValue(),'38.5');
+    assert.equal(await page.locator('#layout-reference-link').getAttribute('href'),'https://www.slagcoin.com/joystick/layout/sega1_m.png');
+    await select.selectOption('sega-p2');
+    assert.equal(await h.inputValue(),'36');
+    assert.equal(await v.inputValue(),'39');
+    await select.selectOption('hori-transition');
+    assert.equal(await v.inputValue(),'36');
+    await select.selectOption('vewlix');
+    assert.equal(await v.inputValue(),'39');
+    assert.deepEqual(await stored(page),before);
+    await select.selectOption('street-fighter');
+    await page.locator('#layout-apply').click();
+    const applied=await stored(page),b=id=>applied.parts.find(p=>p.id===id);
+    assert.ok(Math.abs(b('b2').x-b('b1').x-1.5)<1e-8);
+    assert.ok(Math.abs(b('b4').y-b('b1').y-1.375)<1e-8);
+    assert.equal(b('b1').y,b('b2').y);
+    assert.deepEqual(b('stick'),before.parts.find(p=>p.id==='stick'));
+    assert.deepEqual(b('coin'),before.parts.find(p=>p.id==='coin'));
+    await page.locator('#undo').click();
+    assert.deepEqual(await stored(page),before);
+    assert.deepEqual(errors,[]);
+  }finally{await page.close();}
+});
