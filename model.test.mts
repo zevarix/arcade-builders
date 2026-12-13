@@ -55,6 +55,8 @@ import {
   legendSymbols,
   setUndersideEnvelope,
   setRecessPocket,
+  setMountingPlate,
+  plateProjection,
   recessCenter,
   setMountingHoles,
   mountingProjection,
@@ -494,7 +496,7 @@ void test('extended controls preserve version-one designs and require explicit v
   assert.equal(deck.version, 2);
   assert.deepEqual(deck.parts.slice(0, legacy.parts.length), legacy.parts);
   assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(deck)) as unknown), deck);
-  assert.throws(() => normalizeDesign({ ...deck, version: 6 }));
+  assert.throws(() => normalizeDesign({ ...deck, version: 7 }));
   for (const invalid of [
     { ...ball, hole: 0 },
     { ...ball, hole: -1 },
@@ -1682,4 +1684,80 @@ void test('offset recesses follow their controls and preserve exact containment 
   assert.deepEqual(connected.issues, []);
   assert.equal(connected.next.version, 5);
   assert.equal(connected.proposed.x, 9);
+});
+
+void test('measured oriented plates remain independent hardware geometry', async () => {
+  const base = normalizeDesign({
+    ...defaultDesign(),
+    panel: { ...defaultDesign().panel, width: 36 },
+    parts: [createPart('stick', 'stick', 6, 6), createPart('button', 'b', 13, 6)],
+    groups: [{ id: 'p1', label: 'Player 1', members: ['stick'] }],
+  });
+  const plate = { width: 4, depth: 2, offsetX: 0.25, offsetY: -0.5, angle: 90, thickness: null };
+  const d = setMountingPlate(base, 'stick', plate);
+  assert.equal(d.version, 6);
+  assert.deepEqual(component(d, 'stick').plate, plate);
+  assert.equal(component(d, 'stick').hole, component(base, 'stick').hole);
+  const report = plateProjection(d),
+    p = required(report.plates[0]);
+  assert.equal(p.x, 6.25);
+  assert.equal(p.y, 5.5);
+  assert.ok(Math.abs(Math.max(...p.points.map((v) => v[0])) - 7.25) < 1e-9);
+  assert.ok(Math.abs(Math.min(...p.points.map((v) => v[1])) - 3.5) < 1e-9);
+  assert.deepEqual(report.warnings, []);
+  assert.equal(mountingThickness(d, component(d, 'stick')), 0.75);
+  assert.deepEqual(await decodeShare(await encodeShare(d)), d);
+  assert.equal(setMountingPlate(d, 'stick', undefined).version, 6);
+  assert.equal(component(setMountingPlate(d, 'stick', undefined), 'stick').plate, undefined);
+  assert.throws(() => normalizeDesign({ ...d, version: 5 }), /version 6/);
+  for (const invalid of [
+    { ...plate, width: 0 },
+    { ...plate, angle: 180 },
+    { ...plate, offsetX: NaN },
+    { ...plate, thickness: 0 },
+    { ...plate, angle: -1 },
+  ])
+    assert.throws(() => setMountingPlate(base, 'stick', invalid));
+  assert.throws(() =>
+    normalizeDesign({
+      ...d,
+      parts: [{ ...component(d, 'stick'), plate: { ...plate, extra: true } }],
+    }),
+  );
+  const own = setUndersideEnvelope(d, 'stick', {
+    width: 3,
+    depth: 3,
+    offsetX: 0,
+    offsetY: 0,
+    height: null,
+  });
+  assert.deepEqual(plateProjection(own).warnings, []);
+  const other = setMountingPlate(d, 'b', { ...plate, offsetX: -6.75, offsetY: -0.5 });
+  assert.match(plateProjection(other).warnings.join(' '), /mounting plates overlap or touch/);
+  const opening = normalizeDesign({
+    ...d,
+    parts: d.parts.map((p) => (p.id === 'b' ? { ...p, x: 7.5, y: 5.5 } : p)),
+  });
+  assert.match(plateProjection(opening).warnings.join(' '), /opening overlap or touch/);
+  const envelope = setUndersideEnvelope(d, 'b', {
+    width: 2,
+    depth: 2,
+    offsetX: -6,
+    offsetY: 0,
+    height: null,
+  });
+  assert.match(plateProjection(envelope).warnings.join(' '), /underside envelope overlap/);
+  const edge = setMountingPlate(d, 'stick', { ...plate, offsetX: -5.5, angle: 45 });
+  assert.match(plateProjection(edge).warnings.join(' '), /panel outline/);
+  const copied = duplicateGroup(d, 'p1', 'p2', 'Player 2', ['copy'], 18, 0);
+  assert.deepEqual(component(copied, 'copy').plate, plate);
+  assert.equal(required(plateProjection(copied).plates[1]).x, 24.25);
+  assert.equal(required(plateProjection(movePart(d, 'stick', 7, 7)).plates[0]).x, 7.25);
+  assert.equal(
+    setRecessPocket(d, 'b', { diameter: 2, depth: 0.25, offset: { x: 0.125, y: 0 } }).version,
+    6,
+  );
+  assert.match(svgDocument(d, 'clearance'), /data-plate="stick".*?<polygon/);
+  assert.doesNotMatch(svgDocument(d, 'drill'), /data-plate/);
+  assert.doesNotMatch(svgDocument(d, 'layout'), /data-plate/);
 });

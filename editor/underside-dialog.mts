@@ -3,6 +3,7 @@ import {
   undersideProjection,
   undersideCoverage,
   setRecessPocket,
+  setMountingPlate,
 } from '../model.mjs';
 import type { Component, Design, UndersideEnvelope } from '../model.mjs';
 import { $, shown, units, factor, errorMessage } from './dom.mjs';
@@ -36,6 +37,20 @@ export function renderUndersideControls(part: Component | undefined, design: Des
       '.'
     : 'Footprint unknown. Measure the actual housing and required clearance.';
   $('underside-clear').hidden = !u;
+  const plate = part.plate;
+  $('plate-summary').textContent = plate
+    ? shown(plate.width) +
+      ' × ' +
+      shown(plate.depth) +
+      ' ' +
+      units() +
+      ' plate, ' +
+      plate.angle +
+      '°, thickness ' +
+      (plate.thickness === null ? 'unknown' : shown(plate.thickness) + ' ' + units()) +
+      '.'
+    : 'Mounting plate not measured.';
+  $('plate-clear').hidden = !plate;
   const r = part.recess;
   $('recess-summary').textContent = r
     ? 'Blind pocket: ' +
@@ -62,6 +77,26 @@ export function renderUndersideControls(part: Component | undefined, design: Des
 }
 
 export function initializeUndersideDialog({ getDesign, getPart, commit, safe }: Actions): void {
+  $('plate-edit').addEventListener('click', () => {
+    void import('./plate-dialog.mjs')
+      .then(({ openPlateDialog }) => openPlateDialog({ getDesign, getPart, commit, safe }))
+      .catch((e: unknown) =>
+        safe(() => {
+          throw e;
+        }),
+      );
+  });
+  $('plate-clear').addEventListener('click', () =>
+    safe(() => {
+      const part = getPart();
+      if (!part?.plate) return;
+      commit(
+        setMountingPlate(getDesign(), part.id, undefined),
+        'Mounting plate cleared; cuts unchanged.',
+      );
+      $('plate-edit').focus();
+    }),
+  );
   $('recess-edit').addEventListener('click', () => {
     void import('./recess-dialog.mjs')
       .then(({ openRecessDialog }) => openRecessDialog({ getDesign, getPart, commit, safe }))

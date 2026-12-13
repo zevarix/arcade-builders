@@ -8,6 +8,7 @@ import {
   createPart,
   setUndersideEnvelope,
   setRecessPocket,
+  setMountingPlate,
   setMountingHoles,
   setPanelPockets,
   setDesignTitle,
@@ -439,4 +440,33 @@ void test('PDF reports the actual offset recess center rather than the primary o
           ' in',
       ),
   );
+});
+
+void test('PDF records measured plate dimensions and unknown thickness separately from cuts', async () => {
+  const d = setMountingPlate(defaultDesign(), 'stick', {
+    width: 3,
+    depth: 2,
+    offsetX: 0.25,
+    offsetY: 0,
+    angle: 45,
+    thickness: null,
+  });
+  const doc = await pdf.PDFDocument.load(await buildPlan(d, pdf, 'in'));
+  const contents: string[] = [];
+  for (const page of doc.getPages()) {
+    const streams = page.node.Contents();
+    const objects =
+      streams instanceof pdf.PDFArray
+        ? streams.asArray().map((entry) => doc.context.lookup(entry))
+        : [streams];
+    for (const stream of objects)
+      if (stream instanceof pdf.PDFRawStream) {
+        const operators = Buffer.from(pdf.decodePDFRawStream(stream).decode()).toString('ascii');
+        for (const match of operators.matchAll(/<([a-f0-9]+)> Tj/gi))
+          contents.push(Buffer.from(match[1] ?? '', 'hex').toString('latin1'));
+      }
+  }
+  const text = contents.join(' ');
+  assert.match(text, /mounting plate \(hardware, not a cut\), 3 in x 2 in/);
+  assert.match(text, /offsets X 0\.25 in, Y 0 in, angle 45 deg clockwise, thickness Unknown/);
 });

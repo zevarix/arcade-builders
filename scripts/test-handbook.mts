@@ -226,6 +226,15 @@ void test('combined Pages build has working handbook navigation, local assets an
       ],
       5,
     );
+    const plateSchema = await discovery('design-v6.schema.json');
+    assert.equal(plateSchema.status(), 200);
+    assert.equal(
+      record(record(record((await plateSchema.json()) as unknown)['properties'])['version'])[
+        'const'
+      ],
+      6,
+    );
+    assert.ok((await llms.text()).includes(publicRoot + 'design-v6.schema.json'));
     assert.ok((await llms.text()).includes(publicRoot + 'design-v5.schema.json'));
     assert.ok((await llms.text()).includes(publicRoot + 'design-v4.schema.json'));
     assert.ok((await llms.text()).includes(publicRoot + 'design-v3.schema.json'));

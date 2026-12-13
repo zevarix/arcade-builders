@@ -2709,3 +2709,88 @@ void test('offset recess preview validates containment and saves shifted coordin
     await context.close();
   }
 });
+
+void test('measured plate dialog retains orientation, unknown thickness and non-cut archive geometry', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage(),
+    errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const v6 = async () =>
+    parseDesign(
+      required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v6'))),
+    );
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    await expandInspector(page);
+    await change(page, 'width', 20);
+    const before = await stored(page);
+    await page.locator('#part-list').selectOption('stick');
+    await page.locator('#plate-edit').click();
+    await page.locator('#plate-dialog').waitFor();
+    assert.equal(await page.locator('#plate-apply').isEnabled(), false);
+    await page.locator('#plate-width').fill('3');
+    await page.locator('#plate-depth').fill('2');
+    await page.locator('#plate-offsetX').fill('.25');
+    await page.locator('#plate-angle').fill('180');
+    assert.equal(await page.locator('#plate-apply').isEnabled(), false);
+    await page.locator('#plate-angle').fill('45');
+    assert.equal(await page.locator('#plate-apply').isEnabled(), true);
+    const points = await page.locator('[data-preview-plate="stick"]').getAttribute('points');
+    assert.match(await page.locator('#plate-feedback').innerText(), /not a cut/);
+    assert.deepEqual(await stored(page), before);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await checkAccessibility(page, 'measured mounting plate mobile');
+    await page.locator('#plate-dialog').getByRole('button', { name: 'Cancel' }).click();
+    assert.deepEqual(await stored(page), before);
+    await page.locator('#plate-edit').click();
+    await page.locator('#plate-dialog').waitFor();
+    await page.locator('#plate-width').fill('3');
+    await page.locator('#plate-depth').fill('2');
+    await page.locator('#plate-offsetX').fill('.25');
+    await page.locator('#plate-angle').fill('45');
+    await page.locator('#plate-apply').click();
+    const saved = await v6();
+    assert.deepEqual(component(saved, 'stick').plate, {
+      width: 3,
+      depth: 2,
+      offsetX: 0.25,
+      offsetY: 0,
+      angle: 45,
+      thickness: null,
+    });
+    await page.locator('#view').selectOption('clearance');
+    assert.equal(await page.locator('[data-plate="stick"] polygon').getAttribute('points'), points);
+    await page.locator('#view').selectOption('drill');
+    assert.equal(await page.locator('[data-plate]').count(), 0);
+    const dl = page.waitForEvent('download');
+    await page.locator('#export-archive').click();
+    const zip = readStoredZip(await readFile(await (await dl).path()));
+    assert.match(
+      required(zip.get('arcade-controller-clearance.svg')).toString(),
+      /data-plate="stick"/,
+    );
+    assert.doesNotMatch(required(zip.get('arcade-controller-drill.svg')).toString(), /data-plate/);
+    assert.deepEqual(parseDesign(required(zip.get('arcade-controller.json')).toString()), saved);
+    await page.locator('#undo').click();
+    assert.deepEqual(await stored(page), before);
+    assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v6')), null);
+    await page.locator('#redo').click();
+    assert.deepEqual(await v6(), saved);
+    await page.reload();
+    await page.locator('.component').first().waitFor();
+    assert.deepEqual(await v6(), saved);
+    await page.locator('#part-list').selectOption('stick');
+    await page.locator('#plate-clear').click();
+    assert.equal(component(await v6(), 'stick').plate, undefined);
+    assert.deepEqual(errors, []);
+  } catch (e) {
+    await captureFailure([page]);
+    throw e;
+  } finally {
+    await context.close();
+  }
+});

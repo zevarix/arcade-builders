@@ -7,6 +7,7 @@ import {
   supportsGroupLayout,
   faceScale,
   machiningProjection,
+  plateProjection,
 } from '../model.mjs';
 import type { Design, ComponentGroup } from '../model.mjs';
 import { $, el, shown, round, factor, errorMessage, legendElement } from './dom.mjs';
@@ -151,6 +152,7 @@ export function initializeLayoutDialog({
       const geometryWarnings = (d: Design) => [
         ...inspectDesign(d),
         ...machiningProjection(d).warnings,
+        ...plateProjection(d).warnings,
       ];
       const before = new Set(geometryWarnings(layoutDraft.source)),
         newWarnings = geometryWarnings(candidate).filter((w) => !before.has(w));
