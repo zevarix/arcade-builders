@@ -68,7 +68,8 @@
           <label class="group-name">Group name <input id="group-name" maxlength="60"></label>
           <p class="group-hint">Check controls to add or transfer them; uncheck to remove them from this group. Their positions stay the same.</p>
           <fieldset class="group-members"><legend>Group members <span id="member-count" class="count"></span></legend><div id="group-members"></div></fieldset>
-          <button id="ungroup" type="button">Ungroup all</button>
+          <div class="actions"><button id="group-layout" type="button">Layout</button><button id="ungroup" type="button">Ungroup all</button></div>
+          <p id="group-layout-hint" class="group-hint"></p>
         </div>
       </section>
       <section id="part-inspector"><span class="eyebrow">04 / Selected component</span><h2 id="part-heading">Component</h2><p id="part-group" class="group-hint" hidden></p>
@@ -80,6 +81,19 @@
     </aside>
   </div>
   <footer><p>Concept planning only. Confirm actual mounting plates, hole diameters, underside clearance, and print scale before drilling.</p><p>Powered by <a href="https://zevarix.github.io/themes/">Zevarix Themes</a>. Designs stay in your browser unless you export them.</p></footer>
+  <dialog id="layout-dialog" aria-labelledby="layout-title">
+    <div class="layout-dialog-heading"><span class="eyebrow">Group arrangement</span><h1 id="layout-title">Layout preset</h1><p id="layout-context" class="group-hint"></p></div>
+    <label class="layout-field">Arrangement <select id="layout-preset" autofocus></select></label>
+    <p id="layout-description" class="group-hint"></p>
+    <div class="fields layout-spacing">
+      <label id="layout-horizontal-label"><span id="layout-horizontal-caption">Horizontal spacing</span><input id="layout-horizontal" type="number" inputmode="decimal"></label>
+      <label id="layout-vertical-label"><span id="layout-vertical-caption">Vertical spacing</span><input id="layout-vertical" type="number" inputmode="decimal"></label>
+    </div>
+    <div class="layout-preview"><svg id="layout-preview" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Proposed controller arrangement"></svg></div>
+    <p id="layout-feedback" role="status" class="layout-feedback"></p>
+    <p class="group-hint">Only action buttons in this group will move. Game-inspired presets are illustrative, not manufacturer drilling templates.</p>
+    <form method="dialog" class="actions layout-dialog-actions"><button value="cancel">Cancel</button><button id="layout-apply" type="button" class="primary" disabled>Apply layout</button></form>
+  </dialog>
   <p class="sr-only" role="status" id="status" aria-live="polite"></p>
   <noscript>Enable JavaScript to edit and export your controller design.</noscript>
 </main>

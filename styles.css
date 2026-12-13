@@ -67,3 +67,20 @@ footer{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin
   .group-member input:checked+span::after{content:"✓";position:absolute;left:6px;top:50%;transform:translateY(-50%);font-weight:700;color:var(--on-ink)}
   .group-member input:focus-visible+span::before{outline:2px solid var(--ink);outline-offset:2px}
 }
+
+/* The native dialog contains an isolated, measured arrangement preview. */
+#layout-dialog{box-sizing:border-box;width:min(34rem,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;padding:20px;border:1px solid var(--line-2);border-radius:12px;background:var(--card);color:var(--ink)}
+#layout-dialog:modal{overscroll-behavior:contain}
+#layout-dialog::backdrop{background:#0008;overflow:hidden;overscroll-behavior:contain}
+.layout-dialog-heading h1{font-size:24px;line-height:1.15;letter-spacing:-.5px;margin:5px 0}
+.layout-field{display:grid;gap:5px;font-size:12px;font-weight:600;margin-top:12px}
+.layout-field select{width:100%}
+.layout-spacing{margin:12px 0}
+.layout-spacing input{min-width:0}
+.layout-spacing input:disabled{opacity:.6}
+.layout-preview{background:var(--panel);border-radius:6px;border:1px solid var(--line);padding:10px}
+.layout-preview svg{display:block;width:100%;max-height:220px;height:auto}
+.layout-feedback{font-size:12px;line-height:1.45;color:var(--ink-2);min-height:2.8em;margin:10px 0}
+.layout-feedback.problem{color:var(--ink);background:var(--amber-bg);padding:8px;border-radius:5px}
+.layout-dialog-actions{justify-content:flex-end;margin-top:14px}
+@media(pointer:coarse){#layout-dialog button,#layout-dialog select,#layout-dialog input,.group-inspector #group-layout{min-height:44px}}

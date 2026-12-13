@@ -284,3 +284,68 @@ test('group membership controls support touch and explicit transfer between name
     assert.equal(await page.locator('#group-members input[data-part-id="b2"]').isChecked(),true);
   }finally{await ctx.close();}
 });
+
+test('layout dialog previews six-button Mortal Kombat without modifying the saved design until Apply',async()=>{
+  const {page,errors}=await open();
+  try{
+    await page.locator('#part-list').selectOption('b1');
+    await page.locator('#new-group').click();
+    for(const id of ['b2','b3','b4','b5','b6','stick','coin'])await page.locator('#group-members input[data-part-id="'+id+'"]').check();
+    const before=await stored(page);
+    await page.locator('#group-layout').click();
+    const dialog=page.locator('#layout-dialog');
+    assert.equal(await dialog.isVisible(),true);
+    await page.locator('#layout-preset').selectOption('mortal-kombat');
+    assert.equal(await page.locator('#layout-vertical').isDisabled(),true);
+    assert.equal(await page.locator('#layout-preview').getByText('RUN',{exact:true}).count(),1);
+    assert.equal(await page.locator('#layout-preview').getByText('BL',{exact:true}).count(),1);
+    assert.deepEqual(await stored(page),before);
+    await page.locator('#layout-horizontal').fill('0.5');
+    assert.equal(await page.locator('#layout-apply').isDisabled(),true);
+    assert.match(await page.locator('#layout-feedback').innerText(),/overlap/);
+    await page.getByRole('button',{name:'Cancel',exact:true}).click();
+    assert.equal(await dialog.isVisible(),false);
+    assert.deepEqual(await stored(page),before);
+    await page.locator('#group-layout').click();
+    await page.locator('#layout-preset').selectOption('mortal-kombat');
+    await page.locator('#layout-horizontal').fill('2.5');
+    await page.locator('#layout-apply').click();
+    assert.equal(await dialog.isVisible(),false);
+    const after=await stored(page),b=id=>after.parts.find(p=>p.id===id),near=(a,v)=>assert.ok(Math.abs(a-v)<1e-8);
+    near(b('b2').x-b('b1').x,2.5);near(b('b4').y-b('b1').y,2.5);
+    near(b('b3').x,(b('b1').x+b('b2').x)/2);
+    near(b('b3').y,(b('b1').y+b('b4').y)/2);
+    assert.ok(b('b6').x<b('b4').x&&b('b6').y>b('b4').y);
+    for(const id of ['stick','coin','start'])assert.deepEqual(b(id),before.parts.find(p=>p.id===id));
+    assert.deepEqual(after.groups,before.groups);
+    assert.equal(after.parts.length,before.parts.length);
+    await page.locator('#undo').click();assert.deepEqual(await stored(page),before);
+    await page.locator('#redo').click();assert.deepEqual(await stored(page),after);
+    await page.reload();await page.locator('#group-layout').waitFor();assert.deepEqual(await stored(page),after);
+    assert.deepEqual(errors,[]);
+  }finally{await page.close();}
+});
+test('five-button Mortal Kombat preview has no Run; spacing uses millimeters and unsupported presets are disabled',async()=>{
+  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  try{
+    const page=await ctx.newPage();await page.goto(url);await page.locator('.component').first().waitFor();
+    await page.locator('#part-list').selectOption('b1');
+    await page.locator('#new-group').tap();
+    for(const id of ['b2','b3','b4','b5'])await page.locator('#group-members input[data-part-id="'+id+'"]').check();
+    await page.locator('#units').selectOption('mm');
+    await page.locator('#group-layout').tap();
+    assert.equal(await page.locator('#layout-preset option[value="street-fighter"]').evaluate(option=>option.disabled),true);
+    await page.locator('#layout-preset').selectOption('mortal-kombat');
+    assert.equal(await page.locator('#layout-preview').getByText('RUN',{exact:true}).count(),0);
+    await page.locator('#layout-horizontal').fill('50.8');
+    assert.equal(await page.locator('#layout-vertical').inputValue(),'50.8');
+    const size=await page.locator('#layout-dialog').boundingBox();
+    assert.ok(size.width<=390&&size.height<=844);
+    await page.locator('#layout-apply').tap();
+    const d=await stored(page),b=id=>d.parts.find(p=>p.id===id);
+    assert.ok(Math.abs(b('b2').x-b('b1').x-2)<1e-8);
+    assert.ok(Math.abs(b('b4').y-b('b1').y-2)<1e-8);
+    assert.equal(d.groups[0].members.length,5);
+    assert.equal(b('b6').x,12.8); // ungrouped sixth button has not been repositioned
+  }finally{await ctx.close();}
+});
