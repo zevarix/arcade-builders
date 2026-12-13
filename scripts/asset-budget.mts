@@ -43,6 +43,9 @@ export async function checkAssetBudget(output: string): Promise<void> {
   const shareDialog = (await stat(join(output, 'editor/share-dialog.mjs'))).size;
   const hardwareDialog = (await stat(join(output, 'editor/hardware-dialog.mjs'))).size;
   const panelPocketDialog = (await stat(join(output, 'editor/panel-pocket-dialog.mjs'))).size;
+  const connection =
+    (await stat(join(output, 'editor/pocket-connection.mjs'))).size +
+    (await stat(join(output, 'editor/connect-pockets-dialog.mjs'))).size;
   console.log(
     JSON.stringify({
       assetBudget: {
@@ -70,6 +73,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
         hardwareDialogLimit: 16 * 1024,
         panelPocketDialogBytes: panelPocketDialog,
         panelPocketDialogLimit: 16 * 1024,
+        connectionBytes: connection,
+        connectionLimit: 24 * 1024,
       },
     }),
   );
@@ -85,4 +90,5 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(shareDialog <= 16 * 1024, 'Lazy share dialog exceeds 16 KiB');
   assert.ok(hardwareDialog <= 16 * 1024, 'Lazy hardware dialog exceeds 16 KiB');
   assert.ok(panelPocketDialog <= 16 * 1024, 'Lazy panel pocket dialog exceeds 16 KiB');
+  assert.ok(connection <= 24 * 1024, 'Lazy connection workflow exceeds 24 KiB');
 }

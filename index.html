@@ -193,6 +193,7 @@
               >
               <label class="check"><input id="grid" type="checkbox" checked /> Grid</label>
               <button id="panel-pockets" type="button" hidden>Panel pockets</button>
+              <button id="connect-pockets" type="button" hidden>Connect pockets</button>
             </div>
             <div class="canvas">
               <svg
@@ -592,6 +593,40 @@
             <button value="cancel">Cancel</button
             ><button id="mount-apply" type="button" class="primary" disabled>
               Apply mounting features
+            </button>
+          </form>
+        </dialog>
+        <dialog id="connect-dialog" aria-labelledby="connect-title">
+          <div class="layout-dialog-heading">
+            <h1 id="connect-title">Connect measured pockets</h1>
+            <p id="connect-units" class="group-hint"></p>
+          </div>
+          <p class="group-hint">
+            Select separate recesses to replace with one enclosing blind pocket. No fastener holes
+            or slots are removed. The preview shows extra area, not a minimal toolpath.
+          </p>
+          <fieldset class="group-members">
+            <legend>Existing pockets</legend>
+            <div id="connect-list"></div>
+          </fieldset>
+          <label class="layout-field"
+            >Corner radius (blank uses smallest original radius)<input
+              id="connect-radius"
+              type="number"
+              step="any"
+          /></label>
+          <div class="layout-preview">
+            <svg
+              id="connect-preview"
+              role="img"
+              aria-label="Selected blue pocket outlines and proposed amber pocket"
+            ></svg>
+          </div>
+          <p id="connect-feedback" class="layout-feedback" role="status"></p>
+          <form method="dialog" class="actions layout-dialog-actions">
+            <button value="cancel">Cancel</button
+            ><button id="connect-apply" type="button" class="primary" disabled>
+              Replace selected pockets
             </button>
           </form>
         </dialog>

@@ -683,12 +683,12 @@ export function setPanelPockets(design: Design, pockets: PanelPocket[]): Design 
   });
 }
 type RoundedOutline = Pick<PanelPocket, 'x' | 'y' | 'width' | 'height' | 'radius'>;
-function outlineDistance(o: RoundedOutline, p: Point): number {
+export function outlineDistance(o: RoundedOutline, p: Point): number {
   const qx = Math.abs(p[0] - o.x) - (o.width / 2 - o.radius),
     qy = Math.abs(p[1] - o.y) - (o.height / 2 - o.radius);
   return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - o.radius;
 }
-function outlineCore(o: RoundedOutline): Point[] {
+export function outlineCore(o: RoundedOutline): Point[] {
   const dx = o.width / 2 - o.radius,
     dy = o.height / 2 - o.radius;
   return [
@@ -698,7 +698,7 @@ function outlineCore(o: RoundedOutline): Point[] {
     [o.x - dx, o.y + dy],
   ];
 }
-function roundedTouch(a: RoundedOutline, b: RoundedOutline): boolean {
+export function roundedTouch(a: RoundedOutline, b: RoundedOutline): boolean {
   const dx = Math.max(0, Math.abs(a.x - b.x) - (a.width / 2 - a.radius) - (b.width / 2 - b.radius));
   const dy = Math.max(
     0,

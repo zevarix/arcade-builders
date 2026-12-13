@@ -845,7 +845,8 @@ footer p {
 #group-duplicate-dialog,
 #recess-dialog,
 #mount-dialog,
-#panel-pocket-dialog {
+#panel-pocket-dialog,
+#connect-dialog {
   box-sizing: border-box;
   width: min(34rem, calc(100% - 24px));
   max-height: calc(100% - 24px);
@@ -863,7 +864,8 @@ footer p {
 #group-duplicate-dialog:modal,
 #recess-dialog:modal,
 #mount-dialog:modal,
-#panel-pocket-dialog:modal {
+#panel-pocket-dialog:modal,
+#connect-dialog:modal {
   overscroll-behavior: contain;
 }
 #layout-dialog::backdrop,
@@ -873,7 +875,8 @@ footer p {
 #group-duplicate-dialog::backdrop,
 #recess-dialog::backdrop,
 #mount-dialog::backdrop,
-#panel-pocket-dialog::backdrop {
+#panel-pocket-dialog::backdrop,
+#connect-dialog::backdrop {
   background: #0008;
   overflow: hidden;
   overscroll-behavior: contain;
@@ -983,6 +986,8 @@ footer p {
   #panel-pocket-dialog button,
   #panel-pocket-dialog input,
   #panel-pocket-dialog select,
+  #connect-dialog button,
+  #connect-dialog input,
   .hardware-controls button,
   .group-inspector #group-layout {
     min-height: 44px;

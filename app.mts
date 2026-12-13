@@ -114,6 +114,9 @@ function updateGroupOutlines(): void {
 }
 function draw(): void {
   $('panel-pockets').hidden = $('view').value !== 'clearance';
+  $('connect-pockets').hidden = $('view').value !== 'clearance';
+  $('connect-pockets').disabled =
+    design.parts.filter((p) => p.recess !== undefined).length + (design.pockets?.length ?? 0) < 2;
   drawCanvas(design, selected, activeGroup, drag !== null);
 }
 function groupFields() {
@@ -412,6 +415,15 @@ function openPockets(groupId?: string): void {
     );
 }
 $('panel-pockets').addEventListener('click', () => openPockets());
+$('connect-pockets').addEventListener('click', () => {
+  void import('./editor/connect-pockets-dialog.mjs')
+    .then(({ openConnectPockets }) => openConnectPockets({ getDesign: () => design, commit, safe }))
+    .catch((error: unknown) =>
+      safe(() => {
+        throw error;
+      }),
+    );
+});
 $('group-pocket').addEventListener('click', () => {
   const group = currentGroup();
   if (group) openPockets(group.id);

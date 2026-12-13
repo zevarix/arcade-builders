@@ -57,6 +57,10 @@ In Underside clearance, select **Panel pockets**. Choose a new pocket, enter its
 
 Individual component recesses remain available. A shared pocket never automatically connects or removes them. Group movement translates an attached pocket and group duplication copies it once; detached/manual pockets remain fixed. Clear or detach a group pocket before ungrouping.
 
+## Connect measured pockets
+
+In Underside clearance, choose **Connect pockets** after creating at least two individual recesses or panel pockets. Select exactly the original pockets to replace. They must be separate, have identical depths and share the same group or independent ownership. The proposed rounded envelope preserves every original contour; change its corner radius if needed. The preview identifies the original and proposed shapes, gross added footprint area and nominal additional volume (not adjusted for existing openings). Conflicts or newly covered unselected openings block replacement. Fastener holes and slots are not connected or removed. Apply replaces only the selected recesses in one undoable edit. An independent replacement no longer follows an individual component; a group-owned replacement moves with that group. Verify hardware, material and tool access before machining.
+
 ## Plan a measured recess
 
 Select a control with a known through-opening, then **Edit recess** under Underside clearance. Enter the measured diameter and depth of a centered circular pocket from the bottom of the panel. The cross-section shows the remaining material. No values are guessed from the manufacturer's maximum thickness. A pocket must be wider than the through-opening and shallower than the panel; changing the panel thickness or opening cannot silently invalidate these constraints. Cancel or **Clear recess** without changing the through-opening.

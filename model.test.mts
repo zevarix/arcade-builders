@@ -1,3 +1,4 @@
+import { planConnection, connectionSources } from './.build/editor/editor/pocket-connection.mjs';
 import test from 'node:test';
 import { exportSvg } from './.build/editor/exports.mjs';
 import { gzipSync } from 'node:zlib';
@@ -1450,4 +1451,128 @@ void test('rounded pockets reject positive thickness conclusions for partial cov
   ]);
   assert.match(panelPocketProjection(mounts).warnings.join(' '), /mounting slot/);
   assert.equal(mountingThickness(mounts, component(mounts, 'a')), null);
+});
+
+void test('connection previews preserve selected contours, exact common depth, ownership and unselected data', async () => {
+  const base = normalizeDesign({
+    ...defaultDesign(),
+    panel: { ...defaultDesign().panel, width: 36 },
+    parts: [
+      createPart('button', 'a', 6, 4),
+      createPart('button', 'b', 12, 4),
+      createPart('button', 'c', 25, 8),
+    ],
+    groups: [{ id: 'p1', label: 'Player 1', members: ['a', 'b'] }],
+  });
+  const individual = setRecessPocket(setRecessPocket(base, 'a', { diameter: 2, depth: 0.5 }), 'b', {
+    diameter: 2,
+    depth: 0.5,
+  });
+  const manual: PanelPocket = {
+    id: 'manual',
+    label: 'Manual',
+    x: 25,
+    y: 8,
+    width: 2,
+    height: 2,
+    radius: 1,
+    depth: 0.25,
+  };
+  const source = setPanelPockets(individual, [manual]);
+  assert.deepEqual(
+    connectionSources(source).map((s) => s.key),
+    ['part:a', 'part:b', 'panel:manual'],
+  );
+  const keys = ['part:a', 'part:b'],
+    plan = planConnection(source, keys, 'combined');
+  assert.deepEqual(plan.issues, []);
+  assert.deepEqual(plan.proposed, {
+    id: 'combined',
+    label: 'Connected group pocket',
+    x: 9,
+    y: 4,
+    width: 8,
+    height: 2,
+    radius: 1,
+    depth: 0.5,
+    groupId: 'p1',
+  });
+  assert.ok(Math.abs(plan.addedArea - (12 - Math.PI)) < 1e-9);
+  assert.ok(Math.abs(plan.grossVolume - (12 - Math.PI) / 2) < 1e-9);
+  assert.deepEqual(plan.next.pockets, [manual, plan.proposed]);
+  assert.equal(component(plan.next, 'a').recess, undefined);
+  assert.equal(component(source, 'a').recess?.diameter, 2);
+  assert.deepEqual(component(plan.next, 'c'), component(source, 'c'));
+  assert.equal(mountingThickness(plan.next, component(plan.next, 'a')), 0.25);
+  assert.deepEqual(await decodeShare(await encodeShare(plan.next)), plan.next);
+  assert.throws(() => planConnection(source, ['part:a'], 'combined'), /two distinct/);
+  assert.throws(() => planConnection(source, ['part:a', 'part:a'], 'combined'), /two distinct/);
+  assert.throws(
+    () => planConnection(source, ['part:a', 'missing'], 'combined'),
+    /no longer exists/,
+  );
+  assert.throws(() => planConnection(source, keys, 'manual'), /identity/);
+  assert.throws(
+    () => planConnection(source, ['part:a', 'panel:manual'], 'combined'),
+    /matching measured depths/,
+  );
+  assert.throws(() => planConnection(source, keys, 'combined', 1.1), /valid corner radius/);
+  const ungrouped = normalizeDesign({ ...source, groups: [] });
+  assert.equal(planConnection(ungrouped, keys, 'combined').proposed.groupId, undefined);
+  const ownerMismatch = normalizeDesign({
+    ...source,
+    groups: [{ id: 'p1', label: 'Player 1', members: ['a'] }],
+  });
+  assert.throws(() => planConnection(ownerMismatch, keys, 'combined'), /same ownership/);
+  const narrower = planConnection(source, keys, 'combined', 0.25);
+  assert.ok(narrower.addedArea > plan.addedArea);
+  const touching = normalizeDesign({
+    ...source,
+    parts: source.parts.map((p) => (p.id === 'b' ? { ...p, x: 8 } : p)),
+  });
+  assert.throws(() => planConnection(touching, keys, 'combined'), /overlap or touch/);
+  const conflicts = normalizeDesign({
+    ...source,
+    parts: [...source.parts, createPart('button', 'extra', 9, 4)],
+    groups: [{ id: 'p1', label: 'Player 1', members: ['a', 'b', 'extra'] }],
+  });
+  assert.match(planConnection(conflicts, keys, 'combined').issues.join(' '), /unselected opening/);
+  const fastener = setMountingHoles(source, 'c', [
+    { kind: 'blind', diameter: 0.25, offsetX: -16, offsetY: -4, depth: 0.25 },
+  ]);
+  const blocked = planConnection(fastener, keys, 'combined');
+  assert.match(blocked.issues.join(' '), /mounting hole/);
+  assert.deepEqual(component(blocked.next, 'c').mounts, component(fastener, 'c').mounts);
+});
+void test('manual connection keeps existing independent pockets and rejects clipped rounded corners', () => {
+  const empty = normalizeDesign({ ...defaultDesign(), parts: [], groups: [] });
+  const p: PanelPocket = {
+    id: 'a',
+    label: 'A',
+    x: 4,
+    y: 3,
+    width: 2,
+    height: 2,
+    radius: 0,
+    depth: 0.25,
+  };
+  const source = setPanelPockets(empty, [
+    p,
+    { ...p, id: 'b', x: 8, y: 7 },
+    { ...p, id: 'c', x: 15 },
+  ]);
+  const plan = planConnection(source, ['panel:a', 'panel:b'], 'joined', 0);
+  assert.deepEqual(plan.issues, []);
+  assert.equal(plan.addedArea, 28);
+  assert.equal(plan.grossVolume, 7);
+  assert.equal(plan.next.pockets?.[0]?.id, 'c');
+  assert.throws(
+    () => planConnection(source, ['panel:a', 'panel:b'], 'joined', 1),
+    /clip an original/,
+  );
+  const bad = setPanelPockets(empty, [
+    { ...p, x: 0.5 },
+    { ...p, id: 'b', x: 8, y: 7 },
+  ]);
+  assert.throws(() => planConnection(bad, ['panel:a', 'panel:b'], 'joined'), /Resolve conflicts/);
 });
