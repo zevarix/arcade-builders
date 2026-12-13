@@ -1,3 +1,5 @@
+import { artworkSvg } from './.build/editor/exports.mjs';
+import { diagonalBands } from './.build/editor/editor/panel-pattern-presets.mjs';
 import { planConnection, connectionSources } from './.build/editor/editor/pocket-connection.mjs';
 import test from 'node:test';
 import { exportSvg } from './.build/editor/exports.mjs';
@@ -72,6 +74,8 @@ import {
   undersideCoverage,
   setDesignTitle,
   designFileStem,
+  setPanelPattern,
+  panelPatternTile,
 } from './.build/editor/model.mjs';
 void test('preserves the dockable layout and editable panel dimensions', () => {
   const design = defaultDesign();
@@ -496,7 +500,7 @@ void test('extended controls preserve version-one designs and require explicit v
   assert.equal(deck.version, 2);
   assert.deepEqual(deck.parts.slice(0, legacy.parts.length), legacy.parts);
   assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(deck)) as unknown), deck);
-  assert.throws(() => normalizeDesign({ ...deck, version: 7 }));
+  assert.throws(() => normalizeDesign({ ...deck, version: 8 }));
   for (const invalid of [
     { ...ball, hole: 0 },
     { ...ball, hole: -1 },
@@ -1787,4 +1791,86 @@ void test('measured oriented plates remain independent hardware geometry', async
   assert.match(svgDocument(d, 'clearance'), /data-plate="stick".*?<polygon/);
   assert.doesNotMatch(svgDocument(d, 'drill'), /data-plate/);
   assert.doesNotMatch(svgDocument(d, 'layout'), /data-plate/);
+});
+
+void test('procedural bands preserve measured geometry, version boundaries and portable appearance', async () => {
+  const original = defaultDesign();
+  const preset = diagonalBands();
+  const decorated = setPanelPattern(original, preset);
+  assert.equal(decorated.version, 7);
+  assert.deepEqual(decorated.panel, original.panel);
+  assert.deepEqual(decorated.parts, original.parts);
+  assert.deepEqual(decorated.groups, original.groups);
+  assert.equal(original.panelPattern, undefined);
+  assert.deepEqual(decorated.panelPattern, preset);
+  assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(decorated)) as unknown), decorated);
+  const tile = required(panelPatternTile(decorated));
+  assert.equal(tile.width, 9.95);
+  assert.deepEqual(
+    tile.rects.map((r) => r.x),
+    [0, 0, 4.75, 6.7],
+  );
+  assert.equal(tile.rects[0]?.color, original.panel.color);
+  assert.equal(tile.transform, 'rotate(35) translate(0 0)');
+  const plain = setPanelPattern(decorated, undefined);
+  assert.equal(plain.version, 7);
+  assert.equal(plain.panelPattern, undefined);
+  assert.equal(panelPatternTile(plain), undefined);
+  assert.throws(() => artworkSvg(plain), /No panel artwork/);
+  assert.equal(svgDocument(decorated, 'drill'), svgDocument(plain, 'drill'));
+  assert.equal(svgDocument(decorated, 'clearance'), svgDocument(plain, 'clearance'));
+  const layout = svgDocument(decorated),
+    art = artworkSvg(decorated);
+  assert.match(layout, /data-panel-artwork="bands"/);
+  assert.match(art, /width="18in" height="12in"/);
+  assert.match(art, /patternTransform="rotate\(35\) translate\(0 0\)"/);
+  assert.doesNotMatch(art, /data-part=|data-mount=|data-recess=/);
+  assert.ok(layout.includes(required(/<defs>.*?<\/defs>/.exec(art)?.[0])));
+  assert.deepEqual(await decodeShare(await encodeShare(decorated)), decorated);
+  assert.deepEqual(resizePanel(decorated, 24, 14).panelPattern, preset);
+  assert.deepEqual(movePart(decorated, 'b1', 12, 8).panelPattern, preset);
+  const withPlate = setMountingPlate(decorated, 'stick', {
+    width: 2,
+    depth: 2,
+    offsetX: 0,
+    offsetY: 0,
+    angle: 20,
+    thickness: null,
+  });
+  assert.equal(withPlate.version, 7);
+  assert.deepEqual(withPlate.panelPattern, preset);
+  assert.ok(component(withPlate, 'stick').plate);
+  for (const version of [1, 2, 3, 4, 5, 6])
+    assert.throws(() => normalizeDesign({ ...decorated, version }), /version 7/);
+  const first = required(preset.bands[0]);
+  for (const value of [
+    null,
+    {},
+    { ...preset, kind: 'remote' },
+    { ...preset, extra: 'x' },
+    { ...preset, angle: 180 },
+    { ...preset, offset: 61 },
+    { ...preset, bands: [] },
+    { ...preset, bands: Array(7).fill(first) },
+    { ...preset, bands: [null] },
+    { ...preset, bands: [{ ...first, extra: true }] },
+    { ...preset, bands: [{ ...first, color: 'url(https://example.com/)' }] },
+    { ...preset, bands: [{ ...first, width: 0 }] },
+    { ...preset, bands: [{ ...first, gap: -1 }] },
+    { ...preset, bands: [{ ...first, opacity: 1.01 }] },
+    { ...preset, bands: [{ ...first, width: Infinity }] },
+  ])
+    assert.throws(() => normalizeDesign({ ...decorated, panelPattern: value }));
+  const varied = setPanelPattern(decorated, {
+    ...preset,
+    angle: 0,
+    offset: -5,
+    bands: [{ color: '#ABCDEF', width: 0.125, gap: 0, opacity: 0 }],
+  });
+  assert.deepEqual(varied.panelPattern, {
+    kind: 'bands',
+    angle: 0,
+    offset: -5,
+    bands: [{ color: '#abcdef', width: 0.125, gap: 0, opacity: 0 }],
+  });
 });

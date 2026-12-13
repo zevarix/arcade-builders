@@ -920,7 +920,8 @@ footer p {
   border: 1px solid var(--line);
   padding: 10px;
 }
-.layout-preview svg {
+.layout-preview svg,
+.layout-preview img {
   display: block;
   width: 100%;
   max-height: 220px;

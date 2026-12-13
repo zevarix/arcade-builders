@@ -1,6 +1,6 @@
 import { normalizeDesign, designFileStem, inspectDesign } from '../model.mjs';
 import type { DrawingMode, MeasurementUnits } from '../model.mjs';
-import { pngImage, buildPlan, exportSvg } from '../exports.mjs';
+import { pngImage, buildPlan, exportSvg, artworkSvg } from '../exports.mjs';
 import { recessAdvisories } from '../hardware/recess-advice.mjs';
 
 interface ZipEntry {
@@ -95,6 +95,12 @@ export async function buildArchive(
     files.push({ name, role });
   };
   add(stem + '.json', utf8.encode(JSON.stringify(snapshot, null, 2) + '\n'), 'Editable design');
+  if (snapshot.panelPattern)
+    add(
+      stem + '-artwork.svg',
+      utf8.encode(artworkSvg(snapshot)),
+      'Actual-size decorative artwork, not a cutting template',
+    );
   const views: { mode: DrawingMode; role: string }[] = [
     { mode: 'layout', role: 'Appearance drawing' },
     { mode: 'drill', role: 'Provisional through openings and mounting features' },
@@ -111,18 +117,17 @@ export async function buildArchive(
     recessAdvisories(snapshot).length
   )
     views.push({ mode: 'clearance', role: 'Measured underside projection, not cuts' });
+  let appearancePng: Uint8Array<ArrayBuffer> | undefined;
   for (const { mode, role } of views) {
     const name = stem + '-' + mode;
     add(name + '.svg', utf8.encode(exportSvg(snapshot, mode)), role + ' (SVG)');
-    add(
-      name + '.png',
-      new Uint8Array(await (await pngImage(snapshot, mode)).arrayBuffer()),
-      role + ' (PNG)',
-    );
+    const png = new Uint8Array(await (await pngImage(snapshot, mode)).arrayBuffer());
+    add(name + '.png', png, role + ' (PNG)');
+    if (mode === 'layout') appearancePng = png;
   }
   add(
     stem + '-build-plan.pdf',
-    new Uint8Array(await buildPlan(snapshot, pdf, units)),
+    new Uint8Array(await buildPlan(snapshot, pdf, units, appearancePng)),
     'Provisional build plan',
   );
   const manifest = {

@@ -127,7 +127,9 @@ export async function writeDiscovery(output: string): Promise<void> {
     new URL('design-v5.schema.json', siteRoot).href +
     '): Component-relative offset recesses.\n- [Version-six JSON schema](' +
     new URL('design-v6.schema.json', siteRoot).href +
-    '): Measured mounting plates, separate from cuts.\n- [Manufacturer hardware catalog](' +
+    '): Measured mounting plates, separate from cuts.\n- [Version-seven JSON schema](' +
+    new URL('design-v7.schema.json', siteRoot).href +
+    '): Procedural panel artwork, separate from machining geometry.\n- [Manufacturer hardware catalog](' +
     new URL('hardware-catalog.json', siteRoot).href +
     '): Manufacturer-documented dimensions in millimeters, explicit unknowns, no physical fit qualification.\n- [Control-deck research catalog](' +
     new URL('control-deck-catalog.json', siteRoot).href +

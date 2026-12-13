@@ -1,3 +1,5 @@
+import sharp from 'sharp';
+import { diagonalBands } from './.build/editor/editor/panel-pattern-presets.mjs';
 import test from 'node:test';
 import { storeZip } from './.build/editor/editor/archive.mjs';
 import { readStoredZip } from './tests/archive-reader.mts';
@@ -12,6 +14,7 @@ import {
   setMountingHoles,
   setPanelPockets,
   setDesignTitle,
+  setPanelPattern,
   svgDocument,
 } from './.build/editor/model.mjs';
 import { buildPlan, pngDimensions, exportSvg } from './.build/editor/exports.mjs';
@@ -469,4 +472,32 @@ void test('PDF records measured plate dimensions and unknown thickness separatel
   const text = contents.join(' ');
   assert.match(text, /mounting plate \(hardware, not a cut\), 3 in x 2 in/);
   assert.match(text, /offsets X 0\.25 in, Y 0 in, angle 45 deg clockwise, thickness Unknown/);
+});
+
+void test('patterned PDF includes a separate appearance preview from the same rendered snapshot', async () => {
+  const design = setPanelPattern(defaultDesign(), diagonalBands());
+  const { width, height } = pngDimensions(design);
+  const png = await sharp(Buffer.from(svgDocument(design)))
+    .resize(width, height)
+    .png()
+    .toBuffer();
+  const original = await pdf.PDFDocument.load(
+    await buildPlan(setPanelPattern(design, undefined), pdf),
+  );
+  const doc = await pdf.PDFDocument.load(await buildPlan(design, pdf, 'in', png));
+  assert.equal(doc.getPageCount(), original.getPageCount() + 1);
+  const preview = doc.getPage(doc.getPageCount() - 1);
+  const resources = preview.node.Resources();
+  assert.ok(resources);
+  const images = resources.lookup(pdf.PDFName.of('XObject'), pdf.PDFDict);
+  assert.equal(images.keys().length, 1);
+  const image = doc.context.lookup(images.values()[0]);
+  assert.ok(image instanceof pdf.PDFRawStream);
+  assert.equal(image.dict.lookup(pdf.PDFName.of('Width'), pdf.PDFNumber).asNumber(), width);
+  assert.equal(image.dict.lookup(pdf.PDFName.of('Height'), pdf.PDFNumber).asNumber(), height);
+  for (const page of doc.getPages().slice(0, -1)) {
+    const resources = page.node.Resources();
+    const xobjects = resources?.lookupMaybe(pdf.PDFName.of('XObject'), pdf.PDFDict);
+    assert.equal(xobjects?.keys().length ?? 0, 0);
+  }
 });

@@ -43,6 +43,9 @@ for (const module of [
   'layout-dialog.mjs',
   'storage.mjs',
   'underside-dialog.mjs',
+  'footprint-dialog.mjs',
+  'panel-pattern-dialog.mjs',
+  'panel-pattern-presets.mjs',
   'inspector.mjs',
   'share-codec.mjs',
   'share-dialog.mjs',
@@ -73,5 +76,6 @@ await cp(resolve(root, 'public/design-v3.schema.json'), resolve(output, 'design-
 await cp(resolve(root, 'public/design-v4.schema.json'), resolve(output, 'design-v4.schema.json'));
 await cp(resolve(root, 'public/design-v5.schema.json'), resolve(output, 'design-v5.schema.json'));
 await cp(resolve(root, 'public/design-v6.schema.json'), resolve(output, 'design-v6.schema.json'));
+await cp(resolve(root, 'public/design-v7.schema.json'), resolve(output, 'design-v7.schema.json'));
 await writeDiscovery(output);
 console.log('Assembled editor and handbook: ' + output);

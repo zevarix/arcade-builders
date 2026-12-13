@@ -2996,3 +2996,167 @@ void test('archive encoding failure offers no partial download and allows a safe
     await context.close();
   }
 });
+
+void test('panel artwork previews, edits, persists, shares and exports measured bands without changing cuts', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage(),
+    errors: string[] = [],
+    requests: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('request', (r) => requests.push(r.url()));
+  const current = async (p = page) =>
+    parseDesign(required(await p.evaluate(() => localStorage.getItem('arcade-planner/design-v7'))));
+  const dialog = page.locator('#panel-pattern-dialog');
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    assert.ok(
+      !requests.some(
+        (r) =>
+          r.endsWith('/editor/panel-pattern-dialog.mjs') ||
+          r.endsWith('/editor/footprint-dialog.mjs') ||
+          r.endsWith('/editor/panel-pattern-presets.mjs'),
+      ),
+    );
+    await page.locator('#panel-artwork').click();
+    await dialog.waitFor();
+    const image = dialog.locator('img');
+    await image.evaluate(async (e) => {
+      if (e instanceof HTMLImageElement) await e.decode();
+    });
+    const colors = await image.evaluate((e) => {
+      if (!(e instanceof HTMLImageElement)) throw Error('Missing preview');
+      const c = document.createElement('canvas');
+      c.width = 180;
+      c.height = 120;
+      const ctx = c.getContext('2d');
+      if (!ctx) throw Error('Missing canvas');
+      ctx.drawImage(e, 0, 0, 180, 120);
+      const data = ctx.getImageData(10, 3, 160, 1).data,
+        samples = new Set<string>();
+      for (let i = 0; i < data.length; i += 4)
+        samples.add(Array.from(data.slice(i, i + 3)).join(','));
+      return samples.size;
+    });
+    assert.ok(colors > 2, 'Preview must visibly contain distinct decorative bands.');
+    assert.equal(await page.locator('#layout [data-panel-artwork]').count(), 0);
+    assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7')), null);
+    await dialog.locator('#artwork-angle').fill('180');
+    assert.equal(await dialog.locator('#artwork-apply').isEnabled(), false);
+    await dialog.locator('#artwork-angle').fill('48');
+    await dialog.getByRole('button', { name: 'Add band', exact: true }).click();
+    assert.equal(await dialog.locator('fieldset').count(), 4);
+    await dialog.getByRole('button', { name: 'Remove band 4', exact: true }).click();
+    assert.equal(await dialog.locator('fieldset').count(), 3);
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7')), null);
+    await page.locator('#units').selectOption('mm');
+    await page.locator('#panel-artwork').click();
+    await dialog.waitFor();
+    assert.equal(await dialog.locator('#artwork-width-0').inputValue(), '88.9');
+    await dialog.locator('#artwork-width-0').fill('50.8');
+    await dialog.locator('#artwork-angle').fill('45');
+    await dialog.locator('#artwork-offset').fill('-25.4');
+    await dialog.locator('#artwork-gap-0').fill('25.4');
+    await dialog.locator('#artwork-opacity-0').fill('50');
+    await dialog.locator('#artwork-color-0').fill('#112233');
+    const pendingPrint = page.waitForEvent('download');
+    await dialog.getByRole('link', { name: 'Download actual-size artwork SVG' }).click();
+    const print = await pendingPrint;
+    assert.match(await readFile(await print.path(), 'utf8'), /width="18in" height="12in"/);
+    assert.doesNotMatch(await readFile(await print.path(), 'utf8'), /data-part=/);
+    await dialog.locator('#artwork-apply').click();
+    await dialog.waitFor({ state: 'detached' });
+    const d = await current(),
+      pattern = required(d.panelPattern);
+    assert.equal(d.version, 7);
+    assert.equal(pattern.angle, 45);
+    assert.equal(pattern.offset, -1);
+    assert.deepEqual(pattern.bands[0], { color: '#112233', width: 2, gap: 1, opacity: 0.5 });
+    assert.deepEqual(d.panel, defaultDesign().panel);
+    assert.deepEqual(d.parts, defaultDesign().parts);
+    assert.deepEqual(d.groups, defaultDesign().groups);
+    assert.equal(
+      await page.locator('#layout [data-panel-artwork]').getAttribute('patternTransform'),
+      'rotate(45) translate(-1 0)',
+    );
+    await page.locator('#view').selectOption('drill');
+    assert.equal(await page.locator('#layout [data-panel-artwork]').count(), 0);
+    await page.locator('#view').selectOption('clearance');
+    assert.equal(await page.locator('#layout [data-panel-artwork]').count(), 0);
+    await page.locator('#view').selectOption('layout');
+    const pendingSvg = page.waitForEvent('download');
+    await page.locator('#export').click();
+    assert.equal(await readFile(await (await pendingSvg).path(), 'utf8'), svgDocument(d));
+    const pendingZip = page.waitForEvent('download');
+    await page.locator('#export-archive').click();
+    const entries = readStoredZip(await readFile(await (await pendingZip).path()));
+    assert.equal(
+      required(entries.get('arcade-controller-artwork.svg')).toString(),
+      await readFile(await print.path(), 'utf8'),
+    );
+    assert.doesNotMatch(
+      required(entries.get('arcade-controller-drill.svg')).toString(),
+      /data-panel-artwork/,
+    );
+    assert.deepEqual(parseDesign(required(entries.get('arcade-controller.json')).toString()), d);
+    const layoutPng = required(entries.get('arcade-controller-layout.png'));
+    assert.equal(layoutPng.subarray(1, 4).toString(), 'PNG');
+    const archivePdf = await PDFDocument.load(
+      required(entries.get('arcade-controller-build-plan.pdf')),
+    );
+    assert.equal(archivePdf.getPageCount(), 3);
+    const standalonePdf = page.waitForEvent('download');
+    await page.locator('#export-pdf').click();
+    const plan = await PDFDocument.load(await readFile(await (await standalonePdf).path()));
+    assert.equal(plan.getPageCount(), archivePdf.getPageCount());
+
+    await page.locator('#undo').click();
+    assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7')), null);
+    assert.equal(await page.locator('#layout [data-panel-artwork]').count(), 0);
+    await page.locator('#redo').click();
+    assert.deepEqual(await current(), d);
+    await page.reload();
+    await page.locator('#layout [data-panel-artwork]').waitFor({ state: 'attached' });
+    assert.deepEqual(await current(), d);
+    await page.locator('#share-design').click();
+    await page.locator('#share-link').waitFor();
+    const shared = await page.locator('#share-link').inputValue();
+    assert.ok(shared.length <= 8192);
+    await page.locator('#share-close').click();
+    const receiver = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    try {
+      const other = await receiver.newPage();
+      await other.goto(shared);
+      await other.locator('#share-accept').click();
+      await other.waitForFunction(() => location.hash === '');
+      assert.deepEqual(await current(other), d);
+    } finally {
+      await receiver.close();
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('#panel-artwork').click();
+    await dialog.waitFor();
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true,
+    );
+    await checkAccessibility(page, 'panel artwork mobile');
+    await dialog.getByRole('button', { name: 'Remove artwork', exact: true }).click();
+    await dialog.waitFor({ state: 'detached' });
+    assert.equal((await current()).panelPattern, undefined);
+    assert.equal((await current()).version, 7);
+    await page.locator('#undo').click();
+    assert.deepEqual(await current(), d);
+    assert.deepEqual(errors, []);
+    assert.ok(requests.every((r) => r.startsWith(url) || r.startsWith('blob:')));
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await context.close();
+  }
+});

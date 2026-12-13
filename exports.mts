@@ -2,6 +2,7 @@ import {
   normalizeDesign,
   inspectDesign,
   svgDocument,
+  panelPatternDefinition,
   deckPlanningWarnings,
   planningDiameter,
   legendDescription,
@@ -30,6 +31,33 @@ export function pngDimensions(raw: unknown): { width: number; height: number } {
 export function exportSvg(raw: unknown, mode: DrawingMode = 'layout'): string {
   const d = normalizeDesign(raw);
   return svgDocument(d, mode, mode === 'clearance' ? recessAdvisories(d) : []);
+}
+
+// This output contains only the decorative surface at measured physical scale.
+export function artworkSvg(raw: unknown): string {
+  const d = normalizeDesign(raw);
+  if (!d.panelPattern) throw Error('No panel artwork to export.');
+  const p = d.panel;
+  return (
+    '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="' +
+    p.width +
+    'in" height="' +
+    p.depth +
+    'in" viewBox="0 0 ' +
+    p.width +
+    ' ' +
+    p.depth +
+    '">\n' +
+    '<title>Panel artwork (not a cutting template)</title>\n' +
+    panelPatternDefinition(d) +
+    '<rect width="' +
+    p.width +
+    '" height="' +
+    p.depth +
+    '" rx="' +
+    p.radius +
+    '" fill="url(#panel-art-pattern)"/>\n</svg>\n'
+  );
 }
 
 export async function pngImage(raw: unknown, mode: DrawingMode = 'layout'): Promise<Blob> {
@@ -61,6 +89,7 @@ export async function buildPlan(
   raw: unknown,
   lib: PdfLibrary,
   units: MeasurementUnits = 'in',
+  appearancePng?: Uint8Array,
 ): Promise<Uint8Array> {
   const d = normalizeDesign(raw),
     p = d.panel;
@@ -557,6 +586,21 @@ export async function buildPlan(
     }
     schedule.y =
       paragraph(schedule.page, message, M + 7, schedule.y - 8, CONTENT - 14, 10, font, ink) - 8;
+  }
+  if (d.panelPattern) {
+    const bytes = appearancePng ?? new Uint8Array(await (await pngImage(d)).arrayBuffer());
+    const image = await doc.embedPng(bytes);
+    const preview = pageWith(
+      'Panel appearance',
+      'Decorative preview only. Not a full-size artwork print or machining template.',
+    );
+    const scale = Math.min(CONTENT / image.width, Math.max(1, preview.y - 100) / image.height);
+    preview.page.drawImage(image, {
+      x: M,
+      y: preview.y - image.height * scale,
+      width: image.width * scale,
+      height: image.height * scale,
+    });
   }
   const pages = doc.getPages();
   for (const [i, pg] of pages.entries()) {
