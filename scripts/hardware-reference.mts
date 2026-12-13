@@ -55,19 +55,21 @@ export function renderHardwareReference(): string {
       missing(p.retainerThicknessMm),
     ].join(' | '),
   );
-  const leverRows = levers.map((p) =>
-    [
-      label(p),
-      p.plateWidthMm + ' × ' + p.plateDepthMm,
-      p.plateThicknessMm,
-      missing(p.roundMountHoleDiameterMm),
-      p.upperShaftReferenceHeightMm === null
-        ? 'Unknown / variant-specific'
-        : p.upperShaftReferenceHeightMm + ' (' + p.upperShaftReference + ')',
-      missing(p.plateTopToBottomMm),
-      p.shaftThread ?? 'Unknown',
-    ].join(' | '),
-  );
+  const leverRows = levers
+    .filter((p) => p.evidence === 'manufacturer-drawing')
+    .map((p) =>
+      [
+        label(p),
+        p.plateWidthMm + ' × ' + p.plateDepthMm,
+        p.plateThicknessMm,
+        missing(p.roundMountHoleDiameterMm),
+        p.upperShaftReferenceHeightMm === null
+          ? 'Unknown / variant-specific'
+          : p.upperShaftReferenceHeightMm + ' (' + p.upperShaftReference + ')',
+        missing(p.plateTopToBottomMm),
+        p.shaftThread ?? 'Unknown',
+      ].join(' | '),
+    );
   const example = buttons.find((p) => p.id === 'seimitsu-ps-14-g');
   if (!example) throw Error('Missing worked example');
   if (assessPanelThickness(example, 19.05) !== 'outside-documented-range')
@@ -177,6 +179,32 @@ export function renderHardwareReference(): string {
     'For A03442, the illustrated standard assembly is 146.5 mm long with the handle top 86.95 mm above the plate. The PCB option is a distinct configuration. The right half-span label in the panel drawing appears inconsistent with the total round-hole center spacing, so no signed coordinates are inferred. Confirm the actual part and drawing with the manufacturer before machining.',
     '',
     'A03551 lists 70, 80 and 87 mm handle-top heights with 24, 34 and 41 mm dust covers respectively. Its illustrated 126 mm overall length is not a universal length for every shaft option. The 43.2 mm side-view dimension does not reach the lowest shaft tip; do not treat it as installed depth. Optional threaded shafts remain separate configurations.',
+    '',
+    '### Sanwa official mounting-size specifications',
+    '',
+    'These listings state a mounting size, not the overall plate dimensions. The no-plate JLF models specify two-point mounting; the flat-plate models specify a rectangular mounting size. Hole sizes, slot geometry, shaft opening and installed clearance remain unknown. The listed tilt is not a measured in-use result. All five list selectable 4/8-way operation and a separately sold ball top.',
+    '',
+    '| Model | Listed mounting size (mm) | Flat plate included | Shaft cover included | Tilt |',
+    '| --- | --- | --- | --- | --- |',
+    ...levers.flatMap((p) => {
+      const spec = p.mountingSpecification;
+      if (!spec) return [];
+      return [
+        '| ' +
+          [
+            label(p),
+            spec.crossSpanMm === null
+              ? spec.spanMm + ' (two-point)'
+              : spec.spanMm + ' × ' + spec.crossSpanMm,
+            spec.flatPlateIncluded ? 'Yes' : 'No',
+            spec.shaftCoverIncluded ? 'Yes' : 'No',
+            '±' + spec.tiltAngleDeg + '°',
+          ].join(' | ') +
+          ' |',
+      ];
+    }),
+    '',
+    'The JLX2-TPML-8YT-SK silent variant is a further research lead: its listing describes compatibility with conventional mounting dimensions but does not independently state numeric dimensions. Do not transfer this table to that variant without further evidence.',
     '',
     '## Next evidence required',
     '',

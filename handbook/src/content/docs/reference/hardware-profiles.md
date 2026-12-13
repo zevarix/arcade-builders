@@ -118,6 +118,20 @@ For A03442, the illustrated standard assembly is 146.5 mm long with the handle t
 
 A03551 lists 70, 80 and 87 mm handle-top heights with 24, 34 and 41 mm dust covers respectively. Its illustrated 126 mm overall length is not a universal length for every shaft option. The 43.2 mm side-view dimension does not reach the lowest shaft tip; do not treat it as installed depth. Optional threaded shafts remain separate configurations.
 
+### Sanwa official mounting-size specifications
+
+These listings state a mounting size, not the overall plate dimensions. The no-plate JLF models specify two-point mounting; the flat-plate models specify a rectangular mounting size. Hole sizes, slot geometry, shaft opening and installed clearance remain unknown. The listed tilt is not a measured in-use result. All five list selectable 4/8-way operation and a separately sold ball top.
+
+| Model | Listed mounting size (mm) | Flat plate included | Shaft cover included | Tilt |
+| --- | --- | --- | --- | --- |
+| [Sanwa Denshi JLF-TP-8Y](https://www.sanwa-d.shop/shopdetail/000000000101/) | 65 (two-point) | No | No | ±8.5° |
+| [Sanwa Denshi JLF-TP-8Y-SK](https://www.sanwa-d.shop/shopdetail/000000000102/) | 65 (two-point) | No | Yes | ±8.5° |
+| [Sanwa Denshi JLF-TP-8YT](https://www.sanwa-d.shop/shopdetail/000000000100/) | 85 × 40 | Yes | No | ±8.5° |
+| [Sanwa Denshi JLF-TP-8YT-SK](https://www.sanwa-d.shop/shopdetail/000000000097/) | 85 × 40 | Yes | Yes | ±8.5° |
+| [Sanwa Denshi JLX2-TP-8YT-SK](https://www.sanwa-d.shop/shopdetail/000000000105/) | 85 × 40 | Yes | Yes | ±8.5° |
+
+The JLX2-TPML-8YT-SK silent variant is a further research lead: its listing describes compatibility with conventional mounting dimensions but does not independently state numeric dimensions. Do not transfer this table to that variant without further evidence.
+
 ## Next evidence required
 
 Record the exact SKU and revision of the physical part, instrument resolution, measured flange/retainer and plate pattern, effective panel thickness, connector and wiring space, and an actual sample fit. Keep independent measurements separate from manufacturer callouts. See [hardware selection](../../build/hardware/) and [mounting clearances](../../build/panel-and-mounting/).

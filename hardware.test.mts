@@ -22,7 +22,7 @@ const lever = (id: string): LeverProfile => {
 
 void test('manufacturer catalog retains source identity and explicit unknowns', () => {
   validateCatalog(hardwareCatalog);
-  assert.equal(hardwareCatalog.profiles.length, 26);
+  assert.equal(hardwareCatalog.profiles.length, 31);
   assert.ok(
     hardwareCatalog.profiles.every(
       (p) =>
@@ -60,6 +60,11 @@ void test('manufacturer catalog retains source identity and explicit unknowns', 
       'seimitsu-ls-58-01-ss',
       'il-a03442',
       'il-a03551',
+      'sanwa-jlf-tp-8y',
+      'sanwa-jlf-tp-8y-sk',
+      'sanwa-jlf-tp-8yt',
+      'sanwa-jlf-tp-8yt-sk',
+      'sanwa-jlx2-tp-8yt-sk',
     ],
   );
 });
@@ -438,4 +443,60 @@ void test('panel mounting callouts reject invalid shapes, widths and spans', () 
   assert.throws(() => validateCatalog(withLever({ ...p, shaftOpeningDiameterMm: 100 })));
   assert.throws(() => validateCatalog(withLever({ ...p, roundMountHoleDiameterMm: 8 })));
   assert.throws(() => validateCatalog(withLever({ ...p, upperShaftReferenceHeightMm: null })));
+});
+
+void test('Sanwa lever specifications preserve mounting size separately from unknown drilling geometry', () => {
+  for (const [model, listing, plate, cover, span, cross] of [
+    ['jlf-tp-8y', '000000000101', false, false, 65, null],
+    ['jlf-tp-8y-sk', '000000000102', false, true, 65, null],
+    ['jlf-tp-8yt', '000000000100', true, false, 85, 40],
+    ['jlf-tp-8yt-sk', '000000000097', true, true, 85, 40],
+    ['jlx2-tp-8yt-sk', '000000000105', true, true, 85, 40],
+  ] as const) {
+    const p = lever('sanwa-' + model);
+    assert.equal(p.evidence, 'manufacturer-specification');
+    assert.equal(p.source.page, null);
+    assert.equal(p.source.revision, null);
+    assert.equal(p.source.url, 'https://www.sanwa-d.shop/shopdetail/' + listing + '/');
+    assert.deepEqual(p.mountingSpecification, {
+      spanMm: span,
+      crossSpanMm: cross,
+      flatPlateIncluded: plate,
+      shaftCoverIncluded: cover,
+      tiltAngleDeg: 8.5,
+      modes: [4, 8],
+      ballIncluded: false,
+    });
+    for (const v of [
+      p.plateWidthMm,
+      p.plateDepthMm,
+      p.plateThicknessMm,
+      p.roundMountHoleDiameterMm,
+      p.shaftOpeningDiameterMm,
+      p.upperShaftReferenceHeightMm,
+      p.plateTopToBottomMm,
+      p.shaftThread,
+      p.completeMountPattern,
+      p.installedDepthMm,
+    ])
+      assert.equal(v, null);
+  }
+});
+
+void test('listing-only levers cannot invent a plate or a qualified mounting template', () => {
+  const p = lever('sanwa-jlf-tp-8y');
+  const spec = required(p.mountingSpecification);
+  const one = (profile: LeverProfile): HardwareCatalog => ({
+    version: 2,
+    units: 'mm',
+    profiles: [profile],
+  });
+  for (const bad of [
+    { ...p, plateWidthMm: 85 },
+    { ...p, shaftOpeningDiameterMm: 24 },
+    { ...p, mountingSpecification: { ...spec, spanMm: 0 } },
+    { ...p, mountingSpecification: { ...spec, crossSpanMm: 40 } },
+    { ...p, mountingSpecification: { ...spec, tiltAngleDeg: 90 } },
+  ])
+    assert.throws(() => validateCatalog(one(bad)));
 });
