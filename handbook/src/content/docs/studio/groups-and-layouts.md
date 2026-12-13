@@ -1,0 +1,36 @@
+---
+title: "Groups and layout presets"
+description: "Preserve spacing and preview classic arrangements."
+sidebar:
+  order: 3
+---
+
+Groups let you move several controls together without changing their relative positions. They are useful for a six-button cluster, a navigation cluster or an entire player's controls.
+
+## Make and move a group
+
+1. Select an ungrouped component.
+2. Click **+ Group** in the Groups inspector and give it a meaningful name.
+3. Check the other components that belong to it. Unchecking removes membership without moving or deleting that component. A control can belong to one group at a time.
+4. Drag any member to move the whole arrangement. Arrow keys and the selected member's X/Y fields also move the group. The group translates together when it hits a panel edge; it is never squeezed to fit.
+5. **Ungroup all** removes the group relationship, not the controls.
+
+You can change the color or diameter of one member independently. Group outlines are editor aids and are omitted from exported drawings. If a group is too large for a resized panel, it cannot move on an axis where it cannot fit.
+
+## Layout presets
+
+Select a group with two or more action buttons, then choose **Layout**. Preview a preset, adjust spacing if needed, and explicitly apply it. Cancel leaves the design unchanged.
+
+| Preset | Action buttons |
+| --- | --- |
+| Straight, Curved | 2–12 |
+| Staggered, Capcom USA Street Fighter | 6 |
+| Sega P1, Sega P2, Hori transition | 6 or 8 |
+| Taito Vewlix | 6, 7 or 8 |
+| Mortal Kombat | 5 or 6 |
+
+Only action buttons in the selected group are realigned. Joysticks and auxiliary buttons remain in place. Slot assignment follows the existing document component order, not an input-binding table. Unsupported counts are disabled. The preview flags new conflicts; an arrangement that overlaps its own visible buttons or cannot fit the panel cannot be applied.
+
+Slagcoin-derived presets expose reference pitches; altering either value scales that axis. See [layout geometry](../../reference/layouts/) for source links and limits. The five-button Mortal Kombat arrangement has a central Block position; the six-button variant adds Run below-left.
+
+Save JSON to preserve both positions and group membership.

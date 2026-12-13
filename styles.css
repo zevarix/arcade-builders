@@ -84,3 +84,7 @@ footer{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin
 .layout-feedback.problem{color:var(--ink);background:var(--amber-bg);padding:8px;border-radius:5px}
 .layout-dialog-actions{justify-content:flex-end;margin-top:14px}
 @media(pointer:coarse){#layout-dialog button,#layout-dialog select,#layout-dialog input,.group-inspector #group-layout{min-height:44px}}
+
+/* Keep documentation reachable on both desktop and mobile. */
+.sidebar nav .handbook-link{margin-top:6px;background:transparent;border:1px solid var(--side-line)}
+@media(max-width:850px){.sidebar nav{display:block;grid-column:1/-1}.sidebar nav a[aria-current="page"]{display:none}.sidebar nav .handbook-link{display:inline-block;margin:0;padding:6px 12px}}

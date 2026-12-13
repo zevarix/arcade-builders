@@ -1,0 +1,20 @@
+import {cp, mkdir, stat} from 'node:fs/promises';
+import {resolve, dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+const output=resolve(process.argv[2]||'_site');
+const assets=[
+  'index.html','app.mjs','model.mjs','exports.mjs','styles.css','.nojekyll','LICENSE',
+  'vendor/themes.css','vendor/themes.mjs','vendor/THEMES-LICENSE','vendor/THEMES-CREDITS.md',
+  'vendor/pdf-lib.min.js','vendor/PDF-LIB-LICENSE.md','vendor/PDF-LIB-DEPENDENCY-LICENSES.md',
+  'brand/web/logo-full-color.webp','brand/social-preview.jpg'
+];
+if(!(await stat(resolve(root,'handbook/dist/index.html'))).isFile())throw Error('Build handbook first');
+await mkdir(output,{recursive:false}); // Fail closed instead of reusing a stale deployment directory.
+for(const asset of assets){
+  const destination=resolve(output,asset);
+  await mkdir(dirname(destination),{recursive:true});
+  await cp(resolve(root,asset),destination);
+}
+await cp(resolve(root,'handbook/dist'),resolve(output,'docs'),{recursive:true});
+console.log('Assembled editor and handbook: '+output);

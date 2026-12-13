@@ -1,0 +1,31 @@
+---
+title: "Saving and exporting"
+description: "Resume sessions and create useful workshop documents."
+sidebar:
+  order: 4
+---
+
+The studio saves the current design automatically in browser storage. It reports whether the most recent committed edit was saved. That is convenient for daily work but is not a cloud backup.
+
+## Keep a portable project
+
+Click **Save JSON** and store the file with your project. Open it later using **Open design**. The file contains panel geometry, controls and groups. Older version-one files without group metadata can still be opened.
+
+Only one active local design is retained per browser and origin. Private browsing, clearing site data, using a different browser, or changing from a GitHub Pages address to a custom domain may isolate or erase local saves. Multiple open tabs share the save; the last committed edit wins. Keep separate JSON files when working on several designs.
+
+## Choose an export
+
+| Format | What it contains | Use |
+| --- | --- | --- |
+| JSON | Editable design data | Back up, share and reopen |
+| SVG | Vector panel geometry at physical dimensions | Drawing and further editing |
+| PNG | Raster preview, 3,000 px longest edge | Share a design |
+| PDF | US Letter plan, scaled overview, parts count, hole coordinates and warnings | Review and transfer measurements |
+
+The selected canvas view determines the SVG and PNG drawing style. The PDF is a separate top-panel plan, not a complete enclosure cut list. Some labels outside its built-in font's supported character set may show replacement characters; original labels remain in JSON and SVG.
+
+## Before printing or cutting
+
+Open the SVG in software that honors its physical dimensions. Disable fit-to-page scaling if printing at actual size, measure a known span with a ruler, and check both axes. Large panels may require a print shop or tiled printing. The PDF overview is scaled to fit its page; use its numeric schedule.
+
+Export before cutting, after the final dry fit, and after changes made during assembly. Never let a printed drawing outrank a measured physical component.

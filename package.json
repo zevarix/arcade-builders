@@ -8,7 +8,8 @@
     "start": "node scripts/serve.mjs",
     "test": "node --test model.test.mjs exports.test.mjs",
     "test:browser": "node --test browser.test.mjs",
-    "test:all": "npm test && npm run test:browser"
+    "test:all": "npm test && npm run test:browser",
+    "test:handbook": "node --test scripts/test-handbook.mjs"
   },
   "devDependencies": {
     "pdf-lib": "1.17.1",

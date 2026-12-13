@@ -1,0 +1,33 @@
+/* Adapt the pinned Zevarix Themes NES semantic palette to Starlight.
+   Source: zevarix/themes@172b5412ed1ab8e362e85dbe1b5ce330d06aaef0.
+   Full upstream attribution remains in ../../../vendor at repository root. */
+:root {
+  --sl-font: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --sl-color-white:#f0f0ec;
+  --sl-color-gray-1:#e5e5e1;
+  --sl-color-gray-2:#adadad;
+  --sl-color-gray-3:#9c9c9c;
+  --sl-color-gray-4:#4d4d4d;
+  --sl-color-gray-5:#3a3a3a;
+  --sl-color-gray-6:#232323;
+  --sl-color-black:#161616;
+  --sl-color-accent-low:#3d2322;
+  --sl-color-accent:#f0524f;
+  --sl-color-accent-high:#ffb7b4;
+}
+:root[data-theme='light'] {
+  --sl-color-white:#191919;
+  --sl-color-gray-1:#333333;
+  --sl-color-gray-2:#4c4c4c;
+  --sl-color-gray-3:#666666;
+  --sl-color-gray-4:#b3b3ae;
+  --sl-color-gray-5:#cfcfcb;
+  --sl-color-gray-6:#e8e8e6;
+  --sl-color-gray-7:#f7f7f4;
+  --sl-color-black:#f7f7f4;
+  --sl-color-accent-low:#fbeae9;
+  --sl-color-accent:#bc2322;
+  --sl-color-accent-high:#821916;
+}
+.site-title img{background:#0b1020;padding:3px;border-radius:5px;max-width:110px;object-fit:contain;}
+.sl-markdown-content img{height:auto;}

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 320" role="img" aria-labelledby="title desc">
+<title id="title">Conceptual controller mounting cross section</title><desc id="desc">A button flange above a top panel, a retaining nut and switch below. A joystick shaft through the panel and a mounting plate under it, with wiring and a base below. Not to scale.</desc>
+<rect width="880" height="320" rx="14" fill="#f5f3ee"/><g font-family="Arial,sans-serif" font-size="15" fill="#202020">
+<text x="24" y="29" font-weight="bold">MOUNTING STACK · CONCEPT ONLY · NOT TO SCALE</text>
+<rect x="56" y="118" width="768" height="34" rx="2" fill="#b96b42" stroke="#503525"/><path d="M60 128H820M60 140H820" stroke="#8a4829" opacity=".6"/>
+<rect x="56" y="271" width="768" height="16" fill="#b96b42" stroke="#503525"/>
+<g stroke="#222" stroke-width="2"><rect x="179" y="102" width="115" height="16" rx="5" fill="#30343b"/><rect x="194" y="88" width="85" height="17" rx="8" fill="#e64042"/><rect x="211" y="118" width="51" height="82" fill="#ddd"/><rect x="188" y="152" width="97" height="17" rx="3" fill="#8f969e"/><rect x="208" y="200" width="57" height="25" rx="4" fill="#30343b"/><path d="M220 226v18m32-18v18" stroke="#ad782b" stroke-width="5"/>
+<rect x="604" y="100" width="92" height="18" rx="6" fill="#30343b"/><rect x="642" y="60" width="16" height="151" rx="5" fill="#a2aab0"/><circle cx="650" cy="49" r="26" fill="#e64042"/><rect x="576" y="153" width="148" height="14" rx="3" fill="#7f8991"/><rect x="603" y="167" width="94" height="66" rx="6" fill="#30343b"/><path d="M620 233v18m60-18v18" stroke="#ad782b" stroke-width="4"/></g>
+<g fill="none" stroke="#424242" stroke-width="1.4"><path d="M178 108H100V77"/><path d="M188 160H100V188"/><path d="M210 215H100V248"/><path d="M655 80H770V60"/><path d="M724 160H790V187"/><path d="M698 230H790V250"/></g>
+<text x="65" y="69">Flange</text><text x="66" y="204">Nut</text><text x="64" y="263">Switch / terminals</text><text x="700" y="53">Shaft height</text><text x="732" y="202">Mounting plate</text><text x="722" y="264">Travel / wire space</text>
+<text x="369" y="111">Finished top</text><text x="359" y="143" fill="#fff" font-weight="bold">Panel stack</text><text x="339" y="279" fill="#fff">Removable base</text><text x="319" y="203" font-weight="bold">Check installed depth</text><path d="M438 156V267" stroke="#202020" stroke-width="1.5" stroke-dasharray="4 4"/><path d="m433 162 5-6 5 6m-10 99 5 6 5-6" fill="none" stroke="#202020"/>
+</g></svg>

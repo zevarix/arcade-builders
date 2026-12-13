@@ -15,3 +15,9 @@ This is an independent public project, not part of Retro Distro. GitHub issues a
 ## Validation
 
 Run npm test and npm run test:browser. Browser tests use Playwright; the runtime has no external network dependencies; PDF-Lib is a pinned local vendor asset. Verify user-visible workflows and mobile layout. Do not claim validation that was not run.
+
+## Handbook
+
+- Update relevant Starlight pages when user-facing behavior changes.
+- Attribute research and prefer current model-specific documentation to historic advice. Do not copy third-party artwork or prose.
+- Run the handbook build and browser link/search tests for both deployment bases when changing the handbook or deployment. See handbook/README.md.

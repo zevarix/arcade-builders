@@ -6,6 +6,8 @@
 
 Design your own arcade controller before cutting the wood.
 
+Read the [Arcade Builders Handbook](https://zevarix.github.io/arcade-builders/docs/) for the studio interface, controller construction, wiring, finishes, cabinet planning and our source register.
+
 The intended public home is `arcade.builders`. Use the GitHub Pages address above until DNS and HTTPS are verified.
 
 Arcade Builders is a local-first, static web application for measured top-down controller layouts. It begins with a single-player, six-button fight stick designed to be portable or dockable. The enclosure and controls are independent editable geometry, not an image.
@@ -34,6 +36,18 @@ Open the localhost URL printed by the server. The app is static HTML, CSS and ES
     npm ci
     npx playwright install chromium
     npm run test:browser
+
+## Handbook
+
+The Starlight project is in handbook/. It builds separately from the editor and shares the same GitHub Pages deployment. Use Node 22.23.4 or newer and install its pinned lockfile:
+
+    npm --prefix handbook ci
+    npm --prefix handbook run dev
+    npm --prefix handbook run build
+
+The default handbook base is /arcade-builders/docs. For a custom-domain deployment set HANDBOOK_SITE and HANDBOOK_BASE to the intended origin and /docs. Use npm run test:handbook after building and ensure the studio's dependencies and Playwright Chromium are installed. The production workflow assembles the existing editor and handbook/dist without relocating the editor or its browser storage.
+
+All guides are original writing. Historical and current evidence is tracked in the handbook research register; reference diagrams are linked, not copied.
 
 ## PDF and PNG exports
 

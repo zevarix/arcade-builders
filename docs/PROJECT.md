@@ -22,3 +22,7 @@ GitHub issues own implementation and acceptance. GitHub Pages is the public stat
 Arcade Builders is the product name. The intended public domain is `arcade.builders`; GitHub Pages remains the initial deployment target. Existing design JSON and storage keys remain compatible. A change of web origin requires JSON export/import to move browser-local designs.
 
 The core editor and exports remain free and account-free. The owner intends to recover about $40 per year for domain renewal through unobtrusive, transparent, project-relevant support or sponsorship. Ads must never obscure the canvas, gate editing or downloads, or appear inside exported plans. No advertising service or tracking is enabled by this decision; provider selection, hosting compatibility and privacy review belong to issue #4.
+
+## Public handbook
+
+The Starlight handbook is independently built under handbook/ and served under /docs/ beside the existing editor. Separate software usage from physical building guidance. Prefer current manufacturer documentation and verified measurements to historical or subjective advice. Attribute sources and retain a research register. Keep physical instructions provisional until qualified. The site is static and does not accept untrusted markup at runtime.

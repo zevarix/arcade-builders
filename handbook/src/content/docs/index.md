@@ -1,0 +1,32 @@
+---
+title: "Arcade Builders Handbook"
+description: "Learn the editor and plan a real arcade build."
+sidebar:
+  order: 0
+---
+
+Welcome to Arcade Builders. This handbook connects a free, browser-based controller design studio with the practical work of making a controller you can actually play.
+
+[Open the controller studio](../)
+
+## Choose your path
+
+| I want to… | Start here |
+| --- | --- |
+| Design my first controller | [Your first project](start/first-project/) |
+| Move, group and arrange controls | [Groups and presets](studio/groups-and-layouts/) |
+| Save a design or make a workshop plan | [Saving and exporting](studio/saving-and-exporting/) |
+| Choose physical parts | [Hardware selection](build/hardware/) |
+| Build a wooden enclosure | [Panel and mounting](build/panel-and-mounting/) |
+| Wire a USB controller | [Electronics and wiring](build/wiring/) |
+| Plan a full-size arcade | [Cabinet design](cabinet/planning/) |
+
+:::caution[Design drawings are not qualified machining instructions]
+The studio models the top panel and visible control envelopes. It does not yet calculate mounting-plate bolt patterns, concealed hardware clearance, structural strength, complete cabinet cut lists or electrical circuits. Always verify your own parts.
+:::
+
+## What makes this handbook different?
+
+We explain the software and the workshop decisions together. Every physical recommendation should be traceable to a measurement, a manual, a qualified source or a clearly labeled example. We distinguish historic arcade practice from current products. Begin with a testable controller rather than buying or cutting an entire cabinet at once.
+
+Our inspiration includes [Slagcoin's joystick guide](https://www.slagcoin.com/joystick.html), its cited community and manufacturer sources, and contemporary documentation for control boards. See the [research and attribution register](reference/sources/) for what has been reviewed and what remains open.
