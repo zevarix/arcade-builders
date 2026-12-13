@@ -9,6 +9,8 @@ Welcome to Arcade Builders. This handbook connects a free, browser-based control
 
 [Open the controller studio](../)
 
+Arcade Builders is an independent open-source project maintained by [Peder Klockmann](https://www.pederklockmann.com/), part of the [Zevarix Studios](https://zevarix.com/) project ecosystem.
+
 ## Choose your path
 
 | I want to… | Start here |
