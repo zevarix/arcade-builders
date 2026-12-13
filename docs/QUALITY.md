@@ -12,7 +12,7 @@ Measure actual static assets rather than enforce unstable shared-runner timing: 
 
 ## Property-based testing
 
-The pinned fast-check development dependency exercises the real model and export
+The real fuzz suite is model.fuzz.test.ts (native ESM under the root package); the current OpenSSF detector recognizes .ts but not .mts. All compiler, lint and CI checks apply to it. The pinned fast-check development dependency exercises the real model and export
 code with generated valid designs, arbitrary JSON, malformed nested values,
 group translations and membership changes, layout geometry, and Unicode/XML
 edge cases. It runs seven properties at 300 successful generated cases each, plus

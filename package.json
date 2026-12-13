@@ -6,7 +6,7 @@
   "description": "Measured SVG arcade controller planner",
   "scripts": {
     "start": "npm run build:editor && node scripts/serve.mts",
-    "test": "npm run typecheck && node --test model.test.mts exports.test.mts site-health.test.mts model.fuzz.test.mts",
+    "test": "npm run typecheck && node --test model.test.mts exports.test.mts site-health.test.mts model.fuzz.test.ts",
     "test:browser": "npm run build:editor && node --test browser.test.mts",
     "test:all": "npm test && npm run test:browser",
     "test:handbook": "npm run build:editor && node --test scripts/test-handbook.mts",
@@ -19,7 +19,7 @@
     "test:coverage": "npm run build:editor && node --test --experimental-test-coverage --test-coverage-include='.build/editor/model.mjs' --test-coverage-include='.build/editor/exports.mjs' --test-coverage-lines=95 --test-coverage-branches=84 --test-coverage-functions=95 model.test.mts exports.test.mts",
     "check:site": "npm run build:editor && node scripts/site-health.mts",
     "check:sources": "npm run build:editor && node scripts/site-health.mts --sources",
-    "test:fuzz": "npm run build:editor && node --test model.fuzz.test.mts"
+    "test:fuzz": "npm run build:editor && node --test model.fuzz.test.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

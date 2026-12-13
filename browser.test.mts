@@ -693,6 +693,9 @@ void test('imported Unicode labels produce parseable SVG and preserve original J
       mimeType: 'application/json',
       buffer: Buffer.from(JSON.stringify(design)),
     });
+    await page.waitForFunction(
+      () => document.getElementById('status')?.textContent === 'Design imported.',
+    );
     await page.locator('#part-list').selectOption('b1');
     assert.equal(component(await stored(page), 'b1').label, label);
     for (const mode of ['layout', 'drill']) {

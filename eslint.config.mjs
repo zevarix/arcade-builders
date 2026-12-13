@@ -23,7 +23,7 @@ export default defineConfig(
     languageOptions: { globals: globals.node },
   },
   {
-    files: ['**/*.mts', 'handbook/astro.config.ts', 'handbook/src/**/*.ts'],
+    files: ['**/*.mts', '*.test.ts', 'handbook/astro.config.ts', 'handbook/src/**/*.ts'],
     extends: [
       js.configs.recommended,
       tseslint.configs.recommendedTypeChecked,
