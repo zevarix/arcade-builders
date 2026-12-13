@@ -1,6 +1,7 @@
-import { normalizeDesign, designFileStem, svgDocument, inspectDesign } from '../model.mjs';
+import { normalizeDesign, designFileStem, inspectDesign } from '../model.mjs';
 import type { DrawingMode, MeasurementUnits } from '../model.mjs';
-import { pngImage, buildPlan } from '../exports.mjs';
+import { pngImage, buildPlan, exportSvg } from '../exports.mjs';
+import { recessAdvisories } from '../hardware/recess-advice.mjs';
 
 interface ZipEntry {
   name: string;
@@ -98,11 +99,11 @@ export async function buildArchive(
     { mode: 'layout', role: 'Appearance drawing' },
     { mode: 'drill', role: 'Provisional circular openings' },
   ];
-  if (snapshot.parts.some((p) => p.underside !== undefined))
+  if (snapshot.parts.some((p) => p.underside !== undefined) || recessAdvisories(snapshot).length)
     views.push({ mode: 'clearance', role: 'Measured underside projection, not cuts' });
   for (const { mode, role } of views) {
     const name = stem + '-' + mode;
-    add(name + '.svg', utf8.encode(svgDocument(snapshot, mode)), role + ' (SVG)');
+    add(name + '.svg', utf8.encode(exportSvg(snapshot, mode)), role + ' (SVG)');
     add(
       name + '.png',
       new Uint8Array(await (await pngImage(snapshot, mode)).arrayBuffer()),
@@ -122,7 +123,7 @@ export async function buildArchive(
     files,
     visibleWarnings: inspectDesign(snapshot).length,
     limitations:
-      'Planning references only. Confirm actual hardware, mounting features, underside clearance and print scale. No physical fit qualification. Clearance views are included when measured footprints exist.',
+      'Planning references only. Confirm actual hardware, mounting features, underside clearance and print scale. No physical fit qualification. Clearance views are included when measured footprints or recess advisories exist.',
   };
   entries.push({
     name: 'manifest.json',

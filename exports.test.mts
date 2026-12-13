@@ -8,8 +8,9 @@ import {
   createPart,
   setUndersideEnvelope,
   setDesignTitle,
+  svgDocument,
 } from './.build/editor/model.mjs';
-import { buildPlan, pngDimensions } from './.build/editor/exports.mjs';
+import { buildPlan, pngDimensions, exportSvg } from './.build/editor/exports.mjs';
 import { applyDeckReference } from './.build/editor/hardware/deck-profiles.mjs';
 import { applyButtonProfile } from './.build/editor/hardware/button-profiles.mjs';
 void test('PNG dimensions preserve aspect ratio and bound maximum size', () => {
@@ -230,4 +231,36 @@ void test('stored ZIP writer produces independently readable files and rejects u
     /duplicate/,
   );
   assert.throws(() => storeZip([]), /count/);
+});
+
+void test('recess notes appear in clearance exports and PDF but not drilling geometry', async () => {
+  const source = applyButtonProfile(defaultDesign(), 'b1', 'sanwa-obsf-30');
+  const view = exportSvg(source, 'clearance');
+  assert.match(view, /data-recess-advice="b1"/);
+  assert.match(view, /R 15\.15 mm/);
+  assert.match(view, /Forstner bit/);
+  assert.match(view, /NOT CUTS/);
+  assert.equal(exportSvg(source, 'drill'), svgDocument(source, 'drill'));
+  assert.equal(exportSvg(source, 'layout'), svgDocument(source, 'layout'));
+  assert.equal(exportSvg(defaultDesign(), 'clearance'), svgDocument(defaultDesign(), 'clearance'));
+  const doc = await pdf.PDFDocument.load(await buildPlan(source, pdf, 'in'));
+  const contents: string[] = [];
+  for (const page of doc.getPages()) {
+    const streams = page.node.Contents();
+    const objects =
+      streams instanceof pdf.PDFArray
+        ? streams.asArray().map((entry) => doc.context.lookup(entry))
+        : [streams];
+    for (const stream of objects)
+      if (stream instanceof pdf.PDFRawStream) {
+        const operators = Buffer.from(pdf.decodePDFRawStream(stream).decode()).toString('ascii');
+        for (const match of operators.matchAll(/<([a-f0-9]+)> Tj/gi))
+          contents.push(Buffer.from(match[1] ?? '', 'hex').toString('latin1'));
+      }
+  }
+  const text = contents.join(' ');
+  assert.match(text, /Recess advisory \(not a cut\)/);
+  assert.match(text, /Minimum local reduction by arithmetic: 15\.15 mm/);
+  assert.match(text, /Forstner bit/);
+  assert.match(text, /remaining material strength are unverified/);
 });

@@ -130,6 +130,8 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.equal(link.pathname, mount + '/');
     assert.ok(link.hash.startsWith('#design=v1.'));
     await page.locator('#share-close').click();
+    const adviceModule = await page.request.get(origin + mount + '/hardware/recess-advice.mjs');
+    assert.equal(adviceModule.status(), 200);
     const archiveModule = await page.request.get(origin + mount + '/editor/archive.mjs');
     assert.equal(archiveModule.status(), 200);
     const sharedModeCss = await page.request.get(origin + mount + '/vendor/mode-control.css');
