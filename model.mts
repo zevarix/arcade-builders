@@ -636,7 +636,14 @@ const xmlEntities: Readonly<Record<string, string>> = Object.freeze({
   '"': '&quot;',
   "'": '&apos;',
 });
-const esc = (s: unknown): string => String(s).replace(/[&<>"']/g, (c) => xmlEntities[c] ?? c);
+// JSON permits lone surrogate code units and noncharacters that XML 1.0
+// cannot represent. Preserve the saved label, but replace those code points in
+// the exported drawing before escaping markup. The Unicode flag keeps valid
+// supplementary characters (including emoji) intact.
+const esc = (s: unknown): string =>
+  String(s)
+    .replace(/[\uD800-\uDFFF\uFFFE\uFFFF]/gu, '\uFFFD')
+    .replace(/[&<>"']/g, (c) => xmlEntities[c] ?? c);
 export function svgDocument(raw: unknown, mode: DrawingMode = 'layout'): string {
   const d = normalizeDesign(raw),
     p = d.panel,

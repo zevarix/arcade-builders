@@ -2,6 +2,13 @@
 
 ![Arcade Builders banner](brand/banner-original.png)
 
+[![Validate](https://github.com/zevarix/arcade-builders/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/zevarix/arcade-builders/actions/workflows/validate.yml)
+[![Cross-browser quality](https://github.com/zevarix/arcade-builders/actions/workflows/quality-matrix.yml/badge.svg?branch=main)](https://github.com/zevarix/arcade-builders/actions/workflows/quality-matrix.yml)
+[![OpenSSF Scorecard analysis](https://github.com/zevarix/arcade-builders/actions/workflows/scorecard.yml/badge.svg?branch=main)](https://github.com/zevarix/arcade-builders/actions/workflows/scorecard.yml)
+[![License: MIT](https://img.shields.io/github/license/zevarix/arcade-builders)](LICENSE)
+[![Language: TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)](docs/TYPESCRIPT.md)
+[![Discussions](https://img.shields.io/badge/community-discussions-0e8a16?logo=github)](https://github.com/zevarix/arcade-builders/discussions)
+
 [Open the controller studio on GitHub Pages](https://zevarix.github.io/arcade-builders/).
 
 Design your own arcade controller before cutting the wood.

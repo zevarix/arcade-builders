@@ -22,7 +22,7 @@ Only one active local design is retained per browser and origin. Private browsin
 | PNG | Raster preview, 3,000 px longest edge | Share a design |
 | PDF | US Letter plan, scaled overview, parts count, hole coordinates and warnings | Review and transfer measurements |
 
-The selected canvas view determines the SVG and PNG drawing style. The PDF is a separate top-panel plan, not a complete enclosure cut list. Some labels outside its built-in font's supported character set may show replacement characters; original labels remain in JSON and SVG.
+The selected canvas view determines the SVG and PNG drawing style. The PDF is a separate top-panel plan, not a complete enclosure cut list. Some labels outside its built-in font's supported character set may show replacement characters; original labels remain in JSON. SVG and PNG retain valid Unicode labels, but replace code points that cannot be represented in valid XML.
 
 ## Before printing or cutting
 

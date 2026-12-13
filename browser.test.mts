@@ -678,3 +678,48 @@ void test('default editor light and dark accessibility, including the layout dia
     await context.close();
   }
 });
+
+void test('imported Unicode labels produce parseable SVG and preserve original JSON', async () => {
+  const { page, errors } = await open();
+  try {
+    const label = 'Emoji 🙂 & <script> \uD800 \uFFFE';
+    await page.locator('#part-list').selectOption('b1');
+    const initial = page.waitForEvent('download');
+    await page.locator('#save').click();
+    const design = parseDesign(await readFile(await (await initial).path(), 'utf8'));
+    component(design, 'b1').label = label;
+    await page.locator('#file').setInputFiles({
+      name: 'unicode.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(design)),
+    });
+    await page.locator('#part-list').selectOption('b1');
+    assert.equal(component(await stored(page), 'b1').label, label);
+    for (const mode of ['layout', 'drill']) {
+      await page.locator('#view').selectOption(mode);
+      const ready = page.waitForEvent('download');
+      await page.locator('#export').click();
+      const svg = await readFile(await (await ready).path(), 'utf8');
+      const parsed = await page.evaluate((source) => {
+        const doc = new DOMParser().parseFromString(source, 'image/svg+xml');
+        return {
+          errors: doc.querySelectorAll('parsererror').length,
+          scripts: doc.querySelectorAll('script').length,
+          label: doc.querySelector('[data-part="b1"] title')?.textContent,
+        };
+      }, svg);
+      assert.deepEqual(parsed, {
+        errors: 0,
+        scripts: 0,
+        label: 'Emoji 🙂 & <script> \uFFFD \uFFFD',
+      });
+    }
+    assert.equal(component(await stored(page), 'b1').label, label);
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await page.close();
+  }
+});
