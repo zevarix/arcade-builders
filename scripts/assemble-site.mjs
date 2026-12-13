@@ -1,6 +1,7 @@
 import {cp, mkdir, stat} from 'node:fs/promises';
 import {resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {writeDiscovery} from './discovery.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const output=resolve(process.argv[2]||'_site');
 const assets=[
@@ -17,4 +18,6 @@ for(const asset of assets){
   await cp(resolve(root,asset),destination);
 }
 await cp(resolve(root,'handbook/dist'),resolve(output,'docs'),{recursive:true});
+await cp(resolve(root,'public/design.schema.json'),resolve(output,'design.schema.json'));
+await writeDiscovery(output);
 console.log('Assembled editor and handbook: '+output);
