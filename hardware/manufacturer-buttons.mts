@@ -13,17 +13,28 @@ const unknownEnvelope = {
 } as const;
 
 function sanwa(
-  model: 'OBSF-24' | 'OBSF-30' | 'OBSN-24' | 'OBSN-30',
+  model:
+    | 'OBSF-24'
+    | 'OBSF-30'
+    | 'OBSN-24'
+    | 'OBSN-30'
+    | 'OBSFE-24'
+    | 'OBSFE-30'
+    | 'OBSF-30RG'
+    | 'OBSC-30'
+    | 'OBSJ-30',
   listing: string,
   mounting: ButtonProfile['mounting'],
   holeDiameterMm: number,
   maximumThicknessMm: number,
+  switchDescription = 'SW-68 (as specified on the official standard-model listing)',
+  reviewedOn = '2026-12-12',
 ): ButtonProfile {
   const source: ManufacturerEvidence = {
     url: 'https://www.sanwa-d.shop/shopdetail/' + listing + '/',
     title: model + ' — Sanwa Denshi official product listing',
     page: null,
-    reviewedOn: '2026-12-12',
+    reviewedOn,
     revision: null,
   };
   return {
@@ -44,7 +55,7 @@ function sanwa(
     bodyThread: null,
     flangeSeatToBodyEndMm: null,
     panelThicknessMm: { min: null, max: maximumThicknessMm },
-    switchDescription: 'SW-68 (as specified on the official standard-model listing)',
+    switchDescription,
     unresolved: [
       'Minimum panel thickness and actual clip seating or thread engagement.',
       'Flange, cap, body, retainer and installed switch/connector dimensions.',
@@ -58,6 +69,20 @@ export const sanwaButtonProfiles: readonly ButtonProfile[] = [
   sanwa('OBSF-30', '000000000109', 'snap-in', 30, 3.9),
   sanwa('OBSN-24', '000000000179', 'threaded', 24, 5),
   sanwa('OBSN-30', '000000000178', 'threaded', 30, 5),
+  // Verify each variant separately; neither appearance nor family establishes its limits.
+  sanwa('OBSFE-24', '000000000112', 'snap-in', 24, 3.9, 'SW-68; elastomer cap', '2026-12-13'),
+  sanwa('OBSFE-30', '000000000111', 'snap-in', 30, 3.9, 'SW-68; elastomer cap', '2026-12-13'),
+  sanwa(
+    'OBSF-30RG',
+    '000000000180',
+    'snap-in',
+    30,
+    3.7,
+    'RG-SG (official high-life switch listing)',
+    '2026-12-13',
+  ),
+  sanwa('OBSC-30', '000000000177', 'snap-in', 30, 3.9, 'SW-68; clear cap/body', '2026-12-13'),
+  sanwa('OBSJ-30', '000000000174', 'snap-in', 30, 3.9, 'SW-68; metallic finish', '2026-12-13'),
 ];
 
 interface LorenzoDrawing {
@@ -142,4 +167,39 @@ export const lorenzoButtonProfiles: readonly ButtonProfile[] = [
     overallLengthMm: 68,
     maximumThicknessMm: 25,
   }),
+  // A0204 has an internal switch and a different drawing revision/geometry.
+  // Its side view labels a 28 mm body diameter, not an explicit M28 thread.
+  {
+    ...unknownEnvelope,
+    id: 'il-a0204',
+    manufacturer: 'Industrias Lorenzo',
+    model: 'PSL-MI (A0204)',
+    source: {
+      url: 'https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=998',
+      title: 'A0204 PSL-MI technical data (English)',
+      page: 2,
+      reviewedOn: '2026-12-13',
+      revision: '3.0.0',
+    },
+    evidence: 'manufacturer-drawing',
+    kind: 'button',
+    mounting: 'threaded',
+    holeDiameterMm: 28.5,
+    holeToleranceMm: null,
+    flangeDiameterMm: 34,
+    capDiameterMm: 21.5,
+    bodyCalloutDiameterMm: 28,
+    aboveFlangeSeatMm: 6.3,
+    overallLengthMm: 42.7,
+    bodyThread: null,
+    flangeSeatToBodyEndMm: null,
+    panelThicknessMm: { min: 1, max: 20 },
+    switchDescription: 'Internal miniature microswitch; drawing lists multiple switch options.',
+    unresolved: [
+      'Exact thread designation, nut dimensions and tool access.',
+      'Overall length refers to the illustrated assembly and does not establish installed connector clearance.',
+      'Confirm selected switch and actual unit revision, mounting stack and physical fit.',
+      'The related A0203 is a separate unthreaded shifter configuration, not this profile.',
+    ],
+  },
 ];
