@@ -41,6 +41,7 @@ import {
 import { initializeLayoutDialog } from './editor/layout-dialog.mjs';
 import { initializeHardwareDialog, renderHardwareReference } from './editor/hardware-dialog.mjs';
 import { initializeDownloads } from './editor/downloads.mjs';
+import { initializeInspectorPanels } from './editor/inspector.mjs';
 import { initializeUndersideDialog, renderUndersideControls } from './editor/underside-dialog.mjs';
 
 interface DragState {
@@ -57,6 +58,7 @@ const svg = $('layout'),
   canvasRemove = $('canvas-remove');
 const canvas = svg.parentElement;
 if (!canvas) throw Error('Missing editor canvas');
+initializeInspectorPanels();
 const loaded = readDesign();
 let design = loaded.design;
 let selected: string | null = design.parts.some((p) => p.id === 'b1')
@@ -112,7 +114,7 @@ function draw(): void {
 function groupFields() {
   const group = currentGroup(),
     memberGroup = selectedGroup();
-  $('group-count').textContent = design.groups.length ? String(design.groups.length) : '';
+  $('group-count').textContent = String(design.groups.length);
   const options = design.groups.map(
     (g) => new Option(g.label + ' (' + g.members.length + ')', g.id),
   );
@@ -239,6 +241,7 @@ function fields() {
   $('wood').value = p.color;
   $('trim').value = p.trim;
   $('count').textContent = String(design.parts.length);
+  $('panel-summary').textContent = shown(p.width) + ' × ' + shown(p.depth) + ' ' + $('units').value;
   const list = $('part-list');
   list.replaceChildren();
   for (const component of design.parts) {
@@ -279,6 +282,7 @@ function render() {
   fields();
 }
 function select(id: string | null, focus = false): void {
+  if (id && id !== selected) $('part-inspector').open = true;
   selected = id;
   activeGroup = selectedGroup()?.id ?? activeGroup;
   fields();
@@ -452,6 +456,7 @@ for (const [i, c] of COLORS.entries()) {
 function add(kind: ComponentKind): void {
   const id = crypto.randomUUID(),
     b = createPart(kind, id, design.panel.width / 2, design.panel.depth / 2);
+  $('part-inspector').open = true;
   selected = id;
   const next = {
     ...design,

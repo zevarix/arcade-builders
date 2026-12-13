@@ -25,12 +25,24 @@ after(async () => {
       server?.close((error) => (error ? reject(error) : resolve())),
     );
 });
+async function expandInspector(page: Page): Promise<void> {
+  for (const id of [
+    'enclosure-inspector',
+    'components-inspector',
+    'arrangement-inspector',
+    'part-inspector',
+  ]) {
+    const summary = page.locator('#' + id + ':not([open]):not([hidden]) > summary');
+    if (await summary.isVisible()) await summary.click();
+  }
+}
 async function open(viewport = { width: 1440, height: 1000 }) {
   const page = await browser.newPage({ viewport, acceptDownloads: true });
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(url);
   await page.locator('.component').first().waitFor();
+  await expandInspector(page);
   return { page, errors };
 }
 const change = async (page: Page, id: string, value: number | string) => {
@@ -188,6 +200,7 @@ void test('automatically saves across tabs, with explicit failure and recovery f
     const page = await ctx.newPage();
     await page.goto(url);
     await page.locator('.component').first().waitFor();
+    await expandInspector(page);
     assert.match(await page.locator('#save-state').innerText(), /New design/);
     await change(page, 'width', 22);
     assert.match(await page.locator('#save-state').innerText(), /Saved locally/);
@@ -307,6 +320,7 @@ void test('canvas remove has a touch-sized target and supports removing the last
     const page = await ctx.newPage();
     await page.goto(url);
     await page.locator('.component').first().waitFor();
+    await expandInspector(page);
     const remove = page.locator('#canvas-remove');
     assert.equal(await remove.count(), 1);
     await page.locator('[data-id="b6"] circle').first().tap();
@@ -459,6 +473,7 @@ void test('group membership controls support touch and explicit transfer between
     const page = await ctx.newPage();
     await page.goto(url);
     await page.locator('.component').first().waitFor();
+    await expandInspector(page);
     await page.locator('#new-group').tap();
     let d = await stored(page);
     const first = required(d.groups[0]).id;
@@ -558,6 +573,7 @@ void test('five-button Mortal Kombat preview has no Run; spacing uses millimeter
     const page = await ctx.newPage();
     await page.goto(url);
     await page.locator('.component').first().waitFor();
+    await expandInspector(page);
     await page.locator('#part-list').selectOption('b1');
     await page.locator('#new-group').tap();
     for (const id of ['b2', 'b3', 'b4', 'b5'])
@@ -658,6 +674,7 @@ void test('default editor light and dark accessibility, including the layout dia
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(url);
   await page.locator('.component').first().waitFor();
+  await expandInspector(page);
   try {
     for (const mode of ['light', 'dark']) {
       await page.locator('#theme-mode button[data-mode=' + mode + ']').click();
@@ -828,6 +845,7 @@ void test('mobile button reference handles unknown flange and incompatible geome
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(url);
   await page.locator('.component').first().waitFor();
+  await expandInspector(page);
   try {
     await page.locator('#part-list').selectOption('coin');
     await change(page, 'part-hole', 1);
@@ -902,6 +920,7 @@ void test('studio uses the shared two-option mode control with system defaults a
   try {
     await page.goto(url);
     await page.locator('.component').first().waitFor();
+    await expandInspector(page);
     await assertMode('light');
     assert.deepEqual(
       await control
@@ -988,6 +1007,7 @@ void test('trackball and spinner placement preserves legacy autosaves and export
   try {
     await page.goto(url);
     await page.locator('.component').first().waitFor();
+    await expandInspector(page);
     await change(page, 'width', 24);
     const legacy = await stored(page);
     assert.equal(legacy.version, 1);
@@ -1126,6 +1146,7 @@ void test('button legend picker previews and persists decorative icons and text 
   try {
     await page.goto(url);
     await page.locator('.component').first().waitFor();
+    await expandInspector(page);
     await change(page, 'width', 20);
     await page.locator('#part-list').selectOption('b1');
     const before = await stored(page);
@@ -1210,6 +1231,7 @@ void test('trackball and spinner reference picker previews variants and preserve
   try {
     await page.goto(url);
     await page.locator('.component').first().waitFor();
+    await expandInspector(page);
     await page.locator('#add-trackball').click();
     const ball = await page.locator('#part-list').inputValue();
     const before = await v2();
@@ -1309,6 +1331,7 @@ void test('measured underside dialog preserves geometry and exports a separate c
   try {
     await page.goto(url);
     await page.locator('.component').first().waitFor();
+    await expandInspector(page);
     await change(page, 'width', 20);
     const legacy = await stored(page);
     await page.locator('#part-list').selectOption('b1');
@@ -1458,5 +1481,95 @@ void test('Mortal Kombat row and hybrid layouts expose distinct choices and pres
     throw error;
   } finally {
     await page.close();
+  }
+});
+
+void test('inspector disclosures remember preferences and put colors within easy reach', async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const panel = page.locator('#enclosure-inspector'),
+    components = page.locator('#components-inspector'),
+    groups = page.locator('#arrangement-inspector'),
+    selected = page.locator('#part-inspector');
+  const expanded = (id: string) =>
+    page.locator('#' + id).evaluate((e) => e instanceof HTMLDetailsElement && e.open);
+  const toggle = (id: string) => page.locator('#' + id + ' > summary');
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    assert.equal(await expanded('enclosure-inspector'), false);
+    assert.equal(await expanded('components-inspector'), true);
+    assert.equal(await expanded('arrangement-inspector'), false);
+    assert.equal(await expanded('part-inspector'), true);
+    assert.match(await panel.locator('summary').innerText(), /18 × 12 in/);
+    assert.match(await components.locator('summary').innerText(), /9/);
+    assert.match(await groups.locator('summary').innerText(), /0/);
+    const colors = required(await page.locator('#swatches').boundingBox());
+    assert.ok(
+      colors.y + colors.height <= 900,
+      'Default colors should be visible on a 1440 × 900 desktop',
+    );
+    await toggle('enclosure-inspector').focus();
+    await page.keyboard.press('Space');
+    assert.equal(await expanded('enclosure-inspector'), true);
+    assert.equal(await expanded('components-inspector'), true);
+    await change(page, 'width', 20);
+    const before = await stored(page);
+    assert.match(await panel.locator('summary').innerText(), /20 × 12 in/);
+    await toggle('enclosure-inspector').click();
+    await toggle('arrangement-inspector').click();
+    await toggle('part-inspector').click();
+    assert.equal(await selected.locator('#swatches').isVisible(), false);
+    assert.deepEqual(await stored(page), before);
+    await page.locator('#part-list').selectOption('b2');
+    assert.equal(await expanded('part-inspector'), true);
+    await page.getByRole('button', { name: 'Set face color Blue' }).click();
+    assert.equal(component(await stored(page), 'b2').color, '#287cc6');
+    assert.equal(await expanded('arrangement-inspector'), true);
+    await toggle('part-inspector').click();
+    await page.waitForFunction(() => {
+      const raw = localStorage.getItem('arcade-planner/inspector-v1');
+      if (!raw) return false;
+      const p: unknown = JSON.parse(raw);
+      return (
+        p !== null &&
+        typeof p === 'object' &&
+        'part-inspector' in p &&
+        p['part-inspector'] === false
+      );
+    });
+    const saved = await stored(page);
+    await page.reload();
+    await page.locator('.component').first().waitFor();
+    assert.equal(await expanded('enclosure-inspector'), false);
+    assert.equal(await expanded('components-inspector'), true);
+    assert.equal(await expanded('arrangement-inspector'), true);
+    assert.equal(await expanded('part-inspector'), false);
+    assert.deepEqual(await stored(page), saved);
+    await page.locator('#add-button').click();
+    assert.equal(await expanded('part-inspector'), true);
+    await toggle('arrangement-inspector').click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true,
+    );
+    for (const id of [
+      'enclosure-inspector',
+      'components-inspector',
+      'arrangement-inspector',
+      'part-inspector',
+    ]) {
+      assert.ok(required(await toggle(id).boundingBox()).height >= 44);
+    }
+    await checkAccessibility(page, 'inspector disclosure mobile');
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await context.close();
   }
 });
