@@ -1586,6 +1586,8 @@ void test('layout titles persist through edits, history, import and actual downl
   const title = page.locator('#design-title');
   try {
     assert.equal(await title.inputValue(), '');
+    assert.equal(await page.locator('label[for=design-title]').innerText(), 'Layout title');
+    assert.doesNotMatch(await page.locator('.topbar').innerText(), /\\n/);
     await title.fill('Arcade / Test & <name>');
     await title.press('Enter');
     const first = await stored(page);

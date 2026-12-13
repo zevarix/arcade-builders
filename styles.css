@@ -136,10 +136,14 @@ main {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  padding-bottom: 24px;
+  gap: 20px;
+  padding-bottom: 16px;
   border-bottom: 1px solid var(--line);
-  margin-bottom: 24px;
+  margin-bottom: 16px;
+}
+.topbar h1 {
+  font-size: clamp(26px, 2.45vw, 34px);
+  margin-block: 5px 6px;
 }
 .eyebrow {
   display: block;
@@ -581,7 +585,7 @@ footer p {
   gap: 6px;
   justify-items: end;
   min-width: 0;
-  max-width: min(100%, 600px);
+  max-width: min(100%, 520px);
 }
 .project-actions .actions {
   justify-content: flex-end;
