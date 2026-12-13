@@ -56,7 +56,6 @@ synchronizes the native buttons and handles storage and media preferences.
 - Document safety limits and prefer the relevant manufacturer manual.
 
 The source register records remaining research under issue #16.
-The current dependency audit's moderate build-chain findings are tracked in
-issue #17. Only trusted repository Markdown and SVG assets are compiled;
+The handbook uses a reviewed temporary parser override to address the build-chain advisories tracked in issue #17. See `docs/MAINTENANCE.md` for its compatibility checks and removal criterion. Only trusted repository Markdown and SVG assets are compiled;
 the deployed site serves static files, without an Astro server or public
 SVG processing endpoint. Keep build dependencies locked and review updates.

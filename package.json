@@ -9,7 +9,7 @@
     "test": "npm run typecheck && node --test model.test.mts exports.test.mts site-health.test.mts model.fuzz.test.ts hardware.test.mts",
     "test:browser": "npm run build:editor && node --test browser.test.mts",
     "test:all": "npm test && npm run test:browser",
-    "test:handbook": "npm run build:editor && node --test scripts/test-handbook.mts",
+    "test:handbook": "node --test handbook/integrations/selector-compat.test.mts && npm run build:editor && node --test scripts/test-handbook.mts",
     "build:editor": "tsc -p tsconfig.json",
     "typecheck": "npm run build:editor && npm --prefix handbook run sync && tsc -p tsconfig.typecheck.json && tsc -p tsconfig.tools.json && tsc -p handbook/tsconfig.json",
     "lint": "eslint . --max-warnings 0",
