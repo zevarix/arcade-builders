@@ -1,8 +1,12 @@
 ---
 import DefaultSearch from '@astrojs/starlight/components/Search.astro';
+import BuilderLink from './BuilderLink.astro';
 ---
 
 <DefaultSearch {...Astro.props} />
+<span class="mobile-builder">
+  <BuilderLink />
+</span>
 
 <style is:global>
   /* The default accessible name is "Search". Keep the visible label identical.

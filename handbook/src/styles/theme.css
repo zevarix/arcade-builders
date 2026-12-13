@@ -93,3 +93,107 @@ header.header :is(a, button, select):focus-visible,
 .sl-markdown-content img {
   height: auto;
 }
+
+/* Shared header/sidebar actions use the pinned navigation tokens. */
+.social-icons .builder-return,
+.social-icons .repository-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--zt-side-line);
+  border-radius: 0.55rem;
+  color: var(--zt-side-ink);
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.social-icons .builder-return {
+  background: var(--zt-sidebar-2);
+}
+.social-icons .repository-link svg {
+  width: 1.65rem;
+  height: 1.65rem;
+  flex-shrink: 0;
+}
+.social-icons .builder-return svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+}
+.social-icons :is(.builder-return, .repository-link):hover {
+  background: var(--zt-side-line);
+  color: var(--zt-side-strong);
+}
+.social-icons :is(.builder-return, .repository-link):focus-visible {
+  outline: 2px solid var(--zt-detail);
+  outline-offset: 2px;
+}
+.sidebar-pane .social-icons :is(.builder-return, .repository-link) {
+  color: var(--zt-ink);
+  background: var(--zt-card);
+  border-color: var(--zt-line-2);
+}
+@media (min-width: 50rem) and (max-width: 75rem) {
+  header .social-icons .repository-link span {
+    display: none;
+  }
+  header .social-icons {
+    gap: 0.5rem;
+  }
+}
+
+.mobile-builder {
+  display: none;
+}
+@media (max-width: 49.999rem) {
+  .mobile-builder {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .mobile-builder .builder-return {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 0.55rem;
+    background: var(--zt-sidebar-2);
+    color: var(--zt-side-ink);
+    border: 1px solid var(--zt-side-line);
+  }
+  .mobile-builder .builder-return svg {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  .mobile-builder .builder-return span {
+    display: none;
+  }
+  header.header .title-wrapper {
+    flex: 1;
+  }
+}
+
+@media (min-width: 50rem) and (max-width: 75rem) {
+  header.header > .header {
+    grid-template-columns: minmax(0, 1fr) minmax(44px, 0.65fr) auto;
+  }
+  header.header .title-wrapper {
+    min-width: 0;
+  }
+  header.header site-search {
+    min-width: 0;
+  }
+}
+@media (min-width: 50rem) and (max-width: 60rem) {
+  header .social-icons .builder-return span {
+    display: none;
+  }
+  header.header .right-group {
+    gap: 0.5rem;
+  }
+}
