@@ -1,0 +1,33 @@
+# Repository maintenance and security
+
+This policy complements [AGENTS.md](../AGENTS.md), [SECURITY.md](../SECURITY.md), and the canonical issue queue. The free GitHub features described here are intended for this public repository only.
+
+## Dependency maintenance
+
+Dependabot checks the root npm project, the handbook npm project, and GitHub Actions weekly. Compatible patch/minor updates are grouped per npm project, with separate major updates. Keep exact pins and lockfiles, review upstream changes and tests, and stage incompatible changes deliberately. Security-update pull requests are reviewed when available; they do not wait for the ordinary weekly routine. No automatic merging.
+
+PR dependency review blocks newly introduced high or critical vulnerabilities. Review lower severities as well; this is a regression gate, not proof that the existing dependency graph is clean. Review package licenses and new dependencies in each PR, including build-only dependencies. The project does not impose an unreviewed blanket license allowlist or vulnerability exception list. Do not use force upgrades/downgrades, blanket ignores, or dismissals to silence advisories.
+
+### Vendored runtime assets
+
+The pinned browser distribution of PDF-Lib (1.17.1), its dependency license notices, and Zevarix Themes snapshot at revision 172b5412ed1ab8e362e85dbe1b5ce330d06aaef0 are published separately from npm-installed build tools. Dependabot cannot be assumed to update those copies. On a relevant update, compare upstream evidence, verify license/credit files, regenerate in isolation, and test the exact browser artifact. Review vendor versions alongside ordinary dependency maintenance.
+
+## GitHub automation
+
+GitHub-managed CodeQL default setup analyzes supported source languages and workflows, without a redundant hand-authored CodeQL workflow. Secret scanning and push protection stay enabled. Private vulnerability reports are handled confidentially.
+
+The Validate workflow runs strict TypeScript, lint, formatting, tests and both handbook deployment configurations. PR dependency review is read-only. The path labeler may write labels using a metadata-only pull_request_target workflow: no checkout, shell command containing PR input, or execution of contributor code. Issue forms supply labels directly. Label automation adds categories but does not close, merge, approve, or publish anything.
+
+Actions references are pinned to verified upstream commit SHAs with readable version annotations. Dependabot may propose updates. Keep checkout credentials out of subsequent build commands. Use standard GitHub-hosted public-repository runners and narrowly scoped job permissions. Do not enable paid products, expose private runners, or grant write permissions to untrusted build code.
+
+## Integration and recovery
+
+Keep squash-only integration and branch cleanup. Use the actual successful CI job names when establishing main protection, rather than guessing names. Require a pull request and successful validation; do not require an independent approval that a sole maintainer cannot obtain. No automatic merge or release authority.
+
+The owner retains administration and can modify or disable a misconfigured repository rule through repository settings. Before changing enforcement, capture the current configuration and verify the exact scope, required checks and recovery route. Do not change organization/account-wide settings as part of repository maintenance.
+
+## Community and roadmap
+
+GitHub issues own implementation; milestones define readiness/release boundaries. Discussions host questions, ideas and showcases. The Starlight handbook is canonical; the wiki is an index of curated community resources, not a parallel engineering state store.
+
+Labels are routing aids, not authority or commitments. Review new reports for duplicates, quality, privacy and scope. Mark a starter issue only when it has a small, independently useful scope. No automated stale issue closures, mass pings or review approval. See [CONTRIBUTING.md](../CONTRIBUTING.md).

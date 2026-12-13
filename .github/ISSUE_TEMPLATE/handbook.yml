@@ -1,0 +1,33 @@
+name: Handbook correction
+description: Suggest a documentation improvement or correct an inaccurate statement.
+title: 'Docs: '
+labels:
+  - documentation
+  - 'area: handbook'
+body:
+  - type: markdown
+    attributes:
+      value: Share only information you have permission to publish. Remove private designs,
+        personal information, credentials and private file paths. Security concerns
+        belong in [private reporting](https://github.com/zevarix/arcade-builders/security/advisories/new).
+  - type: input
+    id: page
+    attributes:
+      label: Handbook page
+      description: URL or page title.
+    validations:
+      required: true
+  - type: textarea
+    id: issue
+    attributes:
+      label: What should change?
+      description: Explain the mistake, omission, or unclear instruction.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Suggested wording or evidence
+      description: Link to an authoritative source when making a factual correction.
+    validations:
+      required: false

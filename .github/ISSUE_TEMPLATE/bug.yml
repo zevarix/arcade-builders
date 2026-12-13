@@ -1,0 +1,46 @@
+name: Bug report
+description: Report a reproducible problem in the editor or handbook.
+title: 'Bug: '
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: Share only information you have permission to publish. Remove private designs,
+        personal information, credentials and private file paths. Security concerns
+        belong in [private reporting](https://github.com/zevarix/arcade-builders/security/advisories/new).
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser, OS, app/handbook URL and revision if known.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: A minimal sequence and a sanitized example if useful.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What should happen?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: What happened? Include the relevant error text if any.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Optional evidence
+      description: A sanitized screenshot or JSON design, logs, or related issue.
+    validations:
+      required: false

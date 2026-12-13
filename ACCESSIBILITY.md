@@ -1,0 +1,21 @@
+# Accessibility
+
+Arcade Builders aims to make controller planning and its handbook usable with keyboard, touch and assistive technology. Accessibility issues are welcome.
+
+## Current approach
+
+The editor uses native HTML controls, a measured SVG canvas, keyboard-accessible component selection and movement, an inspector for exact dimensions, visible focus, and light/dark appearance options. Existing Playwright checks exercise keyboard and mobile interactions. These checks are useful evidence, not a claim of full accessibility compliance.
+
+When changing the interface, verify:
+
+- Clear accessible names, focus order, visible focus and keyboard equivalents.
+- Pointer and touch operation without requiring precise dragging as the only input.
+- Text and control contrast in light and dark themes; information is not conveyed by color alone.
+- Usable narrow layouts and zoomed text, and understandable errors and status updates.
+- Respect for reduced-motion preferences and browser/platform assistive features.
+
+[Issue #33](https://github.com/zevarix/arcade-builders/issues/33) tracks further automated and manual accessibility validation. We aim toward WCAG 2.2 AA, but have not completed a conformance audit.
+
+## Reporting barriers
+
+Use the [accessibility issue form](https://github.com/zevarix/arcade-builders/issues/new?template=accessibility.yml) with the affected page or control, expected interaction, what actually happened, and browser/assistive technology where comfortable. Do not include disability or medical information; it is not necessary to reproduce a barrier.

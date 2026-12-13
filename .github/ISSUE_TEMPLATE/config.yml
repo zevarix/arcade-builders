@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions, ideas, and build showcases
+    url: https://github.com/zevarix/arcade-builders/discussions
+    about: Ask the community, discuss early ideas, or share your work.
+  - name: Report a security vulnerability privately
+    url: https://github.com/zevarix/arcade-builders/security/advisories/new
+    about: Do not disclose vulnerabilities or secrets in public issues.
+  - name: Contribution and support guide
+    url: https://github.com/zevarix/arcade-builders/blob/main/CONTRIBUTING.md
+    about: Learn how to contribute and what evidence is useful.

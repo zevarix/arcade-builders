@@ -38,3 +38,9 @@ Run npm test and npm run test:browser. Browser tests use Playwright; the runtime
 - Preserve all strict compiler options in tsconfig.json, including exact optional properties, checked indexed access, explicit index signatures, unused declarations and control-flow checks. Do not weaken them to work around compilation errors.
 - Use the published ESLint recommended rules for JavaScript and typescript-eslint recommendedTypeChecked + stylisticTypeChecked for all first-party TypeScript. Handbook configuration uses a dedicated strict Bundler-resolution project with skipLibCheck only for incompatible upstream dependency declarations; application and Node tooling projects retain full library checks. Keep Astro template source formatted and build validated.
 - Use Prettier and .editorconfig for consistent readable source. Run npm run lint, npm run format:check, npm run typecheck and the relevant tests before integration. Never hand-edit generated modules or format vendored assets. Keep functions focused, names meaningful and comments useful; do not silence failing lint rules to pass CI.
+
+## Community and automated maintenance
+
+- Follow CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md, and docs/MAINTENANCE.md. Treat public issues and discussions as public; never expose private data or unresolved exploit details.
+- Keep GitHub-native automation scoped, deterministic and reviewable. Pin workflow actions to verified upstream SHAs; retain least-privilege permissions and no execution of untrusted code with a privileged token. Automation does not authorize merge, release, or deployment.
+- Maintain root and handbook lockfiles, audit vendored runtime copies separately, and keep community documentation and templates accurate. No stale-issue auto-closure or duplicate canonical roadmaps.

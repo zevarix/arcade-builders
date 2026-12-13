@@ -1,0 +1,75 @@
+# Contributing to Arcade Builders
+
+Welcome! Arcade Builders is an independent, open-source tool for planning arcade hardware. You do not need to be a programmer to contribute. Tested designs, accurate measurements, documentation improvements, accessibility feedback, and thoughtful bug reports are all useful.
+
+Read the [Code of Conduct](CODE_OF_CONDUCT.md) and [project scope](docs/PROJECT.md). The [handbook source](handbook/src/content/docs/index.md) is the canonical user documentation.
+
+## Choose a contribution
+
+- For questions, early ideas, or build showcases, start in [Discussions](https://github.com/zevarix/arcade-builders/discussions).
+- For reproducible bugs, agreed features, documentation corrections, and measured hardware profiles, use [the issue forms](https://github.com/zevarix/arcade-builders/issues/new/choose).
+- Look for [good first issues](https://github.com/zevarix/arcade-builders/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Check that someone else is not already working on the same surface before starting.
+- Report possible security vulnerabilities [privately](SECURITY.md), not in a public issue.
+
+A small, focused contribution with clear evidence is preferable to an unrelated rewrite.
+
+## Local development
+
+Install Node.js 22.23.4 or newer, Git, and npm. Fork the repository or create a focused branch if you have write access. From a clean checkout:
+
+```sh
+npm ci
+npm --prefix handbook ci
+npm start
+```
+
+Open the localhost URL printed by the server. For handbook development use:
+
+```sh
+npm --prefix handbook run dev
+```
+
+The editor runs locally and does not need an account or a backend service. Keep generated files out of commits.
+
+## Quality checks
+
+Install the Playwright Chromium browser once and run the checks for your change:
+
+```sh
+npx playwright install chromium
+npm run typecheck
+npm run lint
+npm run format:check
+npm run test:all
+```
+
+On a fresh Linux machine, Playwright may also require its documented system dependencies. Do not weaken compiler checks or lint rules to get a patch through CI.
+
+For handbook or deployment changes, also validate the assembled site at both bases. The environment assignments below use a POSIX-compatible shell; on Windows set the equivalent environment variables in your shell.
+
+```sh
+npm --prefix handbook run build
+npm run test:handbook
+HANDBOOK_SITE=https://arcade.builders HANDBOOK_BASE=/docs npm --prefix handbook run build
+TEST_SITE_BASE='' npm run test:handbook
+```
+
+Do not claim a test passed unless you ran it. Explain any checks not run and why. Consult [TypeScript architecture](docs/TYPESCRIPT.md) and [AGENTS.md](AGENTS.md) for the source layout and engineering rules.
+
+## Hardware and build contributions
+
+Use the exact manufacturer, model, revision and documented unit. Distinguish a published dimension, your own physical measurement, and an unverified estimate. Supply an authoritative source URL where available, measurement method, instrument resolution, and evidence of the actual mounting or clearance check. Include the relevant plate footprint and underside hardware if measured, not just the hole diameter.
+
+A usable example can still be unqualified for machining. Label uncertainties and verify actual hardware before cutting. Do not claim safety, durability, electrical compliance or manufacturer approval that you have not established.
+
+## Rights and privacy
+
+Only share code, drawings, designs, and images you have the right to contribute. Original project contributions are licensed under the repository's [MIT license](LICENSE) unless a compatible, explicitly documented exception has been agreed. Link to manufacturer documents instead of copying protected artwork or text. Preserve existing licenses and attribution.
+
+Remove personal information, serial numbers, credentials, private file paths, and private project data from attachments. Share a minimal sanitized design or reproduction when helpful. No personal information or proprietary collection contents are needed to participate.
+
+## Pull requests
+
+Link the owning issue, describe the behavior change and provide exact validation evidence. Keep patches focused and make reviewable commits. Include screenshots when useful for a visual change. Mention impact on saved designs, keyboard/touch interaction, documentation, licenses, or physical measurements.
+
+The maintainers use squash merges after review and successful checks. Passing CI does not by itself authorize integration, publishing or deployment. Be open to constructive review. Contributor attribution will be preserved.
