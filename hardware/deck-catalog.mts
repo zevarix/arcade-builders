@@ -197,27 +197,36 @@ export function validateControlDeckCatalog(catalog: ControlDeckCatalog): void {
       p.manufacturer !== 'Ultimarc' ||
       p.source.url !== (p.kind === 'trackball' ? trackball : spinner) ||
       p.supportingSources.length !== sources.length ||
-      !sources.every(s => p.supportingSources.includes(s)) ||
-      p.source.page !== null || p.source.revision !== null ||
-      !p.source.title || !p.model || !p.unresolved.length ||
+      !sources.every((s) => p.supportingSources.includes(s)) ||
+      p.source.page !== null ||
+      p.source.revision !== null ||
+      !p.source.title ||
+      !p.model ||
+      !p.unresolved.length ||
       !/^\d{4}-\d{2}-\d{2}$/.test(p.source.reviewedOn)
-    ) throw Error('Invalid control-deck provenance');
+    )
+      throw Error('Invalid control-deck provenance');
     if (
-      p.physicalFit !== 'not-tested' || p.completeMountPattern !== null ||
-      p.fullUnderPanelEnvelopeMm !== null || p.installedDepthMm !== null ||
+      p.physicalFit !== 'not-tested' ||
+      p.completeMountPattern !== null ||
+      p.fullUnderPanelEnvelopeMm !== null ||
+      p.installedDepthMm !== null ||
       p.connectorEnvelopeMm !== null
-    ) throw Error('Unqualified control-deck geometry');
+    )
+      throw Error('Unqualified control-deck geometry');
     if (p.kind === 'trackball') {
       positive(p.nominalBallDiameterIn);
       pair(p.maxPanelThickness);
       pair(p.illustratedHousingHeight);
       uniqueIds(p.variants);
-      if (p.variants.length !== 2 || p.variants.filter(v => v.trim).length !== 1)
+      if (p.variants.length !== 2 || p.variants.filter((v) => v.trim).length !== 1)
         throw Error('Missing trackball mounting alternative');
       for (const v of p.variants) {
         pair(v.opening);
-        if (v.opening.mm <= p.nominalBallDiameterIn * 25.4 ||
-            v.opening.inches <= p.nominalBallDiameterIn)
+        if (
+          v.opening.mm <= p.nominalBallDiameterIn * 25.4 ||
+          v.opening.inches <= p.nominalBallDiameterIn
+        )
           throw Error('Ball diameter is not panel opening');
         if (v.alternateOpeningMm !== null) {
           positive(v.alternateOpeningMm);
@@ -226,14 +235,21 @@ export function validateControlDeckCatalog(catalog: ControlDeckCatalog): void {
         }
         if (v.preferredThickness !== null) {
           pair(v.preferredThickness);
-          if (!v.trim || v.preferredThickness.mm > p.maxPanelThickness.mm ||
-              v.preferredThickness.inches > p.maxPanelThickness.inches)
+          if (
+            !v.trim ||
+            v.preferredThickness.mm > p.maxPanelThickness.mm ||
+            v.preferredThickness.inches > p.maxPanelThickness.inches
+          )
             throw Error('Invalid preferred thickness');
         }
       }
       const m = p.mounting;
-      if (m.fastenerCount !== 4 || m.method !== 'blind-inserts' ||
-          m.signedPositions !== null || m.blindDepthMm !== null)
+      if (
+        m.fastenerCount !== 4 ||
+        m.method !== 'blind-inserts' ||
+        m.signedPositions !== null ||
+        m.blindDepthMm !== null
+      )
         throw Error('Unqualified blind mounting geometry');
       positive(m.housingHoleDiameterMm);
       pair(m.insertBore);
@@ -242,15 +258,22 @@ export function validateControlDeckCatalog(catalog: ControlDeckCatalog): void {
       positive(m.listedSpacingIn);
     } else {
       positive(p.pulsesPerRevolution);
-      if (!Number.isInteger(p.pulsesPerRevolution) || p.openingDiameterMm !== null ||
-          p.panelThicknessMm !== null || p.dimensionalIllustration.url !== spinnerDrawing ||
-          p.dimensionalIllustration.reviewed !== false)
+      if (
+        !Number.isInteger(p.pulsesPerRevolution) ||
+        p.openingDiameterMm !== null ||
+        p.panelThicknessMm !== null ||
+        p.dimensionalIllustration.url !== spinnerDrawing ||
+        p.dimensionalIllustration.reviewed !== false
+      )
         throw Error('Unreviewed spinner dimensions must remain unknown');
       uniqueIds(p.attachments);
-      if (!p.attachments.length || p.flyweights.length !== 2 ||
-          !p.flyweights.some(f => f.size === 'small') ||
-          !p.flyweights.some(f => f.size === 'large') ||
-          p.flyweights.some(f => f.diameterMm !== null))
+      if (
+        !p.attachments.length ||
+        p.flyweights.length !== 2 ||
+        !p.flyweights.some((f) => f.size === 'small') ||
+        !p.flyweights.some((f) => f.size === 'large') ||
+        p.flyweights.some((f) => f.diameterMm !== null)
+      )
         throw Error('Invalid spinner accessory evidence');
       for (const a of p.attachments) positive(a.diameterMm);
     }

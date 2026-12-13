@@ -132,6 +132,31 @@ These listings state a mounting size, not the overall plate dimensions. The no-p
 
 The JLX2-TPML-8YT-SK silent variant is a further research lead: its listing describes compatibility with conventional mounting dimensions but does not independently state numeric dimensions. Do not transfer this table to that variant without further evidence.
 
+## Trackballs and spinners
+
+These research references are not yet selectable editor components. The version-one [control-deck catalog](../../../control-deck-catalog.json) is separate from the unchanged version-two button/lever catalog. Neither qualifies a machining plan.
+
+### [Ultimarc U-Trak](https://www.ultimarc.com/trackballs-and-spinners/trackballs/u-trak/)
+
+Nominal ball: 3 in. Maximum panel thickness as listed: 19 mm / 0.75 in (listed). The ball diameter is not the panel opening.
+
+- **Without trim:** 82 mm / 3.25 in (listed) panel opening.
+- **With trim:** Approx. 86 mm / 3.375 in (listed) panel opening. Alternate opening: 90 mm. Preferred thickness: 17 mm / 0.625 in (listed).
+
+The manufacturer publishes rounded or inconsistent inch/mm pairs. Verify the selected trim and panel stack instead of assuming exact conversions or machining tolerances. The illustrated housing height is 53 mm / 2 in (listed); installed depth is unknown.
+
+The top view shows 4 housing holes of diameter 5 mm and 81.32 by 81.32 mm spacing (3.2 in listed). Panel instructions specify blind insert bores of 6 mm / 0.25 in (listed), not through-panel holes. Signed positions and blind depth are unknown. Verify the actual unit, rearward arrow orientation and screw engagement.
+
+### [Ultimarc SpinTrak](https://www.ultimarc.com/trackballs-and-spinners/spinners/spintrak/)
+
+Published resolution: 1200 pulses per revolution. Knobs and flyweights are selected separately. Mounting bore, thickness limit and installed envelope remain unknown; the dimensional illustration could not be reviewed.
+
+- **medium-sculptured (knob):** 38 mm visible diameter.
+- **large (knob):** 42 mm visible diameter.
+- **mini-wheel (wheel):** 160 mm visible diameter.
+
+Small and large flyweights are separate options with unknown dimensions. Attachment size does not establish an opening or underside clearance. See the [official accessory list](https://www.ultimarc.com/trackballs-and-spinners/spinner-accessories/).
+
 ## Next evidence required
 
 Record the exact SKU and revision of the physical part, instrument resolution, measured flange/retainer and plate pattern, effective panel thickness, connector and wiring space, and an actual sample fit. Keep independent measurements separate from manufacturer callouts. See [hardware selection](../../build/hardware/) and [mounting clearances](../../build/panel-and-mounting/).

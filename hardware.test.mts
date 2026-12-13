@@ -5,6 +5,12 @@ import { hardwareCatalog, validateCatalog, assessPanelThickness } from './hardwa
 import type { HardwareCatalog, ButtonProfile, LeverProfile } from './hardware/catalog.mts';
 import { renderHardwareReference } from './scripts/hardware-reference.mts';
 import { required } from './tests/tooling-helpers.mts';
+import { controlDeckCatalog, validateControlDeckCatalog } from './hardware/deck-catalog.mts';
+import type {
+  ControlDeckCatalog,
+  TrackballProfile,
+  SpinnerProfile,
+} from './hardware/deck-catalog.mts';
 
 const get = (id: string) => required(hardwareCatalog.profiles.find((p) => p.id === id));
 const button = (id: string): ButtonProfile => {
@@ -499,4 +505,87 @@ void test('listing-only levers cannot invent a plate or a qualified mounting tem
     { ...p, mountingSpecification: { ...spec, tiltAngleDeg: 90 } },
   ])
     assert.throws(() => validateCatalog(one(bad)));
+});
+
+void test('trackball mounting alternatives retain mixed-unit callouts and blind fasteners', () => {
+  validateControlDeckCatalog(controlDeckCatalog);
+  const p: TrackballProfile = required(
+    controlDeckCatalog.profiles.find((p) => p.kind === 'trackball'),
+  );
+  assert.equal(p.nominalBallDiameterIn, 3);
+  assert.deepEqual(
+    p.variants.map((v) => v.opening),
+    [
+      { mm: 82, inches: 3.25, approximate: false },
+      { mm: 86, inches: 3.375, approximate: true },
+    ],
+  );
+  assert.deepEqual(
+    p.variants.map((v) => v.alternateOpeningMm),
+    [null, 90],
+  );
+  assert.deepEqual(p.variants[1]?.preferredThickness, {
+    mm: 17,
+    inches: 0.625,
+    approximate: false,
+  });
+  assert.equal(p.mounting.method, 'blind-inserts');
+  assert.equal(p.mounting.housingHoleDiameterMm, 5);
+  assert.deepEqual(p.mounting.insertBore, { mm: 6, inches: 0.25, approximate: false });
+  assert.deepEqual(p.mounting.spacingMm, { x: 81.32, y: 81.32 });
+  assert.deepEqual(p.illustratedHousingHeight, { mm: 53, inches: 2, approximate: false });
+  assert.equal(p.mounting.signedPositions, null);
+  assert.equal(p.mounting.blindDepthMm, null);
+});
+void test('spinner accessory diameter does not establish bore or flyweight dimensions', () => {
+  const p: SpinnerProfile = required(controlDeckCatalog.profiles.find((p) => p.kind === 'spinner'));
+  assert.equal(p.pulsesPerRevolution, 1200);
+  assert.deepEqual(
+    p.attachments.map((a) => a.diameterMm),
+    [38, 42, 160],
+  );
+  assert.equal(p.openingDiameterMm, null);
+  assert.equal(p.dimensionalIllustration.reviewed, false);
+  assert.ok(p.flyweights.every((f) => f.diameterMm === null));
+  for (const profile of controlDeckCatalog.profiles) {
+    assert.equal(profile.completeMountPattern, null);
+    assert.equal(profile.installedDepthMm, null);
+    assert.equal(profile.connectorEnvelopeMm, null);
+    assert.equal(profile.physicalFit, 'not-tested');
+  }
+});
+void test('deck validation rejects inconsistent geometry and unsupported provenance', () => {
+  const p: TrackballProfile = required(
+    controlDeckCatalog.profiles.find((p) => p.kind === 'trackball'),
+  );
+  const s: SpinnerProfile = required(controlDeckCatalog.profiles.find((p) => p.kind === 'spinner'));
+  const one = (profile: TrackballProfile | SpinnerProfile): ControlDeckCatalog => ({
+    version: 1,
+    profiles: [profile],
+  });
+  const variant = required(p.variants[0]);
+  assert.throws(() => validateControlDeckCatalog({ version: 1, profiles: [p, p] }), /duplicate/);
+  assert.throws(() =>
+    validateControlDeckCatalog(one({ ...p, source: { ...p.source, url: 'https://example.com/' } })),
+  );
+  assert.throws(() => validateControlDeckCatalog(one({ ...p, nominalBallDiameterIn: NaN })));
+  assert.throws(() =>
+    validateControlDeckCatalog(
+      one({
+        ...p,
+        variants: [
+          { ...variant, opening: { mm: 10, inches: 0.5, approximate: false } },
+          required(p.variants[1]),
+        ],
+      }),
+    ),
+  );
+  assert.throws(() =>
+    validateControlDeckCatalog(one({ ...p, mounting: { ...p.mounting, fastenerCount: 3 } })),
+  );
+  assert.throws(() =>
+    validateControlDeckCatalog(
+      one({ ...s, attachments: [{ id: 'invalid', kind: 'knob', diameterMm: 0 }] }),
+    ),
+  );
 });

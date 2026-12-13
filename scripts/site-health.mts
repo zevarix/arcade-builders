@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { normalizeDesign } from '../.build/editor/model.mjs';
 import { required, record, array } from '../tests/tooling-helpers.mts';
 import { hardwareCatalog } from '../hardware/catalog.mts';
+import { controlDeckCatalog } from '../hardware/deck-catalog.mts';
 
 const publicRoot = 'https://arcade.builders/';
 const repo = 'https://github.com/zevarix/arcade-builders';
@@ -81,6 +82,8 @@ export async function checkPublicSite(allowPendingCertificate: boolean): Promise
   const profiles = array(hardware['profiles']);
   assert.ok(profiles.length >= 1);
   assert.ok(profiles.every((p) => record(p)['physicalFit'] === 'not-tested'));
+  const deck: unknown = JSON.parse(await text(transport + 'control-deck-catalog.json'));
+  assert.deepEqual(deck, controlDeckCatalog);
   const example: unknown = JSON.parse(await text(transport + 'examples/fight-stick.json'));
   assert.equal(normalizeDesign(example).parts.length, 9);
   const schema: unknown = JSON.parse(await text(transport + 'design.schema.json'));
@@ -208,7 +211,8 @@ export async function checkSourceLinks(): Promise<void> {
     ...new Set(
       [...source.matchAll(/\]\((https:\/\/[^)\s]+)\)/g)]
         .map((m) => required(m[1]))
-        .concat(hardwareCatalog.profiles.map((p) => p.source.url)),
+        .concat(hardwareCatalog.profiles.map((p) => p.source.url))
+        .concat(controlDeckCatalog.profiles.flatMap((p) => [p.source.url, ...p.supportingSources])),
     ),
   ]
     .map((u) => new URL(u))
