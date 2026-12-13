@@ -60,9 +60,9 @@ interface PanelMountingGroup {
 export interface LeverProfile extends ProfileIdentity {
   readonly kind: 'lever';
   readonly plate: 'SE' | 'SS' | 'VF' | null;
-  readonly plateWidthMm: number;
-  readonly plateDepthMm: number;
-  readonly plateThicknessMm: number;
+  readonly plateWidthMm: number | null;
+  readonly plateDepthMm: number | null;
+  readonly plateThicknessMm: number | null;
   readonly roundMountHoleDiameterMm: number | null;
   // All vertical measures refer to the upper central plate plane shown.
   readonly upperShaftReference:
@@ -84,6 +84,17 @@ export interface LeverProfile extends ProfileIdentity {
   readonly panelMountingCallouts?: {
     readonly page: number;
     readonly groups: readonly PanelMountingGroup[];
+  };
+  // Published mounting size from a product listing, not a dimensioned
+  // plate or signed hole pattern. Never use it as a drilling template.
+  readonly mountingSpecification?: {
+    readonly spanMm: number;
+    readonly crossSpanMm: number | null;
+    readonly flatPlateIncluded: boolean;
+    readonly shaftCoverIncluded: boolean;
+    readonly tiltAngleDeg: number;
+    readonly modes: readonly [4, 8];
+    readonly ballIncluded: false;
   };
   readonly illustratedOverallLengthMm?: number;
   readonly handleHeightOptions?: readonly {
@@ -318,6 +329,68 @@ const lorenzoLevers: readonly LeverProfile[] = [
   },
 ];
 
+// Exact model listings specify installation size and operating details.
+// They do not establish plate envelope, hole size or installed clearance.
+function sanwaLever(
+  model: string,
+  listing: string,
+  flatPlate: boolean,
+  shaftCover: boolean,
+): LeverProfile {
+  return {
+    id: 'sanwa-' + model.toLowerCase(),
+    manufacturer: 'Sanwa Denshi',
+    model,
+    source: {
+      url: 'https://www.sanwa-d.shop/shopdetail/' + listing + '/',
+      title: model + ' official product specification',
+      page: null,
+      reviewedOn: '2026-12-13',
+      revision: null,
+    },
+    evidence: 'manufacturer-specification',
+    kind: 'lever',
+    physicalFit: 'not-tested',
+    plate: null,
+    plateWidthMm: null,
+    plateDepthMm: null,
+    plateThicknessMm: null,
+    roundMountHoleDiameterMm: null,
+    upperShaftReference: null,
+    upperShaftReferenceHeightMm: null,
+    plateTopToBottomMm: null,
+    shaftThread: null,
+    shaftOpeningDiameterMm: null,
+    mountingSpecification: {
+      spanMm: flatPlate ? 85 : 65,
+      crossSpanMm: flatPlate ? 40 : null,
+      flatPlateIncluded: flatPlate,
+      shaftCoverIncluded: shaftCover,
+      tiltAngleDeg: 8.5,
+      modes: [4, 8],
+      ballIncluded: false,
+    },
+    completeMountPattern: null,
+    fullUnderPanelEnvelopeMm: null,
+    installedDepthMm: null,
+    connectorEnvelopeMm: null,
+    unresolved: [
+      'Listing mounting size is not a plate outline or complete hole/slot pattern.',
+      'Confirm actual plate and hole geometry, shaft opening, panel stack, and installed clearance.',
+      'Ball top sold separately; verify the selected handle and shaft dimensions.',
+      'Production revision, tolerances and physical qualification remain unknown.',
+    ],
+  };
+}
+
+const sanwaLevers: readonly LeverProfile[] = [
+  sanwaLever('JLF-TP-8Y', '000000000101', false, false),
+  sanwaLever('JLF-TP-8Y-SK', '000000000102', false, true),
+  sanwaLever('JLF-TP-8YT', '000000000100', true, false),
+  sanwaLever('JLF-TP-8YT-SK', '000000000097', true, true),
+  sanwaLever('JLX2-TP-8YT-SK', '000000000105', true, true),
+];
+
 const originalButtonUnknowns = {
   holeToleranceMm: null,
   overallLengthMm: null,
@@ -531,6 +604,7 @@ export const hardwareCatalog = {
       ],
     ),
     ...lorenzoLevers,
+    ...sanwaLevers,
   ],
 } as const satisfies HardwareCatalog;
 
@@ -640,6 +714,48 @@ export function validateCatalog(catalog: HardwareCatalog): void {
         }
       }
     } else {
+      if (sanwa) {
+        const spec = p.mountingSpecification;
+        if (
+          !spec ||
+          p.plate !== null ||
+          p.plateWidthMm !== null ||
+          p.plateDepthMm !== null ||
+          p.plateThicknessMm !== null ||
+          p.roundMountHoleDiameterMm !== null ||
+          p.upperShaftReference !== null ||
+          p.upperShaftReferenceHeightMm !== null ||
+          p.plateTopToBottomMm !== null ||
+          p.shaftThread !== null ||
+          p.shaftOpeningDiameterMm !== null ||
+          p.mountingCallouts !== undefined ||
+          p.panelMountingCallouts !== undefined ||
+          p.illustratedOverallLengthMm !== undefined ||
+          p.handleHeightOptions !== undefined ||
+          p.completeMountPattern !== null ||
+          p.installedDepthMm !== null ||
+          spec.ballIncluded !== false ||
+          spec.modes.length !== 2 ||
+          spec.modes[0] !== 4 ||
+          spec.modes[1] !== 8 ||
+          typeof spec.flatPlateIncluded !== 'boolean' ||
+          typeof spec.shaftCoverIncluded !== 'boolean' ||
+          spec.flatPlateIncluded !== (spec.crossSpanMm !== null)
+        )
+          throw Error('Invalid listing-based lever evidence');
+        positive(spec.spanMm, 'listed mounting size');
+        if (spec.crossSpanMm !== null) positive(spec.crossSpanMm, 'listed cross span');
+        positive(spec.tiltAngleDeg, 'listed tilt angle');
+        if (spec.tiltAngleDeg >= 90) throw Error('Invalid listed tilt angle');
+        continue;
+      }
+      if (
+        p.plateWidthMm === null ||
+        p.plateDepthMm === null ||
+        p.plateThicknessMm === null ||
+        p.mountingSpecification !== undefined
+      )
+        throw Error('Missing plate drawing dimensions');
       for (const [name, value] of Object.entries({
         width: p.plateWidthMm,
         depth: p.plateDepthMm,
