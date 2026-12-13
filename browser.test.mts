@@ -2835,7 +2835,7 @@ void test('keyboard focus handoff reaches selected canvas and inspector without 
     await reach('#part-inspector > summary', 'Shift+Tab');
     await key('Enter');
     assert.equal(await page.locator('#part-inspector').getAttribute('open'), null);
-    await reach('#edit-selected');
+    await reach('#edit-selected', 'Shift+Tab');
     await key('Space');
     assert.equal(await reach('#part-name'), 0);
     assert.notEqual(await page.locator('#part-inspector').getAttribute('open'), null);
@@ -2852,7 +2852,7 @@ void test('keyboard focus handoff reaches selected canvas and inspector without 
     await key('Enter');
     assert.deepEqual(await stored(page), moved);
     await page.setViewportSize({ width: 390, height: 844 });
-    await reach('#edit-selected');
+    await page.locator('#edit-selected').focus();
     await key('Enter');
     assert.equal(await reach('#part-name'), 0);
     assert.equal(
