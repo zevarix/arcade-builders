@@ -42,7 +42,7 @@ export function initializeLayoutDialog({
         'stroke-width': 0.06,
       }),
     );
-    const roles = preset === 'mortal-kombat' ? ['HP', 'HK', 'BL', 'LP', 'LK', 'RUN'] : null;
+    const roles = GROUP_LAYOUTS[preset]?.previewRoles;
     for (const b of candidate.parts) {
       const included = selectedIds.has(b.id),
         r = b.diameter / 2;
@@ -62,7 +62,7 @@ export function initializeLayoutDialog({
         }),
       );
       const legend = legendElement(b, (r * faceScale(b.kind)) / 12);
-      if (legend) g.append(legend);
+      if (legend && !label) g.append(legend);
       if (included) {
         g.append(
           el('circle', {
@@ -118,13 +118,19 @@ export function initializeLayoutDialog({
       ' (' +
       $('units').value +
       ')';
-    $('layout-reference').hidden = !ref;
+    const concept = entry.conceptSource;
+    $('layout-reference').hidden = !ref && !concept;
     if (ref) {
       $('layout-reference-link').href = ref.url;
+      $('layout-reference-link').textContent = 'Slagcoin dimensioned reference';
       $('layout-reference-note').textContent =
         preset === 'street-fighter'
           ? 'Defaults match the diagram dimensions.'
           : 'Defaults match the reference; changing either pitch scales that axis, including its unequal offsets.';
+    } else if (concept) {
+      $('layout-reference-link').href = concept.url;
+      $('layout-reference-link').textContent = concept.label;
+      $('layout-reference-note').textContent = concept.note;
     }
     vertical.disabled = square;
     if (square) vertical.value = horizontal.value;

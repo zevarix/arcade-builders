@@ -1,1 +1,62 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 790 280" role="img" aria-labelledby="title desc"><title id="title">Mortal Kombat five and six button concepts</title><desc id="desc">Both layouts have a square of four buttons around a center Block. The six-button arrangement places Run below and left of the lower left corner.</desc><rect width="790" height="280" rx="14" fill="#f5f3ee"/><g font-family="Arial,sans-serif" font-size="15" text-anchor="middle" fill="#222"><text x="235" y="28" font-weight="bold">FIVE BUTTONS</text><text x="610" y="28" font-weight="bold">SIX BUTTONS</text><g fill="none" stroke="#777" stroke-dasharray="5 5"><rect x="164" y="61" width="140" height="140"/><rect x="539" y="61" width="140" height="140"/></g><circle cx="164" cy="61" r="25" fill="#bc2322" stroke="#222" stroke-width="2"/><text x="164" y="66" font-weight="bold" fill="#fff">HP</text><circle cx="304" cy="61" r="25" fill="#246aa3" stroke="#222" stroke-width="2"/><text x="304" y="66" font-weight="bold" fill="#fff">HK</text><circle cx="234" cy="131" r="25" fill="#777" stroke="#222" stroke-width="2"/><text x="234" y="136" font-weight="bold" fill="#fff">BL</text><circle cx="164" cy="201" r="25" fill="#bc2322" stroke="#222" stroke-width="2"/><text x="164" y="206" font-weight="bold" fill="#fff">LP</text><circle cx="304" cy="201" r="25" fill="#246aa3" stroke="#222" stroke-width="2"/><text x="304" y="206" font-weight="bold" fill="#fff">LK</text><circle cx="539" cy="61" r="25" fill="#bc2322" stroke="#222" stroke-width="2"/><text x="539" y="66" font-weight="bold" fill="#fff">HP</text><circle cx="679" cy="61" r="25" fill="#246aa3" stroke="#222" stroke-width="2"/><text x="679" y="66" font-weight="bold" fill="#fff">HK</text><circle cx="609" cy="131" r="25" fill="#777" stroke="#222" stroke-width="2"/><text x="609" y="136" font-weight="bold" fill="#fff">BL</text><circle cx="539" cy="201" r="25" fill="#bc2322" stroke="#222" stroke-width="2"/><text x="539" y="206" font-weight="bold" fill="#fff">LP</text><circle cx="679" cy="201" r="25" fill="#246aa3" stroke="#222" stroke-width="2"/><text x="679" y="206" font-weight="bold" fill="#fff">LK</text><circle cx="446" cy="251" r="25" fill="#267741" stroke="#222" stroke-width="2"/><text x="446" y="256" font-weight="bold" fill="#fff">RUN</text><text x="235" y="258">Adjustable square spacing</text></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 790 510" role="img" aria-labelledby="title desc">
+<title id="title">Four Mortal Kombat action-button concepts</title>
+<desc id="desc">Classic five-button X and six-button X with offset Run, six buttons in two rows, and seven-button hybrid with two Block positions and a separate offset Run. Spacing is illustrative.</desc>
+<rect width="790" height="510" rx="14" fill="#f5f3ee"/>
+<g font-family="Arial,sans-serif" font-size="15" text-anchor="middle" fill="#222">
+<rect x="10" y="10" width="375" height="235" rx="9" fill="#fff" stroke="#dedbd3"/>
+<text x="197.5" y="37" font-weight="bold">CLASSIC X · 5</text>
+<circle cx="147.500" cy="70.000" r="20" fill="#bc2322" stroke="#222" stroke-width="2"/>
+<text x="147.500" y="75.000" font-weight="bold" fill="#fff">HP</text>
+<circle cx="247.500" cy="70.000" r="20" fill="#246aa3" stroke="#222" stroke-width="2"/>
+<text x="247.500" y="75.000" font-weight="bold" fill="#fff">HK</text>
+<circle cx="197.500" cy="120.000" r="20" fill="#555555" stroke="#222" stroke-width="2"/>
+<text x="197.500" y="125.000" font-weight="bold" fill="#fff">BL</text>
+<circle cx="147.500" cy="170.000" r="20" fill="#bc2322" stroke="#222" stroke-width="2"/>
+<text x="147.500" y="175.000" font-weight="bold" fill="#fff">LP</text>
+<circle cx="247.500" cy="170.000" r="20" fill="#246aa3" stroke="#222" stroke-width="2"/>
+<text x="247.500" y="175.000" font-weight="bold" fill="#fff">LK</text>
+<rect x="405" y="10" width="375" height="235" rx="9" fill="#fff" stroke="#dedbd3"/>
+<text x="592.5" y="37" font-weight="bold">CLASSIC X · 6</text>
+<circle cx="582.500" cy="70.000" r="20" fill="#bc2322" stroke="#222" stroke-width="2"/>
+<text x="582.500" y="75.000" font-weight="bold" fill="#fff">HP</text>
+<circle cx="682.500" cy="70.000" r="20" fill="#246aa3" stroke="#222" stroke-width="2"/>
+<text x="682.500" y="75.000" font-weight="bold" fill="#fff">HK</text>
+<circle cx="632.500" cy="120.000" r="20" fill="#555555" stroke="#222" stroke-width="2"/>
+<text x="632.500" y="125.000" font-weight="bold" fill="#fff">BL</text>
+<circle cx="582.500" cy="170.000" r="20" fill="#bc2322" stroke="#222" stroke-width="2"/>
+<text x="582.500" y="175.000" font-weight="bold" fill="#fff">LP</text>
+<circle cx="682.500" cy="170.000" r="20" fill="#246aa3" stroke="#222" stroke-width="2"/>
+<text x="682.500" y="175.000" font-weight="bold" fill="#fff">LK</text>
+<circle cx="502.500" cy="220.000" r="20" fill="#267741" stroke="#222" stroke-width="2"/>
+<text x="502.500" y="225.000" font-weight="bold" fill="#fff">RUN</text>
+<rect x="10" y="255" width="375" height="235" rx="9" fill="#fff" stroke="#dedbd3"/>
+<text x="197.5" y="282" font-weight="bold">TWO ROWS · 6</text>
+<circle cx="129.100" cy="315.000" r="20" fill="#bc2322" stroke="#222" stroke-width="2"/>
+<text x="129.100" y="320.000" font-weight="bold" fill="#fff">HP</text>
+<circle cx="197.500" cy="315.000" r="20" fill="#555555" stroke="#222" stroke-width="2"/>
+<text x="197.500" y="320.000" font-weight="bold" fill="#fff">BL</text>
+<circle cx="265.900" cy="315.000" r="20" fill="#246aa3" stroke="#222" stroke-width="2"/>
+<text x="265.900" y="320.000" font-weight="bold" fill="#fff">HK</text>
+<circle cx="129.100" cy="383.400" r="20" fill="#bc2322" stroke="#222" stroke-width="2"/>
+<text x="129.100" y="388.400" font-weight="bold" fill="#fff">LP</text>
+<circle cx="197.500" cy="383.400" r="20" fill="#267741" stroke="#222" stroke-width="2"/>
+<text x="197.500" y="388.400" font-weight="bold" fill="#fff">RUN</text>
+<circle cx="265.900" cy="383.400" r="20" fill="#246aa3" stroke="#222" stroke-width="2"/>
+<text x="265.900" y="388.400" font-weight="bold" fill="#fff">LK</text>
+<rect x="405" y="255" width="375" height="235" rx="9" fill="#fff" stroke="#dedbd3"/>
+<text x="592.5" y="282" font-weight="bold">HYBRID · 7</text>
+<circle cx="558.300" cy="315.000" r="20" fill="#bc2322" stroke="#222" stroke-width="2"/>
+<text x="558.300" y="320.000" font-weight="bold" fill="#fff">HP</text>
+<circle cx="626.700" cy="315.000" r="20" fill="#555555" stroke="#222" stroke-width="2"/>
+<text x="626.700" y="320.000" font-weight="bold" fill="#fff">BL</text>
+<circle cx="695.100" cy="315.000" r="20" fill="#246aa3" stroke="#222" stroke-width="2"/>
+<text x="695.100" y="320.000" font-weight="bold" fill="#fff">HK</text>
+<circle cx="558.300" cy="383.400" r="20" fill="#bc2322" stroke="#222" stroke-width="2"/>
+<text x="558.300" y="388.400" font-weight="bold" fill="#fff">LP</text>
+<circle cx="626.700" cy="383.400" r="20" fill="#555555" stroke="#222" stroke-width="2"/>
+<text x="626.700" y="388.400" font-weight="bold" fill="#fff">BL</text>
+<circle cx="695.100" cy="383.400" r="20" fill="#246aa3" stroke="#222" stroke-width="2"/>
+<text x="695.100" y="388.400" font-weight="bold" fill="#fff">LK</text>
+<circle cx="489.900" cy="434.700" r="20" fill="#267741" stroke="#222" stroke-width="2"/>
+<text x="489.900" y="439.700" font-weight="bold" fill="#fff">RUN</text>
+<text x="395" y="503" font-size="12">Editable conceptual spacing · not an OEM drilling template</text></g></svg>

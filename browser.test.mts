@@ -1389,3 +1389,74 @@ void test('measured underside dialog preserves geometry and exports a separate c
     await context.close();
   }
 });
+
+void test('Mortal Kombat row and hybrid layouts expose distinct choices and preserve existing controls', async () => {
+  const { page, errors } = await open();
+  try {
+    await page.locator('#part-list').selectOption('b1');
+    await page.locator('#new-group').click();
+    for (const id of ['b2', 'b3', 'b4', 'b5', 'b6', 'stick', 'coin'])
+      await page.locator('#group-members input[data-part-id="' + id + '"]').check();
+    const before = await stored(page);
+    await page.locator('#group-layout').click();
+    const select = page.locator('#layout-preset');
+    assert.equal(
+      await select
+        .locator('option[value="mortal-kombat-seven-hybrid"]')
+        .evaluate((option) => option instanceof HTMLOptionElement && option.disabled),
+      true,
+    );
+    await select.selectOption('mortal-kombat-six-row');
+    assert.equal(await page.locator('#layout-vertical').isEnabled(), true);
+    assert.match(await page.locator('#layout-reference-note').innerText(), /lower middle is Block/);
+    assert.equal(
+      await page.locator('#layout-preview').getByText('RUN', { exact: true }).count(),
+      1,
+    );
+    assert.equal(await page.locator('#layout-preview').getByText('BL', { exact: true }).count(), 1);
+    assert.deepEqual(await stored(page), before);
+    await page.locator('#layout-apply').click();
+    const rows = await stored(page);
+    assert.equal(component(rows, 'b1').y, component(rows, 'b3').y);
+    assert.equal(component(rows, 'b2').x, component(rows, 'b5').x);
+    await page.locator('#undo').click();
+    assert.deepEqual(await stored(page), before);
+    await page.locator('#add-button').click();
+    const seventh = await page.locator('#part-list').inputValue();
+    await page.locator('#group-members input[data-part-id="' + seventh + '"]').check();
+    const sevenBefore = await stored(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('#group-layout').click();
+    assert.equal(
+      await select
+        .locator('option[value="mortal-kombat-six-row"]')
+        .evaluate((option) => option instanceof HTMLOptionElement && option.disabled),
+      true,
+    );
+    await select.selectOption('mortal-kombat-seven-hybrid');
+    assert.equal(await page.locator('#layout-preview').getByText('BL', { exact: true }).count(), 2);
+    assert.equal(
+      await page.locator('#layout-preview').getByText('RUN', { exact: true }).count(),
+      1,
+    );
+    assert.match(await page.locator('#layout-reference-link').innerText(), /XL Arcade/);
+    assert.deepEqual(await stored(page), sevenBefore);
+    await page.locator('#layout-apply').click();
+    const after = await stored(page);
+    assert.ok(component(after, seventh).x < component(after, 'b4').x);
+    assert.ok(component(after, seventh).y > component(after, 'b4').y);
+    for (const id of ['stick', 'coin', 'start'])
+      assert.deepEqual(component(after, id), component(sevenBefore, id));
+    assert.deepEqual(after.groups, sevenBefore.groups);
+    await page.locator('#undo').click();
+    assert.deepEqual(await stored(page), sevenBefore);
+    await page.locator('#redo').click();
+    assert.deepEqual(await stored(page), after);
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await page.close();
+  }
+});
