@@ -175,7 +175,7 @@ test('canvas remove has a touch-sized target and supports removing the last part
     const data=await stored(page);
     data.parts=data.parts.filter(p=>p.id==='b5');
     await page.locator('#file').setInputFiles({name:'single.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
-    await page.locator('[data-id="b5"]').waitFor();
+    await page.waitForFunction(()=>document.querySelectorAll('.component').length===1 && !!document.querySelector('[data-id="b5"]'));
     assert.equal(await page.locator('.component').count(),1);
     await remove.tap();
     assert.equal(await page.locator('.component').count(),0);
