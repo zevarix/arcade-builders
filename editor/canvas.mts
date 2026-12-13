@@ -8,6 +8,7 @@ import {
   undersideCoverage,
   machiningProjection,
   projectedMounts,
+  mountingPath,
 } from '../model.mjs';
 import { hardwareReferenceWarnings } from '../hardware/button-profiles.mjs';
 import { deckReferenceWarnings } from '../hardware/deck-profiles.mjs';
@@ -463,15 +464,18 @@ export function drawCanvas(
       const g = el('g', { 'data-mount': m.partId + ':' + m.index });
       g.append(
         el('title', {}, m.label + ' ' + m.hole.kind),
-        el('circle', {
-          cx: m.x,
-          cy: m.y,
-          r: m.hole.diameter / 2,
-          fill: 'none',
-          stroke,
-          'stroke-width': 0.025,
-          ...(clearance ? { 'stroke-dasharray': '.08 .04' } : {}),
-        }),
+        (() => {
+          const style = {
+            fill: 'none',
+            stroke,
+            'stroke-width': 0.025,
+            ...(clearance ? { 'stroke-dasharray': '.08 .04' } : {}),
+          };
+          const path = mountingPath(m);
+          return path === undefined
+            ? el('circle', { cx: m.x, cy: m.y, r: m.hole.diameter / 2, ...style })
+            : el('path', { d: path, ...style });
+        })(),
       );
       if (m.hole.kind === 'blind')
         g.append(
@@ -547,10 +551,19 @@ export function drawCanvas(
             m.label +
             ': ' +
             m.hole.kind +
-            ', diameter ' +
+            (m.hole.slot ? ', width ' : ', diameter ') +
             shown(m.hole.diameter) +
             ' ' +
             $('units').value +
+            (m.hole.slot
+              ? ', overall length ' +
+                shown(m.hole.slot.length) +
+                ' ' +
+                $('units').value +
+                ', angle ' +
+                m.hole.slot.angle +
+                '°'
+              : '') +
             (m.hole.kind === 'blind'
               ? ', depth ' + shown(m.hole.depth) + ' ' + $('units').value
               : '') +

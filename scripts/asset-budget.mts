@@ -13,7 +13,7 @@ const initialAssets = [
   'editor/dom.mjs',
   'editor/downloads.mjs',
   'editor/history.mjs',
-  'editor/hardware-dialog.mjs',
+  'editor/hardware-controls.mjs',
   'hardware/button-profiles.mjs',
   'hardware/deck-catalog.mjs',
   'hardware/deck-profiles.mjs',
@@ -41,6 +41,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   const mountDialog = (await stat(join(output, 'editor/mount-dialog.mjs'))).size;
   const shareCodec = (await stat(join(output, 'editor/share-codec.mjs'))).size;
   const shareDialog = (await stat(join(output, 'editor/share-dialog.mjs'))).size;
+  const hardwareDialog = (await stat(join(output, 'editor/hardware-dialog.mjs'))).size;
   console.log(
     JSON.stringify({
       assetBudget: {
@@ -64,6 +65,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
         shareCodecLimit: 8 * 1024,
         shareDialogBytes: shareDialog,
         shareDialogLimit: 16 * 1024,
+        hardwareDialogBytes: hardwareDialog,
+        hardwareDialogLimit: 16 * 1024,
       },
     }),
   );
@@ -77,4 +80,5 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(mountDialog <= 16 * 1024, 'Lazy mounting dialog exceeds 16 KiB');
   assert.ok(shareCodec <= 8 * 1024, 'Lazy share codec exceeds 8 KiB');
   assert.ok(shareDialog <= 16 * 1024, 'Lazy share dialog exceeds 16 KiB');
+  assert.ok(hardwareDialog <= 16 * 1024, 'Lazy hardware dialog exceeds 16 KiB');
 }

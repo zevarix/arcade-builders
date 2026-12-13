@@ -9,6 +9,8 @@ import {
   undersideCoverage,
   machiningProjection,
   projectedMounts,
+  mountingCapsule,
+  mountingPath,
 } from './model.mjs';
 import { hardwareReferenceWarnings } from './hardware/button-profiles.mjs';
 import { deckReferenceWarnings } from './hardware/deck-profiles.mjs';
@@ -251,15 +253,20 @@ export async function buildPlan(
     text(page, number, labelX, labelY, size, bold);
   }
   for (const m of projectedMounts(d)) {
-    const radius = m.hole.diameter / 2;
+    const { a, b, radius } = mountingCapsule(m);
     if (
       m.hole.kind !== 'through' ||
-      m.x - radius < 0 ||
-      m.x + radius > p.width ||
-      m.y - radius < 0 ||
-      m.y + radius > p.depth
+      [a, b].some(
+        ([cx, cy]) =>
+          cx - radius < 0 || cx + radius > p.width || cy - radius < 0 || cy + radius > p.depth,
+      )
     )
       continue;
+    const path = mountingPath(m);
+    if (path !== undefined) {
+      page.drawSvgPath(path, { x, y: top, scale: s, borderColor: ink, borderWidth: 0.8 / s });
+      continue;
+    }
     page.drawCircle({
       x: x + m.x * s,
       y: top - m.y * s,
@@ -274,7 +281,7 @@ export async function buildPlan(
   y = paragraph(
     page,
     d.version !== 1
-      ? 'Provisional overview. Unknown openings and out-of-bounds components are omitted from the drawing but retained in the schedule. Only entered circular operations are checked in projection; no physical fit qualification.'
+      ? 'Provisional overview. Unknown openings and out-of-bounds components are omitted from the drawing but retained in the schedule. Only entered circular and round-ended slot operations are checked in projection; no physical fit qualification.'
       : 'Scaled overview - not a full-size drilling template. Numbered holes correspond to the schedule. Out-of-bounds components are omitted from this drawing but retained in the schedule.',
     M,
     y,
@@ -426,13 +433,22 @@ export async function buildPlan(
         ': ' +
         (m.hole.kind === 'blind'
           ? 'blind from underside, depth ' + measure(m.hole.depth)
-          : 'through mounting hole') +
+          : m.hole.slot
+            ? 'through mounting slot'
+            : 'through mounting hole') +
         ', center X ' +
         measure(m.x) +
         ', Y ' +
         measure(m.y) +
-        ', diameter ' +
+        (m.hole.slot ? ', width ' : ', diameter ') +
         measure(m.hole.diameter) +
+        (m.hole.slot
+          ? ', overall length ' +
+            measure(m.hole.slot.length) +
+            ', angle ' +
+            m.hole.slot.angle +
+            ' deg clockwise'
+          : '') +
         '. Verify before machining.',
     );
   const underside = undersideProjection(d);

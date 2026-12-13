@@ -39,7 +39,10 @@ import {
   updateGroupOutlines as renderGroupOutlines,
   updateRemoveButton as positionRemoveButton,
 } from './editor/canvas.mjs';
-import { initializeHardwareDialog, renderHardwareReference } from './editor/hardware-dialog.mjs';
+import {
+  initializeHardwareControls,
+  renderHardwareReference,
+} from './editor/hardware-controls.mjs';
 import { createCompactAuxiliary } from './hardware/button-profiles.mjs';
 import { initializeDownloads } from './editor/downloads.mjs';
 import { initializeInspectorPanels } from './editor/inspector.mjs';
@@ -420,7 +423,7 @@ $('group-layout').addEventListener('click', () => {
       });
     });
 });
-initializeHardwareDialog({ getDesign: () => design, getPart: part, commit, safe });
+initializeHardwareControls({ getDesign: () => design, getPart: part, commit, safe });
 initializeUndersideDialog({ getDesign: () => design, getPart: part, commit, safe });
 $('part-name').addEventListener('change', () =>
   safe(() => changePart({ label: $('part-name').value })),

@@ -57,6 +57,8 @@ import {
   setMountingHoles,
   mountingProjection,
   projectedMounts,
+  mountingCapsule,
+  mountingPath,
   recessProjection,
   mountingThickness,
   undersideProjection,
@@ -1226,5 +1228,101 @@ void test('version-three mounting holes preserve measured offsets, separation, h
   assert.equal(
     required(projectedMounts(copy).find((m) => m.partId === 'copy' && m.index === 0)).x,
     required(projected[0]).x + 18,
+  );
+});
+
+void test('round-ended slots retain width, total length, orientation and exact projected separation', async () => {
+  const base = normalizeDesign({
+    ...defaultDesign(),
+    parts: [createPart('stick', 'stick', 8, 6)],
+    groups: [],
+  });
+  const slot: MountingHole = {
+    kind: 'through',
+    diameter: 0.2,
+    offsetX: -3,
+    offsetY: -3,
+    slot: { length: 2, angle: 0 },
+  };
+  const blind: MountingHole = {
+    kind: 'blind',
+    diameter: 0.2,
+    offsetX: 3,
+    offsetY: 3,
+    depth: 0.25,
+    slot: { length: 1, angle: 90 },
+  };
+  const d = setMountingHoles(base, 'stick', [slot, blind]);
+  assert.equal(d.version, 3);
+  assert.deepEqual(component(d, 'stick').mounts, [slot, blind]);
+  assert.deepEqual(mountingProjection(d).warnings, []);
+  const [horizontal, vertical] = projectedMounts(d);
+  const cap = mountingCapsule(required(horizontal));
+  assert.deepEqual(cap, { a: [4.1, 3], b: [5.9, 3], radius: 0.1 });
+  const v = mountingCapsule(required(vertical));
+  assert.ok(Math.abs(v.a[0] - 11) < 1e-9 && Math.abs(v.a[1] - 8.6) < 1e-9);
+  assert.match(
+    required(mountingPath(required(horizontal))),
+    /^M 4\.1000000000 3\.1000000000 L 5\.9000000000 3\.1000000000 A 0\.1000000000/,
+  );
+  assert.equal(
+    mountingPath({
+      ...required(horizontal),
+      hole: { kind: 'through', diameter: 0.2, offsetX: -3, offsetY: -3 },
+    }),
+    undefined,
+  );
+  assert.deepEqual(await decodeShare(await encodeShare(d)), d);
+  const conflict = (next: MountingHole) =>
+    mountingProjection(setMountingHoles(base, 'stick', [slot, next])).warnings.join(' ');
+  assert.match(conflict({ ...slot, slot: { length: 2, angle: 90 } }), /overlap or touch/);
+  assert.match(conflict({ ...slot, offsetY: -2.8 }), /overlap or touch/);
+  assert.equal(conflict({ ...slot, offsetY: -2.79 }), '');
+  assert.match(conflict({ ...slot, offsetX: -1, offsetY: -3 }), /overlap or touch/);
+  assert.match(
+    conflict({ kind: 'through', diameter: 0.2, offsetX: -2, offsetY: -3 }),
+    /overlap or touch/,
+  );
+  const nearOpening = setMountingHoles(base, 'stick', [
+    { ...slot, offsetX: -2.5, offsetY: 0, slot: { length: 4.5, angle: 0 } },
+  ]);
+  assert.match(mountingProjection(nearOpening).warnings.join(' '), /opening.*overlap/);
+  assert.equal(mountingThickness(nearOpening, component(nearOpening, 'stick')), null);
+  const edge = setMountingHoles(base, 'stick', [{ ...slot, offsetX: -7, offsetY: 0 }]);
+  assert.match(mountingProjection(edge).warnings.join(' '), /panel outline/);
+  for (const bad of [
+    { length: 0.2, angle: 0 },
+    { length: 13, angle: 0 },
+    { length: 2, angle: 180 },
+    { length: 2, angle: -1 },
+    { length: 2, angle: NaN },
+    { length: 2, angle: 0, extra: true },
+    null,
+  ])
+    assert.throws(() =>
+      normalizeDesign({
+        ...d,
+        parts: [{ ...component(d, 'stick'), mounts: [{ ...slot, slot: bad }] }],
+      }),
+    );
+  const drill = svgDocument(d, 'drill'),
+    underside = svgDocument(d, 'clearance');
+  assert.match(drill, /data-mount="stick:0".*?<path d="M /);
+  assert.doesNotMatch(drill, /data-mount="stick:1"/);
+  assert.match(underside, /data-mount="stick:1".*?<path d="M /);
+  assert.doesNotMatch(underside, /data-mount="stick:0"/);
+  const copy = duplicateGroup(
+    createGroup(resizePanel(d, 36, 12), 'p1', 'Player 1', ['stick']),
+    'p1',
+    'p2',
+    'Player 2',
+    ['copy'],
+    18,
+    0,
+  );
+  assert.deepEqual(component(copy, 'copy').mounts, [slot, blind]);
+  assert.equal(
+    required(projectedMounts(copy).find((m) => m.partId === 'copy' && m.index === 0)).x,
+    required(horizontal).x + 18,
   );
 });

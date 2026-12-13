@@ -36,6 +36,9 @@ export type MountingHole = {
   diameter: number;
   offsetX: number;
   offsetY: number;
+  // Overall end-to-end length; diameter is the slot width. An absent slot
+  // retains the existing circular operation exactly.
+  slot?: { length: number; angle: number };
 } & ({ kind: 'through' } | { kind: 'blind'; depth: number });
 
 export interface Component {
@@ -418,11 +421,26 @@ function normalizeMounts(
   return rows.map((m) => {
     if (
       !isRecord(m) ||
-      Object.keys(m).some((k) => !['kind', 'diameter', 'offsetX', 'offsetY', 'depth'].includes(k))
+      Object.keys(m).some(
+        (k) => !['kind', 'diameter', 'offsetX', 'offsetY', 'depth', 'slot'].includes(k),
+      )
     )
       throw Error('Invalid mounting hole');
+    const diameter = number(m['diameter'], 0.02, 8, 'mounting diameter or width');
+    let slot: MountingHole['slot'];
+    if (Object.hasOwn(m, 'slot')) {
+      const rawSlot = m['slot'];
+      if (!isRecord(rawSlot) || Object.keys(rawSlot).some((k) => k !== 'length' && k !== 'angle'))
+        throw Error('Invalid slot geometry');
+      const length = number(rawSlot['length'], 0.02, 12, 'slot length'),
+        angle = number(rawSlot['angle'], 0, 180, 'slot angle');
+      if (length <= diameter) throw Error('Slot overall length must exceed its width.');
+      if (angle === 180) throw Error('Slot angle must be less than 180 degrees.');
+      slot = { length, angle };
+    }
     const base = {
-      diameter: number(m['diameter'], 0.02, 8, 'mounting hole diameter'),
+      diameter,
+      ...(slot === undefined ? {} : { slot }),
       offsetX: number(m['offsetX'], -60, 60, 'mounting X offset'),
       offsetY: number(m['offsetY'], -60, 60, 'mounting Y offset'),
     };
@@ -464,11 +482,83 @@ export function projectedMounts(design: Design): ProjectedMount[] {
     (p.mounts ?? []).map((hole, index) => ({
       partId: p.id,
       index,
-      label: p.label + ' mounting hole ' + (index + 1),
+      label: p.label + (hole.slot ? ' mounting slot ' : ' mounting hole ') + (index + 1),
       x: p.x + hole.offsetX,
       y: p.y + hole.offsetY,
       hole,
     })),
+  );
+}
+// All circular and capsule operations use the same swept-disc geometry.
+// X points right; positive Y and clockwise angles point toward the player.
+interface Capsule {
+  a: Point;
+  b: Point;
+  radius: number;
+}
+export function mountingCapsule(m: ProjectedMount): Capsule {
+  const radius = m.hole.diameter / 2,
+    slot = m.hole.slot;
+  const half = slot ? (slot.length - m.hole.diameter) / 2 : 0;
+  const radians = ((slot?.angle ?? 0) * Math.PI) / 180,
+    dx = half * Math.cos(radians),
+    dy = half * Math.sin(radians);
+  return { a: [m.x - dx, m.y - dy], b: [m.x + dx, m.y + dy], radius };
+}
+function pointSegmentDistance(p: Point, a: Point, b: Point): number {
+  const dx = b[0] - a[0],
+    dy = b[1] - a[1],
+    sq = dx * dx + dy * dy;
+  const t = sq === 0 ? 0 : clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / sq, 0, 1);
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+}
+function segmentDistance(a: Capsule, b: Capsule): number {
+  const cross = (p: Point, q: Point, r: Point) =>
+    (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  // For proper crossings the closest points are both in the interiors.
+  // Endpoint distances handle collinear, degenerate and touching segments.
+  if (
+    cross(a.a, a.b, b.a) * cross(a.a, a.b, b.b) < 0 &&
+    cross(b.a, b.b, a.a) * cross(b.a, b.b, a.b) < 0
+  )
+    return 0;
+  return Math.min(
+    pointSegmentDistance(a.a, b.a, b.b),
+    pointSegmentDistance(a.b, b.a, b.b),
+    pointSegmentDistance(b.a, a.a, a.b),
+    pointSegmentDistance(b.b, a.a, a.b),
+  );
+}
+export function mountingPath(m: ProjectedMount): string | undefined {
+  if (!m.hole.slot) return undefined;
+  const { a, b, radius: r } = mountingCapsule(m);
+  const angle = (m.hole.slot.angle * Math.PI) / 180,
+    nx = -Math.sin(angle) * r,
+    ny = Math.cos(angle) * r;
+  // Quarter-circle arcs avoid the numerical sensitivity of antipodal
+  // semicircle endpoints. The bounds and collision checks use the exact
+  // swept disc; rendering precision is not a machining tolerance.
+  const f = (v: number) => v.toFixed(10);
+  const point = (p: Point, side: number) => f(p[0] + side * nx) + ' ' + f(p[1] + side * ny);
+  const tip = (p: Point, side: number) =>
+    f(p[0] + side * Math.cos(angle) * r) + ' ' + f(p[1] + side * Math.sin(angle) * r);
+  const arc = ' A ' + f(r) + ' ' + f(r) + ' 0 0 0 ';
+  return (
+    'M ' +
+    point(a, 1) +
+    ' L ' +
+    point(b, 1) +
+    arc +
+    tip(b, 1) +
+    arc +
+    point(b, -1) +
+    ' L ' +
+    point(a, -1) +
+    arc +
+    tip(a, -1) +
+    arc +
+    point(a, 1) +
+    ' Z'
   );
 }
 export function mountingProjection(design: Design): { affected: Set<string>; warnings: string[] } {
@@ -483,20 +573,26 @@ export function mountingProjection(design: Design): { affected: Set<string>; war
     else omitted++;
   };
   const { width, depth, radius } = design.panel;
-  for (const [i, m] of holes.entries()) {
-    const r = m.hole.diameter / 2;
-    const qx = Math.abs(m.x - width / 2) - (width / 2 - radius),
-      qy = Math.abs(m.y - depth / 2) - (depth / 2 - radius);
-    if (
+  const capsules = holes.map(mountingCapsule);
+  const outside = (p: Point, r: number) => {
+    const qx = Math.abs(p[0] - width / 2) - (width / 2 - radius),
+      qy = Math.abs(p[1] - depth / 2) - (depth / 2 - radius);
+    return (
       Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - radius + r >=
       -1e-7
-    )
+    );
+  };
+  for (const [i, m] of holes.entries()) {
+    const capsule = at(capsules, i),
+      r = capsule.radius;
+    // Eroded rounded panel is convex, so both end-disc centers must fit.
+    if (outside(capsule.a, r) || outside(capsule.b, r))
       add(m, m.partId, m.label + ' touches or extends beyond the panel outline.');
     for (const p of design.parts) {
       if (p.id === m.partId && p.hole === null)
         add(m, p.id, m.label + ': primary opening unknown; confirm separation.');
       const size = p.recess?.diameter ?? p.hole ?? p.diameter;
-      if (Math.hypot(m.x - p.x, m.y - p.y) <= r + size / 2 + 1e-7)
+      if (pointSegmentDistance([p.x, p.y], capsule.a, capsule.b) <= r + size / 2 + 1e-7)
         add(
           m,
           p.id,
@@ -507,9 +603,12 @@ export function mountingProjection(design: Design): { affected: Set<string>; war
             ' overlap or touch.',
         );
     }
-    for (const other of holes.slice(i + 1))
-      if (Math.hypot(m.x - other.x, m.y - other.y) <= r + other.hole.diameter / 2 + 1e-7)
+    for (let j = i + 1; j < holes.length; j++) {
+      const other = at(holes, j),
+        otherCapsule = at(capsules, j);
+      if (segmentDistance(capsule, otherCapsule) <= r + otherCapsule.radius + 1e-7)
         add(m, other.partId, m.label + ' / ' + other.label + ' overlap or touch.');
+    }
   }
   if (omitted)
     warnings.push(omitted + ' additional mounting conflicts; review all measured operations.');
@@ -1370,7 +1469,16 @@ function mountingSvg(d: Design, blind: boolean): string {
     .map((m) => {
       const stroke = affected.has(m.partId) ? '#b91c1c' : blind ? '#92400e' : '#111';
       const label =
-        m.hole.kind === 'blind' ? 'Blind depth ' + m.hole.depth + ' in' : 'Through mounting hole';
+        m.hole.kind === 'blind'
+          ? 'Blind depth ' + m.hole.depth + ' in'
+          : m.hole.slot
+            ? 'Through mounting slot'
+            : 'Through mounting hole';
+      const path = mountingPath(m);
+      const shape =
+        path === undefined
+          ? '<circle cx="' + m.x + '" cy="' + m.y + '" r="' + m.hole.diameter / 2 + '"'
+          : '<path d="' + path + '"';
       return (
         '<g data-mount="' +
         esc(m.partId) +
@@ -1378,13 +1486,9 @@ function mountingSvg(d: Design, blind: boolean): string {
         m.index +
         '"><title>' +
         esc(m.label + '; ' + label) +
-        '</title><circle cx="' +
-        m.x +
-        '" cy="' +
-        m.y +
-        '" r="' +
-        m.hole.diameter / 2 +
-        '" fill="none" stroke="' +
+        '</title>' +
+        shape +
+        ' fill="none" stroke="' +
         stroke +
         '" stroke-width=".025"' +
         (blind ? ' stroke-dasharray=".08 .04"' : '') +

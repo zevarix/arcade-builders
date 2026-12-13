@@ -39,6 +39,7 @@ for (const module of [
   'downloads.mjs',
   'history.mjs',
   'hardware-dialog.mjs',
+  'hardware-controls.mjs',
   'layout-dialog.mjs',
   'storage.mjs',
   'underside-dialog.mjs',
