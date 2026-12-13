@@ -55,3 +55,32 @@ void test('PDF includes component-specific hardware reference notices', async ()
   assert.match(text, /outside the documented maximum 3.9 mm/);
   assert.match(text, /Physical fit is not tested/);
 });
+
+void test('extended PDF schedules retain unknown component centers without inventing holes', async () => {
+  const base = defaultDesign();
+  const ball = { ...createPart('trackball', 'ball', 4, 9), hole: 3.25 };
+  const dial = createPart('spinner', 'dial', 14, 9);
+  const data = await buildPlan({ ...base, version: 2, parts: [ball, dial] }, pdf, 'in');
+  const doc = await pdf.PDFDocument.load(data);
+  const contents: string[] = [];
+  for (const page of doc.getPages()) {
+    const streams = page.node.Contents();
+    const objects =
+      streams instanceof pdf.PDFArray
+        ? streams.asArray().map((entry) => doc.context.lookup(entry))
+        : [streams];
+    for (const stream of objects)
+      if (stream instanceof pdf.PDFRawStream) {
+        const operators = Buffer.from(pdf.decodePDFRawStream(stream).decode()).toString('ascii');
+        for (const match of operators.matchAll(/<([a-f0-9]+)> Tj/gi))
+          contents.push(Buffer.from(match[1] ?? '', 'hex').toString('latin1'));
+      }
+  }
+  const text = contents.join(' ');
+  assert.match(text, /Component center schedule/);
+  assert.match(text, /1 trackball\(s\).*1 spinner\(s\)/);
+  assert.match(text, /Trackball 4 9 3\.25 3/);
+  assert.match(text, /Spinner 14 9 Unknown 1\.5/);
+  assert.match(text, /Panel opening unknown; omitted from drilling exports/);
+  assert.match(text, /User-entered circular opening is provisional/);
+});

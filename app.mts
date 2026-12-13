@@ -11,11 +11,12 @@ import {
   removeGroup,
   deletePart,
   groupActionButtons,
+  isDeckControl,
 } from './model.mjs';
 import type { Design, Component, ComponentKind, Point } from './model.mjs';
 import { $, factor, shown, snap, round, errorMessage, componentTarget } from './editor/dom.mjs';
 import type { InputId } from './editor/dom.mjs';
-import { readDesign, storage, DESIGN_KEY } from './editor/storage.mjs';
+import { readDesign, saveDesign } from './editor/storage.mjs';
 import { DesignHistory } from './editor/history.mjs';
 import { initializeAppearance } from './editor/appearance.mjs';
 import {
@@ -57,7 +58,7 @@ const part = () => design.parts.find((p) => p.id === selected);
 const selectedGroup = () => groupForPart(design, selected);
 const currentGroup = () => design.groups.find((g) => g.id === activeGroup);
 function save() {
-  const saved = storage.set(DESIGN_KEY, design);
+  const saved = saveDesign(design);
   $('save-state').textContent = saved
     ? 'Saved locally on this device'
     : 'Not saved - browser storage unavailable. Save JSON to keep your work.';
@@ -193,9 +194,13 @@ function fields() {
     $('part-heading').textContent = b.label;
     $('part-name').value = b.label;
     for (const k of ['x', 'y', 'diameter', 'hole'] as const) {
-      $(`part-${k}`).value = shown(b[k]);
+      const value = b[k];
+      $(`part-${k}`).value = value === null ? '' : shown(value);
       $(`part-${k}`).step = String(0.05 * f);
     }
+    $('deck-notice').hidden = !isDeckControl(b.kind);
+    $('part-hole').placeholder = isDeckControl(b.kind) ? 'Unknown' : '';
+    $('part-hole').required = !isDeckControl(b.kind);
     $('part-color').value = b.color;
     $('part-rim').value = b.rim;
     for (const c of $('swatches').querySelectorAll('button'))
@@ -315,8 +320,20 @@ for (const k of ['x', 'y'] as const)
       selectedGroup() ? 'Group moved.' : 'Component moved.',
     );
   });
-for (const k of ['diameter', 'hole'] as const)
-  setNumber(`part-${k}`, (v) => changePart({ [k]: v }));
+setNumber('part-diameter', (v) => changePart({ diameter: v }));
+$('part-hole').addEventListener('change', () =>
+  safe(() => {
+    const b = part();
+    if (!b) return;
+    const input = $('part-hole');
+    if (isDeckControl(b.kind) && input.value === '' && !input.validity.badInput) {
+      changePart({ hole: null }, 'Opening left unknown.');
+      return;
+    }
+    if (!Number.isFinite(input.valueAsNumber)) throw Error('Enter a valid measurement.');
+    changePart({ hole: round(input.valueAsNumber / factor()) });
+  }),
+);
 for (const k of ['color', 'rim'] as const)
   $(`part-${k}`).addEventListener('change', () =>
     safe(() => changePart({ [k]: $(`part-${k}`).value })),
@@ -348,12 +365,24 @@ function add(kind: ComponentKind): void {
   const id = crypto.randomUUID(),
     b = createPart(kind, id, design.panel.width / 2, design.panel.depth / 2);
   selected = id;
-  commit({ ...design, parts: [...design.parts, b] }, 'Component added.');
+  const next = {
+    ...design,
+    version: isDeckControl(kind) ? 2 : design.version,
+    parts: [...design.parts, b],
+  };
+  commit(
+    next,
+    isDeckControl(kind)
+      ? 'Component added with an unknown opening. Version-two design; save JSON for portability.'
+      : 'Component added.',
+  );
 }
 for (const [id, kind] of [
   ['add-stick', 'stick'],
   ['add-button', 'button'],
   ['add-aux', 'auxiliary'],
+  ['add-trackball', 'trackball'],
+  ['add-spinner', 'spinner'],
 ] as const)
   $(id).addEventListener('click', () => safe(() => add(kind)));
 $('duplicate').addEventListener('click', () =>

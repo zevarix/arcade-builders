@@ -972,3 +972,145 @@ void test('studio uses the shared two-option mode control with system defaults a
     await context.close();
   }
 });
+
+void test('trackball and spinner placement preserves legacy autosaves and exports only known openings', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const v2 = async (): Promise<Design> =>
+    parseDesign(
+      required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v2'))),
+    );
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    await change(page, 'width', 24);
+    const legacy = await stored(page);
+    assert.equal(legacy.version, 1);
+    await page.locator('#add-trackball').click();
+    const ballId = await page.locator('#part-list').inputValue();
+    assert.equal((await v2()).version, 2);
+    assert.equal(component(await v2(), ballId).kind, 'trackball');
+    assert.equal(component(await v2(), ballId).hole, null);
+    assert.deepEqual(await stored(page), legacy);
+    assert.equal(await page.locator('#part-hole').inputValue(), '');
+    assert.equal(await page.locator('#hardware-controls').isVisible(), false);
+    assert.equal(await page.locator('#deck-notice').isVisible(), true);
+    // Undo the opt-in version change, then redo it without touching the legacy save.
+    await page.locator('#undo').click();
+    assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v2')), null);
+    assert.deepEqual(await stored(page), legacy);
+    await page.locator('#redo').click();
+    assert.equal(component(await v2(), ballId).hole, null);
+    await page.locator('#part-list').selectOption(ballId);
+    await change(page, 'part-x', 19);
+    await change(page, 'part-y', 6);
+    await change(page, 'part-hole', 3.25);
+    assert.equal(component(await v2(), ballId).hole, 3.25);
+    assert.equal(component(await v2(), ballId).diameter, 3);
+    await page.locator('#add-spinner').click();
+    const spinnerId = await page.locator('#part-list').inputValue();
+    await change(page, 'part-x', 19);
+    await change(page, 'part-y', 2.5);
+    assert.equal(component(await v2(), spinnerId).kind, 'spinner');
+    assert.equal(component(await v2(), spinnerId).hole, null);
+    await page.locator('#new-group').click();
+    await page.locator('#group-members input[data-part-id="' + ballId + '"]').check();
+    const before = await v2();
+    await page.locator('[data-id="' + spinnerId + '"]').focus();
+    await page.keyboard.press('ArrowRight');
+    const moved = await v2();
+    assert.ok(component(moved, spinnerId).x > component(before, spinnerId).x);
+    assert.equal(
+      component(moved, ballId).x - component(before, ballId).x,
+      component(moved, spinnerId).x - component(before, spinnerId).x,
+    );
+    await page.locator('#undo').click();
+    assert.deepEqual(await v2(), before);
+    await page.locator('#redo').click();
+    assert.deepEqual(await v2(), moved);
+    await page.locator('#view').selectOption('drill');
+    assert.equal(
+      await page.locator('[data-id="' + ballId + '"] [data-opening=known]').getAttribute('r'),
+      '1.625',
+    );
+    assert.equal(
+      await page.locator('[data-id="' + spinnerId + '"] [data-opening=known]').count(),
+      0,
+    );
+    assert.match(await page.locator('#warnings').innerText(), /opening unknown; omitted/);
+    const svgDownload = page.waitForEvent('download');
+    await page.locator('#export').click();
+    const svgText = await readFile(await (await svgDownload).path(), 'utf8');
+    assert.ok(svgText.includes('data-part="' + ballId + '"'));
+    assert.ok(!svgText.includes('data-part="' + spinnerId + '"'));
+    assert.match(svgText, /Unknown openings omitted/);
+    const pngDownload = page.waitForEvent('download');
+    await page.locator('#export-png').click();
+    const png = await readFile(await (await pngDownload).path());
+    assert.equal(png.subarray(1, 4).toString(), 'PNG');
+    const pdfDownload = page.waitForEvent('download');
+    await page.locator('#export-pdf').click();
+    const pdfData = await readFile(await (await pdfDownload).path());
+    assert.ok((await PDFDocument.load(pdfData)).getPageCount() >= 2);
+    const jsonDownload = page.waitForEvent('download');
+    await page.locator('#save').click();
+    const json = await readFile(await (await jsonDownload).path());
+    assert.deepEqual(parseDesign(json.toString()), moved);
+    await page.reload();
+    await page.locator('[data-id="' + spinnerId + '"]').waitFor();
+    assert.deepEqual(await v2(), moved);
+    assert.deepEqual(await stored(page), legacy);
+    await page.locator('#part-list').selectOption(ballId);
+    await page.locator('#part-hole').fill('');
+    await page.locator('#part-hole').press('Tab');
+    assert.equal(component(await v2(), ballId).hole, null);
+    await page.locator('#undo').click();
+    assert.equal(component(await v2(), ballId).hole, 3.25);
+    // Reopening a portable v2 file restores the exact snapshot.
+    await page
+      .locator('#file')
+      .setInputFiles({ name: 'deck.json', mimeType: 'application/json', buffer: json });
+    await page.waitForFunction(
+      () => document.getElementById('status')?.textContent === 'Design imported.',
+    );
+    assert.deepEqual(await v2(), moved);
+    // Reject a file that mislabels extended geometry as a legacy design.
+    const invalid = { ...moved, version: 1 };
+    await page.locator('#file').setInputFiles({
+      name: 'wrong-version.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(invalid)),
+    });
+    await page.waitForFunction(() =>
+      document.getElementById('status')?.textContent?.includes('Could not open design'),
+    );
+    assert.deepEqual(await v2(), moved);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('#part-list').selectOption(spinnerId);
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true,
+    );
+    await checkAccessibility(page, 'extended control editor mobile');
+    await page.locator('#duplicate').click();
+    const copy = component(await v2(), await page.locator('#part-list').inputValue());
+    assert.equal(copy.kind, 'spinner');
+    assert.equal(copy.hole, null);
+    await page.locator('#remove').click();
+    assert.equal(
+      (await v2()).parts.some((p) => p.id === copy.id),
+      false,
+    );
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure(context.pages());
+    throw error;
+  } finally {
+    await context.close();
+  }
+});

@@ -1,4 +1,10 @@
-import { inspectDesign } from '../model.mjs';
+import {
+  inspectDesign,
+  deckPlanningWarnings,
+  faceScale,
+  planningDiameter,
+  isDeckControl,
+} from '../model.mjs';
 import { hardwareReferenceWarnings } from '../hardware/button-profiles.mjs';
 import type { Design, Point } from '../model.mjs';
 import { $, el, shown } from './dom.mjs';
@@ -241,13 +247,14 @@ export function drawCanvas(
   );
   svg.append(dim);
   const issues = inspectDesign(design);
-  const references = hardwareReferenceWarnings(design);
+  const references = [...hardwareReferenceWarnings(design), ...deckPlanningWarnings(design)];
   for (const b of design.parts) {
     const r = b.diameter / 2,
-      hole = b.hole / 2;
+      hole = b.hole === null ? null : b.hole / 2;
     const g = el('g', {
       class: 'component',
       'data-id': b.id,
+      'data-kind': b.kind,
       'data-selected': b.id === selected,
       transform: 'translate(' + b.x + ' ' + b.y + ')',
       role: 'button',
@@ -267,26 +274,50 @@ export function drawCanvas(
           'stroke-dasharray': '.09 .08',
           'stroke-width': 0.018,
         }),
-        el('circle', { r: hole, fill: 'none', stroke: '#111', 'stroke-width': 0.025 }),
-        el('path', {
-          d: 'M-.17 0h.34M0 -.17v.34',
-          fill: 'none',
-          stroke: '#111',
-          'stroke-width': 0.023,
-        }),
       );
+      if (hole !== null) {
+        g.append(
+          el('circle', {
+            r: hole,
+            fill: 'none',
+            stroke: '#111',
+            'stroke-width': 0.025,
+            'data-opening': 'known',
+          }),
+          el('path', {
+            d: 'M-.17 0h.34M0 -.17v.34',
+            fill: 'none',
+            stroke: '#111',
+            'stroke-width': 0.023,
+          }),
+        );
+      } else {
+        g.append(
+          el(
+            'text',
+            {
+              'text-anchor': 'middle',
+              y: 0.06,
+              'font-size': Math.min(0.18, r / 3),
+              fill: '#111',
+              stroke: 'none',
+            },
+            'Unknown',
+          ),
+        );
+      }
     } else {
       g.append(
         el('circle', { r, fill: b.rim, stroke: '#101010', 'stroke-width': 0.035 }),
         el('circle', {
-          r: r * (b.kind === 'stick' ? 0.59 : 0.79),
+          r: r * faceScale(b.kind),
           fill: b.color,
           stroke: '#ffffff',
           'stroke-opacity': 0.18,
           'stroke-width': 0.022,
         }),
       );
-      if (b.kind === 'stick')
+      if (b.kind === 'stick' || b.kind === 'trackball')
         g.append(
           el('ellipse', {
             cx: -r * 0.15,
@@ -297,8 +328,29 @@ export function drawCanvas(
             'fill-opacity': 0.13,
           }),
         );
+      if (isDeckControl(b.kind)) {
+        g.append(
+          el('circle', {
+            r,
+            fill: 'none',
+            stroke: b.rim,
+            'stroke-width': 0.035,
+            'pointer-events': 'none',
+          }),
+        );
+        if (b.kind === 'spinner')
+          g.append(
+            el('path', {
+              d: 'M0 ' + -r * 0.7 + 'V' + -r * 0.25,
+              stroke: b.rim,
+              'stroke-width': 0.055,
+              'stroke-linecap': 'round',
+              'pointer-events': 'none',
+            }),
+          );
+      }
     }
-    g.append(el('circle', { class: 'selection', r: r + 0.09 }));
+    g.append(el('circle', { class: 'selection', r: (drill ? planningDiameter(b) / 2 : r) + 0.09 }));
     svg.append(g);
   }
   updateGroupOutlines(design, activeGroup);
@@ -319,7 +371,7 @@ export function drawCanvas(
     warnings.append(
       document.createTextNode(
         issues.length +
-          ' visible-layout warning' +
+          (design.version === 2 ? ' layout geometry warning' : ' visible-layout warning') +
           (issues.length === 1 ? '' : 's') +
           (references.length ? ' · ' + references.length + ' hardware reference notice(s)' : ''),
       ),

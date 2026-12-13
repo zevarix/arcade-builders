@@ -1,5 +1,5 @@
 import type { Component, Design } from '../model.mjs';
-import { inspectDesign } from '../model.mjs';
+import { inspectDesign, isButtonControl } from '../model.mjs';
 import {
   buttonProfiles,
   getButtonProfile,
@@ -20,7 +20,7 @@ interface ProfileActions {
 }
 
 export function renderHardwareReference(part: Component | undefined, design: Design): void {
-  const available = part !== undefined && part.kind !== 'stick';
+  const available = part !== undefined && isButtonControl(part.kind);
   $('hardware-controls').hidden = !available;
   if (!available) return;
   const name = referenceName(part);
@@ -50,7 +50,7 @@ export function initializeHardwareDialog({
     feedback.classList.remove('problem');
     const profile = getButtonProfile(select.value);
     const current = draft?.source.parts.find((p) => p.id === draft?.partId);
-    if (!draft || !profile || !current) {
+    if (!draft || !profile || current?.hole == null || !isButtonControl(current.kind)) {
       feedback.textContent =
         'Choose a manufacturer and model to preview its documented dimensions.';
       return;
@@ -120,7 +120,7 @@ export function initializeHardwareDialog({
   $('hardware-choose').addEventListener('click', () =>
     safe(() => {
       const current = getPart();
-      if (!current || current.kind === 'stick') return;
+      if (!current || !isButtonControl(current.kind)) return;
       draft = { source: getDesign(), partId: current.id };
       $('hardware-context').textContent = current.label + ' · selected component only';
       const manufacturers = new Map<string, HTMLOptGroupElement>();

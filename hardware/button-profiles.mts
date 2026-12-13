@@ -1,6 +1,6 @@
 import { hardwareCatalog, assessPanelThickness } from './catalog.mjs';
 import type { ButtonProfile } from './catalog.mjs';
-import { normalizeDesign } from '../model.mjs';
+import { isButtonControl, normalizeDesign } from '../model.mjs';
 import type { Component, Design } from '../model.mjs';
 
 // The source catalog remains in millimeters. Store exact converted dimensions
@@ -30,7 +30,7 @@ export function applyButtonProfile(design: Design, partId: string, profileId: st
   const source = normalizeDesign(design);
   const part = source.parts.find((p) => p.id === partId);
   const profile = getButtonProfile(profileId);
-  if (!part || part.kind === 'stick' || !profile)
+  if (!part || !isButtonControl(part.kind) || !profile)
     throw Error('Choose a documented button reference for a button or auxiliary control.');
   const hole = profile.holeDiameterMm / MM_PER_INCH;
   const diameter =
@@ -98,6 +98,7 @@ export function referenceNotes(part: Component, thicknessInches: number): string
     ];
   const notes: string[] = [];
   if (
+    part.hole === null ||
     Math.abs(part.hole - profile.holeDiameterMm / MM_PER_INCH) > DISPLAY_ROUNDING_IN ||
     (profile.flangeDiameterMm !== null &&
       Math.abs(part.diameter - profile.flangeDiameterMm / MM_PER_INCH) > DISPLAY_ROUNDING_IN)

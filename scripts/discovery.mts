@@ -117,7 +117,9 @@ export async function writeDiscovery(output: string): Promise<void> {
     new URL('examples/fight-stick.json', siteRoot).href +
     '): A version-one six-button fight stick with an action-button group.\n- [JSON schema](' +
     new URL('design.schema.json', siteRoot).href +
-    '): Shape and range constraints; application validation also checks cross-field and membership rules.\n- [Manufacturer hardware catalog](' +
+    '): Version-one shape and range constraints. Application validation also checks cross-field and membership rules.\n- [Version-two JSON schema](' +
+    new URL('design-v2.schema.json', siteRoot).href +
+    '): Extended controls, independent nullable circular panel openings.\n- [Manufacturer hardware catalog](' +
     new URL('hardware-catalog.json', siteRoot).href +
     '): Manufacturer-documented dimensions in millimeters, explicit unknowns, no physical fit qualification.\n- [Control-deck research catalog](' +
     new URL('control-deck-catalog.json', siteRoot).href +
