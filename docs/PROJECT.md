@@ -15,6 +15,8 @@ Edit a measured top-down wood panel, position components, choose physical colors
 
 The geometry model remains independent of screen zoom, appearance themes and future cabinet modules. Do not add cabinet functionality until the controller workflow is ready.
 
+The [enclosure and modular docking design proposal](ENCLOSURE-DOCKING-DESIGN.md) records the proposed separate assembly-document boundary and measured compatibility workflow for owner review under #66. Implementation is gated by acceptance of the proposal; existing controller formats and cabinet guidance remain unchanged.
+
 GitHub issues own implementation and acceptance. GitHub Pages is the public static deployment target. Browser-local autosave and JSON exports keep the workflow account-free. A published site is not a claim of hardware qualification.
 
 ## Public identity and funding
