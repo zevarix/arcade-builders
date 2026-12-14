@@ -115,7 +115,7 @@ To edit a controller without a pointer:
 
 To create a group, first choose an ungrouped component in the control list. Tab to the Groups section summary and press Enter to expand it if collapsed, then focus **+ Group** and press Enter or Space. That component becomes the initial member, and focus moves to the group name field. To work with an existing group, focus the group selector and use Up or Down to choose it; selecting a group does not move it. Tab to the membership checkboxes and press Space to add or remove components. Then focus a grouped component on the canvas and move it with the arrow keys, or change that member's X or Y field in the inspector. Moving a member translates all group members together.
 
-This workflow verifies the controls described above. Use the focus handoff controls described above to avoid long tab sequences. F2 applies only to focused drawing components. The toolbar also offers **Edit selected**. Layout previews, pointer gestures and screen-reader operation are outside this verification. Full screen-reader support and accessibility conformance have not been established.
+This workflow is exercised by browser keyboard tests. See [studio help](../troubleshooting/#keyboard-and-touch) for the supported touch alternatives. Use the focus handoff controls described above to avoid long tab sequences. F2 applies only to focused drawing components. The toolbar also offers **Edit selected**. Layout previews, pointer gestures and screen-reader operation are outside this verification. Full screen-reader support and accessibility conformance have not been established.
 
 ## Remove safely
 

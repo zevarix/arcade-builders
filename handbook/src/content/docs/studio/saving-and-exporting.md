@@ -5,7 +5,7 @@ sidebar:
   order: 4
 ---
 
-The studio saves the current design automatically in browser storage. It reports whether the most recent committed edit was saved. That is convenient for daily work but is not a cloud backup.
+For a quick file-format choice or recovery problem, see [Studio help and troubleshooting](../troubleshooting/). The studio saves the current design automatically in browser storage. It reports whether the most recent committed edit was saved. That is convenient for daily work but is not a cloud backup.
 
 ## Keep a portable project
 
@@ -45,6 +45,7 @@ The recipient sees the title, panel size and component count before explicitly o
 | PNG | Raster preview, 3,000 px longest edge | Share a design |
 | PDF build plan | US Letter plan, scaled overview, parts count, hole coordinates and warnings | Review and transfer measurements |
 | Actual-size PDF | Vector through-opening template or separate raster artwork; chosen paper, calibrated 1:1 scale and overlapping tiles | Full-size paper mockup or print-shop file |
+| CAD DXF | Separate analytic through and blind-depth contours, operation schedule and reference-only JSON in a CAD ZIP | CAD geometry review and handoff |
 | ZIP archive | One complete snapshot: JSON, layout and drilling SVG/PNG, PDF plan, clearance views when measured footprints, mounting plates, recesses, panel pockets, blind mounting holes or advisories exist, artwork-only SVG when decorated, manifest | Share or back up the entire package |
 
 **Export archive** creates a standard ZIP locally from one design snapshot and the selected units. It includes all listed views, not just the current canvas view. The manifest identifies the contents and limitations. Extract the JSON to reopen the design. No files are uploaded.
@@ -70,6 +71,21 @@ The paper choices include US Letter, Legal, Tabloid (11 × 17 in), A4, A3, 12 ×
 5. Print the remaining pages. Arrange them in row/column order; align matching X and Y registration ticks in adjacent overlaps. Trim one overlapping edge as needed, then tape the sheets together. Recheck a long span on both axes. Dashed frames and registration ticks are not machining contours.
 
 All pages use 72 PDF points per physical inch. The on-screen preview is scaled for viewing, and the PDF asks compatible viewers not to resize it. Neither can guarantee the physical printer's output. No print settings change the editable design or its undo history.
+
+## CAD DXF export
+
+Choose **CAD DXF** for explicit measured contours that can be imported into CAD software. The preview is a scaled view of the actual generated contours, not a screenshot or a cut program. Choose inch or millimeter output. Each preview corresponds to one DXF file, with the original operation labels, layer names and entity handles. DXF uses the front-left datum, X increasing right and Y toward the rear; it converts the studio's downward Y coordinate. FreeCAD converts both output units into its millimeter model using the file's declared units. Other consumers may require confirming the import unit or datum explicitly.
+
+The dedicated CAD ZIP contains:
+
+- **through-in.dxf** or **through-mm.dxf**: finished outer outline, known primary circular openings and explicitly measured through mounting circles or round-ended slots.
+- Separate **blind-01**, **blind-02**, etc. DXF files, one for each distinct blind depth. All are expressed in the original top-view XY; the depth is measured from the original underside. They are not flipped machining setups.
+- **operations.json**: units, panel dimensions, file and entity-to-source mapping, exact contour coordinates, blind depths, nominal remaining material, omitted unknown openings and fabrication advisories.
+- **design.json**: the exact editable design snapshot with reference-only artwork metadata. This is not a complete image backup; keep the regular project ZIP for artwork bytes.
+
+Review the selected files, depths, omissions and warning details before acknowledging the download. The exporter rejects conflicting through contours, out-of-panel or ambiguous measured operations, and numerically degenerate curves. It excludes visible hardware reference outlines, unknown openings, center marks, artwork and annotations. Separate files, not merely separate layers, distinguish through operations from blind depths. Do not combine the files into one machining operation. There is a maximum of 30 DXF files in a CAD package plus its two JSON documents; no depths are silently omitted.
+
+The initial digital qualification uses independent ezdxf, LibreCAD, CadQuery and FreeCAD checks on asymmetric public fixtures in both units. This validates the tested geometric interchange, not every possible CAD/CAM consumer, toolpath, printer, material or actual hardware. Review native import dimensions, contour closure, intended operation and setup with your fabrication provider. Do not apply global scaling or automatic cutter compensation in the studio. Existing JSON, project ZIP, SVG, PNG and PDF downloads remain separate. See [CNC and laser preparation](../../build/cnc-and-laser-preparation/) for the workshop handoff.
 
 ## Before printing or cutting
 
