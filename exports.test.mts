@@ -15,8 +15,8 @@ import {
   setPanelPockets,
   setDesignTitle,
   setPanelPattern,
-  svgDocument,
 } from './.build/editor/model.mjs';
+import { svgDocument } from './.build/editor/svg-model.mjs';
 import { buildPlan, pngDimensions, exportSvg } from './.build/editor/exports.mjs';
 import { applyDeckReference } from './.build/editor/hardware/deck-profiles.mjs';
 import { applyButtonProfile } from './.build/editor/hardware/button-profiles.mjs';

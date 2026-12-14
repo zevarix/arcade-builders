@@ -12,7 +12,8 @@ import { captureFailure } from '../tests/browser-diagnostics.mts';
 import { checkAssetBudget } from './asset-budget.mts';
 import { hardwareCatalog } from '../hardware/catalog.mts';
 import { controlDeckCatalog } from '../hardware/deck-catalog.mts';
-import { inspectDesign, normalizeDesign, svgDocument } from '../.build/editor/model.mjs';
+import { inspectDesign, normalizeDesign } from '../.build/editor/model.mjs';
+import { svgDocument } from '../.build/editor/svg-model.mjs';
 import { required, record, array } from '../tests/tooling-helpers.mts';
 import { monetization, validateMonetization } from '../config/monetization.mts';
 
@@ -158,6 +159,25 @@ void test('combined Pages build has working handbook navigation, local assets an
     await decalsDialog.waitFor({ state: 'detached' });
     assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v8')), null);
     assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v9')), null);
+    await page.locator('#panel-image').click();
+    const imageDialog = page.locator('#panel-image-dialog');
+    await imageDialog.waitFor();
+    const { default: sharp } = await import('sharp');
+    const fixture = await sharp({
+      create: { width: 32, height: 16, channels: 4, background: '#116633' },
+    })
+      .png()
+      .toBuffer();
+    await imageDialog
+      .locator('#image-file')
+      .setInputFiles({ name: 'original.png', mimeType: 'image/png', buffer: fixture });
+    await imageDialog.locator('#image-apply:enabled').waitFor();
+    await imageDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await imageDialog.waitFor({ state: 'detached' });
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v10')),
+      null,
+    );
     const sharedModeCss = await page.request.get(origin + mount + '/vendor/mode-control.css');
     assert.equal(sharedModeCss.status(), 200);
     assert.deepEqual(await sharedModeCss.body(), await readFile('vendor/mode-control.css'));
@@ -280,6 +300,15 @@ void test('combined Pages build has working handbook navigation, local assets an
       ],
       9,
     );
+    const imageSchema = await discovery('design-v10.schema.json');
+    assert.equal(imageSchema.status(), 200);
+    assert.equal(
+      record(record(record((await imageSchema.json()) as unknown)['properties'])['version'])[
+        'const'
+      ],
+      10,
+    );
+    assert.ok((await llms.text()).includes(publicRoot + 'design-v10.schema.json'));
     assert.ok((await llms.text()).includes(publicRoot + 'design-v9.schema.json'));
     assert.ok((await llms.text()).includes(publicRoot + 'design-v8.schema.json'));
     assert.ok((await llms.text()).includes(publicRoot + 'design-v7.schema.json'));

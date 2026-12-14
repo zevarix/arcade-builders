@@ -14,6 +14,7 @@ import {
   recessCenter,
   plateProjection,
   panelPatternTile,
+  panelImageGeometry,
 } from '../model.mjs';
 import { hardwareReferenceWarnings } from '../hardware/button-profiles.mjs';
 import { deckReferenceWarnings } from '../hardware/deck-profiles.mjs';
@@ -198,6 +199,44 @@ export function drawCanvas(
       'stroke-width': 0.09,
     }),
   );
+  const imageState = $('image-state');
+  const ref = design.panelImage;
+  imageState.hidden = !ref;
+  imageState.classList.remove('problem');
+  if (ref) {
+    imageState.textContent = neutral
+      ? 'Local image hidden in machining view.'
+      : 'Loading local artwork…';
+    if (!neutral) {
+      const layer = el('g', {
+        'data-panel-image': ref.id,
+        'clip-path': 'url(#panel-clip)',
+        'pointer-events': 'none',
+      });
+      svg.append(layer);
+      void import('./image-assets.mjs')
+        .then(({ resolveImage }) => resolveImage(ref))
+        .then((data) => {
+          if (!layer.isConnected) return;
+          if (!data) {
+            imageState.textContent =
+              'Local artwork missing. Open Image artwork to relink or replace it.';
+            imageState.classList.add('problem');
+            return;
+          }
+          layer.append(el('image', { ...panelImageGeometry(ref), href: data }));
+          imageState.textContent =
+            'Local artwork stored on this device. Use ZIP for a complete backup.';
+        })
+        .catch((error: unknown) => {
+          if (!layer.isConnected) return;
+          imageState.textContent =
+            'Local artwork unavailable: ' +
+            (error instanceof Error ? error.message : String(error));
+          imageState.classList.add('problem');
+        });
+    }
+  }
   if (!neutral && design.decals?.length) {
     const layer = el('g', {
       'data-panel-decals': 'true',

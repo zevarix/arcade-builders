@@ -1,7 +1,8 @@
 import { artworkPopColors, artworkColorField } from './artwork-colors.mjs';
 import { artworkSvg } from '../exports.mjs';
 import { diagonalBands } from './panel-pattern-presets.mjs';
-import { designFileStem, setPanelPattern, svgDocument } from '../model.mjs';
+import { designFileStem, setPanelPattern } from '../model.mjs';
+import { svgDocument } from '../svg-model.mjs';
 import type { Design, PanelBand, PanelPattern } from '../model.mjs';
 import { $, errorMessage, factor, round, units } from './dom.mjs';
 
@@ -10,11 +11,20 @@ interface Actions {
   commit: (next: Design, message?: string) => void;
   safe: (action: () => void) => void;
 }
-export function openPanelPatternDialog({ getDesign, commit, safe }: Actions): void {
+export async function openPanelPatternDialog({ getDesign, commit, safe }: Actions): Promise<void> {
   if (document.getElementById('panel-pattern-dialog')) return;
   const source = getDesign(),
     conversion = factor(),
     unit = units();
+  const imageData = source.panelImage
+    ? await (
+        await import('./image-assets.mjs')
+      )
+        .resolveImage(source.panelImage)
+        .catch(() => undefined)
+    : undefined;
+  if (document.getElementById('panel-pattern-dialog')) return;
+  if (getDesign() !== source) throw Error('Design changed. Reopen artwork editor.');
   const dialog = document.createElement('dialog');
   dialog.id = 'panel-pattern-dialog';
   dialog.setAttribute('aria-labelledby', 'panel-pattern-title');
@@ -106,15 +116,17 @@ export function openPanelPatternDialog({ getDesign, commit, safe }: Actions): vo
     try {
       candidate = setPanelPattern(source, readPattern());
       previewUrl = URL.createObjectURL(
-        new Blob([svgDocument(candidate)], { type: 'image/svg+xml' }),
-      );
-      artworkUrl = URL.createObjectURL(
-        new Blob([artworkSvg(candidate)], { type: 'image/svg+xml' }),
+        new Blob([svgDocument(candidate, 'layout', [], imageData)], { type: 'image/svg+xml' }),
       );
       image.src = previewUrl;
       image.hidden = false;
-      artworkLink.href = artworkUrl;
-      artworkLink.hidden = false;
+      artworkLink.hidden = Boolean(source.panelImage && !imageData);
+      if (!artworkLink.hidden) {
+        artworkUrl = URL.createObjectURL(
+          new Blob([artworkSvg(candidate, imageData)], { type: 'image/svg+xml' }),
+        );
+        artworkLink.href = artworkUrl;
+      } else artworkLink.removeAttribute('href');
       feedback.textContent =
         (JSON.stringify(candidate.panelPattern) === JSON.stringify(source.panelPattern)
           ? 'Current saved pattern. '
@@ -123,7 +135,10 @@ export function openPanelPatternDialog({ getDesign, commit, safe }: Actions): vo
         source.panel.width +
         ' × ' +
         source.panel.depth +
-        ' in. Verify scale before printing.';
+        ' in. Verify scale before printing.' +
+        (source.panelImage && !imageData
+          ? ' Local image missing; preview omits it. Relink before printing.'
+          : '');
       feedback.classList.remove('problem');
     } catch (error) {
       releaseUrls();
@@ -294,9 +309,13 @@ export function openPanelPatternDialog({ getDesign, commit, safe }: Actions): vo
     controls.hidden = rows.hidden = add.hidden = artworkLink.hidden = true;
     apply.disabled = true;
     image.alt = 'Current controller without a band pattern';
-    previewUrl = URL.createObjectURL(new Blob([svgDocument(source)], { type: 'image/svg+xml' }));
+    previewUrl = URL.createObjectURL(
+      new Blob([svgDocument(source, 'layout', [], imageData)], { type: 'image/svg+xml' }),
+    );
     image.src = previewUrl;
-    feedback.textContent = 'No panel artwork pattern. Your design is unchanged.';
+    feedback.textContent =
+      'No panel artwork pattern. Your design is unchanged.' +
+      (source.panelImage && !imageData ? ' Local image missing; relink before printing.' : '');
   }
   dialog.showModal();
 }

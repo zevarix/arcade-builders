@@ -141,7 +141,9 @@ export async function writeDiscovery(output: string): Promise<void> {
     new URL('design-v8.schema.json', siteRoot).href +
     '): Measured, ordered vector text and shape decals, separate from machining geometry.\n- [Version-nine JSON schema](' +
     new URL('design-v9.schema.json', siteRoot).href +
-    '): Native device-dependent Unicode emoji artwork.\n- [Manufacturer hardware catalog](' +
+    '): Native device-dependent Unicode emoji artwork.\n- [Version-ten JSON schema](' +
+    new URL('design-v10.schema.json', siteRoot).href +
+    '): Local raster artwork references; image bytes are in local storage or portable ZIP.\n- [Manufacturer hardware catalog](' +
     new URL('hardware-catalog.json', siteRoot).href +
     '): Manufacturer-documented dimensions in millimeters, explicit unknowns, no physical fit qualification.\n- [Control-deck research catalog](' +
     new URL('control-deck-catalog.json', siteRoot).href +

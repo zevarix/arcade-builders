@@ -148,7 +148,12 @@
               ><button id="export-pdf" class="primary" type="button">PDF build plan</button
               ><button id="export-archive" type="button">Export archive</button>
               <button id="share-design" type="button">Share design</button>
-              <input id="file" type="file" accept=".json,application/json" hidden />
+              <input
+                id="file"
+                type="file"
+                accept=".json,.zip,application/json,application/zip"
+                hidden
+              />
             </div>
             <p id="save-state" class="save-state" role="status">Checking browser storage...</p>
             <p id="export-state" class="export-state" role="status" hidden></p>
@@ -196,6 +201,7 @@
               <button id="edit-selected" type="button">Edit selected</button>
               <button id="panel-artwork" type="button">Panel artwork</button>
               <button id="panel-decals" type="button">Text, shapes &amp; emoji</button>
+              <button id="panel-image" type="button">Image artwork</button>
               <button id="panel-pockets" type="button" hidden>Panel pockets</button>
               <button id="connect-pockets" type="button" hidden>Connect pockets</button>
             </div>
@@ -231,6 +237,7 @@
                 remove it. Arrow keys nudge the selected item or group.</span
               >
             </div>
+            <p id="image-state" class="export-state" role="status" hidden></p>
             <div id="warnings" class="warnings" aria-live="polite"></div>
           </section>
           <aside class="inspector" aria-label="Design inspector">

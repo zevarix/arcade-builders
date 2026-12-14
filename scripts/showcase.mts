@@ -10,8 +10,8 @@ import {
   inspectDesign,
   normalizeDesign,
   setPanelPattern,
-  svgDocument,
 } from '../.build/editor/model.mjs';
+import { svgDocument } from '../.build/editor/svg-model.mjs';
 import type { ButtonLegend, Component, Design, PanelPattern } from '../.build/editor/model.mjs';
 import {
   applyButtonProfile,

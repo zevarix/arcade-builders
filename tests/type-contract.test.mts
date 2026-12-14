@@ -1,13 +1,7 @@
 // Compile-only contract checks. These deliberately invalid calls must remain
 // TypeScript errors; the test is never executed or emitted.
-import {
-  defaultDesign,
-  normalizeDesign,
-  createPart,
-  movePart,
-  createGroup,
-  svgDocument,
-} from '../model.mjs';
+import { defaultDesign, normalizeDesign, createPart, movePart, createGroup } from '../model.mjs';
+import { svgDocument } from '../svg-model.mjs';
 import { pngImage, buildPlan } from '../exports.mjs';
 import type { Design, Component, Point, MeasurementUnits } from '../model.mjs';
 import type * as pdf from 'pdf-lib';
@@ -36,5 +30,5 @@ svgDocument(design, 'other');
 // @ts-expect-error Group membership uses component IDs, not component objects.
 createGroup(design, 'actions', 'Action buttons', [component]);
 // @ts-expect-error Unsupported future design version.
-const invalid: Design = { ...defaultDesign(), version: 10 };
+const invalid: Design = { ...defaultDesign(), version: 11 };
 void invalid;

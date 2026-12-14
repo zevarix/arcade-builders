@@ -40,13 +40,21 @@ export function initializeDownloads(getDesign: () => Design): void {
     if (!globalThis.PDFLib) throw Error('PDF library could not be loaded.');
     return globalThis.PDFLib;
   }
-  $('save').addEventListener('click', () =>
+  $('save').addEventListener('click', () => {
+    const design = getDesign();
+    if (
+      design.panelImage &&
+      !confirm(
+        'Save reference-only JSON? Image bytes are not included. Use ZIP archive for a complete artwork backup.',
+      )
+    )
+      return;
     download(
-      JSON.stringify(getDesign(), null, 2) + '\n',
+      JSON.stringify(design, null, 2) + '\n',
       'application/json',
-      designFileStem(getDesign()) + '.json',
-    ),
-  );
+      designFileStem(design) + '.json',
+    );
+  });
   $('export').addEventListener(
     'click',
     () =>
@@ -54,8 +62,12 @@ export function initializeDownloads(getDesign: () => Design): void {
         const snapshot = normalizeDesign(getDesign()),
           mode = drawingMode();
         const { exportSvg } = await import('../exports.mjs');
+        const image =
+          mode === 'layout' && snapshot.panelImage
+            ? await (await import('./image-assets.mjs')).requireImage(snapshot.panelImage)
+            : undefined;
         download(
-          exportSvg(snapshot, mode),
+          exportSvg(snapshot, mode, image),
           'image/svg+xml',
           designFileStem(snapshot) + '-' + mode + '.svg',
         );

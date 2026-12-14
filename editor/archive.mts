@@ -15,7 +15,7 @@ const crcTable = Array.from({ length: 256 }, (_, n) => {
   for (let bit = 0; bit < 8; bit++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
   return c >>> 0;
 });
-function crc32(data: Uint8Array): number {
+export function crc32(data: Uint8Array): number {
   let c = 0xffffffff;
   for (const b of data) c = (c >>> 8) ^ (crcTable[(c ^ b) & 255] ?? 0);
   return (c ^ 0xffffffff) >>> 0;
@@ -96,10 +96,27 @@ export async function buildArchive(
     files.push({ name, role });
   };
   add(stem + '.json', utf8.encode(JSON.stringify(snapshot, null, 2) + '\n'), 'Editable design');
+  let data: string | undefined,
+    artworkAsset: { name: string; id: string; pixelWidth: number; pixelHeight: number } | undefined;
+  if (snapshot.panelImage) {
+    const { readImage, imageData } = await import('./image-assets.mjs');
+    const asset = await readImage(snapshot.panelImage);
+    if (!asset)
+      throw Error('Local artwork image missing. Relink before creating a complete archive.');
+    const name = 'image-' + asset.id + '.png';
+    artworkAsset = {
+      name,
+      id: asset.id,
+      pixelWidth: asset.pixelWidth,
+      pixelHeight: asset.pixelHeight,
+    };
+    data = await imageData(asset.blob);
+    add(name, new Uint8Array(await asset.blob.arrayBuffer()), 'Normalized local image asset');
+  }
   if (hasPanelArtwork(snapshot))
     add(
       stem + '-artwork.svg',
-      utf8.encode(artworkSvg(snapshot)),
+      utf8.encode(artworkSvg(snapshot, data)),
       'Actual-size decorative artwork, not a cutting template',
     );
   const views: { mode: DrawingMode; role: string }[] = [
@@ -121,8 +138,8 @@ export async function buildArchive(
   let appearancePng: Uint8Array<ArrayBuffer> | undefined;
   for (const { mode, role } of views) {
     const name = stem + '-' + mode;
-    add(name + '.svg', utf8.encode(exportSvg(snapshot, mode)), role + ' (SVG)');
-    const png = new Uint8Array(await (await pngImage(snapshot, mode)).arrayBuffer());
+    add(name + '.svg', utf8.encode(exportSvg(snapshot, mode, data)), role + ' (SVG)');
+    const png = new Uint8Array(await (await pngImage(snapshot, mode, data)).arrayBuffer());
     add(name + '.png', png, role + ' (PNG)');
     if (mode === 'layout') appearancePng = png;
   }
@@ -132,7 +149,8 @@ export async function buildArchive(
     'Provisional build plan',
   );
   const manifest = {
-    archiveVersion: 1,
+    archiveVersion: artworkAsset ? 2 : 1,
+    ...(artworkAsset ? { designFile: stem + '.json', artworkAsset } : {}),
     designVersion: snapshot.version,
     title: snapshot.title ?? null,
     units,

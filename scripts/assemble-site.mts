@@ -32,7 +32,14 @@ for (const asset of assets) {
   await mkdir(dirname(destination), { recursive: true });
   await cp(resolve(root, asset), destination);
 }
-for (const module of ['app.mjs', 'model.mjs', 'exports.mjs', 'layout-model.mjs', 'decal-model.mjs'])
+for (const module of [
+  'app.mjs',
+  'model.mjs',
+  'exports.mjs',
+  'layout-model.mjs',
+  'decal-model.mjs',
+  'svg-model.mjs',
+])
   await cp(resolve(root, '.build/editor', module), resolve(output, module));
 await mkdir(resolve(output, 'editor'));
 for (const module of [
@@ -50,12 +57,15 @@ for (const module of [
   'panel-pattern-dialog.mjs',
   'panel-decal-dialog.mjs',
   'emoji-picker.mjs',
+  'image-assets.mjs',
+  'panel-image-dialog.mjs',
   'artwork-colors.mjs',
   'panel-pattern-presets.mjs',
   'inspector.mjs',
   'share-codec.mjs',
   'share-dialog.mjs',
   'archive.mjs',
+  'archive-import.mjs',
   'group-duplicate.mjs',
   'recess-dialog.mjs',
   'plate-dialog.mjs',
@@ -85,5 +95,6 @@ await cp(resolve(root, 'public/design-v6.schema.json'), resolve(output, 'design-
 await cp(resolve(root, 'public/design-v7.schema.json'), resolve(output, 'design-v7.schema.json'));
 await cp(resolve(root, 'public/design-v8.schema.json'), resolve(output, 'design-v8.schema.json'));
 await cp(resolve(root, 'public/design-v9.schema.json'), resolve(output, 'design-v9.schema.json'));
+await cp(resolve(root, 'public/design-v10.schema.json'), resolve(output, 'design-v10.schema.json'));
 await writeDiscovery(output);
 console.log('Assembled editor and handbook: ' + output);
