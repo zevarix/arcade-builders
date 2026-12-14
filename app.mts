@@ -24,7 +24,6 @@ import {
   factor,
   shown,
   snap,
-  round,
   errorMessage,
   componentTarget,
   el,
@@ -45,6 +44,7 @@ import {
 } from './editor/hardware-controls.mjs';
 import { createCompactAuxiliary } from './hardware/button-profiles.mjs';
 import { initializeDownloads } from './editor/downloads.mjs';
+import { suggestPlacement, uniqueLabel } from './editor/component-placement.mjs';
 import { initializeInspectorPanels } from './editor/inspector.mjs';
 import { initializeUndersideDialog, renderUndersideControls } from './editor/underside-dialog.mjs';
 
@@ -72,8 +72,10 @@ let activeGroup: string | null = groupForPart(design, selected)?.id ?? design.gr
 let drag: DragState | null = null;
 const history = new DesignHistory();
 $('save-state').textContent = loaded.message;
-const status = (s: string) => {
-  $('status').textContent = s;
+const status = (s: string, problem = false) => {
+  const feedback = $('status');
+  feedback.textContent = s;
+  feedback.classList.toggle('problem', problem);
 };
 const part = () => design.parts.find((p) => p.id === selected);
 const selectedGroup = () => groupForPart(design, selected);
@@ -93,16 +95,14 @@ function commit(next: unknown, message?: string): void {
     save();
   }
   render();
-  if (message) status(message);
+  status(message ?? '');
 }
 function safe(fn: () => void): void {
   try {
     fn();
   } catch (e) {
-    status(errorMessage(e));
     render();
-    $('warnings').textContent = errorMessage(e);
-    $('warnings').classList.add('problem');
+    status(errorMessage(e), true);
   }
 }
 initializeAppearance();
@@ -247,7 +247,7 @@ function fields() {
     f = factor();
   for (const k of ['width', 'depth', 'thickness', 'radius'] as const) {
     $(k).value = shown(p[k]);
-    $(k).step = String(0.125 * f);
+    $(k).step = 'any';
   }
   for (const k of ['width', 'depth'] as const) {
     $(k).min = String(4 * f);
@@ -255,6 +255,7 @@ function fields() {
   }
   $('thickness').min = String(0.125 * f);
   $('thickness').max = String(2 * f);
+  $('radius').min = '0';
   $('radius').max = shown(Math.min(p.width, p.depth) / 2);
   $('wood').value = p.color;
   $('trim').value = p.trim;
@@ -278,8 +279,16 @@ function fields() {
     for (const k of ['x', 'y', 'diameter', 'hole'] as const) {
       const value = b[k];
       $(`part-${k}`).value = value === null ? '' : shown(value);
-      $(`part-${k}`).step = String(0.05 * f);
+      $(`part-${k}`).step = 'any';
     }
+    for (const k of ['x', 'y'] as const) {
+      $(k === 'x' ? 'part-x' : 'part-y').min = String(-100 * f);
+      $(k === 'x' ? 'part-x' : 'part-y').max = String(100 * f);
+    }
+    $('part-diameter').min = String(0.25 * f);
+    $('part-diameter').max = String(8 * f);
+    $('part-hole').min = String(0.125 * f);
+    $('part-hole').max = shown(isDeckControl(b.kind) ? 8 : b.diameter);
     $('deck-notice').hidden = !isDeckControl(b.kind);
     $('part-hole').placeholder = isDeckControl(b.kind) ? 'Unknown' : '';
     $('part-hole').required = !isDeckControl(b.kind);
@@ -327,28 +336,61 @@ function changePart(changes: Partial<Component>, message?: string): void {
     message,
   );
 }
-function setNumber(id: InputId, fn: (value: number) => void): void {
+function measuredInput(id: InputId, current: number | null): number {
+  const input = $(id);
+  if (current !== null && input.value !== '' && input.valueAsNumber === Number(shown(current)))
+    return current;
+  const value = input.valueAsNumber;
+  if (!Number.isFinite(value))
+    throw Error('Enter a valid measurement for ' + id.replace('part-', '') + '.');
+  if (input.validity.rangeOverflow || input.validity.rangeUnderflow)
+    throw Error(
+      'Invalid ' +
+        id.replace('part-', '') +
+        ' measurement: enter ' +
+        input.min +
+        ' to ' +
+        input.max +
+        ' ' +
+        $('units').value +
+        '.',
+    );
+  // No arbitrary quantization. Convert the explicit decimal entry once.
+  return value / factor();
+}
+function setNumber(id: InputId, current: () => number | null, fn: (value: number) => void): void {
   $(id).addEventListener('change', () =>
     safe(() => {
-      const v = $(id).valueAsNumber;
-      if (!Number.isFinite(v)) throw Error('Enter a valid measurement.');
-      fn(round(v / factor()));
+      const before = current(),
+        value = measuredInput(id, before);
+      if (value === before) {
+        $(id).value = shown(value);
+        return;
+      }
+      fn(value);
     }),
   );
 }
 for (const k of ['width', 'depth'] as const)
-  setNumber(k, (v) =>
-    commit(
-      resizePanel(
-        design,
-        k === 'width' ? v : design.panel.width,
-        k === 'depth' ? v : design.panel.depth,
+  setNumber(
+    k,
+    () => design.panel[k],
+    (v) =>
+      commit(
+        resizePanel(
+          design,
+          k === 'width' ? v : design.panel.width,
+          k === 'depth' ? v : design.panel.depth,
+        ),
+        'Panel resized.',
       ),
-      'Panel resized.',
-    ),
   );
 for (const k of ['thickness', 'radius'] as const)
-  setNumber(k, (v) => commit({ ...design, panel: { ...design.panel, [k]: v } }));
+  setNumber(
+    k,
+    () => design.panel[k],
+    (v) => commit({ ...design, panel: { ...design.panel, [k]: v } }),
+  );
 for (const [id, k] of [
   ['wood', 'color'],
   ['trim', 'trim'],
@@ -536,26 +578,49 @@ $('part-name').addEventListener('change', () =>
   safe(() => changePart({ label: $('part-name').value })),
 );
 for (const k of ['x', 'y'] as const)
-  setNumber(`part-${k}`, (v) => {
-    const b = part();
-    if (!b) return;
-    commit(
-      movePart(design, b.id, k === 'x' ? v : b.x, k === 'y' ? v : b.y),
-      selectedGroup() ? 'Group moved.' : 'Component moved.',
-    );
-  });
-setNumber('part-diameter', (v) => changePart({ diameter: v }));
+  setNumber(
+    `part-${k}`,
+    () => part()?.[k] ?? null,
+    (v) => {
+      const b = part();
+      if (!b) return;
+      const next = movePart(design, b.id, k === 'x' ? v : b.x, k === 'y' ? v : b.y, 0, true);
+      const moved = next.parts.find((p) => p.id === b.id);
+      if (!moved) throw Error('Component missing.');
+      const subject = selectedGroup() ? 'Group' : 'Component';
+      const constrained = Math.abs(moved[k] - v) > 1e-8;
+      commit(
+        next,
+        constrained
+          ? subject +
+              ' movement constrained by panel limits. ' +
+              k.toUpperCase() +
+              ' is ' +
+              shown(moved[k]) +
+              ' ' +
+              $('units').value +
+              '.'
+          : subject + ' moved.',
+      );
+    },
+  );
+setNumber(
+  'part-diameter',
+  () => part()?.diameter ?? null,
+  (v) => changePart({ diameter: v }, 'Outer diameter updated.'),
+);
 $('part-hole').addEventListener('change', () =>
   safe(() => {
     const b = part();
     if (!b) return;
     const input = $('part-hole');
     if (isDeckControl(b.kind) && input.value === '' && !input.validity.badInput) {
-      changePart({ hole: null }, 'Opening left unknown.');
+      if (b.hole !== null) changePart({ hole: null }, 'Opening left unknown.');
       return;
     }
-    if (!Number.isFinite(input.valueAsNumber)) throw Error('Enter a valid measurement.');
-    changePart({ hole: round(input.valueAsNumber / factor()) });
+    const hole = measuredInput('part-hole', b.hole);
+    if (hole !== b.hole) changePart({ hole }, 'Hole diameter updated.');
+    else input.value = shown(hole);
   }),
 );
 for (const k of ['color', 'rim'] as const)
@@ -612,27 +677,32 @@ for (const [i, c] of COLORS.entries()) {
   $('swatches').append(button);
 }
 function add(kind: ComponentKind, compact = false): void {
-  const id = crypto.randomUUID(),
-    x = design.panel.width / 2,
-    y = design.panel.depth / 2,
-    b = compact ? createCompactAuxiliary(id, x, y) : createPart(kind, id, x, y);
-  $('part-inspector').open = true;
-  selected = id;
-  const next = {
-    ...design,
-    version: isDeckControl(kind) && design.version === 1 ? 2 : design.version,
-    parts: [...design.parts, b],
-  };
-  commit(
-    next,
-    isDeckControl(kind)
-      ? 'Component added with an unknown opening. Version-two design; save JSON for portability.'
-      : compact
-        ? 'Compact 24 mm auxiliary added. Review its mounting reference before cutting.'
-        : 'Component added.',
-  );
+  safe(() => {
+    const id = crypto.randomUUID(),
+      x = design.panel.width / 2,
+      y = design.panel.depth / 2;
+    const b = compact ? createCompactAuxiliary(id, x, y) : createPart(kind, id, x, y);
+    const [px, py] = suggestPlacement(design, b, [x, y]);
+    b.x = px;
+    b.y = py;
+    b.label = uniqueLabel(design, b.label, true);
+    const next = normalizeDesign({
+      ...design,
+      version: isDeckControl(kind) && design.version === 1 ? 2 : design.version,
+      parts: [...design.parts, b],
+    });
+    $('part-inspector').open = true;
+    selected = id;
+    commit(
+      next,
+      b.label +
+        ' added in available space. ' +
+        (b.hole === null ? 'Opening unknown. ' : '') +
+        'Review hardware clearance.',
+    );
+  });
 }
-$('add-compact-aux').addEventListener('click', () => safe(() => add('auxiliary', true)));
+$('add-compact-aux').addEventListener('click', () => add('auxiliary', true));
 for (const [id, kind] of [
   ['add-stick', 'stick'],
   ['add-button', 'button'],
@@ -640,21 +710,17 @@ for (const [id, kind] of [
   ['add-trackball', 'trackball'],
   ['add-spinner', 'spinner'],
 ] as const)
-  $(id).addEventListener('click', () => safe(() => add(kind)));
+  $(id).addEventListener('click', () => add(kind));
 $('duplicate').addEventListener('click', () =>
   safe(() => {
-    const b = part(),
-      id = crypto.randomUUID();
+    const b = part();
     if (!b) return;
+    const id = crypto.randomUUID();
+    const copy = { ...b, id, label: uniqueLabel(design, b.label.slice(0, 55) + ' copy') };
+    const [x, y] = suggestPlacement(design, copy, [b.x + 0.5, b.y + 0.5]);
+    const next = normalizeDesign({ ...design, parts: [...design.parts, { ...copy, x, y }] });
     selected = id;
-    const next: Design = {
-      ...design,
-      parts: [
-        ...design.parts,
-        { ...b, id, label: b.label.slice(0, 55) + ' copy', x: b.x + 0.5, y: b.y + 0.5 },
-      ],
-    };
-    commit(movePart(next, id, b.x + 0.5, b.y + 0.5), 'Component duplicated.');
+    commit(next, copy.label + ' placed in available space. Review hardware clearance.');
   }),
 );
 function removeSelected(fromCanvas = false) {

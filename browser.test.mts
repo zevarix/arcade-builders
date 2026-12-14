@@ -7,7 +7,14 @@ import type { Browser, Page } from 'playwright';
 import type { Server } from 'node:http';
 import type { Design, Point } from './.build/editor/model.mjs';
 import { required, component, parseDesign, record, array } from './tests/tooling-helpers.mts';
-import { defaultDesign, setDesignTitle, setUndersideEnvelope } from './.build/editor/model.mjs';
+import {
+  defaultDesign,
+  setDesignTitle,
+  setUndersideEnvelope,
+  inspectDesign,
+  normalizeDesign,
+  createPart,
+} from './.build/editor/model.mjs';
 import { svgDocument } from './.build/editor/svg-model.mjs';
 import { readStoredZip } from './tests/archive-reader.mts';
 import { applyButtonProfile } from './.build/editor/hardware/button-profiles.mjs';
@@ -4061,5 +4068,145 @@ void test('console preset preview offers independently editable arrangement, leg
     throw error;
   } finally {
     await ctx.close();
+  }
+});
+
+void test('precise measurements remain valid and numeric clamping is explained without drift', async () => {
+  const { page } = await open();
+  try {
+    await page.locator('#part-list').selectOption('coin');
+    assert.ok(
+      await page
+        .locator('#part-diameter')
+        .evaluate((e) => e instanceof HTMLInputElement && e.validity.valid),
+    );
+    assert.ok(
+      await page
+        .locator('#part-hole')
+        .evaluate((e) => e instanceof HTMLInputElement && e.validity.valid),
+    );
+    await change(page, 'part-x', 0.2);
+    assert.equal(component(await stored(page), 'coin').x, 0.66);
+    assert.match(await page.locator('#status').innerText(), /constrain|limit/i);
+    await change(page, 'part-diameter', 1.321234);
+    assert.equal(component(await stored(page), 'coin').diameter, 1.321234);
+    await page.locator('#units').selectOption('mm');
+    const prior = await stored(page);
+    const input = page.locator('#part-diameter');
+    await input.evaluate((e) => e.dispatchEvent(new Event('change', { bubbles: true })));
+    assert.deepEqual(await stored(page), prior);
+    assert.ok(await input.evaluate((e) => e instanceof HTMLInputElement && e.validity.valid));
+    await change(page, 'part-hole', 1000);
+    assert.deepEqual(await stored(page), prior);
+    assert.match(await page.locator('#status').innerText(), /hole|measurement/i);
+    await page.locator('#units').selectOption('in');
+    await page.locator('#part-list').selectOption('b1');
+    await page.locator('#new-group').click();
+    await page.locator('#group-members input[data-part-id="b2"]').check();
+    const grouped = await stored(page);
+    await change(page, 'part-x', -5);
+    const after = await stored(page);
+    assert.ok(
+      Math.abs(
+        component(after, 'b2').x -
+          component(after, 'b1').x -
+          (component(grouped, 'b2').x - component(grouped, 'b1').x),
+      ) < 1e-8,
+    );
+    assert.match(await page.locator('#status').innerText(), /group.*(constrain|limit)/i);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await page.close();
+  }
+});
+
+void test('new and duplicated components use free positions and unique names without moving existing controls', async () => {
+  const { page } = await open();
+  try {
+    await page.locator('#add-stick').click();
+    let d = await stored(page);
+    assert.deepEqual(inspectDesign(d), []);
+    assert.deepEqual(d.parts.slice(0, 9), defaultDesign().parts);
+    await page.locator('#add-stick').click();
+    d = await stored(page);
+    assert.deepEqual(inspectDesign(d), []);
+    assert.equal(new Set(d.parts.map((p) => p.label)).size, d.parts.length);
+    const first = component(d, await page.locator('#part-list').inputValue());
+    await page.locator('#duplicate').click();
+    const copied = await stored(page),
+      copy = component(copied, await page.locator('#part-list').inputValue());
+    assert.deepEqual(inspectDesign(copied), []);
+    assert.deepEqual(copied.parts.slice(0, -1), d.parts);
+    assert.deepEqual({ ...copy, id: first.id, label: first.label, x: first.x, y: first.y }, first);
+    await page.locator('#undo').click();
+    assert.deepEqual(await stored(page), d);
+    const full = normalizeDesign({
+      ...defaultDesign(),
+      panel: { ...defaultDesign().panel, width: 4, depth: 4 },
+      parts: [{ ...createPart('stick', 'full', 2, 2), diameter: 4 }],
+      groups: [],
+    });
+    await page.locator('#file').setInputFiles({
+      name: 'full.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(full)),
+    });
+    await page.waitForFunction(
+      () => document.getElementById('status')?.textContent === 'Design imported.',
+    );
+    await page.locator('#add-button').click();
+    await page
+      .locator('#status')
+      .getByText(/no.*(position|space)/i)
+      .waitFor();
+    assert.deepEqual(await stored(page), full);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await page.close();
+  }
+});
+
+void test('layout opens on saved custom arrangement and cannot apply an unchosen preset', async () => {
+  const { page } = await open();
+  try {
+    await page.locator('#part-list').selectOption('b1');
+    await page.locator('#new-group').click();
+    for (const id of ['b2', 'b3', 'b4', 'b5', 'b6'])
+      await page.locator('#group-members input[data-part-id="' + id + '"]').check();
+    const before = await stored(page);
+    await page.locator('#group-layout').click();
+    await page.locator('#layout-dialog').waitFor();
+    assert.equal(await page.locator('#layout-preset').inputValue(), 'current');
+    assert.equal(await page.locator('#layout-apply').isEnabled(), false);
+    assert.equal(await page.locator('#layout-horizontal').isEnabled(), false);
+    const current = await page.locator('#layout-preview').innerHTML();
+    await page.locator('#layout-preset').selectOption('vewlix');
+    assert.notEqual(await page.locator('#layout-preview').innerHTML(), current);
+    await page.locator('#layout-preset').selectOption('current');
+    assert.equal(await page.locator('#layout-preview').innerHTML(), current);
+    assert.equal(await page.locator('#layout-apply').isEnabled(), false);
+    await page.locator('#layout-preset').selectOption('vewlix');
+    await page.locator('#layout-apply').click();
+    const applied = await stored(page);
+    assert.notDeepEqual(applied, before);
+    await page.locator('#group-layout').click();
+    assert.equal(await page.locator('#layout-preset').inputValue(), 'current');
+    assert.equal(await page.locator('#layout-apply').isEnabled(), false);
+    await page
+      .locator('#layout-dialog')
+      .getByRole('button', { name: 'Cancel', exact: true })
+      .click();
+    assert.deepEqual(await stored(page), applied);
+    await page.locator('#undo').click();
+    assert.deepEqual(await stored(page), before);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await page.close();
   }
 });
