@@ -343,9 +343,10 @@ void test('combined Pages build has working handbook navigation, local assets an
     const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) =>
       required(m[1]),
     );
-    assert.equal(urls.length, 29);
-    assert.equal(new Set(urls).size, 29);
+    assert.equal(urls.length, 30);
+    assert.equal(new Set(urls).size, 30);
     assert.ok(urls.includes(publicRoot + 'docs/start/share-your-build/'));
+    assert.ok(urls.includes(publicRoot + 'docs/build/cnc-and-laser-preparation/'));
     assert.ok(urls.every((u) => u.startsWith(publicRoot)));
     for (const url of urls)
       assert.equal((await page.request.get(origin + new URL(url).pathname)).status(), 200, url);
@@ -353,6 +354,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.equal(llms.status(), 200);
     assert.ok((await llms.text()).includes(publicRoot + 'examples/fight-stick.json'));
     assert.ok((await llms.text()).includes(publicRoot + 'docs/start/share-your-build/'));
+    assert.ok((await llms.text()).includes(publicRoot + 'docs/build/cnc-and-laser-preparation/'));
     assert.ok((await llms.text()).includes(publicRoot + 'hardware-catalog.json'));
     const catalog = await discovery('hardware-catalog.json');
     assert.equal(catalog.status(), 200);
@@ -608,7 +610,7 @@ void test('combined Pages build has working handbook navigation, local assets an
             .split(sep)
             .join('/'),
       );
-    assert.equal(routes.length, 27);
+    assert.equal(routes.length, 28);
     const seen = new Set<string>();
     for (const route of routes) {
       const response = await page.goto(origin + route);
@@ -837,7 +839,29 @@ void test('combined Pages build has working handbook navigation, local assets an
       .filter({ hasText: /mounting|hardware|clearance/i })
       .first();
     await result.waitFor({ timeout: 15000 });
-    await page.keyboard.press('Escape');
+    await box.fill('test-cut coupon');
+    const workshopResult = page
+      .locator('[data-pagefind-ui] a, .pagefind-ui__result-link, site-search dialog a')
+      .filter({ hasText: /CNC and laser preparation/i })
+      .first();
+    await workshopResult.waitFor({ timeout: 15000 });
+    await workshopResult.click();
+    await page.waitForURL(origin + docs + 'build/cnc-and-laser-preparation/');
+    assert.equal(await page.locator('main h1').innerText(), 'CNC and laser preparation');
+    assert.match(
+      await page.locator('main').innerText(),
+      /Do not laser unknown stock or prohibited materials/,
+    );
+    assert.match(
+      await page.locator('main').innerText(),
+      /finished geometry separate from cutter compensation/i,
+    );
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true,
+    );
+    await checkAccessibility(page, 'CNC and laser preparation mobile');
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(origin + docs + 'reference/hardware-profiles/');
     assert.equal(await page.locator('main h1').innerText(), 'Manufacturer hardware profiles');

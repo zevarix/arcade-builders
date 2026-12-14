@@ -21,11 +21,12 @@ Arcade Builders is an independent open-source project maintained by [Peder Klock
 | Share an original design or build | [Share a design or build](start/share-your-build/) |
 | Choose physical parts | [Hardware selection](build/hardware/) |
 | Build a wooden enclosure | [Panel and mounting](build/panel-and-mounting/) |
+| Prepare a panel for CNC or laser fabrication | [CNC and laser preparation](build/cnc-and-laser-preparation/) |
 | Wire a USB controller | [Electronics and wiring](build/wiring/) |
 | Plan a full-size arcade | [Cabinet design](cabinet/planning/) |
 
 :::caution[Design drawings are not qualified machining instructions]
-The studio models the top panel and visible control envelopes. It does not yet calculate mounting-plate bolt patterns, concealed hardware clearance, structural strength, complete cabinet cut lists or electrical circuits. Always verify your own parts.
+The studio models the top panel, visible envelopes and explicitly entered mounting and underside geometry. It does not infer complete hardware mounting patterns, installed three-dimensional clearance, structural strength, cabinet cut lists or electrical circuits. It does not produce machine-ready toolpaths. Always verify your own parts.
 :::
 
 ## What makes this handbook different?
