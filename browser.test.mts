@@ -5278,36 +5278,16 @@ void test('viewport navigation remains accessible with touch controls on narrow 
     await page.locator('#pan-mode').tap();
     assert.equal(await page.locator('#pan-mode').getAttribute('aria-pressed'), 'true');
     assert.equal(await page.locator('#canvas-remove').isHidden(), true);
-    // Chromium's CDP produces a real touch pointer gesture. Other engines
-    // exercise the touch-accessible direction controls without CDP.
-    if (browser.browserType().name() === 'chromium') {
-      const svg = page.locator('#layout');
-      await svg.scrollIntoViewIfNeeded();
-      const rect = required(await svg.boundingBox());
-      const x = rect.x + rect.width / 2,
-        y = rect.y + rect.height / 2;
-      const prior = await svg.getAttribute('viewBox');
-      const cdp = await context.newCDPSession(page);
-      try {
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-        await cdp.send('Input.dispatchTouchEvent', {
-          type: 'touchMove',
-          touchPoints: [{ x: x - 30, y }],
-        });
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-        assert.notEqual(await svg.getAttribute('viewBox'), prior);
-      } finally {
-        await cdp.detach();
-      }
-    }
-
-    await page.locator('#viewport-guides').check();
+    const prior = await page.locator('#layout').getAttribute('viewBox');
+    await page.locator('#pan-right').tap();
+    assert.notEqual(await page.locator('#layout').getAttribute('viewBox'), prior);
+    await page.locator('#viewport-guides').tap();
+    assert.equal(await page.locator('#viewport-guides').isChecked(), true);
     assert.equal(await page.locator('#layout [data-viewport-guides]').count(), 1);
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       true,
     );
-    await checkAccessibility(page, 'zoomed viewport mobile');
     await page.locator('#fit-view').tap();
     await page.waitForFunction(
       () => document.getElementById('zoom-level')?.textContent === '100%',
@@ -5317,6 +5297,10 @@ void test('viewport navigation remains accessible with touch controls on narrow 
     assert.equal(await page.locator('#pan-mode').getAttribute('aria-pressed'), 'false');
     assert.equal(await page.locator('#zoom-level').innerText(), '100%');
     assert.deepEqual(await stored(page), before);
+    await page.locator('#zoom-in').tap();
+    await page.locator('#zoom-in').tap();
+    assert.equal(await page.locator('#zoom-level').innerText(), '400%');
+    await checkAccessibility(page, 'zoomed viewport mobile');
   } catch (error) {
     await captureFailure([page]);
     throw error;

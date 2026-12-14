@@ -50,6 +50,7 @@ export function initializeViewport(
     b.type = 'button';
     b.textContent = label;
     b.style.minHeight = '44px';
+    b.style.touchAction = 'manipulation';
     b.addEventListener('click', () => {
       if (busy()) return;
       endGesture();
@@ -73,6 +74,7 @@ export function initializeViewport(
     pan = !pan;
     render();
   });
+  panButton.title = 'Drag with a mouse or pen. On touch, use the Pan direction buttons.';
   const directions = [
     ['pan-left', 'Pan left', -1, 0],
     ['pan-right', 'Pan right', 1, 0],
@@ -91,6 +93,7 @@ export function initializeViewport(
     ruler = document.createElement('input');
   ruler.id = 'viewport-guides';
   ruler.type = 'checkbox';
+  ruler.style.touchAction = 'manipulation';
   rulerLabel.className = 'check';
   rulerLabel.append(ruler, ' Rulers & center guides');
   ruler.addEventListener('change', render);
@@ -192,7 +195,6 @@ export function initializeViewport(
     if (zoom === 1) pan = false;
     panButton.setAttribute('aria-pressed', String(pan));
     panButton.style.boxShadow = pan ? 'inset 0 0 0 2px var(--ink)' : '';
-    svg.style.touchAction = pan ? 'none' : '';
     svg.style.cursor = pan ? 'grab' : '';
     for (const b of arrows) b.disabled = zoom === 1;
     guides(v);
@@ -241,6 +243,13 @@ export function initializeViewport(
         e.altKey
       )
         return;
+      // Leave native touch scrolling alone. Direction buttons provide the
+      // qualified touch navigation path; prevent accidental component edits
+      // while the explicit mouse/pen pan mode is active.
+      if (e.pointerType === 'touch') {
+        e.stopImmediatePropagation();
+        return;
+      }
       const scale = svg.getScreenCTM()?.a;
       if (!scale) return;
       e.preventDefault();
