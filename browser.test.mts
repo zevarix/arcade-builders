@@ -5309,6 +5309,11 @@ void test('viewport navigation remains accessible with touch controls on narrow 
     );
     await checkAccessibility(page, 'zoomed viewport mobile');
     await page.locator('#fit-view').tap();
+    await page.waitForFunction(
+      () => document.getElementById('zoom-level')?.textContent === '100%',
+      undefined,
+      { timeout: 4000 },
+    );
     assert.equal(await page.locator('#pan-mode').getAttribute('aria-pressed'), 'false');
     assert.equal(await page.locator('#zoom-level').innerText(), '100%');
     assert.deepEqual(await stored(page), before);

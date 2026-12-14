@@ -51,7 +51,9 @@ export function initializeViewport(
     b.textContent = label;
     b.style.minHeight = '44px';
     b.addEventListener('click', () => {
-      if (!busy() && !gesture) action();
+      if (busy()) return;
+      endGesture();
+      action();
     });
     return b;
   };
@@ -198,12 +200,14 @@ export function initializeViewport(
   }
   // The normal drawing render supplies the fit rectangle. Persist the
   // camera across edits and unit/view changes; a changed panel fits anew.
+  function endGesture(): void {
+    if (!gesture) return;
+    const id = gesture.id;
+    gesture = undefined;
+    if (svg.hasPointerCapture(id)) svg.releasePointerCapture(id);
+  }
   function refresh(): void {
-    if (gesture) {
-      const id = gesture.id;
-      gesture = undefined;
-      if (svg.hasPointerCapture(id)) svg.releasePointerCapture(id);
-    }
+    endGesture();
     const next = box(svg);
     if (
       next.x !== fit.x ||
