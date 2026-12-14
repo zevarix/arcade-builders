@@ -1,3 +1,4 @@
+import { $ } from './dom.mjs';
 import type { Design, DrawingMode, MeasurementUnits } from '../model.mjs';
 import { designFileStem } from '../model.mjs';
 import { fabricationReview } from '../hardware/fabrication-review.mjs';
@@ -62,4 +63,21 @@ export async function prepareExport(
     type: 'application/pdf',
     name: stem + '-build-plan.pdf',
   };
+}
+
+export async function executeExport(
+  snapshot: Design,
+  mode: DrawingMode,
+  units: MeasurementUnits,
+  kind: ExportKind,
+  download: (content: Blob | BlobPart, type: string, name: string) => void,
+): Promise<void> {
+  const message = $('export-state');
+  message.hidden = false;
+  message.classList.remove('problem');
+  const review = exportNotice(snapshot, mode, kind, units);
+  message.textContent = 'Preparing download...' + (review ? ' ' + review : '');
+  const result = await prepareExport(snapshot, mode, units, kind);
+  download(result.content, result.type, result.name);
+  message.textContent = 'Download ready.' + (review ? ' ' + review : '');
 }
