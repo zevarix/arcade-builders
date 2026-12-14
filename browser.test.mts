@@ -2951,7 +2951,7 @@ void test('keyboard focus handoff reaches selected canvas and inspector without 
     assert.equal(await selected.evaluate((e) => getComputedStyle(e).strokeDasharray), 'none');
     assert.equal(
       await page.locator('[data-id="b1"]').getAttribute('aria-keyshortcuts'),
-      'F2 D Delete Backspace',
+      'F2 D Delete Backspace Shift+Space',
     );
     assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')), null);
     assert.equal(await page.locator('#undo').isEnabled(), false);
@@ -4232,7 +4232,7 @@ void test('layout opens on saved custom arrangement and cannot apply an unchosen
 void test('reset previews explicit choices and restores decorated workspace with one undo', async () => {
   const { page } = await open();
   try {
-    const { setPanelPattern } = await import('./.build/editor/model.mjs');
+    const { setPanelPattern } = await import('./.build/editor/edit-model.mjs');
     const { diagonalBands } = await import('./.build/editor/editor/panel-pattern-presets.mjs');
     const initial = setPanelPattern(
       normalizeDesign({
@@ -4891,6 +4891,191 @@ void test('leverless starter preview supports separate directions, six and eight
       id: 'square',
       ink: 'auto',
     });
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await context.close();
+  }
+});
+
+void test('temporary mouse and keyboard selection is transient and creates an explicit named group', async () => {
+  const { page } = await open();
+  try {
+    await change(page, 'width', 20);
+    const before = await stored(page);
+    const b = (id: string) => page.locator('[data-id="' + id + '"]');
+    await b('b1').click();
+    await b('b2').click({ modifiers: ['Shift'] });
+    assert.equal(await b('b1').getAttribute('aria-pressed'), 'true');
+    assert.equal(await b('b2').getAttribute('aria-pressed'), 'true');
+    assert.match(await page.locator('#multi-select').innerText(), /2 selected/);
+    await b('b3').focus();
+    await page.keyboard.press('Shift+Space');
+    assert.equal(await b('b3').getAttribute('aria-pressed'), 'true');
+    await b('b2').click({ modifiers: ['Shift'] });
+    assert.equal(await b('b2').getAttribute('aria-pressed'), 'false');
+    assert.deepEqual(await stored(page), before);
+    await page.locator('#group-selection').click();
+    const dialog = page.locator('#selection-group-dialog');
+    await dialog.waitFor();
+    await dialog.locator('#selection-group-name').fill('Action pair');
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    assert.deepEqual(await stored(page), before);
+    await page.locator('#group-selection').click();
+    await dialog.waitFor();
+    await dialog.locator('#selection-group-name').fill('Action pair');
+    await dialog.locator('#selection-group-apply').click();
+    await dialog.waitFor({ state: 'detached' });
+    const grouped = await stored(page);
+    assert.equal(grouped.groups.length, 1);
+    assert.equal(grouped.groups[0]?.label, 'Action pair');
+    assert.deepEqual(grouped.groups[0]?.members, ['b1', 'b3']);
+    assert.deepEqual(grouped.parts, before.parts);
+    assert.equal(await page.locator('#multi-select').getAttribute('aria-pressed'), 'false');
+    await page.locator('#undo').click();
+    assert.deepEqual(await stored(page), before);
+    await b('b1').click();
+    await b('b2').click({ modifiers: ['Shift'] });
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#multi-select').getAttribute('aria-pressed'), 'false');
+    assert.deepEqual(await stored(page), before);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await page.close();
+  }
+});
+
+void test('temporary selection moves rigidly and transfers named memberships only with explicit approval', async () => {
+  const { page } = await open();
+  try {
+    const base = defaultDesign();
+    const initial = normalizeDesign({
+      ...base,
+      version: 4,
+      groups: [
+        { id: 'a', label: 'First', members: ['b1', 'b2'] },
+        { id: 'b', label: 'Second', members: ['coin'] },
+      ],
+      pockets: [
+        {
+          id: 'p',
+          label: 'Pocket',
+          groupId: 'a',
+          x: 10.2,
+          y: 5.3,
+          width: 3.3,
+          height: 1.8,
+          radius: 0.1,
+          depth: 0.2,
+        },
+      ],
+    });
+    await page.locator('#file').setInputFiles({
+      name: 'grouped.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(initial)),
+    });
+    await page.waitForFunction(
+      () => document.getElementById('status')?.textContent === 'Design imported.',
+    );
+    const saved = async () =>
+      parseDesign(
+        required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v4'))),
+      );
+    const b = (id: string) => page.locator('[data-id="' + id + '"]');
+    await b('b1').click();
+    await b('coin').click({ modifiers: ['Shift'] });
+    await b('b1').focus();
+    await page.keyboard.press('ArrowRight');
+    assert.deepEqual(await saved(), initial);
+    assert.match(await page.locator('#status').innerText(), /whole.*group|complete.*group/i);
+    await b('b2').click({ modifiers: ['Shift'] });
+    const bounds = required(await b('b1').locator('circle').first().boundingBox());
+    await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(bounds.x + bounds.width / 2 + 24, bounds.y + bounds.height / 2, {
+      steps: 4,
+    });
+    await page.mouse.up();
+    const moved = await saved();
+    const dx = component(moved, 'b1').x - component(initial, 'b1').x;
+    assert.ok(dx > 0);
+    for (const id of ['b2', 'coin'])
+      assert.ok(Math.abs(component(moved, id).x - component(initial, id).x - dx) < 1e-8);
+    assert.ok(
+      Math.abs(required(moved.pockets?.[0]).x - required(initial.pockets?.[0]).x - dx) < 1e-8,
+    );
+    assert.deepEqual(component(moved, 'b3'), component(initial, 'b3'));
+    assert.deepEqual(moved.groups, initial.groups);
+    await page.locator('#undo').click();
+    assert.deepEqual(await saved(), initial);
+    assert.equal(await page.locator('#multi-select').getAttribute('aria-pressed'), 'false');
+    await b('b1').click();
+    await b('b2').click({ modifiers: ['Shift'] });
+    await page.locator('#group-selection').click();
+    const dialog = page.locator('#selection-group-dialog');
+    await dialog.waitFor();
+    await dialog.locator('#selection-group-target').selectOption('b');
+    assert.match(await dialog.innerText(), /First.*Pocket|First.*pocket/s);
+    assert.equal(await dialog.locator('#selection-group-apply').isEnabled(), false);
+    await dialog.locator('#selection-transfer').check();
+    await dialog.locator('#selection-group-apply').click();
+    await dialog.waitFor({ state: 'detached' });
+    const transferred = await saved();
+    assert.deepEqual(transferred.groups, [
+      { id: 'a', label: 'First', members: [] },
+      { id: 'b', label: 'Second', members: ['coin', 'b1', 'b2'] },
+    ]);
+    assert.deepEqual(transferred.pockets, initial.pockets);
+    assert.deepEqual(transferred.parts, initial.parts);
+    await page.locator('#undo').click();
+    assert.deepEqual(await saved(), initial);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await page.close();
+  }
+});
+
+void test('multi-select mode supports touch, preserves temporary picks on cancellation and clears on reset', async () => {
+  const context = await browser.newContext({ ...touchContext });
+  const page = await context.newPage();
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    await expandInspector(page);
+    await change(page, 'width', 20);
+    const before = await stored(page);
+    const b = (id: string) => page.locator('[data-id="' + id + '"]');
+    await page.locator('#multi-select').tap();
+    await b('b2').tap();
+    await b('b3').tap();
+    assert.match(await page.locator('#multi-select').innerText(), /3 selected/);
+    assert.deepEqual(await stored(page), before);
+    assert.equal(await page.locator('#canvas-remove').isHidden(), true);
+    assert.equal(await page.locator('#part-inspector').isHidden(), true);
+    await page.locator('#group-selection').tap();
+    const dialog = page.locator('#selection-group-dialog');
+    await dialog.waitFor();
+    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await checkAccessibility(page, 'temporary selection grouping mobile');
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).tap();
+    assert.match(await page.locator('#multi-select').innerText(), /3 selected/);
+    assert.deepEqual(await stored(page), before);
+    await page.locator('#reset').tap();
+    await page.locator('#reset-dialog').waitFor();
+    await page.locator('#reset-kind').selectOption('default');
+    await page.locator('#reset-apply').tap();
+    await page.locator('#reset-dialog').waitFor({ state: 'detached' });
+    assert.deepEqual(await stored(page), defaultDesign());
+    assert.equal(await page.locator('#multi-select').getAttribute('aria-pressed'), 'false');
+    await page.locator('#undo').tap();
+    assert.deepEqual(await stored(page), before);
+    assert.equal(await page.locator('#multi-select').getAttribute('aria-pressed'), 'false');
   } catch (error) {
     await captureFailure([page]);
     throw error;

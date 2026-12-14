@@ -2,6 +2,7 @@ import {
   normalizeDesign,
   resizePanel,
   movePart,
+  moveSelection,
   createPart,
   COLORS,
   createGroup,
@@ -56,6 +57,8 @@ interface DragState {
   startX: number;
   startY: number;
   moved: boolean;
+  together?: string[];
+  blocked?: string;
 }
 const svg = $('layout'),
   canvasRemove = $('canvas-remove');
@@ -69,6 +72,7 @@ let selected: string | null = design.parts.some((p) => p.id === 'b1')
   : (design.parts[0]?.id ?? null);
 let activeGroup: string | null = groupForPart(design, selected)?.id ?? design.groups[0]?.id ?? null;
 let drag: DragState | null = null;
+let temporary: string[] | null = null;
 const history = new DesignHistory();
 $('save-state').textContent = loaded.message;
 const status = (s: string, problem = false) => {
@@ -91,6 +95,7 @@ function commit(next: unknown, message?: string): void {
   if (JSON.stringify(validated) !== JSON.stringify(design)) {
     history.remember(design);
     design = validated;
+    temporary = null;
     save();
   }
   render();
@@ -111,7 +116,7 @@ const dialogError = (error: unknown) =>
 const editActions = { getDesign: () => design, commit, safe };
 initializeAppearance();
 function updateRemoveButton(): void {
-  positionRemoveButton(design, selected, drag !== null);
+  positionRemoveButton(design, temporary === null ? selected : null, drag !== null);
 }
 function updateGroupOutlines(): void {
   renderGroupOutlines(design, activeGroup);
@@ -122,6 +127,7 @@ function draw(): void {
   $('connect-pockets').disabled =
     design.parts.filter((p) => p.recess !== undefined).length + (design.pockets?.length ?? 0) < 2;
   drawCanvas(design, selected, activeGroup, drag !== null);
+  syncSelection();
 }
 function groupFields() {
   const group = currentGroup(),
@@ -135,16 +141,16 @@ function groupFields() {
   );
   $('group-list').disabled = !options.length;
   $('group-list').value = activeGroup ?? '';
-  $('new-group').disabled = design.groups.length >= 100;
+  $('new-group').disabled = temporary !== null || design.groups.length >= 100;
   $('group-empty').hidden = !!group;
-  $('group-editor').hidden = !group;
+  $('group-editor').hidden = !group || temporary !== null;
   const partGroup = $('part-group');
   partGroup.hidden = !memberGroup;
   partGroup.textContent = memberGroup
     ? memberGroup.label +
       ' · moving X/Y moves the whole group. Color and size apply to this component only.'
     : '';
-  if (!group) return;
+  if (!group || temporary !== null) return;
   const buttonCount = groupActionButtons(design, group.id).length;
   $('group-layout').disabled = buttonCount < 2 || buttonCount > 12;
   const ownedPocket = design.pockets?.some((p) => p.groupId === group.id);
@@ -247,7 +253,7 @@ function legendInk(): LegendInk {
 function fields() {
   $('design-title').value = design.title ?? '';
   const p = design.panel,
-    b = part(),
+    b = temporary === null ? part() : undefined,
     f = factor();
   for (const k of ['width', 'depth', 'thickness', 'radius'] as const) {
     $(k).value = shown(p[k]);
@@ -313,24 +319,76 @@ function fields() {
   $('redo').disabled = !history.canRedo;
 }
 function render() {
-  if (!part()) selected = design.parts[0]?.id ?? null;
+  if (!part() && temporary === null) selected = design.parts[0]?.id ?? null;
   if (!currentGroup()) activeGroup = selectedGroup()?.id ?? design.groups[0]?.id ?? null;
   draw();
   fields();
 }
-function select(id: string | null, focus = false): void {
+function syncSelection(focus?: string): void {
+  const active = temporary !== null;
+  const toggle = $('multi-select');
+  toggle.setAttribute('aria-pressed', String(active));
+  toggle.disabled = !design.parts.length;
+  toggle.textContent = active ? temporary?.length + ' selected · Clear' : 'Multi-select';
+  $('group-selection').hidden = !active;
+  $('group-selection').disabled = !temporary?.length;
+  for (const g of svg.querySelectorAll<SVGGElement>('.component')) {
+    const id = g.dataset['id'] ?? '';
+    const on = String(active ? temporary?.includes(id) : id === selected);
+    g.dataset['selected'] = on;
+    g.setAttribute('aria-pressed', on);
+    if (id === focus) g.focus();
+  }
+  updateRemoveButton();
+}
+function select(id: string | null, focus = false, retain = false): void {
+  if (!retain) temporary = null;
   if (id && id !== selected) $('part-inspector').open = true;
   selected = id;
   activeGroup = selectedGroup()?.id ?? activeGroup;
   fields();
-  for (const g of svg.querySelectorAll<SVGGElement>('.component')) {
-    g.dataset['selected'] = String(g.dataset['id'] === id);
-    g.setAttribute('aria-pressed', g.dataset['selected']);
-    if (focus && g.dataset['id'] === id) g.focus();
-  }
+  syncSelection(focus ? (id ?? undefined) : undefined);
   updateGroupOutlines();
-  updateRemoveButton();
 }
+function toggleSelection(id: string): void {
+  const ids = temporary ?? (selected ? [selected] : []);
+  temporary = ids.includes(id) ? ids.filter((value) => value !== id) : [...ids, id];
+  select(temporary.includes(id) ? id : (temporary.at(-1) ?? null), false, true);
+  svg.querySelector<SVGGElement>('[data-id="' + CSS.escape(id) + '"]')?.focus();
+  status(temporary.length + ' controls selected. Group selection to save membership.');
+}
+$('multi-select').addEventListener('click', () => {
+  if (drag) return;
+  if (temporary !== null) select(selected);
+  else {
+    temporary = selected ? [selected] : [];
+    select(selected, false, true);
+  }
+  status(
+    temporary === null
+      ? 'Temporary selection cleared.'
+      : temporary.length + ' controls selected. Shift-click or tap to toggle.',
+  );
+});
+$('group-selection').addEventListener('click', () => {
+  if (!temporary?.length || drag) return;
+  const ids = [...temporary],
+    source = design;
+  void import('./editor/selection-group-dialog.mjs')
+    .then(({ openSelectionGroupDialog }) => {
+      if (design !== source || JSON.stringify(temporary) !== JSON.stringify(ids)) return;
+      openSelectionGroupDialog({
+        getDesign: () => design,
+        ids,
+        apply: (next, target) =>
+          safe(() => {
+            activeGroup = target;
+            commit(next, 'Selection grouped. Undo is available.');
+          }),
+      });
+    })
+    .catch(dialogError);
+});
 function focusInspector(id: string | null): void {
   if (!design.parts.some((p) => p.id === id)) return;
   select(id);
@@ -441,6 +499,7 @@ $('console-presets').addEventListener('click', () => {
         getDesign: () => design,
         commit: (next, replace) => {
           if (replace) {
+            temporary = null;
             selected = next.parts[0]?.id ?? null;
             activeGroup = next.groups[0]?.id ?? null;
           }
@@ -730,6 +789,7 @@ $('reset').addEventListener('click', () => {
         getDesign: () => design,
         apply: (next, blank) =>
           safe(() => {
+            temporary = null;
             selected = blank ? null : 'b1';
             activeGroup = null;
             $('export-state').hidden = true;
@@ -747,6 +807,7 @@ $('undo').addEventListener('click', () => {
   const next = history.undo(design);
   if (next) {
     design = next;
+    temporary = null;
     save();
     render();
     status('Undone.');
@@ -756,6 +817,7 @@ $('redo').addEventListener('click', () => {
   const next = history.redo(design);
   if (next) {
     design = next;
+    temporary = null;
     save();
     render();
     status('Redone.');
@@ -768,11 +830,19 @@ function pointerPoint(e: PointerEvent): DOMPoint | null {
 }
 svg.addEventListener('pointerdown', (e) => {
   const g = componentTarget(e);
-  if (!g || e.button !== 0 || drag) return;
+  if (!g || e.button !== 0 || drag || e.ctrlKey || e.metaKey || e.altKey) return;
+  const id = g.dataset['id'];
+  if (!id) return;
+  if (e.shiftKey || (temporary !== null && e.pointerType === 'touch')) {
+    e.preventDefault();
+    toggleSelection(id);
+    return;
+  }
+  const together = temporary?.includes(id) && temporary.length > 1 ? [...temporary] : undefined;
   const point = pointerPoint(e);
   if (!point) return;
   e.preventDefault();
-  select(g.dataset['id'] ?? null, true);
+  select(id, true, Boolean(together));
   const b = part();
   if (!b) return;
   drag = {
@@ -784,6 +854,7 @@ svg.addEventListener('pointerdown', (e) => {
     startX: e.clientX,
     startY: e.clientY,
     moved: false,
+    ...(together ? { together } : {}),
   };
   canvasRemove.hidden = true;
   svg.setPointerCapture(e.pointerId);
@@ -794,7 +865,18 @@ svg.addEventListener('pointermove', (e) => {
   if (!point) return;
   if (!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 3) return;
   drag.moved = true;
-  design = movePart(drag.before, drag.id, point.x - drag.dx, point.y - drag.dy, snap());
+  if (drag.blocked) return;
+  try {
+    const x = point.x - drag.dx,
+      y = point.y - drag.dy;
+    design = drag.together
+      ? moveSelection(drag.before, drag.together, drag.id, x, y, snap())
+      : movePart(drag.before, drag.id, x, y, snap());
+  } catch (error) {
+    drag.blocked = errorMessage(error);
+    status(drag.blocked, true);
+    return;
+  }
   draw();
   const b = part();
   if (!b) return;
@@ -803,17 +885,23 @@ svg.addEventListener('pointermove', (e) => {
 });
 function finishDrag(e: PointerEvent, cancel = false): void {
   if (e.pointerId !== drag?.pointer) return;
-  const before = drag.before,
-    id = drag.id;
+  const { before, id, together, moved, blocked } = drag;
   drag = null;
   if (cancel) design = before;
   else if (JSON.stringify(before) !== JSON.stringify(design)) {
     history.remember(before);
     save();
-    status(groupForPart(design, id) ? 'Group moved.' : 'Component moved.');
+    status(
+      together
+        ? 'Selection moved.'
+        : groupForPart(design, id)
+          ? 'Group moved.'
+          : 'Component moved.',
+    );
   }
+  if (blocked) status(blocked, true);
   render();
-  select(id, true);
+  select(id, true, Boolean(together && moved));
 }
 svg.addEventListener('pointerup', (e) => finishDrag(e));
 svg.addEventListener('pointercancel', (e) => finishDrag(e, true));
@@ -831,6 +919,12 @@ svg.addEventListener('keydown', (e) => {
     document.querySelector('dialog[open]')
   )
     return;
+  if (e.shiftKey && e.key === ' ') {
+    e.preventDefault();
+    const id = g.dataset['id'];
+    if (id && !e.repeat) toggleSelection(id);
+    return;
+  }
   if (e.key === 'F2' && !e.shiftKey) {
     e.preventDefault();
     focusInspector(g.dataset['id'] ?? null);
@@ -850,16 +944,27 @@ svg.addEventListener('keydown', (e) => {
   const delta = Object.hasOwn(directions, e.key) ? directions[e.key] : undefined;
   if (!delta) return;
   e.preventDefault();
-  selected = g.dataset['id'] ?? null;
-  activeGroup = selectedGroup()?.id ?? activeGroup;
-  const b = part();
+  const b = design.parts.find((p) => p.id === g.dataset['id']);
   if (!b) return;
+  const ids = temporary;
+  if (ids && !ids.includes(b.id)) {
+    status('Focus a selected control before moving the selection.', true);
+    return;
+  }
+  selected = b.id;
+  activeGroup = selectedGroup()?.id ?? activeGroup;
   const step = (snap() || 0.05) * (e.shiftKey ? 4 : 1);
-  commit(
-    movePart(design, b.id, b.x + delta[0] * step, b.y + delta[1] * step),
-    selectedGroup() ? 'Group moved.' : 'Component moved.',
-  );
-  select(b.id, true);
+  safe(() => {
+    const x = b.x + delta[0] * step,
+      y = b.y + delta[1] * step;
+    if (ids) {
+      const next = moveSelection(design, ids, b.id, x, y);
+      commit(next, 'Selection moved.');
+      temporary = ids;
+    } else
+      commit(movePart(design, b.id, x, y), selectedGroup() ? 'Group moved.' : 'Component moved.');
+    select(b.id, true, ids !== null);
+  });
 });
 document.addEventListener('keydown', (e) => {
   const target = e.target;
@@ -875,6 +980,12 @@ document.addEventListener('keydown', (e) => {
     document.querySelector('dialog[open]')
   )
     return;
+  if (e.key === 'Escape' && temporary !== null && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+    e.preventDefault();
+    select(selected, true);
+    status('Temporary selection cleared.');
+    return;
+  }
   const key = e.key.toLowerCase(),
     g = componentTarget(e);
   const focused = g && g === document.activeElement ? g : undefined;
@@ -887,7 +998,7 @@ document.addEventListener('keydown', (e) => {
         : e.ctrlKey && !e.shiftKey && key === 'y'
           ? 'redo'
           : undefined
-      : !e.ctrlKey && !e.shiftKey && focused
+      : temporary === null && !e.ctrlKey && !e.shiftKey && focused
         ? key === 'd'
           ? 'duplicate'
           : key === 'delete' || key === 'backspace'
@@ -923,6 +1034,7 @@ async function importDesign(): Promise<void> {
       ? await (await import('./editor/archive-import.mjs')).openProjectArchive(f)
       : normalizeDesign(JSON.parse(await f.text()) as unknown);
     if (design !== before) throw Error('Design changed while opening; choose the file again.');
+    temporary = null;
     selected = next.parts[0]?.id ?? null;
     activeGroup = groupForPart(next, selected)?.id ?? next.groups[0]?.id ?? null;
     commit(next, 'Design imported.');
@@ -945,6 +1057,7 @@ function loadShare() {
     initializeShareDialog(
       () => design,
       (next) => {
+        temporary = null;
         selected = next.parts[0]?.id ?? null;
         activeGroup = groupForPart(next, selected)?.id ?? next.groups[0]?.id ?? null;
         commit(next, 'Shared design opened.');

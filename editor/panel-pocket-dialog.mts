@@ -1,4 +1,5 @@
-import { setPanelPockets, panelPocketProjection } from '../model.mjs';
+import { panelPocketProjection } from '../model.mjs';
+import { setPanelPockets } from '../edit-model.mjs';
 import type { Design, PanelPocket } from '../model.mjs';
 import { $, shown, units, factor, errorMessage, el } from './dom.mjs';
 

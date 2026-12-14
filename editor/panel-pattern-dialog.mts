@@ -1,7 +1,8 @@
 import { artworkPopColors, artworkColorField } from './artwork-colors.mjs';
 import { artworkSvg } from '../exports.mjs';
 import { diagonalBands } from './panel-pattern-presets.mjs';
-import { designFileStem, setPanelPattern } from '../model.mjs';
+import { designFileStem } from '../model.mjs';
+import { setPanelPattern } from '../edit-model.mjs';
 import { svgDocument } from '../svg-model.mjs';
 import type { Design, PanelBand, PanelPattern } from '../model.mjs';
 import { $, errorMessage, factor, round, units } from './dom.mjs';

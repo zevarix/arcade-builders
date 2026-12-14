@@ -11,11 +11,9 @@ import {
   setUndersideEnvelope,
   setRecessPocket,
   setMountingPlate,
-  setMountingHoles,
-  setPanelPockets,
   setDesignTitle,
-  setPanelPattern,
 } from './.build/editor/model.mjs';
+import { setMountingHoles, setPanelPockets, setPanelPattern } from './.build/editor/edit-model.mjs';
 import { svgDocument } from './.build/editor/svg-model.mjs';
 import { buildPlan, pngDimensions, exportSvg } from './.build/editor/exports.mjs';
 import { applyDeckReference } from './.build/editor/hardware/deck-profiles.mjs';
@@ -503,7 +501,7 @@ void test('patterned PDF includes a separate appearance preview from the same re
 });
 
 void test('decal-only artwork rasterizes at physical positions, clips at rounded corners and adds a PDF preview', async () => {
-  const { setPanelDecals } = await import('./.build/editor/model.mjs');
+  const { setPanelDecals } = await import('./.build/editor/edit-model.mjs');
   const { artworkSvg } = await import('./.build/editor/exports.mjs');
   const base = defaultDesign();
   base.panel.radius = 1;

@@ -16,11 +16,16 @@ export function openShortcutHelp(): void {
   for (const [key, action] of [
     ['Ctrl / Cmd + Z', 'Undo'],
     ['Ctrl / Cmd + Shift + Z or Ctrl + Y', 'Redo'],
-    ['Arrow keys / Shift + arrows', 'Move focused control or its group / larger step'],
+    [
+      'Arrow keys / Shift + arrows',
+      'Move focused control, group or temporary selection / larger step',
+    ],
     ['Enter / Space', 'Select focused control'],
+    ['Shift + click / Shift + Space', 'Toggle temporary selection membership'],
+    ['Escape', 'Exit temporary multi-selection'],
     ['F2', 'Edit focused control'],
-    ['D', 'Duplicate focused control'],
-    ['Delete / Backspace', 'Remove focused control'],
+    ['D', 'Duplicate focused control in single-select mode'],
+    ['Delete / Backspace', 'Remove focused control in single-select mode'],
   ] as const) {
     const term = document.createElement('dt'),
       description = document.createElement('dd');

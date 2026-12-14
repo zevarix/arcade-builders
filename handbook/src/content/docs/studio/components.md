@@ -94,11 +94,13 @@ Open **Keyboard shortcuts** beside Undo, Redo and Reset for the in-studio refere
 | Arrow keys | Move the focused canvas control (or its group) |
 | Shift+arrow | Move four times the normal step |
 | Enter / Space | Select the focused canvas control |
+| Shift+Space / Shift+left-click | Toggle a control in the temporary selection |
+| Escape | Exit temporary multi-selection |
 | F2 | Open the focused control's inspector |
 | D | Duplicate only the focused canvas control |
 | Delete / Backspace | Remove only the focused canvas control |
 
-Single-key editing shortcuts apply only to a focused drawing component, not to an arbitrary selected inspector row. The editor leaves text input, number fields, selects, composition input and dialogs to their native behavior, and does not edit during pointer dragging. Ctrl/Cmd+D and Cmd+Y remain available to the browser. Duplicating and removing use the normal undoable component operations, preserve existing group-pocket ownership and restore drawing focus (or the empty-workspace actions). Repeated duplicate/remove key events do not trigger additional changes. Copy/paste and multi-selection are not included.
+Single-key editing shortcuts apply only to a focused drawing component, not to an arbitrary selected inspector row. The editor leaves text input, number fields, selects, composition input and dialogs to their native behavior, and does not edit during pointer dragging. Ctrl/Cmd+D and Cmd+Y remain available to the browser. Duplicating and removing use the normal undoable component operations, preserve existing group-pocket ownership and restore drawing focus (or the empty-workspace actions). Repeated duplicate/remove key events do not trigger additional changes. Copy/paste is not included. Duplicate and Remove shortcuts act on a single focused control only, outside temporary multi-selection.
 
 ## Keyboard-only editing
 

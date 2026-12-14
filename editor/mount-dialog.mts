@@ -1,11 +1,11 @@
 import {
-  setMountingHoles,
   mountingProjection,
   mountingCapsule,
   mountingPath,
   recessCenter,
   projectedMounts,
 } from '../model.mjs';
+import { setMountingHoles } from '../edit-model.mjs';
 import type { Design, Component, MountingHole } from '../model.mjs';
 import { $, shown, units, factor, errorMessage, el } from './dom.mjs';
 

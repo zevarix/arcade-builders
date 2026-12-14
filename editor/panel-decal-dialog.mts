@@ -8,7 +8,8 @@ import {
 } from '../decal-model.mjs';
 import type { PanelDecal } from '../decal-model.mjs';
 import type { Design } from '../model.mjs';
-import { setPanelDecals, designFileStem } from '../model.mjs';
+import { designFileStem } from '../model.mjs';
+import { setPanelDecals } from '../edit-model.mjs';
 import { svgDocument } from '../svg-model.mjs';
 import { artworkSvg } from '../exports.mjs';
 import { $, errorMessage, factor, round, units } from './dom.mjs';

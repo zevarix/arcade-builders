@@ -3,12 +3,12 @@ import {
   groupForPart,
   panelPocketProjection,
   machiningProjection,
-  setPanelPockets,
   roundedTouch,
   outlineCore,
   outlineDistance,
   recessCenter,
 } from '../model.mjs';
+import { setPanelPockets } from '../edit-model.mjs';
 import type { Design, PanelPocket } from '../model.mjs';
 
 export interface ConnectionSource {

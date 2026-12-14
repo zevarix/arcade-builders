@@ -148,6 +148,14 @@ void test('combined Pages build has working handbook navigation, local assets an
     const priorPresetWorkspace = await page.evaluate(() =>
       localStorage.getItem('arcade-planner/design-v1'),
     );
+    await page.locator('#multi-select').click();
+    await page.locator('#group-selection').click();
+    const selectionDialog = page.locator('#selection-group-dialog');
+    await selectionDialog.waitFor();
+    assert.match(await selectionDialog.innerText(), /Group selected controls/);
+    await selectionDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await selectionDialog.waitFor({ state: 'detached' });
+    await page.locator('#multi-select').click();
     await page.locator('#keyboard-shortcuts').click();
     const shortcutHelp = page.locator('#shortcuts-dialog');
     await shortcutHelp.waitFor();

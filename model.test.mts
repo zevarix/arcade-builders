@@ -60,12 +60,10 @@ import {
   setMountingPlate,
   plateProjection,
   recessCenter,
-  setMountingHoles,
   mountingProjection,
   projectedMounts,
   mountingCapsule,
   mountingPath,
-  setPanelPockets,
   panelPocketProjection,
   panelPocketFits,
   recessProjection,
@@ -74,9 +72,9 @@ import {
   undersideCoverage,
   setDesignTitle,
   designFileStem,
-  setPanelPattern,
   panelPatternTile,
 } from './.build/editor/model.mjs';
+import { setMountingHoles, setPanelPockets, setPanelPattern } from './.build/editor/edit-model.mjs';
 import { svgDocument } from './.build/editor/svg-model.mjs';
 void test('preserves the dockable layout and editable panel dimensions', () => {
   const design = defaultDesign();
@@ -2034,7 +2032,7 @@ void test('panel decals fail closed on unsupported versions, glyphs, bounds, dup
 void test('decal glyph set and shape paths match the documented v8 schema and alignment', async () => {
   const { DECAL_SHAPES, DECAL_TEXT_CHARACTERS, decalPrimitive } =
     await import('./.build/editor/decal-model.mjs');
-  const { setPanelDecals } = await import('./.build/editor/model.mjs');
+  const { setPanelDecals } = await import('./.build/editor/edit-model.mjs');
   const { readFile } = await import('node:fs/promises');
   const { record, array } = await import('./tests/tooling-helpers.mts');
   const schema = record(
@@ -2091,7 +2089,7 @@ void test('decal glyph set and shape paths match the documented v8 schema and al
 });
 
 void test('native emoji decals preserve complete sequences without changing deterministic art or machining', async () => {
-  const { setPanelDecals } = await import('./.build/editor/model.mjs');
+  const { setPanelDecals } = await import('./.build/editor/edit-model.mjs');
   const base = normalizeDesign({ ...defaultDesign(), version: 9 });
   const samples = [
     '😀',
@@ -2200,7 +2198,7 @@ void test('local artwork reference is bounded and portable without image bytes o
   assert.deepEqual(await decodeShare(await encodeShare(design)), design);
   assert.deepEqual(resizePanel(design, 20, 14).panelImage, panelImage);
   assert.equal(setPanelPattern(design, diagonalBands()).version, 10);
-  const { setPanelDecals } = await import('./.build/editor/model.mjs');
+  const { setPanelDecals } = await import('./.build/editor/edit-model.mjs');
   assert.equal(
     setPanelDecals(design, [
       { id: 'emoji', kind: 'emoji', emoji: '🎮', x: 1, y: 1, size: 1, angle: 0, opacity: 1 },
@@ -2530,7 +2528,7 @@ void test('planning allowances are opt-in, versioned and never alter physical ge
     angle: 0,
     opacity: 1,
   };
-  const { setPanelImage } = await import('./.build/editor/model.mjs');
+  const { setPanelImage } = await import('./.build/editor/edit-model.mjs');
   assert.equal(setPanelImage(d, image).version, 11);
   assert.deepEqual(setPanelImage(d, image).clearances, clearances);
 });
@@ -2719,4 +2717,56 @@ void test('leverless starters keep directions independent of six or eight action
   assert.throws(() =>
     createLeverlessStarter({ players: 1, count: 8, arrangement: 'street-fighter' }),
   );
+});
+
+void test('selection translation and explicit membership transfer preserve complete measured groups', async () => {
+  const { moveSelection } = await import('./.build/editor/model.mjs');
+  const { groupSelection } = await import('./.build/editor/edit-model.mjs');
+  const base = defaultDesign();
+  const d = normalizeDesign({
+    ...base,
+    version: 4,
+    groups: [
+      { id: 'a', label: 'First', members: ['b1', 'b2'] },
+      { id: 'b', label: 'Second', members: ['coin'] },
+    ],
+    pockets: [
+      {
+        id: 'p',
+        label: 'Pocket',
+        groupId: 'a',
+        x: 10.2,
+        y: 5.3,
+        width: 3.3,
+        height: 1.8,
+        radius: 0.1,
+        depth: 0.2,
+      },
+    ],
+  });
+  const before = structuredClone(d);
+  assert.throws(() => moveSelection(d, ['b1', 'coin'], 'b1', 12, 5), /whole named group/);
+  assert.throws(() => moveSelection(d, ['missing'], 'missing', 12, 5), /Invalid selection/);
+  assert.throws(() => moveSelection(d, ['b1', 'b2'], 'b1', Infinity, 5), /Invalid position/);
+  const next = moveSelection(d, ['b1', 'b2', 'coin'], 'b1', 60, 5.45);
+  const dx = component(next, 'b1').x - component(d, 'b1').x;
+  assert.ok(dx > 0 && dx < 60);
+  for (const id of ['b2', 'coin'])
+    assert.ok(Math.abs(component(next, id).x - component(d, id).x - dx) < 1e-8);
+  assert.ok(Math.abs(required(next.pockets?.[0]).x - required(d.pockets?.[0]).x - dx) < 1e-8);
+  assert.deepEqual(next.groups, d.groups);
+  assert.deepEqual(component(next, 'b3'), component(d, 'b3'));
+  assert.throws(() => groupSelection(d, ['b1', 'b2'], 'b', '', false), /Confirm/);
+  assert.throws(() => groupSelection(d, ['missing'], 'b', '', true), /Invalid selection/);
+  assert.throws(() => groupSelection(d, ['b1', 'b1'], 'b', '', true), /Invalid selection/);
+  const transferred = groupSelection(d, ['b1', 'b2'], 'b', '', true);
+  assert.deepEqual(transferred.groups, [
+    { id: 'a', label: 'First', members: [] },
+    { id: 'b', label: 'Second', members: ['coin', 'b1', 'b2'] },
+  ]);
+  assert.deepEqual(transferred.pockets, d.pockets);
+  assert.deepEqual(transferred.parts, d.parts);
+  const created = groupSelection(d, ['b3', 'b4'], 'new', 'Pair', false);
+  assert.deepEqual(created.groups.at(-1), { id: 'new', label: 'Pair', members: ['b3', 'b4'] });
+  assert.deepEqual(d, before);
 });
