@@ -3,11 +3,11 @@ import {
   round,
   createPart,
   normalizeDesign,
-  setPanelPattern,
   groupForPart,
   groupActionButtons,
   PART_TYPES,
 } from '../model.mjs';
+import { setPanelPattern } from '../edit-model.mjs';
 import type { ButtonLegend, Component, Design, PanelPattern } from '../model.mjs';
 import { applyButtonProfile, createCompactAuxiliary } from '../hardware/button-profiles.mjs';
 import { diagonalBands } from './panel-pattern-presets.mjs';

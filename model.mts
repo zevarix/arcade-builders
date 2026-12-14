@@ -364,14 +364,6 @@ function normalizePanelPattern(raw: unknown): PanelPattern {
     }),
   };
 }
-export function setPanelPattern(design: Design, pattern: PanelPattern | undefined): Design {
-  const next = { ...design };
-  if (pattern) {
-    if (next.version < 7) next.version = 7;
-    next.panelPattern = pattern;
-  } else delete next.panelPattern;
-  return normalizeDesign(next);
-}
 // Shared physical repeat tile. Positive angle rotates vertical bands clockwise;
 // offset is measured along the rotated horizontal (normal) axis.
 export function panelPatternTile(design: Design) {
@@ -602,20 +594,6 @@ function normalizeMounts(
   });
 }
 
-export function setMountingHoles(design: Design, partId: string, mounts: MountingHole[]): Design {
-  if (!design.parts.some((p) => p.id === partId)) throw Error('Unknown component');
-  return normalizeDesign({
-    ...design,
-    version: mounts.length && design.version < 3 ? 3 : design.version,
-    parts: design.parts.map((p) => {
-      if (p.id !== partId) return p;
-      const next = { ...p };
-      if (mounts.length) next.mounts = mounts;
-      else delete next.mounts;
-      return next;
-    }),
-  });
-}
 export interface ProjectedMount {
   partId: string;
   index: number;
@@ -807,13 +785,6 @@ function normalizePanelPockets(
       depth,
       ...(groupId === undefined ? {} : { groupId }),
     };
-  });
-}
-export function setPanelPockets(design: Design, pockets: PanelPocket[]): Design {
-  return normalizeDesign({
-    ...design,
-    version: pockets.length && design.version < 4 ? 4 : design.version,
-    ...(pockets.length || design.version >= 4 ? { pockets } : {}),
   });
 }
 type RoundedOutline = Pick<PanelPocket, 'x' | 'y' | 'width' | 'height' | 'radius'>;
@@ -1480,14 +1451,6 @@ function normalizePanelImage(raw: unknown): PanelImage {
     opacity: number(raw['opacity'], 0, 1, 'image opacity'),
   };
 }
-export function setPanelImage(design: Design, image: PanelImage | undefined): Design {
-  const next = { ...design };
-  if (image) {
-    if (next.version < 10) next.version = 10;
-    next.panelImage = image;
-  } else delete next.panelImage;
-  return normalizeDesign(next);
-}
 export function panelImageGeometry(image: PanelImage) {
   const height = (image.width * image.pixelHeight) / image.pixelWidth;
   return {
@@ -1498,15 +1461,6 @@ export function panelImageGeometry(image: PanelImage) {
     transform: 'translate(' + image.x + ' ' + image.y + ') rotate(' + image.angle + ')',
     opacity: image.opacity,
   };
-}
-export function setPanelDecals(design: Design, decals: PanelDecal[]): Design {
-  const next = { ...design };
-  if (decals.length) {
-    if (decals.some((d) => d.kind === 'emoji') && next.version < 9) next.version = 9;
-    else if (next.version < 8) next.version = 8;
-    next.decals = decals;
-  } else delete next.decals;
-  return normalizeDesign(next);
 }
 export function resizePanel(design: Design, width: number, depth: number): Design {
   return normalizeDesign({
@@ -1574,6 +1528,57 @@ export function deletePart(design: Design, partId: string): Design {
     })),
   });
 }
+export function moveSelection(
+  design: Design,
+  selection: readonly string[],
+  anchorId: string,
+  x: number,
+  y: number,
+  snap = 0,
+): Design {
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(snap) || snap < 0)
+    throw Error('Invalid position');
+  const ids = new Set(selection),
+    anchor = design.parts.find((p) => p.id === anchorId);
+  const members = design.parts.filter((p) => ids.has(p.id));
+  if (!anchor || !ids.has(anchorId) || members.length !== ids.size)
+    throw Error('Invalid selection.');
+  const groups = design.groups.filter((g) => g.members.some((id) => ids.has(id)));
+  if (groups.some((g) => g.members.some((id) => !ids.has(id))))
+    throw Error('Select the whole named group before moving together.');
+  const pockets = design.pockets?.filter((p) => groups.some((g) => g.id === p.groupId)) ?? [];
+  const axis = (key: Axis, size: number, target: number): number => {
+    if (target === anchor[key]) return 0;
+    let min = -Infinity,
+      max = Infinity;
+    for (const p of members) {
+      const radius = planningDiameter(p) / 2;
+      min = Math.max(min, radius - p[key], -100 - p[key]);
+      max = Math.min(max, size - radius - p[key], 100 - p[key]);
+    }
+    for (const pocket of pockets) {
+      const half = (key === 'x' ? pocket.width : pocket.height) / 2;
+      min = Math.max(min, half - pocket[key]);
+      max = Math.min(max, size - half - pocket[key]);
+    }
+    if (min > max) return 0;
+    const snapped = snap ? Math.round(target / snap) * snap : target;
+    return clamp(snapped - anchor[key], Math.min(0, min), Math.max(0, max));
+  };
+  const dx = axis('x', design.panel.width, x),
+    dy = axis('y', design.panel.depth, y);
+  return {
+    ...design,
+    parts: design.parts.map((p) => (ids.has(p.id) ? { ...p, x: p.x + dx, y: p.y + dy } : p)),
+    ...(design.pockets
+      ? {
+          pockets: design.pockets.map((p) =>
+            pockets.includes(p) ? { ...p, x: p.x + dx, y: p.y + dy } : p,
+          ),
+        }
+      : {}),
+  };
+}
 export function movePart(
   design: Design,
   partId: string,
@@ -1587,45 +1592,7 @@ export function movePart(
   const snapTo = (v: number): number => (snap ? Math.round(v / snap) * snap : v);
   const group = groupForPart(design, partId);
   if (group && (group.members.length > 1 || design.pockets?.some((p) => p.groupId === group.id))) {
-    const selected = design.parts.find((p) => p.id === partId);
-    if (!selected) throw Error('Unknown group component');
-    const anchor = selected;
-    const ids = new Set(group.members);
-    const members = design.parts.filter((p) => ids.has(p.id));
-    const pocket = design.pockets?.find((p) => p.groupId === group.id);
-    // Compute one legal translation for the entire group. Never clamp or snap individual members.
-    const axis = (key: Axis, size: number, target: number): number => {
-      if (target === anchor[key]) return 0;
-      let min = -Infinity,
-        max = Infinity;
-      for (const p of members) {
-        const radius = planningDiameter(p) / 2;
-        min = Math.max(min, radius - p[key], -100 - p[key]);
-        max = Math.min(max, size - radius - p[key], 100 - p[key]);
-      }
-      if (pocket) {
-        const half = (key === 'x' ? pocket.width : pocket.height) / 2;
-        min = Math.max(min, half - pocket[key]);
-        max = Math.min(max, size - half - pocket[key]);
-      }
-      // A group larger than the panel cannot fit on this axis; retain its spacing and position.
-      if (min > max) return 0;
-      // If imported/resized geometry is outside the panel, permit movement toward it without jumping.
-      return clamp(snapTo(target) - anchor[key], Math.min(0, min), Math.max(0, max));
-    };
-    const dx = axis('x', design.panel.width, x),
-      dy = axis('y', design.panel.depth, y);
-    return {
-      ...design,
-      parts: design.parts.map((p) => (ids.has(p.id) ? { ...p, x: p.x + dx, y: p.y + dy } : p)),
-      ...(design.pockets
-        ? {
-            pockets: design.pockets.map((p) =>
-              p.groupId === group.id ? { ...p, x: p.x + dx, y: p.y + dy } : p,
-            ),
-          }
-        : {}),
-    };
+    return moveSelection(design, group.members, partId, x, y, snap);
   }
   return {
     ...design,

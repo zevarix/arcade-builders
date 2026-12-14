@@ -38,6 +38,7 @@ for (const module of [
   'exports.mjs',
   'layout-model.mjs',
   'group-copy-model.mjs',
+  'edit-model.mjs',
   'decal-model.mjs',
   'svg-model.mjs',
 ])
@@ -67,6 +68,7 @@ for (const module of [
   'reset-dialog.mjs',
   'clearance-dialog.mjs',
   'shortcut-help.mjs',
+  'selection-group-dialog.mjs',
   'artwork-colors.mjs',
   'panel-pattern-presets.mjs',
   'inspector.mjs',

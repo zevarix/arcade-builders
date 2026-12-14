@@ -370,7 +370,7 @@ export function drawCanvas(
       tabindex: 0,
       'aria-label':
         b.label + '. Arrow keys move; F2 edits; D duplicates; Delete or Backspace removes.',
-      'aria-keyshortcuts': 'F2 D Delete Backspace',
+      'aria-keyshortcuts': 'F2 D Delete Backspace Shift+Space',
       'aria-pressed': b.id === selected,
     });
     g.append(

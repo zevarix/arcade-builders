@@ -56,3 +56,5 @@ The fabrication review and export execution modules load only with export/artwor
 The planning-clearance model and dialog are lazy workflow assets with a combined 16 KiB cap. The initial editor budget remains 600 KiB. Model coverage includes the clearance calculations and their explicit unknowns; saved settings and exported metadata must not modify cutting contours.
 
 The group-copy model is included in the existing 16 KiB lazy group-copy workflow budget and model coverage; browser requests verify that it is absent on initial load. The shortcut-reference dialog is lazy, capped at 8 KiB. Key dispatch remains synchronous and counted in the initial budget; it respects native editor focus, modal drafts and browser modifier shortcuts.
+
+Temporary selection is editor-only. Rigid movement shares the existing measured group translation and rejects partial group selection; explicit membership transfer retains group-owned pockets. The compact DOM registry retains constructor validation for each typed ID. Edit-only setters remain covered in the lazy edit model (4 KiB cap); group selection dialog is capped at 8 KiB.

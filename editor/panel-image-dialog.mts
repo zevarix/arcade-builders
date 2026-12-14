@@ -1,4 +1,5 @@
-import { setPanelImage, designFileStem } from '../model.mjs';
+import { designFileStem } from '../model.mjs';
+import { setPanelImage } from '../edit-model.mjs';
 import type { Design, PanelImage } from '../model.mjs';
 import { svgDocument } from '../svg-model.mjs';
 import { artworkSvg } from '../exports.mjs';

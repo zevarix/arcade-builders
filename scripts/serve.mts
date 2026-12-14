@@ -29,6 +29,7 @@ export function serve(port = 0): Promise<Server> {
             '/exports.mjs',
             '/layout-model.mjs',
             '/group-copy-model.mjs',
+            '/edit-model.mjs',
             '/decal-model.mjs',
             '/svg-model.mjs',
           ].includes(path) || /^\/(?:editor|hardware)\/[a-z-]+\.mjs$/.test(path)
