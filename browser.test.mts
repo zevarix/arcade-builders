@@ -3235,7 +3235,7 @@ void test('panel artwork previews, edits, persists, shares and exports measured 
       true,
     );
     await checkAccessibility(page, 'panel artwork mobile');
-    await dialog.getByRole('button', { name: 'Remove artwork', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Remove band pattern', exact: true }).click();
     await dialog.waitFor({ state: 'detached' });
     assert.equal((await current()).panelPattern, undefined);
     assert.equal((await current()).version, 7);
@@ -3429,7 +3429,7 @@ void test('artwork dialog opens on saved state and requires an explicit pattern 
     assert.deepEqual(await current(), decorated);
 
     await openArtwork();
-    await dialog.getByRole('button', { name: 'Remove artwork', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Remove band pattern', exact: true }).click();
     await dialog.waitFor({ state: 'detached' });
     assert.equal((await current()).panelPattern, undefined);
     await openArtwork();
@@ -3438,6 +3438,141 @@ void test('artwork dialog opens on saved state and requires an explicit pattern 
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     await page.locator('#undo').click();
     assert.deepEqual(await current(), decorated);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await context.close();
+  }
+});
+
+void test('panel text and shapes are editable vector decals with isolated preview, history and portable artwork', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  const requests: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('request', (request) => requests.push(request.url()));
+  const dialog = page.locator('#panel-decal-dialog');
+  const current = async () =>
+    parseDesign(
+      required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v8'))),
+    );
+  const openDecals = async () => {
+    await page.locator('#panel-decals').click();
+    await dialog.waitFor();
+  };
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    assert.equal(await page.locator('#panel-decals').count(), 1);
+    assert.ok(!requests.some((r) => r.endsWith('/editor/panel-decal-dialog.mjs')));
+    await openDecals();
+    assert.ok(requests.some((r) => r.endsWith('/editor/panel-decal-dialog.mjs')));
+    assert.equal(await dialog.locator('#decal-apply').isEnabled(), false);
+    await dialog.getByRole('button', { name: 'Add text', exact: true }).click();
+    await dialog.locator('#decal-text').fill('😀');
+    assert.equal(await dialog.locator('#decal-apply').isEnabled(), false);
+    assert.match(await dialog.locator('[role=status]').innerText(), /supported retro lettering/);
+    await dialog.locator('#decal-text').fill('Player One');
+    await dialog.locator('#decal-x').fill('9');
+    await dialog.locator('#decal-y').fill('10.5');
+    await dialog.locator('#decal-size').fill('0.7');
+    await dialog.locator('#decal-color').fill('#f2f0e9');
+    assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v8')), null);
+    await dialog.getByRole('button', { name: 'Add shape', exact: true }).click();
+    await dialog.locator('#decal-shape').selectOption('heart');
+    await dialog.locator('#decal-angle').fill('30');
+    await dialog.locator('#decal-opacity').fill('50');
+    await dialog.getByRole('button', { name: 'Send backward', exact: true }).click();
+    await dialog.locator('#decal-apply').click();
+    await dialog.waitFor({ state: 'detached' });
+    const design = await current();
+    assert.equal(design.version, 8);
+    const decals = required(design.decals);
+    assert.equal(decals.length, 2);
+    assert.equal(decals[0]?.kind, 'shape');
+    assert.equal(decals[1]?.kind, 'text');
+    assert.deepEqual(design.parts, defaultDesign().parts);
+    assert.deepEqual(design.panel, defaultDesign().panel);
+    assert.equal(await page.locator('#layout [data-panel-decals] [data-decal]').count(), 2);
+    assert.equal(
+      await page.locator('#layout [data-decal]').last().locator('title').textContent(),
+      'Player One',
+    );
+    assert.equal(
+      await page.locator('#layout [data-decal]').first().locator('path').getAttribute('opacity'),
+      '0.5',
+    );
+    const paths = await page
+      .locator('#layout [data-decal] path')
+      .evaluateAll((nodes) => nodes.map((n) => n.getAttribute('d')));
+    const pending = page.waitForEvent('download');
+    await page.locator('#export').click();
+    const exported = await readFile(await (await pending).path(), 'utf8');
+    assert.equal(exported, svgDocument(design));
+    for (const path of paths) assert.ok(exported.includes('d="' + required(path) + '"'));
+    await page.locator('#view').selectOption('drill');
+    assert.equal(await page.locator('#layout [data-panel-decals]').count(), 0);
+    await page.locator('#view').selectOption('clearance');
+    assert.equal(await page.locator('#layout [data-panel-decals]').count(), 0);
+    await page.locator('#view').selectOption('layout');
+    await page.locator('#undo').click();
+    assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v8')), null);
+    await page.locator('#redo').click();
+    assert.deepEqual(await current(), design);
+    await page.reload();
+    await page.locator('#layout [data-panel-decals]').waitFor({ state: 'attached' });
+    assert.deepEqual(await current(), design);
+    const zip = page.waitForEvent('download');
+    await page.locator('#export-archive').click();
+    const entries = readStoredZip(await readFile(await (await zip).path()));
+    assert.match(
+      required(entries.get('arcade-controller-artwork.svg')).toString(),
+      /data-panel-decals/,
+    );
+    assert.equal(required(entries.get('arcade-controller-layout.svg')).toString(), exported);
+    assert.doesNotMatch(
+      required(entries.get('arcade-controller-drill.svg')).toString(),
+      /data-panel-decals/,
+    );
+    assert.deepEqual(
+      parseDesign(required(entries.get('arcade-controller.json')).toString()),
+      design,
+    );
+    const pdf = await PDFDocument.load(required(entries.get('arcade-controller-build-plan.pdf')));
+    assert.ok(pdf.getPageCount() >= 3);
+    await page.locator('#share-design').click();
+    await page.locator('#share-link').waitFor();
+    const shared = await page.locator('#share-link').inputValue();
+    await page.locator('#share-close').click();
+    const receiver = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    try {
+      const other = await receiver.newPage();
+      await other.goto(shared);
+      await other.locator('#share-accept').click();
+      await other.waitForFunction(() => location.hash === '');
+      assert.deepEqual(
+        parseDesign(
+          required(await other.evaluate(() => localStorage.getItem('arcade-planner/design-v8'))),
+        ),
+        design,
+      );
+    } finally {
+      await receiver.close();
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openDecals();
+    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await checkAccessibility(page, 'panel decals mobile');
+    await dialog.getByRole('button', { name: 'Remove selected decal', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    assert.deepEqual(await current(), design);
+    assert.deepEqual(errors, []);
+    assert.ok(requests.every((r) => r.startsWith(url) || r.startsWith('blob:')));
   } catch (error) {
     await captureFailure([page]);
     throw error;

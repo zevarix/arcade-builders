@@ -75,6 +75,7 @@ const elementTypes = {
   'inspector-focus-canvas': Button,
   'edit-selected': Button,
   'panel-artwork': Button,
+  'panel-decals': Button,
   'group-count': Span,
   'group-list': Select,
   'new-group': Button,

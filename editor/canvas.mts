@@ -1,3 +1,4 @@
+import { decalPrimitive } from '../decal-model.mjs';
 import {
   inspectDesign,
   deckPlanningWarnings,
@@ -197,6 +198,24 @@ export function drawCanvas(
       'stroke-width': 0.09,
     }),
   );
+  if (!neutral && design.decals?.length) {
+    const layer = el('g', {
+      'data-panel-decals': 'true',
+      'clip-path': 'url(#panel-clip)',
+      'pointer-events': 'none',
+      'aria-hidden': 'true',
+    });
+    for (const decal of design.decals) {
+      const p = decalPrimitive(decal);
+      const group = el('g', { 'data-decal': p.id, transform: p.transform });
+      group.append(
+        el('title', {}, p.label),
+        el('path', { d: p.path, fill: p.color, opacity: p.opacity, 'fill-rule': 'evenodd' }),
+      );
+      layer.append(group);
+    }
+    svg.append(layer);
+  }
   if ($('grid').checked)
     svg.append(
       el('rect', {

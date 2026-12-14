@@ -143,6 +143,14 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.equal(adviceModule.status(), 200);
     const archiveModule = await page.request.get(origin + mount + '/editor/archive.mjs');
     assert.equal(archiveModule.status(), 200);
+    await page.locator('#panel-decals').click();
+    const decalsDialog = page.locator('#panel-decal-dialog');
+    await decalsDialog.waitFor();
+    await decalsDialog.getByRole('button', { name: 'Add text', exact: true }).click();
+    assert.equal(await decalsDialog.locator('#decal-apply').isEnabled(), true);
+    await decalsDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await decalsDialog.waitFor({ state: 'detached' });
+    assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v8')), null);
     const sharedModeCss = await page.request.get(origin + mount + '/vendor/mode-control.css');
     assert.equal(sharedModeCss.status(), 200);
     assert.deepEqual(await sharedModeCss.body(), await readFile('vendor/mode-control.css'));
@@ -249,6 +257,15 @@ void test('combined Pages build has working handbook navigation, local assets an
       record(record(record((await artSchema.json()) as unknown)['properties'])['version'])['const'],
       7,
     );
+    const decalSchema = await discovery('design-v8.schema.json');
+    assert.equal(decalSchema.status(), 200);
+    assert.equal(
+      record(record(record((await decalSchema.json()) as unknown)['properties'])['version'])[
+        'const'
+      ],
+      8,
+    );
+    assert.ok((await llms.text()).includes(publicRoot + 'design-v8.schema.json'));
     assert.ok((await llms.text()).includes(publicRoot + 'design-v7.schema.json'));
     assert.ok((await llms.text()).includes(publicRoot + 'design-v6.schema.json'));
     assert.ok((await llms.text()).includes(publicRoot + 'design-v5.schema.json'));

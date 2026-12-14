@@ -1,3 +1,4 @@
+import { hasPanelArtwork, decalDefinition, decalSvg } from './decal-model.mjs';
 import {
   normalizeDesign,
   inspectDesign,
@@ -36,7 +37,7 @@ export function exportSvg(raw: unknown, mode: DrawingMode = 'layout'): string {
 // This output contains only the decorative surface at measured physical scale.
 export function artworkSvg(raw: unknown): string {
   const d = normalizeDesign(raw);
-  if (!d.panelPattern) throw Error('No panel artwork to export.');
+  if (!hasPanelArtwork(d)) throw Error('No panel artwork to export.');
   const p = d.panel;
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="' +
@@ -50,13 +51,18 @@ export function artworkSvg(raw: unknown): string {
     '">\n' +
     '<title>Panel artwork (not a cutting template)</title>\n' +
     panelPatternDefinition(d) +
+    decalDefinition(d) +
     '<rect width="' +
     p.width +
     '" height="' +
     p.depth +
     '" rx="' +
     p.radius +
-    '" fill="url(#panel-art-pattern)"/>\n</svg>\n'
+    '" fill="' +
+    (d.panelPattern ? 'url(#panel-art-pattern)' : p.color) +
+    '"/>\n' +
+    decalSvg(d) +
+    '</svg>\n'
   );
 }
 
@@ -587,7 +593,7 @@ export async function buildPlan(
     schedule.y =
       paragraph(schedule.page, message, M + 7, schedule.y - 8, CONTENT - 14, 10, font, ink) - 8;
   }
-  if (d.panelPattern) {
+  if (hasPanelArtwork(d)) {
     const bytes = appearancePng ?? new Uint8Array(await (await pngImage(d)).arrayBuffer());
     const image = await doc.embedPng(bytes);
     const preview = pageWith(

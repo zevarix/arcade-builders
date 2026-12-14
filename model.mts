@@ -1,3 +1,6 @@
+import { normalizeDecals, decalDefinition, decalSvg } from './decal-model.mjs';
+import type { PanelDecal } from './decal-model.mjs';
+
 // Canonical design types. All geometry is measured in inches.
 export type ComponentKind = 'stick' | 'button' | 'auxiliary' | 'trackball' | 'spinner';
 export type DrawingMode = 'layout' | 'drill' | 'clearance';
@@ -101,7 +104,8 @@ export interface PanelPattern {
   bands: PanelBand[];
 }
 export interface Design {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+  decals?: PanelDecal[];
   panelPattern?: PanelPattern;
   pockets?: PanelPocket[];
   title?: string;
@@ -347,7 +351,7 @@ function normalizePanelPattern(raw: unknown): PanelPattern {
 export function setPanelPattern(design: Design, pattern: PanelPattern | undefined): Design {
   const next = { ...design };
   if (pattern) {
-    next.version = 7;
+    if (next.version < 7) next.version = 7;
     next.panelPattern = pattern;
   } else delete next.panelPattern;
   return normalizeDesign(next);
@@ -1236,7 +1240,8 @@ export function normalizeDesign(raw: unknown): Design {
       raw['version'] !== 4 &&
       raw['version'] !== 5 &&
       raw['version'] !== 6 &&
-      raw['version'] !== 7) ||
+      raw['version'] !== 7 &&
+      raw['version'] !== 8) ||
     !isRecord(raw['panel']) ||
     !Array.isArray(raw['parts']) ||
     raw['parts'].length > 100
@@ -1378,6 +1383,9 @@ export function normalizeDesign(raw: unknown): Design {
       hasControlCharacters(title))
   )
     throw Error('Invalid layout title');
+  if (raw['decals'] !== undefined && version < 8)
+    throw Error('Panel decals require design version 8.');
+  const decals = normalizeDecals(raw['decals']);
   const pockets = normalizePanelPockets(raw['pockets'], version, panel, groupIds);
   if (raw['panelPattern'] !== undefined && version < 7)
     throw Error('Panel patterns require design version 7.');
@@ -1391,7 +1399,16 @@ export function normalizeDesign(raw: unknown): Design {
     groups,
     ...(pockets.length ? { pockets } : {}),
     ...(pattern ? { panelPattern: pattern } : {}),
+    ...(decals.length ? { decals } : {}),
   };
+}
+export function setPanelDecals(design: Design, decals: PanelDecal[]): Design {
+  const next = { ...design };
+  if (decals.length) {
+    next.version = 8;
+    next.decals = decals;
+  } else delete next.decals;
+  return normalizeDesign(next);
 }
 export function resizePanel(design: Design, width: number, depth: number): Design {
   return normalizeDesign({
@@ -2088,6 +2105,7 @@ export function svgDocument(
     (drill ? 'provisional drilling layout' : 'controller layout') +
     '</title>\n' +
     (artwork ? panelPatternDefinition(d) : '') +
+    (drill ? '' : decalDefinition(d)) +
     '<rect x=".025" y=".025" width="' +
     (p.width - 0.05) +
     '" height="' +
@@ -2099,6 +2117,7 @@ export function svgDocument(
     '" stroke="' +
     (drill ? 'black' : p.trim) +
     '" stroke-width=".05"/>\n' +
+    (drill ? '' : decalSvg(d)) +
     parts +
     (drill && d.version >= 3 ? mountingSvg(d, false) : '') +
     (drill && d.version >= 3

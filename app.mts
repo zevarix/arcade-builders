@@ -380,6 +380,17 @@ $('panel-artwork').addEventListener('click', () => {
       }),
     );
 });
+$('panel-decals').addEventListener('click', () => {
+  void import('./editor/panel-decal-dialog.mjs')
+    .then(({ openPanelDecalDialog }) =>
+      openPanelDecalDialog({ getDesign: () => design, commit, safe }),
+    )
+    .catch((error: unknown) =>
+      safe(() => {
+        throw error;
+      }),
+    );
+});
 $('group-list').addEventListener('change', () => {
   activeGroup = $('group-list').value || null;
   groupFields();

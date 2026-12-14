@@ -137,7 +137,9 @@ export async function writeDiscovery(output: string): Promise<void> {
     new URL('design-v6.schema.json', siteRoot).href +
     '): Measured mounting plates, separate from cuts.\n- [Version-seven JSON schema](' +
     new URL('design-v7.schema.json', siteRoot).href +
-    '): Procedural panel artwork, separate from machining geometry.\n- [Manufacturer hardware catalog](' +
+    '): Procedural panel artwork, separate from machining geometry.\n- [Version-eight JSON schema](' +
+    new URL('design-v8.schema.json', siteRoot).href +
+    '): Measured, ordered vector text and shape decals, separate from machining geometry.\n- [Manufacturer hardware catalog](' +
     new URL('hardware-catalog.json', siteRoot).href +
     '): Manufacturer-documented dimensions in millimeters, explicit unknowns, no physical fit qualification.\n- [Control-deck research catalog](' +
     new URL('control-deck-catalog.json', siteRoot).href +

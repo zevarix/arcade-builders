@@ -1,3 +1,4 @@
+import { artworkPopColors, artworkColorField } from './artwork-colors.mjs';
 import { artworkSvg } from '../exports.mjs';
 import { diagonalBands } from './panel-pattern-presets.mjs';
 import { designFileStem, setPanelPattern, svgDocument } from '../model.mjs';
@@ -80,68 +81,9 @@ export function openPanelPatternDialog({ getDesign, commit, safe }: Actions): vo
     parent.append(label);
     return () => (input.value === initial ? original : input.valueAsNumber / multiplier);
   }
-  // Resolve the current UI palette into literal RGB values. Never store a CSS
-  // variable or theme identity in a user's physical artwork.
-  const palette = getComputedStyle(document.documentElement);
-  const popColors = Array.from({ length: 4 }, (_, index) => ({
-    name: 'Pop ' + (index + 1),
-    color: palette
-      .getPropertyValue('--pop-' + (index + 1))
-      .trim()
-      .toLowerCase(),
-  })).filter(({ color }) => /^#[0-9a-f]{6}$/.test(color));
-  function colorField(parent: HTMLElement, text: string, id: string, initial: string) {
-    const field = document.createElement('div');
-    field.className = 'wide';
-    field.style.cssText = 'display:flex;flex-wrap:wrap;align-items:end;gap:10px';
-    const label = document.createElement('label'),
-      input = document.createElement('input');
-    label.textContent = text;
-    label.style.flex = '1 1 100px';
-    input.type = 'color';
-    input.id = id;
-    input.value = initial;
-    label.append(input);
-    field.append(label);
-    const paletteField = document.createElement('div'),
-      swatches = document.createElement('div');
-    const caption = document.createElement('div');
-    caption.textContent = 'Theme pop colors';
-    caption.style.cssText = 'font-size:11px;font-weight:600;color:var(--ink-2);margin-bottom:5px';
-    swatches.className = 'swatches';
-    swatches.dataset['artworkSwatches'] = id;
-    swatches.setAttribute('role', 'group');
-    swatches.setAttribute('aria-label', text + ' theme pop colors');
-    swatches.style.marginBottom = '0';
-    const buttons = popColors.map(({ name, color }) => {
-      const choice = button(name, () => {
-        if (input.disabled) return;
-        input.value = color;
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-      });
-      choice.title = name + ' · ' + color;
-      choice.setAttribute('aria-label', name + ' (' + color + ')');
-      choice.style.setProperty('--swatch', color);
-      choice.style.cssText += ';width:44px;height:44px;min-height:44px';
-      choice.textContent = '';
-      swatches.append(choice);
-      return { choice, color };
-    });
-    function sync(): void {
-      for (const { choice, color } of buttons) {
-        choice.disabled = input.disabled;
-        choice.setAttribute('aria-pressed', String(input.value === color));
-      }
-    }
-    input.addEventListener('input', sync);
-    if (buttons.length) {
-      paletteField.append(caption, swatches);
-      field.append(paletteField);
-    }
-    parent.append(field);
-    sync();
-    return { input, sync };
-  }
+  const popColors = artworkPopColors();
+  const colorField = (parent: HTMLElement, text: string, id: string, initial: string) =>
+    artworkColorField(parent, text, id, initial, popColors);
   function readPattern(): PanelPattern {
     const background = readBackground();
     return {
@@ -324,8 +266,8 @@ export function openPanelPatternDialog({ getDesign, commit, safe }: Actions): vo
   });
   apply.id = 'artwork-apply';
   apply.className = 'primary';
-  const clear = button('Remove artwork', () =>
-    save(setPanelPattern(source, undefined), 'Panel artwork removed.'),
+  const clear = button('Remove band pattern', () =>
+    save(setPanelPattern(source, undefined), 'Band pattern removed; other decals are unchanged.'),
   );
   clear.hidden = !source.panelPattern;
   const cancel = button('Cancel', () => dialog.close());
@@ -347,13 +289,14 @@ export function openPanelPatternDialog({ getDesign, commit, safe }: Actions): vo
   $('workspace').append(dialog);
   if (source.panelPattern) renderFields(source.panelPattern);
   else {
-    hint.textContent = 'Current artwork: None. Select a pattern to preview it before applying.';
+    hint.textContent =
+      'Current band pattern: None. Select a pattern to preview it before applying.';
     controls.hidden = rows.hidden = add.hidden = artworkLink.hidden = true;
     apply.disabled = true;
-    image.alt = 'Current controller without panel artwork';
+    image.alt = 'Current controller without a band pattern';
     previewUrl = URL.createObjectURL(new Blob([svgDocument(source)], { type: 'image/svg+xml' }));
     image.src = previewUrl;
-    feedback.textContent = 'No panel artwork. Your design is unchanged.';
+    feedback.textContent = 'No panel artwork pattern. Your design is unchanged.';
   }
   dialog.showModal();
 }

@@ -10,8 +10,9 @@ const keys = [
   'arcade-planner/design-v5',
   'arcade-planner/design-v6',
   'arcade-planner/design-v7',
+  'arcade-planner/design-v8',
 ];
-const versions = ['one', 'two', 'three', 'four', 'five', 'six', 'seven'];
+const versions = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
 export const THEME_KEY = 'arcade-planner/appearance-v1';
 export const storage = {
   get(key: string): unknown {

@@ -1,6 +1,6 @@
 ---
 title: "Editable design format for developers and agents"
-description: "Generate, validate and import version-one through version-seven Arcade Builders JSON designs."
+description: "Generate, validate and import version-one through version-eight Arcade Builders JSON designs."
 sidebar:
   order: 5
 ---
@@ -15,6 +15,7 @@ Arcade Builders can exchange editable designs with other software and AI assista
 - [Version-five JSON Schema (draft 2020-12)](../../../design-v5.schema.json)
 - [Version-six JSON Schema (draft 2020-12)](../../../design-v6.schema.json)
 - [Version-seven JSON Schema (draft 2020-12)](../../../design-v7.schema.json)
+- [Version-eight JSON Schema (draft 2020-12)](../../../design-v8.schema.json)
 - [Public documentation index for agents](../../../llms.txt)
 
 ## Self-contained share links
@@ -23,7 +24,7 @@ A share URL uses the fragment `#design=v1.<payload>` (gzip-compressed UTF-8 desi
 
 ## Coordinate system and document
 
-The top-level version is an integer from 1 through 7. Version 1 is the legacy layout; subsequent versions opt into the features documented below. Existing version-one files retain their meaning and are not automatically upgraded. All physical measurements are in inches, regardless of the interface's displayed units. X increases rightward from the left edge; Y increases toward the player from the rear edge. Component positions refer to centers.
+The top-level version is an integer from 1 through 8. Version 1 is the legacy layout; subsequent versions opt into the features documented below. Existing version-one files retain their meaning and are not automatically upgraded. All physical measurements are in inches, regardless of the interface's displayed units. X increases rightward from the left edge; Y increases toward the player from the rear edge. Component positions refer to centers.
 
 An optional top-level `title` identifies a design in either version. It is a nonblank string of at most 100 characters without control characters. Omit it for an untitled layout. Older editors may omit this metadata on resave. The title does not change panel dimensions, coordinates or cutting geometry.
 
@@ -56,6 +57,12 @@ Version four adds optional top-level `pockets` records, each with a stable `id`,
 ## Procedural panel decoration (version 7)
 
 Version seven retains the geometry of earlier designs, adding an optional top-level `panelPattern` object: `{"kind":"bands","background":"#2cba4f","angle":41,"offset":3.5,"bands":[{"color":"#12291b","width":3.1,"gap":0.9,"opacity":0.7}]}`. Angle is clockwise from vertical in [0, 180); offset is signed inches from -60 to 60 along the normal to the bands. A repeat consists of one to six bands, each with six-digit RGB color, width 0.125–24 inches, gap 0–24 inches, and opacity 0–1. An optional six-digit RGB background color fills the artwork surface; if omitted, gaps show the panel base color. Unknown keys or kinds are rejected. No image bytes, remote URLs or executable markup are accepted. The pattern is independent of the panel dimensions and all cuts. Version seven has a separate autosave slot; earlier readers reject it. Removing decoration does not downgrade the design.
+
+## Measured text and shape decals (version 8)
+
+Version eight adds optional ordered top-level `decals`. For example, a text record is `{"id":"name","kind":"text","text":"Player 1","align":"center","x":9,"y":10.5,"size":0.7,"angle":0,"color":"#f2f0e9","opacity":1}`. A shape is `{"id":"heart","kind":"shape","shape":"heart","x":3,"y":3,"size":1,"angle":30,"color":"#bd252b","opacity":0.5}`. There are at most 12 records with unique IDs within the decal list. X/Y are absolute inches (-100 to 100), size is the nominal lettering/shape height (0.125–12 in), rotation is clockwise (-180–180 degrees), and opacity is 0–1. Text alignment is left, center or right relative to X before rotation. Text is one to 32 supported characters: case-sensitive Latin ASCII letters, digits, space, and common punctuation (`. , - + ! ? & ' : _ / ( )`). All-whitespace strings and unsupported characters are rejected; arbitrary Unicode/emoji fonts are not silently substituted. Shape IDs are `circle`, `square`, `heart`, `star`, and `smile`. Unknown keys or shapes and duplicate IDs are rejected.
+
+The original 5×7 vector lettering uses a fixed glyph grid, not installed fonts. Decals are painted in array order, above the optional pattern and below controls, clipped to the rounded panel. They stay at their absolute positions when the panel is resized. Appearance SVG/PNG, artwork-only SVG, PDF preview, ZIP and share links retain the decoration; machining/clearance geometry is independent. Version eight has its own autosave slot. Older readers reject the new version; clearing decals or changing bands does not downgrade it. Empty decal arrays are omitted.
 
 ## Measured mounting plates (version 6)
 
