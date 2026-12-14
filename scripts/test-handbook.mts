@@ -1,3 +1,4 @@
+import { keyFile as indexNowKeyFile, validateKey } from './notify-indexnow.mts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -222,6 +223,13 @@ void test('combined Pages build has working handbook navigation, local assets an
       0,
     );
     const discovery = async (name: string) => await page.request.get(origin + mount + '/' + name);
+    const marker = await discovery(indexNowKeyFile);
+    if (publicRoot === 'https://arcade.builders/') {
+      assert.equal(marker.status(), 200);
+      assert.equal(validateKey(Buffer.from(await marker.body())), indexNowKeyFile.slice(9, -4));
+    } else {
+      assert.equal(marker.status(), 404);
+    }
     const robots = await discovery('robots.txt');
     assert.equal(robots.status(), 200);
     assert.match(await robots.text(), /User-agent: \*/);

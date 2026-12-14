@@ -5,6 +5,7 @@ import { monetization } from '../config/monetization.mts';
 import { hardwareCatalog, validateCatalog } from '../hardware/catalog.mts';
 import { controlDeckCatalog, validateControlDeckCatalog } from '../hardware/deck-catalog.mts';
 import { renderHardwareReference } from './hardware-reference.mts';
+import { keyFile, validateKey } from './notify-indexnow.mts';
 
 const allowed = new Set([
   'https://arcade.builders/docs/',
@@ -63,6 +64,11 @@ export async function writeDiscovery(output: string): Promise<void> {
   const docsBase = canonical(await readFile(join(docDir, 'index.html'), 'utf8'));
   if (!allowed.has(docsBase)) throw Error('Unexpected handbook canonical origin: ' + docsBase);
   const siteRoot = new URL('../', docsBase).href;
+  if (siteRoot === 'https://arcade.builders/') {
+    const marker = await readFile(new URL('../public/' + keyFile, import.meta.url));
+    validateKey(marker);
+    await writeFile(join(output, keyFile), marker);
+  }
   const pages = [];
   for (const file of (await walk(docDir)).filter((p) => p.endsWith(sep + 'index.html')).sort()) {
     const path = relative(docDir, file)
