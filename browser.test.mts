@@ -3073,6 +3073,7 @@ void test('panel artwork previews, edits, persists, shares and exports measured 
     );
     await page.locator('#panel-artwork').click();
     await dialog.waitFor();
+    await dialog.getByRole('button', { name: 'Choose Diagonal Bands', exact: true }).click();
     const image = dialog.locator('img');
     await image.evaluate(async (e) => {
       if (e instanceof HTMLImageElement) await e.decode();
@@ -3106,6 +3107,7 @@ void test('panel artwork previews, edits, persists, shares and exports measured 
     await page.locator('#units').selectOption('mm');
     await page.locator('#panel-artwork').click();
     await dialog.waitFor();
+    await dialog.getByRole('button', { name: 'Choose Diagonal Bands', exact: true }).click();
     assert.equal(await dialog.locator('#artwork-width-0').inputValue(), '45.72');
     assert.equal(await dialog.locator('#artwork-angle').inputValue(), '41');
     assert.equal(await dialog.locator('#artwork-background').inputValue(), '#2cba4f');
@@ -3260,6 +3262,7 @@ void test('artwork pop swatches copy palette colors and keep physical artwork in
     await page.locator('#theme-mode button[data-mode=dark]').click();
     const colors = await pop();
     await openArtwork();
+    await dialog.getByRole('button', { name: 'Choose Diagonal Bands', exact: true }).click();
     for (const id of [
       'artwork-background',
       'artwork-color-0',
@@ -3333,6 +3336,79 @@ void test('artwork pop swatches copy palette colors and keep physical artwork in
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     assert.deepEqual(await current(), design);
     assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await context.close();
+  }
+});
+
+void test('artwork dialog opens on saved state and requires an explicit pattern choice', async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  const dialog = page.locator('#panel-pattern-dialog');
+  const openArtwork = async () => {
+    await page.locator('#panel-artwork').click();
+    await dialog.waitFor();
+  };
+  const preview = () =>
+    dialog.locator('img').evaluate(async (element) => {
+      if (!(element instanceof HTMLImageElement)) throw Error('Expected artwork preview');
+      return (await fetch(element.src)).text();
+    });
+  const current = async () =>
+    parseDesign(
+      required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7'))),
+    );
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    await expandInspector(page);
+    await change(page, 'width', 20);
+    const plain = await stored(page);
+    await openArtwork();
+    assert.equal(
+      await dialog.locator('#artwork-apply').isEnabled(),
+      false,
+      'Unchanged plain artwork cannot apply a preset',
+    );
+    assert.doesNotMatch(await preview(), /data-panel-artwork=/);
+    assert.match(await dialog.locator('[role=status]').innerText(), /No (panel )?artwork/i);
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await dialog.waitFor({ state: 'detached' });
+    assert.deepEqual(await stored(page), plain);
+    assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7')), null);
+
+    await openArtwork();
+    await dialog.getByRole('button', { name: 'Choose Diagonal Bands', exact: true }).click();
+    assert.equal(await dialog.locator('#artwork-apply').isEnabled(), true);
+    assert.match(await preview(), /data-panel-artwork=/);
+    await dialog.locator('#artwork-background').fill('#445566');
+    assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7')), null);
+    await dialog.locator('#artwork-apply').click();
+    await dialog.waitFor({ state: 'detached' });
+    const decorated = await current();
+    assert.equal(decorated.panelPattern?.background, '#445566');
+    assert.deepEqual(decorated.panel, plain.panel);
+    assert.deepEqual(decorated.parts, plain.parts);
+    await openArtwork();
+    assert.equal(await dialog.locator('#artwork-background').inputValue(), '#445566');
+    assert.equal(await preview(), svgDocument(decorated));
+    await dialog.locator('#artwork-apply').click();
+    await dialog.waitFor({ state: 'detached' });
+    assert.deepEqual(await current(), decorated);
+
+    await openArtwork();
+    await dialog.getByRole('button', { name: 'Remove artwork', exact: true }).click();
+    await dialog.waitFor({ state: 'detached' });
+    assert.equal((await current()).panelPattern, undefined);
+    await openArtwork();
+    assert.equal(await dialog.locator('#artwork-apply').isEnabled(), false);
+    assert.doesNotMatch(await preview(), /data-panel-artwork=/);
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await page.locator('#undo').click();
+    assert.deepEqual(await current(), decorated);
   } catch (error) {
     await captureFailure([page]);
     throw error;
