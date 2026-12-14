@@ -3219,3 +3219,124 @@ void test('panel artwork previews, edits, persists, shares and exports measured 
     await context.close();
   }
 });
+
+void test('artwork pop swatches copy palette colors and keep physical artwork independent of themes', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage(),
+    errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(url);
+  await page.locator('.component').first().waitFor();
+  const dialog = page.locator('#panel-pattern-dialog');
+  const current = async () =>
+    parseDesign(
+      required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7'))),
+    );
+  const pop = () =>
+    page.evaluate(() => {
+      const css = getComputedStyle(document.documentElement);
+      return [1, 2, 3, 4].map((n) =>
+        css
+          .getPropertyValue('--pop-' + n)
+          .trim()
+          .toLowerCase(),
+      );
+    });
+  const swatches = (id: string) => dialog.locator('[data-artwork-swatches="' + id + '"] button');
+  const openArtwork = async () => {
+    await page.locator('#panel-artwork').click();
+    await dialog.waitFor();
+  };
+  const svgDownload = async () => {
+    const pending = page.waitForEvent('download');
+    await page.locator('#export').click();
+    return readFile(await (await pending).path(), 'utf8');
+  };
+  try {
+    await page.locator('#theme-palette').selectOption('gaming/consoles/microsoft/xboxseries');
+    await page.locator('#theme-mode button[data-mode=dark]').click();
+    const colors = await pop();
+    await openArtwork();
+    for (const id of [
+      'artwork-background',
+      'artwork-color-0',
+      'artwork-color-1',
+      'artwork-color-2',
+    ]) {
+      const choices = swatches(id);
+      assert.equal(await choices.count(), 4);
+      for (const [i, color] of colors.entries())
+        assert.equal(
+          await choices.nth(i).getAttribute('aria-label'),
+          'Pop ' + (i + 1) + ' (' + color + ')',
+        );
+    }
+    const first = swatches('artwork-background');
+    await dialog.locator('#artwork-use-background').uncheck();
+    assert.equal(await first.locator(':scope:disabled').count(), 4);
+    await dialog.locator('#artwork-use-background').check();
+    const a = required(colors[0]),
+      b = required(colors[1]);
+    await first.nth(0).focus();
+    await first.nth(0).press('Space');
+    assert.equal(await dialog.locator('#artwork-background').inputValue(), a);
+    assert.equal(await first.nth(0).getAttribute('aria-pressed'), 'true');
+    await swatches('artwork-color-0').nth(1).click();
+    assert.equal(await dialog.locator('#artwork-color-0').inputValue(), b);
+    assert.equal(await swatches('artwork-color-0').nth(1).getAttribute('aria-pressed'), 'true');
+    await dialog.locator('#artwork-color-1').fill('#123abc');
+    assert.ok(
+      (
+        await swatches('artwork-color-1').evaluateAll((buttons) =>
+          buttons.map((button) => button.getAttribute('aria-pressed')),
+        )
+      ).every((pressed) => pressed === 'false'),
+    );
+    await dialog.locator('#artwork-apply').click();
+    await dialog.waitFor({ state: 'detached' });
+    const design = await current();
+    assert.equal(design.panelPattern?.background, a);
+    assert.equal(design.panelPattern?.bands[0]?.color, b);
+    assert.equal(design.panelPattern?.bands[1]?.color, '#123abc');
+    assert.deepEqual(design.panel, defaultDesign().panel);
+    assert.deepEqual(design.parts, defaultDesign().parts);
+    assert.equal(
+      svgDocument(design, 'drill'),
+      svgDocument({ ...defaultDesign(), version: 7 }, 'drill'),
+    );
+    const exported = await svgDownload();
+    assert.equal(exported, svgDocument(design));
+    await page.locator('#theme-palette').selectOption('gaming/consoles/nintendo/switch2');
+    await page.locator('#theme-mode button[data-mode=light]').click();
+    const changed = await pop();
+    assert.notDeepEqual(colors, changed);
+    assert.deepEqual(await current(), design);
+    assert.equal(await svgDownload(), exported);
+    await page.reload();
+    await page.locator('#layout [data-panel-artwork]').waitFor({ state: 'attached' });
+    assert.deepEqual(await current(), design);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openArtwork();
+    assert.equal(await dialog.locator('#artwork-background').inputValue(), a);
+    assert.equal(await dialog.locator('#artwork-color-0').inputValue(), b);
+    assert.equal(await dialog.locator('#artwork-color-1').inputValue(), '#123abc');
+    assert.equal(
+      await swatches('artwork-color-0').first().getAttribute('aria-label'),
+      'Pop 1 (' + required(changed[0]) + ')',
+    );
+    assert.ok(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth + 1));
+    await checkAccessibility(page, 'artwork theme pop colors mobile');
+    await swatches('artwork-color-0').first().click();
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    assert.deepEqual(await current(), design);
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await context.close();
+  }
+});
