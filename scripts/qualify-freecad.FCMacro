@@ -21,7 +21,7 @@ def main():
     preferences = App.ParamGet("User parameter:BaseApp/Preferences/Mod/Draft")
     preferences.SetInt("DxfImportMode", 2)
     preferences.SetBool("joingeometry", False)
-    preferences.SetBool("dxfUseDraftVisGroups", False)
+    preferences.SetBool("dxfUseDraftVisGroups", True)
     preferences.SetBool("dxftext", False)
     preferences.SetBool("dxfImportPoints", False)
     preferences.SetBool("dxflayout", False)
