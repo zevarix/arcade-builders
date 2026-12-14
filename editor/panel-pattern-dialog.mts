@@ -24,7 +24,7 @@ export function openPanelPatternDialog({ getDesign, commit, safe }: Actions): vo
   title.textContent = 'Panel artwork';
   const hint = document.createElement('p');
   hint.className = 'group-hint';
-  hint.textContent =
+  const patternHint =
     'Diagonal Bands · original editable pattern. Angles rotate clockwise from vertical; choose an artwork background or use the panel color. Measurements in ' +
     unit +
     '. Theme pop colors copy the current palette colors; changing the interface never recolors your design.';
@@ -158,6 +158,7 @@ export function openPanelPatternDialog({ getDesign, commit, safe }: Actions): vo
     previewUrl = artworkUrl = undefined;
   }
   function preview(): void {
+    if (controls.hidden) return;
     candidate = undefined;
     releaseUrls();
     try {
@@ -173,6 +174,9 @@ export function openPanelPatternDialog({ getDesign, commit, safe }: Actions): vo
       artworkLink.href = artworkUrl;
       artworkLink.hidden = false;
       feedback.textContent =
+        (JSON.stringify(candidate.panelPattern) === JSON.stringify(source.panelPattern)
+          ? 'Current saved pattern. '
+          : 'Proposed pattern. ') +
         'Artwork only; control positions, dimensions and drilling geometry are unchanged. SVG artwork: ' +
         source.panel.width +
         ' × ' +
@@ -194,6 +198,12 @@ export function openPanelPatternDialog({ getDesign, commit, safe }: Actions): vo
     for (const b of removeButtons) b.disabled = !candidate || readers.length <= 1;
   }
   function renderFields(pattern: PanelPattern): void {
+    controls.hidden = false;
+    rows.hidden = false;
+    add.hidden = false;
+    reset.textContent = 'Reset to Diagonal Bands';
+    hint.textContent = patternHint;
+    image.alt = 'Preview of controller with decorative panel pattern';
     controls.replaceChildren();
     rows.replaceChildren();
     removeButtons.length = 0;
@@ -292,7 +302,14 @@ export function openPanelPatternDialog({ getDesign, commit, safe }: Actions): vo
       commit(next, message);
     });
   }
-  const reset = button('Reset to Diagonal Bands', () => renderFields(diagonalBands()));
+  const reset = button(
+    source.panelPattern ? 'Reset to Diagonal Bands' : 'Choose Diagonal Bands',
+    () => {
+      const wasPlain = controls.hidden;
+      renderFields(diagonalBands());
+      if (wasPlain) document.getElementById('artwork-use-background')?.focus();
+    },
+  );
   const add = button('Add band', () => {
     if (!candidate?.panelPattern || readers.length >= 6) return;
     const next = candidate.panelPattern;
@@ -328,6 +345,15 @@ export function openPanelPatternDialog({ getDesign, commit, safe }: Actions): vo
     { once: true },
   );
   $('workspace').append(dialog);
-  renderFields(source.panelPattern ?? diagonalBands());
+  if (source.panelPattern) renderFields(source.panelPattern);
+  else {
+    hint.textContent = 'Current artwork: None. Select a pattern to preview it before applying.';
+    controls.hidden = rows.hidden = add.hidden = artworkLink.hidden = true;
+    apply.disabled = true;
+    image.alt = 'Current controller without panel artwork';
+    previewUrl = URL.createObjectURL(new Blob([svgDocument(source)], { type: 'image/svg+xml' }));
+    image.src = previewUrl;
+    feedback.textContent = 'No panel artwork. Your design is unchanged.';
+  }
   dialog.showModal();
 }
