@@ -206,6 +206,17 @@
               <button id="connect-pockets" type="button" hidden>Connect pockets</button>
             </div>
             <p id="status" class="export-state" role="status" aria-live="polite"></p>
+            <div id="empty-workspace" class="empty-workspace" hidden>
+              <p class="group-hint">
+                No controls placed. Your panel, artwork and any pockets remain editable.
+              </p>
+              <div class="actions">
+                <button id="empty-add-stick" type="button">Add first joystick</button>
+                <button id="empty-add-button" type="button">Add first button</button>
+                <button id="empty-open" type="button">Open saved design</button>
+                <a href="./examples/index.html">Browse examples</a>
+              </div>
+            </div>
             <div class="canvas">
               <svg
                 id="layout"

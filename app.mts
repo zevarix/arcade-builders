@@ -1,5 +1,4 @@
 import {
-  defaultDesign,
   normalizeDesign,
   resizePanel,
   movePart,
@@ -143,21 +142,21 @@ function groupFields() {
   if (!group) return;
   const buttonCount = groupActionButtons(design, group.id).length;
   $('group-layout').disabled = buttonCount < 2 || buttonCount > 12;
-  $('group-pocket').textContent = design.pockets?.some((p) => p.groupId === group.id)
-    ? 'Edit group pocket'
-    : 'Group pocket';
-  $('group-pocket').disabled =
-    !group.members.length && !design.pockets?.some((p) => p.groupId === group.id);
+  const ownedPocket = design.pockets?.some((p) => p.groupId === group.id);
+  $('group-pocket').textContent = ownedPocket ? 'Edit group pocket' : 'Group pocket';
+  $('group-pocket').disabled = !group.members.length && !ownedPocket;
   $('duplicate-group').disabled =
     !group.members.length ||
     design.parts.length + group.members.length > 100 ||
     design.groups.length >= 100;
   $('group-layout-hint').textContent =
-    buttonCount < 2
-      ? 'Add at least two action buttons to use layouts.'
-      : buttonCount > 12
-        ? 'Layouts support up to twelve action buttons.'
-        : 'Preview and arrange ' + buttonCount + ' action buttons.';
+    !group.members.length && ownedPocket
+      ? 'Group pocket retained. Edit the pocket or add controls.'
+      : buttonCount < 2
+        ? 'Add at least two action buttons to use layouts.'
+        : buttonCount > 12
+          ? 'Layouts support up to twelve action buttons.'
+          : 'Preview and arrange ' + buttonCount + ' action buttons.';
   $('group-name').value = group.label;
   $('member-count').textContent = group.members.length + ' / ' + design.parts.length;
   const list = $('group-members'),
@@ -269,6 +268,10 @@ function fields() {
     o.textContent = component.label;
     list.append(o);
   }
+  const empty = !design.parts.length;
+  if (empty) list.add(new Option('No controls', ''));
+  list.disabled = empty;
+  $('empty-workspace').hidden = !empty;
   list.value = selected ?? '';
   $('part-inspector').hidden = !b;
   for (const id of ['list-focus-canvas', 'inspector-focus-canvas', 'edit-selected'] as const)
@@ -702,6 +705,15 @@ function add(kind: ComponentKind, compact = false): void {
     );
   });
 }
+for (const [id, kind] of [
+  ['empty-add-stick', 'stick'],
+  ['empty-add-button', 'button'],
+] as const)
+  $(id).addEventListener('click', () => {
+    add(kind);
+    if (selected) select(selected, true);
+  });
+$('empty-open').addEventListener('click', () => $('file').click());
 $('add-compact-aux').addEventListener('click', () => add('auxiliary', true));
 for (const [id, kind] of [
   ['add-stick', 'stick'],
@@ -728,7 +740,7 @@ function removeSelected(fromCanvas = false) {
   if (!b || drag) return;
   commit(deletePart(design, b.id), b.label + ' removed. Undo is available.');
   if (fromCanvas && selected) select(selected, true);
-  else if (!selected) $('add-button').focus();
+  else if (!selected) $('empty-add-button').focus();
 }
 $('remove').addEventListener('click', () => safe(() => removeSelected()));
 canvasRemove.addEventListener('click', () => safe(() => removeSelected(true)));
@@ -736,11 +748,28 @@ new ResizeObserver(updateRemoveButton).observe(canvas);
 for (const id of ['view', 'grid'] as const) $(id).addEventListener('change', draw);
 $('units').addEventListener('change', render);
 $('reset').addEventListener('click', () => {
-  if (confirm('Reset this design to the default layout? You can undo this.')) {
-    selected = 'b1';
-    activeGroup = null;
-    commit(defaultDesign(), 'Design reset.');
-  }
+  void import('./editor/reset-dialog.mjs')
+    .then(({ openResetDialog }) =>
+      openResetDialog({
+        getDesign: () => design,
+        apply: (next, blank) =>
+          safe(() => {
+            selected = blank ? null : 'b1';
+            activeGroup = null;
+            $('export-state').hidden = true;
+            $('export-state').textContent = '';
+            commit(
+              next,
+              blank ? 'Blank panel ready. Undo is available.' : 'Design reset. Undo is available.',
+            );
+          }),
+      }),
+    )
+    .catch((error: unknown) =>
+      safe(() => {
+        throw error;
+      }),
+    );
 });
 $('undo').addEventListener('click', () => {
   const next = history.undo(design);

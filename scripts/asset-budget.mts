@@ -39,6 +39,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   const imageAssets = (await stat(join(output, 'editor/image-assets.mjs'))).size;
   const imageDialog = (await stat(join(output, 'editor/panel-image-dialog.mjs'))).size;
   const placement = (await stat(join(output, 'editor/component-placement.mjs'))).size;
+  const resetDialog = (await stat(join(output, 'editor/reset-dialog.mjs'))).size;
   const consolePresets = (await stat(join(output, 'editor/console-presets.mjs'))).size;
   const consoleDialog = (await stat(join(output, 'editor/console-preset-dialog.mjs'))).size;
   const archiveImport = (await stat(join(output, 'editor/archive-import.mjs'))).size;
@@ -92,6 +93,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
         imageAssetsLimit: 16 * 1024,
         imageDialogBytes: imageDialog,
         imageDialogLimit: 16 * 1024,
+        resetDialogBytes: resetDialog,
+        resetDialogLimit: 8 * 1024,
         placementBytes: placement,
         placementLimit: 8 * 1024,
         consolePresetsBytes: consolePresets,
@@ -139,6 +142,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(svgModel <= 24 * 1024, 'Lazy SVG model exceeds 24 KiB');
   assert.ok(imageAssets <= 16 * 1024, 'Lazy image assets exceed 16 KiB');
   assert.ok(imageDialog <= 16 * 1024, 'Lazy image dialog exceeds 16 KiB');
+  assert.ok(resetDialog <= 8 * 1024, 'Lazy reset dialog exceeds 8 KiB');
   assert.ok(placement <= 8 * 1024, 'Component placement exceeds 8 KiB');
   assert.ok(consolePresets <= 16 * 1024, 'Lazy console presets exceed 16 KiB');
   assert.ok(consoleDialog <= 16 * 1024, 'Lazy console dialog exceeds 16 KiB');

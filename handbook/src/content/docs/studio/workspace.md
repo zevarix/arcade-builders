@@ -25,6 +25,12 @@ With a canvas component focused, press **F2** to select it, expand Selected comp
 
 Enter a Layout title at the top of the studio. The name is saved with the design, can be undone, and is used in download filenames and the PDF plan. Leave it blank for an untitled design.
 
+## Reset or start a blank workspace
+
+**Reset** opens a confirmation with two explicit choices. Restore default example replaces the active design with the original 18 × 12-inch panel and nine controls. Start with blank panel keeps your current panel dimensions, wood color and edge trim, but clears the title, controls, groups, pockets and artwork. Nothing changes until you choose and confirm a starting point. Cancel or Escape leaves the saved design unchanged. Save a portable backup first if you need to return to the design later; Export archive (ZIP) includes local image artwork. Undo restores the previous workspace during the current session, and stored image assets are not deleted. Reset does not change interface appearance or measurement units.
+
+When no controls remain, the drawing offers **Add first joystick**, **Add first button**, **Open saved design** and **Browse examples**. The panel remains editable. Removing the final control is not a reset: any existing artwork, empty groups and group-owned pockets are retained. An empty group with a pocket can still edit that pocket.
+
 ## Set the panel
 
 Enter width and depth from the intended outside top-panel dimensions. Thickness and corner radius describe the top piece, not the entire controller box. Resizing the panel leaves controls at their existing coordinates; they may now extend outside it. Inspect the warnings instead of assuming a resize fixes the layout.
