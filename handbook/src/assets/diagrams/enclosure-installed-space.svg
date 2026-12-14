@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 460" role="img" aria-labelledby="title desc">
+<title id="title">Occupied and required-empty volumes with separate hard support</title>
+<desc id="desc">Example side projection: two one-inch-wide rectangular bounds are separated by half an inch, meeting a selected quarter-inch allowance on that axis only. The occupied equipment is solid orange; the cable or service clearance is blue hatched. Below, two rigid mating faces coincide while a compressible pad is not a hard reference datum.</desc>
+<defs><pattern id="empty" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#d9e9f7"/><path d="M-2 2l4 -4M0 10L10 0M8 12l4 -4" stroke="#4d7da5" stroke-width="1.5"/></pattern>
+<marker id="arrow" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0L7 3.5 0 7Z" fill="#35445a"/></marker></defs>
+<rect width="620" height="460" rx="12" fill="#f5f7fa"/>
+<g font-family="Arial, sans-serif" fill="#203044" font-size="19">
+<text x="24" y="32" font-weight="bold" font-size="22">INSTALLED SPACE • SIDE REFERENCE</text>
+<rect x="24" y="52" width="572" height="192" rx="8" fill="#fff" stroke="#c9d2df"/>
+<rect x="58" y="87" width="100" height="100" rx="3" fill="#e7b075" stroke="#885022" stroke-width="2"/>
+<rect x="208" y="87" width="100" height="100" fill="url(#empty)" stroke="#285985" stroke-width="2" stroke-dasharray="6 4"/>
+<path d="M158 197v16M208 197v16" fill="none" stroke="#35445a" stroke-width="1.5"/>
+<path d="M158 207h50" fill="none" stroke="#35445a" stroke-width="1.5" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<text x="183" y="233" font-weight="bold" text-anchor="middle" font-size="17">0.50 in gap</text>
+<text x="108" y="81" text-anchor="middle" font-size="18">1 in</text><text x="258" y="81" text-anchor="middle" font-size="18">1 in</text>
+<text x="108" y="127" font-size="18" font-weight="bold" text-anchor="middle">Occupied</text><text x="108" y="149" font-size="17" text-anchor="middle">part</text>
+<text x="258" y="126" font-size="18" font-weight="bold" text-anchor="middle">Required</text><text x="258" y="148" font-size="17" text-anchor="middle">empty</text>
+<path d="M321 72v151" stroke="#c9d2df" stroke-width="1"/>
+<text x="342" y="98" font-weight="bold" font-size="19">Cable / service space</text>
+<text x="342" y="129" font-size="18">Selected gap: 0.25 in</text><text x="342" y="156" font-size="18">Modeled gap: 0.50 in</text>
+<text x="342" y="187" font-size="18" font-weight="bold">Meets this axis only</text><text x="342" y="211" font-size="16">No physical fit claim.</text>
+<text x="24" y="278" font-size="21" font-weight="bold">HARD SUPPORT ≠ COMPRESSIBLE PAD</text>
+<rect x="24" y="291" width="572" height="145" rx="8" fill="#fff" stroke="#c9d2df"/>
+<rect x="54" y="314" width="180" height="35" fill="#aab5c3" stroke="#35445a" stroke-width="2"/>
+<rect x="74" y="349" width="140" height="43" fill="#dce3ec" stroke="#35445a" stroke-width="2"/>
+<path d="M74 349h140" stroke="#21694c" stroke-width="4"/>
+<text x="144" y="337" text-anchor="middle" font-size="17">Rigid mating face</text><text x="144" y="377" text-anchor="middle" font-size="17">Hard support</text>
+<path d="M214 349h52v-24h36" fill="none" stroke="#21694c" stroke-width="2"/>
+<text x="310" y="322" font-size="18" font-weight="bold">Coincident planes</text><text x="310" y="344" font-size="16">Positive contact area only.</text>
+<rect x="342" y="357" width="140" height="19" fill="#aab5c3" stroke="#35445a"/>
+<path d="M365 377q-7 8 0 16h94q7 -8 0 -16Z" fill="#d3bddc" stroke="#69427a" stroke-width="2"/>
+<path d="M338 397h160" stroke="#35445a" stroke-width="1.5" stroke-dasharray="6 4"/><text x="412" y="418" text-anchor="middle" font-size="17">Pad: not a rigid datum</text>
+</g></svg>
