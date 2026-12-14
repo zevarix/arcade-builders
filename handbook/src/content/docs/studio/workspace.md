@@ -29,6 +29,14 @@ Enter a Layout title at the top of the studio. The name is saved with the design
 
 Enter width and depth from the intended outside top-panel dimensions. Thickness and corner radius describe the top piece, not the entire controller box. Resizing the panel leaves controls at their existing coordinates; they may now extend outside it. Inspect the warnings instead of assuming a resize fixes the layout.
 
+## Console presets
+
+Open **Console presets** in Components to preview Xbox Series X|S, PlayStation 5 or Nintendo Switch 2 style arcade controls. Choose one or two matched player stations (17.5 or 35 inches wide, 11 inches deep). Choose the original showcase arrangement or one of the existing eight-action-button arrangements, independently of console legends, recommended face colors and showcase artwork. Clear the options you do not want. The preview shows the exact measured design and control count. **Use starter design** explicitly replaces the active workspace; save your existing project first if needed. Cancel preserves it, and Undo restores it, including local image references.
+
+To customize an existing design instead, select **Existing eight-button group** and choose a group with exactly eight action buttons. The initial physical arrangement is **Keep current positions**; choose a different arrangement only if desired. Console legends and face colors are independent. Review the ordered button assignments (saved component order, matching the Layout workflow) before applying. Existing labels, IDs, auxiliaries, hardware dimensions, other groups and panel artwork remain unchanged. No new geometry conflicts are accepted by the preview. Auxiliary legends remain individually editable.
+
+The linked controller/manual references identify logical digital arcade control conventions, not authenticated console compatibility, analog sticks, touch surfaces, wiring, or qualified drilling templates. Verify your actual parts and electronics.
+
 ## Decorate the panel
 
 Use **Examples** in the studio navigation to browse complete measured sample designs. Choose a preview to open its share link, then confirm or keep your current workspace. Each example also has editable JSON and an appearance SVG.

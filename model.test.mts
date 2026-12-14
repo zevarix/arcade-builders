@@ -2320,3 +2320,140 @@ void test('stored project ZIP reader checks CRC, bounds, manifest and exact edit
   ]);
   await assert.rejects(() => openProjectArchive(incomplete), /complete version-two/);
 });
+
+void test('console starters reuse measured stations and independently select artwork, legends and colors', async () => {
+  const { createConsoleStarter, CONSOLE_ARRANGEMENTS } =
+    await import('./.build/editor/editor/console-presets.mjs');
+  const cases = [
+    ['xbox', 15, ['X', 'Y', 'RB', 'LB', 'A', 'B', 'RT', 'LT']],
+    ['ps5', 16, ['Square', 'Triangle', 'R1', 'L1', 'Cross', 'Circle', 'R2', 'L2']],
+    ['switch2', 18, ['Y', 'X', 'R', 'L', 'B', 'A', 'ZR', 'ZL']],
+  ] as const;
+  const arrangements = ['showcase', ...CONSOLE_ARRANGEMENTS.map((p) => p.id)];
+  assert.deepEqual(arrangements, [
+    'showcase',
+    'straight',
+    'curved',
+    'sega-p1',
+    'sega-p2',
+    'hori-transition',
+    'vewlix',
+  ]);
+  for (const [platform, count, roles] of cases) {
+    for (const players of [1, 2] as const) {
+      for (const arrangement of arrangements) {
+        const options = {
+          platform,
+          players,
+          arrangement,
+          legends: true,
+          colors: true,
+          artwork: true,
+        };
+        const d = createConsoleStarter(options);
+        assert.equal(d.panel.width, 17.5 * players);
+        assert.equal(d.panel.depth, 11);
+        assert.equal(d.parts.length, count * players);
+        assert.equal(d.groups.length, players);
+        assert.deepEqual(inspectDesign(d), []);
+        assert.deepEqual(
+          d.parts.filter((p) => p.kind === 'button').map((p) => p.label),
+          Array.from({ length: players }, (_, i) =>
+            roles.map((role) => 'P' + (i + 1) + ': ' + role),
+          ).flat(),
+        );
+        const plain = createConsoleStarter({
+          ...options,
+          artwork: false,
+          legends: false,
+          colors: false,
+        });
+        assert.equal(plain.version, 1);
+        assert.equal(plain.panelPattern, undefined);
+        assert.ok(plain.parts.every((p) => p.legend === undefined));
+        assert.deepEqual(
+          plain.parts.map((p) => [p.id, p.x, p.y, p.diameter, p.hole]),
+          d.parts.map((p) => [p.id, p.x, p.y, p.diameter, p.hole]),
+        );
+        assert.deepEqual(plain.groups, d.groups);
+      }
+    }
+  }
+  const options = {
+    platform: 'xbox',
+    players: 1,
+    arrangement: 'showcase',
+    legends: true,
+    colors: true,
+    artwork: false,
+  } as const;
+  const d = createConsoleStarter(options);
+  assert.equal(component(d, 'p1-x').color, '#287cc6');
+  assert.equal(component(d, 'p1-stick').x, 3.7352);
+  assert.equal(component(d, 'p1-x').y, 6.7658);
+  const geometryOnly = createConsoleStarter({ ...options, legends: false });
+  assert.equal(component(geometryOnly, 'p1-x').color, '#287cc6');
+  assert.equal(component(geometryOnly, 'p1-x').legend, undefined);
+  assert.equal(component(geometryOnly, 'p1-x').label, 'Player 1: Action 1');
+  const labelsOnly = createConsoleStarter({ ...options, colors: false });
+  assert.equal(component(labelsOnly, 'p1-x').color, '#bd252b');
+  assert.deepEqual(component(labelsOnly, 'p1-x').legend, { kind: 'text', text: 'X', ink: 'auto' });
+  assert.throws(() => createConsoleStarter({ ...options, arrangement: 'mortal-kombat' }));
+});
+
+void test('mapping console action legends and colors preserves existing custom design identity, artwork and hardware', async () => {
+  const { createConsoleStarter, applyConsoleGroup } =
+    await import('./.build/editor/editor/console-presets.mjs');
+  const source = normalizeDesign({
+    ...createConsoleStarter({
+      platform: 'switch2',
+      players: 2,
+      arrangement: 'showcase',
+      legends: true,
+      colors: true,
+      artwork: true,
+    }),
+    version: 10,
+    panelImage: {
+      id: 'a'.repeat(64),
+      pixelWidth: 800,
+      pixelHeight: 400,
+      x: 17.5,
+      y: 5.5,
+      width: 35,
+      angle: 0,
+      opacity: 0.8,
+    },
+  });
+  const options = {
+    platform: 'ps5',
+    arrangement: 'current',
+    legends: true,
+    colors: false,
+  } as const;
+  const mapped = applyConsoleGroup(source, 'p1', options);
+  assert.deepEqual(component(mapped, 'p1-y').legend, { kind: 'icon', id: 'square', ink: 'auto' });
+  assert.equal(component(mapped, 'p1-y').label, 'P1: Y');
+  for (const p of source.parts) {
+    const next = component(mapped, p.id);
+    assert.deepEqual({ ...next, legend: p.legend }, { ...p, legend: p.legend });
+    if (!p.id.startsWith('p1-') || p.kind !== 'button') assert.deepEqual(next, p);
+  }
+  assert.deepEqual({ ...mapped, parts: source.parts }, source);
+  assert.deepEqual(applyConsoleGroup(source, 'p1', { ...options, legends: false }), source);
+  const recolored = applyConsoleGroup(source, 'p1', { ...options, legends: false, colors: true });
+  assert.equal(component(recolored, 'p1-y').color, '#f2f0e9');
+  assert.deepEqual(component(recolored, 'p1-y').legend, component(source, 'p1-y').legend);
+  const arranged = applyConsoleGroup(source, 'p1', {
+    ...options,
+    arrangement: 'straight',
+    legends: false,
+  });
+  assert.equal(component(arranged, 'p1-y').y, component(arranged, 'p1-x').y);
+  assert.deepEqual(component(arranged, 'p2-y'), component(source, 'p2-y'));
+  assert.deepEqual(component(arranged, 'p1-stick'), component(source, 'p1-stick'));
+  assert.deepEqual({ ...arranged, parts: source.parts }, source);
+  assert.throws(() => applyConsoleGroup(defaultDesign(), 'missing', options), /Unknown group/);
+  const short = createGroup(defaultDesign(), 'actions', 'Actions', ['b1', 'b2']);
+  assert.throws(() => applyConsoleGroup(short, 'actions', options), /eight action/);
+});

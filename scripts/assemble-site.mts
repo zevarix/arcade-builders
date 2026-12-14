@@ -59,6 +59,8 @@ for (const module of [
   'emoji-picker.mjs',
   'image-assets.mjs',
   'panel-image-dialog.mjs',
+  'console-presets.mjs',
+  'console-preset-dialog.mjs',
   'artwork-colors.mjs',
   'panel-pattern-presets.mjs',
   'inspector.mjs',

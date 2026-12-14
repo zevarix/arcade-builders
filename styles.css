@@ -450,6 +450,15 @@ button:disabled {
 .component-list-row button {
   min-height: 44px;
 }
+.component-list-actions {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.component-list-actions button {
+  padding: 5px 4px;
+  white-space: normal;
+}
 #part-list {
   min-width: 0;
   width: 100%;
@@ -904,6 +913,19 @@ footer p {
 }
 .layout-field select {
   width: 100%;
+}
+#console-preset-dialog .fields select {
+  width: 100%;
+  min-width: 0;
+}
+#console-preset-dialog .fields .check {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+#console-preset-dialog .fields .check input {
+  width: auto;
+  flex-shrink: 0;
 }
 .layout-spacing {
   margin: 12px 0;
