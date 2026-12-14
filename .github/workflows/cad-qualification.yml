@@ -1,0 +1,46 @@
+name: CAD interchange qualification
+on:
+  pull_request:
+    paths:
+      - 'editor/dxf-model.mts'
+      - 'model.mts'
+      - 'decal-model.mts'
+      - 'hardware/**'
+      - 'dxf.test.mts'
+      - 'tests/dxf-fixture.mts'
+      - 'scripts/dxf-qualification-fixtures.mts'
+      - 'scripts/qualify-dxf.py'
+      - 'package-lock.json'
+      - '.github/workflows/cad-qualification.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cad-qualification-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  dxf:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+      - run: npm ci
+      - run: npm run build:editor
+      - run: node --test dxf.test.mts
+      - run: node scripts/dxf-qualification-fixtures.mts "$RUNNER_TEMP/dxf-fixtures"
+      - name: Install isolated-runner LibreCAD
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends librecad=2.2.0.2-1build3
+          dpkg-query -W librecad
+      - name: Independent parser and CAD consumers
+        run: |
+          python3 -m venv "$RUNNER_TEMP/dxf-venv"
+          "$RUNNER_TEMP/dxf-venv/bin/python" -m pip --disable-pip-version-check install --no-cache-dir ezdxf==1.4.4 cadquery==2.8.0 pymupdf==1.26.7
+          "$RUNNER_TEMP/dxf-venv/bin/python" scripts/qualify-dxf.py "$RUNNER_TEMP/dxf-fixtures" --cadquery --librecad "$(command -v librecad)"
