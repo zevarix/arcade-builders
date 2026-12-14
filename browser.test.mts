@@ -5083,3 +5083,239 @@ void test('multi-select mode supports touch, preserves temporary picks on cancel
     await context.close();
   }
 });
+
+void test('viewport navigation is reversible and independent of stored geometry and exports', async () => {
+  const { page } = await open({ width: 3840, height: 2160 });
+  try {
+    await change(page, 'width', 35);
+    const before = await stored(page);
+    const svg = page.locator('#layout');
+    const fit = required(await svg.getAttribute('viewBox'));
+    const readBox = async () =>
+      required(await svg.getAttribute('viewBox'))
+        .split(/\s+/)
+        .map(Number);
+    const requests: string[] = [];
+    page.on('request', (r) => requests.push(r.url()));
+    assert.equal(await page.locator('#viewport-tools').count(), 1);
+    await page.locator('#viewport-tools').click();
+    await page.locator('#viewport-controls').waitFor();
+    assert.ok(requests.some((r) => r.endsWith('/editor/viewport.mjs')));
+    await page.locator('#zoom-in').click();
+    assert.equal(await page.locator('#zoom-level').innerText(), '200%');
+    assert.ok(required((await readBox())[2]) < required(fit.split(/\s+/).map(Number)[2]));
+    await page.locator('#pan-left').click();
+    const left = await readBox();
+    await page.locator('#pan-right').click();
+    assert.ok(required((await readBox())[0]) > required(left[0]));
+    await page.locator('#viewport-guides').check();
+    assert.equal(await svg.locator('[data-viewport-guides]').count(), 1);
+    await page.locator('#units').selectOption('mm');
+    assert.match((await svg.locator('[data-viewport-guides]').textContent()) ?? '', /mm/);
+    assert.equal(await page.locator('#zoom-level').innerText(), '200%');
+    assert.deepEqual(await stored(page), before);
+    const download = page.waitForEvent('download');
+    await page.locator('#export').click();
+    assert.equal(await readFile(await (await download).path(), 'utf8'), svgDocument(before));
+    await page.locator('[data-id="stick"]').focus();
+    const visible = await page.locator('[data-id="stick"]').evaluate((e) => {
+      const a = e.getBoundingClientRect(),
+        b = document.getElementById('layout')?.getBoundingClientRect();
+      return !!b && a.x + a.width / 2 >= b.left && a.x + a.width / 2 <= b.right;
+    });
+    assert.equal(visible, true);
+    await page.locator('#fit-view').click();
+    assert.equal(await svg.getAttribute('viewBox'), fit);
+    assert.equal(await page.locator('#zoom-level').innerText(), '100%');
+    assert.deepEqual(await stored(page), before);
+    await page.locator('#undo').click();
+    assert.equal((await stored(page)).panel.width, 18);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await page.close();
+  }
+});
+
+void test('zoomed mouse pan and control movement do not interfere with each other', async () => {
+  const { page } = await open();
+  try {
+    await change(page, 'width', 20);
+    const before = await stored(page),
+      svg = page.locator('#layout');
+    await page.locator('#viewport-tools').click();
+    await page.locator('#zoom-in').click();
+    await page.locator('#pan-mode').click();
+    const box = required(await svg.boundingBox());
+    const initial = await svg.getAttribute('viewBox');
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 45, box.y + box.height / 2, { steps: 5 });
+    await page.mouse.up();
+    assert.notEqual(await svg.getAttribute('viewBox'), initial);
+    assert.deepEqual(await stored(page), before);
+    await page.locator('#pan-mode').click();
+    await page.locator('[data-id="b1"]').focus();
+    const start = required(await page.locator('[data-id="b1"] circle').first().boundingBox());
+    const scale = await svg.evaluate((e) => {
+      if (!(e instanceof SVGSVGElement)) throw Error('No drawing');
+      const matrix = e.getScreenCTM();
+      if (!matrix) throw Error('No matrix');
+      return matrix.a;
+    });
+    const priorBox = await svg.getAttribute('viewBox');
+    await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(start.x + start.width / 2 + scale * 0.5, start.y + start.height / 2, {
+      steps: 4,
+    });
+    await page.mouse.up();
+    const moved = await stored(page);
+    assert.ok(Math.abs(component(moved, 'b1').x - component(before, 'b1').x - 0.5) < 0.13);
+    assert.equal(await svg.getAttribute('viewBox'), priorBox);
+    assert.deepEqual(
+      moved.parts.filter((p) => p.id !== 'b1'),
+      before.parts.filter((p) => p.id !== 'b1'),
+    );
+    await page.locator('#undo').click();
+    assert.deepEqual(await stored(page), before);
+    const b1 = page.locator('[data-id="b1"]'),
+      b2 = page.locator('[data-id="b2"]');
+    await b1.focus();
+    await page.keyboard.press('Space');
+    await b2.focus();
+    await page.keyboard.press('Shift+Space');
+    await b1.focus();
+    const first = required(await b1.locator('circle').first().boundingBox());
+    const camera = await svg.getAttribute('viewBox');
+    await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(first.x + first.width / 2 + scale * 0.25, first.y + first.height / 2, {
+      steps: 4,
+    });
+    await page.mouse.up();
+    const together = await stored(page),
+      dx = component(together, 'b1').x - component(before, 'b1').x;
+    assert.ok(Math.abs(dx - 0.25) < 0.13);
+    assert.ok(Math.abs(component(together, 'b2').x - component(before, 'b2').x - dx) < 1e-8);
+    assert.deepEqual(together.groups, before.groups);
+    assert.equal(await svg.getAttribute('viewBox'), camera);
+    await page.locator('#undo').click();
+    assert.deepEqual(await stored(page), before);
+    for (const ctrlKey of [false, true])
+      assert.equal(
+        await svg.evaluate(
+          (e, ctrlKey) =>
+            e.dispatchEvent(
+              new WheelEvent('wheel', { ctrlKey, deltaY: 100, bubbles: true, cancelable: true }),
+            ),
+          ctrlKey,
+        ),
+        true,
+      );
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await page.close();
+  }
+});
+
+void test('viewport keeps the drag coordinate system stable when a control is near the clipped edge', async () => {
+  const { page } = await open();
+  try {
+    await change(page, 'width', 20);
+    const before = await stored(page),
+      svg = page.locator('#layout');
+    await page.locator('#viewport-tools').click();
+    await page.locator('#zoom-in').click();
+    await page.locator('#pan-left').click();
+    const oldBox = await svg.getAttribute('viewBox');
+    const target = page.locator('[data-id="b3"] circle').first();
+    const rect = required(await target.boundingBox());
+    const center = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+    const clip = required(await svg.boundingBox());
+    assert.ok(center.x < clip.x + clip.width && rect.x + rect.width > clip.x + clip.width);
+    const scale = await svg.evaluate((e) => {
+      if (!(e instanceof SVGSVGElement)) throw Error('Missing SVG');
+      return e.getScreenCTM()?.a ?? 0;
+    });
+    await page.mouse.move(center.x, center.y);
+    await page.mouse.down();
+    assert.equal(await svg.getAttribute('viewBox'), oldBox);
+    await page.mouse.move(center.x - scale * 0.25, center.y, { steps: 4 });
+    await page.mouse.up();
+    assert.ok(
+      Math.abs(component(await stored(page), 'b3').x - component(before, 'b3').x + 0.25) < 0.13,
+    );
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await page.close();
+  }
+});
+
+void test('viewport navigation remains accessible with touch controls on narrow screens', async () => {
+  const context = await browser.newContext({ ...touchContext });
+  const page = await context.newPage();
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    await expandInspector(page);
+    await change(page, 'width', 35);
+    const before = await stored(page);
+    await page.locator('#viewport-tools').tap();
+    await page.locator('#zoom-in').tap();
+    await page.locator('#zoom-in').tap();
+    assert.equal(await page.locator('#zoom-level').innerText(), '400%');
+    assert.equal(await page.locator('#zoom-in').isDisabled(), true);
+    const initial = await page.locator('#layout').getAttribute('viewBox');
+    await page.locator('#pan-left').tap();
+    await page.locator('#pan-up').tap();
+    assert.notEqual(await page.locator('#layout').getAttribute('viewBox'), initial);
+    await page.locator('#pan-mode').tap();
+    assert.equal(await page.locator('#pan-mode').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('#canvas-remove').isHidden(), true);
+    // Chromium's CDP produces a real touch pointer gesture. Other engines
+    // exercise the touch-accessible direction controls without CDP.
+    if (browser.browserType().name() === 'chromium') {
+      const svg = page.locator('#layout');
+      await svg.scrollIntoViewIfNeeded();
+      const rect = required(await svg.boundingBox());
+      const x = rect.x + rect.width / 2,
+        y = rect.y + rect.height / 2;
+      const prior = await svg.getAttribute('viewBox');
+      const cdp = await context.newCDPSession(page);
+      try {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchMove',
+          touchPoints: [{ x: x - 30, y }],
+        });
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        assert.notEqual(await svg.getAttribute('viewBox'), prior);
+      } finally {
+        await cdp.detach();
+      }
+    }
+
+    await page.locator('#viewport-guides').check();
+    assert.equal(await page.locator('#layout [data-viewport-guides]').count(), 1);
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true,
+    );
+    await checkAccessibility(page, 'zoomed viewport mobile');
+    await page.locator('#fit-view').tap();
+    assert.equal(await page.locator('#pan-mode').getAttribute('aria-pressed'), 'false');
+    assert.equal(await page.locator('#zoom-level').innerText(), '100%');
+    assert.deepEqual(await stored(page), before);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await context.close();
+  }
+});

@@ -15,6 +15,14 @@ The studio is the working surface where you design the controller's top panel. I
 - The right inspector (below the drawing on narrow screens) has independently collapsible Enclosure, Components, Arrangement and Selected component sections. Select their headers to expand or collapse them; the browser remembers your choices. Enclosure and Arrangement start collapsed, while Components and Selected component start open. Face and rim colors are at the top of the selected component section. Selecting a different control or adding one opens that section.
 - The project actions open or save JSON and export drawings and plans.
 
+## Zoom and pan the workspace
+
+Open **Zoom & pan** in the drawing toolbar to reveal the view controls. Zoom + and Zoom − change the drawing between 100%, 200% and 400% of the fitted view. These percentages describe screen magnification, not actual-size print scale. **Fit view** restores the whole panel and exits Pan mode. Resizing the physical panel fits the new dimensions; reloading starts with the normal fitted view.
+
+At higher zoom, **Pan mode** lets you drag the drawing with a pointer without moving any controls. Leave Pan mode to drag components normally. The four Pan direction buttons also work with touch taps or the keyboard. Ordinary browser scrolling and browser zoom shortcuts are not intercepted. Focusing a component with the keyboard reveals it if it is outside the current view. Temporary selections and named groups use the same measured movement rules at every zoom.
+
+Enable **Rulers & center guides** for top and left coordinate scales in the current units and dashed lines at the physical panel center. Tick spacing adapts to available screen space. These are display-only guides, not automatic alignment or fabrication tolerances. Zoom, pan and guides do not change the saved design, the undo history, snapping, or exported geometry. Actual alignment and distribution commands are separate from view navigation.
+
 ## Move focus between canvas and inspector
 
 Choose a control in the component list, then Tab to **Focus on canvas** and activate it with Enter or Space. This focuses that same control on the measured drawing, without moving it. Use arrow keys to nudge it; Shift increases the step.

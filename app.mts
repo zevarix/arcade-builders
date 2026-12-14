@@ -72,6 +72,7 @@ let selected: string | null = design.parts.some((p) => p.id === 'b1')
   : (design.parts[0]?.id ?? null);
 let activeGroup: string | null = groupForPart(design, selected)?.id ?? design.groups[0]?.id ?? null;
 let drag: DragState | null = null;
+let viewport: ReturnType<typeof import('./editor/viewport.mjs').initializeViewport> | undefined;
 let temporary: string[] | null = null;
 const history = new DesignHistory();
 $('save-state').textContent = loaded.message;
@@ -116,7 +117,11 @@ const dialogError = (error: unknown) =>
 const editActions = { getDesign: () => design, commit, safe };
 initializeAppearance();
 function updateRemoveButton(): void {
-  positionRemoveButton(design, temporary === null ? selected : null, drag !== null);
+  positionRemoveButton(
+    design,
+    temporary === null && !viewport?.panMode ? selected : null,
+    drag !== null,
+  );
 }
 function updateGroupOutlines(): void {
   renderGroupOutlines(design, activeGroup);
@@ -126,7 +131,8 @@ function draw(): void {
   $('connect-pockets').hidden = $('view').value !== 'clearance';
   $('connect-pockets').disabled =
     design.parts.filter((p) => p.recess !== undefined).length + (design.pockets?.length ?? 0) < 2;
-  drawCanvas(design, selected, activeGroup, drag !== null);
+  drawCanvas(design, selected, activeGroup);
+  viewport?.refresh();
   syncSelection();
 }
 function groupFields() {
@@ -841,10 +847,9 @@ svg.addEventListener('pointerdown', (e) => {
   const together = temporary?.includes(id) && temporary.length > 1 ? [...temporary] : undefined;
   const point = pointerPoint(e);
   if (!point) return;
-  e.preventDefault();
-  select(id, true, Boolean(together));
-  const b = part();
+  const b = design.parts.find((p) => p.id === id);
   if (!b) return;
+  e.preventDefault();
   drag = {
     id: b.id,
     pointer: e.pointerId,
@@ -856,6 +861,7 @@ svg.addEventListener('pointerdown', (e) => {
     moved: false,
     ...(together ? { together } : {}),
   };
+  select(id, true, Boolean(together));
   canvasRemove.hidden = true;
   svg.setPointerCapture(e.pointerId);
 });
@@ -911,6 +917,7 @@ svg.addEventListener('keydown', (e) => {
   if (
     !g ||
     drag ||
+    viewport?.panning ||
     e.defaultPrevented ||
     e.isComposing ||
     e.ctrlKey ||
@@ -970,6 +977,7 @@ document.addEventListener('keydown', (e) => {
   const target = e.target;
   if (
     drag ||
+    viewport?.panning ||
     e.defaultPrevented ||
     e.isComposing ||
     e.repeat ||
@@ -1018,6 +1026,17 @@ document.addEventListener('keydown', (e) => {
 $('keyboard-shortcuts').addEventListener('click', () => {
   void import('./editor/shortcut-help.mjs')
     .then(({ openShortcutHelp }) => openShortcutHelp())
+    .catch(dialogError);
+});
+$('viewport-tools').addEventListener('click', () => {
+  void import('./editor/viewport.mjs')
+    .then(({ initializeViewport }) => {
+      viewport ??= initializeViewport(
+        () => design,
+        () => drag !== null,
+        updateRemoveButton,
+      );
+    })
     .catch(dialogError);
 });
 initializeDownloads(() => design);

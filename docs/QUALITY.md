@@ -58,3 +58,5 @@ The planning-clearance model and dialog are lazy workflow assets with a combined
 The group-copy model is included in the existing 16 KiB lazy group-copy workflow budget and model coverage; browser requests verify that it is absent on initial load. The shortcut-reference dialog is lazy, capped at 8 KiB. Key dispatch remains synchronous and counted in the initial budget; it respects native editor focus, modal drafts and browser modifier shortcuts.
 
 Temporary selection is editor-only. Rigid movement shares the existing measured group translation and rejects partial group selection; explicit membership transfer retains group-owned pockets. The compact DOM registry retains constructor validation for each typed ID. Edit-only setters remain covered in the lazy edit model (4 KiB cap); group selection dialog is capped at 8 KiB.
+
+The viewport controller is lazy (12 KiB cap), keeps the fitted SVG aspect ratio, and only changes the editor view box and overlays. Browser tests exercise 4K and narrow-screen controls, clipped-edge drag coordinates, measured zoomed movement and byte-identical exported geometry. View state is not a design edit or an export input.

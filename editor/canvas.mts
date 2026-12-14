@@ -44,13 +44,14 @@ export function updateRemoveButton(
     const point = new DOMPoint(x, y).matrixTransform(matrix);
     return { x: point.x - bounds.left, y: point.y - bounds.top };
   };
-  const center = toCanvas(b.x, b.y);
+  const center = toCanvas(b.x, b.y),
+    clip = svg.getBoundingClientRect();
   if (
     !scale ||
-    center.x < 0 ||
-    center.y < 0 ||
-    center.x > bounds.width ||
-    center.y > bounds.height
+    center.x < clip.left - bounds.left ||
+    center.y < clip.top - bounds.top ||
+    center.x > clip.right - bounds.left ||
+    center.y > clip.bottom - bounds.top
   ) {
     canvasRemove.hidden = true;
     return;
@@ -142,7 +143,6 @@ export function drawCanvas(
   design: Design,
   selected: string | null,
   activeGroup: string | null,
-  dragging: boolean,
 ): void {
   const { width: w, depth: h, radius, color, trim } = design.panel,
     drill = $('view').value === 'drill',
@@ -842,5 +842,4 @@ export function drawCanvas(
       warnings.append(list);
     }
   }
-  updateRemoveButton(design, selected, dragging);
 }
