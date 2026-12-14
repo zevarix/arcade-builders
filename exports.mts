@@ -16,6 +16,7 @@ import {
 } from './model.mjs';
 import { svgDocument, panelPatternDefinition, panelImageSvg } from './svg-model.mjs';
 import { hardwareReferenceWarnings } from './hardware/button-profiles.mjs';
+import { fabricationReview } from './hardware/fabrication-review.mjs';
 import { deckReferenceWarnings } from './hardware/deck-profiles.mjs';
 import { recessAdvisories } from './hardware/recess-advice.mjs';
 import type { DrawingMode, MeasurementUnits } from './model.mjs';
@@ -581,6 +582,7 @@ export async function buildPlan(
       'Some characters could not be represented in this PDF font and appear as question marks. The JSON and SVG retain the original labels.',
     );
   messages.unshift(
+    fabricationReview(d),
     warnings.length
       ? warnings.length + ' visible layout warning(s). Correct these before machining.'
       : 'No visible overlap or edge conflicts detected. Full installed hardware clearance is not verified.',

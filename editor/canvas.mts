@@ -685,6 +685,13 @@ export function drawCanvas(
     warnings.textContent = design.parts.length
       ? 'No visible overlaps or edge conflicts. Full installed hardware clearance is not verified.'
       : 'No controls placed. Review any remaining pocket geometry separately.';
+  const unreferenced = design.parts.filter((p) => !p.hardwareProfileId && !p.deckReference).length;
+  if (unreferenced) {
+    const note = document.createElement('p');
+    note.textContent =
+      'Unreferenced controls: ' + unreferenced + '. Verify actual hardware before cutting.';
+    warnings.append(note);
+  }
   if (
     recess.warnings.length ||
     (clearance && (design.pockets?.length ?? 0) > 0) ||

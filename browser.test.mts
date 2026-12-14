@@ -3067,7 +3067,11 @@ void test('archive encoding failure offers no partial download and allows a safe
       JSON.stringify(manifest['files']),
       /Provisional through openings and mounting features/,
     );
-    assert.equal(await page.locator('#export-state').innerText(), 'Download ready.');
+    assert.match(
+      await page.locator('#export-state').innerText(),
+      /^Download ready\. Unreferenced controls: 9/,
+    );
+    assert.match(String(manifest['fabricationReview']), /Physical fit is not qualified/);
     assert.equal(downloads, 1);
     assert.deepEqual(await stored(page), source);
     assert.deepEqual(errors, []);
@@ -4440,6 +4444,66 @@ void test('removing the final control keeps an intentional empty group and its p
       .click();
     await page.locator('#undo').click();
     assert.deepEqual(await v4(), initial);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await page.close();
+  }
+});
+
+void test('generic and referenced controls explain actual dimensions and fabrication downloads retain a review notice', async () => {
+  const { page } = await open();
+  try {
+    await page.locator('#add-button').click();
+    const added = await stored(page),
+      id = await page.locator('#part-list').inputValue();
+    assert.match(await page.locator('#add-button').innerText(), /generic/i);
+    assert.match(await page.locator('#hardware-current').innerText(), /no documented reference/i);
+    assert.match(await page.locator('#hardware-notes').innerText(), /1.125 in.*1.32 in/);
+    await page.locator('#units').selectOption('mm');
+    assert.match(await page.locator('#hardware-notes').innerText(), /28.575 mm.*33.528 mm/);
+    assert.equal(component(await stored(page), id).hole, 1.125);
+    await page.locator('#hardware-choose').click();
+    await page.locator('#hardware-dialog').waitFor();
+    await page.locator('#hardware-profile').selectOption('sanwa-obsf-30');
+    assert.match(
+      await page.locator('#hardware-thickness-preview').innerText(),
+      /outside the documented maximum/,
+    );
+    await page.locator('#hardware-apply').click();
+    assert.equal(component(await stored(page), id).hole, 30 / 25.4);
+    assert.match(await page.locator('#hardware-current').innerText(), /OBSF-30/);
+    await page.locator('#add-compact-aux').click();
+    const compact = component(await stored(page), await page.locator('#part-list').inputValue());
+    assert.equal(compact.hole, 24 / 25.4);
+    assert.equal(compact.hardwareProfileId, 'seimitsu-ps-14-dn');
+    assert.match(await page.locator('#hardware-current').innerText(), /PS-14-DN/);
+    await page.locator('#part-list').selectOption(id);
+    await change(page, 'part-hole', 29);
+    assert.match(await page.locator('#hardware-notes').innerText(), /Saved dimensions differ/);
+    const current = await stored(page);
+    await page.locator('#view').selectOption('drill');
+    const pending = page.waitForEvent('download');
+    await page.locator('#export').click();
+    const svg = await readFile(await (await pending).path(), 'utf8');
+    assert.match(svg, /Modified reference dimensions: 1/);
+    await page.waitForFunction(() =>
+      document.getElementById('export-state')?.textContent?.includes('Download ready.'),
+    );
+    assert.match(await page.locator('#export-state').innerText(), /Unreferenced controls: 9/);
+    assert.match(await page.locator('#export-state').innerText(), /Physical fit is not qualified/);
+    assert.deepEqual(await stored(page), current);
+    await page.locator('#view').selectOption('layout');
+    const appearance = page.waitForEvent('download');
+    await page.locator('#export').click();
+    assert.doesNotMatch(
+      await readFile(await (await appearance).path(), 'utf8'),
+      /Unreferenced controls:/,
+    );
+    assert.equal(await page.locator('#export-state').innerText(), 'Download ready.');
+    assert.deepEqual(await stored(page), current);
+    assert.deepEqual(current.parts.slice(0, 9), added.parts.slice(0, 9));
   } catch (error) {
     await captureFailure([page]);
     throw error;

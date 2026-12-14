@@ -11,7 +11,7 @@ When adding or duplicating a control, the editor suggests an available position 
 
 ## Add and edit
 
-Use the appropriate add button to insert a component. Select it in the list or on the canvas. The inspector exposes its name, X/Y center, outer diameter, hole diameter, face color and rim color.
+Use the appropriate add button to insert a component. **+ Generic button** and **+ Generic aux** start with illustrative 1.125-inch (28.575 mm) openings and 1.32-inch (33.528 mm) outer diameters, not a manufacturer-specified 30 mm hole. Select the control in the list or on the canvas. The inspector exposes its name, X/Y center, outer diameter, hole diameter, face color and rim color, and identifies unreferenced dimensions separately from documented models. Use **Choose hardware reference** for a documented button or deck configuration, or keep the generic geometry and enter your own measured dimensions.
 
 Set the outer diameter to the actual visible envelope rather than assuming it equals the mounting hole. A 30 mm designation may describe a hole even when the flange is wider. Set the hole from the component's drawing or a test fit.
 
@@ -19,7 +19,7 @@ Duplicate creates a separate component that can be changed independently. It doe
 
 ### Compact auxiliary buttons
 
-Choose **+ Aux 24 mm** to add a compact auxiliary using the existing documented Seimitsu PS-14-DN reference (24 mm nominal mounting hole, 26.7 mm outer flange). The drawing does not establish allowable panel thickness or minimum thread engagement. Verify the actual part, nut and effective mounting stack; adding a compact control is not a fit approval. The original **+ Aux** retains its existing generic size. For another model, choose a documented reference or enter actual measured dimensions. Smaller 12/16 mm switches require their own mounting evidence.
+Choose **+ Aux 24 mm** to add a compact auxiliary using the existing documented Seimitsu PS-14-DN reference (24 mm nominal mounting hole, 26.7 mm outer flange). The drawing does not establish allowable panel thickness or minimum thread engagement. Verify the actual part, nut and effective mounting stack; adding a compact control is not a fit approval. **+ Generic aux** retains its existing illustrative size. For another model, choose a documented reference or enter actual measured dimensions. Smaller 12/16 mm switches require their own mounting evidence.
 
 ### Trackballs and spinners
 
