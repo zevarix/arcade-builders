@@ -49,6 +49,12 @@ To customize an existing design instead, select **Existing eight-button group** 
 
 The linked controller/manual references identify logical digital arcade control conventions, not authenticated console compatibility, analog sticks, touch surfaces, wiring, or qualified drilling templates. Verify your actual parts and electronics.
 
+### Leverless starters
+
+In the same **Console presets** dialog, choose **New leverless controller**. Choose one or two stations, six or eight action buttons per player, and Compact curved or a supported measured action arrangement (including Noir-style). A single panel starts at 16 × 9 inches, two stations at 32 × 9 inches. The original station has Left/Down/Right buttons and a lower, larger Up/Jump button, with numbered actions and two auxiliaries. Direction buttons have their own group; actions have a separate group. This means changing the action layout or applying console legends to an eight-action group does not change the directional controls. The preview shows all roles, and the same explicit Apply, Cancel and Undo behavior is retained.
+
+These editable starting points are inspired by documented all-button control conventions, not replicas of a commercial enclosure or qualified fit/electrical templates. See [reference layout geometry](../../reference/layouts/) for sources and dimensions.
+
 ## Decorate the panel
 
 Use **Examples** in the studio navigation to browse complete measured sample designs. Choose a preview to open its share link, then confirm or keep your current workspace. Each example also has editable JSON and an appearance SVG.

@@ -184,6 +184,13 @@ void test('combined Pages build has working handbook navigation, local assets an
     await consoleDialog.locator('#console-platform').selectOption('xbox');
     await consoleDialog.locator('#console-players').selectOption('2');
     assert.match(await consoleDialog.locator('[data-console-summary]').innerText(), /30 controls/);
+    await consoleDialog.locator('#console-mode').selectOption('leverless');
+    await consoleDialog.locator('#leverless-count').selectOption('6');
+    await consoleDialog.locator('#console-arrangement').selectOption('noir');
+    assert.match(
+      await consoleDialog.locator('[data-console-summary]').innerText(),
+      /24 controls.*4 groups/,
+    );
     assert.equal(await consoleDialog.locator('#console-apply').isEnabled(), true);
     await consoleDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     await consoleDialog.waitFor({ state: 'detached' });

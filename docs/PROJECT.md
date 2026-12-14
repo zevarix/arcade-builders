@@ -45,7 +45,7 @@ Version seven adds an optional bounded repeat pattern made of colored bands in c
 
 ## Console starter presets
 
-The shared console preset generator defines the original Xbox Series X|S, PlayStation 5 and Switch 2 arcade stations used by the published examples and the lazy studio preset dialog. One/two-player starters offer independent eight-action geometry, legends, colors and artwork. Existing eight-action groups can receive optional legends/colors and measured arrangements without replacing their identities, hardware or other artwork. These are editable digital planning conventions only.
+The shared console preset generator defines the original Xbox Series X|S, PlayStation 5 and Switch 2 arcade stations used by the published examples and the lazy studio preset dialog. One/two-player starters offer independent eight-action geometry, legends, colors and artwork. Existing eight-action groups can receive optional legends/colors and measured arrangements without replacing their identities, hardware or other artwork. These are editable digital planning conventions only. The same lazy preset dialog offers original one/two-player leverless stations with separate directional and six/eight-action groups and two auxiliary controls. The shared layout engine includes source-attributed Noir-style direct-slant geometry. No commercial panel reproduction, firmware mapping or physical fit qualification is implied.
 
 ## Planning clearance allowances
 

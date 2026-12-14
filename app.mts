@@ -447,7 +447,7 @@ $('console-presets').addEventListener('click', () => {
           commit(
             next,
             replace
-              ? 'Console starter applied. Undo is available.'
+              ? 'Controller starter applied. Undo is available.'
               : 'Console group preset applied. Undo is available.',
           );
         },

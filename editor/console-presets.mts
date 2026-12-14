@@ -1,5 +1,6 @@
 import {
   at,
+  round,
   createPart,
   normalizeDesign,
   setPanelPattern,
@@ -12,6 +13,7 @@ import { applyButtonProfile, createCompactAuxiliary } from '../hardware/button-p
 import { diagonalBands } from './panel-pattern-presets.mjs';
 import {
   GROUP_LAYOUTS,
+  groupLayoutSlots,
   supportsGroupLayout,
   layoutDefaultSpacing,
   applyGroupLayout,
@@ -347,4 +349,115 @@ export function applyConsoleGroup(
       };
     }),
   });
+}
+
+export interface LeverlessOptions {
+  players: 1 | 2;
+  count: 6 | 8;
+  arrangement: string;
+}
+export const LEVERLESS_SOURCE = 'https://www.hitboxarcade.com/blogs/hit-box/hit-box-info-page';
+
+export function leverlessArrangements(count: number) {
+  return Object.entries(GROUP_LAYOUTS)
+    .filter(([id, preset]) => supportsGroupLayout(id, count) && !preset.previewRoles)
+    .map(([id, preset]) => ({ id, label: preset.label }));
+}
+
+// Original editable station proportions. Only the directional convention and
+// small/large button sizes are inspired by the linked all-button controller;
+// the positions and panel dimensions are not transcribed from that product.
+export function createLeverlessStarter({ players, count, arrangement }: LeverlessOptions): Design {
+  if ((players !== 1 && players !== 2) || (count !== 6 && count !== 8))
+    throw Error('Choose one or two players and six or eight action buttons.');
+  if (arrangement !== 'compact' && !leverlessArrangements(count).some((p) => p.id === arrangement))
+    throw Error('Choose an arrangement supporting the selected action count.');
+  const parts: Component[] = [],
+    groups: Design['groups'] = [];
+  const slots = groupLayoutSlots('curved', count, 1.4, 1.5);
+  const meanX = slots.reduce((n, p) => n + p[0], 0) / count;
+  const meanY = slots.reduce((n, p) => n + p[1], 0) / count;
+  for (let player = 1; player <= players; player++) {
+    const prefix = 'p' + player,
+      name = 'Player ' + player,
+      offset = (player - 1) * 16;
+    const label = (role: string) => 'P' + player + ': ' + role;
+    const compact = (id: string, x: number, y: number, caption: string): Component => ({
+      ...createCompactAuxiliary(prefix + '-' + id, round(offset + x), round(y)),
+      kind: 'button',
+      label: label(caption),
+    });
+    const directions = [
+      ...(
+        [
+          ['left', 'Left', 2.75, 4.4],
+          ['down', 'Down', 4.15, 4.15],
+          ['right', 'Right', 5.55, 4.4],
+        ] as const
+      ).map(([id, caption, x, y]) => ({
+        ...compact(id, x, y, caption),
+        color: '#17191c',
+        legend: icon(id),
+      })),
+      {
+        ...createPart('button', prefix + '-up', offset + 6.35, 6.05, label('Up / Jump')),
+        color: '#bd252b',
+        legend: icon('up'),
+      },
+    ];
+    const actions = slots.map(([x, y], i) => ({
+      ...compact('action-' + (i + 1), 11 + x - meanX, 4.6 + y - meanY, 'Action ' + (i + 1)),
+      color: i < count / 2 ? '#17191c' : '#bd252b',
+      legend: text(String(i + 1)),
+    }));
+    const auxiliaries = [
+      {
+        ...createCompactAuxiliary(prefix + '-menu', offset + 6, 1.25),
+        label: label('Menu / Start'),
+        legend: icon('menu'),
+      },
+      {
+        ...createCompactAuxiliary(prefix + '-select', offset + 8, 1.25),
+        label: label('Select'),
+        legend: icon('select'),
+      },
+    ];
+    parts.push(...directions, ...actions, ...auxiliaries);
+    groups.push(
+      {
+        id: prefix + '-directions',
+        label: name + ' directions',
+        members: directions.map((p) => p.id),
+      },
+      { id: prefix + '-actions', label: name + ' actions', members: actions.map((p) => p.id) },
+    );
+  }
+  let design = normalizeDesign({
+    version: 1,
+    title:
+      'Leverless - ' + count + ' action buttons - ' + (players === 1 ? 'one player' : 'two player'),
+    panel: {
+      width: 16 * players,
+      depth: 9,
+      thickness: 0.75,
+      radius: 0.25,
+      color: '#71605b',
+      trim: '#17191c',
+    },
+    parts,
+    groups,
+  });
+  for (let player = 1; player <= players; player++) {
+    design = applyButtonProfile(design, 'p' + player + '-up', 'seimitsu-ps-14-gn');
+    if (arrangement !== 'compact') {
+      const groupId = 'p' + player + '-actions';
+      const buttons = groupActionButtons(design, groupId);
+      const spacing = layoutDefaultSpacing(
+        arrangement,
+        Math.max(...buttons.map((p) => p.diameter)),
+      );
+      design = applyGroupLayout(design, groupId, arrangement, ...spacing);
+    }
+  }
+  return design;
 }
