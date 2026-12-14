@@ -64,6 +64,7 @@ for (const module of [
   'console-preset-dialog.mjs',
   'component-placement.mjs',
   'reset-dialog.mjs',
+  'clearance-dialog.mjs',
   'artwork-colors.mjs',
   'panel-pattern-presets.mjs',
   'inspector.mjs',
@@ -89,6 +90,7 @@ for (const module of [
   'deck-profiles.mjs',
   'recess-advice.mjs',
   'fabrication-review.mjs',
+  'planning-clearances.mjs',
 ])
   await cp(resolve(root, '.build/editor/hardware', module), resolve(output, 'hardware', module));
 await cp(resolve(root, 'handbook/dist'), resolve(output, 'docs'), { recursive: true });
@@ -102,5 +104,6 @@ await cp(resolve(root, 'public/design-v7.schema.json'), resolve(output, 'design-
 await cp(resolve(root, 'public/design-v8.schema.json'), resolve(output, 'design-v8.schema.json'));
 await cp(resolve(root, 'public/design-v9.schema.json'), resolve(output, 'design-v9.schema.json'));
 await cp(resolve(root, 'public/design-v10.schema.json'), resolve(output, 'design-v10.schema.json'));
+await cp(resolve(root, 'public/design-v11.schema.json'), resolve(output, 'design-v11.schema.json'));
 await writeDiscovery(output);
 console.log('Assembled editor and handbook: ' + output);

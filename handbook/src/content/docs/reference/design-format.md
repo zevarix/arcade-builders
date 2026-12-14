@@ -1,6 +1,6 @@
 ---
 title: "Editable design format for developers and agents"
-description: "Generate, validate and import version-one through version-ten Arcade Builders JSON designs."
+description: "Generate, validate and import version-one through version-eleven Arcade Builders JSON designs."
 sidebar:
   order: 5
 ---
@@ -18,6 +18,7 @@ Arcade Builders can exchange editable designs with other software and AI assista
 - [Version-eight JSON Schema (draft 2020-12)](../../../design-v8.schema.json)
 - [Version-nine JSON Schema (draft 2020-12)](../../../design-v9.schema.json)
 - [Version-ten JSON Schema (draft 2020-12)](../../../design-v10.schema.json)
+- [Version-eleven JSON Schema (draft 2020-12)](../../../design-v11.schema.json)
 - [Public documentation index for agents](../../../llms.txt)
 
 ## Self-contained share links
@@ -26,7 +27,7 @@ A share URL uses the fragment `#design=v1.<payload>` (gzip-compressed UTF-8 desi
 
 ## Coordinate system and document
 
-The top-level version is an integer from 1 through 10. Version 1 is the legacy layout; subsequent versions opt into the features documented below. Existing version-one files retain their meaning and are not automatically upgraded. All physical measurements are in inches, regardless of the interface's displayed units. X increases rightward from the left edge; Y increases toward the player from the rear edge. Component positions refer to centers.
+The top-level version is an integer from 1 through 11. Version 1 is the legacy layout; subsequent versions opt into the features documented below. Existing version-one files retain their meaning and are not automatically upgraded. All physical measurements are in inches, regardless of the interface's displayed units. X increases rightward from the left edge; Y increases toward the player from the rear edge. Component positions refer to centers.
 
 An optional top-level `title` identifies a design in either version. It is a nonblank string of at most 100 characters without control characters. Omit it for an untitled layout. Older editors may omit this metadata on resave. The title does not change panel dimensions, coordinates or cutting geometry.
 
@@ -81,6 +82,12 @@ An optional top-level `panelImage` refers to a single local raster asset. Exampl
 Image data is stored by content identity in browser IndexedDB; it is not in localStorage, reference-only JSON or share links. Missing images retain exact metadata and measured placement. The studio explicitly shows the missing state and renders the existing background/bands. Relink the exact normalized asset or explicitly replace it. Complete appearance exports require available verified bytes. Geometry-only SVG/PNG drilling and clearance exports do not require images. The image is clipped to the rounded panel, above bands and below decals and controls. Adding an image creates version ten; removing it or editing older artwork does not downgrade the design. Older readers reject v10.
 
 A complete image-backed project archive has archiveVersion 2, a designFile field, and artworkAsset metadata (name, id, pixelWidth, pixelHeight) in manifest.json. The image file is `image-<sha256>.png`. Open the ZIP directly in the studio; it verifies bounded stored ZIP entries and CRCs, manifest, design, image dimensions and hash before adding the image to local storage and opening the design. This is the application's own stored ZIP format (not a general-purpose compressed archive importer); 64 MiB maximum. Ordinary geometry-only archives retain v1. Browser storage can be cleared or evicted; keep portable ZIPs and original artwork. Unreferenced assets are retained for undo; asset library management is separate work.
+
+## Planning clearances (version 11)
+
+Optional top-level `clearances` stores four independent allowances, for example `{"surfaceGap":0.125,"surfaceEdge":0.25,"undersideGap":null,"undersideEdge":0}`. All four keys are required when the object is present; each value is null (disabled) or a finite measurement in inches from 0 through 12. All-null settings are omitted. Zero requests contact/overlap warnings; a positive allowance checks minimum separation. No default or universal fabrication tolerance is imposed.
+
+Surface checks compare the larger of each visible circle and known primary opening, and signed distance to the actual rounded panel outline. These are not minimum material ligament checks. Underside checks compare measured rectangular footprints and oriented mounting plate polygons from different controls, and their distances to the panel outline; same-control overlap is intentional. Missing measurements remain unknown, not zero. No retainer, lever throw, connector, vertical stack, wall, material-strength or physical-fit qualification follows from passing these checks. Existing conflict checks remain independent. Geometry, cutting contours and appearance are unchanged; summaries and up to 40 detailed advisory warnings accompany machining SVG descriptions, PDF build checks and ZIP manifest. Older editors reject version eleven. Clearing the allowances does not downgrade a design.
 
 ## Measured mounting plates (version 6)
 

@@ -645,3 +645,37 @@ void test('fabrication review distinguishes deck evidence and preserves manual o
   assert.match(exportSvg(missing, 'drill'), /data-part="spin"[^]*?<circle[^>]*r="0.5"/);
   assert.match(fabricationReview({ ...base, parts: [] }), /Physical fit is not qualified/);
 });
+
+void test('clearance allowances add review information but not machining or appearance geometry', async () => {
+  const { normalizeDesign } = await import('./.build/editor/model.mjs');
+  const base = normalizeDesign({ ...defaultDesign(), version: 11 });
+  const d = normalizeDesign({
+    ...base,
+    clearances: { surfaceGap: 0.5, surfaceEdge: 0.25, undersideGap: 0.25, undersideEdge: null },
+  });
+  const noDescription = (svg: string) => svg.replace(/<desc>[^]*?<\/desc>/g, '');
+  for (const mode of ['drill', 'clearance'] as const) {
+    const out = exportSvg(d, mode);
+    assert.match(out, /Planning clearance checks/);
+    assert.match(out, /footprint unknown/);
+    assert.equal(noDescription(out), noDescription(exportSvg(base, mode)));
+  }
+  assert.equal(exportSvg(d, 'layout'), exportSvg(base, 'layout'));
+  const doc = await pdf.PDFDocument.load(await buildPlan(d, pdf, 'mm'));
+  const contents: string[] = [];
+  for (const page of doc.getPages()) {
+    const streams = page.node.Contents();
+    const objects =
+      streams instanceof pdf.PDFArray
+        ? streams.asArray().map((entry) => doc.context.lookup(entry))
+        : [streams];
+    for (const stream of objects)
+      if (stream instanceof pdf.PDFRawStream) {
+        const operators = Buffer.from(pdf.decodePDFRawStream(stream).decode()).toString('ascii');
+        for (const match of operators.matchAll(/<([a-f0-9]+)> Tj/gi))
+          contents.push(Buffer.from(match[1] ?? '', 'hex').toString('latin1'));
+      }
+  }
+  assert.match(contents.join(' '), /Planning clearance checks: surface gap 12.7 mm/);
+  assert.match(contents.join(' '), /9 footprint unknown/);
+});

@@ -4,6 +4,7 @@ import type { DrawingMode, MeasurementUnits } from '../model.mjs';
 import { pngImage, buildPlan, exportSvg, artworkSvg } from '../exports.mjs';
 import { recessAdvisories } from '../hardware/recess-advice.mjs';
 import { fabricationReview } from '../hardware/fabrication-review.mjs';
+import { clearanceReport } from '../hardware/planning-clearances.mjs';
 
 interface ZipEntry {
   name: string;
@@ -158,6 +159,7 @@ export async function buildArchive(
     files,
     visibleWarnings: inspectDesign(snapshot).length,
     fabricationReview: fabricationReview(snapshot),
+    ...(snapshot.clearances ? { planningClearanceReview: clearanceReport(snapshot, units) } : {}),
     limitations:
       'Planning references only. Confirm actual hardware, mounting features, underside clearance and print scale. No physical fit qualification. Clearance views are included when measured footprints, mounting plates, measured recesses, panel pockets, blind mounting holes or recess advisories exist.',
   };

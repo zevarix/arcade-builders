@@ -30,7 +30,7 @@ export function initializeDownloads(getDesign: () => Design): void {
         mode = drawingMode(),
         measurementUnits = units();
       const { exportNotice, prepareExport } = await import('./export-workflow.mjs');
-      const review = exportNotice(snapshot, mode, kind);
+      const review = exportNotice(snapshot, mode, kind, measurementUnits);
       if (review) message.textContent = 'Preparing download. ' + review;
       const result = await prepareExport(snapshot, mode, measurementUnits, kind);
       download(result.content, result.type, result.name);

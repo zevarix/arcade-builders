@@ -4511,3 +4511,114 @@ void test('generic and referenced controls explain actual dimensions and fabrica
     await page.close();
   }
 });
+
+void test('planning clearances preview independently, persist with designs and report without moving controls', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    await expandInspector(page);
+    await change(page, 'width', 20);
+    const before = await stored(page);
+    await page.locator('#planning-clearances').click();
+    const dialog = page.locator('#clearance-dialog');
+    await dialog.waitFor({ timeout: 4000 });
+    assert.equal(await dialog.locator('#clearance-apply').isEnabled(), false);
+    assert.equal(await dialog.locator('#clearance-surface-gap').inputValue(), '');
+    await dialog.locator('#clearance-surface-gap').fill('0.5');
+    assert.match(await dialog.locator('[role=status]').innerText(), /surface gap/i);
+    assert.deepEqual(await stored(page), before);
+    await dialog.locator('#clearance-surface-gap').fill('-1');
+    assert.equal(await dialog.locator('#clearance-apply').isEnabled(), false);
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    assert.deepEqual(await stored(page), before);
+    await page.locator('#units').selectOption('mm');
+    await page.locator('#planning-clearances').click();
+    await dialog.waitFor();
+    await dialog.locator('#clearance-surface-gap').fill('304.8');
+    assert.equal(await dialog.locator('#clearance-apply').isEnabled(), true);
+    await dialog.locator('#clearance-surface-gap').fill('12.7');
+    await dialog.locator('#clearance-underside-gap').fill('0');
+    await dialog.locator('#clearance-apply').click();
+    await dialog.waitFor({ state: 'detached' });
+    const saved = async () =>
+      parseDesign(
+        required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v11'))),
+      );
+    const d = await saved();
+    assert.deepEqual(d.clearances, {
+      surfaceGap: 0.5,
+      surfaceEdge: null,
+      undersideGap: 0,
+      undersideEdge: null,
+    });
+    assert.deepEqual(d.parts, before.parts);
+    assert.deepEqual(d.panel, before.panel);
+    await page
+      .locator('#warnings [data-clearance-review]')
+      .getByText(/footprint unknown/)
+      .waitFor();
+    await page.locator('#undo').click();
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v11')),
+      null,
+    );
+    assert.equal(await page.locator('#warnings [data-clearance-review]').count(), 0);
+    await page.locator('#redo').click();
+    assert.deepEqual(await saved(), d);
+    await page.reload();
+    await page
+      .locator('#warnings [data-clearance-review] p')
+      .filter({ hasText: /surface gap/i })
+      .waitFor();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('#units').selectOption('mm');
+    await page.locator('#planning-clearances').click();
+    await dialog.waitFor();
+    assert.equal(await dialog.locator('#clearance-surface-gap').inputValue(), '12.7');
+    await checkAccessibility(page, 'planning clearance dialog mobile');
+    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await page.locator('#view').selectOption('drill');
+    const pending = page.waitForEvent('download');
+    await page.locator('#export').click();
+    const svg = await readFile(await (await pending).path(), 'utf8');
+    assert.match(svg, /Planning clearance checks/);
+    assert.match(svg, /footprint unknown/);
+    assert.deepEqual(await saved(), d);
+    const zip = page.waitForEvent('download');
+    await page.locator('#export-archive').click();
+    const entries = readStoredZip(await readFile(await (await zip).path()));
+    const manifest = record(
+      JSON.parse(required(entries.get('manifest.json')).toString()) as unknown,
+    );
+    const review = record(manifest['planningClearanceReview']);
+    assert.match(String(review['summary']), /surface gap 12.7 mm/);
+    assert.deepEqual(parseDesign(required(entries.get('arcade-controller.json')).toString()), d);
+    assert.match(
+      required(entries.get('arcade-controller-drill.svg')).toString(),
+      /Planning clearance checks/,
+    );
+    await page.locator('#planning-clearances').click();
+    await dialog.waitFor();
+    await dialog.locator('#clearance-surface-gap').fill('');
+    await dialog.locator('#clearance-underside-gap').fill('');
+    await dialog.locator('#clearance-apply').click();
+    await dialog.waitFor({ state: 'detached' });
+    const cleared = await saved();
+    assert.equal(cleared.clearances, undefined);
+    assert.deepEqual({ ...cleared, clearances: d.clearances }, d);
+    assert.equal(await page.locator('#warnings [data-clearance-review]').count(), 0);
+    await page.locator('#undo').click();
+    assert.deepEqual(await saved(), d);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await context.close();
+  }
+});

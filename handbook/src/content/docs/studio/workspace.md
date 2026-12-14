@@ -35,6 +35,12 @@ When no controls remain, the drawing offers **Add first joystick**, **Add first 
 
 Enter width and depth from the intended outside top-panel dimensions. Thickness and corner radius describe the top piece, not the entire controller box. Resizing the panel leaves controls at their existing coordinates; they may now extend outside it. Inspect the warnings instead of assuming a resize fixes the layout.
 
+## Planning clearances
+
+Open **Planning clearances** in the drawing toolbar to set your own minimum surface gap, surface edge allowance, measured underside gap and underside edge allowance. Blank disables that check; zero warns on contact or overlap. Enter measurements in the current units and review the resulting warnings before Apply. There is no default safe gap. Cancel keeps the previous settings, and Undo restores them. The settings are saved with the design, not the interface.
+
+Surface checks compare the larger of the visible circle and known primary opening with neighboring controls and the rounded panel outline. Underside checks use the explicitly measured footprints and rotated mounting plates, and skip intentional same-control overlaps. They do not establish minimum cut ligaments, retainer space, lever throw, vertical stack or fit inside an enclosure. Unknown openings, footprints and heights are reported, not inferred. Applying the allowances never moves controls or changes cuts. Existing overlap and machining checks remain active.
+
 ## Console presets
 
 Open **Console presets** in Components to preview Xbox Series X|S, PlayStation 5 or Nintendo Switch 2 style arcade controls. Choose one or two matched player stations (17.5 or 35 inches wide, 11 inches deep). Choose the original showcase arrangement or one of the existing eight-action-button arrangements, independently of console legends, recommended face colors and showcase artwork. Clear the options you do not want. The preview shows the exact measured design and control count. **Use starter design** explicitly replaces the active workspace; save your existing project first if needed. Cancel preserves it, and Undo restores it, including local image references.

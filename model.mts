@@ -113,8 +113,13 @@ export interface PanelImage {
   angle: number;
   opacity: number;
 }
+export type PlanningClearances = Record<
+  'surfaceGap' | 'surfaceEdge' | 'undersideGap' | 'undersideEdge',
+  number | null
+>;
 export interface Design {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
+  clearances?: PlanningClearances;
   panelImage?: PanelImage;
   decals?: PanelDecal[];
   panelPattern?: PanelPattern;
@@ -654,7 +659,7 @@ function pointSegmentDistance(p: Point, a: Point, b: Point): number {
   const t = sq === 0 ? 0 : clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / sq, 0, 1);
   return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
 }
-function segmentDistance(a: Capsule, b: Capsule): number {
+export function segmentDistance(a: Capsule, b: Capsule): number {
   const cross = (p: Point, q: Point, r: Point) =>
     (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
   // For proper crossings the closest points are both in the interiors.
@@ -1011,7 +1016,7 @@ function plateAxes(angle: number): Point[] {
     [-Math.sin(a), Math.cos(a)],
   ];
 }
-function rectangleCorners(r: PlateRectangle): Point[] {
+export function rectangleCorners(r: PlateRectangle): Point[] {
   const u = at(plateAxes(r.angle), 0),
     v = at(plateAxes(r.angle), 1);
   return [
@@ -1024,7 +1029,7 @@ function rectangleCorners(r: PlateRectangle): Point[] {
     r.y + (((sx ?? 0) * r.width) / 2) * u[1] + (((sy ?? 0) * r.depth) / 2) * v[1],
   ]);
 }
-function platesTouch(a: PlateRectangle, b: PlateRectangle): boolean {
+export function platesTouch(a: PlateRectangle, b: PlateRectangle): boolean {
   const ap = rectangleCorners(a),
     bp = rectangleCorners(b);
   return [...plateAxes(a.angle), ...plateAxes(b.angle)].every(([x, y]) => {
@@ -1242,19 +1247,14 @@ export function designFileStem(design: Design): string {
   return slug ? 'arcade-' + slug : 'arcade-controller';
 }
 
+function supportedVersion(value: unknown): value is Design['version'] {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 11;
+}
+
 export function normalizeDesign(raw: unknown): Design {
   if (
     !isRecord(raw) ||
-    (raw['version'] !== 1 &&
-      raw['version'] !== 2 &&
-      raw['version'] !== 3 &&
-      raw['version'] !== 4 &&
-      raw['version'] !== 5 &&
-      raw['version'] !== 6 &&
-      raw['version'] !== 7 &&
-      raw['version'] !== 8 &&
-      raw['version'] !== 9 &&
-      raw['version'] !== 10) ||
+    !supportedVersion(raw['version']) ||
     !isRecord(raw['panel']) ||
     !Array.isArray(raw['parts']) ||
     raw['parts'].length > 100
@@ -1410,6 +1410,7 @@ export function normalizeDesign(raw: unknown): Design {
     throw Error('Panel patterns require design version 7.');
   const pattern =
     raw['panelPattern'] === undefined ? undefined : normalizePanelPattern(raw['panelPattern']);
+  const clearances = normalizeClearances(raw['clearances'], version);
   return {
     version,
     ...(title === undefined ? {} : { title }),
@@ -1420,7 +1421,22 @@ export function normalizeDesign(raw: unknown): Design {
     ...(pattern ? { panelPattern: pattern } : {}),
     ...(decals.length ? { decals } : {}),
     ...(panelImage ? { panelImage } : {}),
+    ...(clearances ? { clearances } : {}),
   };
+}
+function normalizeClearances(raw: unknown, version: number): PlanningClearances | undefined {
+  if (raw === undefined) return undefined;
+  if (version < 11) throw Error('Planning clearances require design version 11.');
+  if (!isRecord(raw) || Object.keys(raw).length !== 4) throw Error('Invalid planning clearances.');
+  const allowance = (key: string) =>
+    raw[key] === null ? null : number(raw[key], 0, 12, 'clearance allowance');
+  const settings = {
+    surfaceGap: allowance('surfaceGap'),
+    surfaceEdge: allowance('surfaceEdge'),
+    undersideGap: allowance('undersideGap'),
+    undersideEdge: allowance('undersideEdge'),
+  };
+  return Object.values(settings).some((v) => v !== null) ? settings : undefined;
 }
 export function validImageDimensions(width: number, height: number): boolean {
   return (
@@ -1467,7 +1483,7 @@ function normalizePanelImage(raw: unknown): PanelImage {
 export function setPanelImage(design: Design, image: PanelImage | undefined): Design {
   const next = { ...design };
   if (image) {
-    next.version = 10;
+    if (next.version < 10) next.version = 10;
     next.panelImage = image;
   } else delete next.panelImage;
   return normalizeDesign(next);
