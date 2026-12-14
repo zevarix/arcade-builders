@@ -13,8 +13,14 @@ function readAppearance(): { palette: string; mode: ThemeMode | null } {
   const appearance = saved !== null && typeof saved === 'object' ? saved : null;
   const savedPalette = appearance && 'palette' in appearance ? appearance.palette : undefined;
   const savedMode = appearance && 'mode' in appearance ? appearance.mode : undefined;
+  // Older snapshots stored collection paths with the palette ID as the last segment.
+  // IDs are globally unique; the path is not part of the selection identity.
+  const id =
+    typeof savedPalette === 'string' && /^[a-z0-9-]+(?:\/[a-z0-9-]+)*$/.test(savedPalette)
+      ? savedPalette.split('/').at(-1)
+      : undefined;
   return {
-    palette: palettes.find((p) => p.key === savedPalette)?.key ?? 'gaming/consoles/nintendo/nessy',
+    palette: palettes.find((p) => p.key === id)?.key ?? 'nessy',
     mode: parseMode(savedMode),
   };
 }
