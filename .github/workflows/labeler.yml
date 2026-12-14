@@ -3,43 +3,56 @@ on:
   schedule:
     - cron: '23 */6 * * *'
   workflow_dispatch:
+    inputs:
+      apply:
+        description: Add missing labels after a successful read-only qualification
+        type: boolean
+        default: false
 permissions: {}
 concurrency:
   group: community-pr-labels
   cancel-in-progress: false
 jobs:
+  dry-run:
+    if: github.repository == 'zevarix/arcade-builders' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+          package-manager-cache: false
+      - name: Read-only labeling plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/pr-labeler.mts
   label-pr:
-    if: github.ref == 'refs/heads/main'
+    needs: dry-run
+    if: github.repository == 'zevarix/arcade-builders' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.apply))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: write
     steps:
-      # Only trusted main workflow code and GitHub metadata. No PR checkout, artifacts or secrets.
-      - name: List open pull requests
-        id: open
+      # Only accepted main source and GitHub metadata. No PR checkout,
+      # artifacts, package installation or contributor-controlled shell input.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+          package-manager-cache: false
+      - name: Revalidate and add missing labels
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          numbers=$(gh pr list --state open --base main --limit 50 --json number --jq '.[].number')
-          if [ -z "$numbers" ]; then
-            echo 'No open pull requests.'
-            exit 0
-          fi
-          if printf '%s\n' "$numbers" | grep -qvE '^[1-9][0-9]*$'; then
-            echo 'Unexpected PR number output.' >&2
-            exit 1
-          fi
-          {
-            echo 'numbers<<END_PR_NUMBERS'
-            printf '%s\n' "$numbers"
-            echo 'END_PR_NUMBERS'
-          } >> "$GITHUB_OUTPUT"
-      - uses: actions/labeler@8558fd74291d67161a8a78ce36a881fa63b766a9 # v5
-        if: steps.open.outputs.numbers != ''
-        with:
-          pr-number: ${{ steps.open.outputs.numbers }}
-          sync-labels: false
+        run: node scripts/pr-labeler.mts --apply
