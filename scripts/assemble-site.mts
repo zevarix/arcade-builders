@@ -14,6 +14,9 @@ const assets = [
   'vendor/themes.mjs',
   'vendor/THEMES-LICENSE',
   'vendor/THEMES-CREDITS.md',
+  'vendor/emoji-17.0.json',
+  'vendor/UNICODE-LICENSE.txt',
+  'vendor/EMOJI-CREDITS.md',
   'vendor/pdf-lib.min.js',
   'vendor/PDF-LIB-LICENSE.md',
   'vendor/PDF-LIB-DEPENDENCY-LICENSES.md',
@@ -46,6 +49,7 @@ for (const module of [
   'footprint-dialog.mjs',
   'panel-pattern-dialog.mjs',
   'panel-decal-dialog.mjs',
+  'emoji-picker.mjs',
   'artwork-colors.mjs',
   'panel-pattern-presets.mjs',
   'inspector.mjs',
@@ -80,5 +84,6 @@ await cp(resolve(root, 'public/design-v5.schema.json'), resolve(output, 'design-
 await cp(resolve(root, 'public/design-v6.schema.json'), resolve(output, 'design-v6.schema.json'));
 await cp(resolve(root, 'public/design-v7.schema.json'), resolve(output, 'design-v7.schema.json'));
 await cp(resolve(root, 'public/design-v8.schema.json'), resolve(output, 'design-v8.schema.json'));
+await cp(resolve(root, 'public/design-v9.schema.json'), resolve(output, 'design-v9.schema.json'));
 await writeDiscovery(output);
 console.log('Assembled editor and handbook: ' + output);

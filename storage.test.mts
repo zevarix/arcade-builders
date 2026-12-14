@@ -35,14 +35,14 @@ void test('versioned storage preserves snapshots, precedence and write-before-re
       design: base,
       message: 'New design - edits auto-save on this device',
     });
-    for (const version of [1, 2, 3, 4, 5, 6, 7, 8] as const) {
+    for (const version of [1, 2, 3, 4, 5, 6, 7, 8, 9] as const) {
       const d = normalizeDesign({ ...base, version });
       assert.equal(saveDesign(d), true);
       assert.deepEqual(readDesign().design, d);
       assert.equal(values.size, version);
       assert.equal(values.get(key(version)), JSON.stringify(d));
     }
-    assert.equal(readDesign().message, 'Saved version-eight design locally on this device');
+    assert.equal(readDesign().message, 'Saved version-nine design locally on this device');
     const before = new Map(values);
     operations.length = 0;
     failWrite = true;
@@ -58,7 +58,7 @@ void test('versioned storage preserves snapshots, precedence and write-before-re
     assert.equal(saveDesign(base), true);
     assert.deepEqual(operations, [
       'set:' + key(1),
-      ...[8, 7, 6, 5, 4, 3, 2].map((v) => 'remove:' + key(v)),
+      ...[9, 8, 7, 6, 5, 4, 3, 2].map((v) => 'remove:' + key(v)),
     ]);
     assert.equal(values.size, 1);
     assert.deepEqual(readDesign(), { design: base, message: 'Saved locally on this device' });

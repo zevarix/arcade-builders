@@ -502,7 +502,7 @@ void test('extended controls preserve version-one designs and require explicit v
   assert.equal(deck.version, 2);
   assert.deepEqual(deck.parts.slice(0, legacy.parts.length), legacy.parts);
   assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(deck)) as unknown), deck);
-  assert.throws(() => normalizeDesign({ ...deck, version: 9 }));
+  assert.throws(() => normalizeDesign({ ...deck, version: 10 }));
   for (const invalid of [
     { ...ball, hole: 0 },
     { ...ball, hole: -1 },
@@ -2055,7 +2055,7 @@ void test('decal glyph set and shape paths match the documented v8 schema and al
       { ...common, kind: 'text', text: 'A' + character, align: 'center' },
     ]);
     const art = decalPrimitive(required(d.decals?.[0]));
-    assert.ok(art.path.length > 0);
+    assert.ok('path' in art && art.path.length > 0);
   }
   assert.equal(pattern.test('A\n'), false);
   assert.equal(pattern.test('   '), false);
@@ -2063,18 +2063,113 @@ void test('decal glyph set and shape paths match the documented v8 schema and al
   const text = { ...common, kind: 'text', text: 'Ab', align: 'left' } as const;
   assert.match(decalPrimitive(text).transform, /translate\(0 -3\.5\)$/);
   assert.match(decalPrimitive({ ...text, align: 'right' }).transform, /translate\(-11 -3\.5\)$/);
-  assert.notEqual(
-    decalPrimitive({ ...text, text: 'A' }).path,
-    decalPrimitive({ ...text, text: 'a' }).path,
-  );
+  const upper = decalPrimitive({ ...text, text: 'A' }),
+    lower = decalPrimitive({ ...text, text: 'a' });
+  assert.ok('path' in upper && 'path' in lower);
+  assert.notEqual(upper.path, lower.path);
   const shapePaths = new Set<string>();
   for (const shape of ['circle', 'square', 'heart', 'star', 'smile'] as const) {
     const d = setPanelDecals(base, [{ ...common, kind: 'shape', shape }]);
-    shapePaths.add(decalPrimitive(required(d.decals?.[0])).path);
+    const primitive = decalPrimitive(required(d.decals?.[0]));
+    assert.ok('path' in primitive);
+    shapePaths.add(primitive.path);
     assert.equal(setPanelDecals(d, []).version, 8);
     assert.equal(setPanelDecals(d, []).decals, undefined);
   }
   assert.equal(shapePaths.size, 5);
   assert.deepEqual(DECAL_SHAPES, ['circle', 'square', 'heart', 'star', 'smile']);
   assert.deepEqual(setPanelDecals(base, []), base);
+});
+
+void test('native emoji decals preserve complete sequences without changing deterministic art or machining', async () => {
+  const { setPanelDecals } = await import('./.build/editor/model.mjs');
+  const base = normalizeDesign({ ...defaultDesign(), version: 9 });
+  const samples = [
+    '😀',
+    '❤️',
+    '👩🏽‍💻',
+    '🇺🇸',
+    '1️⃣',
+    '🏴\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}',
+  ];
+  const decals = samples.map((emoji, i) => ({
+    id: 'emoji-' + i,
+    kind: 'emoji',
+    emoji,
+    x: 2 + i * 2,
+    y: 10,
+    size: 1,
+    angle: 30,
+    opacity: 0.6,
+  }));
+  const design = normalizeDesign({ ...base, decals });
+  assert.deepEqual(design.decals, decals);
+  const svg = svgDocument(design),
+    print = artworkSvg(design);
+  for (const emoji of samples) {
+    assert.ok(svg.includes('>' + emoji + '</text>'));
+    assert.ok(print.includes('>' + emoji + '</text>'));
+  }
+  assert.match(svg, /font-family="[^"]*Emoji/);
+  assert.match(svg, /translate\(2 10\) rotate\(30\)/);
+  assert.equal(svgDocument(design, 'drill'), svgDocument(base, 'drill'));
+  assert.equal(svgDocument(design, 'clearance'), svgDocument(base, 'clearance'));
+  assert.deepEqual(await decodeShare(await encodeShare(design)), design);
+  assert.equal(setPanelDecals(defaultDesign(), required(design.decals)).version, 9);
+  assert.equal(setPanelDecals(design, []).version, 9);
+  assert.equal(setPanelPattern(design, diagonalBands()).version, 9);
+  for (const version of [1, 2, 3, 4, 5, 6, 7, 8])
+    assert.throws(
+      () => normalizeDesign({ ...base, version, decals: [decals[0]] }),
+      /version (8|9)/,
+    );
+  const one = required(decals[0]);
+  for (const emoji of [
+    '',
+    'abc',
+    '<svg/>',
+    '😀\n',
+    '😀😀',
+    '1',
+    '\u200d',
+    '😀\u200d',
+    '\uD800',
+    '😀' + '\u200d😀'.repeat(20),
+  ])
+    assert.throws(() => normalizeDesign({ ...base, decals: [{ ...one, emoji }] }), /emoji/i);
+  assert.throws(
+    () => normalizeDesign({ ...base, decals: [{ ...one, color: '#ffffff' }] }),
+    /decal field/i,
+  );
+});
+
+void test('Unicode 17 picker catalog is complete, unique and compatible with the v9 emoji schema', async () => {
+  const { isEmoji } = await import('./.build/editor/decal-model.mjs');
+  const { readFile } = await import('node:fs/promises');
+  const { record, array } = await import('./tests/tooling-helpers.mts');
+  const catalog = record(JSON.parse(await readFile('vendor/emoji-17.0.json', 'utf8')) as unknown);
+  assert.equal(catalog['version'], '17.0');
+  const groups = array(catalog['groups']);
+  assert.equal(groups.length, 9);
+  const schema = record(
+    JSON.parse(await readFile('public/design-v9.schema.json', 'utf8')) as unknown,
+  );
+  const variants = array(record(record(record(schema['properties'])['decals'])['items'])['oneOf']);
+  const emoji = record(record(record(variants[2])['properties'])['emoji']);
+  const syntax = new RegExp(String(emoji['pattern']), 'u');
+  const values = new Set<string>();
+  for (const raw of groups) {
+    const group = record(raw);
+    assert.equal(typeof group['name'], 'string');
+    for (const item of array(group['entries'])) {
+      const [value, name] = array(item);
+      assert.ok(isEmoji(value));
+      assert.equal(typeof name, 'string');
+      assert.ok(syntax.test(value));
+      assert.ok(!values.has(value), 'duplicate emoji sequence');
+      values.add(value);
+    }
+  }
+  assert.equal(values.size, 3944);
+  for (const sample of ['🎮', '❤️', '👩🏽‍💻', '🇺🇸', '1️⃣']) assert.ok(values.has(sample));
 });

@@ -1,4 +1,4 @@
-import { decalPrimitive } from '../decal-model.mjs';
+import { decalPrimitive, EMOJI_FONT } from '../decal-model.mjs';
 import {
   inspectDesign,
   deckPlanningWarnings,
@@ -210,7 +210,19 @@ export function drawCanvas(
       const group = el('g', { 'data-decal': p.id, transform: p.transform });
       group.append(
         el('title', {}, p.label),
-        el('path', { d: p.path, fill: p.color, opacity: p.opacity, 'fill-rule': 'evenodd' }),
+        'emoji' in p
+          ? el(
+              'text',
+              {
+                'font-family': EMOJI_FONT,
+                'font-size': p.size,
+                'text-anchor': 'middle',
+                'dominant-baseline': 'central',
+                opacity: p.opacity,
+              },
+              p.emoji,
+            )
+          : el('path', { d: p.path, fill: p.color, opacity: p.opacity, 'fill-rule': 'evenodd' }),
       );
       layer.append(group);
     }

@@ -35,6 +35,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
   for (const path of initialAssets) initial += (await stat(join(output, path))).size;
   const footprintDialog = (await stat(join(output, 'editor/footprint-dialog.mjs'))).size;
   const artworkColors = (await stat(join(output, 'editor/artwork-colors.mjs'))).size;
+  const emojiPicker = (await stat(join(output, 'editor/emoji-picker.mjs'))).size;
+  const emojiCatalog = (await stat(join(output, 'vendor/emoji-17.0.json'))).size;
   const decalDialog =
     (await stat(join(output, 'editor/panel-decal-dialog.mjs'))).size + artworkColors;
   const patternDialog =
@@ -68,6 +70,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
         patternDialogLimit: 16 * 1024,
         decalDialogBytes: decalDialog,
         decalDialogLimit: 16 * 1024,
+        emojiPickerBytes: emojiPicker,
+        emojiPickerLimit: 8 * 1024,
+        emojiCatalogBytes: emojiCatalog,
+        emojiCatalogLimit: 256 * 1024,
         pdfBytes: pdf,
         pdfLimit: 600 * 1024,
         exportBytes: exports,
@@ -104,6 +110,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(footprintDialog <= 16 * 1024, 'Lazy footprint dialog exceeds 16 KiB');
   assert.ok(patternDialog <= 16 * 1024, 'Lazy artwork dialog exceeds 16 KiB');
   assert.ok(decalDialog <= 16 * 1024, 'Lazy decal dialog exceeds 16 KiB');
+  assert.ok(emojiPicker <= 8 * 1024, 'Lazy emoji picker exceeds 8 KiB');
+  assert.ok(emojiCatalog <= 256 * 1024, 'Lazy Unicode emoji catalog exceeds 256 KiB');
   assert.ok(pdf <= 600 * 1024, 'Lazy PDF bundle exceeds 600 KiB uncompressed');
   assert.ok(exports <= 32 * 1024, 'Lazy export module exceeds 32 KiB uncompressed');
   assert.ok(archive <= 32 * 1024, 'Lazy archive module exceeds 32 KiB uncompressed');

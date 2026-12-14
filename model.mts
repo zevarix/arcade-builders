@@ -104,7 +104,7 @@ export interface PanelPattern {
   bands: PanelBand[];
 }
 export interface Design {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
   decals?: PanelDecal[];
   panelPattern?: PanelPattern;
   pockets?: PanelPocket[];
@@ -1241,7 +1241,8 @@ export function normalizeDesign(raw: unknown): Design {
       raw['version'] !== 5 &&
       raw['version'] !== 6 &&
       raw['version'] !== 7 &&
-      raw['version'] !== 8) ||
+      raw['version'] !== 8 &&
+      raw['version'] !== 9) ||
     !isRecord(raw['panel']) ||
     !Array.isArray(raw['parts']) ||
     raw['parts'].length > 100
@@ -1386,6 +1387,8 @@ export function normalizeDesign(raw: unknown): Design {
   if (raw['decals'] !== undefined && version < 8)
     throw Error('Panel decals require design version 8.');
   const decals = normalizeDecals(raw['decals']);
+  if (version < 9 && decals.some((d) => d.kind === 'emoji'))
+    throw Error('Emoji decals require design version 9.');
   const pockets = normalizePanelPockets(raw['pockets'], version, panel, groupIds);
   if (raw['panelPattern'] !== undefined && version < 7)
     throw Error('Panel patterns require design version 7.');
@@ -1405,7 +1408,8 @@ export function normalizeDesign(raw: unknown): Design {
 export function setPanelDecals(design: Design, decals: PanelDecal[]): Design {
   const next = { ...design };
   if (decals.length) {
-    next.version = 8;
+    if (decals.some((d) => d.kind === 'emoji')) next.version = 9;
+    else if (next.version < 8) next.version = 8;
     next.decals = decals;
   } else delete next.decals;
   return normalizeDesign(next);
