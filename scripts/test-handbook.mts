@@ -198,6 +198,21 @@ void test('combined Pages build has working handbook navigation, local assets an
       await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')),
       priorPresetWorkspace,
     );
+    await page.locator('#export-dxf').click();
+    const cadDialog = page.locator('#dxf-dialog');
+    await cadDialog.waitFor();
+    await cadDialog.locator('#dxf-units').selectOption('mm');
+    assert.match(await cadDialog.locator('#dxf-summary').innerText(), /1 DXF files/);
+    assert.equal(await cadDialog.locator('#dxf-preview [data-layer="PANEL_OUTLINE"]').count(), 1);
+    assert.equal(await cadDialog.locator('#dxf-download').isDisabled(), true);
+    await cadDialog.locator('#dxf-reviewed').check();
+    assert.equal(await cadDialog.locator('#dxf-download').isEnabled(), true);
+    await cadDialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await cadDialog.waitFor({ state: 'detached' });
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')),
+      priorPresetWorkspace,
+    );
     await page.locator('#print-actual').click();
     const printDialog = page.locator('#actual-print-dialog');
     await printDialog.waitFor();

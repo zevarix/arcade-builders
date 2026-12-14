@@ -56,7 +56,7 @@ Use [Saving and exporting](../../studio/saving-and-exporting/) to retain an edit
 | Actual-size PDF | Paper fit and positioning test, with calibration and registration marks. |
 | Artwork-only SVG/PDF | Decorative surface, not machining geometry. |
 
-Even the drilling SVG includes non-cut center marks and a border represented by a stroked inset rectangle. A CAM importer may interpret stroke paths, fills or duplicate curves differently. Do not select every SVG path and machine it. Reconstruct and review the finished contours from the authoritative JSON dimensions. DXF interchange is separately planned; the current exports are not a qualified CAD-to-CAM pipeline.
+Even the drilling SVG includes non-cut center marks and a border represented by a stroked inset rectangle. A CAM importer may interpret stroke paths, fills or duplicate curves differently. Do not select every SVG path and machine it. Reconstruct and review the finished contours from the authoritative JSON dimensions. Use the separate [CAD DXF package](../../studio/saving-and-exporting/#cad-dxf-export) when a CAD consumer needs explicit finished contours without review annotations. Verify its units, through/blind file separation and operation schedule; it is not a qualified CAD-to-CAM pipeline.
 
 Before the shop accepts the job:
 

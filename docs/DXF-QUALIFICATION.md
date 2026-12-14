@@ -1,12 +1,12 @@
-# DXF interchange — internal qualification candidate
+# DXF interchange — digital qualification
 
 Owning issue: [#126](https://github.com/zevarix/arcade-builders/issues/126).
 
 ## Scope and activation gate
 
-This is an internal geometry/export implementation, not an enabled public studio download. It derives contours directly from validated design versions 1–11. It does not introduce a CAD kernel, runtime dependency, new design schema, generated machine program, cutter compensation or cabinet modeling. The site assembler deliberately does not publish the new module. Existing SVG, PDF, ZIP and editable JSON contracts remain unchanged.
+The CAD DXF workflow uses the qualified internal geometry/export implementation and a separate lazy preview and download interface. It derives contours directly from validated design versions 1–11. It does not introduce a CAD kernel, runtime dependency, new design schema, generated machine program, cutter compensation or cabinet modeling. The site assembler includes the lazy modules only with the qualified preview/download integration. The CAD ZIP is deliberately separate from the existing project archive and includes exact immutable design and operation schedule JSON. Existing SVG, PDF, ZIP and editable JSON contracts remain unchanged.
 
-Before activating a public export, qualify exact generated files in at least two practical CAD/CAM consumers (FreeCAD/Fusion or documented alternatives). Verify native dimensions, units, Y-axis conversion, closed contours, arc preservation, operation separation and independent import. Review a user-visible preview, export warnings and the exact file/operation schedule. An ezdxf parse or a CadQuery geometry-kernel check alone is not completion of that gate. LibreCAD provides a separate 2D consumer and independent reader. Its command-line print adapter checks imported contour sizes and positions but does not replace interactive CAD/CAM review. CadQuery uses ezdxf for parsing and OpenCascade for constructing faces; those checks are complementary, not two independent DXF parsers.
+The activation gate requires qualification of exact generated files in at least two practical CAD/CAM consumers (FreeCAD and LibreCAD are the chosen independent applications). Verify native dimensions, units, Y-axis conversion, closed contours, arc preservation, operation separation and independent import. Review a user-visible preview, export warnings and the exact file/operation schedule. An ezdxf parse or a CadQuery geometry-kernel check alone is not completion of that gate. LibreCAD provides a separate 2D consumer and independent reader. Its command-line print adapter checks imported contour sizes and positions but does not replace interactive CAD/CAM review. CadQuery uses ezdxf for parsing and OpenCascade for constructing faces; those checks are complementary, not two independent DXF parsers.
 
 ## Geometry contract
 
@@ -43,7 +43,7 @@ Without `--cadquery`, the script runs the independent parser/analytic geometry c
 
 The separate FreeCAD job downloads the pinned upstream FreeCAD 26.3 Linux AppImage on a disposable runner, verifies its published SHA-256, extracts it, and runs the native importer under an isolated virtual display. The macro `scripts/qualify-freecad.FCMacro` uses FreeCAD's C++ DXF importer rather than ezdxf or the legacy Python importer. It verifies automatic INSUNITS scaling to millimeters, source layers, analytic line/circle geometry, closed wires, face area and explicit through-panel subtraction. Both inch and millimeter files must import to the same physical dimensions. The job requires an explicit 14-file success record; a GUI exit alone is not a pass. This test does not perform machining or qualify the physical panel.
 
-Record exact commit, importer versions and actual observed results on #126. Further application-level and physical fabrication qualification remain separate.
+Record exact commit, importer versions and actual observed results on #126. The hosted CAD qualification at writer commit 18940f1fdf1e5daa5647b014387c0662317050ec (run 49334867325) passed all 14 fixtures in ezdxf, LibreCAD, CadQuery and FreeCAD. FreeCAD uses analytic optimalBoundingBox without display triangulation and retains layer preservation. Public integration still requires the browser and deployment gates on its exact candidate. Additional consumer-specific and physical fabrication qualification remain separate.
 
 ## Reference material
 

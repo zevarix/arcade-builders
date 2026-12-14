@@ -38,18 +38,13 @@ export function initializeDownloads(getDesign: () => Design, open: (next: Design
     message.textContent = 'Export failed: ' + errorMessage(error);
     message.classList.add('problem');
   }
-  $('project-library').addEventListener('click', () => {
-    if (!exporting)
-      void import('./library-dialog.mjs')
-        .then(({ openLibraryDialog }) => openLibraryDialog({ getDesign, open, download }))
-        .catch(exportError);
-  });
-  $('print-actual').addEventListener('click', () => {
-    if (!exporting)
-      void import('./print-dialog.mjs')
-        .then(({ openPrintDialog }) => openPrintDialog(getDesign, download))
-        .catch(exportError);
-  });
+  for (const id of ['project-library', 'print-actual', 'export-dxf'] as const)
+    $(id).addEventListener('click', () => {
+      if (!exporting)
+        void import('./download-dialogs.mjs')
+          .then(({ openDownloadDialog }) => openDownloadDialog(id, { getDesign, open, download }))
+          .catch(exportError);
+    });
   $('save').addEventListener('click', () => {
     const design = getDesign();
     if (
