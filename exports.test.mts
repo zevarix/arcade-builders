@@ -559,3 +559,89 @@ void test('decal-only artwork rasterizes at physical positions, clips at rounded
   assert.equal(image.dict.lookup(pdf.PDFName.of('Width'), pdf.PDFNumber).asNumber(), width);
   assert.equal(image.dict.lookup(pdf.PDFName.of('Height'), pdf.PDFNumber).asNumber(), height);
 });
+
+void test('fabrication outputs disclose unresolved references without changing openings', async () => {
+  const base = defaultDesign();
+  const documented = applyButtonProfile(base, 'b1', 'il-a0201');
+  const partial = applyButtonProfile(documented, 'b2', 'sanwa-obsf-30');
+  const modified = applyButtonProfile(partial, 'b3', 'il-a0201');
+  const design = {
+    ...modified,
+    version: 2 as const,
+    parts: [
+      ...modified.parts.map((p) =>
+        p.id === 'b3'
+          ? { ...p, hole: 1 }
+          : p.id === 'b4'
+            ? { ...p, hardwareProfileId: 'future-model' }
+            : p,
+      ),
+      createPart('spinner', 'spin', 4, 10),
+    ],
+  };
+  const before = structuredClone(design);
+  const drill = exportSvg(design, 'drill');
+  assert.match(drill, /Unreferenced controls: 6/);
+  assert.match(drill, /Unavailable references: 1/);
+  assert.match(drill, /Modified reference dimensions: 1/);
+  assert.match(drill, /Incomplete reference dimensions: 1/);
+  assert.match(drill, /Unknown openings omitted: 1/);
+  assert.match(drill, /Physical fit is not qualified/);
+  assert.doesNotMatch(drill, /data-part="spin"/);
+  assert.match(drill, /data-part="b3"[^]*?<circle[^>]*r="0.5"/);
+  assert.match(exportSvg(design, 'clearance'), /Unreferenced controls: 6/);
+  assert.doesNotMatch(exportSvg(design, 'layout'), /Unreferenced controls:/);
+  const plan = await pdf.PDFDocument.load(await buildPlan(design, pdf, 'mm'));
+  const contents: string[] = [];
+  for (const page of plan.getPages()) {
+    const streams = page.node.Contents();
+    const objects =
+      streams instanceof pdf.PDFArray
+        ? streams.asArray().map((entry) => plan.context.lookup(entry))
+        : [streams];
+    for (const stream of objects)
+      if (stream instanceof pdf.PDFRawStream) {
+        const operators = Buffer.from(pdf.decodePDFRawStream(stream).decode()).toString('ascii');
+        for (const match of operators.matchAll(/<([a-f0-9]+)> Tj/gi))
+          contents.push(Buffer.from(match[1] ?? '', 'hex').toString('latin1'));
+      }
+  }
+  assert.match(contents.join(' '), /Unreferenced controls: 6/);
+  assert.match(contents.join(' '), /outside the documented maximum 3.9 mm/);
+  assert.deepEqual(design, before);
+});
+
+void test('fabrication review distinguishes deck evidence and preserves manual openings', async () => {
+  const { fabricationReview } = await import('./.build/editor/hardware/fabrication-review.mjs');
+  const base = {
+    ...defaultDesign(),
+    version: 2 as const,
+    parts: [createPart('trackball', 'ball', 5, 5), createPart('spinner', 'spin', 13, 5)],
+  };
+  const referenced = applyDeckReference(
+    applyDeckReference(base, 'ball', 'ultimarc-u-trak', 'without-trim-mm'),
+    'spin',
+    'ultimarc-spintrak',
+    'large',
+  );
+  assert.match(fabricationReview(referenced), /Unreferenced controls: 0/);
+  assert.match(fabricationReview(referenced), /Incomplete reference dimensions: 1/);
+  assert.match(fabricationReview(referenced), /Unknown openings omitted: 1/);
+  const changed = {
+    ...referenced,
+    parts: referenced.parts.map((p) => (p.id === 'ball' ? { ...p, hole: 2.8 } : p)),
+  };
+  assert.match(fabricationReview(changed), /Modified reference dimensions: 1/);
+  const missing = {
+    ...changed,
+    parts: changed.parts.map((p) =>
+      p.id === 'spin'
+        ? { ...p, deckReference: { profileId: 'future-spinner', optionId: 'future-knob' }, hole: 1 }
+        : p,
+    ),
+  };
+  assert.match(fabricationReview(missing), /Unavailable references: 1/);
+  assert.match(fabricationReview(missing), /Unknown openings: 0/);
+  assert.match(exportSvg(missing, 'drill'), /data-part="spin"[^]*?<circle[^>]*r="0.5"/);
+  assert.match(fabricationReview({ ...base, parts: [] }), /Physical fit is not qualified/);
+});

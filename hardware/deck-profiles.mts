@@ -172,6 +172,14 @@ export function deckThicknessNote(
   );
 }
 
+export function matchesDeckDimensions(part: Component, option: DeckOption): boolean {
+  return (
+    Math.abs(part.diameter - option.diameter) <= ROUNDING &&
+    (option.hole === undefined ||
+      (part.hole !== null && Math.abs(part.hole - option.hole) <= ROUNDING))
+  );
+}
+
 export function deckReferenceNotes(
   part: Component,
   thickness: number,
@@ -181,10 +189,7 @@ export function deckReferenceNotes(
   const o = getDeckOption(part);
   if (!o) return ['Reference unavailable; saved dimensions unchanged. Verify the actual hardware.'];
   const notes = [o.basis];
-  if (
-    Math.abs(part.diameter - o.diameter) > ROUNDING ||
-    (o.hole !== undefined && (part.hole === null || Math.abs(part.hole - o.hole) > ROUNDING))
-  )
+  if (!matchesDeckDimensions(part, o))
     notes.push('Saved dimensions differ from the selected reference; they have not been changed.');
   if (o.profile.kind === 'trackball') {
     const m = o.profile.mounting;

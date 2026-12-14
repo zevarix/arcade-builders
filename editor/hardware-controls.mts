@@ -10,26 +10,31 @@ import {
   deckReferenceNotes,
   clearDeckReference,
 } from '../hardware/deck-profiles.mjs';
-import { $ } from './dom.mjs';
+import { $, shown, units } from './dom.mjs';
 import type { ProfileActions } from './hardware-dialog.mjs';
 
 export function renderHardwareReference(part: Component | undefined, design: Design): void {
-  const available = part !== undefined && (isButtonControl(part.kind) || isDeckControl(part.kind));
-  $('hardware-controls').hidden = !available;
-  if (!available) return;
+  $('hardware-controls').hidden = !part;
+  if (!part) return;
   const deck = isDeckControl(part.kind);
+  $('hardware-choose').hidden = !isButtonControl(part.kind) && !deck;
   const name = deck ? deckReferenceName(part) : referenceName(part);
   $('hardware-current').textContent = name
     ? 'Reference: ' + name
-    : deck
-      ? 'Generic control geometry'
-      : 'Generic button geometry';
-  $('hardware-notes').textContent = (
-    deck
-      ? deckReferenceNotes(part, design.panel.thickness, mountingThickness(design, part))
-      : referenceNotes(part, design.panel.thickness, mountingThickness(design, part))
-  ).join(' ');
-  $('hardware-notes').hidden = !name;
+    : 'Generic/custom dimensions - no documented reference';
+  $('hardware-notes').textContent = name
+    ? (deck
+        ? deckReferenceNotes(part, design.panel.thickness, mountingThickness(design, part))
+        : referenceNotes(part, design.panel.thickness, mountingThickness(design, part))
+      ).join(' ')
+    : 'Saved opening: ' +
+      (part.hole === null ? 'Unknown (not cut)' : shown(part.hole) + ' ' + units()) +
+      '; outer size: ' +
+      shown(part.diameter) +
+      ' ' +
+      units() +
+      '. Verify actual hardware and mounting thickness before cutting.';
+  $('hardware-notes').hidden = false;
   $('hardware-clear').hidden = deck ? !part.deckReference : !part.hardwareProfileId;
 }
 

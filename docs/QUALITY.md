@@ -48,3 +48,7 @@ Issue #3 owns the certificate cutover. If that issue remains open and TLS fails 
 A daily or manual source audit checks a rotating six-link batch from the curated handbook source register and the exact manufacturer drawings and specifications in the hardware catalog. Only HTTPS requests are used, with limited redirects to the register's approved hosts, bounded timeouts, pacing and confirmation of hard 404/410 responses. Timeout/rate-limit/403 responses are inconclusive; confirmed missing sources fail the check for maintainer review. This is not a license, accuracy or manufacturer-availability audit.
 
 See the corresponding Actions run summaries for actual results. A green build without a successful deployment smoke is not proof of a working website.
+
+The fabrication review and export execution modules load only with export/artwork serialization. The two new modules are bounded together at 8 KiB; their bytes are measured separately from the unchanged 600 KiB initial cap. Model-specific dimension comparison retains its existing display-rounding boundary. Review notices are not manufacturing tolerances or qualification.
+
+The fabrication review and export execution modules load only with export/artwork serialization. The two new modules are bounded together at 8 KiB; their bytes are measured separately from the unchanged 600 KiB initial cap. Model-specific dimension comparison retains its existing display-rounding boundary. Review notices are not manufacturing tolerances or qualification.

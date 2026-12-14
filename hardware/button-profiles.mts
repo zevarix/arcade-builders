@@ -115,6 +115,15 @@ export function thicknessNote(
 // manual dimension edit can make the stored geometry differ; report it, do not
 // recalculate it. A half-unit of the editor's four-decimal inch display is
 // allowed for display rounding only, not as a machining tolerance.
+export function matchesButtonDimensions(part: Component, profile: ButtonProfile): boolean {
+  return (
+    part.hole !== null &&
+    Math.abs(part.hole - profile.holeDiameterMm / MM_PER_INCH) <= DISPLAY_ROUNDING_IN &&
+    (profile.flangeDiameterMm === null ||
+      Math.abs(part.diameter - profile.flangeDiameterMm / MM_PER_INCH) <= DISPLAY_ROUNDING_IN)
+  );
+}
+
 export function referenceNotes(
   part: Component,
   thicknessInches: number,
@@ -127,12 +136,7 @@ export function referenceNotes(
       'This hardware reference is not in the current catalog. Saved dimensions are unchanged. Verify the actual hardware.',
     ];
   const notes: string[] = [];
-  if (
-    part.hole === null ||
-    Math.abs(part.hole - profile.holeDiameterMm / MM_PER_INCH) > DISPLAY_ROUNDING_IN ||
-    (profile.flangeDiameterMm !== null &&
-      Math.abs(part.diameter - profile.flangeDiameterMm / MM_PER_INCH) > DISPLAY_ROUNDING_IN)
-  )
+  if (!matchesButtonDimensions(part, profile))
     notes.push('Saved dimensions differ from the current reference. They have not been changed.');
   if (profile.flangeDiameterMm === null)
     notes.push('Manufacturer flange diameter is unknown; the outer diameter is user-supplied.');

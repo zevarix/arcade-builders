@@ -47,6 +47,7 @@ for (const module of [
   'canvas.mjs',
   'dom.mjs',
   'downloads.mjs',
+  'export-workflow.mjs',
   'history.mjs',
   'hardware-dialog.mjs',
   'hardware-controls.mjs',
@@ -87,6 +88,7 @@ for (const module of [
   'deck-catalog.mjs',
   'deck-profiles.mjs',
   'recess-advice.mjs',
+  'fabrication-review.mjs',
 ])
   await cp(resolve(root, '.build/editor/hardware', module), resolve(output, 'hardware', module));
 await cp(resolve(root, 'handbook/dist'), resolve(output, 'docs'), { recursive: true });

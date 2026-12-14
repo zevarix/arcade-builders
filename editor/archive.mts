@@ -3,6 +3,7 @@ import { hasPanelArtwork } from '../decal-model.mjs';
 import type { DrawingMode, MeasurementUnits } from '../model.mjs';
 import { pngImage, buildPlan, exportSvg, artworkSvg } from '../exports.mjs';
 import { recessAdvisories } from '../hardware/recess-advice.mjs';
+import { fabricationReview } from '../hardware/fabrication-review.mjs';
 
 interface ZipEntry {
   name: string;
@@ -156,6 +157,7 @@ export async function buildArchive(
     units,
     files,
     visibleWarnings: inspectDesign(snapshot).length,
+    fabricationReview: fabricationReview(snapshot),
     limitations:
       'Planning references only. Confirm actual hardware, mounting features, underside clearance and print scale. No physical fit qualification. Clearance views are included when measured footprints, mounting plates, measured recesses, panel pockets, blind mounting holes or recess advisories exist.',
   };

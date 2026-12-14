@@ -16,7 +16,7 @@
     "lint:fix": "eslint . --fix --max-warnings 0",
     "format": "prettier --write \"**/*.{js,mjs,cjs,ts,mts,astro,css,html,json,yml,yaml}\"",
     "format:check": "prettier --check \"**/*.{js,mjs,cjs,ts,mts,astro,css,html,json,yml,yaml}\"",
-    "test:coverage": "npm run build:editor && node --test --experimental-test-coverage --test-coverage-include='.build/editor/model.mjs' --test-coverage-include='.build/editor/svg-model.mjs' --test-coverage-include='.build/editor/layout-model.mjs' --test-coverage-include='.build/editor/editor/console-presets.mjs' --test-coverage-include='.build/editor/decal-model.mjs' --test-coverage-include='.build/editor/exports.mjs' --test-coverage-lines=95 --test-coverage-branches=84 --test-coverage-functions=95 model.test.mts exports.test.mts",
+    "test:coverage": "npm run build:editor && node --test --experimental-test-coverage --test-coverage-include='.build/editor/model.mjs' --test-coverage-include='.build/editor/svg-model.mjs' --test-coverage-include='.build/editor/hardware/fabrication-review.mjs' --test-coverage-include='.build/editor/hardware/fabrication-review.mjs' --test-coverage-include='.build/editor/layout-model.mjs' --test-coverage-include='.build/editor/editor/console-presets.mjs' --test-coverage-include='.build/editor/decal-model.mjs' --test-coverage-include='.build/editor/exports.mjs' --test-coverage-lines=95 --test-coverage-branches=84 --test-coverage-functions=95 model.test.mts exports.test.mts",
     "check:site": "npm run build:editor && node scripts/site-health.mts",
     "check:sources": "npm run build:editor && node scripts/site-health.mts --sources",
     "test:fuzz": "npm run build:editor && node --test model.fuzz.test.ts",

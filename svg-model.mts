@@ -18,6 +18,7 @@ import {
 } from './model.mjs';
 import type { Design, Component, DrawingMode } from './model.mjs';
 import { decalDefinition, decalSvg } from './decal-model.mjs';
+import { fabricationReview } from './hardware/fabrication-review.mjs';
 
 const xmlEntities: Readonly<Record<string, string>> = Object.freeze({
   '&': '&amp;',
@@ -265,6 +266,7 @@ function clearanceSvg(d: Design, advisories: readonly ClearanceAnnotation[]): st
     ' — underside projection, not cuts</title><desc>' +
     esc(
       [
+        fabricationReview(d),
         undersideCoverage(d),
         ...u.warnings,
         ...plateReport.warnings,
@@ -488,8 +490,14 @@ export function svgDocument(
     (drill ? '' : panelImageSvg(d, imageData) + decalSvg(d)) +
     parts +
     (drill && d.version >= 3 ? mountingSvg(d, false) : '') +
-    (drill && d.version >= 3
-      ? '<desc>' + esc(machiningProjection(d).warnings.join(' ')) + '</desc>'
+    (drill
+      ? '<desc>' +
+        esc(
+          [fabricationReview(d), ...(d.version >= 3 ? machiningProjection(d).warnings : [])].join(
+            ' ',
+          ),
+        ) +
+        '</desc>'
       : '') +
     (drill && d.version !== 1
       ? '\n<text x=".1" y=".24" font-size=".14" fill="#000">PROVISIONAL - openings only</text><text x=".1" y=".42" font-size=".14" fill="#000">Unknown openings omitted</text>'
