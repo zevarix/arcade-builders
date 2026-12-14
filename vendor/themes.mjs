@@ -1,5 +1,5 @@
-// Generated from Zevarix Themes e68dfb333888fa59f706d3f10373f1cf52566725
-export const revision = "e68dfb333888fa59f706d3f10373f1cf52566725";
+// Generated from Zevarix Themes 1c7fe4cf9776ffea99757fffeff287920d422e9c
+export const revision = "1c7fe4cf9776ffea99757fffeff287920d422e9c";
 export const palettes = [
   {"key":"nessy","name":"NES","group":"Nintendo","collection":"technology/gaming/consoles/nintendo","pop":[{"label":"Button red","hex":"#e60012"},{"label":"Controller black","hex":"#111111"},{"label":"Shell grey","hex":"#767676"},{"label":"Light grey","hex":"#c8c8c2"}],"source":"The NES controller: its red buttons and lettering, the black controller face, and the greys of the console shell."},
   {"key":"snessy","name":"SNES","group":"Nintendo","collection":"technology/gaming/consoles/nintendo","pop":[{"label":"Face button red","hex":"#e60012"},{"label":"Face button yellow","hex":"#f7c500"},{"label":"Face button green","hex":"#009944"},{"label":"Face button blue","hex":"#0068b7"}],"source":"The Super Famicom controller's four coloured face buttons — red, yellow, green, and blue on the grey pad."},

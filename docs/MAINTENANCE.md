@@ -18,7 +18,7 @@ Issue #17 tracks the patched `css-what` 8.1.0 dependency. SVGO 4.1.0 and css-sel
 
 ### Vendored runtime assets
 
-The pinned browser distribution of PDF-Lib (1.17.1), its dependency license notices, and Zevarix Themes snapshot at revision e68dfb333888fa59f706d3f10373f1cf52566725 are published separately from npm-installed build tools. Dependabot cannot be assumed to update those copies. On a relevant update, compare upstream evidence, verify license/credit files, regenerate in isolation, and test the exact browser artifact. Review vendor versions alongside ordinary dependency maintenance.
+The pinned browser distribution of PDF-Lib (1.17.1), its dependency license notices, and Zevarix Themes snapshot at revision 1c7fe4cf9776ffea99757fffeff287920d422e9c are published separately from npm-installed build tools. Dependabot cannot be assumed to update those copies. On a relevant update, compare upstream evidence, verify license/credit files, regenerate in isolation, and test the exact browser artifact. Review vendor versions alongside ordinary dependency maintenance.
 
 ## GitHub automation
 
