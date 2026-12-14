@@ -1,6 +1,6 @@
 # Getting help
 
-Use the [handbook](handbook/src/content/docs/index.md) for the editor workflow, dimensions, exports, and physical building guidance. The intended published address is https://arcade.builders/docs/; track certificate and domain availability in [issue #3](https://github.com/zevarix/arcade-builders/issues/3).
+Use the [handbook](handbook/src/content/docs/index.md) for the editor workflow, dimensions, exports, and physical building guidance. The handbook is published at [arcade.builders/docs](https://arcade.builders/docs/). Start with [Studio help and troubleshooting](https://arcade.builders/docs/studio/troubleshooting/) for file recovery, keyboard and touch guidance, and export questions. Published versioned release notes belong in the [GitHub release history](https://github.com/zevarix/arcade-builders/releases); live site deployments are separate.
 
 - [Questions and discussion](https://github.com/zevarix/arcade-builders/discussions): help with using the studio, planning a build, or evaluating an idea.
 - [Issue forms](https://github.com/zevarix/arcade-builders/issues/new/choose): reproducible bugs, feature requests, accessibility, hardware evidence, or documentation corrections.

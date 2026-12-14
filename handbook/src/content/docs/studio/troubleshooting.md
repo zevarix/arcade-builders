@@ -1,28 +1,94 @@
 ---
-title: "Studio troubleshooting"
-description: "Recover designs, fix warnings and diagnose exports."
+title: "Studio help and troubleshooting"
+description: "Recover saved designs, understand disabled controls, choose exports, and get help with keyboard and touch editing."
 sidebar:
   order: 5
 ---
 
+Use this page when the editor does not behave as you expected. For a complete walkthrough, start with [Workspace and canvas](../workspace/) or [Your first project](../../start/first-project/).
+
 ## My design did not return
 
-Look at the save status. If browser storage is blocked or the site address changed, open your last JSON backup. Local saves are tied to the browser and site origin. A new browser session is not an account-backed workspace.
+If the save status says storage is unavailable, preserve your current work before reloading or clearing anything. Use **Save JSON** for geometry, or **Export archive** for a complete snapshot with local artwork. If the original draft is unavailable, do not overwrite it with a new example until you have recovered the saved copy or deliberately decided to replace it.
 
-If a JSON file does not open, keep the original file unchanged. Check that it is a valid project export, rather than an image or a PDF. The app rejects malformed coordinates, colors and group membership rather than guessing.
+Browser saves belong to a particular browser profile and site origin. The GitHub Pages project address and arcade.builders have separate local storage. Clearing site data or using a different profile can remove access to both saved revisions and image assets. There is no account recovery service.
 
-## A component will not fit
+Open **Projects** to look for a named revision or Recovered working drafts. Use **Open design** for an existing JSON or ZIP backup. Opening a library revision preserves a distinct outgoing draft before replacing it. The library does not automatically recover every historical versioned save slot. See [local project library](../saving-and-exporting/#local-project-library).
 
-Select it and inspect its diameter and coordinates. Resize the panel or move the offending controls. A grouped arrangement cannot be compressed automatically when the panel becomes smaller. Detach a control only if you intentionally want to edit its position separately.
+A project-library message about another tab means the library changed since it was opened. Refresh the library before another mutation. If the working draft changed in another tab, back up the draft you have before reconciling it; ordinary canvas editing is not collaborative. A full recovery library blocks a switch rather than silently pruning a snapshot. Download and deliberately remove a saved entry if you need room.
 
-If a layout preset is disabled, count the action buttons in the active group. Auxiliary buttons and joysticks do not count. A Mortal Kombat group needs five or six action buttons; Vewlix accepts six, seven or eight.
+## Which file should I use?
 
-## I cannot see the right dimensions
+| I want to… | Choose |
+| --- | --- |
+| Reopen editable geometry | JSON, or a saved library revision |
+| Move a design and local artwork to another browser | Complete ZIP archive |
+| Send a compact design link | Share design; local image bytes are not included |
+| Share a picture or drawing | Appearance SVG or PNG |
+| Review known openings | Hole centers SVG or PNG |
+| Check measured underside features | Underside clearance view and PDF build plan |
+| Print a full-size paper mockup | Actual-size PDF, tiled or single sheet |
+| Prepare a decorative surface | Artwork-only SVG or artwork PDF |
 
-Change the Units selector, not the numbers manually. One inch equals 25.4 mm exactly. Use Hole centers for the opening view. A visually valid plan may still have physical clearance problems under the panel.
+Keep the original file unchanged if it does not open. **Open design** accepts supported design JSON or Arcade Builders project ZIP files, not arbitrary images, PDFs, SVGs or general ZIP archives. Unsupported versions, invalid measurements or damaged archive data are rejected rather than guessed. See [design format](../../reference/design-format/) and [saving and exporting](../saving-and-exporting/).
 
-## An export failed
+## Why is a control or Apply disabled?
 
-Try saving JSON first so your work is safe. Then try the export again and check the displayed message. A PNG uses browser image rendering and the PDF uses a locally hosted library. No external export service is required.
+The editor requires a valid selection or explicit proposal before certain operations. Check the explanatory text in the inspector or dialog instead of repeatedly clicking a disabled control.
 
-For a reproducible bug, report the browser, the steps, the expected and observed result, and an optional nonprivate JSON example in [GitHub Issues](https://github.com/zevarix/arcade-builders/issues). Do not upload personal artwork or private project data without deciding you are comfortable sharing it publicly.
+| Situation | What to check |
+| --- | --- |
+| No component selected | Choose or add a control. Single-control editing is hidden during temporary multi-selection. |
+| Layout unavailable | Choose a group with a supported number of action buttons. Auxiliaries and joysticks do not count. |
+| Layout or reset Apply disabled | Choose a preset or starting point explicitly, then resolve reported conflicts. |
+| Transform unavailable | Choose a named group or temporary selection; select all members of affected named groups. Align needs two independent objects, distribute needs three. |
+| Recess editing unavailable | A known through-opening is required. |
+| Connect pockets unavailable | Open Underside clearance; at least two measured recesses or pockets are required. |
+| Single-sheet print unavailable | Choose larger paper, orientation or tiled sheets. The design will not be shrunk. |
+| Undo or Redo disabled | There is no edit in that direction in the current session. |
+
+A layout supporting eight action buttons does not necessarily support five, six or seven. See [groups and layouts](../groups-and-layouts/) for counts and selection rules. Invalid numeric entries, unsupported geometry and conflicts may also prevent Apply. The status above the drawing describes constrained moves; the separate warning area identifies modeled geometry problems.
+
+## A component does not fit, or the hole looks wrong
+
+The visible diameter and the mounting hole are different measurements. A generic button starts with an illustrative 28.575 mm (1.125 in) hole, not a manufacturer-specified 30 mm bore. Choose a documented reference where available or enter the measured opening and visible envelope separately. Reference warnings identify missing evidence, modified dimensions and documented thickness limits; an unchanged reference still does not guarantee fit.
+
+An unknown trackball or spinner opening is not a zero-size hole. Keep it unknown until measured; drilling exports omit it. Check retaining nuts, clips, the complete material stack, mounting plate, wiring and actual control movement. Optional clearance allowances add advisory checks, not guaranteed safe distances. See [components](../components/) and [panel and mounting](../../build/panel-and-mounting/).
+
+## I cannot see or move the right control
+
+Change **Units** to switch inches and millimeters, rather than converting saved values manually. Use [Zoom & pan](../workspace/#zoom-and-pan-the-workspace) to reveal a small or clipped control; **Fit view** restores the whole panel. Exit Pan mode before dragging components. Exact X/Y fields are available in Selected component; the inspector follows the active selection.
+
+A group moves as a unit. A temporary selection containing only part of a named group cannot move together until the complete group is selected. Use the component list or the canvas selection to identify the controls. Removing a component does not automatically remove its group or its owned pocket.
+
+### Keyboard and touch
+
+Open **Keyboard shortcuts** in the drawing toolbar for the verified key reference. Use **Focus on canvas** and F2 (or **Edit selected**) to switch between the control and its inspector. The [keyboard-only walkthrough](../components/#keyboard-only-editing) explains the sequence, including movement and history shortcuts. Text fields and open dialogs retain their own native keyboard behavior.
+
+On a narrow screen the inspector is below the drawing. Use the component list, disclosure headings and exact numeric fields rather than relying on small drag targets. **Multi-select** enables tap selection; **Group selection** makes permanent membership explicit. Use the four Pan direction buttons for touch navigation. Direct touch-swipe panning and touch group dragging are not qualified; use the documented alternatives. A pointer or keyboard can move a complete temporary selection.
+
+Automated Chromium, Firefox and WebKit checks and mobile viewport tests exercise these workflows. These are not full screen-reader or physical-device qualification, nor a claim of WCAG conformance. Report barriers through the [accessibility issue form](https://github.com/zevarix/arcade-builders/issues/new?template=accessibility.yml).
+
+## I want to start over
+
+Use **Reset**, then explicitly choose Restore default example or Start with blank panel. Both replace the working draft; the blank choice preserves its panel dimensions and finish while clearing title, controls, groups, pockets and artwork. Save a named revision or portable backup first. Cancel preserves the design, and session Undo can reverse an applied reset. Reset does not delete named revisions or stored image bytes. See [reset and blank workspace](../workspace/#reset-or-start-a-blank-workspace).
+
+## An export failed or the artwork is missing
+
+Read the export status. Keep a JSON backup before troubleshooting. A local image referenced in JSON or a share link is not included in that file; missing or invalid artwork blocks complete appearance exports and ZIP backups. Relink the exact image, deliberately replace it, or open a complete ZIP. The measured drilling and clearance views remain available without the artwork.
+
+PNG and PDF are produced locally, not by a remote export service. If a browser refuses a download, check its download settings and retry in a current supported browser after preserving your draft. A library download uses the selected revision, not the active workspace.
+
+## My printed drawing is the wrong size
+
+The ordinary PDF build plan is a scaled overview and numeric schedule. Use **Actual-size PDF** to select the intended paper size, margin and overlap. Print a test sheet at 100%, measure both axes of the calibration square and a longer known span, and correct the printer settings before assembling tiles or cutting. Read the [actual-size printing guide](../saving-and-exporting/#actual-size-pdf-home-printers-and-print-shops).
+
+Neither the paper template nor the drilling SVG is a cut-only machine program. Before handing a design to a shop, use [CNC and laser preparation](../../build/cnc-and-laser-preparation/) to review actual hardware, through and blind operations, stock, and compensation responsibility.
+
+## What's new?
+
+The live studio and handbook receive validated updates from the main branch. A live Pages update is not necessarily a versioned release. Published release notes and downloadable versioned artifacts, when available, belong in the [GitHub release history](https://github.com/zevarix/arcade-builders/releases). The [merged changes](https://github.com/zevarix/arcade-builders/pulls?q=is%3Apr+is%3Amerged) show engineering integration history, not a guarantee of live deployment. We do not duplicate release notes here.
+
+## Get help or report a problem
+
+Use [discussions](https://github.com/zevarix/arcade-builders/discussions) for questions about using the studio. For a reproducible bug, use the [issue forms](https://github.com/zevarix/arcade-builders/issues/new/choose) with the browser, steps, expected and observed result, and an optional nonprivate JSON example. See [sharing a design or build](../../start/share-your-build/) before posting. Do not upload private artwork, personal project data or credentials. Use the [private vulnerability reporting route](https://github.com/zevarix/arcade-builders/security/advisories/new) for suspected security vulnerabilities.
