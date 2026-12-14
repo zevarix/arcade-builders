@@ -1,3 +1,10 @@
+import {
+  applyGroupLayout,
+  groupLayoutSlots,
+  layoutDefaultSpacing,
+  supportsGroupLayout,
+  GROUP_LAYOUTS,
+} from './.build/editor/layout-model.mjs';
 import { artworkSvg } from './.build/editor/exports.mjs';
 import { diagonalBands } from './.build/editor/editor/panel-pattern-presets.mjs';
 import { planConnection, connectionSources } from './.build/editor/editor/pocket-connection.mjs';
@@ -43,11 +50,6 @@ import {
   setGroupMember,
   removeGroup,
   deletePart,
-  applyGroupLayout,
-  groupLayoutSlots,
-  layoutDefaultSpacing,
-  supportsGroupLayout,
-  GROUP_LAYOUTS,
   deckPlanningWarnings,
   faceScale,
   setButtonLegend,

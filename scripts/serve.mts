@@ -23,7 +23,7 @@ export function serve(port = 0): Promise<Server> {
       try {
         const path = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname);
         const modulePath =
-          ['/app.mjs', '/model.mjs', '/exports.mjs'].includes(path) ||
+          ['/app.mjs', '/model.mjs', '/exports.mjs', '/layout-model.mjs'].includes(path) ||
           /^\/(?:editor|hardware)\/[a-z-]+\.mjs$/.test(path)
             ? '/.build/editor' + path
             : path;

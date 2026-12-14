@@ -43,6 +43,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   const recessDialog = (await stat(join(output, 'editor/recess-dialog.mjs'))).size;
   const plateDialog = (await stat(join(output, 'editor/plate-dialog.mjs'))).size;
   const layoutDialog = (await stat(join(output, 'editor/layout-dialog.mjs'))).size;
+  const layoutModel = (await stat(join(output, 'layout-model.mjs'))).size;
   const mountDialog = (await stat(join(output, 'editor/mount-dialog.mjs'))).size;
   const shareCodec = (await stat(join(output, 'editor/share-codec.mjs'))).size;
   const shareDialog = (await stat(join(output, 'editor/share-dialog.mjs'))).size;
@@ -74,6 +75,9 @@ export async function checkAssetBudget(output: string): Promise<void> {
         plateDialogLimit: 16 * 1024,
         layoutDialogBytes: layoutDialog,
         layoutDialogLimit: 16 * 1024,
+        layoutModelBytes: layoutModel,
+        layoutWorkflowBytes: layoutDialog + layoutModel,
+        layoutWorkflowLimit: 24 * 1024,
         mountDialogBytes: mountDialog,
         mountDialogLimit: 16 * 1024,
         shareCodecBytes: shareCodec,

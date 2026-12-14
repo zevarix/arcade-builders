@@ -29,7 +29,7 @@ for (const asset of assets) {
   await mkdir(dirname(destination), { recursive: true });
   await cp(resolve(root, asset), destination);
 }
-for (const module of ['app.mjs', 'model.mjs', 'exports.mjs'])
+for (const module of ['app.mjs', 'model.mjs', 'exports.mjs', 'layout-model.mjs'])
   await cp(resolve(root, '.build/editor', module), resolve(output, module));
 await mkdir(resolve(output, 'editor'));
 for (const module of [
