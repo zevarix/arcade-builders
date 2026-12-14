@@ -1,0 +1,83 @@
+name: CAD interchange qualification
+on:
+  pull_request:
+    paths:
+      - 'editor/dxf-model.mts'
+      - 'model.mts'
+      - 'decal-model.mts'
+      - 'hardware/**'
+      - 'dxf.test.mts'
+      - 'tests/dxf-fixture.mts'
+      - 'scripts/dxf-qualification-fixtures.mts'
+      - 'scripts/qualify-dxf.py'
+      - 'scripts/qualify-freecad.FCMacro'
+      - 'package-lock.json'
+      - '.github/workflows/cad-qualification.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cad-qualification-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  dxf:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+      - run: npm ci
+      - run: npm run build:editor
+      - run: node --test dxf.test.mts
+      - run: node scripts/dxf-qualification-fixtures.mts "$RUNNER_TEMP/dxf-fixtures"
+      - name: Install isolated-runner LibreCAD
+        run: |
+          # Use only signed Ubuntu sources; unrelated runner repositories
+          # must not block installation of a distro package.
+          test -r /etc/apt/sources.list.d/ubuntu.sources
+          apt_sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
+          sudo apt-get "${apt_sources[@]}" update
+          sudo apt-get "${apt_sources[@]}" install --yes --no-install-recommends librecad=2.2.0.2-1build3
+          dpkg-query -W librecad
+      - name: Independent parser and CAD consumers
+        run: |
+          python3 -m venv "$RUNNER_TEMP/dxf-venv"
+          "$RUNNER_TEMP/dxf-venv/bin/python" -m pip --disable-pip-version-check install --no-cache-dir ezdxf==1.4.4 cadquery==2.8.0 pymupdf==1.26.7
+          "$RUNNER_TEMP/dxf-venv/bin/python" scripts/qualify-dxf.py "$RUNNER_TEMP/dxf-fixtures" --cadquery --librecad "$(command -v librecad)"
+  freecad:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+      - run: npm ci
+      - run: npm run build:editor
+      - run: node scripts/dxf-qualification-fixtures.mts "$RUNNER_TEMP/dxf-fixtures"
+      - name: Download pinned FreeCAD and verify publisher digest
+        run: |
+          mkdir "$RUNNER_TEMP/freecad"
+          cd "$RUNNER_TEMP/freecad"
+          curl --fail --location --retry 3 --output FreeCAD.AppImage https://github.com/FreeCAD/FreeCAD/releases/download/26.3/FreeCAD_26.3-Linux-x86_64.AppImage
+          echo "e2028091b1e4168ce75f62f49e9a6694932f7865911a712efed1368ee96c39b2  FreeCAD.AppImage" | sha256sum --check
+          chmod +x FreeCAD.AppImage
+          ./FreeCAD.AppImage --appimage-extract > extract.log
+      - name: Independent FreeCAD native DXF import
+        run: |
+          export DXF_FIXTURES="$RUNNER_TEMP/dxf-fixtures"
+          export DXF_QUALIFICATION_SCRIPT="$GITHUB_WORKSPACE/scripts/qualify-dxf.py"
+          export DXF_FREECAD_RESULT="$RUNNER_TEMP/freecad-result.txt"
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/freecad/config"
+          export XDG_DATA_HOME="$RUNNER_TEMP/freecad/data"
+          export XDG_CACHE_HOME="$RUNNER_TEMP/freecad/cache"
+          timeout 180 xvfb-run -a "$RUNNER_TEMP/freecad/squashfs-root/AppRun" "$GITHUB_WORKSPACE/scripts/qualify-freecad.FCMacro"
+          test "$(cat "$DXF_FREECAD_RESULT")" = "PASS 14"

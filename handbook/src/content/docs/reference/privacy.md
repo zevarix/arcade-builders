@@ -9,7 +9,7 @@ Arcade Builders is a free, open-source controller layout editor and arcade-build
 
 ## Your designs
 
-The editor saves the active design and appearance preferences in your browser's local storage. The application does not send designs, imported JSON, component coordinates or exported plans to a server. Downloads are generated on your device. Use **Save JSON** for portable backups. Clearing browser data for this site removes its local saves.
+The editor saves the active design and appearance preferences in your browser's local storage. The application does not send designs, imported JSON, component coordinates or exported plans to a server. Downloads are generated on your device. Named revisions and recovery snapshots in Projects use a separate local IndexedDB store; normalized image assets are also stored locally in IndexedDB. Use **Save JSON** for portable geometry and **Export archive** for a complete image-backed design. Clearing site data may remove drafts, revisions and artwork together. See [saving and exporting](../../studio/saving-and-exporting/).
 
 The handbook stores reading preferences locally. Its search index is served with the site and searches in the browser.
 

@@ -13,7 +13,7 @@ The studio is the working surface where you design the controller's top panel. I
 - The layout area displays the panel and its controls. **Appearance** shows colors; **Hole centers** shows the planned circular openings; **Underside clearance** shows measured rectangular projections, thickness/recess advisories and possible conflicts.
 - The toolbar switches inches and millimeters, sets grid snapping and toggles the one-inch reference grid. Edit feedback above the drawing explains invalid input and constrained moves without replacing the separate geometry warnings.
 - The right inspector (below the drawing on narrow screens) has independently collapsible Enclosure, Components, Arrangement and Selected component sections. Select their headers to expand or collapse them; the browser remembers your choices. Enclosure and Arrangement start collapsed, while Components and Selected component start open. Face and rim colors are at the top of the selected component section. Selecting a different control or adding one opens that section.
-- The project actions open or save JSON and export drawings and plans.
+- The project actions open JSON or ZIP, save named projects and revisions, and export drawings and plans. **Help** in the studio navigation opens [troubleshooting](../troubleshooting/), including touch alternatives, disabled controls and recovery.
 
 ## Zoom and pan the workspace
 
