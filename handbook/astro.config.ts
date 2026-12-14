@@ -55,6 +55,7 @@ export default defineConfig({
           items: [
             { label: 'Handbook home', slug: 'index' },
             { label: 'Your first project', slug: 'start/first-project' },
+            { label: 'Share a design or build', slug: 'start/share-your-build' },
           ],
         },
         { label: 'Using the studio', items: [{ autogenerate: { directory: 'studio' } }] },
