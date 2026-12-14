@@ -2,7 +2,7 @@
 title: "Example: a first portable stick"
 description: "A staged, illustrative build and verification checklist."
 sidebar:
-  order: 8
+  order: 9
 ---
 
 This is an original example plan for one portable six-button controller, not a verified product blueprint. Start with an 18 × 12 inch top-panel concept and a nominal 3/4 inch material. The final dimensions depend on your chosen hardware, actual plywood thickness and joinery.
