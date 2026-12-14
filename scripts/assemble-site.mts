@@ -69,6 +69,7 @@ for (const module of [
   'clearance-dialog.mjs',
   'shortcut-help.mjs',
   'selection-group-dialog.mjs',
+  'viewport.mjs',
   'artwork-colors.mjs',
   'panel-pattern-presets.mjs',
   'inspector.mjs',

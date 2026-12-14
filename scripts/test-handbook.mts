@@ -156,6 +156,20 @@ void test('combined Pages build has working handbook navigation, local assets an
     await selectionDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     await selectionDialog.waitFor({ state: 'detached' });
     await page.locator('#multi-select').click();
+    await page.locator('#viewport-tools').click();
+    await page.locator('#viewport-controls').waitFor();
+    const fitted = await page.locator('#layout').getAttribute('viewBox');
+    await page.locator('#zoom-in').click();
+    assert.equal(await page.locator('#zoom-level').innerText(), '200%');
+    await page.locator('#viewport-guides').check();
+    assert.equal(await page.locator('#layout [data-viewport-guides]').count(), 1);
+    await page.locator('#viewport-guides').uncheck();
+    await page.locator('#fit-view').click();
+    assert.equal(await page.locator('#layout').getAttribute('viewBox'), fitted);
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')),
+      priorPresetWorkspace,
+    );
     await page.locator('#keyboard-shortcuts').click();
     const shortcutHelp = page.locator('#shortcuts-dialog');
     await shortcutHelp.waitFor();

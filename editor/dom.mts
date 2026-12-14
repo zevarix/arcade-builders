@@ -24,21 +24,8 @@ const registry = [
   ],
   [
     HTMLButtonElement,
-    'import save export export-png export-pdf export-archive share-design share-copy share-accept share-close keyboard-shortcuts multi-select group-selection undo redo reset',
+    'import save export export-png export-pdf export-archive share-design share-copy share-accept share-close keyboard-shortcuts viewport-tools multi-select group-selection undo redo reset empty-add-stick empty-add-button empty-open canvas-remove add-stick add-button add-aux add-compact-aux add-trackball add-spinner list-focus-canvas inspector-focus-canvas edit-selected panel-artwork panel-decals panel-image planning-clearances console-presets new-group group-layout duplicate-group duplicate-group-apply ungroup mount-edit mount-add-through mount-add-blind mount-add-through-slot mount-add-blind-slot mount-apply connect-pockets connect-apply panel-pockets group-pocket panel-pocket-apply panel-pocket-remove plate-edit plate-clear plate-apply recess-edit recess-clear recess-apply underside-edit underside-clear underside-apply hardware-choose hardware-clear hardware-apply duplicate remove layout-apply',
   ],
-  [
-    HTMLButtonElement,
-    'empty-add-stick empty-add-button empty-open canvas-remove add-stick add-button add-aux add-compact-aux add-trackball add-spinner list-focus-canvas inspector-focus-canvas edit-selected panel-artwork panel-decals panel-image',
-  ],
-  [
-    HTMLButtonElement,
-    'planning-clearances console-presets new-group group-layout duplicate-group duplicate-group-apply ungroup mount-edit mount-add-through mount-add-blind mount-add-through-slot mount-add-blind-slot mount-apply connect-pockets connect-apply panel-pockets',
-  ],
-  [
-    HTMLButtonElement,
-    'group-pocket panel-pocket-apply panel-pocket-remove plate-edit plate-clear plate-apply recess-edit recess-clear recess-apply underside-edit underside-clear underside-apply hardware-choose hardware-clear hardware-apply duplicate',
-  ],
-  [HTMLButtonElement, 'remove layout-apply'],
   [
     HTMLDialogElement,
     'share-dialog group-duplicate-dialog mount-dialog connect-dialog panel-pocket-dialog plate-dialog recess-dialog underside-dialog hardware-dialog layout-dialog',
@@ -46,28 +33,12 @@ const registry = [
   [HTMLHeadingElement, 'share-heading'],
   [
     HTMLParagraphElement,
-    'share-info share-message save-state export-state image-state group-empty duplicate-group-context duplicate-group-label-summary duplicate-group-feedback group-layout-hint mount-summary mount-context mount-feedback connect-units connect-feedback panel-pocket-units',
-  ],
-  [
-    HTMLParagraphElement,
-    'panel-pocket-feedback plate-summary plate-context plate-feedback recess-summary recess-context recess-feedback underside-summary underside-context underside-feedback part-group deck-notice hardware-current hardware-notes hardware-context hardware-evidence-note',
-  ],
-  [
-    HTMLParagraphElement,
-    'hardware-unresolved hardware-feedback legend-caption layout-context layout-description layout-reference layout-feedback status',
+    'share-info share-message save-state export-state image-state group-empty duplicate-group-context duplicate-group-label-summary duplicate-group-feedback group-layout-hint mount-summary mount-context mount-feedback connect-units connect-feedback panel-pocket-units panel-pocket-feedback plate-summary plate-context plate-feedback recess-summary recess-context recess-feedback underside-summary underside-context underside-feedback part-group deck-notice hardware-current hardware-notes hardware-context hardware-evidence-note hardware-unresolved hardware-feedback legend-caption layout-context layout-description layout-reference layout-feedback status',
   ],
   [HTMLLabelElement, 'share-link-field legend-text-field'],
   [
     HTMLInputElement,
-    'share-link file design-title grid width depth thickness radius wood trim group-name duplicate-group-name duplicate-group-x duplicate-group-y duplicate-group-rename connect-radius',
-  ],
-  [
-    HTMLInputElement,
-    'panel-pocket-name panel-pocket-x panel-pocket-y panel-pocket-width panel-pocket-height panel-pocket-radius panel-pocket-depth plate-width plate-depth plate-offsetX plate-offsetY plate-angle plate-thickness recess-diameter recess-depth recess-x',
-  ],
-  [
-    HTMLInputElement,
-    'recess-y underside-width underside-depth underside-x underside-y underside-height part-name part-x part-y part-diameter part-hole part-color part-rim legend-text layout-horizontal layout-vertical',
+    'share-link file design-title grid width depth thickness radius wood trim group-name duplicate-group-name duplicate-group-x duplicate-group-y duplicate-group-rename connect-radius panel-pocket-name panel-pocket-x panel-pocket-y panel-pocket-width panel-pocket-height panel-pocket-radius panel-pocket-depth plate-width plate-depth plate-offsetX plate-offsetY plate-angle plate-thickness recess-diameter recess-depth recess-x recess-y underside-width underside-depth underside-x underside-y underside-height part-name part-x part-y part-diameter part-hole part-color part-rim legend-text layout-horizontal layout-vertical',
   ],
   [
     SVGSVGElement,

@@ -50,3 +50,7 @@ The shared console preset generator defines the original Xbox Series X|S, PlaySt
 ## Planning clearance allowances
 
 Version eleven adds optional design-local surface and measured underside gap/edge checks, with explicit null (disabled) and zero (contact/overlap check). The measured circle/rectangle/rotated-plate projections and rounded outline remain authoritative. These checks are advisory only and never alter geometry, infer missing hardware envelopes, or qualify physical fit.
+
+## Workspace navigation
+
+The on-demand viewport controller provides fit-relative zoom, bounded pan, measured rulers and panel center guides. It is transient presentation state, independent of canonical inches, history, group membership and portable designs. Alignment and distribution are separate measured edits.
