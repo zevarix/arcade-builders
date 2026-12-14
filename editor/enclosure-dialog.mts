@@ -1,0 +1,490 @@
+import { normalizeDesign } from '../model.mjs';
+import type { Design } from '../model.mjs';
+import { $, errorMessage, units } from './dom.mjs';
+import {
+  createEnclosure,
+  parseEnclosure,
+  rebindEnclosure,
+  serializeEnclosure,
+} from './enclosure-model.mjs';
+import type { EnclosureDocument } from './enclosure-model.mjs';
+import { deriveEnclosureGeometry } from './enclosure-geometry.mjs';
+import { enclosureDraftStore } from './enclosure-storage.mjs';
+import type { EnclosureDraftState } from './enclosure-storage.mjs';
+import { createEnclosureFields } from './enclosure-fields.mjs';
+import { createEnclosurePreview, describeEnclosure } from './enclosure-preview.mjs';
+
+const HISTORY_LIMIT = 12;
+const MAX_IMPORT = 2 * 1024 * 1024;
+const equal = (a: EnclosureDocument, b: EnclosureDocument): boolean =>
+  JSON.stringify(a) === JSON.stringify(b);
+type Download = (content: Blob | BlobPart, type: string, name: string) => void;
+
+function newDraft(source: Design): Promise<EnclosureDocument> {
+  return createEnclosure(
+    {
+      id: crypto.randomUUID(),
+      label: 'New enclosure',
+      mountingMode: 'portable',
+      accessStrategy: 'unknown',
+      datumLabel: 'Rigid bottom or support datum',
+      body: { kind: 'unknown' },
+      pose: null,
+    },
+    source,
+  );
+}
+
+export async function openEnclosureDialog(
+  getDesign: () => Design,
+  download: Download,
+): Promise<void> {
+  if (document.querySelector('dialog[open]')) return;
+  const source = getDesign(),
+    sourceDesign = normalizeDesign(source),
+    unit = units();
+  let saved: EnclosureDraftState | null = null,
+    storageError = '';
+  try {
+    saved = await enclosureDraftStore.read();
+  } catch (error) {
+    storageError = errorMessage(error);
+  }
+  const fresh = await newDraft(sourceDesign);
+  if (document.querySelector('dialog[open]') || getDesign() !== source) return;
+  let working = saved?.active ?? fresh,
+    baseline = working,
+    pending = false,
+    busy = false;
+  const past: EnclosureDocument[] = [],
+    future: EnclosureDocument[] = [];
+  const dialog = document.createElement('dialog');
+  dialog.id = 'enclosure-planner';
+  dialog.setAttribute('aria-labelledby', 'enclosure-heading');
+  const heading = document.createElement('h1');
+  heading.id = 'enclosure-heading';
+  heading.textContent = 'Enclosure planner';
+  heading.tabIndex = -1;
+  const intro = document.createElement('p');
+  intro.className = 'group-hint';
+  intro.textContent =
+    'Plan a separate measured enclosure around a frozen controller snapshot. Measurements are entered in ' +
+    unit +
+    '; saved geometry is in inches. No automatic cuts or physical fit qualification.';
+  const sourceText = document.createElement('p');
+  sourceText.id = 'enclosure-source';
+  sourceText.className = 'enclosure-source group-hint';
+  const stateText = document.createElement('p');
+  stateText.id = 'enclosure-state';
+  stateText.className = 'group-hint';
+  stateText.setAttribute('aria-live', 'polite');
+  const status = document.createElement('p');
+  status.id = 'enclosure-status';
+  status.className = 'layout-feedback';
+  status.setAttribute('role', 'status');
+  const fields = createEnclosureFields(unit, () => {
+    pending = true;
+    message(
+      'Measurements changed. Preview or revert before saving, exporting or switching drafts.',
+    );
+    sync();
+  });
+  const preview = createEnclosurePreview();
+  const summary = document.createElement('p');
+  summary.id = 'enclosure-summary';
+  summary.className = 'group-hint';
+  const checks = document.createElement('ul');
+  checks.id = 'enclosure-checks';
+  checks.className = 'enclosure-checks';
+  const legend = document.createElement('p');
+  legend.className = 'group-hint';
+  legend.textContent =
+    'Solid: body and panel face; long dash: slab bounds; short dash: measured usable interior; crosses: reference control centers. Top and underside keep X right and Y toward the player. Front and side keep Z up. Rounded contours and installed hardware are not shown.';
+  function actions(): HTMLDivElement {
+    const row = document.createElement('div');
+    row.className = 'actions layout-dialog-actions';
+    return row;
+  }
+  function button(
+    row: HTMLElement,
+    id: string,
+    label: string,
+    fn: () => void,
+    primary = false,
+  ): HTMLButtonElement {
+    const b = document.createElement('button');
+    b.id = 'enclosure-' + id;
+    b.type = 'button';
+    b.textContent = label;
+    if (primary) b.className = 'primary';
+    b.addEventListener('click', fn);
+    row.append(b);
+    return b;
+  }
+  function message(text: string, problem = false): void {
+    status.textContent = text;
+    status.classList.toggle('problem', problem);
+  }
+  function unsaved(): boolean {
+    return pending || !equal(working, baseline);
+  }
+  function allowDiscard(): boolean {
+    return (
+      !unsaved() ||
+      confirm(
+        'Discard unsaved enclosure edits? Your saved enclosure and recovery snapshots will remain unchanged.',
+      )
+    );
+  }
+  async function run(fn: () => Promise<void>): Promise<void> {
+    if (busy) return;
+    busy = true;
+    sync();
+    try {
+      await fn();
+    } catch (error) {
+      message(errorMessage(error), true);
+    } finally {
+      busy = false;
+      sync();
+    }
+  }
+  function remember(next: EnclosureDocument): void {
+    if (!equal(next, working)) {
+      past.push(working);
+      if (past.length > HISTORY_LIMIT) past.shift();
+      future.length = 0;
+      working = next;
+    }
+    pending = false;
+    render();
+  }
+  function moveHistory(from: EnclosureDocument[], to: EnclosureDocument[]): void {
+    const next = from.pop();
+    if (!next) return;
+    to.push(working);
+    working = next;
+    pending = false;
+    render();
+    message('Session history updated. Save to persist.');
+  }
+  const sourceActions = actions();
+  const freshButton = button(
+    sourceActions,
+    'new',
+    'New from controller',
+    () =>
+      void run(async () => {
+        remember(await newDraft(sourceDesign));
+        message('New enclosure from the current controller. Existing saved data is unchanged.');
+      }),
+  );
+  const rebindButton = button(
+    sourceActions,
+    'rebind',
+    'Rebind to current controller',
+    () =>
+      void run(async () => {
+        const next = await rebindEnclosure(working, sourceDesign);
+        const old = working.source.design.panel,
+          n = next.source.design.panel;
+        if (
+          !confirm(
+            'Replace the frozen panel snapshot? ' +
+              old.width +
+              ' × ' +
+              old.depth +
+              ' in → ' +
+              n.width +
+              ' × ' +
+              n.depth +
+              ' in. Case and pose remain unchanged; review the new checks.',
+          )
+        )
+          return;
+        remember(next);
+        message('Controller snapshot rebound. Review the new projections before saving.');
+      }),
+  );
+  const inputActions = actions();
+  const applyButton = button(
+    inputActions,
+    'preview',
+    'Preview measurements',
+    () =>
+      void run(async () => {
+        remember(await createEnclosure(fields.read(working.id), working.source.design));
+        message('Measurement preview updated. Save enclosure to persist.');
+      }),
+    true,
+  );
+  const revertButton = button(inputActions, 'revert', 'Revert fields', () => {
+    pending = false;
+    fields.render(working);
+    message('Unpreviewed measurements reverted.');
+    sync();
+  });
+  const undoButton = button(inputActions, 'undo', 'Undo', () => moveHistory(past, future));
+  const redoButton = button(inputActions, 'redo', 'Redo', () => moveHistory(future, past));
+  const recoveryHeading = document.createElement('h2');
+  recoveryHeading.textContent = 'Saved draft and recovery';
+  const recoveryLabel = document.createElement('label');
+  recoveryLabel.className = 'layout-field';
+  const recovery = document.createElement('select');
+  recovery.id = 'enclosure-recovery';
+  recoveryLabel.append('Previous saved enclosure', recovery);
+  recovery.addEventListener('change', sync);
+  const recoveryActions = actions();
+  const restoreButton = button(recoveryActions, 'restore', 'Preview recovery', () => {
+    const entry = saved?.recovery.find((r) => String(r.id) === recovery.value);
+    if (entry) {
+      remember(entry.document);
+      message('Recovery preview loaded. Save enclosure to make it the saved draft.');
+    }
+  });
+  const discardButton = button(
+    recoveryActions,
+    'discard',
+    'Discard recovery',
+    () =>
+      void run(async () => {
+        const entry = saved?.recovery.find((r) => String(r.id) === recovery.value);
+        if (
+          !saved ||
+          !entry ||
+          !confirm(
+            'Permanently discard this recovery snapshot: ' +
+              entry.document.label +
+              '? Export it first if needed.',
+          )
+        )
+          return;
+        saved = await enclosureDraftStore.discard(saved.generation, entry.id);
+        renderRecovery();
+        message('Selected recovery snapshot discarded.');
+      }),
+  );
+  const reloadButton = button(
+    recoveryActions,
+    'reload',
+    'Reload saved enclosure',
+    () =>
+      void run(async () => {
+        if (!allowDiscard()) return;
+        try {
+          saved = await enclosureDraftStore.read();
+          storageError = '';
+        } catch (error) {
+          saved = null;
+          storageError = errorMessage(error);
+          throw error;
+        }
+        working = saved.active ?? fresh;
+        baseline = working;
+        past.length = future.length = 0;
+        pending = false;
+        render();
+        message('Reloaded the saved enclosure.');
+      }),
+  );
+  const files = document.createElement('label');
+  files.className = 'layout-field';
+  const file = document.createElement('input');
+  file.type = 'file';
+  file.id = 'enclosure-import';
+  file.accept = '.json,application/json';
+  files.append('Import enclosure JSON (preview only)', file);
+  file.addEventListener(
+    'change',
+    () =>
+      void run(async () => {
+        const selected = file.files?.[0];
+        if (!selected) return;
+        try {
+          if (selected.size > MAX_IMPORT) throw Error('Enclosure JSON exceeds the 2 MiB limit.');
+          const imported = await parseEnclosure(
+            new TextDecoder('utf-8', { fatal: true }).decode(await selected.arrayBuffer()),
+          );
+          remember(imported);
+          message(
+            'Imported enclosure preview. Save to replace the saved draft; prior saved data is retained in recovery.',
+          );
+        } finally {
+          file.value = '';
+        }
+      }),
+  );
+  const finalActions = actions();
+  const exportButton = button(
+    finalActions,
+    'export',
+    'Export enclosure JSON',
+    () =>
+      void run(async () => {
+        if (
+          working.source.design.panelImage &&
+          !confirm(
+            'Export reference-only assembly JSON? Local artwork bytes are not included. Keep the controller ZIP for a complete artwork backup.',
+          )
+        )
+          return;
+        download(
+          await serializeEnclosure(working),
+          'application/json',
+          working.id + '.enclosure.json',
+        );
+        message('Enclosure JSON exported. The controller file is unchanged.');
+      }),
+  );
+  const saveButton = button(
+    finalActions,
+    'save',
+    'Save enclosure',
+    () =>
+      void run(async () => {
+        if (!saved) throw Error('Enclosure storage unavailable. Export JSON before closing.');
+        saved = await enclosureDraftStore.save(saved.generation, working);
+        baseline = working;
+        renderRecovery();
+        message('Saved enclosure on this device.');
+      }),
+    true,
+  );
+  function close(): void {
+    if (!busy && allowDiscard()) dialog.close();
+  }
+  const closeButton = button(finalActions, 'close', 'Close', close);
+  dialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    close();
+  });
+  dialog.addEventListener(
+    'close',
+    () => {
+      dialog.remove();
+      $('plan-enclosure').focus();
+    },
+    { once: true },
+  );
+
+  function renderRecovery(): void {
+    const selected = recovery.value;
+    recovery.replaceChildren(new Option('Select a recovery snapshot', ''));
+    for (const entry of saved?.recovery ?? [])
+      recovery.add(
+        new Option(entry.document.label + ' · saved generation ' + entry.id, String(entry.id)),
+      );
+    if (Array.from(recovery.options).some((option) => option.value === selected))
+      recovery.value = selected;
+  }
+  function sync(): void {
+    fields.disable(busy);
+    const locked = busy || pending;
+    applyButton.disabled = busy || !pending;
+    revertButton.disabled = busy || !pending;
+    undoButton.disabled = locked || past.length === 0;
+    redoButton.disabled = locked || future.length === 0;
+    freshButton.disabled = locked;
+    rebindButton.disabled = locked || working.source.sha256 === fresh.source.sha256;
+    file.disabled = locked;
+    exportButton.disabled = locked;
+    saveButton.disabled = locked || saved === null;
+    recovery.disabled = busy || !saved?.recovery.length;
+    restoreButton.disabled = locked || !recovery.value;
+    discardButton.disabled = locked || !saved || !recovery.value;
+    reloadButton.disabled = busy;
+    closeButton.disabled = busy;
+    stateText.textContent =
+      (saved === null
+        ? 'Local storage unavailable: ' + storageError + ' Export JSON to preserve edits.'
+        : saved.active
+          ? 'Saved draft available · generation ' +
+            saved.generation +
+            ' · ' +
+            saved.recovery.length +
+            ' recovery snapshots.'
+          : 'No saved enclosure yet.') +
+      (pending ? ' Unpreviewed measurements.' : unsaved() ? ' Unsaved preview.' : '');
+  }
+  function render(): void {
+    fields.render(working);
+    const panel = working.source.design;
+    const g = deriveEnclosureGeometry(working);
+    sourceText.textContent =
+      'Frozen controller: ' +
+      (panel.title ?? 'Untitled layout') +
+      ' · ' +
+      panel.panel.width +
+      ' × ' +
+      panel.panel.depth +
+      ' in · v' +
+      working.source.version +
+      ' · SHA-256 ' +
+      working.source.sha256 +
+      (working.source.sha256 !== fresh.source.sha256
+        ? ' · Current studio controller differs. Rebind is explicit.'
+        : '') +
+      (panel.panelImage ? ' · Local artwork reference only; image bytes are not included.' : '');
+    summary.textContent = describeEnclosure(working, g, unit);
+    preview.render(g);
+    checks.replaceChildren();
+    for (const [name, value] of [
+      ['Footprint', g.checks.footprint],
+      ['Mounting plane', g.checks.mountingPlane],
+      ['Supports', g.checks.supports],
+      ['Service access', g.checks.serviceAccess],
+    ] as const) {
+      const li = document.createElement('li');
+      li.textContent =
+        name +
+        ' — ' +
+        (value.status === 'meets-modeled-condition'
+          ? 'Modeled condition only'
+          : value.status === 'conflict'
+            ? 'Review conflict'
+            : 'Unknown') +
+        ': ' +
+        value.message;
+      checks.append(li);
+    }
+    const qualification = document.createElement('li');
+    qualification.textContent =
+      'Not qualified: no physical fit, hinge/latch, load or machining approval.';
+    checks.append(qualification);
+    renderRecovery();
+    sync();
+  }
+  const measurements = document.createElement('div');
+  measurements.className = 'enclosure-measurements';
+  measurements.append(fields.root, inputActions);
+  const projections = document.createElement('div');
+  projections.className = 'enclosure-projections';
+  projections.append(summary, preview.root, legend, checks);
+  const layout = document.createElement('div');
+  layout.className = 'enclosure-layout';
+  layout.append(measurements, projections);
+  dialog.append(
+    heading,
+    intro,
+    sourceText,
+    sourceActions,
+    layout,
+    recoveryHeading,
+    stateText,
+    recoveryLabel,
+    recoveryActions,
+    files,
+    status,
+    finalActions,
+  );
+  $('workspace').append(dialog);
+  render();
+  message(
+    storageError
+      ? 'Storage unavailable. Preview and export are available; saved records will not be overwritten.'
+      : 'Preview dimensions before saving.',
+    Boolean(storageError),
+  );
+  dialog.showModal();
+  heading.focus();
+}

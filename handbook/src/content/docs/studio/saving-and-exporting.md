@@ -94,3 +94,15 @@ Open the SVG in software that honors its physical dimensions. Disable fit-to-pag
 For CNC or laser preparation, read the [fabrication handoff guide](../../build/cnc-and-laser-preparation/). The drilling SVG contains review annotations and an inset stroked border; do not treat every path as a cut. Keep the authoritative JSON dimensions separate from cutter compensation in CAM.
 
 Export before cutting, after the final dry fit, and after changes made during assembly. Never let a printed drawing outrank a measured physical component.
+
+## Enclosure planner
+
+Choose **Plan enclosure** to open a separate measured assembly draft. It retains a frozen controller snapshot and its digest, rather than changing the editable controller panel. Existing controller JSON, ZIP archives, drilling geometry and project-library records are unchanged.
+
+Choose portable, dockable or fixed cabinet deck and the service-access strategy independently. Enter measured rectangular case dimensions, body-top elevations and panel placement relative to a named rigid datum. Unknown stock, interior and placement can remain unknown. **Preview measurements** validates the entries and updates top, front, side and underside-reference projections; **Revert fields** cancels unpreviewed entries. The case dimensions are independent of the panel's sloped depth and normal thickness. The views are conservative reference outlines, not machining drawings or an installed hardware model.
+
+**Save enclosure** explicitly commits the preview to an independent browser-local draft store. The outgoing saved draft is retained in recovery (up to 12 distinct snapshots and 8 MiB total). Preview a recovery record before choosing Save enclosure again; deliberately discard an identified recovery only when it is no longer needed. A stale tab, unavailable storage or full recovery store blocks writes rather than silently deleting work. Undo and Redo apply to the current dialog session. Closing without saving requires confirmation if there are unsaved changes.
+
+Use **Export enclosure JSON** for a portable assembly file, and the enclosure planner's own import field to preview it again. This is not a controller JSON or ZIP; image references do not include image bytes. Retain the original controller ZIP for a complete artwork backup. **Rebind to current controller** explicitly replaces the frozen source while preserving case dimensions and placement; review the new measurements before saving.
+
+The footprint and mounting-plane checks describe only nominal modeled conditions. Support contacts, installed controls, hinge/latch travel, wiring, tolerances and service clearance remain unqualified. The planner does not approve a cut, fit, strength or physical assembly.
