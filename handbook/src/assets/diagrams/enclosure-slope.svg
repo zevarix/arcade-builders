@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 410" role="img" aria-labelledby="title desc">
+<title id="title">Measured sloped panel, side reference</title>
+<desc id="desc">An illustrative 12-inch panel with a 1-inch front drop and 0.75-inch thickness normal to its plane. Its horizontal run is 11.9583 inches, independent of the 14-inch case depth. Case elevations are measured from the rigid bottom datum. The illustrated gap does not establish actual support.</desc>
+<defs>
+  <marker id="arrow" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0L7 3.5 0 7Z" fill="#35445a"/></marker>
+</defs>
+<rect width="620" height="410" rx="12" fill="#f5f7fa"/>
+<g font-family="Arial, sans-serif" fill="#203044" font-size="19">
+<text x="24" y="31" font-weight="bold" font-size="21">SLOPED PANEL • SIDE REFERENCE</text>
+<polygon points="82.000,266.000 502.000,266.000 502.000,176.000 82.000,146.000" fill="#dce3ec" stroke="#35445a" stroke-width="2" />
+<polygon points="112.000,116.000 470.748,146.000 468.873,168.422 110.125,138.422" fill="#94c2e9" stroke="#285985" stroke-width="2" />
+<path d="M50.000 266.000L548.000 266.000" stroke="#35445a" stroke-width="1.5" fill="none" stroke-dasharray="5 4"/>
+<path d="M112.000 113.000L112.000 306.000" stroke="#35445a" stroke-width="1.5" fill="none" stroke-dasharray="3 5" opacity=".55"/>
+<path d="M470.748 143.000L470.748 306.000" stroke="#35445a" stroke-width="1.5" fill="none" stroke-dasharray="3 5" opacity=".55"/>
+<path d="M112.000 116.000L113.667 96.070" stroke="#35445a" stroke-width="1.5" fill="none" />
+<path d="M470.748 146.000L472.414 126.070" stroke="#35445a" stroke-width="1.5" fill="none" />
+<path d="M113.667 96.070L472.414 126.070" stroke="#35445a" stroke-width="1.5" fill="none" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<text x="293.04" y="102.07" text-anchor="middle" transform="rotate(4.7802 293.041 102.070)" font-weight="bold">12 in along panel</text>
+<path d="M112.000 116.000L570.000 116.000" stroke="#35445a" stroke-width="1.5" fill="none" stroke-dasharray="4 4" opacity=".6"/>
+<path d="M470.748 146.000L570.000 146.000" stroke="#35445a" stroke-width="1.5" fill="none" stroke-dasharray="4 4" opacity=".6"/>
+<path d="M555.000 116.000L555.000 146.000" stroke="#35445a" stroke-width="1.5" fill="none" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<text x="573" y="136.0" font-size="17">1 in</text>
+<path d="M207.666 124.000L205.791 146.422" stroke="#35445a" stroke-width="1.5" fill="none" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<path d="M205.791 146.422L232.791 174.422" stroke="#35445a" stroke-width="1.5" fill="none" />
+<text x="235.8" y="181.4" font-size="17">0.75 in normal</text>
+<path d="M64.000 146.000L64.000 266.000" stroke="#35445a" stroke-width="1.5" fill="none" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<text x="52" y="209" text-anchor="middle" transform="rotate(-90 52 209)" font-size="17">4 in rear</text>
+<path d="M518.000 176.000L518.000 266.000" stroke="#35445a" stroke-width="1.5" fill="none" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<text x="535" y="222" text-anchor="middle" transform="rotate(-90 535 222)" font-size="17">3 in front</text>
+<text x="292" y="232" text-anchor="middle" font-weight="bold">Measured body</text>
+<path d="M112.000 298.000L470.748 298.000" stroke="#35445a" stroke-width="1.5" fill="none" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<text x="291.37" y="320" text-anchor="middle" font-weight="bold" font-size="18">11.9583 in horizontal run</text>
+<path d="M82.000 266.000L82.000 346.000" stroke="#35445a" stroke-width="1.5" fill="none" />
+<path d="M502.000 266.000L502.000 346.000" stroke="#35445a" stroke-width="1.5" fill="none" />
+<path d="M82.000 344.000L502.000 344.000" stroke="#35445a" stroke-width="1.5" fill="none" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<text x="292" y="367" text-anchor="middle" font-weight="bold" font-size="18">14 in independent body depth</text>
+<text x="24" y="393" font-size="16">Z = 0: rigid bottom datum</text>
+<text x="596" y="393" font-size="16" text-anchor="end">Not a fit check</text>
+</g>
+</svg>

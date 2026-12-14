@@ -11,7 +11,15 @@ A top panel has at least three distinct geometric problems: the holes through th
 
 ## Measure the complete stack
 
-Include the wood, metal, artwork, acrylic and any adhesive layers. The sum is the effective thickness the hardware must clamp around. Obtain the actual fastener and retaining nut or clip, and check that it has sufficient engagement.
+Include the wood, metal, artwork, acrylic and any adhesive layers. The sum of a known, contiguous, full-coverage parallel stack is its **nominal total thickness**, not necessarily the local thickness between the hardware's actual retaining surfaces. Confirm which layer the existing panel thickness represents, obtain the actual fastener and retaining nut or clip, and measure their engagement.
+
+![Measured layer section distinguishing nominal total thickness and a recessed local clamp path](../../../assets/diagrams/enclosure-layer-section.svg)
+
+For example, a 0.75-inch structural slab, 0.0625-inch metal layer and 0.125-inch clear cover give a nominal 0.9375-inch stack. A 0.25-inch underside recess leaves 0.50 inch of that slab. The local clamp thickness is 0.6875 inch **only if** both additional layers cover that measured region and the retaining surfaces engage the complete local stack. This example omits adhesive and does not establish a safe remaining web, sufficient thread engagement or a fit.
+
+Do not assume that a blind recess in the original slab removes material from other layers. Partial coverage, unknown thickness, conflicting cuts or unconfirmed retaining surfaces can make the local measurement unknown. Preserve the original slab and its machining datum.
+
+The enclosure planner currently models the single reference slab and measured case independently. A separate layered calculation is under development; layer editing and persistence are not yet exposed in the planner. See [enclosure planner](../../studio/saving-and-exporting/#enclosure-planner) for the supported workflow.
 
 A button nominally sized for a 30 mm opening may have a 36 mm retaining nut. Two 33 mm flanges spaced 34 mm apart appear to clear from above, but two 36 mm nuts will interfere by 2 mm if they occupy the same plane. This is an illustrative calculation, not a universal specification.
 

@@ -5,7 +5,7 @@ sidebar:
   order: 3
 ---
 
-A cabinet can use a fixed control deck, interchangeable panels, or independently portable USB controllers. Separate controllers are convenient when the goal is also to play at a desk or on a different device.
+A cabinet can use a fixed control deck, interchangeable panels, or independently portable USB controllers. Separate controllers are convenient when the goal is also to play at a desk or on a different device. The [enclosure planner](../../studio/saving-and-exporting/#enclosure-planner) describes an individual measured case or cabinet-provided support; docking retention and cabinet fit are not yet modeled.
 
 ## Define a mechanical interface
 
