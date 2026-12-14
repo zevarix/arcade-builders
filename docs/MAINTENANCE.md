@@ -28,6 +28,23 @@ The Validate workflow runs strict TypeScript, lint, formatting, tests and both h
 
 Actions references are pinned to verified upstream commit SHAs with readable version annotations. Dependabot may propose updates. Keep checkout credentials out of subsequent build commands. Use standard GitHub-hosted public-repository runners and narrowly scoped job permissions. Do not enable paid products, expose private runners, or grant write permissions to untrusted build code.
 
+## Search discovery notifications
+
+The custom-domain site assembler includes a deliberately public IndexNow
+ownership marker for arcade.builders, not for the GitHub project-path
+preview. After the reviewed artifact is deployed, place that exact assembled
+artifact in the ignored _site directory and run:
+
+    node scripts/notify-indexnow.mts / /docs/ /examples/
+
+Select only genuinely new or changed canonical sitemap routes. The tool
+verifies the live ownership marker and selected page bytes against the
+reviewed artifact, then sends one HTTPS POST. HTTP 200 acknowledges receipt;
+202 means key validation is pending. Neither establishes indexing. The
+tool never runs on ordinary builds or retries an uncertain notification.
+Record the result in the owning issue. Google sitemap submission remains
+separate. See the [official protocol](https://www.indexnow.org/documentation).
+
 ## Integration and recovery
 
 Keep squash-only integration and branch cleanup. Use the actual successful CI job names when establishing main protection, rather than guessing names. Require a pull request and successful validation; do not require an independent approval that a sole maintainer cannot obtain. No automatic merge or release authority.
