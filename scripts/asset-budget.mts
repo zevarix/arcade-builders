@@ -37,6 +37,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
   const artworkColors = (await stat(join(output, 'editor/artwork-colors.mjs'))).size;
   const imageAssets = (await stat(join(output, 'editor/image-assets.mjs'))).size;
   const imageDialog = (await stat(join(output, 'editor/panel-image-dialog.mjs'))).size;
+  const consolePresets = (await stat(join(output, 'editor/console-presets.mjs'))).size;
+  const consoleDialog = (await stat(join(output, 'editor/console-preset-dialog.mjs'))).size;
   const archiveImport = (await stat(join(output, 'editor/archive-import.mjs'))).size;
   const emojiPicker = (await stat(join(output, 'editor/emoji-picker.mjs'))).size;
   const emojiCatalog = (await stat(join(output, 'vendor/emoji-17.0.json'))).size;
@@ -88,6 +90,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
         imageAssetsLimit: 16 * 1024,
         imageDialogBytes: imageDialog,
         imageDialogLimit: 16 * 1024,
+        consolePresetsBytes: consolePresets,
+        consolePresetsLimit: 16 * 1024,
+        consoleDialogBytes: consoleDialog,
+        consoleDialogLimit: 16 * 1024,
         archiveImportBytes: archiveImport,
         archiveImportLimit: 12 * 1024,
         archiveBytes: archive,
@@ -129,6 +135,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(svgModel <= 24 * 1024, 'Lazy SVG model exceeds 24 KiB');
   assert.ok(imageAssets <= 16 * 1024, 'Lazy image assets exceed 16 KiB');
   assert.ok(imageDialog <= 16 * 1024, 'Lazy image dialog exceeds 16 KiB');
+  assert.ok(consolePresets <= 16 * 1024, 'Lazy console presets exceed 16 KiB');
+  assert.ok(consoleDialog <= 16 * 1024, 'Lazy console dialog exceeds 16 KiB');
   assert.ok(archiveImport <= 12 * 1024, 'Lazy archive import exceeds 12 KiB');
   assert.ok(archive <= 32 * 1024, 'Lazy archive module exceeds 32 KiB uncompressed');
   assert.ok(groupDuplicate <= 16 * 1024, 'Lazy group duplicate module exceeds 16 KiB uncompressed');

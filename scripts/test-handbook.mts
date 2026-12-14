@@ -144,6 +144,22 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.equal(adviceModule.status(), 200);
     const archiveModule = await page.request.get(origin + mount + '/editor/archive.mjs');
     assert.equal(archiveModule.status(), 200);
+    const priorPresetWorkspace = await page.evaluate(() =>
+      localStorage.getItem('arcade-planner/design-v1'),
+    );
+    await page.locator('#console-presets').click();
+    const consoleDialog = page.locator('#console-preset-dialog');
+    await consoleDialog.waitFor();
+    await consoleDialog.locator('#console-platform').selectOption('xbox');
+    await consoleDialog.locator('#console-players').selectOption('2');
+    assert.match(await consoleDialog.locator('[data-console-summary]').innerText(), /30 controls/);
+    assert.equal(await consoleDialog.locator('#console-apply').isEnabled(), true);
+    await consoleDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await consoleDialog.waitFor({ state: 'detached' });
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')),
+      priorPresetWorkspace,
+    );
     await page.locator('#panel-decals').click();
     const decalsDialog = page.locator('#panel-decal-dialog');
     await decalsDialog.waitFor();

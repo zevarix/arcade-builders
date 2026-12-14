@@ -400,6 +400,32 @@ $('panel-image').addEventListener('click', () => {
       }),
     );
 });
+$('console-presets').addEventListener('click', () => {
+  void import('./editor/console-preset-dialog.mjs')
+    .then(({ openConsolePresetDialog }) =>
+      openConsolePresetDialog({
+        getDesign: () => design,
+        commit: (next, replace) => {
+          if (replace) {
+            selected = next.parts[0]?.id ?? null;
+            activeGroup = next.groups[0]?.id ?? null;
+          }
+          commit(
+            next,
+            replace
+              ? 'Console starter applied. Undo is available.'
+              : 'Console group preset applied. Undo is available.',
+          );
+        },
+        safe,
+      }),
+    )
+    .catch((error: unknown) =>
+      safe(() => {
+        throw error;
+      }),
+    );
+});
 $('group-list').addEventListener('change', () => {
   activeGroup = $('group-list').value || null;
   groupFields();

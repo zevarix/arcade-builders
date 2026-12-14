@@ -5,19 +5,22 @@ import { fileURLToPath } from 'node:url';
 import { format } from 'prettier';
 import {
   createGroup,
-  createPart,
   defaultDesign,
   inspectDesign,
   normalizeDesign,
-  setPanelPattern,
 } from '../.build/editor/model.mjs';
 import { svgDocument } from '../.build/editor/svg-model.mjs';
-import type { ButtonLegend, Component, Design, PanelPattern } from '../.build/editor/model.mjs';
+import type { Design } from '../.build/editor/model.mjs';
 import {
-  applyButtonProfile,
-  createCompactAuxiliary,
-} from '../.build/editor/hardware/button-profiles.mjs';
-import { diagonalBands } from '../.build/editor/editor/panel-pattern-presets.mjs';
+  xboxTwoPlayer,
+  ps5TwoPlayer,
+  switchTwoPlayer,
+} from '../.build/editor/editor/console-presets.mjs';
+export {
+  xboxTwoPlayer,
+  ps5TwoPlayer,
+  switchTwoPlayer,
+} from '../.build/editor/editor/console-presets.mjs';
 import { decodeShare, encodeShare } from '../.build/editor/editor/share-codec.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -29,212 +32,6 @@ const horiManual = 'https://hori.jp/manual/xsx/ab11/';
 const psManual = 'https://hori.jp/manual/p5/spf-013/';
 const switchManual = 'https://hori.jp/image/2023/02/jpnsw-149_manual_230214.pdf';
 const switchControls = 'https://en-americas-support.nintendo.com/app/answers/detail/a_id/68527';
-const text = (value: string): ButtonLegend => ({ kind: 'text', text: value, ink: 'auto' });
-const icon = (id: string): ButtonLegend => ({ kind: 'icon', id, ink: 'auto' });
-
-type ActionSpec = readonly [id: string, label: string, color: string, legend: ButtonLegend];
-type AuxiliarySpec = readonly [id: string, label: string, legend: ButtonLegend, large?: true];
-const actionSlots = [
-  [9.9764, 6.7658],
-  [11.2756, 6.2146],
-  [12.6929, 6.2146],
-  [14.1102, 6.2146],
-  [9.7008, 8.2618],
-  [11, 7.75],
-  [12.4173, 7.75],
-  [13.8347, 7.75],
-] as const;
-const labeled = (name: string, color = '#17191c'): ActionSpec => [
-  name.toLowerCase(),
-  name,
-  color,
-  text(name),
-];
-const symbol = (name: string, color: string): ActionSpec => [
-  name.toLowerCase(),
-  name,
-  color,
-  icon(name.toLowerCase()),
-];
-
-// Original measured station, adapted from the owner-authorized shared layout.
-// Logical assignments are independent of physical arcade geometry.
-function twoPlayer(
-  title: string,
-  actions: readonly ActionSpec[],
-  auxiliaries: (player: number) => readonly AuxiliarySpec[],
-  pattern: PanelPattern,
-): Design {
-  assert.equal(actions.length, actionSlots.length);
-  const parts: Component[] = [];
-  const groups: Design['groups'] = [];
-  const round = (n: number) => Math.round(n * 10000) / 10000;
-  for (const player of [1, 2]) {
-    const offset = (player - 1) * 17.5;
-    const prefix = 'p' + player;
-    const station = [
-      createPart(
-        'stick',
-        prefix + '-stick',
-        round(3.7352 + offset),
-        6.9646,
-        'P' + player + ': Directional joystick',
-      ),
-      ...actionSlots.map(([x, y], i) => {
-        const action = actions[i];
-        assert.ok(action);
-        const [id, name, color, legend] = action;
-        return {
-          ...createPart(
-            'button',
-            prefix + '-' + id,
-            round(x + offset),
-            y,
-            'P' + player + ': ' + name,
-          ),
-          color,
-          legend,
-        };
-      }),
-    ];
-    const auxiliary = auxiliaries(player);
-    const start = 4.25 - (auxiliary.length - 6) * 0.8;
-    auxiliary.forEach(([id, label, legend, large], i) => {
-      const x = round(start + 1.6 * i + offset);
-      const partId = prefix + '-' + id;
-      const base = large
-        ? createPart('auxiliary', partId, x, 1.65)
-        : createCompactAuxiliary(partId, x, 1.65);
-      station.push({
-        ...base,
-        label: 'P' + player + ': ' + label,
-        color: large ? '#f2f0e9' : '#17191c',
-        legend,
-      });
-    });
-    parts.push(...station);
-    groups.push({ id: prefix, label: 'Player ' + player, members: station.map((p) => p.id) });
-  }
-  let design = normalizeDesign({
-    version: 1,
-    title,
-    panel: {
-      width: 35,
-      depth: 11,
-      thickness: 0.75,
-      radius: 0.25,
-      color: '#71605b',
-      trim: '#17191c',
-    },
-    parts,
-    groups,
-  });
-  for (const part of design.parts)
-    if (part.kind === 'button' || (part.kind === 'auxiliary' && !part.hardwareProfileId))
-      design = applyButtonProfile(design, part.id, 'il-a0211');
-  return setPanelPattern(design, pattern);
-}
-
-// HORI AB11-001 front-view logical convention, not its mechanical geometry.
-export function xboxTwoPlayer(): Design {
-  return twoPlayer(
-    'Xbox Series X|S style - two player',
-    [
-      labeled('X', '#287cc6'),
-      labeled('Y', '#f6c744'),
-      labeled('RB'),
-      labeled('LB'),
-      labeled('A', '#38a66b'),
-      labeled('B', '#bd252b'),
-      labeled('RT', '#74777d'),
-      labeled('LT', '#74777d'),
-    ],
-    (player) => [
-      ['ls', 'Left stick click', text('LS')],
-      ['rs', 'Right stick click', text('RS')],
-      ['view', 'View', icon('view')],
-      ['guide', 'Guide', icon('guide')],
-      ['share', 'Share', icon('share')],
-      ['menu', 'Menu / Start', icon(player === 1 ? 'player-one' : 'player-two'), true],
-    ],
-    diagonalBands(),
-  );
-}
-
-// HORI SPF-013 English manual, page 4; generic digital touchpad click only.
-export function ps5TwoPlayer(): Design {
-  const pale = '#f2f0e9';
-  return twoPlayer(
-    'PlayStation 5 style - two player',
-    [
-      symbol('Square', pale),
-      symbol('Triangle', pale),
-      labeled('R1'),
-      labeled('L1'),
-      symbol('Cross', pale),
-      symbol('Circle', pale),
-      labeled('R2', '#303d51'),
-      labeled('L2', '#303d51'),
-    ],
-    () => [
-      ['l3', 'Left stick click', text('L3')],
-      ['r3', 'Right stick click', text('R3')],
-      ['create', 'Create', icon('create')],
-      ['ps', 'PS', text('PS')],
-      ['touchpad', 'Touchpad click', icon('touchpad')],
-      ['mute', 'Mute', icon('mute')],
-      ['options', 'Options', icon('menu'), true],
-    ],
-    {
-      ...diagonalBands(),
-      background: '#e4eaf5',
-      bands: [
-        { color: '#1c3159', width: 1.8, gap: 1.3, opacity: 0.82 },
-        { color: '#2d5da8', width: 3.1, gap: 0.9, opacity: 0.86 },
-        { color: '#79bcfa', width: 1.1, gap: 12.4, opacity: 0.7 },
-      ],
-    },
-  );
-}
-
-// HORI NSW-149 manual, page 2, extended with the documented Switch 2
-// Pro Controller's additional digital controls. GL/GR are remappable.
-export function switchTwoPlayer(): Design {
-  const dark = '#303840';
-  return twoPlayer(
-    'Nintendo Switch 2 style - two player',
-    [
-      labeled('Y', dark),
-      labeled('X', dark),
-      labeled('R'),
-      labeled('L'),
-      labeled('B', dark),
-      labeled('A', dark),
-      labeled('ZR', '#303d51'),
-      labeled('ZL', '#303d51'),
-    ],
-    () => [
-      ['ls', 'Left stick click', text('LS')],
-      ['rs', 'Right stick click', text('RS')],
-      ['minus', 'Minus', icon('minus')],
-      ['capture', 'Capture', icon('capture')],
-      ['home', 'Home', icon('home')],
-      ['c', 'C / GameChat', text('C')],
-      ['gl', 'GL (remappable)', text('GL')],
-      ['gr', 'GR (remappable)', text('GR')],
-      ['plus', 'Plus', icon('plus'), true],
-    ],
-    {
-      ...diagonalBands(),
-      background: '#20262e',
-      bands: [
-        { color: '#00b8d5', width: 2.2, gap: 1.1, opacity: 0.88 },
-        { color: '#fa535c', width: 3.1, gap: 0.9, opacity: 0.9 },
-        { color: '#c8d1d9', width: 0.8, gap: 12.5, opacity: 0.65 },
-      ],
-    },
-  );
-}
 
 interface Showcase {
   slug: string;

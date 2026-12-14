@@ -3974,3 +3974,92 @@ void test('local artwork normalizes JPEG and WebP and fails closed when browser 
     await ctx.close();
   }
 });
+
+void test('console preset preview offers independently editable arrangement, legends, colors and one/two-player starters', async () => {
+  const ctx = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    acceptDownloads: true,
+  });
+  const page = await ctx.newPage(),
+    dialog = page.locator('#console-preset-dialog');
+  const requests: string[] = [];
+  page.on('request', (r) => requests.push(r.url()));
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    await expandInspector(page);
+    await page.locator('#design-title').fill('Keep my design');
+    await page.locator('#design-title').press('Tab');
+    const before = await stored(page);
+    assert.equal(await page.locator('#console-presets').count(), 1);
+    assert.ok(!requests.some((r) => r.endsWith('/editor/console-presets.mjs')));
+    await page.locator('#console-presets').click();
+    await dialog.waitFor();
+    assert.ok(requests.some((r) => r.endsWith('/editor/console-presets.mjs')));
+    await dialog.locator('#console-platform').selectOption('ps5');
+    await dialog.locator('#console-players').selectOption('2');
+    assert.match(await dialog.locator('[data-console-summary]').innerText(), /32 controls/);
+    assert.deepEqual(await stored(page), before);
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await dialog.waitFor({ state: 'detached' });
+    assert.deepEqual(await stored(page), before);
+    await page.locator('#console-presets').click();
+    await dialog.waitFor();
+    await dialog.locator('#console-platform').selectOption('switch2');
+    await dialog.locator('#console-players').selectOption('1');
+    await dialog.locator('#console-artwork').uncheck();
+    await dialog.locator('#console-colors').uncheck();
+    await dialog.locator('#console-arrangement').selectOption('straight');
+    assert.equal(await dialog.locator('#console-apply').isEnabled(), true);
+    await dialog.locator('#console-apply').click();
+    await dialog.waitFor({ state: 'detached' });
+    const starter = await stored(page);
+    assert.equal(starter.version, 1);
+    assert.equal(starter.parts.length, 18);
+    assert.equal(starter.groups.length, 1);
+    assert.equal(starter.panel.width, 17.5);
+    assert.equal(starter.panelPattern, undefined);
+    assert.equal(component(starter, 'p1-y').color, '#bd252b');
+    assert.deepEqual(component(starter, 'p1-y').legend, { kind: 'text', text: 'Y', ink: 'auto' });
+    assert.equal(component(starter, 'p1-y').y, component(starter, 'p1-x').y);
+    assert.deepEqual(
+      starter.groups[0]?.members,
+      starter.parts.map((p) => p.id),
+    );
+    assert.deepEqual(await page.locator('.component').count(), 18);
+    await page.locator('#undo').click();
+    assert.deepEqual(await stored(page), before);
+    await page.locator('#redo').click();
+    assert.deepEqual(await stored(page), starter);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('#console-presets').click();
+    await dialog.waitFor();
+    await dialog.locator('#console-mode').selectOption('group');
+    await dialog.locator('#console-platform').selectOption('ps5');
+    await dialog.locator('#console-colors').uncheck();
+    assert.equal(await dialog.locator('#console-arrangement').inputValue(), 'current');
+    assert.match(await dialog.locator('[data-console-mapping]').innerText(), /P1: Y.*Square/s);
+    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await checkAccessibility(page, 'console presets mobile');
+    await dialog.locator('#console-apply').click();
+    await dialog.waitFor({ state: 'detached' });
+    const mapped = await stored(page);
+    assert.deepEqual(component(mapped, 'p1-y').legend, { kind: 'icon', id: 'square', ink: 'auto' });
+    assert.deepEqual(mapped.panel, starter.panel);
+    assert.deepEqual(mapped.groups, starter.groups);
+    for (const p of starter.parts) {
+      const after = component(mapped, p.id);
+      assert.deepEqual(
+        { ...after, legend: p.legend },
+        p.legend === undefined ? { ...p, legend: undefined } : p,
+      );
+    }
+    await page.locator('#undo').click();
+    assert.deepEqual(await stored(page), starter);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await ctx.close();
+  }
+});
