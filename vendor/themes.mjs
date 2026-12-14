@@ -1,11 +1,11 @@
-// Generated from Zevarix Themes 3a20e8cb5a6e398e87e61df7863646a1572fe2a6
-export const revision = "3a20e8cb5a6e398e87e61df7863646a1572fe2a6";
+// Generated from Zevarix Themes e68dfb333888fa59f706d3f10373f1cf52566725
+export const revision = "e68dfb333888fa59f706d3f10373f1cf52566725";
 export const palettes = [
   {
-    "key": "gaming/consoles/nintendo/nessy",
+    "key": "nessy",
     "name": "NES",
     "group": "Nintendo",
-    "collection": "gaming/consoles/nintendo",
+    "collection": "technology/gaming/consoles/nintendo",
     "pop": [
       {
         "label": "Button red",
@@ -27,10 +27,10 @@ export const palettes = [
     "source": "The NES controller: its red buttons and lettering, the black controller face, and the greys of the console shell."
   },
   {
-    "key": "gaming/consoles/nintendo/snessy",
+    "key": "snessy",
     "name": "SNES",
     "group": "Nintendo",
-    "collection": "gaming/consoles/nintendo",
+    "collection": "technology/gaming/consoles/nintendo",
     "pop": [
       {
         "label": "Face button red",
@@ -52,10 +52,10 @@ export const palettes = [
     "source": "The Super Famicom controller's four coloured face buttons — red, yellow, green, and blue on the grey pad."
   },
   {
-    "key": "gaming/consoles/nintendo/sixyfour",
+    "key": "sixyfour",
     "name": "Nintendo 64",
     "group": "Nintendo",
-    "collection": "gaming/consoles/nintendo",
+    "collection": "technology/gaming/consoles/nintendo",
     "pop": [
       {
         "label": "Start red",
@@ -77,10 +77,10 @@ export const palettes = [
     "source": "The Nintendo 64 controller's buttons: the red Start button, green B, blue A, and the yellow C buttons."
   },
   {
-    "key": "gaming/consoles/nintendo/cubed",
+    "key": "cubed",
     "name": "GameCube",
     "group": "Nintendo",
-    "collection": "gaming/consoles/nintendo",
+    "collection": "technology/gaming/consoles/nintendo",
     "pop": [
       {
         "label": "A button green",
@@ -102,10 +102,10 @@ export const palettes = [
     "source": "The GameCube controller: green A, red B, the yellow C-stick, and the indigo of the console and Z button."
   },
   {
-    "key": "gaming/consoles/nintendo/wiid",
+    "key": "wiid",
     "name": "Wii / Wii U",
     "group": "Nintendo",
-    "collection": "gaming/consoles/nintendo",
+    "collection": "technology/gaming/consoles/nintendo",
     "pop": [
       {
         "label": "Slot light blue",
@@ -127,10 +127,10 @@ export const palettes = [
     "source": "The Wii's glowing blue disc-slot light and its lighter blues, with the dark grey of the remote's accents."
   },
   {
-    "key": "gaming/consoles/nintendo/switchy",
+    "key": "switchy",
     "name": "Nintendo Switch",
     "group": "Nintendo",
-    "collection": "gaming/consoles/nintendo",
+    "collection": "technology/gaming/consoles/nintendo",
     "pop": [
       {
         "label": "Joy-Con neon red",
@@ -152,10 +152,10 @@ export const palettes = [
     "source": "The neon Joy-Con: neon red and neon blue, plus the neon yellow and neon green Joy-Con shells."
   },
   {
-    "key": "gaming/consoles/nintendo/dotty",
+    "key": "dotty",
     "name": "Game Boy",
     "group": "Nintendo",
-    "collection": "gaming/consoles/nintendo",
+    "collection": "technology/gaming/consoles/nintendo",
     "pop": [
       {
         "label": "Screen green — darkest",
@@ -177,10 +177,10 @@ export const palettes = [
     "source": "The Game Boy screen itself: the four shades of green the DMG display can show, darkest to lightest."
   },
   {
-    "key": "gaming/consoles/nintendo/colory",
+    "key": "colory",
     "name": "Game Boy Color",
     "group": "Nintendo",
-    "collection": "gaming/consoles/nintendo",
+    "collection": "technology/gaming/consoles/nintendo",
     "pop": [
       {
         "label": "Atomic Purple",
@@ -202,10 +202,10 @@ export const palettes = [
     "source": "Game Boy Color shell colours: Atomic Purple, Kiwi Green, Berry Red, and Dandelion Yellow."
   },
   {
-    "key": "gaming/consoles/nintendo/advancey",
+    "key": "advancey",
     "name": "Game Boy Advance",
     "group": "Nintendo",
-    "collection": "gaming/consoles/nintendo",
+    "collection": "technology/gaming/consoles/nintendo",
     "pop": [
       {
         "label": "Indigo shell",
@@ -227,10 +227,10 @@ export const palettes = [
     "source": "Game Boy Advance shell colours: Indigo, Fuchsia, and the translucent Glacier, with the black of the screen bezel."
   },
   {
-    "key": "gaming/consoles/nintendo/dissy",
+    "key": "dissy",
     "name": "Nintendo DS",
     "group": "Nintendo",
-    "collection": "gaming/consoles/nintendo",
+    "collection": "technology/gaming/consoles/nintendo",
     "pop": [
       {
         "label": "Crimson Red",
@@ -252,10 +252,10 @@ export const palettes = [
     "source": "Nintendo DS Lite shell colours"
   },
   {
-    "key": "gaming/consoles/nintendo/virby",
+    "key": "virby",
     "name": "Virtual Boy",
     "group": "Nintendo",
-    "collection": "gaming/consoles/nintendo",
+    "collection": "technology/gaming/consoles/nintendo",
     "pop": [
       {
         "label": "LED red",
@@ -277,10 +277,10 @@ export const palettes = [
     "source": "Virtual Boy red LED display on black"
   },
   {
-    "key": "gaming/consoles/nintendo/colortvgame",
+    "key": "colortvgame",
     "name": "Nintendo Color TV-Game",
     "group": "Nintendo",
-    "collection": "gaming/consoles/nintendo",
+    "collection": "technology/gaming/consoles/nintendo",
     "pop": [
       {
         "hex": "#e8641e",
@@ -302,10 +302,10 @@ export const palettes = [
     "source": "Nintendo's first console: the bright-orange Color TV-Game 6 (CTG-6V) and its cream-white first edition (CTG-6S), with black control dials; the later TV-Game 15 came in a deeper reddish-orange."
   },
   {
-    "key": "gaming/consoles/nintendo/famicom",
+    "key": "famicom",
     "name": "Famicom",
     "group": "Nintendo",
-    "collection": "gaming/consoles/nintendo",
+    "collection": "technology/gaming/consoles/nintendo",
     "pop": [
       {
         "hex": "#b3121f",
@@ -327,10 +327,10 @@ export const palettes = [
     "source": "The original Famicom: dark red and white shell with a gold front label, black-and-red hardwired controllers with gold faceplates."
   },
   {
-    "key": "gaming/consoles/nintendo/switch2",
+    "key": "switch2",
     "name": "Nintendo Switch 2",
     "group": "Nintendo",
-    "collection": "gaming/consoles/nintendo",
+    "collection": "technology/gaming/consoles/nintendo",
     "pop": [
       {
         "hex": "#1a1a1a",
@@ -352,10 +352,10 @@ export const palettes = [
     "source": "The black Switch 2 console, dock and Joy-Con 2 shells, with the Light Blue (left) and Light Red (right) accent rails and stick rings of the launch Joy-Con 2, plus Nintendo's red."
   },
   {
-    "key": "gaming/consoles/nintendo/threeds",
+    "key": "threeds",
     "name": "Nintendo 3DS",
     "group": "Nintendo",
-    "collection": "gaming/consoles/nintendo",
+    "collection": "technology/gaming/consoles/nintendo",
     "pop": [
       {
         "hex": "#0098d8",
@@ -377,10 +377,10 @@ export const palettes = [
     "source": "The launch Cosmo Black shell with Aqua Blue accents, the grey circle pad and face buttons, and the silver hinge of the 2011 handheld."
   },
   {
-    "key": "gaming/consoles/sega/mastery",
+    "key": "mastery",
     "name": "Master System",
     "group": "Sega",
-    "collection": "gaming/consoles/sega",
+    "collection": "technology/gaming/consoles/sega",
     "pop": [
       {
         "label": "Accent red",
@@ -402,10 +402,10 @@ export const palettes = [
     "source": "Master System red accents and Sega blue"
   },
   {
-    "key": "gaming/consoles/sega/genny",
+    "key": "genny",
     "name": "Genesis / Mega Drive",
     "group": "Sega",
-    "collection": "gaming/consoles/sega",
+    "collection": "technology/gaming/consoles/sega",
     "pop": [
       {
         "label": "Sega blue",
@@ -426,10 +426,10 @@ export const palettes = [
     ]
   },
   {
-    "key": "gaming/consoles/sega/geary",
+    "key": "geary",
     "name": "Game Gear",
     "group": "Sega",
-    "collection": "gaming/consoles/sega",
+    "collection": "technology/gaming/consoles/sega",
     "pop": [
       {
         "label": "Logo blue",
@@ -450,10 +450,10 @@ export const palettes = [
     ]
   },
   {
-    "key": "gaming/consoles/sega/seedy",
+    "key": "seedy",
     "name": "Sega CD",
     "group": "Sega",
-    "collection": "gaming/consoles/sega",
+    "collection": "technology/gaming/consoles/sega",
     "pop": [
       {
         "label": "Logo blue",
@@ -474,10 +474,10 @@ export const palettes = [
     ]
   },
   {
-    "key": "gaming/consoles/sega/satty",
+    "key": "satty",
     "name": "Saturn",
     "group": "Sega",
-    "collection": "gaming/consoles/sega",
+    "collection": "technology/gaming/consoles/sega",
     "pop": [
       {
         "label": "Logo blue",
@@ -498,10 +498,10 @@ export const palettes = [
     ]
   },
   {
-    "key": "gaming/consoles/sega/dreamy",
+    "key": "dreamy",
     "name": "Dreamcast",
     "group": "Sega",
-    "collection": "gaming/consoles/sega",
+    "collection": "technology/gaming/consoles/sega",
     "pop": [
       {
         "label": "Swirl orange",
@@ -522,10 +522,10 @@ export const palettes = [
     ]
   },
   {
-    "key": "gaming/consoles/sega/sg1000",
+    "key": "sg1000",
     "name": "Sega SG-1000",
     "group": "Sega",
-    "collection": "gaming/consoles/sega",
+    "collection": "technology/gaming/consoles/sega",
     "pop": [
       {
         "hex": "#f2f2f0",
@@ -547,10 +547,10 @@ export const palettes = [
     "source": "The original SG-1000: a white and grey shell with a red pause button, a black/red/yellow launch motif (later a blue stripe), and black game boxes with yellow lettering."
   },
   {
-    "key": "gaming/consoles/sega/markiii",
+    "key": "markiii",
     "name": "Sega Mark III",
     "group": "Sega",
-    "collection": "gaming/consoles/sega",
+    "collection": "technology/gaming/consoles/sega",
     "pop": [
       {
         "hex": "#f2f2f0",
@@ -572,10 +572,10 @@ export const palettes = [
     "source": "The Japanese Mark III: a white case with red Mark III lettering and striping, black SJ-152 control pads, and the blue of the Sega logo and My Card software."
   },
   {
-    "key": "gaming/consoles/sega/thirtytwox",
+    "key": "thirtytwox",
     "name": "32X",
     "group": "Sega",
-    "collection": "gaming/consoles/sega",
+    "collection": "technology/gaming/consoles/sega",
     "pop": [
       {
         "hex": "#f2c200",
@@ -597,10 +597,10 @@ export const palettes = [
     "source": "The Sega 32X: a matte-black mushroom add-on with a grey tray insert and a red power LED; its logo is yellow '32', red 'X', under Sega blue."
   },
   {
-    "key": "gaming/consoles/sega/nomad",
+    "key": "nomad",
     "name": "Sega Nomad",
     "group": "Sega",
-    "collection": "gaming/consoles/sega",
+    "collection": "technology/gaming/consoles/sega",
     "pop": [
       {
         "hex": "#e60012",
@@ -622,10 +622,10 @@ export const palettes = [
     "source": "The black shell of the handheld Genesis, the red SEGA logo, the grey D-pad and buttons, and the dark screen bezel of the 1995 handheld."
   },
   {
-    "key": "gaming/consoles/sony/psx",
+    "key": "psx",
     "name": "PlayStation 1",
     "group": "Sony",
-    "collection": "gaming/consoles/sony",
+    "collection": "technology/gaming/consoles/sony",
     "pop": [
       {
         "label": "Triangle green",
@@ -647,10 +647,10 @@ export const palettes = [
     "source": "PlayStation controller four symbols"
   },
   {
-    "key": "gaming/consoles/sony/psx2",
+    "key": "psx2",
     "name": "PlayStation 2",
     "group": "Sony",
-    "collection": "gaming/consoles/sony",
+    "collection": "technology/gaming/consoles/sony",
     "pop": [
       {
         "label": "Logo blue",
@@ -672,10 +672,10 @@ export const palettes = [
     "source": "PlayStation 2 logo blue gradient and black console"
   },
   {
-    "key": "gaming/consoles/sony/psx3",
+    "key": "psx3",
     "name": "PlayStation 3",
     "group": "Sony",
-    "collection": "gaming/consoles/sony",
+    "collection": "technology/gaming/consoles/sony",
     "pop": [
       {
         "label": "PlayStation blue",
@@ -697,10 +697,10 @@ export const palettes = [
     "source": "PlayStation 3 piano black and chrome silver trim"
   },
   {
-    "key": "gaming/consoles/sony/psx4",
+    "key": "psx4",
     "name": "PlayStation 4",
     "group": "Sony",
-    "collection": "gaming/consoles/sony",
+    "collection": "technology/gaming/consoles/sony",
     "pop": [
       {
         "label": "Light bar cyan",
@@ -722,10 +722,10 @@ export const palettes = [
     "source": "DualShock 4 light bar cyan, green, magenta"
   },
   {
-    "key": "gaming/consoles/sony/psx5",
+    "key": "psx5",
     "name": "PlayStation 5",
     "group": "Sony",
-    "collection": "gaming/consoles/sony",
+    "collection": "technology/gaming/consoles/sony",
     "pop": [
       {
         "label": "LED blue",
@@ -747,10 +747,10 @@ export const palettes = [
     "source": "DualSense and PS5 blue LED strip"
   },
   {
-    "key": "gaming/consoles/sony/porty",
+    "key": "porty",
     "name": "PlayStation Portable",
     "group": "Sony",
-    "collection": "gaming/consoles/sony",
+    "collection": "technology/gaming/consoles/sony",
     "pop": [
       {
         "label": "Piano black",
@@ -772,10 +772,10 @@ export const palettes = [
     "source": "PSP Piano Black and silver ring"
   },
   {
-    "key": "gaming/consoles/sony/vity",
+    "key": "vity",
     "name": "PlayStation Vita",
     "group": "Sony",
-    "collection": "gaming/consoles/sony",
+    "collection": "technology/gaming/consoles/sony",
     "pop": [
       {
         "label": "PlayStation blue",
@@ -797,10 +797,10 @@ export const palettes = [
     "source": "PS Vita blue power light"
   },
   {
-    "key": "gaming/consoles/atari/woody",
+    "key": "woody",
     "name": "Atari 2600",
     "group": "Atari",
-    "collection": "gaming/consoles/atari",
+    "collection": "technology/gaming/consoles/atari",
     "pop": [
       {
         "label": "Stripe orange",
@@ -821,10 +821,10 @@ export const palettes = [
     ]
   },
   {
-    "key": "gaming/consoles/atari/fiftytwo",
+    "key": "fiftytwo",
     "name": "Atari 5200",
     "group": "Atari",
-    "collection": "gaming/consoles/atari",
+    "collection": "technology/gaming/consoles/atari",
     "pop": [
       {
         "label": "Lettering blue",
@@ -845,10 +845,10 @@ export const palettes = [
     ]
   },
   {
-    "key": "gaming/consoles/atari/seventyeight",
+    "key": "seventyeight",
     "name": "Atari 7800",
     "group": "Atari",
-    "collection": "gaming/consoles/atari",
+    "collection": "technology/gaming/consoles/atari",
     "pop": [
       {
         "label": "Stripe red",
@@ -869,10 +869,10 @@ export const palettes = [
     ]
   },
   {
-    "key": "gaming/consoles/atari/lynxy",
+    "key": "lynxy",
     "name": "Atari Lynx",
     "group": "Atari",
-    "collection": "gaming/consoles/atari",
+    "collection": "technology/gaming/consoles/atari",
     "pop": [
       {
         "label": "Logo blue",
@@ -893,10 +893,10 @@ export const palettes = [
     ]
   },
   {
-    "key": "gaming/consoles/atari/jaggy",
+    "key": "jaggy",
     "name": "Atari Jaguar",
     "group": "Atari",
-    "collection": "gaming/consoles/atari",
+    "collection": "technology/gaming/consoles/atari",
     "pop": [
       {
         "label": "Logo red",
@@ -917,10 +917,10 @@ export const palettes = [
     ]
   },
   {
-    "key": "gaming/consoles/atari/pong",
+    "key": "pong",
     "name": "Atari Home Pong",
     "group": "Atari",
-    "collection": "gaming/consoles/atari",
+    "collection": "technology/gaming/consoles/atari",
     "pop": [
       {
         "hex": "#6b4a2f",
@@ -942,10 +942,10 @@ export const palettes = [
     "source": "The Atari C-100: brown top panels, black panels under the paddle knobs, and the red power dot; the Sears Tele-Games version swaps in white knob panels."
   },
   {
-    "key": "gaming/consoles/atari/atarivcs",
+    "key": "atarivcs",
     "name": "Atari VCS",
     "group": "Atari",
-    "collection": "gaming/consoles/atari",
+    "collection": "technology/gaming/consoles/atari",
     "pop": [
       {
         "hex": "#e61e25",
@@ -967,10 +967,10 @@ export const palettes = [
     "source": "The Black Walnut edition's black ribbed body and wooden front veneer, the lit Atari Fuji logo on the front, and the red-orange highlights of the all-black Onyx edition."
   },
   {
-    "key": "gaming/consoles/microsoft/boxy",
+    "key": "boxy",
     "name": "Xbox",
     "group": "Microsoft",
-    "collection": "gaming/consoles/microsoft",
+    "collection": "technology/gaming/consoles/microsoft",
     "pop": [
       {
         "label": "Jewel green",
@@ -992,10 +992,10 @@ export const palettes = [
     "source": "The original Xbox: the green of its jewel logo and power light, in two shades, on the black console."
   },
   {
-    "key": "gaming/consoles/microsoft/threesixty",
+    "key": "threesixty",
     "name": "Xbox 360",
     "group": "Microsoft",
-    "collection": "gaming/consoles/microsoft",
+    "collection": "technology/gaming/consoles/microsoft",
     "pop": [
       {
         "label": "Ring green",
@@ -1017,10 +1017,10 @@ export const palettes = [
     "source": "Xbox 360: the green of its ring of light and logo, the pale green of the ring's glow, and the console's silver tray. (The ring's red means a hardware fault, so it is not used here.)"
   },
   {
-    "key": "gaming/consoles/microsoft/xboxone",
+    "key": "xboxone",
     "name": "Xbox One",
     "group": "Microsoft",
-    "collection": "gaming/consoles/microsoft",
+    "collection": "technology/gaming/consoles/microsoft",
     "pop": [
       {
         "hex": "#107c10",
@@ -1042,10 +1042,10 @@ export const palettes = [
     "source": "The black Xbox One console and controller, Xbox Green #107C10 from Microsoft's brand guidelines (confirmed by the 2019 brand book), the slate-grey console trim, and the controller's coloured ABXY buttons."
   },
   {
-    "key": "gaming/consoles/microsoft/xboxseries",
+    "key": "xboxseries",
     "name": "Xbox Series X|S",
     "group": "Microsoft",
-    "collection": "gaming/consoles/microsoft",
+    "collection": "technology/gaming/consoles/microsoft",
     "pop": [
       {
         "hex": "#107c10",
@@ -1067,10 +1067,10 @@ export const palettes = [
     "source": "The black Series X tower and the white Series S, Xbox Green #107C10 from Microsoft's brand guidelines, and the bright lime stripe used on Game Pass and achievement branding."
   },
   {
-    "key": "gaming/consoles/nec/turby",
+    "key": "turby",
     "name": "TurboGrafx-16",
     "group": "NEC",
-    "collection": "gaming/consoles/nec",
+    "collection": "technology/gaming/consoles/nec",
     "pop": [
       {
         "label": "Logo orange",
@@ -1092,10 +1092,10 @@ export const palettes = [
     "source": "TurboGrafx-16: its orange logo, with the red, blue, and green of the PC Engine controller buttons it shares its library with."
   },
   {
-    "key": "gaming/consoles/nec/supergrafx",
+    "key": "supergrafx",
     "name": "SuperGrafx",
     "group": "NEC",
-    "collection": "gaming/consoles/nec",
+    "collection": "technology/gaming/consoles/nec",
     "pop": [
       {
         "hex": "#7ab8e6",
@@ -1117,10 +1117,10 @@ export const palettes = [
     "source": "The SuperGrafx: black console with 'SUPER GRAFX' in light blue, a green power switch, and pads with blue or orange accents."
   },
   {
-    "key": "gaming/consoles/nec/pcfx",
+    "key": "pcfx",
     "name": "PC-FX",
     "group": "NEC",
-    "collection": "gaming/consoles/nec",
+    "collection": "technology/gaming/consoles/nec",
     "pop": [
       {
         "hex": "#7a3fa0",
@@ -1142,10 +1142,10 @@ export const palettes = [
     "source": "The PC-FX: a light grey/beige upright tower with a light-grey six-button pad; its box art carries a purple spiral over yellow and magenta blocks."
   },
   {
-    "key": "gaming/consoles/nec/turboexpress",
+    "key": "turboexpress",
     "name": "NEC TurboExpress",
     "group": "NEC",
-    "collection": "gaming/consoles/nec",
+    "collection": "technology/gaming/consoles/nec",
     "pop": [
       {
         "hex": "#2e9e4f",
@@ -1167,10 +1167,10 @@ export const palettes = [
     "source": "The black shell of the portable TurboGrafx-16, the green power switch on the top edge, the grey I and II buttons, and the white TurboExpress lettering of the 1990 handheld."
   },
   {
-    "key": "gaming/consoles/amstrad/gx4000",
+    "key": "gx4000",
     "name": "GX4000",
     "group": "Amstrad",
-    "collection": "gaming/consoles/amstrad",
+    "collection": "technology/gaming/consoles/amstrad",
     "pop": [
       {
         "hex": "#d21f26",
@@ -1192,10 +1192,10 @@ export const palettes = [
     "source": "The GX4000: white/light-grey console and grey pads with two red action buttons, a pink power switch, and yellow GX4000 box lettering."
   },
   {
-    "key": "gaming/consoles/analogue/analoguepocket",
+    "key": "analoguepocket",
     "name": "Analogue Pocket",
     "group": "Analogue",
-    "collection": "gaming/consoles/analogue",
+    "collection": "technology/gaming/consoles/analogue",
     "pop": [
       {
         "hex": "#111111",
@@ -1217,10 +1217,10 @@ export const palettes = [
     "source": "The black (and white) shell of the FPGA handheld, its black glass screen bezel, the white face buttons on the black model, and the grey cartridge slot trim of the 2021 handheld."
   },
   {
-    "key": "gaming/consoles/apf/apfm1000",
+    "key": "apfm1000",
     "name": "APF-M1000",
     "group": "APF Electronics",
-    "collection": "gaming/consoles/apf",
+    "collection": "technology/gaming/consoles/apf",
     "pop": [
       {
         "hex": "#1a1712",
@@ -1242,10 +1242,10 @@ export const palettes = [
     "source": "The APF-M1000: a robust black console on a wooden base with woodgrain wrapping around the unit, and detachable controllers with numeric keypads and a trigger."
   },
   {
-    "key": "gaming/consoles/asus/rogally",
+    "key": "rogally",
     "name": "ASUS ROG Ally",
     "group": "ASUS",
-    "collection": "gaming/consoles/asus",
+    "collection": "technology/gaming/consoles/asus",
     "pop": [
       {
         "hex": "#f2f2f0",
@@ -1267,10 +1267,10 @@ export const palettes = [
     "source": "The white shell of the ROG Ally, the black thumbsticks and buttons, the red Republic of Gamers logo, and the cyan of its RGB stick rings of the 2023 handheld."
   },
   {
-    "key": "gaming/consoles/bally/astrocade",
+    "key": "astrocade",
     "name": "Bally Astrocade",
     "group": "Bally",
-    "collection": "gaming/consoles/bally",
+    "collection": "technology/gaming/consoles/bally",
     "pop": [
       {
         "hex": "#1a1712",
@@ -1292,10 +1292,10 @@ export const palettes = [
     "source": "The common Bally unit: black with woodgrain sides and gold trim under a smoke-coloured storage lid; a rare white Montgomery Ward version also exists."
   },
   {
-    "key": "gaming/consoles/bandai/swanny",
+    "key": "swanny",
     "name": "WonderSwan",
     "group": "Bandai",
-    "collection": "gaming/consoles/bandai",
+    "collection": "technology/gaming/consoles/bandai",
     "pop": [
       {
         "label": "Pearl Blue",
@@ -1317,10 +1317,10 @@ export const palettes = [
     "source": "WonderSwan Color shell colours: Pearl Blue and Pearl Pink, with the yellow of the SwanCrystal accents."
   },
   {
-    "key": "gaming/consoles/blaze/evercade",
+    "key": "evercade",
     "name": "Evercade",
     "group": "Blaze Entertainment",
-    "collection": "gaming/consoles/blaze",
+    "collection": "technology/gaming/consoles/blaze",
     "pop": [
       {
         "hex": "#e30613",
@@ -1342,10 +1342,10 @@ export const palettes = [
     "source": "The white-and-red shell of the original Evercade handheld (Famicom-style), the black UK edition, the white cartridges, and the turquoise of the later EXP-R of the 2020 handheld."
   },
   {
-    "key": "gaming/consoles/coleco/colecy",
+    "key": "colecy",
     "name": "ColecoVision",
     "group": "Coleco",
-    "collection": "gaming/consoles/coleco",
+    "collection": "technology/gaming/consoles/coleco",
     "pop": [
       {
         "label": "Logo red",
@@ -1367,10 +1367,10 @@ export const palettes = [
     "source": "The ColecoVision logo's rainbow: red, orange, green, and blue lettering on the black console."
   },
   {
-    "key": "gaming/consoles/coleco/telstar",
+    "key": "telstar",
     "name": "Coleco Telstar",
     "group": "Coleco",
-    "collection": "gaming/consoles/coleco",
+    "collection": "technology/gaming/consoles/coleco",
     "pop": [
       {
         "hex": "#f2efe6",
@@ -1392,10 +1392,10 @@ export const palettes = [
     "source": "The original Telstar model 6040: a white plastic case with woodgrain vinyl siding, black trim, and the red Coleco logo."
   },
   {
-    "key": "gaming/consoles/commodore/maxmachine",
+    "key": "maxmachine",
     "name": "Commodore MAX Machine",
     "group": "Commodore",
-    "collection": "gaming/consoles/commodore",
+    "collection": "technology/gaming/consoles/commodore",
     "pop": [
       {
         "hex": "#c8c8c8",
@@ -1417,10 +1417,10 @@ export const palettes = [
     "source": "The Japan-only MAX: a silver-and-black membrane-keyboard console with red-outlined chiclet keys, a beige joystick with a red fire button, and a blue retail box."
   },
   {
-    "key": "gaming/consoles/commodore/c64gs",
+    "key": "c64gs",
     "name": "C64 Games System",
     "group": "Commodore",
-    "collection": "gaming/consoles/commodore",
+    "collection": "technology/gaming/consoles/commodore",
     "pop": [
       {
         "hex": "#111111",
@@ -1442,10 +1442,10 @@ export const palettes = [
     "source": "The C64GS: a beige C64C-style shell with a black front panel carrying orange 'C64 GAMES SYSTEM' lettering inside a green targeting reticle."
   },
   {
-    "key": "gaming/consoles/commodore/cd32",
+    "key": "cd32",
     "name": "CD32",
     "group": "Commodore",
-    "collection": "gaming/consoles/commodore",
+    "collection": "technology/gaming/consoles/commodore",
     "pop": [
       {
         "hex": "#d21f2b",
@@ -1467,10 +1467,10 @@ export const palettes = [
     "source": "The Amiga CD32: black console with orange/red 'AMIGA CD32' lettering, and a grey pad with four coloured face buttons — red, blue, yellow, green."
   },
   {
-    "key": "gaming/consoles/emerson/arcadia",
+    "key": "arcadia",
     "name": "Emerson Arcadia 2001",
     "group": "Emerson",
-    "collection": "gaming/consoles/emerson",
+    "collection": "technology/gaming/consoles/emerson",
     "pop": [
       {
         "hex": "#1a1712",
@@ -1492,10 +1492,10 @@ export const palettes = [
     "source": "The Arcadia 2001: a compact black plastic and walnut-finish box, a red power LED, red fire buttons on the Intellivision-style controllers, and rainbow-lettered cartridge art."
   },
   {
-    "key": "gaming/consoles/epoch/tvtennis",
+    "key": "tvtennis",
     "name": "TV Tennis Electrotennis",
     "group": "Epoch",
-    "collection": "gaming/consoles/epoch",
+    "collection": "technology/gaming/consoles/epoch",
     "pop": [
       {
         "hex": "#b8b8b4",
@@ -1517,10 +1517,10 @@ export const palettes = [
     "source": "Japan's first home console: a grey-cased unit with white trim and black control dials built into the base, connected to the TV wirelessly by a UHF antenna."
   },
   {
-    "key": "gaming/consoles/epoch/cassettevision",
+    "key": "cassettevision",
     "name": "Epoch Cassette Vision",
     "group": "Epoch",
-    "collection": "gaming/consoles/epoch",
+    "collection": "technology/gaming/consoles/epoch",
     "pop": [
       {
         "hex": "#b8b8b4",
@@ -1542,10 +1542,10 @@ export const palettes = [
     "source": "The Cassette Vision: a rectangular grey casing with a black inverted-T faceplate, metal control knobs built into the console, and the 8-colour palette of its cartridge CPU (orange and blue-cyan among them)."
   },
   {
-    "key": "gaming/consoles/epoch/supercassettevision",
+    "key": "supercassettevision",
     "name": "Epoch Super Cassette Vision",
     "group": "Epoch",
-    "collection": "gaming/consoles/epoch",
+    "collection": "technology/gaming/consoles/epoch",
     "pop": [
       {
         "hex": "#b8b8b4",
@@ -1567,10 +1567,10 @@ export const palettes = [
     "source": "The Super Cassette Vision: a grey-and-black unit with a numeric keypad on top and two hard-wired joysticks stored under the front flap, one with a red accent and one with a blue accent."
   },
   {
-    "key": "gaming/consoles/fairchild/channelf",
+    "key": "channelf",
     "name": "Fairchild Channel F",
     "group": "Fairchild",
-    "collection": "gaming/consoles/fairchild",
+    "collection": "technology/gaming/consoles/fairchild",
     "pop": [
       {
         "hex": "#f2c200",
@@ -1592,10 +1592,10 @@ export const palettes = [
     "source": "The first cartridge console: faux-woodgrain base, dark smoked plastic lid, banana-yellow Videocarts, a yellow reset button, and the orange cartridge on the box art."
   },
   {
-    "key": "gaming/consoles/gamepark/gp32",
+    "key": "gp32",
     "name": "GamePark GP32",
     "group": "GamePark",
-    "collection": "gaming/consoles/gamepark",
+    "collection": "technology/gaming/consoles/gamepark",
     "pop": [
       {
         "hex": "#f2f2f0",
@@ -1617,10 +1617,10 @@ export const palettes = [
     "source": "The white-and-grey shell of the Korean open handheld, the blue GamePark logo, the grey face buttons, and the dark screen bezel of the 2001 handheld."
   },
   {
-    "key": "gaming/consoles/gamepark-holdings/gp2x",
+    "key": "gp2x",
     "name": "GamePark Holdings GP2X",
     "group": "GamePark Holdings",
-    "collection": "gaming/consoles/gamepark-holdings",
+    "collection": "technology/gaming/consoles/gamepark-holdings",
     "pop": [
       {
         "hex": "#111417",
@@ -1642,10 +1642,10 @@ export const palettes = [
     "source": "The black shell of the GP2X F-100, the blue GP2X logo, the grey face buttons and clicky stick, and the white of the later F-200 revision of the 2005 handheld."
   },
   {
-    "key": "gaming/consoles/gce/vectrex",
+    "key": "vectrex",
     "name": "Vectrex",
     "group": "GCE",
-    "collection": "gaming/consoles/gce",
+    "collection": "technology/gaming/consoles/gce",
     "pop": [
       {
         "hex": "#0f0f0f",
@@ -1667,10 +1667,10 @@ export const palettes = [
     "source": "The Vectrex: a jet-black case around a built-in 9-inch monochrome vector CRT, a black controller with four numbered buttons, and the translucent coloured screen overlays (and the red/green/blue 3-D Imager) that gave it colour."
   },
   {
-    "key": "gaming/consoles/lenovo/legiongo",
+    "key": "legiongo",
     "name": "Lenovo Legion Go",
     "group": "Lenovo",
-    "collection": "gaming/consoles/lenovo",
+    "collection": "technology/gaming/consoles/lenovo",
     "pop": [
       {
         "hex": "#111111",
@@ -1692,10 +1692,10 @@ export const palettes = [
     "source": "The Shadow Black shell and detachable TrueStrike controllers, the red Legion Y logo, the grey trackpad, and the cyan of the RGB-lit joysticks of the 2023 handheld."
   },
   {
-    "key": "gaming/consoles/logitech/gcloud",
+    "key": "gcloud",
     "name": "Logitech G Cloud",
     "group": "Logitech",
-    "collection": "gaming/consoles/logitech",
+    "collection": "technology/gaming/consoles/logitech",
     "pop": [
       {
         "hex": "#f2f2ef",
@@ -1717,10 +1717,10 @@ export const palettes = [
     "source": "The matte white shell of the cloud handheld, the black thumbsticks, the yellow highlights under the sticks and on the accent buttons, and the blue Logitech G logo of the 2022 handheld."
   },
   {
-    "key": "gaming/consoles/magnavox/odyssey",
+    "key": "odyssey",
     "name": "Magnavox Odyssey",
     "group": "Magnavox",
-    "collection": "gaming/consoles/magnavox",
+    "collection": "technology/gaming/consoles/magnavox",
     "pop": [
       {
         "hex": "#6b4a2f",
@@ -1742,10 +1742,10 @@ export const palettes = [
     "source": "The first home console: its white, black and brown box, the white controllers with wood-panelled trim, and the brown cables."
   },
   {
-    "key": "gaming/consoles/magnavox/odyssey2",
+    "key": "odyssey2",
     "name": "Magnavox Odyssey²",
     "group": "Magnavox",
-    "collection": "gaming/consoles/magnavox",
+    "collection": "technology/gaming/consoles/magnavox",
     "pop": [
       {
         "hex": "#c8c8c8",
@@ -1767,10 +1767,10 @@ export const palettes = [
     "source": "The Odyssey²: a silver-and-black case with a built-in membrane keyboard, a red power button, black joysticks with red fire buttons, and red-orange box lettering."
   },
   {
-    "key": "gaming/consoles/mattel/intelly",
+    "key": "intelly",
     "name": "Intellivision",
     "group": "Mattel",
-    "collection": "gaming/consoles/mattel",
+    "collection": "technology/gaming/consoles/mattel",
     "pop": [
       {
         "label": "Disc gold",
@@ -1792,10 +1792,10 @@ export const palettes = [
     "source": "Intellivision: the gold of its controller disc, the blue of its logo, and the woodgrain front panel."
   },
   {
-    "key": "gaming/consoles/msi/msiclaw",
+    "key": "msiclaw",
     "name": "MSI Claw",
     "group": "MSI",
-    "collection": "gaming/consoles/msi",
+    "collection": "technology/gaming/consoles/msi",
     "pop": [
       {
         "hex": "#111417",
@@ -1817,10 +1817,10 @@ export const palettes = [
     "source": "The matte black shell of the MSI handheld PC, the silver dragon shield logo on the back, the grey D-pad, and the cyan of the RGB-lit sticks and ABXY buttons of the 2024 handheld."
   },
   {
-    "key": "gaming/consoles/openpandora/pandora",
+    "key": "pandora",
     "name": "OpenPandora",
     "group": "OpenPandora",
-    "collection": "gaming/consoles/openpandora",
+    "collection": "technology/gaming/consoles/openpandora",
     "pop": [
       {
         "hex": "#111111",
@@ -1842,10 +1842,10 @@ export const palettes = [
     "source": "The black clamshell of the open Linux handheld, the silver-grey keyboard surround, the grey D-pad and face buttons, and the dark screen bezel of the 2010 handheld."
   },
   {
-    "key": "gaming/consoles/ouya/ouya",
+    "key": "ouya",
     "name": "Ouya",
     "group": "OUYA",
-    "collection": "gaming/consoles/ouya",
+    "collection": "technology/gaming/consoles/ouya",
     "pop": [
       {
         "hex": "#8dc63f",
@@ -1867,10 +1867,10 @@ export const palettes = [
     "source": "The sand-blasted silver aluminium cube with its black base and top panel, and the controller's four face buttons spelling O-U-Y-A in green, blue, yellow and red — the same button colours as the Xbox 360 pad, per contemporary reviews."
   },
   {
-    "key": "gaming/consoles/panasonic/threedo",
+    "key": "threedo",
     "name": "3DO",
     "group": "Panasonic",
-    "collection": "gaming/consoles/panasonic",
+    "collection": "technology/gaming/consoles/panasonic",
     "pop": [
       {
         "hex": "#c9a227",
@@ -1892,10 +1892,10 @@ export const palettes = [
     "source": "The Panasonic R.E.A.L. 3DO FZ-1: black hi-fi slab with a gold Panasonic wordmark, beige A/B/C controller buttons, and red READY / green ACCESS lights."
   },
   {
-    "key": "gaming/consoles/panic/playdate",
+    "key": "playdate",
     "name": "Playdate",
     "group": "Panic",
-    "collection": "gaming/consoles/panic",
+    "collection": "technology/gaming/consoles/panic",
     "pop": [
       {
         "hex": "#ffc700",
@@ -1917,10 +1917,10 @@ export const palettes = [
     "source": "The bright yellow shell of Panic's handheld, the black crank on its side, the black D-pad and A/B buttons, and the white screen bezel of the 2022 handheld."
   },
   {
-    "key": "gaming/consoles/philips/cdi",
+    "key": "cdi",
     "name": "CD-i",
     "group": "Philips",
-    "collection": "gaming/consoles/philips",
+    "collection": "technology/gaming/consoles/philips",
     "pop": [
       {
         "hex": "#2e9e5b",
@@ -1942,10 +1942,10 @@ export const palettes = [
     "source": "The Philips CD-i players: dark grey/black units with a green digital display, white PHILIPS lettering, and a blue Compact Disc Interactive boot screen."
   },
   {
-    "key": "gaming/consoles/pioneer/laseractive",
+    "key": "laseractive",
     "name": "LaserActive",
     "group": "Pioneer",
-    "collection": "gaming/consoles/pioneer",
+    "collection": "technology/gaming/consoles/pioneer",
     "pop": [
       {
         "hex": "#c9a227",
@@ -1967,10 +1967,10 @@ export const palettes = [
     "source": "The Pioneer LaserActive CLD-A100: a black LaserDisc player/console whose PAC controllers carry a gold Pioneer LaserActive logo, playing silver LaserDiscs."
   },
   {
-    "key": "gaming/consoles/razer/razeredge",
+    "key": "razeredge",
     "name": "Razer Edge",
     "group": "Razer",
-    "collection": "gaming/consoles/razer",
+    "collection": "technology/gaming/consoles/razer",
     "pop": [
       {
         "hex": "#00ff00",
@@ -1992,10 +1992,10 @@ export const palettes = [
     "source": "The black matte tablet and Kishi V2 Pro controller of the Razer Edge, the neon-green triple-snake Razer logo, and the grey grips of the 2023 handheld."
   },
   {
-    "key": "gaming/consoles/rca/studio2",
+    "key": "studio2",
     "name": "RCA Studio II",
     "group": "RCA",
-    "collection": "gaming/consoles/rca",
+    "collection": "technology/gaming/consoles/rca",
     "pop": [
       {
         "hex": "#d8cbaa",
@@ -2017,10 +2017,10 @@ export const palettes = [
     "source": "The Studio II: a beige and tan plastic shell with gold and silver trim, two built-in ten-button keypads, and a red power light above the clear button."
   },
   {
-    "key": "gaming/consoles/snk/neoy",
+    "key": "neoy",
     "name": "Neo Geo",
     "group": "SNK",
-    "collection": "gaming/consoles/snk",
+    "collection": "technology/gaming/consoles/snk",
     "pop": [
       {
         "label": "Logo gold",
@@ -2042,10 +2042,10 @@ export const palettes = [
     "source": "Neo Geo: gold on black — the gold of the AES logo and lettering, in three shades, over the black console."
   },
   {
-    "key": "gaming/consoles/snk/neogeopocket",
+    "key": "neogeopocket",
     "name": "Neo Geo Pocket Color",
     "group": "SNK",
-    "collection": "gaming/consoles/snk",
+    "collection": "technology/gaming/consoles/snk",
     "pop": [
       {
         "hex": "#c8ccd0",
@@ -2067,10 +2067,10 @@ export const palettes = [
     "source": "The Platinum Silver shell, the blue A and B face buttons, the black clicky microswitch stick, and the red SNK logo of the 1999 handheld."
   },
   {
-    "key": "gaming/consoles/tiger/gamecom",
+    "key": "gamecom",
     "name": "Tiger Game.com",
     "group": "Tiger Electronics",
-    "collection": "gaming/consoles/tiger",
+    "collection": "technology/gaming/consoles/tiger",
     "pop": [
       {
         "hex": "#111111",
@@ -2092,10 +2092,10 @@ export const palettes = [
     "source": "The black-and-white shell of the first touchscreen handheld, its grey A/B/C/D buttons and stylus, and the teal of the later Game.com Pocket Pro of 1997."
   },
   {
-    "key": "gaming/consoles/valve/steamdeck",
+    "key": "steamdeck",
     "name": "Steam Deck",
     "group": "Valve",
-    "collection": "gaming/consoles/valve",
+    "collection": "technology/gaming/consoles/valve",
     "pop": [
       {
         "hex": "#66c0f4",
@@ -2117,10 +2117,10 @@ export const palettes = [
     "source": "The black shell of Valve's handheld PC, the grey trackpads and thumbsticks, and the light blue and dark navy of the Steam logo of the 2022 handheld."
   },
   {
-    "key": "gaming/consoles/vtech/creativision",
+    "key": "creativision",
     "name": "VTech CreatiVision",
     "group": "VTech",
-    "collection": "gaming/consoles/vtech",
+    "collection": "technology/gaming/consoles/vtech",
     "pop": [
       {
         "hex": "#141414",
@@ -2142,10 +2142,10 @@ export const palettes = [
     "source": "The CreatiVision: dark plastic with two joystick/membrane-keypad controllers that dock on top to form a keyboard, and the 15-colour palette of its TMS9918 graphics chip."
   },
   {
-    "key": "gaming/consoles/watara/supervision",
+    "key": "supervision",
     "name": "Watara Supervision",
     "group": "Watara",
-    "collection": "gaming/consoles/watara",
+    "collection": "technology/gaming/consoles/watara",
     "pop": [
       {
         "hex": "#9a9a92",
@@ -2167,360 +2167,10 @@ export const palettes = [
     "source": "The grey tilting-screen shell, the black D-pad and buttons, the red Supervision logo, and the light grey faceplate of the 1992 handheld."
   },
   {
-    "key": "gaming/computers/c64",
-    "name": "Commodore 64",
-    "group": "Computers",
-    "collection": "gaming/computers",
-    "pop": [
-      {
-        "label": "Breadbox beige",
-        "hex": "#9b8e7d"
-      },
-      {
-        "label": "Chocolate brown keys",
-        "hex": "#4a3226"
-      },
-      {
-        "label": "Function orange",
-        "hex": "#d97b29"
-      },
-      {
-        "label": "Screen blue",
-        "hex": "#483aaa"
-      }
-    ],
-    "source": "The 1982 breadbox case in warm grey-beige (RAL 1019), the chocolate-brown keycaps, the orange function keys, and the C64 screen blue."
-  },
-  {
-    "key": "gaming/computers/zxspectrum",
-    "name": "ZX Spectrum",
-    "group": "Computers",
-    "collection": "gaming/computers",
-    "pop": [
-      {
-        "label": "Stripe red",
-        "hex": "#d70000"
-      },
-      {
-        "label": "Stripe yellow",
-        "hex": "#d7d700"
-      },
-      {
-        "label": "Stripe green",
-        "hex": "#00d700"
-      },
-      {
-        "label": "Stripe blue",
-        "hex": "#0000d7"
-      }
-    ],
-    "source": "The 1982 black case and grey rubber keys, with the rainbow stripe across the lower right corner of the machine."
-  },
-  {
-    "key": "gaming/computers/amiga",
-    "name": "Amiga 500",
-    "group": "Computers",
-    "collection": "gaming/computers",
-    "pop": [
-      {
-        "label": "Case cream",
-        "hex": "#d8d2c4"
-      },
-      {
-        "label": "Amiga red",
-        "hex": "#e30613"
-      },
-      {
-        "label": "Commodore blue",
-        "hex": "#0057a8"
-      },
-      {
-        "label": "Key grey",
-        "hex": "#8a8a8a"
-      }
-    ],
-    "source": "The 1987 cream case and light grey keys, with the red AMIGA wordmark and blue Commodore branding from the box and case badge."
-  },
-  {
-    "key": "gaming/computers/msx",
-    "name": "MSX",
-    "group": "Computers",
-    "collection": "gaming/computers",
-    "pop": [
-      {
-        "label": "Hit-Bit black",
-        "hex": "#1a1a1a"
-      },
-      {
-        "label": "Key blue-grey",
-        "hex": "#8fa8b8"
-      },
-      {
-        "label": "STOP red",
-        "hex": "#d42a2a"
-      },
-      {
-        "label": "MSX blue",
-        "hex": "#2a5db0"
-      }
-    ],
-    "source": "The MSX standard as embodied by the common black Sony Hit-Bit: black case, pale blue-grey keys, red STOP key and power LED, with the MSX logo colours. MSX had no single canonical hardware colour — see notes."
-  },
-  {
-    "key": "gaming/computers/atarist",
-    "name": "Atari ST",
-    "group": "Computers",
-    "collection": "gaming/computers",
-    "pop": [
-      {
-        "label": "Case grey",
-        "hex": "#c8c8c0"
-      },
-      {
-        "label": "ATARI blue",
-        "hex": "#1a4fa0"
-      },
-      {
-        "label": "Fuji red",
-        "hex": "#e0301e"
-      },
-      {
-        "label": "Key white",
-        "hex": "#f0f0ea"
-      }
-    ],
-    "source": "The 1985 light grey wedge case and white keys, with the blue ATARI badge and the red Atari Fuji symbol."
-  },
-  {
-    "key": "gaming/computers/appleii",
-    "name": "Apple II",
-    "group": "Computers",
-    "collection": "gaming/computers",
-    "pop": [
-      {
-        "label": "Rainbow green",
-        "hex": "#61bb46"
-      },
-      {
-        "label": "Rainbow yellow",
-        "hex": "#fdb827"
-      },
-      {
-        "label": "Rainbow orange",
-        "hex": "#f58220"
-      },
-      {
-        "label": "Rainbow red",
-        "hex": "#e03a3e"
-      }
-    ],
-    "source": "The 1977 beige case (Pantone 453) and the rainbow-striped Apple logo that advertised the machine's colour graphics."
-  },
-  {
-    "key": "gaming/computers/bbcmicro",
-    "name": "BBC Micro",
-    "group": "Computers",
-    "collection": "gaming/computers",
-    "pop": [
-      {
-        "label": "Case cream",
-        "hex": "#e0d8c2"
-      },
-      {
-        "label": "Keyboard black",
-        "hex": "#1a1a1a"
-      },
-      {
-        "label": "Function red",
-        "hex": "#d8232a"
-      },
-      {
-        "label": "Cursor brown",
-        "hex": "#8a6d4b"
-      }
-    ],
-    "source": "The 1981 cream case, black keyboard panel, bright red function keys, and the lighter brown cursor and COPY keys."
-  },
-  {
-    "key": "gaming/computers/vic20",
-    "name": "Commodore VIC-20",
-    "group": "Computers",
-    "collection": "gaming/computers",
-    "pop": [
-      {
-        "label": "Case cream",
-        "hex": "#ddd2b8"
-      },
-      {
-        "label": "Key brown",
-        "hex": "#6b4a2f"
-      },
-      {
-        "label": "Function orange",
-        "hex": "#e07b28"
-      },
-      {
-        "label": "Badge blue",
-        "hex": "#2a5db0"
-      }
-    ],
-    "source": "The 1980 cream and brown keyboard computer: cream case, brown keycaps, orange function keys, and the rainbow Commodore badge."
-  },
-  {
-    "key": "gaming/computers/atari8bit",
-    "name": "Atari 8-bit",
-    "group": "Computers",
-    "collection": "gaming/computers",
-    "pop": [
-      {
-        "label": "Case cream",
-        "hex": "#dccfb2"
-      },
-      {
-        "label": "Brown keys",
-        "hex": "#5a3d24"
-      },
-      {
-        "label": "Function yellow-orange",
-        "hex": "#e8a020"
-      },
-      {
-        "label": "Atari red",
-        "hex": "#e0301e"
-      }
-    ],
-    "source": "The 1979 cream case and brown keys of the Atari 800, the yellow-orange function-key column, and the black membrane keyboard of the Atari 400."
-  },
-  {
-    "key": "gaming/computers/amstradcpc",
-    "name": "Amstrad CPC",
-    "group": "Computers",
-    "collection": "gaming/computers",
-    "pop": [
-      {
-        "label": "ESC red",
-        "hex": "#d8232a"
-      },
-      {
-        "label": "Control green",
-        "hex": "#2a9d3a"
-      },
-      {
-        "label": "ENTER blue",
-        "hex": "#2a5db0"
-      },
-      {
-        "label": "Boot yellow",
-        "hex": "#f2d200"
-      }
-    ],
-    "source": "The 1984 black CPC 464: black chassis, red ESC key, green control keys, blue ENTER key, and the yellow-on-blue boot screen."
-  },
-  {
-    "key": "gaming/computers/x68000",
-    "name": "Sharp X68000",
-    "group": "Computers",
-    "collection": "gaming/computers",
-    "pop": [
-      {
-        "label": "Tower black",
-        "hex": "#1a1a1a"
-      },
-      {
-        "label": "Ash grey",
-        "hex": "#9a9a9a"
-      },
-      {
-        "label": "Logo red",
-        "hex": "#d8232a"
-      },
-      {
-        "label": "Drive grey",
-        "hex": "#6a6a6a"
-      }
-    ],
-    "source": "The 1987 twin-tower Manhattan case in pale ash grey and jet black, with the red X68000 wordmark."
-  },
-  {
-    "key": "gaming/computers/fmtowns",
-    "name": "Fujitsu FM Towns",
-    "group": "Computers",
-    "collection": "gaming/computers",
-    "pop": [
-      {
-        "label": "Case grey",
-        "hex": "#b8b8b8"
-      },
-      {
-        "label": "CD green",
-        "hex": "#2a9d4a"
-      },
-      {
-        "label": "Fujitsu red",
-        "hex": "#e60012"
-      },
-      {
-        "label": "Drive silver",
-        "hex": "#8a8a8a"
-      }
-    ],
-    "source": "The 1989 grey FM Towns with its vertical CD-ROM tray, the green FM TOWNS II lettering on the CD drive door, and the red Fujitsu mark."
-  },
-  {
-    "key": "gaming/computers/pc98",
-    "name": "NEC PC-98",
-    "group": "Computers",
-    "collection": "gaming/computers",
-    "pop": [
-      {
-        "label": "Case beige",
-        "hex": "#d8d2c0"
-      },
-      {
-        "label": "NEC red",
-        "hex": "#e60012"
-      },
-      {
-        "label": "Key grey",
-        "hex": "#8a8a8a"
-      },
-      {
-        "label": "Dark grey",
-        "hex": "#4a4a4a"
-      }
-    ],
-    "source": "The 1982 beige and grey PC-9801 desktop, grey keys, and the red NEC mark."
-  },
-  {
-    "key": "gaming/computers/electron",
-    "name": "Acorn Electron",
-    "group": "Computers",
-    "collection": "gaming/computers",
-    "pop": [
-      {
-        "label": "Case cream",
-        "hex": "#e0d8c2"
-      },
-      {
-        "label": "Panel green",
-        "hex": "#1e4d2b"
-      },
-      {
-        "label": "Acorn green",
-        "hex": "#4a9d3a"
-      },
-      {
-        "label": "Key cream",
-        "hex": "#f0ead8"
-      }
-    ],
-    "source": "The 1983 cream case, cream keys, and the dark green gridded name panel with the green acorn logo."
-  },
-  {
-    "key": "gaming/arcade/cps2",
+    "key": "cps2",
     "name": "Capcom CPS-2",
     "group": "Arcade",
-    "collection": "gaming/arcade",
+    "collection": "technology/gaming/arcade",
     "pop": [
       {
         "hex": "#2456a6",
@@ -2542,10 +2192,10 @@ export const palettes = [
     "source": "The colour-coded plastic B-board cases — blue for the USA and Europe, green for Japan, orange for South America, grey for Asia — over the green A-board PCB inside."
   },
   {
-    "key": "gaming/arcade/naomi",
+    "key": "naomi",
     "name": "Sega NAOMI",
     "group": "Arcade",
-    "collection": "gaming/arcade",
+    "collection": "technology/gaming/arcade",
     "pop": [
       {
         "hex": "#f2f2f2",
@@ -2567,10 +2217,10 @@ export const palettes = [
     "source": "The white NAOMI mainboard case, the black NAOMI wordmark whose O is coloured with the Dreamcast swirl's blue, and Sega's blue."
   },
   {
-    "key": "gaming/arcade/arcade-midnight",
+    "key": "arcade-midnight",
     "name": "Arcade Midnight",
     "group": "Arcade",
-    "collection": "gaming/arcade",
+    "collection": "technology/gaming/arcade",
     "pop": [
       {
         "label": "Midnight",
@@ -2592,7 +2242,657 @@ export const palettes = [
     "source": "Original Zevarix Themes coloration developed for Arcade Builders with ChatGPT. The fixed midnight navigation surface reflects the Arcade Builders mark; blue and cyan provide restrained interface emphasis. No manufacturer color reproduction is intended."
   },
   {
-    "key": "nature/landscapes/sonoran-dusk",
+    "key": "c64",
+    "name": "Commodore 64",
+    "group": "Computers",
+    "collection": "technology/computers",
+    "pop": [
+      {
+        "label": "Breadbox beige",
+        "hex": "#9b8e7d"
+      },
+      {
+        "label": "Chocolate brown keys",
+        "hex": "#4a3226"
+      },
+      {
+        "label": "Function orange",
+        "hex": "#d97b29"
+      },
+      {
+        "label": "Screen blue",
+        "hex": "#483aaa"
+      }
+    ],
+    "source": "The 1982 breadbox case in warm grey-beige (RAL 1019), the chocolate-brown keycaps, the orange function keys, and the C64 screen blue."
+  },
+  {
+    "key": "zxspectrum",
+    "name": "ZX Spectrum",
+    "group": "Computers",
+    "collection": "technology/computers",
+    "pop": [
+      {
+        "label": "Stripe red",
+        "hex": "#d70000"
+      },
+      {
+        "label": "Stripe yellow",
+        "hex": "#d7d700"
+      },
+      {
+        "label": "Stripe green",
+        "hex": "#00d700"
+      },
+      {
+        "label": "Stripe blue",
+        "hex": "#0000d7"
+      }
+    ],
+    "source": "The 1982 black case and grey rubber keys, with the rainbow stripe across the lower right corner of the machine."
+  },
+  {
+    "key": "amiga",
+    "name": "Amiga 500",
+    "group": "Computers",
+    "collection": "technology/computers",
+    "pop": [
+      {
+        "label": "Case cream",
+        "hex": "#d8d2c4"
+      },
+      {
+        "label": "Amiga red",
+        "hex": "#e30613"
+      },
+      {
+        "label": "Commodore blue",
+        "hex": "#0057a8"
+      },
+      {
+        "label": "Key grey",
+        "hex": "#8a8a8a"
+      }
+    ],
+    "source": "The 1987 cream case and light grey keys, with the red AMIGA wordmark and blue Commodore branding from the box and case badge."
+  },
+  {
+    "key": "msx",
+    "name": "MSX",
+    "group": "Computers",
+    "collection": "technology/computers",
+    "pop": [
+      {
+        "label": "Hit-Bit black",
+        "hex": "#1a1a1a"
+      },
+      {
+        "label": "Key blue-grey",
+        "hex": "#8fa8b8"
+      },
+      {
+        "label": "STOP red",
+        "hex": "#d42a2a"
+      },
+      {
+        "label": "MSX blue",
+        "hex": "#2a5db0"
+      }
+    ],
+    "source": "The MSX standard as embodied by the common black Sony Hit-Bit: black case, pale blue-grey keys, red STOP key and power LED, with the MSX logo colours. MSX had no single canonical hardware colour — see notes."
+  },
+  {
+    "key": "atarist",
+    "name": "Atari ST",
+    "group": "Computers",
+    "collection": "technology/computers",
+    "pop": [
+      {
+        "label": "Case grey",
+        "hex": "#c8c8c0"
+      },
+      {
+        "label": "ATARI blue",
+        "hex": "#1a4fa0"
+      },
+      {
+        "label": "Fuji red",
+        "hex": "#e0301e"
+      },
+      {
+        "label": "Key white",
+        "hex": "#f0f0ea"
+      }
+    ],
+    "source": "The 1985 light grey wedge case and white keys, with the blue ATARI badge and the red Atari Fuji symbol."
+  },
+  {
+    "key": "appleii",
+    "name": "Apple II",
+    "group": "Computers",
+    "collection": "technology/computers",
+    "pop": [
+      {
+        "label": "Rainbow green",
+        "hex": "#61bb46"
+      },
+      {
+        "label": "Rainbow yellow",
+        "hex": "#fdb827"
+      },
+      {
+        "label": "Rainbow orange",
+        "hex": "#f58220"
+      },
+      {
+        "label": "Rainbow red",
+        "hex": "#e03a3e"
+      }
+    ],
+    "source": "The 1977 beige case (Pantone 453) and the rainbow-striped Apple logo that advertised the machine's colour graphics."
+  },
+  {
+    "key": "bbcmicro",
+    "name": "BBC Micro",
+    "group": "Computers",
+    "collection": "technology/computers",
+    "pop": [
+      {
+        "label": "Case cream",
+        "hex": "#e0d8c2"
+      },
+      {
+        "label": "Keyboard black",
+        "hex": "#1a1a1a"
+      },
+      {
+        "label": "Function red",
+        "hex": "#d8232a"
+      },
+      {
+        "label": "Cursor brown",
+        "hex": "#8a6d4b"
+      }
+    ],
+    "source": "The 1981 cream case, black keyboard panel, bright red function keys, and the lighter brown cursor and COPY keys."
+  },
+  {
+    "key": "vic20",
+    "name": "Commodore VIC-20",
+    "group": "Computers",
+    "collection": "technology/computers",
+    "pop": [
+      {
+        "label": "Case cream",
+        "hex": "#ddd2b8"
+      },
+      {
+        "label": "Key brown",
+        "hex": "#6b4a2f"
+      },
+      {
+        "label": "Function orange",
+        "hex": "#e07b28"
+      },
+      {
+        "label": "Badge blue",
+        "hex": "#2a5db0"
+      }
+    ],
+    "source": "The 1980 cream and brown keyboard computer: cream case, brown keycaps, orange function keys, and the rainbow Commodore badge."
+  },
+  {
+    "key": "atari8bit",
+    "name": "Atari 8-bit",
+    "group": "Computers",
+    "collection": "technology/computers",
+    "pop": [
+      {
+        "label": "Case cream",
+        "hex": "#dccfb2"
+      },
+      {
+        "label": "Brown keys",
+        "hex": "#5a3d24"
+      },
+      {
+        "label": "Function yellow-orange",
+        "hex": "#e8a020"
+      },
+      {
+        "label": "Atari red",
+        "hex": "#e0301e"
+      }
+    ],
+    "source": "The 1979 cream case and brown keys of the Atari 800, the yellow-orange function-key column, and the black membrane keyboard of the Atari 400."
+  },
+  {
+    "key": "amstradcpc",
+    "name": "Amstrad CPC",
+    "group": "Computers",
+    "collection": "technology/computers",
+    "pop": [
+      {
+        "label": "ESC red",
+        "hex": "#d8232a"
+      },
+      {
+        "label": "Control green",
+        "hex": "#2a9d3a"
+      },
+      {
+        "label": "ENTER blue",
+        "hex": "#2a5db0"
+      },
+      {
+        "label": "Boot yellow",
+        "hex": "#f2d200"
+      }
+    ],
+    "source": "The 1984 black CPC 464: black chassis, red ESC key, green control keys, blue ENTER key, and the yellow-on-blue boot screen."
+  },
+  {
+    "key": "x68000",
+    "name": "Sharp X68000",
+    "group": "Computers",
+    "collection": "technology/computers",
+    "pop": [
+      {
+        "label": "Tower black",
+        "hex": "#1a1a1a"
+      },
+      {
+        "label": "Ash grey",
+        "hex": "#9a9a9a"
+      },
+      {
+        "label": "Logo red",
+        "hex": "#d8232a"
+      },
+      {
+        "label": "Drive grey",
+        "hex": "#6a6a6a"
+      }
+    ],
+    "source": "The 1987 twin-tower Manhattan case in pale ash grey and jet black, with the red X68000 wordmark."
+  },
+  {
+    "key": "fmtowns",
+    "name": "Fujitsu FM Towns",
+    "group": "Computers",
+    "collection": "technology/computers",
+    "pop": [
+      {
+        "label": "Case grey",
+        "hex": "#b8b8b8"
+      },
+      {
+        "label": "CD green",
+        "hex": "#2a9d4a"
+      },
+      {
+        "label": "Fujitsu red",
+        "hex": "#e60012"
+      },
+      {
+        "label": "Drive silver",
+        "hex": "#8a8a8a"
+      }
+    ],
+    "source": "The 1989 grey FM Towns with its vertical CD-ROM tray, the green FM TOWNS II lettering on the CD drive door, and the red Fujitsu mark."
+  },
+  {
+    "key": "pc98",
+    "name": "NEC PC-98",
+    "group": "Computers",
+    "collection": "technology/computers",
+    "pop": [
+      {
+        "label": "Case beige",
+        "hex": "#d8d2c0"
+      },
+      {
+        "label": "NEC red",
+        "hex": "#e60012"
+      },
+      {
+        "label": "Key grey",
+        "hex": "#8a8a8a"
+      },
+      {
+        "label": "Dark grey",
+        "hex": "#4a4a4a"
+      }
+    ],
+    "source": "The 1982 beige and grey PC-9801 desktop, grey keys, and the red NEC mark."
+  },
+  {
+    "key": "electron",
+    "name": "Acorn Electron",
+    "group": "Computers",
+    "collection": "technology/computers",
+    "pop": [
+      {
+        "label": "Case cream",
+        "hex": "#e0d8c2"
+      },
+      {
+        "label": "Panel green",
+        "hex": "#1e4d2b"
+      },
+      {
+        "label": "Acorn green",
+        "hex": "#4a9d3a"
+      },
+      {
+        "label": "Key cream",
+        "hex": "#f0ead8"
+      }
+    ],
+    "source": "The 1983 cream case, cream keys, and the dark green gridded name panel with the green acorn logo."
+  },
+  {
+    "key": "command-blue",
+    "name": "Command Blue",
+    "group": "Terminals",
+    "collection": "technology/terminals",
+    "pop": [
+      {
+        "label": "Prompt cyan",
+        "hex": "#23c6e6"
+      },
+      {
+        "label": "Directory blue",
+        "hex": "#367bd8"
+      },
+      {
+        "label": "Branch green",
+        "hex": "#65c79a"
+      },
+      {
+        "label": "Command violet",
+        "hex": "#a995f0"
+      }
+    ],
+    "source": "Original Zevarix Themes terminal-inspired interface design developed with ChatGPT. No official terminal emulator profile or third-party color scheme is reproduced."
+  },
+  {
+    "key": "phosphor",
+    "name": "Phosphor",
+    "group": "Terminals",
+    "collection": "technology/terminals",
+    "pop": [
+      {
+        "label": "Phosphor green",
+        "hex": "#69e59a"
+      },
+      {
+        "label": "Mint",
+        "hex": "#a6edc0"
+      },
+      {
+        "label": "Pine",
+        "hex": "#32734e"
+      },
+      {
+        "label": "Warm indicator",
+        "hex": "#e7cc81"
+      }
+    ],
+    "source": "Original Zevarix Themes terminal-inspired interface design developed with ChatGPT. No official terminal emulator profile or third-party color scheme is reproduced."
+  },
+  {
+    "key": "amber-screen",
+    "name": "Amber Screen",
+    "group": "Terminals",
+    "collection": "technology/terminals",
+    "pop": [
+      {
+        "label": "Amber glow",
+        "hex": "#f6b64b"
+      },
+      {
+        "label": "Honey",
+        "hex": "#f4d38a"
+      },
+      {
+        "label": "Copper",
+        "hex": "#bd733b"
+      },
+      {
+        "label": "Soft ivory",
+        "hex": "#f9e8c7"
+      }
+    ],
+    "source": "Original Zevarix Themes terminal-inspired interface design developed with ChatGPT. No official terminal emulator profile or third-party color scheme is reproduced."
+  },
+  {
+    "key": "graphite-prompt",
+    "name": "Graphite Prompt",
+    "group": "Terminals",
+    "collection": "technology/terminals",
+    "pop": [
+      {
+        "label": "Steel blue",
+        "hex": "#7198c2"
+      },
+      {
+        "label": "Silver",
+        "hex": "#c3cbd4"
+      },
+      {
+        "label": "Signal teal",
+        "hex": "#55b4aa"
+      },
+      {
+        "label": "Signal coral",
+        "hex": "#e79783"
+      }
+    ],
+    "source": "Original Zevarix Themes terminal-inspired interface design developed with ChatGPT. No official terminal emulator profile or third-party color scheme is reproduced."
+  },
+  {
+    "key": "violet-shell",
+    "name": "Violet Shell",
+    "group": "Terminals",
+    "collection": "technology/terminals",
+    "pop": [
+      {
+        "label": "Lavender prompt",
+        "hex": "#bb9aef"
+      },
+      {
+        "label": "Indigo",
+        "hex": "#8267d9"
+      },
+      {
+        "label": "Rose cursor",
+        "hex": "#ec9fc7"
+      },
+      {
+        "label": "Mint branch",
+        "hex": "#83d6bb"
+      }
+    ],
+    "source": "Original Zevarix Themes terminal-inspired interface design developed with ChatGPT. No official terminal emulator profile or third-party color scheme is reproduced."
+  },
+  {
+    "key": "silver-dial",
+    "name": "Silver Dial",
+    "group": "Audio equipment",
+    "collection": "technology/audio",
+    "pop": [
+      {
+        "label": "Brushed silver",
+        "hex": "#aebcb8"
+      },
+      {
+        "label": "Tuning teal",
+        "hex": "#2b7b71"
+      },
+      {
+        "label": "Meter amber",
+        "hex": "#d3aa59"
+      },
+      {
+        "label": "Walnut edge",
+        "hex": "#6b4f3a"
+      }
+    ],
+    "source": "Brushed silver, a sea-green tuning dial, and a small amber meter light. Cool, open surfaces in daylight become a quiet green-black listening room after dark."
+  },
+  {
+    "key": "valve-glow",
+    "name": "Valve Glow",
+    "group": "Audio equipment",
+    "collection": "technology/audio",
+    "pop": [
+      {
+        "label": "Valve amber",
+        "hex": "#e4a246"
+      },
+      {
+        "label": "Burnished copper",
+        "hex": "#8b4c29"
+      },
+      {
+        "label": "Warm champagne",
+        "hex": "#ead4a2"
+      },
+      {
+        "label": "Pilot red",
+        "hex": "#ab5141"
+      }
+    ],
+    "source": "Honeyed glass and copper fittings over chocolate-brown cabinets. The light mode feels like a cream faceplate; the dark mode carries the warmth of a glowing valve."
+  },
+  {
+    "key": "cassette-noir",
+    "name": "Cassette Noir",
+    "group": "Audio equipment",
+    "collection": "technology/audio",
+    "pop": [
+      {
+        "label": "Counter red",
+        "hex": "#d64b54"
+      },
+      {
+        "label": "Tape graphite",
+        "hex": "#868185"
+      },
+      {
+        "label": "Chrome edge",
+        "hex": "#c4c6c5"
+      },
+      {
+        "label": "Label coral",
+        "hex": "#e58f74"
+      }
+    ],
+    "source": "Smoked tape windows and ink-black transport keys, lifted by a red counter and a trace of chrome. Warm paper grays turn into muted plum-charcoal surfaces at night."
+  },
+  {
+    "key": "portable-pop",
+    "name": "Portable Pop",
+    "group": "Audio equipment",
+    "collection": "technology/audio",
+    "pop": [
+      {
+        "label": "Case cobalt",
+        "hex": "#2c50b8"
+      },
+      {
+        "label": "Play-button yellow",
+        "hex": "#f3cc4b"
+      },
+      {
+        "label": "Seafoam accent",
+        "hex": "#6ec3ae"
+      },
+      {
+        "label": "Record-button coral",
+        "hex": "#db6159"
+      }
+    ],
+    "source": "Cobalt casing, sunny yellow controls, and a seafoam detail. Cream surfaces keep the daytime layout easy to read; deep blue surfaces let the yellow glow in dark mode."
+  },
+  {
+    "key": "reel-to-reel",
+    "name": "Reel to Reel",
+    "group": "Audio equipment",
+    "collection": "technology/audio",
+    "pop": [
+      {
+        "label": "Reel champagne",
+        "hex": "#cbbf91"
+      },
+      {
+        "label": "Tape brown",
+        "hex": "#765138"
+      },
+      {
+        "label": "VU olive",
+        "hex": "#a2a36b"
+      },
+      {
+        "label": "Meter orange",
+        "hex": "#c68445"
+      }
+    ],
+    "source": "Champagne reel hubs and a warm tape path meet olive VU scales. Pale parchment gives the light mode a settled warmth; the dark mode leans into moss and walnut shadows."
+  },
+  {
+    "key": "studio-slate",
+    "name": "Studio Slate",
+    "group": "Audio equipment",
+    "collection": "technology/audio",
+    "pop": [
+      {
+        "label": "Monitor blue",
+        "hex": "#538baa"
+      },
+      {
+        "label": "Fader orange",
+        "hex": "#db8a42"
+      },
+      {
+        "label": "Label ivory",
+        "hex": "#e3dccb"
+      },
+      {
+        "label": "Patch red",
+        "hex": "#b65f52"
+      }
+    ],
+    "source": "Blue-gray channel strips, a warm orange fader cap, and ivory labels. Clear daylight panels become a deep slate console, with cool highlights and measured amber accents."
+  },
+  {
+    "key": "mixing-room",
+    "name": "Mixing Room",
+    "group": "Audio equipment",
+    "collection": "technology/audio",
+    "pop": [
+      {
+        "label": "Copper fader",
+        "hex": "#a04d26"
+      },
+      {
+        "label": "Warm channel marker",
+        "hex": "#d29561"
+      },
+      {
+        "label": "Console blue",
+        "hex": "#314653"
+      },
+      {
+        "label": "Faceplate gray",
+        "hex": "#e6edf0"
+      }
+    ],
+    "source": "Original Zevarix Themes palette, developed with ChatGPT during the Audio Workshop interface design trial. A light, cool-gray work surface with a copper accent becomes a slate listening desk with warm amber controls after dark. Adapted from the approved Mixing Room mockup; the pack retains its shared semantic status colors."
+  },
+  {
+    "key": "sonoran-dusk",
     "name": "Sonoran Dusk",
     "group": "Landscapes",
     "collection": "nature/landscapes",
@@ -2617,7 +2917,7 @@ export const palettes = [
     "source": "Pale sandstone and warm terracotta meet dusty sage beneath a violet evening sky. Plum shadows deepen into a soft canyon night."
   },
   {
-    "key": "nature/landscapes/redwood",
+    "key": "redwood",
     "name": "Redwood",
     "group": "Landscapes",
     "collection": "nature/landscapes",
@@ -2642,7 +2942,7 @@ export const palettes = [
     "source": "Deep evergreen anchors fern and mist, with cedar warmth threading through the canopy. After dusk, the forest keeps its green undertone."
   },
   {
-    "key": "nature/landscapes/tidal-pool",
+    "key": "tidal-pool",
     "name": "Tidal Pool",
     "group": "Landscapes",
     "collection": "nature/landscapes",
@@ -2667,7 +2967,7 @@ export const palettes = [
     "source": "Sea-glass surfaces catch the light above deep teal water. Sand and a trace of coral bring warmth to the cool shoreline."
   },
   {
-    "key": "nature/landscapes/alpine-lake",
+    "key": "alpine-lake",
     "name": "Alpine Lake",
     "group": "Landscapes",
     "collection": "nature/landscapes",
@@ -2692,7 +2992,7 @@ export const palettes = [
     "source": "Clear glacier blue cuts across cool granite and pale mountain air. Slate shadows and a little lichen gold keep the water feeling crisp."
   },
   {
-    "key": "nature/landscapes/aurora",
+    "key": "aurora",
     "name": "Aurora",
     "group": "Landscapes",
     "collection": "nature/landscapes",
@@ -2717,7 +3017,7 @@ export const palettes = [
     "source": "Mint and lilac light drift through an ink-navy sky. Pale violet daylight becomes a deep blue night, with a soft rose glow at the edge."
   },
   {
-    "key": "nature/landscapes/autumn-orchard",
+    "key": "autumn-orchard",
     "name": "Autumn Orchard",
     "group": "Landscapes",
     "collection": "nature/landscapes",
@@ -2742,7 +3042,7 @@ export const palettes = [
     "source": "Oat and honey carry the warmth of an autumn orchard. Russet fruit, ochre leaves, and olive shade settle into a quiet harvest evening."
   },
   {
-    "key": "materials/wood/walnut",
+    "key": "walnut",
     "name": "Walnut",
     "group": "Wood",
     "collection": "materials/wood",
@@ -2767,7 +3067,7 @@ export const palettes = [
     "source": "Cream paper meets dark heartwood. Amber grain and soft sapwood bring warmth to a quiet, well-used workspace."
   },
   {
-    "key": "materials/wood/maple",
+    "key": "maple",
     "name": "Maple",
     "group": "Wood",
     "collection": "materials/wood",
@@ -2792,7 +3092,7 @@ export const palettes = [
     "source": "Pale grain, honeyed edges, and a wash of cream. Light feels open and sunlit; dark settles into toasted gold."
   },
   {
-    "key": "materials/stone/slate",
+    "key": "slate",
     "name": "Slate",
     "group": "Stone",
     "collection": "materials/stone",
@@ -2817,7 +3117,7 @@ export const palettes = [
     "source": "Cool cleft stone, blue shadows, and a faint mineral violet. Crisp surfaces give the deeper navigation a calm, architectural weight."
   },
   {
-    "key": "materials/stone/travertine",
+    "key": "travertine",
     "name": "Travertine",
     "group": "Stone",
     "collection": "materials/stone",
@@ -2842,7 +3142,7 @@ export const palettes = [
     "source": "Cream limestone and sandy pores meet a quiet olive vein. The palette feels warm and spacious by day, earthy and sheltered after dusk."
   },
   {
-    "key": "materials/metals/brushed-aluminum",
+    "key": "brushed-aluminum",
     "name": "Brushed Aluminum",
     "group": "Metals",
     "collection": "materials/metals",
@@ -2867,7 +3167,7 @@ export const palettes = [
     "source": "Satin silver, graphite edges, and a cool blue reflection. A bright, precise workspace becomes a clean steel-blue study in dark mode."
   },
   {
-    "key": "materials/metals/aged-copper",
+    "key": "aged-copper",
     "name": "Aged Copper",
     "group": "Metals",
     "collection": "materials/metals",
@@ -2890,180 +3190,5 @@ export const palettes = [
       }
     ],
     "source": "Warm copper blush gives way to green patina. Verdigris navigation and pale mineral lettering balance the burnished metal accents."
-  },
-  {
-    "key": "retro/audio/silver-dial",
-    "name": "Silver Dial",
-    "group": "Audio",
-    "collection": "retro/audio",
-    "pop": [
-      {
-        "label": "Brushed silver",
-        "hex": "#aebcb8"
-      },
-      {
-        "label": "Tuning teal",
-        "hex": "#2b7b71"
-      },
-      {
-        "label": "Meter amber",
-        "hex": "#d3aa59"
-      },
-      {
-        "label": "Walnut edge",
-        "hex": "#6b4f3a"
-      }
-    ],
-    "source": "Brushed silver, a sea-green tuning dial, and a small amber meter light. Cool, open surfaces in daylight become a quiet green-black listening room after dark."
-  },
-  {
-    "key": "retro/audio/valve-glow",
-    "name": "Valve Glow",
-    "group": "Audio",
-    "collection": "retro/audio",
-    "pop": [
-      {
-        "label": "Valve amber",
-        "hex": "#e4a246"
-      },
-      {
-        "label": "Burnished copper",
-        "hex": "#8b4c29"
-      },
-      {
-        "label": "Warm champagne",
-        "hex": "#ead4a2"
-      },
-      {
-        "label": "Pilot red",
-        "hex": "#ab5141"
-      }
-    ],
-    "source": "Honeyed glass and copper fittings over chocolate-brown cabinets. The light mode feels like a cream faceplate; the dark mode carries the warmth of a glowing valve."
-  },
-  {
-    "key": "retro/audio/cassette-noir",
-    "name": "Cassette Noir",
-    "group": "Audio",
-    "collection": "retro/audio",
-    "pop": [
-      {
-        "label": "Counter red",
-        "hex": "#d64b54"
-      },
-      {
-        "label": "Tape graphite",
-        "hex": "#868185"
-      },
-      {
-        "label": "Chrome edge",
-        "hex": "#c4c6c5"
-      },
-      {
-        "label": "Label coral",
-        "hex": "#e58f74"
-      }
-    ],
-    "source": "Smoked tape windows and ink-black transport keys, lifted by a red counter and a trace of chrome. Warm paper grays turn into muted plum-charcoal surfaces at night."
-  },
-  {
-    "key": "retro/audio/portable-pop",
-    "name": "Portable Pop",
-    "group": "Audio",
-    "collection": "retro/audio",
-    "pop": [
-      {
-        "label": "Case cobalt",
-        "hex": "#2c50b8"
-      },
-      {
-        "label": "Play-button yellow",
-        "hex": "#f3cc4b"
-      },
-      {
-        "label": "Seafoam accent",
-        "hex": "#6ec3ae"
-      },
-      {
-        "label": "Record-button coral",
-        "hex": "#db6159"
-      }
-    ],
-    "source": "Cobalt casing, sunny yellow controls, and a seafoam detail. Cream surfaces keep the daytime layout easy to read; deep blue surfaces let the yellow glow in dark mode."
-  },
-  {
-    "key": "retro/audio/reel-to-reel",
-    "name": "Reel to Reel",
-    "group": "Audio",
-    "collection": "retro/audio",
-    "pop": [
-      {
-        "label": "Reel champagne",
-        "hex": "#cbbf91"
-      },
-      {
-        "label": "Tape brown",
-        "hex": "#765138"
-      },
-      {
-        "label": "VU olive",
-        "hex": "#a2a36b"
-      },
-      {
-        "label": "Meter orange",
-        "hex": "#c68445"
-      }
-    ],
-    "source": "Champagne reel hubs and a warm tape path meet olive VU scales. Pale parchment gives the light mode a settled warmth; the dark mode leans into moss and walnut shadows."
-  },
-  {
-    "key": "retro/audio/studio-slate",
-    "name": "Studio Slate",
-    "group": "Audio",
-    "collection": "retro/audio",
-    "pop": [
-      {
-        "label": "Monitor blue",
-        "hex": "#538baa"
-      },
-      {
-        "label": "Fader orange",
-        "hex": "#db8a42"
-      },
-      {
-        "label": "Label ivory",
-        "hex": "#e3dccb"
-      },
-      {
-        "label": "Patch red",
-        "hex": "#b65f52"
-      }
-    ],
-    "source": "Blue-gray channel strips, a warm orange fader cap, and ivory labels. Clear daylight panels become a deep slate console, with cool highlights and measured amber accents."
-  },
-  {
-    "key": "retro/audio/mixing-room",
-    "name": "Mixing Room",
-    "group": "Audio",
-    "collection": "retro/audio",
-    "pop": [
-      {
-        "label": "Copper fader",
-        "hex": "#a04d26"
-      },
-      {
-        "label": "Warm channel marker",
-        "hex": "#d29561"
-      },
-      {
-        "label": "Console blue",
-        "hex": "#314653"
-      },
-      {
-        "label": "Faceplate gray",
-        "hex": "#e6edf0"
-      }
-    ],
-    "source": "Original Zevarix Themes palette, developed with ChatGPT during the Audio Workshop interface design trial. A light, cool-gray work surface with a copper accent becomes a slate listening desk with warm amber controls after dark. Adapted from the approved Mixing Room mockup; the pack retains its shared semantic status colors."
   }
 ];

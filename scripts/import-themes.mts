@@ -44,6 +44,8 @@ function readJson(path: string): Record<string, unknown> {
   return record(JSON.parse(readFileSync(path, 'utf8')) as unknown);
 }
 const catalog = readJson(join(source, 'catalog.json'));
+if (catalog['schemaVersion'] !== 1 && catalog['schemaVersion'] !== 2)
+  throw Error('Unsupported theme catalog schema');
 const packs: ThemePack[] = [];
 function walk(nodes: unknown[]): void {
   for (const item of nodes) {
@@ -56,6 +58,7 @@ function walk(nodes: unknown[]): void {
 }
 walk(array(catalog['collections']));
 const palettes: Palette[] = [];
+const ids = new Set<string>();
 const blocks: string[] = [],
   credits: string[] = [];
 const handbookTokens: Partial<Record<ThemeMode, string[]>> = {};
@@ -80,7 +83,9 @@ for (const pack of packs) {
       dark: tokens(raw['dark']),
     };
     if (!/^[a-z0-9-]+$/.test(p.id)) throw Error('Invalid palette ID');
-    const key = pack.path + '/' + p.id;
+    const key = p.id;
+    if (ids.has(key)) throw Error('Duplicate global palette ID: ' + key);
+    ids.add(key);
     palettes.push({
       key,
       name: p.label,
@@ -96,7 +101,7 @@ for (const pack of packs) {
           throw Error('Invalid theme token ' + k);
         return '  --' + k + ': ' + v + ';';
       });
-      if (key === 'gaming/arcade/arcade-midnight') {
+      if (key === 'arcade-midnight') {
         handbookTokens[mode] = lines.map((line) => line.replace('  --', '  --zt-'));
       }
       const pops = p.pop.map((v, i) => {
@@ -116,6 +121,9 @@ for (const pack of packs) {
       );
     }
   }
+  const readme = readFileSync(join(source, pack.path, 'README.md'), 'utf8');
+  // Some packs put attribution in their overview rather than a dedicated section.
+  const credit = readme.split(/## Credit and contribution/)[1]?.trim() ?? readme.trim();
   credits.push(
     '## ' +
       pack.name +
@@ -124,9 +132,7 @@ for (const pack of packs) {
       '/' +
       pack.path +
       '\n\n' +
-      readFileSync(join(source, pack.path, 'README.md'), 'utf8')
-        .split(/## Credit and contribution/)[1]
-        ?.trim(),
+      credit,
   );
 }
 if (palettes.length !== catalog['paletteCount']) throw Error('Catalog count mismatch');

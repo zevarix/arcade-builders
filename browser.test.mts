@@ -70,7 +70,7 @@ void test('controller editor: color, dimensions, theme, units, keyboard, drag, u
   const { page, errors } = await open();
   try {
     assert.equal(await page.locator('.component').count(), 9);
-    assert.equal(await page.locator('#theme-palette option').count(), 123);
+    assert.equal(await page.locator('#theme-palette option').count(), 128);
     await page.locator('#part-list').selectOption('b1');
     await page.getByRole('button', { name: 'Set face color Blue' }).click();
     assert.equal(component(await stored(page), 'b1').color, '#287cc6');
@@ -80,10 +80,10 @@ void test('controller editor: color, dimensions, theme, units, keyboard, drag, u
     assert.equal(d.panel.width, 20);
     assert.equal(d.panel.depth, 14);
     assert.equal(component(d, 'b1').x, 9.4);
-    await page.locator('#theme-palette').selectOption('gaming/arcade/cps2');
+    await page.locator('#theme-palette').selectOption('cps2');
     await page.locator('#theme-mode button[data-mode=light]').click();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
-    assert.equal(await page.locator('html').getAttribute('data-palette'), 'gaming/arcade/cps2');
+    assert.equal(await page.locator('html').getAttribute('data-palette'), 'cps2');
     assert.equal(component(await stored(page), 'b1').color, '#287cc6');
     await page.locator('#units').selectOption('mm');
     assert.equal(await page.locator('#width').inputValue(), '508');
@@ -106,7 +106,7 @@ void test('controller editor: color, dimensions, theme, units, keyboard, drag, u
     await page.reload();
     await page.locator('.component').first().waitFor();
     assert.equal(await page.locator('#width').inputValue(), '20');
-    assert.equal(await page.locator('html').getAttribute('data-palette'), 'gaming/arcade/cps2');
+    assert.equal(await page.locator('html').getAttribute('data-palette'), 'cps2');
     assert.deepEqual(errors, []);
   } catch (error) {
     await captureFailure([page]);
@@ -987,12 +987,12 @@ void test('studio uses the shared two-option mode control with system defaults a
         .then((t) => t.map((x) => x.trim())),
       ['Light', 'Dark'],
     );
-    assert.equal(await root.getAttribute('data-palette'), 'gaming/consoles/nintendo/nessy');
+    assert.equal(await root.getAttribute('data-palette'), 'nessy');
     assert.equal(
       await page.evaluate(() => localStorage.getItem('arcade-planner/appearance-v1')),
       null,
     );
-    await page.locator('#theme-palette').selectOption('gaming/arcade/cps2');
+    await page.locator('#theme-palette').selectOption('cps2');
     await page.emulateMedia({ colorScheme: 'dark' });
     await assertMode('dark');
     const darkStyle = await selection();
@@ -1007,7 +1007,7 @@ void test('studio uses the shared two-option mode control with system defaults a
     assert.ok(lightStyle.duration.split(',').some((d) => parseFloat(d) > 0));
     await page.reload();
     await assertMode('light');
-    assert.equal(await root.getAttribute('data-palette'), 'gaming/arcade/cps2');
+    assert.equal(await root.getAttribute('data-palette'), 'cps2');
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
     await dark.click();
     await assertMode('dark');
@@ -1034,12 +1034,30 @@ void test('studio uses the shared two-option mode control with system defaults a
     await page.evaluate(() => {
       localStorage.setItem(
         'arcade-planner/appearance-v1',
-        JSON.stringify({ palette: 'gaming/consoles/nintendo/nessy', mode: 'dark' }),
+        JSON.stringify({ palette: 'gaming/arcade/cps2', mode: 'dark' }),
       );
     });
     await page.reload();
     await assertMode('dark');
-    assert.equal(await root.getAttribute('data-palette'), 'gaming/consoles/nintendo/nessy');
+    assert.equal(await root.getAttribute('data-palette'), 'cps2');
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem('arcade-planner/appearance-v1')),
+      JSON.stringify({ palette: 'gaming/arcade/cps2', mode: 'dark' }),
+    );
+    await light.click();
+    await assertMode('light');
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem('arcade-planner/appearance-v1')),
+      JSON.stringify({ palette: 'cps2', mode: 'light' }),
+    );
+    await page.reload();
+    await assertMode('light');
+    assert.equal(await root.getAttribute('data-palette'), 'cps2');
+    await page.locator('#theme-palette').selectOption('phosphor');
+    assert.equal(await root.getAttribute('data-palette'), 'phosphor');
+    await page.reload();
+    await assertMode('light');
+    assert.equal(await root.getAttribute('data-palette'), 'phosphor');
     assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')), null);
     assert.deepEqual(errors, []);
   } catch (error) {
@@ -3308,7 +3326,7 @@ void test('artwork pop swatches copy palette colors and keep physical artwork in
     return readFile(await (await pending).path(), 'utf8');
   };
   try {
-    await page.locator('#theme-palette').selectOption('gaming/consoles/microsoft/xboxseries');
+    await page.locator('#theme-palette').selectOption('xboxseries');
     await page.locator('#theme-mode button[data-mode=dark]').click();
     const colors = await pop();
     await openArtwork();
@@ -3362,7 +3380,7 @@ void test('artwork pop swatches copy palette colors and keep physical artwork in
     );
     const exported = await svgDownload();
     assert.equal(exported, svgDocument(design));
-    await page.locator('#theme-palette').selectOption('gaming/consoles/nintendo/switch2');
+    await page.locator('#theme-palette').selectOption('switch2');
     await page.locator('#theme-mode button[data-mode=light]').click();
     const changed = await pop();
     assert.notDeepEqual(colors, changed);
