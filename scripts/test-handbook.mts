@@ -148,9 +148,16 @@ void test('combined Pages build has working handbook navigation, local assets an
     await decalsDialog.waitFor();
     await decalsDialog.getByRole('button', { name: 'Add text', exact: true }).click();
     assert.equal(await decalsDialog.locator('#decal-apply').isEnabled(), true);
+    await decalsDialog.getByRole('button', { name: 'Add emoji', exact: true }).click();
+    await decalsDialog.getByText('Browse emoji list', { exact: true }).click();
+    await decalsDialog.locator('#emoji-search').fill('video game');
+    await decalsDialog.getByRole('button', { name: '🎮 video game', exact: true }).click();
+    assert.equal(await decalsDialog.locator('#decal-emoji').inputValue(), '🎮');
+    assert.ok(await decalsDialog.locator('#emoji-info').isVisible());
     await decalsDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     await decalsDialog.waitFor({ state: 'detached' });
     assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v8')), null);
+    assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v9')), null);
     const sharedModeCss = await page.request.get(origin + mount + '/vendor/mode-control.css');
     assert.equal(sharedModeCss.status(), 200);
     assert.deepEqual(await sharedModeCss.body(), await readFile('vendor/mode-control.css'));
@@ -265,6 +272,15 @@ void test('combined Pages build has working handbook navigation, local assets an
       ],
       8,
     );
+    const emojiSchema = await discovery('design-v9.schema.json');
+    assert.equal(emojiSchema.status(), 200);
+    assert.equal(
+      record(record(record((await emojiSchema.json()) as unknown)['properties'])['version'])[
+        'const'
+      ],
+      9,
+    );
+    assert.ok((await llms.text()).includes(publicRoot + 'design-v9.schema.json'));
     assert.ok((await llms.text()).includes(publicRoot + 'design-v8.schema.json'));
     assert.ok((await llms.text()).includes(publicRoot + 'design-v7.schema.json'));
     assert.ok((await llms.text()).includes(publicRoot + 'design-v6.schema.json'));

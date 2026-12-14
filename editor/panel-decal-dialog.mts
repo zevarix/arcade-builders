@@ -37,11 +37,11 @@ export function openPanelDecalDialog({ getDesign, commit, safe }: Actions): void
   heading.className = 'layout-dialog-heading';
   const title = document.createElement('h1');
   title.id = 'decal-title';
-  title.textContent = 'Text & shapes';
+  title.textContent = 'Text, shapes & emoji';
   const hint = document.createElement('p');
   hint.className = 'group-hint';
   hint.textContent =
-    'Decorate the panel beneath the controls. Text uses original retro vector lettering (letters, numbers and common punctuation); choose a heart, star or smile as a shape. Dimensions in ' +
+    'Decorate the panel beneath the controls. Text uses original retro vector lettering (letters, numbers and common punctuation); choose original shapes or actual Unicode emoji. Dimensions in ' +
     unit +
     '.';
   heading.append(title, hint);
@@ -156,7 +156,7 @@ export function openPanelDecalDialog({ getDesign, commit, safe }: Actions): void
     }
     selector.disabled = !valid || !draft.length;
     apply.disabled = !candidate || JSON.stringify(candidate) === JSON.stringify(source);
-    addText.disabled = addShape.disabled = !valid || draft.length >= MAX_DECALS;
+    addText.disabled = addShape.disabled = addEmoji.disabled = !valid || draft.length >= MAX_DECALS;
     backward.disabled = !valid || selected < 1 || !draft.length;
     forward.disabled = !valid || selected >= draft.length - 1 || !draft.length;
     remove.disabled = !draft.length;
@@ -172,8 +172,46 @@ export function openPanelDecalDialog({ getDesign, commit, safe }: Actions): void
     const d = draft[selected];
     if (d) {
       let content: () =>
-        { kind: 'text'; text: string; align: string } | { kind: 'shape'; shape: string };
-      if (d.kind === 'text') {
+        | { kind: 'text'; text: string; align: string }
+        | { kind: 'shape'; shape: string }
+        | { kind: 'emoji'; emoji: string };
+      if (d.kind === 'emoji') {
+        const input = document.createElement('input');
+        input.id = 'decal-emoji';
+        input.type = 'text';
+        input.value = d.emoji;
+        labeled('Emoji (paste from your device)', input);
+        const info = document.createElement('aside');
+        info.id = 'emoji-info';
+        info.className = 'wide group-hint';
+        info.setAttribute('role', 'note');
+        info.style.cssText =
+          'padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--panel)';
+        info.textContent =
+          'Emoji appearance depends on your device, operating system and installed fonts. Colors, shape, size or missing glyphs may differ on other devices and in SVG or shared designs. PNG and PDF capture the appearance on the exporting device. Review the artwork before printing.';
+        fields.append(info);
+        const details = document.createElement('details'),
+          summary = document.createElement('summary'),
+          list = document.createElement('div');
+        details.className = 'wide';
+        summary.textContent = 'Browse emoji list';
+        details.append(summary, list);
+        fields.append(details);
+        details.addEventListener('toggle', () => {
+          if (!details.open || list.dataset['loaded']) return;
+          list.dataset['loaded'] = 'true';
+          list.textContent = 'Loading Unicode emoji list…';
+          void import('./emoji-picker.mjs')
+            .then(({ mountEmojiPicker }) => mountEmojiPicker(list, input))
+            .catch((error: unknown) => {
+              delete list.dataset['loaded'];
+              list.textContent =
+                errorMessage(error) +
+                ' You can still paste emoji from your device; close and reopen to retry.';
+            });
+        });
+        content = () => ({ kind: 'emoji', emoji: input.value });
+      } else if (d.kind === 'text') {
         const text = document.createElement('input');
         text.id = 'decal-text';
         text.type = 'text';
@@ -203,13 +241,10 @@ export function openPanelDecalDialog({ getDesign, commit, safe }: Actions): void
       );
       const angle = numberField('Clockwise angle (°)', 'decal-angle', d.angle, 1, -180, 180);
       const opacity = numberField('Opacity (%)', 'decal-opacity', d.opacity, 100, 0, 1);
-      const { input: color } = artworkColorField(
-        fields,
-        'Decal color',
-        'decal-color',
-        d.color,
-        palette,
-      );
+      const color =
+        d.kind === 'emoji'
+          ? undefined
+          : artworkColorField(fields, 'Decal color', 'decal-color', d.color, palette).input;
       reader = () => ({
         ...content(),
         id: d.id,
@@ -218,12 +253,12 @@ export function openPanelDecalDialog({ getDesign, commit, safe }: Actions): void
         size: size(),
         angle: angle(),
         opacity: opacity(),
-        color: color.value,
+        ...(color ? { color: color.value } : {}),
       });
     }
     refresh();
   }
-  function add(kind: 'text' | 'shape'): void {
+  function add(kind: 'text' | 'shape' | 'emoji'): void {
     if (draft.length >= MAX_DECALS) return;
     const placement = {
       id: crypto.randomUUID(),
@@ -231,17 +266,18 @@ export function openPanelDecalDialog({ getDesign, commit, safe }: Actions): void
       y: kind === 'text' ? source.panel.depth - 1 : source.panel.depth / 2,
       size: 0.7,
       angle: 0,
-      color: '#f2f0e9',
       opacity: 1,
     };
     const decal: PanelDecal =
       kind === 'text'
-        ? { ...placement, kind, text: 'Your text', align: 'center' }
-        : { ...placement, kind, shape: 'circle' };
+        ? { ...placement, kind, text: 'Your text', align: 'center', color: '#f2f0e9' }
+        : kind === 'emoji'
+          ? { ...placement, kind, emoji: '😀' }
+          : { ...placement, kind, shape: 'circle', color: '#f2f0e9' };
     draft.push(decal);
     selected = draft.length - 1;
     render();
-    document.getElementById(kind === 'text' ? 'decal-text' : 'decal-shape')?.focus();
+    document.getElementById('decal-' + kind)?.focus();
   }
   function move(step: number): void {
     const d = draft[selected],
@@ -254,6 +290,7 @@ export function openPanelDecalDialog({ getDesign, commit, safe }: Actions): void
   }
   const addText = button('Add text', () => add('text'));
   const addShape = button('Add shape', () => add('shape'));
+  const addEmoji = button('Add emoji', () => add('emoji'));
   const backward = button('Send backward', () => move(-1));
   const forward = button('Bring forward', () => move(1));
   const remove = button('Remove selected decal', () => {
@@ -282,7 +319,7 @@ export function openPanelDecalDialog({ getDesign, commit, safe }: Actions): void
     actions = document.createElement('div');
   tools.className = 'actions';
   actions.className = 'actions layout-dialog-actions';
-  tools.append(addText, addShape, backward, forward, remove);
+  tools.append(addText, addShape, addEmoji, backward, forward, remove);
   actions.append(cancel, apply);
   selector.addEventListener('change', () => {
     selected = Number(selector.value);

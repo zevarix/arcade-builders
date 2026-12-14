@@ -3580,3 +3580,98 @@ void test('panel text and shapes are editable vector decals with isolated previe
     await context.close();
   }
 });
+
+void test('emoji picker chooses actual Unicode sequences, preserves native input and exports artwork', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  const requests: string[] = [],
+    errors: string[] = [];
+  page.on('request', (r) => requests.push(r.url()));
+  page.on('pageerror', (e) => errors.push(e.message));
+  const dialog = page.locator('#panel-decal-dialog');
+  const current = async () =>
+    parseDesign(
+      required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v9'))),
+    );
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    assert.ok(!requests.some((r) => r.includes('emoji-17.0.json')));
+    await page.locator('#panel-decals').click();
+    await dialog.waitFor();
+    await dialog.getByRole('button', { name: 'Add emoji', exact: true }).click();
+    assert.match(await dialog.locator('#emoji-info').innerText(), /device/i);
+    assert.equal(await dialog.locator('#decal-color').count(), 0);
+    await dialog.getByText('Browse emoji list', { exact: true }).click();
+    await dialog.locator('#emoji-search').fill('video game');
+    await dialog.getByRole('button', { name: '🎮 video game', exact: true }).click();
+    assert.equal(await dialog.locator('#decal-emoji').inputValue(), '🎮');
+    assert.ok(requests.some((r) => r.endsWith('/vendor/emoji-17.0.json')));
+    await dialog.locator('#decal-emoji').fill('👩🏽‍💻');
+    await dialog.locator('#decal-x').fill('7');
+    await dialog.locator('#decal-y').fill('10');
+    await dialog.locator('#decal-size').fill('1.2');
+    await dialog.locator('#decal-angle').fill('45');
+    await dialog.locator('#decal-opacity').fill('70');
+    assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v9')), null);
+    await dialog.locator('#decal-apply').click();
+    await dialog.waitFor({ state: 'detached' });
+    const design = await current(),
+      decal = required(design.decals?.[0]);
+    assert.deepEqual(decal, {
+      id: decal.id,
+      kind: 'emoji',
+      emoji: '👩🏽‍💻',
+      x: 7,
+      y: 10,
+      size: 1.2,
+      angle: 45,
+      opacity: 0.7,
+    });
+    assert.equal(await page.locator('#layout [data-decal] text').textContent(), '👩🏽‍💻');
+    const svg = page.waitForEvent('download');
+    await page.locator('#export').click();
+    const exported = await readFile(await (await svg).path(), 'utf8');
+    assert.match(exported, />👩🏽‍💻<\/text>/);
+    await page.locator('#view').selectOption('drill');
+    assert.equal(await page.locator('#layout [data-decal]').count(), 0);
+    await page.locator('#view').selectOption('layout');
+    await page.locator('#undo').click();
+    assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v9')), null);
+    await page.locator('#redo').click();
+    assert.deepEqual(await current(), design);
+    await page.reload();
+    await page.locator('#layout [data-decal] text').waitFor();
+    assert.deepEqual(await current(), design);
+    const zip = page.waitForEvent('download');
+    await page.locator('#export-archive').click();
+    const entries = readStoredZip(await readFile(await (await zip).path()));
+    assert.match(required(entries.get('arcade-controller-artwork.svg')).toString(), />👩🏽‍💻<\/text>/);
+    assert.equal(
+      required(entries.get('arcade-controller-layout.png')).subarray(1, 4).toString(),
+      'PNG',
+    );
+    const plan = await PDFDocument.load(required(entries.get('arcade-controller-build-plan.pdf')));
+    assert.ok(plan.getPageCount() >= 3);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('#panel-decals').click();
+    await dialog.waitFor();
+    assert.equal(await dialog.locator('#decal-emoji').inputValue(), '👩🏽‍💻');
+    await dialog.getByText('Browse emoji list', { exact: true }).click();
+    await dialog.locator('#emoji-search').fill('red heart');
+    await dialog.getByRole('button', { name: '❤️ red heart', exact: true }).waitFor();
+    await checkAccessibility(page, 'emoji picker mobile');
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    assert.deepEqual(await current(), design);
+    assert.deepEqual(errors, []);
+    assert.ok(requests.every((r) => r.startsWith(url) || r.startsWith('blob:')));
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await context.close();
+  }
+});

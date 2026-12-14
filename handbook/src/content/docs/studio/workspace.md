@@ -41,9 +41,13 @@ Artwork is shown in Appearance only; drilling and underside views do not contain
 
 ### Text and shapes
 
-Choose **Text & shapes** in the toolbar. Add text or a shape, then edit its physical X/Y position, height, rotation, color and opacity. Text uses original, case-sensitive retro pixel lettering, with left/center/right alignment. Letters, numbers and common punctuation are supported; unsupported characters are explained rather than replaced. Add a circle, square, heart, star or smile as a deterministic vector shape. Use the same theme pop-color swatches or a custom RGB color. Select a layer, use **Send backward** or **Bring forward** to change its order, or remove it. All changes stay in the preview until **Apply decals**. Cancel preserves your current workspace.
+Choose **Text, shapes & emoji** in the toolbar. Add text or a shape, then edit its physical X/Y position, height, rotation, color and opacity. Text uses original, case-sensitive retro pixel lettering, with left/center/right alignment. Letters, numbers and common punctuation are supported; unsupported characters are explained rather than replaced. Add a circle, square, heart, star or smile as a deterministic vector shape. Use the same theme pop-color swatches or a custom RGB color. Select a layer, use **Send backward** or **Bring forward** to change its order, or remove it. All changes stay in the preview until **Apply decals**. Cancel preserves your current workspace.
 
-Decals sit above bands and beneath controls, clipped to the rounded panel. Adding the first decal creates a version-eight design; clearing them does not downgrade it. Geometry and drilling/clearance exports stay independent. Download actual-size artwork from the dialog, or use the ordinary appearance SVG/PNG, JSON, share link, PDF plan and ZIP archive. Verify print scale.
+Use **Add emoji** for a real Unicode emoji rather than a vector shape. Browse the categorized Unicode 17.0 emoji list, search by name, or paste one sequence from your device's emoji keyboard. Position, nominal size, rotation, opacity and layer order are editable. Emoji use the device's own glyph colors; custom color swatches apply to vector text and shapes only.
+
+> Emoji appearance varies across devices, operating systems and installed fonts. An emoji can look different or be unavailable when a shared design or SVG is opened elsewhere. PNG and PDF capture the exporting device's appearance; inspect them before printing.
+
+Decals sit above bands and beneath controls, clipped to the rounded panel. Adding the first text/shape decal creates a version-eight design; adding emoji requires version nine. Clearing decals does not downgrade the design. Geometry and drilling/clearance exports stay independent. Download actual-size artwork from the dialog, or use the ordinary appearance SVG/PNG, JSON, share link, PDF plan and ZIP archive. Verify print scale.
 
 ## Coordinates
 

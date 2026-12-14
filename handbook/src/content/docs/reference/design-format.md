@@ -1,6 +1,6 @@
 ---
 title: "Editable design format for developers and agents"
-description: "Generate, validate and import version-one through version-eight Arcade Builders JSON designs."
+description: "Generate, validate and import version-one through version-nine Arcade Builders JSON designs."
 sidebar:
   order: 5
 ---
@@ -16,6 +16,7 @@ Arcade Builders can exchange editable designs with other software and AI assista
 - [Version-six JSON Schema (draft 2020-12)](../../../design-v6.schema.json)
 - [Version-seven JSON Schema (draft 2020-12)](../../../design-v7.schema.json)
 - [Version-eight JSON Schema (draft 2020-12)](../../../design-v8.schema.json)
+- [Version-nine JSON Schema (draft 2020-12)](../../../design-v9.schema.json)
 - [Public documentation index for agents](../../../llms.txt)
 
 ## Self-contained share links
@@ -24,7 +25,7 @@ A share URL uses the fragment `#design=v1.<payload>` (gzip-compressed UTF-8 desi
 
 ## Coordinate system and document
 
-The top-level version is an integer from 1 through 8. Version 1 is the legacy layout; subsequent versions opt into the features documented below. Existing version-one files retain their meaning and are not automatically upgraded. All physical measurements are in inches, regardless of the interface's displayed units. X increases rightward from the left edge; Y increases toward the player from the rear edge. Component positions refer to centers.
+The top-level version is an integer from 1 through 9. Version 1 is the legacy layout; subsequent versions opt into the features documented below. Existing version-one files retain their meaning and are not automatically upgraded. All physical measurements are in inches, regardless of the interface's displayed units. X increases rightward from the left edge; Y increases toward the player from the rear edge. Component positions refer to centers.
 
 An optional top-level `title` identifies a design in either version. It is a nonblank string of at most 100 characters without control characters. Omit it for an untitled layout. Older editors may omit this metadata on resave. The title does not change panel dimensions, coordinates or cutting geometry.
 
@@ -63,6 +64,14 @@ Version seven retains the geometry of earlier designs, adding an optional top-le
 Version eight adds optional ordered top-level `decals`. For example, a text record is `{"id":"name","kind":"text","text":"Player 1","align":"center","x":9,"y":10.5,"size":0.7,"angle":0,"color":"#f2f0e9","opacity":1}`. A shape is `{"id":"heart","kind":"shape","shape":"heart","x":3,"y":3,"size":1,"angle":30,"color":"#bd252b","opacity":0.5}`. There are at most 12 records with unique IDs within the decal list. X/Y are absolute inches (-100 to 100), size is the nominal lettering/shape height (0.125–12 in), rotation is clockwise (-180–180 degrees), and opacity is 0–1. Text alignment is left, center or right relative to X before rotation. Text is one to 32 supported characters: case-sensitive Latin ASCII letters, digits, space, and common punctuation (`. , - + ! ? & ' : _ / ( )`). All-whitespace strings and unsupported characters are rejected; arbitrary Unicode/emoji fonts are not silently substituted. Shape IDs are `circle`, `square`, `heart`, `star`, and `smile`. Unknown keys or shapes and duplicate IDs are rejected.
 
 The original 5×7 vector lettering uses a fixed glyph grid, not installed fonts. Decals are painted in array order, above the optional pattern and below controls, clipped to the rounded panel. They stay at their absolute positions when the panel is resized. Appearance SVG/PNG, artwork-only SVG, PDF preview, ZIP and share links retain the decoration; machining/clearance geometry is independent. Version eight has its own autosave slot. Older readers reject the new version; clearing decals or changing bands does not downgrade it. Empty decal arrays are omitted.
+
+## Native emoji decals (version 9)
+
+Version nine adds an emoji variant to the ordered decal list, for example `{"id":"game","kind":"emoji","emoji":"🎮","x":9,"y":10.5,"size":1,"angle":0,"opacity":1}`. Placement and opacity have the same bounds as version-eight decals. The size is nominal font size in inches, not a guaranteed measured glyph bounding box. The emoji string is one bounded sequence of at most 16 Unicode code points; presentation selectors, skin tones, joined pictographs, keycaps and flags are retained. No color field, arbitrary markup, external URL or embedded font is accepted. Runtime validation checks the supported sequence syntax; the schema pattern uses Unicode regular-expression semantics.
+
+The picker uses the [Unicode 17.0 keyboard/display data](https://www.unicode.org/Public/17.0.0/emoji/emoji-test.txt), including all 3,944 fully qualified sequences and their names. Native device input and pasted supported sequences are also accepted. The original Unicode sequence remains editable; no emoji image pack or font is bundled. Appearance, color, width, height and glyph availability depend on installed fonts, browser and operating system. SVG and shared designs may look different elsewhere; PNG and the PDF appearance preview capture the exporting device's rendering. Inspect the artwork before printing. Emoji are excluded from machining geometry.
+
+Adding an emoji opts into v9 and its separate autosave slot. Version-eight readers reject v9 instead of discarding emoji. Removing them or editing other decals or patterns does not downgrade the file.
 
 ## Measured mounting plates (version 6)
 

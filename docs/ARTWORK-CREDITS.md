@@ -30,4 +30,4 @@ the consoles' analog, touch, motion, audio or electrical capabilities.
 
 ## Panel decals
 
-The 5×7 retro lettering and five simple geometric decal shapes are independently authored project code under the repository license. No external font files, proprietary glyph outlines, emoji packs, or manufacturer art are bundled. Text is converted into deterministic vector paths; supported characters are documented in the v8 design format.
+The 5×7 retro lettering and five simple geometric decal shapes are independently authored project code under the repository license. No external font files, proprietary glyph outlines, emoji packs, or manufacturer art are bundled. Text is converted into deterministic vector paths; supported characters are documented in the v8 design format. Version nine additionally supports native Unicode emoji sequences. The selection catalog is derived from Unicode 17.0 data under Unicode License V3 (see vendor/EMOJI-CREDITS.md and vendor/UNICODE-LICENSE.txt); no emoji artwork or fonts are redistributed.
