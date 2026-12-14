@@ -27,7 +27,7 @@ export function openPanelPatternDialog({ getDesign, commit, safe }: Actions): vo
   hint.textContent =
     'Diagonal Bands · original editable pattern. Angles rotate clockwise from vertical; choose an artwork background or use the panel color. Measurements in ' +
     unit +
-    '.';
+    '. Theme pop colors copy the current palette colors; changing the interface never recolors your design.';
   heading.append(title, hint);
   const previewBox = document.createElement('div'),
     image = document.createElement('img');
@@ -79,6 +79,68 @@ export function openPanelPatternDialog({ getDesign, commit, safe }: Actions): vo
     label.append(input);
     parent.append(label);
     return () => (input.value === initial ? original : input.valueAsNumber / multiplier);
+  }
+  // Resolve the current UI palette into literal RGB values. Never store a CSS
+  // variable or theme identity in a user's physical artwork.
+  const palette = getComputedStyle(document.documentElement);
+  const popColors = Array.from({ length: 4 }, (_, index) => ({
+    name: 'Pop ' + (index + 1),
+    color: palette
+      .getPropertyValue('--pop-' + (index + 1))
+      .trim()
+      .toLowerCase(),
+  })).filter(({ color }) => /^#[0-9a-f]{6}$/.test(color));
+  function colorField(parent: HTMLElement, text: string, id: string, initial: string) {
+    const field = document.createElement('div');
+    field.className = 'wide';
+    field.style.cssText = 'display:flex;flex-wrap:wrap;align-items:end;gap:10px';
+    const label = document.createElement('label'),
+      input = document.createElement('input');
+    label.textContent = text;
+    label.style.flex = '1 1 100px';
+    input.type = 'color';
+    input.id = id;
+    input.value = initial;
+    label.append(input);
+    field.append(label);
+    const paletteField = document.createElement('div'),
+      swatches = document.createElement('div');
+    const caption = document.createElement('div');
+    caption.textContent = 'Theme pop colors';
+    caption.style.cssText = 'font-size:11px;font-weight:600;color:var(--ink-2);margin-bottom:5px';
+    swatches.className = 'swatches';
+    swatches.dataset['artworkSwatches'] = id;
+    swatches.setAttribute('role', 'group');
+    swatches.setAttribute('aria-label', text + ' theme pop colors');
+    swatches.style.marginBottom = '0';
+    const buttons = popColors.map(({ name, color }) => {
+      const choice = button(name, () => {
+        if (input.disabled) return;
+        input.value = color;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      choice.title = name + ' · ' + color;
+      choice.setAttribute('aria-label', name + ' (' + color + ')');
+      choice.style.setProperty('--swatch', color);
+      choice.style.cssText += ';width:44px;height:44px;min-height:44px';
+      choice.textContent = '';
+      swatches.append(choice);
+      return { choice, color };
+    });
+    function sync(): void {
+      for (const { choice, color } of buttons) {
+        choice.disabled = input.disabled;
+        choice.setAttribute('aria-pressed', String(input.value === color));
+      }
+    }
+    input.addEventListener('input', sync);
+    if (buttons.length) {
+      paletteField.append(caption, swatches);
+      field.append(paletteField);
+    }
+    parent.append(field);
+    sync();
+    return { input, sync };
   }
   function readPattern(): PanelPattern {
     const background = readBackground();
@@ -136,22 +198,24 @@ export function openPanelPatternDialog({ getDesign, commit, safe }: Actions): vo
     rows.replaceChildren();
     removeButtons.length = 0;
     const backgroundLabel = document.createElement('label'),
-      useBackground = document.createElement('input'),
-      colorLabel = document.createElement('label'),
-      background = document.createElement('input');
+      useBackground = document.createElement('input');
     useBackground.type = 'checkbox';
     useBackground.id = 'artwork-use-background';
     useBackground.checked = pattern.background !== undefined;
     backgroundLabel.append(useBackground, ' Use artwork background');
-    background.type = 'color';
-    background.id = 'artwork-background';
-    background.value = pattern.background ?? source.panel.color;
-    background.disabled = !useBackground.checked;
-    colorLabel.append('Background color', background);
-    useBackground.addEventListener('input', () => {
+    controls.append(backgroundLabel);
+    const { input: background, sync: syncBackground } = colorField(
+      controls,
+      'Background color',
+      'artwork-background',
+      pattern.background ?? source.panel.color,
+    );
+    function syncBackgroundEnabled(): void {
       background.disabled = !useBackground.checked;
-    });
-    controls.append(backgroundLabel, colorLabel);
+      syncBackground();
+    }
+    useBackground.addEventListener('input', syncBackgroundEnabled);
+    syncBackgroundEnabled();
     readBackground = () => (useBackground.checked ? background.value : undefined);
     readAngle = numberField(controls, 'Angle (°)', 'artwork-angle', pattern.angle, 1, 0, 179.9999);
     readOffset = numberField(
@@ -170,14 +234,12 @@ export function openPanelPatternDialog({ getDesign, commit, safe }: Actions): vo
       legend.textContent = 'Band ' + (index + 1);
       const fields = document.createElement('div');
       fields.className = 'fields';
-      const colorLabel = document.createElement('label'),
-        colorInput = document.createElement('input');
-      colorLabel.textContent = 'Color';
-      colorInput.type = 'color';
-      colorInput.id = 'artwork-color-' + index;
-      colorInput.value = band.color;
-      colorLabel.append(colorInput);
-      fields.append(colorLabel);
+      const { input: colorInput } = colorField(
+        fields,
+        'Band ' + (index + 1) + ' color',
+        'artwork-color-' + index,
+        band.color,
+      );
       const width = numberField(
         fields,
         'Width (' + unit + ')',
