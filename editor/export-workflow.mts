@@ -1,6 +1,7 @@
 import type { Design, DrawingMode, MeasurementUnits } from '../model.mjs';
 import { designFileStem } from '../model.mjs';
 import { fabricationReview } from '../hardware/fabrication-review.mjs';
+import { clearanceReport } from '../hardware/planning-clearances.mjs';
 import { exportSvg, pngImage, buildPlan } from '../exports.mjs';
 
 export type ExportKind = 'svg' | 'png' | 'archive' | 'pdf';
@@ -9,8 +10,15 @@ interface PreparedDownload {
   type: string;
   name: string;
 }
-export function exportNotice(design: Design, mode: DrawingMode, kind: ExportKind): string {
-  return mode !== 'layout' || kind === 'archive' || kind === 'pdf' ? fabricationReview(design) : '';
+export function exportNotice(
+  design: Design,
+  mode: DrawingMode,
+  kind: ExportKind,
+  units: MeasurementUnits,
+): string {
+  return mode !== 'layout' || kind === 'archive' || kind === 'pdf'
+    ? [fabricationReview(design), clearanceReport(design, units).summary].filter(Boolean).join(' ')
+    : '';
 }
 async function loadPdfLib() {
   if (!globalThis.PDFLib) await import('../vendor/pdf-lib.min.js');

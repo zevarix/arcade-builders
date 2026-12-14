@@ -2,19 +2,20 @@ import { defaultDesign, normalizeDesign } from '../model.mjs';
 import type { Design } from '../model.mjs';
 
 // Keep every existing save namespace and the highest-version-first read order.
-const keys = [
-  'arcade-planner/design-v1',
-  'arcade-planner/design-v2',
-  'arcade-planner/design-v3',
-  'arcade-planner/design-v4',
-  'arcade-planner/design-v5',
-  'arcade-planner/design-v6',
-  'arcade-planner/design-v7',
-  'arcade-planner/design-v8',
-  'arcade-planner/design-v9',
-  'arcade-planner/design-v10',
+const versions = [
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+  'eleven',
 ];
-const versions = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const keys = versions.map((_, i) => 'arcade-planner/design-v' + (i + 1));
 export const THEME_KEY = 'arcade-planner/appearance-v1';
 export const storage = {
   get(key: string): unknown {

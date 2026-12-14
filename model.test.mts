@@ -502,7 +502,7 @@ void test('extended controls preserve version-one designs and require explicit v
   assert.equal(deck.version, 2);
   assert.deepEqual(deck.parts.slice(0, legacy.parts.length), legacy.parts);
   assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(deck)) as unknown), deck);
-  assert.throws(() => normalizeDesign({ ...deck, version: 11 }));
+  assert.throws(() => normalizeDesign({ ...deck, version: 12 }));
   for (const invalid of [
     { ...ball, hole: 0 },
     { ...ball, hole: -1 },
@@ -2475,4 +2475,152 @@ void test('precise numeric movement retains unchanged axes and entered measureme
     constrained.parts.filter((p) => p.id !== 'coin'),
     d.parts.filter((p) => p.id !== 'coin'),
   );
+});
+
+void test('planning allowances are opt-in, versioned and never alter physical geometry', async () => {
+  const base = defaultDesign();
+  const clearances = { surfaceGap: 0.125, surfaceEdge: null, undersideGap: 0, undersideEdge: 0.25 };
+  const d = normalizeDesign({ ...base, version: 11, clearances });
+  assert.deepEqual(d.clearances, clearances);
+  assert.deepEqual(d.parts, base.parts);
+  assert.deepEqual(d.panel, base.panel);
+  assert.throws(() => normalizeDesign({ ...base, clearances }), /version 11/);
+  for (const v of [
+    null,
+    [],
+    {},
+    { ...clearances, surfaceGap: -1 },
+    { ...clearances, surfaceGap: Infinity },
+    { ...clearances, undersideGap: '1' },
+    { ...clearances, extra: 1 },
+  ])
+    assert.throws(() => normalizeDesign({ ...base, version: 11, clearances: v }));
+  assert.equal(
+    normalizeDesign({
+      ...base,
+      version: 11,
+      clearances: { surfaceGap: null, surfaceEdge: null, undersideGap: null, undersideEdge: null },
+    }).clearances,
+    undefined,
+  );
+  const { setPlanningClearances } =
+    await import('./.build/editor/hardware/planning-clearances.mjs');
+  assert.deepEqual(setPlanningClearances(base, clearances), d);
+  const removed = setPlanningClearances(d, undefined);
+  assert.deepEqual(removed, { ...base, version: 11 });
+  const { encodeShare, decodeShare } = await import('./.build/editor/editor/share-codec.mjs');
+  assert.deepEqual(await decodeShare(await encodeShare(d)), d);
+  const image = {
+    id: 'a'.repeat(64),
+    pixelWidth: 80,
+    pixelHeight: 40,
+    x: 9,
+    y: 6,
+    width: 12,
+    angle: 0,
+    opacity: 1,
+  };
+  const { setPanelImage } = await import('./.build/editor/model.mjs');
+  assert.equal(setPanelImage(d, image).version, 11);
+  assert.deepEqual(setPanelImage(d, image).clearances, clearances);
+});
+
+void test('clearance checks use measured separation, rounded edges and explicit unknowns', async () => {
+  const { clearanceReport } = await import('./.build/editor/hardware/planning-clearances.mjs');
+  const base = defaultDesign();
+  const a = {
+    ...createPart('button', 'a', 1.2, 1.2, 'Alpha'),
+    underside: { width: 1, depth: 1, offsetX: 0, offsetY: 0, height: null },
+  };
+  const b = {
+    ...createPart('button', 'b', 2.6, 1.2, 'Beta'),
+    underside: { width: 1, depth: 1, offsetX: 0, offsetY: 0, height: 1 },
+  };
+  const d = normalizeDesign({
+    ...base,
+    version: 11,
+    panel: { ...base.panel, radius: 2 },
+    parts: [a, b],
+    groups: [{ id: 'g', label: 'Group', members: ['a', 'b'] }],
+    clearances: { surfaceGap: 0.1, surfaceEdge: 0.25, undersideGap: 0.5, undersideEdge: null },
+  });
+  assert.deepEqual(inspectDesign(d), []);
+  const report = clearanceReport(d, 'in');
+  assert.equal(report.count, 3);
+  assert.match(report.warnings.join(' '), /Alpha \/ Beta surface gap: 0\.08 in/);
+  assert.match(report.warnings.join(' '), /Alpha surface edge: 0\.2086 in/);
+  assert.match(
+    report.warnings.join(' '),
+    /Alpha footprint \/ Beta footprint underside gap: 0\.4 in/,
+  );
+  assert.match(report.summary, /1 footprint height unknown/);
+  assert.match(clearanceReport(d, 'mm').warnings.join(' '), /2\.032 mm/);
+  const touch = normalizeDesign({
+    ...d,
+    parts: [
+      { ...a, x: 4, y: 4 },
+      { ...b, x: 5.32, y: 4 },
+    ],
+    clearances: { surfaceGap: 0, surfaceEdge: null, undersideGap: null, undersideEdge: null },
+  });
+  assert.equal(clearanceReport(touch).count, 1);
+  assert.equal(
+    clearanceReport({
+      ...touch,
+      parts: [
+        { ...a, x: 4, y: 4 },
+        { ...b, x: 5.33, y: 4 },
+      ],
+    }).count,
+    0,
+  );
+  assert.equal(
+    clearanceReport({
+      ...touch,
+      parts: [
+        { ...a, x: 4, y: 4 },
+        { ...b, x: 5.1, y: 4 },
+      ],
+    }).count,
+    1,
+  );
+  assert.equal(clearanceReport(base).count, 0);
+  const spinner = createPart('spinner', 's', 8, 5, 'Spinner');
+  const missing = clearanceReport({ ...d, parts: [spinner], groups: [] });
+  assert.match(missing.summary, /1 opening unknown/);
+  assert.match(missing.summary, /1 footprint unknown/);
+  assert.deepEqual(d.parts, [a, b]);
+});
+
+void test('measured rotated plate clearance uses actual polygons and skips same-control overlap', async () => {
+  const { clearanceReport } = await import('./.build/editor/hardware/planning-clearances.mjs');
+  const base = defaultDesign();
+  const a = {
+    ...createPart('button', 'a', 2, 4, 'Alpha'),
+    plate: { width: 2, depth: 2, offsetX: 0, offsetY: 0, angle: 45, thickness: null },
+    underside: { width: 1, depth: 1, offsetX: 0, offsetY: 0, height: 1 },
+  };
+  const b = {
+    ...createPart('button', 'b', 4.2, 4, 'Beta'),
+    underside: { width: 1, depth: 1, offsetX: 0, offsetY: 0, height: 1 },
+  };
+  const d = normalizeDesign({
+    ...base,
+    version: 11,
+    parts: [a, b],
+    clearances: { surfaceGap: null, surfaceEdge: null, undersideGap: 0.3, undersideEdge: null },
+  });
+  const report = clearanceReport(d);
+  assert.equal(report.count, 1);
+  assert.match(
+    report.warnings.join(' '),
+    /Alpha plate \/ Beta footprint underside gap: 0\.2858 in/,
+  );
+  assert.equal(
+    clearanceReport({ ...d, clearances: { ...required(d.clearances), undersideGap: 0.28 } }).count,
+    0,
+  );
+  assert.equal(clearanceReport({ ...d, parts: [a] }).count, 0);
+  const contained = { ...b, x: 2, y: 4 };
+  assert.equal(clearanceReport({ ...d, parts: [a, contained] }).count, 2);
 });

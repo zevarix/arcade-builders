@@ -55,6 +55,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
   const exports = (await stat(join(output, 'exports.mjs'))).size;
   const exportWorkflow = (await stat(join(output, 'editor/export-workflow.mjs'))).size;
   const fabrication = (await stat(join(output, 'hardware/fabrication-review.mjs'))).size;
+  const clearanceModel = (await stat(join(output, 'hardware/planning-clearances.mjs'))).size;
+  const clearanceDialog = (await stat(join(output, 'editor/clearance-dialog.mjs'))).size;
   const svgModel = (await stat(join(output, 'svg-model.mjs'))).size;
   const archive = (await stat(join(output, 'editor/archive.mjs'))).size;
   const groupDuplicate = (await stat(join(output, 'editor/group-duplicate.mjs'))).size;
@@ -91,6 +93,9 @@ export async function checkAssetBudget(output: string): Promise<void> {
         exportLimit: 32 * 1024,
         exportWorkflowBytes: exportWorkflow,
         fabricationReviewBytes: fabrication,
+        clearanceModelBytes: clearanceModel,
+        clearanceDialogBytes: clearanceDialog,
+        clearanceWorkflowLimit: 16 * 1024,
         exportWorkflowLimit: 8 * 1024,
         svgModelBytes: svgModel,
         svgModelLimit: 24 * 1024,
@@ -143,6 +148,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(emojiPicker <= 8 * 1024, 'Lazy emoji picker exceeds 8 KiB');
   assert.ok(emojiCatalog <= 256 * 1024, 'Lazy Unicode emoji catalog exceeds 256 KiB');
   assert.ok(pdf <= 600 * 1024, 'Lazy PDF bundle exceeds 600 KiB uncompressed');
+  assert.ok(
+    clearanceModel + clearanceDialog <= 16 * 1024,
+    'Lazy clearance workflow exceeds 16 KiB',
+  );
   assert.ok(
     exportWorkflow + fabrication <= 8 * 1024,
     'Lazy fabrication export workflow exceeds 8 KiB',

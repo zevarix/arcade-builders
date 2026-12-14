@@ -104,6 +104,11 @@ function safe(fn: () => void): void {
     status(errorMessage(e), true);
   }
 }
+const dialogError = (error: unknown) =>
+  safe(() => {
+    throw error;
+  });
+const editActions = { getDesign: () => design, commit, safe };
 initializeAppearance();
 function updateRemoveButton(): void {
   positionRemoveButton(design, selected, drag !== null);
@@ -416,34 +421,18 @@ for (const id of ['list-focus-canvas', 'inspector-focus-canvas'] as const)
 $('edit-selected').addEventListener('click', () => focusInspector(selected));
 $('panel-artwork').addEventListener('click', () => {
   void import('./editor/panel-pattern-dialog.mjs')
-    .then(({ openPanelPatternDialog }) =>
-      openPanelPatternDialog({ getDesign: () => design, commit, safe }),
-    )
-    .catch((error: unknown) =>
-      safe(() => {
-        throw error;
-      }),
-    );
+    .then(({ openPanelPatternDialog }) => openPanelPatternDialog(editActions))
+    .catch(dialogError);
 });
 $('panel-decals').addEventListener('click', () => {
   void import('./editor/panel-decal-dialog.mjs')
-    .then(({ openPanelDecalDialog }) =>
-      openPanelDecalDialog({ getDesign: () => design, commit, safe }),
-    )
-    .catch((error: unknown) =>
-      safe(() => {
-        throw error;
-      }),
-    );
+    .then(({ openPanelDecalDialog }) => openPanelDecalDialog(editActions))
+    .catch(dialogError);
 });
 $('panel-image').addEventListener('click', () => {
   void import('./editor/panel-image-dialog.mjs')
     .then(({ openPanelImageDialog }) => openPanelImageDialog({ getDesign: () => design, commit }))
-    .catch((error: unknown) =>
-      safe(() => {
-        throw error;
-      }),
-    );
+    .catch(dialogError);
 });
 $('console-presets').addEventListener('click', () => {
   void import('./editor/console-preset-dialog.mjs')
@@ -465,11 +454,12 @@ $('console-presets').addEventListener('click', () => {
         safe,
       }),
     )
-    .catch((error: unknown) =>
-      safe(() => {
-        throw error;
-      }),
-    );
+    .catch(dialogError);
+});
+$('planning-clearances').addEventListener('click', () => {
+  void import('./editor/clearance-dialog.mjs')
+    .then(({ openClearanceDialog }) => openClearanceDialog(editActions))
+    .catch(dialogError);
 });
 $('group-list').addEventListener('change', () => {
   activeGroup = $('group-list').value || null;
@@ -515,27 +505,17 @@ function openPockets(groupId?: string): void {
   void import('./editor/panel-pocket-dialog.mjs')
     .then(({ openPanelPocketDialog }) =>
       openPanelPocketDialog({
-        getDesign: () => design,
-        commit,
-        safe,
+        ...editActions,
         ...(groupId === undefined ? {} : { groupId }),
       }),
     )
-    .catch((error: unknown) =>
-      safe(() => {
-        throw error;
-      }),
-    );
+    .catch(dialogError);
 }
 $('panel-pockets').addEventListener('click', () => openPockets());
 $('connect-pockets').addEventListener('click', () => {
   void import('./editor/connect-pockets-dialog.mjs')
-    .then(({ openConnectPockets }) => openConnectPockets({ getDesign: () => design, commit, safe }))
-    .catch((error: unknown) =>
-      safe(() => {
-        throw error;
-      }),
-    );
+    .then(({ openConnectPockets }) => openConnectPockets(editActions))
+    .catch(dialogError);
 });
 $('group-pocket').addEventListener('click', () => {
   const group = currentGroup();
@@ -555,16 +535,12 @@ $('duplicate-group').addEventListener('click', () => {
         },
       }),
     )
-    .catch((error: unknown) =>
-      safe(() => {
-        throw error;
-      }),
-    );
+    .catch(dialogError);
 });
 let layoutOpener: Promise<() => void> | undefined;
 $('group-layout').addEventListener('click', () => {
   layoutOpener ??= import('./editor/layout-dialog.mjs').then(({ initializeLayoutDialog }) =>
-    initializeLayoutDialog({ getDesign: () => design, currentGroup, commit, safe }),
+    initializeLayoutDialog({ ...editActions, currentGroup }),
   );
   void layoutOpener
     .then((open) => open())
@@ -575,8 +551,8 @@ $('group-layout').addEventListener('click', () => {
       });
     });
 });
-initializeHardwareControls({ getDesign: () => design, getPart: part, commit, safe });
-initializeUndersideDialog({ getDesign: () => design, getPart: part, commit, safe });
+initializeHardwareControls({ ...editActions, getPart: part });
+initializeUndersideDialog({ ...editActions, getPart: part });
 $('part-name').addEventListener('change', () =>
   safe(() => changePart({ label: $('part-name').value })),
 );
@@ -765,11 +741,7 @@ $('reset').addEventListener('click', () => {
           }),
       }),
     )
-    .catch((error: unknown) =>
-      safe(() => {
-        throw error;
-      }),
-    );
+    .catch(dialogError);
 });
 $('undo').addEventListener('click', () => {
   const next = history.undo(design);

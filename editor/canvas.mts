@@ -20,7 +20,7 @@ import { hardwareReferenceWarnings } from '../hardware/button-profiles.mjs';
 import { deckReferenceWarnings } from '../hardware/deck-profiles.mjs';
 import { recessAdvisories } from '../hardware/recess-advice.mjs';
 import type { Design, Point } from '../model.mjs';
-import { $, el, shown, legendElement } from './dom.mjs';
+import { $, el, shown, units, legendElement } from './dom.mjs';
 const svg = $('layout'),
   canvasRemove = $('canvas-remove');
 const parent = svg.parentElement;
@@ -691,6 +691,18 @@ export function drawCanvas(
     note.textContent =
       'Unreferenced controls: ' + unreferenced + '. Verify actual hardware before cutting.';
     warnings.append(note);
+  }
+  if (design.clearances) {
+    const target = document.createElement('div'),
+      unit = units();
+    target.dataset['clearanceReview'] = 'true';
+    target.textContent = 'Checking planning clearances…';
+    warnings.append(target);
+    void import('./clearance-dialog.mjs')
+      .then(({ renderClearanceReport }) => renderClearanceReport(target, design, unit))
+      .catch(() => {
+        target.textContent = 'Planning clearance checks unavailable.';
+      });
   }
   if (
     recess.warnings.length ||

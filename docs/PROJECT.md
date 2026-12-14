@@ -46,3 +46,7 @@ Version seven adds an optional bounded repeat pattern made of colored bands in c
 ## Console starter presets
 
 The shared console preset generator defines the original Xbox Series X|S, PlayStation 5 and Switch 2 arcade stations used by the published examples and the lazy studio preset dialog. One/two-player starters offer independent eight-action geometry, legends, colors and artwork. Existing eight-action groups can receive optional legends/colors and measured arrangements without replacing their identities, hardware or other artwork. These are editable digital planning conventions only.
+
+## Planning clearance allowances
+
+Version eleven adds optional design-local surface and measured underside gap/edge checks, with explicit null (disabled) and zero (contact/overlap check). The measured circle/rectangle/rotated-plate projections and rounded outline remain authoritative. These checks are advisory only and never alter geometry, infer missing hardware envelopes, or qualify physical fit.

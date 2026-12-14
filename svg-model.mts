@@ -19,6 +19,7 @@ import {
 import type { Design, Component, DrawingMode } from './model.mjs';
 import { decalDefinition, decalSvg } from './decal-model.mjs';
 import { fabricationReview } from './hardware/fabrication-review.mjs';
+import { clearanceReviewText } from './hardware/planning-clearances.mjs';
 
 const xmlEntities: Readonly<Record<string, string>> = Object.freeze({
   '&': '&amp;',
@@ -267,6 +268,7 @@ function clearanceSvg(d: Design, advisories: readonly ClearanceAnnotation[]): st
     esc(
       [
         fabricationReview(d),
+        ...(d.clearances ? [clearanceReviewText(d)] : []),
         undersideCoverage(d),
         ...u.warnings,
         ...plateReport.warnings,
@@ -493,9 +495,11 @@ export function svgDocument(
     (drill
       ? '<desc>' +
         esc(
-          [fabricationReview(d), ...(d.version >= 3 ? machiningProjection(d).warnings : [])].join(
-            ' ',
-          ),
+          [
+            fabricationReview(d),
+            ...(d.clearances ? [clearanceReviewText(d)] : []),
+            ...(d.version >= 3 ? machiningProjection(d).warnings : []),
+          ].join(' '),
         ) +
         '</desc>'
       : '') +

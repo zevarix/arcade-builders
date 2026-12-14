@@ -148,6 +148,18 @@ void test('combined Pages build has working handbook navigation, local assets an
     const priorPresetWorkspace = await page.evaluate(() =>
       localStorage.getItem('arcade-planner/design-v1'),
     );
+    await page.locator('#planning-clearances').click();
+    const clearanceDialog = page.locator('#clearance-dialog');
+    await clearanceDialog.waitFor();
+    assert.equal(await clearanceDialog.locator('#clearance-apply').isEnabled(), false);
+    await clearanceDialog.locator('#clearance-surface-gap').fill('0.5');
+    assert.equal(await clearanceDialog.locator('#clearance-apply').isEnabled(), true);
+    await clearanceDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await clearanceDialog.waitFor({ state: 'detached' });
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v11')),
+      null,
+    );
     await page.locator('#reset').click();
     const resetDialog = page.locator('#reset-dialog');
     await resetDialog.waitFor();
@@ -346,6 +358,15 @@ void test('combined Pages build has working handbook navigation, local assets an
       ],
       10,
     );
+    const clearanceSchema = await discovery('design-v11.schema.json');
+    assert.equal(clearanceSchema.status(), 200);
+    assert.equal(
+      record(record(record((await clearanceSchema.json()) as unknown)['properties'])['version'])[
+        'const'
+      ],
+      11,
+    );
+    assert.ok((await llms.text()).includes(publicRoot + 'design-v11.schema.json'));
     assert.ok((await llms.text()).includes(publicRoot + 'design-v10.schema.json'));
     assert.ok((await llms.text()).includes(publicRoot + 'design-v9.schema.json'));
     assert.ok((await llms.text()).includes(publicRoot + 'design-v8.schema.json'));

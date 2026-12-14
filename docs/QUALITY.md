@@ -52,3 +52,5 @@ See the corresponding Actions run summaries for actual results. A green build wi
 The fabrication review and export execution modules load only with export/artwork serialization. The two new modules are bounded together at 8 KiB; their bytes are measured separately from the unchanged 600 KiB initial cap. Model-specific dimension comparison retains its existing display-rounding boundary. Review notices are not manufacturing tolerances or qualification.
 
 The fabrication review and export execution modules load only with export/artwork serialization. The two new modules are bounded together at 8 KiB; their bytes are measured separately from the unchanged 600 KiB initial cap. Model-specific dimension comparison retains its existing display-rounding boundary. Review notices are not manufacturing tolerances or qualification.
+
+The planning-clearance model and dialog are lazy workflow assets with a combined 16 KiB cap. The initial editor budget remains 600 KiB. Model coverage includes the clearance calculations and their explicit unknowns; saved settings and exported metadata must not modify cutting contours.
