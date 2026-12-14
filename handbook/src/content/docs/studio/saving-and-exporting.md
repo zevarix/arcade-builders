@@ -101,6 +101,18 @@ Choose **Plan enclosure** to open a separate measured assembly draft. It retains
 
 Choose portable, dockable or fixed cabinet deck and the service-access strategy independently. Enter measured rectangular case dimensions, body-top elevations and panel placement relative to a named rigid datum. Unknown stock, interior and placement can remain unknown. The Preview, Save and Close actions stay available while the form and projections scroll. **Preview measurements** validates the entries and updates top, front, side and underside-reference projections; **Revert fields** cancels unpreviewed entries. The case dimensions are independent of the panel's sloped depth and normal thickness. The views are conservative reference outlines, not machining drawings or an installed hardware model.
 
+### Read the enclosure projections
+
+![Side reference showing a 12-inch sloped panel, 1-inch drop, 0.75-inch normal thickness and independent 14-inch case depth](../../../assets/diagrams/enclosure-slope.svg)
+
+In this illustrative side reference, the panel measures 12 inches **along its plane**. A 1-inch difference between its rear and front elevations gives a horizontal run of approximately 11.9583 inches and a slope of 4.78 degrees. Thickness is measured normal to that plane; do not subtract it vertically. The 14-inch case depth is independent, and its rear and front body-top elevations are measured from the rigid bottom datum. A gap in this reference does not establish actual support.
+
+![Top, front, side and underside reference projections of the same measured rectangular enclosure](../../../assets/diagrams/enclosure-views.svg)
+
+All four references use the same 20-by-14-inch body and 18-by-12-inch panel in this example. X points right, Y toward the player and Z up. Top and underside retain the same plan orientation; the underside is not a mirrored machining setup. The separate dashed slab outline shows conservative projected bounds. These schematic figures omit installed controls and internal obstructions. For material stacks and measured recesses, see [panel and mounting clearances](../../build/panel-and-mounting/#measure-the-complete-stack).
+
+### Save or exchange an enclosure
+
 **Save enclosure** explicitly commits the preview to an independent browser-local draft store. The outgoing saved draft is retained in recovery (up to 12 distinct snapshots and 8 MiB total). Preview a recovery record before choosing Save enclosure again; deliberately discard an identified recovery only when it is no longer needed. A stale tab, unavailable storage or full recovery store blocks writes rather than silently deleting work. Undo and Redo apply to the current dialog session. Closing without saving requires confirmation if there are unsaved changes.
 
 Use **Export enclosure JSON** for a portable assembly file, and the enclosure planner's own import field to preview it again. This is not a controller JSON or ZIP; image references do not include image bytes. Retain the original controller ZIP for a complete artwork backup. **Rebind to current controller** explicitly replaces the frozen source while preserving case dimensions and placement; review the new measurements before saving.

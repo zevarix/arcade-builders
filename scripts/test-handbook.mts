@@ -789,12 +789,80 @@ void test('combined Pages build has working handbook navigation, local assets an
         if (target.origin !== origin) continue;
         if (target.pathname.startsWith(mount + '/')) seen.add(target.pathname);
       }
-      const broken = await page.locator('main img').evaluateAll(async (imgs) => {
-        const images = imgs.filter((i) => i instanceof HTMLImageElement);
-        await Promise.all(images.map((i) => i.decode().catch(() => undefined)));
-        return images.filter((i) => !i.naturalWidth).map((i) => i.src);
-      });
-      assert.deepEqual(broken, [], route);
+      // Below-fold figures use native lazy loading. Bring each into view before
+      // checking its actual decoded image, without changing its loading policy.
+      for (const image of await page.locator('main img').all()) {
+        await image.scrollIntoViewIfNeeded();
+        const src = required(await image.getAttribute('src'));
+        const url = new URL(src, page.url()).href;
+        await page.waitForFunction(
+          (url) =>
+            Array.from(document.images).some(
+              (img) => img.src === url && img.complete && img.naturalWidth > 0,
+            ),
+          url,
+          { timeout: 15000 },
+        );
+        await image.evaluate(async (img) => {
+          if (!(img instanceof HTMLImageElement)) throw Error('Expected handbook image.');
+          await img.decode();
+        });
+      }
+      const enclosureFigures: readonly (readonly [string, string])[] =
+        route === docs + 'studio/saving-and-exporting/'
+          ? [
+              [
+                'Side reference showing a 12-inch sloped panel, 1-inch drop, 0.75-inch normal thickness and independent 14-inch case depth',
+                'enclosure-slope',
+              ],
+              [
+                'Top, front, side and underside reference projections of the same measured rectangular enclosure',
+                'enclosure-views',
+              ],
+            ]
+          : route === docs + 'build/panel-and-mounting/'
+            ? [
+                [
+                  'Measured layer section distinguishing nominal total thickness and a recessed local clamp path',
+                  'enclosure-layer-section',
+                ],
+              ]
+            : [];
+      for (const [name, asset] of enclosureFigures) {
+        const figure = page.getByRole('img', { name, exact: true });
+        assert.equal(await figure.count(), 1, route + ' illustrated reference');
+        const src = required(await figure.getAttribute('src'));
+        const url = new URL(src, page.url());
+        assert.equal(url.origin, origin);
+        assert.ok(
+          url.pathname.startsWith(docs + '_astro/') && url.pathname.includes(required(asset)),
+        );
+        const svg = await page.request.get(url.href);
+        assert.equal(svg.status(), 200);
+        assert.match(svg.headers()['content-type'] ?? '', /image\/svg\+xml/);
+        assert.ok(
+          await figure.evaluate(
+            (image) => image instanceof HTMLImageElement && image.naturalWidth > 0,
+          ),
+        );
+      }
+      if (enclosureFigures.length) {
+        const viewport = required(page.viewportSize());
+        await page.setViewportSize({ width: 320, height: 844 });
+        for (const [name] of enclosureFigures) {
+          const figure = page.getByRole('img', { name, exact: true });
+          const box = required(await figure.boundingBox());
+          assert.ok(
+            box.width > 0 && box.x >= 0 && box.x + box.width <= 321,
+            route + ' narrow figure',
+          );
+        }
+        assert.equal(
+          await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+          true,
+        );
+        await page.setViewportSize(viewport);
+      }
     }
     for (const path of seen) {
       const response = await page.request.get(origin + path);

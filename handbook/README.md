@@ -48,6 +48,11 @@ synchronizes the native buttons and handles storage and media preferences.
 
 - Write original instructions and original diagrams. Link to third-party
   sources; do not redistribute proprietary charts, photos or artwork.
+- Keep physical geometry illustrations in `src/assets/diagrams/` as editable SVG
+  sources. Add a descriptive title, description and Markdown alternative text,
+  a self-contained high-contrast palette, and explanatory numeric text in the
+  page. Validate desktop and narrow layouts in both reading modes and both
+  deployment bases. A schematic is not a cut file or physical fit certificate.
 - For user-interface documentation, verify the exact implemented behavior.
 - For physical guidance, distinguish current model-specific specifications,
   historical references, engineering examples and actual build verification.

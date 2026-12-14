@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 397" role="img" aria-labelledby="title desc">
+<title id="title">Nominal stack thickness versus local recessed clamp thickness</title>
+<desc id="desc">A 0.75-inch structural slab with a 0.25-inch underside recess has 0.50 inch of local remaining slab. Measured 0.0625-inch metal and 0.125-inch cover layers give 0.9375 inch total and 0.6875 inch local thickness only if the measured clamp path spans both layers and the recess floor.</desc>
+<defs>
+  <marker id="arrow" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0L7 3.5 0 7Z" fill="#35445a"/></marker>
+</defs>
+<rect width="620" height="397" rx="12" fill="#f5f7fa"/>
+<g font-family="Arial, sans-serif" fill="#203044" font-size="19">
+<text x="24" y="32" font-weight="bold" font-size="20">MATERIAL STACK • SECTION THROUGH RECESS</text>
+<rect x="125" y="100" width="133" height="22.5" fill="#9bc8e8" stroke="#285985"/>
+<rect x="125" y="122.5" width="133" height="11.25" fill="#aab5c3" stroke="#566473"/>
+<rect x="282" y="100" width="138" height="22.5" fill="#9bc8e8" stroke="#285985"/>
+<rect x="282" y="122.5" width="138" height="11.25" fill="#aab5c3" stroke="#566473"/>
+<polygon points="125.000,133.750 258.000,133.750 258.000,223.750 220.000,223.750 220.000,268.750 125.000,268.750" fill="#d8b78b" stroke="#805e39" stroke-width="2" />
+<polygon points="282.000,133.750 420.000,133.750 420.000,268.750 320.000,268.750 320.000,223.750 282.000,223.750" fill="#d8b78b" stroke="#805e39" stroke-width="2" />
+<rect x="258" y="91" width="24" height="198.75" rx="3" fill="#5b6673" stroke="#303b48"/>
+<rect x="241" y="88" width="58" height="12" rx="3" fill="#35445a"/>
+<rect x="234" y="223.75" width="72" height="12" rx="2" fill="#35445a"/>
+<path d="M72.000 100.000L125.000 100.000" stroke="#35445a" stroke-width="1.5" fill="none" />
+<path d="M72.000 268.750L125.000 268.750" stroke="#35445a" stroke-width="1.5" fill="none" />
+<path d="M79.000 100.000L79.000 268.750" stroke="#35445a" stroke-width="1.5" fill="none" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<text x="64" y="184.38" text-anchor="middle" transform="rotate(-90 64 184.375)" font-weight="bold" font-size="17">0.9375 in total</text>
+<path d="M420.000 100.000L476.000 100.000" stroke="#35445a" stroke-width="1.5" fill="none" />
+<path d="M306.000 223.750L476.000 223.750" stroke="#35445a" stroke-width="1.5" fill="none" stroke-dasharray="4 3"/>
+<path d="M468.000 100.000L468.000 223.750" stroke="#35445a" stroke-width="1.5" fill="none" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<text x="493" y="161.88" text-anchor="middle" transform="rotate(90 493 161.875)" font-weight="bold" font-size="17">0.6875 in clamp</text>
+<path d="M146.000 100.000L146.000 65.000" stroke="#35445a" stroke-width="1.5" fill="none" />
+<text x="136" y="56" font-size="17">0.125 in cover</text>
+<path d="M355.000 128.125L390.000 78.000" stroke="#35445a" stroke-width="1.5" fill="none" />
+<path d="M390.000 78.000L440.000 78.000" stroke="#35445a" stroke-width="1.5" fill="none" />
+<text x="440" y="72" text-anchor="middle" font-size="17">0.0625 in metal</text>
+<text x="165" y="182" font-weight="bold" font-size="18">0.75 in</text>
+<text x="165" y="203" font-size="18">slab</text>
+<path d="M320.000 223.750L350.000 223.750" stroke="#35445a" stroke-width="1.5" fill="none" />
+<path d="M320.000 268.750L350.000 268.750" stroke="#35445a" stroke-width="1.5" fill="none" />
+<path d="M343.000 223.750L343.000 268.750" stroke="#35445a" stroke-width="1.5" fill="none" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<text x="358" y="252.75" font-size="17">0.25 in</text>
+<text x="24" y="329" font-size="18" font-weight="bold">Original slab underside → recess floor</text>
+<text x="24" y="354" font-size="17">Remaining slab = 0.50 in; both added layers engaged.</text>
+<text x="24" y="379" font-size="16">Illustrative contact surfaces only • no strength or fit claim.</text>
+</g>
+</svg>

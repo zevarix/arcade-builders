@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 520" role="img" aria-labelledby="title desc">
+<title id="title">Four orthographic enclosure reference views</title>
+<desc id="desc">Top, front, side and underside reference projections of the same illustrative 20 by 14 inch body and 18 by 12 inch panel. The top and underside retain X-right and Y-toward-player coordinates; elevations retain Z-up. Solid and dashed outlines distinguish body and panel; the panels show no installed control geometry.</desc>
+<defs>
+  <marker id="arrow" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0L7 3.5 0 7Z" fill="#35445a"/></marker>
+</defs>
+<rect width="620" height="520" rx="12" fill="#f5f7fa"/>
+<g font-family="Arial, sans-serif" fill="#203044" font-size="19">
+<text x="24" y="32" font-weight="bold" font-size="21">FOUR VIEWS • SAME MEASURED DATUM</text>
+<rect x="17" y="52" width="287" height="194" rx="8" fill="#ffffff" stroke="#c9d2df"/>
+<text x="30" y="77" font-weight="bold" font-size="20">Top</text>
+<polygon points="55.000,91.000 247.000,91.000 247.000,225.400 55.000,225.400" fill="#dce3ec" stroke="#35445a" stroke-width="2" />
+<polygon points="64.600,100.000 237.400,100.000 237.400,215.399 64.600,215.399" fill="none" stroke="#285985" stroke-width="2" stroke-dasharray="7 4"/>
+<polygon points="64.600,100.600 237.400,100.600 237.400,215.399 64.600,215.399" fill="#94c2e9" stroke="#285985" stroke-width="2" fill-opacity=".45"/>
+<path d="M30.000 112.000L30.000 141.000" stroke="#35445a" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<text x="24" y="157" font-size="14">Y</text>
+<path d="M55.000 236.000L87.000 236.000" stroke="#35445a" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<text x="93" y="241" font-size="14">X</text>
+<rect x="315" y="52" width="287" height="194" rx="8" fill="#ffffff" stroke="#c9d2df"/>
+<text x="328" y="77" font-weight="bold" font-size="20">Front</text>
+<polygon points="353.000,168.600 545.000,168.600 545.000,207.000 353.000,207.000" fill="#dce3ec" stroke="#35445a" stroke-width="2" />
+<polygon points="362.600,159.000 535.400,159.000 535.400,175.775 362.600,175.775" fill="none" stroke="#285985" stroke-width="2" stroke-dasharray="7 4"/>
+<path d="M333.000 207.000L333.000 176.000" stroke="#35445a" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<text x="327" y="167" font-size="14">Z</text>
+<path d="M353.000 226.000L385.000 226.000" stroke="#35445a" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<text x="391" y="231" font-size="14">X</text>
+<rect x="17" y="256" width="287" height="194" rx="8" fill="#ffffff" stroke="#c9d2df"/>
+<text x="30" y="281" font-weight="bold" font-size="20">Side</text>
+<polygon points="55.000,372.600 189.400,382.200 189.400,411.000 55.000,411.000" fill="#dce3ec" stroke="#35445a" stroke-width="2" />
+<polygon points="64.000,370.175 64.600,363.000 179.399,372.600 178.799,379.775" fill="none" stroke="#285985" stroke-width="2" stroke-dasharray="7 4"/>
+<path d="M35.000 411.000L35.000 380.000" stroke="#35445a" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<text x="29" y="371" font-size="14">Z</text>
+<path d="M55.000 430.000L87.000 430.000" stroke="#35445a" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<text x="93" y="435" font-size="14">Y</text>
+<rect x="315" y="256" width="287" height="194" rx="8" fill="#ffffff" stroke="#c9d2df"/>
+<text x="328" y="281" font-weight="bold" font-size="20">Underside reference</text>
+<polygon points="353.000,295.000 545.000,295.000 545.000,429.400 353.000,429.400" fill="#dce3ec" stroke="#35445a" stroke-width="2" />
+<polygon points="362.600,304.000 535.400,304.000 535.400,419.399 362.600,419.399" fill="none" stroke="#285985" stroke-width="2" stroke-dasharray="7 4"/>
+<polygon points="362.600,304.000 535.400,304.000 535.400,418.799 362.600,418.799" fill="#94c2e9" stroke="#285985" stroke-width="2" fill-opacity=".45"/>
+<path d="M328.000 316.000L328.000 345.000" stroke="#35445a" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<text x="322" y="361" font-size="14">Y</text>
+<path d="M353.000 440.000L385.000 440.000" stroke="#35445a" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<text x="391" y="445" font-size="14">X</text>
+<text x="24" y="475" font-size="18">Gray: body  •  blue/dashed: panel reference</text>
+<text x="24" y="499" font-size="18">Same axes for top and underside; no mirror.</text>
+</g>
+</svg>
