@@ -13,7 +13,7 @@ A free, open-source arcade controller planner and practical building handbook. L
 [![Language: TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)](docs/TYPESCRIPT.md)
 [![Discussions](https://img.shields.io/badge/community-discussions-0e8a16?logo=github)](https://github.com/zevarix/arcade-builders/discussions)
 
-**[Website](https://arcade.builders/)** · **[Handbook](handbook/src/content/docs/index.md)** · **[Quick start](#quick-start)** · **[Roadmap](#roadmap)** · **[Contribute](CONTRIBUTING.md)**
+**[Website](https://arcade.builders/)** · **[Handbook](https://arcade.builders/docs/)** · **[Studio help](https://arcade.builders/docs/studio/troubleshooting/)** · **[Release history](https://github.com/zevarix/arcade-builders/releases)** · **[Quick start](#quick-start)** · **[Roadmap](#roadmap)** · **[Contribute](CONTRIBUTING.md)**
 
 No accounts. No cloud design storage. No ads in the editor or exported plans.
 
@@ -33,18 +33,18 @@ No accounts. No cloud design storage. No ads in the editor or exported plans.
 
 1. **Size your panel.** Set width, depth, thickness and corner radius in inches or millimeters.
 2. **Arrange your controls.** Place joysticks and buttons, change physical colors, group controls and try layout presets.
-3. **Save and export.** Keep an editable JSON design, inspect hole centers, and export a drawing or PDF measurement schedule.
+3. **Save and export.** Save named project revisions, keep portable JSON or ZIP backups, and export measured drawings, a PDF build plan or an actual-size print.
 
 ### What you can do today
 
 | Feature | What it gives you |
 | --- | --- |
 | Measured workspace | Editable real-world geometry, grid, snapping, keyboard nudging and precise position fields. |
-| Groups and arcade layouts | Move controls together; preview straight, curved, staggered, Street Fighter, Sega P1/P2, Hori, Vewlix and Mortal Kombat arrangements. |
-| Custom appearance | Choose panel, button and rim colors independently of the interface's 123 light/dark palettes. |
+| Groups and arcade layouts | Temporary multi-selection, named groups, measured presets including Noir-style, console and leverless starters, rotation, mirroring, alignment and distribution. |
+| Custom appearance | Panel, button and rim colors, decorative bands, text, shapes, emoji and local image artwork, independent of interface palettes. |
 | Documented button references | Preview and apply manufacturer-specified nominal holes and known flanges; keep editable dimensions and review thickness/fit limitations. |
-| Geometry checks | Find visible component overlaps and panel-edge conflicts before committing to a layout. |
-| Local editing | Automatic local saves, undo/redo, independent JSON backups and no account required. |
+| Geometry checks | Modeled visible/underside conflicts, measured mounting features and optional planning clearance allowances; no physical qualification. |
+| Local editing | One active autosaved draft, session undo/redo, separate named project revisions and recovery snapshots, no account required. |
 
 The layout presets are planning starting points, not input mappings or manufacturer-qualified templates. See the [layout references](docs/LAYOUT-REFERENCES.md) for sources, measurements and limitations.
 
@@ -55,9 +55,11 @@ The layout presets are planning starting points, not input mappings or manufactu
 | JSON | Editable, portable project backups and sharing. |
 | SVG | Vector layout at physical dimensions, or a hole-center drawing. |
 | PNG | Sharing a raster preview, 3,000 pixels on the longest edge. |
-| PDF | A US Letter overview with numbered hole positions, dimensions, quantities and warnings. |
+| PDF build plan | Scaled US Letter overview with measured positions, quantities and warnings. |
+| Actual-size PDF | Calibrated tiled home-printer or large-format single-sheet output, with separate decorative artwork PDF. |
+| ZIP | Complete portable design snapshot with verified local artwork assets when present. |
 
-> **Before cutting:** Check your actual hardware, flange and mounting-hole sizes, plate bolt patterns, underside clearances, enclosure strength and print scale. The current editor checks visible circular envelopes, not hidden hardware. The PDF overview is scaled, not a full-size drilling template. See [saving and exporting](handbook/src/content/docs/studio/saving-and-exporting.md) for details.
+> **Before cutting:** Check your actual hardware, flange and mounting-hole sizes, plate bolt patterns, underside clearances, enclosure strength and print scale. The editor checks modeled visible and explicitly entered underside geometry, not installed three-dimensional fit or strength. Use the separate actual-size PDF for a calibrated paper template; the build plan overview is scaled. SVG and PDF are not machine-ready toolpaths. See [saving and exporting](handbook/src/content/docs/studio/saving-and-exporting.md) for details.
 
 <!-- showcases:start -->
 
@@ -117,7 +119,8 @@ The searchable Astro Starlight handbook connects the software to the workshop. L
 | [Manufacturer hardware profiles](handbook/src/content/docs/reference/hardware-profiles.md) | Thirty-one button/lever records plus two Ultimarc control-deck research records; physical fit remains untested. |
 | [Panel and mounting](handbook/src/content/docs/build/panel-and-mounting.md) | Check fit and mounting requirements. |
 | [Cabinet planning](handbook/src/content/docs/cabinet/planning.md) | Prepare for a future complete cabinet. |
-| [Design format for agents](handbook/src/content/docs/reference/design-format.md) | Exchange version-one editable JSON. |
+| [CNC and laser preparation](handbook/src/content/docs/build/cnc-and-laser-preparation.md) | Prepare a measured fabrication handoff, not a machine program. |
+| [Design format for agents](handbook/src/content/docs/reference/design-format.md) | Exchange supported editable JSON versions 1–11. |
 
 All guides are original writing. Historical and current research is tracked in the [source register](handbook/src/content/docs/reference/sources.md); reference artwork is linked rather than copied.
 
@@ -143,7 +146,7 @@ npm --prefix handbook run dev
 
 For a production-equivalent build, testing instructions and both deployment paths, see [handbook development](handbook/README.md) and [contributor setup](CONTRIBUTING.md).
 
-**Keep your work portable.** Save JSON before clearing browser data or changing devices, browsers or site origins. The editor retains one active local design per origin; tabs share the save and the last committed edit wins. It is not a backup service.
+**Keep your work portable.** Save JSON or a complete artwork-inclusive ZIP before clearing browser data or changing devices, browsers or site origins. The editor retains one active autosaved draft and a separate local library of named revisions. Tabs share the working draft, so avoid concurrent editing. Local storage is not an off-device backup.
 
 ## Engineering
 
@@ -151,7 +154,7 @@ Arcade Builders uses strict TypeScript and measured SVG geometry without a front
 
 | Source | Responsibility |
 | --- | --- |
-| [model.mts](model.mts) | Version-one design model, validation, geometry, groups and layout presets. |
+| [model.mts](model.mts) | Versioned design model, strict validation, measured geometry and group operations. |
 | [editor/](editor/) and [app.mts](app.mts) | Typed DOM, canvas, history, storage and interaction modules. |
 | [exports.mts](exports.mts) | Local SVG, PNG and PDF export adapters. |
 | [hardware/](hardware/) | Typed, source-attributed hardware dimensional records in millimeters. |
@@ -178,11 +181,12 @@ CI checks Chromium, Firefox and WebKit, accessibility, model/export coverage and
 | --- | --- |
 | **Current — Controller studio** | Measured top-panel design, groups, presets, local storage and exports. |
 | **Next — Hardware library** | Initial manufacturer-documented catalog; expand model coverage, establish full mounting footprints and qualify physical fit. |
-| Printable plans | Calibrated full-size tiling and multiple controllers. |
+| Printable plans | Calibrated full-size tiling and larger sheets are implemented; physical print qualification remains. |
+| CAD interchange | Precise 2D DXF export and independent CAD/CAM import qualification are planned. |
 | Docking | Portable sticks that fit a repeatable modular shelf. |
 | Cabinet studio | Side profiles, display and marquee modules, ventilation and cut planning. |
 
-Future stages are planned, not implemented. Track accepted work through [issues](https://github.com/zevarix/arcade-builders/issues) and [milestones](https://github.com/zevarix/arcade-builders/milestones).
+Cabinet design is currently handbook guidance, not a cabinet CAD feature. Docking and cabinet modeling remain planned. Track accepted work through [issues](https://github.com/zevarix/arcade-builders/issues) and [milestones](https://github.com/zevarix/arcade-builders/milestones).
 
 ## Community
 

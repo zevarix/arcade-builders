@@ -5,7 +5,7 @@ sidebar:
   order: 4
 ---
 
-The studio saves the current design automatically in browser storage. It reports whether the most recent committed edit was saved. That is convenient for daily work but is not a cloud backup.
+For a quick file-format choice or recovery problem, see [Studio help and troubleshooting](../troubleshooting/). The studio saves the current design automatically in browser storage. It reports whether the most recent committed edit was saved. That is convenient for daily work but is not a cloud backup.
 
 ## Keep a portable project
 
