@@ -50,11 +50,12 @@ def main():
                         for obj in objects:
                             if getattr(obj, "OriginalLayer", None) != layer:
                                 continue
-                            box = obj.Shape.BoundBox
+                            # Measure native analytic geometry, not the GUI tessellation.
+                            box = obj.Shape.optimalBoundingBox(False, False)
                             bounds = (box.XMin, box.YMin, box.XMax, box.YMax)
                             if all(math.isclose(a, b, rel_tol=1e-10, abs_tol=1e-5) for a, b in zip(bounds, target)):
                                 choices.append(obj)
-                        assert len(choices) == 1, (path, source, target, [(o.Name, getattr(o,"OriginalLayer",None),str(o.Shape.BoundBox)) for o in objects])
+                        assert len(choices) == 1, (path, source, target, [(o.Name, getattr(o,"OriginalLayer",None),str(o.Shape.optimalBoundingBox(False, False))) for o in objects])
                         obj = choices[0]
                         objects.remove(obj)
                         shape = obj.Shape
