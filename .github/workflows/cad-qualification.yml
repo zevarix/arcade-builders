@@ -36,8 +36,12 @@ jobs:
       - run: node scripts/dxf-qualification-fixtures.mts "$RUNNER_TEMP/dxf-fixtures"
       - name: Install isolated-runner LibreCAD
         run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends librecad=2.2.0.2-1build3
+          # Use only signed Ubuntu sources; unrelated runner repositories
+          # must not block installation of a distro package.
+          test -r /etc/apt/sources.list.d/ubuntu.sources
+          apt_sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
+          sudo apt-get "${apt_sources[@]}" update
+          sudo apt-get "${apt_sources[@]}" install --yes --no-install-recommends librecad=2.2.0.2-1build3
           dpkg-query -W librecad
       - name: Independent parser and CAD consumers
         run: |
