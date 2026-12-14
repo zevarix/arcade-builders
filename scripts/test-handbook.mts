@@ -239,14 +239,16 @@ void test('combined Pages build has working handbook navigation, local assets an
     const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) =>
       required(m[1]),
     );
-    assert.equal(urls.length, 28);
-    assert.equal(new Set(urls).size, 28);
+    assert.equal(urls.length, 29);
+    assert.equal(new Set(urls).size, 29);
+    assert.ok(urls.includes(publicRoot + 'docs/start/share-your-build/'));
     assert.ok(urls.every((u) => u.startsWith(publicRoot)));
     for (const url of urls)
       assert.equal((await page.request.get(origin + new URL(url).pathname)).status(), 200, url);
     const llms = await discovery('llms.txt');
     assert.equal(llms.status(), 200);
     assert.ok((await llms.text()).includes(publicRoot + 'examples/fight-stick.json'));
+    assert.ok((await llms.text()).includes(publicRoot + 'docs/start/share-your-build/'));
     assert.ok((await llms.text()).includes(publicRoot + 'hardware-catalog.json'));
     const catalog = await discovery('hardware-catalog.json');
     assert.equal(catalog.status(), 200);
@@ -460,6 +462,29 @@ void test('combined Pages build has working handbook navigation, local assets an
         href,
       );
 
+    const shareLink = page.locator('main').getByRole('link', {
+      name: 'Share a design or build',
+      exact: true,
+    });
+    assert.equal(await shareLink.count(), 1);
+    await shareLink.click();
+    await page.waitForURL(origin + docs + 'start/share-your-build/');
+    assert.equal(await page.locator('main h1').innerText(), 'Share a design or build');
+    assert.equal(
+      await page
+        .locator('main')
+        .getByRole('link', { name: 'Show and tell', exact: true })
+        .getAttribute('href'),
+      'https://github.com/zevarix/arcade-builders/discussions/categories/show-and-tell',
+    );
+    assert.equal(
+      await page
+        .locator('main')
+        .getByRole('link', { name: 'community showcase discussion', exact: true })
+        .getAttribute('href'),
+      'https://github.com/zevarix/arcade-builders/discussions/41',
+    );
+
     const routes = (await walk(join(output, 'docs')))
       .filter((p) => p.endsWith(sep + 'index.html'))
       .map(
@@ -470,7 +495,7 @@ void test('combined Pages build has working handbook navigation, local assets an
             .split(sep)
             .join('/'),
       );
-    assert.equal(routes.length, 26);
+    assert.equal(routes.length, 27);
     const seen = new Set<string>();
     for (const route of routes) {
       const response = await page.goto(origin + route);

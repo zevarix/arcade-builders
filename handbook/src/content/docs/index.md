@@ -18,6 +18,7 @@ Arcade Builders is an independent open-source project maintained by [Peder Klock
 | Design my first controller | [Your first project](start/first-project/) |
 | Move, group and arrange controls | [Groups and presets](studio/groups-and-layouts/) |
 | Save a design or make a workshop plan | [Saving and exporting](studio/saving-and-exporting/) |
+| Share an original design or build | [Share a design or build](start/share-your-build/) |
 | Choose physical parts | [Hardware selection](build/hardware/) |
 | Build a wooden enclosure | [Panel and mounting](build/panel-and-mounting/) |
 | Wire a USB controller | [Electronics and wiring](build/wiring/) |

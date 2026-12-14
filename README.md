@@ -17,7 +17,7 @@ A free, open-source arcade controller planner and practical building handbook. L
 
 No accounts. No cloud design storage. No ads in the editor or exported plans.
 
-> **Early development:** The site is deployed to GitHub Pages. Custom-domain HTTPS is still being provisioned ([#3](https://github.com/zevarix/arcade-builders/issues/3)); use the local quick start for editing until the certificate is verified.
+> **Early development:** The [live studio](https://arcade.builders/) is available over HTTPS. The local quick start remains available for development and offline testing.
 
 ## Controller studio
 
@@ -187,6 +187,8 @@ Future stages are planned, not implemented. Track accepted work through [issues]
 ## Community
 
 You don't need to write code to help. Share your original controller designs, verified hardware measurements, build lessons, documentation corrections or accessibility feedback.
+
+Read the [sharing guide](https://arcade.builders/docs/start/share-your-build/) for preparing a public design copy, build photos and measured hardware evidence.
 
 [Contributing guide](CONTRIBUTING.md) · [Good first issues](https://github.com/zevarix/arcade-builders/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Build showcases](https://github.com/zevarix/arcade-builders/discussions/41) · [Discussions](https://github.com/zevarix/arcade-builders/discussions)
 
