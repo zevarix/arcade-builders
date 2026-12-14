@@ -17,6 +17,10 @@ A controller can be made with relatively ordinary woodworking tools. Select the 
 | Assembly | Clamps, drill/driver, appropriate fasteners and glue |
 | Wiring | Wire stripper, crimper, continuity meter |
 
+## CNC and laser work
+
+For computer-controlled fabrication, use a qualified operator and the exact equipment, material and tooling instructions. [CNC and laser preparation](../cnc-and-laser-preparation/) covers what to hand to a workshop, compensation ownership, workholding, prohibited laser materials and sample acceptance. A drawing is not an operating program.
+
 ## Make a practice piece
 
 Clamp an offcut of the same panel material to a supported bench. Test a hole using the specified bit and a sacrificial backer. Measure the resulting opening and insert the actual button. For recesses or slots, follow the router and bit manufacturer's directions, use a stable fixture and test before working on the final panel.

@@ -2,7 +2,7 @@
 title: "Testing, maintenance and repairs"
 description: "Test mechanics, input behavior and repeated connections."
 sidebar:
-  order: 9
+  order: 10
 ---
 
 Before closing an enclosure, test the joystick's complete travel and return to neutral. Press every button from different hand positions. Verify that retaining nuts and switch terminals do not collide. Use a disconnected continuity check if the control does not behave correctly.

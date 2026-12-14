@@ -15,6 +15,10 @@ Your material choice affects weight, edges, finish, dust and mounting methods. C
 | Metal | Thin strong panels possible; deburring, edge protection and tool choice matter |
 | Acrylic or polycarbonate | Artwork cover or window; different cutting behavior and scratching characteristics |
 
+## Measure before choosing a process
+
+Record the actual stock thickness and complete mounting stack, not only the nominal product size. Plywood veneers and glue lines, MDF's dust and edge behavior, and acrylic's sensitivity to heat and stress all matter when choosing a fabrication method. Identify the exact material and obtain shop approval before any laser work; transparent appearance is not a material identification. See [CNC and laser preparation](../cnc-and-laser-preparation/) for material-specific sources, measured cut allowances and a test-cut coupon checklist.
+
 ## Finish a sample first
 
 Use an offcut from the actual board. Sand using the finish maker's instructions; avoid sanding through plywood veneer. Remove dust, test the color and verify compatibility of stain, sealer and clear coat. Let the complete system cure before installing hardware. Check that finished thickness does not prevent clips or nuts seating.
