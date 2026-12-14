@@ -1157,6 +1157,33 @@ footer p {
 #workspace #enclosure-planner {
   width: min(70rem, calc(100% - 24px));
 }
+#workspace #enclosure-planner[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.enclosure-scroll {
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 2px 4px 4px;
+}
+.enclosure-footer {
+  flex: none;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  background: var(--card);
+}
+.enclosure-footer .layout-feedback {
+  min-height: 1.45em;
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+  max-block-size: 5em;
+  overflow-y: auto;
+}
+.enclosure-footer .actions {
+  margin-top: 8px;
+}
 .enclosure-source {
   overflow-wrap: anywhere;
 }

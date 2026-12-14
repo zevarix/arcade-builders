@@ -207,8 +207,9 @@ export async function openEnclosureDialog(
       }),
   );
   const inputActions = actions();
+  const finalActions = actions();
   const applyButton = button(
-    inputActions,
+    finalActions,
     'preview',
     'Preview measurements',
     () =>
@@ -314,9 +315,9 @@ export async function openEnclosureDialog(
         }
       }),
   );
-  const finalActions = actions();
+  const fileActions = actions();
   const exportButton = button(
-    finalActions,
+    fileActions,
     'export',
     'Export enclosure JSON',
     () =>
@@ -463,7 +464,9 @@ export async function openEnclosureDialog(
   const layout = document.createElement('div');
   layout.className = 'enclosure-layout';
   layout.append(measurements, projections);
-  dialog.append(
+  const content = document.createElement('div');
+  content.className = 'enclosure-scroll';
+  content.append(
     heading,
     intro,
     sourceText,
@@ -474,9 +477,12 @@ export async function openEnclosureDialog(
     recoveryLabel,
     recoveryActions,
     files,
-    status,
-    finalActions,
+    fileActions,
   );
+  const footer = document.createElement('div');
+  footer.className = 'enclosure-footer';
+  footer.append(status, finalActions);
+  dialog.append(content, footer);
   $('workspace').append(dialog);
   render();
   message(

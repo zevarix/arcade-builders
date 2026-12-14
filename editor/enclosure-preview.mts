@@ -82,7 +82,7 @@ export function createEnclosurePreview() {
     outline('face', view.panelFaceOutline, 'none');
     for (const c of view.controlCenters) {
       const p = project(c.position),
-        radius = span * 0.008;
+        radius = span * 0.018;
       svg.append(
         el('path', {
           d:
