@@ -13,7 +13,6 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-import ezdxf
 
 
 def near(actual, expected, label):
@@ -260,6 +259,8 @@ def check_librecad(executable, path, expected):
             assert min(pixmap.samples)<230 and max(pixmap.samples)>200, "Blank CAD rendering"
 
 def main():
+    import ezdxf
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root",type=Path)
     parser.add_argument("--cadquery",action="store_true")

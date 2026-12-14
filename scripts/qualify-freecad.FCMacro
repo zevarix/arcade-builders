@@ -1,0 +1,103 @@
+"""Run in FreeCAD's own Python interpreter, using its native DXF reader."""
+import json
+import math
+import os
+from pathlib import Path
+import runpy
+import traceback
+
+import FreeCAD as App
+import Import
+import Part
+
+
+def main():
+    fixtures = Path(os.environ["DXF_FIXTURES"])
+    script = Path(os.environ["DXF_QUALIFICATION_SCRIPT"])
+    expected_files = runpy.run_path(str(script))["expected_files"]
+    count = 0
+    # Use the modern native importer, preserve individual shapes and layers,
+    # and let INSUNITS determine scale. Never apply a compensating manual factor.
+    preferences = App.ParamGet("User parameter:BaseApp/Preferences/Mod/Draft")
+    preferences.SetInt("DxfImportMode", 2)
+    preferences.SetBool("joingeometry", False)
+    preferences.SetBool("dxfUseDraftVisGroups", False)
+    preferences.SetBool("dxftext", False)
+    preferences.SetBool("dxfImportPoints", False)
+    preferences.SetBool("dxflayout", False)
+    preferences.SetFloat("dxfScaling", 1.0)
+    for case in sorted(p for p in fixtures.iterdir() if p.is_dir()):
+        design = json.loads((case / "design.json").read_text())
+        for unit in ("in", "mm"):
+            folder = case / unit
+            schedule = json.loads((folder / "operations.json").read_text())
+            expected = expected_files(design)
+            assert len(expected) == len(schedule["files"])
+            for (depth, operations), record in zip(expected, schedule["files"]):
+                path = folder / record["name"]
+                doc = App.newDocument("DXFQualification")
+                try:
+                    stats = Import.readDXF(str(path), doc.Name, False)
+                    doc.recompute()
+                    assert stats["scalingSource"] == "$INSUNITS", (path, stats)
+                    assert math.isclose(stats["finalScalingFactor"], 25.4 if unit == "in" else 1.0, abs_tol=1e-9), (path, stats)
+                    objects = [o for o in doc.Objects if hasattr(o, "Shape") and not o.Shape.isNull()]
+                    assert len(objects) == len(operations), (path, "imported objects", len(objects), len(operations))
+                    matched = []
+                    for source, layer, geometry in operations:
+                        target = tuple(v * 25.4 for v in geometry["bounds"])
+                        choices = []
+                        for obj in objects:
+                            if getattr(obj, "OriginalLayer", None) != layer:
+                                continue
+                            box = obj.Shape.BoundBox
+                            bounds = (box.XMin, box.YMin, box.XMax, box.YMax)
+                            if all(math.isclose(a, b, rel_tol=1e-10, abs_tol=1e-5) for a, b in zip(bounds, target)):
+                                choices.append(obj)
+                        assert len(choices) == 1, (path, source, target, [(o.Name, getattr(o,"OriginalLayer",None),str(o.Shape.BoundBox)) for o in objects])
+                        obj = choices[0]
+                        objects.remove(obj)
+                        shape = obj.Shape
+                        assert shape.isValid(), (path, source)
+                        wires = shape.Wires
+                        if shape.ShapeType == "Edge":
+                            wires = [Part.Wire(shape.Edges)]
+                        assert len(wires) == 1 and wires[0].isClosed(), (path, source, shape.ShapeType)
+                        wire = wires[0]
+                        face = Part.Face(wire)
+                        assert face.isValid(), (path, source)
+                        assert math.isclose(face.Area, geometry["area"] * 25.4**2, rel_tol=1e-9, abs_tol=1e-6), (path, source, face.Area)
+                        edges = wire.Edges
+                        assert len(edges) == geometry["segments"], (path, source, "edge count")
+                        curves = [e.Curve for e in edges if isinstance(e.Curve, Part.Circle)]
+                        assert all(isinstance(e.Curve, (Part.Line, Part.LineSegment, Part.Circle)) for e in edges), (path, source, "nonanalytic curve")
+                        assert len(curves) == (1 if geometry["kind"] == "CIRCLE" else geometry["arcs"]), (path, source, "arc count")
+                        assert all(math.isclose(c.Radius, geometry["radius"] * 25.4, abs_tol=1e-6) for c in curves), (path, source, "radius")
+                        matched.append(face)
+                    assert not objects
+                    if depth is None:
+                        composed = matched[0]
+                        for hole in matched[1:]:
+                            composed = composed.cut(hole)
+                        target = (operations[0][2]["area"] - sum(g["area"] for _, _, g in operations[1:])) * 25.4**2
+                        assert composed.isValid() and len(composed.Faces) == 1, path
+                        assert math.isclose(composed.Area, target, rel_tol=1e-9, abs_tol=1e-6), (path, "panel area")
+                        assert len(composed.Faces[0].Wires) == len(operations), (path, "panel wire count")
+                    count += 1
+                    print(f"FREECAD PASS {path.relative_to(fixtures)}: {len(operations)} native closed analytic contours in mm", flush=True)
+                finally:
+                    App.closeDocument(doc.Name)
+    assert count == 14, count
+    print(f"FreeCAD {'.'.join(App.Version()[:3])}: {count} files passed native DXF import and contour measurements", flush=True)
+    Path(os.environ["DXF_FREECAD_RESULT"]).write_text(f"PASS {count}\n")
+
+
+try:
+    main()
+except BaseException:
+    traceback.print_exc()
+    os._exit(1)
+else:
+    # A macro launched by the GUI would otherwise leave the event loop alive.
+    # Exit only after the explicit result file and all checks have completed.
+    os._exit(0)
