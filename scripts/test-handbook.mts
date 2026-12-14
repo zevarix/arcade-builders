@@ -181,6 +181,12 @@ void test('combined Pages build has working handbook navigation, local assets an
     await page.goto(origin + mount + '/');
     await page.locator('.component').first().waitFor();
     assert.equal(await page.title(), 'Arcade Builders — Arcade Stick Layout Designer');
+    await page.getByRole('button', { name: 'Plan enclosure', exact: true }).click();
+    await page.getByRole('dialog', { name: 'Enclosure planner' }).waitFor();
+    assert.equal(await page.locator('[data-enclosure-view]').count(), 4);
+    assert.match(await page.locator('#enclosure-summary').innerText(), /Panel pose unknown/);
+    await page.locator('#enclosure-close').click();
+    await page.getByRole('dialog', { name: 'Enclosure planner' }).waitFor({ state: 'hidden' });
     const credits = [
       ['Peder Klockmann', 'https://www.pederklockmann.com/'],
       ['Zevarix Studios', 'https://zevarix.com/'],

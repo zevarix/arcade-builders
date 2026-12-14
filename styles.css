@@ -1152,3 +1152,112 @@ footer p {
     padding: 6px 12px;
   }
 }
+
+/* The enclosure planner is a separate measured assembly workspace. */
+#workspace #enclosure-planner {
+  width: min(70rem, calc(100% - 24px));
+}
+#workspace #enclosure-planner[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.enclosure-scroll {
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 2px 4px 4px;
+}
+.enclosure-footer {
+  flex: none;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  background: var(--card);
+}
+.enclosure-footer .layout-feedback {
+  min-height: 1.45em;
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+  max-block-size: 5em;
+  overflow-y: auto;
+}
+.enclosure-footer .actions {
+  margin-top: 8px;
+}
+.enclosure-source {
+  overflow-wrap: anywhere;
+}
+.enclosure-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 16px;
+  align-items: start;
+  margin-top: 14px;
+}
+.enclosure-measurements,
+.enclosure-projections {
+  min-width: 0;
+}
+.enclosure-fields {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  min-width: 0;
+  margin: 0 0 12px;
+  padding: 12px;
+}
+.enclosure-fields legend {
+  font-size: 13px;
+  font-weight: 600;
+}
+.enclosure-fields select,
+#enclosure-recovery,
+#enclosure-import {
+  width: 100%;
+  min-width: 0;
+}
+.enclosure-views {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.enclosure-views figure {
+  min-width: 0;
+  margin: 0;
+}
+.enclosure-views figcaption {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.enclosure-views svg {
+  height: 135px;
+}
+.enclosure-checks {
+  padding-left: 20px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.enclosure-checks li + li {
+  margin-top: 6px;
+}
+#enclosure-planner h2 {
+  margin: 18px 0 6px;
+  font-size: 16px;
+}
+#enclosure-planner .actions {
+  justify-content: flex-start;
+}
+@media (max-width: 760px) {
+  .enclosure-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 440px) {
+  #workspace #enclosure-planner {
+    padding: 12px;
+  }
+  .enclosure-fields,
+  .enclosure-views {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
