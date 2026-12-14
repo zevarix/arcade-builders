@@ -8,6 +8,7 @@ import { resolve, relative, sep, extname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { browserEngine } from '../tests/browser-engine.mts';
+import type { Page } from 'playwright';
 import { checkAccessibility } from '../tests/accessibility.mts';
 import { captureFailure } from '../tests/browser-diagnostics.mts';
 import { checkAssetBudget } from './asset-budget.mts';
@@ -76,7 +77,18 @@ void test('monetization configuration rejects placeholders, unsafe destinations 
   );
 });
 
+// Search is initialized by Starlight's idle dynamic import, not by the load event.
+async function waitForHandbookSearchReady(page: Page): Promise<void> {
+  // The input is hidden until the search dialog opens. Attachment, rather than
+  // visibility or the already-enabled search button, proves Pagefind initialized.
+  await page.locator('site-search #starlight__search input').waitFor({
+    state: 'attached',
+    timeout: 15000,
+  });
+}
+
 void test('combined Pages build has working handbook navigation, local assets and search', async () => {
+  let heldSearch: { released: Promise<void> } | undefined;
   async function respond(req: IncomingMessage, res: ServerResponse): Promise<void> {
     try {
       const path = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname);
@@ -86,6 +98,12 @@ void test('combined Pages build has working handbook navigation, local assets an
       if (file !== output && !file.startsWith(output + sep)) throw Error('outside directory');
       if ((await stat(file)).isDirectory()) file = join(file, 'index.html');
       const data = await readFile(file);
+      if (heldSearch && /\/_astro\/ui-core\.[^/]+\.js$/.test(path)) {
+        const { released } = heldSearch;
+        heldSearch = undefined;
+        await released;
+        if (res.destroyed) return;
+      }
       res.writeHead(200, { 'content-type': mime[extname(file)] ?? 'application/octet-stream' });
       res.end(data);
     } catch {
@@ -102,6 +120,50 @@ void test('combined Pages build has working handbook navigation, local assets an
   const origin = 'http://127.0.0.1:' + address.port;
   const browser = await browserEngine.launch();
   try {
+    // Exercise a cold Pagefind load with an explicitly held real module response.
+    // No error filtering or artificial wait is used by the readiness condition.
+    const probeContext = await browser.newContext();
+    const probe = await probeContext.newPage();
+    const probeErrors: string[] = [];
+    probe.on('pageerror', (error) => probeErrors.push(error.message));
+    let release = (): void => {
+      throw Error('Missing module response release');
+    };
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    heldSearch = { released };
+    let readiness: Promise<void> | undefined;
+    try {
+      const request = probe.waitForRequest(
+        (r) => /\/_astro\/ui-core\.[^/]+\.js$/.test(new URL(r.url()).pathname),
+        { timeout: 15000 },
+      );
+      await Promise.all([probe.goto(origin + docs, { waitUntil: 'domcontentloaded' }), request]);
+      let ready = false;
+      readiness = waitForHandbookSearchReady(probe).then(() => {
+        ready = true;
+      });
+      // The module cannot initialize while its response is held; let pending
+      // promises and a rendering turn run without waiting for a magic delay.
+      await probe.evaluate(
+        () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+      );
+      assert.equal(ready, false, 'Handbook readiness must wait for the Pagefind UI');
+      assert.equal(await probe.locator('#starlight__search input').count(), 0);
+      release();
+      await readiness;
+      assert.equal(await probe.locator('#starlight__search input').count(), 1);
+      await probe.goto(origin + mount + '/');
+      await probe.locator('.component').first().waitFor();
+      assert.deepEqual(probeErrors, []);
+    } finally {
+      release();
+      heldSearch = undefined;
+      await readiness?.catch(() => undefined);
+      await probeContext.close();
+    }
+
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     const page = await context.newPage();
     const errors: string[] = [],
@@ -152,6 +214,7 @@ void test('combined Pages build has working handbook navigation, local assets an
       await page.setViewportSize({ width, height: 900 });
       await page.getByRole('link', { name: 'Help', exact: true }).click();
       await page.waitForURL(origin + docs + 'studio/troubleshooting/');
+      await waitForHandbookSearchReady(page);
       assert.equal(await page.locator('main h1').innerText(), 'Studio help and troubleshooting');
       assert.equal(
         await page
@@ -618,6 +681,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.equal((await discovery('ads.txt.example')).status(), 404);
     await page.getByRole('link', { name: 'Handbook' }).click();
     await page.waitForURL(origin + docs);
+    await waitForHandbookSearchReady(page);
     assert.equal(await page.locator('main h1').innerText(), 'Arcade Builders Handbook');
     for (const [name, href] of credits)
       assert.equal(
@@ -632,6 +696,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.equal(await shareLink.count(), 1);
     await shareLink.click();
     await page.waitForURL(origin + docs + 'start/share-your-build/');
+    await waitForHandbookSearchReady(page);
     assert.equal(await page.locator('main h1').innerText(), 'Share a design or build');
     assert.equal(
       await page
@@ -662,6 +727,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     const seen = new Set<string>();
     for (const route of routes) {
       const response = await page.goto(origin + route);
+      await waitForHandbookSearchReady(page);
       assert.equal(required(response).status(), 200, route);
       const h1 = page.locator('main h1');
       assert.equal(await h1.count(), 1, route);
@@ -730,6 +796,8 @@ void test('combined Pages build has working handbook navigation, local assets an
     }
 
     await page.goto(origin + docs);
+
+    await waitForHandbookSearchReady(page);
     const header = page.locator('header.header');
     const desktopBuilder = header.locator('.social-icons .builder-return');
     const github = header.locator('.repository-link');
@@ -756,6 +824,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     await page.locator('.component').first().waitFor();
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(origin + docs);
+    await waitForHandbookSearchReady(page);
     const appearance = page.locator('header [data-handbook-mode-control]');
     const buttons = appearance.locator('button[data-mode]');
     const choose = (mode: 'light' | 'dark') =>
@@ -784,15 +853,18 @@ void test('combined Pages build has working handbook navigation, local assets an
     await page.emulateMedia({ colorScheme: 'light' });
     await page.evaluate(() => localStorage.removeItem('starlight-theme'));
     await page.reload();
+    await waitForHandbookSearchReady(page);
     await assertTheme('light');
     assert.equal(await page.evaluate(() => localStorage.getItem('starlight-theme')), null);
     await page.emulateMedia({ colorScheme: 'dark' });
     await assertTheme('dark');
     await page.reload();
+    await waitForHandbookSearchReady(page);
     await assertTheme('dark');
     await page.evaluate(() => localStorage.setItem('starlight-theme', 'auto'));
     await page.emulateMedia({ colorScheme: 'light' });
     await page.reload();
+    await waitForHandbookSearchReady(page);
     await assertTheme('light');
 
     const colors = () =>
@@ -858,8 +930,10 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.equal(darkIndicator.selected, 'rgb(242, 246, 252)');
     assert.equal(await page.evaluate(() => localStorage.getItem('starlight-theme')), 'dark');
     await page.goto(origin + docs + 'start/first-project/');
+    await waitForHandbookSearchReady(page);
     await assertTheme('dark');
     await page.reload();
+    await waitForHandbookSearchReady(page);
     await assertTheme('dark');
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
     await assertTheme('dark');
@@ -867,6 +941,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     await choose('light').click();
     await assertTheme('light');
     await page.goto(origin + docs);
+    await waitForHandbookSearchReady(page);
     await assertTheme('light');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     console.log(
@@ -903,6 +978,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     await workshopResult.waitFor({ timeout: 15000 });
     await workshopResult.click();
     await page.waitForURL(origin + docs + 'build/cnc-and-laser-preparation/');
+    await waitForHandbookSearchReady(page);
     assert.equal(await page.locator('main h1').innerText(), 'CNC and laser preparation');
     assert.match(
       await page.locator('main').innerText(),
@@ -920,6 +996,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     await checkAccessibility(page, 'CNC and laser preparation mobile');
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(origin + docs + 'reference/hardware-profiles/');
+    await waitForHandbookSearchReady(page);
     assert.equal(await page.locator('main h1').innerText(), 'Manufacturer hardware profiles');
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
@@ -927,6 +1004,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     );
     await checkAccessibility(page, 'manufacturer hardware profiles mobile');
     await page.goto(origin + docs + 'build/panel-and-mounting/');
+    await waitForHandbookSearchReady(page);
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       true,
@@ -948,6 +1026,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     await page.locator('.component').first().waitFor();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(origin + docs + 'build/panel-and-mounting/');
+    await waitForHandbookSearchReady(page);
 
     const menu = page.locator('.sl-menu-button');
     assert.equal(await menu.isVisible(), true);
@@ -978,6 +1057,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     await assertTheme('light');
     await menu.click();
     await page.goto(origin + docs);
+    await waitForHandbookSearchReady(page);
     await page.getByRole('link', { name: 'Open the controller studio', exact: true }).click();
     await page.waitForURL(origin + mount + '/');
     await page.locator('.component').first().waitFor();
