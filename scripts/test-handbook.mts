@@ -148,6 +148,21 @@ void test('combined Pages build has working handbook navigation, local assets an
     const priorPresetWorkspace = await page.evaluate(() =>
       localStorage.getItem('arcade-planner/design-v1'),
     );
+    await page.locator('#print-actual').click();
+    const printDialog = page.locator('#actual-print-dialog');
+    await printDialog.waitFor();
+    assert.match(await printDialog.locator('#print-summary').innerText(), /6 sheets/);
+    await printDialog.locator('#print-mode').selectOption('single');
+    assert.equal(await printDialog.locator('#print-download').isDisabled(), true);
+    await printDialog.locator('#print-paper').selectOption('18x24');
+    await printDialog.locator('#print-orientation').selectOption('landscape');
+    assert.match(await printDialog.locator('#print-summary').innerText(), /1 sheet/);
+    await printDialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await printDialog.waitFor({ state: 'detached' });
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')),
+      priorPresetWorkspace,
+    );
     await page.locator('#multi-select').click();
     await page.locator('#group-selection').click();
     const selectionDialog = page.locator('#selection-group-dialog');

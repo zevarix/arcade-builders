@@ -43,6 +43,15 @@ export function initializeDownloads(getDesign: () => Design): void {
       button.disabled = false;
     }
   }
+  $('print-actual').addEventListener('click', () => {
+    if (!exporting)
+      void import('./print-dialog.mjs')
+        .then(({ openPrintDialog }) => openPrintDialog(getDesign, download))
+        .catch((error) => {
+          $('export-state').hidden = false;
+          $('export-state').textContent = errorMessage(error);
+        });
+  });
   $('save').addEventListener('click', () => {
     const design = getDesign();
     if (

@@ -5424,3 +5424,86 @@ void test('transform dialog previews reversible measured rotations and never com
     await context.close();
   }
 });
+
+void test('actual-size print dialog previews home tiles and larger print-shop sheets without editing design', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    await expandInspector(page);
+    await change(page, 'width', 18.5);
+    const before = await stored(page);
+    const requests: string[] = [];
+    page.on('request', (r) => requests.push(r.url()));
+    await page.locator('#print-actual').click();
+    const dialog = page.locator('#actual-print-dialog');
+    await dialog.waitFor({ timeout: 4000 });
+    assert.ok(requests.some((r) => r.endsWith('/editor/print-dialog.mjs')));
+    assert.ok(!requests.some((r) => r.endsWith('/vendor/pdf-lib.min.js')));
+    assert.match(await dialog.locator('#print-summary').innerText(), /6 sheets/);
+    await dialog.locator('#print-mode').selectOption('single');
+    assert.equal(await dialog.locator('#print-download').isDisabled(), true);
+    await dialog.locator('#print-paper').selectOption('18x24');
+    await dialog.locator('#print-orientation').selectOption('landscape');
+    assert.match(await dialog.locator('#print-summary').innerText(), /1 sheet/);
+    const pending = page.waitForEvent('download');
+    await dialog.locator('#print-download').click();
+    const result = await pending;
+    assert.match(result.suggestedFilename(), /actual-size-drill.pdf$/);
+    const pdf = await PDFDocument.load(await readFile(await result.path()));
+    assert.deepEqual(pdf.getPage(0).getSize(), { width: 1728, height: 1296 });
+    assert.equal(pdf.getPageCount(), 1);
+    assert.deepEqual(await stored(page), before);
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await dialog.waitFor({ state: 'detached' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('#print-actual').click();
+    await dialog.waitFor();
+    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await checkAccessibility(page, 'actual-size print dialog mobile');
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    assert.deepEqual(await stored(page), before);
+    const { setPanelPattern } = await import('./.build/editor/edit-model.mjs');
+    const { diagonalBands } = await import('./.build/editor/editor/panel-pattern-presets.mjs');
+    const decorated = setPanelPattern(before, diagonalBands());
+    await page.locator('#file').setInputFiles({
+      name: 'decorated.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(decorated)),
+    });
+    await page.waitForFunction(
+      () => document.getElementById('status')?.textContent === 'Design imported.',
+    );
+    await page.locator('#print-actual').click();
+    await dialog.waitFor();
+    await dialog.locator('#print-kind').selectOption('artwork');
+    await dialog.locator('#print-mode').selectOption('single');
+    await dialog.locator('#print-paper').selectOption('18x24');
+    await dialog.locator('#print-orientation').selectOption('landscape');
+    assert.match(await dialog.locator('#print-summary').innerText(), /150 ppi output/);
+    const art = page.waitForEvent('download');
+    await dialog.locator('#print-download').click();
+    const artwork = await art;
+    assert.match(artwork.suggestedFilename(), /actual-size-artwork.pdf$/);
+    const artDoc = await PDFDocument.load(await readFile(await artwork.path()));
+    assert.equal(artDoc.getPageCount(), 1);
+    assert.deepEqual(artDoc.getPage(0).getSize(), { width: 1728, height: 1296 });
+    assert.match(artDoc.getTitle() ?? '', /actual-size artwork/);
+    assert.deepEqual(
+      parseDesign(
+        required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7'))),
+      ),
+      decorated,
+    );
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await context.close();
+  }
+});
