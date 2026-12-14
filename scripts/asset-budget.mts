@@ -42,6 +42,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
     (await stat(join(output, 'editor/library-dialog.mjs'))).size +
     (await stat(join(output, 'editor/library-model.mjs'))).size +
     (await stat(join(output, 'editor/library-storage.mjs'))).size;
+  const downloadDialogs = (await stat(join(output, 'editor/download-dialogs.mjs'))).size;
+  const dxfWorkflow =
+    (await stat(join(output, 'editor/dxf-model.mjs'))).size +
+    (await stat(join(output, 'editor/dxf-dialog.mjs'))).size;
   const printWorkflow =
     (await stat(join(output, 'editor/print-model.mjs'))).size +
     (await stat(join(output, 'editor/print-pdf.mjs'))).size +
@@ -122,6 +126,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
         resetDialogLimit: 8 * 1024,
         libraryWorkflowBytes: libraryWorkflow,
         libraryWorkflowLimit: 32 * 1024,
+        downloadDialogsBytes: downloadDialogs,
+        downloadDialogsLimit: 2 * 1024,
+        dxfWorkflowBytes: dxfWorkflow,
+        dxfWorkflowLimit: 24 * 1024,
         printWorkflowBytes: printWorkflow,
         printWorkflowLimit: 24 * 1024,
         transformModelBytes: transformModel,
@@ -193,6 +201,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(imageDialog <= 16 * 1024, 'Lazy image dialog exceeds 16 KiB');
   assert.ok(resetDialog <= 8 * 1024, 'Lazy reset dialog exceeds 8 KiB');
   assert.ok(libraryWorkflow <= 32 * 1024, 'Lazy local project library exceeds 32 KiB');
+  assert.ok(downloadDialogs <= 2 * 1024, 'Lazy download dialog dispatch exceeds 2 KiB');
+  assert.ok(dxfWorkflow <= 24 * 1024, 'Lazy CAD DXF workflow exceeds 24 KiB');
   assert.ok(printWorkflow <= 24 * 1024, 'Lazy actual-size print workflow exceeds 24 KiB');
   assert.ok(
     transformModel + transformDialog <= 16 * 1024,

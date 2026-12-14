@@ -29,6 +29,7 @@ A project-library message about another tab means the library changed since it w
 | Check measured underside features | Underside clearance view and PDF build plan |
 | Print a full-size paper mockup | Actual-size PDF, tiled or single sheet |
 | Prepare a decorative surface | Artwork-only SVG or artwork PDF |
+| Exchange measured contours with CAD | CAD DXF ZIP, with its operation schedule |
 
 Keep the original file unchanged if it does not open. **Open design** accepts supported design JSON or Arcade Builders project ZIP files, not arbitrary images, PDFs, SVGs or general ZIP archives. Unsupported versions, invalid measurements or damaged archive data are rejected rather than guessed. See [design format](../../reference/design-format/) and [saving and exporting](../saving-and-exporting/).
 

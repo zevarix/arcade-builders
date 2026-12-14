@@ -5812,3 +5812,144 @@ void test('saved image-backed revisions reopen and export verified portable artw
     await context.close();
   }
 });
+
+void test('CAD DXF review previews exact contours by depth and downloads a separate measured package', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  const { dxfExample } = await import('./tests/dxf-fixture.mts');
+  const { buildDxfPackage } = await import('./.build/editor/editor/dxf-model.mjs');
+  const design = dxfExample();
+  const dialog = page.locator('#dxf-dialog');
+  try {
+    const requests: string[] = [];
+    page.on('request', (r) => requests.push(new URL(r.url()).pathname));
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    assert.ok(!requests.some((p) => p.includes('dxf-model.mjs') || p.includes('dxf-dialog.mjs')));
+    await page.locator('#file').setInputFiles({
+      name: 'asymmetric.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(design)),
+    });
+    await page.waitForFunction(
+      () => document.getElementById('status')?.textContent === 'Design imported.',
+    );
+    const saved = async () =>
+      parseDesign(
+        required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v11'))),
+      );
+    assert.deepEqual(await saved(), design);
+    await page.locator('#export-dxf').click();
+    await dialog.waitFor();
+    assert.ok(requests.includes('/editor/dxf-model.mjs'));
+    assert.equal(await dialog.locator('#dxf-download').isDisabled(), true);
+    await dialog.locator('#dxf-units').selectOption('mm');
+    assert.match(await dialog.locator('#dxf-summary').innerText(), /3 DXF files/);
+    assert.match(await dialog.locator('#dxf-evidence').innerText(), /Unknown bore/);
+    assert.equal(await dialog.locator('#dxf-preview [data-layer]').count(), 5);
+    assert.equal(await dialog.locator('#dxf-preview [data-layer="BLIND_POCKETS"]').count(), 0);
+    assert.equal(await dialog.locator('#dxf-preview [data-layer="PRIMARY_OPENINGS"]').count(), 2);
+    await dialog.locator('#dxf-file').selectOption('blind-02-mm.dxf');
+    assert.match(await dialog.locator('#dxf-detail').innerText(), /6.35 mm.*12.7 mm/);
+    assert.equal(await dialog.locator('#dxf-preview [data-layer]').count(), 2);
+    assert.equal(await dialog.locator('#dxf-preview [data-layer="BLIND_POCKETS"]').count(), 1);
+    assert.equal(await dialog.locator('#dxf-preview [data-layer="PANEL_OUTLINE"]').count(), 0);
+    assert.equal(await dialog.locator('#dxf-download').isDisabled(), true);
+    await dialog.locator('#dxf-reviewed').check();
+    assert.equal(await dialog.locator('#dxf-download').isEnabled(), true);
+    await dialog.locator('#dxf-units').selectOption('in');
+    assert.equal(await dialog.locator('#dxf-reviewed').isChecked(), false);
+    assert.equal(await dialog.locator('#dxf-download').isDisabled(), true);
+    await dialog.locator('#dxf-units').selectOption('mm');
+    await dialog.locator('#dxf-reviewed').check();
+    const pending = page.waitForEvent('download');
+    await dialog.locator('#dxf-download').click();
+    const download = await pending;
+    assert.match(download.suggestedFilename(), /-cad-mm.zip$/);
+    const entries = readStoredZip(await readFile(await download.path()));
+    const expected = buildDxfPackage(design, 'mm');
+    assert.deepEqual(
+      [...entries.keys()].sort(),
+      ['design.json', 'operations.json', ...expected.files.map((f) => f.name)].sort(),
+    );
+    assert.deepEqual(parseDesign(required(entries.get('design.json')).toString()), design);
+    assert.deepEqual(
+      JSON.parse(required(entries.get('operations.json')).toString()),
+      expected.schedule,
+    );
+    for (const f of expected.files)
+      assert.equal(required(entries.get(f.name)).toString(), f.content);
+    assert.deepEqual(await saved(), design);
+    assert.ok(!requests.includes('/vendor/pdf-lib.min.js'));
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await dialog.waitFor({ state: 'detached' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('#export-dxf').click();
+    await dialog.waitFor();
+    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await checkAccessibility(page, 'CAD DXF preview mobile');
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    const bad = normalizeDesign({
+      ...design,
+      parts: [{ ...required(design.parts[0]), x: 0.1 }],
+      groups: [],
+      pockets: [],
+    });
+    await page.locator('#file').setInputFiles({
+      name: 'conflict.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(bad)),
+    });
+    await page.waitForFunction(
+      () => document.getElementById('status')?.textContent === 'Design imported.',
+    );
+    await page.locator('#export-dxf').click();
+    await dialog.waitFor();
+    assert.match(await dialog.locator('#dxf-summary').innerText(), /outline/);
+    assert.equal(await dialog.locator('#dxf-download').isDisabled(), true);
+    assert.equal(await dialog.locator('#dxf-reviewed').isDisabled(), true);
+    assert.deepEqual(await saved(), bad);
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    const many = normalizeDesign({
+      ...design,
+      panel: { ...design.panel, width: 40, depth: 30 },
+      parts: [],
+      groups: [],
+      pockets: Array.from({ length: 30 }, (_, i) => ({
+        id: 'p-' + i,
+        label: 'Pocket ' + i,
+        x: 3 + Math.floor(i / 6) * 6,
+        y: 3 + (i % 6) * 4,
+        width: 1,
+        height: 1,
+        radius: 0.1,
+        depth: 0.01 * (i + 1),
+      })),
+    });
+    assert.equal(buildDxfPackage(many, 'in').files.length, 31);
+    await page.locator('#file').setInputFiles({
+      name: 'many-depths.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(many)),
+    });
+    await page.waitForFunction(
+      () => document.getElementById('status')?.textContent === 'Design imported.',
+    );
+    await page.locator('#export-dxf').click();
+    await dialog.waitFor();
+    assert.match(
+      await dialog.locator('#dxf-summary').innerText(),
+      /Too many distinct blind depths/,
+    );
+    assert.equal(await dialog.locator('#dxf-download').isDisabled(), true);
+    assert.deepEqual(await saved(), many);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await context.close();
+  }
+});
