@@ -10,6 +10,18 @@ Groups let you move several controls together without changing their relative po
 The **Layout** dialog opens on **Current / custom arrangement**, with the saved button positions and Apply disabled. Choose a preset explicitly to see its measured proposal. Return to Current to discard that proposal, or Cancel to leave your design unchanged. Reopening never assumes that your arrangement is Straight or any other named preset.
 
 
+## Rotate, mirror, align and distribute
+
+Choose a named group in Arrangement, or temporarily select the controls you want, then open **Transform** in the drawing toolbar. The dialog initially displays the unchanged design. Its selection list identifies which controls will move.
+
+- Rotate clockwise or counterclockwise by 90 degrees, or rotate by 180 degrees. Mirror left/right or top/bottom. These geometric transforms use the midpoint of the selected control centers' bounding rectangle.
+- Align centers on X (a vertical line) or Y (a horizontal line). A complete named group counts as one rigid object, centered on the midpoint of its member centers. Ungrouped controls count individually. Select at least two objects. For the positions of buttons inside a group, use its Layout editor instead.
+- Distribute centers horizontally or vertically. Select at least three independent objects. The outermost center coordinates stay fixed; intermediate centers are evenly spaced along the chosen axis. This is equal center spacing, not equal clearance between different-size hardware.
+
+Quarter turns and geometric mirrors carry the relative offsets, slots, mounting plates and measured footprints with the controls. Quarter turns swap the width/depth of axis-aligned housing rectangles and width/height of group-owned pockets. Pocket depths, IDs, legends, hardware references, other groups and artwork remain unchanged. There is no scaling or clipping. Arbitrary-angle rotation of axis-aligned geometry is not supported; a geometric mirror does not remap logical directions, joystick handedness or electrical connections. Duplicate group remains the separate station-copy command.
+
+Select every member of a named group before transforming it. A group-owned pocket follows its complete group; an intersecting unowned or differently owned pocket blocks the proposal rather than silently detaching its openings. The preview checks all modeled surface, pocket, mount, plate and underside conflicts and preserves existing pocket coverage. Resolve those conflicts before applying, including any pre-existing conflicts still present in the proposed result. Optional planning clearance warnings remain advisory. Review Appearance, Hole centers or Underside clearance and the proposed X/Y positions in your current units. Apply makes one undoable edit; Cancel leaves the design and selection unchanged. The checks do not qualify actual installed hardware or material strength.
+
 ## Temporary multi-selection
 
 Click one control, then Shift+left-click other controls to add or remove them from the temporary selection. With a keyboard, focus a control and press Shift+Space. On touch, activate **Multi-select** and tap controls to toggle them. The toolbar displays the selection count. Selection is an editor-only state: it does not change your saved design, group membership or history.

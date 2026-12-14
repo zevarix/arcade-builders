@@ -5308,3 +5308,101 @@ void test('viewport navigation remains accessible with touch controls on narrow 
     await context.close();
   }
 });
+
+void test('transform dialog previews reversible measured rotations and never commits a blocked proposal', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    await expandInspector(page);
+    const before = normalizeDesign({
+      ...defaultDesign(),
+      panel: { ...defaultDesign().panel, width: 24, depth: 18 },
+      parts: [
+        createPart('button', 'a', 5, 5, 'Alpha'),
+        createPart('button', 'b', 9, 7, 'Beta'),
+        createPart('button', 'c', 19, 3, 'Other'),
+      ],
+      groups: [{ id: 'g', label: 'Pair', members: ['a', 'b'] }],
+    });
+    await page.locator('#file').setInputFiles({
+      name: 'transform.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(before)),
+    });
+    await page.waitForFunction(
+      () => document.getElementById('status')?.textContent === 'Design imported.',
+    );
+    await page.locator('#transform-selection').click();
+    const dialog = page.locator('#transform-dialog');
+    await dialog.waitFor();
+    assert.equal(await dialog.locator('#transform-apply').isDisabled(), true);
+    await dialog.locator('#transform-operation').selectOption('rotate90');
+    assert.equal(await dialog.locator('#transform-apply').isEnabled(), true);
+    assert.match(await dialog.locator('#transform-feedback').innerText(), /review/i);
+    await dialog.locator('#transform-view').selectOption('clearance');
+    assert.ok(await dialog.locator('#transform-preview').getAttribute('src'));
+    assert.deepEqual(await stored(page), before);
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    assert.deepEqual(await stored(page), before);
+    await page.locator('#transform-selection').click();
+    await dialog.waitFor();
+    await dialog.locator('#transform-operation').selectOption('rotate90');
+    await dialog.locator('#transform-apply').click();
+    await dialog.waitFor({ state: 'detached' });
+    const rotated = await stored(page);
+    assert.deepEqual(component(rotated, 'a'), { ...component(before, 'a'), x: 8, y: 4 });
+    assert.deepEqual(component(rotated, 'b'), { ...component(before, 'b'), x: 6, y: 8 });
+    assert.deepEqual(component(rotated, 'c'), component(before, 'c'));
+    assert.deepEqual(rotated.groups, before.groups);
+    await page.locator('#view').selectOption('drill');
+    const pending = page.waitForEvent('download');
+    await page.locator('#export').click();
+    assert.equal(
+      await readFile(await (await pending).path(), 'utf8'),
+      svgDocument(rotated, 'drill'),
+    );
+    await page.locator('#view').selectOption('layout');
+
+    await page.locator('#undo').click();
+    assert.deepEqual(await stored(page), before);
+    await page.locator('#redo').click();
+    assert.deepEqual(await stored(page), rotated);
+    await page.locator('[data-id="a"]').click();
+    await page.locator('[data-id="c"]').click({ modifiers: ['Shift'] });
+    await page.locator('#transform-selection').click();
+    await dialog.waitFor();
+    await dialog.locator('#transform-operation').selectOption('alignY');
+    assert.equal(await dialog.locator('#transform-apply').isDisabled(), true);
+    assert.match(await dialog.locator('#transform-feedback').innerText(), /whole named group/);
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    assert.deepEqual(await stored(page), rotated);
+    assert.match(await page.locator('#multi-select').innerText(), /2 selected/);
+    await page.locator('[data-id="b"]').click({ modifiers: ['Shift'] });
+    await page.locator('#transform-selection').click();
+    await dialog.waitFor();
+    await dialog.locator('#transform-operation').selectOption('alignY');
+    assert.equal(await dialog.locator('#transform-apply').isEnabled(), true);
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await checkAccessibility(page, 'transform selection mobile');
+    await dialog.locator('#transform-apply').click();
+    await dialog.waitFor({ state: 'detached' });
+    const aligned = await stored(page);
+    assert.equal(component(aligned, 'a').y, 2.5);
+    assert.equal(component(aligned, 'b').y, 6.5);
+    assert.equal(component(aligned, 'c').y, 4.5);
+    assert.deepEqual(aligned.groups, rotated.groups);
+    await page.locator('#undo').click();
+    assert.deepEqual(await stored(page), rotated);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await context.close();
+  }
+});

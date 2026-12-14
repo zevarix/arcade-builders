@@ -2770,3 +2770,209 @@ void test('selection translation and explicit membership transfer preserve compl
   assert.deepEqual(created.groups.at(-1), { id: 'new', label: 'Pair', members: ['b3', 'b4'] });
   assert.deepEqual(d, before);
 });
+
+void test('quarter turn rotates asymmetric measured features and owned pocket centers exactly', async () => {
+  const { transformSelection, transformBlockers } =
+    await import('./.build/editor/editor/transform-model.mjs');
+  const a = {
+    ...createPart('button', 'a', 6, 5, 'Alpha'),
+    legend: { kind: 'text', text: 'L', ink: 'auto' } as const,
+    underside: { width: 2, depth: 1, offsetX: 0.25, offsetY: -0.5, height: null },
+    recess: { diameter: 2, depth: 0.2, offset: { x: 0.25, y: 0 } },
+    mounts: [
+      {
+        kind: 'through',
+        diameter: 0.2,
+        offsetX: -1.5,
+        offsetY: 0.5,
+        slot: { length: 0.5, angle: 30 },
+      },
+    ] as const,
+    plate: { width: 2.5, depth: 1.5, offsetX: 0.5, offsetY: -0.25, angle: 35, thickness: 0.1 },
+  };
+  const b = createPart('button', 'b', 10, 7, 'Beta');
+  const d = normalizeDesign({
+    ...defaultDesign(),
+    version: 6,
+    panel: { ...defaultDesign().panel, width: 24, depth: 20 },
+    parts: [a, b, createPart('button', 'c', 18, 5)],
+    groups: [
+      { id: 'a-group', label: 'First', members: ['a'] },
+      { id: 'b-group', label: 'Second', members: ['b'] },
+    ],
+    pockets: [
+      {
+        id: 'p',
+        label: 'Beta pocket',
+        groupId: 'b-group',
+        x: 10.25,
+        y: 7,
+        width: 3,
+        height: 2,
+        radius: 0.25,
+        depth: 0.2,
+      },
+    ],
+  });
+  const before = structuredClone(d);
+  const next = transformSelection(d, ['a', 'b'], 'rotate90');
+  assert.equal(component(next, 'a').x, 9);
+  assert.equal(component(next, 'a').y, 4);
+  assert.deepEqual(component(next, 'a').underside, {
+    width: 1,
+    depth: 2,
+    offsetX: 0.5,
+    offsetY: 0.25,
+    height: null,
+  });
+  assert.deepEqual(component(next, 'a').recess, {
+    diameter: 2,
+    depth: 0.2,
+    offset: { x: 0, y: 0.25 },
+  });
+  assert.deepEqual(component(next, 'a').mounts, [
+    {
+      kind: 'through',
+      diameter: 0.2,
+      offsetX: -0.5,
+      offsetY: -1.5,
+      slot: { length: 0.5, angle: 120 },
+    },
+  ]);
+  assert.deepEqual(component(next, 'a').plate, {
+    width: 2.5,
+    depth: 1.5,
+    offsetX: 0.25,
+    offsetY: 0.5,
+    angle: 125,
+    thickness: 0.1,
+  });
+  assert.deepEqual(component(next, 'a').legend, a.legend);
+  assert.deepEqual(component(next, 'b'), { ...b, x: 7, y: 8 });
+  assert.deepEqual(next.pockets, [
+    {
+      id: 'p',
+      label: 'Beta pocket',
+      groupId: 'b-group',
+      x: 7,
+      y: 8.25,
+      width: 2,
+      height: 3,
+      radius: 0.25,
+      depth: 0.2,
+    },
+  ]);
+  assert.deepEqual(component(next, 'c'), component(d, 'c'));
+  assert.deepEqual(next.groups, d.groups);
+  assert.deepEqual(transformBlockers(d, next), []);
+  const mount = required(projectedMounts(next)[0]);
+  assert.equal(mount.x, 8.5);
+  assert.equal(mount.y, 2.5);
+  assert.match(svgDocument(next, 'drill'), /data-part="a"[^]*?<circle cx="9" cy="4"/);
+  assert.ok(svgDocument(next, 'drill').includes(required(mountingPath(mount))));
+  assert.deepEqual(
+    transformSelection(transformSelection(d, ['a', 'b'], 'rotate180'), ['a', 'b'], 'rotate180'),
+    d,
+  );
+  const mirroredY = transformSelection(d, ['a', 'b'], 'mirrorY');
+  assert.equal(component(mirroredY, 'a').y, 7);
+  assert.equal(component(mirroredY, 'a').mounts?.[0]?.slot?.angle, 150);
+  assert.deepEqual(transformSelection(mirroredY, ['a', 'b'], 'mirrorY'), d);
+
+  assert.deepEqual(d, before);
+  const mirrored = transformSelection(d, ['a', 'b'], 'mirrorX');
+  assert.equal(component(mirrored, 'a').x, 10);
+  assert.deepEqual(component(mirrored, 'a').mounts, [
+    {
+      kind: 'through',
+      diameter: 0.2,
+      offsetX: 1.5,
+      offsetY: 0.5,
+      slot: { length: 0.5, angle: 150 },
+    },
+  ]);
+  assert.equal(component(mirrored, 'a').plate?.angle, 145);
+  assert.deepEqual(component(mirrored, 'a').legend, a.legend);
+  assert.deepEqual(transformSelection(next, ['a', 'b'], 'rotate270'), d);
+  assert.deepEqual(transformSelection(mirrored, ['a', 'b'], 'mirrorX'), d);
+  assert.throws(
+    () =>
+      transformSelection(
+        {
+          ...d,
+          groups: [
+            { id: 'a-group', label: 'First', members: ['a', 'b'] },
+            { id: 'b-group', label: 'Second', members: [] },
+          ],
+        },
+        ['a'],
+        'rotate90',
+      ),
+    /whole named group/,
+  );
+});
+
+void test('alignment and distribution translate complete groups as rigid units and report unsafe proposals', async () => {
+  const { transformSelection, transformBlockers } =
+    await import('./.build/editor/editor/transform-model.mjs');
+  const d = normalizeDesign({
+    ...defaultDesign(),
+    version: 4,
+    panel: { ...defaultDesign().panel, width: 30, depth: 20 },
+    parts: [
+      createPart('button', 'a', 4, 4),
+      createPart('button', 'b', 6, 6),
+      createPart('button', 'c', 12, 10),
+      createPart('button', 'd', 24, 13),
+    ],
+    groups: [{ id: 'g', label: 'Pair', members: ['a', 'b'] }],
+    pockets: [
+      {
+        id: 'p',
+        label: 'Pair pocket',
+        groupId: 'g',
+        x: 5,
+        y: 5,
+        width: 4,
+        height: 4,
+        radius: 0.25,
+        depth: 0.2,
+      },
+    ],
+  });
+  const ids = ['a', 'b', 'c', 'd'];
+  const aligned = transformSelection(d, ids, 'alignY');
+  assert.equal(component(aligned, 'a').y, 8);
+  assert.equal(component(aligned, 'b').y, 10);
+  assert.equal(component(aligned, 'c').y, 9);
+  assert.equal(component(aligned, 'd').y, 9);
+  assert.equal(aligned.pockets?.[0]?.y, 9);
+  const spaced = transformSelection(d, ids, 'distributeX');
+  assert.equal(component(spaced, 'a').x, 4);
+  assert.equal(component(spaced, 'b').x, 6);
+  assert.equal(component(spaced, 'c').x, 14.5);
+  assert.equal(component(spaced, 'd').x, 24);
+  assert.deepEqual(transformBlockers(d, spaced), []);
+  const alignedX = transformSelection(d, ids, 'alignX');
+  assert.equal(component(alignedX, 'a').x, 13.5);
+  assert.equal(component(alignedX, 'b').x, 15.5);
+  assert.equal(component(alignedX, 'c').x, 14.5);
+  assert.equal(component(alignedX, 'd').x, 14.5);
+  const spacedY = transformSelection(d, ids, 'distributeY');
+  assert.equal(component(spacedY, 'c').y, 9);
+  assert.equal(component(spacedY, 'a').y, 4);
+  assert.equal(component(spacedY, 'd').y, 13);
+  assert.deepEqual(transformBlockers(d, spacedY), []);
+  assert.throws(() => transformSelection(d, [], 'rotate90'), /Invalid selection/);
+  assert.throws(() => transformSelection(d, ['missing'], 'rotate90'), /Invalid selection/);
+
+  assert.throws(() => transformSelection(d, ['a', 'c'], 'alignY'), /whole named group/);
+  assert.throws(() => transformSelection(d, ['a', 'b', 'c'], 'distributeX'), /three/);
+  const bad = transformSelection(d, ['a', 'b', 'd'], 'rotate90');
+  assert.ok(transformBlockers(d, bad).some((w) => /panel edge|outline/.test(w)));
+  const detached = normalizeDesign({
+    ...d,
+    pockets: [{ ...required(d.pockets?.[0]), groupId: undefined }],
+  });
+  assert.throws(() => transformSelection(detached, ids, 'alignY'), /unowned pocket/);
+});

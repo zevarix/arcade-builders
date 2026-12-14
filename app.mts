@@ -395,6 +395,22 @@ $('group-selection').addEventListener('click', () => {
     })
     .catch(dialogError);
 });
+$('transform-selection').addEventListener('click', () => {
+  if (drag || viewport?.panning) return;
+  const source = design,
+    picks = () => temporary ?? currentGroup()?.members ?? [];
+  const ids = [...picks()];
+  const isCurrent = () => source === design && JSON.stringify(ids) === JSON.stringify(picks());
+  if (!ids.length) {
+    status('Select controls or choose a named group first.', true);
+    return;
+  }
+  void import('./editor/transform-dialog.mjs')
+    .then(async ({ openTransformDialog }) => {
+      if (isCurrent()) await openTransformDialog({ source, ids, isCurrent, commit });
+    })
+    .catch(dialogError);
+});
 function focusInspector(id: string | null): void {
   if (!design.parts.some((p) => p.id === id)) return;
   select(id);

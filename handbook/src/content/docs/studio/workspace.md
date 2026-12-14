@@ -21,7 +21,7 @@ Open **Zoom & pan** in the drawing toolbar to reveal the view controls. Zoom + a
 
 At higher zoom, **Pan mode** lets you drag the drawing with a mouse or pen without moving any controls. Touch navigation uses the four Pan direction buttons; swipe-to-pan is not enabled. Leave Pan mode to drag components normally. The four Pan direction buttons also work with touch taps or the keyboard. Ordinary browser scrolling and browser zoom shortcuts are not intercepted. Focusing a component with the keyboard reveals it if it is outside the current view. Temporary selections and named groups use the same measured movement rules at every zoom.
 
-Enable **Rulers & center guides** for top and left coordinate scales in the current units and dashed lines at the physical panel center. Tick spacing adapts to available screen space. These are display-only guides, not automatic alignment or fabrication tolerances. Zoom, pan and guides do not change the saved design, the undo history, snapping, or exported geometry. Actual alignment and distribution commands are separate from view navigation.
+Enable **Rulers & center guides** for top and left coordinate scales in the current units and dashed lines at the physical panel center. Tick spacing adapts to available screen space. These are display-only guides, not automatic alignment or fabrication tolerances. Zoom, pan and guides do not change the saved design, the undo history, snapping, or exported geometry. Actual alignment and distribution commands are separate from view navigation: use **Transform** for a named group or temporary selection (see [groups and layouts](../groups-and-layouts/#rotate-mirror-align-and-distribute)).
 
 ## Move focus between canvas and inspector
 
