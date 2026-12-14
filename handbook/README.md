@@ -28,7 +28,7 @@ these values from the actual Pages configuration.
 ## Appearance
 
 The handbook uses the original Arcade Midnight palette from
-[Zevarix Themes](https://github.com/zevarix/themes/tree/3a20e8cb5a6e398e87e61df7863646a1572fe2a6/gaming/arcade).
+[Zevarix Themes](https://github.com/zevarix/themes/tree/1c7fe4cf9776ffea99757fffeff287920d422e9c/technology/gaming/arcade).
 The midnight navigation header remains dark in both reading modes. The reader
 chooses Light or Dark using the existing upstream mode-control stylesheet, with
 a sliding selection indicator. On the first visit, the device preference
