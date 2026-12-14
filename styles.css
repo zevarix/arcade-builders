@@ -312,6 +312,13 @@ button:disabled {
   fill: none;
   stroke: transparent;
 }
+.empty-workspace {
+  padding: 0 16px 12px;
+}
+.empty-workspace a {
+  padding: 8px;
+  color: var(--ink);
+}
 .drawing-footer {
   display: flex;
   justify-content: space-between;

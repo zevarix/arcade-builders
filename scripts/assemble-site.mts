@@ -62,6 +62,7 @@ for (const module of [
   'console-presets.mjs',
   'console-preset-dialog.mjs',
   'component-placement.mjs',
+  'reset-dialog.mjs',
   'artwork-colors.mjs',
   'panel-pattern-presets.mjs',
   'inspector.mjs',

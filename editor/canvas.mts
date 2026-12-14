@@ -682,8 +682,9 @@ export function drawCanvas(
     }
     warnings.append(list);
   } else
-    warnings.textContent =
-      'No visible overlaps or edge conflicts. Full installed hardware clearance is not verified.';
+    warnings.textContent = design.parts.length
+      ? 'No visible overlaps or edge conflicts. Full installed hardware clearance is not verified.'
+      : 'No controls placed. Review any remaining pocket geometry separately.';
   if (
     recess.warnings.length ||
     (clearance && (design.pockets?.length ?? 0) > 0) ||

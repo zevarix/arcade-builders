@@ -148,6 +148,18 @@ void test('combined Pages build has working handbook navigation, local assets an
     const priorPresetWorkspace = await page.evaluate(() =>
       localStorage.getItem('arcade-planner/design-v1'),
     );
+    await page.locator('#reset').click();
+    const resetDialog = page.locator('#reset-dialog');
+    await resetDialog.waitFor();
+    assert.equal(await resetDialog.locator('#reset-apply').isEnabled(), false);
+    await resetDialog.locator('#reset-kind').selectOption('blank');
+    assert.equal(await resetDialog.locator('#reset-apply').isEnabled(), true);
+    await resetDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await resetDialog.waitFor({ state: 'detached' });
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')),
+      priorPresetWorkspace,
+    );
     await page.locator('#console-presets').click();
     const consoleDialog = page.locator('#console-preset-dialog');
     await consoleDialog.waitFor();

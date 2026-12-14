@@ -4210,3 +4210,240 @@ void test('layout opens on saved custom arrangement and cannot apply an unchosen
     await page.close();
   }
 });
+
+void test('reset previews explicit choices and restores decorated workspace with one undo', async () => {
+  const { page } = await open();
+  try {
+    const { setPanelPattern } = await import('./.build/editor/model.mjs');
+    const { diagonalBands } = await import('./.build/editor/editor/panel-pattern-presets.mjs');
+    const initial = setPanelPattern(
+      normalizeDesign({
+        ...defaultDesign(),
+        title: 'Keep this design',
+        panel: { ...defaultDesign().panel, width: 22 },
+      }),
+      diagonalBands(),
+    );
+    const saved = async () =>
+      parseDesign(
+        required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7'))),
+      );
+    await page.locator('#file').setInputFiles({
+      name: 'decorated.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(initial)),
+    });
+    await page.waitForFunction(
+      () => document.getElementById('status')?.textContent === 'Design imported.',
+    );
+    await page.locator('#units').selectOption('mm');
+    const dialog = page.locator('#reset-dialog');
+    await page.locator('#reset').focus();
+    await page.keyboard.press('Enter');
+    await dialog.waitFor({ timeout: 4000 });
+    assert.equal(await dialog.locator('#reset-kind').inputValue(), '');
+    assert.equal(await dialog.locator('#reset-apply').isEnabled(), false);
+    assert.equal(
+      await dialog
+        .getByRole('button', { name: 'Cancel', exact: true })
+        .evaluate((e) => e === document.activeElement),
+      true,
+    );
+    assert.match(await dialog.innerText(), /backup|export archive/i);
+    assert.deepEqual(await saved(), initial);
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
+    assert.deepEqual(await saved(), initial);
+    await page.locator('#reset').click();
+    await dialog.waitFor();
+    await dialog.locator('#reset-kind').selectOption('default');
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    assert.deepEqual(await saved(), initial);
+    await page.locator('#reset').click();
+    await dialog.waitFor();
+    await dialog.locator('#reset-kind').selectOption('default');
+    await dialog.locator('#reset-apply').click();
+    await dialog.waitFor({ state: 'detached' });
+    assert.deepEqual(await stored(page), defaultDesign());
+    assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7')), null);
+    assert.equal(await page.locator('#units').inputValue(), 'mm');
+    await page.locator('#undo').click();
+    assert.deepEqual(await saved(), initial);
+    assert.equal(await page.locator('#layout [data-panel-artwork]').count(), 1);
+    await page.locator('#redo').click();
+    assert.deepEqual(await stored(page), defaultDesign());
+    await page.reload();
+    await page.locator('.component').first().waitFor();
+    assert.equal(await page.locator('.component').count(), 9);
+    assert.equal(await page.locator('#empty-workspace').isVisible(), false);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await page.close();
+  }
+});
+
+void test('blank workspace retains measured panel, image bytes for undo, and usable mobile starter actions', async () => {
+  const context = await browser.newContext({ ...touchContext, acceptDownloads: true });
+  const page = await context.newPage();
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    await expandInspector(page);
+    await change(page, 'width', 22);
+    await page.locator('#design-title').fill('Image workspace');
+    await page.locator('#design-title').press('Tab');
+    await page.locator('#panel-image').tap();
+    const image = page.locator('#panel-image-dialog');
+    await image.waitFor();
+    const { default: sharp } = await import('sharp');
+    const fixture = await sharp({
+      create: { width: 64, height: 32, channels: 4, background: '#228833' },
+    })
+      .png()
+      .toBuffer();
+    await image
+      .locator('#image-file')
+      .setInputFiles({ name: 'art.png', mimeType: 'image/png', buffer: fixture });
+    await image.locator('#image-apply:enabled').waitFor();
+    await image.locator('#image-apply').tap();
+    await image.waitFor({ state: 'detached' });
+    await page.locator('#layout [data-panel-image] image').waitFor();
+    const saved = async () =>
+      parseDesign(
+        required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v10'))),
+      );
+    const before = await saved();
+    const dialog = page.locator('#reset-dialog');
+    await page.locator('#reset').tap();
+    await dialog.waitFor({ timeout: 4000 });
+    await dialog.locator('#reset-kind').selectOption('blank');
+    await checkAccessibility(page, 'reset workspace mobile');
+    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await dialog.locator('#reset-apply').tap();
+    await dialog.waitFor({ state: 'detached' });
+    const blank = await stored(page);
+    assert.deepEqual(blank, { ...defaultDesign(), panel: before.panel, parts: [], groups: [] });
+    assert.equal(await page.locator('.component').count(), 0);
+    assert.ok(await page.locator('#empty-workspace').isVisible());
+    assert.ok(await page.locator('#part-inspector').isHidden());
+    assert.ok(await page.locator('#part-list').isDisabled());
+    assert.ok(await page.locator('#empty-open').isEnabled());
+    assert.ok(
+      await page
+        .locator('#empty-workspace')
+        .getByRole('link', { name: 'Browse examples' })
+        .isVisible(),
+    );
+    await page.locator('#undo').tap();
+    await page.locator('#layout [data-panel-image] image').waitFor();
+    assert.deepEqual(await saved(), before);
+    await page.locator('#redo').tap();
+    assert.deepEqual(await stored(page), blank);
+    await page.reload();
+    await page.locator('#empty-workspace').waitFor();
+    assert.deepEqual(await stored(page), blank);
+    assert.equal(await page.locator('.component').count(), 0);
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true,
+    );
+    // Reference-only import after reload verifies the bytes in IndexedDB,
+    // not merely the previous session's in-memory image cache.
+    const chooser = page.waitForEvent('filechooser');
+    await page.locator('#empty-open').tap();
+    await (
+      await chooser
+    ).setFiles({
+      name: 'image-reference.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(before)),
+    });
+    await page.locator('#layout [data-panel-image] image').waitFor();
+    assert.deepEqual(await saved(), before);
+    await page.locator('#reset').tap();
+    await dialog.waitFor();
+    await dialog.locator('#reset-kind').selectOption('blank');
+    await dialog.locator('#reset-apply').tap();
+    await dialog.waitFor({ state: 'detached' });
+    assert.deepEqual(await stored(page), blank);
+    await page.locator('#empty-add-button').tap();
+    assert.equal((await stored(page)).parts.length, 1);
+    assert.equal(
+      await page.locator('.component').evaluate((e) => e === document.activeElement),
+      true,
+    );
+    assert.deepEqual((await stored(page)).panel, before.panel);
+    assert.ok(await page.locator('#empty-workspace').isHidden());
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await context.close();
+  }
+});
+
+void test('removing the final control keeps an intentional empty group and its pocket editable', async () => {
+  const { page } = await open();
+  try {
+    const base = defaultDesign();
+    const initial = normalizeDesign({
+      ...base,
+      version: 4,
+      parts: [component(base, 'b1')],
+      groups: [{ id: 'g', label: 'My group', members: ['b1'] }],
+      pockets: [
+        {
+          id: 'pocket',
+          label: 'My pocket',
+          groupId: 'g',
+          x: 9.4,
+          y: 5.45,
+          width: 2,
+          height: 2,
+          radius: 0.25,
+          depth: 0.25,
+        },
+      ],
+    });
+    await page.locator('#file').setInputFiles({
+      name: 'one.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(initial)),
+    });
+    await page.waitForFunction(
+      () => document.getElementById('status')?.textContent === 'Design imported.',
+    );
+    const v4 = async () =>
+      parseDesign(
+        required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v4'))),
+      );
+    await page.locator('#remove').click();
+    assert.deepEqual((await v4()).groups, [{ id: 'g', label: 'My group', members: [] }]);
+    assert.deepEqual((await v4()).pockets, initial.pockets);
+    assert.ok(await page.locator('#empty-workspace').isVisible());
+    assert.equal(
+      await page.locator('#empty-add-button').evaluate((e) => e === document.activeElement),
+      true,
+    );
+    assert.equal(await page.locator('#group-pocket').isEnabled(), true);
+    assert.match(await page.locator('#group-layout-hint').innerText(), /pocket.*retained/i);
+    await page.locator('#view').selectOption('clearance');
+    assert.equal(await page.locator('[data-panel-pocket]').count(), 1);
+    await page.locator('#group-pocket').click();
+    await page.locator('#panel-pocket-dialog').waitFor();
+    assert.equal(await page.locator('#panel-pocket-owner').inputValue(), 'g');
+    await page
+      .locator('#panel-pocket-dialog')
+      .getByRole('button', { name: 'Cancel', exact: true })
+      .click();
+    await page.locator('#undo').click();
+    assert.deepEqual(await v4(), initial);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await page.close();
+  }
+});
