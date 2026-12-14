@@ -833,6 +833,10 @@ void test('combined Pages build has working handbook navigation, local assets an
                     'Side reference separating occupied equipment, required-empty clearance, and hard support versus a compressible pad',
                     'enclosure-installed-space',
                   ],
+                  [
+                    'An eight-inch hinged lid clears a cabinet lip at 0 and 90 degrees but strikes it near 45 degrees',
+                    'enclosure-service-sweep',
+                  ],
                 ]
               : [];
       for (const [name, asset] of enclosureFigures) {

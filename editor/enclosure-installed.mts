@@ -1,3 +1,4 @@
+import { choice, invalid, list, property, record } from './enclosure-input.mjs';
 import { number, undersideProjection } from '../model.mjs';
 import { createPanelFrame, deriveEnclosureGeometry, toAssembly } from './enclosure-geometry.mjs';
 import type { Bounds3, PanelFrame, Point3 } from './enclosure-geometry.mjs';
@@ -86,7 +87,7 @@ interface ProjectedVolume extends Named {
   bounds: Bounds3 | null;
   interior: Check;
 }
-interface PairCheck extends Check {
+export interface PairCheck extends Check {
   firstId: string;
   secondId: string;
   axisGap: number | null;
@@ -124,43 +125,6 @@ const MAX_DIMENSION = 120;
 const EPSILON = 1e-9;
 const axes = ['x', 'y', 'z'] as const;
 
-function invalid(): never {
-  throw Error('Invalid or unsupported installed geometry plan.');
-}
-// Only plain, exact, data-only records; never invoke input accessors.
-function property(raw: unknown, key: string): unknown {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return invalid();
-  const d = Object.getOwnPropertyDescriptor(raw, key);
-  if (!d?.enumerable || !Object.hasOwn(d, 'value')) return invalid();
-  const value: unknown = d.value;
-  return value;
-}
-function record(raw: unknown, keys: readonly string[]): Record<string, unknown> {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return invalid();
-  const prototype: unknown = Object.getPrototypeOf(raw);
-  if (
-    (prototype !== Object.prototype && prototype !== null) ||
-    Reflect.ownKeys(raw).length !== keys.length
-  )
-    return invalid();
-  return Object.fromEntries(keys.map((key) => [key, property(raw, key)]));
-}
-function list(raw: unknown, max: number): unknown[] {
-  if (!Array.isArray(raw) || raw.length > max || Reflect.ownKeys(raw).length !== raw.length + 1)
-    return invalid();
-  const values: unknown[] = [];
-  for (let i = 0; i < raw.length; i++) {
-    const d = Object.getOwnPropertyDescriptor(raw, String(i));
-    if (!d?.enumerable || !Object.hasOwn(d, 'value')) return invalid();
-    const value: unknown = d.value;
-    values.push(value);
-  }
-  return values;
-}
-function choice<T extends string>(value: unknown, allowed: readonly T[]): T {
-  const result = allowed.find((candidate) => candidate === value);
-  return result ?? invalid();
-}
 function named(r: Record<string, unknown>): Named {
   const id = r['id'],
     label = r['label'];
@@ -300,7 +264,7 @@ export function validateInstalledPlan(doc: EnclosureDocument, raw: unknown): Ins
   };
 }
 
-function bounds(points: readonly Point3[]): Bounds3 {
+export function bounds(points: readonly Point3[]): Bounds3 {
   return {
     min: {
       x: Math.min(...points.map((p) => p.x)),
@@ -314,22 +278,26 @@ function bounds(points: readonly Point3[]): Bounds3 {
     },
   };
 }
-function project(geometry: VolumeGeometry, frame: PanelFrame | null): Bounds3 | null {
+export function volumeCorners(geometry: VolumeGeometry, frame: PanelFrame | null): Point3[] | null {
   const { x, y, width, depth, height } = geometry;
-  if (geometry.kind === 'assembly-box')
-    return {
-      min: { x, y, z: geometry.z },
-      max: { x: x + width, y: y + depth, z: geometry.z + height },
-    };
+  if (geometry.kind === 'assembly-box') {
+    const { z } = geometry;
+    return [x, x + width].flatMap((px) =>
+      [y, y + depth].flatMap((py) => [z, z + height].map((pz) => ({ x: px, y: py, z: pz }))),
+    );
+  }
   if (!frame) return null;
-  const points = [x, x + width].flatMap((px) =>
+  return [x, x + width].flatMap((px) =>
     [y, y + depth].flatMap((py) =>
       [geometry.belowTop, geometry.belowTop + height].map((belowTop) =>
         toAssembly(frame, { x: px, y: py, belowTop }),
       ),
     ),
   );
-  return bounds(points);
+}
+function project(geometry: VolumeGeometry, frame: PanelFrame | null): Bounds3 | null {
+  const points = volumeCorners(geometry, frame);
+  return points ? bounds(points) : null;
 }
 function check(status: Status, message: string): Check {
   return { status, message };
@@ -363,7 +331,8 @@ function interiorCheck(
     'Conservative bounds are contained with the specified inset only; internal obstructions and physical fit are not established.',
   );
 }
-function comparePair(a: ProjectedVolume, b: ProjectedVolume, allowance: number | null): PairCheck {
+type BoundVolume = Pick<ProjectedVolume, 'id' | 'state' | 'bounds'>;
+export function comparePair(a: BoundVolume, b: BoundVolume, allowance: number | null): PairCheck {
   const base = { firstId: a.id, secondId: b.id };
   if (a.state === 'absent' || b.state === 'absent')
     return {
@@ -421,7 +390,7 @@ function comparePair(a: ProjectedVolume, b: ProjectedVolume, allowance: number |
     ),
   };
 }
-function contactCheck(support: Support): SupportCheck {
+export function contactCheck(support: Support): SupportCheck {
   const base = {
     id: support.id,
     kind: support.kind,
