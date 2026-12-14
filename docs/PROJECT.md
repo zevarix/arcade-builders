@@ -62,3 +62,7 @@ The lazy transform workflow supports quarter-turn rotation, geometric mirrors, c
 ## Actual-size print plans
 
 The lazy actual-size PDF workflow uses physical sheet presets, user margins, overlapping tiles and a calibration square. Through geometry is vector output at 72 points per inch; decorative artwork uses a separate bounded raster PDF. Larger print-shop sizes are source-attributed and never imply an affiliated service or qualified print/cut workflow. The existing scaled PDF and portable archive remain independent.
+
+## Local project library
+
+An additive lazy IndexedDB snapshot store provides named projects, immutable named revisions, measured thumbnails, explicit copies, revision exports and bounded recovery of outgoing working drafts. The active versioned localStorage draft and content-addressed image store retain their existing formats. Revision opening requires committed recovery and working-draft readback; generation checks refuse stale library writes. Counts and serialized sizes are bounded, with no automatic pruning or asset deletion. This first slice deliberately does not introduce project-bound autosave, automatic legacy slot migration, persistent undo or cloud backup.

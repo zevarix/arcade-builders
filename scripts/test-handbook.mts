@@ -148,6 +148,23 @@ void test('combined Pages build has working handbook navigation, local assets an
     const priorPresetWorkspace = await page.evaluate(() =>
       localStorage.getItem('arcade-planner/design-v1'),
     );
+    await page.locator('#project-library').click();
+    const library = page.locator('#project-library-dialog');
+    await library.waitFor();
+    assert.match(await library.locator('#library-detail').innerText(), /Save the current draft/);
+    await library.locator('#library-project-name').fill('Handbook test project');
+    await library.locator('#library-create').click();
+    await library
+      .locator('#library-status')
+      .getByText(/Project saved/)
+      .waitFor();
+    assert.match(await library.locator('#library-detail').innerText(), /geometry thumbnail only/);
+    await library.getByRole('button', { name: 'Close', exact: true }).click();
+    await library.waitFor({ state: 'detached' });
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')),
+      priorPresetWorkspace,
+    );
     await page.locator('#print-actual').click();
     const printDialog = page.locator('#actual-print-dialog');
     await printDialog.waitFor();

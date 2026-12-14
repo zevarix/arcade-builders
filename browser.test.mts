@@ -5507,3 +5507,326 @@ void test('actual-size print dialog previews home tiles and larger print-shop sh
     await context.close();
   }
 });
+
+void test('local project library saves immutable revisions and recovers the outgoing draft before opening', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    await expandInspector(page);
+    await change(page, 'width', 20);
+    const original = await stored(page);
+    const dialog = page.locator('#project-library-dialog');
+    await page.locator('#project-library').click();
+    await dialog.waitFor({ timeout: 4000 });
+    await dialog.locator('#library-project-name').fill('Controller A');
+    await dialog.locator('#library-revision-name').fill('Baseline');
+    await dialog.locator('#library-create').click();
+    await dialog.locator('#library-status').getByText(/saved/i).waitFor();
+    const project = await dialog.locator('#library-project').inputValue();
+    const revision = await dialog.locator('#library-revision').inputValue();
+    assert.ok(project && revision);
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await change(page, 'width', 26);
+    const revised = await stored(page);
+    await page.locator('#project-library').click();
+    await dialog.waitFor();
+    await dialog.locator('#library-project').selectOption(project);
+    await dialog.locator('#library-revision-name').fill('Wider');
+    await dialog.locator('#library-save-revision').click();
+    await dialog.locator('#library-status').getByText(/saved/i).waitFor();
+    assert.equal(await dialog.locator('#library-revision option').count(), 2);
+    await dialog.locator('#library-revision').selectOption(revision);
+    const json = page.waitForEvent('download');
+    await dialog.locator('#library-json').click();
+    assert.deepEqual(parseDesign(await readFile(await (await json).path(), 'utf8')), original);
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await change(page, 'width', 29);
+    const unsaved = await stored(page);
+    await page.locator('#project-library').click();
+    await dialog.waitFor();
+    await dialog.locator('#library-project').selectOption(project);
+    await dialog.locator('#library-revision').selectOption(revision);
+    await dialog.locator('#library-open').click();
+    await dialog.waitFor({ state: 'detached' });
+    assert.deepEqual(await stored(page), original);
+    await page.reload();
+    await page.locator('.component').first().waitFor();
+    await page.locator('#project-library').click();
+    await dialog.waitFor();
+    await dialog.locator('#library-project').selectOption('recovery');
+    assert.equal(await dialog.locator('#library-revision option').count(), 1);
+    await dialog.locator('#library-open').click();
+    await dialog.waitFor({ state: 'detached' });
+    assert.deepEqual(await stored(page), unsaved);
+    await page.locator('#project-library').click();
+    await dialog.waitFor();
+    await dialog.locator('#library-project').selectOption(project);
+    const wider = await dialog
+      .locator('#library-revision option')
+      .filter({ hasText: 'Wider' })
+      .getAttribute('value');
+    assert.ok(wider);
+    await dialog.locator('#library-revision').selectOption(wider);
+    await dialog.locator('#library-project-name').fill('Copy');
+    await dialog.locator('#library-duplicate').click();
+    await dialog
+      .locator('#library-status')
+      .getByText(/duplicated/i)
+      .waitFor();
+    const copied = await dialog.locator('#library-project').inputValue();
+    assert.notEqual(copied, project);
+    await dialog.locator('#library-open').click();
+    await dialog.waitFor({ state: 'detached' });
+    assert.deepEqual(await stored(page), revised);
+    await page.locator('#project-library').click();
+    await dialog.waitFor();
+    await dialog.locator('#library-project').selectOption(copied);
+    page.once('dialog', (d) => d.dismiss());
+    await dialog.locator('#library-delete-project').click();
+    assert.equal(
+      await dialog.locator('#library-project option[value="' + copied + '"]').count(),
+      1,
+    );
+    page.once('dialog', (d) => d.accept());
+    await dialog.locator('#library-delete-project').click();
+    await dialog
+      .locator('#library-status')
+      .getByText(/deleted/i)
+      .waitFor();
+    assert.equal(
+      await dialog.locator('#library-project option[value="' + copied + '"]').count(),
+      0,
+    );
+    assert.deepEqual(await stored(page), revised);
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await checkAccessibility(page, 'project library mobile');
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await context.close();
+  }
+});
+
+void test('library serializes competing tabs and refuses switching when recovery or draft writes fail', async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const a = await context.newPage(),
+    b = await context.newPage();
+  const library = (p: Page) => p.locator('#project-library-dialog');
+  const openLibrary = async (p: Page) => {
+    await p.locator('#project-library').click();
+    await library(p).waitFor();
+  };
+  try {
+    await a.goto(url);
+    await a.locator('.component').first().waitFor();
+    await expandInspector(a);
+    await change(a, 'width', 20);
+    const baseline = await stored(a);
+    await b.goto(url);
+    await b.locator('.component').first().waitFor();
+    await openLibrary(a);
+    await openLibrary(b);
+    await library(a).locator('#library-project-name').fill('Original');
+    await library(a).locator('#library-create').click();
+    await library(a)
+      .locator('#library-status')
+      .getByText(/Project saved/)
+      .waitFor();
+    await library(b).locator('#library-project-name').fill('Competing tab');
+    await library(b).locator('#library-create').click();
+    await library(b)
+      .locator('#library-status')
+      .getByText(/another tab/i)
+      .waitFor();
+    assert.equal(await library(b).locator('#library-create').isDisabled(), true);
+    await library(b).locator('#library-refresh').click();
+    await library(b)
+      .locator('#library-status')
+      .getByText(/refreshed/i)
+      .waitFor();
+    assert.equal(await library(b).locator('#library-project option').count(), 1);
+    assert.match(await library(b).locator('#library-project option').innerText(), /Original/);
+    await library(b).getByRole('button', { name: 'Close', exact: true }).click();
+    await library(a).getByRole('button', { name: 'Close', exact: true }).click();
+    await change(a, 'width', 28);
+    const draft = await stored(a);
+    await openLibrary(a);
+    await a.evaluate(() => {
+      Object.defineProperty(IDBObjectStore.prototype, 'put', {
+        configurable: true,
+        value: () => {
+          throw new DOMException('Test quota failure', 'QuotaExceededError');
+        },
+      });
+    });
+    await library(a).locator('#library-open').click();
+    await library(a).locator('#library-status').getByText(/quota/i).waitFor();
+    assert.deepEqual(await stored(a), draft);
+    await library(a).getByRole('button', { name: 'Close', exact: true }).click();
+    await a.reload();
+    await a.locator('.component').first().waitFor();
+    await openLibrary(a);
+    assert.equal(await library(a).locator('#library-project option').count(), 1);
+    await a.evaluate(() => {
+      Object.defineProperty(Storage.prototype, 'setItem', {
+        configurable: true,
+        value: () => {
+          throw new DOMException('Test write failure', 'QuotaExceededError');
+        },
+      });
+    });
+    await library(a).locator('#library-open').click();
+    await library(a)
+      .locator('#library-status')
+      .getByText(/Could not save the opened revision/)
+      .waitFor();
+    assert.deepEqual(await stored(a), draft);
+    await library(a).getByRole('button', { name: 'Close', exact: true }).click();
+    await a.reload();
+    await a.locator('.component').first().waitFor();
+    await openLibrary(a);
+    assert.equal(await library(a).locator('#library-project option[value="recovery"]').count(), 1);
+    await library(a).locator('#library-open').click();
+    await library(a).waitFor({ state: 'detached' });
+    assert.deepEqual(await stored(a), baseline);
+    // The older tab cannot overwrite the active draft by opening a revision
+    // against its stale in-memory design.
+    await b.reload();
+    await b.locator('.component').first().waitFor();
+    await openLibrary(b);
+    await change(a, 'width', 24);
+    const newest = await stored(a);
+    await library(b).locator('#library-open').click();
+    await library(b)
+      .locator('#library-status')
+      .getByText(/draft changed/i)
+      .waitFor();
+    assert.deepEqual(await stored(a), newest);
+  } catch (error) {
+    await captureFailure([a, b]);
+    throw error;
+  } finally {
+    await context.close();
+  }
+});
+
+void test('saved image-backed revisions reopen and export verified portable artwork without deleting assets', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  const library = page.locator('#project-library-dialog');
+  const current = async () =>
+    parseDesign(
+      required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v10'))),
+    );
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    const { default: sharp } = await import('sharp');
+    const bytes = await sharp({
+      create: { width: 80, height: 40, channels: 4, background: '#228833' },
+    })
+      .png()
+      .toBuffer();
+    await page.locator('#panel-image').click();
+    const image = page.locator('#panel-image-dialog');
+    await image.waitFor();
+    await image
+      .locator('#image-file')
+      .setInputFiles({ name: 'local-fixture.png', mimeType: 'image/png', buffer: bytes });
+    await image.locator('#image-apply:enabled').waitFor();
+    await image.locator('#image-apply').click();
+    await image.waitFor({ state: 'detached' });
+    const design = await current(),
+      ref = required(design.panelImage);
+    await page.locator('#project-library').click();
+    await library.waitFor();
+    await library.locator('#library-project-name').fill('Artwork project');
+    await library.locator('#library-create').click();
+    await library
+      .locator('#library-assets')
+      .getByText(/artwork verified/i)
+      .waitFor();
+    await library.getByRole('button', { name: 'Close', exact: true }).click();
+    await page.locator('#reset').click();
+    const reset = page.locator('#reset-dialog');
+    await reset.waitFor();
+    await reset.locator('#reset-kind').selectOption('default');
+    await reset.locator('#reset-apply').click();
+    await reset.waitFor({ state: 'detached' });
+    await page.reload();
+    await page.locator('.component').first().waitFor();
+    await page.locator('#project-library').click();
+    await library.waitFor();
+    await library
+      .locator('#library-assets')
+      .getByText(/artwork verified/i)
+      .waitFor();
+    const pending = page.waitForEvent('download');
+    await library.locator('#library-zip').click();
+    const archive = await readFile(await (await pending).path());
+    const entries = readStoredZip(archive);
+    const { createHash } = await import('node:crypto');
+    assert.equal(
+      createHash('sha256')
+        .update(required(entries.get('image-' + ref.id + '.png')))
+        .digest('hex'),
+      ref.id,
+    );
+    assert.deepEqual(
+      parseDesign(required(entries.get('arcade-controller.json')).toString()),
+      design,
+    );
+    await library.locator('#library-open').click();
+    await library.waitFor({ state: 'detached' });
+    await page.locator('#layout [data-panel-image] image').waitFor();
+    assert.deepEqual(await current(), design);
+    await page.locator('#project-library').click();
+    await library.waitFor();
+    page.once('dialog', (d) => d.accept());
+    await library.locator('#library-delete-project').click();
+    await library
+      .locator('#library-status')
+      .getByText(/Project deleted/)
+      .waitFor();
+    await library.getByRole('button', { name: 'Close', exact: true }).click();
+    await page.reload();
+    await page.locator('#layout [data-panel-image] image').waitFor();
+    assert.deepEqual(await current(), design);
+    const recipient = await browser.newContext();
+    try {
+      const other = await recipient.newPage();
+      await other.goto(url);
+      await other.locator('.component').first().waitFor();
+      await other.locator('#file').setInputFiles({
+        name: 'saved-revision.zip',
+        mimeType: 'application/zip',
+        buffer: archive,
+      });
+      await other.locator('#layout [data-panel-image] image').waitFor();
+      assert.deepEqual(
+        parseDesign(
+          required(await other.evaluate(() => localStorage.getItem('arcade-planner/design-v10'))),
+        ),
+        design,
+      );
+    } finally {
+      await recipient.close();
+    }
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await context.close();
+  }
+});

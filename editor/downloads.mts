@@ -3,7 +3,7 @@ import type { Design } from '../model.mjs';
 import type { ExportKind } from './export-workflow.mjs';
 import { $, drawingMode, units, errorMessage } from './dom.mjs';
 
-export function initializeDownloads(getDesign: () => Design): void {
+export function initializeDownloads(getDesign: () => Design, open: (next: Design) => void): void {
   function download(content: Blob | BlobPart, type: string, name: string): void {
     const url = URL.createObjectURL(
         content instanceof Blob ? content : new Blob([content], { type }),
@@ -19,38 +19,36 @@ export function initializeDownloads(getDesign: () => Design): void {
   let exporting = false;
   async function exportFile(button: HTMLButtonElement, kind: ExportKind): Promise<void> {
     if (exporting) return;
-    exporting = true;
-    button.disabled = true;
-    const message = $('export-state');
-    message.hidden = false;
-    message.textContent = 'Preparing download...';
-    message.classList.remove('problem');
+    exporting = button.disabled = true;
     try {
       const snapshot = normalizeDesign(getDesign()),
         mode = drawingMode(),
         measurementUnits = units();
-      const { exportNotice, prepareExport } = await import('./export-workflow.mjs');
-      const review = exportNotice(snapshot, mode, kind, measurementUnits);
-      if (review) message.textContent = 'Preparing download. ' + review;
-      const result = await prepareExport(snapshot, mode, measurementUnits, kind);
-      download(result.content, result.type, result.name);
-      message.textContent = 'Download ready.' + (review ? ' ' + review : '');
+      const { executeExport } = await import('./export-workflow.mjs');
+      await executeExport(snapshot, mode, measurementUnits, kind, download);
     } catch (error) {
-      message.textContent = 'Export failed: ' + errorMessage(error);
-      message.classList.add('problem');
+      exportError(error);
     } finally {
-      exporting = false;
-      button.disabled = false;
+      exporting = button.disabled = false;
     }
   }
+  function exportError(error: unknown): void {
+    const message = $('export-state');
+    message.hidden = false;
+    message.textContent = 'Export failed: ' + errorMessage(error);
+    message.classList.add('problem');
+  }
+  $('project-library').addEventListener('click', () => {
+    if (!exporting)
+      void import('./library-dialog.mjs')
+        .then(({ openLibraryDialog }) => openLibraryDialog({ getDesign, open, download }))
+        .catch(exportError);
+  });
   $('print-actual').addEventListener('click', () => {
     if (!exporting)
       void import('./print-dialog.mjs')
         .then(({ openPrintDialog }) => openPrintDialog(getDesign, download))
-        .catch((error) => {
-          $('export-state').hidden = false;
-          $('export-state').textContent = errorMessage(error);
-        });
+        .catch(exportError);
   });
   $('save').addEventListener('click', () => {
     const design = getDesign();

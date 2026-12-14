@@ -624,7 +624,7 @@ footer p {
   gap: 6px;
   justify-items: end;
   min-width: 0;
-  max-width: min(100%, 600px);
+  max-width: min(100%, 640px);
 }
 .project-actions .actions {
   justify-content: flex-end;

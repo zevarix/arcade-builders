@@ -1055,7 +1055,27 @@ $('viewport-tools').addEventListener('click', () => {
     })
     .catch(dialogError);
 });
-initializeDownloads(() => design);
+function selectLoadedDesign(next: Design): void {
+  temporary = null;
+  selected = next.parts[0]?.id ?? null;
+  activeGroup = groupForPart(next, selected)?.id ?? next.groups[0]?.id ?? null;
+}
+initializeDownloads(
+  () => design,
+  (next) => {
+    if (!saveDesign(next) || JSON.stringify(readDesign().design) !== JSON.stringify(next))
+      throw Error(
+        'Could not save the opened revision. Current draft and library recovery remain available.',
+      );
+    history.remember(design);
+    design = next;
+    selectLoadedDesign(next);
+    render();
+    $('save-state').textContent = 'Saved locally on this device';
+    $('save-state').classList.remove('problem');
+    status('Saved revision opened. Undo is available.');
+  },
+);
 $('import').addEventListener('click', () => $('file').click());
 async function importDesign(): Promise<void> {
   const f = $('file').files?.[0];
@@ -1069,9 +1089,7 @@ async function importDesign(): Promise<void> {
       ? await (await import('./editor/archive-import.mjs')).openProjectArchive(f)
       : normalizeDesign(JSON.parse(await f.text()) as unknown);
     if (design !== before) throw Error('Design changed while opening; choose the file again.');
-    temporary = null;
-    selected = next.parts[0]?.id ?? null;
-    activeGroup = groupForPart(next, selected)?.id ?? next.groups[0]?.id ?? null;
+    selectLoadedDesign(next);
     commit(next, 'Design imported.');
     save();
   } catch (e) {
@@ -1092,9 +1110,7 @@ function loadShare() {
     initializeShareDialog(
       () => design,
       (next) => {
-        temporary = null;
-        selected = next.parts[0]?.id ?? null;
-        activeGroup = groupForPart(next, selected)?.id ?? next.groups[0]?.id ?? null;
+        selectLoadedDesign(next);
         commit(next, 'Shared design opened.');
         save();
       },

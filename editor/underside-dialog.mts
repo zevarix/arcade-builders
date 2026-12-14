@@ -63,79 +63,68 @@ export function renderUndersideControls(part: Component | undefined, design: Des
   $('mount-summary').textContent = (part.mounts?.length ?? 0) + ' measured mounting features.';
 }
 
-export function initializeUndersideDialog({ getDesign, getPart, commit, safe }: Actions): void {
+export function initializeUndersideDialog(actions: Actions): void {
+  const { getDesign, getPart, commit, safe } = actions;
+  const fail = (e: unknown) =>
+    safe(() => {
+      throw e;
+    });
   $('plate-edit').addEventListener('click', () => {
     void import('./plate-dialog.mjs')
-      .then(({ openPlateDialog }) => openPlateDialog({ getDesign, getPart, commit, safe }))
-      .catch((e: unknown) =>
-        safe(() => {
-          throw e;
-        }),
-      );
+      .then(({ openPlateDialog }) => openPlateDialog(actions))
+      .catch(fail);
   });
-  $('plate-clear').addEventListener('click', () =>
-    safe(() => {
-      const part = getPart();
-      if (!part?.plate) return;
-      commit(
-        setMountingPlate(getDesign(), part.id, undefined),
-        'Mounting plate cleared; cuts unchanged.',
-      );
-      $('plate-edit').focus();
-    }),
-  );
   $('recess-edit').addEventListener('click', () => {
     void import('./recess-dialog.mjs')
-      .then(({ openRecessDialog }) => openRecessDialog({ getDesign, getPart, commit, safe }))
-      .catch((e: unknown) =>
-        safe(() => {
-          throw e;
-        }),
-      );
+      .then(({ openRecessDialog }) => openRecessDialog(actions))
+      .catch(fail);
   });
-  $('recess-clear').addEventListener('click', () =>
-    safe(() => {
-      const part = getPart();
-      if (!part?.recess) return;
-      commit(
-        setRecessPocket(getDesign(), part.id, undefined),
-        'Recess cleared. Through-opening unchanged.',
-      );
-      $('recess-edit').focus();
-    }),
-  );
   $('mount-edit').addEventListener('click', () => {
     void import('./mount-dialog.mjs')
-      .then(({ openMountDialog }) => openMountDialog({ getDesign, getPart, commit, safe }))
-      .catch((e: unknown) =>
-        safe(() => {
-          throw e;
-        }),
-      );
+      .then(({ openMountDialog }) => openMountDialog(actions))
+      .catch(fail);
   });
   let footprintOpener: Promise<() => void> | undefined;
   $('underside-edit').addEventListener('click', () => {
     footprintOpener ??= import('./footprint-dialog.mjs').then(({ initializeFootprintDialog }) =>
-      initializeFootprintDialog({ getDesign, getPart, commit, safe }),
+      initializeFootprintDialog(actions),
     );
     void footprintOpener
       .then((open) => open())
       .catch((error: unknown) => {
         footprintOpener = undefined;
-        safe(() => {
-          throw error;
-        });
+        fail(error);
       });
   });
-  $('underside-clear').addEventListener('click', () =>
-    safe(() => {
-      const part = getPart();
-      if (!part?.underside) return;
-      commit(
-        setUndersideEnvelope(getDesign(), part.id, undefined),
-        'Underside envelope cleared; footprint unknown.',
-      );
-      $('underside-edit').focus();
-    }),
-  );
+  for (const [key, set, clear, edit, message] of [
+    [
+      'plate',
+      setMountingPlate,
+      'plate-clear',
+      'plate-edit',
+      'Mounting plate cleared; cuts unchanged.',
+    ],
+    [
+      'recess',
+      setRecessPocket,
+      'recess-clear',
+      'recess-edit',
+      'Recess cleared. Through-opening unchanged.',
+    ],
+    [
+      'underside',
+      setUndersideEnvelope,
+      'underside-clear',
+      'underside-edit',
+      'Underside envelope cleared; footprint unknown.',
+    ],
+  ] as const)
+    $(clear).addEventListener('click', () =>
+      safe(() => {
+        const part = getPart();
+        if (!part?.[key]) return;
+        commit(set(getDesign(), part.id, undefined), message);
+        $(edit).focus();
+      }),
+    );
 }
