@@ -4,6 +4,9 @@ import {
   createConsoleStarter,
   applyConsoleGroup,
   consoleActionRoles,
+  LEVERLESS_SOURCE,
+  createLeverlessStarter,
+  leverlessArrangements,
 } from './console-presets.mjs';
 import {
   groupActionButtons,
@@ -43,7 +46,7 @@ export async function openConsolePresetDialog({ getDesign, commit, safe }: Actio
     hint = document.createElement('p');
   heading.className = 'layout-dialog-heading';
   title.id = 'console-title';
-  title.textContent = 'Console presets';
+  title.textContent = 'Console & leverless presets';
   hint.className = 'group-hint';
   hint.textContent =
     'Plan an arcade-style controller. These are digital control conventions, not certified console hardware, wiring or firmware mappings.';
@@ -71,10 +74,11 @@ export async function openConsolePresetDialog({ getDesign, commit, safe }: Actio
     return { wrap, control };
   }
   const mode = select('Apply to', 'console-mode', [
-    ['starter', 'New controller'],
+    ['starter', 'New console controller'],
+    ['leverless', 'New leverless controller'],
     ['group', 'Existing eight-button group'],
   ]);
-  const groupOption = mode.control.options[1];
+  const groupOption = Array.from(mode.control.options).find((option) => option.value === 'group');
   if (groupOption && !groups.length) groupOption.disabled = true;
   const platform = select(
     'Console',
@@ -85,6 +89,11 @@ export async function openConsolePresetDialog({ getDesign, commit, safe }: Actio
     ['1', 'One player'],
     ['2', 'Two players'],
   ]);
+  const actionCount = select('Action buttons per player', 'leverless-count', [
+    ['6', 'Six'],
+    ['8', 'Eight'],
+  ]);
+  actionCount.control.value = '8';
   const group = select(
     'Action-button group',
     'console-group',
@@ -142,7 +151,7 @@ export async function openConsolePresetDialog({ getDesign, commit, safe }: Actio
         apply.disabled = true;
         return;
       }
-      const replace = mode.control.value === 'starter';
+      const replace = mode.control.value !== 'group';
       const next = candidate;
       dialog.close();
       commit(next, replace);
@@ -150,18 +159,33 @@ export async function openConsolePresetDialog({ getDesign, commit, safe }: Actio
   );
   apply.id = 'console-apply';
   apply.className = 'primary';
-  function updateMode(): void {
-    const existing = mode.control.value === 'group';
-    player.wrap.hidden = artwork.wrap.hidden = existing;
-    group.wrap.hidden = !existing;
+  const isLeverless = () => mode.control.value === 'leverless';
+  const leverlessCount = () => (actionCount.control.value === '6' ? (6 as const) : (8 as const));
+  function updateArrangements(): void {
+    const existing = mode.control.value === 'group',
+      leverless = isLeverless();
+    const previous = arrangement.control.value;
+    const initial = existing ? 'current' : leverless ? 'compact' : 'showcase';
+    const options = leverless ? leverlessArrangements(leverlessCount()) : CONSOLE_ARRANGEMENTS;
     arrangement.control.replaceChildren(
       new Option(
-        existing ? 'Keep current positions' : 'Showcase arrangement',
-        existing ? 'current' : 'showcase',
+        existing ? 'Keep current positions' : leverless ? 'Compact curved' : 'Showcase arrangement',
+        initial,
       ),
     );
-    for (const choice of CONSOLE_ARRANGEMENTS)
-      arrangement.control.add(new Option(choice.label, choice.id));
+    for (const choice of options) arrangement.control.add(new Option(choice.label, choice.id));
+    if (options.some((p) => p.id === previous)) arrangement.control.value = previous;
+  }
+  function updateMode(): void {
+    const existing = mode.control.value === 'group',
+      leverless = isLeverless();
+    player.wrap.hidden = existing;
+    artwork.wrap.hidden = existing || leverless;
+    platform.wrap.hidden = legends.wrap.hidden = colors.wrap.hidden = leverless;
+    actionCount.wrap.hidden = !leverless;
+    group.wrap.hidden = !existing;
+    arrangement.control.value = '';
+    updateArrangements();
     colors.control.checked = !existing;
     scope.textContent = existing
       ? 'Change only the eight action buttons in the chosen group. Names, IDs, auxiliary controls and measured hardware are preserved. Slot assignment follows saved component order; review each proposed assignment below.'
@@ -174,12 +198,18 @@ export async function openConsolePresetDialog({ getDesign, commit, safe }: Actio
     candidate = undefined;
     apply.disabled = true;
     mapping.replaceChildren();
+    mappingTitle.textContent = isLeverless()
+      ? 'Review directional and action roles'
+      : 'Review action-button assignments';
     const consoleChoice = CONSOLES.find((c) => c.id === platform.control.value);
-    const existing = mode.control.value === 'group';
+    const existing = mode.control.value === 'group',
+      leverless = isLeverless();
     if (!consoleChoice) return;
-    reference.href = consoleChoice.source;
+    reference.href = leverless ? LEVERLESS_SOURCE : consoleChoice.source;
     const physical = GROUP_LAYOUTS[arrangement.control.value];
-    sourceNote.textContent = consoleChoice.notes + ' ';
+    sourceNote.textContent = leverless
+      ? 'Left, Down and Right sit above a larger Up / Jump thumb button. Original measured station, not manufacturer center dimensions. 24 mm small buttons and 30 mm thumb button use documented Seimitsu references. No SOCD or input wiring implementation. '
+      : consoleChoice.notes + ' ';
     sourceNote.append(reference);
     if (physical?.reference) {
       const a = document.createElement('a');
@@ -196,28 +226,39 @@ export async function openConsolePresetDialog({ getDesign, commit, safe }: Actio
         legends: legends.control.checked,
         colors: colors.control.checked,
       };
-      const next = existing
-        ? applyConsoleGroup(source, group.control.value, options)
-        : createConsoleStarter({
-            ...options,
-            players: player.control.value === '2' ? 2 : 1,
-            artwork: artwork.control.checked,
-          });
-      const roles = consoleActionRoles(consoleChoice.id);
-      const targets = existing
-        ? groupActionButtons(source, group.control.value)
-        : groupActionButtons(next, next.groups[0]?.id ?? '');
-      targets.forEach((p, i) => {
-        const role = roles[i];
-        if (!role) return;
-        const li = document.createElement('li');
-        const label = role.label.replace(/^P1: /, '');
-        li.textContent =
-          (existing ? p.label + ' → ' : 'Slot ' + (i + 1) + ': ') +
-          (options.legends ? label : 'Keep ' + (existing ? 'legend' : 'generic legend')) +
-          (options.colors ? ' · ' + role.color : '');
-        mapping.append(li);
-      });
+      const players = player.control.value === '2' ? 2 : 1;
+      const next = leverless
+        ? createLeverlessStarter({
+            players,
+            count: leverlessCount(),
+            arrangement: options.arrangement,
+          })
+        : existing
+          ? applyConsoleGroup(source, group.control.value, options)
+          : createConsoleStarter({ ...options, players, artwork: artwork.control.checked });
+      if (leverless) {
+        for (const p of next.parts.filter((p) => p.id.startsWith('p1-'))) {
+          const li = document.createElement('li');
+          li.textContent = p.label.replace(/^P1: /, '');
+          mapping.append(li);
+        }
+      } else {
+        const roles = consoleActionRoles(consoleChoice.id);
+        const targets = existing
+          ? groupActionButtons(source, group.control.value)
+          : groupActionButtons(next, next.groups[0]?.id ?? '');
+        targets.forEach((p, i) => {
+          const role = roles[i];
+          if (!role) return;
+          const li = document.createElement('li');
+          const label = role.label.replace(/^P1: /, '');
+          li.textContent =
+            (existing ? p.label + ' → ' : 'Slot ' + (i + 1) + ': ') +
+            (options.legends ? label : 'Keep ' + (existing ? 'legend' : 'generic legend')) +
+            (options.colors ? ' · ' + role.color : '');
+          mapping.append(li);
+        });
+      }
       const warnings = (d: Design) => [
         ...inspectDesign(d),
         ...machiningProjection(d).warnings,
@@ -283,7 +324,9 @@ export async function openConsolePresetDialog({ getDesign, commit, safe }: Actio
   $('workspace').append(dialog);
   mode.control.addEventListener('change', updateMode);
   fields.addEventListener('change', (event) => {
-    if (event.target !== mode.control) refresh();
+    if (event.target === mode.control) return;
+    if (event.target === actionCount.control) updateArrangements();
+    refresh();
   });
   dialog.addEventListener(
     'close',

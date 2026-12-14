@@ -128,6 +128,29 @@ export const GROUP_LAYOUTS: Readonly<Record<string, LayoutPreset>> = Object.free
       ],
     ),
   },
+  noir: {
+    label: 'Noir-style (direct slant)',
+    description:
+      'Six or eight arched action buttons. Slagcoin direct-slant dimensions, not an exact OEM panel.',
+    counts: [6, 8],
+    reference: reference(
+      'slant36_m.png',
+      36,
+      36,
+      [
+        [0, 18],
+        [31.25, 0],
+        [66.25, 9],
+        [101.25, 18],
+      ],
+      [
+        [0, 54],
+        [31.25, 36],
+        [66.25, 45],
+        [101.25, 54],
+      ],
+    ),
+  },
   vewlix: {
     label: 'Taito Vewlix',
     description:

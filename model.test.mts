@@ -325,6 +325,16 @@ void test('Slagcoin reference defaults reproduce the published center measuremen
       [66.25, 36],
       [102.25, 36],
     ],
+    noir: [
+      [0, 18],
+      [31.25, 0],
+      [66.25, 9],
+      [101.25, 18],
+      [0, 54],
+      [31.25, 36],
+      [66.25, 45],
+      [101.25, 54],
+    ],
     vewlix: [
       [7, 14],
       [40, 0],
@@ -2336,6 +2346,7 @@ void test('console starters reuse measured stations and independently select art
     'sega-p1',
     'sega-p2',
     'hori-transition',
+    'noir',
     'vewlix',
   ]);
   for (const [platform, count, roles] of cases) {
@@ -2622,4 +2633,90 @@ void test('measured rotated plate clearance uses actual polygons and skips same-
   assert.equal(clearanceReport({ ...d, parts: [a] }).count, 0);
   const contained = { ...b, x: 2, y: 4 };
   assert.equal(clearanceReport({ ...d, parts: [a, contained] }).count, 2);
+});
+
+void test('Noir direct-slant reference supports six and eight measured action positions', () => {
+  const spacing = layoutDefaultSpacing('noir', 1.32);
+  const expected = [
+    [0, 18],
+    [31.25, 0],
+    [66.25, 9],
+    [101.25, 18],
+    [0, 54],
+    [31.25, 36],
+    [66.25, 45],
+    [101.25, 54],
+  ];
+  const points = groupLayoutSlots('noir', 8, ...spacing);
+  for (const [i, p] of points.entries())
+    for (const [axis, v] of p.entries())
+      assert.ok(Math.abs(v * 25.4 - required(required(expected[i])[axis])) < 1e-8);
+  assert.equal(groupLayoutSlots('noir', 6, ...spacing).length, 6);
+  assert.equal(supportsGroupLayout('noir', 7), false);
+  assert.throws(() => groupLayoutSlots('noir', 7, ...spacing), /6 or 8/);
+  assert.equal(
+    required(required(GROUP_LAYOUTS['noir']).reference).url,
+    'https://www.slagcoin.com/joystick/layout/slant36_m.png',
+  );
+});
+
+void test('leverless starters keep directions independent of six or eight action positions and console remapping', async () => {
+  const { createLeverlessStarter, leverlessArrangements, applyConsoleGroup } =
+    await import('./.build/editor/editor/console-presets.mjs');
+  for (const players of [1, 2] as const)
+    for (const count of [6, 8] as const) {
+      const choices = leverlessArrangements(count);
+      assert.ok(choices.some((c) => c.id === 'noir'));
+      assert.ok(choices.some((c) => c.id === 'curved'));
+      for (const arrangement of ['compact', ...choices.map((c) => c.id)]) {
+        const d = createLeverlessStarter({ players, count, arrangement });
+        assert.equal(d.panel.width, 16 * players);
+        assert.equal(d.panel.depth, 9);
+        assert.equal(d.parts.length, players * (count + 6));
+        assert.equal(d.groups.length, players * 2);
+        assert.deepEqual(inspectDesign(d), [], players + ' ' + count + ' ' + arrangement);
+        assert.ok(d.parts.every((p) => p.kind !== 'stick'));
+        for (let n = 1; n <= players; n++) {
+          const prefix = 'p' + n;
+          const directionGroup = required(d.groups.find((g) => g.id === prefix + '-directions'));
+          assert.deepEqual(
+            directionGroup.members,
+            ['left', 'down', 'right', 'up'].map((r) => prefix + '-' + r),
+          );
+          const [left, down, right, up] = ['left', 'down', 'right', 'up'].map((r) =>
+            component(d, prefix + '-' + r),
+          );
+          assert.ok(required(left).x < required(down).x && required(down).x < required(right).x);
+          assert.ok(required(up).y > required(right).y);
+          for (const role of ['left', 'down', 'right', 'up']) {
+            const p = component(d, prefix + '-' + role);
+            assert.deepEqual(p.legend, { kind: 'icon', id: role, ink: 'auto' });
+            assert.ok(Math.abs(required(p.hole) * 25.4 - (role === 'up' ? 30 : 24)) < 1e-8);
+          }
+          const group = required(d.groups.find((g) => g.id === prefix + '-actions'));
+          assert.equal(group.members.length, count);
+          if (count === 8) {
+            const mapped = applyConsoleGroup(d, group.id, {
+              platform: 'ps5',
+              arrangement: 'current',
+              legends: true,
+              colors: false,
+            });
+            for (const p of d.parts.filter((p) => !group.members.includes(p.id)))
+              assert.deepEqual(component(mapped, p.id), p);
+            assert.deepEqual(mapped.groups, d.groups);
+            assert.deepEqual(component(mapped, prefix + '-action-1').legend, {
+              kind: 'icon',
+              id: 'square',
+              ink: 'auto',
+            });
+          }
+        }
+        assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(d)) as unknown), d);
+        assert.deepEqual(await decodeShare(await encodeShare(d)), d);
+      }
+    }
+  assert.throws(() =>
+    createLeverlessStarter({ players: 1, count: 8, arrangement: 'street-fighter' }),
+  );
 });

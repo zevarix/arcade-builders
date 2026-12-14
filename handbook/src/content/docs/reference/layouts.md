@@ -13,11 +13,18 @@ The studio's reference layouts are independent numeric interpretations of dimens
 | [Sega P1](https://www.slagcoin.com/joystick/layout/sega1_m.png) | 6, 8 | 36 / 38.5 mm |
 | [Sega P2](https://www.slagcoin.com/joystick/layout/sega2_m.png) | 6, 8 | 36 / 39 mm |
 | [Hori transition](https://www.slagcoin.com/joystick/layout/hori36_m.png) | 6, 8 | 36 / 36 mm |
+| [Noir-style (direct slant)](https://www.slagcoin.com/joystick/layout/slant36_m.png) | 6, 8 | 36 / 36 mm |
 | [Taito Vewlix](https://www.slagcoin.com/joystick/layout/vewlix_m.png) | 6, 7, 8 | 36 / 39 mm |
 
 Pitches for unequal layouts are scaling parameters; not every adjacent button center is separated by that exact value. Six-button subsets use the first three columns of both rows. Vewlix seven uses four upper and three lower positions.
 
 ![Illustrative classic five, classic six, two-row six and hybrid seven button Mortal Kombat arrangements](../../../assets/diagrams/mortal-kombat.svg)
+
+## Noir-style and leverless layouts
+
+The [direct-slant diagram](https://www.slagcoin.com/joystick/layout/slant36_m.png) gives four upper centers at (0, 18), (31.25, 0), (66.25, 9), and (101.25, 18) mm after translating the first column and top edge to the local origin. The lower row adds 36 mm to each Y coordinate. The 36 mm reference pitch on each axis is an editable scale parameter. The six-button version uses the first three columns. [Focus Attack's RAP N panel notes](https://focusattack.com/artwork-print-and-cut-for-hori-rap-n/) document six- and eight-button Noir variants; our direct-slant preset is a Noir-style starting point, not a claim of exact Namco/HORI mechanical geometry.
+
+The [Hit Box layout guide](https://www.hitboxarcade.com/blogs/hit-box/hit-box-info-page) describes three adjacent Left/Down/Right buttons and a larger lower Up (Jump) thumb button. [Manufacturer product details](https://www.hitboxarcade.com/pages/ps4-hit-box) document 24 mm and 30 mm controls. Our leverless starting station uses original 16 × 9-inch panel proportions and editable measured centers, not the manufacturer's case or panel dimensions. Small controls use the documented Seimitsu PS-14-DN 24 mm reference and the thumb control uses PS-14-GN 30 mm. Actual fit, mounting thickness, and clearance remain unqualified. Directional roles and the six/eight numbered action buttons occupy independent groups, with two auxiliary controls per station. The compact arrangement uses original curved slots; other supported two-row arrangements use the existing adjustable layout engine. This is a mechanical planning aid, not input wiring or firmware/SOCD implementation.
 
 ### Mortal Kombat alternatives
 

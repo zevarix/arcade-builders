@@ -692,6 +692,13 @@ void test('Slagcoin layouts expose measured defaults, source links and preserve 
     assert.equal(await v.inputValue(), '39');
     await select.selectOption('hori-transition');
     assert.equal(await v.inputValue(), '36');
+    await select.selectOption('noir');
+    assert.equal(await h.inputValue(), '36');
+    assert.equal(await v.inputValue(), '36');
+    assert.equal(
+      await page.locator('#layout-reference-link').getAttribute('href'),
+      'https://www.slagcoin.com/joystick/layout/slant36_m.png',
+    );
     await select.selectOption('vewlix');
     assert.equal(await v.inputValue(), '39');
     assert.deepEqual(await stored(page), before);
@@ -4799,6 +4806,91 @@ void test('keyboard shortcuts preserve native editors, modal drafts and repeat o
       true,
     );
     assert.deepEqual(await stored(page), before);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await context.close();
+  }
+});
+
+void test('leverless starter preview supports separate directions, six and eight actions, and Noir geometry', async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    await expandInspector(page);
+    await change(page, 'width', 20);
+    const before = await stored(page);
+    const dialog = page.locator('#console-preset-dialog');
+    await page.locator('#console-presets').click();
+    await dialog.waitFor();
+    await dialog.locator('#console-mode').selectOption('leverless');
+    await dialog.locator('#leverless-count').selectOption('6');
+    assert.equal(await dialog.locator('#console-platform').isVisible(), false);
+    assert.match(
+      await dialog.locator('[data-console-summary]').innerText(),
+      /12 controls.*2 groups/,
+    );
+    assert.match(
+      await dialog.locator('[data-console-mapping]').innerText(),
+      /Left.*Down.*Right.*Up.*Jump/s,
+    );
+    await dialog.locator('#console-arrangement').selectOption('noir');
+    assert.equal(await dialog.locator('#console-apply').isEnabled(), true);
+    assert.deepEqual(await stored(page), before);
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    assert.deepEqual(await stored(page), before);
+    await page.locator('#console-presets').click();
+    await dialog.waitFor();
+    await dialog.locator('#console-mode').selectOption('leverless');
+    await dialog.locator('#leverless-count').selectOption('8');
+    await dialog.locator('#console-players').selectOption('2');
+    await dialog.locator('#console-arrangement').selectOption('noir');
+    assert.match(
+      await dialog.locator('[data-console-summary]').innerText(),
+      /28 controls.*4 groups/,
+    );
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await checkAccessibility(page, 'leverless preset mobile');
+    await dialog.locator('#console-apply').click();
+    await dialog.waitFor({ state: 'detached' });
+    const d = await stored(page);
+    assert.equal(d.parts.length, 28);
+    assert.equal(d.panel.width, 32);
+    assert.deepEqual(inspectDesign(d), []);
+    assert.deepEqual(component(d, 'p1-up').legend, { kind: 'icon', id: 'up', ink: 'auto' });
+    assert.deepEqual(await page.locator('#layout .component').count(), 28);
+    await page.locator('#undo').click();
+    assert.deepEqual(await stored(page), before);
+    await page.locator('#redo').click();
+    assert.deepEqual(await stored(page), d);
+    await page.reload();
+    await page.locator('#layout .component').first().waitFor();
+    assert.deepEqual(await stored(page), d);
+    await page.locator('#console-presets').click();
+    await dialog.waitFor();
+    await dialog.locator('#console-mode').selectOption('group');
+    assert.deepEqual(
+      await dialog
+        .locator('#console-group option')
+        .evaluateAll((options) =>
+          options.map((o) => (o instanceof HTMLOptionElement ? o.value : '')),
+        ),
+      ['p1-actions', 'p2-actions'],
+    );
+    await dialog.locator('#console-platform').selectOption('ps5');
+    await dialog.locator('#console-apply').click();
+    await dialog.waitFor({ state: 'detached' });
+    const mapped = await stored(page);
+    assert.deepEqual(component(mapped, 'p1-up'), component(d, 'p1-up'));
+    assert.deepEqual(component(mapped, 'p1-action-1').legend, {
+      kind: 'icon',
+      id: 'square',
+      ink: 'auto',
+    });
   } catch (error) {
     await captureFailure([page]);
     throw error;
