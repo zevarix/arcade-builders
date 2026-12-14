@@ -677,3 +677,177 @@ void test('clearance allowances add review information but not machining or appe
   assert.match(contents.join(' '), /Planning clearance checks: surface gap 12.7 mm/);
   assert.match(contents.join(' '), /9 footprint unknown/);
 });
+
+void test('actual-size print plan covers asymmetric panels at 72 points per inch and never shrinks a single sheet', async () => {
+  const { planPrint, PRINT_PAPERS } = await import('./.build/editor/editor/print-model.mjs');
+  const panel = { width: 18, depth: 12 };
+  const options = {
+    paper: 'letter',
+    orientation: 'portrait',
+    mode: 'tiled',
+    kind: 'drill',
+    margin: 0.25,
+    overlap: 0.5,
+    units: 'in',
+  } as const;
+  const plan = planPrint(panel, options);
+  assert.equal(plan.columns, 3);
+  assert.equal(plan.rows, 2);
+  assert.equal(plan.tiles.length, 6);
+  assert.equal(plan.contentWidth, 7.75);
+  assert.equal(plan.contentHeight, 8.5);
+  assert.equal(plan.tiles[1]?.x, 7.125);
+  assert.equal(plan.tiles[3]?.y, 7.875);
+  const a4 = planPrint(
+    { width: 35, depth: 11 },
+    { ...options, paper: 'a4', orientation: 'landscape', units: 'mm' },
+  );
+  assert.ok(a4.tiles.length > 1);
+  assert.equal(a4.paperWidth, 297 / 25.4);
+  assert.equal(a4.paperHeight, 210 / 25.4);
+  assert.throws(() => planPrint(panel, { ...options, mode: 'single' }), /does not fit/);
+  const large = planPrint(panel, {
+    ...options,
+    paper: '18x24',
+    orientation: 'landscape',
+    mode: 'single',
+  });
+  assert.equal(large.tiles.length, 1);
+  assert.equal(large.paperWidth, 24);
+  assert.equal(large.paperHeight, 18);
+  assert.ok(PRINT_PAPERS.some((p) => p.id === '30x42'));
+  for (const bad of [
+    { ...options, margin: -1 },
+    { ...options, overlap: 0 },
+    { ...options, overlap: 100 },
+    { ...options, paper: 'bad' },
+  ]) {
+    assert.throws(() => planPrint(panel, bad as typeof options));
+  }
+});
+
+void test('actual-size drilling PDF uses exact sheet boxes, vector circles and separate calibration square', async () => {
+  const { buildActualSizePdf } = await import('./.build/editor/editor/print-pdf.mjs');
+  const d = {
+    ...defaultDesign(),
+    version: 3 as const,
+    parts: [
+      {
+        ...createPart('button', 'known', 2, 3),
+        hole: 1,
+        mounts: [
+          { kind: 'through' as const, diameter: 0.25, offsetX: 2, offsetY: 1 },
+          { kind: 'blind' as const, diameter: 0.25, offsetX: 2, offsetY: 2, depth: 0.2 },
+        ],
+      },
+      createPart('spinner', 'unknown', 10, 8),
+    ],
+  };
+  const options = {
+    paper: '18x24',
+    orientation: 'landscape',
+    mode: 'single',
+    kind: 'drill',
+    margin: 0.25,
+    overlap: 0.5,
+    units: 'mm',
+  } as const;
+  const out = await buildActualSizePdf(d, pdf, options);
+  const doc = await pdf.PDFDocument.load(out);
+  assert.equal(doc.getPageCount(), 1);
+  assert.deepEqual(doc.getPage(0).getSize(), { width: 1728, height: 1296 });
+  assert.equal(doc.catalog.getViewerPreferences()?.getPrintScaling(), pdf.PrintScaling.None);
+  const streams = doc.getPage(0).node.Contents();
+  const objects =
+    streams instanceof pdf.PDFArray
+      ? streams.asArray().map((entry) => doc.context.lookup(entry))
+      : [streams];
+  const content = objects
+    .filter((s) => s instanceof pdf.PDFRawStream)
+    .map((s) => Buffer.from(pdf.decodePDFRawStream(s).decode()).toString('ascii'))
+    .join('\n');
+  assert.match(content, /0 0 m\n0 72 l\n72 72 l\n72 0 l\nh/);
+  // The 1-inch opening is centered at (360,889.2) on the
+  // 24 x 18-inch sheet. Its left/right extents differ by 72 pt.
+  assert.match(content, /72 0 0 -72 0 0 cm/);
+  assert.match(content, /324 889\.2 m/);
+  assert.match(content, /396 889\.2 c/);
+  // Through mount at (504,817.2), radius 9pt. The blind mount
+  // would have been at (504,745.2), but is not a drilling operation.
+  assert.match(content, /495 817\.2 m/);
+  assert.doesNotMatch(content, /495 745\.2 m/);
+  assert.match(doc.getSubject() ?? '', /Unreferenced controls: 2/);
+  const words = Array.from(content.matchAll(/<([a-f0-9]+)> Tj/gi), (m) =>
+    Buffer.from(m[1] ?? '', 'hex').toString('latin1'),
+  ).join(' ');
+  assert.match(words, /100%/);
+  assert.match(words, /25.4 mm/);
+  assert.match(words, /Unknown openings omitted: 1/);
+  assert.match(words, /NOT QUALIFIED/);
+  assert.doesNotMatch(content, / Do\n/);
+  const tiled = await pdf.PDFDocument.load(
+    await buildActualSizePdf(d, pdf, {
+      ...options,
+      paper: 'letter',
+      orientation: 'portrait',
+      mode: 'tiled',
+    }),
+  );
+  assert.equal(tiled.getPageCount(), 6);
+  assert.deepEqual(tiled.getPage(0).getSize(), { width: 612, height: 792 });
+  const invalid = { ...d, parts: [{ ...createPart('button', 'outside', 0.2, 2), hole: 1 }] };
+  await assert.rejects(() => buildActualSizePdf(invalid, pdf, options), /outside the panel/);
+});
+
+void test('artwork PDF keeps raster pixels and physical placement separate from drilling vectors', async () => {
+  const { buildActualSizePdf } = await import('./.build/editor/editor/print-pdf.mjs');
+  const { artworkRasterSize } = await import('./.build/editor/editor/print-model.mjs');
+  const d = setPanelPattern(defaultDesign(), diagonalBands());
+  const options = {
+    paper: '18x24',
+    orientation: 'landscape',
+    mode: 'single',
+    kind: 'artwork',
+    margin: 0.25,
+    overlap: 0.5,
+    units: 'in',
+  } as const;
+  const size = artworkRasterSize(d.panel);
+  assert.deepEqual(size, { width: 2700, height: 1800, ppi: 150 });
+  const large = artworkRasterSize({ width: 60, depth: 60 });
+  assert.ok(large.width * large.height <= 12_000_000);
+  assert.ok(large.ppi < 150);
+  const png = await sharp({
+    create: { width: size.width, height: size.height, channels: 3, background: '#228833' },
+  })
+    .png()
+    .toBuffer();
+  const doc = await pdf.PDFDocument.load(await buildActualSizePdf(d, pdf, options, png));
+  const page = doc.getPage(0),
+    stream = page.node.Contents();
+  const objects =
+    stream instanceof pdf.PDFArray
+      ? stream.asArray().map((entry) => doc.context.lookup(entry))
+      : [stream];
+  const content = objects
+    .filter((s) => s instanceof pdf.PDFRawStream)
+    .map((s) => Buffer.from(pdf.decodePDFRawStream(s).decode()).toString('ascii'))
+    .join('\n');
+  assert.match(content, /1296 0 0 864 0 0 cm/);
+  assert.match(content, / Do\n/);
+  assert.doesNotMatch(content, /72 0 0 -72 0 0 cm/);
+  const words = Array.from(content.matchAll(/<([a-f0-9]+)> Tj/gi), (m) =>
+    Buffer.from(m[1] ?? '', 'hex').toString('latin1'),
+  ).join(' ');
+  assert.match(words, /NOT A CUTTING TEMPLATE/);
+  assert.match(words, /150 ppi/);
+  await assert.rejects(() => buildActualSizePdf(d, pdf, options), /Rendered artwork/);
+  await assert.rejects(
+    () => buildActualSizePdf(defaultDesign(), pdf, options, png),
+    /No panel artwork/,
+  );
+  const small = await sharp({ create: { width: 32, height: 32, channels: 3, background: 'red' } })
+    .png()
+    .toBuffer();
+  await assert.rejects(() => buildActualSizePdf(d, pdf, options, small), /resolution/);
+});

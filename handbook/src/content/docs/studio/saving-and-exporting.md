@@ -28,7 +28,8 @@ The recipient sees the title, panel size and component count before explicitly o
 | JSON | Editable design data | Back up, share and reopen |
 | SVG | Vector panel geometry at physical dimensions | Drawing and further editing |
 | PNG | Raster preview, 3,000 px longest edge | Share a design |
-| PDF | US Letter plan, scaled overview, parts count, hole coordinates and warnings | Review and transfer measurements |
+| PDF build plan | US Letter plan, scaled overview, parts count, hole coordinates and warnings | Review and transfer measurements |
+| Actual-size PDF | Vector through-opening template or separate raster artwork; chosen paper, calibrated 1:1 scale and overlapping tiles | Full-size paper mockup or print-shop file |
 | ZIP archive | One complete snapshot: JSON, layout and drilling SVG/PNG, PDF plan, clearance views when measured footprints, mounting plates, recesses, panel pockets, blind mounting holes or advisories exist, artwork-only SVG when decorated, manifest | Share or back up the entire package |
 
 **Export archive** creates a standard ZIP locally from one design snapshot and the selected units. It includes all listed views, not just the current canvas view. The manifest identifies the contents and limitations. Extract the JSON to reopen the design. No files are uploaded.
@@ -39,8 +40,24 @@ Before and after preparing a drilling or clearance SVG/PNG, PDF plan or ZIP arch
 
 The selected canvas view determines the SVG and PNG drawing style. Button-face legends are included only in the appearance view and its exports. The PDF component schedule names the legend but does not use it as a drilling mark. Version-two drilling views omit unknown openings rather than create a hole; exported drawings identify their provisional scope. PDF schedules retain those component centers and mark the opening Unknown. The separate Underside clearance SVG/PNG view shows measured projections, planned blind recess outlines and advisory markers, distinct from through-cut geometry. PDF plans include advisory locations, thickness calculations and conditional tool guidance; no pocket or depth is automatically generated. Explicitly entered pockets have a separate diameter, depth and remaining material schedule; these do not enter the hole-center drilling view. PDF plans record footprint sizes, offsets, entered heights and projected conflicts; unknowns are reported. No complete mounting pattern, three-dimensional clearance or noncircular cut is generated. The PDF is a separate top-panel plan, not a complete enclosure cut list. Some labels outside its built-in font's supported character set may show replacement characters; original labels remain in JSON. SVG and PNG retain valid Unicode labels, but replace code points that cannot be represented in valid XML.
 
+## Actual-size PDF: home printers and print shops
+
+Choose **Actual-size PDF** independently of the scaled PDF build plan. Select **Drilling template** for vector panel outlines, known circular primary openings and explicitly entered through mounting holes and slots. Unknown openings, blind operations, non-cut hardware projections and artwork are excluded. A known through-opening outside the panel blocks the export instead of being silently clipped. Review the geometry, warning counts and full build plan before using the result. This is a provisional paper template, not a qualified manufacturing file.
+
+**Artwork only** produces a separate decorative PDF, with no drilling marks. It renders the current artwork locally, including native emoji and any verified local image, at up to 150 pixels per inch (PPI). The raster is capped at 6,000 pixels per side and 12 million pixels total; larger panels may have lower output PPI. Source image detail may be lower still. The dialog reports the output resolution; inspect the proof. Use the existing actual-size artwork SVG for vector artwork where the print service accepts it. A missing local image blocks artwork PDF export, not drilling export.
+
+The paper choices include US Letter, Legal, Tabloid (11 × 17 in), A4, A3, 12 × 18, 16 × 20, 18 × 24, 24 × 36, 30 × 42 and 36 × 48 inches. These large-format choices are based on commonly available sizes such as [Staples engineering prints](https://www.staples.com/services/printing/engineering-blueprints/) and [poster prints](https://www.staples.com/services/printing/posters/). Engineering paper is intended for line drawings, not photographic artwork. Ask your provider which sizes, paper and true-scale print settings they support. There is no affiliation or ordering integration.
+
+1. Choose portrait or landscape, and a paper margin from 0.25 to 1 inch (6.35 to 25.4 mm). Match the margin to the printer's actual printable area. The template reserves extra room for labels, registration and calibration.
+2. For home printing, choose Tiled sheets and an overlap from 0.25 to 1.5 inches. The preview shows the rows, columns and sheet count. For a print shop, choose Single sheet and a paper size that fits the panel plus marks. If the panel will not fit, the app refuses to shrink it.
+3. Download the PDF. Use its exact paper size and orientation, choose Actual size / 100%, disable fit, shrink, borderless expansion and additional poster tiling in the printer driver.
+4. Print one test sheet. Measure both center-to-center sides of the square: 1 inch (25.4 mm). Check a longer known span against the design. If either axis is wrong or marks are clipped, correct the printer settings or margins and print another proof. Do not use a scaled or distorted template.
+5. Print the remaining pages. Arrange them in row/column order; align matching X and Y registration ticks in adjacent overlaps. Trim one overlapping edge as needed, then tape the sheets together. Recheck a long span on both axes. Dashed frames and registration ticks are not machining contours.
+
+All pages use 72 PDF points per physical inch. The on-screen preview is scaled for viewing, and the PDF asks compatible viewers not to resize it. Neither can guarantee the physical printer's output. No print settings change the editable design or its undo history.
+
 ## Before printing or cutting
 
-Open the SVG in software that honors its physical dimensions. Disable fit-to-page scaling if printing at actual size, measure a known span with a ruler, and check both axes. Large panels may require a print shop or tiled printing. The PDF overview is scaled to fit its page; use its numeric schedule.
+Open the SVG in software that honors its physical dimensions. Disable fit-to-page scaling if printing at actual size, measure a known span with a ruler, and check both axes. For larger panels use Actual-size PDF with tiled sheets or a suitable large-format sheet. The separate PDF build plan overview is scaled to fit its page; use its numeric schedule.
 
 Export before cutting, after the final dry fit, and after changes made during assembly. Never let a printed drawing outrank a measured physical component.

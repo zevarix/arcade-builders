@@ -58,3 +58,7 @@ The on-demand viewport controller provides fit-relative zoom, bounded pan, measu
 ## Measured transforms
 
 The lazy transform workflow supports quarter-turn rotation, geometric mirrors, center alignment and equal center distribution. Complete named groups and their owned pockets are rigid units for translation. Relative measured features and orientations transform without scaling or schema changes. Partial groups, ambiguous pocket association, unsupported arbitrary angles and remaining modeled conflicts are not silently accepted. Logical mappings and artwork stay independent.
+
+## Actual-size print plans
+
+The lazy actual-size PDF workflow uses physical sheet presets, user margins, overlapping tiles and a calibration square. Through geometry is vector output at 72 points per inch; decorative artwork uses a separate bounded raster PDF. Larger print-shop sizes are source-attributed and never imply an affiliated service or qualified print/cut workflow. The existing scaled PDF and portable archive remain independent.

@@ -20,7 +20,7 @@ export function exportNotice(
     ? [fabricationReview(design), clearanceReport(design, units).summary].filter(Boolean).join(' ')
     : '';
 }
-async function loadPdfLib() {
+export async function loadPdfLib() {
   if (!globalThis.PDFLib) await import('../vendor/pdf-lib.min.js');
   if (!globalThis.PDFLib) throw Error('PDF library could not be loaded.');
   return globalThis.PDFLib;
