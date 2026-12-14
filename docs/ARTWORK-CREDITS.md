@@ -14,3 +14,16 @@ from commercial arcade button photographs. They are included under the
 project license. No claim is made about the licensing of any photographed
 product or unrelated pictogram collection. Player counts are decorative
 labels, not input mappings.
+
+## Console-style control legends
+
+Square, triangle, circle, cross, capture, create, touchpad and mute are original
+generic geometric vector paths. Platform names identify control conventions;
+no platform logos, proprietary artwork, fonts, controller photographs or
+manufacturer mechanical drawings are bundled. Reference diagrams:
+[HORI SPF-013](https://hori.jp/manual/p5/spf-013/),
+[HORI NSW-149](https://hori.jp/image/2023/02/jpnsw-149_manual_230214.pdf),
+[PlayStation controller functions](https://www.playstation.com/en-au/support/hardware/ps5-button-functions/),
+[Nintendo Switch 2 Pro Controller](https://en-americas-support.nintendo.com/app/answers/detail/a_id/68527).
+The arcade examples adapt digital control assignments; they do not reproduce
+the consoles' analog, touch, motion, audio or electrical capabilities.

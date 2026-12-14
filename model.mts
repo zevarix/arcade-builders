@@ -161,57 +161,60 @@ export function faceScale(kind: ComponentKind): number {
 
 // Original geometric symbols in a normalized 24-unit face. Only these
 // trusted paths are rendered; imported IDs never become SVG markup.
-interface LegendSymbol {
-  label: string;
-  path: string;
-  filled?: true;
-}
+type LegendSymbol = readonly [label: string, path: string, filled?: true];
 // Familiar public-information person pictogram convention; original compact
 // path, repeated at identical scale. See docs/ARTWORK-CREDITS.md.
 function playerSymbol(count: number): LegendSymbol {
   const glyph =
     'a1 1 0 1 1 0 2a1 1 0 1 1 0-2zm-1.5 2.7h3l1 1v2.6h-1v-2h-.25v4.7h-1v-3h-.5v3h-1v-4.7h-.25v2h-1v-2.6z';
-  return {
-    label: 'Player ' + count,
-    filled: true,
-    path: Array.from(
-      { length: count },
-      (_, i) => 'M' + (i - (count - 1) / 2) * 6 + ' -4.5' + glyph,
-    ).join(''),
-  };
+  return [
+    'Player ' + count,
+    Array.from({ length: count }, (_, i) => 'M' + (i - (count - 1) / 2) * 6 + ' -4.5' + glyph).join(
+      '',
+    ),
+    true,
+  ];
 }
 const LEGEND_SYMBOLS: Readonly<Record<string, LegendSymbol>> = Object.freeze({
-  play: { label: 'Start / play', path: 'M-4 -7L7 0L-4 7Z' },
-  coin: { label: 'Coin', path: 'M0 -7A7 7 0 1 0 0 7A7 7 0 1 0 0 -7M0 -4V4' },
+  play: ['Start / play', 'M-4 -7L7 0L-4 7Z'],
+  coin: ['Coin', 'M0 -7A7 7 0 1 0 0 7A7 7 0 1 0 0 -7M0 -4V4'],
   'player-one': playerSymbol(1),
   'player-two': playerSymbol(2),
   'player-three': playerSymbol(3),
   'player-four': playerSymbol(4),
-  home: { label: 'Home', path: 'M-8 -1L0 -8L8 -1M-5 -3V7H5V-3M-2 7V2H2V7' },
-  guide: { label: 'Guide', path: 'M0 -8L2 -2L8 0L2 2L0 8L-2 2L-8 0L-2 -2Z' },
-  share: { label: 'Share', path: 'M-7 1V7H7V1M0 3V-8M-4 -4L0 -8L4 -4' },
-  view: { label: 'View', path: 'M-8 -4H3V7H-8ZM-3 -8H8V3H5' },
-  select: { label: 'Select', path: 'M-8 -5H8V5H-8ZM-3 0H3' },
-  pause: { label: 'Pause', path: 'M-5 -7V7M5 -7V7' },
-  menu: { label: 'Menu', path: 'M-7 -5H7M-7 0H7M-7 5H7' },
-  exit: { label: 'Exit', path: 'M0 -7H-7V7H0M-2 0H8M4 -4L8 0L4 4' },
-  up: { label: 'Up arrow', path: 'M0 7V-7M-6 -1L0 -7L6 -1' },
-  down: { label: 'Down arrow', path: 'M0 -7V7M-6 1L0 7L6 1' },
-  left: { label: 'Left arrow', path: 'M7 0H-7M-1 -6L-7 0L-1 6' },
-  right: { label: 'Right arrow', path: 'M-7 0H7M1 -6L7 0L1 6' },
-  plus: { label: 'Plus', path: 'M-7 0H7M0 -7V7' },
-  minus: { label: 'Minus', path: 'M-7 0H7' },
-  'volume-up': { label: 'Volume up', path: 'M-8 -3H-5L-1 -7V7L-5 3H-8ZM2 0H8M5 -3V3' },
-  'volume-down': { label: 'Volume down', path: 'M-8 -3H-5L-1 -7V7L-5 3H-8ZM2 0H8' },
-  power: { label: 'Power', path: 'M0 -8V0M-4 -5A7 7 0 1 0 4 -5' },
-  service: {
-    label: 'Service / settings',
-    path: 'M-2 -7H2L3 -4L6 -4L8 0L6 3H3L2 7H-2L-3 3H-6L-8 0L-6 -4H-3ZM0 -2A2 2 0 1 0 0 2A2 2 0 1 0 0 -2',
-  },
+  home: ['Home', 'M-8 -1L0 -8L8 -1M-5 -3V7H5V-3M-2 7V2H2V7'],
+  guide: ['Guide', 'M0 -8L2 -2L8 0L2 2L0 8L-2 2L-8 0L-2 -2Z'],
+  share: ['Share', 'M-7 1V7H7V1M0 3V-8M-4 -4L0 -8L4 -4'],
+  view: ['View', 'M-8 -4H3V7H-8ZM-3 -8H8V3H5'],
+  select: ['Select', 'M-8 -5H8V5H-8ZM-3 0H3'],
+  pause: ['Pause', 'M-5 -7V7M5 -7V7'],
+  menu: ['Menu', 'M-7 -5H7M-7 0H7M-7 5H7'],
+  exit: ['Exit', 'M0 -7H-7V7H0M-2 0H8M4 -4L8 0L4 4'],
+  up: ['Up arrow', 'M0 7V-7M-6 -1L0 -7L6 -1'],
+  down: ['Down arrow', 'M0 -7V7M-6 1L0 7L6 1'],
+  left: ['Left arrow', 'M7 0H-7M-1 -6L-7 0L-1 6'],
+  right: ['Right arrow', 'M-7 0H7M1 -6L7 0L1 6'],
+  plus: ['Plus', 'M-7 0H7M0 -7V7'],
+  minus: ['Minus', 'M-7 0H7'],
+  'volume-up': ['Volume up', 'M-8 -3H-5L-1 -7V7L-5 3H-8ZM2 0H8M5 -3V3'],
+  'volume-down': ['Volume down', 'M-8 -3H-5L-1 -7V7L-5 3H-8ZM2 0H8'],
+  power: ['Power', 'M0 -8V0M-4 -5A7 7 0 1 0 4 -5'],
+  service: [
+    'Service / settings',
+    'M-2 -7H2L3 -4L6 -4L8 0L6 3H3L2 7H-2L-3 3H-6L-8 0L-6 -4H-3ZM0 -2A2 2 0 1 0 0 2A2 2 0 1 0 0 -2',
+  ],
+  square: ['Square', 'M-7 -7H7V7H-7Z'],
+  triangle: ['Triangle', 'M0 -8L8 6H-8Z'],
+  circle: ['Circle', 'M0 -7A7 7 0 1 0 0 7A7 7 0 1 0 0 -7Z'],
+  cross: ['Cross', 'M-6 -6L6 6M6 -6L-6 6'],
+  capture: ['Capture', 'M-8 -8H8V8H-8ZM0 -4A4 4 0 1 0 0 4A4 4 0 1 0 0 -4Z'],
+  touchpad: ['Touchpad click', 'M-9 -6H9V6H-9ZM-5 -3H5'],
+  create: ['Create', 'M-6 -7L-3 -3M0 -9V-4M6 -7L3 -3M-7 1H7V7H-7Z'],
+  mute: ['Mute', 'M-7 -3H-3L1 -7V7L-3 3H-7ZM4 -3L9 3M9 -3L4 3'],
 });
 
 export function legendSymbols(): { id: string; label: string }[] {
-  return Object.entries(LEGEND_SYMBOLS).map(([id, symbol]) => ({ id, label: symbol.label }));
+  return Object.entries(LEGEND_SYMBOLS).map(([id, symbol]) => ({ id, label: symbol[0] }));
 }
 
 function findLegend(id: string): LegendSymbol | undefined {
@@ -265,9 +268,9 @@ export function legendArtwork(part: Component): LegendArtwork | undefined {
   return symbol
     ? {
         kind: 'path',
-        path: symbol.path,
+        path: symbol[1],
         color,
-        ...(symbol.filled ? { filled: true } : {}),
+        ...(symbol[2] ? { filled: true } : {}),
       }
     : undefined;
 }
@@ -277,7 +280,7 @@ export function legendDescription(part: Component): string | undefined {
   if (!legend) return undefined;
   return legend.kind === 'text'
     ? legend.text
-    : (findLegend(legend.id)?.label ?? 'Unknown symbol (' + legend.id + ')');
+    : (findLegend(legend.id)?.[0] ?? 'Unknown symbol (' + legend.id + ')');
 }
 
 export function setButtonLegend(

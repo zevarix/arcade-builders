@@ -117,7 +117,11 @@ export async function writeDiscovery(output: string): Promise<void> {
     new URL('examples/', siteRoot).href +
     '): Open complete, editable arcade layouts.\n- [Two-player Xbox-style example](' +
     new URL('examples/xbox-series-two-player.json', siteRoot).href +
-    '): Two stations with editable green artwork.\n- [Editable example](' +
+    '): Two stations with editable green artwork.\n- [Two-player PS5-style example](' +
+    new URL('examples/ps5-two-player.json', siteRoot).href +
+    '): Original geometric face symbols and blue artwork.\n- [Two-player Switch 2-style example](' +
+    new URL('examples/switch-2-two-player.json', siteRoot).href +
+    '): Nintendo-style controls and cyan/coral artwork.\n- [Editable example](' +
     new URL('examples/fight-stick.json', siteRoot).href +
     '): A version-one six-button fight stick with an action-button group.\n- [JSON schema](' +
     new URL('design.schema.json', siteRoot).href +

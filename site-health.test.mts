@@ -1,7 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { certificateError, sitemapRoutes, sourceResult } from './scripts/site-health.mts';
-import { xboxTwoPlayer, verifyShowcases } from './scripts/showcase.mts';
+import {
+  xboxTwoPlayer,
+  ps5TwoPlayer,
+  switchTwoPlayer,
+  verifyShowcases,
+} from './scripts/showcase.mts';
 import { inspectDesign } from './.build/editor/model.mjs';
 import { component } from './tests/tooling-helpers.mts';
 import { diagonalBands } from './.build/editor/editor/panel-pattern-presets.mjs';
@@ -98,5 +103,75 @@ void test('Xbox-style showcase has two matched complete stations and canonical p
     } else assert.deepEqual(firstLegend, secondLegend);
   }
   const files = await verifyShowcases();
-  assert.equal(files.size, 5);
+  assert.equal(files.size, 9);
+});
+
+void test('PS5 and Switch 2 examples carry complete matched digital control sets', () => {
+  const cases = [
+    [
+      ps5TwoPlayer(),
+      [
+        'stick',
+        'square',
+        'triangle',
+        'r1',
+        'l1',
+        'cross',
+        'circle',
+        'r2',
+        'l2',
+        'l3',
+        'r3',
+        'create',
+        'ps',
+        'touchpad',
+        'mute',
+        'options',
+      ],
+    ],
+    [
+      switchTwoPlayer(),
+      [
+        'stick',
+        'y',
+        'x',
+        'r',
+        'l',
+        'b',
+        'a',
+        'zr',
+        'zl',
+        'ls',
+        'rs',
+        'minus',
+        'capture',
+        'home',
+        'c',
+        'gl',
+        'gr',
+        'plus',
+      ],
+    ],
+  ] as const;
+  for (const [design, roles] of cases) {
+    assert.equal(design.version, 7);
+    assert.equal(design.parts.length, roles.length * 2);
+    assert.deepEqual(inspectDesign(design), []);
+    assert.deepEqual(
+      design.groups.map((g) => g.members),
+      [1, 2].map((n) => roles.map((id) => 'p' + n + '-' + id)),
+    );
+    for (const role of roles) {
+      const one = component(design, 'p1-' + role),
+        two = component(design, 'p2-' + role);
+      assert.ok(Math.abs(two.x - one.x - 17.5) < 1e-9);
+      assert.deepEqual({ ...one, id: two.id, label: two.label, x: two.x }, two);
+    }
+  }
+  const ps = ps5TwoPlayer(),
+    ns = switchTwoPlayer();
+  for (const id of ['square', 'triangle', 'cross', 'circle', 'create', 'touchpad', 'mute'])
+    assert.deepEqual(component(ps, 'p1-' + id).legend, { kind: 'icon', id, ink: 'auto' });
+  for (const id of ['capture', 'plus', 'minus', 'home'])
+    assert.deepEqual(component(ns, 'p1-' + id).legend, { kind: 'icon', id, ink: 'auto' });
 });

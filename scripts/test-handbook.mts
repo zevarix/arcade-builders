@@ -276,23 +276,13 @@ void test('combined Pages build has working handbook navigation, local assets an
       );
     });
     assert.equal(await page.locator('#member-count').textContent(), '6 / 9');
-    const showcase = normalizeDesign(
-      (await (await discovery('examples/xbox-series-two-player.json')).json()) as unknown,
-    );
-    assert.equal(showcase.version, 7);
-    assert.equal(showcase.parts.length, 30);
-    assert.deepEqual(inspectDesign(showcase), []);
-    assert.equal(
-      await (await discovery('examples/xbox-series-two-player.svg')).text(),
-      svgDocument(showcase),
-    );
     assert.ok((await llms.text()).includes(publicRoot + 'examples/'));
     assert.ok(urls.includes(publicRoot + 'examples/'));
     const previous = await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1'));
-    const openGallery = async () => {
+    const openGallery = async (slug: string) => {
       await page.getByRole('link', { name: 'Examples', exact: true }).click();
       await page.waitForURL(origin + mount + '/examples/index.html');
-      assert.equal(await page.locator('article[data-example]').count(), 2);
+      assert.equal(await page.locator('article[data-example]').count(), 4);
       assert.ok(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         'Gallery must fit the viewport',
@@ -302,14 +292,15 @@ void test('combined Pages build has working handbook navigation, local assets an
         await page.locator('link[rel=canonical]').getAttribute('href'),
         publicRoot + 'examples/',
       );
-      const preview = page.locator('article[data-example="xbox-series-two-player"] img');
+      const preview = page.locator('article[data-example="' + slug + '"] img');
       await preview.evaluate(async (element) => {
         if (!(element instanceof HTMLImageElement)) throw Error('Missing showcase image');
         await element.decode();
         if (!element.naturalWidth) throw Error('Showcase image did not load');
       });
       await page
-        .getByRole('link', { name: 'Open Xbox Series X|S style - two player', exact: true })
+        .locator('article[data-example="' + slug + '"] a')
+        .first()
         .click();
       await page.locator('#share-accept').waitFor();
       assert.equal(
@@ -321,26 +312,46 @@ void test('combined Pages build has working handbook navigation, local assets an
         null,
       );
     };
-    await openGallery();
+    await openGallery('xbox-series-two-player');
     await page.locator('#share-close').click();
     await page.waitForFunction(() => location.hash === '');
     await page.setViewportSize({ width: 390, height: 844 });
-    await openGallery();
-    await page.locator('#share-accept').click();
-    await page.waitForFunction(() => location.hash === '');
-    await page.locator('.component').first().waitFor();
-    assert.equal(await page.locator('.component').count(), 30);
-    assert.deepEqual(
-      normalizeDesign(
-        JSON.parse(
-          required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7'))),
-        ) as unknown,
-      ),
-      showcase,
-    );
-    assert.equal(await page.locator('#layout [data-panel-artwork]').count(), 1);
-    await page.locator('#undo').click();
-    assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7')), null);
+    for (const [slug, count] of [
+      ['xbox-series-two-player', 30],
+      ['ps5-two-player', 32],
+      ['switch-2-two-player', 36],
+    ] as const) {
+      const showcase = normalizeDesign(
+        (await (await discovery('examples/' + slug + '.json')).json()) as unknown,
+      );
+      assert.equal(showcase.version, 7);
+      assert.equal(showcase.parts.length, count);
+      assert.deepEqual(inspectDesign(showcase), []);
+      assert.equal(
+        await (await discovery('examples/' + slug + '.svg')).text(),
+        svgDocument(showcase),
+      );
+      assert.ok((await llms.text()).includes(publicRoot + 'examples/' + slug + '.json'));
+      await openGallery(slug);
+      await page.locator('#share-accept').click();
+      await page.waitForFunction(() => location.hash === '');
+      await page.locator('.component').first().waitFor();
+      assert.equal(await page.locator('.component').count(), count);
+      assert.deepEqual(
+        normalizeDesign(
+          JSON.parse(
+            required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7'))),
+          ) as unknown,
+        ),
+        showcase,
+      );
+      assert.equal(await page.locator('#layout [data-panel-artwork]').count(), 1);
+      await page.locator('#undo').click();
+      assert.equal(
+        await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7')),
+        null,
+      );
+    }
     await page.setViewportSize({ width: 1440, height: 1000 });
     const ads = await discovery('ads.txt');
     assert.equal(ads.status(), monetization.adsensePublisherId ? 200 : 404);

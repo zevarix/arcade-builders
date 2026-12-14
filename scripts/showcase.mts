@@ -12,7 +12,7 @@ import {
   setPanelPattern,
   svgDocument,
 } from '../.build/editor/model.mjs';
-import type { ButtonLegend, Component, Design } from '../.build/editor/model.mjs';
+import type { ButtonLegend, Component, Design, PanelPattern } from '../.build/editor/model.mjs';
 import {
   applyButtonProfile,
   createCompactAuxiliary,
@@ -26,23 +26,46 @@ const begin = '<!-- showcases:start -->';
 const end = '<!-- showcases:end -->';
 const xboxSlug = 'xbox-series-two-player';
 const horiManual = 'https://hori.jp/manual/xsx/ab11/';
+const psManual = 'https://hori.jp/manual/p5/spf-013/';
+const switchManual = 'https://hori.jp/image/2023/02/jpnsw-149_manual_230214.pdf';
+const switchControls = 'https://en-americas-support.nintendo.com/app/answers/detail/a_id/68527';
 const text = (value: string): ButtonLegend => ({ kind: 'text', text: value, ink: 'auto' });
 const icon = (id: string): ButtonLegend => ({ kind: 'icon', id, ink: 'auto' });
 
+type ActionSpec = readonly [id: string, label: string, color: string, legend: ButtonLegend];
+type AuxiliarySpec = readonly [id: string, label: string, legend: ButtonLegend, large?: true];
+const actionSlots = [
+  [9.9764, 6.7658],
+  [11.2756, 6.2146],
+  [12.6929, 6.2146],
+  [14.1102, 6.2146],
+  [9.7008, 8.2618],
+  [11, 7.75],
+  [12.4173, 7.75],
+  [13.8347, 7.75],
+] as const;
+const labeled = (name: string, color = '#17191c'): ActionSpec => [
+  name.toLowerCase(),
+  name,
+  color,
+  text(name),
+];
+const symbol = (name: string, color: string): ActionSpec => [
+  name.toLowerCase(),
+  name,
+  color,
+  icon(name.toLowerCase()),
+];
+
 // Original measured station, adapted from the owner-authorized shared layout.
-// Control names follow the HORI Fighting Stick Alpha AB11-001 front-view
-// convention; this is not a reproduction of its mechanical geometry.
-export function xboxTwoPlayer(): Design {
-  const action = [
-    ['X', 9.9764, 6.7658, '#287cc6'],
-    ['Y', 11.2756, 6.2146, '#f6c744'],
-    ['RB', 12.6929, 6.2146, '#17191c'],
-    ['LB', 14.1102, 6.2146, '#17191c'],
-    ['A', 9.7008, 8.2618, '#38a66b'],
-    ['B', 11, 7.75, '#bd252b'],
-    ['RT', 12.4173, 7.75, '#74777d'],
-    ['LT', 13.8347, 7.75, '#74777d'],
-  ] as const;
+// Logical assignments are independent of physical arcade geometry.
+function twoPlayer(
+  title: string,
+  actions: readonly ActionSpec[],
+  auxiliaries: (player: number) => readonly AuxiliarySpec[],
+  pattern: PanelPattern,
+): Design {
+  assert.equal(actions.length, actionSlots.length);
   const parts: Component[] = [];
   const groups: Design['groups'] = [];
   const round = (n: number) => Math.round(n * 10000) / 10000;
@@ -57,37 +80,35 @@ export function xboxTwoPlayer(): Design {
         6.9646,
         'P' + player + ': Directional joystick',
       ),
-      ...action.map(([name, x, y, color]) => ({
-        ...createPart(
-          'button',
-          prefix + '-' + name.toLowerCase(),
-          round(x + offset),
-          y,
-          'P' + player + ': ' + name,
-        ),
-        color,
-        legend: text(name),
-      })),
+      ...actionSlots.map(([x, y], i) => {
+        const action = actions[i];
+        assert.ok(action);
+        const [id, name, color, legend] = action;
+        return {
+          ...createPart(
+            'button',
+            prefix + '-' + id,
+            round(x + offset),
+            y,
+            'P' + player + ': ' + name,
+          ),
+          color,
+          legend,
+        };
+      }),
     ];
-    const auxiliary = [
-      ['ls', 'Left stick click', text('LS')],
-      ['rs', 'Right stick click', text('RS')],
-      ['view', 'View', icon('view')],
-      ['guide', 'Guide', icon('guide')],
-      ['share', 'Share', icon('share')],
-      ['menu', 'Menu / Start', icon(player === 1 ? 'player-one' : 'player-two')],
-    ] as const;
-    auxiliary.forEach(([id, label, legend], i) => {
-      const x = round(4.25 + 1.6 * i + offset);
+    const auxiliary = auxiliaries(player);
+    const start = 4.25 - (auxiliary.length - 6) * 0.8;
+    auxiliary.forEach(([id, label, legend, large], i) => {
+      const x = round(start + 1.6 * i + offset);
       const partId = prefix + '-' + id;
-      const base =
-        id === 'menu'
-          ? createPart('auxiliary', partId, x, 1.65)
-          : createCompactAuxiliary(partId, x, 1.65);
+      const base = large
+        ? createPart('auxiliary', partId, x, 1.65)
+        : createCompactAuxiliary(partId, x, 1.65);
       station.push({
         ...base,
         label: 'P' + player + ': ' + label,
-        color: id === 'menu' ? '#f2f0e9' : '#17191c',
+        color: large ? '#f2f0e9' : '#17191c',
         legend,
       });
     });
@@ -96,7 +117,7 @@ export function xboxTwoPlayer(): Design {
   }
   let design = normalizeDesign({
     version: 1,
-    title: 'Xbox Series X|S style - two player',
+    title,
     panel: {
       width: 35,
       depth: 11,
@@ -109,9 +130,110 @@ export function xboxTwoPlayer(): Design {
     groups,
   });
   for (const part of design.parts)
-    if (part.kind === 'button' || part.id.endsWith('-menu'))
+    if (part.kind === 'button' || (part.kind === 'auxiliary' && !part.hardwareProfileId))
       design = applyButtonProfile(design, part.id, 'il-a0211');
-  return setPanelPattern(design, diagonalBands());
+  return setPanelPattern(design, pattern);
+}
+
+// HORI AB11-001 front-view logical convention, not its mechanical geometry.
+export function xboxTwoPlayer(): Design {
+  return twoPlayer(
+    'Xbox Series X|S style - two player',
+    [
+      labeled('X', '#287cc6'),
+      labeled('Y', '#f6c744'),
+      labeled('RB'),
+      labeled('LB'),
+      labeled('A', '#38a66b'),
+      labeled('B', '#bd252b'),
+      labeled('RT', '#74777d'),
+      labeled('LT', '#74777d'),
+    ],
+    (player) => [
+      ['ls', 'Left stick click', text('LS')],
+      ['rs', 'Right stick click', text('RS')],
+      ['view', 'View', icon('view')],
+      ['guide', 'Guide', icon('guide')],
+      ['share', 'Share', icon('share')],
+      ['menu', 'Menu / Start', icon(player === 1 ? 'player-one' : 'player-two'), true],
+    ],
+    diagonalBands(),
+  );
+}
+
+// HORI SPF-013 English manual, page 4; generic digital touchpad click only.
+export function ps5TwoPlayer(): Design {
+  const pale = '#f2f0e9';
+  return twoPlayer(
+    'PlayStation 5 style - two player',
+    [
+      symbol('Square', pale),
+      symbol('Triangle', pale),
+      labeled('R1'),
+      labeled('L1'),
+      symbol('Cross', pale),
+      symbol('Circle', pale),
+      labeled('R2', '#303d51'),
+      labeled('L2', '#303d51'),
+    ],
+    () => [
+      ['l3', 'Left stick click', text('L3')],
+      ['r3', 'Right stick click', text('R3')],
+      ['create', 'Create', icon('create')],
+      ['ps', 'PS', text('PS')],
+      ['touchpad', 'Touchpad click', icon('touchpad')],
+      ['mute', 'Mute', icon('mute')],
+      ['options', 'Options', icon('menu'), true],
+    ],
+    {
+      ...diagonalBands(),
+      background: '#e4eaf5',
+      bands: [
+        { color: '#1c3159', width: 1.8, gap: 1.3, opacity: 0.82 },
+        { color: '#2d5da8', width: 3.1, gap: 0.9, opacity: 0.86 },
+        { color: '#79bcfa', width: 1.1, gap: 12.4, opacity: 0.7 },
+      ],
+    },
+  );
+}
+
+// HORI NSW-149 manual, page 2, extended with the documented Switch 2
+// Pro Controller's additional digital controls. GL/GR are remappable.
+export function switchTwoPlayer(): Design {
+  const dark = '#303840';
+  return twoPlayer(
+    'Nintendo Switch 2 style - two player',
+    [
+      labeled('Y', dark),
+      labeled('X', dark),
+      labeled('R'),
+      labeled('L'),
+      labeled('B', dark),
+      labeled('A', dark),
+      labeled('ZR', '#303d51'),
+      labeled('ZL', '#303d51'),
+    ],
+    () => [
+      ['ls', 'Left stick click', text('LS')],
+      ['rs', 'Right stick click', text('RS')],
+      ['minus', 'Minus', icon('minus')],
+      ['capture', 'Capture', icon('capture')],
+      ['home', 'Home', icon('home')],
+      ['c', 'C / GameChat', text('C')],
+      ['gl', 'GL (remappable)', text('GL')],
+      ['gr', 'GR (remappable)', text('GR')],
+      ['plus', 'Plus', icon('plus'), true],
+    ],
+    {
+      ...diagonalBands(),
+      background: '#20262e',
+      bands: [
+        { color: '#00b8d5', width: 2.2, gap: 1.1, opacity: 0.88 },
+        { color: '#fa535c', width: 3.1, gap: 0.9, opacity: 0.9 },
+        { color: '#c8d1d9', width: 0.8, gap: 12.5, opacity: 0.65 },
+      ],
+    },
+  );
 }
 
 interface Showcase {
@@ -119,6 +241,7 @@ interface Showcase {
   title: string;
   description: string;
   design: Design;
+  featured?: { heading: string; details: string; sources: readonly (readonly [string, string])[] };
 }
 const showcases = (): Showcase[] => [
   {
@@ -127,6 +250,46 @@ const showcases = (): Showcase[] => [
     description:
       '35 × 11 in · 30 controls · two matched stations with green Diagonal Bands, eight action buttons and six auxiliary buttons per player.',
     design: xboxTwoPlayer(),
+    featured: {
+      heading: 'Two-player Xbox Series X|S style — Diagonal Bands',
+      details: 'X/Y/RB/LB above A/B/RT/LT, with View, Menu/Start, Guide, Share, LS and RS.',
+      sources: [['HORI Fighting Stick Alpha manual', horiManual]],
+    },
+  },
+  {
+    slug: 'ps5-two-player',
+    title: 'PlayStation 5 style - two player',
+    description:
+      '35 × 11 in · 32 controls · white face buttons with geometric symbols and original blue-and-white diagonal bands.',
+    design: ps5TwoPlayer(),
+    featured: {
+      heading: 'Two-player PlayStation 5 style — Ice Blue',
+      details:
+        'Square/Triangle/R1/L1 above Cross/Circle/R2/L2, with L3/R3, Create, PS, Options, mute and a digital touchpad-click button (not a touch surface).',
+      sources: [
+        ['HORI SPF-013 manual', psManual],
+        [
+          'PlayStation controller functions',
+          'https://www.playstation.com/en-au/support/hardware/ps5-button-functions/',
+        ],
+      ],
+    },
+  },
+  {
+    slug: 'switch-2-two-player',
+    title: 'Nintendo Switch 2 style - two player',
+    description:
+      '35 × 11 in · 36 controls · charcoal panel with cyan and coral bands, including C and GL/GR.',
+    design: switchTwoPlayer(),
+    featured: {
+      heading: 'Two-player Nintendo Switch 2 style — Neon Split',
+      details:
+        'Y/X/R/L above B/A/ZR/ZL, with stick clicks, Plus, Minus, Home, Capture, C (GameChat) and optional remappable GL/GR buttons.',
+      sources: [
+        ['HORI NSW-149 arcade manual', switchManual],
+        ['Nintendo Switch 2 Pro Controller diagram', switchControls],
+      ],
+    },
   },
   {
     slug: 'fight-stick',
@@ -157,8 +320,8 @@ const formatFile = (value: string, parser: 'json' | 'html') =>
 export async function showcaseFiles(): Promise<{ files: Map<string, string>; readme: string }> {
   const files = new Map<string, string>();
   const cards: string[] = [];
-  let readme = '';
-  for (const { slug, title, description, design } of showcases()) {
+  let readme = '## Example designs\n\n';
+  for (const { slug, title, description, design, featured } of showcases()) {
     assert.deepEqual(inspectDesign(design), [], slug + ': visible planning conflicts');
     const token = await encodeShare(design);
     assert.deepEqual(await decodeShare(token), design);
@@ -192,38 +355,52 @@ export async function showcaseFiles(): Promise<{ files: Map<string, string>; rea
         slug +
         '.svg">SVG</a></p></article>',
     );
-    if (slug === xboxSlug) {
+    if (featured) {
       const url = publicRoot + hash;
-      readme =
-        '## Example designs\n\n### Two-player Xbox Series X|S style — Diagonal Bands\n\n' +
-        '[![Two-player Xbox-style arcade controller with green Diagonal Bands](examples/' +
+      readme +=
+        '### ' +
+        featured.heading +
+        '\n\n' +
+        '[![' +
+        title +
+        ' measured arcade controller](examples/' +
         slug +
         '.svg)](' +
         url +
         ')\n\n' +
-        '**[Open this design in Arcade Builders](' +
+        '**[Open in Arcade Builders](' +
         url +
         ')** · [Editable JSON](examples/' +
         slug +
         '.json) · [Layout SVG](examples/' +
         slug +
-        '.svg) · [All examples](' +
-        publicRoot +
-        'examples/)\n\n' +
-        '35 × 11-inch panel with two matching stations: each has a directional arcade joystick, X/Y/RB/LB above A/B/RT/LT, and View, Menu/Start, Guide, Share, LS and RS auxiliary controls. The green artwork is an editable procedural pattern, not a raster image. Layout convention informed by the [HORI Fighting Stick Alpha manual](' +
-        horiManual +
-        ').\n\n' +
-        'This is an independent digital arcade layout concept, not an Xbox-certified product, a dual-analog gamepad, wiring instructions, or a qualified drilling template. Actual switch/retainer and enclosure clearance, input mapping, electronics and console compatibility must be checked separately.\n';
+        '.svg)\n\n' +
+        description +
+        '\n\n' +
+        featured.details +
+        ' References: ' +
+        featured.sources.map(([name, href]) => '[' + name + '](' + href + ')').join(' · ') +
+        '.\n\n';
     }
   }
+  readme +=
+    '[Browse all examples](' +
+    publicRoot +
+    'examples/) · The artwork is editable procedural geometry. These are independent digital arcade concepts, not certified console hardware, dual-analog controllers, wiring instructions or qualified drilling templates. Verify actual hardware and electronics separately.\n';
   files.set(
     'index.html',
     await formatFile(
       '<!doctype html><html lang="en" data-theme="dark" data-palette="gaming/consoles/nintendo/nessy"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Example designs | Arcade Builders</title><meta name="description" content="Editable measured arcade controller examples."><link rel="canonical" href="https://arcade.builders/examples/"><link rel="icon" href="../brand/web/favicon.png" type="image/png"><link rel="stylesheet" href="../vendor/themes.css"><link rel="stylesheet" href="../styles.css"><script>(()=>{try{const p=JSON.parse(localStorage.getItem("arcade-planner/appearance-v1")||"null");if(p?.mode==="light"||p?.mode==="dark"){document.documentElement.dataset.theme=p.mode;return;}}catch{}document.documentElement.dataset.theme=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";})();</script><style>main{max-width:1000px}article{margin:24px 0;padding:20px;background:var(--card);border:1px solid var(--line);border-radius:8px}article img{display:block;width:100%;height:auto;margin:16px 0}article[data-example="fight-stick"] img{max-width:600px}article p{color:var(--ink-2)}article a{color:var(--ink)}h2{margin-top:0}</style></head><body><main><a href="../">← Controller studio</a><h1>Example designs</h1><p>Open a complete editable design to explore its geometry, colors and artwork. Your current workspace changes only when you confirm the import.</p>' +
         cards.join('') +
-        '<p>These are preliminary digital arcade layouts, not qualified hardware or console compatibility claims. Verify your actual parts and measurements before building. Xbox button convention: <a href="' +
+        '<p>These are preliminary digital arcade layouts, not qualified hardware or console compatibility claims. Verify your actual parts and measurements before building. Controller conventions: <a href="' +
         horiManual +
-        '">HORI Fighting Stick Alpha manual</a>. No licensed artwork is included.</p><p><a href="../docs/">Read the building handbook</a></p></main></body></html>',
+        '">Xbox arcade</a> · <a href="' +
+        psManual +
+        '">PlayStation arcade</a> · <a href="' +
+        switchManual +
+        '">Nintendo arcade</a> · <a href="' +
+        switchControls +
+        '">Switch 2 controls</a>. No licensed artwork is included.</p><p><a href="../docs/">Read the building handbook</a></p></main></body></html>',
       'html',
     ),
   );
