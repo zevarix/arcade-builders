@@ -238,17 +238,35 @@ function openDatabase(): Promise<IDBDatabase> {
 function transactionDone(tx: IDBTransaction): Promise<void> {
   return new Promise((resolve, reject) => {
     tx.oncomplete = () => resolve();
-    tx.onabort = tx.onerror = () =>
-      reject(Error('Local image storage failed or quota was exceeded.'));
+    tx.onabort = tx.onerror = (event) => {
+      const request = event.target instanceof IDBRequest ? event.target.error : undefined;
+      const reason = request ?? tx.error;
+      reject(
+        Error(
+          'Local image storage failed or quota was exceeded.' +
+            (reason ? ' (' + reason.name + ': ' + reason.message + ')' : ''),
+        ),
+      );
+    };
   });
 }
 let cached: { key: string; promise: Promise<string | undefined> } | undefined;
 export async function storeImage(asset: ImageAsset): Promise<void> {
+  // Binary buffers avoid browser-specific IndexedDB Blob serialization
+  // failures (notably ephemeral WebKit profiles). Do all async reads before
+  // starting the write transaction, which may auto-close between tasks.
+  const bytes = await asset.blob.arrayBuffer();
   const db = await openDatabase();
   try {
     const tx = db.transaction(STORE, 'readwrite'),
       done = transactionDone(tx);
-    tx.objectStore(STORE).put(asset.blob, asset.id);
+    try {
+      tx.objectStore(STORE).put(bytes, asset.id);
+    } catch (error) {
+      tx.abort();
+      await done.catch(() => undefined);
+      throw error;
+    }
     await done;
     cached = undefined;
   } finally {
@@ -264,8 +282,9 @@ export async function readImage(ref: PanelImage): Promise<ImageAsset | undefined
     await done;
     const raw: unknown = request.result;
     if (raw === undefined) return undefined;
-    if (!(raw instanceof Blob)) throw Error('Stored image is invalid.');
-    return await verifyImage(ref, raw);
+    const blob = raw instanceof ArrayBuffer ? new Blob([raw], { type: 'image/png' }) : raw;
+    if (!(blob instanceof Blob)) throw Error('Stored image is invalid.');
+    return await verifyImage(ref, blob);
   } finally {
     db.close();
   }

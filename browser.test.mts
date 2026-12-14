@@ -3739,6 +3739,27 @@ void test('local artwork stays local, survives reload and supports complete port
     assert.equal(ref.pixelHeight, 40);
     assert.deepEqual(design.parts, defaultDesign().parts);
     assert.ok(!JSON.stringify(design).includes('base64'));
+    const storedBytes = await page.evaluate(async (id) => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open('arcade-planner-image-assets', 1);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(Error(request.error?.message ?? 'IndexedDB request failed'));
+      });
+      try {
+        const value: unknown = await new Promise((resolve, reject) => {
+          const request = db.transaction('png-v1', 'readonly').objectStore('png-v1').get(id);
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () =>
+            reject(Error(request.error?.message ?? 'IndexedDB request failed'));
+        });
+        if (!(value instanceof ArrayBuffer))
+          throw Error('Normalized PNG must persist as portable binary bytes, not a Blob');
+        return value.byteLength;
+      } finally {
+        db.close();
+      }
+    }, ref.id);
+    assert.ok(storedBytes > 0);
     await page.locator('#layout [data-panel-image] image').waitFor();
     await page.locator('#undo').click();
     assert.equal(
