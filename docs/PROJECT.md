@@ -70,3 +70,7 @@ The handbook now documents material/stack measurement, CNC and laser preparation
 ## Local project library
 
 An additive lazy IndexedDB snapshot store provides named projects, immutable named revisions, measured thumbnails, explicit copies, revision exports and bounded recovery of outgoing working drafts. The active versioned localStorage draft and content-addressed image store retain their existing formats. Revision opening requires committed recovery and working-draft readback; generation checks refuse stale library writes. Counts and serialized sizes are bounded, with no automatic pruning or asset deletion. This first slice deliberately does not introduce project-bound autosave, automatic legacy slot migration, persistent undo or cloud backup.
+
+## CAD interchange qualification
+
+An internal DXF R2000 candidate derives closed finished contours directly from validated design geometry and explicit units, separates each blind depth from through cuts, and preserves an operation schedule. It is not a deployed studio export. See [DXF qualification](DXF-QUALIFICATION.md) and #126 for the independent CAD/CAM acceptance gate. No CAD kernel is added to the application.
