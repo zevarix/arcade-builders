@@ -1,4 +1,5 @@
 import { normalizeDesign, designFileStem, inspectDesign } from '../model.mjs';
+import { hasPanelArtwork } from '../decal-model.mjs';
 import type { DrawingMode, MeasurementUnits } from '../model.mjs';
 import { pngImage, buildPlan, exportSvg, artworkSvg } from '../exports.mjs';
 import { recessAdvisories } from '../hardware/recess-advice.mjs';
@@ -95,7 +96,7 @@ export async function buildArchive(
     files.push({ name, role });
   };
   add(stem + '.json', utf8.encode(JSON.stringify(snapshot, null, 2) + '\n'), 'Editable design');
-  if (snapshot.panelPattern)
+  if (hasPanelArtwork(snapshot))
     add(
       stem + '-artwork.svg',
       utf8.encode(artworkSvg(snapshot)),

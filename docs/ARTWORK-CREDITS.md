@@ -27,3 +27,7 @@ manufacturer mechanical drawings are bundled. Reference diagrams:
 [Nintendo Switch 2 Pro Controller](https://en-americas-support.nintendo.com/app/answers/detail/a_id/68527).
 The arcade examples adapt digital control assignments; they do not reproduce
 the consoles' analog, touch, motion, audio or electrical capabilities.
+
+## Panel decals
+
+The 5×7 retro lettering and five simple geometric decal shapes are independently authored project code under the repository license. No external font files, proprietary glyph outlines, emoji packs, or manufacturer art are bundled. Text is converted into deterministic vector paths; supported characters are documented in the v8 design format.

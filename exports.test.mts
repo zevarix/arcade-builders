@@ -501,3 +501,61 @@ void test('patterned PDF includes a separate appearance preview from the same re
     assert.equal(xobjects?.keys().length ?? 0, 0);
   }
 });
+
+void test('decal-only artwork rasterizes at physical positions, clips at rounded corners and adds a PDF preview', async () => {
+  const { setPanelDecals } = await import('./.build/editor/model.mjs');
+  const { artworkSvg } = await import('./.build/editor/exports.mjs');
+  const base = defaultDesign();
+  base.panel.radius = 1;
+  base.panel.color = '#101010';
+  const design = setPanelDecals(base, [
+    {
+      id: 'red',
+      kind: 'shape',
+      shape: 'circle',
+      x: 3,
+      y: 3,
+      size: 2,
+      angle: 0,
+      color: '#ff0000',
+      opacity: 1,
+    },
+    {
+      id: 'edge',
+      kind: 'shape',
+      shape: 'square',
+      x: 0,
+      y: 0,
+      size: 2,
+      angle: 0,
+      color: '#00ff00',
+      opacity: 1,
+    },
+  ]);
+  const width = 1800,
+    height = 1200;
+  const raster = await sharp(Buffer.from(artworkSvg(design)))
+    .resize(width, height)
+    .ensureAlpha()
+    .raw()
+    .toBuffer();
+  const pixel = (x: number, y: number) =>
+    Array.from(raster.subarray((y * width + x) * 4, (y * width + x) * 4 + 4));
+  assert.deepEqual(pixel(300, 300), [255, 0, 0, 255]);
+  assert.deepEqual(pixel(500, 300), [16, 16, 16, 255]);
+  assert.equal(pixel(0, 0)[3], 0);
+  const png = await sharp(Buffer.from(svgDocument(design)))
+    .resize(width, height)
+    .png()
+    .toBuffer();
+  const plain = await pdf.PDFDocument.load(await buildPlan(setPanelDecals(design, []), pdf));
+  const plan = await pdf.PDFDocument.load(await buildPlan(design, pdf, 'in', png));
+  assert.equal(plan.getPageCount(), plain.getPageCount() + 1);
+  const preview = plan.getPage(plan.getPageCount() - 1);
+  const images = preview.node.Resources()?.lookup(pdf.PDFName.of('XObject'), pdf.PDFDict);
+  assert.equal(images?.keys().length, 1);
+  const image = plan.context.lookup(images?.values()[0]);
+  assert.ok(image instanceof pdf.PDFRawStream);
+  assert.equal(image.dict.lookup(pdf.PDFName.of('Width'), pdf.PDFNumber).asNumber(), width);
+  assert.equal(image.dict.lookup(pdf.PDFName.of('Height'), pdf.PDFNumber).asNumber(), height);
+});

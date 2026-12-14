@@ -33,7 +33,7 @@ The recipient sees the title, panel size and component count before explicitly o
 
 **Export archive** creates a standard ZIP locally from one design snapshot and the selected units. It includes all listed views, not just the current canvas view. The manifest identifies the contents and limitations. Extract the JSON to reopen the design. No files are uploaded.
 
-A decorated version-seven design contains the pattern parameters in its editable JSON and share link. The archive includes an additional actual-size vector artwork SVG. The build plan adds a separate scaled appearance preview; machining pages remain undecorated. Open the JSON to resume editing the pattern.
+A decorated version-seven design contains pattern parameters in its editable JSON and share link. Version-eight designs also retain measured text and shape decals as deterministic vectors. The archive includes an additional actual-size vector artwork SVG. The build plan adds a separate scaled appearance preview; machining pages remain undecorated. Open the JSON to resume editing the pattern.
 
 The PDF includes visible layout warnings and individual documented button-reference limitations (including unknown or changed references and panel thickness comparisons). These are provisional planning notes, not a qualification of physical fit.
 

@@ -502,7 +502,7 @@ void test('extended controls preserve version-one designs and require explicit v
   assert.equal(deck.version, 2);
   assert.deepEqual(deck.parts.slice(0, legacy.parts.length), legacy.parts);
   assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(deck)) as unknown), deck);
-  assert.throws(() => normalizeDesign({ ...deck, version: 8 }));
+  assert.throws(() => normalizeDesign({ ...deck, version: 9 }));
   for (const invalid of [
     { ...ball, hole: 0 },
     { ...ball, hole: -1 },
@@ -1909,4 +1909,172 @@ void test('procedural bands preserve measured geometry, version boundaries and p
     offset: -5,
     bands: [{ color: '#abcdef', width: 0.125, gap: 0, opacity: 0 }],
   });
+});
+
+void test('measured version-eight panel decals survive editing and portable rendering without modifying cuts', async () => {
+  const base = normalizeDesign({ ...defaultDesign(), version: 8 });
+  const decals = [
+    {
+      id: 'name',
+      kind: 'text',
+      text: 'Player One',
+      align: 'center',
+      x: 9,
+      y: 10.5,
+      size: 0.7,
+      angle: 0,
+      color: '#f2f0e9',
+      opacity: 1,
+    },
+    {
+      id: 'star',
+      kind: 'shape',
+      shape: 'star',
+      x: 3,
+      y: 3,
+      size: 2,
+      angle: 30,
+      color: '#123abc',
+      opacity: 0.5,
+    },
+  ];
+  const design = normalizeDesign({ ...base, decals });
+  assert.deepEqual(design, { ...base, decals });
+  const layout = svgDocument(design);
+  assert.match(layout, /data-panel-decals/);
+  assert.match(layout, /clip-path="url\(#panel-decal-clip\)"/);
+  assert.match(layout, /translate\(9 10.5\) rotate\(0\)/);
+  assert.match(layout, /fill="#123abc" opacity="0.5"/);
+  assert.doesNotMatch(layout, /<text[^>]*>Player One<\/text>/);
+  assert.ok(layout.indexOf('data-panel-decals') < layout.indexOf('data-part='));
+  const print = artworkSvg(design);
+  assert.match(print, /width="18in" height="12in"/);
+  assert.match(print, /data-panel-decals/);
+  assert.doesNotMatch(print, /data-part=/);
+  assert.equal(svgDocument(design, 'drill'), svgDocument(base, 'drill'));
+  assert.equal(svgDocument(design, 'clearance'), svgDocument(base, 'clearance'));
+  assert.deepEqual(resizePanel(design, 20, 14), {
+    ...design,
+    panel: { ...design.panel, width: 20, depth: 14 },
+  });
+  const patterned = setPanelPattern(design, diagonalBands());
+  assert.equal(patterned.version, 8);
+  assert.deepEqual(patterned.decals, decals);
+  assert.deepEqual(await decodeShare(await encodeShare(patterned)), patterned);
+  assert.ok(
+    svgDocument(patterned).indexOf('data-panel-artwork') <
+      svgDocument(patterned).indexOf('data-panel-decals'),
+  );
+  assert.deepEqual(normalizeDesign({ ...base, decals: [] }), base);
+});
+
+void test('panel decals fail closed on unsupported versions, glyphs, bounds, duplicate IDs and markup', () => {
+  const base = normalizeDesign({ ...defaultDesign(), version: 8 });
+  const text = {
+    id: 'label',
+    kind: 'text',
+    text: 'A & B',
+    align: 'left',
+    x: 9,
+    y: 10,
+    size: 0.7,
+    angle: 0,
+    color: '#abcdef',
+    opacity: 1,
+  };
+  const shape = {
+    id: 'shape',
+    kind: 'shape',
+    shape: 'circle',
+    x: 3,
+    y: 3,
+    size: 1,
+    angle: 0,
+    color: '#123456',
+    opacity: 1,
+  };
+  assert.ok(normalizeDesign({ ...base, decals: [text, shape] }).decals);
+  for (const version of [1, 2, 3, 4, 5, 6, 7])
+    assert.throws(() => normalizeDesign({ ...base, version, decals: [text] }), /version 8/);
+  for (const decals of [
+    null,
+    {},
+    [null],
+    [text, text],
+    Array(13).fill(shape),
+    [{ ...text, text: '' }],
+    [{ ...text, text: ' ' }],
+    [{ ...text, text: 'x'.repeat(33) }],
+    [{ ...text, text: '😀' }],
+    [{ ...text, text: '\u0000' }],
+    [{ ...text, text: '<script>' }],
+    [{ ...text, align: 'justify' }],
+    [{ ...text, color: 'url(https://example.com/)' }],
+    [{ ...text, x: Infinity }],
+    [{ ...text, y: 101 }],
+    [{ ...text, size: 0 }],
+    [{ ...text, angle: 181 }],
+    [{ ...text, opacity: -1 }],
+    [{ ...text, svg: '<svg/>' }],
+    [{ ...shape, shape: 'external' }],
+    [{ ...shape, text: 'A' }],
+  ])
+    assert.throws(() => normalizeDesign({ ...base, decals }));
+});
+
+void test('decal glyph set and shape paths match the documented v8 schema and alignment', async () => {
+  const { DECAL_SHAPES, DECAL_TEXT_CHARACTERS, decalPrimitive } =
+    await import('./.build/editor/decal-model.mjs');
+  const { setPanelDecals } = await import('./.build/editor/model.mjs');
+  const { readFile } = await import('node:fs/promises');
+  const { record, array } = await import('./tests/tooling-helpers.mts');
+  const schema = record(
+    JSON.parse(await readFile('public/design-v8.schema.json', 'utf8')) as unknown,
+  );
+  const schemaDecals = record(record(schema['properties'])['decals']);
+  const choices = array(record(schemaDecals['items'])['oneOf']);
+  const textSchema = record(record(record(choices[0])['properties'])['text']);
+  const pattern = new RegExp(String(textSchema['pattern']));
+  const base = defaultDesign();
+  const common = {
+    id: 'art',
+    x: 9,
+    y: 10,
+    size: 0.7,
+    angle: 0,
+    color: '#abcdef',
+    opacity: 1,
+  } as const;
+  assert.equal(DECAL_TEXT_CHARACTERS.length, 76);
+  for (let code = 32; code < 127; code++) {
+    const character = String.fromCharCode(code);
+    const supported = DECAL_TEXT_CHARACTERS.includes(character);
+    assert.equal(pattern.test('A' + character), supported, 'schema character ' + character);
+    if (!supported) continue;
+    const d = setPanelDecals(base, [
+      { ...common, kind: 'text', text: 'A' + character, align: 'center' },
+    ]);
+    const art = decalPrimitive(required(d.decals?.[0]));
+    assert.ok(art.path.length > 0);
+  }
+  assert.equal(pattern.test('A\n'), false);
+  assert.equal(pattern.test('   '), false);
+  assert.equal(pattern.test('Player One😀'), false);
+  const text = { ...common, kind: 'text', text: 'Ab', align: 'left' } as const;
+  assert.match(decalPrimitive(text).transform, /translate\(0 -3\.5\)$/);
+  assert.match(decalPrimitive({ ...text, align: 'right' }).transform, /translate\(-11 -3\.5\)$/);
+  assert.notEqual(
+    decalPrimitive({ ...text, text: 'A' }).path,
+    decalPrimitive({ ...text, text: 'a' }).path,
+  );
+  const shapePaths = new Set<string>();
+  for (const shape of ['circle', 'square', 'heart', 'star', 'smile'] as const) {
+    const d = setPanelDecals(base, [{ ...common, kind: 'shape', shape }]);
+    shapePaths.add(decalPrimitive(required(d.decals?.[0])).path);
+    assert.equal(setPanelDecals(d, []).version, 8);
+    assert.equal(setPanelDecals(d, []).decals, undefined);
+  }
+  assert.equal(shapePaths.size, 5);
+  assert.deepEqual(DECAL_SHAPES, ['circle', 'square', 'heart', 'star', 'smile']);
+  assert.deepEqual(setPanelDecals(base, []), base);
 });
