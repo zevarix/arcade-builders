@@ -827,7 +827,14 @@ void test('combined Pages build has working handbook navigation, local assets an
                   'enclosure-layer-section',
                 ],
               ]
-            : [];
+            : route === docs + 'build/enclosure/'
+              ? [
+                  [
+                    'Side reference separating occupied equipment, required-empty clearance, and hard support versus a compressible pad',
+                    'enclosure-installed-space',
+                  ],
+                ]
+              : [];
       for (const [name, asset] of enclosureFigures) {
         const figure = page.getByRole('img', { name, exact: true });
         assert.equal(await figure.count(), 1, route + ' illustrated reference');

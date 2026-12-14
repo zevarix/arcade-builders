@@ -76,6 +76,64 @@ Records distinguish explicitly measured, explicitly absent/not applicable, and u
 
 For the initial rectangular body, require measured wall/base thickness and usable interior bounds, record unknown reinforcements, cleats and internal objects. A supported inside volume calculation is only an estimate until the actual stock, overhang and joinery are supplied. Service doors, fastener access and wiring use explicit required volumes; include removal paths separately from static storage.
 
+### E2 compatibility boundary (implementation decision)
+
+Keep the published E1 `arcade-builders-enclosure` schemaVersion 1 reader, writer,
+draft key, recovery records, source digest and panel v1–v11 contract unchanged.
+E2's layer and installed-geometry calculations accept separate, strictly
+validated internal data. They are not valid additions to v1 JSON. A future
+**explicit schemaVersion 2** of the same enclosure kind is the selected
+extension path: retain the E1 source and body/pose fields, and add a bounded
+measurements object for layers, installed volumes, hard contact, and later
+service-access evidence. Do not serialize derived results as authoritative
+geometry. The v2 schema and UI are not published by this slice.
+
+When v2 persistence is implemented, read v1 files as v1; require a deliberate
+upgrade/Save as v2 with a before/after preview (new evidence starts unknown,
+not absent). Preserve the original file and recovery slots; a v1-only reader
+must reject v2, and a v2 reader must validate nested records and the source
+digest in both supported versions. Rebind, datum/pose changes and conflicting
+drafts must review affected measurement context; never silently retain stale
+assembly-frame measurements or change the panel source. Use explicit
+version-aware draft/recovery isolation and portable export, not a change in the
+controller archive, panel schema or save keys. Exact migration, size and
+browser recovery tests are a gate before any v2 persistence goes live.
+
+The installed calculation uses inches. Internal input is bound to the
+enclosure ID, frozen panel digest and named assembly datum; applying it to a
+changed body or pose requires caller review. Measured occupancy includes
+installed parts, obstructions and protrusions; required-empty roles include
+control travel, connector access, cable bend and service. A measured
+assembly-axis box has a signed minimum corner and positive width/depth/height;
+a panel-local rectangular prism has a signed normal offset below the original
+slab top and a measured positive height. Transform all eight corners using the
+E1 frame. Existing underside footprints use the original slab underside and
+measured signed offsets strictly as references, not automatically occupied
+solids or required empty space. Missing height or pose remains unknown. A
+requested interior check uses the independently measured conservative usable
+volume, not nominal outer case dimensions.
+
+Compare occupied/occupied and occupied/required-empty bounds only; two required
+empty regions can share space. Best axis separation and minimum interior inset
+are conservative checks against an explicit selected allowance (including an
+explicit zero). Overlap or insufficient separation reports potential conflict;
+missing allowance or bounds reports unknown. Exact contact at zero allowance
+establishes no positive clearance. Unknown and explicitly absent are distinct.
+No whole-assembly positive fit result is produced. Required-empty regions do not
+themselves prove that cable, connector or moving part geometry is complete.
+
+Hard face alignment requires two measured rectangular contact faces in the
+same axis of the assembly frame and positive overlapping footprint area.
+For X-normal faces U=Y and V=Z; Y-normal U=X and V=Z; Z-normal U=X and V=Y.
+A plane match only establishes the specified modeled contact, not support
+capacity or safety. Soft/removable pads have separate presence and compression
+evidence and never establish a hard datum; USB and other nonstructural parts
+cannot be promoted to hard contacts by inference. The internal bound is 128
+volume records, 64 contact/pad records, signed coordinates within ±120 inches,
+positive dimensions 0.0001–120 inches, nullable explicit allowance. These are
+digital limits, not fabrication or safety specifications. No new dependency,
+layer machining, installed preset, dynamic hinge sweep, or UI is included.
+
 ### Serviceable top and closure
 
 Provide an explicit access strategy: hinged top, removable top, removable bottom or other measured access. A hinged and latched top is a first-class option for a standalone box and a built-in cabinet deck. The playing panel remains a reusable measured snapshot. Model the closed mounting plane, actual hinge pivot axis and offsets, measured leaves and fastener envelopes, opening-angle range and stops, and the envelope of all parts attached to the moving lid. The latch/keeper geometry, closed engagement, release and finger/tool access are distinct from docking retention. Support continuous/piano or discrete hinges and user-measured latches as hardware options; no default fastener pattern, load rating or automatic placement. The top closes against declared rigid supports, not against an assumed USB plug or latch alone.

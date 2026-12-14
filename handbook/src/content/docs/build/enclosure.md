@@ -13,6 +13,16 @@ Use the outside panel width and depth, the chosen joinery and actual wall thickn
 
 Set the interior height by the deepest installed part plus space for connectors, wire bend, base thickness and safe separation. The top-panel thickness in the studio is not the box height.
 
+## Separate installed parts from clearance
+
+![Side reference separating occupied equipment, required-empty clearance, and hard support versus a compressible pad](../../../assets/diagrams/enclosure-installed-space.svg)
+
+Record the actual installed height and location of each rigid part, not just its mounting plate or visible opening. Mark the space that must stay empty for control travel, connector access, wire bend and service separately. A half-inch measured gap between occupied and required-empty bounds meets a chosen quarter-inch allowance **on that axis only**. It does not establish that the real parts fit or can be removed. Overlapping conservative bounding boxes indicate potential interference, not proof of a collision. Unknown height or placement is not zero clearance.
+
+Record rigid contact faces and their shared footprint. A compressible or removable pad has separate thickness and removal/compression evidence; do not use it as a rigid placement datum. A USB connector, latch or trim is not automatically a structural support. Measured matching faces do not establish load capacity or retention strength.
+
+The current enclosure planner shows measured reference outlines. Installed-volume and hard-contact calculations are being developed internally; these new measurement fields, persistence, and hinge motion checks are not yet available in the editor. Verify the actual components and access paths before fabrication.
+
 ## Construction sequence
 
 1. Establish a reference edge and mark the inside and outside faces.
