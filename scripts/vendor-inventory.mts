@@ -19,8 +19,8 @@ const components = [
   },
   {
     name: 'Zevarix Themes',
-    version: '3a20e8cb5a6e398e87e61df7863646a1572fe2a6',
-    source: 'https://github.com/zevarix/themes/tree/3a20e8cb5a6e398e87e61df7863646a1572fe2a6',
+    version: '1c7fe4cf9776ffea99757fffeff287920d422e9c',
+    source: 'https://github.com/zevarix/themes/tree/1c7fe4cf9776ffea99757fffeff287920d422e9c',
     license: 'MIT',
     files: [
       'vendor/themes.css',

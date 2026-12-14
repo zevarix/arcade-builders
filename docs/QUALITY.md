@@ -65,4 +65,10 @@ The lazy transform model and dialog share a 16 KiB budget; model coverage includ
 
 Actual-size print planning and PDF geometry are covered by unit tests (page dimensions, tile coverage, physical scale, calibration, through/blind separation and artwork raster bounds). The lazy print workflow has a 24 KiB cap; no PDF library is loaded merely to open its preview. Browser and both assembled-site tests cover the local download workflow. Physical printer qualification is separate.
 
+The CNC and laser preparation guide participates in assembled-site canonical metadata, navigation, Pagefind search, internal links and mobile accessibility checks on both deployment bases. No fabricated physical acceptance evidence or machine-specific operating parameters are introduced.
+
 The local project library is a lazy workflow capped at 32 KiB; initial and existing export caps remain unchanged. Real browser tests cover immutable revisions, reload recovery, competing tabs, failed IndexedDB and draft writes, confirmed deletion, and image-backed ZIP export/import into a separate profile. Its storage transaction is separate from the active draft: the outgoing draft is retained before an attempted switch, and successful writes are read back. Physical browser eviction and crash durability are not qualified.
+
+Studio help navigation is exercised from both desktop and narrow assembled editors, with working draft preservation, Pagefind results, canonical release-link readback and a mobile accessibility scan. These checks are not screen-reader qualification.
+
+The internal DXF writer is covered by strict TypeScript tests, coverage and an independent parser/analytic geometry test against generated public fixtures. A focused read-only CAD qualification workflow adds OpenCascade face construction through CadQuery and independent LibreCAD import/vector checks without adding browser dependencies. The site asset allowlist exposes the module only with the qualified lazy preview/download workflow. Both deployment bases, real ZIP readback, per-depth contour previews, explicit review, conflicts and file-count refusal are covered by browser tests. See DXF-QUALIFICATION.md.

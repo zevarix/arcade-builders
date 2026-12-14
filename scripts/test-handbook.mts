@@ -148,6 +148,39 @@ void test('combined Pages build has working handbook navigation, local assets an
     const priorPresetWorkspace = await page.evaluate(() =>
       localStorage.getItem('arcade-planner/design-v1'),
     );
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.getByRole('link', { name: 'Help', exact: true }).click();
+      await page.waitForURL(origin + docs + 'studio/troubleshooting/');
+      assert.equal(await page.locator('main h1').innerText(), 'Studio help and troubleshooting');
+      assert.equal(
+        await page
+          .getByRole('link', { name: 'GitHub release history', exact: true })
+          .getAttribute('href'),
+        'https://github.com/zevarix/arcade-builders/releases',
+      );
+      assert.match(await page.locator('main').innerText(), /not necessarily a versioned release/);
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        true,
+      );
+      if (width === 390) await checkAccessibility(page, 'studio help mobile');
+      await page
+        .locator(
+          width === 390
+            ? 'header .mobile-builder .builder-return'
+            : 'header .social-icons .builder-return',
+        )
+        .click();
+      await page.waitForURL(origin + mount + '/');
+      await page.locator('.component').first().waitFor();
+      assert.equal(
+        await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')),
+        priorPresetWorkspace,
+      );
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 });
+
     await page.locator('#project-library').click();
     const library = page.locator('#project-library-dialog');
     await library.waitFor();
@@ -161,6 +194,21 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.match(await library.locator('#library-detail').innerText(), /geometry thumbnail only/);
     await library.getByRole('button', { name: 'Close', exact: true }).click();
     await library.waitFor({ state: 'detached' });
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')),
+      priorPresetWorkspace,
+    );
+    await page.locator('#export-dxf').click();
+    const cadDialog = page.locator('#dxf-dialog');
+    await cadDialog.waitFor();
+    await cadDialog.locator('#dxf-units').selectOption('mm');
+    assert.match(await cadDialog.locator('#dxf-summary').innerText(), /1 DXF files/);
+    assert.equal(await cadDialog.locator('#dxf-preview [data-layer="PANEL_OUTLINE"]').count(), 1);
+    assert.equal(await cadDialog.locator('#dxf-download').isDisabled(), true);
+    await cadDialog.locator('#dxf-reviewed').check();
+    assert.equal(await cadDialog.locator('#dxf-download').isEnabled(), true);
+    await cadDialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await cadDialog.waitFor({ state: 'detached' });
     assert.equal(
       await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')),
       priorPresetWorkspace,
@@ -343,9 +391,10 @@ void test('combined Pages build has working handbook navigation, local assets an
     const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) =>
       required(m[1]),
     );
-    assert.equal(urls.length, 29);
-    assert.equal(new Set(urls).size, 29);
+    assert.equal(urls.length, 30);
+    assert.equal(new Set(urls).size, 30);
     assert.ok(urls.includes(publicRoot + 'docs/start/share-your-build/'));
+    assert.ok(urls.includes(publicRoot + 'docs/build/cnc-and-laser-preparation/'));
     assert.ok(urls.every((u) => u.startsWith(publicRoot)));
     for (const url of urls)
       assert.equal((await page.request.get(origin + new URL(url).pathname)).status(), 200, url);
@@ -353,6 +402,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.equal(llms.status(), 200);
     assert.ok((await llms.text()).includes(publicRoot + 'examples/fight-stick.json'));
     assert.ok((await llms.text()).includes(publicRoot + 'docs/start/share-your-build/'));
+    assert.ok((await llms.text()).includes(publicRoot + 'docs/build/cnc-and-laser-preparation/'));
     assert.ok((await llms.text()).includes(publicRoot + 'hardware-catalog.json'));
     const catalog = await discovery('hardware-catalog.json');
     assert.equal(catalog.status(), 200);
@@ -608,7 +658,7 @@ void test('combined Pages build has working handbook navigation, local assets an
             .split(sep)
             .join('/'),
       );
-    assert.equal(routes.length, 27);
+    assert.equal(routes.length, 28);
     const seen = new Set<string>();
     for (const route of routes) {
       const response = await page.goto(origin + route);
@@ -837,7 +887,37 @@ void test('combined Pages build has working handbook navigation, local assets an
       .filter({ hasText: /mounting|hardware|clearance/i })
       .first();
     await result.waitFor({ timeout: 15000 });
-    await page.keyboard.press('Escape');
+    await box.fill('test-cut coupon');
+    const workshopResult = page
+      .locator('[data-pagefind-ui] a, .pagefind-ui__result-link, site-search dialog a')
+      .filter({ hasText: /CNC and laser preparation/i })
+      .first();
+    await workshopResult.waitFor({ timeout: 15000 });
+    await box.fill('Why is a control or Apply disabled');
+    const helpResult = page
+      .locator('[data-pagefind-ui] a, .pagefind-ui__result-link, site-search dialog a')
+      .filter({ hasText: /Studio help and troubleshooting/i })
+      .first();
+    await helpResult.waitFor({ timeout: 15000 });
+    await box.fill('test-cut coupon');
+    await workshopResult.waitFor({ timeout: 15000 });
+    await workshopResult.click();
+    await page.waitForURL(origin + docs + 'build/cnc-and-laser-preparation/');
+    assert.equal(await page.locator('main h1').innerText(), 'CNC and laser preparation');
+    assert.match(
+      await page.locator('main').innerText(),
+      /Do not laser unknown stock or prohibited materials/,
+    );
+    assert.match(
+      await page.locator('main').innerText(),
+      /finished geometry separate from cutter compensation/i,
+    );
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true,
+    );
+    await checkAccessibility(page, 'CNC and laser preparation mobile');
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(origin + docs + 'reference/hardware-profiles/');
     assert.equal(await page.locator('main h1').innerText(), 'Manufacturer hardware profiles');

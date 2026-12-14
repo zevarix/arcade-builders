@@ -94,6 +94,21 @@ Slagcoin also thanks Paik4Life, Timoe/TMO, Jaxel/Crooked Jester, TheRealNeoGeo, 
 
 The [control-deck component design proposal](https://github.com/zevarix/arcade-builders/blob/main/docs/CONTROL-DECK-COMPONENTS.md) records this research and a measured model for future trackball and spinner support. The version-one companion [control-deck catalog](../../../control-deck-catalog.json) records two typed manufacturer references without changing the existing button/lever catalog. Trackball and spinner placement and explicit reference selection are available; these are not qualified machining plans.
 
+## Workshop preparation references
+
+Reviewed December 14, 2026. These sources support the [CNC and laser preparation guide](../../build/cnc-and-laser-preparation/) as planning and hazard-awareness guidance. No machine or physical part was qualified in this documentation pass.
+
+| Source | Scope reviewed and limit |
+| --- | --- |
+| [APA plywood reference](https://www.apawood.org/engineered-wood-products/plywood-osb/plywood/) | Thickness designations and performance categories; actual sheet measurement remains necessary. |
+| [Autodesk cutter radius compensation](https://help.autodesk.com/cloudhelp/ENU/Fusion-CAM/files/GUID89C78618-20FD-4A82-BFB4-BC66AFE417DD.htm) | CAM versus controller compensation; not a toolpath prescription. |
+| [LightBurn kerf compensation](https://docs.lightburnsoftware.com/latest/Guides/Test-KerfOffset/) | Edge offset versus overall scale and review of compensation. |
+| [ShopBot workholding](https://shopbottools.com/products/holddown/) and [desktop documentation](https://shopbottools.com/support-resources/documentation/desktop/) | Holding-method trade-offs and equipment-specific manuals. |
+| [Harvard GSD FabLab CNC router SOP](https://fablab.gsd.harvard.edu/health-and-safety/standard-operating-procedure-sop/cnc-router/) | Example of trained, supervised stock/setup/program review and dust controls. |
+| [ACRYLITE routing](https://www.acrylite.co/resources/fabrication-manuals/routing-premium-acrylite-acrylic-sheet) and [drilling](https://www.acrylite.co/resources/fabrication-manuals/drilling-acrylite-acrylic-sheet) | Acrylic-specific tooling, chip evacuation and stress; no copied feeds/speeds. |
+| [HSE MDF FAQs](https://www.hse.gov.uk/woodworking/faqs.htm) and [OSHA wood dust](https://www.osha.gov/etools/woodworking/production/wood-dust) | Composite variability and dust extraction; actual product SDS and local safety rules still apply. |
+| [Trotec unsuitable laser materials](https://www.troteclaser.com/en-nz/resources/faqs/unsuitable-materials-laser-processing) and [MIT EHS laser safety](https://ehs.mit.edu/workplace-safety-program/laser-cutter-safety/) | Material restrictions, ventilation, training, interlocks and fire risk. Neither establishes a universal approved-material list. |
+
 ## Research still to do
 
 The thirty-one [manufacturer hardware profiles](../hardware-profiles/) use eleven Seimitsu drawings, fourteen official Sanwa product specifications and six Industrias Lorenzo drawings (English revisions 2.0.0 and 3.0.0; individual drawing pages identified in the records), with explicit unknown dimensions and measurement reference planes. The [official OBSC-24 listing](https://www.sanwa-d.shop/shopdetail/000000000176/) conflicts with itself on the hole diameter and is excluded until confirmed. Physical fit, current production revisions, other manufacturers, exact mounting-plate templates, all historical layout variants, detailed cable/board profiles and cabinet cut-list qualification still require evidence. Further investigate the historic contributor and vendor links that have not been recovered. Record the exact revision and evidence for each proposed product specification; when a manufacturer drawing and a physical part differ, surface the discrepancy rather than guessing.
