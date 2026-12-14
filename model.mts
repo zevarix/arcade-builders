@@ -288,6 +288,29 @@ export function legendDescription(part: Component): string | undefined {
     : (findLegend(legend.id)?.[0] ?? 'Unknown symbol (' + legend.id + ')');
 }
 
+// Shared measured-feature edit path preserves the original version gates,
+// strict normalization and all unrelated component fields.
+function setPartFeature<K extends 'legend' | 'underside' | 'recess' | 'plate'>(
+  design: Design,
+  partId: string,
+  key: K,
+  value: Component[K],
+  minimum: Design['version'],
+): Design {
+  if (!design.parts.some((p) => p.id === partId)) throw Error('Unknown component');
+  return normalizeDesign({
+    ...design,
+    version: value === undefined || design.version >= minimum ? design.version : minimum,
+    parts: design.parts.map((p) => {
+      if (p.id !== partId) return p;
+      const next = { ...p };
+      if (value === undefined) delete next[key];
+      else next[key] = value;
+      return next;
+    }),
+  });
+}
+
 export function setButtonLegend(
   design: Design,
   partId: string,
@@ -295,16 +318,7 @@ export function setButtonLegend(
 ): Design {
   const part = design.parts.find((p) => p.id === partId);
   if (!part || !isButtonControl(part.kind)) throw Error('Select a button to edit its face legend.');
-  return normalizeDesign({
-    ...design,
-    parts: design.parts.map((p) => {
-      if (p.id !== partId) return p;
-      const next = { ...p };
-      if (legend === undefined) delete next.legend;
-      else next.legend = legend;
-      return next;
-    }),
-  });
+  return setPartFeature(design, partId, 'legend', legend, 1);
 }
 
 export const COLORS = [
@@ -466,18 +480,7 @@ export function setUndersideEnvelope(
   partId: string,
   envelope: UndersideEnvelope | undefined,
 ): Design {
-  if (!design.parts.some((p) => p.id === partId)) throw Error('Unknown component');
-  return normalizeDesign({
-    ...design,
-    version: envelope === undefined || design.version >= 2 ? design.version : 2,
-    parts: design.parts.map((p) => {
-      if (p.id !== partId) return p;
-      const next = { ...p };
-      if (envelope === undefined) delete next.underside;
-      else next.underside = envelope;
-      return next;
-    }),
-  });
+  return setPartFeature(design, partId, 'underside', envelope, 2);
 }
 
 // A concentric blind pocket is separate from the through-opening. Keep
@@ -487,23 +490,7 @@ export function setRecessPocket(
   partId: string,
   pocket: RecessPocket | undefined,
 ): Design {
-  if (!design.parts.some((p) => p.id === partId)) throw Error('Unknown component');
-  return normalizeDesign({
-    ...design,
-    version:
-      pocket?.offset && design.version < 5
-        ? 5
-        : pocket === undefined || design.version >= 2
-          ? design.version
-          : 2,
-    parts: design.parts.map((p) => {
-      if (p.id !== partId) return p;
-      const next = { ...p };
-      if (pocket === undefined) delete next.recess;
-      else next.recess = pocket;
-      return next;
-    }),
-  });
+  return setPartFeature(design, partId, 'recess', pocket, pocket?.offset ? 5 : 2);
 }
 
 export function recessCenter(part: Component): { x: number; y: number } {
@@ -939,18 +926,7 @@ export function setMountingPlate(
   partId: string,
   plate: MountingPlate | undefined,
 ): Design {
-  if (!design.parts.some((p) => p.id === partId)) throw Error('Unknown component');
-  return normalizeDesign({
-    ...design,
-    version: plate && design.version < 6 ? 6 : design.version,
-    parts: design.parts.map((p) => {
-      if (p.id !== partId) return p;
-      const next = { ...p };
-      if (plate) next.plate = plate;
-      else delete next.plate;
-      return next;
-    }),
-  });
+  return setPartFeature(design, partId, 'plate', plate, 6);
 }
 function normalizePlate(raw: unknown, version: Design['version']): MountingPlate {
   if (

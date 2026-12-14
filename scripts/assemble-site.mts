@@ -70,6 +70,8 @@ for (const module of [
   'shortcut-help.mjs',
   'selection-group-dialog.mjs',
   'viewport.mjs',
+  'transform-model.mjs',
+  'transform-dialog.mjs',
   'artwork-colors.mjs',
   'panel-pattern-presets.mjs',
   'inspector.mjs',

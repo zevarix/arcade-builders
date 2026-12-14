@@ -155,6 +155,19 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.match(await selectionDialog.innerText(), /Group selected controls/);
     await selectionDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     await selectionDialog.waitFor({ state: 'detached' });
+    await page.locator('[data-id="b2"]').click({ modifiers: ['Shift'] });
+    await page.locator('#transform-selection').click();
+    const transformDialog = page.locator('#transform-dialog');
+    await transformDialog.waitFor();
+    assert.equal(await transformDialog.locator('#transform-apply').isDisabled(), true);
+    await transformDialog.locator('#transform-operation').selectOption('mirrorX');
+    assert.ok(await transformDialog.locator('#transform-preview').getAttribute('src'));
+    await transformDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await transformDialog.waitFor({ state: 'detached' });
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')),
+      priorPresetWorkspace,
+    );
     await page.locator('#multi-select').click();
     await page.locator('#viewport-tools').click();
     await page.locator('#viewport-controls').waitFor();

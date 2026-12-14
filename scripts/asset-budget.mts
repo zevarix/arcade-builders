@@ -38,6 +38,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
   const artworkColors = (await stat(join(output, 'editor/artwork-colors.mjs'))).size;
   const imageAssets = (await stat(join(output, 'editor/image-assets.mjs'))).size;
   const imageDialog = (await stat(join(output, 'editor/panel-image-dialog.mjs'))).size;
+  const transformModel = (await stat(join(output, 'editor/transform-model.mjs'))).size;
+  const transformDialog = (await stat(join(output, 'editor/transform-dialog.mjs'))).size;
   const viewport = (await stat(join(output, 'editor/viewport.mjs'))).size;
   const selectionGroup = (await stat(join(output, 'editor/selection-group-dialog.mjs'))).size;
   const editModel = (await stat(join(output, 'edit-model.mjs'))).size;
@@ -110,6 +112,9 @@ export async function checkAssetBudget(output: string): Promise<void> {
         imageDialogLimit: 16 * 1024,
         resetDialogBytes: resetDialog,
         resetDialogLimit: 8 * 1024,
+        transformModelBytes: transformModel,
+        transformDialogBytes: transformDialog,
+        transformWorkflowLimit: 16 * 1024,
         viewportBytes: viewport,
         viewportLimit: 12 * 1024,
         selectionGroupBytes: selectionGroup,
@@ -175,6 +180,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(imageAssets <= 16 * 1024, 'Lazy image assets exceed 16 KiB');
   assert.ok(imageDialog <= 16 * 1024, 'Lazy image dialog exceeds 16 KiB');
   assert.ok(resetDialog <= 8 * 1024, 'Lazy reset dialog exceeds 8 KiB');
+  assert.ok(
+    transformModel + transformDialog <= 16 * 1024,
+    'Lazy transform workflow exceeds 16 KiB',
+  );
   assert.ok(viewport <= 12 * 1024, 'Lazy viewport exceeds 12 KiB');
   assert.ok(selectionGroup <= 8 * 1024, 'Lazy selection grouping exceeds 8 KiB');
   assert.ok(editModel <= 4 * 1024, 'Lazy edit model exceeds 4 KiB');

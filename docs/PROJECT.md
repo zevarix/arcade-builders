@@ -54,3 +54,7 @@ Version eleven adds optional design-local surface and measured underside gap/edg
 ## Workspace navigation
 
 The on-demand viewport controller provides fit-relative zoom, bounded pan, measured rulers and panel center guides. It is transient presentation state, independent of canonical inches, history, group membership and portable designs. Alignment and distribution are separate measured edits.
+
+## Measured transforms
+
+The lazy transform workflow supports quarter-turn rotation, geometric mirrors, center alignment and equal center distribution. Complete named groups and their owned pockets are rigid units for translation. Relative measured features and orientations transform without scaling or schema changes. Partial groups, ambiguous pocket association, unsupported arbitrary angles and remaining modeled conflicts are not silently accepted. Logical mappings and artwork stay independent.
