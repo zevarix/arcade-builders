@@ -73,4 +73,4 @@ An additive lazy IndexedDB snapshot store provides named projects, immutable nam
 
 ## CAD interchange qualification
 
-An internal DXF R2000 candidate derives closed finished contours directly from validated design geometry and explicit units, separates each blind depth from through cuts, and preserves an operation schedule. It is not a deployed studio export. See [DXF qualification](DXF-QUALIFICATION.md) and #126 for the independent CAD/CAM acceptance gate. No CAD kernel is added to the application.
+An internal DXF R2000 candidate derives closed finished contours directly from validated design geometry and explicit units, separates each blind depth from through cuts, and preserves an operation schedule. The lazy studio preview/download integration uses the qualified geometry to offer a dedicated CAD ZIP, without altering the existing project archive. See [DXF qualification](DXF-QUALIFICATION.md) and #126 for the independent CAD/CAM acceptance gate. No CAD kernel is added to the application.

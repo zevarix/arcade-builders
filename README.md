@@ -182,7 +182,7 @@ CI checks Chromium, Firefox and WebKit, accessibility, model/export coverage and
 | **Current — Controller studio** | Measured top-panel design, groups, presets, local storage and exports. |
 | **Next — Hardware library** | Initial manufacturer-documented catalog; expand model coverage, establish full mounting footprints and qualify physical fit. |
 | Printable plans | Calibrated full-size tiling and larger sheets are implemented; physical print qualification remains. |
-| CAD interchange | Precise 2D DXF export and independent CAD/CAM import qualification are planned. |
+| CAD interchange | Precise 2D DXF packages with separate blind depths and tested CAD import; STEP and solid modeling remain planned. |
 | Docking | Portable sticks that fit a repeatable modular shelf. |
 | Cabinet studio | Side profiles, display and marquee modules, ventilation and cut planning. |
 

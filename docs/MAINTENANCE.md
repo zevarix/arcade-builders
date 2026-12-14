@@ -18,7 +18,7 @@ Issue #17 tracks the patched `css-what` 8.1.0 dependency. SVGO 4.1.0 and css-sel
 
 ### Vendored runtime assets
 
-The pinned browser distribution of PDF-Lib (1.17.1), its dependency license notices, and Zevarix Themes snapshot at revision 3a20e8cb5a6e398e87e61df7863646a1572fe2a6 are published separately from npm-installed build tools. Dependabot cannot be assumed to update those copies. On a relevant update, compare upstream evidence, verify license/credit files, regenerate in isolation, and test the exact browser artifact. Review vendor versions alongside ordinary dependency maintenance.
+The pinned browser distribution of PDF-Lib (1.17.1), its dependency license notices, and Zevarix Themes snapshot at revision 1c7fe4cf9776ffea99757fffeff287920d422e9c are published separately from npm-installed build tools. Dependabot cannot be assumed to update those copies. On a relevant update, compare upstream evidence, verify license/credit files, regenerate in isolation, and test the exact browser artifact. Review vendor versions alongside ordinary dependency maintenance.
 
 ## GitHub automation
 
@@ -89,3 +89,10 @@ Scorecard workflow badge reports analysis success, not an aggregate score.
 
 Do not add unnecessary packages, publish empty releases, expose privileged
 runners, or weaken safety gates to optimize a score.
+
+Theme imports accept catalog schemas 1 and 2 only when palette IDs are globally
+unique. The studio now uses the stable ID for its appearance selector and CSS;
+the collection path remains provenance. Existing path-qualified saved choices
+resolve by their final palette ID. Reading a preference does not rewrite local
+storage; a normal appearance change saves the new ID using the existing key.
+Physical controller colors and project saves are unaffected.

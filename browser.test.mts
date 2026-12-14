@@ -70,7 +70,7 @@ void test('controller editor: color, dimensions, theme, units, keyboard, drag, u
   const { page, errors } = await open();
   try {
     assert.equal(await page.locator('.component').count(), 9);
-    assert.equal(await page.locator('#theme-palette option').count(), 123);
+    assert.equal(await page.locator('#theme-palette option').count(), 128);
     await page.locator('#part-list').selectOption('b1');
     await page.getByRole('button', { name: 'Set face color Blue' }).click();
     assert.equal(component(await stored(page), 'b1').color, '#287cc6');
@@ -80,10 +80,10 @@ void test('controller editor: color, dimensions, theme, units, keyboard, drag, u
     assert.equal(d.panel.width, 20);
     assert.equal(d.panel.depth, 14);
     assert.equal(component(d, 'b1').x, 9.4);
-    await page.locator('#theme-palette').selectOption('gaming/arcade/cps2');
+    await page.locator('#theme-palette').selectOption('cps2');
     await page.locator('#theme-mode button[data-mode=light]').click();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
-    assert.equal(await page.locator('html').getAttribute('data-palette'), 'gaming/arcade/cps2');
+    assert.equal(await page.locator('html').getAttribute('data-palette'), 'cps2');
     assert.equal(component(await stored(page), 'b1').color, '#287cc6');
     await page.locator('#units').selectOption('mm');
     assert.equal(await page.locator('#width').inputValue(), '508');
@@ -106,7 +106,7 @@ void test('controller editor: color, dimensions, theme, units, keyboard, drag, u
     await page.reload();
     await page.locator('.component').first().waitFor();
     assert.equal(await page.locator('#width').inputValue(), '20');
-    assert.equal(await page.locator('html').getAttribute('data-palette'), 'gaming/arcade/cps2');
+    assert.equal(await page.locator('html').getAttribute('data-palette'), 'cps2');
     assert.deepEqual(errors, []);
   } catch (error) {
     await captureFailure([page]);
@@ -987,12 +987,12 @@ void test('studio uses the shared two-option mode control with system defaults a
         .then((t) => t.map((x) => x.trim())),
       ['Light', 'Dark'],
     );
-    assert.equal(await root.getAttribute('data-palette'), 'gaming/consoles/nintendo/nessy');
+    assert.equal(await root.getAttribute('data-palette'), 'nessy');
     assert.equal(
       await page.evaluate(() => localStorage.getItem('arcade-planner/appearance-v1')),
       null,
     );
-    await page.locator('#theme-palette').selectOption('gaming/arcade/cps2');
+    await page.locator('#theme-palette').selectOption('cps2');
     await page.emulateMedia({ colorScheme: 'dark' });
     await assertMode('dark');
     const darkStyle = await selection();
@@ -1007,7 +1007,7 @@ void test('studio uses the shared two-option mode control with system defaults a
     assert.ok(lightStyle.duration.split(',').some((d) => parseFloat(d) > 0));
     await page.reload();
     await assertMode('light');
-    assert.equal(await root.getAttribute('data-palette'), 'gaming/arcade/cps2');
+    assert.equal(await root.getAttribute('data-palette'), 'cps2');
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
     await dark.click();
     await assertMode('dark');
@@ -1034,12 +1034,30 @@ void test('studio uses the shared two-option mode control with system defaults a
     await page.evaluate(() => {
       localStorage.setItem(
         'arcade-planner/appearance-v1',
-        JSON.stringify({ palette: 'gaming/consoles/nintendo/nessy', mode: 'dark' }),
+        JSON.stringify({ palette: 'gaming/arcade/cps2', mode: 'dark' }),
       );
     });
     await page.reload();
     await assertMode('dark');
-    assert.equal(await root.getAttribute('data-palette'), 'gaming/consoles/nintendo/nessy');
+    assert.equal(await root.getAttribute('data-palette'), 'cps2');
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem('arcade-planner/appearance-v1')),
+      JSON.stringify({ palette: 'gaming/arcade/cps2', mode: 'dark' }),
+    );
+    await light.click();
+    await assertMode('light');
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem('arcade-planner/appearance-v1')),
+      JSON.stringify({ palette: 'cps2', mode: 'light' }),
+    );
+    await page.reload();
+    await assertMode('light');
+    assert.equal(await root.getAttribute('data-palette'), 'cps2');
+    await page.locator('#theme-palette').selectOption('phosphor');
+    assert.equal(await root.getAttribute('data-palette'), 'phosphor');
+    await page.reload();
+    await assertMode('light');
+    assert.equal(await root.getAttribute('data-palette'), 'phosphor');
     assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')), null);
     assert.deepEqual(errors, []);
   } catch (error) {
@@ -3308,7 +3326,7 @@ void test('artwork pop swatches copy palette colors and keep physical artwork in
     return readFile(await (await pending).path(), 'utf8');
   };
   try {
-    await page.locator('#theme-palette').selectOption('gaming/consoles/microsoft/xboxseries');
+    await page.locator('#theme-palette').selectOption('xboxseries');
     await page.locator('#theme-mode button[data-mode=dark]').click();
     const colors = await pop();
     await openArtwork();
@@ -3362,7 +3380,7 @@ void test('artwork pop swatches copy palette colors and keep physical artwork in
     );
     const exported = await svgDownload();
     assert.equal(exported, svgDocument(design));
-    await page.locator('#theme-palette').selectOption('gaming/consoles/nintendo/switch2');
+    await page.locator('#theme-palette').selectOption('switch2');
     await page.locator('#theme-mode button[data-mode=light]').click();
     const changed = await pop();
     assert.notDeepEqual(colors, changed);
@@ -5805,6 +5823,147 @@ void test('saved image-backed revisions reopen and export verified portable artw
     } finally {
       await recipient.close();
     }
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await context.close();
+  }
+});
+
+void test('CAD DXF review previews exact contours by depth and downloads a separate measured package', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  const { dxfExample } = await import('./tests/dxf-fixture.mts');
+  const { buildDxfPackage } = await import('./.build/editor/editor/dxf-model.mjs');
+  const design = dxfExample();
+  const dialog = page.locator('#dxf-dialog');
+  try {
+    const requests: string[] = [];
+    page.on('request', (r) => requests.push(new URL(r.url()).pathname));
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    assert.ok(!requests.some((p) => p.includes('dxf-model.mjs') || p.includes('dxf-dialog.mjs')));
+    await page.locator('#file').setInputFiles({
+      name: 'asymmetric.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(design)),
+    });
+    await page.waitForFunction(
+      () => document.getElementById('status')?.textContent === 'Design imported.',
+    );
+    const saved = async () =>
+      parseDesign(
+        required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v11'))),
+      );
+    assert.deepEqual(await saved(), design);
+    await page.locator('#export-dxf').click();
+    await dialog.waitFor();
+    assert.ok(requests.includes('/editor/dxf-model.mjs'));
+    assert.equal(await dialog.locator('#dxf-download').isDisabled(), true);
+    await dialog.locator('#dxf-units').selectOption('mm');
+    assert.match(await dialog.locator('#dxf-summary').innerText(), /3 DXF files/);
+    assert.match(await dialog.locator('#dxf-evidence').innerText(), /Unknown bore/);
+    assert.equal(await dialog.locator('#dxf-preview [data-layer]').count(), 5);
+    assert.equal(await dialog.locator('#dxf-preview [data-layer="BLIND_POCKETS"]').count(), 0);
+    assert.equal(await dialog.locator('#dxf-preview [data-layer="PRIMARY_OPENINGS"]').count(), 2);
+    await dialog.locator('#dxf-file').selectOption('blind-02-mm.dxf');
+    assert.match(await dialog.locator('#dxf-detail').innerText(), /6.35 mm.*12.7 mm/);
+    assert.equal(await dialog.locator('#dxf-preview [data-layer]').count(), 2);
+    assert.equal(await dialog.locator('#dxf-preview [data-layer="BLIND_POCKETS"]').count(), 1);
+    assert.equal(await dialog.locator('#dxf-preview [data-layer="PANEL_OUTLINE"]').count(), 0);
+    assert.equal(await dialog.locator('#dxf-download').isDisabled(), true);
+    await dialog.locator('#dxf-reviewed').check();
+    assert.equal(await dialog.locator('#dxf-download').isEnabled(), true);
+    await dialog.locator('#dxf-units').selectOption('in');
+    assert.equal(await dialog.locator('#dxf-reviewed').isChecked(), false);
+    assert.equal(await dialog.locator('#dxf-download').isDisabled(), true);
+    await dialog.locator('#dxf-units').selectOption('mm');
+    await dialog.locator('#dxf-reviewed').check();
+    const pending = page.waitForEvent('download');
+    await dialog.locator('#dxf-download').click();
+    const download = await pending;
+    assert.match(download.suggestedFilename(), /-cad-mm.zip$/);
+    const entries = readStoredZip(await readFile(await download.path()));
+    const expected = buildDxfPackage(design, 'mm');
+    assert.deepEqual(
+      [...entries.keys()].sort(),
+      ['design.json', 'operations.json', ...expected.files.map((f) => f.name)].sort(),
+    );
+    assert.deepEqual(parseDesign(required(entries.get('design.json')).toString()), design);
+    assert.deepEqual(
+      JSON.parse(required(entries.get('operations.json')).toString()),
+      expected.schedule,
+    );
+    for (const f of expected.files)
+      assert.equal(required(entries.get(f.name)).toString(), f.content);
+    assert.deepEqual(await saved(), design);
+    assert.ok(!requests.includes('/vendor/pdf-lib.min.js'));
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await dialog.waitFor({ state: 'detached' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('#export-dxf').click();
+    await dialog.waitFor();
+    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await checkAccessibility(page, 'CAD DXF preview mobile');
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    const bad = normalizeDesign({
+      ...design,
+      parts: [{ ...required(design.parts[0]), x: 0.1 }],
+      groups: [],
+      pockets: [],
+    });
+    await page.locator('#file').setInputFiles({
+      name: 'conflict.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(bad)),
+    });
+    await page.waitForFunction(
+      () => document.getElementById('status')?.textContent === 'Design imported.',
+    );
+    await page.locator('#export-dxf').click();
+    await dialog.waitFor();
+    assert.match(await dialog.locator('#dxf-summary').innerText(), /outline/);
+    assert.equal(await dialog.locator('#dxf-download').isDisabled(), true);
+    assert.equal(await dialog.locator('#dxf-reviewed').isDisabled(), true);
+    assert.deepEqual(await saved(), bad);
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    const many = normalizeDesign({
+      ...design,
+      panel: { ...design.panel, width: 40, depth: 30 },
+      parts: [],
+      groups: [],
+      pockets: Array.from({ length: 30 }, (_, i) => ({
+        id: 'p-' + i,
+        label: 'Pocket ' + i,
+        x: 3 + Math.floor(i / 6) * 6,
+        y: 3 + (i % 6) * 4,
+        width: 1,
+        height: 1,
+        radius: 0.1,
+        depth: 0.01 * (i + 1),
+      })),
+    });
+    assert.equal(buildDxfPackage(many, 'in').files.length, 31);
+    await page.locator('#file').setInputFiles({
+      name: 'many-depths.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(many)),
+    });
+    await page.waitForFunction(
+      () => document.getElementById('status')?.textContent === 'Design imported.',
+    );
+    await page.locator('#export-dxf').click();
+    await dialog.waitFor();
+    assert.match(
+      await dialog.locator('#dxf-summary').innerText(),
+      /Too many distinct blind depths/,
+    );
+    assert.equal(await dialog.locator('#dxf-download').isDisabled(), true);
+    assert.deepEqual(await saved(), many);
   } catch (error) {
     await captureFailure([page]);
     throw error;
