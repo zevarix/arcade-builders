@@ -524,6 +524,35 @@ void test('group membership controls support touch and explicit transfer between
   }
 });
 
+void test('layout calculations load only when the group Layout dialog is opened', async () => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const requests: string[] = [];
+  page.on('request', (request) => requests.push(new URL(request.url()).pathname));
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    await expandInspector(page);
+    await page.locator('#part-list').selectOption('b1');
+    await page.locator('#new-group').click();
+    await page.locator('#group-members input[data-part-id="b2"]').check();
+    assert.ok(
+      !requests.includes('/layout-model.mjs'),
+      'Layout engine must not load with the studio',
+    );
+    const before = await stored(page);
+    await page.locator('#group-layout').click();
+    await page.locator('#layout-dialog').waitFor();
+    assert.ok(requests.includes('/layout-model.mjs'), 'Explicit Layout loads the measured engine');
+    await page.locator('#layout-preset').selectOption('straight');
+    assert.ok(await page.locator('#layout-apply').isEnabled());
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    assert.deepEqual(await stored(page), before);
+  } finally {
+    await context.close();
+  }
+});
+
 void test('layout dialog previews six-button Mortal Kombat without modifying the saved design until Apply', async () => {
   const { page, errors } = await open();
   try {

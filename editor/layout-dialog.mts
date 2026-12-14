@@ -1,10 +1,12 @@
 import {
   GROUP_LAYOUTS,
-  groupActionButtons,
   applyGroupLayout,
-  inspectDesign,
   layoutDefaultSpacing,
   supportsGroupLayout,
+} from '../layout-model.mjs';
+import {
+  groupActionButtons,
+  inspectDesign,
   faceScale,
   machiningProjection,
   plateProjection,

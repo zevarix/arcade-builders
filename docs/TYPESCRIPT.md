@@ -4,7 +4,8 @@ Owner decision: use TypeScript for all practical first-party code, not only the 
 
 ## Application modules
 
-- `model.mts`: canonical version-one design types, runtime validation, geometry, groups, reference layouts, overlap warnings and SVG.
+- `model.mts`: canonical version-one design types, runtime validation, geometry, groups, overlap warnings and SVG.
+- `layout-model.mts`: measured reference-layout catalog, slot generation and rigid application; loaded only when the Layout dialog opens.
 - `exports.mts`: PNG and PDF generation. The PDF-Lib import is type-only; the existing local vendor bundle is unchanged.
 - `app.mts`: application coordination, selection, inspector and input interactions.
 - `editor/dom.mts`: runtime-checked DOM lookups, units, SVG creation and event boundaries.
