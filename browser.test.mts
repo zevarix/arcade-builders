@@ -2009,7 +2009,9 @@ void test('compact auxiliary creation and system symbols preserve ordinary contr
 void test('duplicate player group previews placement and saves one independent copy', async () => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   const page = await context.newPage();
-  const errors: string[] = [];
+  const errors: string[] = [],
+    requests: string[] = [];
+  page.on('request', (r) => requests.push(new URL(r.url()).pathname));
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(url);
   await page.locator('.component').first().waitFor();
@@ -2024,8 +2026,10 @@ void test('duplicate player group previews placement and saves one independent c
       await page.locator('#group-members input[data-part-id="' + id + '"]').check();
     const before = await stored(page);
     const source = required(before.groups[0]);
+    assert.ok(!requests.includes('/group-copy-model.mjs'));
     await page.locator('#duplicate-group').click();
     await page.locator('#group-duplicate-dialog').waitFor();
+    assert.ok(requests.includes('/group-copy-model.mjs'));
     assert.equal(await page.locator('#duplicate-group-name').inputValue(), 'Player 2');
     await page.locator('#duplicate-group-x').fill('50');
     assert.equal(await page.locator('#duplicate-group-apply').isEnabled(), false);
@@ -2938,7 +2942,10 @@ void test('keyboard focus handoff reaches selected canvas and inspector without 
     assert.equal(await reach('[data-id="b1"]'), 0);
     const selected = page.locator('[data-id="b1"] .selection');
     assert.equal(await selected.evaluate((e) => getComputedStyle(e).strokeDasharray), 'none');
-    assert.equal(await page.locator('[data-id="b1"]').getAttribute('aria-keyshortcuts'), 'F2');
+    assert.equal(
+      await page.locator('[data-id="b1"]').getAttribute('aria-keyshortcuts'),
+      'F2 D Delete Backspace',
+    );
     assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')), null);
     assert.equal(await page.locator('#undo').isEnabled(), false);
     await key('ArrowRight');
@@ -4615,6 +4622,183 @@ void test('planning clearances preview independently, persist with designs and r
     assert.equal(await page.locator('#warnings [data-clearance-review]').count(), 0);
     await page.locator('#undo').click();
     assert.deepEqual(await saved(), d);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await context.close();
+  }
+});
+
+void test('scoped keyboard editing uses history and the focused canvas component', async () => {
+  const { page } = await open();
+  try {
+    await expandInspector(page);
+    await change(page, 'width', 20);
+    const before = await stored(page);
+    const focus = (id: string) => page.locator('[data-id="' + id + '"]').focus();
+    await focus('b1');
+    await page.keyboard.press('ArrowRight');
+    const moved = await stored(page);
+    assert.notDeepEqual(moved, before);
+    await page.keyboard.press('Control+z');
+    assert.deepEqual(await stored(page), before);
+    assert.equal(
+      await page.locator('[data-id="b1"]').evaluate((e) => e === document.activeElement),
+      true,
+    );
+    await page.keyboard.press('Control+Shift+z');
+    assert.deepEqual(await stored(page), moved);
+    await page.keyboard.press('Meta+z');
+    assert.deepEqual(await stored(page), before);
+    await page.keyboard.press('Meta+Shift+z');
+    assert.deepEqual(await stored(page), moved);
+    await page.keyboard.press('Control+z');
+    await page.keyboard.press('Control+y');
+    assert.deepEqual(await stored(page), moved);
+    // A tab-focused control is not necessarily the selected inspector row.
+    await focus('b2');
+    await page.keyboard.press('d');
+    const duplicated = await stored(page);
+    const copy = required(duplicated.parts.at(-1));
+    assert.equal(duplicated.parts.length, moved.parts.length + 1);
+    assert.match(copy.label, /Button 2 copy/);
+    assert.deepEqual(
+      {
+        ...copy,
+        id: 'b2',
+        label: component(moved, 'b2').label,
+        x: component(moved, 'b2').x,
+        y: component(moved, 'b2').y,
+      },
+      component(moved, 'b2'),
+    );
+    assert.deepEqual(duplicated.parts.slice(0, -1), moved.parts);
+    assert.equal(
+      await page
+        .locator('[data-id="' + copy.id + '"]')
+        .evaluate((e) => e === document.activeElement),
+      true,
+    );
+    await page.keyboard.press('Delete');
+    assert.deepEqual(await stored(page), moved);
+    await page.keyboard.press('Control+z');
+    assert.deepEqual(await stored(page), duplicated);
+    await focus(copy.id);
+    await page.keyboard.press('Backspace');
+    assert.deepEqual(await stored(page), moved);
+    await focus('b1');
+    const unchanged = await stored(page);
+    await page.keyboard.press('Control+ArrowRight');
+    assert.deepEqual(await stored(page), unchanged);
+    // Verify that reserved browser combinations are not canceled.
+    for (const [key, mod] of [
+      ['d', { ctrlKey: true }],
+      ['d', { metaKey: true }],
+      ['d', { ctrlKey: true, shiftKey: true }],
+      ['y', { metaKey: true }],
+    ] as const) {
+      const canceled = await page
+        .locator('[data-id="b1"]')
+        .evaluate(
+          (e, { key, mod }) =>
+            !e.dispatchEvent(
+              new KeyboardEvent('keydown', { key, ...mod, bubbles: true, cancelable: true }),
+            ),
+          { key, mod },
+        );
+      assert.equal(canceled, false);
+    }
+    assert.deepEqual(await stored(page), unchanged);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await page.close();
+  }
+});
+
+void test('keyboard shortcuts preserve native editors, modal drafts and repeat or composition events', async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    await expandInspector(page);
+    await change(page, 'width', 20);
+    const before = await stored(page);
+    await page.locator('#part-name').focus();
+    await page.locator('#part-name').fill('Native name');
+    await page.keyboard.press('End');
+    await page.keyboard.press('Backspace');
+    assert.equal(await page.locator('#part-name').inputValue(), 'Native nam');
+    assert.deepEqual(await stored(page), before);
+    for (const key of ['z', 'y', 'd', 'Delete', 'Backspace']) {
+      const canceled = await page.locator('#part-name').evaluate(
+        (e, key) =>
+          !e.dispatchEvent(
+            new KeyboardEvent('keydown', {
+              key,
+              ctrlKey: key === 'z' || key === 'y',
+              bubbles: true,
+              cancelable: true,
+            }),
+          ),
+        key,
+      );
+      assert.equal(canceled, false);
+    }
+    await page.locator('#part-name').fill(component(before, 'b1').label);
+    await page.locator('#view').focus();
+    assert.deepEqual(await stored(page), before);
+    for (const event of [
+      { key: 'd', repeat: true },
+      { key: 'Delete', repeat: true },
+      { key: 'z', ctrlKey: true, isComposing: true },
+    ]) {
+      const canceled = await page.locator('[data-id="b1"]').evaluate((e, event) => {
+        if (e instanceof SVGElement) e.focus();
+        return !e.dispatchEvent(
+          new KeyboardEvent('keydown', { ...event, bubbles: true, cancelable: true }),
+        );
+      }, event);
+      assert.equal(canceled, false);
+    }
+    await page.locator('#planning-clearances').click();
+    const dialog = page.locator('#clearance-dialog');
+    await dialog.waitFor();
+    await dialog.locator('#clearance-surface-gap').fill('0.5');
+    const canceled = await dialog.locator('#clearance-apply').evaluate(
+      (e) =>
+        !e.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'z',
+            ctrlKey: true,
+            bubbles: true,
+            cancelable: true,
+          }),
+        ),
+    );
+    assert.equal(canceled, false);
+    assert.deepEqual(await stored(page), before);
+    assert.equal(await dialog.locator('#clearance-surface-gap').inputValue(), '0.5');
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await dialog.waitFor({ state: 'detached' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('#keyboard-shortcuts').click();
+    const help = page.locator('#shortcuts-dialog');
+    await help.waitFor();
+    assert.match(await help.innerText(), /Ctrl.*Cmd.*Z/);
+    assert.match(await help.innerText(), /Delete.*Backspace/);
+    assert.ok(await help.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await checkAccessibility(page, 'keyboard shortcut reference mobile');
+    await page.keyboard.press('Escape');
+    await help.waitFor({ state: 'detached' });
+    assert.equal(
+      await page.locator('#keyboard-shortcuts').evaluate((e) => e === document.activeElement),
+      true,
+    );
+    assert.deepEqual(await stored(page), before);
   } catch (error) {
     await captureFailure([page]);
     throw error;

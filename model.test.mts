@@ -1,3 +1,4 @@
+import { duplicateGroup, playerNumber } from './.build/editor/group-copy-model.mjs';
 import {
   applyGroupLayout,
   groupLayoutSlots,
@@ -43,8 +44,6 @@ import {
   inspectDesign,
   createPart,
   createGroup,
-  duplicateGroup,
-  playerNumber,
   groupForPart,
   setGroupMember,
   removeGroup,
