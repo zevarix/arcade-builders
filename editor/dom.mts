@@ -46,6 +46,7 @@ const elementTypes = {
   'design-title': Input,
   'save-state': Paragraph,
   'export-state': Paragraph,
+  'keyboard-shortcuts': Button,
   undo: Button,
   redo: Button,
   reset: Button,

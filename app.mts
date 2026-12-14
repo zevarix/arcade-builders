@@ -820,13 +820,23 @@ svg.addEventListener('pointercancel', (e) => finishDrag(e, true));
 svg.addEventListener('lostpointercapture', (e) => finishDrag(e));
 svg.addEventListener('keydown', (e) => {
   const g = componentTarget(e);
-  if (!g) return;
-  if (e.key === 'F2' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+  if (
+    !g ||
+    drag ||
+    e.defaultPrevented ||
+    e.isComposing ||
+    e.ctrlKey ||
+    e.metaKey ||
+    e.altKey ||
+    document.querySelector('dialog[open]')
+  )
+    return;
+  if (e.key === 'F2' && !e.shiftKey) {
     e.preventDefault();
     focusInspector(g.dataset['id'] ?? null);
     return;
   }
-  if (e.key === 'Enter' || e.key === ' ') {
+  if (!e.shiftKey && (e.key === 'Enter' || e.key === ' ')) {
     e.preventDefault();
     select(g.dataset['id'] ?? null, true);
     return;
@@ -850,6 +860,54 @@ svg.addEventListener('keydown', (e) => {
     selectedGroup() ? 'Group moved.' : 'Component moved.',
   );
   select(b.id, true);
+});
+document.addEventListener('keydown', (e) => {
+  const target = e.target;
+  if (
+    drag ||
+    e.defaultPrevented ||
+    e.isComposing ||
+    e.repeat ||
+    e.altKey ||
+    !(target instanceof Element) ||
+    (target !== document.body && !$('workspace').contains(target)) ||
+    target.closest('input,textarea,select,[contenteditable],[role="textbox"],[role="combobox"]') ||
+    document.querySelector('dialog[open]')
+  )
+    return;
+  const key = e.key.toLowerCase(),
+    g = componentTarget(e);
+  const focused = g && g === document.activeElement ? g : undefined;
+  const command =
+    e.ctrlKey !== e.metaKey
+      ? key === 'z'
+        ? e.shiftKey
+          ? 'redo'
+          : 'undo'
+        : e.ctrlKey && !e.shiftKey && key === 'y'
+          ? 'redo'
+          : undefined
+      : !e.ctrlKey && !e.shiftKey && focused
+        ? key === 'd'
+          ? 'duplicate'
+          : key === 'delete' || key === 'backspace'
+            ? 'remove'
+            : undefined
+        : undefined;
+  if (!command || $(command).disabled) return;
+  e.preventDefault();
+  if (focused && (command === 'duplicate' || command === 'remove'))
+    select(focused.dataset['id'] ?? null);
+  $(command).click();
+  if (focused) {
+    if (selected) select(selected, true);
+    else $('empty-add-button').focus();
+  }
+});
+$('keyboard-shortcuts').addEventListener('click', () => {
+  void import('./editor/shortcut-help.mjs')
+    .then(({ openShortcutHelp }) => openShortcutHelp())
+    .catch(dialogError);
 });
 initializeDownloads(() => design);
 $('import').addEventListener('click', () => $('file').click());

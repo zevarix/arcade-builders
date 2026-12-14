@@ -59,7 +59,9 @@ export async function checkAssetBudget(output: string): Promise<void> {
   const clearanceDialog = (await stat(join(output, 'editor/clearance-dialog.mjs'))).size;
   const svgModel = (await stat(join(output, 'svg-model.mjs'))).size;
   const archive = (await stat(join(output, 'editor/archive.mjs'))).size;
+  const groupCopyModel = (await stat(join(output, 'group-copy-model.mjs'))).size;
   const groupDuplicate = (await stat(join(output, 'editor/group-duplicate.mjs'))).size;
+  const shortcutHelp = (await stat(join(output, 'editor/shortcut-help.mjs'))).size;
   const recessDialog = (await stat(join(output, 'editor/recess-dialog.mjs'))).size;
   const plateDialog = (await stat(join(output, 'editor/plate-dialog.mjs'))).size;
   const layoutDialog = (await stat(join(output, 'editor/layout-dialog.mjs'))).size;
@@ -115,7 +117,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
         archiveImportLimit: 12 * 1024,
         archiveBytes: archive,
         archiveLimit: 32 * 1024,
-        groupDuplicateBytes: groupDuplicate,
+        groupCopyModelBytes: groupCopyModel,
+        shortcutHelpBytes: shortcutHelp,
+        shortcutHelpLimit: 8 * 1024,
+        groupDuplicateBytes: groupDuplicate + groupCopyModel,
         groupDuplicateLimit: 16 * 1024,
         recessDialogBytes: recessDialog,
         recessDialogLimit: 16 * 1024,
@@ -166,7 +171,11 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(consoleDialog <= 16 * 1024, 'Lazy console dialog exceeds 16 KiB');
   assert.ok(archiveImport <= 12 * 1024, 'Lazy archive import exceeds 12 KiB');
   assert.ok(archive <= 32 * 1024, 'Lazy archive module exceeds 32 KiB uncompressed');
-  assert.ok(groupDuplicate <= 16 * 1024, 'Lazy group duplicate module exceeds 16 KiB uncompressed');
+  assert.ok(shortcutHelp <= 8 * 1024, 'Lazy shortcut help exceeds 8 KiB');
+  assert.ok(
+    groupDuplicate + groupCopyModel <= 16 * 1024,
+    'Lazy group duplicate module exceeds 16 KiB uncompressed',
+  );
   assert.ok(recessDialog <= 16 * 1024, 'Lazy recess dialog exceeds 16 KiB uncompressed');
   assert.ok(plateDialog <= 16 * 1024, 'Lazy plate dialog exceeds 16 KiB');
   assert.ok(layoutDialog <= 16 * 1024, 'Lazy layout dialog exceeds 16 KiB uncompressed');

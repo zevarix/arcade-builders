@@ -368,8 +368,9 @@ export function drawCanvas(
       transform: 'translate(' + b.x + ' ' + b.y + ')',
       role: 'button',
       tabindex: 0,
-      'aria-label': b.label + '. Arrow keys move; F2 edits.',
-      'aria-keyshortcuts': 'F2',
+      'aria-label':
+        b.label + '. Arrow keys move; F2 edits; D duplicates; Delete or Backspace removes.',
+      'aria-keyshortcuts': 'F2 D Delete Backspace',
       'aria-pressed': b.id === selected,
     });
     g.append(

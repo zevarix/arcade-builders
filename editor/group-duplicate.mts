@@ -1,9 +1,8 @@
+import { duplicateGroup, playerNumber } from '../group-copy-model.mjs';
 import {
-  duplicateGroup,
   planningDiameter,
   inspectDesign,
   undersideProjection,
-  playerNumber,
   machiningProjection,
   plateProjection,
 } from '../model.mjs';

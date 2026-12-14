@@ -148,6 +148,12 @@ void test('combined Pages build has working handbook navigation, local assets an
     const priorPresetWorkspace = await page.evaluate(() =>
       localStorage.getItem('arcade-planner/design-v1'),
     );
+    await page.locator('#keyboard-shortcuts').click();
+    const shortcutHelp = page.locator('#shortcuts-dialog');
+    await shortcutHelp.waitFor();
+    assert.match(await shortcutHelp.innerText(), /Delete.*Backspace/);
+    await shortcutHelp.getByRole('button', { name: 'Close', exact: true }).click();
+    await shortcutHelp.waitFor({ state: 'detached' });
     await page.locator('#planning-clearances').click();
     const clearanceDialog = page.locator('#clearance-dialog');
     await clearanceDialog.waitFor();
