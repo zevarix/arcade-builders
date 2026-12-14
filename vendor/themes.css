@@ -1,5 +1,5 @@
-/* Zevarix Themes, MIT; pinned 3a20e8cb5a6e398e87e61df7863646a1572fe2a6. See THEMES-LICENSE and THEMES-CREDITS.md. */
-:root[data-palette="gaming/consoles/nintendo/nessy"][data-theme="light"] {
+/* Zevarix Themes, MIT; pinned 1c7fe4cf9776ffea99757fffeff287920d422e9c. See THEMES-LICENSE and THEMES-CREDITS.md. */
+:root[data-palette="nessy"][data-theme="light"] {
   color-scheme: light;
   --ground: #e8e8e6;
   --card: #f7f7f4;
@@ -39,7 +39,7 @@
   --pop-4: #c8c8c2;
 }
 
-:root[data-palette="gaming/consoles/nintendo/nessy"][data-theme="dark"] {
+:root[data-palette="nessy"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #161616;
   --card: #232323;
@@ -79,7 +79,7 @@
   --pop-4: #c8c8c2;
 }
 
-:root[data-palette="gaming/consoles/nintendo/snessy"][data-theme="light"] {
+:root[data-palette="snessy"][data-theme="light"] {
   color-scheme: light;
   --ground: #e7e3f1;
   --card: #faf9fc;
@@ -119,7 +119,7 @@
   --pop-4: #0068b7;
 }
 
-:root[data-palette="gaming/consoles/nintendo/snessy"][data-theme="dark"] {
+:root[data-palette="snessy"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #1d1831;
   --card: #282240;
@@ -159,7 +159,7 @@
   --pop-4: #0068b7;
 }
 
-:root[data-palette="gaming/consoles/nintendo/sixyfour"][data-theme="light"] {
+:root[data-palette="sixyfour"][data-theme="light"] {
   color-scheme: light;
   --ground: #e4e4e7;
   --card: #f6f6f7;
@@ -199,7 +199,7 @@
   --pop-4: #f7c500;
 }
 
-:root[data-palette="gaming/consoles/nintendo/sixyfour"][data-theme="dark"] {
+:root[data-palette="sixyfour"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #141416;
   --card: #212124;
@@ -239,7 +239,7 @@
   --pop-4: #f7c500;
 }
 
-:root[data-palette="gaming/consoles/nintendo/cubed"][data-theme="light"] {
+:root[data-palette="cubed"][data-theme="light"] {
   color-scheme: light;
   --ground: #e5e2f6;
   --card: #faf9ff;
@@ -279,7 +279,7 @@
   --pop-4: #5f4bb6;
 }
 
-:root[data-palette="gaming/consoles/nintendo/cubed"][data-theme="dark"] {
+:root[data-palette="cubed"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #161130;
   --card: #221a47;
@@ -319,7 +319,7 @@
   --pop-4: #5f4bb6;
 }
 
-:root[data-palette="gaming/consoles/nintendo/wiid"][data-theme="light"] {
+:root[data-palette="wiid"][data-theme="light"] {
   color-scheme: light;
   --ground: #edf7fa;
   --card: #ffffff;
@@ -359,7 +359,7 @@
   --pop-4: #3a444c;
 }
 
-:root[data-palette="gaming/consoles/nintendo/wiid"][data-theme="dark"] {
+:root[data-palette="wiid"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #0f151b;
   --card: #1a212a;
@@ -399,7 +399,7 @@
   --pop-4: #3a444c;
 }
 
-:root[data-palette="gaming/consoles/nintendo/switchy"][data-theme="light"] {
+:root[data-palette="switchy"][data-theme="light"] {
   color-scheme: light;
   --ground: #eceff1;
   --card: #fbfcfc;
@@ -439,7 +439,7 @@
   --pop-4: #2ee66b;
 }
 
-:root[data-palette="gaming/consoles/nintendo/switchy"][data-theme="dark"] {
+:root[data-palette="switchy"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #0b0d0f;
   --card: #17191c;
@@ -479,7 +479,7 @@
   --pop-4: #2ee66b;
 }
 
-:root[data-palette="gaming/consoles/nintendo/dotty"][data-theme="light"] {
+:root[data-palette="dotty"][data-theme="light"] {
   color-scheme: light;
   --ground: #e6e6df;
   --card: #f4f4ed;
@@ -519,7 +519,7 @@
   --pop-4: #9bbc0f;
 }
 
-:root[data-palette="gaming/consoles/nintendo/dotty"][data-theme="dark"] {
+:root[data-palette="dotty"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #18181d;
   --card: #232329;
@@ -559,7 +559,7 @@
   --pop-4: #9bbc0f;
 }
 
-:root[data-palette="gaming/consoles/nintendo/colory"][data-theme="light"] {
+:root[data-palette="colory"][data-theme="light"] {
   color-scheme: light;
   --ground: #ece5f8;
   --card: #faf7ff;
@@ -599,7 +599,7 @@
   --pop-4: #ffca28;
 }
 
-:root[data-palette="gaming/consoles/nintendo/colory"][data-theme="dark"] {
+:root[data-palette="colory"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #1b1132;
   --card: #291b47;
@@ -639,7 +639,7 @@
   --pop-4: #ffca28;
 }
 
-:root[data-palette="gaming/consoles/nintendo/advancey"][data-theme="light"] {
+:root[data-palette="advancey"][data-theme="light"] {
   color-scheme: light;
   --ground: #e3e4f2;
   --card: #f9f9fc;
@@ -679,7 +679,7 @@
   --pop-4: #232323;
 }
 
-:root[data-palette="gaming/consoles/nintendo/advancey"][data-theme="dark"] {
+:root[data-palette="advancey"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #141630;
   --card: #20233f;
@@ -719,7 +719,7 @@
   --pop-4: #232323;
 }
 
-:root[data-palette="gaming/consoles/nintendo/dissy"][data-theme="light"] {
+:root[data-palette="dissy"][data-theme="light"] {
   color-scheme: light;
   --ground: #eceff1;
   --card: #fdfdfd;
@@ -759,7 +759,7 @@
   --pop-4: #c0c4c8;
 }
 
-:root[data-palette="gaming/consoles/nintendo/dissy"][data-theme="dark"] {
+:root[data-palette="dissy"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #121416;
   --card: #1e2124;
@@ -799,7 +799,7 @@
   --pop-4: #c0c4c8;
 }
 
-:root[data-palette="gaming/consoles/nintendo/virby"][data-theme="light"] {
+:root[data-palette="virby"][data-theme="light"] {
   color-scheme: light;
   --ground: #efe8e8;
   --card: #faf5f5;
@@ -839,7 +839,7 @@
   --pop-4: #111111;
 }
 
-:root[data-palette="gaming/consoles/nintendo/virby"][data-theme="dark"] {
+:root[data-palette="virby"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #0a0000;
   --card: #160404;
@@ -879,7 +879,7 @@
   --pop-4: #111111;
 }
 
-:root[data-palette="gaming/consoles/nintendo/colortvgame"][data-theme="light"] {
+:root[data-palette="colortvgame"][data-theme="light"] {
   color-scheme: light;
   --card: #faf6ee;
   --detail: #c86a2a;
@@ -919,7 +919,7 @@
   --pop-4: #c8500f;
 }
 
-:root[data-palette="gaming/consoles/nintendo/colortvgame"][data-theme="dark"] {
+:root[data-palette="colortvgame"][data-theme="dark"] {
   color-scheme: dark;
   --card: #291b0f;
   --detail: #a85a20;
@@ -959,7 +959,7 @@
   --pop-4: #c8500f;
 }
 
-:root[data-palette="gaming/consoles/nintendo/famicom"][data-theme="light"] {
+:root[data-palette="famicom"][data-theme="light"] {
   color-scheme: light;
   --card: #fbfaf5;
   --detail: #b89b3c;
@@ -999,7 +999,7 @@
   --pop-4: #f5f0e1;
 }
 
-:root[data-palette="gaming/consoles/nintendo/famicom"][data-theme="dark"] {
+:root[data-palette="famicom"][data-theme="dark"] {
   color-scheme: dark;
   --card: #2a181b;
   --detail: #a8892e;
@@ -1039,7 +1039,7 @@
   --pop-4: #f5f0e1;
 }
 
-:root[data-palette="gaming/consoles/nintendo/switch2"][data-theme="light"] {
+:root[data-palette="switch2"][data-theme="light"] {
   color-scheme: light;
   --card: #f6f6f6;
   --detail: #8d8d8d;
@@ -1079,7 +1079,7 @@
   --pop-4: #e60012;
 }
 
-:root[data-palette="gaming/consoles/nintendo/switch2"][data-theme="dark"] {
+:root[data-palette="switch2"][data-theme="dark"] {
   color-scheme: dark;
   --card: #232323;
   --detail: #5e5e5e;
@@ -1119,7 +1119,7 @@
   --pop-4: #e60012;
 }
 
-:root[data-palette="gaming/consoles/nintendo/threeds"][data-theme="light"] {
+:root[data-palette="threeds"][data-theme="light"] {
   color-scheme: light;
   --card: #f8fbfc;
   --detail: #6e8a94;
@@ -1159,7 +1159,7 @@
   --pop-4: #8a9499;
 }
 
-:root[data-palette="gaming/consoles/nintendo/threeds"][data-theme="dark"] {
+:root[data-palette="threeds"][data-theme="dark"] {
   color-scheme: dark;
   --card: #1e262a;
   --detail: #55707a;
@@ -1199,7 +1199,7 @@
   --pop-4: #8a9499;
 }
 
-:root[data-palette="gaming/consoles/sega/mastery"][data-theme="light"] {
+:root[data-palette="mastery"][data-theme="light"] {
   color-scheme: light;
   --ground: #eceae7;
   --card: #f8f7f4;
@@ -1239,7 +1239,7 @@
   --pop-4: #c0c0c0;
 }
 
-:root[data-palette="gaming/consoles/sega/mastery"][data-theme="dark"] {
+:root[data-palette="mastery"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #131110;
   --card: #201c19;
@@ -1279,7 +1279,7 @@
   --pop-4: #c0c0c0;
 }
 
-:root[data-palette="gaming/consoles/sega/genny"][data-theme="light"] {
+:root[data-palette="genny"][data-theme="light"] {
   color-scheme: light;
   --ground: #e7e7e9;
   --card: #f7f7f8;
@@ -1319,7 +1319,7 @@
   --pop-4: #c9a227;
 }
 
-:root[data-palette="gaming/consoles/sega/genny"][data-theme="dark"] {
+:root[data-palette="genny"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #111113;
   --card: #1e1e21;
@@ -1359,7 +1359,7 @@
   --pop-4: #c9a227;
 }
 
-:root[data-palette="gaming/consoles/sega/geary"][data-theme="light"] {
+:root[data-palette="geary"][data-theme="light"] {
   color-scheme: light;
   --ground: #e4e9f1;
   --card: #f7f9fc;
@@ -1399,7 +1399,7 @@
   --pop-4: #f7c500;
 }
 
-:root[data-palette="gaming/consoles/sega/geary"][data-theme="dark"] {
+:root[data-palette="geary"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #0c1220;
   --card: #16202f;
@@ -1439,7 +1439,7 @@
   --pop-4: #f7c500;
 }
 
-:root[data-palette="gaming/consoles/sega/seedy"][data-theme="light"] {
+:root[data-palette="seedy"][data-theme="light"] {
   color-scheme: light;
   --ground: #e3e4e7;
   --card: #f6f6f7;
@@ -1479,7 +1479,7 @@
   --pop-4: #c0c0c0;
 }
 
-:root[data-palette="gaming/consoles/sega/seedy"][data-theme="dark"] {
+:root[data-palette="seedy"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #0f1013;
   --card: #1a1b1f;
@@ -1519,7 +1519,7 @@
   --pop-4: #c0c0c0;
 }
 
-:root[data-palette="gaming/consoles/sega/satty"][data-theme="light"] {
+:root[data-palette="satty"][data-theme="light"] {
   color-scheme: light;
   --ground: #e6e7ea;
   --card: #f7f7f9;
@@ -1559,7 +1559,7 @@
   --pop-4: #111111;
 }
 
-:root[data-palette="gaming/consoles/sega/satty"][data-theme="dark"] {
+:root[data-palette="satty"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #111216;
   --card: #1d1e24;
@@ -1599,7 +1599,7 @@
   --pop-4: #111111;
 }
 
-:root[data-palette="gaming/consoles/sega/dreamy"][data-theme="light"] {
+:root[data-palette="dreamy"][data-theme="light"] {
   color-scheme: light;
   --ground: #f2f0eb;
   --card: #ffffff;
@@ -1639,7 +1639,7 @@
   --pop-4: #f7c500;
 }
 
-:root[data-palette="gaming/consoles/sega/dreamy"][data-theme="dark"] {
+:root[data-palette="dreamy"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #161210;
   --card: #221d18;
@@ -1679,7 +1679,7 @@
   --pop-4: #f7c500;
 }
 
-:root[data-palette="gaming/consoles/sega/sg1000"][data-theme="light"] {
+:root[data-palette="sg1000"][data-theme="light"] {
   color-scheme: light;
   --card: #f7f7f4;
   --detail: #8a8a84;
@@ -1719,7 +1719,7 @@
   --pop-4: #f2c200;
 }
 
-:root[data-palette="gaming/consoles/sega/sg1000"][data-theme="dark"] {
+:root[data-palette="sg1000"][data-theme="dark"] {
   color-scheme: dark;
   --card: #232323;
   --detail: #6a6a6a;
@@ -1759,7 +1759,7 @@
   --pop-4: #f2c200;
 }
 
-:root[data-palette="gaming/consoles/sega/markiii"][data-theme="light"] {
+:root[data-palette="markiii"][data-theme="light"] {
   color-scheme: light;
   --card: #f7f7f4;
   --detail: #8a8a84;
@@ -1799,7 +1799,7 @@
   --pop-4: #1e50a2;
 }
 
-:root[data-palette="gaming/consoles/sega/markiii"][data-theme="dark"] {
+:root[data-palette="markiii"][data-theme="dark"] {
   color-scheme: dark;
   --card: #232323;
   --detail: #6a6a6a;
@@ -1839,7 +1839,7 @@
   --pop-4: #1e50a2;
 }
 
-:root[data-palette="gaming/consoles/sega/thirtytwox"][data-theme="light"] {
+:root[data-palette="thirtytwox"][data-theme="light"] {
   color-scheme: light;
   --card: #f6f6f6;
   --detail: #7a7a7a;
@@ -1879,7 +1879,7 @@
   --pop-4: #111111;
 }
 
-:root[data-palette="gaming/consoles/sega/thirtytwox"][data-theme="dark"] {
+:root[data-palette="thirtytwox"][data-theme="dark"] {
   color-scheme: dark;
   --card: #212121;
   --detail: #686868;
@@ -1919,7 +1919,7 @@
   --pop-4: #111111;
 }
 
-:root[data-palette="gaming/consoles/sega/nomad"][data-theme="light"] {
+:root[data-palette="nomad"][data-theme="light"] {
   color-scheme: light;
   --card: #f7f7f7;
   --detail: #6f6f6f;
@@ -1959,7 +1959,7 @@
   --pop-4: #c8c8c8;
 }
 
-:root[data-palette="gaming/consoles/sega/nomad"][data-theme="dark"] {
+:root[data-palette="nomad"][data-theme="dark"] {
   color-scheme: dark;
   --card: #222222;
   --detail: #666666;
@@ -1999,7 +1999,7 @@
   --pop-4: #c8c8c8;
 }
 
-:root[data-palette="gaming/consoles/sony/psx"][data-theme="light"] {
+:root[data-palette="psx"][data-theme="light"] {
   color-scheme: light;
   --ground: #e4e4e1;
   --card: #f6f6f3;
@@ -2039,7 +2039,7 @@
   --pop-4: #ed1e79;
 }
 
-:root[data-palette="gaming/consoles/sony/psx"][data-theme="dark"] {
+:root[data-palette="psx"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #151516;
   --card: #222223;
@@ -2079,7 +2079,7 @@
   --pop-4: #ed1e79;
 }
 
-:root[data-palette="gaming/consoles/sony/psx2"][data-theme="light"] {
+:root[data-palette="psx2"][data-theme="light"] {
   color-scheme: light;
   --ground: #e6ecf6;
   --card: #f8fafc;
@@ -2119,7 +2119,7 @@
   --pop-4: #111111;
 }
 
-:root[data-palette="gaming/consoles/sony/psx2"][data-theme="dark"] {
+:root[data-palette="psx2"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #060a13;
   --card: #0f1622;
@@ -2159,7 +2159,7 @@
   --pop-4: #111111;
 }
 
-:root[data-palette="gaming/consoles/sony/psx3"][data-theme="light"] {
+:root[data-palette="psx3"][data-theme="light"] {
   color-scheme: light;
   --ground: #e8e9eb;
   --card: #f8f8f9;
@@ -2199,7 +2199,7 @@
   --pop-4: #111111;
 }
 
-:root[data-palette="gaming/consoles/sony/psx3"][data-theme="dark"] {
+:root[data-palette="psx3"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #111214;
   --card: #1d1f22;
@@ -2239,7 +2239,7 @@
   --pop-4: #111111;
 }
 
-:root[data-palette="gaming/consoles/sony/psx4"][data-theme="light"] {
+:root[data-palette="psx4"][data-theme="light"] {
   color-scheme: light;
   --ground: #e4e9f5;
   --card: #f8fafd;
@@ -2279,7 +2279,7 @@
   --pop-4: #0070d1;
 }
 
-:root[data-palette="gaming/consoles/sony/psx4"][data-theme="dark"] {
+:root[data-palette="psx4"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #040a1c;
   --card: #0c1730;
@@ -2319,7 +2319,7 @@
   --pop-4: #0070d1;
 }
 
-:root[data-palette="gaming/consoles/sony/psx5"][data-theme="light"] {
+:root[data-palette="psx5"][data-theme="light"] {
   color-scheme: light;
   --ground: #eef0f2;
   --card: #ffffff;
@@ -2359,7 +2359,7 @@
   --pop-4: #111111;
 }
 
-:root[data-palette="gaming/consoles/sony/psx5"][data-theme="dark"] {
+:root[data-palette="psx5"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #0a0b0d;
   --card: #16181b;
@@ -2399,7 +2399,7 @@
   --pop-4: #111111;
 }
 
-:root[data-palette="gaming/consoles/sony/porty"][data-theme="light"] {
+:root[data-palette="porty"][data-theme="light"] {
   color-scheme: light;
   --ground: #e9eaec;
   --card: #f8f8f9;
@@ -2439,7 +2439,7 @@
   --pop-4: #e75480;
 }
 
-:root[data-palette="gaming/consoles/sony/porty"][data-theme="dark"] {
+:root[data-palette="porty"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #0f1012;
   --card: #1a1b1e;
@@ -2479,7 +2479,7 @@
   --pop-4: #e75480;
 }
 
-:root[data-palette="gaming/consoles/sony/vity"][data-theme="light"] {
+:root[data-palette="vity"][data-theme="light"] {
   color-scheme: light;
   --ground: #e5eef8;
   --card: #f8fbfe;
@@ -2519,7 +2519,7 @@
   --pop-4: #111111;
 }
 
-:root[data-palette="gaming/consoles/sony/vity"][data-theme="dark"] {
+:root[data-palette="vity"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #050a12;
   --card: #0e1723;
@@ -2559,7 +2559,7 @@
   --pop-4: #111111;
 }
 
-:root[data-palette="gaming/consoles/atari/woody"][data-theme="light"] {
+:root[data-palette="woody"][data-theme="light"] {
   color-scheme: light;
   --ground: #efe6da;
   --card: #faf5ec;
@@ -2599,7 +2599,7 @@
   --pop-4: #c1272d;
 }
 
-:root[data-palette="gaming/consoles/atari/woody"][data-theme="dark"] {
+:root[data-palette="woody"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #191009;
   --card: #261a10;
@@ -2639,7 +2639,7 @@
   --pop-4: #c1272d;
 }
 
-:root[data-palette="gaming/consoles/atari/fiftytwo"][data-theme="light"] {
+:root[data-palette="fiftytwo"][data-theme="light"] {
   color-scheme: light;
   --ground: #e8e8ea;
   --card: #f7f7f8;
@@ -2679,7 +2679,7 @@
   --pop-4: #e60012;
 }
 
-:root[data-palette="gaming/consoles/atari/fiftytwo"][data-theme="dark"] {
+:root[data-palette="fiftytwo"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #111113;
   --card: #1e1e21;
@@ -2719,7 +2719,7 @@
   --pop-4: #e60012;
 }
 
-:root[data-palette="gaming/consoles/atari/seventyeight"][data-theme="light"] {
+:root[data-palette="seventyeight"][data-theme="light"] {
   color-scheme: light;
   --ground: #e5e5e2;
   --card: #f6f6f3;
@@ -2759,7 +2759,7 @@
   --pop-4: #c0c4c8;
 }
 
-:root[data-palette="gaming/consoles/atari/seventyeight"][data-theme="dark"] {
+:root[data-palette="seventyeight"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #141415;
   --card: #212123;
@@ -2799,7 +2799,7 @@
   --pop-4: #c0c4c8;
 }
 
-:root[data-palette="gaming/consoles/atari/lynxy"][data-theme="light"] {
+:root[data-palette="lynxy"][data-theme="light"] {
   color-scheme: light;
   --ground: #e4e7ec;
   --card: #f7f8fa;
@@ -2839,7 +2839,7 @@
   --pop-4: #111111;
 }
 
-:root[data-palette="gaming/consoles/atari/lynxy"][data-theme="dark"] {
+:root[data-palette="lynxy"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #0c1016;
   --card: #161d27;
@@ -2879,7 +2879,7 @@
   --pop-4: #111111;
 }
 
-:root[data-palette="gaming/consoles/atari/jaggy"][data-theme="light"] {
+:root[data-palette="jaggy"][data-theme="light"] {
   color-scheme: light;
   --ground: #eae7e7;
   --card: #f8f6f6;
@@ -2919,7 +2919,7 @@
   --pop-4: #007a33;
 }
 
-:root[data-palette="gaming/consoles/atari/jaggy"][data-theme="dark"] {
+:root[data-palette="jaggy"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #130f11;
   --card: #201a1c;
@@ -2959,7 +2959,7 @@
   --pop-4: #007a33;
 }
 
-:root[data-palette="gaming/consoles/atari/pong"][data-theme="light"] {
+:root[data-palette="pong"][data-theme="light"] {
   color-scheme: light;
   --card: #f5f1e8;
   --detail: #7a5c38;
@@ -2999,7 +2999,7 @@
   --pop-4: #c8321e;
 }
 
-:root[data-palette="gaming/consoles/atari/pong"][data-theme="dark"] {
+:root[data-palette="pong"][data-theme="dark"] {
   color-scheme: dark;
   --card: #221a10;
   --detail: #6a5132;
@@ -3039,7 +3039,7 @@
   --pop-4: #c8321e;
 }
 
-:root[data-palette="gaming/consoles/atari/atarivcs"][data-theme="light"] {
+:root[data-palette="atarivcs"][data-theme="light"] {
   color-scheme: light;
   --card: #f7f4f0;
   --detail: #8a7a68;
@@ -3079,7 +3079,7 @@
   --pop-4: #e64a19;
 }
 
-:root[data-palette="gaming/consoles/atari/atarivcs"][data-theme="dark"] {
+:root[data-palette="atarivcs"][data-theme="dark"] {
   color-scheme: dark;
   --card: #241f1b;
   --detail: #6b5b4c;
@@ -3119,7 +3119,7 @@
   --pop-4: #e64a19;
 }
 
-:root[data-palette="gaming/consoles/microsoft/boxy"][data-theme="light"] {
+:root[data-palette="boxy"][data-theme="light"] {
   color-scheme: light;
   --ground: #e9f2e2;
   --card: #f8fbf4;
@@ -3159,7 +3159,7 @@
   --pop-4: #c0c4c8;
 }
 
-:root[data-palette="gaming/consoles/microsoft/boxy"][data-theme="dark"] {
+:root[data-palette="boxy"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #0c1208;
   --card: #16200f;
@@ -3199,7 +3199,7 @@
   --pop-4: #c0c4c8;
 }
 
-:root[data-palette="gaming/consoles/microsoft/threesixty"][data-theme="light"] {
+:root[data-palette="threesixty"][data-theme="light"] {
   color-scheme: light;
   --ground: #edf3e4;
   --card: #fdfffa;
@@ -3239,7 +3239,7 @@
   --pop-4: #111111;
 }
 
-:root[data-palette="gaming/consoles/microsoft/threesixty"][data-theme="dark"] {
+:root[data-palette="threesixty"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #0f120b;
   --card: #1a2013;
@@ -3279,7 +3279,7 @@
   --pop-4: #111111;
 }
 
-:root[data-palette="gaming/consoles/microsoft/xboxone"][data-theme="light"] {
+:root[data-palette="xboxone"][data-theme="light"] {
   color-scheme: light;
   --card: #f5f5f5;
   --detail: #6e6e6e;
@@ -3319,7 +3319,7 @@
   --pop-4: #00aeef;
 }
 
-:root[data-palette="gaming/consoles/microsoft/xboxone"][data-theme="dark"] {
+:root[data-palette="xboxone"][data-theme="dark"] {
   color-scheme: dark;
   --card: #222222;
   --detail: #5a5a5a;
@@ -3359,7 +3359,7 @@
   --pop-4: #00aeef;
 }
 
-:root[data-palette="gaming/consoles/microsoft/xboxseries"][data-theme="light"] {
+:root[data-palette="xboxseries"][data-theme="light"] {
   color-scheme: light;
   --card: #f7f7f7;
   --detail: #8a8a8a;
@@ -3399,7 +3399,7 @@
   --pop-4: #9bf00b;
 }
 
-:root[data-palette="gaming/consoles/microsoft/xboxseries"][data-theme="dark"] {
+:root[data-palette="xboxseries"][data-theme="dark"] {
   color-scheme: dark;
   --card: #202020;
   --detail: #5c5c5c;
@@ -3439,7 +3439,7 @@
   --pop-4: #9bf00b;
 }
 
-:root[data-palette="gaming/consoles/nec/turby"][data-theme="light"] {
+:root[data-palette="turby"][data-theme="light"] {
   color-scheme: light;
   --ground: #eee9e3;
   --card: #f9f6f1;
@@ -3479,7 +3479,7 @@
   --pop-4: #009944;
 }
 
-:root[data-palette="gaming/consoles/nec/turby"][data-theme="dark"] {
+:root[data-palette="turby"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #150e07;
   --card: #221709;
@@ -3519,7 +3519,7 @@
   --pop-4: #009944;
 }
 
-:root[data-palette="gaming/consoles/nec/supergrafx"][data-theme="light"] {
+:root[data-palette="supergrafx"][data-theme="light"] {
   color-scheme: light;
   --card: #f6f7f8;
   --detail: #6f7a88;
@@ -3559,7 +3559,7 @@
   --pop-4: #e07a2a;
 }
 
-:root[data-palette="gaming/consoles/nec/supergrafx"][data-theme="dark"] {
+:root[data-palette="supergrafx"][data-theme="dark"] {
   color-scheme: dark;
   --card: #1e2126;
   --detail: #5f6a76;
@@ -3599,7 +3599,7 @@
   --pop-4: #e07a2a;
 }
 
-:root[data-palette="gaming/consoles/nec/pcfx"][data-theme="light"] {
+:root[data-palette="pcfx"][data-theme="light"] {
   color-scheme: light;
   --card: #f6f6f4;
   --detail: #8a8a85;
@@ -3639,7 +3639,7 @@
   --pop-4: #c9c4b4;
 }
 
-:root[data-palette="gaming/consoles/nec/pcfx"][data-theme="dark"] {
+:root[data-palette="pcfx"][data-theme="dark"] {
   color-scheme: dark;
   --card: #252525;
   --detail: #6b6b66;
@@ -3679,7 +3679,7 @@
   --pop-4: #c9c4b4;
 }
 
-:root[data-palette="gaming/consoles/nec/turboexpress"][data-theme="light"] {
+:root[data-palette="turboexpress"][data-theme="light"] {
   color-scheme: light;
   --card: #f7f7f5;
   --detail: #5f7a5f;
@@ -3719,7 +3719,7 @@
   --pop-4: #333333;
 }
 
-:root[data-palette="gaming/consoles/nec/turboexpress"][data-theme="dark"] {
+:root[data-palette="turboexpress"][data-theme="dark"] {
   color-scheme: dark;
   --card: #222221;
   --detail: #4f6a4f;
@@ -3759,7 +3759,7 @@
   --pop-4: #333333;
 }
 
-:root[data-palette="gaming/consoles/amstrad/gx4000"][data-theme="light"] {
+:root[data-palette="gx4000"][data-theme="light"] {
   color-scheme: light;
   --card: #f8f8f6;
   --detail: #8f8f8a;
@@ -3799,7 +3799,7 @@
   --pop-4: #d9d9d4;
 }
 
-:root[data-palette="gaming/consoles/amstrad/gx4000"][data-theme="dark"] {
+:root[data-palette="gx4000"][data-theme="dark"] {
   color-scheme: dark;
   --card: #262626;
   --detail: #6e6e6a;
@@ -3839,7 +3839,7 @@
   --pop-4: #d9d9d4;
 }
 
-:root[data-palette="gaming/consoles/analogue/analoguepocket"][data-theme="light"] {
+:root[data-palette="analoguepocket"][data-theme="light"] {
   color-scheme: light;
   --card: #f8f8f8;
   --detail: #707070;
@@ -3879,7 +3879,7 @@
   --pop-4: #5a5a5a;
 }
 
-:root[data-palette="gaming/consoles/analogue/analoguepocket"][data-theme="dark"] {
+:root[data-palette="analoguepocket"][data-theme="dark"] {
   color-scheme: dark;
   --card: #222222;
   --detail: #666666;
@@ -3919,7 +3919,7 @@
   --pop-4: #5a5a5a;
 }
 
-:root[data-palette="gaming/consoles/apf/apfm1000"][data-theme="light"] {
+:root[data-palette="apfm1000"][data-theme="light"] {
   color-scheme: light;
   --card: #f4f1e8;
   --detail: #7a5c30;
@@ -3959,7 +3959,7 @@
   --pop-4: #c8321e;
 }
 
-:root[data-palette="gaming/consoles/apf/apfm1000"][data-theme="dark"] {
+:root[data-palette="apfm1000"][data-theme="dark"] {
   color-scheme: dark;
   --card: #201b13;
   --detail: #6a522c;
@@ -3999,7 +3999,7 @@
   --pop-4: #c8321e;
 }
 
-:root[data-palette="gaming/consoles/asus/rogally"][data-theme="light"] {
+:root[data-palette="rogally"][data-theme="light"] {
   color-scheme: light;
   --card: #f8f8f8;
   --detail: #717171;
@@ -4039,7 +4039,7 @@
   --pop-4: #00d5e9;
 }
 
-:root[data-palette="gaming/consoles/asus/rogally"][data-theme="dark"] {
+:root[data-palette="rogally"][data-theme="dark"] {
   color-scheme: dark;
   --card: #232323;
   --detail: #676767;
@@ -4079,7 +4079,7 @@
   --pop-4: #00d5e9;
 }
 
-:root[data-palette="gaming/consoles/bally/astrocade"][data-theme="light"] {
+:root[data-palette="astrocade"][data-theme="light"] {
   color-scheme: light;
   --card: #f4f1ea;
   --detail: #8a6f3f;
@@ -4119,7 +4119,7 @@
   --pop-4: #4a4238;
 }
 
-:root[data-palette="gaming/consoles/bally/astrocade"][data-theme="dark"] {
+:root[data-palette="astrocade"][data-theme="dark"] {
   color-scheme: dark;
   --card: #201b14;
   --detail: #6a5732;
@@ -4159,7 +4159,7 @@
   --pop-4: #4a4238;
 }
 
-:root[data-palette="gaming/consoles/bandai/swanny"][data-theme="light"] {
+:root[data-palette="swanny"][data-theme="light"] {
   color-scheme: light;
   --ground: #edf1f5;
   --card: #fcfdfe;
@@ -4199,7 +4199,7 @@
   --pop-4: #111111;
 }
 
-:root[data-palette="gaming/consoles/bandai/swanny"][data-theme="dark"] {
+:root[data-palette="swanny"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #10151c;
   --card: #1b222c;
@@ -4239,7 +4239,7 @@
   --pop-4: #111111;
 }
 
-:root[data-palette="gaming/consoles/blaze/evercade"][data-theme="light"] {
+:root[data-palette="evercade"][data-theme="light"] {
   color-scheme: light;
   --card: #faf7f5;
   --detail: #8a7f78;
@@ -4279,7 +4279,7 @@
   --pop-4: #00b5a5;
 }
 
-:root[data-palette="gaming/consoles/blaze/evercade"][data-theme="dark"] {
+:root[data-palette="evercade"][data-theme="dark"] {
   color-scheme: dark;
   --card: #252120;
   --detail: #6f6864;
@@ -4319,7 +4319,7 @@
   --pop-4: #00b5a5;
 }
 
-:root[data-palette="gaming/consoles/coleco/colecy"][data-theme="light"] {
+:root[data-palette="colecy"][data-theme="light"] {
   color-scheme: light;
   --ground: #e7e8ea;
   --card: #f7f7f8;
@@ -4359,7 +4359,7 @@
   --pop-4: #0068b7;
 }
 
-:root[data-palette="gaming/consoles/coleco/colecy"][data-theme="dark"] {
+:root[data-palette="colecy"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #101113;
   --card: #1c1d20;
@@ -4399,7 +4399,7 @@
   --pop-4: #0068b7;
 }
 
-:root[data-palette="gaming/consoles/coleco/telstar"][data-theme="light"] {
+:root[data-palette="telstar"][data-theme="light"] {
   color-scheme: light;
   --card: #f7f5ef;
   --detail: #8a6f45;
@@ -4439,7 +4439,7 @@
   --pop-4: #d42b1e;
 }
 
-:root[data-palette="gaming/consoles/coleco/telstar"][data-theme="dark"] {
+:root[data-palette="telstar"][data-theme="dark"] {
   color-scheme: dark;
   --card: #241e16;
   --detail: #6a5a3a;
@@ -4479,7 +4479,7 @@
   --pop-4: #d42b1e;
 }
 
-:root[data-palette="gaming/consoles/commodore/maxmachine"][data-theme="light"] {
+:root[data-palette="maxmachine"][data-theme="light"] {
   color-scheme: light;
   --card: #f5f5f3;
   --detail: #8a8a86;
@@ -4519,7 +4519,7 @@
   --pop-4: #2a4ad4;
 }
 
-:root[data-palette="gaming/consoles/commodore/maxmachine"][data-theme="dark"] {
+:root[data-palette="maxmachine"][data-theme="dark"] {
   color-scheme: dark;
   --card: #222222;
   --detail: #6a6a6a;
@@ -4559,7 +4559,7 @@
   --pop-4: #2a4ad4;
 }
 
-:root[data-palette="gaming/consoles/commodore/c64gs"][data-theme="light"] {
+:root[data-palette="c64gs"][data-theme="light"] {
   color-scheme: light;
   --card: #efe9d6;
   --detail: #7a7057;
@@ -4599,7 +4599,7 @@
   --pop-4: #d8cdb0;
 }
 
-:root[data-palette="gaming/consoles/commodore/c64gs"][data-theme="dark"] {
+:root[data-palette="c64gs"][data-theme="dark"] {
   color-scheme: dark;
   --card: #24231e;
   --detail: #6a6350;
@@ -4639,7 +4639,7 @@
   --pop-4: #d8cdb0;
 }
 
-:root[data-palette="gaming/consoles/commodore/cd32"][data-theme="light"] {
+:root[data-palette="cd32"][data-theme="light"] {
   color-scheme: light;
   --card: #f7f5f3;
   --detail: #8a847e;
@@ -4679,7 +4679,7 @@
   --pop-4: #2fae5f;
 }
 
-:root[data-palette="gaming/consoles/commodore/cd32"][data-theme="dark"] {
+:root[data-palette="cd32"][data-theme="dark"] {
   color-scheme: dark;
   --card: #211f1e;
   --detail: #69635d;
@@ -4719,7 +4719,7 @@
   --pop-4: #2fae5f;
 }
 
-:root[data-palette="gaming/consoles/emerson/arcadia"][data-theme="light"] {
+:root[data-palette="arcadia"][data-theme="light"] {
   color-scheme: light;
   --card: #f5f2ea;
   --detail: #7a5c30;
@@ -4759,7 +4759,7 @@
   --pop-4: #f2c200;
 }
 
-:root[data-palette="gaming/consoles/emerson/arcadia"][data-theme="dark"] {
+:root[data-palette="arcadia"][data-theme="dark"] {
   color-scheme: dark;
   --card: #201b14;
   --detail: #6a522c;
@@ -4799,7 +4799,7 @@
   --pop-4: #f2c200;
 }
 
-:root[data-palette="gaming/consoles/epoch/tvtennis"][data-theme="light"] {
+:root[data-palette="tvtennis"][data-theme="light"] {
   color-scheme: light;
   --card: #f5f5f3;
   --detail: #8a8a86;
@@ -4839,7 +4839,7 @@
   --pop-4: #d42b1e;
 }
 
-:root[data-palette="gaming/consoles/epoch/tvtennis"][data-theme="dark"] {
+:root[data-palette="tvtennis"][data-theme="dark"] {
   color-scheme: dark;
   --card: #232323;
   --detail: #6a6a6a;
@@ -4879,7 +4879,7 @@
   --pop-4: #d42b1e;
 }
 
-:root[data-palette="gaming/consoles/epoch/cassettevision"][data-theme="light"] {
+:root[data-palette="cassettevision"][data-theme="light"] {
   color-scheme: light;
   --card: #f4f4f2;
   --detail: #8a8a84;
@@ -4919,7 +4919,7 @@
   --pop-4: #2ab8c8;
 }
 
-:root[data-palette="gaming/consoles/epoch/cassettevision"][data-theme="dark"] {
+:root[data-palette="cassettevision"][data-theme="dark"] {
   color-scheme: dark;
   --card: #222222;
   --detail: #6a6a6a;
@@ -4959,7 +4959,7 @@
   --pop-4: #2ab8c8;
 }
 
-:root[data-palette="gaming/consoles/epoch/supercassettevision"][data-theme="light"] {
+:root[data-palette="supercassettevision"][data-theme="light"] {
   color-scheme: light;
   --card: #f5f5f3;
   --detail: #8a8a86;
@@ -4999,7 +4999,7 @@
   --pop-4: #2a5ad4;
 }
 
-:root[data-palette="gaming/consoles/epoch/supercassettevision"][data-theme="dark"] {
+:root[data-palette="supercassettevision"][data-theme="dark"] {
   color-scheme: dark;
   --card: #222222;
   --detail: #6a6a6a;
@@ -5039,7 +5039,7 @@
   --pop-4: #2a5ad4;
 }
 
-:root[data-palette="gaming/consoles/fairchild/channelf"][data-theme="light"] {
+:root[data-palette="channelf"][data-theme="light"] {
   color-scheme: light;
   --card: #f3efe4;
   --detail: #7a5c2e;
@@ -5079,7 +5079,7 @@
   --pop-4: #e8641e;
 }
 
-:root[data-palette="gaming/consoles/fairchild/channelf"][data-theme="dark"] {
+:root[data-palette="channelf"][data-theme="dark"] {
   color-scheme: dark;
   --card: #211b10;
   --detail: #6a522c;
@@ -5119,7 +5119,7 @@
   --pop-4: #e8641e;
 }
 
-:root[data-palette="gaming/consoles/gamepark/gp32"][data-theme="light"] {
+:root[data-palette="gp32"][data-theme="light"] {
   color-scheme: light;
   --card: #f8f9f9;
   --detail: #5f7d8c;
@@ -5159,7 +5159,7 @@
   --pop-4: #6e7478;
 }
 
-:root[data-palette="gaming/consoles/gamepark/gp32"][data-theme="dark"] {
+:root[data-palette="gp32"][data-theme="dark"] {
   color-scheme: dark;
   --card: #212629;
   --detail: #4d6a78;
@@ -5199,7 +5199,7 @@
   --pop-4: #6e7478;
 }
 
-:root[data-palette="gaming/consoles/gamepark-holdings/gp2x"][data-theme="light"] {
+:root[data-palette="gp2x"][data-theme="light"] {
   color-scheme: light;
   --card: #f7f8f8;
   --detail: #5a6e7a;
@@ -5239,7 +5239,7 @@
   --pop-4: #8a9094;
 }
 
-:root[data-palette="gaming/consoles/gamepark-holdings/gp2x"][data-theme="dark"] {
+:root[data-palette="gp2x"][data-theme="dark"] {
   color-scheme: dark;
   --card: #202529;
   --detail: #4a606c;
@@ -5279,7 +5279,7 @@
   --pop-4: #8a9094;
 }
 
-:root[data-palette="gaming/consoles/gce/vectrex"][data-theme="light"] {
+:root[data-palette="vectrex"][data-theme="light"] {
   color-scheme: light;
   --card: #f6f6f4;
   --detail: #8a8a86;
@@ -5319,7 +5319,7 @@
   --pop-4: #2a5ad4;
 }
 
-:root[data-palette="gaming/consoles/gce/vectrex"][data-theme="dark"] {
+:root[data-palette="vectrex"][data-theme="dark"] {
   color-scheme: dark;
   --card: #1e1e1e;
   --detail: #666666;
@@ -5359,7 +5359,7 @@
   --pop-4: #2a5ad4;
 }
 
-:root[data-palette="gaming/consoles/lenovo/legiongo"][data-theme="light"] {
+:root[data-palette="legiongo"][data-theme="light"] {
   color-scheme: light;
   --card: #f7f7f7;
   --detail: #6e6e6e;
@@ -5399,7 +5399,7 @@
   --pop-4: #00d5e9;
 }
 
-:root[data-palette="gaming/consoles/lenovo/legiongo"][data-theme="dark"] {
+:root[data-palette="legiongo"][data-theme="dark"] {
   color-scheme: dark;
   --card: #222222;
   --detail: #666666;
@@ -5439,7 +5439,7 @@
   --pop-4: #00d5e9;
 }
 
-:root[data-palette="gaming/consoles/logitech/gcloud"][data-theme="light"] {
+:root[data-palette="gcloud"][data-theme="light"] {
   color-scheme: light;
   --card: #f9faf8;
   --detail: #7a8078;
@@ -5479,7 +5479,7 @@
   --pop-4: #00a9ce;
 }
 
-:root[data-palette="gaming/consoles/logitech/gcloud"][data-theme="dark"] {
+:root[data-palette="gcloud"][data-theme="dark"] {
   color-scheme: dark;
   --card: #222422;
   --detail: #666b64;
@@ -5519,7 +5519,7 @@
   --pop-4: #00a9ce;
 }
 
-:root[data-palette="gaming/consoles/magnavox/odyssey"][data-theme="light"] {
+:root[data-palette="odyssey"][data-theme="light"] {
   color-scheme: light;
   --card: #f7f4ec;
   --detail: #8a6f4d;
@@ -5559,7 +5559,7 @@
   --pop-4: #8a5a33;
 }
 
-:root[data-palette="gaming/consoles/magnavox/odyssey"][data-theme="dark"] {
+:root[data-palette="odyssey"][data-theme="dark"] {
   color-scheme: dark;
   --card: #221c16;
   --detail: #6a5a44;
@@ -5599,7 +5599,7 @@
   --pop-4: #8a5a33;
 }
 
-:root[data-palette="gaming/consoles/magnavox/odyssey2"][data-theme="light"] {
+:root[data-palette="odyssey2"][data-theme="light"] {
   color-scheme: light;
   --card: #f4f4f2;
   --detail: #8a8a84;
@@ -5639,7 +5639,7 @@
   --pop-4: #111111;
 }
 
-:root[data-palette="gaming/consoles/magnavox/odyssey2"][data-theme="dark"] {
+:root[data-palette="odyssey2"][data-theme="dark"] {
   color-scheme: dark;
   --card: #222222;
   --detail: #6a6a6a;
@@ -5679,7 +5679,7 @@
   --pop-4: #111111;
 }
 
-:root[data-palette="gaming/consoles/mattel/intelly"][data-theme="light"] {
+:root[data-palette="intelly"][data-theme="light"] {
   color-scheme: light;
   --ground: #f0e9db;
   --card: #faf6ec;
@@ -5719,7 +5719,7 @@
   --pop-4: #111111;
 }
 
-:root[data-palette="gaming/consoles/mattel/intelly"][data-theme="dark"] {
+:root[data-palette="intelly"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #191307;
   --card: #261d0e;
@@ -5759,7 +5759,7 @@
   --pop-4: #111111;
 }
 
-:root[data-palette="gaming/consoles/msi/msiclaw"][data-theme="light"] {
+:root[data-palette="msiclaw"][data-theme="light"] {
   color-scheme: light;
   --card: #f7f8f9;
   --detail: #6f7478;
@@ -5799,7 +5799,7 @@
   --pop-4: #8a8f93;
 }
 
-:root[data-palette="gaming/consoles/msi/msiclaw"][data-theme="dark"] {
+:root[data-palette="msiclaw"][data-theme="dark"] {
   color-scheme: dark;
   --card: #212529;
   --detail: #666b6f;
@@ -5839,7 +5839,7 @@
   --pop-4: #8a8f93;
 }
 
-:root[data-palette="gaming/consoles/openpandora/pandora"][data-theme="light"] {
+:root[data-palette="pandora"][data-theme="light"] {
   color-scheme: light;
   --card: #f7f7f7;
   --detail: #6e6e6e;
@@ -5879,7 +5879,7 @@
   --pop-4: #333333;
 }
 
-:root[data-palette="gaming/consoles/openpandora/pandora"][data-theme="dark"] {
+:root[data-palette="pandora"][data-theme="dark"] {
   color-scheme: dark;
   --card: #212121;
   --detail: #656565;
@@ -5919,7 +5919,7 @@
   --pop-4: #333333;
 }
 
-:root[data-palette="gaming/consoles/ouya/ouya"][data-theme="light"] {
+:root[data-palette="ouya"][data-theme="light"] {
   color-scheme: light;
   --card: #f6f6f6;
   --detail: #9a9a98;
@@ -5959,7 +5959,7 @@
   --pop-4: #ed1c24;
 }
 
-:root[data-palette="gaming/consoles/ouya/ouya"][data-theme="dark"] {
+:root[data-palette="ouya"][data-theme="dark"] {
   color-scheme: dark;
   --card: #242424;
   --detail: #6e6e6c;
@@ -5999,7 +5999,7 @@
   --pop-4: #ed1c24;
 }
 
-:root[data-palette="gaming/consoles/panasonic/threedo"][data-theme="light"] {
+:root[data-palette="threedo"][data-theme="light"] {
   color-scheme: light;
   --card: #f7f5f2;
   --detail: #8a8378;
@@ -6039,7 +6039,7 @@
   --pop-4: #2fae5f;
 }
 
-:root[data-palette="gaming/consoles/panasonic/threedo"][data-theme="dark"] {
+:root[data-palette="threedo"][data-theme="dark"] {
   color-scheme: dark;
   --card: #221f1e;
   --detail: #6a645d;
@@ -6079,7 +6079,7 @@
   --pop-4: #2fae5f;
 }
 
-:root[data-palette="gaming/consoles/panic/playdate"][data-theme="light"] {
+:root[data-palette="playdate"][data-theme="light"] {
   color-scheme: light;
   --card: #fdfaf0;
   --detail: #8a7f4f;
@@ -6119,7 +6119,7 @@
   --pop-4: #8a8570;
 }
 
-:root[data-palette="gaming/consoles/panic/playdate"][data-theme="dark"] {
+:root[data-palette="playdate"][data-theme="dark"] {
   color-scheme: dark;
   --card: #26231a;
   --detail: #6e6845;
@@ -6159,7 +6159,7 @@
   --pop-4: #8a8570;
 }
 
-:root[data-palette="gaming/consoles/philips/cdi"][data-theme="light"] {
+:root[data-palette="cdi"][data-theme="light"] {
   color-scheme: light;
   --card: #f5f6f7;
   --detail: #7a7f85;
@@ -6199,7 +6199,7 @@
   --pop-4: #b9bcbf;
 }
 
-:root[data-palette="gaming/consoles/philips/cdi"][data-theme="dark"] {
+:root[data-palette="cdi"][data-theme="dark"] {
   color-scheme: dark;
   --card: #212426;
   --detail: #666c72;
@@ -6239,7 +6239,7 @@
   --pop-4: #b9bcbf;
 }
 
-:root[data-palette="gaming/consoles/pioneer/laseractive"][data-theme="light"] {
+:root[data-palette="laseractive"][data-theme="light"] {
   color-scheme: light;
   --card: #f5f5f6;
   --detail: #7b7f83;
@@ -6279,7 +6279,7 @@
   --pop-4: #3a3d40;
 }
 
-:root[data-palette="gaming/consoles/pioneer/laseractive"][data-theme="dark"] {
+:root[data-palette="laseractive"][data-theme="dark"] {
   color-scheme: dark;
   --card: #202122;
   --detail: #676c70;
@@ -6319,7 +6319,7 @@
   --pop-4: #3a3d40;
 }
 
-:root[data-palette="gaming/consoles/razer/razeredge"][data-theme="light"] {
+:root[data-palette="razeredge"][data-theme="light"] {
   color-scheme: light;
   --card: #f7f8f7;
   --detail: #5f7a5f;
@@ -6359,7 +6359,7 @@
   --pop-4: #ffffff;
 }
 
-:root[data-palette="gaming/consoles/razer/razeredge"][data-theme="dark"] {
+:root[data-palette="razeredge"][data-theme="dark"] {
   color-scheme: dark;
   --card: #222322;
   --detail: #4f6a4f;
@@ -6399,7 +6399,7 @@
   --pop-4: #ffffff;
 }
 
-:root[data-palette="gaming/consoles/rca/studio2"][data-theme="light"] {
+:root[data-palette="studio2"][data-theme="light"] {
   color-scheme: light;
   --card: #f5f1e6;
   --detail: #9a7b3f;
@@ -6439,7 +6439,7 @@
   --pop-4: #c8321e;
 }
 
-:root[data-palette="gaming/consoles/rca/studio2"][data-theme="dark"] {
+:root[data-palette="studio2"][data-theme="dark"] {
   color-scheme: dark;
   --card: #231e14;
   --detail: #8a6f35;
@@ -6479,7 +6479,7 @@
   --pop-4: #c8321e;
 }
 
-:root[data-palette="gaming/consoles/snk/neoy"][data-theme="light"] {
+:root[data-palette="neoy"][data-theme="light"] {
   color-scheme: light;
   --ground: #e9e7e3;
   --card: #f8f7f4;
@@ -6519,7 +6519,7 @@
   --pop-4: #111111;
 }
 
-:root[data-palette="gaming/consoles/snk/neoy"][data-theme="dark"] {
+:root[data-palette="neoy"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #121110;
   --card: #1f1e1c;
@@ -6559,7 +6559,7 @@
   --pop-4: #111111;
 }
 
-:root[data-palette="gaming/consoles/snk/neogeopocket"][data-theme="light"] {
+:root[data-palette="neogeopocket"][data-theme="light"] {
   color-scheme: light;
   --card: #f7f8f9;
   --detail: #5b6b7a;
@@ -6599,7 +6599,7 @@
   --pop-4: #e60012;
 }
 
-:root[data-palette="gaming/consoles/snk/neogeopocket"][data-theme="dark"] {
+:root[data-palette="neogeopocket"][data-theme="dark"] {
   color-scheme: dark;
   --card: #21262b;
   --detail: #4d5f6e;
@@ -6639,7 +6639,7 @@
   --pop-4: #e60012;
 }
 
-:root[data-palette="gaming/consoles/tiger/gamecom"][data-theme="light"] {
+:root[data-palette="gamecom"][data-theme="light"] {
   color-scheme: light;
   --card: #f8f8f8;
   --detail: #707070;
@@ -6679,7 +6679,7 @@
   --pop-4: #f2f2f2;
 }
 
-:root[data-palette="gaming/consoles/tiger/gamecom"][data-theme="dark"] {
+:root[data-palette="gamecom"][data-theme="dark"] {
   color-scheme: dark;
   --card: #222222;
   --detail: #666666;
@@ -6719,7 +6719,7 @@
   --pop-4: #f2f2f2;
 }
 
-:root[data-palette="gaming/consoles/valve/steamdeck"][data-theme="light"] {
+:root[data-palette="steamdeck"][data-theme="light"] {
   color-scheme: light;
   --card: #f7f8f9;
   --detail: #5c6e7c;
@@ -6759,7 +6759,7 @@
   --pop-4: #6e7478;
 }
 
-:root[data-palette="gaming/consoles/valve/steamdeck"][data-theme="dark"] {
+:root[data-palette="steamdeck"][data-theme="dark"] {
   color-scheme: dark;
   --card: #1f242a;
   --detail: #4c5f6d;
@@ -6799,7 +6799,7 @@
   --pop-4: #6e7478;
 }
 
-:root[data-palette="gaming/consoles/vtech/creativision"][data-theme="light"] {
+:root[data-palette="creativision"][data-theme="light"] {
   color-scheme: light;
   --card: #f5f5f3;
   --detail: #8a8a86;
@@ -6839,7 +6839,7 @@
   --pop-4: #2a5ad4;
 }
 
-:root[data-palette="gaming/consoles/vtech/creativision"][data-theme="dark"] {
+:root[data-palette="creativision"][data-theme="dark"] {
   color-scheme: dark;
   --card: #202020;
   --detail: #686868;
@@ -6879,7 +6879,7 @@
   --pop-4: #2a5ad4;
 }
 
-:root[data-palette="gaming/consoles/watara/supervision"][data-theme="light"] {
+:root[data-palette="supervision"][data-theme="light"] {
   color-scheme: light;
   --card: #f6f6f3;
   --detail: #7a7a72;
@@ -6919,7 +6919,7 @@
   --pop-4: #cfcfc8;
 }
 
-:root[data-palette="gaming/consoles/watara/supervision"][data-theme="dark"] {
+:root[data-palette="supervision"][data-theme="dark"] {
   color-scheme: dark;
   --card: #232322;
   --detail: #66665e;
@@ -6959,1127 +6959,7 @@
   --pop-4: #cfcfc8;
 }
 
-:root[data-palette="gaming/computers/c64"][data-theme="light"] {
-  color-scheme: light;
-  --ink: #191919;
-  --ink-2: #4c4c4c;
-  --ink-3: #7d7d7d;
-  --on-ink: #fff;
-  --ink-hover: #333333;
-  --switch-off-bg: #c9c9c4;
-  --side-ink: #edede9;
-  --side-strong: #fff;
-  --side-dim: #9c9c9c;
-  --ground: #e6dfd3;
-  --card: #f4efe6;
-  --panel: #d8cfbf;
-  --line: #c4b9a4;
-  --line-2: #a89a7e;
-  --sidebar: #2e2118;
-  --sidebar-2: #453527;
-  --sidebar-text: #c9b8a3;
-  --track: #d2c8b4;
-  --side-line: #54402c;
-  --detail: #9b8e7d;
-  --red: #e42d2c;
-  --red-dark: #bc2322;
-  --red-soft: #fbeae9;
-  --amber: #8a5f00;
-  --amber-bg: #f8edd3;
-  --amber-line: #c99b2e;
-  --green: #1d7a38;
-  --green-dark: #155c2a;
-  --green-bg: #e3f0e6;
-  --info: #175cd3;
-  --info-bg: #e8effc;
-  --info-line: #84adff;
-  --pop-1: #9b8e7d;
-  --pop-2: #4a3226;
-  --pop-3: #d97b29;
-  --pop-4: #483aaa;
-}
-
-:root[data-palette="gaming/computers/c64"][data-theme="dark"] {
-  color-scheme: dark;
-  --ink: #f0f0ec;
-  --ink-2: #adadad;
-  --ink-3: #7d7d7d;
-  --ink-hover: #d8d8d2;
-  --switch-off-bg: #454545;
-  --side-ink: #edede9;
-  --side-strong: #fff;
-  --side-dim: #8a8a8a;
-  --ground: #1d1712;
-  --card: #2a221a;
-  --panel: #33291f;
-  --line: #453a2c;
-  --line-2: #5a4c38;
-  --sidebar: #120d09;
-  --sidebar-2: #241a12;
-  --sidebar-text: #a89478;
-  --track: #3a2f22;
-  --side-line: #33291d;
-  --detail: #6b5f4e;
-  --on-ink: #1d1712;
-  --red: #f0524f;
-  --red-dark: #d63a38;
-  --red-soft: #3d2322;
-  --amber: #d2a24a;
-  --amber-bg: #3a2f14;
-  --amber-line: #8a6d2a;
-  --green: #4caf6a;
-  --green-dark: #3a8a52;
-  --green-bg: #1e3324;
-  --info: #84adff;
-  --info-bg: #14273f;
-  --info-line: #2e5aa8;
-  --pop-1: #9b8e7d;
-  --pop-2: #4a3226;
-  --pop-3: #d97b29;
-  --pop-4: #483aaa;
-}
-
-:root[data-palette="gaming/computers/zxspectrum"][data-theme="light"] {
-  color-scheme: light;
-  --ink: #191919;
-  --ink-2: #4c4c4c;
-  --ink-3: #7d7d7d;
-  --on-ink: #fff;
-  --ink-hover: #333333;
-  --switch-off-bg: #c9c9c4;
-  --side-ink: #edede9;
-  --side-strong: #fff;
-  --side-dim: #9c9c9c;
-  --ground: #e8e8e8;
-  --card: #f5f5f5;
-  --panel: #dcdcdc;
-  --line: #c6c6c6;
-  --line-2: #a8a8a8;
-  --sidebar: #141414;
-  --sidebar-2: #262626;
-  --sidebar-text: #b5b5b5;
-  --track: #d0d0d0;
-  --side-line: #333333;
-  --detail: #7d7d7d;
-  --red: #e42d2c;
-  --red-dark: #bc2322;
-  --red-soft: #fbeae9;
-  --amber: #8a5f00;
-  --amber-bg: #f8edd3;
-  --amber-line: #c99b2e;
-  --green: #1d7a38;
-  --green-dark: #155c2a;
-  --green-bg: #e3f0e6;
-  --info: #175cd3;
-  --info-bg: #e8effc;
-  --info-line: #84adff;
-  --pop-1: #d70000;
-  --pop-2: #d7d700;
-  --pop-3: #00d700;
-  --pop-4: #0000d7;
-}
-
-:root[data-palette="gaming/computers/zxspectrum"][data-theme="dark"] {
-  color-scheme: dark;
-  --ink: #f0f0ec;
-  --ink-2: #adadad;
-  --ink-3: #7d7d7d;
-  --ink-hover: #d8d8d2;
-  --switch-off-bg: #454545;
-  --side-ink: #edede9;
-  --side-strong: #fff;
-  --side-dim: #8a8a8a;
-  --ground: #101010;
-  --card: #1e1e1e;
-  --panel: #262626;
-  --line: #383838;
-  --line-2: #4a4a4a;
-  --sidebar: #050505;
-  --sidebar-2: #1a1a1a;
-  --sidebar-text: #9c9c9c;
-  --track: #2c2c2c;
-  --side-line: #2a2a2a;
-  --detail: #666666;
-  --on-ink: #101010;
-  --red: #f0524f;
-  --red-dark: #d63a38;
-  --red-soft: #3d2322;
-  --amber: #d2a24a;
-  --amber-bg: #3a2f14;
-  --amber-line: #8a6d2a;
-  --green: #4caf6a;
-  --green-dark: #3a8a52;
-  --green-bg: #1e3324;
-  --info: #84adff;
-  --info-bg: #14273f;
-  --info-line: #2e5aa8;
-  --pop-1: #d70000;
-  --pop-2: #d7d700;
-  --pop-3: #00d700;
-  --pop-4: #0000d7;
-}
-
-:root[data-palette="gaming/computers/amiga"][data-theme="light"] {
-  color-scheme: light;
-  --ink: #191919;
-  --ink-2: #4c4c4c;
-  --ink-3: #7d7d7d;
-  --on-ink: #fff;
-  --ink-hover: #333333;
-  --switch-off-bg: #c9c9c4;
-  --side-ink: #edede9;
-  --side-strong: #fff;
-  --side-dim: #9c9c9c;
-  --ground: #e9e4d8;
-  --card: #f7f3ea;
-  --panel: #d9d2c0;
-  --line: #c6bda6;
-  --line-2: #a89e84;
-  --sidebar: #2b2b2b;
-  --sidebar-2: #3d3d3d;
-  --sidebar-text: #b8b8b8;
-  --track: #d2ccba;
-  --side-line: #4a4a4a;
-  --detail: #b8b0a0;
-  --red: #e42d2c;
-  --red-dark: #bc2322;
-  --red-soft: #fbeae9;
-  --amber: #8a5f00;
-  --amber-bg: #f8edd3;
-  --amber-line: #c99b2e;
-  --green: #1d7a38;
-  --green-dark: #155c2a;
-  --green-bg: #e3f0e6;
-  --info: #175cd3;
-  --info-bg: #e8effc;
-  --info-line: #84adff;
-  --pop-1: #d8d2c4;
-  --pop-2: #e30613;
-  --pop-3: #0057a8;
-  --pop-4: #8a8a8a;
-}
-
-:root[data-palette="gaming/computers/amiga"][data-theme="dark"] {
-  color-scheme: dark;
-  --ink: #f0f0ec;
-  --ink-2: #adadad;
-  --ink-3: #7d7d7d;
-  --ink-hover: #d8d8d2;
-  --switch-off-bg: #454545;
-  --side-ink: #edede9;
-  --side-strong: #fff;
-  --side-dim: #8a8a8a;
-  --ground: #1c1a17;
-  --card: #2a2721;
-  --panel: #332f28;
-  --line: #443e33;
-  --line-2: #574f40;
-  --sidebar: #100e0c;
-  --sidebar-2: #221f1b;
-  --sidebar-text: #a8a094;
-  --track: #38332a;
-  --side-line: #2e2a23;
-  --detail: #6e675a;
-  --on-ink: #1c1a17;
-  --red: #f0524f;
-  --red-dark: #d63a38;
-  --red-soft: #3d2322;
-  --amber: #d2a24a;
-  --amber-bg: #3a2f14;
-  --amber-line: #8a6d2a;
-  --green: #4caf6a;
-  --green-dark: #3a8a52;
-  --green-bg: #1e3324;
-  --info: #84adff;
-  --info-bg: #14273f;
-  --info-line: #2e5aa8;
-  --pop-1: #d8d2c4;
-  --pop-2: #e30613;
-  --pop-3: #0057a8;
-  --pop-4: #8a8a8a;
-}
-
-:root[data-palette="gaming/computers/msx"][data-theme="light"] {
-  color-scheme: light;
-  --ink: #191919;
-  --ink-2: #4c4c4c;
-  --ink-3: #7d7d7d;
-  --on-ink: #fff;
-  --ink-hover: #333333;
-  --switch-off-bg: #c9c9c4;
-  --side-ink: #edede9;
-  --side-strong: #fff;
-  --side-dim: #9c9c9c;
-  --ground: #e3e6e8;
-  --card: #f2f4f5;
-  --panel: #d2d6d9;
-  --line: #bcc2c7;
-  --line-2: #9aa2a9;
-  --sidebar: #16181a;
-  --sidebar-2: #282b2e;
-  --sidebar-text: #b0b8bf;
-  --track: #c8ced3;
-  --side-line: #36393d;
-  --detail: #8a97a3;
-  --red: #e42d2c;
-  --red-dark: #bc2322;
-  --red-soft: #fbeae9;
-  --amber: #8a5f00;
-  --amber-bg: #f8edd3;
-  --amber-line: #c99b2e;
-  --green: #1d7a38;
-  --green-dark: #155c2a;
-  --green-bg: #e3f0e6;
-  --info: #175cd3;
-  --info-bg: #e8effc;
-  --info-line: #84adff;
-  --pop-1: #1a1a1a;
-  --pop-2: #8fa8b8;
-  --pop-3: #d42a2a;
-  --pop-4: #2a5db0;
-}
-
-:root[data-palette="gaming/computers/msx"][data-theme="dark"] {
-  color-scheme: dark;
-  --ink: #f0f0ec;
-  --ink-2: #adadad;
-  --ink-3: #7d7d7d;
-  --ink-hover: #d8d8d2;
-  --switch-off-bg: #454545;
-  --side-ink: #edede9;
-  --side-strong: #fff;
-  --side-dim: #8a8a8a;
-  --ground: #141619;
-  --card: #1f2226;
-  --panel: #282c31;
-  --line: #383d43;
-  --line-2: #4a5057;
-  --sidebar: #0a0b0d;
-  --sidebar-2: #1c1f22;
-  --sidebar-text: #9aa4ad;
-  --track: #2e3338;
-  --side-line: #2a2e32;
-  --detail: #5f6a73;
-  --on-ink: #141619;
-  --red: #f0524f;
-  --red-dark: #d63a38;
-  --red-soft: #3d2322;
-  --amber: #d2a24a;
-  --amber-bg: #3a2f14;
-  --amber-line: #8a6d2a;
-  --green: #4caf6a;
-  --green-dark: #3a8a52;
-  --green-bg: #1e3324;
-  --info: #84adff;
-  --info-bg: #14273f;
-  --info-line: #2e5aa8;
-  --pop-1: #1a1a1a;
-  --pop-2: #8fa8b8;
-  --pop-3: #d42a2a;
-  --pop-4: #2a5db0;
-}
-
-:root[data-palette="gaming/computers/atarist"][data-theme="light"] {
-  color-scheme: light;
-  --ink: #191919;
-  --ink-2: #4c4c4c;
-  --ink-3: #7d7d7d;
-  --on-ink: #fff;
-  --ink-hover: #333333;
-  --switch-off-bg: #c9c9c4;
-  --side-ink: #edede9;
-  --side-strong: #fff;
-  --side-dim: #9c9c9c;
-  --ground: #e2e2dc;
-  --card: #f2f2ee;
-  --panel: #d0d0c8;
-  --line: #bcbcb2;
-  --line-2: #9e9e94;
-  --sidebar: #2a2a2a;
-  --sidebar-2: #3c3c3c;
-  --sidebar-text: #b5b5b5;
-  --track: #c8c8be;
-  --side-line: #474747;
-  --detail: #a8a8a0;
-  --red: #e42d2c;
-  --red-dark: #bc2322;
-  --red-soft: #fbeae9;
-  --amber: #8a5f00;
-  --amber-bg: #f8edd3;
-  --amber-line: #c99b2e;
-  --green: #1d7a38;
-  --green-dark: #155c2a;
-  --green-bg: #e3f0e6;
-  --info: #175cd3;
-  --info-bg: #e8effc;
-  --info-line: #84adff;
-  --pop-1: #c8c8c0;
-  --pop-2: #1a4fa0;
-  --pop-3: #e0301e;
-  --pop-4: #f0f0ea;
-}
-
-:root[data-palette="gaming/computers/atarist"][data-theme="dark"] {
-  color-scheme: dark;
-  --ink: #f0f0ec;
-  --ink-2: #adadad;
-  --ink-3: #7d7d7d;
-  --ink-hover: #d8d8d2;
-  --switch-off-bg: #454545;
-  --side-ink: #edede9;
-  --side-strong: #fff;
-  --side-dim: #8a8a8a;
-  --ground: #191919;
-  --card: #262626;
-  --panel: #2e2e2e;
-  --line: #3d3d3d;
-  --line-2: #4f4f4f;
-  --sidebar: #0c0c0c;
-  --sidebar-2: #1f1f1f;
-  --sidebar-text: #a3a3a3;
-  --track: #333333;
-  --side-line: #2e2e2e;
-  --detail: #6a6a6a;
-  --on-ink: #191919;
-  --red: #f0524f;
-  --red-dark: #d63a38;
-  --red-soft: #3d2322;
-  --amber: #d2a24a;
-  --amber-bg: #3a2f14;
-  --amber-line: #8a6d2a;
-  --green: #4caf6a;
-  --green-dark: #3a8a52;
-  --green-bg: #1e3324;
-  --info: #84adff;
-  --info-bg: #14273f;
-  --info-line: #2e5aa8;
-  --pop-1: #c8c8c0;
-  --pop-2: #1a4fa0;
-  --pop-3: #e0301e;
-  --pop-4: #f0f0ea;
-}
-
-:root[data-palette="gaming/computers/appleii"][data-theme="light"] {
-  color-scheme: light;
-  --ink: #191919;
-  --ink-2: #4c4c4c;
-  --ink-3: #7d7d7d;
-  --on-ink: #fff;
-  --ink-hover: #333333;
-  --switch-off-bg: #c9c9c4;
-  --side-ink: #edede9;
-  --side-strong: #fff;
-  --side-dim: #9c9c9c;
-  --ground: #e9e5d2;
-  --card: #f6f3e6;
-  --panel: #d8d2b6;
-  --line: #c4bd9c;
-  --line-2: #a69e7c;
-  --sidebar: #2e2a22;
-  --sidebar-2: #423c30;
-  --sidebar-text: #c2b99e;
-  --track: #d0caa8;
-  --side-line: #4d4636;
-  --detail: #b5ad8f;
-  --red: #e42d2c;
-  --red-dark: #bc2322;
-  --red-soft: #fbeae9;
-  --amber: #8a5f00;
-  --amber-bg: #f8edd3;
-  --amber-line: #c99b2e;
-  --green: #1d7a38;
-  --green-dark: #155c2a;
-  --green-bg: #e3f0e6;
-  --info: #175cd3;
-  --info-bg: #e8effc;
-  --info-line: #84adff;
-  --pop-1: #61bb46;
-  --pop-2: #fdb827;
-  --pop-3: #f58220;
-  --pop-4: #e03a3e;
-}
-
-:root[data-palette="gaming/computers/appleii"][data-theme="dark"] {
-  color-scheme: dark;
-  --ink: #f0f0ec;
-  --ink-2: #adadad;
-  --ink-3: #7d7d7d;
-  --ink-hover: #d8d8d2;
-  --switch-off-bg: #454545;
-  --side-ink: #edede9;
-  --side-strong: #fff;
-  --side-dim: #8a8a8a;
-  --ground: #1b1915;
-  --card: #28251f;
-  --panel: #302c24;
-  --line: #413b2e;
-  --line-2: #544c3a;
-  --sidebar: #0f0d0a;
-  --sidebar-2: #211d16;
-  --sidebar-text: #a89e80;
-  --track: #35301f;
-  --side-line: #2c271c;
-  --detail: #6e6752;
-  --on-ink: #1b1915;
-  --red: #f0524f;
-  --red-dark: #d63a38;
-  --red-soft: #3d2322;
-  --amber: #d2a24a;
-  --amber-bg: #3a2f14;
-  --amber-line: #8a6d2a;
-  --green: #4caf6a;
-  --green-dark: #3a8a52;
-  --green-bg: #1e3324;
-  --info: #84adff;
-  --info-bg: #14273f;
-  --info-line: #2e5aa8;
-  --pop-1: #61bb46;
-  --pop-2: #fdb827;
-  --pop-3: #f58220;
-  --pop-4: #e03a3e;
-}
-
-:root[data-palette="gaming/computers/bbcmicro"][data-theme="light"] {
-  color-scheme: light;
-  --ink: #191919;
-  --ink-2: #4c4c4c;
-  --ink-3: #7d7d7d;
-  --on-ink: #fff;
-  --ink-hover: #333333;
-  --switch-off-bg: #c9c9c4;
-  --side-ink: #edede9;
-  --side-strong: #fff;
-  --side-dim: #9c9c9c;
-  --ground: #e8e2d2;
-  --card: #f6f2e8;
-  --panel: #d6cdb6;
-  --line: #c2b89c;
-  --line-2: #a3967a;
-  --sidebar: #1a1a1a;
-  --sidebar-2: #2c2c2c;
-  --sidebar-text: #b5b5b5;
-  --track: #cfc5aa;
-  --side-line: #3a3a3a;
-  --detail: #a89a7c;
-  --red: #e42d2c;
-  --red-dark: #bc2322;
-  --red-soft: #fbeae9;
-  --amber: #8a5f00;
-  --amber-bg: #f8edd3;
-  --amber-line: #c99b2e;
-  --green: #1d7a38;
-  --green-dark: #155c2a;
-  --green-bg: #e3f0e6;
-  --info: #175cd3;
-  --info-bg: #e8effc;
-  --info-line: #84adff;
-  --pop-1: #e0d8c2;
-  --pop-2: #1a1a1a;
-  --pop-3: #d8232a;
-  --pop-4: #8a6d4b;
-}
-
-:root[data-palette="gaming/computers/bbcmicro"][data-theme="dark"] {
-  color-scheme: dark;
-  --ink: #f0f0ec;
-  --ink-2: #adadad;
-  --ink-3: #7d7d7d;
-  --ink-hover: #d8d8d2;
-  --switch-off-bg: #454545;
-  --side-ink: #edede9;
-  --side-strong: #fff;
-  --side-dim: #8a8a8a;
-  --ground: #171512;
-  --card: #24211c;
-  --panel: #2d2921;
-  --line: #3e382c;
-  --line-2: #514838;
-  --sidebar: #080808;
-  --sidebar-2: #1c1a16;
-  --sidebar-text: #a39c88;
-  --track: #322d23;
-  --side-line: #2a261d;
-  --detail: #6b6350;
-  --on-ink: #171512;
-  --red: #f0524f;
-  --red-dark: #d63a38;
-  --red-soft: #3d2322;
-  --amber: #d2a24a;
-  --amber-bg: #3a2f14;
-  --amber-line: #8a6d2a;
-  --green: #4caf6a;
-  --green-dark: #3a8a52;
-  --green-bg: #1e3324;
-  --info: #84adff;
-  --info-bg: #14273f;
-  --info-line: #2e5aa8;
-  --pop-1: #e0d8c2;
-  --pop-2: #1a1a1a;
-  --pop-3: #d8232a;
-  --pop-4: #8a6d4b;
-}
-
-:root[data-palette="gaming/computers/vic20"][data-theme="light"] {
-  color-scheme: light;
-  --ink: #191919;
-  --ink-2: #4c4c4c;
-  --ink-3: #7d7d7d;
-  --on-ink: #fff;
-  --ink-hover: #333333;
-  --switch-off-bg: #c9c9c4;
-  --side-ink: #edede9;
-  --side-strong: #fff;
-  --side-dim: #9c9c9c;
-  --ground: #e9e2cf;
-  --card: #f6f1e2;
-  --panel: #d9cfb4;
-  --line: #c5b896;
-  --line-2: #a3946f;
-  --sidebar: #33261a;
-  --sidebar-2: #4a3826;
-  --sidebar-text: #c4b294;
-  --track: #d2c6a8;
-  --side-line: #584431;
-  --detail: #b3a284;
-  --red: #e42d2c;
-  --red-dark: #bc2322;
-  --red-soft: #fbeae9;
-  --amber: #8a5f00;
-  --amber-bg: #f8edd3;
-  --amber-line: #c99b2e;
-  --green: #1d7a38;
-  --green-dark: #155c2a;
-  --green-bg: #e3f0e6;
-  --info: #175cd3;
-  --info-bg: #e8effc;
-  --info-line: #84adff;
-  --pop-1: #ddd2b8;
-  --pop-2: #6b4a2f;
-  --pop-3: #e07b28;
-  --pop-4: #2a5db0;
-}
-
-:root[data-palette="gaming/computers/vic20"][data-theme="dark"] {
-  color-scheme: dark;
-  --ink: #f0f0ec;
-  --ink-2: #adadad;
-  --ink-3: #7d7d7d;
-  --ink-hover: #d8d8d2;
-  --switch-off-bg: #454545;
-  --side-ink: #edede9;
-  --side-strong: #fff;
-  --side-dim: #8a8a8a;
-  --ground: #1c1712;
-  --card: #292119;
-  --panel: #322920;
-  --line: #433729;
-  --line-2: #574737;
-  --sidebar: #100c08;
-  --sidebar-2: #221a11;
-  --sidebar-text: #a89472;
-  --track: #372d1e;
-  --side-line: #2d2518;
-  --detail: #6e604a;
-  --on-ink: #1c1712;
-  --red: #f0524f;
-  --red-dark: #d63a38;
-  --red-soft: #3d2322;
-  --amber: #d2a24a;
-  --amber-bg: #3a2f14;
-  --amber-line: #8a6d2a;
-  --green: #4caf6a;
-  --green-dark: #3a8a52;
-  --green-bg: #1e3324;
-  --info: #84adff;
-  --info-bg: #14273f;
-  --info-line: #2e5aa8;
-  --pop-1: #ddd2b8;
-  --pop-2: #6b4a2f;
-  --pop-3: #e07b28;
-  --pop-4: #2a5db0;
-}
-
-:root[data-palette="gaming/computers/atari8bit"][data-theme="light"] {
-  color-scheme: light;
-  --ink: #191919;
-  --ink-2: #4c4c4c;
-  --ink-3: #7d7d7d;
-  --on-ink: #fff;
-  --ink-hover: #333333;
-  --switch-off-bg: #c9c9c4;
-  --side-ink: #edede9;
-  --side-strong: #fff;
-  --side-dim: #9c9c9c;
-  --ground: #e6ddcb;
-  --card: #f4eee0;
-  --panel: #d5c8ab;
-  --line: #c1b28e;
-  --line-2: #a08a68;
-  --sidebar: #2e2118;
-  --sidebar-2: #453527;
-  --sidebar-text: #c2b193;
-  --track: #cec0a0;
-  --side-line: #52402a;
-  --detail: #a08a68;
-  --red: #e42d2c;
-  --red-dark: #bc2322;
-  --red-soft: #fbeae9;
-  --amber: #8a5f00;
-  --amber-bg: #f8edd3;
-  --amber-line: #c99b2e;
-  --green: #1d7a38;
-  --green-dark: #155c2a;
-  --green-bg: #e3f0e6;
-  --info: #175cd3;
-  --info-bg: #e8effc;
-  --info-line: #84adff;
-  --pop-1: #dccfb2;
-  --pop-2: #5a3d24;
-  --pop-3: #e8a020;
-  --pop-4: #e0301e;
-}
-
-:root[data-palette="gaming/computers/atari8bit"][data-theme="dark"] {
-  color-scheme: dark;
-  --ink: #f0f0ec;
-  --ink-2: #adadad;
-  --ink-3: #7d7d7d;
-  --ink-hover: #d8d8d2;
-  --switch-off-bg: #454545;
-  --side-ink: #edede9;
-  --side-strong: #fff;
-  --side-dim: #8a8a8a;
-  --ground: #1d1712;
-  --card: #2a221a;
-  --panel: #33291f;
-  --line: #453a2c;
-  --line-2: #5a4c38;
-  --sidebar: #100c08;
-  --sidebar-2: #241a12;
-  --sidebar-text: #a89472;
-  --track: #3a2f22;
-  --side-line: #33291d;
-  --detail: #6b5f4e;
-  --on-ink: #1d1712;
-  --red: #f0524f;
-  --red-dark: #d63a38;
-  --red-soft: #3d2322;
-  --amber: #d2a24a;
-  --amber-bg: #3a2f14;
-  --amber-line: #8a6d2a;
-  --green: #4caf6a;
-  --green-dark: #3a8a52;
-  --green-bg: #1e3324;
-  --info: #84adff;
-  --info-bg: #14273f;
-  --info-line: #2e5aa8;
-  --pop-1: #dccfb2;
-  --pop-2: #5a3d24;
-  --pop-3: #e8a020;
-  --pop-4: #e0301e;
-}
-
-:root[data-palette="gaming/computers/amstradcpc"][data-theme="light"] {
-  color-scheme: light;
-  --ink: #191919;
-  --ink-2: #4c4c4c;
-  --ink-3: #7d7d7d;
-  --on-ink: #fff;
-  --ink-hover: #333333;
-  --switch-off-bg: #c9c9c4;
-  --side-ink: #edede9;
-  --side-strong: #fff;
-  --side-dim: #9c9c9c;
-  --ground: #e4e4e4;
-  --card: #f2f2f2;
-  --panel: #d2d2d2;
-  --line: #bcbcbc;
-  --line-2: #9e9e9e;
-  --sidebar: #141414;
-  --sidebar-2: #262626;
-  --sidebar-text: #b0b0b0;
-  --track: #c8c8c8;
-  --side-line: #333333;
-  --detail: #8a8a8a;
-  --red: #e42d2c;
-  --red-dark: #bc2322;
-  --red-soft: #fbeae9;
-  --amber: #8a5f00;
-  --amber-bg: #f8edd3;
-  --amber-line: #c99b2e;
-  --green: #1d7a38;
-  --green-dark: #155c2a;
-  --green-bg: #e3f0e6;
-  --info: #175cd3;
-  --info-bg: #e8effc;
-  --info-line: #84adff;
-  --pop-1: #d8232a;
-  --pop-2: #2a9d3a;
-  --pop-3: #2a5db0;
-  --pop-4: #f2d200;
-}
-
-:root[data-palette="gaming/computers/amstradcpc"][data-theme="dark"] {
-  color-scheme: dark;
-  --ink: #f0f0ec;
-  --ink-2: #adadad;
-  --ink-3: #7d7d7d;
-  --ink-hover: #d8d8d2;
-  --switch-off-bg: #454545;
-  --side-ink: #edede9;
-  --side-strong: #fff;
-  --side-dim: #8a8a8a;
-  --ground: #121212;
-  --card: #1f1f1f;
-  --panel: #282828;
-  --line: #383838;
-  --line-2: #4a4a4a;
-  --sidebar: #050505;
-  --sidebar-2: #1a1a1a;
-  --sidebar-text: #9c9c9c;
-  --track: #2d2d2d;
-  --side-line: #2a2a2a;
-  --detail: #666666;
-  --on-ink: #121212;
-  --red: #f0524f;
-  --red-dark: #d63a38;
-  --red-soft: #3d2322;
-  --amber: #d2a24a;
-  --amber-bg: #3a2f14;
-  --amber-line: #8a6d2a;
-  --green: #4caf6a;
-  --green-dark: #3a8a52;
-  --green-bg: #1e3324;
-  --info: #84adff;
-  --info-bg: #14273f;
-  --info-line: #2e5aa8;
-  --pop-1: #d8232a;
-  --pop-2: #2a9d3a;
-  --pop-3: #2a5db0;
-  --pop-4: #f2d200;
-}
-
-:root[data-palette="gaming/computers/x68000"][data-theme="light"] {
-  color-scheme: light;
-  --ink: #191919;
-  --ink-2: #4c4c4c;
-  --ink-3: #7d7d7d;
-  --on-ink: #fff;
-  --ink-hover: #333333;
-  --switch-off-bg: #c9c9c4;
-  --side-ink: #edede9;
-  --side-strong: #fff;
-  --side-dim: #9c9c9c;
-  --ground: #dcdcdc;
-  --card: #ececec;
-  --panel: #c8c8c8;
-  --line: #b2b2b2;
-  --line-2: #949494;
-  --sidebar: #1a1a1a;
-  --sidebar-2: #2c2c2c;
-  --sidebar-text: #b0b0b0;
-  --track: #c2c2c2;
-  --side-line: #3a3a3a;
-  --detail: #8f8f8f;
-  --red: #e42d2c;
-  --red-dark: #bc2322;
-  --red-soft: #fbeae9;
-  --amber: #8a5f00;
-  --amber-bg: #f8edd3;
-  --amber-line: #c99b2e;
-  --green: #1d7a38;
-  --green-dark: #155c2a;
-  --green-bg: #e3f0e6;
-  --info: #175cd3;
-  --info-bg: #e8effc;
-  --info-line: #84adff;
-  --pop-1: #1a1a1a;
-  --pop-2: #9a9a9a;
-  --pop-3: #d8232a;
-  --pop-4: #6a6a6a;
-}
-
-:root[data-palette="gaming/computers/x68000"][data-theme="dark"] {
-  color-scheme: dark;
-  --ink: #f0f0ec;
-  --ink-2: #adadad;
-  --ink-3: #7d7d7d;
-  --ink-hover: #d8d8d2;
-  --switch-off-bg: #454545;
-  --side-ink: #edede9;
-  --side-strong: #fff;
-  --side-dim: #8a8a8a;
-  --ground: #121212;
-  --card: #1f1f1f;
-  --panel: #282828;
-  --line: #383838;
-  --line-2: #4a4a4a;
-  --sidebar: #060606;
-  --sidebar-2: #1b1b1b;
-  --sidebar-text: #9c9c9c;
-  --track: #2d2d2d;
-  --side-line: #2a2a2a;
-  --detail: #666666;
-  --on-ink: #121212;
-  --red: #f0524f;
-  --red-dark: #d63a38;
-  --red-soft: #3d2322;
-  --amber: #d2a24a;
-  --amber-bg: #3a2f14;
-  --amber-line: #8a6d2a;
-  --green: #4caf6a;
-  --green-dark: #3a8a52;
-  --green-bg: #1e3324;
-  --info: #84adff;
-  --info-bg: #14273f;
-  --info-line: #2e5aa8;
-  --pop-1: #1a1a1a;
-  --pop-2: #9a9a9a;
-  --pop-3: #d8232a;
-  --pop-4: #6a6a6a;
-}
-
-:root[data-palette="gaming/computers/fmtowns"][data-theme="light"] {
-  color-scheme: light;
-  --ink: #191919;
-  --ink-2: #4c4c4c;
-  --ink-3: #7d7d7d;
-  --on-ink: #fff;
-  --ink-hover: #333333;
-  --switch-off-bg: #c9c9c4;
-  --side-ink: #edede9;
-  --side-strong: #fff;
-  --side-dim: #9c9c9c;
-  --ground: #dcdcdc;
-  --card: #eeeeee;
-  --panel: #c6c6c6;
-  --line: #b0b0b0;
-  --line-2: #929292;
-  --sidebar: #232323;
-  --sidebar-2: #353535;
-  --sidebar-text: #b2b2b2;
-  --track: #c0c0c0;
-  --side-line: #404040;
-  --detail: #8f8f8f;
-  --red: #e42d2c;
-  --red-dark: #bc2322;
-  --red-soft: #fbeae9;
-  --amber: #8a5f00;
-  --amber-bg: #f8edd3;
-  --amber-line: #c99b2e;
-  --green: #1d7a38;
-  --green-dark: #155c2a;
-  --green-bg: #e3f0e6;
-  --info: #175cd3;
-  --info-bg: #e8effc;
-  --info-line: #84adff;
-  --pop-1: #b8b8b8;
-  --pop-2: #2a9d4a;
-  --pop-3: #e60012;
-  --pop-4: #8a8a8a;
-}
-
-:root[data-palette="gaming/computers/fmtowns"][data-theme="dark"] {
-  color-scheme: dark;
-  --ink: #f0f0ec;
-  --ink-2: #adadad;
-  --ink-3: #7d7d7d;
-  --ink-hover: #d8d8d2;
-  --switch-off-bg: #454545;
-  --side-ink: #edede9;
-  --side-strong: #fff;
-  --side-dim: #8a8a8a;
-  --ground: #141414;
-  --card: #202020;
-  --panel: #2a2a2a;
-  --line: #3a3a3a;
-  --line-2: #4c4c4c;
-  --sidebar: #080808;
-  --sidebar-2: #1d1d1d;
-  --sidebar-text: #9e9e9e;
-  --track: #2f2f2f;
-  --side-line: #2c2c2c;
-  --detail: #666666;
-  --on-ink: #141414;
-  --red: #f0524f;
-  --red-dark: #d63a38;
-  --red-soft: #3d2322;
-  --amber: #d2a24a;
-  --amber-bg: #3a2f14;
-  --amber-line: #8a6d2a;
-  --green: #4caf6a;
-  --green-dark: #3a8a52;
-  --green-bg: #1e3324;
-  --info: #84adff;
-  --info-bg: #14273f;
-  --info-line: #2e5aa8;
-  --pop-1: #b8b8b8;
-  --pop-2: #2a9d4a;
-  --pop-3: #e60012;
-  --pop-4: #8a8a8a;
-}
-
-:root[data-palette="gaming/computers/pc98"][data-theme="light"] {
-  color-scheme: light;
-  --ink: #191919;
-  --ink-2: #4c4c4c;
-  --ink-3: #7d7d7d;
-  --on-ink: #fff;
-  --ink-hover: #333333;
-  --switch-off-bg: #c9c9c4;
-  --side-ink: #edede9;
-  --side-strong: #fff;
-  --side-dim: #9c9c9c;
-  --ground: #e6e2d8;
-  --card: #f4f1e8;
-  --panel: #d4cfc0;
-  --line: #c0b9a4;
-  --line-2: #a29a82;
-  --sidebar: #2e2a24;
-  --sidebar-2: #423c34;
-  --sidebar-text: #bdb4a0;
-  --track: #cdc6b2;
-  --side-line: #4c453a;
-  --detail: #a8a294;
-  --red: #e42d2c;
-  --red-dark: #bc2322;
-  --red-soft: #fbeae9;
-  --amber: #8a5f00;
-  --amber-bg: #f8edd3;
-  --amber-line: #c99b2e;
-  --green: #1d7a38;
-  --green-dark: #155c2a;
-  --green-bg: #e3f0e6;
-  --info: #175cd3;
-  --info-bg: #e8effc;
-  --info-line: #84adff;
-  --pop-1: #d8d2c0;
-  --pop-2: #e60012;
-  --pop-3: #8a8a8a;
-  --pop-4: #4a4a4a;
-}
-
-:root[data-palette="gaming/computers/pc98"][data-theme="dark"] {
-  color-scheme: dark;
-  --ink: #f0f0ec;
-  --ink-2: #adadad;
-  --ink-3: #7d7d7d;
-  --ink-hover: #d8d8d2;
-  --switch-off-bg: #454545;
-  --side-ink: #edede9;
-  --side-strong: #fff;
-  --side-dim: #8a8a8a;
-  --ground: #1a1815;
-  --card: #27241f;
-  --panel: #302b24;
-  --line: #403a2e;
-  --line-2: #534a3a;
-  --sidebar: #0e0c0a;
-  --sidebar-2: #201d17;
-  --sidebar-text: #a39a84;
-  --track: #34301f;
-  --side-line: #2b261d;
-  --detail: #6d675a;
-  --on-ink: #1a1815;
-  --red: #f0524f;
-  --red-dark: #d63a38;
-  --red-soft: #3d2322;
-  --amber: #d2a24a;
-  --amber-bg: #3a2f14;
-  --amber-line: #8a6d2a;
-  --green: #4caf6a;
-  --green-dark: #3a8a52;
-  --green-bg: #1e3324;
-  --info: #84adff;
-  --info-bg: #14273f;
-  --info-line: #2e5aa8;
-  --pop-1: #d8d2c0;
-  --pop-2: #e60012;
-  --pop-3: #8a8a8a;
-  --pop-4: #4a4a4a;
-}
-
-:root[data-palette="gaming/computers/electron"][data-theme="light"] {
-  color-scheme: light;
-  --ink: #191919;
-  --ink-2: #4c4c4c;
-  --ink-3: #7d7d7d;
-  --on-ink: #fff;
-  --ink-hover: #333333;
-  --switch-off-bg: #c9c9c4;
-  --side-ink: #edede9;
-  --side-strong: #fff;
-  --side-dim: #9c9c9c;
-  --ground: #e9e4d4;
-  --card: #f6f2e6;
-  --panel: #d8d0b8;
-  --line: #c4bb9e;
-  --line-2: #a69c7e;
-  --sidebar: #1e3a24;
-  --sidebar-2: #2c4d33;
-  --sidebar-text: #b5c9b8;
-  --track: #d1c9ac;
-  --side-line: #3a5a42;
-  --detail: #a8a184;
-  --red: #e42d2c;
-  --red-dark: #bc2322;
-  --red-soft: #fbeae9;
-  --amber: #8a5f00;
-  --amber-bg: #f8edd3;
-  --amber-line: #c99b2e;
-  --green: #1d7a38;
-  --green-dark: #155c2a;
-  --green-bg: #e3f0e6;
-  --info: #175cd3;
-  --info-bg: #e8effc;
-  --info-line: #84adff;
-  --pop-1: #e0d8c2;
-  --pop-2: #1e4d2b;
-  --pop-3: #4a9d3a;
-  --pop-4: #f0ead8;
-}
-
-:root[data-palette="gaming/computers/electron"][data-theme="dark"] {
-  color-scheme: dark;
-  --ink: #f0f0ec;
-  --ink-2: #adadad;
-  --ink-3: #7d7d7d;
-  --ink-hover: #d8d8d2;
-  --switch-off-bg: #454545;
-  --side-ink: #edede9;
-  --side-strong: #fff;
-  --side-dim: #8a8a8a;
-  --ground: #1a1913;
-  --card: #27251c;
-  --panel: #302d22;
-  --line: #413d2d;
-  --line-2: #554e39;
-  --sidebar: #0d120e;
-  --sidebar-2: #1a241c;
-  --sidebar-text: #9ab09e;
-  --track: #35321f;
-  --side-line: #28301f;
-  --detail: #6e6852;
-  --on-ink: #1a1913;
-  --red: #f0524f;
-  --red-dark: #d63a38;
-  --red-soft: #3d2322;
-  --amber: #d2a24a;
-  --amber-bg: #3a2f14;
-  --amber-line: #8a6d2a;
-  --green: #4caf6a;
-  --green-dark: #3a8a52;
-  --green-bg: #1e3324;
-  --info: #84adff;
-  --info-bg: #14273f;
-  --info-line: #2e5aa8;
-  --pop-1: #e0d8c2;
-  --pop-2: #1e4d2b;
-  --pop-3: #4a9d3a;
-  --pop-4: #f0ead8;
-}
-
-:root[data-palette="gaming/arcade/cps2"][data-theme="light"] {
+:root[data-palette="cps2"][data-theme="light"] {
   color-scheme: light;
   --card: #f2f4f8;
   --detail: #6a7a90;
@@ -8119,7 +6999,7 @@
   --pop-4: #8a8d91;
 }
 
-:root[data-palette="gaming/arcade/cps2"][data-theme="dark"] {
+:root[data-palette="cps2"][data-theme="dark"] {
   color-scheme: dark;
   --card: #1b2230;
   --detail: #4d5a6c;
@@ -8159,7 +7039,7 @@
   --pop-4: #8a8d91;
 }
 
-:root[data-palette="gaming/arcade/naomi"][data-theme="light"] {
+:root[data-palette="naomi"][data-theme="light"] {
   color-scheme: light;
   --card: #f8f8f6;
   --detail: #8f8f8c;
@@ -8199,7 +7079,7 @@
   --pop-4: #111111;
 }
 
-:root[data-palette="gaming/arcade/naomi"][data-theme="dark"] {
+:root[data-palette="naomi"][data-theme="dark"] {
   color-scheme: dark;
   --card: #242424;
   --detail: #6a6a66;
@@ -8239,7 +7119,7 @@
   --pop-4: #111111;
 }
 
-:root[data-palette="gaming/arcade/arcade-midnight"][data-theme="light"] {
+:root[data-palette="arcade-midnight"][data-theme="light"] {
   color-scheme: light;
   --ground: #f5f7fa;
   --card: #ffffff;
@@ -8279,7 +7159,7 @@
   --pop-4: #7dd3fc;
 }
 
-:root[data-palette="gaming/arcade/arcade-midnight"][data-theme="dark"] {
+:root[data-palette="arcade-midnight"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #141b2b;
   --card: #1b2538;
@@ -8319,967 +7199,1527 @@
   --pop-4: #7dd3fc;
 }
 
-:root[data-palette="nature/landscapes/sonoran-dusk"][data-theme="light"] {
+:root[data-palette="c64"][data-theme="light"] {
   color-scheme: light;
-  --ground: #f4e9dc;
-  --card: #fffaf2;
-  --panel: #ead7c1;
-  --ink: #3e2838;
-  --ink-2: #654052;
-  --ink-3: #76505d;
-  --line: #d3b7aa;
-  --line-2: #8c6b70;
-  --sidebar: #4c2d42;
-  --sidebar-2: #684352;
-  --sidebar-text: #eeded0;
-  --side-ink: #fff4e5;
-  --side-strong: #fff9ef;
-  --side-dim: #d9bfbc;
-  --side-line: #b395a3;
-  --track: #dec3aa;
-  --on-ink: #fff9ef;
-  --ink-hover: #613e4f;
-  --switch-off-bg: #9d7a78;
-  --detail: #b96242;
-  --red: #a92a25;
-  --red-dark: #87211d;
-  --red-soft: #fcebe8;
-  --amber: #7d5600;
-  --amber-bg: #fff3d6;
-  --amber-line: #b08028;
-  --green: #24633c;
-  --green-dark: #1a4f2c;
-  --green-bg: #e7f3e9;
-  --info: #225c9e;
-  --info-bg: #e8f0fc;
-  --info-line: #4e7faf;
-  --pop-1: #c66b48;
-  --pop-2: #7b8862;
-  --pop-3: #cfa36c;
-  --pop-4: #8c77a8;
+  --ink: #191919;
+  --ink-2: #4c4c4c;
+  --ink-3: #7d7d7d;
+  --on-ink: #fff;
+  --ink-hover: #333333;
+  --switch-off-bg: #c9c9c4;
+  --side-ink: #edede9;
+  --side-strong: #fff;
+  --side-dim: #9c9c9c;
+  --ground: #e6dfd3;
+  --card: #f4efe6;
+  --panel: #d8cfbf;
+  --line: #c4b9a4;
+  --line-2: #a89a7e;
+  --sidebar: #2e2118;
+  --sidebar-2: #453527;
+  --sidebar-text: #c9b8a3;
+  --track: #d2c8b4;
+  --side-line: #54402c;
+  --detail: #9b8e7d;
+  --red: #e42d2c;
+  --red-dark: #bc2322;
+  --red-soft: #fbeae9;
+  --amber: #8a5f00;
+  --amber-bg: #f8edd3;
+  --amber-line: #c99b2e;
+  --green: #1d7a38;
+  --green-dark: #155c2a;
+  --green-bg: #e3f0e6;
+  --info: #175cd3;
+  --info-bg: #e8effc;
+  --info-line: #84adff;
+  --pop-1: #9b8e7d;
+  --pop-2: #4a3226;
+  --pop-3: #d97b29;
+  --pop-4: #483aaa;
 }
 
-:root[data-palette="nature/landscapes/sonoran-dusk"][data-theme="dark"] {
+:root[data-palette="c64"][data-theme="dark"] {
   color-scheme: dark;
-  --ground: #201923;
-  --card: #2c212c;
-  --panel: #3a2b37;
-  --ink: #f4e4d2;
-  --ink-2: #d4bcae;
-  --ink-3: #bd9f9f;
-  --line: #594452;
-  --line-2: #967a85;
-  --sidebar: #1a1521;
-  --sidebar-2: #332637;
-  --sidebar-text: #d4bbc8;
-  --side-ink: #f7e8db;
-  --side-strong: #fff7eb;
-  --side-dim: #b99ba9;
-  --side-line: #94758f;
-  --track: #4d3a47;
-  --on-ink: #2c1b24;
-  --ink-hover: #dfc5b4;
-  --switch-off-bg: #896875;
-  --detail: #dd9c72;
-  --red: #ffa59d;
-  --red-dark: #e97870;
-  --red-soft: #3b2025;
-  --amber: #edc56d;
-  --amber-bg: #352b15;
-  --amber-line: #9e7d38;
-  --green: #8dd4a4;
-  --green-dark: #67b780;
-  --green-bg: #182f24;
-  --info: #a7c8ff;
-  --info-bg: #1b2b45;
-  --info-line: #587fb7;
-  --pop-1: #c66b48;
-  --pop-2: #7b8862;
-  --pop-3: #cfa36c;
-  --pop-4: #8c77a8;
+  --ink: #f0f0ec;
+  --ink-2: #adadad;
+  --ink-3: #7d7d7d;
+  --ink-hover: #d8d8d2;
+  --switch-off-bg: #454545;
+  --side-ink: #edede9;
+  --side-strong: #fff;
+  --side-dim: #8a8a8a;
+  --ground: #1d1712;
+  --card: #2a221a;
+  --panel: #33291f;
+  --line: #453a2c;
+  --line-2: #5a4c38;
+  --sidebar: #120d09;
+  --sidebar-2: #241a12;
+  --sidebar-text: #a89478;
+  --track: #3a2f22;
+  --side-line: #33291d;
+  --detail: #6b5f4e;
+  --on-ink: #1d1712;
+  --red: #f0524f;
+  --red-dark: #d63a38;
+  --red-soft: #3d2322;
+  --amber: #d2a24a;
+  --amber-bg: #3a2f14;
+  --amber-line: #8a6d2a;
+  --green: #4caf6a;
+  --green-dark: #3a8a52;
+  --green-bg: #1e3324;
+  --info: #84adff;
+  --info-bg: #14273f;
+  --info-line: #2e5aa8;
+  --pop-1: #9b8e7d;
+  --pop-2: #4a3226;
+  --pop-3: #d97b29;
+  --pop-4: #483aaa;
 }
 
-:root[data-palette="nature/landscapes/redwood"][data-theme="light"] {
+:root[data-palette="zxspectrum"][data-theme="light"] {
   color-scheme: light;
-  --ground: #e8ede2;
-  --card: #f7faf2;
-  --panel: #dbe5d5;
-  --ink: #1b3b2d;
-  --ink-2: #34553f;
-  --ink-3: #4d6550;
-  --line: #bacbb7;
-  --line-2: #6b866e;
-  --sidebar: #193a2e;
-  --sidebar-2: #28503c;
-  --sidebar-text: #d2e1c9;
-  --side-ink: #eaf3df;
-  --side-strong: #f5faeb;
-  --side-dim: #b5c7ad;
-  --side-line: #87a38c;
-  --track: #bdcdb0;
-  --on-ink: #f5faeb;
-  --ink-hover: #355840;
-  --switch-off-bg: #789177;
-  --detail: #876949;
-  --red: #a92a25;
-  --red-dark: #87211d;
-  --red-soft: #fcebe8;
-  --amber: #7d5600;
-  --amber-bg: #fff3d6;
-  --amber-line: #b08028;
-  --green: #24633c;
-  --green-dark: #1a4f2c;
-  --green-bg: #e7f3e9;
-  --info: #225c9e;
-  --info-bg: #e8f0fc;
-  --info-line: #4e7faf;
-  --pop-1: #326747;
-  --pop-2: #8ba269;
-  --pop-3: #a56d4e;
-  --pop-4: #e0e8d5;
+  --ink: #191919;
+  --ink-2: #4c4c4c;
+  --ink-3: #7d7d7d;
+  --on-ink: #fff;
+  --ink-hover: #333333;
+  --switch-off-bg: #c9c9c4;
+  --side-ink: #edede9;
+  --side-strong: #fff;
+  --side-dim: #9c9c9c;
+  --ground: #e8e8e8;
+  --card: #f5f5f5;
+  --panel: #dcdcdc;
+  --line: #c6c6c6;
+  --line-2: #a8a8a8;
+  --sidebar: #141414;
+  --sidebar-2: #262626;
+  --sidebar-text: #b5b5b5;
+  --track: #d0d0d0;
+  --side-line: #333333;
+  --detail: #7d7d7d;
+  --red: #e42d2c;
+  --red-dark: #bc2322;
+  --red-soft: #fbeae9;
+  --amber: #8a5f00;
+  --amber-bg: #f8edd3;
+  --amber-line: #c99b2e;
+  --green: #1d7a38;
+  --green-dark: #155c2a;
+  --green-bg: #e3f0e6;
+  --info: #175cd3;
+  --info-bg: #e8effc;
+  --info-line: #84adff;
+  --pop-1: #d70000;
+  --pop-2: #d7d700;
+  --pop-3: #00d700;
+  --pop-4: #0000d7;
 }
 
-:root[data-palette="nature/landscapes/redwood"][data-theme="dark"] {
+:root[data-palette="zxspectrum"][data-theme="dark"] {
   color-scheme: dark;
-  --ground: #12231c;
-  --card: #1b3126;
-  --panel: #253f30;
-  --ink: #e9f1dc;
-  --ink-2: #bfd2b3;
-  --ink-3: #a6bf9b;
-  --line: #3e5a46;
-  --line-2: #789d7b;
-  --sidebar: #0e1915;
-  --sidebar-2: #20382b;
-  --sidebar-text: #bfd2b3;
-  --side-ink: #e3ecd4;
-  --side-strong: #f2f7e8;
-  --side-dim: #a9c19b;
-  --side-line: #6a896f;
-  --track: #34513b;
-  --on-ink: #15271d;
-  --ink-hover: #c8dbb8;
-  --switch-off-bg: #77936b;
-  --detail: #c39a68;
-  --red: #ffa59d;
-  --red-dark: #e97870;
-  --red-soft: #3b2025;
-  --amber: #edc56d;
-  --amber-bg: #352b15;
-  --amber-line: #9e7d38;
-  --green: #8dd4a4;
-  --green-dark: #67b780;
-  --green-bg: #182f24;
-  --info: #a7c8ff;
-  --info-bg: #1b2b45;
-  --info-line: #587fb7;
-  --pop-1: #326747;
-  --pop-2: #8ba269;
-  --pop-3: #a56d4e;
-  --pop-4: #e0e8d5;
+  --ink: #f0f0ec;
+  --ink-2: #adadad;
+  --ink-3: #7d7d7d;
+  --ink-hover: #d8d8d2;
+  --switch-off-bg: #454545;
+  --side-ink: #edede9;
+  --side-strong: #fff;
+  --side-dim: #8a8a8a;
+  --ground: #101010;
+  --card: #1e1e1e;
+  --panel: #262626;
+  --line: #383838;
+  --line-2: #4a4a4a;
+  --sidebar: #050505;
+  --sidebar-2: #1a1a1a;
+  --sidebar-text: #9c9c9c;
+  --track: #2c2c2c;
+  --side-line: #2a2a2a;
+  --detail: #666666;
+  --on-ink: #101010;
+  --red: #f0524f;
+  --red-dark: #d63a38;
+  --red-soft: #3d2322;
+  --amber: #d2a24a;
+  --amber-bg: #3a2f14;
+  --amber-line: #8a6d2a;
+  --green: #4caf6a;
+  --green-dark: #3a8a52;
+  --green-bg: #1e3324;
+  --info: #84adff;
+  --info-bg: #14273f;
+  --info-line: #2e5aa8;
+  --pop-1: #d70000;
+  --pop-2: #d7d700;
+  --pop-3: #00d700;
+  --pop-4: #0000d7;
 }
 
-:root[data-palette="nature/landscapes/tidal-pool"][data-theme="light"] {
+:root[data-palette="amiga"][data-theme="light"] {
   color-scheme: light;
-  --ground: #e5f0ec;
-  --card: #f4fbf6;
-  --panel: #d2e6df;
-  --ink: #113f3e;
-  --ink-2: #28564f;
-  --ink-3: #385f58;
-  --line: #a9cbc2;
-  --line-2: #5b8279;
-  --sidebar: #104b4c;
-  --sidebar-2: #1f6061;
-  --sidebar-text: #e2f5e8;
-  --side-ink: #eefbef;
-  --side-strong: #fbfff5;
-  --side-dim: #c0dbcd;
-  --side-line: #8db0a6;
-  --track: #b7d6c9;
-  --on-ink: #f5fff7;
-  --ink-hover: #245e5b;
-  --switch-off-bg: #6b9285;
-  --detail: #378a83;
-  --red: #a92a25;
-  --red-dark: #87211d;
-  --red-soft: #fcebe8;
-  --amber: #7d5600;
-  --amber-bg: #fff3d6;
-  --amber-line: #b08028;
-  --green: #24633c;
-  --green-dark: #1a4f2c;
-  --green-bg: #e7f3e9;
-  --info: #225c9e;
-  --info-bg: #e8f0fc;
-  --info-line: #4e7faf;
-  --pop-1: #287d7a;
-  --pop-2: #94cbbb;
-  --pop-3: #d4ba85;
-  --pop-4: #c57d70;
+  --ink: #191919;
+  --ink-2: #4c4c4c;
+  --ink-3: #7d7d7d;
+  --on-ink: #fff;
+  --ink-hover: #333333;
+  --switch-off-bg: #c9c9c4;
+  --side-ink: #edede9;
+  --side-strong: #fff;
+  --side-dim: #9c9c9c;
+  --ground: #e9e4d8;
+  --card: #f7f3ea;
+  --panel: #d9d2c0;
+  --line: #c6bda6;
+  --line-2: #a89e84;
+  --sidebar: #2b2b2b;
+  --sidebar-2: #3d3d3d;
+  --sidebar-text: #b8b8b8;
+  --track: #d2ccba;
+  --side-line: #4a4a4a;
+  --detail: #b8b0a0;
+  --red: #e42d2c;
+  --red-dark: #bc2322;
+  --red-soft: #fbeae9;
+  --amber: #8a5f00;
+  --amber-bg: #f8edd3;
+  --amber-line: #c99b2e;
+  --green: #1d7a38;
+  --green-dark: #155c2a;
+  --green-bg: #e3f0e6;
+  --info: #175cd3;
+  --info-bg: #e8effc;
+  --info-line: #84adff;
+  --pop-1: #d8d2c4;
+  --pop-2: #e30613;
+  --pop-3: #0057a8;
+  --pop-4: #8a8a8a;
 }
 
-:root[data-palette="nature/landscapes/tidal-pool"][data-theme="dark"] {
+:root[data-palette="amiga"][data-theme="dark"] {
   color-scheme: dark;
-  --ground: #0f2528;
-  --card: #16363a;
-  --panel: #20484b;
-  --ink: #dff7ee;
-  --ink-2: #b6dbd0;
-  --ink-3: #99c7bb;
-  --line: #396266;
-  --line-2: #6c9c96;
-  --sidebar: #0b2025;
-  --sidebar-2: #163b40;
-  --sidebar-text: #c3e6dc;
-  --side-ink: #e6f8ed;
-  --side-strong: #f4fff3;
-  --side-dim: #a6d0c4;
-  --side-line: #63908c;
-  --track: #2d585a;
-  --on-ink: #10302f;
-  --ink-hover: #b8e5d7;
-  --switch-off-bg: #6c9b90;
-  --detail: #7bc6b5;
-  --red: #ffa59d;
-  --red-dark: #e97870;
-  --red-soft: #3b2025;
-  --amber: #edc56d;
-  --amber-bg: #352b15;
-  --amber-line: #9e7d38;
-  --green: #8dd4a4;
-  --green-dark: #67b780;
-  --green-bg: #182f24;
-  --info: #a7c8ff;
-  --info-bg: #1b2b45;
-  --info-line: #587fb7;
-  --pop-1: #287d7a;
-  --pop-2: #94cbbb;
-  --pop-3: #d4ba85;
-  --pop-4: #c57d70;
+  --ink: #f0f0ec;
+  --ink-2: #adadad;
+  --ink-3: #7d7d7d;
+  --ink-hover: #d8d8d2;
+  --switch-off-bg: #454545;
+  --side-ink: #edede9;
+  --side-strong: #fff;
+  --side-dim: #8a8a8a;
+  --ground: #1c1a17;
+  --card: #2a2721;
+  --panel: #332f28;
+  --line: #443e33;
+  --line-2: #574f40;
+  --sidebar: #100e0c;
+  --sidebar-2: #221f1b;
+  --sidebar-text: #a8a094;
+  --track: #38332a;
+  --side-line: #2e2a23;
+  --detail: #6e675a;
+  --on-ink: #1c1a17;
+  --red: #f0524f;
+  --red-dark: #d63a38;
+  --red-soft: #3d2322;
+  --amber: #d2a24a;
+  --amber-bg: #3a2f14;
+  --amber-line: #8a6d2a;
+  --green: #4caf6a;
+  --green-dark: #3a8a52;
+  --green-bg: #1e3324;
+  --info: #84adff;
+  --info-bg: #14273f;
+  --info-line: #2e5aa8;
+  --pop-1: #d8d2c4;
+  --pop-2: #e30613;
+  --pop-3: #0057a8;
+  --pop-4: #8a8a8a;
 }
 
-:root[data-palette="nature/landscapes/alpine-lake"][data-theme="light"] {
+:root[data-palette="msx"][data-theme="light"] {
   color-scheme: light;
-  --ground: #e6eef3;
-  --card: #f6fafc;
-  --panel: #d5e2eb;
-  --ink: #193b53;
-  --ink-2: #315269;
-  --ink-3: #456276;
-  --line: #b6c9d6;
-  --line-2: #667f93;
-  --sidebar: #1a3d59;
-  --sidebar-2: #2d536d;
-  --sidebar-text: #d5e7f0;
-  --side-ink: #e9f5fb;
-  --side-strong: #f9fdff;
-  --side-dim: #b8d0df;
-  --side-line: #89a2b7;
-  --track: #bbd0de;
-  --on-ink: #f7fcff;
-  --ink-hover: #315a76;
-  --switch-off-bg: #7292a8;
-  --detail: #3e8db7;
-  --red: #a92a25;
-  --red-dark: #87211d;
-  --red-soft: #fcebe8;
-  --amber: #7d5600;
-  --amber-bg: #fff3d6;
-  --amber-line: #b08028;
-  --green: #24633c;
-  --green-dark: #1a4f2c;
-  --green-bg: #e7f3e9;
-  --info: #225c9e;
-  --info-bg: #e8f0fc;
-  --info-line: #4e7faf;
-  --pop-1: #75b9d4;
-  --pop-2: #347ca6;
-  --pop-3: #7d8791;
-  --pop-4: #b8a566;
+  --ink: #191919;
+  --ink-2: #4c4c4c;
+  --ink-3: #7d7d7d;
+  --on-ink: #fff;
+  --ink-hover: #333333;
+  --switch-off-bg: #c9c9c4;
+  --side-ink: #edede9;
+  --side-strong: #fff;
+  --side-dim: #9c9c9c;
+  --ground: #e3e6e8;
+  --card: #f2f4f5;
+  --panel: #d2d6d9;
+  --line: #bcc2c7;
+  --line-2: #9aa2a9;
+  --sidebar: #16181a;
+  --sidebar-2: #282b2e;
+  --sidebar-text: #b0b8bf;
+  --track: #c8ced3;
+  --side-line: #36393d;
+  --detail: #8a97a3;
+  --red: #e42d2c;
+  --red-dark: #bc2322;
+  --red-soft: #fbeae9;
+  --amber: #8a5f00;
+  --amber-bg: #f8edd3;
+  --amber-line: #c99b2e;
+  --green: #1d7a38;
+  --green-dark: #155c2a;
+  --green-bg: #e3f0e6;
+  --info: #175cd3;
+  --info-bg: #e8effc;
+  --info-line: #84adff;
+  --pop-1: #1a1a1a;
+  --pop-2: #8fa8b8;
+  --pop-3: #d42a2a;
+  --pop-4: #2a5db0;
 }
 
-:root[data-palette="nature/landscapes/alpine-lake"][data-theme="dark"] {
+:root[data-palette="msx"][data-theme="dark"] {
   color-scheme: dark;
-  --ground: #15222f;
-  --card: #1e3141;
-  --panel: #2a4052;
-  --ink: #e1eff6;
-  --ink-2: #b9d1e0;
-  --ink-3: #a0bfce;
-  --line: #425e71;
-  --line-2: #789db2;
-  --sidebar: #101c2c;
-  --sidebar-2: #22374c;
-  --sidebar-text: #c7ddea;
-  --side-ink: #e7f5fc;
-  --side-strong: #f8fdff;
-  --side-dim: #aec7d8;
-  --side-line: #6d86a1;
-  --track: #354f63;
-  --on-ink: #182d3e;
-  --ink-hover: #bed9e9;
-  --switch-off-bg: #779caf;
-  --detail: #73b3d0;
-  --red: #ffa59d;
-  --red-dark: #e97870;
-  --red-soft: #3b2025;
-  --amber: #edc56d;
-  --amber-bg: #352b15;
-  --amber-line: #9e7d38;
-  --green: #8dd4a4;
-  --green-dark: #67b780;
-  --green-bg: #182f24;
-  --info: #a7c8ff;
-  --info-bg: #1b2b45;
-  --info-line: #587fb7;
-  --pop-1: #75b9d4;
-  --pop-2: #347ca6;
-  --pop-3: #7d8791;
-  --pop-4: #b8a566;
+  --ink: #f0f0ec;
+  --ink-2: #adadad;
+  --ink-3: #7d7d7d;
+  --ink-hover: #d8d8d2;
+  --switch-off-bg: #454545;
+  --side-ink: #edede9;
+  --side-strong: #fff;
+  --side-dim: #8a8a8a;
+  --ground: #141619;
+  --card: #1f2226;
+  --panel: #282c31;
+  --line: #383d43;
+  --line-2: #4a5057;
+  --sidebar: #0a0b0d;
+  --sidebar-2: #1c1f22;
+  --sidebar-text: #9aa4ad;
+  --track: #2e3338;
+  --side-line: #2a2e32;
+  --detail: #5f6a73;
+  --on-ink: #141619;
+  --red: #f0524f;
+  --red-dark: #d63a38;
+  --red-soft: #3d2322;
+  --amber: #d2a24a;
+  --amber-bg: #3a2f14;
+  --amber-line: #8a6d2a;
+  --green: #4caf6a;
+  --green-dark: #3a8a52;
+  --green-bg: #1e3324;
+  --info: #84adff;
+  --info-bg: #14273f;
+  --info-line: #2e5aa8;
+  --pop-1: #1a1a1a;
+  --pop-2: #8fa8b8;
+  --pop-3: #d42a2a;
+  --pop-4: #2a5db0;
 }
 
-:root[data-palette="nature/landscapes/aurora"][data-theme="light"] {
+:root[data-palette="atarist"][data-theme="light"] {
   color-scheme: light;
-  --ground: #edeaf7;
-  --card: #fcf9ff;
-  --panel: #ddd8ef;
-  --ink: #302753;
-  --ink-2: #53456f;
-  --ink-3: #64547d;
-  --line: #c6bbdc;
-  --line-2: #85719f;
-  --sidebar: #171e46;
-  --sidebar-2: #2b315e;
-  --sidebar-text: #d8d8f4;
-  --side-ink: #ededff;
-  --side-strong: #faf8ff;
-  --side-dim: #bdb9e1;
-  --side-line: #7c83b7;
-  --track: #c9bfdf;
-  --on-ink: #fcfaff;
-  --ink-hover: #514270;
-  --switch-off-bg: #9281ac;
-  --detail: #7664b4;
-  --red: #a92a25;
-  --red-dark: #87211d;
-  --red-soft: #fcebe8;
-  --amber: #7d5600;
-  --amber-bg: #fff3d6;
-  --amber-line: #b08028;
-  --green: #24633c;
-  --green-dark: #1a4f2c;
-  --green-bg: #e7f3e9;
-  --info: #225c9e;
-  --info-bg: #e8f0fc;
-  --info-line: #4e7faf;
-  --pop-1: #8cd7b4;
-  --pop-2: #459d9f;
-  --pop-3: #ad94d8;
-  --pop-4: #cd8eb4;
+  --ink: #191919;
+  --ink-2: #4c4c4c;
+  --ink-3: #7d7d7d;
+  --on-ink: #fff;
+  --ink-hover: #333333;
+  --switch-off-bg: #c9c9c4;
+  --side-ink: #edede9;
+  --side-strong: #fff;
+  --side-dim: #9c9c9c;
+  --ground: #e2e2dc;
+  --card: #f2f2ee;
+  --panel: #d0d0c8;
+  --line: #bcbcb2;
+  --line-2: #9e9e94;
+  --sidebar: #2a2a2a;
+  --sidebar-2: #3c3c3c;
+  --sidebar-text: #b5b5b5;
+  --track: #c8c8be;
+  --side-line: #474747;
+  --detail: #a8a8a0;
+  --red: #e42d2c;
+  --red-dark: #bc2322;
+  --red-soft: #fbeae9;
+  --amber: #8a5f00;
+  --amber-bg: #f8edd3;
+  --amber-line: #c99b2e;
+  --green: #1d7a38;
+  --green-dark: #155c2a;
+  --green-bg: #e3f0e6;
+  --info: #175cd3;
+  --info-bg: #e8effc;
+  --info-line: #84adff;
+  --pop-1: #c8c8c0;
+  --pop-2: #1a4fa0;
+  --pop-3: #e0301e;
+  --pop-4: #f0f0ea;
 }
 
-:root[data-palette="nature/landscapes/aurora"][data-theme="dark"] {
+:root[data-palette="atarist"][data-theme="dark"] {
   color-scheme: dark;
-  --ground: #15172d;
-  --card: #20233e;
-  --panel: #2e304f;
-  --ink: #eee9ff;
-  --ink-2: #ccc3ed;
-  --ink-3: #b2a9d7;
-  --line: #454868;
-  --line-2: #8580b1;
-  --sidebar: #101329;
-  --sidebar-2: #232743;
-  --sidebar-text: #d0d7f7;
-  --side-ink: #eff4ff;
-  --side-strong: #fafaff;
-  --side-dim: #b4bce6;
-  --side-line: #7379a7;
-  --track: #3d3d63;
-  --on-ink: #231d3d;
-  --ink-hover: #cec3f0;
-  --switch-off-bg: #8b80b6;
-  --detail: #a88fe1;
-  --red: #ffa59d;
-  --red-dark: #e97870;
-  --red-soft: #3b2025;
-  --amber: #edc56d;
-  --amber-bg: #352b15;
-  --amber-line: #9e7d38;
-  --green: #8dd4a4;
-  --green-dark: #67b780;
-  --green-bg: #182f24;
-  --info: #a7c8ff;
-  --info-bg: #1b2b45;
-  --info-line: #587fb7;
-  --pop-1: #8cd7b4;
-  --pop-2: #459d9f;
-  --pop-3: #ad94d8;
-  --pop-4: #cd8eb4;
+  --ink: #f0f0ec;
+  --ink-2: #adadad;
+  --ink-3: #7d7d7d;
+  --ink-hover: #d8d8d2;
+  --switch-off-bg: #454545;
+  --side-ink: #edede9;
+  --side-strong: #fff;
+  --side-dim: #8a8a8a;
+  --ground: #191919;
+  --card: #262626;
+  --panel: #2e2e2e;
+  --line: #3d3d3d;
+  --line-2: #4f4f4f;
+  --sidebar: #0c0c0c;
+  --sidebar-2: #1f1f1f;
+  --sidebar-text: #a3a3a3;
+  --track: #333333;
+  --side-line: #2e2e2e;
+  --detail: #6a6a6a;
+  --on-ink: #191919;
+  --red: #f0524f;
+  --red-dark: #d63a38;
+  --red-soft: #3d2322;
+  --amber: #d2a24a;
+  --amber-bg: #3a2f14;
+  --amber-line: #8a6d2a;
+  --green: #4caf6a;
+  --green-dark: #3a8a52;
+  --green-bg: #1e3324;
+  --info: #84adff;
+  --info-bg: #14273f;
+  --info-line: #2e5aa8;
+  --pop-1: #c8c8c0;
+  --pop-2: #1a4fa0;
+  --pop-3: #e0301e;
+  --pop-4: #f0f0ea;
 }
 
-:root[data-palette="nature/landscapes/autumn-orchard"][data-theme="light"] {
+:root[data-palette="appleii"][data-theme="light"] {
   color-scheme: light;
-  --ground: #f2eddc;
-  --card: #fcfaef;
-  --panel: #e7ddbf;
-  --ink: #3d3e23;
-  --ink-2: #514f2d;
-  --ink-3: #62603b;
-  --line: #c9c09b;
-  --line-2: #817b59;
-  --sidebar: #343f27;
-  --sidebar-2: #4e5734;
-  --sidebar-text: #e8ecd3;
-  --side-ink: #f2f1d8;
-  --side-strong: #fcfbe8;
-  --side-dim: #cbd0b1;
-  --side-line: #9dac83;
-  --track: #d4c79c;
-  --on-ink: #fffbea;
-  --ink-hover: #5a5a31;
-  --switch-off-bg: #928859;
-  --detail: #b77c32;
-  --red: #a92a25;
-  --red-dark: #87211d;
-  --red-soft: #fcebe8;
-  --amber: #7d5600;
-  --amber-bg: #fff3d6;
-  --amber-line: #b08028;
-  --green: #24633c;
-  --green-dark: #1a4f2c;
-  --green-bg: #e7f3e9;
-  --info: #225c9e;
-  --info-bg: #e8f0fc;
-  --info-line: #4e7faf;
-  --pop-1: #c69a3e;
-  --pop-2: #b05a3d;
-  --pop-3: #7c864b;
-  --pop-4: #e8dcb6;
+  --ink: #191919;
+  --ink-2: #4c4c4c;
+  --ink-3: #7d7d7d;
+  --on-ink: #fff;
+  --ink-hover: #333333;
+  --switch-off-bg: #c9c9c4;
+  --side-ink: #edede9;
+  --side-strong: #fff;
+  --side-dim: #9c9c9c;
+  --ground: #e9e5d2;
+  --card: #f6f3e6;
+  --panel: #d8d2b6;
+  --line: #c4bd9c;
+  --line-2: #a69e7c;
+  --sidebar: #2e2a22;
+  --sidebar-2: #423c30;
+  --sidebar-text: #c2b99e;
+  --track: #d0caa8;
+  --side-line: #4d4636;
+  --detail: #b5ad8f;
+  --red: #e42d2c;
+  --red-dark: #bc2322;
+  --red-soft: #fbeae9;
+  --amber: #8a5f00;
+  --amber-bg: #f8edd3;
+  --amber-line: #c99b2e;
+  --green: #1d7a38;
+  --green-dark: #155c2a;
+  --green-bg: #e3f0e6;
+  --info: #175cd3;
+  --info-bg: #e8effc;
+  --info-line: #84adff;
+  --pop-1: #61bb46;
+  --pop-2: #fdb827;
+  --pop-3: #f58220;
+  --pop-4: #e03a3e;
 }
 
-:root[data-palette="nature/landscapes/autumn-orchard"][data-theme="dark"] {
+:root[data-palette="appleii"][data-theme="dark"] {
   color-scheme: dark;
-  --ground: #24251a;
-  --card: #323522;
-  --panel: #41432c;
-  --ink: #f2edcd;
-  --ink-2: #d4cca3;
-  --ink-3: #bab687;
-  --line: #5c6040;
-  --line-2: #999a6c;
-  --sidebar: #1e2519;
-  --sidebar-2: #353f28;
-  --sidebar-text: #e0e4c6;
-  --side-ink: #f2f4db;
-  --side-strong: #ffffe9;
-  --side-dim: #c2c8a4;
-  --side-line: #808d69;
-  --track: #555538;
-  --on-ink: #292c19;
-  --ink-hover: #d9cda1;
-  --switch-off-bg: #9a9660;
-  --detail: #d0a057;
-  --red: #ffa59d;
-  --red-dark: #e97870;
-  --red-soft: #3b2025;
-  --amber: #edc56d;
-  --amber-bg: #352b15;
-  --amber-line: #9e7d38;
-  --green: #8dd4a4;
-  --green-dark: #67b780;
-  --green-bg: #182f24;
-  --info: #a7c8ff;
-  --info-bg: #1b2b45;
-  --info-line: #587fb7;
-  --pop-1: #c69a3e;
-  --pop-2: #b05a3d;
-  --pop-3: #7c864b;
-  --pop-4: #e8dcb6;
+  --ink: #f0f0ec;
+  --ink-2: #adadad;
+  --ink-3: #7d7d7d;
+  --ink-hover: #d8d8d2;
+  --switch-off-bg: #454545;
+  --side-ink: #edede9;
+  --side-strong: #fff;
+  --side-dim: #8a8a8a;
+  --ground: #1b1915;
+  --card: #28251f;
+  --panel: #302c24;
+  --line: #413b2e;
+  --line-2: #544c3a;
+  --sidebar: #0f0d0a;
+  --sidebar-2: #211d16;
+  --sidebar-text: #a89e80;
+  --track: #35301f;
+  --side-line: #2c271c;
+  --detail: #6e6752;
+  --on-ink: #1b1915;
+  --red: #f0524f;
+  --red-dark: #d63a38;
+  --red-soft: #3d2322;
+  --amber: #d2a24a;
+  --amber-bg: #3a2f14;
+  --amber-line: #8a6d2a;
+  --green: #4caf6a;
+  --green-dark: #3a8a52;
+  --green-bg: #1e3324;
+  --info: #84adff;
+  --info-bg: #14273f;
+  --info-line: #2e5aa8;
+  --pop-1: #61bb46;
+  --pop-2: #fdb827;
+  --pop-3: #f58220;
+  --pop-4: #e03a3e;
 }
 
-:root[data-palette="materials/wood/walnut"][data-theme="light"] {
+:root[data-palette="bbcmicro"][data-theme="light"] {
   color-scheme: light;
-  --ground: #f2ece3;
-  --card: #fffcf6;
-  --panel: #e6dbcb;
-  --ink: #302218;
-  --ink-2: #53402f;
-  --ink-3: #67523e;
-  --line: #cabea9;
-  --line-2: #978166;
-  --sidebar: #33271e;
-  --sidebar-2: #473629;
-  --sidebar-text: #e3cfb1;
-  --side-ink: #f1e2ca;
-  --side-strong: #fff6e5;
-  --side-dim: #c8b08d;
-  --side-line: #765d45;
-  --track: #d3c5af;
-  --on-ink: #fff8eb;
-  --ink-hover: #4c3524;
-  --switch-off-bg: #8f7559;
-  --detail: #a16e43;
-  --red: #a92a25;
-  --red-dark: #87211d;
-  --red-soft: #fcebe8;
-  --amber: #7d5600;
-  --amber-bg: #fff3d6;
-  --amber-line: #b08028;
-  --green: #24633c;
-  --green-dark: #1a4f2c;
-  --green-bg: #e7f3e9;
-  --info: #225c9e;
-  --info-bg: #e8f0fc;
-  --info-line: #4e7faf;
-  --pop-1: #5b3827;
-  --pop-2: #936342;
-  --pop-3: #d8b886;
-  --pop-4: #bd934e;
+  --ink: #191919;
+  --ink-2: #4c4c4c;
+  --ink-3: #7d7d7d;
+  --on-ink: #fff;
+  --ink-hover: #333333;
+  --switch-off-bg: #c9c9c4;
+  --side-ink: #edede9;
+  --side-strong: #fff;
+  --side-dim: #9c9c9c;
+  --ground: #e8e2d2;
+  --card: #f6f2e8;
+  --panel: #d6cdb6;
+  --line: #c2b89c;
+  --line-2: #a3967a;
+  --sidebar: #1a1a1a;
+  --sidebar-2: #2c2c2c;
+  --sidebar-text: #b5b5b5;
+  --track: #cfc5aa;
+  --side-line: #3a3a3a;
+  --detail: #a89a7c;
+  --red: #e42d2c;
+  --red-dark: #bc2322;
+  --red-soft: #fbeae9;
+  --amber: #8a5f00;
+  --amber-bg: #f8edd3;
+  --amber-line: #c99b2e;
+  --green: #1d7a38;
+  --green-dark: #155c2a;
+  --green-bg: #e3f0e6;
+  --info: #175cd3;
+  --info-bg: #e8effc;
+  --info-line: #84adff;
+  --pop-1: #e0d8c2;
+  --pop-2: #1a1a1a;
+  --pop-3: #d8232a;
+  --pop-4: #8a6d4b;
 }
 
-:root[data-palette="materials/wood/walnut"][data-theme="dark"] {
+:root[data-palette="bbcmicro"][data-theme="dark"] {
   color-scheme: dark;
-  --ground: #19130f;
-  --card: #241b15;
-  --panel: #30241b;
-  --ink: #f4e5ce;
-  --ink-2: #dac5a5;
-  --ink-3: #baa382;
-  --line: #55422f;
-  --line-2: #887052;
-  --sidebar: #110e0b;
-  --sidebar-2: #2a1f16;
-  --sidebar-text: #d2ba94;
-  --side-ink: #ecdbbf;
-  --side-strong: #fff2de;
-  --side-dim: #bda17b;
-  --side-line: #5c4630;
-  --track: #443322;
-  --on-ink: #21170f;
-  --ink-hover: #e0c7a2;
-  --switch-off-bg: #9a7953;
-  --detail: #c1965d;
-  --red: #ffa59d;
-  --red-dark: #e97870;
-  --red-soft: #3b2025;
-  --amber: #edc56d;
-  --amber-bg: #352b15;
-  --amber-line: #9e7d38;
-  --green: #8dd4a4;
-  --green-dark: #67b780;
-  --green-bg: #182f24;
-  --info: #a7c8ff;
-  --info-bg: #1b2b45;
-  --info-line: #587fb7;
-  --pop-1: #5b3827;
-  --pop-2: #936342;
-  --pop-3: #d8b886;
-  --pop-4: #bd934e;
+  --ink: #f0f0ec;
+  --ink-2: #adadad;
+  --ink-3: #7d7d7d;
+  --ink-hover: #d8d8d2;
+  --switch-off-bg: #454545;
+  --side-ink: #edede9;
+  --side-strong: #fff;
+  --side-dim: #8a8a8a;
+  --ground: #171512;
+  --card: #24211c;
+  --panel: #2d2921;
+  --line: #3e382c;
+  --line-2: #514838;
+  --sidebar: #080808;
+  --sidebar-2: #1c1a16;
+  --sidebar-text: #a39c88;
+  --track: #322d23;
+  --side-line: #2a261d;
+  --detail: #6b6350;
+  --on-ink: #171512;
+  --red: #f0524f;
+  --red-dark: #d63a38;
+  --red-soft: #3d2322;
+  --amber: #d2a24a;
+  --amber-bg: #3a2f14;
+  --amber-line: #8a6d2a;
+  --green: #4caf6a;
+  --green-dark: #3a8a52;
+  --green-bg: #1e3324;
+  --info: #84adff;
+  --info-bg: #14273f;
+  --info-line: #2e5aa8;
+  --pop-1: #e0d8c2;
+  --pop-2: #1a1a1a;
+  --pop-3: #d8232a;
+  --pop-4: #8a6d4b;
 }
 
-:root[data-palette="materials/wood/maple"][data-theme="light"] {
+:root[data-palette="vic20"][data-theme="light"] {
   color-scheme: light;
-  --ground: #f7f0dc;
-  --card: #fffdf2;
-  --panel: #ece1c4;
-  --ink: #342d16;
-  --ink-2: #534a2d;
-  --ink-3: #6c5e38;
-  --line: #cfc09c;
-  --line-2: #97834f;
-  --sidebar: #e8d6a7;
-  --sidebar-2: #d9c18b;
-  --sidebar-text: #3b2e15;
-  --side-ink: #302614;
-  --side-strong: #211a0d;
-  --side-dim: #57431e;
-  --side-line: #b2985f;
-  --track: #decea3;
-  --on-ink: #fff9e5;
-  --ink-hover: #514422;
-  --switch-off-bg: #9b7b40;
-  --detail: #b78837;
-  --red: #a92a25;
-  --red-dark: #87211d;
-  --red-soft: #fcebe8;
-  --amber: #7d5600;
-  --amber-bg: #fff3d6;
-  --amber-line: #b08028;
-  --green: #24633c;
-  --green-dark: #1a4f2c;
-  --green-bg: #e7f3e9;
-  --info: #225c9e;
-  --info-bg: #e8f0fc;
-  --info-line: #4e7faf;
-  --pop-1: #eedcb1;
-  --pop-2: #c8a45f;
-  --pop-3: #947039;
-  --pop-4: #fff3d5;
+  --ink: #191919;
+  --ink-2: #4c4c4c;
+  --ink-3: #7d7d7d;
+  --on-ink: #fff;
+  --ink-hover: #333333;
+  --switch-off-bg: #c9c9c4;
+  --side-ink: #edede9;
+  --side-strong: #fff;
+  --side-dim: #9c9c9c;
+  --ground: #e9e2cf;
+  --card: #f6f1e2;
+  --panel: #d9cfb4;
+  --line: #c5b896;
+  --line-2: #a3946f;
+  --sidebar: #33261a;
+  --sidebar-2: #4a3826;
+  --sidebar-text: #c4b294;
+  --track: #d2c6a8;
+  --side-line: #584431;
+  --detail: #b3a284;
+  --red: #e42d2c;
+  --red-dark: #bc2322;
+  --red-soft: #fbeae9;
+  --amber: #8a5f00;
+  --amber-bg: #f8edd3;
+  --amber-line: #c99b2e;
+  --green: #1d7a38;
+  --green-dark: #155c2a;
+  --green-bg: #e3f0e6;
+  --info: #175cd3;
+  --info-bg: #e8effc;
+  --info-line: #84adff;
+  --pop-1: #ddd2b8;
+  --pop-2: #6b4a2f;
+  --pop-3: #e07b28;
+  --pop-4: #2a5db0;
 }
 
-:root[data-palette="materials/wood/maple"][data-theme="dark"] {
+:root[data-palette="vic20"][data-theme="dark"] {
   color-scheme: dark;
-  --ground: #211b0f;
-  --card: #2c2414;
-  --panel: #372d18;
-  --ink: #f9e9be;
-  --ink-2: #e0c994;
-  --ink-3: #c0a871;
-  --line: #5b4c2a;
-  --line-2: #93804b;
-  --sidebar: #19150c;
-  --sidebar-2: #302713;
-  --sidebar-text: #e5cb8c;
-  --side-ink: #f2dfac;
-  --side-strong: #fff3d2;
-  --side-dim: #c5aa70;
-  --side-line: #65522a;
-  --track: #4a3b1d;
-  --on-ink: #251b0c;
-  --ink-hover: #e5ca8b;
-  --switch-off-bg: #9f854f;
-  --detail: #d2a953;
-  --red: #ffa59d;
-  --red-dark: #e97870;
-  --red-soft: #3b2025;
-  --amber: #edc56d;
-  --amber-bg: #352b15;
-  --amber-line: #9e7d38;
-  --green: #8dd4a4;
-  --green-dark: #67b780;
-  --green-bg: #182f24;
-  --info: #a7c8ff;
-  --info-bg: #1b2b45;
-  --info-line: #587fb7;
-  --pop-1: #eedcb1;
-  --pop-2: #c8a45f;
-  --pop-3: #947039;
-  --pop-4: #fff3d5;
+  --ink: #f0f0ec;
+  --ink-2: #adadad;
+  --ink-3: #7d7d7d;
+  --ink-hover: #d8d8d2;
+  --switch-off-bg: #454545;
+  --side-ink: #edede9;
+  --side-strong: #fff;
+  --side-dim: #8a8a8a;
+  --ground: #1c1712;
+  --card: #292119;
+  --panel: #322920;
+  --line: #433729;
+  --line-2: #574737;
+  --sidebar: #100c08;
+  --sidebar-2: #221a11;
+  --sidebar-text: #a89472;
+  --track: #372d1e;
+  --side-line: #2d2518;
+  --detail: #6e604a;
+  --on-ink: #1c1712;
+  --red: #f0524f;
+  --red-dark: #d63a38;
+  --red-soft: #3d2322;
+  --amber: #d2a24a;
+  --amber-bg: #3a2f14;
+  --amber-line: #8a6d2a;
+  --green: #4caf6a;
+  --green-dark: #3a8a52;
+  --green-bg: #1e3324;
+  --info: #84adff;
+  --info-bg: #14273f;
+  --info-line: #2e5aa8;
+  --pop-1: #ddd2b8;
+  --pop-2: #6b4a2f;
+  --pop-3: #e07b28;
+  --pop-4: #2a5db0;
 }
 
-:root[data-palette="materials/stone/slate"][data-theme="light"] {
+:root[data-palette="atari8bit"][data-theme="light"] {
   color-scheme: light;
-  --ground: #e9eef1;
-  --card: #f8fafb;
-  --panel: #d9e1e7;
-  --ink: #1e3040;
-  --ink-2: #3b4f5f;
-  --ink-3: #506170;
-  --line: #b1c0cb;
-  --line-2: #728898;
-  --sidebar: #263b4c;
-  --sidebar-2: #365267;
-  --sidebar-text: #d7e7f0;
-  --side-ink: #e4eef4;
-  --side-strong: #f6fbff;
-  --side-dim: #bdd0dd;
-  --side-line: #688397;
-  --track: #c0cfd9;
-  --on-ink: #f5fbff;
-  --ink-hover: #354d60;
-  --switch-off-bg: #70899a;
-  --detail: #657f94;
-  --red: #a92a25;
-  --red-dark: #87211d;
-  --red-soft: #fcebe8;
-  --amber: #7d5600;
-  --amber-bg: #fff3d6;
-  --amber-line: #b08028;
-  --green: #24633c;
-  --green-dark: #1a4f2c;
-  --green-bg: #e7f3e9;
-  --info: #225c9e;
-  --info-bg: #e8f0fc;
-  --info-line: #4e7faf;
-  --pop-1: #526d80;
-  --pop-2: #2b3d4b;
-  --pop-3: #b9c8d3;
-  --pop-4: #756a82;
+  --ink: #191919;
+  --ink-2: #4c4c4c;
+  --ink-3: #7d7d7d;
+  --on-ink: #fff;
+  --ink-hover: #333333;
+  --switch-off-bg: #c9c9c4;
+  --side-ink: #edede9;
+  --side-strong: #fff;
+  --side-dim: #9c9c9c;
+  --ground: #e6ddcb;
+  --card: #f4eee0;
+  --panel: #d5c8ab;
+  --line: #c1b28e;
+  --line-2: #a08a68;
+  --sidebar: #2e2118;
+  --sidebar-2: #453527;
+  --sidebar-text: #c2b193;
+  --track: #cec0a0;
+  --side-line: #52402a;
+  --detail: #a08a68;
+  --red: #e42d2c;
+  --red-dark: #bc2322;
+  --red-soft: #fbeae9;
+  --amber: #8a5f00;
+  --amber-bg: #f8edd3;
+  --amber-line: #c99b2e;
+  --green: #1d7a38;
+  --green-dark: #155c2a;
+  --green-bg: #e3f0e6;
+  --info: #175cd3;
+  --info-bg: #e8effc;
+  --info-line: #84adff;
+  --pop-1: #dccfb2;
+  --pop-2: #5a3d24;
+  --pop-3: #e8a020;
+  --pop-4: #e0301e;
 }
 
-:root[data-palette="materials/stone/slate"][data-theme="dark"] {
+:root[data-palette="atari8bit"][data-theme="dark"] {
   color-scheme: dark;
-  --ground: #101a22;
-  --card: #182630;
-  --panel: #233440;
-  --ink: #e7f0f6;
-  --ink-2: #c5d6e2;
-  --ink-3: #a6bdcf;
-  --line: #3a5265;
-  --line-2: #67869f;
-  --sidebar: #0c141c;
-  --sidebar-2: #1a2d3b;
-  --sidebar-text: #c4dae9;
-  --side-ink: #e0edf7;
-  --side-strong: #f6fbff;
-  --side-dim: #a8c3d8;
-  --side-line: #395b74;
-  --track: #2d4558;
-  --on-ink: #112330;
-  --ink-hover: #c1d7e8;
-  --switch-off-bg: #708da5;
-  --detail: #7e9fb7;
-  --red: #ffa59d;
-  --red-dark: #e97870;
-  --red-soft: #3b2025;
-  --amber: #edc56d;
-  --amber-bg: #352b15;
-  --amber-line: #9e7d38;
-  --green: #8dd4a4;
-  --green-dark: #67b780;
-  --green-bg: #182f24;
-  --info: #a7c8ff;
-  --info-bg: #1b2b45;
-  --info-line: #587fb7;
-  --pop-1: #526d80;
-  --pop-2: #2b3d4b;
-  --pop-3: #b9c8d3;
-  --pop-4: #756a82;
+  --ink: #f0f0ec;
+  --ink-2: #adadad;
+  --ink-3: #7d7d7d;
+  --ink-hover: #d8d8d2;
+  --switch-off-bg: #454545;
+  --side-ink: #edede9;
+  --side-strong: #fff;
+  --side-dim: #8a8a8a;
+  --ground: #1d1712;
+  --card: #2a221a;
+  --panel: #33291f;
+  --line: #453a2c;
+  --line-2: #5a4c38;
+  --sidebar: #100c08;
+  --sidebar-2: #241a12;
+  --sidebar-text: #a89472;
+  --track: #3a2f22;
+  --side-line: #33291d;
+  --detail: #6b5f4e;
+  --on-ink: #1d1712;
+  --red: #f0524f;
+  --red-dark: #d63a38;
+  --red-soft: #3d2322;
+  --amber: #d2a24a;
+  --amber-bg: #3a2f14;
+  --amber-line: #8a6d2a;
+  --green: #4caf6a;
+  --green-dark: #3a8a52;
+  --green-bg: #1e3324;
+  --info: #84adff;
+  --info-bg: #14273f;
+  --info-line: #2e5aa8;
+  --pop-1: #dccfb2;
+  --pop-2: #5a3d24;
+  --pop-3: #e8a020;
+  --pop-4: #e0301e;
 }
 
-:root[data-palette="materials/stone/travertine"][data-theme="light"] {
+:root[data-palette="amstradcpc"][data-theme="light"] {
   color-scheme: light;
-  --ground: #f3efe4;
-  --card: #fdfaf0;
-  --panel: #e7dfcc;
-  --ink: #393529;
-  --ink-2: #514b3d;
-  --ink-3: #665c49;
-  --line: #c7baa2;
-  --line-2: #938164;
-  --sidebar: #d6d4b9;
-  --sidebar-2: #c7c3a2;
-  --sidebar-text: #2b3020;
-  --side-ink: #2a2f20;
-  --side-strong: #202418;
-  --side-dim: #4c4c34;
-  --side-line: #999574;
-  --track: #dbd0b8;
-  --on-ink: #fffaf0;
-  --ink-hover: #57513b;
-  --switch-off-bg: #93825e;
-  --detail: #a18b62;
-  --red: #a92a25;
-  --red-dark: #87211d;
-  --red-soft: #fcebe8;
-  --amber: #7d5600;
-  --amber-bg: #fff3d6;
-  --amber-line: #b08028;
-  --green: #24633c;
-  --green-dark: #1a4f2c;
-  --green-bg: #e7f3e9;
-  --info: #225c9e;
-  --info-bg: #e8f0fc;
-  --info-line: #4e7faf;
-  --pop-1: #e7d7b7;
-  --pop-2: #f5efdd;
-  --pop-3: #ab9060;
-  --pop-4: #7f8465;
+  --ink: #191919;
+  --ink-2: #4c4c4c;
+  --ink-3: #7d7d7d;
+  --on-ink: #fff;
+  --ink-hover: #333333;
+  --switch-off-bg: #c9c9c4;
+  --side-ink: #edede9;
+  --side-strong: #fff;
+  --side-dim: #9c9c9c;
+  --ground: #e4e4e4;
+  --card: #f2f2f2;
+  --panel: #d2d2d2;
+  --line: #bcbcbc;
+  --line-2: #9e9e9e;
+  --sidebar: #141414;
+  --sidebar-2: #262626;
+  --sidebar-text: #b0b0b0;
+  --track: #c8c8c8;
+  --side-line: #333333;
+  --detail: #8a8a8a;
+  --red: #e42d2c;
+  --red-dark: #bc2322;
+  --red-soft: #fbeae9;
+  --amber: #8a5f00;
+  --amber-bg: #f8edd3;
+  --amber-line: #c99b2e;
+  --green: #1d7a38;
+  --green-dark: #155c2a;
+  --green-bg: #e3f0e6;
+  --info: #175cd3;
+  --info-bg: #e8effc;
+  --info-line: #84adff;
+  --pop-1: #d8232a;
+  --pop-2: #2a9d3a;
+  --pop-3: #2a5db0;
+  --pop-4: #f2d200;
 }
 
-:root[data-palette="materials/stone/travertine"][data-theme="dark"] {
+:root[data-palette="amstradcpc"][data-theme="dark"] {
   color-scheme: dark;
-  --ground: #1d1c14;
-  --card: #29271c;
-  --panel: #333123;
-  --ink: #f2edda;
-  --ink-2: #d8d0b5;
-  --ink-3: #bab18e;
-  --line: #514d36;
-  --line-2: #8b8260;
-  --sidebar: #14160f;
-  --sidebar-2: #272b1b;
-  --sidebar-text: #d3d2ae;
-  --side-ink: #e5e6c8;
-  --side-strong: #f6f5df;
-  --side-dim: #b5b68d;
-  --side-line: #51563c;
-  --track: #43402b;
-  --on-ink: #242215;
-  --ink-hover: #d9d0ad;
-  --switch-off-bg: #a19570;
-  --detail: #b8a172;
-  --red: #ffa59d;
-  --red-dark: #e97870;
-  --red-soft: #3b2025;
-  --amber: #edc56d;
-  --amber-bg: #352b15;
-  --amber-line: #9e7d38;
-  --green: #8dd4a4;
-  --green-dark: #67b780;
-  --green-bg: #182f24;
-  --info: #a7c8ff;
-  --info-bg: #1b2b45;
-  --info-line: #587fb7;
-  --pop-1: #e7d7b7;
-  --pop-2: #f5efdd;
-  --pop-3: #ab9060;
-  --pop-4: #7f8465;
+  --ink: #f0f0ec;
+  --ink-2: #adadad;
+  --ink-3: #7d7d7d;
+  --ink-hover: #d8d8d2;
+  --switch-off-bg: #454545;
+  --side-ink: #edede9;
+  --side-strong: #fff;
+  --side-dim: #8a8a8a;
+  --ground: #121212;
+  --card: #1f1f1f;
+  --panel: #282828;
+  --line: #383838;
+  --line-2: #4a4a4a;
+  --sidebar: #050505;
+  --sidebar-2: #1a1a1a;
+  --sidebar-text: #9c9c9c;
+  --track: #2d2d2d;
+  --side-line: #2a2a2a;
+  --detail: #666666;
+  --on-ink: #121212;
+  --red: #f0524f;
+  --red-dark: #d63a38;
+  --red-soft: #3d2322;
+  --amber: #d2a24a;
+  --amber-bg: #3a2f14;
+  --amber-line: #8a6d2a;
+  --green: #4caf6a;
+  --green-dark: #3a8a52;
+  --green-bg: #1e3324;
+  --info: #84adff;
+  --info-bg: #14273f;
+  --info-line: #2e5aa8;
+  --pop-1: #d8232a;
+  --pop-2: #2a9d3a;
+  --pop-3: #2a5db0;
+  --pop-4: #f2d200;
 }
 
-:root[data-palette="materials/metals/brushed-aluminum"][data-theme="light"] {
+:root[data-palette="x68000"][data-theme="light"] {
   color-scheme: light;
-  --ground: #edf1f4;
-  --card: #fcfdfe;
-  --panel: #e0e6ec;
-  --ink: #22303b;
-  --ink-2: #3e505d;
-  --ink-3: #4f626f;
-  --line: #b8c3cc;
-  --line-2: #778a98;
-  --sidebar: #dce5ec;
-  --sidebar-2: #c7d4df;
-  --sidebar-text: #203a4d;
-  --side-ink: #1c3345;
-  --side-strong: #122b40;
-  --side-dim: #43586b;
-  --side-line: #8da1b2;
-  --track: #cbd5dd;
+  --ink: #191919;
+  --ink-2: #4c4c4c;
+  --ink-3: #7d7d7d;
+  --on-ink: #fff;
+  --ink-hover: #333333;
+  --switch-off-bg: #c9c9c4;
+  --side-ink: #edede9;
+  --side-strong: #fff;
+  --side-dim: #9c9c9c;
+  --ground: #dcdcdc;
+  --card: #ececec;
+  --panel: #c8c8c8;
+  --line: #b2b2b2;
+  --line-2: #949494;
+  --sidebar: #1a1a1a;
+  --sidebar-2: #2c2c2c;
+  --sidebar-text: #b0b0b0;
+  --track: #c2c2c2;
+  --side-line: #3a3a3a;
+  --detail: #8f8f8f;
+  --red: #e42d2c;
+  --red-dark: #bc2322;
+  --red-soft: #fbeae9;
+  --amber: #8a5f00;
+  --amber-bg: #f8edd3;
+  --amber-line: #c99b2e;
+  --green: #1d7a38;
+  --green-dark: #155c2a;
+  --green-bg: #e3f0e6;
+  --info: #175cd3;
+  --info-bg: #e8effc;
+  --info-line: #84adff;
+  --pop-1: #1a1a1a;
+  --pop-2: #9a9a9a;
+  --pop-3: #d8232a;
+  --pop-4: #6a6a6a;
+}
+
+:root[data-palette="x68000"][data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #f0f0ec;
+  --ink-2: #adadad;
+  --ink-3: #7d7d7d;
+  --ink-hover: #d8d8d2;
+  --switch-off-bg: #454545;
+  --side-ink: #edede9;
+  --side-strong: #fff;
+  --side-dim: #8a8a8a;
+  --ground: #121212;
+  --card: #1f1f1f;
+  --panel: #282828;
+  --line: #383838;
+  --line-2: #4a4a4a;
+  --sidebar: #060606;
+  --sidebar-2: #1b1b1b;
+  --sidebar-text: #9c9c9c;
+  --track: #2d2d2d;
+  --side-line: #2a2a2a;
+  --detail: #666666;
+  --on-ink: #121212;
+  --red: #f0524f;
+  --red-dark: #d63a38;
+  --red-soft: #3d2322;
+  --amber: #d2a24a;
+  --amber-bg: #3a2f14;
+  --amber-line: #8a6d2a;
+  --green: #4caf6a;
+  --green-dark: #3a8a52;
+  --green-bg: #1e3324;
+  --info: #84adff;
+  --info-bg: #14273f;
+  --info-line: #2e5aa8;
+  --pop-1: #1a1a1a;
+  --pop-2: #9a9a9a;
+  --pop-3: #d8232a;
+  --pop-4: #6a6a6a;
+}
+
+:root[data-palette="fmtowns"][data-theme="light"] {
+  color-scheme: light;
+  --ink: #191919;
+  --ink-2: #4c4c4c;
+  --ink-3: #7d7d7d;
+  --on-ink: #fff;
+  --ink-hover: #333333;
+  --switch-off-bg: #c9c9c4;
+  --side-ink: #edede9;
+  --side-strong: #fff;
+  --side-dim: #9c9c9c;
+  --ground: #dcdcdc;
+  --card: #eeeeee;
+  --panel: #c6c6c6;
+  --line: #b0b0b0;
+  --line-2: #929292;
+  --sidebar: #232323;
+  --sidebar-2: #353535;
+  --sidebar-text: #b2b2b2;
+  --track: #c0c0c0;
+  --side-line: #404040;
+  --detail: #8f8f8f;
+  --red: #e42d2c;
+  --red-dark: #bc2322;
+  --red-soft: #fbeae9;
+  --amber: #8a5f00;
+  --amber-bg: #f8edd3;
+  --amber-line: #c99b2e;
+  --green: #1d7a38;
+  --green-dark: #155c2a;
+  --green-bg: #e3f0e6;
+  --info: #175cd3;
+  --info-bg: #e8effc;
+  --info-line: #84adff;
+  --pop-1: #b8b8b8;
+  --pop-2: #2a9d4a;
+  --pop-3: #e60012;
+  --pop-4: #8a8a8a;
+}
+
+:root[data-palette="fmtowns"][data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #f0f0ec;
+  --ink-2: #adadad;
+  --ink-3: #7d7d7d;
+  --ink-hover: #d8d8d2;
+  --switch-off-bg: #454545;
+  --side-ink: #edede9;
+  --side-strong: #fff;
+  --side-dim: #8a8a8a;
+  --ground: #141414;
+  --card: #202020;
+  --panel: #2a2a2a;
+  --line: #3a3a3a;
+  --line-2: #4c4c4c;
+  --sidebar: #080808;
+  --sidebar-2: #1d1d1d;
+  --sidebar-text: #9e9e9e;
+  --track: #2f2f2f;
+  --side-line: #2c2c2c;
+  --detail: #666666;
+  --on-ink: #141414;
+  --red: #f0524f;
+  --red-dark: #d63a38;
+  --red-soft: #3d2322;
+  --amber: #d2a24a;
+  --amber-bg: #3a2f14;
+  --amber-line: #8a6d2a;
+  --green: #4caf6a;
+  --green-dark: #3a8a52;
+  --green-bg: #1e3324;
+  --info: #84adff;
+  --info-bg: #14273f;
+  --info-line: #2e5aa8;
+  --pop-1: #b8b8b8;
+  --pop-2: #2a9d4a;
+  --pop-3: #e60012;
+  --pop-4: #8a8a8a;
+}
+
+:root[data-palette="pc98"][data-theme="light"] {
+  color-scheme: light;
+  --ink: #191919;
+  --ink-2: #4c4c4c;
+  --ink-3: #7d7d7d;
+  --on-ink: #fff;
+  --ink-hover: #333333;
+  --switch-off-bg: #c9c9c4;
+  --side-ink: #edede9;
+  --side-strong: #fff;
+  --side-dim: #9c9c9c;
+  --ground: #e6e2d8;
+  --card: #f4f1e8;
+  --panel: #d4cfc0;
+  --line: #c0b9a4;
+  --line-2: #a29a82;
+  --sidebar: #2e2a24;
+  --sidebar-2: #423c34;
+  --sidebar-text: #bdb4a0;
+  --track: #cdc6b2;
+  --side-line: #4c453a;
+  --detail: #a8a294;
+  --red: #e42d2c;
+  --red-dark: #bc2322;
+  --red-soft: #fbeae9;
+  --amber: #8a5f00;
+  --amber-bg: #f8edd3;
+  --amber-line: #c99b2e;
+  --green: #1d7a38;
+  --green-dark: #155c2a;
+  --green-bg: #e3f0e6;
+  --info: #175cd3;
+  --info-bg: #e8effc;
+  --info-line: #84adff;
+  --pop-1: #d8d2c0;
+  --pop-2: #e60012;
+  --pop-3: #8a8a8a;
+  --pop-4: #4a4a4a;
+}
+
+:root[data-palette="pc98"][data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #f0f0ec;
+  --ink-2: #adadad;
+  --ink-3: #7d7d7d;
+  --ink-hover: #d8d8d2;
+  --switch-off-bg: #454545;
+  --side-ink: #edede9;
+  --side-strong: #fff;
+  --side-dim: #8a8a8a;
+  --ground: #1a1815;
+  --card: #27241f;
+  --panel: #302b24;
+  --line: #403a2e;
+  --line-2: #534a3a;
+  --sidebar: #0e0c0a;
+  --sidebar-2: #201d17;
+  --sidebar-text: #a39a84;
+  --track: #34301f;
+  --side-line: #2b261d;
+  --detail: #6d675a;
+  --on-ink: #1a1815;
+  --red: #f0524f;
+  --red-dark: #d63a38;
+  --red-soft: #3d2322;
+  --amber: #d2a24a;
+  --amber-bg: #3a2f14;
+  --amber-line: #8a6d2a;
+  --green: #4caf6a;
+  --green-dark: #3a8a52;
+  --green-bg: #1e3324;
+  --info: #84adff;
+  --info-bg: #14273f;
+  --info-line: #2e5aa8;
+  --pop-1: #d8d2c0;
+  --pop-2: #e60012;
+  --pop-3: #8a8a8a;
+  --pop-4: #4a4a4a;
+}
+
+:root[data-palette="electron"][data-theme="light"] {
+  color-scheme: light;
+  --ink: #191919;
+  --ink-2: #4c4c4c;
+  --ink-3: #7d7d7d;
+  --on-ink: #fff;
+  --ink-hover: #333333;
+  --switch-off-bg: #c9c9c4;
+  --side-ink: #edede9;
+  --side-strong: #fff;
+  --side-dim: #9c9c9c;
+  --ground: #e9e4d4;
+  --card: #f6f2e6;
+  --panel: #d8d0b8;
+  --line: #c4bb9e;
+  --line-2: #a69c7e;
+  --sidebar: #1e3a24;
+  --sidebar-2: #2c4d33;
+  --sidebar-text: #b5c9b8;
+  --track: #d1c9ac;
+  --side-line: #3a5a42;
+  --detail: #a8a184;
+  --red: #e42d2c;
+  --red-dark: #bc2322;
+  --red-soft: #fbeae9;
+  --amber: #8a5f00;
+  --amber-bg: #f8edd3;
+  --amber-line: #c99b2e;
+  --green: #1d7a38;
+  --green-dark: #155c2a;
+  --green-bg: #e3f0e6;
+  --info: #175cd3;
+  --info-bg: #e8effc;
+  --info-line: #84adff;
+  --pop-1: #e0d8c2;
+  --pop-2: #1e4d2b;
+  --pop-3: #4a9d3a;
+  --pop-4: #f0ead8;
+}
+
+:root[data-palette="electron"][data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #f0f0ec;
+  --ink-2: #adadad;
+  --ink-3: #7d7d7d;
+  --ink-hover: #d8d8d2;
+  --switch-off-bg: #454545;
+  --side-ink: #edede9;
+  --side-strong: #fff;
+  --side-dim: #8a8a8a;
+  --ground: #1a1913;
+  --card: #27251c;
+  --panel: #302d22;
+  --line: #413d2d;
+  --line-2: #554e39;
+  --sidebar: #0d120e;
+  --sidebar-2: #1a241c;
+  --sidebar-text: #9ab09e;
+  --track: #35321f;
+  --side-line: #28301f;
+  --detail: #6e6852;
+  --on-ink: #1a1913;
+  --red: #f0524f;
+  --red-dark: #d63a38;
+  --red-soft: #3d2322;
+  --amber: #d2a24a;
+  --amber-bg: #3a2f14;
+  --amber-line: #8a6d2a;
+  --green: #4caf6a;
+  --green-dark: #3a8a52;
+  --green-bg: #1e3324;
+  --info: #84adff;
+  --info-bg: #14273f;
+  --info-line: #2e5aa8;
+  --pop-1: #e0d8c2;
+  --pop-2: #1e4d2b;
+  --pop-3: #4a9d3a;
+  --pop-4: #f0ead8;
+}
+
+:root[data-palette="command-blue"][data-theme="light"] {
+  color-scheme: light;
+  --ground: #f2f7fb;
+  --card: #ffffff;
+  --panel: #e5eff7;
+  --ink: #182b40;
+  --ink-2: #3b5167;
+  --ink-3: #52697e;
+  --line: #c0d1de;
+  --line-2: #7b94a8;
+  --sidebar: #10263a;
+  --sidebar-2: #1a3d55;
+  --sidebar-text: #b7d7e8;
+  --track: #d6e2eb;
   --on-ink: #f7fbff;
-  --ink-hover: #3b5366;
-  --switch-off-bg: #758c9d;
-  --detail: #7695ac;
-  --red: #a92a25;
-  --red-dark: #87211d;
-  --red-soft: #fcebe8;
-  --amber: #7d5600;
-  --amber-bg: #fff3d6;
-  --amber-line: #b08028;
-  --green: #24633c;
-  --green-dark: #1a4f2c;
-  --green-bg: #e7f3e9;
-  --info: #225c9e;
-  --info-bg: #e8f0fc;
-  --info-line: #4e7faf;
-  --pop-1: #b5c3cd;
-  --pop-2: #e6eef3;
-  --pop-3: #78a3bd;
-  --pop-4: #35495b;
-}
-
-:root[data-palette="materials/metals/brushed-aluminum"][data-theme="dark"] {
-  color-scheme: dark;
-  --ground: #121a21;
-  --card: #1b2731;
-  --panel: #26343f;
-  --ink: #edf3f8;
-  --ink-2: #cedce7;
-  --ink-3: #aebfce;
-  --line: #415464;
-  --line-2: #718b9f;
-  --sidebar: #0e1d2a;
-  --sidebar-2: #1d364a;
-  --sidebar-text: #c6dfee;
-  --side-ink: #e0f0fb;
+  --ink-hover: #234c68;
+  --switch-off-bg: #b8cbd9;
+  --side-ink: #e2f4fc;
   --side-strong: #f5fbff;
-  --side-dim: #abc7db;
-  --side-line: #496a83;
-  --track: #314656;
-  --on-ink: #142532;
-  --ink-hover: #cbdfea;
-  --switch-off-bg: #7e9aad;
-  --detail: #87abc5;
-  --red: #ffa59d;
-  --red-dark: #e97870;
-  --red-soft: #3b2025;
-  --amber: #edc56d;
-  --amber-bg: #352b15;
-  --amber-line: #9e7d38;
-  --green: #8dd4a4;
-  --green-dark: #67b780;
-  --green-bg: #182f24;
-  --info: #a7c8ff;
-  --info-bg: #1b2b45;
-  --info-line: #587fb7;
-  --pop-1: #b5c3cd;
-  --pop-2: #e6eef3;
-  --pop-3: #78a3bd;
-  --pop-4: #35495b;
+  --side-dim: #91bad0;
+  --side-line: #34546b;
+  --detail: #075e88;
+  --red: #a51e29;
+  --red-dark: #801520;
+  --red-soft: #fcebed;
+  --amber: #825207;
+  --amber-bg: #fff0ce;
+  --amber-line: #9b7123;
+  --green: #19643a;
+  --green-dark: #104c2a;
+  --green-bg: #e4f5e9;
+  --info: #1756ae;
+  --info-bg: #e5efff;
+  --info-line: #5686c7;
+  --pop-1: #23c6e6;
+  --pop-2: #367bd8;
+  --pop-3: #65c79a;
+  --pop-4: #a995f0;
 }
 
-:root[data-palette="materials/metals/aged-copper"][data-theme="light"] {
-  color-scheme: light;
-  --ground: #f5e9e1;
-  --card: #fff8f0;
-  --panel: #ebd8c9;
-  --ink: #2b473d;
-  --ink-2: #365446;
-  --ink-3: #4e5f50;
-  --line: #ceb8a8;
-  --line-2: #997d67;
-  --sidebar: #1e5148;
-  --sidebar-2: #265f53;
-  --sidebar-text: #e8f6eb;
-  --side-ink: #eefaf2;
-  --side-strong: #f6fff8;
-  --side-dim: #c4e8da;
-  --side-line: #58897b;
-  --track: #dfc8b8;
-  --on-ink: #f5fff7;
-  --ink-hover: #3d6252;
-  --switch-off-bg: #9f7c62;
-  --detail: #b2704a;
-  --red: #a92a25;
-  --red-dark: #87211d;
-  --red-soft: #fcebe8;
-  --amber: #7d5600;
-  --amber-bg: #fff3d6;
-  --amber-line: #b08028;
-  --green: #24633c;
-  --green-dark: #1a4f2c;
-  --green-bg: #e7f3e9;
-  --info: #225c9e;
-  --info-bg: #e8f0fc;
-  --info-line: #4e7faf;
-  --pop-1: #bc744b;
-  --pop-2: #4e8c76;
-  --pop-3: #9cc7ad;
-  --pop-4: #254f43;
-}
-
-:root[data-palette="materials/metals/aged-copper"][data-theme="dark"] {
+:root[data-palette="command-blue"][data-theme="dark"] {
   color-scheme: dark;
-  --ground: #171f1b;
-  --card: #213029;
-  --panel: #2c3d33;
-  --ink: #edf2df;
-  --ink-2: #cedbc2;
-  --ink-3: #afc2a6;
-  --line: #415a4d;
-  --line-2: #769381;
-  --sidebar: #102e27;
-  --sidebar-2: #1c4338;
-  --sidebar-text: #c8e5d4;
-  --side-ink: #e0f2e5;
-  --side-strong: #f5fff5;
-  --side-dim: #a8cbb7;
-  --side-line: #497764;
-  --track: #334e3e;
-  --on-ink: #193326;
-  --ink-hover: #cadfbd;
-  --switch-off-bg: #7fa78c;
-  --detail: #cd9673;
-  --red: #ffa59d;
-  --red-dark: #e97870;
-  --red-soft: #3b2025;
-  --amber: #edc56d;
-  --amber-bg: #352b15;
-  --amber-line: #9e7d38;
-  --green: #8dd4a4;
-  --green-dark: #67b780;
-  --green-bg: #182f24;
-  --info: #a7c8ff;
-  --info-bg: #1b2b45;
-  --info-line: #587fb7;
-  --pop-1: #bc744b;
-  --pop-2: #4e8c76;
-  --pop-3: #9cc7ad;
-  --pop-4: #254f43;
+  --ground: #0b1624;
+  --card: #101f31;
+  --panel: #172d42;
+  --ink: #e0effa;
+  --ink-2: #b5d1e4;
+  --ink-3: #8faec5;
+  --line: #2c4359;
+  --line-2: #627f99;
+  --sidebar: #08121d;
+  --sidebar-2: #172f43;
+  --sidebar-text: #b7d7e8;
+  --track: #263c50;
+  --on-ink: #10263a;
+  --ink-hover: #c0e1f5;
+  --switch-off-bg: #38546c;
+  --side-ink: #e2f4fc;
+  --side-strong: #f5fbff;
+  --side-dim: #91bad0;
+  --side-line: #34546b;
+  --detail: #6ad6f5;
+  --red: #ff9b9e;
+  --red-dark: #ffb9bb;
+  --red-soft: #42252c;
+  --amber: #f7cd72;
+  --amber-bg: #392d18;
+  --amber-line: #b18c48;
+  --green: #7de3a5;
+  --green-dark: #a6f0c0;
+  --green-bg: #193a2a;
+  --info: #9acbff;
+  --info-bg: #1a324d;
+  --info-line: #6597cc;
+  --pop-1: #23c6e6;
+  --pop-2: #367bd8;
+  --pop-3: #65c79a;
+  --pop-4: #a995f0;
 }
 
-:root[data-palette="retro/audio/silver-dial"][data-theme="light"] {
+:root[data-palette="phosphor"][data-theme="light"] {
+  color-scheme: light;
+  --ground: #f0f6ed;
+  --card: #fcfff9;
+  --panel: #e2efdf;
+  --ink: #173820;
+  --ink-2: #36583b;
+  --ink-3: #4f6850;
+  --line: #bdcfba;
+  --line-2: #789477;
+  --sidebar: #11291c;
+  --sidebar-2: #214132;
+  --sidebar-text: #b9dfbf;
+  --track: #d1e2cf;
+  --on-ink: #f5fff3;
+  --ink-hover: #285439;
+  --switch-off-bg: #b9cdb7;
+  --side-ink: #e0f7e3;
+  --side-strong: #f3fff4;
+  --side-dim: #9bcaa3;
+  --side-line: #41674a;
+  --detail: #216636;
+  --red: #a51e29;
+  --red-dark: #801520;
+  --red-soft: #fcebed;
+  --amber: #825207;
+  --amber-bg: #fff0ce;
+  --amber-line: #9b7123;
+  --green: #19643a;
+  --green-dark: #104c2a;
+  --green-bg: #e4f5e9;
+  --info: #1756ae;
+  --info-bg: #e5efff;
+  --info-line: #5686c7;
+  --pop-1: #69e59a;
+  --pop-2: #a6edc0;
+  --pop-3: #32734e;
+  --pop-4: #e7cc81;
+}
+
+:root[data-palette="phosphor"][data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #0d1a13;
+  --card: #13251a;
+  --panel: #1c3526;
+  --ink: #ddf5df;
+  --ink-2: #b0d8b8;
+  --ink-3: #8db69a;
+  --line: #304c39;
+  --line-2: #648f70;
+  --sidebar: #09150e;
+  --sidebar-2: #193425;
+  --sidebar-text: #b9dfbf;
+  --track: #294532;
+  --on-ink: #11291c;
+  --ink-hover: #bcebc7;
+  --switch-off-bg: #395841;
+  --side-ink: #e0f7e3;
+  --side-strong: #f3fff4;
+  --side-dim: #9bcaa3;
+  --side-line: #41674a;
+  --detail: #78e6a2;
+  --red: #ff9b9e;
+  --red-dark: #ffb9bb;
+  --red-soft: #42252c;
+  --amber: #f7cd72;
+  --amber-bg: #392d18;
+  --amber-line: #b18c48;
+  --green: #7de3a5;
+  --green-dark: #a6f0c0;
+  --green-bg: #193a2a;
+  --info: #9acbff;
+  --info-bg: #1a324d;
+  --info-line: #6597cc;
+  --pop-1: #69e59a;
+  --pop-2: #a6edc0;
+  --pop-3: #32734e;
+  --pop-4: #e7cc81;
+}
+
+:root[data-palette="amber-screen"][data-theme="light"] {
+  color-scheme: light;
+  --ground: #faf4e6;
+  --card: #fffcf3;
+  --panel: #f1e7ce;
+  --ink: #3a2815;
+  --ink-2: #5b472d;
+  --ink-3: #746044;
+  --line: #d8c9ac;
+  --line-2: #9b8561;
+  --sidebar: #2d2115;
+  --sidebar-2: #4b351c;
+  --sidebar-text: #e8d0a5;
+  --track: #e2d4b7;
+  --on-ink: #fff9e9;
+  --ink-hover: #654720;
+  --switch-off-bg: #cdbb98;
+  --side-ink: #fbe6be;
+  --side-strong: #fff6df;
+  --side-dim: #ccb185;
+  --side-line: #6d5432;
+  --detail: #8a4d00;
+  --red: #a51e29;
+  --red-dark: #801520;
+  --red-soft: #fcebed;
+  --amber: #825207;
+  --amber-bg: #fff0ce;
+  --amber-line: #9b7123;
+  --green: #19643a;
+  --green-dark: #104c2a;
+  --green-bg: #e4f5e9;
+  --info: #1756ae;
+  --info-bg: #e5efff;
+  --info-line: #5686c7;
+  --pop-1: #f6b64b;
+  --pop-2: #f4d38a;
+  --pop-3: #bd733b;
+  --pop-4: #f9e8c7;
+}
+
+:root[data-palette="amber-screen"][data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #1b140e;
+  --card: #2a2015;
+  --panel: #3a2d1b;
+  --ink: #f9e5bc;
+  --ink-2: #e0c794;
+  --ink-3: #c4aa7e;
+  --line: #58432a;
+  --line-2: #997d53;
+  --sidebar: #18100a;
+  --sidebar-2: #342617;
+  --sidebar-text: #e8d0a5;
+  --track: #473622;
+  --on-ink: #2d2115;
+  --ink-hover: #e9c989;
+  --switch-off-bg: #634c2e;
+  --side-ink: #fbe6be;
+  --side-strong: #fff6df;
+  --side-dim: #ccb185;
+  --side-line: #6d5432;
+  --detail: #ffc76c;
+  --red: #ff9b9e;
+  --red-dark: #ffb9bb;
+  --red-soft: #42252c;
+  --amber: #f7cd72;
+  --amber-bg: #392d18;
+  --amber-line: #b18c48;
+  --green: #7de3a5;
+  --green-dark: #a6f0c0;
+  --green-bg: #193a2a;
+  --info: #9acbff;
+  --info-bg: #1a324d;
+  --info-line: #6597cc;
+  --pop-1: #f6b64b;
+  --pop-2: #f4d38a;
+  --pop-3: #bd733b;
+  --pop-4: #f9e8c7;
+}
+
+:root[data-palette="graphite-prompt"][data-theme="light"] {
+  color-scheme: light;
+  --ground: #f3f4f5;
+  --card: #ffffff;
+  --panel: #e7e9ed;
+  --ink: #24282e;
+  --ink-2: #444c57;
+  --ink-3: #616974;
+  --line: #cdd1d6;
+  --line-2: #828c97;
+  --sidebar: #20252b;
+  --sidebar-2: #333b45;
+  --sidebar-text: #c6ced7;
+  --track: #d8dde3;
+  --on-ink: #ffffff;
+  --ink-hover: #404b59;
+  --switch-off-bg: #bac1c9;
+  --side-ink: #e3e8ee;
+  --side-strong: #f7f9fb;
+  --side-dim: #a7b2bf;
+  --side-line: #535f6e;
+  --detail: #365e86;
+  --red: #a51e29;
+  --red-dark: #801520;
+  --red-soft: #fcebed;
+  --amber: #825207;
+  --amber-bg: #fff0ce;
+  --amber-line: #9b7123;
+  --green: #19643a;
+  --green-dark: #104c2a;
+  --green-bg: #e4f5e9;
+  --info: #1756ae;
+  --info-bg: #e5efff;
+  --info-line: #5686c7;
+  --pop-1: #7198c2;
+  --pop-2: #c3cbd4;
+  --pop-3: #55b4aa;
+  --pop-4: #e79783;
+}
+
+:root[data-palette="graphite-prompt"][data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #171a1e;
+  --card: #20252b;
+  --panel: #2c333b;
+  --ink: #e9edf2;
+  --ink-2: #c1cad4;
+  --ink-3: #9da8b5;
+  --line: #414b57;
+  --line-2: #778493;
+  --sidebar: #111419;
+  --sidebar-2: #2c343e;
+  --sidebar-text: #c6ced7;
+  --track: #333d49;
+  --on-ink: #20252b;
+  --ink-hover: #ced9e4;
+  --switch-off-bg: #4c5865;
+  --side-ink: #e3e8ee;
+  --side-strong: #f7f9fb;
+  --side-dim: #a7b2bf;
+  --side-line: #535f6e;
+  --detail: #99b9e0;
+  --red: #ff9b9e;
+  --red-dark: #ffb9bb;
+  --red-soft: #42252c;
+  --amber: #f7cd72;
+  --amber-bg: #392d18;
+  --amber-line: #b18c48;
+  --green: #7de3a5;
+  --green-dark: #a6f0c0;
+  --green-bg: #193a2a;
+  --info: #9acbff;
+  --info-bg: #1a324d;
+  --info-line: #6597cc;
+  --pop-1: #7198c2;
+  --pop-2: #c3cbd4;
+  --pop-3: #55b4aa;
+  --pop-4: #e79783;
+}
+
+:root[data-palette="violet-shell"][data-theme="light"] {
+  color-scheme: light;
+  --ground: #f6f3fb;
+  --card: #fffeff;
+  --panel: #ece6f7;
+  --ink: #302442;
+  --ink-2: #514168;
+  --ink-3: #685778;
+  --line: #d1c6e1;
+  --line-2: #9683ad;
+  --sidebar: #241a35;
+  --sidebar-2: #3d2d55;
+  --sidebar-text: #d9c9f0;
+  --track: #e0d7ed;
+  --on-ink: #fcf8ff;
+  --ink-hover: #594374;
+  --switch-off-bg: #c7b7db;
+  --side-ink: #f0e6ff;
+  --side-strong: #fbf6ff;
+  --side-dim: #bba5d8;
+  --side-line: #66517e;
+  --detail: #6945a0;
+  --red: #a51e29;
+  --red-dark: #801520;
+  --red-soft: #fcebed;
+  --amber: #825207;
+  --amber-bg: #fff0ce;
+  --amber-line: #9b7123;
+  --green: #19643a;
+  --green-dark: #104c2a;
+  --green-bg: #e4f5e9;
+  --info: #1756ae;
+  --info-bg: #e5efff;
+  --info-line: #5686c7;
+  --pop-1: #bb9aef;
+  --pop-2: #8267d9;
+  --pop-3: #ec9fc7;
+  --pop-4: #83d6bb;
+}
+
+:root[data-palette="violet-shell"][data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #191325;
+  --card: #241a34;
+  --panel: #342648;
+  --ink: #f0e6ff;
+  --ink-2: #d2c1e9;
+  --ink-3: #b49ecf;
+  --line: #493b60;
+  --line-2: #8c79a6;
+  --sidebar: #150e20;
+  --sidebar-2: #322344;
+  --sidebar-text: #d9c9f0;
+  --track: #403052;
+  --on-ink: #241a35;
+  --ink-hover: #d5c2f1;
+  --switch-off-bg: #5b4775;
+  --side-ink: #f0e6ff;
+  --side-strong: #fbf6ff;
+  --side-dim: #bba5d8;
+  --side-line: #66517e;
+  --detail: #c2a4ff;
+  --red: #ff9b9e;
+  --red-dark: #ffb9bb;
+  --red-soft: #42252c;
+  --amber: #f7cd72;
+  --amber-bg: #392d18;
+  --amber-line: #b18c48;
+  --green: #7de3a5;
+  --green-dark: #a6f0c0;
+  --green-bg: #193a2a;
+  --info: #9acbff;
+  --info-bg: #1a324d;
+  --info-line: #6597cc;
+  --pop-1: #bb9aef;
+  --pop-2: #8267d9;
+  --pop-3: #ec9fc7;
+  --pop-4: #83d6bb;
+}
+
+:root[data-palette="silver-dial"][data-theme="light"] {
   color-scheme: light;
   --ground: #e5e9e7;
   --card: #f8faf8;
@@ -9319,7 +8759,7 @@
   --pop-4: #6b4f3a;
 }
 
-:root[data-palette="retro/audio/silver-dial"][data-theme="dark"] {
+:root[data-palette="silver-dial"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #101d1b;
   --card: #192b27;
@@ -9359,7 +8799,7 @@
   --pop-4: #6b4f3a;
 }
 
-:root[data-palette="retro/audio/valve-glow"][data-theme="light"] {
+:root[data-palette="valve-glow"][data-theme="light"] {
   color-scheme: light;
   --ground: #f1e2c7;
   --card: #fff7e7;
@@ -9399,7 +8839,7 @@
   --pop-4: #ab5141;
 }
 
-:root[data-palette="retro/audio/valve-glow"][data-theme="dark"] {
+:root[data-palette="valve-glow"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #1b120e;
   --card: #281b13;
@@ -9439,7 +8879,7 @@
   --pop-4: #ab5141;
 }
 
-:root[data-palette="retro/audio/cassette-noir"][data-theme="light"] {
+:root[data-palette="cassette-noir"][data-theme="light"] {
   color-scheme: light;
   --ground: #e8e4e3;
   --card: #faf8f6;
@@ -9479,7 +8919,7 @@
   --pop-4: #e58f74;
 }
 
-:root[data-palette="retro/audio/cassette-noir"][data-theme="dark"] {
+:root[data-palette="cassette-noir"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #141116;
   --card: #211b24;
@@ -9519,7 +8959,7 @@
   --pop-4: #e58f74;
 }
 
-:root[data-palette="retro/audio/portable-pop"][data-theme="light"] {
+:root[data-palette="portable-pop"][data-theme="light"] {
   color-scheme: light;
   --ground: #edece2;
   --card: #fffaf0;
@@ -9559,7 +8999,7 @@
   --pop-4: #db6159;
 }
 
-:root[data-palette="retro/audio/portable-pop"][data-theme="dark"] {
+:root[data-palette="portable-pop"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #101931;
   --card: #182444;
@@ -9599,7 +9039,7 @@
   --pop-4: #db6159;
 }
 
-:root[data-palette="retro/audio/reel-to-reel"][data-theme="light"] {
+:root[data-palette="reel-to-reel"][data-theme="light"] {
   color-scheme: light;
   --ground: #e9e4d3;
   --card: #f8f4e8;
@@ -9639,7 +9079,7 @@
   --pop-4: #c68445;
 }
 
-:root[data-palette="retro/audio/reel-to-reel"][data-theme="dark"] {
+:root[data-palette="reel-to-reel"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #171c15;
   --card: #222a1d;
@@ -9679,7 +9119,7 @@
   --pop-4: #c68445;
 }
 
-:root[data-palette="retro/audio/studio-slate"][data-theme="light"] {
+:root[data-palette="studio-slate"][data-theme="light"] {
   color-scheme: light;
   --ground: #e5eaf0;
   --card: #f9fbfc;
@@ -9719,7 +9159,7 @@
   --pop-4: #b65f52;
 }
 
-:root[data-palette="retro/audio/studio-slate"][data-theme="dark"] {
+:root[data-palette="studio-slate"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #131d25;
   --card: #1c2b36;
@@ -9759,7 +9199,7 @@
   --pop-4: #b65f52;
 }
 
-:root[data-palette="retro/audio/mixing-room"][data-theme="light"] {
+:root[data-palette="mixing-room"][data-theme="light"] {
   color-scheme: light;
   --ground: #f1f3f4;
   --card: #ffffff;
@@ -9799,7 +9239,7 @@
   --pop-4: #e6edf0;
 }
 
-:root[data-palette="retro/audio/mixing-room"][data-theme="dark"] {
+:root[data-palette="mixing-room"][data-theme="dark"] {
   color-scheme: dark;
   --ground: #131d25;
   --card: #1c2b36;
@@ -9837,4 +9277,964 @@
   --pop-2: #d29561;
   --pop-3: #314653;
   --pop-4: #e6edf0;
+}
+
+:root[data-palette="sonoran-dusk"][data-theme="light"] {
+  color-scheme: light;
+  --ground: #f4e9dc;
+  --card: #fffaf2;
+  --panel: #ead7c1;
+  --ink: #3e2838;
+  --ink-2: #654052;
+  --ink-3: #76505d;
+  --line: #d3b7aa;
+  --line-2: #8c6b70;
+  --sidebar: #4c2d42;
+  --sidebar-2: #684352;
+  --sidebar-text: #eeded0;
+  --side-ink: #fff4e5;
+  --side-strong: #fff9ef;
+  --side-dim: #d9bfbc;
+  --side-line: #b395a3;
+  --track: #dec3aa;
+  --on-ink: #fff9ef;
+  --ink-hover: #613e4f;
+  --switch-off-bg: #9d7a78;
+  --detail: #b96242;
+  --red: #a92a25;
+  --red-dark: #87211d;
+  --red-soft: #fcebe8;
+  --amber: #7d5600;
+  --amber-bg: #fff3d6;
+  --amber-line: #b08028;
+  --green: #24633c;
+  --green-dark: #1a4f2c;
+  --green-bg: #e7f3e9;
+  --info: #225c9e;
+  --info-bg: #e8f0fc;
+  --info-line: #4e7faf;
+  --pop-1: #c66b48;
+  --pop-2: #7b8862;
+  --pop-3: #cfa36c;
+  --pop-4: #8c77a8;
+}
+
+:root[data-palette="sonoran-dusk"][data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #201923;
+  --card: #2c212c;
+  --panel: #3a2b37;
+  --ink: #f4e4d2;
+  --ink-2: #d4bcae;
+  --ink-3: #bd9f9f;
+  --line: #594452;
+  --line-2: #967a85;
+  --sidebar: #1a1521;
+  --sidebar-2: #332637;
+  --sidebar-text: #d4bbc8;
+  --side-ink: #f7e8db;
+  --side-strong: #fff7eb;
+  --side-dim: #b99ba9;
+  --side-line: #94758f;
+  --track: #4d3a47;
+  --on-ink: #2c1b24;
+  --ink-hover: #dfc5b4;
+  --switch-off-bg: #896875;
+  --detail: #dd9c72;
+  --red: #ffa59d;
+  --red-dark: #e97870;
+  --red-soft: #3b2025;
+  --amber: #edc56d;
+  --amber-bg: #352b15;
+  --amber-line: #9e7d38;
+  --green: #8dd4a4;
+  --green-dark: #67b780;
+  --green-bg: #182f24;
+  --info: #a7c8ff;
+  --info-bg: #1b2b45;
+  --info-line: #587fb7;
+  --pop-1: #c66b48;
+  --pop-2: #7b8862;
+  --pop-3: #cfa36c;
+  --pop-4: #8c77a8;
+}
+
+:root[data-palette="redwood"][data-theme="light"] {
+  color-scheme: light;
+  --ground: #e8ede2;
+  --card: #f7faf2;
+  --panel: #dbe5d5;
+  --ink: #1b3b2d;
+  --ink-2: #34553f;
+  --ink-3: #4d6550;
+  --line: #bacbb7;
+  --line-2: #6b866e;
+  --sidebar: #193a2e;
+  --sidebar-2: #28503c;
+  --sidebar-text: #d2e1c9;
+  --side-ink: #eaf3df;
+  --side-strong: #f5faeb;
+  --side-dim: #b5c7ad;
+  --side-line: #87a38c;
+  --track: #bdcdb0;
+  --on-ink: #f5faeb;
+  --ink-hover: #355840;
+  --switch-off-bg: #789177;
+  --detail: #876949;
+  --red: #a92a25;
+  --red-dark: #87211d;
+  --red-soft: #fcebe8;
+  --amber: #7d5600;
+  --amber-bg: #fff3d6;
+  --amber-line: #b08028;
+  --green: #24633c;
+  --green-dark: #1a4f2c;
+  --green-bg: #e7f3e9;
+  --info: #225c9e;
+  --info-bg: #e8f0fc;
+  --info-line: #4e7faf;
+  --pop-1: #326747;
+  --pop-2: #8ba269;
+  --pop-3: #a56d4e;
+  --pop-4: #e0e8d5;
+}
+
+:root[data-palette="redwood"][data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #12231c;
+  --card: #1b3126;
+  --panel: #253f30;
+  --ink: #e9f1dc;
+  --ink-2: #bfd2b3;
+  --ink-3: #a6bf9b;
+  --line: #3e5a46;
+  --line-2: #789d7b;
+  --sidebar: #0e1915;
+  --sidebar-2: #20382b;
+  --sidebar-text: #bfd2b3;
+  --side-ink: #e3ecd4;
+  --side-strong: #f2f7e8;
+  --side-dim: #a9c19b;
+  --side-line: #6a896f;
+  --track: #34513b;
+  --on-ink: #15271d;
+  --ink-hover: #c8dbb8;
+  --switch-off-bg: #77936b;
+  --detail: #c39a68;
+  --red: #ffa59d;
+  --red-dark: #e97870;
+  --red-soft: #3b2025;
+  --amber: #edc56d;
+  --amber-bg: #352b15;
+  --amber-line: #9e7d38;
+  --green: #8dd4a4;
+  --green-dark: #67b780;
+  --green-bg: #182f24;
+  --info: #a7c8ff;
+  --info-bg: #1b2b45;
+  --info-line: #587fb7;
+  --pop-1: #326747;
+  --pop-2: #8ba269;
+  --pop-3: #a56d4e;
+  --pop-4: #e0e8d5;
+}
+
+:root[data-palette="tidal-pool"][data-theme="light"] {
+  color-scheme: light;
+  --ground: #e5f0ec;
+  --card: #f4fbf6;
+  --panel: #d2e6df;
+  --ink: #113f3e;
+  --ink-2: #28564f;
+  --ink-3: #385f58;
+  --line: #a9cbc2;
+  --line-2: #5b8279;
+  --sidebar: #104b4c;
+  --sidebar-2: #1f6061;
+  --sidebar-text: #e2f5e8;
+  --side-ink: #eefbef;
+  --side-strong: #fbfff5;
+  --side-dim: #c0dbcd;
+  --side-line: #8db0a6;
+  --track: #b7d6c9;
+  --on-ink: #f5fff7;
+  --ink-hover: #245e5b;
+  --switch-off-bg: #6b9285;
+  --detail: #378a83;
+  --red: #a92a25;
+  --red-dark: #87211d;
+  --red-soft: #fcebe8;
+  --amber: #7d5600;
+  --amber-bg: #fff3d6;
+  --amber-line: #b08028;
+  --green: #24633c;
+  --green-dark: #1a4f2c;
+  --green-bg: #e7f3e9;
+  --info: #225c9e;
+  --info-bg: #e8f0fc;
+  --info-line: #4e7faf;
+  --pop-1: #287d7a;
+  --pop-2: #94cbbb;
+  --pop-3: #d4ba85;
+  --pop-4: #c57d70;
+}
+
+:root[data-palette="tidal-pool"][data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #0f2528;
+  --card: #16363a;
+  --panel: #20484b;
+  --ink: #dff7ee;
+  --ink-2: #b6dbd0;
+  --ink-3: #99c7bb;
+  --line: #396266;
+  --line-2: #6c9c96;
+  --sidebar: #0b2025;
+  --sidebar-2: #163b40;
+  --sidebar-text: #c3e6dc;
+  --side-ink: #e6f8ed;
+  --side-strong: #f4fff3;
+  --side-dim: #a6d0c4;
+  --side-line: #63908c;
+  --track: #2d585a;
+  --on-ink: #10302f;
+  --ink-hover: #b8e5d7;
+  --switch-off-bg: #6c9b90;
+  --detail: #7bc6b5;
+  --red: #ffa59d;
+  --red-dark: #e97870;
+  --red-soft: #3b2025;
+  --amber: #edc56d;
+  --amber-bg: #352b15;
+  --amber-line: #9e7d38;
+  --green: #8dd4a4;
+  --green-dark: #67b780;
+  --green-bg: #182f24;
+  --info: #a7c8ff;
+  --info-bg: #1b2b45;
+  --info-line: #587fb7;
+  --pop-1: #287d7a;
+  --pop-2: #94cbbb;
+  --pop-3: #d4ba85;
+  --pop-4: #c57d70;
+}
+
+:root[data-palette="alpine-lake"][data-theme="light"] {
+  color-scheme: light;
+  --ground: #e6eef3;
+  --card: #f6fafc;
+  --panel: #d5e2eb;
+  --ink: #193b53;
+  --ink-2: #315269;
+  --ink-3: #456276;
+  --line: #b6c9d6;
+  --line-2: #667f93;
+  --sidebar: #1a3d59;
+  --sidebar-2: #2d536d;
+  --sidebar-text: #d5e7f0;
+  --side-ink: #e9f5fb;
+  --side-strong: #f9fdff;
+  --side-dim: #b8d0df;
+  --side-line: #89a2b7;
+  --track: #bbd0de;
+  --on-ink: #f7fcff;
+  --ink-hover: #315a76;
+  --switch-off-bg: #7292a8;
+  --detail: #3e8db7;
+  --red: #a92a25;
+  --red-dark: #87211d;
+  --red-soft: #fcebe8;
+  --amber: #7d5600;
+  --amber-bg: #fff3d6;
+  --amber-line: #b08028;
+  --green: #24633c;
+  --green-dark: #1a4f2c;
+  --green-bg: #e7f3e9;
+  --info: #225c9e;
+  --info-bg: #e8f0fc;
+  --info-line: #4e7faf;
+  --pop-1: #75b9d4;
+  --pop-2: #347ca6;
+  --pop-3: #7d8791;
+  --pop-4: #b8a566;
+}
+
+:root[data-palette="alpine-lake"][data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #15222f;
+  --card: #1e3141;
+  --panel: #2a4052;
+  --ink: #e1eff6;
+  --ink-2: #b9d1e0;
+  --ink-3: #a0bfce;
+  --line: #425e71;
+  --line-2: #789db2;
+  --sidebar: #101c2c;
+  --sidebar-2: #22374c;
+  --sidebar-text: #c7ddea;
+  --side-ink: #e7f5fc;
+  --side-strong: #f8fdff;
+  --side-dim: #aec7d8;
+  --side-line: #6d86a1;
+  --track: #354f63;
+  --on-ink: #182d3e;
+  --ink-hover: #bed9e9;
+  --switch-off-bg: #779caf;
+  --detail: #73b3d0;
+  --red: #ffa59d;
+  --red-dark: #e97870;
+  --red-soft: #3b2025;
+  --amber: #edc56d;
+  --amber-bg: #352b15;
+  --amber-line: #9e7d38;
+  --green: #8dd4a4;
+  --green-dark: #67b780;
+  --green-bg: #182f24;
+  --info: #a7c8ff;
+  --info-bg: #1b2b45;
+  --info-line: #587fb7;
+  --pop-1: #75b9d4;
+  --pop-2: #347ca6;
+  --pop-3: #7d8791;
+  --pop-4: #b8a566;
+}
+
+:root[data-palette="aurora"][data-theme="light"] {
+  color-scheme: light;
+  --ground: #edeaf7;
+  --card: #fcf9ff;
+  --panel: #ddd8ef;
+  --ink: #302753;
+  --ink-2: #53456f;
+  --ink-3: #64547d;
+  --line: #c6bbdc;
+  --line-2: #85719f;
+  --sidebar: #171e46;
+  --sidebar-2: #2b315e;
+  --sidebar-text: #d8d8f4;
+  --side-ink: #ededff;
+  --side-strong: #faf8ff;
+  --side-dim: #bdb9e1;
+  --side-line: #7c83b7;
+  --track: #c9bfdf;
+  --on-ink: #fcfaff;
+  --ink-hover: #514270;
+  --switch-off-bg: #9281ac;
+  --detail: #7664b4;
+  --red: #a92a25;
+  --red-dark: #87211d;
+  --red-soft: #fcebe8;
+  --amber: #7d5600;
+  --amber-bg: #fff3d6;
+  --amber-line: #b08028;
+  --green: #24633c;
+  --green-dark: #1a4f2c;
+  --green-bg: #e7f3e9;
+  --info: #225c9e;
+  --info-bg: #e8f0fc;
+  --info-line: #4e7faf;
+  --pop-1: #8cd7b4;
+  --pop-2: #459d9f;
+  --pop-3: #ad94d8;
+  --pop-4: #cd8eb4;
+}
+
+:root[data-palette="aurora"][data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #15172d;
+  --card: #20233e;
+  --panel: #2e304f;
+  --ink: #eee9ff;
+  --ink-2: #ccc3ed;
+  --ink-3: #b2a9d7;
+  --line: #454868;
+  --line-2: #8580b1;
+  --sidebar: #101329;
+  --sidebar-2: #232743;
+  --sidebar-text: #d0d7f7;
+  --side-ink: #eff4ff;
+  --side-strong: #fafaff;
+  --side-dim: #b4bce6;
+  --side-line: #7379a7;
+  --track: #3d3d63;
+  --on-ink: #231d3d;
+  --ink-hover: #cec3f0;
+  --switch-off-bg: #8b80b6;
+  --detail: #a88fe1;
+  --red: #ffa59d;
+  --red-dark: #e97870;
+  --red-soft: #3b2025;
+  --amber: #edc56d;
+  --amber-bg: #352b15;
+  --amber-line: #9e7d38;
+  --green: #8dd4a4;
+  --green-dark: #67b780;
+  --green-bg: #182f24;
+  --info: #a7c8ff;
+  --info-bg: #1b2b45;
+  --info-line: #587fb7;
+  --pop-1: #8cd7b4;
+  --pop-2: #459d9f;
+  --pop-3: #ad94d8;
+  --pop-4: #cd8eb4;
+}
+
+:root[data-palette="autumn-orchard"][data-theme="light"] {
+  color-scheme: light;
+  --ground: #f2eddc;
+  --card: #fcfaef;
+  --panel: #e7ddbf;
+  --ink: #3d3e23;
+  --ink-2: #514f2d;
+  --ink-3: #62603b;
+  --line: #c9c09b;
+  --line-2: #817b59;
+  --sidebar: #343f27;
+  --sidebar-2: #4e5734;
+  --sidebar-text: #e8ecd3;
+  --side-ink: #f2f1d8;
+  --side-strong: #fcfbe8;
+  --side-dim: #cbd0b1;
+  --side-line: #9dac83;
+  --track: #d4c79c;
+  --on-ink: #fffbea;
+  --ink-hover: #5a5a31;
+  --switch-off-bg: #928859;
+  --detail: #b77c32;
+  --red: #a92a25;
+  --red-dark: #87211d;
+  --red-soft: #fcebe8;
+  --amber: #7d5600;
+  --amber-bg: #fff3d6;
+  --amber-line: #b08028;
+  --green: #24633c;
+  --green-dark: #1a4f2c;
+  --green-bg: #e7f3e9;
+  --info: #225c9e;
+  --info-bg: #e8f0fc;
+  --info-line: #4e7faf;
+  --pop-1: #c69a3e;
+  --pop-2: #b05a3d;
+  --pop-3: #7c864b;
+  --pop-4: #e8dcb6;
+}
+
+:root[data-palette="autumn-orchard"][data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #24251a;
+  --card: #323522;
+  --panel: #41432c;
+  --ink: #f2edcd;
+  --ink-2: #d4cca3;
+  --ink-3: #bab687;
+  --line: #5c6040;
+  --line-2: #999a6c;
+  --sidebar: #1e2519;
+  --sidebar-2: #353f28;
+  --sidebar-text: #e0e4c6;
+  --side-ink: #f2f4db;
+  --side-strong: #ffffe9;
+  --side-dim: #c2c8a4;
+  --side-line: #808d69;
+  --track: #555538;
+  --on-ink: #292c19;
+  --ink-hover: #d9cda1;
+  --switch-off-bg: #9a9660;
+  --detail: #d0a057;
+  --red: #ffa59d;
+  --red-dark: #e97870;
+  --red-soft: #3b2025;
+  --amber: #edc56d;
+  --amber-bg: #352b15;
+  --amber-line: #9e7d38;
+  --green: #8dd4a4;
+  --green-dark: #67b780;
+  --green-bg: #182f24;
+  --info: #a7c8ff;
+  --info-bg: #1b2b45;
+  --info-line: #587fb7;
+  --pop-1: #c69a3e;
+  --pop-2: #b05a3d;
+  --pop-3: #7c864b;
+  --pop-4: #e8dcb6;
+}
+
+:root[data-palette="walnut"][data-theme="light"] {
+  color-scheme: light;
+  --ground: #f2ece3;
+  --card: #fffcf6;
+  --panel: #e6dbcb;
+  --ink: #302218;
+  --ink-2: #53402f;
+  --ink-3: #67523e;
+  --line: #cabea9;
+  --line-2: #978166;
+  --sidebar: #33271e;
+  --sidebar-2: #473629;
+  --sidebar-text: #e3cfb1;
+  --side-ink: #f1e2ca;
+  --side-strong: #fff6e5;
+  --side-dim: #c8b08d;
+  --side-line: #765d45;
+  --track: #d3c5af;
+  --on-ink: #fff8eb;
+  --ink-hover: #4c3524;
+  --switch-off-bg: #8f7559;
+  --detail: #a16e43;
+  --red: #a92a25;
+  --red-dark: #87211d;
+  --red-soft: #fcebe8;
+  --amber: #7d5600;
+  --amber-bg: #fff3d6;
+  --amber-line: #b08028;
+  --green: #24633c;
+  --green-dark: #1a4f2c;
+  --green-bg: #e7f3e9;
+  --info: #225c9e;
+  --info-bg: #e8f0fc;
+  --info-line: #4e7faf;
+  --pop-1: #5b3827;
+  --pop-2: #936342;
+  --pop-3: #d8b886;
+  --pop-4: #bd934e;
+}
+
+:root[data-palette="walnut"][data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #19130f;
+  --card: #241b15;
+  --panel: #30241b;
+  --ink: #f4e5ce;
+  --ink-2: #dac5a5;
+  --ink-3: #baa382;
+  --line: #55422f;
+  --line-2: #887052;
+  --sidebar: #110e0b;
+  --sidebar-2: #2a1f16;
+  --sidebar-text: #d2ba94;
+  --side-ink: #ecdbbf;
+  --side-strong: #fff2de;
+  --side-dim: #bda17b;
+  --side-line: #5c4630;
+  --track: #443322;
+  --on-ink: #21170f;
+  --ink-hover: #e0c7a2;
+  --switch-off-bg: #9a7953;
+  --detail: #c1965d;
+  --red: #ffa59d;
+  --red-dark: #e97870;
+  --red-soft: #3b2025;
+  --amber: #edc56d;
+  --amber-bg: #352b15;
+  --amber-line: #9e7d38;
+  --green: #8dd4a4;
+  --green-dark: #67b780;
+  --green-bg: #182f24;
+  --info: #a7c8ff;
+  --info-bg: #1b2b45;
+  --info-line: #587fb7;
+  --pop-1: #5b3827;
+  --pop-2: #936342;
+  --pop-3: #d8b886;
+  --pop-4: #bd934e;
+}
+
+:root[data-palette="maple"][data-theme="light"] {
+  color-scheme: light;
+  --ground: #f7f0dc;
+  --card: #fffdf2;
+  --panel: #ece1c4;
+  --ink: #342d16;
+  --ink-2: #534a2d;
+  --ink-3: #6c5e38;
+  --line: #cfc09c;
+  --line-2: #97834f;
+  --sidebar: #e8d6a7;
+  --sidebar-2: #d9c18b;
+  --sidebar-text: #3b2e15;
+  --side-ink: #302614;
+  --side-strong: #211a0d;
+  --side-dim: #57431e;
+  --side-line: #b2985f;
+  --track: #decea3;
+  --on-ink: #fff9e5;
+  --ink-hover: #514422;
+  --switch-off-bg: #9b7b40;
+  --detail: #b78837;
+  --red: #a92a25;
+  --red-dark: #87211d;
+  --red-soft: #fcebe8;
+  --amber: #7d5600;
+  --amber-bg: #fff3d6;
+  --amber-line: #b08028;
+  --green: #24633c;
+  --green-dark: #1a4f2c;
+  --green-bg: #e7f3e9;
+  --info: #225c9e;
+  --info-bg: #e8f0fc;
+  --info-line: #4e7faf;
+  --pop-1: #eedcb1;
+  --pop-2: #c8a45f;
+  --pop-3: #947039;
+  --pop-4: #fff3d5;
+}
+
+:root[data-palette="maple"][data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #211b0f;
+  --card: #2c2414;
+  --panel: #372d18;
+  --ink: #f9e9be;
+  --ink-2: #e0c994;
+  --ink-3: #c0a871;
+  --line: #5b4c2a;
+  --line-2: #93804b;
+  --sidebar: #19150c;
+  --sidebar-2: #302713;
+  --sidebar-text: #e5cb8c;
+  --side-ink: #f2dfac;
+  --side-strong: #fff3d2;
+  --side-dim: #c5aa70;
+  --side-line: #65522a;
+  --track: #4a3b1d;
+  --on-ink: #251b0c;
+  --ink-hover: #e5ca8b;
+  --switch-off-bg: #9f854f;
+  --detail: #d2a953;
+  --red: #ffa59d;
+  --red-dark: #e97870;
+  --red-soft: #3b2025;
+  --amber: #edc56d;
+  --amber-bg: #352b15;
+  --amber-line: #9e7d38;
+  --green: #8dd4a4;
+  --green-dark: #67b780;
+  --green-bg: #182f24;
+  --info: #a7c8ff;
+  --info-bg: #1b2b45;
+  --info-line: #587fb7;
+  --pop-1: #eedcb1;
+  --pop-2: #c8a45f;
+  --pop-3: #947039;
+  --pop-4: #fff3d5;
+}
+
+:root[data-palette="slate"][data-theme="light"] {
+  color-scheme: light;
+  --ground: #e9eef1;
+  --card: #f8fafb;
+  --panel: #d9e1e7;
+  --ink: #1e3040;
+  --ink-2: #3b4f5f;
+  --ink-3: #506170;
+  --line: #b1c0cb;
+  --line-2: #728898;
+  --sidebar: #263b4c;
+  --sidebar-2: #365267;
+  --sidebar-text: #d7e7f0;
+  --side-ink: #e4eef4;
+  --side-strong: #f6fbff;
+  --side-dim: #bdd0dd;
+  --side-line: #688397;
+  --track: #c0cfd9;
+  --on-ink: #f5fbff;
+  --ink-hover: #354d60;
+  --switch-off-bg: #70899a;
+  --detail: #657f94;
+  --red: #a92a25;
+  --red-dark: #87211d;
+  --red-soft: #fcebe8;
+  --amber: #7d5600;
+  --amber-bg: #fff3d6;
+  --amber-line: #b08028;
+  --green: #24633c;
+  --green-dark: #1a4f2c;
+  --green-bg: #e7f3e9;
+  --info: #225c9e;
+  --info-bg: #e8f0fc;
+  --info-line: #4e7faf;
+  --pop-1: #526d80;
+  --pop-2: #2b3d4b;
+  --pop-3: #b9c8d3;
+  --pop-4: #756a82;
+}
+
+:root[data-palette="slate"][data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #101a22;
+  --card: #182630;
+  --panel: #233440;
+  --ink: #e7f0f6;
+  --ink-2: #c5d6e2;
+  --ink-3: #a6bdcf;
+  --line: #3a5265;
+  --line-2: #67869f;
+  --sidebar: #0c141c;
+  --sidebar-2: #1a2d3b;
+  --sidebar-text: #c4dae9;
+  --side-ink: #e0edf7;
+  --side-strong: #f6fbff;
+  --side-dim: #a8c3d8;
+  --side-line: #395b74;
+  --track: #2d4558;
+  --on-ink: #112330;
+  --ink-hover: #c1d7e8;
+  --switch-off-bg: #708da5;
+  --detail: #7e9fb7;
+  --red: #ffa59d;
+  --red-dark: #e97870;
+  --red-soft: #3b2025;
+  --amber: #edc56d;
+  --amber-bg: #352b15;
+  --amber-line: #9e7d38;
+  --green: #8dd4a4;
+  --green-dark: #67b780;
+  --green-bg: #182f24;
+  --info: #a7c8ff;
+  --info-bg: #1b2b45;
+  --info-line: #587fb7;
+  --pop-1: #526d80;
+  --pop-2: #2b3d4b;
+  --pop-3: #b9c8d3;
+  --pop-4: #756a82;
+}
+
+:root[data-palette="travertine"][data-theme="light"] {
+  color-scheme: light;
+  --ground: #f3efe4;
+  --card: #fdfaf0;
+  --panel: #e7dfcc;
+  --ink: #393529;
+  --ink-2: #514b3d;
+  --ink-3: #665c49;
+  --line: #c7baa2;
+  --line-2: #938164;
+  --sidebar: #d6d4b9;
+  --sidebar-2: #c7c3a2;
+  --sidebar-text: #2b3020;
+  --side-ink: #2a2f20;
+  --side-strong: #202418;
+  --side-dim: #4c4c34;
+  --side-line: #999574;
+  --track: #dbd0b8;
+  --on-ink: #fffaf0;
+  --ink-hover: #57513b;
+  --switch-off-bg: #93825e;
+  --detail: #a18b62;
+  --red: #a92a25;
+  --red-dark: #87211d;
+  --red-soft: #fcebe8;
+  --amber: #7d5600;
+  --amber-bg: #fff3d6;
+  --amber-line: #b08028;
+  --green: #24633c;
+  --green-dark: #1a4f2c;
+  --green-bg: #e7f3e9;
+  --info: #225c9e;
+  --info-bg: #e8f0fc;
+  --info-line: #4e7faf;
+  --pop-1: #e7d7b7;
+  --pop-2: #f5efdd;
+  --pop-3: #ab9060;
+  --pop-4: #7f8465;
+}
+
+:root[data-palette="travertine"][data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #1d1c14;
+  --card: #29271c;
+  --panel: #333123;
+  --ink: #f2edda;
+  --ink-2: #d8d0b5;
+  --ink-3: #bab18e;
+  --line: #514d36;
+  --line-2: #8b8260;
+  --sidebar: #14160f;
+  --sidebar-2: #272b1b;
+  --sidebar-text: #d3d2ae;
+  --side-ink: #e5e6c8;
+  --side-strong: #f6f5df;
+  --side-dim: #b5b68d;
+  --side-line: #51563c;
+  --track: #43402b;
+  --on-ink: #242215;
+  --ink-hover: #d9d0ad;
+  --switch-off-bg: #a19570;
+  --detail: #b8a172;
+  --red: #ffa59d;
+  --red-dark: #e97870;
+  --red-soft: #3b2025;
+  --amber: #edc56d;
+  --amber-bg: #352b15;
+  --amber-line: #9e7d38;
+  --green: #8dd4a4;
+  --green-dark: #67b780;
+  --green-bg: #182f24;
+  --info: #a7c8ff;
+  --info-bg: #1b2b45;
+  --info-line: #587fb7;
+  --pop-1: #e7d7b7;
+  --pop-2: #f5efdd;
+  --pop-3: #ab9060;
+  --pop-4: #7f8465;
+}
+
+:root[data-palette="brushed-aluminum"][data-theme="light"] {
+  color-scheme: light;
+  --ground: #edf1f4;
+  --card: #fcfdfe;
+  --panel: #e0e6ec;
+  --ink: #22303b;
+  --ink-2: #3e505d;
+  --ink-3: #4f626f;
+  --line: #b8c3cc;
+  --line-2: #778a98;
+  --sidebar: #dce5ec;
+  --sidebar-2: #c7d4df;
+  --sidebar-text: #203a4d;
+  --side-ink: #1c3345;
+  --side-strong: #122b40;
+  --side-dim: #43586b;
+  --side-line: #8da1b2;
+  --track: #cbd5dd;
+  --on-ink: #f7fbff;
+  --ink-hover: #3b5366;
+  --switch-off-bg: #758c9d;
+  --detail: #7695ac;
+  --red: #a92a25;
+  --red-dark: #87211d;
+  --red-soft: #fcebe8;
+  --amber: #7d5600;
+  --amber-bg: #fff3d6;
+  --amber-line: #b08028;
+  --green: #24633c;
+  --green-dark: #1a4f2c;
+  --green-bg: #e7f3e9;
+  --info: #225c9e;
+  --info-bg: #e8f0fc;
+  --info-line: #4e7faf;
+  --pop-1: #b5c3cd;
+  --pop-2: #e6eef3;
+  --pop-3: #78a3bd;
+  --pop-4: #35495b;
+}
+
+:root[data-palette="brushed-aluminum"][data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #121a21;
+  --card: #1b2731;
+  --panel: #26343f;
+  --ink: #edf3f8;
+  --ink-2: #cedce7;
+  --ink-3: #aebfce;
+  --line: #415464;
+  --line-2: #718b9f;
+  --sidebar: #0e1d2a;
+  --sidebar-2: #1d364a;
+  --sidebar-text: #c6dfee;
+  --side-ink: #e0f0fb;
+  --side-strong: #f5fbff;
+  --side-dim: #abc7db;
+  --side-line: #496a83;
+  --track: #314656;
+  --on-ink: #142532;
+  --ink-hover: #cbdfea;
+  --switch-off-bg: #7e9aad;
+  --detail: #87abc5;
+  --red: #ffa59d;
+  --red-dark: #e97870;
+  --red-soft: #3b2025;
+  --amber: #edc56d;
+  --amber-bg: #352b15;
+  --amber-line: #9e7d38;
+  --green: #8dd4a4;
+  --green-dark: #67b780;
+  --green-bg: #182f24;
+  --info: #a7c8ff;
+  --info-bg: #1b2b45;
+  --info-line: #587fb7;
+  --pop-1: #b5c3cd;
+  --pop-2: #e6eef3;
+  --pop-3: #78a3bd;
+  --pop-4: #35495b;
+}
+
+:root[data-palette="aged-copper"][data-theme="light"] {
+  color-scheme: light;
+  --ground: #f5e9e1;
+  --card: #fff8f0;
+  --panel: #ebd8c9;
+  --ink: #2b473d;
+  --ink-2: #365446;
+  --ink-3: #4e5f50;
+  --line: #ceb8a8;
+  --line-2: #997d67;
+  --sidebar: #1e5148;
+  --sidebar-2: #265f53;
+  --sidebar-text: #e8f6eb;
+  --side-ink: #eefaf2;
+  --side-strong: #f6fff8;
+  --side-dim: #c4e8da;
+  --side-line: #58897b;
+  --track: #dfc8b8;
+  --on-ink: #f5fff7;
+  --ink-hover: #3d6252;
+  --switch-off-bg: #9f7c62;
+  --detail: #b2704a;
+  --red: #a92a25;
+  --red-dark: #87211d;
+  --red-soft: #fcebe8;
+  --amber: #7d5600;
+  --amber-bg: #fff3d6;
+  --amber-line: #b08028;
+  --green: #24633c;
+  --green-dark: #1a4f2c;
+  --green-bg: #e7f3e9;
+  --info: #225c9e;
+  --info-bg: #e8f0fc;
+  --info-line: #4e7faf;
+  --pop-1: #bc744b;
+  --pop-2: #4e8c76;
+  --pop-3: #9cc7ad;
+  --pop-4: #254f43;
+}
+
+:root[data-palette="aged-copper"][data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #171f1b;
+  --card: #213029;
+  --panel: #2c3d33;
+  --ink: #edf2df;
+  --ink-2: #cedbc2;
+  --ink-3: #afc2a6;
+  --line: #415a4d;
+  --line-2: #769381;
+  --sidebar: #102e27;
+  --sidebar-2: #1c4338;
+  --sidebar-text: #c8e5d4;
+  --side-ink: #e0f2e5;
+  --side-strong: #f5fff5;
+  --side-dim: #a8cbb7;
+  --side-line: #497764;
+  --track: #334e3e;
+  --on-ink: #193326;
+  --ink-hover: #cadfbd;
+  --switch-off-bg: #7fa78c;
+  --detail: #cd9673;
+  --red: #ffa59d;
+  --red-dark: #e97870;
+  --red-soft: #3b2025;
+  --amber: #edc56d;
+  --amber-bg: #352b15;
+  --amber-line: #9e7d38;
+  --green: #8dd4a4;
+  --green-dark: #67b780;
+  --green-bg: #182f24;
+  --info: #a7c8ff;
+  --info-bg: #1b2b45;
+  --info-line: #587fb7;
+  --pop-1: #bc744b;
+  --pop-2: #4e8c76;
+  --pop-3: #9cc7ad;
+  --pop-4: #254f43;
 }
