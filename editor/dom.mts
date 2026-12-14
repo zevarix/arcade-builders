@@ -76,6 +76,8 @@ const elementTypes = {
   'edit-selected': Button,
   'panel-artwork': Button,
   'panel-decals': Button,
+  'panel-image': Button,
+  'image-state': Paragraph,
   'group-count': Span,
   'group-list': Select,
   'new-group': Button,

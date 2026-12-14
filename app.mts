@@ -391,6 +391,15 @@ $('panel-decals').addEventListener('click', () => {
       }),
     );
 });
+$('panel-image').addEventListener('click', () => {
+  void import('./editor/panel-image-dialog.mjs')
+    .then(({ openPanelImageDialog }) => openPanelImageDialog({ getDesign: () => design, commit }))
+    .catch((error: unknown) =>
+      safe(() => {
+        throw error;
+      }),
+    );
+});
 $('group-list').addEventListener('change', () => {
   activeGroup = $('group-list').value || null;
   groupFields();
@@ -755,8 +764,14 @@ async function importDesign(): Promise<void> {
   const f = $('file').files?.[0];
   if (!f) return;
   try {
-    if (f.size > 1024 * 1024) throw Error('Design file exceeds 1 MB.');
-    const next = normalizeDesign(JSON.parse(await f.text()) as unknown);
+    const before = design;
+    const head = new Uint8Array(await f.slice(0, 4).arrayBuffer());
+    const zip = head[0] === 0x50 && head[1] === 0x4b && head[2] === 3 && head[3] === 4;
+    if (!zip && f.size > 1024 * 1024) throw Error('Design file exceeds 1 MB.');
+    const next = zip
+      ? await (await import('./editor/archive-import.mjs')).openProjectArchive(f)
+      : normalizeDesign(JSON.parse(await f.text()) as unknown);
+    if (design !== before) throw Error('Design changed while opening; choose the file again.');
     selected = next.parts[0]?.id ?? null;
     activeGroup = groupForPart(next, selected)?.id ?? next.groups[0]?.id ?? null;
     commit(next, 'Design imported.');

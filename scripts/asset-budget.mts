@@ -35,6 +35,9 @@ export async function checkAssetBudget(output: string): Promise<void> {
   for (const path of initialAssets) initial += (await stat(join(output, path))).size;
   const footprintDialog = (await stat(join(output, 'editor/footprint-dialog.mjs'))).size;
   const artworkColors = (await stat(join(output, 'editor/artwork-colors.mjs'))).size;
+  const imageAssets = (await stat(join(output, 'editor/image-assets.mjs'))).size;
+  const imageDialog = (await stat(join(output, 'editor/panel-image-dialog.mjs'))).size;
+  const archiveImport = (await stat(join(output, 'editor/archive-import.mjs'))).size;
   const emojiPicker = (await stat(join(output, 'editor/emoji-picker.mjs'))).size;
   const emojiCatalog = (await stat(join(output, 'vendor/emoji-17.0.json'))).size;
   const decalDialog =
@@ -45,6 +48,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
     (await stat(join(output, 'editor/panel-pattern-presets.mjs'))).size;
   const pdf = (await stat(join(output, 'vendor/pdf-lib.min.js'))).size;
   const exports = (await stat(join(output, 'exports.mjs'))).size;
+  const svgModel = (await stat(join(output, 'svg-model.mjs'))).size;
   const archive = (await stat(join(output, 'editor/archive.mjs'))).size;
   const groupDuplicate = (await stat(join(output, 'editor/group-duplicate.mjs'))).size;
   const recessDialog = (await stat(join(output, 'editor/recess-dialog.mjs'))).size;
@@ -78,6 +82,14 @@ export async function checkAssetBudget(output: string): Promise<void> {
         pdfLimit: 600 * 1024,
         exportBytes: exports,
         exportLimit: 32 * 1024,
+        svgModelBytes: svgModel,
+        svgModelLimit: 24 * 1024,
+        imageAssetsBytes: imageAssets,
+        imageAssetsLimit: 16 * 1024,
+        imageDialogBytes: imageDialog,
+        imageDialogLimit: 16 * 1024,
+        archiveImportBytes: archiveImport,
+        archiveImportLimit: 12 * 1024,
         archiveBytes: archive,
         archiveLimit: 32 * 1024,
         groupDuplicateBytes: groupDuplicate,
@@ -114,6 +126,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(emojiCatalog <= 256 * 1024, 'Lazy Unicode emoji catalog exceeds 256 KiB');
   assert.ok(pdf <= 600 * 1024, 'Lazy PDF bundle exceeds 600 KiB uncompressed');
   assert.ok(exports <= 32 * 1024, 'Lazy export module exceeds 32 KiB uncompressed');
+  assert.ok(svgModel <= 24 * 1024, 'Lazy SVG model exceeds 24 KiB');
+  assert.ok(imageAssets <= 16 * 1024, 'Lazy image assets exceed 16 KiB');
+  assert.ok(imageDialog <= 16 * 1024, 'Lazy image dialog exceeds 16 KiB');
+  assert.ok(archiveImport <= 12 * 1024, 'Lazy archive import exceeds 12 KiB');
   assert.ok(archive <= 32 * 1024, 'Lazy archive module exceeds 32 KiB uncompressed');
   assert.ok(groupDuplicate <= 16 * 1024, 'Lazy group duplicate module exceeds 16 KiB uncompressed');
   assert.ok(recessDialog <= 16 * 1024, 'Lazy recess dialog exceeds 16 KiB uncompressed');

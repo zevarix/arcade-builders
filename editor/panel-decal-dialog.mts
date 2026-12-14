@@ -8,7 +8,8 @@ import {
 } from '../decal-model.mjs';
 import type { PanelDecal } from '../decal-model.mjs';
 import type { Design } from '../model.mjs';
-import { setPanelDecals, svgDocument, designFileStem } from '../model.mjs';
+import { setPanelDecals, designFileStem } from '../model.mjs';
+import { svgDocument } from '../svg-model.mjs';
 import { artworkSvg } from '../exports.mjs';
 import { $, errorMessage, factor, round, units } from './dom.mjs';
 import { artworkPopColors, artworkColorField } from './artwork-colors.mjs';
@@ -19,7 +20,7 @@ interface Actions {
   safe: (action: () => void) => void;
 }
 
-export function openPanelDecalDialog({ getDesign, commit, safe }: Actions): void {
+export async function openPanelDecalDialog({ getDesign, commit, safe }: Actions): Promise<void> {
   if (document.getElementById('panel-decal-dialog')) return;
   const source = getDesign(),
     conversion = factor(),
@@ -30,6 +31,16 @@ export function openPanelDecalDialog({ getDesign, commit, safe }: Actions): void
     candidate: Design | undefined,
     reader: (() => unknown) | undefined;
   let previewUrl: string | undefined, artworkUrl: string | undefined;
+  const imageData = source.panelImage
+    ? await (
+        await import('./image-assets.mjs')
+      )
+        .resolveImage(source.panelImage)
+        .catch(() => undefined)
+    : undefined;
+  if (document.getElementById('panel-decal-dialog')) return;
+  if (getDesign() !== source) throw Error('Design changed. Reopen artwork editor.');
+  const missingImage = Boolean(source.panelImage && !imageData);
   const dialog = document.createElement('dialog');
   dialog.id = 'panel-decal-dialog';
   dialog.setAttribute('aria-labelledby', 'decal-title');
@@ -41,7 +52,7 @@ export function openPanelDecalDialog({ getDesign, commit, safe }: Actions): void
   const hint = document.createElement('p');
   hint.className = 'group-hint';
   hint.textContent =
-    'Decorate the panel beneath the controls. Text uses original retro vector lettering (letters, numbers and common punctuation); choose original shapes or actual Unicode emoji. Dimensions in ' +
+    'Decorate beneath the controls with retro lettering, shapes or emoji. Dimensions in ' +
     unit +
     '.';
   heading.append(title, hint);
@@ -90,12 +101,14 @@ export function openPanelDecalDialog({ getDesign, commit, safe }: Actions): void
     max: number,
   ): () => number {
     const input = document.createElement('input');
-    input.id = id;
-    input.type = 'number';
-    input.step = 'any';
-    input.min = String(min * multiplier);
-    input.max = String(max * multiplier);
-    input.value = String(round(value * multiplier));
+    Object.assign(input, {
+      id,
+      type: 'number',
+      step: 'any',
+      min: String(min * multiplier),
+      max: String(max * multiplier),
+      value: String(round(value * multiplier)),
+    });
     const initial = input.value;
     labeled(label, input);
     return () => (input.value === initial ? value : input.valueAsNumber / multiplier);
@@ -125,24 +138,23 @@ export function openPanelDecalDialog({ getDesign, commit, safe }: Actions): void
         current = draft[selected];
       if (option && current) option.textContent = selected + 1 + '. ' + decalLabel(current);
       previewUrl = URL.createObjectURL(
-        new Blob([svgDocument(candidate)], { type: 'image/svg+xml' }),
+        new Blob([svgDocument(candidate, 'layout', [], imageData)], { type: 'image/svg+xml' }),
       );
       image.src = previewUrl;
       image.hidden = false;
-      artworkLink.hidden = !hasPanelArtwork(candidate);
+      artworkLink.hidden = !hasPanelArtwork(candidate) || missingImage;
       if (!artworkLink.hidden) {
         artworkUrl = URL.createObjectURL(
-          new Blob([artworkSvg(candidate)], { type: 'image/svg+xml' }),
+          new Blob([artworkSvg(candidate, imageData)], { type: 'image/svg+xml' }),
         );
         artworkLink.href = artworkUrl;
       } else artworkLink.removeAttribute('href');
       feedback.classList.remove('problem');
-      feedback.textContent = !draft.length
-        ? 'No text or shape decals. Add a decal to begin.'
-        : draft.length +
-          ' of ' +
-          MAX_DECALS +
-          ' decals. Artwork only; no cuts or control dimensions change. Review the preview before applying.';
+      feedback.textContent =
+        (draft.length
+          ? ` ${draft.length} of ${MAX_DECALS} decals. Artwork only; cuts unchanged. Review before applying.`.trim()
+          : 'No decals. Add one to begin.') +
+        (missingImage ? ' Local image missing; relink before printing.' : '');
       valid = true;
     } catch (error) {
       releaseUrls();
@@ -188,7 +200,7 @@ export function openPanelDecalDialog({ getDesign, commit, safe }: Actions): void
         info.style.cssText =
           'padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--panel)';
         info.textContent =
-          'Emoji appearance depends on your device, operating system and installed fonts. Colors, shape, size or missing glyphs may differ on other devices and in SVG or shared designs. PNG and PDF capture the appearance on the exporting device. Review the artwork before printing.';
+          "Emoji vary by device, operating system and fonts. Shared designs and SVG may look different or miss glyphs. PNG and PDF capture the exporting device's appearance. Review before printing.";
         fields.append(info);
         const details = document.createElement('details'),
           summary = document.createElement('summary'),
@@ -198,16 +210,12 @@ export function openPanelDecalDialog({ getDesign, commit, safe }: Actions): void
         details.append(summary, list);
         fields.append(details);
         details.addEventListener('toggle', () => {
-          if (!details.open || list.dataset['loaded']) return;
-          list.dataset['loaded'] = 'true';
+          if (!details.open || list.hasChildNodes()) return;
           list.textContent = 'Loading Unicode emoji list…';
           void import('./emoji-picker.mjs')
             .then(({ mountEmojiPicker }) => mountEmojiPicker(list, input))
             .catch((error: unknown) => {
-              delete list.dataset['loaded'];
-              list.textContent =
-                errorMessage(error) +
-                ' You can still paste emoji from your device; close and reopen to retry.';
+              list.textContent = errorMessage(error) + ' Paste emoji or reopen to retry.';
             });
         });
         content = () => ({ kind: 'emoji', emoji: input.value });

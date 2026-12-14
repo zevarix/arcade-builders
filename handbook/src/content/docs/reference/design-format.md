@@ -1,6 +1,6 @@
 ---
 title: "Editable design format for developers and agents"
-description: "Generate, validate and import version-one through version-nine Arcade Builders JSON designs."
+description: "Generate, validate and import version-one through version-ten Arcade Builders JSON designs."
 sidebar:
   order: 5
 ---
@@ -17,6 +17,7 @@ Arcade Builders can exchange editable designs with other software and AI assista
 - [Version-seven JSON Schema (draft 2020-12)](../../../design-v7.schema.json)
 - [Version-eight JSON Schema (draft 2020-12)](../../../design-v8.schema.json)
 - [Version-nine JSON Schema (draft 2020-12)](../../../design-v9.schema.json)
+- [Version-ten JSON Schema (draft 2020-12)](../../../design-v10.schema.json)
 - [Public documentation index for agents](../../../llms.txt)
 
 ## Self-contained share links
@@ -25,7 +26,7 @@ A share URL uses the fragment `#design=v1.<payload>` (gzip-compressed UTF-8 desi
 
 ## Coordinate system and document
 
-The top-level version is an integer from 1 through 9. Version 1 is the legacy layout; subsequent versions opt into the features documented below. Existing version-one files retain their meaning and are not automatically upgraded. All physical measurements are in inches, regardless of the interface's displayed units. X increases rightward from the left edge; Y increases toward the player from the rear edge. Component positions refer to centers.
+The top-level version is an integer from 1 through 10. Version 1 is the legacy layout; subsequent versions opt into the features documented below. Existing version-one files retain their meaning and are not automatically upgraded. All physical measurements are in inches, regardless of the interface's displayed units. X increases rightward from the left edge; Y increases toward the player from the rear edge. Component positions refer to centers.
 
 An optional top-level `title` identifies a design in either version. It is a nonblank string of at most 100 characters without control characters. Omit it for an untitled layout. Older editors may omit this metadata on resave. The title does not change panel dimensions, coordinates or cutting geometry.
 
@@ -72,6 +73,14 @@ Version nine adds an emoji variant to the ordered decal list, for example `{"id"
 The picker uses the [Unicode 17.0 keyboard/display data](https://www.unicode.org/Public/17.0.0/emoji/emoji-test.txt), including all 3,944 fully qualified sequences and their names. Native device input and pasted supported sequences are also accepted. The original Unicode sequence remains editable; no emoji image pack or font is bundled. Appearance, color, width, height and glyph availability depend on installed fonts, browser and operating system. SVG and shared designs may look different elsewhere; PNG and the PDF appearance preview capture the exporting device's rendering. Inspect the artwork before printing. Emoji are excluded from machining geometry.
 
 Adding an emoji opts into v9 and its separate autosave slot. Version-eight readers reject v9 instead of discarding emoji. Removing them or editing other decals or patterns does not downgrade the file.
+
+## Local raster artwork (version 10)
+
+An optional top-level `panelImage` refers to a single local raster asset. Example: `{"id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","pixelWidth":2400,"pixelHeight":1200,"x":9,"y":6,"width":18,"angle":0,"opacity":1}`. The ID is the lowercase SHA-256 of the exact normalized still PNG, not a filename or URL. X/Y are absolute center inches (-100–100); width is .125–120 inches, height derives from the original pixel aspect ratio (.01–120 inches). Clockwise angle -180–180 degrees; opacity 0–1. Pixel dimensions are integers 1–4096 each, with at most 12 million pixels total. Unknown fields, URLs and embedded image bytes are rejected. Source still PNG/JPEG/WebP files are locally decoded and re-encoded to PNG; source limit 12 MiB, normalized PNG limit 8 MiB. Source metadata is not copied. There is no server upload.
+
+Image data is stored by content identity in browser IndexedDB; it is not in localStorage, reference-only JSON or share links. Missing images retain exact metadata and measured placement. The studio explicitly shows the missing state and renders the existing background/bands. Relink the exact normalized asset or explicitly replace it. Complete appearance exports require available verified bytes. Geometry-only SVG/PNG drilling and clearance exports do not require images. The image is clipped to the rounded panel, above bands and below decals and controls. Adding an image creates version ten; removing it or editing older artwork does not downgrade the design. Older readers reject v10.
+
+A complete image-backed project archive has archiveVersion 2, a designFile field, and artworkAsset metadata (name, id, pixelWidth, pixelHeight) in manifest.json. The image file is `image-<sha256>.png`. Open the ZIP directly in the studio; it verifies bounded stored ZIP entries and CRCs, manifest, design, image dimensions and hash before adding the image to local storage and opening the design. This is the application's own stored ZIP format (not a general-purpose compressed archive importer); 64 MiB maximum. Ordinary geometry-only archives retain v1. Browser storage can be cleared or evicted; keep portable ZIPs and original artwork. Unreferenced assets are retained for undo; asset library management is separate work.
 
 ## Measured mounting plates (version 6)
 

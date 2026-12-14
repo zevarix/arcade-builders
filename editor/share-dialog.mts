@@ -34,11 +34,16 @@ export function initializeShareDialog(
   async function createLink(): Promise<void> {
     const attempt = prepare(
       'Share design',
-      'The link contains your complete editable design. Anyone with the link can read it. It is not encrypted or uploaded to a service.',
+      getDesign().panelImage
+        ? 'The link contains your editable design reference, not the local image bytes.'
+        : 'The link contains your complete editable design. Anyone with the link can read it. It is not encrypted or uploaded to a service.',
       null,
     );
     try {
       const snapshot = normalizeDesign(getDesign());
+      if (snapshot.panelImage)
+        $('share-info').textContent =
+          'Reference-only link: image bytes are not included. Recipients must relink the exact local image or open a complete ZIP. Anyone with the link can read the design metadata.';
       const { encodeShare } = await import('./share-codec.mjs');
       const token = await encodeShare(snapshot);
       if (attempt !== generation || !dialog.open) return;
@@ -80,8 +85,9 @@ export function initializeShareDialog(
         ' in · ' +
         next.parts.length +
         ' controls. Opening replaces the active workspace; keep a JSON backup of your current design. Undo is available in this session.';
-      $('share-message').textContent =
-        'Choose Open shared design to load this layout, or Keep current to leave your design unchanged.';
+      $('share-message').textContent = next.panelImage
+        ? 'This link references local artwork but contains no image bytes. Relink the image or ask for a complete ZIP. Choose Open shared design or Keep current.'
+        : 'Choose Open shared design to load this layout, or Keep current to leave your design unchanged.';
       $('share-accept').hidden = false;
     } catch {
       if (attempt === generation && dialog.open) {

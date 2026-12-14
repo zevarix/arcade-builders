@@ -15,8 +15,8 @@ import {
   deletePart,
   setGroupMember,
   movePart,
-  svgDocument,
 } from './.build/editor/model.mjs';
+import { svgDocument } from './.build/editor/svg-model.mjs';
 import type { Design, ComponentKind } from './.build/editor/model.mjs';
 import { component, required } from './tests/tooling-helpers.mts';
 

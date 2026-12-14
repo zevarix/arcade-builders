@@ -110,7 +110,7 @@ export function normalizeDecals(raw: unknown): PanelDecal[] {
   });
 }
 export function hasPanelArtwork(design: Design): boolean {
-  return Boolean(design.panelPattern ?? design.decals?.length);
+  return Boolean(design.panelImage ?? design.panelPattern ?? design.decals?.length);
 }
 export function decalLabel(decal: PanelDecal): string {
   return decal.kind === 'emoji' ? decal.emoji : decal.kind === 'text' ? decal.text : decal.shape;

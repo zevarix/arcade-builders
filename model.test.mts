@@ -41,7 +41,6 @@ import {
   resizePanel,
   movePart,
   inspectDesign,
-  svgDocument,
   createPart,
   createGroup,
   duplicateGroup,
@@ -79,6 +78,7 @@ import {
   setPanelPattern,
   panelPatternTile,
 } from './.build/editor/model.mjs';
+import { svgDocument } from './.build/editor/svg-model.mjs';
 void test('preserves the dockable layout and editable panel dimensions', () => {
   const design = defaultDesign();
   assert.equal(design.parts.length, 9);
@@ -502,7 +502,7 @@ void test('extended controls preserve version-one designs and require explicit v
   assert.equal(deck.version, 2);
   assert.deepEqual(deck.parts.slice(0, legacy.parts.length), legacy.parts);
   assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(deck)) as unknown), deck);
-  assert.throws(() => normalizeDesign({ ...deck, version: 10 }));
+  assert.throws(() => normalizeDesign({ ...deck, version: 11 }));
   for (const invalid of [
     { ...ball, hole: 0 },
     { ...ball, hole: -1 },
@@ -2172,4 +2172,151 @@ void test('Unicode 17 picker catalog is complete, unique and compatible with the
   }
   assert.equal(values.size, 3944);
   for (const sample of ['🎮', '❤️', '👩🏽‍💻', '🇺🇸', '1️⃣']) assert.ok(values.has(sample));
+});
+
+void test('local artwork reference is bounded and portable without image bytes or machining changes', async () => {
+  const base = normalizeDesign({ ...defaultDesign(), version: 10 });
+  const panelImage = {
+    id: 'a'.repeat(64),
+    pixelWidth: 2400,
+    pixelHeight: 1200,
+    x: 9,
+    y: 6,
+    width: 18,
+    angle: 10,
+    opacity: 0.75,
+  };
+  const design = normalizeDesign({ ...base, panelImage });
+  assert.deepEqual(design.panelImage, panelImage);
+  assert.deepEqual(await decodeShare(await encodeShare(design)), design);
+  assert.deepEqual(resizePanel(design, 20, 14).panelImage, panelImage);
+  assert.equal(setPanelPattern(design, diagonalBands()).version, 10);
+  const { setPanelDecals } = await import('./.build/editor/model.mjs');
+  assert.equal(
+    setPanelDecals(design, [
+      { id: 'emoji', kind: 'emoji', emoji: '🎮', x: 1, y: 1, size: 1, angle: 0, opacity: 1 },
+    ]).version,
+    10,
+  );
+  assert.equal(svgDocument(design, 'drill'), svgDocument(base, 'drill'));
+  assert.equal(svgDocument(design, 'clearance'), svgDocument(base, 'clearance'));
+  assert.match(svgDocument(design), /data-panel-image-missing/);
+  for (const version of [1, 2, 3, 4, 5, 6, 7, 8, 9])
+    assert.throws(() => normalizeDesign({ ...base, version, panelImage }), /version 10/);
+  for (const invalid of [
+    null,
+    {},
+    { ...panelImage, id: 'url' },
+    { ...panelImage, pixelWidth: 9000 },
+    { ...panelImage, pixelHeight: 0 },
+    { ...panelImage, pixelWidth: 4000, pixelHeight: 4000 },
+    { ...panelImage, width: 0 },
+    { ...panelImage, opacity: 2 },
+    { ...panelImage, angle: 181 },
+    { ...panelImage, x: Infinity },
+    { ...panelImage, href: 'https://example.com/image.png' },
+    { ...panelImage, bytes: 'abc' },
+  ])
+    assert.throws(() => normalizeDesign({ ...base, panelImage: invalid }));
+});
+
+void test('local still image headers reject malformed, animated and over-budget payloads', async () => {
+  const { imageHeader } = await import('./.build/editor/editor/image-assets.mjs');
+  const { default: sharp } = await import('sharp');
+  const original = () =>
+    sharp({ create: { width: 80, height: 40, channels: 4, background: '#116633' } });
+  const png = await original().png().toBuffer();
+  const jpg = await original().jpeg().toBuffer();
+  const webp = await original().webp().toBuffer();
+  const lossless = await original().webp({ lossless: true }).toBuffer();
+  for (const [bytes, type] of [
+    [png, 'image/png'],
+    [jpg, 'image/jpeg'],
+    [webp, 'image/webp'],
+    [lossless, 'image/webp'],
+  ] as const)
+    assert.deepEqual(imageHeader(bytes), { type, width: 80, height: 40 });
+  const big = Buffer.from(png);
+  big.writeUInt32BE(5000, 16);
+  assert.throws(() => imageHeader(big), /4096/);
+  const huge = Buffer.from(png);
+  huge.writeUInt32BE(4000, 16);
+  huge.writeUInt32BE(4000, 20);
+  assert.throws(() => imageHeader(huge), /12 million/);
+  const animated = Buffer.concat([
+    png.subarray(0, 33),
+    Buffer.from('000000086163544c000000020000000000000000', 'hex'),
+    png.subarray(33),
+  ]);
+  assert.throws(() => imageHeader(animated));
+  for (const bytes of [
+    Buffer.from('<svg/>'),
+    png.subarray(0, 30),
+    jpg.subarray(0, 10),
+    webp.subarray(0, 12),
+    Buffer.concat([png, Buffer.from('extra')]),
+  ])
+    assert.throws(() => imageHeader(bytes));
+  assert.throws(() => imageHeader(jpg, true));
+  const metadata = Buffer.concat([
+    png.subarray(0, 33),
+    Buffer.from('00000004744558746100626300000000', 'hex'),
+    png.subarray(33),
+  ]);
+  assert.throws(() => imageHeader(metadata, true), /metadata/);
+});
+
+void test('stored project ZIP reader checks CRC, bounds, manifest and exact editable design', async () => {
+  const { storeZip } = await import('./.build/editor/editor/archive.mjs');
+  const { readStoredArchive, openProjectArchive } =
+    await import('./.build/editor/editor/archive-import.mjs');
+  const encoder = new TextEncoder();
+  const base = defaultDesign();
+  const name = 'arcade-controller.json';
+  const files = [{ name, role: 'Editable design' }];
+  const entries = [
+    { name, data: encoder.encode(JSON.stringify(base)) },
+    {
+      name: 'manifest.json',
+      data: encoder.encode(JSON.stringify({ archiveVersion: 1, designVersion: 1, files })),
+    },
+  ];
+  const zip = storeZip(entries),
+    bytes = new Uint8Array(await zip.arrayBuffer());
+  assert.deepEqual(await openProjectArchive(zip), base);
+  assert.equal(readStoredArchive(bytes).size, 2);
+  const tampered = bytes.slice();
+  const i = 31 + name.length;
+  tampered[i] = required(tampered[i]) ^ 1;
+  assert.throws(() => readStoredArchive(tampered), /ZIP/);
+  assert.throws(() => readStoredArchive(bytes.subarray(0, -1)), /ZIP/);
+  const wrong = storeZip([
+    required(entries[0]),
+    {
+      name: 'manifest.json',
+      data: encoder.encode(JSON.stringify({ archiveVersion: 1, designVersion: 2, files })),
+    },
+  ]);
+  await assert.rejects(() => openProjectArchive(wrong), /identity mismatch/);
+  const hidden = storeZip([...entries, { name: 'extra.png', data: new Uint8Array([1]) }]);
+  await assert.rejects(() => openProjectArchive(hidden), /unlisted/);
+  const ref = {
+    id: 'a'.repeat(64),
+    pixelWidth: 80,
+    pixelHeight: 40,
+    x: 9,
+    y: 6,
+    width: 12,
+    angle: 0,
+    opacity: 1,
+  };
+  const d = normalizeDesign({ ...base, version: 10, panelImage: ref });
+  const incomplete = storeZip([
+    { name, data: encoder.encode(JSON.stringify(d)) },
+    {
+      name: 'manifest.json',
+      data: encoder.encode(JSON.stringify({ archiveVersion: 1, designVersion: 10, files })),
+    },
+  ]);
+  await assert.rejects(() => openProjectArchive(incomplete), /complete version-two/);
 });

@@ -7,12 +7,8 @@ import type { Browser, Page } from 'playwright';
 import type { Server } from 'node:http';
 import type { Design, Point } from './.build/editor/model.mjs';
 import { required, component, parseDesign, record, array } from './tests/tooling-helpers.mts';
-import {
-  defaultDesign,
-  setDesignTitle,
-  setUndersideEnvelope,
-  svgDocument,
-} from './.build/editor/model.mjs';
+import { defaultDesign, setDesignTitle, setUndersideEnvelope } from './.build/editor/model.mjs';
+import { svgDocument } from './.build/editor/svg-model.mjs';
 import { readStoredZip } from './tests/archive-reader.mts';
 import { applyButtonProfile } from './.build/editor/hardware/button-profiles.mjs';
 import { readFile } from 'node:fs/promises';
@@ -3673,5 +3669,287 @@ void test('emoji picker chooses actual Unicode sequences, preserves native input
     throw error;
   } finally {
     await context.close();
+  }
+});
+
+void test('local artwork stays local, survives reload and supports complete portable backup', async () => {
+  const ctx = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    acceptDownloads: true,
+  });
+  const page = await ctx.newPage();
+  const requests: string[] = [];
+  page.on('request', (r) => requests.push(r.url()));
+  const current = async () =>
+    parseDesign(
+      required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v10'))),
+    );
+  const dialog = page.locator('#panel-image-dialog');
+  // Original generated green raster fixture; no personal artwork.
+  const bytes = Buffer.from(
+    await (
+      await import('sharp')
+    )
+      .default({
+        create: {
+          width: 80,
+          height: 40,
+          channels: 4,
+          background: { r: 0, g: 180, b: 70, alpha: 1 },
+        },
+      })
+      .png()
+      .toBuffer(),
+  );
+  const choose = async () => {
+    await page.locator('#panel-image').click();
+    await dialog.waitFor();
+  };
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    assert.equal(await page.locator('#panel-image').count(), 1);
+    assert.ok(!requests.some((r) => r.endsWith('/editor/image-assets.mjs')));
+    await choose();
+    await dialog.locator('#image-file').setInputFiles({
+      name: 'unsafe.svg',
+      mimeType: 'image/svg+xml',
+      buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'),
+    });
+    await dialog
+      .locator('[role=status]')
+      .getByText(/Unsupported|PNG, JPEG or WebP/i)
+      .waitFor();
+    assert.equal(await dialog.locator('#image-apply').isEnabled(), false);
+    await dialog
+      .locator('#image-file')
+      .setInputFiles({ name: 'original.png', mimeType: 'image/png', buffer: bytes });
+    await dialog.locator('#image-apply:enabled').waitFor();
+    await dialog.locator('#image-width').fill('12');
+    await dialog.locator('#image-x').fill('9');
+    await dialog.locator('#image-y').fill('6');
+    await dialog.locator('#image-opacity').fill('80');
+    await dialog.locator('#image-apply').click();
+    await dialog.waitFor({ state: 'detached' });
+    const design = await current(),
+      ref = required(design.panelImage);
+    assert.equal(ref.width, 12);
+    assert.equal(ref.opacity, 0.8);
+    assert.equal(ref.pixelWidth, 80);
+    assert.equal(ref.pixelHeight, 40);
+    assert.deepEqual(design.parts, defaultDesign().parts);
+    assert.ok(!JSON.stringify(design).includes('base64'));
+    await page.locator('#layout [data-panel-image] image').waitFor();
+    await page.locator('#undo').click();
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v10')),
+      null,
+    );
+    await page.locator('#redo').click();
+    await page.locator('#layout [data-panel-image] image').waitFor();
+    assert.deepEqual(await current(), design);
+    await page.reload();
+    await page.locator('#layout [data-panel-image] image').waitFor();
+    assert.deepEqual(await current(), design);
+    const exportPromise = page.waitForEvent('download');
+    await page.locator('#export').click();
+    const svg = await readFile(await (await exportPromise).path(), 'utf8');
+    assert.match(svg, /data:image\/png;base64,/);
+    await page.locator('#view').selectOption('drill');
+    assert.equal(await page.locator('#layout [data-panel-image]').count(), 0);
+    await page.locator('#view').selectOption('layout');
+    const zip = page.waitForEvent('download');
+    await page.locator('#export-archive').click();
+    const archive = await readFile(await (await zip).path());
+    const entries = readStoredZip(archive);
+    assert.ok(entries.has('image-' + ref.id + '.png'));
+    const { createHash } = await import('node:crypto');
+    const normalized = required(entries.get('image-' + ref.id + '.png'));
+    assert.equal(createHash('sha256').update(normalized).digest('hex'), ref.id);
+    const { default: sharp } = await import('sharp');
+    const raster = await sharp(required(entries.get('arcade-controller-layout.png')))
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const px = Math.floor((7 / 18) * raster.info.width),
+      py = Math.floor((4 / 12) * raster.info.height);
+    const at = (py * raster.info.width + px) * 4;
+    const [r, g, b] = raster.data.subarray(at, at + 3);
+    assert.ok(
+      required(g) > required(r) + 40 && required(g) > required(b) + 40,
+      'Export includes locally chosen green artwork',
+    );
+    const plan = await PDFDocument.load(required(entries.get('arcade-controller-build-plan.pdf')));
+    assert.ok(plan.getPageCount() >= 3);
+    await page.locator('#share-design').click();
+    await page.locator('#share-link').waitFor();
+    assert.match(await page.locator('#share-info').innerText(), /Reference-only/);
+    await page.locator('#share-close').click();
+
+    assert.match(
+      required(entries.get('arcade-controller-artwork.svg')).toString(),
+      /data:image\/png;base64,/,
+    );
+    assert.doesNotMatch(
+      required(entries.get('arcade-controller-drill.svg')).toString(),
+      /data:image/,
+    );
+    assert.deepEqual(
+      parseDesign(required(entries.get('arcade-controller.json')).toString()),
+      design,
+    );
+    const receiver = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      acceptDownloads: true,
+    });
+    try {
+      const other = await receiver.newPage();
+      await other.goto(url);
+      await other.locator('.component').first().waitFor();
+      await other.locator('#file').setInputFiles({
+        name: 'reference.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify(design)),
+      });
+      await other
+        .locator('#image-state')
+        .getByText(/missing/i)
+        .waitFor();
+      await other.locator('#export').click();
+      await other
+        .locator('#export-state')
+        .getByText(/missing/i)
+        .waitFor();
+      const corrupt = Buffer.from(archive);
+      corrupt[40] = required(corrupt[40]) ^ 1;
+      await other
+        .locator('#file')
+        .setInputFiles({ name: 'corrupt.zip', mimeType: 'application/zip', buffer: corrupt });
+      await other
+        .locator('#warnings')
+        .getByText(/Could not open design/)
+        .waitFor();
+      assert.deepEqual(
+        parseDesign(
+          required(await other.evaluate(() => localStorage.getItem('arcade-planner/design-v10'))),
+        ),
+        design,
+      );
+      await other
+        .locator('#file')
+        .setInputFiles({ name: 'portable.zip', mimeType: 'application/zip', buffer: archive });
+      await other.locator('#layout [data-panel-image] image').waitFor();
+      assert.deepEqual(
+        parseDesign(
+          required(await other.evaluate(() => localStorage.getItem('arcade-planner/design-v10'))),
+        ),
+        design,
+      );
+    } finally {
+      await receiver.close();
+    }
+    const relinkContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    try {
+      const other = await relinkContext.newPage();
+      await other.goto(url);
+      await other.locator('.component').first().waitFor();
+      await other.locator('#file').setInputFiles({
+        name: 'reference.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify(design)),
+      });
+      await other
+        .locator('#image-state')
+        .getByText(/missing/i)
+        .waitFor();
+      await other.locator('#panel-image').click();
+      const relink = other.locator('#panel-image-dialog');
+      await relink.waitFor();
+      await relink.getByRole('button', { name: 'Relink exact image', exact: true }).waitFor();
+      const wrong = await sharp({
+        create: { width: 80, height: 40, channels: 4, background: '#990000' },
+      })
+        .png()
+        .toBuffer();
+      await relink
+        .locator('#image-relink-file')
+        .setInputFiles({ name: 'different.png', mimeType: 'image/png', buffer: wrong });
+      await relink
+        .locator('[role=status]')
+        .getByText(/does not match/)
+        .waitFor();
+      assert.equal(await relink.locator('#image-apply').isEnabled(), false);
+      await relink
+        .locator('#image-relink-file')
+        .setInputFiles({ name: 'exact.png', mimeType: 'image/png', buffer: normalized });
+      await relink.locator('#image-apply:enabled').waitFor();
+      await relink.locator('#image-apply').click();
+      await relink.waitFor({ state: 'detached' });
+      await other.locator('#layout [data-panel-image] image').waitFor();
+      assert.deepEqual(
+        parseDesign(
+          required(await other.evaluate(() => localStorage.getItem('arcade-planner/design-v10'))),
+        ),
+        design,
+      );
+    } finally {
+      await relinkContext.close();
+    }
+    assert.ok(
+      requests.every((r) => r.startsWith(url) || r.startsWith('blob:') || r.startsWith('data:')),
+    );
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await ctx.close();
+  }
+});
+
+void test('local artwork normalizes JPEG and WebP and fails closed when browser storage fails', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage(),
+    dialog = page.locator('#panel-image-dialog');
+  const { default: sharp } = await import('sharp');
+  const fixture = () =>
+    sharp({ create: { width: 60, height: 30, channels: 3, background: '#995511' } });
+  const jpeg = await fixture().jpeg().toBuffer(),
+    webp = await fixture().webp().toBuffer();
+  try {
+    await page.goto(url);
+    await page.locator('.component').first().waitFor();
+    await page.locator('#panel-image').click();
+    await dialog.waitFor();
+    for (const [name, mimeType, buffer] of [
+      ['sample.jpg', 'image/jpeg', jpeg],
+      ['sample.webp', 'image/webp', webp],
+    ] as const) {
+      await dialog.locator('#image-file').setInputFiles({ name, mimeType, buffer });
+      await dialog.locator('#image-apply:enabled').waitFor();
+      assert.match(await dialog.locator('[role=status]').innerText(), /60 × 30 pixels/);
+    }
+    await checkAccessibility(page, 'local image artwork mobile');
+    await page.evaluate(() => {
+      Object.defineProperty(IDBObjectStore.prototype, 'put', {
+        configurable: true,
+        value: () => {
+          throw new DOMException('Test quota failure', 'QuotaExceededError');
+        },
+      });
+    });
+    await dialog.locator('#image-apply').click();
+    await dialog.locator('[role=status]').getByText(/quota/i).waitFor();
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v10')),
+      null,
+    );
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await dialog.waitFor({ state: 'detached' });
+    assert.equal(await page.locator('#layout [data-panel-image]').count(), 0);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await ctx.close();
   }
 });

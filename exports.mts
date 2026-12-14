@@ -2,8 +2,6 @@ import { hasPanelArtwork, decalDefinition, decalSvg } from './decal-model.mjs';
 import {
   normalizeDesign,
   inspectDesign,
-  svgDocument,
-  panelPatternDefinition,
   deckPlanningWarnings,
   planningDiameter,
   legendDescription,
@@ -16,6 +14,7 @@ import {
   recessCenter,
   plateProjection,
 } from './model.mjs';
+import { svgDocument, panelPatternDefinition, panelImageSvg } from './svg-model.mjs';
 import { hardwareReferenceWarnings } from './hardware/button-profiles.mjs';
 import { deckReferenceWarnings } from './hardware/deck-profiles.mjs';
 import { recessAdvisories } from './hardware/recess-advice.mjs';
@@ -29,15 +28,19 @@ export function pngDimensions(raw: unknown): { width: number; height: number } {
   return { width: Math.round(width * scale), height: Math.round(depth * scale) };
 }
 
-export function exportSvg(raw: unknown, mode: DrawingMode = 'layout'): string {
+export function exportSvg(raw: unknown, mode: DrawingMode = 'layout', imageData?: string): string {
   const d = normalizeDesign(raw);
-  return svgDocument(d, mode, mode === 'clearance' ? recessAdvisories(d) : []);
+  if (mode === 'layout' && d.panelImage && !imageData)
+    throw Error('Local artwork image missing. Relink before exporting appearance.');
+  return svgDocument(d, mode, mode === 'clearance' ? recessAdvisories(d) : [], imageData);
 }
 
 // This output contains only the decorative surface at measured physical scale.
-export function artworkSvg(raw: unknown): string {
+export function artworkSvg(raw: unknown, imageData?: string): string {
   const d = normalizeDesign(raw);
   if (!hasPanelArtwork(d)) throw Error('No panel artwork to export.');
+  if (d.panelImage && !imageData)
+    throw Error('Local artwork image missing. Relink before exporting artwork.');
   const p = d.panel;
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="' +
@@ -61,15 +64,24 @@ export function artworkSvg(raw: unknown): string {
     '" fill="' +
     (d.panelPattern ? 'url(#panel-art-pattern)' : p.color) +
     '"/>\n' +
+    panelImageSvg(d, imageData) +
     decalSvg(d) +
     '</svg>\n'
   );
 }
 
-export async function pngImage(raw: unknown, mode: DrawingMode = 'layout'): Promise<Blob> {
+export async function pngImage(
+  raw: unknown,
+  mode: DrawingMode = 'layout',
+  imageData?: string,
+): Promise<Blob> {
   const d = normalizeDesign(raw),
     size = pngDimensions(d);
-  const url = URL.createObjectURL(new Blob([exportSvg(d, mode)], { type: 'image/svg+xml' }));
+  const data =
+    mode === 'layout' && d.panelImage && !imageData
+      ? await (await import('./editor/image-assets.mjs')).requireImage(d.panelImage)
+      : imageData;
+  const url = URL.createObjectURL(new Blob([exportSvg(d, mode, data)], { type: 'image/svg+xml' }));
   try {
     const image = new Image();
     image.src = url;

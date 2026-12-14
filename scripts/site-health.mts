@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
 import { readFile } from 'node:fs/promises';
-import { inspectDesign, normalizeDesign, svgDocument } from '../.build/editor/model.mjs';
+import { inspectDesign, normalizeDesign } from '../.build/editor/model.mjs';
+import { svgDocument } from '../.build/editor/svg-model.mjs';
 import { required, record, array } from '../tests/tooling-helpers.mts';
 import { hardwareCatalog } from '../hardware/catalog.mts';
 import { controlDeckCatalog } from '../hardware/deck-catalog.mts';
@@ -121,6 +122,8 @@ export async function checkPublicSite(allowPendingCertificate: boolean): Promise
   assert.equal(record(record(record(decalSchema)['properties'])['version'])['const'], 8);
   const emojiSchema: unknown = JSON.parse(await text(transport + 'design-v9.schema.json'));
   assert.equal(record(record(record(emojiSchema)['properties'])['version'])['const'], 9);
+  const imageSchema: unknown = JSON.parse(await text(transport + 'design-v10.schema.json'));
+  assert.equal(record(record(record(imageSchema)['properties'])['version'])['const'], 10);
   for (const route of routes) {
     const path = new URL(route).pathname.slice(1);
     const body = await text(transport + path);

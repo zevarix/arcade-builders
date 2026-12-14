@@ -37,7 +37,13 @@ Choose **Panel artwork** in the drawing toolbar to view the current artwork. A p
 
 Theme pop-color swatches in **Panel artwork** offer the four accents from the interface palette and mode when the editor opens. Choose a swatch or set a custom color. The selected RGB value is saved in the design, so changing the interface palette later does not recolor the artwork or change exported drawings.
 
-Artwork is shown in Appearance only; drilling and underside views do not contain decorative geometry. The actual-size artwork SVG download is for printing the decorative surface without the controls, not for cutting. Verify physical print scale. Patterns are saved as compact parameters in version-seven designs and remain editable in JSON, share links and archives. User image uploads remain a separate planned feature.
+Artwork is shown in Appearance only; drilling and underside views do not contain decorative geometry. The actual-size artwork SVG download is for printing the decorative surface without the controls, not for cutting. Verify physical print scale. Patterns are saved as compact parameters in version-seven designs and remain editable in JSON, share links and archives. Local images use the separate Image artwork editor.
+
+### Image artwork
+
+Choose **Image artwork**, then a local still PNG, JPEG or WebP. The browser normalizes the image to a safe still PNG, strips source metadata and stores it locally only when you apply. Original files are never changed. Choose **Fit panel** to fit the full image or **Cover panel** to fill the panel (clipped at its outline). Both center the image and reset its rotation; use physical X/Y, width, angle and opacity for manual positioning and cropping. Aspect ratio is locked. The dialog reports effective print resolution; review low-resolution art before printing. Remove image clears only the image reference; other artwork is unchanged, and undo remains available.
+
+Your design stores a reference, not the image bytes. JSON and share links are reference-only; use a ZIP archive to send or back up the complete project, and keep original images. Open a ZIP using **Open design** to restore its image locally. If you open a reference-only design without the asset, the studio retains placement and shows the missing-artwork notice over the existing background. **Relink exact image** accepts the same normalized asset; choose / replace explicitly for a different image. Missing assets block complete appearance downloads; drilling and clearance drawings remain available. Local browser storage can be cleared, and quotas vary. No automatic asset deletion is performed.
 
 ### Text and shapes
 
