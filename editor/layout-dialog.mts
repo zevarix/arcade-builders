@@ -104,8 +104,24 @@ export function initializeLayoutDialog({
       square = preset === 'mortal-kombat';
     const horizontal = $('layout-horizontal'),
       vertical = $('layout-vertical');
+    if (preset === 'current') {
+      layoutCandidate = null;
+      horizontal.disabled = vertical.disabled = true;
+      horizontal.value = vertical.value = '';
+      $('layout-horizontal-caption').textContent = 'Horizontal spacing';
+      $('layout-vertical-caption').textContent = 'Vertical spacing';
+      $('layout-description').textContent =
+        'Current / custom arrangement. Select a preset to preview changes.';
+      $('layout-reference').hidden = true;
+      $('layout-apply').disabled = true;
+      $('layout-feedback').classList.remove('problem');
+      $('layout-feedback').textContent = 'Showing your unchanged saved arrangement.';
+      previewLayout(layoutDraft.source, layoutDraft.groupId, '');
+      return;
+    }
     const entry = GROUP_LAYOUTS[preset];
     if (!entry) return;
+    horizontal.disabled = false;
     const ref = entry.reference;
     $('layout-description').textContent = entry.description;
     $('layout-horizontal-caption').textContent =
@@ -175,7 +191,7 @@ export function initializeLayoutDialog({
     }
   }
   function setLayoutSpacing(preset: string): void {
-    if (!layoutDraft) return;
+    if (!layoutDraft || preset === 'current') return;
     const members = groupActionButtons(layoutDraft.source, layoutDraft.groupId);
     const diameter = Math.max(...members.map((p) => p.diameter));
     const [horizontal, vertical] = layoutDefaultSpacing(preset, diameter);
@@ -193,7 +209,7 @@ export function initializeLayoutDialog({
       layoutDraft = { source: design, groupId: group.id };
       $('layout-context').textContent = group.label + ' · ' + count + ' action buttons';
       const select = $('layout-preset');
-      select.replaceChildren();
+      select.replaceChildren(new Option('Current / custom arrangement', 'current'));
       for (const [id, entry] of Object.entries(GROUP_LAYOUTS)) {
         const allowed = supportsGroupLayout(id, count);
         const requirement = entry.counts ? ' (' + entry.counts.join('/') + ' buttons)' : '';
@@ -201,7 +217,7 @@ export function initializeLayoutDialog({
         option.disabled = !allowed;
         select.append(option);
       }
-      select.value = 'straight';
+      select.value = 'current';
       for (const id of ['layout-horizontal', 'layout-vertical'] as const) {
         const input = $(id);
         input.min = shown(0.125);

@@ -7,6 +7,8 @@ sidebar:
 
 The **Controls** section offers joystick, action button, auxiliary button, trackball and spinner components. These start as generic planning objects. Action and auxiliary buttons can optionally use a documented manufacturer reference.
 
+When adding or duplicating a control, the editor suggests an available position near the panel center or original control. New default names are distinct. Existing controls, groups, hardware dimensions and artwork are not moved or changed. If no position is found, the design stays unchanged; move controls or enlarge the panel and try again. This bounded suggestion checks circular visible/opening envelopes and the rounded panel outline, not retainer, underside or three-dimensional fit. It is not an exhaustive packing solver.
+
 ## Add and edit
 
 Use the appropriate add button to insert a component. Select it in the list or on the canvas. The inspector exposes its name, X/Y center, outer diameter, hole diameter, face color and rim color.
@@ -79,7 +81,7 @@ The dialog previews projection warnings before **Apply footprint**. Selecting **
 
 ## Move accurately
 
-Drag a component with a pointer, or focus it and use the arrow keys. Shift + arrow moves in larger increments. Grid snap applies to pointer movement. For precise measurements, enter X and Y in the inspector. A grouped component moves its group when you change its center.
+Drag a component with a pointer, or focus it and use the arrow keys. Shift + arrow moves in larger increments. Grid snap applies to pointer movement. For precise measurements, enter X and Y in the inspector; numeric entries are independent of the snap increment. Exact entered dimensions are retained internally in inches, while displayed values are rounded for readability. Switching units or submitting an unchanged displayed value does not change the saved measurement. A grouped component moves its group when you change its center. If the requested move reaches a panel limit, the status above the drawing reports the constrained position; invalid values are rejected without changing the design.
 
 ## Keyboard-only editing
 

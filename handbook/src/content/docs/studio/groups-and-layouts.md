@@ -7,6 +7,8 @@ sidebar:
 
 Groups let you move several controls together without changing their relative positions. They are useful for a six-button cluster, a navigation cluster or an entire player's controls.
 
+The **Layout** dialog opens on **Current / custom arrangement**, with the saved button positions and Apply disabled. Choose a preset explicitly to see its measured proposal. Return to Current to discard that proposal, or Cancel to leave your design unchanged. Reopening never assumes that your arrangement is Straight or any other named preset.
+
 ## Make and move a group
 
 1. Select an ungrouped component.

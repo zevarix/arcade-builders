@@ -2457,3 +2457,22 @@ void test('mapping console action legends and colors preserves existing custom d
   const short = createGroup(defaultDesign(), 'actions', 'Actions', ['b1', 'b2']);
   assert.throws(() => applyConsoleGroup(short, 'actions', options), /eight action/);
 });
+
+void test('precise numeric movement retains unchanged axes and entered measurements', () => {
+  const d = normalizeDesign({
+    ...defaultDesign(),
+    parts: defaultDesign().parts.map((p) =>
+      p.id === 'coin' ? { ...p, x: 7.951234, y: 2.234567 } : p,
+    ),
+  });
+  const moved = movePart(d, 'coin', 8.123456, 2.234567, 0, true);
+  assert.equal(component(moved, 'coin').x, 8.123456);
+  assert.equal(component(moved, 'coin').y, 2.234567);
+  const constrained = movePart(d, 'coin', 0.2, 2.234567, 0, true);
+  assert.equal(component(constrained, 'coin').x, 0.66);
+  assert.equal(component(constrained, 'coin').y, 2.234567);
+  assert.deepEqual(
+    constrained.parts.filter((p) => p.id !== 'coin'),
+    d.parts.filter((p) => p.id !== 'coin'),
+  );
+});

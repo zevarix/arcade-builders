@@ -1636,7 +1636,14 @@ export function deletePart(design: Design, partId: string): Design {
     })),
   });
 }
-export function movePart(design: Design, partId: string, x: number, y: number, snap = 0): Design {
+export function movePart(
+  design: Design,
+  partId: string,
+  x: number,
+  y: number,
+  snap = 0,
+  precise = false,
+): Design {
   if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(snap) || snap < 0)
     throw new Error('Invalid position');
   const snapTo = (v: number): number => (snap ? Math.round(v / snap) * snap : v);
@@ -1688,10 +1695,15 @@ export function movePart(design: Design, partId: string, x: number, y: number, s
       if (p.id !== partId) return p;
       const rx = Math.min(planningDiameter(p) / 2, design.panel.width / 2),
         ry = Math.min(planningDiameter(p) / 2, design.panel.depth / 2);
+      const position = (key: Axis, target: number, low: number, high: number) => {
+        if (precise && target === p[key]) return p[key];
+        const bounded = clamp(snapTo(target), low, high);
+        return precise ? bounded : round(bounded);
+      };
       return {
         ...p,
-        x: round(clamp(snapTo(x), rx, design.panel.width - rx)),
-        y: round(clamp(snapTo(y), ry, design.panel.depth - ry)),
+        x: position('x', x, rx, design.panel.width - rx),
+        y: position('y', y, ry, design.panel.depth - ry),
       };
     }),
   };
