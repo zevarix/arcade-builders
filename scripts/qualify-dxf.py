@@ -145,16 +145,60 @@ def check_entity(entity, expected, factor):
 
 def check_kernel(path, expected, factor, through):
     import cadquery as cq
-    imported = cq.importers.importDXF(str(path),tol=1e-6)
-    faces = imported.vals()
-    assert faces and all(isinstance(f,cq.Face) and f.isValid() for f in faces), path
-    areas = [g["area"]*factor**2 for _,_,g in expected]
-    target = areas[0]-sum(areas[1:]) if through else sum(areas)
-    near(sum(f.Area() for f in faces),target,"CAD face area")
-    assert len(faces) == (1 if through else len(areas)), path
-    assert sum(len(f.Wires()) for f in faces) == len(areas), path
-    assert all(w.IsClosed() for f in faces for w in f.Wires()), path
 
+    # CadQuery constructs faces independently per DXF layer. A panel
+    # boundary and an opening on different layers are therefore separate
+    # filled faces, not a single face with automatically subtracted holes.
+    # Verify each native contour, then explicitly compose the through panel.
+    def check_faces(faces, geometries):
+        assert len(faces) == len(geometries), (path, len(faces), len(geometries))
+        remaining = list(faces)
+        matched = []
+        for geometry in geometries:
+            expected_bounds = tuple(v*factor for v in geometry["bounds"])
+            matches = []
+            for face in remaining:
+                box = face.BoundingBox()
+                bounds = (box.xmin, box.ymin, box.xmax, box.ymax)
+                if all(math.isclose(v, target, rel_tol=1e-10, abs_tol=1e-6)
+                       for v, target in zip(bounds, expected_bounds)):
+                    matches.append(face)
+            assert len(matches) == 1, (path, "CAD contour bounds", expected_bounds, len(matches))
+            face = matches[0]
+            remaining.remove(face)
+            assert isinstance(face, cq.Face) and face.isValid(), path
+            near(face.Area(), geometry["area"]*factor**2, "CAD contour area")
+            wires = face.Wires()
+            assert len(wires) == 1 and wires[0].IsClosed(), path
+            edges = face.Edges()
+            assert len(edges) == geometry["segments"], (path, "CAD contour edges")
+            assert all(edge.geomType() in ("LINE", "CIRCLE") for edge in edges), path
+            curved = [edge for edge in edges if edge.geomType() == "CIRCLE"]
+            assert len(curved) == (1 if geometry["kind"] == "CIRCLE" else geometry["arcs"]), path
+            for edge in curved:
+                near(edge.radius(), geometry["radius"]*factor, "CAD curve radius")
+            matched.append(face)
+        assert not remaining, path
+        return matched
+
+    imported = cq.importers.importDXF(str(path), tol=1e-6)
+    check_faces(imported.vals(), [geometry for _, _, geometry in expected])
+    layers = list(dict.fromkeys(layer for _, layer, _ in expected))
+    by_layer = {}
+    for layer in layers:
+        geometry = [g for _, name, g in expected if name == layer]
+        faces = cq.importers.importDXF(str(path), tol=1e-6, include=[layer]).vals()
+        by_layer[layer] = check_faces(faces, geometry)
+    if through:
+        panel, = by_layer.pop("PANEL_OUTLINE")
+        holes = [face for faces in by_layer.values() for face in faces]
+        composed = panel.cut(*holes) if holes else panel
+        result_faces = composed.Faces()
+        assert composed.isValid() and len(result_faces) == 1, path
+        target = (expected[0][2]["area"]-sum(g["area"] for _,_,g in expected[1:]))*factor**2
+        near(composed.Area(), target, "CAD composed through panel area")
+        wires = result_faces[0].Wires()
+        assert len(wires) == len(expected) and all(w.IsClosed() for w in wires), path
 
 
 def check_librecad(executable, path, expected):
