@@ -172,7 +172,9 @@ writeFileSync(
     '\nexport const revision = ' +
     JSON.stringify(revision) +
     ';\nexport const palettes = ' +
-    JSON.stringify(palettes, null, 2) +
+    '[\n' +
+    palettes.map((palette) => '  ' + JSON.stringify(palette)).join(',\n') +
+    '\n]' +
     ';\n',
 );
 writeFileSync('vendor/THEMES-LICENSE', readFileSync(join(source, 'LICENSE')));
