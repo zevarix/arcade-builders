@@ -90,10 +90,11 @@ export function initializeAppearance(): void {
     };
     list.onbeforetoggle = (event) => {
       trigger.ariaExpanded = String(event.newState === 'open');
-      if (event.newState !== 'open') {
-        keys.length = 0;
-        return;
-      }
+      if (event.newState !== 'open') keys.length = 0;
+    };
+    // A cached import can resolve during beforetoggle, before :popover-open matches.
+    list.ontoggle = (event) => {
+      if (event.newState !== 'open') return;
       void import('./palette-picker.mjs').then(
         ({ openPaletteList }) => {
           if (list.matches(':popover-open') && !list.firstChild)
