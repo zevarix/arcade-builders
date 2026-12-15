@@ -24,10 +24,10 @@ No accounts. No cloud design storage. No ads in the editor or exported plans.
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/studio-dark.webp">
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/studio-light.webp">
-  <img alt="Arcade Builders editor with a measured 18 by 12 inch wood panel, joystick, grouped six action buttons and two auxiliary controls" src="docs/screenshots/studio-dark.webp">
+  <img alt="Arcade Builders desktop editor with an 18 by 12 inch fight stick, pink joystick, cyan punch buttons and pink kick buttons" src="docs/screenshots/studio-dark.webp">
 </picture>
 
-*Actual controller studio in the NES palette. [Dark](docs/screenshots/studio-dark.webp) and [light](docs/screenshots/studio-light.webp) views.*
+*[Open the editor](https://arcade.builders/) with the neon six-button fight stick. [Dark](docs/screenshots/studio-dark.webp) and [light](docs/screenshots/studio-light.webp) views.*
 
 ### From idea to build plan
 
@@ -104,10 +104,10 @@ Y/X/R/L above B/A/ZR/ZL, with stick clicks, Plus, Minus, Home, Capture, C (GameC
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/handbook-dark.webp">
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/handbook.webp">
-  <img alt="The Arcade Builders Handbook with searchable navigation, construction guides and measurement-safety notes" src="docs/screenshots/handbook.webp">
+  <img alt="Arcade Builders Handbook with navigation for the studio, controllers and cabinets, and a table linking tasks to guides" src="docs/screenshots/handbook.webp">
 </picture>
 
-*Arcade Midnight by Zevarix Themes. The midnight header stays dark in both reading modes.*
+*[Browse the handbook](https://arcade.builders/docs/) in Arcade Midnight by Zevarix Themes. [Dark](docs/screenshots/handbook-dark.webp) and [light](docs/screenshots/handbook.webp) views.*
 
 The searchable Astro Starlight handbook connects the software to the workshop. Learn to plan a controller, choose components, work with panel materials, assemble an enclosure, wire low-voltage controls and check your finished build.
 
