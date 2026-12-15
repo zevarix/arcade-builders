@@ -1,34 +1,33 @@
 import { parseEnclosure, serializeEnclosure } from './enclosure-model.mjs';
 import type { EnclosureDocument } from './enclosure-model.mjs';
 
-export interface EnclosureRecovery {
+export interface EnclosureRecovery<Doc = EnclosureDocument> {
   readonly id: number;
-  readonly document: EnclosureDocument;
+  readonly document: Doc;
 }
-export interface EnclosureDraftState {
+export interface EnclosureDraftState<Doc = EnclosureDocument> {
   readonly version: 1;
   readonly generation: number;
-  readonly active: EnclosureDocument | null;
-  readonly recovery: readonly EnclosureRecovery[];
+  readonly active: Doc | null;
+  readonly recovery: readonly EnclosureRecovery<Doc>[];
 }
 export interface DraftBackend {
   read(): Promise<unknown>;
   // Resolve only after a durable compare-and-set transaction completes.
   commit(expected: string | undefined, next: string): Promise<void>;
 }
-export interface EnclosureDraftStore {
-  read(): Promise<EnclosureDraftState>;
-  save(expected: number, document: EnclosureDocument): Promise<EnclosureDraftState>;
-  restore(expected: number, id: number): Promise<EnclosureDraftState>;
-  discard(expected: number, id: number): Promise<EnclosureDraftState>;
+export interface EnclosureDraftStore<Doc = EnclosureDocument> {
+  read(): Promise<EnclosureDraftState<Doc>>;
+  save(expected: number, document: Doc): Promise<EnclosureDraftState<Doc>>;
+  restore(expected: number, id: number): Promise<EnclosureDraftState<Doc>>;
+  discard(expected: number, id: number): Promise<EnclosureDraftState<Doc>>;
 }
 
 export const ENCLOSURE_RECOVERY_LIMIT = 12;
 export const ENCLOSURE_STORAGE_LIMIT = 8 * 1024 * 1024;
 const encoder = new TextEncoder();
 const DB = 'arcade-builders-enclosure-drafts',
-  STORE = 'drafts-v1',
-  KEY = 'state';
+  STORE = 'drafts-v1';
 
 interface WireRecovery {
   id: number;
@@ -40,10 +39,10 @@ interface WireState {
   active: string | null;
   recovery: WireRecovery[];
 }
-interface Current {
+interface Current<Doc> {
   raw: string | undefined;
   wire: WireState;
-  state: EnclosureDraftState;
+  state: EnclosureDraftState<Doc>;
 }
 
 function corrupt(): never {
@@ -75,93 +74,101 @@ function encode(wire: WireState): string {
     );
   return raw;
 }
-async function canonicalDocument(raw: string): Promise<EnclosureDocument> {
-  const document = await parseEnclosure(raw);
-  if ((await serializeEnclosure(document)) !== raw) return corrupt();
-  return document;
-}
+// The storage envelope has its own version. Each key accepts exactly one
+// document version, including every recovery snapshot.
+export function createDraftStore<Doc>(
+  backend: DraftBackend,
+  codec: {
+    parse: (text: string) => Promise<Doc>;
+    serialize: (doc: Doc) => Promise<string>;
+  },
+): EnclosureDraftStore<Doc> {
+  async function canonicalDocument(raw: string): Promise<Doc> {
+    const document = await codec.parse(raw);
+    if ((await codec.serialize(document)) !== raw) return corrupt();
+    return document;
+  }
 
-async function decode(raw: unknown): Promise<Current> {
-  if (raw === undefined) {
-    return {
-      raw: undefined,
-      wire: { version: 1, generation: 0, active: null, recovery: [] },
-      state: Object.freeze({
-        version: 1,
-        generation: 0,
-        active: null,
-        recovery: Object.freeze([]),
-      }),
-    };
-  }
-  if (
-    typeof raw !== 'string' ||
-    raw.length > ENCLOSURE_STORAGE_LIMIT ||
-    encoder.encode(raw).length > ENCLOSURE_STORAGE_LIMIT
-  )
-    return corrupt();
-  const parsed: unknown = JSON.parse(raw);
-  const r = record(parsed, ['version', 'generation', 'active', 'recovery']);
-  if (
-    r['version'] !== 1 ||
-    !Array.isArray(r['recovery']) ||
-    r['recovery'].length > ENCLOSURE_RECOVERY_LIMIT
-  )
-    return corrupt();
-  const g = generation(r['generation']),
-    active = r['active'];
-  if (g === 0 ? active !== null || r['recovery'].length !== 0 : typeof active !== 'string')
-    return corrupt();
-  if (active !== null && typeof active !== 'string') return corrupt();
-  const rows: unknown[] = r['recovery'];
-  const recovery: WireRecovery[] = [];
-  const seen = new Set<string>();
-  let previous = 0;
-  for (const row of rows) {
-    const item = record(row, ['id', 'document']);
-    const id = generation(item['id']),
-      document = item['document'];
-    if (id <= previous || id >= g || typeof document !== 'string' || seen.has(document))
+  async function decode(raw: unknown): Promise<Current<Doc>> {
+    if (raw === undefined) {
+      return {
+        raw: undefined,
+        wire: { version: 1, generation: 0, active: null, recovery: [] },
+        state: Object.freeze({
+          version: 1,
+          generation: 0,
+          active: null,
+          recovery: Object.freeze([]),
+        }),
+      };
+    }
+    if (
+      typeof raw !== 'string' ||
+      raw.length > ENCLOSURE_STORAGE_LIMIT ||
+      encoder.encode(raw).length > ENCLOSURE_STORAGE_LIMIT
+    )
       return corrupt();
-    previous = id;
-    seen.add(document);
-    recovery.push({ id, document });
-  }
-  const wire: WireState = { version: 1, generation: g, active, recovery };
-  // Internal storage is canonical, not a public import format. Exact comparison
-  // also rejects duplicate object keys discarded by JSON.parse.
-  if (encode(wire) !== raw) return corrupt();
-  const state: EnclosureDraftState = Object.freeze({
-    version: 1,
-    generation: g,
-    active: active === null ? null : await canonicalDocument(active),
-    recovery: Object.freeze(
-      await Promise.all(
-        recovery.map(async (item) =>
-          Object.freeze({ id: item.id, document: await canonicalDocument(item.document) }),
+    const parsed: unknown = JSON.parse(raw);
+    const r = record(parsed, ['version', 'generation', 'active', 'recovery']);
+    if (
+      r['version'] !== 1 ||
+      !Array.isArray(r['recovery']) ||
+      r['recovery'].length > ENCLOSURE_RECOVERY_LIMIT
+    )
+      return corrupt();
+    const g = generation(r['generation']),
+      active = r['active'];
+    if (g === 0 ? active !== null || r['recovery'].length !== 0 : typeof active !== 'string')
+      return corrupt();
+    if (active !== null && typeof active !== 'string') return corrupt();
+    const rows: unknown[] = r['recovery'];
+    const recovery: WireRecovery[] = [];
+    const seen = new Set<string>();
+    let previous = 0;
+    for (const row of rows) {
+      const item = record(row, ['id', 'document']);
+      const id = generation(item['id']),
+        document = item['document'];
+      if (id <= previous || id >= g || typeof document !== 'string' || seen.has(document))
+        return corrupt();
+      previous = id;
+      seen.add(document);
+      recovery.push({ id, document });
+    }
+    const wire: WireState = { version: 1, generation: g, active, recovery };
+    // Internal storage is canonical, not a public import format. Exact comparison
+    // also rejects duplicate object keys discarded by JSON.parse.
+    if (encode(wire) !== raw) return corrupt();
+    const state: EnclosureDraftState<Doc> = Object.freeze({
+      version: 1,
+      generation: g,
+      active: active === null ? null : await canonicalDocument(active),
+      recovery: Object.freeze(
+        await Promise.all(
+          recovery.map(async (item) =>
+            Object.freeze({ id: item.id, document: await canonicalDocument(item.document) }),
+          ),
         ),
       ),
-    ),
-  });
-  return { raw, wire, state };
-}
+    });
+    return { raw, wire, state };
+  }
 
-export function createEnclosureDraftStore(backend: DraftBackend): EnclosureDraftStore {
-  async function read(): Promise<Current> {
+  async function read(): Promise<Current<Doc>> {
     return decode(await backend.read());
   }
-  async function current(expected: number): Promise<Current> {
+  async function current(expected: number): Promise<Current<Doc>> {
     const saved = await read();
     if (generation(expected) !== saved.wire.generation)
       throw Error('Enclosure draft changed in another tab. Reload before applying.');
     return saved;
   }
-  function nextGeneration(saved: Current): number {
+  function nextGeneration(saved: Current<Doc>): number {
     if (saved.wire.generation >= Number.MAX_SAFE_INTEGER)
       throw Error('Enclosure draft generation limit exceeded.');
     return saved.wire.generation + 1;
   }
-  async function commit(saved: Current, wire: WireState): Promise<EnclosureDraftState> {
+  async function commit(saved: Current<Doc>, wire: WireState): Promise<EnclosureDraftState<Doc>> {
     const next = encode(wire);
     // Verify the complete next record before opening a write transaction.
     // No asynchronous digest or normalization is allowed inside IndexedDB.
@@ -169,7 +176,7 @@ export function createEnclosureDraftStore(backend: DraftBackend): EnclosureDraft
     await backend.commit(saved.raw, next);
     return validated.state;
   }
-  async function replace(saved: Current, document: string): Promise<EnclosureDraftState> {
+  async function replace(saved: Current<Doc>, document: string): Promise<EnclosureDraftState<Doc>> {
     const old = saved.wire;
     if (old.active === document) {
       // Even a no-op must check the exact record, not falsely acknowledge a
@@ -188,7 +195,7 @@ export function createEnclosureDraftStore(backend: DraftBackend): EnclosureDraft
       recovery,
     });
   }
-  function revision(saved: Current, id: number): WireRecovery {
+  function revision(saved: Current<Doc>, id: number): WireRecovery {
     const item = saved.wire.recovery.find((item) => item.id === generation(id));
     if (!item) throw Error('Enclosure recovery snapshot no longer exists.');
     return item;
@@ -198,9 +205,9 @@ export function createEnclosureDraftStore(backend: DraftBackend): EnclosureDraft
       return (await read()).state;
     },
     async save(expected, document) {
-      // serializeEnclosure captures and validates the draft before awaiting
+      // The codec captures and validates the draft before awaiting
       // the persisted state, retaining no mutable reference to the input.
-      const serialized = await serializeEnclosure(document);
+      const serialized = await codec.serialize(document);
       return replace(await current(expected), serialized);
     },
     async restore(expected, id) {
@@ -220,6 +227,9 @@ export function createEnclosureDraftStore(backend: DraftBackend): EnclosureDraft
   };
 }
 
+export function createEnclosureDraftStore(backend: DraftBackend): EnclosureDraftStore {
+  return createDraftStore(backend, { parse: parseEnclosure, serialize: serializeEnclosure });
+}
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     let blocked = false;
@@ -290,43 +300,44 @@ function cursorValue(cursor: IDBCursorWithValue | null): unknown {
   // An existing key with undefined is corrupt, not an absent record.
   return raw === undefined ? null : raw;
 }
-const indexedBackend: DraftBackend = {
-  read() {
-    return transaction('readonly', (store, complete) => {
-      const request = store.openCursor(KEY);
-      request.onsuccess = () => complete(cursorValue(request.result));
-    });
-  },
-  commit(expected, next) {
-    return transaction<void>('readwrite', (store, complete, abort) => {
-      const request = store.openCursor(KEY);
-      request.onsuccess = () => {
-        try {
-          const actual = cursorValue(request.result);
-          if (actual !== expected)
-            throw Error('Enclosure draft changed in another tab. Reload before applying.');
-          if (actual === next) {
-            complete(undefined);
-            return;
-          }
-          store.put(next, KEY);
-          const verify = store.get(KEY);
-          verify.onsuccess = () => {
-            try {
-              const saved: unknown = verify.result;
-              if (saved !== next) throw Error('Enclosure draft readback did not match.');
+export function indexedDraftBackend(key: 'state' | 'state-v2'): DraftBackend {
+  return {
+    read() {
+      return transaction('readonly', (store, complete) => {
+        const request = store.openCursor(key);
+        request.onsuccess = () => complete(cursorValue(request.result));
+      });
+    },
+    commit(expected, next) {
+      return transaction<void>('readwrite', (store, complete, abort) => {
+        const request = store.openCursor(key);
+        request.onsuccess = () => {
+          try {
+            const actual = cursorValue(request.result);
+            if (actual !== expected)
+              throw Error('Enclosure draft changed in another tab. Reload before applying.');
+            if (actual === next) {
               complete(undefined);
-            } catch (error) {
-              abort(error);
+              return;
             }
-          };
-        } catch (error) {
-          abort(error);
-        }
-      };
-    });
-  },
-};
-
+            store.put(next, key);
+            const verify = store.get(key);
+            verify.onsuccess = () => {
+              try {
+                const saved: unknown = verify.result;
+                if (saved !== next) throw Error('Enclosure draft readback did not match.');
+                complete(undefined);
+              } catch (error) {
+                abort(error);
+              }
+            };
+          } catch (error) {
+            abort(error);
+          }
+        };
+      });
+    },
+  };
+}
 // Lazily imported by the future enclosure planner, never by the panel editor.
-export const enclosureDraftStore = createEnclosureDraftStore(indexedBackend);
+export const enclosureDraftStore = createEnclosureDraftStore(indexedDraftBackend('state'));

@@ -286,3 +286,84 @@ void test('IndexedDB aborts a failed write or readback and refuses corrupt recor
     await context.close();
   }
 });
+
+void test('v2 preview, cross-tab save and recovery leave v1 and its recovery records unchanged', async () => {
+  const context = await contextForTest();
+  try {
+    const first = await openPage(context),
+      second = await openPage(context);
+    const older = await fixture('Original'),
+      latest = await fixture('Existing v1');
+    await run(first, { kind: 'save', expected: 0, document: older });
+    const oldState = await run(first, { kind: 'save', expected: 1, document: latest });
+    const preview = await first.evaluate(async () => {
+      const legacy = (await import(
+        new URL('/editor/enclosure-storage.mjs', location.href).href
+      )) as typeof import('./.build/editor/editor/enclosure-storage.mjs');
+      const model = (await import(
+        new URL('/editor/enclosure-measurements.mjs', location.href).href
+      )) as typeof import('./.build/editor/editor/enclosure-measurements.mjs');
+      const newer = (await import(
+        new URL('/editor/enclosure-measurement-storage.mjs', location.href).href
+      )) as typeof import('./.build/editor/editor/enclosure-measurement-storage.mjs');
+      const original = (await legacy.enclosureDraftStore.read()).active;
+      if (!original) throw Error('Missing original');
+      const review = await model.previewEnclosureUpgrade(original);
+      const empty = await newer.measuredDraftStore.read();
+      const saved = await newer.measuredDraftStore.save(0, review.after);
+      return { review, empty, saved };
+    });
+    assert.deepEqual(preview.review.before, latest);
+    assert.equal(preview.empty.active, null);
+    assert.equal(preview.empty.generation, 0);
+    assert.equal(preview.saved.generation, 1);
+    assert.deepEqual(preview.saved.active, preview.review.after);
+    const compete = (page: Page, label: string) =>
+      page.evaluate(
+        async ({ document, label }) => {
+          const { measuredDraftStore } = (await import(
+            new URL('/editor/enclosure-measurement-storage.mjs', location.href).href
+          )) as typeof import('./.build/editor/editor/enclosure-measurement-storage.mjs');
+          return measuredDraftStore.save(1, { ...document, label });
+        },
+        { document: preview.review.after, label },
+      );
+    const race = await Promise.allSettled([compete(first, 'A'), compete(second, 'B')]);
+    assert.equal(race.filter((x) => x.status === 'fulfilled').length, 1);
+    const loser = race.find((x) => x.status === 'rejected');
+    assert.match(String(loser?.reason), /another tab/);
+    await second.reload();
+    const result = await second.evaluate(async () => {
+      const { measuredDraftStore: store } = (await import(
+        new URL('/editor/enclosure-measurement-storage.mjs', location.href).href
+      )) as typeof import('./.build/editor/editor/enclosure-measurement-storage.mjs');
+      const model = (await import(
+        new URL('/editor/enclosure-measurements.mjs', location.href).href
+      )) as typeof import('./.build/editor/editor/enclosure-measurements.mjs');
+      const current = await store.read();
+      const restored = await store.restore(2, 1);
+      if (!restored.active) throw Error('Missing v2 after recovery');
+      const portable = await model.parseEnclosureFile(
+        await model.serializeMeasuredEnclosure(restored.active),
+      );
+      return { current, restored, portable };
+    });
+    assert.equal(result.current.generation, 2);
+    assert.equal(result.restored.generation, 3);
+    assert.deepEqual(result.restored.active, preview.review.after);
+    assert.deepEqual(result.restored.recovery[1]?.document, result.current.active);
+    assert.deepEqual(result.portable, preview.review.after);
+    assert.deepEqual(await run(second, { kind: 'read' }), oldState);
+    await run(second, { kind: 'restore', expected: 2, id: 1 });
+    await first.reload();
+    const afterV1Restore = await first.evaluate(async () => {
+      const { measuredDraftStore } = (await import(
+        new URL('/editor/enclosure-measurement-storage.mjs', location.href).href
+      )) as typeof import('./.build/editor/editor/enclosure-measurement-storage.mjs');
+      return measuredDraftStore.read();
+    });
+    assert.deepEqual(afterV1Restore, result.restored);
+  } finally {
+    await context.close();
+  }
+});

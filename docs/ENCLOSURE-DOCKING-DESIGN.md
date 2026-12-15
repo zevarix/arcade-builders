@@ -80,24 +80,39 @@ For the initial rectangular body, require measured wall/base thickness and usabl
 
 Keep the published E1 `arcade-builders-enclosure` schemaVersion 1 reader, writer,
 draft key, recovery records, source digest and panel v1–v11 contract unchanged.
-E2's layer and installed-geometry calculations accept separate, strictly
-validated internal data. They are not valid additions to v1 JSON. A future
-**explicit schemaVersion 2** of the same enclosure kind is the selected
-extension path: retain the E1 source and body/pose fields, and add a bounded
-measurements object for layers, installed volumes, hard contact, and later
-service-access evidence. Do not serialize derived results as authoritative
-geometry. The v2 schema and UI are not published by this slice.
+The internal **schemaVersion 2** document retains the same enclosure kind,
+source, body and pose. Its bounded measurements object holds layer thicknesses,
+installed volumes, hard contacts and service-access evidence. A v1 reader
+rejects these additional fields and v2 documents. The version-aware reader
+validates both the panel digest and any nested measurements.
 
-When v2 persistence is implemented, read v1 files as v1; require a deliberate
-upgrade/Save as v2 with a before/after preview (new evidence starts unknown,
-not absent). Preserve the original file and recovery slots; a v1-only reader
-must reject v2, and a v2 reader must validate nested records and the source
-digest in both supported versions. Rebind, datum/pose changes and conflicting
-drafts must review affected measurement context; never silently retain stale
-assembly-frame measurements or change the panel source. Use explicit
-version-aware draft/recovery isolation and portable export, not a change in the
-controller archive, panel schema or save keys. Exact migration, size and
-browser recovery tests are a gate before any v2 persistence goes live.
+Read v1 files as v1. Require a deliberate Save as v2 after showing a
+before/after preview. Preserve the original file and recovery slots.
+Conflicting drafts require a reload before retrying. Keep portable export
+and draft recovery independent of the controller archive, panel schema and
+save keys. Test the upgrade, size limits and browser recovery before
+enabling public editing.
+
+The internal v2 reader and draft store implement this boundary for testing.
+The published planner continues to use v1. Both versions use the same
+2 MiB UTF-8 limit and normalized panel digest. Under `measurements`, each
+of `layers`, `installation` and `service` starts as `null` (unknown).
+Service bindings reference the single installation record. Calculated
+bounds, warnings and reports are regenerated from measurements.
+
+The context digest covers enclosure identity, mounting and access choices,
+datum, body, pose and panel digest. A label-only edit retains measurements.
+For any change to that context the preview lists every populated group that
+would reset to unknown. The original remains available for comparison.
+Changing enclosure identity requires a separate document. The digest detects
+stale associations and makes no claim about authorship or physical accuracy.
+
+Previewing or importing performs no writes. The v2 store uses key `state-v2`
+alongside the existing `state` in the same IndexedDB object store. Each key
+has its own generation and recovery list and accepts only its own document
+version, including restored snapshots. The storage wrapper stays at version 1.
+Quota, readback and cross-tab conflict checks still apply independently.
+No public v2 controls or automatic migration are enabled.
 
 The installed calculation uses inches. Internal input is bound to the
 enclosure ID, frozen panel digest and named assembly datum; applying it to a
