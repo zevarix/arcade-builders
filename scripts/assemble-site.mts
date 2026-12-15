@@ -109,6 +109,8 @@ for (const module of [
   'enclosure-measurement-storage.mjs',
   'enclosure-measurement-editor.mjs',
   'enclosure-clamps.mjs',
+  'enclosure-installation-editor.mjs',
+  'enclosure-installation-report.mjs',
   'print-model.mjs',
   'dxf-model.mjs',
   'dxf-dialog.mjs',

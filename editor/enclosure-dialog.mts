@@ -1,3 +1,4 @@
+import { createInstallationEditor } from './enclosure-installation-editor.mjs';
 import { createClampEditor } from './enclosure-clamps.mjs';
 import { normalizeDesign } from '../model.mjs';
 import type { Design } from '../model.mjs';
@@ -79,10 +80,23 @@ export async function openEnclosureDialog(
   let working = saved?.active ?? (await current(original?.active ?? fresh)),
     baseline = working,
     busy = false;
-  let pending: 'case' | 'layers' | 'clamp' | null = null;
+  let pending: 'case' | 'layers' | 'clamp' | 'installation' | null = null;
   if (document.querySelector('dialog[open]') || getDesign() !== source) return;
   const past: MeasuredEnclosure[] = [],
     future: MeasuredEnclosure[] = [];
+  const installation = createInstallationEditor(
+    unit,
+    () => {
+      pending = 'installation';
+      message('Preview or revert the installation changes before switching items.');
+      sync();
+    },
+    () =>
+      void run(async () => {
+        remember(await installation.preview(working, true));
+        message('Installation item removed. Undo restores it.');
+      }),
+  );
   const clamps = createClampEditor(
     unit,
     () => {
@@ -124,6 +138,7 @@ export async function openEnclosureDialog(
   status.setAttribute('role', 'status');
   const fields = createEnclosureFields(unit, () => {
     pending = 'case';
+    installation.stale();
     message('Measurements changed. Preview or revert before saving or exporting.');
     sync();
   });
@@ -137,7 +152,7 @@ export async function openEnclosureDialog(
   const legend = document.createElement('p');
   legend.className = 'group-hint';
   legend.textContent =
-    'Solid: body and panel face; long dash: slab bounds; short dash: measured usable interior; crosses: reference control centers. Top and underside keep X right and Y toward the player. Front and side keep Z up. Rounded contours and installed hardware are not shown.';
+    'Solid: body and panel face; long dash: slab bounds; short dash: measured usable interior; crosses: reference control centers. Top and underside keep X right and Y toward the player. Front and side keep Z up. Shaded boxes show occupied bounds and dotted boxes show space to keep clear. Rounded contours are omitted.';
   function actions(): HTMLDivElement {
     const row = document.createElement('div');
     row.className = 'actions layout-dialog-actions';
@@ -257,6 +272,11 @@ export async function openEnclosureDialog(
     'Preview measurements',
     () =>
       void run(async () => {
+        if (pending === 'installation') {
+          remember(await installation.preview(working));
+          message('Installation preview updated. ' + installation.summary());
+          return;
+        }
         if (pending === 'clamp') {
           remember(await clamps.preview(working));
           message('Mounting preview updated. ' + clamps.summary());
@@ -465,7 +485,8 @@ export async function openEnclosureDialog(
       recovery.value = selected;
   }
   function sync(): void {
-    fields.disable(busy || pending === 'layers' || pending === 'clamp');
+    fields.disable(busy || (pending !== null && pending !== 'case'));
+    installation.root.disabled = busy || (pending !== null && pending !== 'installation');
     layers.root.disabled = busy || (pending !== null && pending !== 'layers');
     clamps.root.disabled = busy || (pending !== null && pending !== 'clamp');
     const locked = busy || pending !== null;
@@ -521,12 +542,14 @@ export async function openEnclosureDialog(
         : '') +
       (panel.panelImage ? ' · Local artwork reference only; image bytes are not included.' : '');
     summary.textContent = describeEnclosure(base, g, unit);
-    preview.render(g);
+    preview.render(g, installation.render(working, base));
     checks.replaceChildren();
     for (const [name, value] of [
       ['Footprint', g.checks.footprint],
       ['Mounting plane', g.checks.mountingPlane],
-      ['Supports', g.checks.supports],
+      ...(!working.measurements.installation?.supports.length
+        ? [['Supports', g.checks.supports] as const]
+        : []),
       ['Service access', g.checks.serviceAccess],
     ] as const) {
       const li = document.createElement('li');
@@ -551,7 +574,7 @@ export async function openEnclosureDialog(
   }
   const measurements = document.createElement('div');
   measurements.className = 'enclosure-measurements';
-  measurements.append(layers.root, clamps.root, fields.root, inputActions);
+  measurements.append(layers.root, clamps.root, fields.root, installation.root, inputActions);
   const projections = document.createElement('div');
   projections.className = 'enclosure-projections';
   projections.append(summary, preview.root, legend, checks);

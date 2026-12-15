@@ -156,8 +156,13 @@ evidence and never establish a hard datum; USB and other nonstructural parts
 cannot be promoted to hard contacts by inference. The internal bound is 128
 volume records, 64 contact/pad records, signed coordinates within ±120 inches,
 positive dimensions 0.0001–120 inches, nullable explicit allowance. These are
-digital limits, not fabrication or safety specifications. No new dependency,
-layer machining, installed preset, dynamic hinge sweep, or UI is included.
+digital limits. The planner edits one named volume or support at a time.
+It projects measured assembly bounds in four views and summarizes conflicts
+across the installation. Select an item to inspect its comparisons. Save,
+recovery and enclosure JSON use the existing measurement record. Removing
+the final record and clearing the allowance restores an unknown installation.
+Service-bound installations stay read-only in the editor. No layer machining,
+installed preset or dynamic hinge sweep is included in these static checks.
 
 ### Serviceable top and closure
 

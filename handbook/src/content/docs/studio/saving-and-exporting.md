@@ -115,7 +115,7 @@ Open **File → Plan enclosure** or **Panel → Plan enclosure**. The planner op
 - **Rebind to current controller** replaces the panel snapshot in the working enclosure after confirmation. It keeps the case and placement. Check the new outlines and warnings before saving.
 - **Export enclosure JSON** saves the assembly separately. Keep the controller JSON or project archive too. A controller backup alone cannot restore your enclosure draft.
 
-Set **Mounting mode** and **Service access** independently. For a built-in deck, choose **Fixed cabinet deck**. If the cabinet carries the panel, set **Case geometry** to **Cabinet-provided support**. See [cabinet planning](../../cabinet/planning/). Enter measured rectangular case dimensions, body-top elevations and panel placement relative to a named rigid datum. Unknown stock, interior and placement can remain unknown. The Preview, Save and Close actions stay available while the form and projections scroll. **Preview measurements** validates the entries and updates top, front, side and underside-reference projections; **Revert fields** cancels unpreviewed entries. The case dimensions are independent of the panel's sloped depth and normal thickness. The views are conservative reference outlines, not machining drawings or an installed hardware model.
+Set **Mounting mode** and **Service access** independently. For a built-in deck, choose **Fixed cabinet deck**. If the cabinet carries the panel, set **Case geometry** to **Cabinet-provided support**. See [cabinet planning](../../cabinet/planning/). Enter measured rectangular case dimensions, body-top elevations and panel placement relative to a named rigid datum. Unknown stock, interior and placement can remain unknown. The Preview, Save and Close actions stay available while the form and projections scroll. **Preview measurements** validates the entries and updates top, front, side and underside-reference projections; **Revert fields** cancels unpreviewed entries. The case dimensions are independent of the panel's sloped depth and normal thickness. The views show conservative reference outlines. Use separate machining drawings for fabrication.
 
 ### Add panel layers
 
@@ -125,7 +125,7 @@ Set **Mounting mode** and **Service access** independently. For a built-in deck,
 4. Choose **Preview measurements**. For example, a 0.75 in slab plus a 0.0625 in clear cover totals **0.8125 in**. The reference views still show the original slab. [Measure the complete stack](../../build/panel-and-mounting/#measure-the-complete-stack) separately at each mounting point.
 5. Choose **Save enclosure** to keep your measurements. You can still undo a preview before saving.
 
-**Remove** drops a layer from the pending edits. If a control uses that surface, change its contact or set its retention to **Unknown** and preview first. The planner preserves recorded slab material and other contacts. Imported layers with partial coverage, unsupported construction, installed equipment or service records stay read-only.
+**Remove** drops a layer from the pending edits. If a control uses that surface, change its contact or set its retention to **Unknown** and preview first. The planner preserves recorded slab material and other contacts. Layers with partial coverage or unsupported construction stay read-only. Recording an installation locks layers and mounting contacts.
 
 Renaming a case keeps its measurements. Changing the panel, mounting mode, access, datum, body or placement can invalidate them. Review the groups listed before accepting a reset to unknown. Cancel and choose **Revert fields** to keep the previous preview.
 
@@ -138,6 +138,19 @@ Renaming a case keeps its measurements. Changing the panel, mounting mode, acces
 5. Choose **Preview measurements**. Check **Local thickness** and **Remaining slab**. Preview or revert your changes before choosing another control. Choose **Save enclosure** to keep the measurements with the case.
 
 A hidden contact surface, incomplete coverage or a missing opening can leave the result unknown. Check a reported conflict against the original panel geometry. The calculation leaves the frozen panel and its cutting exports unchanged. Verify actual retention and material strength separately.
+
+### Check installed hardware and supports
+
+Finish the case, layers and mounting measurements first. In **Hardware, clearance and supports**, choose **Add part or clearance**. Give each item a distinct name so you can find it again. Choose **Occupied** for the body of an encoder, for example, and **Keep empty** for the space needed to plug in its cable. Enter each separately.
+
+1. Leave **Evidence** at **Unknown** when a measurement is missing. Choose **Explicitly absent** only when you know the item is absent.
+2. For **Measured** items, enter the minimum corner and dimensions relative to the assembly datum. For a part attached to a sloped panel, choose **Panel axes**. Measure X and Y from the rear left of the panel. Measure the offset below the original slab top and the height perpendicular to that surface. Panel placement is required to project the result.
+3. Choose whether to check the item against your **measured usable interior**. A blank **Minimum gap and interior inset** leaves the requested allowance unknown. Zero allows touching bounds. This one allowance applies to every pair and requested interior check.
+4. Choose **Preview measurements** after each item. Shading marks occupied bounds and dots outline space to keep empty. Select an item to see its bounds and comparisons. The largest signed gap along X, Y or Z is shown. A negative gap means the bounds overlap. Two empty regions may share space. Review [potential interference](../../build/enclosure/#separate-installed-parts-from-clearance) on the actual assembly.
+
+Choose **Add support or pad** for each contact. For a rigid support or locator, choose the direction perpendicular to the faces. Enter the plane coordinate, starting coordinates and spans for each rectangle. Check the signed plane difference and overlapping area. Matching planes need positive overlap. A pad records presence, free thickness and any measured compression separately. Mark a connector or trim as **Nonstructural item**. Contact checks cannot establish strength or retention.
+
+Use **Revert fields** to cancel an edit or **Remove item** to drop a previewed record. **Undo** restores a removal. To revise layers or mounting contacts, export the enclosure first, remove installation items and clear the allowance, then preview. Imported installations with linked service measurements stay read-only. **Save enclosure** and enclosure JSON keep the installation with the case.
 
 ### Read the enclosure projections
 

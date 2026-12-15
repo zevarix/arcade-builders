@@ -215,6 +215,10 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.equal(await page.locator('[data-enclosure-view]').count(), 4);
     assert.match(await page.locator('#enclosure-summary').innerText(), /Panel pose unknown/);
     await page.locator('#enclosure-add-above').waitFor({ timeout: 8000 });
+    await page.locator('#enclosure-install-item').selectOption('+volume');
+    assert.ok(await page.locator('#enclosure-install-role').isVisible());
+    await page.locator('#enclosure-install-item').selectOption('+support');
+    assert.ok(await page.locator('#enclosure-install-kind').isVisible());
     await page.locator('#enclosure-clamp-control').selectOption('stick');
     assert.match(await page.locator('#enclosure-clamp-result').innerText(), /Unknown/);
     assert.equal(await page.locator('#enclosure-save').innerText(), 'Save enclosure');

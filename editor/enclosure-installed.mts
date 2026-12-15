@@ -6,13 +6,13 @@ import type { EnclosureDocument } from './enclosure-model.mjs';
 
 type EvidenceState = 'unknown' | 'absent';
 type Purpose = 'occupied' | 'required-empty';
-const occupiedRoles = [
+export const occupiedRoles = [
   'installed-part',
   'fixed-obstruction',
   'protrusion',
   'other-occupied',
 ] as const;
-const emptyRoles = [
+export const emptyRoles = [
   'control-travel',
   'connector-access',
   'cable-bend',
