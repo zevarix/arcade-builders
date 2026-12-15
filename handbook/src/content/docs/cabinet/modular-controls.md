@@ -7,6 +7,8 @@ sidebar:
 
 A cabinet can use a fixed control deck, interchangeable panels, or independently portable USB controllers. Separate controllers are convenient when the goal is also to play at a desk or on a different device. The [enclosure planner](../../studio/saving-and-exporting/#enclosure-planner) describes an individual measured case or cabinet-provided support; docking retention and cabinet fit are not yet modeled.
 
+For a [fixed control deck](../planning/#plan-the-control-deck), start with the cabinet supports and the service opening. The shelf and detachable connection steps below apply to removable modules.
+
 ## Define a mechanical interface
 
 Record the outside width, depth, height and corner shape of the finished case, including feet, trim and protruding fasteners. Decide whether the docking shelf locates each case from the side, rear, bottom or a combination. Allow manufacturing variation and finish thickness. A secure latch should resist gameplay forces without depending on the USB connector.

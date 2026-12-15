@@ -45,7 +45,9 @@ The public-site workflow runs after a successful main Validate workflow, daily, 
 
 Issue #3 owns the certificate cutover. If that issue remains open and TLS fails specifically for a certificate error, the check explicitly reports HTTPS as blocked and performs a separate read-only HTTP check of public content. It never ignores TLS errors or sends designs over HTTP. Once #3 closes, HTTPS failure fails the smoke check. No automated issue creation or repeated comments.
 
-A daily or manual source audit checks a rotating six-link batch from the curated handbook source register and the exact manufacturer drawings and specifications in the hardware catalog. Only HTTPS requests are used, with limited redirects to the register's approved hosts, bounded timeouts, pacing and confirmation of hard 404/410 responses. Timeout/rate-limit/403 responses are inconclusive; confirmed missing sources fail the check for maintainer review. This is not a license, accuracy or manufacturer-availability audit.
+The offline site-health test in `npm test` checks the URLs in the [source register](../handbook/src/content/docs/reference/sources.md) and both hardware catalogs. A new host fails the test until it has been reviewed. Check the destination against the publisher, then list its exact hostname in `sourceHosts` in [site-health.mts](../scripts/site-health.mts). Run `node --test site-health.test.mts` after compiling the editor.
+
+The daily or manual `npm run check:sources` task sends requests to a rotating batch of six registered URLs. Only HTTPS requests are used, with limited redirects to the register's approved hosts, bounded timeouts, pacing and confirmation of hard 404/410 responses. Timeout/rate-limit/403 responses are inconclusive; confirmed missing sources fail the check for maintainer review. This is not a license, accuracy or manufacturer-availability audit.
 
 See the corresponding Actions run summaries for actual results. A green build without a successful deployment smoke is not proof of a working website.
 

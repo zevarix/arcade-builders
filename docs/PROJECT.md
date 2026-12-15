@@ -2,26 +2,24 @@
 
 Arcade Builders is an independent open-source, browser-based arcade hardware design tool.
 
-## Current milestone — Controller studio
+## Current scope
 
-Edit a measured top-down wood panel, position components, choose physical colors, inspect visible geometry, save and reopen JSON, and export SVG, PNG and PDF top-panel plans. Use Zevarix Themes for the application shell. The first design is an 18 × 12-inch portable six-button controller with auxiliary controls, not a fixed physical requirement.
+The [controller studio](https://arcade.builders/) opens directly in the responsive editor. A new draft starts with an editable 18 × 12 inch fight stick. The measured SVG panel, controls, groups and artwork drive the JSON, SVG, PNG, PDF, project archive and CAD DXF exports. The interface uses Zevarix Themes independently of physical colors.
 
-## Future milestones
+The enclosure planner captures a frozen controller snapshot with its own case and placement measurements. It keeps a separate local draft, recovery history and portable enclosure JSON. The [approved enclosure and docking design](ENCLOSURE-DOCKING-DESIGN.md) defines the relationship between the controller, assembly and future cabinet. See [#66](https://github.com/zevarix/arcade-builders/issues/66).
 
-1. Component library: manufacturer dimensions, mounting plates, underside clearance and validated drilling templates.
-2. Controller layouts and printable plans: ergonomic presets, multi-controller projects and calibrated print tiling.
-3. Docking: define repeatable external controller-box dimensions, connector and latch clearances, and multi-controller shelf geometry.
-4. Cabinets: side profiles, monitor and marquee modules, ventilation and material/cut planning.
+## Remaining work
 
-The geometry model remains independent of screen zoom, appearance themes and future cabinet modules. Do not add cabinet functionality until the controller workflow is ready.
-
-The [enclosure and modular docking design proposal](ENCLOSURE-DOCKING-DESIGN.md) records the proposed separate assembly-document boundary and measured compatibility workflow for owner review under #66. Implementation is gated by acceptance of the proposal; existing controller formats and cabinet guidance remain unchanged.
+1. Extend manufacturer profiles and verify actual mounting and print results.
+2. Bring measured layer, installed hardware, support and service checks into the enclosure workflow after qualification.
+3. Plan removable modules and repeatable dock interfaces where appropriate. Built-in control decks may use cabinet support directly.
+4. Design cabinet sides, monitor and marquee modules, ventilation and cut planning once the controller workflow is ready.
 
 GitHub issues own implementation and acceptance. GitHub Pages is the public static deployment target. Browser-local autosave and JSON exports keep the workflow account-free. A published site is not a claim of hardware qualification.
 
 ## Public identity and funding
 
-Arcade Builders is the product name. The intended public domain is `arcade.builders`; GitHub Pages remains the initial deployment target. Existing design JSON and storage keys remain compatible. A change of web origin requires JSON export/import to move browser-local designs.
+Arcade Builders is the product name. GitHub Pages serves [arcade.builders](https://arcade.builders/). Before changing origins, export controller JSON or a project archive with images, plus any separate enclosure JSON.
 
 The core editor and exports remain free and account-free. The owner intends to recover about $40 per year for domain renewal through unobtrusive, transparent, project-relevant support or sponsorship. Ads must never obscure the canvas, gate editing or downloads, or appear inside exported plans. No advertising service or tracking is enabled by this decision; provider selection, hosting compatibility and privacy review belong to issue #4.
 
@@ -31,7 +29,7 @@ The Starlight handbook is independently built under handbook/ and served under /
 
 ## Discoverability and funding boundary
 
-The site assembler produces a canonical sitemap, robots.txt, llms.txt, design.schema.json and an importable example. Starlight supplies indexable HTML. Search and agent discovery are not claims of rankings. The controller editor and handbook currently share browser origin storage. Optional sponsorships use static text after eligible building guides only. AdSense ownership verification may use an actual owner-supplied publisher ID; remote advertising scripts remain prohibited on the shared origin until privacy isolation and provider requirements are reviewed. See docs/MONETIZATION.md and issue #4.
+The site assembler produces a canonical sitemap, robots.txt, llms.txt, controller schemas for versions 1–11 and an editable example gallery. Starlight supplies indexable HTML. Search and agent discovery are not claims of rankings. The controller editor and handbook currently share browser origin storage. Optional sponsorships use static text after eligible building guides only. AdSense ownership verification may use an actual owner-supplied publisher ID; remote advertising scripts remain prohibited on the shared origin until privacy isolation and provider requirements are reviewed. See docs/MONETIZATION.md and issue #4.
 
 ## Application language and architecture
 
@@ -55,7 +53,7 @@ Version eleven adds optional design-local surface and measured underside gap/edg
 
 ## Workspace navigation
 
-The on-demand viewport controller provides fit-relative zoom, bounded pan, measured rulers and panel center guides. It is transient presentation state, independent of canonical inches, history, group membership and portable designs. Alignment and distribution are separate measured edits.
+The editor initializes the viewport on every visit. It provides fit-relative zoom, bounded pan, measured rulers and panel center guides. It is transient presentation state, independent of canonical inches, history, group membership and portable designs. Alignment and distribution are separate measured edits.
 
 ## Measured transforms
 

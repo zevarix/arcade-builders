@@ -9,11 +9,11 @@ Use this page when the editor does not behave as you expected. For a complete wa
 
 ## My design did not return
 
-If the save status says storage is unavailable, preserve your current work before reloading or clearing anything. Use **Save JSON** for geometry, or **Export archive** for a complete snapshot with local artwork. If the original draft is unavailable, do not overwrite it with a new example until you have recovered the saved copy or deliberately decided to replace it.
+If the save status says storage is unavailable, preserve your current work before reloading or clearing anything. Use **File → Save JSON** for geometry, or **Export → Project archive** for a complete snapshot with local artwork. If the original draft is unavailable, do not overwrite it with a new example until you have recovered the saved copy or deliberately decided to replace it.
 
 Browser saves belong to a particular browser profile and site origin. The GitHub Pages project address and arcade.builders have separate local storage. Clearing site data or using a different profile can remove access to both saved revisions and image assets. There is no account recovery service.
 
-Open **Projects** to look for a named revision or Recovered working drafts. Use **Open design** for an existing JSON or ZIP backup. Opening a library revision preserves a distinct outgoing draft before replacing it. The library does not automatically recover every historical versioned save slot. See [local project library](../saving-and-exporting/#local-project-library).
+Open **File → Projects** to look for a named revision or Recovered working drafts. Use **File → Open design** for an existing JSON or ZIP backup. Opening a library revision preserves a distinct outgoing draft before replacing it. The library does not automatically recover every historical versioned save slot. See [local project library](../saving-and-exporting/#local-project-library).
 
 A project-library message about another tab means the library changed since it was opened. Refresh the library before another mutation. If the working draft changed in another tab, back up the draft you have before reconciling it; ordinary canvas editing is not collaborative. A full recovery library blocks a switch rather than silently pruning a snapshot. Download and deliberately remove a saved entry if you need room.
 
@@ -22,16 +22,16 @@ A project-library message about another tab means the library changed since it w
 | I want to… | Choose |
 | --- | --- |
 | Reopen editable geometry | JSON, or a saved library revision |
-| Move a design and local artwork to another browser | Complete ZIP archive |
-| Send a compact design link | Share design; local image bytes are not included |
+| Move a design and local artwork to another browser | **Export → Project archive** |
+| Send a compact design link | **File → Share design** omits local image bytes |
 | Share a picture or drawing | Appearance SVG or PNG |
 | Review known openings | Hole centers SVG or PNG |
-| Check measured underside features | Underside clearance view and PDF build plan |
-| Print a full-size paper mockup | Actual-size PDF, tiled or single sheet |
+| Check measured underside features | **Underside** view and PDF build plan |
+| Print a full-size paper mockup | **Export → Actual-size PDF**, tiled or single sheet |
 | Prepare a decorative surface | Artwork-only SVG or artwork PDF |
 | Exchange measured contours with CAD | CAD DXF ZIP, with its operation schedule |
 
-Keep the original file unchanged if it does not open. **Open design** accepts supported design JSON or Arcade Builders project ZIP files, not arbitrary images, PDFs, SVGs or general ZIP archives. Unsupported versions, invalid measurements or damaged archive data are rejected rather than guessed. See [design format](../../reference/design-format/) and [saving and exporting](../saving-and-exporting/).
+Keep the original file unchanged if it does not open. **File → Open design** accepts supported design JSON or Arcade Builders project ZIP files, not arbitrary images, PDFs, SVGs or general ZIP archives. Unsupported versions, invalid measurements or damaged archive data are rejected rather than guessed. See [design format](../../reference/design-format/) and [saving and exporting](../saving-and-exporting/).
 
 ## Why is a control or Apply disabled?
 
@@ -41,10 +41,10 @@ The editor requires a valid selection or explicit proposal before certain operat
 | --- | --- |
 | No component selected | Choose or add a control. Single-control editing is hidden during temporary multi-selection. |
 | Layout unavailable | Choose a group with a supported number of action buttons. Auxiliaries and joysticks do not count. |
-| Layout or reset Apply disabled | Choose a preset or starting point explicitly, then resolve reported conflicts. |
+| Layout or reset confirmation disabled | Choose a preset or starting point explicitly, then resolve reported conflicts. |
 | Transform unavailable | Choose a named group or temporary selection; select all members of affected named groups. Align needs two independent objects, distribute needs three. |
 | Recess editing unavailable | A known through-opening is required. |
-| Connect pockets unavailable | Open Underside clearance; at least two measured recesses or pockets are required. |
+| Connect pockets unavailable | Choose **Underside** on the toolbar, then **Panel → Connect pockets**. Create at least two measured recesses or pockets first. |
 | Single-sheet print unavailable | Choose larger paper, orientation or tiled sheets. The design will not be shrunk. |
 | Undo or Redo disabled | There is no edit in that direction in the current session. |
 
@@ -58,7 +58,7 @@ An unknown trackball or spinner opening is not a zero-size hole. Keep it unknown
 
 ## I cannot see or move the right control
 
-Change **Units** to switch inches and millimeters, rather than converting saved values manually. Use [Zoom & pan](../workspace/#zoom-and-pan-the-workspace) to reveal a small or clipped control; **Fit view** restores the whole panel. Exit Pan mode before dragging components. Exact X/Y fields are available in Selected component; the inspector follows the active selection.
+Use the units selector in the status bar to switch between inches and millimeters. Use [Zoom & pan](../workspace/#zoom-and-pan-the-workspace) to reveal a small or clipped control; **Fit view** restores the whole panel. Exit Pan mode before dragging components. Exact X/Y fields are available in Selected component; the inspector follows the active selection.
 
 A group moves as a unit. A temporary selection containing only part of a named group cannot move together until the complete group is selected. Use the component list or the canvas selection to identify the controls. Removing a component does not automatically remove its group or its owned pocket.
 
@@ -66,13 +66,17 @@ A group moves as a unit. A temporary selection containing only part of a named g
 
 Open **Help → Keyboard shortcuts** for the verified key reference. Use **Focus on canvas** and <kbd>F2</kbd> (or **Edit selected**) to switch between the control and its inspector. The [keyboard-only walkthrough](../components/#keyboard-only-editing) explains the sequence, including movement and history shortcuts. Text fields and open dialogs retain their own native keyboard behavior.
 
-On a narrow screen the inspector is below the drawing. Use the **Controls** list, inspector tabs and exact numeric fields for precise changes. **Multi-select** enables tap selection; **Group selection** makes permanent membership explicit. Use the four pan commands under **View** for touch navigation. Direct touch-swipe panning and touch group dragging are not qualified; use the documented alternatives. A pointer or keyboard can move a complete temporary selection.
+On a narrow screen the inspector is below the drawing. Use the **Controls** list, inspector tabs and exact numeric fields for precise changes. Use **Multi** to select by tapping, then **Arrange → Group selection** to make a named group. Use the four pan commands under **View** for touch navigation. Direct touch-swipe panning and touch group dragging are not qualified; use the documented alternatives. A pointer or keyboard can move a complete temporary selection.
 
 Automated Chromium, Firefox and WebKit checks and mobile viewport tests exercise these workflows. These are not full screen-reader or physical-device qualification, nor a claim of WCAG conformance. Report barriers through the [accessibility issue form](https://github.com/zevarix/arcade-builders/issues/new?template=accessibility.yml).
 
 ## I want to start over
 
-Use **Reset**, then explicitly choose Restore default example or Start with blank panel. Both replace the working draft; the blank choice preserves its panel dimensions and finish while clearing title, controls, groups, pockets and artwork. Save a named revision or portable backup first. Cancel preserves the design, and session Undo can reverse an applied reset. Reset does not delete named revisions or stored image bytes. See [reset and blank workspace](../workspace/#reset-or-start-a-blank-workspace).
+Use **File → Reset design**, then choose Restore default example or Start with blank panel. Both replace the working draft; the blank choice preserves its panel dimensions and finish while clearing title, controls, groups, pockets and artwork. Save a named revision or portable backup first. Cancel preserves the design, and session Undo can reverse an applied reset. Reset does not delete named revisions or stored image bytes. See [reset and blank workspace](../workspace/#reset-or-start-a-blank-workspace).
+
+## The enclosure shows an earlier panel
+
+The planner keeps a separate snapshot. In **File → Plan enclosure**, compare **Frozen controller** with your current design. Export the saved assembly first if you want to keep it. Use **Rebind to current controller** to retain the case and panel placement, review the new projections, then choose **Save enclosure**. [Read the enclosure workflow](../saving-and-exporting/#enclosure-planner).
 
 ## An export failed or the artwork is missing
 
@@ -92,4 +96,4 @@ The live studio and handbook receive validated updates from the main branch. A l
 
 ## Get help or report a problem
 
-Use [discussions](https://github.com/zevarix/arcade-builders/discussions) for questions about using the studio. For a reproducible bug, use the [issue forms](https://github.com/zevarix/arcade-builders/issues/new/choose) with the browser, steps, expected and observed result, and an optional nonprivate JSON example. See [sharing a design or build](../../start/share-your-build/) before posting. Do not upload private artwork, personal project data or credentials. Use the [private vulnerability reporting route](https://github.com/zevarix/arcade-builders/security/advisories/new) for suspected security vulnerabilities.
+Use [discussions](https://github.com/zevarix/arcade-builders/discussions) for questions about using the studio. For a reproducible bug, use the [issue forms](https://github.com/zevarix/arcade-builders/issues/new/choose) with the **Build** number from the status bar, browser, steps, expected and observed result, and an optional nonprivate JSON example. See [sharing a design or build](../../start/share-your-build/) before posting. Do not upload private artwork, personal project data or credentials. Use the [private vulnerability reporting route](https://github.com/zevarix/arcade-builders/security/advisories/new) for suspected security vulnerabilities.

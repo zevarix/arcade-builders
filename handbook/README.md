@@ -60,7 +60,7 @@ synchronizes the native buttons and handles storage and media preferences.
   unverified vendors or implying a provisional plan is ready for machining.
 - Document safety limits and prefer the relevant manufacturer manual.
 
-The source register records remaining research under issue #16.
+The [source register](src/content/docs/reference/sources.md) records remaining research under issue #16. For each new citation, verify the publisher and destination. Follow the [source check procedure](../docs/QUALITY.md) when adding a new host.
 The handbook uses a reviewed temporary parser override to address the build-chain advisories tracked in issue #17. See `docs/MAINTENANCE.md` for its compatibility checks and removal criterion. Only trusted repository Markdown and SVG assets are compiled;
 the deployed site serves static files, without an Astro server or public
 SVG processing endpoint. Keep build dependencies locked and review updates.

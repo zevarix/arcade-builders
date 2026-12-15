@@ -4,13 +4,16 @@ Owner decision: use TypeScript for all practical first-party code, not only the 
 
 ## Application modules
 
-- `model.mts`: canonical version-one design types, runtime validation, geometry, groups and overlap warnings.
+- `model.mts`: controller design types for versions 1–11, runtime validation, geometry, groups and overlap warnings.
 - `edit-model.mts`: pure on-demand artwork, mounting/pocket and selection-group edits; canonical validation stays in the core model.
 - `group-copy-model.mts`: existing rigid group-copy and player-label logic, loaded only with the group-copy dialog.
 - `layout-model.mts`: measured reference-layout catalog, slot generation and rigid application; loaded only when the Layout dialog opens.
 - `svg-model.mts`: canonical SVG serialization, loaded by export/artwork workflows instead of initial editor startup.
 - `exports.mts`: PNG and PDF generation. The PDF-Lib import is type-only; the existing local vendor bundle is unchanged.
 - `app.mts`: application coordination, selection, inspector and input interactions.
+- `editor/desktop.mts`, `desktop-menu.mts` and `desktop-inspector.mts`: shared editor layout, menu actions and responsive inspector.
+- `editor/viewport.mts` and `rulers.mts`: view transforms and display-only scales.
+- `editor/enclosure-model.mts` and `enclosure-storage.mts`: assembly snapshot validation, draft storage and recovery independent of the controller file.
 - `editor/dom.mts`: runtime-checked DOM lookups, units, SVG creation and event boundaries.
 - `editor/canvas.mts`: measured rendering, group outlines and removal affordance.
 - `editor/layout-dialog.mts`: isolated draft preview and explicit commit.

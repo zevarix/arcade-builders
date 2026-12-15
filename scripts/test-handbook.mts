@@ -769,6 +769,8 @@ void test('combined Pages build has working handbook navigation, local assets an
       );
     assert.equal(routes.length, 28);
     const seen = new Set<string>();
+    const anchors = new Set<string>();
+    const sectionLinks = new Map<string, string>();
     for (const route of routes) {
       const response = await page.goto(origin + route);
       await waitForHandbookSearchReady(page);
@@ -830,6 +832,10 @@ void test('combined Pages build has working handbook navigation, local assets an
         await page.emulateMedia({ media: 'screen' });
       }
 
+      for (const id of await page
+        .locator('[id]')
+        .evaluateAll((nodes) => nodes.map((node) => node.id)))
+        anchors.add(route + '#' + id);
       const refs = await page
         .locator('main a[href], nav a[href], header a[href]')
         .evaluateAll((els) => els.filter((e) => e instanceof HTMLAnchorElement).map((e) => e.href));
@@ -837,6 +843,8 @@ void test('combined Pages build has working handbook navigation, local assets an
         const target = new URL(href);
         if (target.origin !== origin) continue;
         if (target.pathname.startsWith(mount + '/')) seen.add(target.pathname);
+        if (target.pathname.startsWith(docs) && target.hash)
+          sectionLinks.set(target.pathname + decodeURIComponent(target.hash), route);
       }
       // Below-fold figures use native lazy loading. Bring each into view before
       // checking its actual decoded image, without changing its loading policy.
@@ -924,6 +932,8 @@ void test('combined Pages build has working handbook navigation, local assets an
         await page.setViewportSize(viewport);
       }
     }
+    for (const [target, from] of sectionLinks)
+      assert.ok(anchors.has(target), 'Missing handbook section ' + target + ' linked from ' + from);
     for (const path of seen) {
       const response = await page.request.get(origin + path);
       assert.equal(response.status(), 200, path);
@@ -938,6 +948,21 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.equal(await desktopBuilder.getAttribute('href'), mount + '/');
     assert.equal(await github.getAttribute('href'), 'https://github.com/zevarix/arcade-builders');
     assert.ok(required(await github.locator('svg').boundingBox()).width >= 26);
+    for (const width of [320, 390, 800, 1024, 1201, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const fits = await header.locator('.site-title span').evaluate((title) => {
+        const bounds = title.getBoundingClientRect();
+        const bar = title.closest('header')?.getBoundingClientRect();
+        return (
+          bar !== undefined &&
+          title.clientWidth > 0 &&
+          title.scrollWidth <= title.clientWidth + 1 &&
+          bounds.top >= bar.top - 1 &&
+          bounds.bottom <= bar.bottom + 1
+        );
+      });
+      assert.ok(fits, 'Clipped handbook name at ' + width);
+    }
     for (const width of [1440, 1024, 800]) {
       await page.setViewportSize({ width, height: 900 });
       for (const action of [

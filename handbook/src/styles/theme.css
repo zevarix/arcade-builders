@@ -74,6 +74,26 @@ header.header .site-title img {
   max-width: 110px;
   object-fit: contain;
 }
+/* Let the full handbook name wrap beside the logo when header actions take space. */
+@media (max-width: 75rem) {
+  header.header .site-title {
+    gap: 0.5rem;
+    font-size: 1rem;
+    line-height: 1.15;
+  }
+  header.header .site-title span {
+    white-space: normal;
+    text-wrap: balance;
+  }
+}
+@media (max-width: 24rem) {
+  header.header .site-title img {
+    max-width: 4rem;
+  }
+  header.header .site-title {
+    font-size: 0.875rem;
+  }
+}
 .sl-menu-button {
   color-scheme: only dark;
   background-color: var(--zt-sidebar);
