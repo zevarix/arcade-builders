@@ -1,6 +1,8 @@
-# Enclosure and modular docking — proposed design
+# Enclosure and modular docking architecture
 
-Owner: [#66](https://github.com/zevarix/arcade-builders/issues/66). Status: **owner-approved architecture (2026-12-14); implementation gated on integration and maintenance readiness**. Reconciled against controller studio main `bf46bbaaad8cbf2f8642db8a9449e4866bd9bc02` (DXF integration #190). The controller remains the product foundation. This document does not promise physical compatibility or introduce a cabinet editor.
+The owner approved this design on 2026-12-14 in [#66](https://github.com/zevarix/arcade-builders/issues/66), based on controller studio revision `bf46bbaaad8cbf2f8642db8a9449e4866bd9bc02` (DXF integration #190).
+
+The [first enclosure planner](https://github.com/zevarix/arcade-builders/issues/191) is available from **File → Plan enclosure**. It supports a frozen panel snapshot, body and pose measurements, orthographic previews, a separate draft and enclosure JSON. The [remaining phases](#8-phased-work-and-acceptance) cover measured assemblies, docking and qualification. The design leaves room for a cabinet editor and makes no claim of physical compatibility.
 
 ## 1. Product intent
 
@@ -24,9 +26,9 @@ Expose the mounting mode explicitly (portable, dockable, or cabinet-mounted) and
 
 Use a small, strict TypeScript assembly model and pure projection/check functions in a lazily loaded module. Keep the existing panel model authoritative and in canonical inches. No native/Wasm kernel, server, account or tracking. Do not change the controller schema, its autosave keys, project archive format or existing library records in this milestone. A future assembly project store or envelope migration requires separate compatibility approval (#155/#127).
 
-### Proposed document boundaries
+### Document boundaries
 
-This is a conceptual contract, not a published schema. Names and bounds are provisional until the owning implementation ticket and owner approve them. Use an explicit kind discriminator and a separate assembly schema version (start at 1); distinguish enclosure documents from dock documents and panel designs. Unknown kinds, versions, extra geometry fields, nonfinite numbers, duplicate IDs, invalid references and oversized inputs fail closed.
+For the current file format, see [EnclosureDocument and its validator](../editor/enclosure-model.mts) and [draft recovery](../editor/enclosure-storage.mts). Enclosure schema version 1 includes the snapshot, mounting mode, access strategy, datum label, body and panel pose. The source panel retains its own design version. The table below describes the target architecture, including future fields. Keep an explicit document kind and independent schema version. Unknown kinds, versions, extra geometry fields, nonfinite numbers, duplicate IDs, invalid references and oversized inputs fail closed.
 
 | Document | Proposed contents |
 | --- | --- |
@@ -203,7 +205,7 @@ Respect local storage/privacy. No automatic shared state, device inventory scan,
 
 ## 8. Phased work and acceptance
 
-The issue queue owns execution. The following tracked work slices are ordered by native GitHub blocking dependencies and blocked on this proposal's owner review. A new implementation ticket needs exact owned surfaces, test-first implementation, current main reconciliation, and separate acceptance. Do not start cabinet code from a planning PR.
+The issue queue owns execution. The architectural review and first enclosure document are complete. Check the native issue dependencies for the remaining phases. A new implementation ticket needs exact owned surfaces, test-first implementation, current main reconciliation, and separate acceptance. Do not start cabinet code from a planning PR.
 
 | Phase | Work and evidence |
 | --- | --- |
@@ -231,6 +233,8 @@ Digital qualification cannot prove strength, retention, ergonomics, electrical c
 
 ## 9. Review decisions
 
-The owner approved the separate assembly document approach and clarified that fixed cabinet-mounted decks and hinged/latching service access are first-class paths. Before E1 implementation, integrate this design and resolve the existing Themes v2 and dependency update queue on a qualified main baseline. No runtime implementation is authorized by a green design-only PR alone. Open decisions deliberately left for the owning implementation tickets: exact schema ranges/count limits after validating realistic synthetic cases; reference serialization and independent assembly persistence/recovery; layer region model and nonparallel coverage; additional curved bodies and insertion orientations; export formats beyond planning JSON/report. Coordinate with #155, #127, #16, #90, #126 and #94 rather than duplicating their work. Existing #66 records the accepted planning authority and is closed only after the approved text is integrated.
+The owner approved separate assembly documents, fixed cabinet-mounted decks and hinged or latched service access. [#191](https://github.com/zevarix/arcade-builders/issues/191) established the first snapshot format and independent storage. Preserve its import and recovery behavior when adding measurements.
+
+Keep further decisions with the owning implementation tickets, including layer coverage, limits for new geometry, curved bodies, insertion orientations and export formats. Coordinate with #155, #127, #16, #90, #126 and #94. A design review alone does not authorize runtime changes.
 
 No user-specific case dimensions, fixed hardware standard, cabinet construction, live schema, or production export capability is approved by this document.
