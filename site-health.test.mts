@@ -62,6 +62,14 @@ void test('source checks require exact approved HTTPS hosts, including on redire
     assert.equal(approvedSource(new URL(url)), false);
 });
 
+void test('the historical parts catalog approves only the reviewed archive item', () => {
+  const catalog = 'https://archive.org/details/suzo-happ-2007-2008-amusement-catalog';
+  assert.ok(approvedSource(new URL(catalog)));
+  assert.equal(approvedSource(new URL(catalog + '?other=1')), false);
+  assert.equal(approvedSource(new URL('https://archive.org/details/another-item')), false);
+  assert.equal(approvedSource(new URL('https://na.suzohapp.com/products/joysticks/')), false);
+});
+
 void test('external link audit confirms hard missing pages and distinguishes transients', () => {
   assert.equal(sourceResult(200), 'available');
   assert.equal(sourceResult(404), 'inconclusive');

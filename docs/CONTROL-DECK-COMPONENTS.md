@@ -33,7 +33,7 @@ The linked [dimensional illustration](https://www.ultimarc.com/images/1/spintrak
 
 ### SUZOHAPP trackball family
 
-The [official trackball catalog](https://na.suzohapp.com/products/trackballs/) identifies several ball sizes and assemblies. The [55-1101-00 three-inch plate kit](https://na.suzohapp.com/products/trackballs/55-1101-00) and [55-0203-00 2-1/4-inch kit](https://na.suzohapp.com/products/trackballs/55-0203-00) describe separate mounting plates for their respective configurations. The [55-0321-00 heavy-duty support kit](https://na.suzohapp.com/products/trackballs/55-0321-00) is a different support assembly. The manufacturer FAQ distinguishes fasteners for trackball-to-plate and plate-to-panel installation.
+The [archived Suzo-Happ 2007–2008 amusement catalog](https://archive.org/details/suzo-happ-2007-2008-amusement-catalog) lists separate mounting plate kits for 3-inch (`55-1101-00`) and 2¼-inch (`55-0203-00`) trackballs. It also lists a distinct heavy-duty 3-inch mounting kit (`55-0321-00`). Search the catalog by kit number. These historical listings do not confirm current stock or interchangeability.
 
 Treat the assembly SKU, ball height, plate/adapter SKU and mounting configuration as separate identities. Shipping dimensions on the product pages are not usable plate outlines. Complete model-specific mounting drawings and actual installation stack remain research tasks. Do not transfer U-Trak geometry to SUZOHAPP assemblies.
 

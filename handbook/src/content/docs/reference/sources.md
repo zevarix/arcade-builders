@@ -51,8 +51,8 @@ We do not reuse another author's illustrations, product rankings, photographs, c
 | --- | --- |
 | Sanwa | Located — [official product history](https://www.sanwa-d.co.jp/product/index.html); identify lever and button families, then obtain exact drawings |
 | Seimitsu | Located — [official manufacturer](https://seimitsu.co.jp/); find model-specific product data |
-| Happ | Located — [SUZOHAPP joystick catalog](https://na.suzohapp.com/products/joysticks/); legacy names do not establish current availability |
-| Suzo | Located — same contemporary SUZOHAPP catalog; preserve distinction between historic products |
+| Happ | Historical — [Suzo-Happ 2007–2008 amusement catalog](https://archive.org/details/suzo-happ-2007-2008-amusement-catalog). Search the Joysticks section for the model and part number. The catalog cannot establish current availability. |
+| Suzo | Historical — the combined catalog covers multiple product families. Check the original manufacturer, model and revision before comparing parts. |
 | Industrias Lorenzo | Located — [official arcade joystick catalog](https://www.industrias-lorenzo.com/en/8-joysticks); obtain exact plate and pushbutton specifications |
 | TaeYoung | Historical manufacturer lead; [kowal's review index](https://kowalarcade.wordpress.com/arcade-parts/joystick/) includes Korean lever models; current primary model drawings not yet established |
 | Ultimarc | Located — [I-PAC2 product/support](https://www.ultimarc.com/control-interfaces/i-pacs/i-pac2/); board modes, wiring and testing |
@@ -90,7 +90,7 @@ Slagcoin also thanks Paik4Life, Timoe/TMO, Jaxel/Crooked Jester, TheRealNeoGeo, 
 
 - [Ultimarc U-Trak](https://www.ultimarc.com/trackballs-and-spinners/trackballs/u-trak/): official installation instructions and dimensioned top/side illustrations distinguish the nominal ball, alternative trim-dependent openings, underside mounting and housing depth. Mixed-unit callouts need confirmation on the actual mounting stack.
 - [Ultimarc SpinTrak](https://www.ultimarc.com/trackballs-and-spinners/spinners/spintrak/) and [accessories](https://www.ultimarc.com/trackballs-and-spinners/spinner-accessories/): spinner and optional knobs, flyweights and wheel; its dimensional illustration was not retrievable during this pass, so mounting bore and complete envelope are unresolved.
-- [SUZOHAPP trackballs and mounting accessories](https://na.suzohapp.com/products/trackballs/): exact assemblies and mounting plates need separate model-specific evidence; shipping dimensions must not be used as cutout dimensions.
+- [Suzo-Happ 2007–2008 amusement catalog](https://archive.org/details/suzo-happ-2007-2008-amusement-catalog) — the Trackballs section lists assemblies and mounting accessories separately. Match both part numbers and verify dimensions on the actual hardware. Shipping dimensions cannot establish a cutout.
 
 The [control-deck component design proposal](https://github.com/zevarix/arcade-builders/blob/main/docs/CONTROL-DECK-COMPONENTS.md) records this research and a measured model for future trackball and spinner support. The version-one companion [control-deck catalog](../../../control-deck-catalog.json) records two typed manufacturer references without changing the existing button/lever catalog. Trackball and spinner placement and explicit reference selection are available; these are not qualified machining plans.
 
