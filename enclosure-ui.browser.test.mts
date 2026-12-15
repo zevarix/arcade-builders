@@ -1,3 +1,4 @@
+import { parseEnclosureFile } from './.build/editor/editor/enclosure-measurements.mjs';
 import { tab } from './tests/workspace.mts';
 import assert from 'node:assert/strict';
 import { before, after, test } from 'node:test';
@@ -400,3 +401,235 @@ async function pageReady(page: Page): Promise<void> {
     return close instanceof HTMLButtonElement && !close.disabled;
   });
 }
+
+async function readyStatus(page: Page, text: string) {
+  await page.waitForFunction(
+    (value) => document.querySelector('#enclosure-status')?.textContent?.includes(value),
+    text,
+  );
+  await pageReady(page);
+}
+async function exportVersion(page: Page) {
+  const event = page.waitForEvent('download');
+  await field(page, 'export').click();
+  const file = await event;
+  const data = await readFile(required(await file.path()));
+  const doc = await parseEnclosureFile(data.toString('utf8'));
+  return { doc, data };
+}
+
+void test('v2 previews a separate stack, preserves v1, and recovers measured files in the right slot', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(6500);
+  const requests: string[] = [];
+  const errors: string[] = [];
+  page.on('request', (r) => requests.push(r.url()));
+  page.on('pageerror', (e) => errors.push(e.message));
+  let accept = true;
+  const prompts: string[] = [];
+  page.on('dialog', (d) => {
+    prompts.push(d.message());
+    return accept ? d.accept() : d.dismiss();
+  });
+  try {
+    await page.goto(origin);
+    await open(page);
+    await field(page, 'label').fill('Portable stick');
+    await field(page, 'preview').click();
+    await readyStatus(page, 'Measurement preview updated');
+    await field(page, 'save').click();
+    await readyStatus(page, 'Saved enclosure on this device');
+    const original = await download(page);
+    assert.equal(
+      requests.some((url) => url.endsWith('/enclosure-measurements.mjs')),
+      false,
+    );
+    await field(page, 'upgrade').tap();
+    await field(page, 'add-above').waitFor();
+    assert.match(await field(page, 'version').innerText(), /v1.*v2/i);
+    assert.equal(await field(page, 'save').innerText(), 'Save as v2');
+    await field(page, 'undo').click();
+    assert.deepEqual(await download(page), original);
+    await field(page, 'open-other').click();
+    await readyStatus(page, 'No saved v2');
+    await field(page, 'redo').click();
+    await field(page, 'add-above').click();
+    await field(page, 'layer-role-1').selectOption('clear-cover');
+    await field(page, 'layer-thickness-1').fill('0');
+    await field(page, 'preview').click();
+    await pageReady(page);
+    assert.ok(await field(page, 'save').isDisabled());
+    await field(page, 'layer-thickness-1').fill('0.0625');
+    await field(page, 'preview').click();
+    await readyStatus(page, 'Layer preview updated');
+    assert.ok(
+      (await field(page, 'stack-total').innerText()).includes(
+        String(original.source.design.panel.thickness + 0.0625) + ' in',
+      ),
+    );
+    const first = await exportVersion(page);
+    assert.equal(first.doc.schemaVersion, 2);
+    assert.deepEqual(first.doc.source, original.source);
+    assert.equal(first.doc.measurements.layers?.above[0]?.role, 'clear-cover');
+    await field(page, 'save').click();
+    await readyStatus(page, 'Saved v2');
+    await field(page, 'label').fill('Portable stick B');
+    await field(page, 'preview').click();
+    await readyStatus(page, 'Measurement preview updated');
+    const second = await exportVersion(page);
+    assert.equal(second.doc.schemaVersion, 2);
+    assert.deepEqual(second.doc.measurements, first.doc.measurements);
+    await field(page, 'save').click();
+    await readyStatus(page, 'Saved v2');
+    accept = false;
+    await field(page, 'access').selectOption('hinged-top');
+    await field(page, 'preview').click();
+    await pageReady(page);
+    assert.match(required(prompts.at(-1)), /layers/i);
+    assert.ok(await field(page, 'save').isDisabled());
+    await field(page, 'revert').click();
+    assert.deepEqual((await exportVersion(page)).doc, second.doc);
+    accept = true;
+    await field(page, 'access').selectOption('hinged-top');
+    await field(page, 'preview').click();
+    await readyStatus(page, 'Measurement preview updated');
+    const changed = (await exportVersion(page)).doc;
+    assert.equal(changed.schemaVersion, 2);
+    assert.equal(changed.measurements.layers, null);
+    await field(page, 'undo').click();
+    await field(page, 'recovery').selectOption('1');
+    await field(page, 'restore').click();
+    assert.deepEqual((await exportVersion(page)).doc, first.doc);
+    await field(page, 'open-other').click();
+    await field(page, 'upgrade').waitFor();
+    assert.deepEqual(await download(page), original);
+    assert.equal(await field(page, 'recovery').locator('option').count(), 1);
+    await field(page, 'import').setInputFiles({
+      name: 'example.enclosure.json',
+      mimeType: 'application/json',
+      buffer: first.data,
+    });
+    await readyStatus(page, 'Imported enclosure preview');
+    assert.deepEqual((await exportVersion(page)).doc, first.doc);
+    await field(page, 'close').click();
+    await page.reload();
+    await open(page);
+    assert.deepEqual(await download(page), original);
+    await field(page, 'open-other').click();
+    await field(page, 'add-above').waitFor();
+    assert.deepEqual((await exportVersion(page)).doc, second.doc);
+    await checkAccessibility(page, 'measured enclosure layers');
+    assert.ok(await field(page, 'planner').evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
+void test('v2 layers in millimeters preserve unknowns, undo removal and detect stale saves', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 320, height: 680 },
+    hasTouch: true,
+    acceptDownloads: true,
+  });
+  try {
+    const a = await context.newPage(),
+      b = await context.newPage();
+    for (const page of [a, b]) {
+      page.setDefaultTimeout(7000);
+      page.on('dialog', (d) => d.accept());
+      await page.goto(origin);
+      await page.locator('#units').selectOption('mm');
+      await open(page);
+      await field(page, 'upgrade').click();
+      await field(page, 'add-above').waitFor();
+    }
+    await field(a, 'add-below').click();
+    await field(a, 'layer-role-1').selectOption('finish-adhesive');
+    await field(a, 'preview').click();
+    await readyStatus(a, 'Layer preview updated');
+    assert.match(await field(a, 'stack-total').innerText(), /Unknown/);
+    await field(a, 'layer-thickness-1').fill('1.27');
+    assert.match(await field(a, 'stack-total').innerText(), /Preview changes/);
+    await field(a, 'add-above').click();
+    await field(a, 'layer-role-2').selectOption('artwork');
+    await field(a, 'layer-thickness-2').fill('0.254');
+    await field(a, 'preview').click();
+    await readyStatus(a, 'Layer preview updated');
+    const { doc } = await exportVersion(a);
+    assert.equal(doc.schemaVersion, 2);
+    assert.ok(Math.abs(required(doc.measurements.layers?.below[0]?.thickness) - 0.05) < 1e-9);
+    assert.ok(Math.abs(required(doc.measurements.layers?.above[0]?.thickness) - 0.01) < 1e-9);
+    assert.match(await field(a, 'stack-total').innerText(), /20\.574 mm/);
+    assert.ok(await field(a, 'planner').evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await field(a, 'remove-layer-1').click();
+    await field(a, 'preview').click();
+    await readyStatus(a, 'Layer preview updated');
+    assert.match(await field(a, 'stack-total').innerText(), /20\.32 mm/);
+    await field(a, 'undo').click();
+    assert.deepEqual((await exportVersion(a)).doc, doc);
+    await field(a, 'save').click();
+    await readyStatus(a, 'Saved v2');
+    await field(b, 'save').click();
+    await readyStatus(b, 'changed in another tab');
+    await field(b, 'reload').click();
+    await readyStatus(b, 'Reloaded the saved enclosure');
+    assert.deepEqual((await exportVersion(b)).doc, doc);
+  } finally {
+    await context.close();
+  }
+});
+
+void test('importing a v2 stack preserves slab evidence and refuses stale context', async () => {
+  const context = await browser.newContext({ acceptDownloads: true });
+  const page = await context.newPage();
+  page.setDefaultTimeout(7000);
+  try {
+    await page.goto(origin);
+    await open(page);
+    await field(page, 'upgrade').click();
+    await field(page, 'add-above').click();
+    await field(page, 'layer-role-1').selectOption('clear-cover');
+    await field(page, 'layer-thickness-1').fill('0.0625');
+    await field(page, 'preview').click();
+    await readyStatus(page, 'Layer preview updated');
+    const original = (await exportVersion(page)).doc;
+    assert.equal(original.schemaVersion, 2);
+    const stack = structuredClone(original);
+    const plan = required(stack.measurements.layers);
+    plan.slabMaterial = 'wood';
+    const load = async () =>
+      field(page, 'import').setInputFiles({
+        name: 'stack.enclosure.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify(stack)),
+      });
+    await load();
+    await readyStatus(page, 'Imported enclosure preview');
+    await field(page, 'remove-layer-1').click();
+    await field(page, 'preview').click();
+    await readyStatus(page, 'Layer preview updated');
+    const stripped = (await exportVersion(page)).doc;
+    assert.equal(stripped.schemaVersion, 2);
+    assert.equal(stripped.measurements.layers?.slabMaterial, 'wood');
+    assert.deepEqual(stripped.measurements.layers?.above, []);
+    required(plan.above[0]).coverage = { kind: 'unknown' };
+    await load();
+    await readyStatus(page, 'Imported enclosure preview');
+    assert.ok(await field(page, 'add-above').isHidden());
+    assert.match(await field(page, 'stack-total').innerText(), /Unknown/);
+    assert.deepEqual((await exportVersion(page)).doc, stack);
+    const before = structuredClone(stack);
+    stack.datumLabel += ' changed';
+    await load();
+    await readyStatus(page, 'measurement context has changed');
+    assert.deepEqual((await exportVersion(page)).doc, before);
+  } finally {
+    await context.close();
+  }
+});

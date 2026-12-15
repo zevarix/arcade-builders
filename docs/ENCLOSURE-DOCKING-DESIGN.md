@@ -54,7 +54,9 @@ Y = y0 + y*cos(theta) - d*sin(theta)
 Z = zRear - y*sin(theta) - d*cos(theta)
 ```
 
-Use finite values, reject degenerate slopes and unsupported pose axes. X/Y of holes, layer boundaries and offsets remain in the panel frame. Do not use the case depth as the sloped panel depth or subtract thickness vertically on a slope. At D=12 in and h=1 in (illustrative), run=sqrt(143)≈11.95826 in, not 12. A level panel is the identity transform with its translation. Measure front/rear at explicit stations, not from an unlabeled nominal case height. Check panel projections against the case envelope, declared supports and planned overhangs. A body with an incompatible mounting plane produces a conflict/unknown, not a corrected panel. First-phase previews include top, front, side section and underside; optional later 3D visualization uses the same validated projections, not a new independent model.
+Use finite values, reject degenerate slopes and unsupported pose axes. X/Y of holes, layer boundaries and offsets remain in the panel frame. Do not use the case depth as the sloped panel depth or subtract thickness vertically on a slope. At D=12 in and h=1 in (illustrative), run=sqrt(143)≈11.95826 in, not 12. A level panel is the identity transform with its translation. Measure front/rear at explicit stations, not from an unlabeled nominal case height. Check panel projections against the case envelope, declared supports and planned overhangs. A body with an incompatible mounting plane produces a conflict/unknown, not a corrected panel. First-phase previews include top, front, side section and underside; the planned 3D viewer will reuse the validated assembly geometry.
+
+After E2 and before docking, add an optional viewer for rotating the assembly and opening or closing a hinged top. Drive the lid and its attached components from the same measured hinge axis and angle range used by the service checks. Keep the case stationary during lid motion. Where the axis, sweep or geometry is unknown, identify what is missing and keep unsupported motion unavailable. Keep the reference views usable without the viewer. An animation cannot establish clearance or physical fit.
 
 ## 4. Physical layers and local mounting thickness
 
@@ -95,8 +97,8 @@ and draft recovery independent of the controller archive, panel schema and
 save keys. Test the upgrade, size limits and browser recovery before
 enabling public editing.
 
-The internal v2 reader and draft store implement this boundary for testing.
-The published planner continues to use v1. Both versions use the same
+The planner opens in v1. Preview v2, opening a saved v2 enclosure or
+importing a v2 file loads the measurement editor. Both versions use the same
 2 MiB UTF-8 limit and normalized panel digest. Under `measurements`, each
 of `layers`, `installation` and `service` starts as `null` (unknown).
 Service bindings reference the single installation record. Calculated
@@ -114,7 +116,12 @@ alongside the existing `state` in the same IndexedDB object store. Each key
 has its own generation and recovery list and accepts only its own document
 version, including restored snapshots. The storage wrapper stays at version 1.
 Quota, readback and cross-tab conflict checks still apply independently.
-No public v2 controls or automatic migration are enabled.
+The first v2 editor supports full parallel layers above and below a known
+bare slab. A missing thickness keeps the total unknown. More complex
+stacks and plans with installation or service records remain read-only in
+the layer editor. Context changes require confirmation before resetting
+populated groups. The reference outlines continue to describe the slab.
+There is no automatic migration.
 
 The installed calculation uses inches. Internal input is bound to the
 enclosure ID, frozen panel digest and named assembly datum; applying it to a
