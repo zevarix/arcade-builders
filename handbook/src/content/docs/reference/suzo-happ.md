@@ -49,10 +49,12 @@ A number on the mounting plate may identify only the kit. Record the assembly nu
 
 The catalog pairs each red USB and PS/2 assembly with a black mounting kit. Compare the [2¼ in model on page 149](https://archive.org/details/suzo-happ-2007-2008-amusement-catalog/page/n150/mode/1up) with the [3 in model on page 150](https://archive.org/details/suzo-happ-2007-2008-amusement-catalog/page/n151/mode/1up).
 
-| Ball | Assembly | Black kit |
-| --- | --- | --- |
-| 2¼ in | `56-5600-10` | `55-0203-00` |
-| 3 in | `56-0300-10` | `55-1101-00` |
+| Catalog number | Trackball part |
+| --- | --- |
+| `56-5600-10` | 2¼ in assembly |
+| `55-0203-00` | 2¼ in black kit |
+| `56-0300-10` | 3 in assembly |
+| `55-1101-00` | 3 in black kit |
 
 **Found a different 3 in kit?** Check the plate outline, fasteners and how far the ball sits above the panel before substituting a kit. The [mounting kit list on page 151](https://archive.org/details/suzo-happ-2007-2008-amusement-catalog/page/n152/mode/1up) distinguishes several versions.
 

@@ -929,8 +929,15 @@ void test('combined Pages build has working handbook navigation, local assets an
             await page.locator(`main a[href="${catalog}/page/n${scan}/mode/1up"]`).count(),
             1,
           );
-        const kit = page.locator('main tr').filter({ hasText: '56-0300-10' });
-        assert.match(await kit.innerText(), /55-1101-00/);
+        for (const [number, part] of [
+          ['56-5600-10', '2¼ in assembly'],
+          ['55-0203-00', '2¼ in black kit'],
+          ['56-0300-10', '3 in assembly'],
+          ['55-1101-00', '3 in black kit'],
+        ] as const) {
+          const row = page.locator('main tr').filter({ hasText: number });
+          assert.deepEqual(await row.locator('td').allTextContents(), [number, part]);
+        }
       }
       for (const [name, asset] of figures) {
         const figure = page.getByRole('img', { name, exact: true });
