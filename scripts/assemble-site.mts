@@ -7,6 +7,7 @@ const output = resolve(process.argv[2] ?? '_site');
 const assets = [
   'index.html',
   'styles.css',
+  'keycaps.css',
   'desktop.css',
   '.nojekyll',
   'LICENSE',
@@ -49,6 +50,7 @@ for (const module of [
   'appearance.mjs',
   'canvas.mjs',
   'dom.mjs',
+  'keycaps.mjs',
   'downloads.mjs',
   'export-workflow.mjs',
   'history.mjs',

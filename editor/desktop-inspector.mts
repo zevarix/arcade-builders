@@ -1,6 +1,7 @@
 import { $, units } from './dom.mjs';
 import { element, button, move } from './desktop-dom.mjs';
 import { storage } from './storage.mjs';
+import { shortcut } from './keycaps.mjs';
 import type { Component, Design, PanelPattern } from '../model.mjs';
 
 export interface WorkspaceState {
@@ -211,11 +212,13 @@ export function initializeDock(update: (pattern: PanelPattern) => void) {
       element('picked-count').textContent = temporary
         ? temporary.length + ' selected'
         : 'No selection';
-      element('pick-help').textContent = temporary
-        ? multi
+      const help = element('pick-help');
+      if (temporary && !multi)
+        help.replaceChildren(shortcut('shiftClick'), ' to adjust the selection.');
+      else
+        help.textContent = temporary
           ? 'Click controls to adjust the selection.'
-          : 'Shift-click controls to adjust the selection.'
-        : 'Add a part from Controls to get started.';
+          : 'Add a part from Controls to get started.';
       element('pickactions').hidden = !temporary;
       element('pickednames').replaceChildren(
         ...design.parts

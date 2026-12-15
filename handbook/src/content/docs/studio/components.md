@@ -81,41 +81,44 @@ The dialog previews projection warnings before **Apply footprint**. Selecting **
 
 ## Move accurately
 
-Drag a component with a pointer, or focus it and use the arrow keys. Shift + arrow moves in larger increments. Grid snap applies to pointer movement. For precise measurements, enter X and Y in the inspector; numeric entries are independent of the snap increment. Exact entered dimensions are retained internally in inches, while displayed values are rounded for readability. Switching units or submitting an unchanged displayed value does not change the saved measurement. A grouped component moves its group when you change its center. If the requested move reaches a panel limit, the status above the drawing reports the constrained position; invalid values are rejected without changing the design.
+Drag a component with a pointer, or focus it and use the arrow keys <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd>. Hold <kbd>Shift</kbd> while nudging to move in larger increments. Grid snap applies to pointer movement. For precise measurements, enter X and Y in the inspector; numeric entries are independent of the snap increment. Exact entered dimensions are retained internally in inches, while displayed values are rounded for readability. Switching units or submitting an unchanged displayed value does not change the saved measurement. A grouped component moves its group when you change its center. If the requested move reaches a panel limit, the status above the drawing reports the constrained position; invalid values are rejected without changing the design.
 
 ## Keyboard shortcuts
 
-Open **Keyboard shortcuts** beside Undo, Redo and Reset for the in-studio reference. History shortcuts work in the studio when focus is not in a form field or modal dialog.
+Choose **Help → Keyboard shortcuts** in the desktop workspace or **Keyboard shortcuts** in the classic drawing toolbar. Undo and redo work outside form fields and dialogs.
 
-| Shortcut | Action |
+| Action | Shortcut |
 | --- | --- |
-| Ctrl+Z / Cmd+Z | Undo the last design edit |
-| Ctrl+Shift+Z / Cmd+Shift+Z, or Ctrl+Y | Redo |
-| Arrow keys | Move the focused canvas control (or its group) |
-| Shift+arrow | Move four times the normal step |
-| Enter / Space | Select the focused canvas control |
-| Shift+Space / Shift+left-click | Toggle a control in the temporary selection |
-| Escape | Exit temporary multi-selection |
-| F2 | Open the focused control's inspector |
-| D | Duplicate only the focused canvas control |
-| Delete / Backspace | Remove only the focused canvas control |
+| Save design JSON (desktop) | <kbd>Ctrl</kbd> / <kbd><span aria-hidden="true">⌘</span> Command</kbd> + <kbd>S</kbd> |
+| Select tool (desktop) | <kbd>V</kbd> |
+| Measure tool (desktop) | <kbd>M</kbd> |
+| Undo the last design edit | <kbd>Ctrl</kbd> / <kbd><span aria-hidden="true">⌘</span> Command</kbd> + <kbd>Z</kbd> |
+| Redo | <kbd>Ctrl</kbd> / <kbd><span aria-hidden="true">⌘</span> Command</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> <span>or <kbd>Ctrl</kbd> + <kbd>Y</kbd></span> |
+| Move the control or group | <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> |
+| Move four times the normal step | <kbd>Shift</kbd> + <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> |
+| Select the focused control | <kbd>Enter</kbd> / <kbd>Space</kbd> |
+| Change the temporary selection | <kbd>Shift</kbd> + click <span>or <kbd>Shift</kbd> + <kbd>Space</kbd></span> |
+| Exit temporary multi-selection | <kbd>Esc</kbd> |
+| Open the focused control's inspector | <kbd>F2</kbd> |
+| Duplicate the focused control | <kbd>D</kbd> |
+| Remove the focused control | <kbd>Delete</kbd> / <kbd>Backspace</kbd> |
 
-Single-key editing shortcuts apply only to a focused drawing component, not to an arbitrary selected inspector row. The editor leaves text input, number fields, selects, composition input and dialogs to their native behavior, and does not edit during pointer dragging. Ctrl/Cmd+D and Cmd+Y remain available to the browser. Duplicating and removing use the normal undoable component operations, preserve existing group-pocket ownership and restore drawing focus (or the empty-workspace actions). Repeated duplicate/remove key events do not trigger additional changes. Copy/paste is not included. Duplicate and Remove shortcuts act on a single focused control only, outside temporary multi-selection.
+Single-key editing shortcuts apply only to a focused drawing component, not to an arbitrary selected inspector row. The editor leaves text input, number fields, selects, composition input and dialogs to their native behavior, and does not edit during pointer dragging. <kbd>Ctrl</kbd> / <kbd><span aria-hidden="true">⌘</span> Command</kbd> + <kbd>D</kbd> and <kbd><span aria-hidden="true">⌘</span> Command</kbd> + <kbd>Y</kbd> remain available to the browser. Duplicating and removing use the normal undoable component operations, preserve existing group-pocket ownership and restore drawing focus (or the empty-workspace actions). Repeated duplicate/remove key events do not trigger additional changes. Copy/paste is not included. Duplicate and Remove shortcuts act on a single focused control only, outside temporary multi-selection.
 
 ## Keyboard-only editing
 
 To edit a controller without a pointer:
 
-1. Press Tab until focus reaches the **Select component** control list in Controls (open the Controls section with Enter if it is collapsed). This is a native select: use Up and Down to choose a component. These keys change the selection; they do not move the component.
-2. Press Tab once from the control list to **Focus on canvas**, then Enter or Space. The selected drawing object receives focus. You can also tab among drawing objects directly.
-3. With the canvas component focused, use an arrow key to move it. The step follows Snap (0.05 in when Snap is Off); Shift + arrow moves four times that step.
-4. Press F2 on a focused canvas component to open its inspector and focus Name. Use Tab to reach X or Y, enter the new center in the current display units and move focus away to commit it. Shift + Tab from Name reaches **Focus on canvas**; activate it to return to the drawing.
-5. Focus the drawing component and press Delete or Backspace, or Tab to **Remove** in the inspector and press Enter or Space. The control is removed, while the rest of the design remains in place.
+1. Press <kbd>Tab</kbd> until focus reaches the **Select component** control list in Controls (open the Controls section with <kbd>Enter</kbd> if it is collapsed). Use <kbd>↑</kbd> and <kbd>↓</kbd> to choose a component. These keys change the selection; they do not move the component.
+2. Press <kbd>Tab</kbd> once from the control list to **Focus on canvas**, then <kbd>Enter</kbd> or <kbd>Space</kbd>. The selected drawing object receives focus. You can also press <kbd>Tab</kbd> to move between drawing objects.
+3. With the canvas component focused, use the arrow keys <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> to move it. The step follows Snap (0.05 in when Snap is Off). Hold <kbd>Shift</kbd> while nudging to move four times that step.
+4. Press <kbd>F2</kbd> on a focused canvas component to open its inspector and focus Name. Use <kbd>Tab</kbd> to reach X or Y, enter the new center in the current display units and move focus away to commit it. <kbd>Shift</kbd> + <kbd>Tab</kbd> from Name reaches **Focus on canvas**; activate it to return to the drawing.
+5. Focus the drawing component and press <kbd>Delete</kbd> or <kbd>Backspace</kbd>, or press <kbd>Tab</kbd> to reach **Remove** in the inspector and press <kbd>Enter</kbd> or <kbd>Space</kbd>. The control is removed, while the rest of the design remains in place.
 6. Use the **Undo** or **Redo** buttons or the history shortcuts above to reverse or restore a design change, or save JSON to keep a permanent backup.
 
-To create a group, first choose an ungrouped component in the control list. Tab to the Groups section summary and press Enter to expand it if collapsed, then focus **+ Group** and press Enter or Space. That component becomes the initial member, and focus moves to the group name field. To work with an existing group, focus the group selector and use Up or Down to choose it; selecting a group does not move it. Tab to the membership checkboxes and press Space to add or remove components. Then focus a grouped component on the canvas and move it with the arrow keys, or change that member's X or Y field in the inspector. Moving a member translates all group members together.
+To create a group, first choose an ungrouped component in the control list. Press <kbd>Tab</kbd> to reach the Groups section summary and press <kbd>Enter</kbd> to expand it if collapsed, then focus **+ Group** and press <kbd>Enter</kbd> or <kbd>Space</kbd>. That component becomes the initial member, and focus moves to the group name field. To work with an existing group, focus the group selector and use <kbd>↑</kbd> or <kbd>↓</kbd> to choose it; selecting a group does not move it. Press <kbd>Tab</kbd> to reach the membership checkboxes and press <kbd>Space</kbd> to add or remove components. Then focus a grouped component on the canvas and move it with the arrow keys <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd>, or change that member's X or Y field in the inspector. Moving a member translates all group members together.
 
-This workflow is exercised by browser keyboard tests. See [studio help](../troubleshooting/#keyboard-and-touch) for the supported touch alternatives. Use the focus handoff controls described above to avoid long tab sequences. F2 applies only to focused drawing components. The toolbar also offers **Edit selected**. Layout previews, pointer gestures and screen-reader operation are outside this verification. Full screen-reader support and accessibility conformance have not been established.
+This workflow is exercised by browser keyboard tests. See [studio help](../troubleshooting/#keyboard-and-touch) for the supported touch alternatives. Use the focus handoff controls described above to avoid long tab sequences. <kbd>F2</kbd> applies only to focused drawing components. The toolbar also offers **Edit selected**. Layout previews, pointer gestures and screen-reader operation are outside this verification. Full screen-reader support and accessibility conformance have not been established.
 
 ## Remove safely
 

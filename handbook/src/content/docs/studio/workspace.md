@@ -12,9 +12,9 @@ The studio is the working surface where you design the controller's top panel. I
 Choose **Desktop workspace** in the studio navigation to open a full-window view of the same local draft. Save a JSON copy or a project archive with images before switching if the browser reports a storage problem. Switching workspaces reloads the editor and starts a fresh undo history. Use **View → Classic workspace** to return.
 
 - Choose a control on the canvas to show its position, size, colors and hardware in **Selected**. Editing X or Y moves the whole station when the control belongs to a group. **Controls** also lets you find a part by name.
-- Drag the divider or focus it and press the arrow keys to resize the inspector. Double-click to restore its width. On small screens, the inspector moves below the canvas. The toolbar scrolls horizontally.
+- Drag the divider or focus it and press <kbd>←</kbd> or <kbd>→</kbd> to resize the inspector. Double-click to restore its width. On small screens, the inspector moves below the canvas. The toolbar scrolls horizontally.
 - Toggle **Rulers & center guides** to see the scale along the top and left panel edges. Overall width and depth sit outside the ticks. The scale follows the selected units. When you zoom or pan, each ruler stays with its panel edge. If an edge moves off screen, pan back to it or choose **Fit panel** to see both rulers again.
-- Press **M** or choose **Measure**, then choose two points. A control snaps the measurement to its center. A third point starts a new measurement. Press **V** or Escape to return to selection. Rulers and measurements stay out of saved designs and exports.
+- Press <kbd>M</kbd> or choose **Measure**, then choose two points. A control snaps the measurement to its center. A third point starts a new measurement. Press <kbd>V</kbd> or <kbd>Esc</kbd> to return to selection. Rulers and measurements stay out of saved designs and exports.
 - **File** contains projects, import, save, share and the enclosure planner. Use **Export** to download drawings or build plans. Open the planning notes in the status bar to read geometry warnings and hardware limitations before drilling.
 
 ## The interface
@@ -37,9 +37,9 @@ Enable **Rulers & center guides** for top and left coordinate scales in the curr
 
 ## Move focus between canvas and inspector
 
-Choose a control in the component list, then Tab to **Focus on canvas** and activate it with Enter or Space. This focuses that same control on the measured drawing, without moving it. Use arrow keys to nudge it; Shift increases the step.
+Choose a control in the component list, then <kbd>Tab</kbd> to **Focus on canvas** and activate it with <kbd>Enter</kbd> or <kbd>Space</kbd>. This focuses that same control on the measured drawing, without moving it. Use arrow keys <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> to nudge it; <kbd>Shift</kbd> increases the step.
 
-With a canvas component focused, press **F2** to select it, expand Selected component if necessary, and focus its Name field. The drawing toolbar's **Edit selected** button opens the same inspector. Edit X/Y or other fields normally. From the Name field, Shift + Tab reaches the inspector's **Focus on canvas** button in one step. Activate it to return to the selected drawing object. The focused drawing object uses a solid outline; selection alone uses a dashed outline. These navigation actions do not create design edits or history entries. F2 is handled only on a focused canvas component, not in ordinary inputs.
+With a canvas component focused, press <kbd>F2</kbd> to select it, expand Selected component if necessary, and focus its Name field. The drawing toolbar's **Edit selected** button opens the same inspector. Edit X/Y or other fields normally. From the Name field, <kbd>Shift</kbd> + <kbd>Tab</kbd> reaches the inspector's **Focus on canvas** button in one step. Activate it to return to the selected drawing object. The focused drawing object uses a solid outline; selection alone uses a dashed outline. These navigation actions do not create design edits or history entries. <kbd>F2</kbd> is handled only on a focused canvas component, not in ordinary inputs.
 
 ## Name the layout
 
@@ -47,7 +47,7 @@ Enter a Layout title at the top of the studio. The name is saved with the design
 
 ## Reset or start a blank workspace
 
-**Reset** opens a confirmation with two explicit choices. Restore default example replaces the active design with the original 18 × 12-inch panel and nine controls. Start with blank panel keeps your current panel dimensions, wood color and edge trim, but clears the title, controls, groups, pockets and artwork. Nothing changes until you choose and confirm a starting point. Cancel or Escape leaves the saved design unchanged. Save a portable backup first if you need to return to the design later; Export archive (ZIP) includes local image artwork. Undo restores the previous workspace during the current session, and stored image assets are not deleted. Reset does not change interface appearance or measurement units.
+**Reset** opens a confirmation with two explicit choices. Restore default example replaces the active design with the original 18 × 12-inch panel and nine controls. Start with blank panel keeps your current panel dimensions, wood color and edge trim, but clears the title, controls, groups, pockets and artwork. Nothing changes until you choose and confirm a starting point. Cancel or <kbd>Esc</kbd> leaves the saved design unchanged. Save a portable backup first if you need to return to the design later; Export archive (ZIP) includes local image artwork. Undo restores the previous workspace during the current session, and stored image assets are not deleted. Reset does not change interface appearance or measurement units.
 
 When no controls remain, the drawing offers **Add first joystick**, **Add first button**, **Open saved design** and **Browse examples**. The panel remains editable. Removing the final control is not a reset: any existing artwork, empty groups and group-owned pockets are retained. An empty group with a pocket can still edit that pocket.
 

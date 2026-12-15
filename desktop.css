@@ -1098,3 +1098,32 @@ body[data-tool='pan'] #desk #layout .component {
 #desk #stage:has(#feedback.visible > :not(.older):not(:empty)) #hint {
   visibility: hidden;
 }
+
+#desk #tool-shortcut {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+  position: fixed;
+  z-index: 32;
+  max-width: calc(100vw - 12px);
+  pointer-events: none;
+  padding: 7px 10px;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  border-radius: 7px;
+  box-shadow: 0 4px 14px #0002;
+  font-size: 12px;
+}
+#desk #flyout button:has(.key-combo) {
+  flex-wrap: wrap;
+  gap: 5px 12px;
+}
+#desk #flyout small:has(.key-combo) {
+  font-size: 12px;
+  margin-left: auto;
+}
+#desk #hint {
+  line-height: 1.9;
+}

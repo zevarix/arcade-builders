@@ -24,9 +24,9 @@ Select every member of a named group before transforming it. A group-owned pocke
 
 ## Temporary multi-selection
 
-Click one control, then Shift+left-click other controls to add or remove them from the temporary selection. With a keyboard, focus a control and press Shift+Space. On touch, activate **Multi-select** and tap controls to toggle them. The toolbar displays the selection count. Selection is an editor-only state: it does not change your saved design, group membership or history.
+Click one control, then <kbd>Shift</kbd> + click other controls to add or remove them from the temporary selection. With a keyboard, focus a control and press <kbd>Shift</kbd> + <kbd>Space</kbd>. On touch, activate **Multi-select** and tap controls to toggle them. The toolbar displays the selection count. Selection is an editor-only state: it does not change your saved design, group membership or history.
 
-Drag an already selected control with the mouse to move the selection together, or focus a selected control and use the arrow keys. If the selection includes controls from a named group, select every member of that group before moving. Complete selected groups carry their owned pockets with them; partial groups cannot move together. The same measured translation is applied to all selected controls. Existing geometry warnings remain independent. A plain click without a drag returns to single selection. Tap mode is for selecting, not touch dragging. Escape or the selection count button exits multi-selection. Single-control edits, reset, import and Undo/Redo clear temporary selection.
+Drag an already selected control with the mouse to move the selection together, or focus a selected control and use the arrow keys <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd>. If the selection includes controls from a named group, select every member of that group before moving. Complete selected groups carry their owned pockets with them; partial groups cannot move together. The same measured translation is applied to all selected controls. Existing geometry warnings remain independent. A plain click without a drag returns to single selection. Tap mode is for selecting, not touch dragging. <kbd>Esc</kbd> or the selection count button exits multi-selection. Single-control edits, reset, import and Undo/Redo clear temporary selection.
 
 Choose **Group selection** to create a named group or add selected controls to an existing group. Review the selected names and existing memberships. Moving controls from another group requires explicit confirmation; the original groups and their owned pockets remain, even if empty. Group assignment never moves controls or alters artwork, and is one undoable operation. Cancel preserves the temporary selection.
 
@@ -36,7 +36,7 @@ Choose **Group selection** to create a named group or add selected controls to a
 1. Select an ungrouped component.
 2. Click **+ Group** in the Groups inspector and give it a meaningful name.
 3. Check the other components that belong to it. Unchecking removes membership without moving or deleting that component. A control can belong to one group at a time.
-4. Drag any member to move the whole arrangement. Arrow keys and the selected member's X/Y fields also move the group. The group translates together when it hits a panel edge; it is never squeezed to fit.
+4. Drag any member to move the whole arrangement. Arrow keys <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> and the selected member's X/Y fields also move the group. The group translates together when it hits a panel edge; it is never squeezed to fit.
 5. **Ungroup all** removes the group relationship, not the controls.
 
 You can change the color or diameter of one member independently. Group outlines are editor aids and are omitted from exported drawings. If a group is too large for a resized panel, it cannot move on an axis where it cannot fit.

@@ -128,17 +128,12 @@ export function desktopLayout() {
             type="button"
             id="d-select"
             aria-label="Select and move (V)"
-            title="Select and move (V)"
+            aria-keyshortcuts="V"
           >
             <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
               <path d="M5 3l14 10-7 1-3 7z" /></svg
             ><span>Select</span></button
-          ><button
-            type="button"
-            id="d-multi"
-            aria-label="Multi-select controls (Shift-click)"
-            title="Temporary selection (Shift-click)"
-          >
+          ><button type="button" id="d-multi" aria-label="Multi-select controls (Shift-click)">
             <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
               <path d="M3 8V3h5m5 0h5v4M3 13v5h4m3-8 11 5-5 1-2 5z" /></svg
             ><span>Multi</span></button
@@ -146,7 +141,7 @@ export function desktopLayout() {
             type="button"
             id="d-measure"
             aria-label="Measure between points (M)"
-            title="Measure between points (M)"
+            aria-keyshortcuts="M"
           >
             <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
               <path d="M3 18 18 3l4 4L7 22zM15 6l2 2M11 10l2 2m-6 2 2 2" /></svg
@@ -371,8 +366,9 @@ export function desktopLayout() {
           include local images.
         </p>
         <p>
-          Press V to select, M to measure, and F2 to edit a focused control. Drag the inspector
-          divider or use its arrow keys to resize it.
+          Press <kbd>V</kbd> to select, <kbd>M</kbd> to measure, and <kbd>F2</kbd> to edit a focused
+          control. Drag the inspector divider or focus it and press <kbd>←</kbd> or <kbd>→</kbd> to
+          resize it.
         </p>
         <p>Verify hardware, mounting geometry, tolerances and print scale before fabrication.</p>
         <p>

@@ -4813,8 +4813,15 @@ void test('keyboard shortcuts preserve native editors, modal drafts and repeat o
     await page.locator('#keyboard-shortcuts').click();
     const help = page.locator('#shortcuts-dialog');
     await help.waitFor();
-    assert.match(await help.innerText(), /Ctrl.*Cmd.*Z/);
-    assert.match(await help.innerText(), /Delete.*Backspace/);
+    assert.deepEqual(
+      await help.locator('dl > div').filter({ hasText: 'Undo' }).locator('kbd').allTextContents(),
+      ['Ctrl', '⌘ Command', 'Z'],
+    );
+    assert.deepEqual(
+      await help.locator('dd').filter({ hasText: 'Backspace' }).locator('kbd').allTextContents(),
+      ['Delete', 'Backspace'],
+    );
+    assert.deepEqual(await page.locator('#nudge-keys kbd').allTextContents(), ['←', '↑', '↓', '→']);
     assert.ok(await help.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
     await checkAccessibility(page, 'keyboard shortcut reference mobile');
     await page.keyboard.press('Escape');
@@ -5984,6 +5991,68 @@ async function desktopPage(width = 1440) {
   await page.locator('#desk').waitFor();
   return page;
 }
+void test('desktop shows individual keys in command menus, tooltips, hints and shortcut help', async () => {
+  const page = await desktopPage();
+  try {
+    const caps = (selector: string) => page.locator(selector).locator('kbd').allTextContents();
+    const save = ['Ctrl', '⌘ Command', 'S'];
+    assert.deepEqual(await caps('#hint'), ['Shift', '←', '↑', '↓', '→']);
+    await page.hover('#d-multi');
+    const tip = page.locator('#tool-shortcut');
+    await tip.waitFor();
+    assert.deepEqual(await caps('#tool-shortcut'), ['Shift']);
+    assert.equal(await tip.locator('.key-combo').textContent(), 'Shift + click');
+    await page.keyboard.press('Escape');
+    assert.ok(await tip.isHidden());
+    await page.click('#d-measure');
+    assert.deepEqual(await caps('#hint'), ['Esc']);
+    await page.keyboard.press('Escape');
+    await page.locator('[data-id="b1"]').click();
+    await page.locator('[data-id="b2"]').click({ modifiers: ['Shift'] });
+    assert.deepEqual(await caps('#pick-help'), ['Shift']);
+    await page.keyboard.press('Escape');
+
+    for (const menu of ['File', 'Export']) {
+      await page.click('#menu-' + menu);
+      const item = page.locator('#flyout button').filter({ hasText: 'Save JSON' });
+      assert.deepEqual(await item.locator('kbd').allTextContents(), save);
+      assert.equal(await item.locator('.key-combo').textContent(), 'Ctrl / ⌘ Command + S');
+      await page.keyboard.press('Escape');
+    }
+    await page.setViewportSize({ width: 320, height: 660 });
+    await page.click('#menu-Edit');
+    assert.deepEqual(
+      await page
+        .locator('#flyout button')
+        .filter({ hasText: 'Redo' })
+        .locator('kbd')
+        .allTextContents(),
+      ['Ctrl', '⌘ Command', 'Shift', 'Z'],
+    );
+    assert.ok(await page.locator('#flyout').evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await page.keyboard.press('Escape');
+    await page.click('#d-mode');
+    await page.click('#d-help');
+    const dialog = page.locator('#shortcuts-dialog');
+    await dialog.waitFor();
+    assert.deepEqual(await caps('#shortcuts-dialog dl > div:first-child dd'), save);
+    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    assert.equal(
+      await dialog
+        .locator('kbd')
+        .first()
+        .evaluate((e) => getComputedStyle(e).borderBottomWidth),
+      '2px',
+    );
+    await checkAccessibility(page, 'Desktop keyboard help');
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
+    assert.ok(await page.locator('#d-help').evaluate((e) => e === document.activeElement));
+  } finally {
+    await page.context().close();
+  }
+});
+
 void test('desktop workspace keeps the loaded panel, ruler order, measured edits and exports', async () => {
   const page = await desktopPage();
   try {
@@ -6150,6 +6219,13 @@ void test('desktop workspace supports keyboard menus, narrow screens and fixed b
       await page.locator('.about-header').evaluate((e) => getComputedStyle(e).backgroundColor),
       dark,
     );
+    assert.deepEqual(await page.locator('#aboutdesk kbd').allTextContents(), [
+      'V',
+      'M',
+      'F2',
+      '←',
+      '→',
+    ]);
     await page.keyboard.press('Escape');
     await page.click('#tab-panel');
     await page.keyboard.press('ArrowRight');

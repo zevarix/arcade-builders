@@ -4,10 +4,62 @@ import { desktopLayout } from './desktop-layout.mjs';
 import { initializeMenus } from './desktop-menu.mjs';
 import { createMeasure } from './desktop-measure.mjs';
 import { button, element, icon, move } from './desktop-dom.mjs';
+import { shortcut } from './keycaps.mjs';
 import type { initializeViewport } from './viewport.mjs';
 import type { PanelPattern } from '../model.mjs';
 
 type Viewport = ReturnType<typeof initializeViewport>;
+
+function shortcutTooltips() {
+  const tip = document.createElement('div');
+  tip.id = 'tool-shortcut';
+  tip.setAttribute('role', 'tooltip');
+  tip.hidden = true;
+  element('desk').append(tip);
+  let owner: HTMLButtonElement | undefined;
+  function hide() {
+    owner?.removeAttribute('aria-describedby');
+    owner = undefined;
+    tip.hidden = true;
+  }
+  for (const [id, label, combo] of [
+    ['d-select', 'Select and move', 'select'],
+    ['d-multi', 'Temporary selection', 'shiftClick'],
+    ['d-measure', 'Measure between points', 'measure'],
+    ['undo', 'Undo', 'undo'],
+    ['redo', 'Redo', 'redo'],
+  ] as const) {
+    const control = button(id);
+    control.removeAttribute('title');
+    function show() {
+      hide();
+      owner = control;
+      const rect = control.getBoundingClientRect();
+      tip.replaceChildren(label, shortcut(combo));
+      tip.hidden = false;
+      const rail = control.closest('#rail');
+      const left = rail ? rect.right + 10 : rect.left;
+      const top = rail ? rect.top + (rect.height - tip.offsetHeight) / 2 : rect.bottom + 7;
+      tip.style.left = Math.max(6, Math.min(left, innerWidth - tip.offsetWidth - 6)) + 'px';
+      tip.style.top = Math.min(top, innerHeight - tip.offsetHeight - 6) + 'px';
+      control.setAttribute('aria-describedby', tip.id);
+    }
+    control.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'mouse') show();
+    });
+    control.addEventListener('focus', () => {
+      if (control.matches(':focus-visible')) show();
+    });
+    for (const event of ['pointerleave', 'pointerdown', 'blur'])
+      control.addEventListener(event, hide);
+  }
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') hide();
+  });
+  window.addEventListener('resize', hide);
+  document.addEventListener('scroll', hide, true);
+}
+
 function mount(view: Viewport) {
   const template = desktopLayout();
   const canvas = $('layout').parentElement;
@@ -42,6 +94,7 @@ function mount(view: Viewport) {
   }
   move('historyBtns', $('undo'), $('redo'));
   move('zooms', view.minus, view.level, view.plus, view.reset);
+  shortcutTooltips();
   return canvas;
 }
 
@@ -112,6 +165,43 @@ export function initializeDesktop(
   const measure = createMeasure(() => state().design);
   const small = matchMedia('(max-width:780px)');
   let multi = false;
+  const hint = element('hint');
+  function updateHint() {
+    const mode = measure.active
+      ? 'measure'
+      : view.panMode
+        ? 'pan'
+        : state().temporary
+          ? multi
+            ? 'multi'
+            : 'temporary'
+          : small.matches
+            ? 'touch'
+            : 'select';
+    if (hint.dataset['mode'] === mode) return;
+    hint.dataset['mode'] = mode;
+    if (mode === 'touch') hint.textContent = 'Tap to select · Drag to move';
+    else if (mode === 'select') {
+      hint.replaceChildren(
+        'Drag to move   ·   ',
+        shortcut('shiftClick'),
+        ' to select several   ·   ',
+        shortcut('nudge'),
+        ' to nudge',
+      );
+    } else {
+      if (mode === 'temporary')
+        hint.replaceChildren(shortcut('shiftClick'), ' to adjust the selection');
+      else
+        hint.textContent =
+          mode === 'measure'
+            ? 'Click again to start a new measurement'
+            : mode === 'pan'
+              ? 'Drag to pan or use View → Pan'
+              : 'Click controls to add or remove them';
+      hint.append('   ·   ', shortcut('escape'), ' to finish');
+    }
+  }
   const pressed = (id: string, on: boolean) =>
     button('d-' + id).setAttribute('aria-pressed', String(on));
   function viewChanged() {
@@ -127,17 +217,7 @@ export function initializeDesktop(
       b.setAttribute('aria-pressed', String(b.getAttribute('data-view') === $('view').value));
     element('toolnote').textContent = $('view').selectedOptions[0]?.textContent ?? '';
     element('magnify').textContent = view.level.textContent;
-    element('hint').textContent = measure.active
-      ? 'Click again to start a new measurement · Esc to finish'
-      : view.panMode
-        ? 'Drag to pan or use View → Pan · Esc to finish'
-        : temp
-          ? (multi
-              ? 'Click controls to add or remove them'
-              : 'Shift-click to adjust the selection') + ' · Esc to finish'
-          : small.matches
-            ? 'Tap to select · Drag to move'
-            : 'Drag to move   ·   Shift-click to select several   ·   Arrow keys to nudge';
+    updateHint();
     measure.render();
   }
   function refresh() {

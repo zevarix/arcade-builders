@@ -1,0 +1,41 @@
+/* Shared by the studio and the handbook. */
+:is(#workspace, .sl-markdown-content) kbd {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 1.84em;
+  padding: 0.12em 0.45em;
+  border: 1px solid var(--line-2, var(--zt-line-2));
+  border-bottom-width: 2px;
+  border-radius: 0.38em;
+  color: var(--ink, var(--zt-ink));
+  background: linear-gradient(#ffffff0d, transparent), var(--panel, var(--zt-panel));
+  box-shadow:
+    inset 0 1px #ffffff17,
+    0 1px 1px #00000010;
+  font-family: inherit;
+  font-size: clamp(11px, 0.88em, 14px);
+  font-weight: 600;
+  line-height: 1.36;
+  letter-spacing: normal;
+  text-align: center;
+  text-transform: none;
+  white-space: nowrap;
+  vertical-align: middle;
+  margin: 0;
+}
+kbd > span[aria-hidden] {
+  font-family: 'Apple Symbols', 'Segoe UI Symbol', 'DejaVu Sans', sans-serif;
+}
+.key-combo,
+.arrow-keys {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  gap: 0.38em;
+  white-space: nowrap;
+  color: var(--ink-2);
+  font-weight: 400;
+}
+.arrow-keys {
+  gap: 0.22em;
+}

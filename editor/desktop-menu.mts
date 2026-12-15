@@ -1,21 +1,27 @@
 import { $ } from './dom.mjs';
 import { button, element } from './desktop-dom.mjs';
 import type { Panel } from './desktop-inspector.mjs';
+import { shortcut } from './keycaps.mjs';
 
 interface Command {
   label: string;
   run: () => void;
   enabled?: () => boolean;
-  hint?: string;
+  hint?: string | HTMLElement;
 }
 
-const command = (label: string, control: HTMLButtonElement, hint = ''): Command => ({
+const command = (
+  label: string,
+  control: HTMLButtonElement,
+  hint: string | HTMLElement = '',
+): Command => ({
   label,
   run: () => control.click(),
   enabled: () => !control.disabled,
   hint,
 });
-const tool = (label: string, id: string, hint = '') => command(label, button('d-' + id), hint);
+const tool = (label: string, id: string, hint: string | HTMLElement = '') =>
+  command(label, button('d-' + id), hint);
 const external = (url: string) => () => {
   window.open(url, '_blank', 'noopener,noreferrer');
 };
@@ -26,7 +32,7 @@ export function initializeMenus(show: (panel: Panel) => void, panButtons: HTMLBu
     File: [
       command('Projects…', $('project-library')),
       command('Open design…', $('import')),
-      command('Save JSON', $('save'), 'Ctrl / ⌘ S'),
+      command('Save JSON', $('save'), shortcut('save')),
       command('Share design…', $('share-design')),
       null,
       command('Plan enclosure…', $('plan-enclosure')),
@@ -34,12 +40,12 @@ export function initializeMenus(show: (panel: Panel) => void, panButtons: HTMLBu
       command('Reset design…', $('reset')),
     ],
     Edit: [
-      command('Undo', $('undo'), 'Ctrl / ⌘ Z'),
-      command('Redo', $('redo'), '⇧ Ctrl / ⌘ Z'),
+      command('Undo', $('undo'), shortcut('undo')),
+      command('Redo', $('redo'), shortcut('redo')),
       null,
-      command('Edit selected', $('edit-selected'), 'F2'),
-      command('Duplicate', $('duplicate'), 'D'),
-      command('Remove', $('remove'), 'Del'),
+      command('Edit selected', $('edit-selected'), shortcut('edit')),
+      command('Duplicate', $('duplicate'), shortcut('duplicate')),
+      command('Remove', $('remove'), shortcut('remove')),
     ],
     Insert: [
       tool('Add control', 'controls'),
@@ -55,7 +61,7 @@ export function initializeMenus(show: (panel: Panel) => void, panButtons: HTMLBu
       command('Image artwork…', $('panel-image')),
     ],
     Arrange: [
-      tool('Temporary selection', 'multi', 'Shift-click'),
+      tool('Temporary selection', 'multi', shortcut('shiftClick')),
       command('Group selection…', $('group-selection')),
       command('Transform…', $('transform-selection')),
       { label: 'Groups', run: () => show('groups') },
@@ -95,7 +101,7 @@ export function initializeMenus(show: (panel: Panel) => void, panButtons: HTMLBu
       command('Actual-size PDF…', $('print-actual'), 'Print at 100%'),
       command('CAD DXF…', $('export-dxf'), 'Layered drawing'),
       command('Project archive', $('export-archive'), 'ZIP with assets'),
-      command('Save JSON', $('save'), 'Editable design'),
+      command('Save JSON', $('save'), shortcut('save')),
     ],
     Help: [
       tool('Keyboard shortcuts', 'help'),
@@ -146,7 +152,7 @@ export function initializeMenus(show: (panel: Panel) => void, panButtons: HTMLBu
         b.disabled = item.enabled?.() === false;
         if (item.hint) {
           const hint = document.createElement('small');
-          hint.textContent = item.hint;
+          hint.append(item.hint);
           b.append(hint);
         }
         b.onclick = () => {

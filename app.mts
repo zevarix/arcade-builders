@@ -1,3 +1,4 @@
+import { shortcut } from './editor/keycaps.mjs';
 import {
   normalizeDesign,
   resizePanel,
@@ -84,7 +85,10 @@ const workspaceModules = desktopMode
     ]).catch(() => undefined)
   : undefined;
 if (workspaceModules) document.documentElement.classList.add('desktop');
-else initializeInspectorPanels();
+else {
+  initializeInspectorPanels();
+  document.getElementById('nudge-keys')?.replaceChildren(shortcut('nudge'));
+}
 const loaded = readDesign();
 let design = loaded.design;
 let selected: string | null = design.parts.some((p) => p.id === 'b1')
@@ -96,9 +100,9 @@ let viewport: ReturnType<typeof import('./editor/viewport.mjs').initializeViewpo
 let temporary: string[] | null = null;
 const history = new DesignHistory();
 $('save-state').textContent = loaded.message;
-const status = (s: string, problem = false) => {
+const status = (s: string | DocumentFragment, problem = false) => {
   const feedback = $('status');
-  feedback.textContent = s;
+  feedback.replaceChildren(s);
   feedback.classList.toggle('problem', problem);
 };
 const part = () => design.parts.find((p) => p.id === selected);
@@ -391,11 +395,16 @@ $('multi-select').addEventListener('click', () => {
     temporary = selected ? [selected] : [];
     select(selected, false, true);
   }
-  status(
-    temporary === null
-      ? 'Temporary selection cleared.'
-      : temporary.length + ' controls selected. Shift-click or tap to toggle.',
-  );
+  if (temporary === null) status('Temporary selection cleared.');
+  else {
+    const message = document.createDocumentFragment();
+    message.append(
+      temporary.length + ' controls selected. ',
+      shortcut('shiftClick'),
+      ' or tap to toggle.',
+    );
+    status(message);
+  }
 });
 $('group-selection').addEventListener('click', () => {
   if (!temporary?.length || drag) return;

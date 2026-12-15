@@ -343,7 +343,14 @@ void test('combined Pages build has working handbook navigation, local assets an
     await page.locator('#keyboard-shortcuts').click();
     const shortcutHelp = page.locator('#shortcuts-dialog');
     await shortcutHelp.waitFor();
-    assert.match(await shortcutHelp.innerText(), /Delete.*Backspace/);
+    assert.deepEqual(
+      await shortcutHelp
+        .locator('dd')
+        .filter({ hasText: 'Backspace' })
+        .locator('kbd')
+        .allTextContents(),
+      ['Delete', 'Backspace'],
+    );
     await shortcutHelp.getByRole('button', { name: 'Close', exact: true }).click();
     await shortcutHelp.waitFor({ state: 'detached' });
     await page.locator('#planning-clearances').click();
@@ -743,6 +750,17 @@ void test('combined Pages build has working handbook navigation, local assets an
       const response = await page.goto(origin + route);
       await waitForHandbookSearchReady(page);
       assert.equal(required(response).status(), 200, route);
+      if (route === docs + 'studio/components/') {
+        const save = page
+          .locator('main tr')
+          .filter({ hasText: 'Save design JSON (desktop)' })
+          .locator('kbd');
+        assert.deepEqual(await save.allTextContents(), ['Ctrl', '⌘ Command', 'S']);
+        assert.equal(
+          await save.first().evaluate((e) => getComputedStyle(e).borderBottomWidth),
+          '2px',
+        );
+      }
       const h1 = page.locator('main h1');
       assert.equal(await h1.count(), 1, route);
       const icon = required(await page.locator('link[rel~="icon"]').getAttribute('href'));
