@@ -1,4 +1,4 @@
-import { $ } from './dom.mjs';
+import { showDialog, $ } from './dom.mjs';
 import { button, element } from './desktop-dom.mjs';
 import type { Panel } from './desktop-inspector.mjs';
 import { shortcut } from './keycaps.mjs';
@@ -111,7 +111,7 @@ export function initializeMenus(show: (panel: Panel) => void, panButtons: HTMLBu
         label: 'About Arcade Builders',
         run: () => {
           const dialog = element('aboutdesk');
-          if (dialog instanceof HTMLDialogElement) dialog.showModal();
+          if (dialog instanceof HTMLDialogElement) showDialog(dialog);
         },
       },
     ],

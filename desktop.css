@@ -184,23 +184,6 @@ html.desktop :is(body, .shell, #workspace) {
   height: auto;
   display: block;
 }
-#aboutdesk .about-header button {
-  background: var(--panel);
-  color: var(--ink);
-  border: 1px solid var(--line-2);
-  border-radius: 6px;
-  font-weight: 500;
-  min-height: 34px;
-  padding: 6px 14px;
-}
-#aboutdesk .about-header button:hover {
-  background: var(--soft);
-  border-color: var(--detail);
-}
-#aboutdesk .about-header button:focus-visible {
-  outline: 2px solid var(--detail);
-  outline-offset: 2px;
-}
 #aboutdesk .about-content {
   padding: 20px 22px 22px;
 }
@@ -806,7 +789,6 @@ body[data-tool='measure'] #desk #layout .component {
   background: var(--card);
   border: 1px solid var(--line-2);
   border-radius: 10px;
-  overflow: auto;
 }
 #aboutdesk h2 {
   font-size: 17px;

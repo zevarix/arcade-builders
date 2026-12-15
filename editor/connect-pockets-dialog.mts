@@ -1,6 +1,6 @@
 import { connectionSources, planConnection } from './pocket-connection.mjs';
 import type { Design, PanelPocket } from '../model.mjs';
-import { $, el, factor, shown, units, errorMessage } from './dom.mjs';
+import { showDialog, $, el, factor, shown, units, errorMessage } from './dom.mjs';
 
 interface Actions {
   getDesign: () => Design;
@@ -159,5 +159,5 @@ export function openConnectPockets({ getDesign, commit, safe }: Actions): void {
   );
   dialog.addEventListener('close', () => controller.abort(), { once: true });
   update();
-  dialog.showModal();
+  showDialog(dialog);
 }

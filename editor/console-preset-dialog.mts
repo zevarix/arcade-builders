@@ -17,7 +17,7 @@ import {
 import type { Design } from '../model.mjs';
 import { GROUP_LAYOUTS } from '../layout-model.mjs';
 import { svgDocument } from '../svg-model.mjs';
-import { $, errorMessage, shown, units } from './dom.mjs';
+import { showDialog, $, errorMessage, shown, units } from './dom.mjs';
 
 interface Actions {
   getDesign: () => Design;
@@ -338,5 +338,5 @@ export async function openConsolePresetDialog({ getDesign, commit, safe }: Actio
     { once: true },
   );
   updateMode();
-  dialog.showModal();
+  showDialog(dialog);
 }

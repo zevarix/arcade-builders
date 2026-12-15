@@ -1,7 +1,7 @@
 import { panelPocketProjection } from '../model.mjs';
 import { setPanelPockets } from '../edit-model.mjs';
 import type { Design, PanelPocket } from '../model.mjs';
-import { $, shown, units, factor, errorMessage, el } from './dom.mjs';
+import { showDialog, $, shown, units, factor, errorMessage, el } from './dom.mjs';
 
 interface Actions {
   getDesign: () => Design;
@@ -213,5 +213,5 @@ export function openPanelPocketDialog({ getDesign, commit, safe, groupId }: Acti
   );
   dialog.addEventListener('close', () => controller.abort(), { once: true });
   load(groupId);
-  dialog.showModal();
+  showDialog(dialog);
 }

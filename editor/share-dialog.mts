@@ -1,6 +1,6 @@
 import type { Design } from '../model.mjs';
 import { normalizeDesign } from '../model.mjs';
-import { $, errorMessage } from './dom.mjs';
+import { showDialog, $, errorMessage } from './dom.mjs';
 
 const PREFIX = '#design=';
 export function initializeShareDialog(
@@ -24,7 +24,7 @@ export function initializeShareDialog(
     $('share-copy').hidden = true;
     $('share-accept').hidden = true;
     $('share-close').textContent = fragment === null ? 'Close' : 'Keep current';
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) showDialog(dialog);
     return generation;
   }
   function error(message: string): void {

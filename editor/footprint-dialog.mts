@@ -1,6 +1,6 @@
 import { setUndersideEnvelope, undersideProjection, undersideCoverage } from '../model.mjs';
 import type { Component, Design, UndersideEnvelope } from '../model.mjs';
-import { $, shown, units, factor, errorMessage } from './dom.mjs';
+import { showDialog, $, shown, units, factor, errorMessage } from './dom.mjs';
 
 interface Actions {
   getDesign: () => Design;
@@ -89,7 +89,7 @@ export function initializeFootprintDialog({
       }
       dialog.returnValue = '';
       preview();
-      dialog.showModal();
+      showDialog(dialog);
     });
   for (const [id] of fields) $(id).addEventListener('input', preview);
   $('underside-apply').addEventListener('click', () =>

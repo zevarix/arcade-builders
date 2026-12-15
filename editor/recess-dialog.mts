@@ -1,7 +1,7 @@
 import { setRecessPocket, machiningProjection, mountingThickness } from '../model.mjs';
 import type { Component, Design } from '../model.mjs';
 import { recessAdvisories } from '../hardware/recess-advice.mjs';
-import { $, shown, units, factor, errorMessage, el } from './dom.mjs';
+import { showDialog, $, shown, units, factor, errorMessage, el } from './dom.mjs';
 
 interface Actions {
   getDesign: () => Design;
@@ -166,5 +166,5 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
   );
   dialog.addEventListener('close', () => controller.abort(), { once: true });
   preview();
-  dialog.showModal();
+  showDialog(dialog);
 }

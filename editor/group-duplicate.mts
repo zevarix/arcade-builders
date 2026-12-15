@@ -7,7 +7,7 @@ import {
   plateProjection,
 } from '../model.mjs';
 import type { Design, ComponentGroup } from '../model.mjs';
-import { $, el, factor, shown, units, errorMessage } from './dom.mjs';
+import { showDialog, $, el, factor, shown, units, errorMessage } from './dom.mjs';
 
 interface Actions {
   getDesign: () => Design;
@@ -205,5 +205,5 @@ export function openGroupDuplicate({ getDesign, currentGroup, commitCopy }: Acti
   );
   dialog.addEventListener('close', () => controller.abort(), { once: true });
   update();
-  dialog.showModal();
+  showDialog(dialog);
 }

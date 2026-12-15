@@ -1,6 +1,6 @@
 import { defaultDesign } from '../model.mjs';
 import type { Design } from '../model.mjs';
-import { $, shown, units } from './dom.mjs';
+import { showDialog, $, shown, units } from './dom.mjs';
 
 interface Actions {
   getDesign: () => Design;
@@ -95,6 +95,6 @@ export function openResetDialog({ getDesign, apply }: Actions): void {
   );
   $('workspace').append(dialog);
   refresh();
-  dialog.showModal();
+  showDialog(dialog);
   cancel.focus();
 }

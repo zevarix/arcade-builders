@@ -1,4 +1,4 @@
-import { $ } from './dom.mjs';
+import { showDialog, $ } from './dom.mjs';
 import { shortcut, type Shortcut } from './keycaps.mjs';
 
 export function openShortcutHelp(): void {
@@ -68,6 +68,5 @@ export function openShortcutHelp(): void {
   guide.append(link, close);
   dialog.append(title, intro, list, guide);
   $('workspace').append(dialog);
-  dialog.showModal();
-  close.focus({ preventScroll: true });
+  showDialog(dialog);
 }

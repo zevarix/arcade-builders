@@ -12,7 +12,7 @@ import {
   plateProjection,
 } from '../model.mjs';
 import type { Design, ComponentGroup } from '../model.mjs';
-import { $, el, shown, round, factor, errorMessage, legendElement } from './dom.mjs';
+import { showDialog, $, el, shown, round, factor, errorMessage, legendElement } from './dom.mjs';
 interface LayoutActions {
   getDesign: () => Design;
   currentGroup: () => ComponentGroup | undefined;
@@ -227,7 +227,7 @@ export function initializeLayoutDialog({
       setLayoutSpacing(select.value);
       layoutDialog.returnValue = '';
       previewGroupLayout();
-      layoutDialog.showModal();
+      showDialog(layoutDialog);
     });
   $('layout-preset').addEventListener('change', () => {
     if (layoutDraft) {

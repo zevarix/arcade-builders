@@ -350,16 +350,16 @@ export function desktopLayout() {
       </aside>
     </div>
     <dialog id="aboutdesk" aria-labelledby="about-title">
-      <form method="dialog" class="about-header">
+      <div class="dialog-titlebar about-header">
         <img
           class="about-logo"
           src="./brand/web/logo-studio.webp"
           alt=""
           width="540"
           height="216"
-        /><button type="submit">Close</button>
-      </form>
-      <div class="about-content">
+        />
+      </div>
+      <div class="dialog-body about-content">
         <h2 id="about-title">Arcade Builders · Desktop workspace</h2>
         <p>
           Designs stay in this browser. Use Save JSON for a portable design or Project archive to
@@ -402,6 +402,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 </pre>
         </details>
+        <form method="dialog" class="actions layout-dialog-actions">
+          <button type="submit">Close</button>
+        </form>
       </div>
     </dialog>
   `;

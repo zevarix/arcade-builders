@@ -4,7 +4,7 @@ import { PRINT_PAPERS, planPrint, artworkRasterSize } from './print-model.mjs';
 import type { PrintOptions, PrintPlan } from './print-model.mjs';
 import { checkPrintGeometry, buildActualSizePdf } from './print-pdf.mjs';
 import { hasPanelArtwork } from '../decal-model.mjs';
-import { $, units, factor, errorMessage, el } from './dom.mjs';
+import { showDialog, setDialogBusy, $, units, factor, errorMessage, el } from './dom.mjs';
 
 async function renderedArtwork(design: Design): Promise<Uint8Array> {
   const { artworkSvg } = await import('../exports.mjs');
@@ -233,6 +233,7 @@ export function openPrintDialog(
   }
   function setBusy(value: boolean): void {
     busy = value;
+    setDialogBusy(dialog, value);
     close.disabled = value;
     for (const input of [paper, orientation, mode, kind, margin, overlap]) input.disabled = value;
     submit.disabled = value || !candidate;
@@ -287,6 +288,5 @@ export function openPrintDialog(
   dialog.append(title, intro, fields, preview, summary, note, status, actions);
   $('workspace').append(dialog);
   refresh();
-  dialog.showModal();
-  close.focus();
+  showDialog(dialog);
 }

@@ -137,6 +137,44 @@ void test('lazy enclosure planner previews measured views, preserves source, sav
   }
 });
 
+void test('the enclosure title-bar close respects the unsaved draft prompt on touch screens', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 680 },
+    hasTouch: true,
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(5000);
+  const prompts: string[] = [];
+  page.on('dialog', (confirmation) => {
+    prompts.push(confirmation.message());
+    return prompts.length === 1 ? confirmation.dismiss() : confirmation.accept();
+  });
+  try {
+    await page.goto(origin);
+    await open(page);
+    const dialog = field(page, 'planner');
+    const close = dialog.getByRole('button', { name: 'Close dialog', exact: true });
+    await field(page, 'label').fill('Draft enclosure');
+    await dialog.locator('.enclosure-scroll').evaluate((e) => {
+      e.scrollTop = e.scrollHeight;
+    });
+    await close.tap();
+    assert.equal(prompts.length, 1);
+    assert.match(required(prompts[0]), /Discard unsaved enclosure edits/);
+    assert.equal(await field(page, 'label').inputValue(), 'Draft enclosure');
+    await close.tap();
+    await dialog.waitFor({ state: 'detached' });
+    assert.equal(prompts.length, 2);
+    await open(page);
+    assert.equal(await field(page, 'label').inputValue(), 'New enclosure');
+    await field(page, 'close').click();
+    await dialog.waitFor({ state: 'detached' });
+    assert.equal(prompts.length, 2);
+  } finally {
+    await context.close();
+  }
+});
+
 void test('mobile enclosure planner keeps millimeter edits, undo and import/rebind explicit', async () => {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { browserEngine, touchContext } from './tests/browser-engine.mts';
 import { checkAccessibility } from './tests/accessibility.mts';
 import { captureFailure } from './tests/browser-diagnostics.mts';
-import type { Browser, Page } from 'playwright';
+import type { Browser, Locator, Page } from 'playwright';
 import type { Server } from 'node:http';
 import type { Design, Point } from './.build/editor/model.mjs';
 import { required, component, parseDesign, record, array } from './tests/tooling-helpers.mts';
@@ -47,6 +47,14 @@ async function expandInspector(page: Page): Promise<void> {
     if (await summary.isVisible()) await summary.click();
   }
 }
+async function assertDialogFits(dialog: Locator): Promise<void> {
+  assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+  assert.ok(
+    await dialog.locator('.dialog-body').evaluate((e) => e.scrollWidth <= e.clientWidth + 1),
+  );
+  assert.equal(await dialog.getByRole('button', { name: 'Close dialog', exact: true }).count(), 1);
+}
+
 async function open(viewport = { width: 1440, height: 1000 }) {
   const page = await browser.newPage({ viewport, acceptDownloads: true });
   const errors: string[] = [];
@@ -1502,11 +1510,14 @@ void test('measured underside dialog preserves geometry and exports a separate c
     assert.equal(await page.locator('#underside-apply').isEnabled(), false);
     await enter('3', '2.5', '.25', '-.25', '2');
     assert.match(await page.locator('#underside-feedback').innerText(), /1 of 9/);
-    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await dialog.getByRole('button', { name: 'Close dialog', exact: true }).press('Enter');
+    await dialog.waitFor({ state: 'hidden' });
     assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v2')), null);
     assert.deepEqual(await stored(page), legacy);
     await page.locator('#underside-edit').click();
     await dialog.waitFor();
+    await assertDialogFits(dialog);
+    assert.equal(await page.locator('#underside-width').inputValue(), '');
     await enter('3', '2.5', '.25', '-.25', '2');
     await page.locator('#underside-apply').click();
     const first = await v2();
@@ -3398,7 +3409,7 @@ void test('artwork pop swatches copy palette colors and keep physical artwork in
       await swatches('artwork-color-0').first().getAttribute('aria-label'),
       'Pop 1 (' + required(changed[0]) + ')',
     );
-    assert.ok(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth + 1));
+    await assertDialogFits(dialog);
     await checkAccessibility(page, 'artwork theme pop colors mobile');
     await swatches('artwork-color-0').first().click();
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
@@ -3605,7 +3616,7 @@ void test('panel text and shapes are editable vector decals with isolated previe
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await openDecals();
-    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await assertDialogFits(dialog);
     await checkAccessibility(page, 'panel decals mobile');
     await dialog.getByRole('button', { name: 'Remove selected decal', exact: true }).click();
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
@@ -4082,7 +4093,7 @@ void test('console preset preview offers independently editable arrangement, leg
     await dialog.locator('#console-colors').uncheck();
     assert.equal(await dialog.locator('#console-arrangement').inputValue(), 'current');
     assert.match(await dialog.locator('[data-console-mapping]').innerText(), /P1: Y.*Square/s);
-    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await assertDialogFits(dialog);
     await checkAccessibility(page, 'console presets mobile');
     await dialog.locator('#console-apply').click();
     await dialog.waitFor({ state: 'detached' });
@@ -4356,7 +4367,7 @@ void test('blank workspace retains measured panel, image bytes for undo, and usa
     await dialog.waitFor({ timeout: 4000 });
     await dialog.locator('#reset-kind').selectOption('blank');
     await checkAccessibility(page, 'reset workspace mobile');
-    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await assertDialogFits(dialog);
     await dialog.locator('#reset-apply').tap();
     await dialog.waitFor({ state: 'detached' });
     const blank = await stored(page);
@@ -4613,7 +4624,7 @@ void test('planning clearances preview independently, persist with designs and r
     await dialog.waitFor();
     assert.equal(await dialog.locator('#clearance-surface-gap').inputValue(), '12.7');
     await checkAccessibility(page, 'planning clearance dialog mobile');
-    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await assertDialogFits(dialog);
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     await page.locator('#view').selectOption('drill');
     const pending = page.waitForEvent('download');
@@ -4822,7 +4833,7 @@ void test('keyboard shortcuts preserve native editors, modal drafts and repeat o
       ['Delete', 'Backspace'],
     );
     assert.deepEqual(await page.locator('#nudge-keys kbd').allTextContents(), ['←', '↑', '↓', '→']);
-    assert.ok(await help.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await assertDialogFits(help);
     await checkAccessibility(page, 'keyboard shortcut reference mobile');
     await page.keyboard.press('Escape');
     await help.waitFor({ state: 'detached' });
@@ -4878,7 +4889,7 @@ void test('leverless starter preview supports separate directions, six and eight
       /28 controls.*4 groups/,
     );
     await page.setViewportSize({ width: 390, height: 844 });
-    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await assertDialogFits(dialog);
     await checkAccessibility(page, 'leverless preset mobile');
     await dialog.locator('#console-apply').click();
     await dialog.waitFor({ state: 'detached' });
@@ -5086,7 +5097,7 @@ void test('multi-select mode supports touch, preserves temporary picks on cancel
     await page.locator('#group-selection').tap();
     const dialog = page.locator('#selection-group-dialog');
     await dialog.waitFor();
-    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await assertDialogFits(dialog);
     await checkAccessibility(page, 'temporary selection grouping mobile');
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).tap();
     assert.match(await page.locator('#multi-select').innerText(), /3 selected/);
@@ -5413,7 +5424,7 @@ void test('transform dialog previews reversible measured rotations and never com
     await dialog.locator('#transform-operation').selectOption('alignY');
     assert.equal(await dialog.locator('#transform-apply').isEnabled(), true);
     await page.setViewportSize({ width: 390, height: 844 });
-    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await assertDialogFits(dialog);
     await checkAccessibility(page, 'transform selection mobile');
     await dialog.locator('#transform-apply').click();
     await dialog.waitFor({ state: 'detached' });
@@ -5470,7 +5481,7 @@ void test('actual-size print dialog previews home tiles and larger print-shop sh
     await page.setViewportSize({ width: 390, height: 844 });
     await page.locator('#print-actual').click();
     await dialog.waitFor();
-    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await assertDialogFits(dialog);
     await checkAccessibility(page, 'actual-size print dialog mobile');
     await dialog.getByRole('button', { name: 'Close', exact: true }).click();
     assert.deepEqual(await stored(page), before);
@@ -5611,7 +5622,7 @@ void test('local project library saves immutable revisions and recovers the outg
     );
     assert.deepEqual(await stored(page), revised);
     await page.setViewportSize({ width: 390, height: 844 });
-    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await assertDialogFits(dialog);
     await checkAccessibility(page, 'project library mobile');
     await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   } catch (error) {
@@ -5914,7 +5925,7 @@ void test('CAD DXF review previews exact contours by depth and downloads a separ
     await page.setViewportSize({ width: 390, height: 844 });
     await page.locator('#export-dxf').click();
     await dialog.waitFor();
-    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await assertDialogFits(dialog);
     await checkAccessibility(page, 'CAD DXF preview mobile');
     await dialog.getByRole('button', { name: 'Close', exact: true }).click();
     const bad = normalizeDesign({
@@ -5991,6 +6002,49 @@ async function desktopPage(width = 1440) {
   await page.locator('#desk').waitFor();
   return page;
 }
+void test('desktop title bar stays visible above long dialogs and both close controls work', async () => {
+  const page = await desktopPage(320);
+  try {
+    await page.setViewportSize({ width: 320, height: 568 });
+    for (const id of ['shortcuts-dialog', 'aboutdesk']) {
+      const dialog = page.locator('#' + id);
+      const body = dialog.locator('.dialog-body');
+      const dismiss = dialog.getByRole('button', { name: 'Close dialog', exact: true });
+      const close = dialog.getByRole('button', { name: 'Close', exact: true });
+      for (const action of [dismiss, close]) {
+        if (id === 'shortcuts-dialog') await page.click('#d-help');
+        else {
+          await page.click('#menu-Help');
+          await page.locator('#flyout').getByText('About Arcade Builders').click();
+        }
+        await dialog.waitFor();
+        await assertDialogFits(dialog);
+        assert.equal(await body.evaluate((e) => e.scrollTop), 0);
+        if (id === 'aboutdesk')
+          await body
+            .locator('details')
+            .last()
+            .evaluate((e) => e.setAttribute('open', ''));
+        const before = required(await dismiss.boundingBox());
+        const frame = required(await dialog.boundingBox());
+        assert.ok(before.x + before.width > frame.x + frame.width - 26 && before.y < frame.y + 36);
+        assert.ok(
+          await body.evaluate((e) => {
+            e.scrollTop = e.scrollHeight;
+            return e.scrollTop > 0;
+          }),
+        );
+        assert.deepEqual(await dismiss.boundingBox(), before);
+        assert.ok(await dialog.evaluate((e) => e.scrollHeight <= e.clientHeight + 1));
+        await action.click();
+        await dialog.waitFor({ state: 'hidden' });
+      }
+    }
+  } finally {
+    await page.context().close();
+  }
+});
+
 void test('desktop shows individual keys in command menus, tooltips, hints and shortcut help', async () => {
   const page = await desktopPage();
   try {
@@ -6036,7 +6090,7 @@ void test('desktop shows individual keys in command menus, tooltips, hints and s
     const dialog = page.locator('#shortcuts-dialog');
     await dialog.waitFor();
     assert.deepEqual(await caps('#shortcuts-dialog dl > div:first-child dd'), save);
-    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await assertDialogFits(dialog);
     assert.equal(
       await dialog
         .locator('kbd')

@@ -5,7 +5,7 @@ import { svgDocument } from '../svg-model.mjs';
 import { artworkSvg } from '../exports.mjs';
 import { normalizeImage, readImage, verifyImage, storeImage, imageData } from './image-assets.mjs';
 import type { ImageAsset } from './image-assets.mjs';
-import { $, factor, round, units, errorMessage } from './dom.mjs';
+import { showDialog, $, factor, round, units, errorMessage } from './dom.mjs';
 
 interface Actions {
   getDesign: () => Design;
@@ -294,7 +294,7 @@ export function openPanelImageDialog({ getDesign, commit }: Actions): void {
   dialog.append(heading, preview, chooser, relinkFile, tools, fields, status, link, actions);
   $('workspace').append(dialog);
   renderFields();
-  dialog.showModal();
+  showDialog(dialog);
   if (draft) {
     const saved = draft,
       attempt = ++generation;
