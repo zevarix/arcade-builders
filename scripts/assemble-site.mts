@@ -108,6 +108,7 @@ for (const module of [
   'enclosure-measurements.mjs',
   'enclosure-measurement-storage.mjs',
   'enclosure-measurement-editor.mjs',
+  'enclosure-clamps.mjs',
   'print-model.mjs',
   'dxf-model.mjs',
   'dxf-dialog.mjs',

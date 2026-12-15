@@ -215,6 +215,8 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.equal(await page.locator('[data-enclosure-view]').count(), 4);
     assert.match(await page.locator('#enclosure-summary').innerText(), /Panel pose unknown/);
     await page.locator('#enclosure-add-above').waitFor({ timeout: 8000 });
+    await page.locator('#enclosure-clamp-control').selectOption('stick');
+    assert.match(await page.locator('#enclosure-clamp-result').innerText(), /Unknown/);
     assert.equal(await page.locator('#enclosure-save').innerText(), 'Save enclosure');
     assert.equal(await page.locator('#enclosure-upgrade, #enclosure-open-other').count(), 0);
     await page.locator('#enclosure-close').click();
@@ -793,6 +795,10 @@ void test('combined Pages build has working handbook navigation, local assets an
           [
             'Measured layer section distinguishing nominal total thickness and a recessed local clamp path',
             'enclosure-layer-section',
+          ],
+          [
+            'A square contact area lies inside a round recess while a wider rectangle crosses its edge',
+            'enclosure-clamp-area',
           ],
         ],
       ],

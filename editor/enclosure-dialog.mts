@@ -1,3 +1,4 @@
+import { createClampEditor } from './enclosure-clamps.mjs';
 import { normalizeDesign } from '../model.mjs';
 import type { Design } from '../model.mjs';
 import { showDialog, setDialogBusy, $, errorMessage, units } from './dom.mjs';
@@ -77,15 +78,23 @@ export async function openEnclosureDialog(
   const fresh = await newDraft(sourceDesign);
   let working = saved?.active ?? (await current(original?.active ?? fresh)),
     baseline = working,
-    pending = false,
-    editingLayers = false,
     busy = false;
+  let pending: 'case' | 'layers' | 'clamp' | null = null;
   if (document.querySelector('dialog[open]') || getDesign() !== source) return;
   const past: MeasuredEnclosure[] = [],
     future: MeasuredEnclosure[] = [];
+  const clamps = createClampEditor(
+    unit,
+    () => {
+      pending = 'clamp';
+      message('Preview or revert the mounting changes before switching controls.');
+      sync();
+    },
+    (text) => message(text),
+  );
   const layers = createLayerEditor(unit, () => {
-    pending = true;
-    editingLayers = true;
+    pending = 'layers';
+    clamps.stale();
     message('Preview or revert the layer changes before editing the case.');
     sync();
   });
@@ -114,7 +123,7 @@ export async function openEnclosureDialog(
   status.className = 'layout-feedback';
   status.setAttribute('role', 'status');
   const fields = createEnclosureFields(unit, () => {
-    pending = true;
+    pending = 'case';
     message('Measurements changed. Preview or revert before saving or exporting.');
     sync();
   });
@@ -155,7 +164,7 @@ export async function openEnclosureDialog(
     status.classList.toggle('problem', problem);
   }
   function unsaved(): boolean {
-    return pending || !equal(working, baseline);
+    return pending !== null || !equal(working, baseline);
   }
   function allowDiscard(): boolean {
     return (
@@ -185,7 +194,7 @@ export async function openEnclosureDialog(
       future.length = 0;
       working = next;
     }
-    pending = false;
+    pending = null;
     render();
   }
   function moveHistory(from: MeasuredEnclosure[], to: MeasuredEnclosure[]): void {
@@ -193,7 +202,7 @@ export async function openEnclosureDialog(
     if (!next) return;
     to.push(working);
     working = next;
-    pending = false;
+    pending = null;
     render();
     message('Session history updated. Save to persist.');
   }
@@ -248,7 +257,12 @@ export async function openEnclosureDialog(
     'Preview measurements',
     () =>
       void run(async () => {
-        if (editingLayers) {
+        if (pending === 'clamp') {
+          remember(await clamps.preview(working));
+          message('Mounting preview updated. ' + clamps.summary());
+          return;
+        }
+        if (pending === 'layers') {
           remember(await layers.preview(working));
           message('Layer preview updated. Save enclosure to keep the stack.');
           return;
@@ -267,7 +281,7 @@ export async function openEnclosureDialog(
     true,
   );
   const revertButton = button(inputActions, 'revert', 'Revert fields', () => {
-    pending = false;
+    pending = null;
     render();
     message('Unpreviewed measurements reverted.');
     sync();
@@ -342,7 +356,7 @@ export async function openEnclosureDialog(
         working = saved.active ?? (await current(original?.active ?? fresh));
         baseline = working;
         past.length = future.length = 0;
-        pending = false;
+        pending = null;
         render();
         message('Reloaded the saved enclosure.');
       }),
@@ -451,9 +465,10 @@ export async function openEnclosureDialog(
       recovery.value = selected;
   }
   function sync(): void {
-    fields.disable(busy || editingLayers);
-    layers.root.disabled = busy || (pending && !editingLayers);
-    const locked = busy || pending;
+    fields.disable(busy || pending === 'layers' || pending === 'clamp');
+    layers.root.disabled = busy || (pending !== null && pending !== 'layers');
+    clamps.root.disabled = busy || (pending !== null && pending !== 'clamp');
+    const locked = busy || pending !== null;
     applyButton.disabled = busy || !pending;
     revertButton.disabled = busy || !pending;
     undoButton.disabled = locked || past.length === 0;
@@ -485,10 +500,9 @@ export async function openEnclosureDialog(
       (pending ? ' Unpreviewed measurements.' : unsaved() ? ' Unsaved preview.' : '');
   }
   function render(): void {
-    editingLayers = false;
     const base = reference(working);
     fields.render(base);
-    layers.render(working, base);
+    clamps.render(working, layers.render(working, base));
     const panel = working.source.design;
     const g = deriveEnclosureGeometry(base);
     sourceText.textContent =
@@ -537,7 +551,7 @@ export async function openEnclosureDialog(
   }
   const measurements = document.createElement('div');
   measurements.className = 'enclosure-measurements';
-  measurements.append(layers.root, fields.root, inputActions);
+  measurements.append(layers.root, clamps.root, fields.root, inputActions);
   const projections = document.createElement('div');
   projections.className = 'enclosure-projections';
   projections.append(summary, preview.root, legend, checks);

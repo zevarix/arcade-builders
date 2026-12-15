@@ -23,6 +23,16 @@ If the panel thickness represents the bare slab, [add full panel layers](../../s
 
 A button nominally sized for a 30 mm opening may have a 36 mm retaining nut. Two 33 mm flanges spaced 34 mm apart appear to clear from above, but two 36 mm nuts will interfere by 2 mm if they occupy the same plane. This is an illustrative calculation, not a universal specification.
 
+## Check the contact area
+
+In [Mounting thickness](../../studio/saving-and-exporting/#check-mounting-thickness), the rectangle describes the area over which the control grips the panel. Include the opening and the full contact area. Measure the width and depth along the panel. The left and rear coordinates locate the rectangle’s rear-left corner.
+
+![A square contact area lies inside a round recess while a wider rectangle crosses its edge](../../../assets/diagrams/enclosure-clamp-area.svg)
+
+Both examples use the same 3 in circular recess and centered 1.125 in opening. All four corners of a 1.5 in square lie on the floor. With the layers and contact surfaces in the example above, the local thickness is **0.6875 in**. A 2.8 × 1.5 in rectangle crosses the edge even though its width is smaller than the recess diameter. The planner reports **Unknown** because the contact area spans different depths.
+
+Check the shape and location on the actual part. A rectangular outline can extend beyond a round retainer. Keep the result unknown if you cannot confirm a uniform contact surface. The rectangle does not create a cut.
+
 ## Joystick installation
 
 A bottom-mounted lever may need a recess to achieve the desired height. Locate the plate holes from the actual drawing or physical plate; the circular shaft opening is not the bolt pattern. A top-mounted plate generally needs a flush recess or cover so its hardware does not interfere with the hand.

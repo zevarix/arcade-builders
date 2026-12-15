@@ -1,5 +1,5 @@
 import { parseEnclosureFile } from './.build/editor/editor/enclosure-measurements.mjs';
-import { tab } from './tests/workspace.mts';
+import { chooseControl, tab } from './tests/workspace.mts';
 import assert from 'node:assert/strict';
 import { before, after, test } from 'node:test';
 import { readFile } from 'node:fs/promises';
@@ -651,6 +651,200 @@ void test('importing a v2 stack preserves slab evidence and refuses stale contex
     await load();
     await readyStatus(page, 'measurement context has changed');
     assert.deepEqual((await exportVersion(page)).doc, before);
+  } finally {
+    await context.close();
+  }
+});
+
+void test('mounting thickness follows the selected contact faces and the entire recess footprint', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 960 },
+    acceptDownloads: true,
+    hasTouch: true,
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(7000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const f = (id: string) => field(page, id);
+  const preview = async (text = 'Mounting preview updated') => {
+    await f('preview').click();
+    await readyStatus(page, text);
+  };
+  try {
+    await page.goto(origin);
+    await chooseControl(page, 'stick');
+    await tab(page, 'selected');
+    await page.locator('#recess-edit').click();
+    await page.locator('#recess-diameter').fill('3');
+    await page.locator('#recess-depth').fill('0.25');
+    await page.locator('#recess-apply').click();
+    await open(page);
+    assert.ok(await f('clamp-control').isVisible());
+    const initial = await download(page);
+    for (const [row, role, thickness] of [
+      ['1', 'metal', '0.0625'],
+      ['2', 'clear-cover', '0.125'],
+    ] as const) {
+      await f('add-above').click();
+      await f('layer-role-' + row).selectOption(role);
+      await f('layer-thickness-' + row).fill(thickness);
+    }
+    await preview('Layer preview updated');
+    assert.match(await f('stack-total').innerText(), /0\.9375 in/);
+    await f('clamp-control').selectOption('stick');
+    assert.match(await f('clamp-result').innerText(), /Unknown/);
+    await f('clamp-state').selectOption('measured');
+    assert.ok(await f('clamp-control').isDisabled());
+    await f('preview').click();
+    await pageReady(page);
+    assert.ok(await f('save').isDisabled());
+    await f('clamp-width').fill('1.5');
+    await f('clamp-depth').fill('1.5');
+    await f('clamp-center').click();
+    await f('clamp-top').selectOption({ label: '2 · Clear cover' });
+    await f('clamp-bottom').selectOption('recess-floor');
+    await preview();
+    assert.match(await f('clamp-result').innerText(), /0\.6875 in/);
+    assert.match(await f('clamp-detail').innerText(), /0\.5 in/);
+    assert.ok(await f('remove-layer-2').isDisabled());
+    assert.match(await page.locator('.enclosure-layer').nth(1).innerText(), /Joystick/);
+    const plan = await download(page);
+    assert.deepEqual(plan.source, initial.source);
+    const clamp = plan.measurements.layers?.clamps[0];
+    assert.equal(clamp?.state, 'measured');
+    assert.equal(clamp.bottom.kind, 'recess-floor');
+    assert.equal(clamp.region.width, 1.5);
+    await f('clamp-width').fill('2.8');
+    assert.doesNotMatch(await f('clamp-result').innerText(), /0\.6875/);
+    await f('clamp-center').click();
+    await preview();
+    assert.match(await f('clamp-result').innerText(), /Unknown/);
+    assert.match(await f('clamp-detail').innerText(), /recess floor/);
+    await f('undo').click();
+    assert.deepEqual(await download(page), plan);
+    await page.setViewportSize({ width: 320, height: 720 });
+    await f('clamp-control').selectOption('b1');
+    await f('clamp-state').selectOption('measured');
+    await f('clamp-width').fill('1.3');
+    await f('clamp-depth').fill('1.3');
+    await f('clamp-center').tap();
+    await f('clamp-top').selectOption('slab-top');
+    await f('clamp-bottom').selectOption('slab-underside');
+    await preview();
+    assert.match(await f('clamp-result').innerText(), /Unknown/);
+    await f('clamp-top').selectOption({ label: '2 · Clear cover' });
+    await preview();
+    assert.match(await f('clamp-result').innerText(), /0\.9375 in/);
+    assert.ok(await f('planner').evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await checkAccessibility(page, 'mounting thickness on a narrow screen');
+    await f('save').click();
+    await readyStatus(page, 'Saved enclosure on this device');
+    const saved = await download(page);
+    assert.equal(saved.measurements.layers?.clamps.length, 2);
+    await f('close').click();
+    await page.reload();
+    await open(page);
+    assert.equal(await f('clamp-control').inputValue(), 'stick');
+    assert.match(await f('clamp-result').innerText(), /0\.6875 in/);
+    assert.deepEqual(await download(page), saved);
+    await f('layer-thickness-2').fill('');
+    assert.doesNotMatch(await f('clamp-result').innerText(), /0\.6875/);
+    await preview('Layer preview updated');
+    assert.match(await f('clamp-result').innerText(), /Unknown/);
+    assert.deepEqual(
+      (await download(page)).measurements.layers?.clamps,
+      saved.measurements.layers?.clamps,
+    );
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
+void test('bare slab confirmation, millimeter contacts, and a control without a clamp stay distinct', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(6500);
+  const f = (id: string) => field(page, id);
+  const apply = async () => {
+    await f('preview').click();
+    await readyStatus(page, 'Mounting preview updated');
+  };
+  try {
+    await page.goto(origin);
+    await page.locator('#units').selectOption('mm');
+    await open(page);
+    await f('clamp-control').selectOption('stick');
+    assert.match(await f('clamp-result').innerText(), /Unknown/);
+    assert.ok(await f('clamp-state').isHidden());
+    await f('bare').check();
+    await f('preview').click();
+    await readyStatus(page, 'Layer preview updated');
+    assert.match(await f('stack-total').innerText(), /19\.05 mm/);
+    await f('clamp-state').selectOption('measured');
+    await f('clamp-top').selectOption('slab-top');
+    await f('clamp-bottom').selectOption('slab-underside');
+    await f('clamp-width').fill('38.1');
+    await f('clamp-depth').fill('38.1');
+    await f('clamp-left').fill('444');
+    await f('clamp-rear').fill('0');
+    await f('preview').click();
+    await readyStatus(page, 'exceeds the panel');
+    assert.ok(await f('save').isDisabled());
+    await f('clamp-center').click();
+    await apply();
+    assert.match(await f('status').innerText(), /19\.05 mm/);
+    const measured = await download(page);
+    const contact = measured.measurements.layers?.clamps[0];
+    assert.equal(contact?.state, 'measured');
+    assert.ok(Math.abs(contact.region.width - 1.5) < 1e-9);
+    assert.ok(await f('bare').isDisabled());
+    await f('clamp-control').selectOption('b2');
+    assert.match(await f('clamp-result').innerText(), /Unknown/);
+    await f('clamp-state').selectOption('absent');
+    await apply();
+    assert.match(await f('clamp-result').innerText(), /No clamp/);
+    const both = await download(page);
+    assert.deepEqual(both.measurements.layers?.clamps, [
+      contact,
+      { partId: 'b2', state: 'absent' },
+    ]);
+    await f('clamp-state').selectOption('unknown');
+    await apply();
+    assert.deepEqual(await download(page), measured);
+    await f('undo').click();
+    assert.deepEqual(await download(page), both);
+    await f('clamp-control').selectOption('stick');
+    await f('clamp-width').fill('');
+    await f('revert').click();
+    assert.deepEqual(await download(page), both);
+    const partial = structuredClone(both);
+    const plan = required(partial.measurements.layers);
+    plan.above.push({
+      id: 'partial',
+      role: 'artwork',
+      label: 'Artwork',
+      thickness: 0.02,
+      coverage: { kind: 'unknown' },
+    });
+    await f('import').setInputFiles({
+      name: 'artwork.enclosure.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(partial)),
+    });
+    await readyStatus(page, 'Imported enclosure preview');
+    assert.ok(await f('add-above').isHidden());
+    assert.match(await f('clamp-result').innerText(), /Unknown/);
+    assert.match(await f('clamp-detail').innerText(), /coverage/);
+    await f('clamp-control').selectOption('b2');
+    await f('clamp-state').selectOption('unknown');
+    await apply();
+    assert.deepEqual((await download(page)).measurements.layers?.above, plan.above);
   } finally {
     await context.close();
   }
