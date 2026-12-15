@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 382" role="img" aria-labelledby="title desc">
+  <title id="title">Straight removal keeps attached parts in the path</title>
+  <desc id="desc">Side view of a removable lid lifting two inches and moving three inches toward the player at the same time. The attached part crosses the fixed stop halfway through the movement. Both end positions miss the stop.</desc>
+  <rect width="640" height="382" rx="12" fill="#f5f7fa"/>
+  <g font-family="system-ui,sans-serif" fill="#14283d">
+    <text x="24" y="36" font-weight="bold" font-size="21">Removable lid · side view</text>
+    <text x="24" y="64" font-size="17">One straight move toward the player and up</text>
+    <!-- 60 units per inch. The attached box spans Y 0–0.5 and Z −1.25–0 when closed.
+         At half travel it spans Y 1.5–2 and Z −0.25–1. A fixed stop at Y 1.65–1.85
+         and Z 0.6–0.8 lies inside it. The lid itself is already above the stop there. -->
+    <path d="M110 248L290 128H320V203L140 323H110Z" fill="#f4d9ab"/>
+    <g stroke="#275883" stroke-width="2.5" fill="#c6ddeb">
+      <path d="M38 230H224V248H38ZM110 248H140V323H110Z"/>
+      <path d="M218 110H404V128H218ZM290 128H320V203H290Z"/>
+      <path d="M128 170H314V188H128ZM200 188H230V263H200Z" fill="none" stroke-dasharray="6 4"/>
+    </g>
+    <path d="M125 286L305 166" stroke="#915007" stroke-width="2.5" stroke-dasharray="6 4"/>
+    <g font-size="17">
+      <text x="37" y="219">Closed</text>
+      <text x="218" y="100">Removed</text>
+      <text x="26" y="350">Attached part</text>
+      <path d="M215 206H420" stroke="#a3312a" stroke-width="2"/>
+      <rect x="209" y="200" width="12" height="12" fill="#a3312a" stroke="#681b1a"/>
+      <circle cx="215" cy="206" r="16" fill="none" stroke="#a3312a" stroke-width="2"/>
+      <text x="428" y="199" fill="#952e26" font-weight="bold">Fixed stop</text>
+      <text x="428" y="224">Contact halfway</text>
+      <text x="428" y="246">through the lift</text>
+      <text x="335" y="310" font-weight="bold">Example movement</text>
+      <text x="335" y="336">Y +3 in · Z +2 in · X 0 in</text>
+    </g>
+  </g>
+</svg>

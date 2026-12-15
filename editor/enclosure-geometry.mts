@@ -135,7 +135,7 @@ function bounds(points: readonly Point3[]): Bounds3 | null {
     },
   };
 }
-function rectangle(width: number, depth: number): Point2[] {
+export function rectangle(width: number, depth: number): Point2[] {
   return [
     { x: 0, y: 0 },
     { x: width, y: 0 },
@@ -152,7 +152,7 @@ function slabFor(frame: PanelFrame, design: Design): Slab {
   return { top, underside, bounds: extent };
 }
 type RectangularBody = Extract<EnclosureBody, { kind: 'rectangular' }>;
-function bodyPoints(body: RectangularBody): Point3[] {
+export function bodyPoints(body: RectangularBody): Point3[] {
   const plan = rectangle(body.width, body.depth);
   return [
     ...plan.map((p) => ({ ...p, z: 0 })),
@@ -347,7 +347,7 @@ export function deriveEnclosureGeometry(doc: EnclosureDocument): EnclosureGeomet
       mountingPlane: plane(slab, body),
       supports: check(
         'unknown',
-        'Rigid contacts, joinery, internal obstructions and actual support evidence are not modeled in this slice.',
+        'Record rigid contacts under Hardware, clearance and supports. Measure joinery and verify the actual support separately.',
       ),
       serviceAccess: check(
         'unknown',

@@ -214,6 +214,11 @@ void test('combined Pages build has working handbook navigation, local assets an
     await page.getByRole('dialog', { name: 'Enclosure planner' }).waitFor();
     assert.equal(await page.locator('[data-enclosure-view]').count(), 4);
     assert.match(await page.locator('#enclosure-summary').innerText(), /Panel pose unknown/);
+    const lid = page.locator('[data-lid-solid="@panel"]').first();
+    const closed = await lid.getAttribute('d');
+    await page.locator('#enclosure-lid-orbit').press('ArrowRight');
+    assert.notEqual(await lid.getAttribute('d'), closed);
+    assert.ok(await page.locator('#enclosure-lid-position').isDisabled());
     await page.locator('#enclosure-add-above').waitFor({ timeout: 8000 });
     await page.locator('#enclosure-install-item').selectOption('+volume');
     assert.ok(await page.locator('#enclosure-install-role').isVisible());
@@ -816,6 +821,10 @@ void test('combined Pages build has working handbook navigation, local assets an
           [
             'An eight-inch hinged lid clears a cabinet lip at 0 and 90 degrees but strikes it near 45 degrees',
             'enclosure-service-sweep',
+          ],
+          [
+            'A diagonal lift carries an attached part through a fixed stop halfway between its starting and ending positions',
+            'enclosure-removal',
           ],
         ],
       ],

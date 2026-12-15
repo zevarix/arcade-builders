@@ -1,3 +1,4 @@
+import { createServiceEditor } from './enclosure-service-editor.mjs';
 import { createInstallationEditor } from './enclosure-installation-editor.mjs';
 import { createClampEditor } from './enclosure-clamps.mjs';
 import { normalizeDesign } from '../model.mjs';
@@ -80,14 +81,34 @@ export async function openEnclosureDialog(
   let working = saved?.active ?? (await current(original?.active ?? fresh)),
     baseline = working,
     busy = false;
-  let pending: 'case' | 'layers' | 'clamp' | 'installation' | null = null;
+  let pending: 'case' | 'layers' | 'clamp' | 'installation' | 'service' | null = null;
   if (document.querySelector('dialog[open]') || getDesign() !== source) return;
   const past: MeasuredEnclosure[] = [],
     future: MeasuredEnclosure[] = [];
+  const service = createServiceEditor(
+    unit,
+    () => {
+      pending = 'service';
+      message('Preview or revert the lid measurements before saving.');
+      sync();
+    },
+    () =>
+      void run(async () => {
+        if (
+          !confirm(
+            'Clear motion, item assignments and service checks? Hardware measurements stay in place. You can undo this preview.',
+          )
+        )
+          return;
+        remember(await service.apply(working, true));
+        message('Lid measurements cleared. Undo restores them.');
+      }),
+  );
   const installation = createInstallationEditor(
     unit,
     () => {
       pending = 'installation';
+      service.stale();
       message('Preview or revert the installation changes before switching items.');
       sync();
     },
@@ -124,7 +145,7 @@ export async function openEnclosureDialog(
   intro.textContent =
     'Plan a separate enclosure around a frozen controller snapshot. Enter measurements in ' +
     (unit === 'mm' ? 'millimeters' : 'inches') +
-    '. The file stores inches. No automatic cuts or physical fit qualification.';
+    '. The file stores inches. Set service access and placement before layers or hardware. No automatic cuts or physical fit qualification.';
   const sourceText = document.createElement('p');
   sourceText.id = 'enclosure-source';
   sourceText.className = 'enclosure-source group-hint';
@@ -139,6 +160,7 @@ export async function openEnclosureDialog(
   const fields = createEnclosureFields(unit, () => {
     pending = 'case';
     installation.stale();
+    service.stale();
     message('Measurements changed. Preview or revert before saving or exporting.');
     sync();
   });
@@ -272,6 +294,11 @@ export async function openEnclosureDialog(
     'Preview measurements',
     () =>
       void run(async () => {
+        if (pending === 'service') {
+          remember(await service.apply(working));
+          message('Lid preview updated. ' + service.summary());
+          return;
+        }
         if (pending === 'installation') {
           remember(await installation.preview(working));
           message('Installation preview updated. ' + installation.summary());
@@ -486,6 +513,7 @@ export async function openEnclosureDialog(
   }
   function sync(): void {
     fields.disable(busy || (pending !== null && pending !== 'case'));
+    service.root.disabled = busy || (pending !== null && pending !== 'service');
     installation.root.disabled = busy || (pending !== null && pending !== 'installation');
     layers.root.disabled = busy || (pending !== null && pending !== 'layers');
     clamps.root.disabled = busy || (pending !== null && pending !== 'clamp');
@@ -543,6 +571,7 @@ export async function openEnclosureDialog(
       (panel.panelImage ? ' · Local artwork reference only; image bytes are not included.' : '');
     summary.textContent = describeEnclosure(base, g, unit);
     preview.render(g, installation.render(working, base));
+    service.render(working, base, g);
     checks.replaceChildren();
     for (const [name, value] of [
       ['Footprint', g.checks.footprint],
@@ -550,7 +579,9 @@ export async function openEnclosureDialog(
       ...(!working.measurements.installation?.supports.length
         ? [['Supports', g.checks.supports] as const]
         : []),
-      ['Service access', g.checks.serviceAccess],
+      ...(!working.measurements.service
+        ? [['Service access', g.checks.serviceAccess] as const]
+        : []),
     ] as const) {
       const li = document.createElement('li');
       li.textContent =
@@ -574,10 +605,17 @@ export async function openEnclosureDialog(
   }
   const measurements = document.createElement('div');
   measurements.className = 'enclosure-measurements';
-  measurements.append(layers.root, clamps.root, fields.root, installation.root, inputActions);
+  measurements.append(
+    layers.root,
+    clamps.root,
+    fields.root,
+    installation.root,
+    service.root,
+    inputActions,
+  );
   const projections = document.createElement('div');
   projections.className = 'enclosure-projections';
-  projections.append(summary, preview.root, legend, checks);
+  projections.append(summary, service.preview, preview.root, legend, checks);
   const layout = document.createElement('div');
   layout.className = 'enclosure-layout';
   layout.append(measurements, projections);
