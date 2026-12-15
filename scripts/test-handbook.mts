@@ -501,10 +501,11 @@ void test('combined Pages build has working handbook navigation, local assets an
     const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) =>
       required(m[1]),
     );
-    assert.equal(urls.length, 30);
-    assert.equal(new Set(urls).size, 30);
+    assert.equal(urls.length, 31);
+    assert.equal(new Set(urls).size, 31);
     assert.ok(urls.includes(publicRoot + 'docs/start/share-your-build/'));
     assert.ok(urls.includes(publicRoot + 'docs/build/cnc-and-laser-preparation/'));
+    assert.ok(urls.includes(publicRoot + 'docs/reference/suzo-happ/'));
     assert.ok(urls.every((u) => u.startsWith(publicRoot)));
     for (const url of urls)
       assert.equal((await page.request.get(origin + new URL(url).pathname)).status(), 200, url);
@@ -513,6 +514,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.ok((await llms.text()).includes(publicRoot + 'examples/fight-stick.json'));
     assert.ok((await llms.text()).includes(publicRoot + 'docs/start/share-your-build/'));
     assert.ok((await llms.text()).includes(publicRoot + 'docs/build/cnc-and-laser-preparation/'));
+    assert.ok((await llms.text()).includes(publicRoot + 'docs/reference/suzo-happ/'));
     assert.ok((await llms.text()).includes(publicRoot + 'hardware-catalog.json'));
     const catalog = await discovery('hardware-catalog.json');
     assert.equal(catalog.status(), 200);
@@ -767,7 +769,61 @@ void test('combined Pages build has working handbook navigation, local assets an
             .split(sep)
             .join('/'),
       );
-    assert.equal(routes.length, 28);
+    assert.equal(routes.length, 29);
+    const figuresByRoute = new Map<string, readonly (readonly [string, string])[]>([
+      [
+        docs + 'studio/saving-and-exporting/',
+        [
+          [
+            'Side reference showing a 12-inch sloped panel, 1-inch drop, 0.75-inch normal thickness and independent 14-inch case depth',
+            'enclosure-slope',
+          ],
+          [
+            'Top, front, side and underside reference projections of the same measured rectangular enclosure',
+            'enclosure-views',
+          ],
+        ],
+      ],
+      [
+        docs + 'build/panel-and-mounting/',
+        [
+          [
+            'Measured layer section distinguishing nominal total thickness and a recessed local clamp path',
+            'enclosure-layer-section',
+          ],
+        ],
+      ],
+      [
+        docs + 'build/enclosure/',
+        [
+          [
+            'Side reference separating occupied equipment, required-empty clearance, and hard support versus a compressible pad',
+            'enclosure-installed-space',
+          ],
+          [
+            'An eight-inch hinged lid clears a cabinet lip at 0 and 90 degrees but strikes it near 45 degrees',
+            'enclosure-service-sweep',
+          ],
+        ],
+      ],
+      [
+        docs + 'reference/suzo-happ/',
+        [
+          [
+            'Joystick with plate width measured edge to edge and overall height measured from the grip to the bottom of the assembly',
+            'suzo-happ-joystick',
+          ],
+          [
+            'Mounted pushbutton with the bezel overlapping the panel opening, a retaining nut below the panel and a switch underneath',
+            'suzo-happ-button',
+          ],
+          [
+            'Trackball in section with a ball projecting through a separate mounting plate and a wider housing under the panel',
+            'suzo-happ-trackball',
+          ],
+        ],
+      ],
+    ]);
     const seen = new Set<string>();
     const anchors = new Set<string>();
     const sectionLinks = new Map<string, string>();
@@ -865,38 +921,18 @@ void test('combined Pages build has working handbook navigation, local assets an
           await img.decode();
         });
       }
-      const enclosureFigures: readonly (readonly [string, string])[] =
-        route === docs + 'studio/saving-and-exporting/'
-          ? [
-              [
-                'Side reference showing a 12-inch sloped panel, 1-inch drop, 0.75-inch normal thickness and independent 14-inch case depth',
-                'enclosure-slope',
-              ],
-              [
-                'Top, front, side and underside reference projections of the same measured rectangular enclosure',
-                'enclosure-views',
-              ],
-            ]
-          : route === docs + 'build/panel-and-mounting/'
-            ? [
-                [
-                  'Measured layer section distinguishing nominal total thickness and a recessed local clamp path',
-                  'enclosure-layer-section',
-                ],
-              ]
-            : route === docs + 'build/enclosure/'
-              ? [
-                  [
-                    'Side reference separating occupied equipment, required-empty clearance, and hard support versus a compressible pad',
-                    'enclosure-installed-space',
-                  ],
-                  [
-                    'An eight-inch hinged lid clears a cabinet lip at 0 and 90 degrees but strikes it near 45 degrees',
-                    'enclosure-service-sweep',
-                  ],
-                ]
-              : [];
-      for (const [name, asset] of enclosureFigures) {
+      const figures = figuresByRoute.get(route) ?? [];
+      if (route === docs + 'reference/suzo-happ/') {
+        const catalog = 'https://archive.org/details/suzo-happ-2007-2008-amusement-catalog';
+        for (const scan of [143, 150, 151, 152, 155])
+          assert.equal(
+            await page.locator(`main a[href="${catalog}/page/n${scan}/mode/1up"]`).count(),
+            1,
+          );
+        const kit = page.locator('main tr').filter({ hasText: '56-0300-10' });
+        assert.match(await kit.innerText(), /55-1101-00/);
+      }
+      for (const [name, asset] of figures) {
         const figure = page.getByRole('img', { name, exact: true });
         assert.equal(await figure.count(), 1, route + ' illustrated reference');
         const src = required(await figure.getAttribute('src'));
@@ -914,10 +950,21 @@ void test('combined Pages build has working handbook navigation, local assets an
           ),
         );
       }
-      if (enclosureFigures.length) {
+      if (figures.length) {
         const viewport = required(page.viewportSize());
         await page.setViewportSize({ width: 320, height: 844 });
-        for (const [name] of enclosureFigures) {
+        if (route === docs + 'reference/suzo-happ/') {
+          const wrapped = await page
+            .locator('main td code')
+            .evaluateAll((codes) =>
+              codes
+                .filter((code) => code.getClientRects().length > 1)
+                .map((code) => code.textContent),
+            );
+          assert.deepEqual(wrapped, [], 'Keep each catalog number readable on one line');
+          await checkAccessibility(page, 'Suzo-Happ parts guide mobile');
+        }
+        for (const [name] of figures) {
           const figure = page.getByRole('img', { name, exact: true });
           const box = required(await figure.boundingBox());
           assert.ok(
@@ -1121,6 +1168,11 @@ void test('combined Pages build has working handbook navigation, local assets an
       .filter({ hasText: /mounting|hardware|clearance/i })
       .first();
     await result.waitFor({ timeout: 15000 });
+    await box.fill('55-0321-00');
+    await page
+      .locator('site-search dialog a[href*="reference/suzo-happ/"]')
+      .first()
+      .waitFor({ timeout: 15000 });
     await box.fill('test-cut coupon');
     const workshopResult = page
       .locator('[data-pagefind-ui] a, .pagefind-ui__result-link, site-search dialog a')

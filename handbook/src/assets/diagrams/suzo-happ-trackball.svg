@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="260" viewBox="0 0 520 260" role="img" aria-labelledby="title desc">
+  <title id="title">Which part of a trackball does the size describe?</title>
+  <desc id="desc">A section through the assembly reveals the full ball below its exposed cap. A thin plate bridges the panel opening. A much wider housing holds the ball and its supports.</desc>
+  <defs>
+    <radialGradient id="ball" cx=".32" cy=".22" r=".8">
+      <stop stop-color="#ff8770"/><stop offset=".56" stop-color="#e4373a"/><stop offset="1" stop-color="#911932"/>
+    </radialGradient>
+    <pattern id="panel" width="12" height="12" patternUnits="userSpaceOnUse">
+      <rect width="12" height="12" fill="#f6d6a1"/>
+      <path d="M0 12L12 0" stroke="#ca9559" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <rect width="520" height="260" rx="12" fill="#f1f6fa"/>
+  <g stroke="#182b42" stroke-width="2.5" stroke-linejoin="round">
+    <path fill="url(#panel)" d="M18 83h45v42H18zm253 0h45v42h-45z"/>
+    <path fill="#526d8b" d="M72 83h190v119l-34 34H106l-34-34z"/>
+    <path fill="#d4e3ec" d="M89 83h156v112l-24 24H113l-24-24z"/>
+    <circle cx="167" cy="106" r="80" fill="url(#ball)"/>
+    <path fill="none" stroke="#ffc1a8" stroke-linecap="round" stroke-width="9" d="M115 75q12-21 36-27"/>
+    <path fill="#2c425f" d="M22 68h69v15H22zm221 0h69v15h-69z"/>
+    <path fill="#2c425f" d="M89 195l24-24 22 48h-22zm156 0l-24-24-22 48h22z"/>
+    <circle cx="112" cy="184" r="15" fill="#7591ab"/>
+    <circle cx="222" cy="184" r="15" fill="#7591ab"/>
+    <circle cx="112" cy="184" r="6" fill="#f1f6fa"/>
+    <circle cx="222" cy="184" r="6" fill="#f1f6fa"/>
+  </g>
+  <g fill="none" stroke="#006c73" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M196 48l22-18h108M274 75h52M253 181h40l20-20h13"/>
+    <g fill="#fff">
+      <circle cx="196" cy="48" r="5"/><circle cx="274" cy="75" r="5"/><circle cx="253" cy="181" r="5"/>
+    </g>
+  </g>
+  <g font-family="Arial, sans-serif" font-weight="bold" font-size="23" fill="#144356">
+    <text x="337" y="38">Ball</text>
+    <text x="337" y="83">Mounting plate</text>
+    <text x="337" y="169">Housing</text>
+  </g>
+</svg>

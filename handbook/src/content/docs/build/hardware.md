@@ -7,7 +7,7 @@ sidebar:
 
 Start with the games you play and the space inside your panel. For current product information, check [Sanwa](https://www.sanwa-d.co.jp/product/index.html), [Seimitsu](https://seimitsu.co.jp/) and [Industrias Lorenzo](https://www.industrias-lorenzo.com/en/8-joysticks).
 
-For an older Happ or Suzo joystick, use the [archived 2007–2008 Suzo-Happ amusement catalog](https://archive.org/details/suzo-happ-2007-2008-amusement-catalog) to identify the model. Match the part number and mounting plate to the hardware in hand. A familiar product name alone cannot confirm that a replacement will fit.
+For older Happ controls, use the illustrated [Suzo-Happ parts guide](../../reference/suzo-happ/) to compare joystick plates, pushbuttons and trackball kits. For other models, see the [archived 2007–2008 Suzo-Happ amusement catalog](https://archive.org/details/suzo-happ-2007-2008-amusement-catalog). Match the part number and mounting plate to the hardware in hand. A familiar product name alone cannot confirm that a replacement will fit.
 
 ## Joystick feel
 
