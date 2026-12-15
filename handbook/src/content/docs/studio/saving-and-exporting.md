@@ -13,7 +13,9 @@ Give your layout a title to identify it when reopening or sharing files. The tit
 
 Choose **File → Save JSON** and store the file with your project. Open it later using **File → Open design**. The file contains panel geometry, controls, any optional button reference IDs, decorative face legends and groups. Older editors may discard legend metadata if they resave a newer file; keep the original JSON. Exact saved dimensions remain authoritative. Older version-one files without group metadata can still be opened.
 
-One active working draft is retained per browser and origin, independently of saved library revisions. Design versions have separate save slots; use the current editor for mounting-feature and recess/pocket files. Avoid editing the same design concurrently in multiple tabs, and keep JSON backups. A version-two design is saved in a separate slot from the older version-one snapshot, so an older editor cannot overwrite the extended geometry. Intentionally returning to version one replaces the active extended save; keep JSON backups of both projects. Private browsing, clearing site data, using a different browser, or changing from a GitHub Pages address to a custom domain may isolate or erase local saves. Multiple open tabs share the working draft; ordinary canvas edits still use the last committed save. Avoid editing the same draft in multiple tabs. Keep portable backups.
+The studio restores one working draft in the same browser profile and on the same site. Two tabs share that draft. The last save wins, so keep one tab open for editing. Private browsing, clearing site data or changing sites can leave your saves unavailable.
+
+The editor keeps separate storage slots for different design versions. Opening an older file can replace the active newer draft. Back up both designs before switching versions. Keep a project archive for any design that uses a local image.
 
 ## Local project library
 
@@ -46,11 +48,21 @@ The recipient sees the title, panel size and component count before explicitly o
 | PDF build plan | US Letter plan, scaled overview, parts count, hole coordinates and warnings | Review and transfer measurements |
 | Actual-size PDF | Vector through-opening template or separate raster artwork; chosen paper, calibrated 1:1 scale and overlapping tiles | Full-size paper mockup or print-shop file |
 | CAD DXF | Separate analytic through and blind-depth contours, operation schedule and reference-only JSON in a CAD ZIP | CAD geometry review and handoff |
-| ZIP archive | One complete snapshot: JSON, layout and drilling SVG/PNG, PDF plan, clearance views when measured footprints, mounting plates, recesses, panel pockets, blind mounting holes or advisories exist, artwork-only SVG when decorated, manifest | Share or back up the entire package |
+| Project archive (ZIP) | Controller JSON, verified local image when used, appearance and hole drawings, PDF plan, applicable underside and artwork views, and a manifest | Back up one controller or move it to another device |
 
-**Export → Project archive** creates a standard ZIP locally from one design snapshot and the selected units. It includes all listed views, not just the current canvas view. The manifest identifies the contents and limitations. Extract the JSON to reopen the design. No files are uploaded.
+### Restore a controller with its artwork
 
-A decorated version-seven design contains pattern parameters in its editable JSON and share link. Version-eight designs also retain measured text and shape decals as deterministic vectors. Version-ten designs may include a local raster image reference. Save JSON and share links do not include its bytes; a complete ZIP does, and can be opened directly on another device. Appearance exports embed the verified image; missing images block incomplete appearance/ZIP/PDF downloads, but not drilling/clearance SVG/PNG. Version-nine designs may include native Unicode emoji: SVG and shared JSON can render differently across devices, while PNG and PDF capture the exporting device's glyph appearance. Check the final artwork before printing. The archive includes an additional actual-size vector artwork SVG. The build plan adds a separate scaled appearance preview; machining pages remain undecorated. Open the JSON to resume editing the pattern.
+1. Choose **Export → Project archive**. The ZIP includes the available views for this snapshot, regardless of which view you have open. No files are uploaded.
+2. On the destination device, choose **File → Open design** and select the **intact ZIP**. Extracting just the JSON leaves any local image behind. A CAD ZIP serves a different purpose and cannot reopen the project.
+3. Check **Appearance** for the artwork and **Groups** for your layout. If you also saved an enclosure, [restore it separately](#save-or-exchange-an-enclosure).
+
+If an image is missing, relink it before creating a complete archive. You can still export hole or underside drawings as SVG or PNG while the image is missing.
+
+Designs can store band patterns from version 7, text and shape decals from version 8, emoji from version 9 and local image references from version 10. Standalone JSON and share links contain the reference only. A complete archive includes the image itself. Emoji in SVG and editable designs can vary between devices. PNG and PDF capture the exporting device's glyphs.
+
+Decorated archives include an artwork-only SVG. The build plan shows a scaled appearance preview and leaves machining pages undecorated. Check the final artwork before printing.
+
+### Read the hardware checks
 
 Before and after preparing a drilling or clearance SVG/PNG, PDF plan or ZIP archive, the studio reports how many controls lack a hardware reference, how many saved references are unavailable, how many dimensions differ from their reference, how many otherwise matching references lack a documented bore or flange, and how many unknown openings are omitted from drilling. Unreferenced controls may have user-measured dimensions; the editor does not infer their provenance. A modified reference is counted separately from an incomplete reference. The same evidence summary is included in machining SVG descriptions, PDF build checks and the ZIP manifest. The PDF also retains individual reference and thickness notices. These notices do not block conceptual exports or change their measured geometry. Even zero unresolved counts do not qualify physical fit: verify the actual bore, mounting stack, retainer and underside clearance before cutting. Appearance exports remain independent of fabrication review. When optional version-eleven planning clearances are enabled, machining SVG metadata, the PDF and the ZIP manifest also retain their chosen allowances, warning counts and bounded advisory details. The download status reports the configured checks and unknown measurements. Neither the allowances nor their notices add cutting contours.
 
@@ -119,6 +131,6 @@ All four references use the same 20-by-14-inch body and 18-by-12-inch panel in t
 
 **Save enclosure** explicitly commits the preview to an independent browser-local draft store. The outgoing saved draft is retained in recovery (up to 12 distinct snapshots and 8 MiB total). Preview a recovery record before choosing Save enclosure again; deliberately discard an identified recovery only when it is no longer needed. A stale tab, unavailable storage or full recovery store blocks writes rather than silently deleting work. Undo and Redo apply to the current dialog session. Closing without saving requires confirmation if there are unsaved changes.
 
-Use **Export enclosure JSON** for a portable assembly file, and the enclosure planner's own import field to preview it again. This is not a controller JSON or ZIP; image references do not include image bytes. Retain the original controller ZIP for a complete artwork backup. **Rebind to current controller** explicitly replaces the frozen source while preserving case dimensions and placement; review the new measurements before saving.
+Choose **Export enclosure JSON** to keep a portable copy. To restore it, open **File → Plan enclosure** and select the file under **Import enclosure JSON (preview only)**. Check the frozen panel and case measurements, then choose **Save enclosure** to keep the preview after reload. The enclosure file references local artwork. Keep the controller ZIP for the image itself.
 
 The footprint and mounting-plane checks describe only nominal modeled conditions. Support contacts, installed controls, hinge/latch travel, wiring, tolerances and service clearance remain unqualified. The planner does not approve a cut, fit, strength or physical assembly.
