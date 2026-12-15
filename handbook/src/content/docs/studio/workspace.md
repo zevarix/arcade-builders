@@ -13,7 +13,7 @@ Choose **Desktop workspace** in the studio navigation to open a full-window view
 
 - Choose a control on the canvas to show its position, size, colors and hardware in **Selected**. Editing X or Y moves the whole station when the control belongs to a group. **Controls** also lets you find a part by name.
 - Drag the divider or focus it and press the arrow keys to resize the inspector. Double-click to restore its width. On small screens, the inspector moves below the canvas. The toolbar scrolls horizontally.
-- Toggle **Rulers & center guides** to see the scale along the top and left panel edges. Overall width and depth sit outside the ticks. The scale follows the selected units. Zoom for more detail with the wheel or zoom buttons.
+- Toggle **Rulers & center guides** to see the scale along the top and left panel edges. Overall width and depth sit outside the ticks. The scale follows the selected units. When you zoom or pan, each ruler stays with its panel edge. If an edge moves off screen, pan back to it or choose **Fit panel** to see both rulers again.
 - Press **M** or choose **Measure**, then choose two points. A control snaps the measurement to its center. A third point starts a new measurement. Press **V** or Escape to return to selection. Rulers and measurements stay out of saved designs and exports.
 - **File** contains projects, import, save, share and the enclosure planner. Use **Export** to download drawings or build plans. Open the planning notes in the status bar to read geometry warnings and hardware limitations before drilling.
 

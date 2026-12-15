@@ -98,9 +98,19 @@ export function initializeViewport(
   // The viewport uses an unchanged aspect ratio and clips only the editor's
   // drawing; the exported SVG is produced independently from physical data.
   svg.style.overflow = 'hidden';
-  function guides(v: Box): void {
-    svg.querySelector('[data-viewport-guides]')?.remove();
-    if (ruler.checked) drawRulers(svg, getDesign().panel, v, fit);
+  let guideScale: number | undefined;
+  function guides(): void {
+    const layer = svg.querySelector('[data-viewport-guides]');
+    if (!ruler.checked) {
+      layer?.remove();
+      return;
+    }
+    // Panning translates the entire SVG. Only a redraw or scale change needs new ticks.
+    const scale = svg.getScreenCTM()?.a ?? 1;
+    if (layer && scale === guideScale) return;
+    layer?.remove();
+    drawRulers(svg, getDesign().panel, fit, scale);
+    guideScale = scale;
   }
   function render(): void {
     const width = fit.width / zoom,
@@ -118,7 +128,7 @@ export function initializeViewport(
     panButton.style.boxShadow = pan ? 'inset 0 0 0 2px var(--ink)' : '';
     svg.style.cursor = pan ? 'grab' : '';
     for (const b of arrows) b.disabled = zoom === 1;
-    guides(v);
+    guides();
     changed();
   }
   // The normal drawing render supplies the fit rectangle. Persist the
@@ -222,7 +232,7 @@ export function initializeViewport(
       render();
     }
   });
-  new ResizeObserver(() => guides(box(svg))).observe(svg);
+  new ResizeObserver(guides).observe(svg);
   render();
   if (document.documentElement.classList.contains('desktop')) {
     svg.addEventListener(

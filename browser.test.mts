@@ -6067,6 +6067,61 @@ void test('desktop workspace keeps the loaded panel, ruler order, measured edits
     await page.context().close();
   }
 });
+void test('desktop rulers follow both panel edges through fractional zoom, maximum zoom and pan', async () => {
+  const page = await desktopPage();
+  try {
+    await page.locator('#file').setInputFiles('examples/ps5-two-player.json');
+    await page.locator('[data-id="p1-square"]').waitFor();
+    await page.click('#d-guides');
+    const svg = page.locator('#layout');
+    async function checkRulers(level: string) {
+      assert.equal(await page.innerText('#zoom-level'), level);
+      const bounds = await svg.evaluate((drawing) => {
+        function box(selector: string) {
+          const node = drawing.querySelector(selector);
+          if (!node) throw Error('Missing ' + selector);
+          const { top, left, right, bottom } = node.getBoundingClientRect();
+          return { top, left, right, bottom };
+        }
+        return {
+          panel: box('[data-panel-edge]'),
+          horizontal: box('[data-axis=x]'),
+          vertical: box('[data-axis=y]'),
+        };
+      });
+      const { panel, horizontal, vertical } = bounds;
+      assert.ok(
+        horizontal.bottom < panel.top && vertical.right < panel.left,
+        JSON.stringify(bounds),
+      );
+      // The complete scales should move with the drawing, including clipped ticks.
+      assert.ok(horizontal.left <= panel.left && horizontal.right >= panel.right);
+      assert.ok(vertical.top <= panel.top && vertical.bottom >= panel.bottom);
+      return panel;
+    }
+    await checkRulers('100%');
+    const area = required(await svg.boundingBox());
+    await svg.dispatchEvent('wheel', {
+      deltaY: -100,
+      clientX: area.x + area.width / 2,
+      clientY: area.y + area.height / 2,
+    });
+    await checkRulers('124%');
+    await page.click('#zoom-in');
+    await page.click('#zoom-in');
+    const before = await checkRulers('400%');
+    for (const direction of ['Pan left', 'Pan up']) {
+      await page.click('#menu-View');
+      await page.locator('#flyout').getByText(direction, { exact: true }).click();
+    }
+    const after = await checkRulers('400%');
+    assert.ok(after.left > before.left && after.top > before.top);
+    await page.click('#fit-view');
+    await checkRulers('100%');
+  } finally {
+    await page.context().close();
+  }
+});
 void test('desktop workspace supports keyboard menus, narrow screens and fixed brand contrast', async () => {
   const page = await desktopPage(390);
   try {

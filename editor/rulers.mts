@@ -10,10 +10,18 @@ export interface Box {
 
 // Ticks and labels occupy the gap from the panel edge to its dimension line.
 // Limit tick density in screen space without rounding the underlying model.
-export function drawRulers(svg: SVGSVGElement, panel: Design['panel'], view: Box, fit: Box): void {
+export function drawRulers(
+  svg: SVGSVGElement,
+  panel: Design['panel'],
+  fit: Box,
+  scale: number,
+): void {
   const { width, depth } = panel;
-  const px = 1 / Math.max(svg.getScreenCTM()?.a ?? 1, 0.01);
-  const gap = -fit.x / 2;
+  const px = 1 / Math.max(scale, 0.01);
+  const border =
+    Number(svg.querySelector('[data-panel-edge]')?.getAttribute('stroke-width') ?? 0) / 2;
+  // Stay clear of the painted panel outline and keep numbers near their ticks at high zoom.
+  const gap = Math.min(-fit.x / 2 - border, 42 * px);
   const font = Math.min(11 * px, gap * 0.4);
   const layer = el('g', {
     'data-viewport-guides': 'true',
@@ -38,12 +46,12 @@ export function drawRulers(svg: SVGSVGElement, panel: Design['panel'], view: Box
   const minStep = px * (units() === 'mm' ? 33 : 21) * conversion;
   const major = base * Math.max(1, Math.ceil(minStep / base));
   const minor = major / conversion / px >= 26 ? major / 2 : major;
-  function axis(vertical: boolean, length: number, origin: number, span: number, edge: number) {
+  function axis(vertical: boolean, length: number) {
     const ticks = el('g', { 'data-axis': vertical ? 'y' : 'x' });
-    const first = Math.ceil((Math.max(0, origin) * conversion) / minor);
-    const last = Math.floor((Math.min(length, origin + span) * conversion + 1e-8) / minor);
-    const baseline = edge - Math.min(3 * px, gap * 0.085);
-    for (let i = first; i <= last; i++) {
+    const last = Math.floor((length * conversion + 1e-8) / minor);
+    const baseline = -border - Math.min(2 * px, gap * 0.065);
+    const offset = -border - gap * 0.65;
+    for (let i = 0; i <= last; i++) {
       const value = i * minor,
         point = value / conversion;
       const large = value % major === 0;
@@ -59,7 +67,6 @@ export function drawRulers(svg: SVGSVGElement, panel: Design['panel'], view: Box
         }),
       );
       if (!large) continue;
-      const offset = edge - gap * 0.65;
       const rotate = vertical && String(value).length > 2;
       const attrs = vertical
         ? { transform: 'translate(' + offset + ' ' + point + ')' + (rotate ? ' rotate(-90)' : '') }
@@ -70,8 +77,8 @@ export function drawRulers(svg: SVGSVGElement, panel: Design['panel'], view: Box
     }
     layer.append(ticks);
   }
-  // Keep the scale reachable when the edge has panned out of the zoomed view.
-  axis(false, width, view.x, view.width, Math.max(0, view.y + gap));
-  axis(true, depth, view.y, view.height, Math.max(0, view.x + gap));
+  // Let the SVG clip each complete ruler along with its physical edge.
+  axis(false, width);
+  axis(true, depth);
   svg.append(layer);
 }
