@@ -336,7 +336,7 @@ export function createInstallationEditor(
       report = plan ? analyzeInstalledGeometry(base, plan) : null;
       readOnly = !!doc.measurements.service;
       info.textContent = readOnly
-        ? 'This installation is linked to service measurements. Inspect each item here. Editing is locked.'
+        ? 'To revise hardware, use Clear lid measurements under Lid travel and service. This removes motion and assignments. Undo restores them.'
         : 'Measure layers and clamps first. To edit them later, remove installation items and clear the gap. Use the same datum throughout — ' +
           doc.datumLabel +
           '.';

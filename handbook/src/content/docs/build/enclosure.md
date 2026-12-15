@@ -21,7 +21,7 @@ Record the actual installed height and location of each rigid part, not just its
 
 Record rigid contact faces and their shared footprint. A compressible or removable pad has separate thickness and removal/compression evidence; do not use it as a rigid placement datum. A USB connector, latch or trim is not automatically a structural support. Measured matching faces do not establish load capacity or retention strength.
 
-In **Panel → Plan enclosure**, record [full panel layers](../../studio/saving-and-exporting/#add-panel-layers) and mounting contacts first. Then [enter the hardware, clearances and supports](../../studio/saving-and-exporting/#check-installed-hardware-and-supports). Compare the shaded and dotted outlines with the measurements on your own assembly. Hinge motion and removal paths still need a separate check before fabrication.
+In **Panel → Plan enclosure**, choose service access and preview the case and panel placement. Record [full panel layers](../../studio/saving-and-exporting/#add-panel-layers) and mounting contacts first. Then [enter the hardware, clearances and supports](../../studio/saving-and-exporting/#check-installed-hardware-and-supports). Compare the shaded and dotted outlines with the measurements on your own assembly. Hinge motion and removal paths still need a separate check before fabrication.
 
 ## Check the whole opening path
 
@@ -33,7 +33,13 @@ Imagine an 8-inch lid, 0.5 inch thick, with the pivot at its rear top edge. A sm
 - **Opening.** Measure the pivot, opening stop and space for the moving hardware. Check cable slack, bend radius and strain relief through the whole motion. Record which connections must be disconnected first.
 - **Open.** Check how the top stays open, where fingers could get pinched and whether tools can reach the parts you need to service. For a removable top, check the entire lift and removal path.
 
-The planner currently records the access method. The opening checks shown here are still under development. Confirm the motion on the actual assembly, including the mechanism that holds the lid open.
+[Preview lid travel in 3D](../../studio/saving-and-exporting/#preview-lid-travel-in-3d) to inspect the measured path. Confirm the motion on the actual assembly, including the mechanism that holds the lid open.
+
+### Check a removable top
+
+![A diagonal lift carries an attached part through a fixed stop halfway between its starting and ending positions](../../../assets/diagrams/enclosure-removal.svg)
+
+For the example above, enter **0 in** for X, **3 in** for Y and **2 in** for Z. Halfway through the movement the attached part has moved 1.5 inches toward the player and 1 inch up. It crosses the fixed stop even though both ends of the path are clear. A lift followed by a separate slide needs a separate review of each movement. The planner checks one straight path.
 
 ## Construction sequence
 

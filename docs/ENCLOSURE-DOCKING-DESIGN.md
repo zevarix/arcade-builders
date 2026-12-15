@@ -56,7 +56,7 @@ Z = zRear - y*sin(theta) - d*cos(theta)
 
 Use finite values, reject degenerate slopes and unsupported pose axes. X/Y of holes, layer boundaries and offsets remain in the panel frame. Do not use the case depth as the sloped panel depth or subtract thickness vertically on a slope. At D=12 in and h=1 in (illustrative), run=sqrt(143)≈11.95826 in, not 12. A level panel is the identity transform with its translation. Measure front/rear at explicit stations, not from an unlabeled nominal case height. Check panel projections against the case envelope, declared supports and planned overhangs. A body with an incompatible mounting plane produces a conflict/unknown, not a corrected panel. First-phase previews include top, front, side section and underside; the planned 3D viewer will reuse the validated assembly geometry.
 
-After E2 and before docking, build rotation and hinged-lid controls directly into the planner’s 3D view. Drive the lid and its attached components from the same measured hinge axis and angle range used by the service checks. Keep the case stationary during lid motion. Where the axis, sweep or geometry is unknown, identify what is missing and keep unsupported motion unavailable. Keep the reference views available alongside 3D and when 3D rendering is unavailable. An animation cannot establish clearance or physical fit.
+The enclosure planner uses an orthographic SVG projection of measured 3D vertices. Camera rotation and lid position are transient. The unplaced panel can rotate alone in panel coordinates. It has no assumed assembly placement. Drive the lid and its attached components from the same measured hinge axis and angle range used by the service checks. Keep the case stationary during lid motion. Where the axis, sweep or geometry is unknown, identify what is missing and keep unsupported motion unavailable. Keep the reference views available alongside 3D and when 3D rendering is unavailable. An animation cannot establish clearance or physical fit.
 
 ## 4. Physical layers and local mounting thickness
 
@@ -172,7 +172,7 @@ Check closed interference and opening/service states separately. When hinge evid
 
 Use hard contact/support footprints and named locating faces (bottom, side/rear as chosen); record load-bearing versus non-load-bearing contacts. Compressible comfort pads, USB plugs and trim are **not** structural supports by assumption. Pads may have removal state and unknown compression; do not derive rigid alignment from compressed height. Mechanical retention is a separate documented interface and release path, not proof of latch strength. Require actual measured protrusions and strain relief, including cable disconnected/connected state; do not simulate a connector as an automatic locating pin or promise blind USB mating.
 
-#### Internal service-access calculation
+#### Service access and motion preview
 
 The service plan reuses the validated installed plan. Each volume has one explicit assignment. The moving group contains the original uncut slab, attached parts, moving leaves, moving latch hardware and any clearance regions that move with them. The fixed group includes measured obstructions, fixed leaves, fixed latch hardware and stationary clearance regions. Both latch orientations are supported. Represent fasteners and any additional layers or trim with their own measured envelopes. Supply cabinet obstructions explicitly even when the cabinet provides the body. Source keep-outs, unmeasured controls and the exterior case box never become solids automatically.
 
@@ -182,7 +182,7 @@ Compare the closed, requested open and full travel states separately. Transform 
 
 Use assembly-frame release space against occupied bounds while closed and service space against occupied bounds while open. Only explicitly selected load-bearing hard contacts supply closed support evidence. Latch engagement, hold-open strategy and pinch review are recorded separately. Connected wiring compares measured available and required slack, routed and minimum bend radii and strain relief. These checks rely on supplied worst-case measurements throughout travel. They do not simulate a cable or prove an unobstructed route. Record cable clearance volumes separately. Disconnection removes the connected-wire check only.
 
-All geometry examples are original analytic fixtures. The handbook side view uses the same 8 by 0.5 inch section and 0.2 inch square obstruction as the fixed-deck regression. No physical hardware profile, complete assembly verdict, editor change, file migration or fastening pattern is implied.
+All geometry examples are original analytic fixtures. The handbook side view uses the same 8 by 0.5 inch section and 0.2 inch square obstruction as the fixed-deck regression. The planner reuses the service calculation’s validated motion and moving IDs. The camera fits the measured sweep once per viewing angle. Opening the lid leaves the case and fixed obstacles in place. The view can highlight a potentially interfering pair within the least-separated interval. The four closed projections remain available. Extra layers, case obstructions and moving components require explicit volumes for the comparison. No physical hardware profile, complete assembly verdict, file migration or fastening pattern is implied.
 
 ### Dimensional uncertainty
 

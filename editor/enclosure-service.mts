@@ -127,6 +127,20 @@ function cableOf(raw: unknown): Cable {
     strainRelief: choice(r['strainRelief'], answers),
   };
 }
+export function bindingRoles(doc: EnclosureDocument, volume: Volume): Role[] {
+  if (volume.purpose === 'required-empty')
+    return zones.filter(
+      (role) => volume.role === 'service' || (role !== 'release' && role !== 'service'),
+    );
+  const options: Role[] = volume.role === 'fixed-obstruction' ? [...fixed] : [...moving, ...fixed];
+  return options.filter(
+    (role) =>
+      doc.accessStrategy === 'hinged-top' || (role !== 'moving-leaf' && role !== 'fixed-leaf'),
+  );
+}
+export function canSupportLid(s: InstalledPlan['supports'][number]): boolean {
+  return s.kind === 'hard-contact' && (s.state !== 'measured' || s.role === 'load-bearing');
+}
 export function validateServicePlan(doc: EnclosureDocument, raw: unknown): ServicePlan {
   const r = record(raw, [
     'installation',
@@ -147,25 +161,12 @@ export function validateServicePlan(doc: EnclosureDocument, raw: unknown): Servi
     const volume = unbound.get(id);
     if (!volume) return invalid();
     unbound.delete(id);
-    const role =
-      volume.purpose === 'occupied'
-        ? choice(entry['role'], [...moving, ...fixed] as const)
-        : choice(entry['role'], zones);
-    if ((role === 'release' || role === 'service') && volume.role !== 'service') return invalid();
-    if (volume.role === 'fixed-obstruction' && !fixed.some((f) => f === role)) return invalid();
-    if ((role === 'moving-leaf' || role === 'fixed-leaf') && doc.accessStrategy !== 'hinged-top')
-      return invalid();
+    const role = choice(entry['role'], bindingRoles(doc, volume));
     return { id, role };
   });
   if (unbound.size) return invalid();
   // Feet or locating faces elsewhere on the enclosure say nothing about lid support.
-  const eligible = new Set(
-    installation.supports
-      .filter(
-        (s) => s.kind === 'hard-contact' && (s.state !== 'measured' || s.role === 'load-bearing'),
-      )
-      .map((s) => s.id),
-  );
+  const eligible = new Set(installation.supports.filter(canSupportLid).map((s) => s.id));
   const closedSupportIds = list(r['closedSupportIds'], eligible.size).map((id) => {
     if (typeof id !== 'string' || !eligible.delete(id)) return invalid();
     return id;
@@ -200,7 +201,7 @@ interface SweepCheck extends Pair {
   // Fractions of the requested motion. This interval bounds the least separated pair.
   interval: [number, number] | null;
 }
-function positioned(p: Point3, m: Motion, t: number): Point3 {
+export function positioned(p: Point3, m: Motion, t: number): Point3 {
   if (m.kind === 'translation') return { x: p.x + t * m.dx, y: p.y + t * m.dy, z: p.z + t * m.dz };
   const a = (t * m.openDegrees * Math.PI) / 180;
   const y = p.y - m.pivotY,
@@ -438,6 +439,7 @@ export function analyzeServiceAccess(doc: EnclosureDocument, raw: unknown) {
     units: 'in' as const,
     qualification: 'not-qualified' as const,
     plan,
+    effective,
     paths,
     closed,
     opened,
@@ -447,3 +449,5 @@ export function analyzeServiceAccess(doc: EnclosureDocument, raw: unknown) {
     checks,
   };
 }
+
+export type ServiceReport = ReturnType<typeof analyzeServiceAccess>;

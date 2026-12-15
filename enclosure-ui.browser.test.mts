@@ -1069,3 +1069,187 @@ void test('installation projects panel parts only with a measured pose and prese
     await page.close();
   }
 });
+
+async function servicePreview(page: Page, message = 'Lid preview updated') {
+  await field(page, 'preview').click();
+  await readyStatus(page, message);
+}
+void test('lid travel catches a mid-swing conflict, moves only assigned parts and saves measurements', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1320, height: 930 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  page.on('dialog', (d) => d.accept());
+  const f = (id: string) => field(page, id);
+  const s = (id: string) => f('service-' + id);
+  const v = (id: string) => f('install-' + id);
+  const points = async (id: string) =>
+    page
+      .locator('[data-lid-solid="' + id + '"]')
+      .first()
+      .getAttribute('d');
+  try {
+    await page.goto(origin);
+    await open(page);
+    await f('access').selectOption('hinged-top');
+    await dimensions(page);
+    await servicePreview(page, 'Measurement preview updated');
+    const base = await download(page);
+    for (const [name, role, x, y, z] of [
+      ['Cabinet lip', 'fixed-obstruction', 4, 9, 11.75],
+      ['Latch', 'installed-part', 8, 8, 2],
+    ] as const) {
+      await v('item').selectOption('+volume');
+      await v('name').fill(name);
+      await v('role').selectOption(role);
+      await v('state').selectOption('measured');
+      await v('location').selectOption('unrestricted');
+      for (const [k, n] of Object.entries({ x, y, z, width: 0.2, depth: 0.2, height: 0.2 }))
+        await v(k).fill(String(n));
+      await v('allowance').fill('0');
+      await servicePreview(page, 'Installation preview updated');
+    }
+    const recorded = await download(page);
+    const [fixed, attached] = required(recorded.measurements.installation).volumes;
+    assert.ok(fixed && attached);
+    await s('motion').selectOption('continuous');
+    await s('pivotY').fill('1');
+    await s('pivotZ').fill('3.75');
+    await s('openDegrees').fill('90');
+    assert.ok(await f('save').isDisabled());
+    await servicePreview(page, 'Assign');
+    assert.equal(await s('role-0').locator('option[value="attached"]').count(), 0);
+    await s('role-0').selectOption('fixed');
+    await s('role-1').selectOption('moving-latch');
+    await servicePreview(page);
+    assert.ok(await f('lid-position').isDisabled());
+    assert.match(await s('checks').innerText(), /stop/i);
+    await s('stopDegrees').fill('80');
+    await servicePreview(page);
+    assert.match(await s('checks').innerText(), /Travel.*Conflict/);
+    assert.ok(await f('lid-position').isDisabled());
+    await s('stopDegrees').fill('90');
+    await s('holdOpen').selectOption('stay');
+    await s('cable').selectOption('connected');
+    await s('availableSlack').fill('1');
+    await s('requiredSlack').fill('2');
+    await servicePreview(page);
+    assert.match(await s('checks').innerText(), /Cable.*Conflict/);
+    assert.match(await s('closed').innerText(), /0 conflicts/);
+    assert.match(await s('opened').innerText(), /0 conflicts/);
+    assert.match(await s('sweep').innerText(), /1 conflict/);
+    assert.match(await s('pairs').innerText(), /Panel.*Cabinet lip.*°/);
+    const panel = await points('@panel'),
+      lip = await points(fixed.id),
+      latch = await points(attached.id);
+    assert.ok(panel && lip && latch);
+    const original = await download(page);
+    await s('pairs').getByRole('button', { name: 'Inspect motion' }).click();
+    const inspected = Number(await f('lid-position').inputValue());
+    assert.ok(inspected > 40 && inspected < 65);
+    assert.equal(await page.locator('[data-lid-highlight]').count(), 12);
+    assert.equal(await points(fixed.id), lip);
+    assert.deepEqual(original.source, base.source);
+    assert.deepEqual(original.measurements.installation, recorded.measurements.installation);
+    await f('lid-open').click();
+    assert.match(await f('lid-readout').innerText(), /90°/);
+    assert.equal(await page.locator('[data-lid-highlight]').count(), 0);
+    assert.equal(await points(fixed.id), lip);
+    assert.notEqual(await points('@panel'), panel);
+    assert.notEqual(await points(attached.id), latch);
+    await f('lid-close').click();
+    assert.equal(await points('@panel'), panel);
+    await f('lid-position').fill('50');
+    assert.match(await f('lid-readout').innerText(), /45°/);
+    assert.equal(await points(fixed.id), lip);
+    assert.deepEqual(await download(page), original);
+    await checkAccessibility(page, 'hinge travel review');
+    await f('save').click();
+    await readyStatus(page, 'Saved enclosure on this device');
+    await page.reload();
+    await open(page);
+    assert.deepEqual(await download(page), original);
+    assert.ok(await v('allowance').isDisabled());
+    await s('clear').click();
+    await readyStatus(page, 'Lid measurements cleared');
+    assert.deepEqual(await download(page), recorded);
+    await f('undo').click();
+    assert.deepEqual(await download(page), original);
+  } finally {
+    await context.close();
+  }
+});
+
+void test('lid preview rotates on a narrow screen and a removable top translates in millimeters', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 360, height: 812 },
+    hasTouch: true,
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  const f = (id: string) => field(page, id);
+  const s = (id: string) => f('service-' + id);
+  try {
+    await page.goto(origin);
+    await page.locator('#units').selectOption('mm');
+    await open(page);
+    const slab = page.locator('[data-lid-solid="@panel"]').first();
+    const initial = await slab.getAttribute('d');
+    await f('lid-orbit').press('ArrowRight');
+    assert.notEqual(await slab.getAttribute('d'), initial);
+    await f('lid-reset').click();
+    assert.equal(await slab.getAttribute('d'), initial);
+    assert.ok(await f('lid-position').isDisabled());
+    await f('access').selectOption('removable-top');
+    await dimensions(page, true);
+    await servicePreview(page, 'Measurement preview updated');
+    await s('motion').selectOption('translation');
+    await s('dx').fill('0');
+    await s('dy').fill('0');
+    await s('dz').fill('0');
+    await servicePreview(page, 'nonzero');
+    await s('dz').fill('50.8');
+    await s('cable').selectOption('connected');
+    for (const [k, n] of Object.entries({
+      availableSlack: 70,
+      requiredSlack: 60,
+      minimumBend: 12,
+      routedBend: 15,
+    }))
+      await s(k).fill(String(n));
+    await s('strainRelief').selectOption('yes');
+    await servicePreview(page);
+    const saved = await download(page);
+    assert.deepEqual(saved.measurements.service?.motion, {
+      kind: 'translation',
+      dx: 0,
+      dy: 0,
+      dz: 2,
+    });
+    assert.match(await s('checks').innerText(), /Cable.*Meets/);
+    assert.match(await s('sweep').innerText(), /Unknown/);
+    const closed = await slab.getAttribute('d');
+    await f('lid-open').click();
+    assert.notEqual(await slab.getAttribute('d'), closed);
+    assert.match(await f('lid-readout').innerText(), /50.8 mm/);
+    assert.ok(
+      await f('planner')
+        .locator('.enclosure-scroll')
+        .evaluate((e) => e.scrollWidth <= e.clientWidth + 1),
+    );
+    await checkAccessibility(page, 'removable top on a phone');
+    await s('routedBend').fill('2');
+    await f('revert').click();
+    assert.deepEqual(await download(page), saved);
+    await s('routedBend').fill('2');
+    await servicePreview(page);
+    assert.match(await s('checks').innerText(), /Cable.*Conflict/);
+    await f('undo').click();
+    assert.deepEqual(await download(page), saved);
+  } finally {
+    await context.close();
+  }
+});

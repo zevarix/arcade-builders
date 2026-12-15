@@ -1019,6 +1019,81 @@ footer p {
   width: 100%;
   min-width: 0;
 }
+.lid-view {
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+#enclosure-planner .lid-view h2 {
+  margin: 0;
+}
+.lid-view svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 310px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.lid-view svg:active {
+  cursor: grabbing;
+}
+.lid-view path {
+  stroke: var(--ink);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+  fill: var(--card);
+}
+.lid-view [data-kind='case'] {
+  fill: var(--ink);
+  fill-opacity: 0.06;
+  stroke: var(--ink-2);
+}
+.lid-view [data-kind='panel'][data-face='side'] {
+  fill: color-mix(in srgb, var(--ink) 22%, var(--card));
+}
+.lid-view [data-kind='occupied'] {
+  fill: color-mix(in srgb, var(--ink) 46%, var(--card));
+}
+.lid-view [data-kind='required-empty'] {
+  fill: none;
+  stroke-dasharray: 3 4;
+}
+.lid-view .lid-ring {
+  fill: var(--panel);
+}
+.lid-view .fields input[type='range'] {
+  min-width: 0;
+  padding: 0;
+  min-height: 32px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+.lid-view .lid-highlight {
+  fill: none;
+  stroke: var(--ink);
+  stroke-dasharray: 4 3;
+  stroke-width: 2;
+  pointer-events: none;
+}
+.lid-view .lid-selection {
+  font-weight: 600;
+  color: var(--ink);
+}
+.lid-view strong {
+  font-size: 13px;
+}
+.enclosure-stack .fields .lid-contact {
+  display: flex;
+  align-items: center;
+}
+.fields .lid-contact input {
+  width: auto;
+}
+.enclosure-stack .lid-conflict {
+  color: var(--ink);
+  font-weight: 600;
+}
 .enclosure-views {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
