@@ -21,7 +21,7 @@ Record the actual installed height and location of each rigid part, not just its
 
 Record rigid contact faces and their shared footprint. A compressible or removable pad has separate thickness and removal/compression evidence; do not use it as a rigid placement datum. A USB connector, latch or trim is not automatically a structural support. Measured matching faces do not establish load capacity or retention strength.
 
-The enclosure planner shows measured reference outlines and can total [full panel layers](../../studio/saving-and-exporting/#add-panel-layers) directly in the planner. The editor still lacks controls for installed volumes, support contacts and hinge motion. Verify the actual components and access paths before fabrication.
+In **Panel → Plan enclosure**, record [full panel layers](../../studio/saving-and-exporting/#add-panel-layers) and mounting contacts first. Then [enter the hardware, clearances and supports](../../studio/saving-and-exporting/#check-installed-hardware-and-supports). Compare the shaded and dotted outlines with the measurements on your own assembly. Hinge motion and removal paths still need a separate check before fabrication.
 
 ## Check the whole opening path
 

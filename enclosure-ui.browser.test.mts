@@ -849,3 +849,223 @@ void test('bare slab confirmation, millimeter contacts, and a control without a 
     await context.close();
   }
 });
+
+void test('installation previews hardware, connector space and explicit separation in one enclosure', async () => {
+  const page = await browser.newPage({
+    acceptDownloads: true,
+    viewport: { width: 1280, height: 940 },
+  });
+  page.setDefaultTimeout(6000);
+  const f = (id: string) => field(page, 'install-' + id);
+  async function preview() {
+    await field(page, 'preview').click();
+    await readyStatus(page, 'Installation preview updated');
+  }
+  try {
+    await page.goto(origin);
+    await open(page);
+    await dimensions(page);
+    await field(page, 'preview').click();
+    await readyStatus(page, 'Measurement preview updated');
+    await field(page, 'interior-kind').selectOption('measured');
+    for (const [key, n] of Object.entries({
+      interiorX: 0.5,
+      interiorY: 0.5,
+      interiorZ: 0.5,
+      interiorWidth: 19,
+      interiorDepth: 13,
+      interiorHeight: 2.5,
+    }))
+      await field(page, key).fill(String(n));
+    await field(page, 'preview').click();
+    await readyStatus(page, 'Measurement preview updated');
+    const base = await download(page);
+    for (const [role, name, x] of [
+      ['installed-part', 'Encoder', 1],
+      ['connector-access', 'USB access', 2.5],
+      ['cable-bend', 'Cable bend', 2.5],
+    ] as const) {
+      await f('item').selectOption('+volume');
+      await f('name').fill(name);
+      await f('role').selectOption(role);
+      await f('state').selectOption('measured');
+      for (const [key, n] of Object.entries({ x, y: 1, z: 1, width: 1, depth: 1, height: 1 }))
+        await f(key).fill(String(n));
+      assert.ok(await f('item').isDisabled());
+      assert.ok(await field(page, 'save').isDisabled());
+      await preview();
+    }
+    assert.match(await f('detail').innerText(), /Unknown.*Encoder.*X gap 0.5 in/);
+    await f('allowance').fill('0.25');
+    await preview();
+    assert.match(await f('detail').innerText(), /Interior · Meets/);
+    assert.match(await f('detail').innerText(), /Meets.*Encoder/);
+    await f('allowance').fill('0.6');
+    await preview();
+    assert.match(await f('detail').innerText(), /Interior · Conflict/);
+    assert.match(await f('detail').innerText(), /Conflict.*Encoder.*X gap 0.5 in/);
+    await field(page, 'undo').click();
+    assert.match(await f('summary').innerText(), /2 pairs/);
+    assert.equal(await page.locator('[data-installed="occupied"]').count(), 4);
+    assert.equal(await page.locator('[data-installed="required-empty"]').count(), 8);
+    const before = await download(page);
+    assert.deepEqual(before.source, base.source);
+    assert.equal(before.measurements.installation?.volumes[1]?.purpose, 'required-empty');
+    await f('x').fill('1.875');
+    await preview();
+    assert.match(await f('detail').innerText(), /Conflict.*Encoder.*X gap -0.125 in/);
+    await field(page, 'undo').click();
+    assert.deepEqual(await download(page), before);
+    await f('x').fill('2');
+    await f('allowance').fill('0');
+    await preview();
+    assert.match(await f('detail').innerText(), /X gap 0 in.*touch/);
+    await f('x').fill('');
+    await field(page, 'revert').click();
+    assert.equal(await f('x').inputValue(), '2');
+    await f('remove').click();
+    await readyStatus(page, 'Installation item removed');
+    assert.equal((await download(page)).measurements.installation?.volumes.length, 2);
+    await field(page, 'undo').click();
+    const saved = await download(page);
+    await field(page, 'save').click();
+    await readyStatus(page, 'Saved enclosure on this device');
+    await page.reload();
+    await open(page);
+    assert.deepEqual(await download(page), saved);
+  } finally {
+    await page.close();
+  }
+});
+
+void test('installation compares rigid locator faces and keeps pads separate on a phone', async () => {
+  const context = await browser.newContext({
+    acceptDownloads: true,
+    hasTouch: true,
+    viewport: { width: 360, height: 800 },
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(6000);
+  const f = (id: string) => field(page, 'install-' + id);
+  async function preview() {
+    await field(page, 'preview').click();
+    await readyStatus(page, 'Installation preview updated');
+  }
+  try {
+    await page.goto(origin);
+    await page.locator('#units').selectOption('mm');
+    await open(page);
+    await f('item').selectOption('+support');
+    await f('name').fill('Side stop');
+    await f('state').selectOption('measured');
+    await f('function').selectOption('locator');
+    await f('axis').selectOption('x');
+    for (const face of ['datum', 'mating']) {
+      for (const [key, n] of Object.entries({ plane: 0, u: 2, v: 3, width: 20, depth: 10 }))
+        await f(face + '-' + key).fill(String(n));
+    }
+    await preview();
+    assert.match(await f('detail').innerText(), /Meets.*200 mm²/);
+    await f('mating-plane').fill('1');
+    await preview();
+    assert.match(await f('detail').innerText(), /Conflict.*1 mm/);
+    await checkAccessibility(page, 'installation contact measurements');
+    await f('item').selectOption('+support');
+    await f('name').fill('Feet');
+    await f('kind').selectOption('pad');
+    await f('state').selectOption('measured');
+    await f('presence').selectOption('installed');
+    await f('thickness').fill('4');
+    await f('compression').fill('5');
+    await field(page, 'preview').click();
+    await readyStatus(page, 'compression');
+    assert.ok(await field(page, 'save').isDisabled());
+    await f('compression').fill('1');
+    await preview();
+    assert.match(await f('detail').innerText(), /cannot establish a rigid support/);
+    const doc = await download(page);
+    const pad = doc.measurements.installation?.supports[1];
+    assert.ok(pad?.kind === 'pad' && pad.state === 'measured');
+    assert.equal(pad.thickness, 4 / 25.4);
+    assert.equal(pad.compression, 1 / 25.4);
+    assert.equal(
+      await field(page, 'planner').evaluate((e) => e.scrollWidth <= e.clientWidth),
+      true,
+    );
+  } finally {
+    await context.close();
+  }
+});
+
+void test('installation projects panel parts only with a measured pose and preserves service bindings', async () => {
+  const page = await browser.newPage({
+    acceptDownloads: true,
+    viewport: { width: 1200, height: 940 },
+  });
+  page.setDefaultTimeout(8000);
+  page.on('dialog', (dialog) => dialog.accept());
+  const f = (id: string) => field(page, 'install-' + id);
+  async function preview() {
+    await field(page, 'preview').click();
+    await readyStatus(page, 'Installation preview updated');
+  }
+  try {
+    await page.goto(origin);
+    await open(page);
+    for (const positioned of [false, true]) {
+      if (positioned) {
+        await dimensions(page);
+        await field(page, 'zFront').fill('3');
+        await field(page, 'preview').click();
+        await readyStatus(page, 'Measurement preview updated');
+      }
+      await f('item').selectOption('+volume');
+      await f('name').fill('Under-panel body');
+      await preview();
+      assert.match(await f('detail').innerText(), /Unknown/);
+      await f('state').selectOption('absent');
+      await preview();
+      assert.match(await f('detail').innerText(), /explicitly absent/);
+      await f('state').selectOption('measured');
+      await f('frame').selectOption('panel-prism');
+      for (const [key, n] of Object.entries({ x: 1, y: 2, z: 0.75, width: 2, depth: 2, height: 1 }))
+        await f(key).fill(String(n));
+      await preview();
+      assert.equal(await page.locator('[data-installed]').count(), positioned ? 4 : 0);
+      if (!positioned) {
+        assert.match(await f('detail').innerText(), /placement first/);
+        await f('remove').click();
+        await readyStatus(page, 'Installation item removed');
+        assert.equal((await download(page)).measurements.installation, null);
+        assert.ok(await field(page, 'bare').isEnabled());
+      }
+    }
+    const doc = structuredClone(await download(page));
+    const part = required(doc.measurements.installation?.volumes[0]);
+    assert.ok(part.state === 'measured' && part.geometry.kind === 'panel-prism');
+    assert.equal(part.geometry.belowTop, 0.75);
+    assert.match(await f('detail').innerText(), /Assembly bounds/);
+    doc.measurements.service = {
+      bindings: [{ id: part.id, role: 'attached' }],
+      closedSupportIds: [],
+      motion: null,
+      latchEngaged: 'unknown',
+      holdOpen: 'unknown',
+      pinchReview: 'unknown',
+      cable: { state: 'unknown' },
+    };
+    await field(page, 'import').setInputFiles({
+      name: 'bound.enclosure.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(doc)),
+    });
+    await readyStatus(page, 'Imported enclosure preview');
+    await f('item').selectOption(part.id);
+    assert.ok(await f('name').isDisabled());
+    assert.ok(await f('allowance').isDisabled());
+    assert.ok(await f('remove').isHidden());
+    assert.deepEqual(await download(page), doc);
+  } finally {
+    await page.close();
+  }
+});

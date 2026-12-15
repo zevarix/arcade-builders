@@ -1,3 +1,5 @@
+import { installationOutlines } from './enclosure-installation-report.mjs';
+import type { InstalledReport } from './enclosure-installed.mjs';
 import type { EnclosureGeometry, OrthographicView, Point2 } from './enclosure-geometry.mjs';
 import type { EnclosureDocument } from './enclosure-model.mjs';
 import { el } from './dom.mjs';
@@ -25,13 +27,19 @@ export function createEnclosurePreview() {
     root.append(figure);
     return { key, svg };
   });
-  function draw(svg: SVGSVGElement, view: OrthographicView): void {
+  function draw(
+    svg: SVGSVGElement,
+    view: OrthographicView,
+    volumes: InstalledReport['volumes'],
+  ): void {
     svg.replaceChildren();
     const project = (p: Point2): Point2 => ({
       x: p.x,
       y: view.verticalPositive === 'up' ? -p.y : p.y,
     });
+    const boxes = installationOutlines(view, volumes);
     const all = [
+      ...boxes.flatMap((b) => b.points),
       ...view.bodyOutline,
       ...view.interiorOutline,
       ...view.panelOutline,
@@ -80,6 +88,24 @@ export function createEnclosurePreview() {
     outline('interior', view.interiorOutline, 'none', '3 4');
     outline('panel', view.panelOutline, 'none', '7 3');
     outline('face', view.panelFaceOutline, 'none');
+    for (const { purpose, label, points } of boxes) {
+      const solid = purpose === 'occupied';
+      const box = el('polygon', {
+        'data-installed': purpose,
+        points: points
+          .map(project)
+          .map((p) => p.x + ',' + p.y)
+          .join(' '),
+        fill: solid ? 'var(--ink)' : 'none',
+        'fill-opacity': 0.2,
+        stroke: 'var(--ink)',
+        'stroke-width': 2,
+        'vector-effect': 'non-scaling-stroke',
+        ...(solid ? {} : { 'stroke-dasharray': '1 3', 'stroke-linecap': 'round' }),
+      });
+      box.append(el('title', {}, (solid ? 'Occupied · ' : 'Keep clear · ') + label));
+      svg.append(box);
+    }
     for (const c of view.controlCenters) {
       const p = project(c.position),
         radius = span * 0.018;
@@ -108,8 +134,8 @@ export function createEnclosurePreview() {
   }
   return {
     root,
-    render(geometry: EnclosureGeometry) {
-      for (const { key, svg } of drawings) draw(svg, geometry.views[key]);
+    render(geometry: EnclosureGeometry, volumes: InstalledReport['volumes']) {
+      for (const { key, svg } of drawings) draw(svg, geometry.views[key], volumes);
     },
   };
 }

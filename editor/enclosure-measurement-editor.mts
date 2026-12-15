@@ -218,7 +218,7 @@ export function createLayerEditor(unit: 'mm' | 'in', changed: () => void) {
         (installation ? 'Recorded' : 'Unknown') +
         '  /  Service · ' +
         (service ? 'Recorded' : 'Unknown') +
-        '. The outlines show the original slab only.';
+        '. Panel outlines use the original slab thickness.';
       for (const side of ['above', 'below'] as const) {
         for (const layer of layers?.[side] ?? []) {
           if (editable) append(side, layer);
