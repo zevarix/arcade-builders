@@ -56,14 +56,14 @@ export function drawRulers(
         point = value / conversion;
       const large = value % major === 0;
       const size = Math.min(11 * px, gap * 0.22) * (large ? 1 : 0.5);
+      // Center a one-pixel tick on its coordinate with an exact end at the baseline.
       ticks.append(
-        el('path', {
-          d: vertical
-            ? 'M' + baseline + ' ' + point + 'h-' + size
-            : 'M' + point + ' ' + baseline + 'v-' + size,
-          stroke: 'var(--ink-3)',
-          'stroke-width': 1,
-          'vector-effect': 'non-scaling-stroke',
+        el('rect', {
+          x: vertical ? baseline - size : point - px / 2,
+          y: vertical ? point - px / 2 : baseline - size,
+          width: vertical ? size : px,
+          height: vertical ? px : size,
+          fill: 'var(--ink-3)',
         }),
       );
       if (!large) continue;
