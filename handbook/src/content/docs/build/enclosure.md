@@ -23,6 +23,18 @@ Record rigid contact faces and their shared footprint. A compressible or removab
 
 The current enclosure planner shows measured reference outlines. Installed-volume and hard-contact calculations are being developed internally; these new measurement fields, persistence, and hinge motion checks are not yet available in the editor. Verify the actual components and access paths before fabrication.
 
+## Check the whole opening path
+
+![An eight-inch hinged lid clears a cabinet lip at 0 and 90 degrees but strikes it near 45 degrees](../../../assets/diagrams/enclosure-service-sweep.svg)
+
+Imagine an 8-inch lid, 0.5 inch thick, with the pivot at its rear top edge. A small cabinet lip begins 5.4 inches toward the player and 5.4 inches above that pivot. The lid clears the lip both closed and upright. At 45 degrees the lip sits in the lid’s path. Include any joystick bodies, buttons, fasteners and latch hardware that travel with the panel. On a built-in deck, include the cabinet overhangs that stay in place.
+
+- **Closed.** Identify the rigid faces that support the lid. Record which side carries the latch and which carries its keeper. Check that the latch engages and you can reach the release with the lid down.
+- **Opening.** Measure the pivot, opening stop and space for the moving hardware. Check cable slack, bend radius and strain relief through the whole motion. Record which connections must be disconnected first.
+- **Open.** Check how the top stays open, where fingers could get pinched and whether tools can reach the parts you need to service. For a removable top, check the entire lift and removal path.
+
+The planner currently records the access method. The opening checks shown here are still under development. Confirm the motion on the actual assembly, including the mechanism that holds the lid open.
+
 ## Construction sequence
 
 1. Establish a reference edge and mark the inside and outside faces.
