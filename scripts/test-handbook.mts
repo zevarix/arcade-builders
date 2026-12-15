@@ -178,6 +178,14 @@ void test('combined Pages build has working handbook navigation, local assets an
       if (r.url().startsWith(origin) && r.status() >= 400)
         badAssets.push(r.url() + ' ' + r.status());
     });
+    await page.goto(origin + mount + '/?workspace=desktop');
+    await page.locator('#desk').waitFor();
+    await page.locator('#d-guides').click();
+    assert.ok(await page.locator('[data-axis="x"]').isVisible());
+    assert.equal(
+      await page.locator('#desk').evaluate((node) => getComputedStyle(node).display),
+      'grid',
+    );
     await page.goto(origin + mount + '/');
     await page.locator('.component').first().waitFor();
     assert.equal(await page.title(), 'Arcade Builders — Arcade Stick Layout Designer');

@@ -5971,3 +5971,164 @@ void test('CAD DXF review previews exact contours by depth and downloads a separ
     await context.close();
   }
 });
+
+async function desktopPage(width = 1440) {
+  const context = await browser.newContext({
+    viewport: { width, height: 900 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(5000);
+  await page.goto(url);
+  await page.getByRole('link', { name: 'Desktop workspace' }).click();
+  await page.locator('#desk').waitFor();
+  return page;
+}
+void test('desktop workspace keeps the loaded panel, ruler order, measured edits and exports', async () => {
+  const page = await desktopPage();
+  try {
+    const data = await readFile('examples/ps5-two-player.json', 'utf8');
+    const example = parseDesign(data);
+    await page.locator('#file').setInputFiles('examples/ps5-two-player.json');
+    await page.locator('[data-id="p1-square"]').waitFor();
+    const saved = () => page.evaluate(() => localStorage.getItem('arcade-planner/design-v7'));
+    const original = await saved();
+    assert.deepEqual(parseDesign(required(original)), example);
+    await page.click('#d-guides');
+    async function checkDimensions(width: string, depth: string) {
+      const ruler = page.locator('[data-viewport-guides]');
+      const top = required(await ruler.locator('[data-axis=x] text').first().boundingBox());
+      const left = required(await ruler.locator('[data-axis=y] text').first().boundingBox());
+      const w = required(
+        await page.locator('#layout').getByText(width, { exact: true }).boundingBox(),
+      );
+      const h = required(
+        await page.locator('#layout').getByText(depth, { exact: true }).boundingBox(),
+      );
+      const panel = required(await page.locator('[data-panel-edge]').boundingBox());
+      assert.ok(w.y + w.height <= top.y && top.y + top.height <= panel.y);
+      assert.ok(h.x + h.width <= left.x && left.x + left.width <= panel.x);
+    }
+    await checkDimensions('35 in', '11 in');
+    await page.selectOption('#units', 'mm');
+    await checkDimensions('889 mm', '279.4 mm');
+    await page.click('#d-measure');
+    for (const id of ['p1-stick', 'p2-stick']) await page.locator('[data-id="' + id + '"]').click();
+    assert.match(await page.innerText('#readout'), /444\.5 mm/);
+    await page.keyboard.press('Escape');
+    await page.click('#zoom-in');
+    await page.click('#fit-view');
+    await page.selectOption('#units', 'in');
+    await page.setViewportSize({ width: 1080, height: 768 });
+    await checkDimensions('35 in', '11 in');
+    assert.equal(await saved(), original);
+    await page.click('#tab-panel');
+    await page.locator('[data-id="p1-square"]').click();
+    assert.equal(await page.locator('#tab-selected').getAttribute('aria-selected'), 'true');
+    await change(page, 'part-x', 10.1);
+    assert.equal(component(parseDesign(required(await saved())), 'p1-square').x, 10.1);
+    await page.click('#undo');
+    assert.equal(await saved(), original);
+    await page.click('#menu-File');
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.locator('#flyout').getByText('Save JSON').click(),
+    ]);
+    assert.deepEqual(parseDesign(await readFile(await download.path(), 'utf8')), example);
+    await page.reload();
+    await page.locator('#desk').waitFor();
+    assert.equal(await page.locator('#layout .component').count(), 32);
+    assert.equal(await saved(), original);
+  } finally {
+    await page.context().close();
+  }
+});
+void test('desktop workspace supports keyboard menus, narrow screens and fixed brand contrast', async () => {
+  const page = await desktopPage(390);
+  try {
+    const logo = page.locator('.topline img');
+    assert.ok(await logo.isVisible());
+    const bar = page.locator('.topline');
+    const color = () => bar.evaluate((e) => getComputedStyle(e).backgroundColor);
+    const dark = await color();
+    await page.click('#d-mode');
+    assert.equal(await color(), dark);
+    const github = page.locator('#github-link');
+    assert.equal(await github.getAttribute('href'), 'https://github.com/zevarix/arcade-builders');
+    assert.equal(await github.getAttribute('target'), '_blank');
+    assert.ok(await github.isVisible());
+    await page.focus('#menu-Help');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    assert.equal(
+      await page.locator('.about-header').evaluate((e) => getComputedStyle(e).backgroundColor),
+      dark,
+    );
+    await page.keyboard.press('Escape');
+    await page.click('#tab-panel');
+    await page.keyboard.press('ArrowRight');
+    assert.ok(await page.locator('#part-list').isVisible());
+    await page.click('#d-inspector');
+    assert.ok(await page.locator('#dock').isHidden());
+    await page.click('#d-inspector');
+    assert.ok(
+      await page.evaluate(
+        () =>
+          document.body.scrollWidth === innerWidth && document.body.scrollHeight === innerHeight,
+      ),
+    );
+    await checkAccessibility(page, 'Desktop workspace narrow');
+  } finally {
+    await page.context().close();
+  }
+});
+
+void test('desktop workspace shares drafts with Classic and keeps temporary picks out of saved designs', async () => {
+  const { page, errors } = await open();
+  try {
+    page.setDefaultTimeout(5000);
+    await change(page, 'width', 20);
+    const draft = await stored(page);
+    await page.getByRole('link', { name: 'Desktop workspace' }).click();
+    await page.locator('#desk').waitFor();
+    assert.deepEqual(await stored(page), draft);
+    await page.locator('[data-id="b1"]').click();
+    await page.click('#d-multi');
+    await page.locator('[data-id="b2"]').click();
+    assert.equal(await page.innerText('#picked-count'), '2 selected');
+    assert.equal(await page.locator('#d-group').isEnabled(), true);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#d-select').getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(await stored(page), draft);
+    await page.locator('[data-id="b2"]').click();
+    await change(page, 'part-name', 'Second action');
+    const edited = await stored(page);
+    assert.equal(component(edited, 'b2').label, 'Second action');
+    await page.click('#menu-View');
+    page.once('dialog', (dialog) => void dialog.accept());
+    await page.locator('#flyout').getByText('Classic workspace').click();
+    await page.waitForURL(url + '/');
+    await page.locator('.component').first().waitFor();
+    assert.equal(await page.locator('#desk').count(), 0);
+    assert.deepEqual(await stored(page), edited);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+});
+void test('desktop workspace falls back to the working classic editor when desktop styles fail to load', async () => {
+  const page = await browser.newPage();
+  try {
+    page.setDefaultTimeout(5000);
+    await page.route('**/desktop.css', (route) => route.abort());
+    await page.goto(url + '/?workspace=desktop');
+    await page.locator('.component').first().waitFor();
+    assert.match(await page.innerText('#status'), /Desktop workspace unavailable/);
+    await expandInspector(page);
+    await change(page, 'width', 22);
+    assert.equal((await stored(page)).panel.width, 22);
+  } finally {
+    await page.close();
+  }
+});

@@ -148,7 +148,10 @@ export function drawCanvas(
     drill = $('view').value === 'drill',
     clearance = $('view').value === 'clearance',
     neutral = drill || clearance,
-    pad = Math.max(w, h) * 0.065 + 0.32;
+    compact =
+      document.documentElement.classList.contains('desktop') &&
+      matchMedia('(max-width:780px)').matches,
+    pad = Math.max(w, h) * (compact ? 0.13 : 0.065) + 0.32;
   svg.setAttribute('viewBox', [-pad, -pad, w + pad * 2, h + pad * 2].join(' '));
   svg.setAttribute('role', 'group');
   svg.replaceChildren();
@@ -194,6 +197,7 @@ export function drawCanvas(
       width: w,
       height: h,
       rx: radius,
+      'data-panel-edge': 'true',
       fill: neutral ? '#fff' : tile ? 'url(#panel-art-pattern)' : color,
       stroke: neutral ? '#151515' : trim,
       'stroke-width': 0.09,
@@ -278,13 +282,14 @@ export function drawCanvas(
       }),
     );
   const dim = el('g', {
+    'data-dimensions': 'true',
     fill: 'var(--ink)',
     stroke: 'var(--ink-2)',
     'stroke-width': 0.025,
     'pointer-events': 'none',
   });
-  const offset = pad * 0.44,
-    fs = Math.max(w, h) * 0.026;
+  const offset = pad * 0.5,
+    fs = Math.max(w, h) * (compact ? 0.038 : 0.019);
   dim.append(
     el('path', {
       d:
@@ -655,6 +660,8 @@ export function drawCanvas(
     ' components' +
     (design.groups.length ? ' · ' + design.groups.length + ' groups' : '');
   const warnings = $('warnings');
+  warnings.dataset['layout'] = String(issues.length);
+  warnings.dataset['hardware'] = String(references.length);
   warnings.replaceChildren();
   warnings.classList.toggle(
     'problem',

@@ -14,6 +14,13 @@ export function openShortcutHelp(): void {
     'History shortcuts work in the studio outside form fields and dialogs. Focus a drawing component for movement, duplication, editing and removal.';
   const list = document.createElement('dl');
   for (const [key, action] of [
+    ...(document.documentElement.classList.contains('desktop')
+      ? ([
+          ['V / M', 'Select or measure'],
+          ['Scroll wheel', 'Zoom around the pointer'],
+          ['Ctrl / Cmd + S', 'Save design JSON'],
+        ] as const)
+      : []),
     ['Ctrl / Cmd + Z', 'Undo'],
     ['Ctrl / Cmd + Shift + Z or Ctrl + Y', 'Redo'],
     [

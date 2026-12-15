@@ -7,7 +7,19 @@ sidebar:
 
 The studio is the working surface where you design the controller's top panel. It is not a photo editor: each control has an identity, physical dimensions and measured coordinates.
 
+## Desktop workspace
+
+Choose **Desktop workspace** in the studio navigation to open a full-window view of the same local draft. Save a JSON copy or a project archive with images before switching if the browser reports a storage problem. Switching workspaces reloads the editor and starts a fresh undo history. Use **View → Classic workspace** to return.
+
+- Choose a control on the canvas to show its position, size, colors and hardware in **Selected**. Editing X or Y moves the whole station when the control belongs to a group. **Controls** also lets you find a part by name.
+- Drag the divider or focus it and press the arrow keys to resize the inspector. Double-click to restore its width. On small screens, the inspector moves below the canvas. The toolbar scrolls horizontally.
+- Toggle **Rulers & center guides** to see the scale along the top and left panel edges. Overall width and depth sit outside the ticks. The scale follows the selected units. Zoom for more detail with the wheel or zoom buttons.
+- Press **M** or choose **Measure**, then choose two points. A control snaps the measurement to its center. A third point starts a new measurement. Press **V** or Escape to return to selection. Rulers and measurements stay out of saved designs and exports.
+- **File** contains projects, import, save, share and the enclosure planner. Use **Export** to download drawings or build plans. Open the planning notes in the status bar to read geometry warnings and hardware limitations before drilling.
+
 ## The interface
+
+The classic workspace keeps the original layout.
 
 - The left navigation contains the product identity and appearance settings.
 - The layout area displays the panel and its controls. **Appearance** shows colors; **Hole centers** shows the planned circular openings; **Underside clearance** shows measured rectangular projections, thickness/recess advisories and possible conflicts.
@@ -17,9 +29,9 @@ The studio is the working surface where you design the controller's top panel. I
 
 ## Zoom and pan the workspace
 
-Open **Zoom & pan** in the drawing toolbar to reveal the view controls. Zoom + and Zoom − change the drawing between 100%, 200% and 400% of the fitted view. These percentages describe screen magnification, not actual-size print scale. **Fit view** restores the whole panel and exits Pan mode. Resizing the physical panel fits the new dimensions; reloading starts with the normal fitted view.
+In the classic workspace, open **Zoom & pan** in the drawing toolbar to reveal the view controls. The desktop toolbar shows them directly. Zoom + and Zoom − change the drawing between 100%, 200% and 400% of the fitted view. These percentages describe screen magnification, not actual-size print scale. **Fit view** restores the whole panel and exits Pan mode. Resizing the physical panel fits the new dimensions; reloading starts with the normal fitted view.
 
-At higher zoom, **Pan mode** lets you drag the drawing with a mouse or pen without moving any controls. Touch navigation uses the four Pan direction buttons; swipe-to-pan is not enabled. Leave Pan mode to drag components normally. The four Pan direction buttons also work with touch taps or the keyboard. Ordinary browser scrolling and browser zoom shortcuts are not intercepted. Focusing a component with the keyboard reveals it if it is outside the current view. Temporary selections and named groups use the same measured movement rules at every zoom.
+At higher zoom, **Pan mode** lets you drag the drawing with a mouse or pen without moving any controls. Touch navigation uses the four Pan direction buttons; swipe-to-pan is not enabled. Leave Pan mode to drag components normally. The four Pan direction buttons also work with touch taps or the keyboard. In the desktop workspace the wheel zooms over the drawing. Browser zoom shortcuts remain available. Focusing a component with the keyboard reveals it if it is outside the current view. Temporary selections and named groups use the same measured movement rules at every zoom.
 
 Enable **Rulers & center guides** for top and left coordinate scales in the current units and dashed lines at the physical panel center. Tick spacing adapts to available screen space. These are display-only guides, not automatic alignment or fabrication tolerances. Zoom, pan and guides do not change the saved design, the undo history, snapping, or exported geometry. Actual alignment and distribution commands are separate from view navigation: use **Transform** for a named group or temporary selection (see [groups and layouts](../groups-and-layouts/#rotate-mirror-align-and-distribute)).
 

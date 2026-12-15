@@ -64,7 +64,24 @@ export async function checkAssetBudget(output: string): Promise<void> {
     (await stat(join(output, 'editor/print-dialog.mjs'))).size;
   const transformModel = (await stat(join(output, 'editor/transform-model.mjs'))).size;
   const transformDialog = (await stat(join(output, 'editor/transform-dialog.mjs'))).size;
-  const viewport = (await stat(join(output, 'editor/viewport.mjs'))).size;
+  const viewport =
+    (await stat(join(output, 'editor/viewport.mjs'))).size +
+    (await stat(join(output, 'editor/rulers.mjs'))).size;
+  const desktop = (
+    await Promise.all(
+      [
+        'desktop.css',
+        ...[
+          'desktop',
+          'desktop-layout',
+          'desktop-inspector',
+          'desktop-measure',
+          'desktop-menu',
+          'desktop-dom',
+        ].map((name) => 'editor/' + name + '.mjs'),
+      ].map(async (path) => (await stat(join(output, path))).size),
+    )
+  ).reduce((total, size) => total + size, 0);
   const selectionGroup = (await stat(join(output, 'editor/selection-group-dialog.mjs'))).size;
   const editModel = (await stat(join(output, 'edit-model.mjs'))).size;
   const placement = (await stat(join(output, 'editor/component-placement.mjs'))).size;
@@ -149,6 +166,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
         transformModelBytes: transformModel,
         transformDialogBytes: transformDialog,
         transformWorkflowLimit: 16 * 1024,
+        desktopWorkspaceBytes: desktop,
+        desktopWorkspaceLimit: 96 * 1024,
         viewportBytes: viewport,
         viewportLimit: 12 * 1024,
         selectionGroupBytes: selectionGroup,
@@ -223,6 +242,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
     transformModel + transformDialog <= 16 * 1024,
     'Lazy transform workflow exceeds 16 KiB',
   );
+  assert.ok(desktop <= 96 * 1024, 'Lazy desktop workspace exceeds 96 KiB');
   assert.ok(viewport <= 12 * 1024, 'Lazy viewport exceeds 12 KiB');
   assert.ok(selectionGroup <= 8 * 1024, 'Lazy selection grouping exceeds 8 KiB');
   assert.ok(editModel <= 4 * 1024, 'Lazy edit model exceeds 4 KiB');
