@@ -150,21 +150,20 @@ export async function checkPublicSite(allowPendingCertificate: boolean): Promise
     assert.equal(await page.locator('.component').count(), 9);
     assert.equal(await page.evaluate(() => isSecureContext), secure);
     if (secure) {
-      // The inspector now starts with Arrangement collapsed. Exercise the
-      // visible disclosure, not hidden controls or forced clicks.
-      const arrangement = page.locator('#arrangement-inspector:not([open]) > summary');
-      if (await arrangement.isVisible()) await arrangement.click();
+      await page.locator('#tab-groups').click();
       await page.locator('#new-group').click();
       await page.locator('#group-members input[data-part-id="b2"]').check();
       await page.waitForFunction(() => document.querySelectorAll('.group-outline').length === 1);
       await page.reload();
       await page.locator('.group-outline').first().waitFor();
     }
-    await page.getByRole('link', { name: 'Handbook' }).click();
-    await page.waitForURL(transport + 'docs/');
-    await page.getByRole('button', { name: 'Search', exact: true }).click();
-    await page.getByPlaceholder('Search').fill('retaining nut');
-    await page.locator('.pagefind-ui__result-link').first().waitFor({ timeout: 20000 });
+    const opened = context.waitForEvent('page');
+    await page.locator('#d-guide').click();
+    const handbook = await opened;
+    await handbook.waitForURL(transport + 'docs/');
+    await handbook.getByRole('button', { name: 'Search', exact: true }).click();
+    await handbook.getByPlaceholder('Search').fill('retaining nut');
+    await handbook.locator('.pagefind-ui__result-link').first().waitFor({ timeout: 20000 });
     assert.deepEqual(errors, []);
     assert.deepEqual(badAssets, []);
   } finally {

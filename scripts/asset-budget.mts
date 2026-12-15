@@ -26,7 +26,6 @@ const initialAssets = [
   'hardware/manufacturer-buttons.mjs',
   'editor/storage.mjs',
   'editor/underside-dialog.mjs',
-  'editor/inspector.mjs',
   'vendor/themes.css',
   'vendor/mode-control.css',
   'vendor/themes.mjs',
@@ -128,8 +127,9 @@ export async function checkAssetBudget(output: string): Promise<void> {
   console.log(
     JSON.stringify({
       assetBudget: {
-        initialEditorBytes: initial,
-        initialLimit: 600 * 1024,
+        initialEditorBytes: initial + desktop + viewport,
+        coreEditorBytes: initial,
+        coreEditorLimit: 600 * 1024,
         palettePickerBytes: picker,
         palettePickerLimit: 8 * 1024,
         footprintDialogBytes: footprintDialog,
@@ -220,7 +220,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
       },
     }),
   );
-  assert.ok(initial <= 600 * 1024, 'Initial editor assets exceed 600 KiB uncompressed');
+  assert.ok(initial <= 600 * 1024, 'Core editor assets exceed 600 KiB uncompressed');
   assert.ok(picker <= 8 * 1024, 'Lazy palette picker exceeds 8 KiB');
   assert.ok(footprintDialog <= 16 * 1024, 'Lazy footprint dialog exceeds 16 KiB');
   assert.ok(patternDialog <= 16 * 1024, 'Lazy artwork dialog exceeds 16 KiB');
@@ -250,8 +250,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
     transformModel + transformDialog <= 16 * 1024,
     'Lazy transform workflow exceeds 16 KiB',
   );
-  assert.ok(desktop <= 96 * 1024, 'Lazy desktop workspace exceeds 96 KiB');
-  assert.ok(viewport <= 12 * 1024, 'Lazy viewport exceeds 12 KiB');
+  assert.ok(desktop <= 96 * 1024, 'Desktop workspace exceeds 96 KiB');
+  assert.ok(viewport <= 12 * 1024, 'Viewport exceeds 12 KiB');
   assert.ok(selectionGroup <= 8 * 1024, 'Lazy selection grouping exceeds 8 KiB');
   assert.ok(editModel <= 4 * 1024, 'Lazy edit model exceeds 4 KiB');
   assert.ok(placement <= 8 * 1024, 'Component placement exceeds 8 KiB');

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readDesign, saveDesign } from './.build/editor/editor/storage.mjs';
-import { defaultDesign, normalizeDesign } from './.build/editor/model.mjs';
+import { defaultDesign, normalizeDesign, starterFightStick } from './.build/editor/model.mjs';
 
 void test('versioned storage preserves snapshots, precedence and write-before-retire behavior', () => {
   const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
@@ -32,7 +32,7 @@ void test('versioned storage preserves snapshots, precedence and write-before-re
   try {
     const base = defaultDesign();
     assert.deepEqual(readDesign(), {
-      design: base,
+      design: starterFightStick(),
       message: 'New design - edits auto-save on this device',
     });
     for (const version of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as const) {

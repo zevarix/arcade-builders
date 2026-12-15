@@ -430,6 +430,7 @@ export function createPart(
     rim: '#17191c',
   };
 }
+// The original v1 geometry also serves as the base for the decorated starter.
 export function defaultDesign(): Design {
   const parts = [createPart('stick', 'stick', 4.25, 6.1)];
   for (let row = 0; row < 2; row++)
@@ -464,6 +465,47 @@ export function defaultDesign(): Design {
     groups: [],
   };
 }
+
+export function starterFightStick(): Design {
+  const design = defaultDesign();
+  const cyan = '#11deef';
+  const pink = '#ff2889';
+  const trim = '#11152a';
+  const punches = ['LP', 'MP', 'HP'];
+  const kicks = ['LK', 'MK', 'HK'];
+  let action = 0;
+  for (const part of design.parts) {
+    part.rim = trim;
+    if (part.kind === 'button') {
+      const upper = action < punches.length;
+      part.color = upper ? cyan : pink;
+      const text = upper ? at(punches, action) : at(kicks, action - punches.length);
+      part.legend = { kind: 'text', text, ink: 'auto' };
+      action++;
+    } else if (part.kind === 'auxiliary') {
+      part.legend = { kind: 'icon', id: part.id === 'coin' ? 'coin' : 'player-one', ink: 'auto' };
+    } else if (part.kind === 'stick') {
+      part.color = pink;
+    }
+  }
+  return {
+    ...design,
+    version: 7,
+    panel: { ...design.panel, color: '#262740', trim },
+    panelPattern: {
+      kind: 'bands',
+      angle: 36,
+      offset: 1.7,
+      bands: [
+        { color: cyan, width: 1.4, gap: 0.13, opacity: 1 },
+        { color: '#4982ff', width: 0.5, gap: 0.13, opacity: 1 },
+        { color: '#8845ef', width: 0.32, gap: 0.13, opacity: 1 },
+        { color: pink, width: 0.85, gap: 10.24, opacity: 1 },
+      ],
+    },
+  };
+}
+
 function normalizeUnderside(raw: unknown): UndersideEnvelope {
   if (!isRecord(raw)) throw Error('Invalid underside envelope');
   return {

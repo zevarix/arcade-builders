@@ -1,0 +1,21 @@
+import type { Page } from 'playwright';
+
+// Exercise the same menu and inspector paths as someone using the editor.
+export async function menu(page: Page, section: string, command: string) {
+  await page.locator('#menus').getByRole('button', { name: section, exact: true }).click();
+  await page.locator('#flyout button').filter({ hasText: command }).click();
+}
+export async function tab(
+  page: Page,
+  name: 'panel' | 'selected' | 'controls' | 'groups' | 'artwork',
+) {
+  const button = page.locator('#tab-' + name);
+  if ((await button.getAttribute('aria-selected')) !== 'true') await button.click();
+}
+export async function chooseControl(page: Page, id: string) {
+  await tab(page, 'controls');
+  await page.locator('#part-list').selectOption(id);
+}
+export async function view(page: Page, name: string) {
+  await page.locator('#views [data-view="' + name + '"]').click();
+}

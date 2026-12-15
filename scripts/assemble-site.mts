@@ -108,7 +108,6 @@ for (const module of [
   'print-pdf.mjs',
   'artwork-colors.mjs',
   'panel-pattern-presets.mjs',
-  'inspector.mjs',
   'share-codec.mjs',
   'share-dialog.mjs',
   'archive.mjs',

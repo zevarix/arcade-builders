@@ -64,9 +64,9 @@ A group moves as a unit. A temporary selection containing only part of a named g
 
 ### Keyboard and touch
 
-Open **Keyboard shortcuts** in the drawing toolbar for the verified key reference. Use **Focus on canvas** and <kbd>F2</kbd> (or **Edit selected**) to switch between the control and its inspector. The [keyboard-only walkthrough](../components/#keyboard-only-editing) explains the sequence, including movement and history shortcuts. Text fields and open dialogs retain their own native keyboard behavior.
+Open **Help → Keyboard shortcuts** for the verified key reference. Use **Focus on canvas** and <kbd>F2</kbd> (or **Edit selected**) to switch between the control and its inspector. The [keyboard-only walkthrough](../components/#keyboard-only-editing) explains the sequence, including movement and history shortcuts. Text fields and open dialogs retain their own native keyboard behavior.
 
-On a narrow screen the inspector is below the drawing. Use the component list, disclosure headings and exact numeric fields rather than relying on small drag targets. **Multi-select** enables tap selection; **Group selection** makes permanent membership explicit. Use the four Pan direction buttons for touch navigation. Direct touch-swipe panning and touch group dragging are not qualified; use the documented alternatives. A pointer or keyboard can move a complete temporary selection.
+On a narrow screen the inspector is below the drawing. Use the **Controls** list, inspector tabs and exact numeric fields for precise changes. **Multi-select** enables tap selection; **Group selection** makes permanent membership explicit. Use the four pan commands under **View** for touch navigation. Direct touch-swipe panning and touch group dragging are not qualified; use the documented alternatives. A pointer or keyboard can move a complete temporary selection.
 
 Automated Chromium, Firefox and WebKit checks and mobile viewport tests exercise these workflows. These are not full screen-reader or physical-device qualification, nor a claim of WCAG conformance. Report barriers through the [accessibility issue form](https://github.com/zevarix/arcade-builders/issues/new?template=accessibility.yml).
 

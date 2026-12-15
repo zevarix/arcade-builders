@@ -1,5 +1,4 @@
-// Only the desktop route needs this static markup. User-supplied values are
-// assigned with textContent or native input properties after mounting.
+// User-supplied values are assigned with textContent or native input properties after mounting.
 export function desktopLayout() {
   const template = document.createElement('template');
   template.innerHTML = /* HTML */ `

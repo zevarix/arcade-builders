@@ -3,6 +3,7 @@ import {
   inspectDesign,
   deckPlanningWarnings,
   faceScale,
+  legendDescription,
   planningDiameter,
   isDeckControl,
   undersideProjection,
@@ -148,9 +149,7 @@ export function drawCanvas(
     drill = $('view').value === 'drill',
     clearance = $('view').value === 'clearance',
     neutral = drill || clearance,
-    compact =
-      document.documentElement.classList.contains('desktop') &&
-      matchMedia('(max-width:780px)').matches,
+    compact = matchMedia('(max-width:780px)').matches,
     pad = Math.max(w, h) * (compact ? 0.13 : 0.065) + 0.32;
   svg.setAttribute('viewBox', [-pad, -pad, w + pad * 2, h + pad * 2].join(' '));
   svg.setAttribute('role', 'group');
@@ -367,6 +366,8 @@ export function drawCanvas(
   for (const b of design.parts) {
     const r = b.diameter / 2,
       hole = b.hole === null ? null : b.hole / 2;
+    const face = neutral ? undefined : legendDescription(b);
+    const label = face && b.label !== face ? b.label + ', ' + face : b.label;
     const g = el('g', {
       class: 'component',
       'data-id': b.id,
@@ -376,7 +377,7 @@ export function drawCanvas(
       role: 'button',
       tabindex: 0,
       'aria-label':
-        b.label + '. Arrow keys move; F2 edits; D duplicates; Delete or Backspace removes.',
+        label + '. Arrow keys move; F2 edits; D duplicates; Delete or Backspace removes.',
       'aria-keyshortcuts': 'F2 D Delete Backspace Shift+Space',
       'aria-pressed': b.id === selected,
     });
@@ -660,16 +661,6 @@ export function drawCanvas(
     svg.append(mountLayer);
   }
   updateGroupOutlines(design, activeGroup);
-  $('size-summary').textContent =
-    shown(w) +
-    ' × ' +
-    shown(h) +
-    ' ' +
-    $('units').value +
-    ' · ' +
-    design.parts.length +
-    ' components' +
-    (design.groups.length ? ' · ' + design.groups.length + ' groups' : '');
   const warnings = $('warnings');
   warnings.dataset['layout'] = String(issues.length);
   warnings.dataset['hardware'] = String(references.length);

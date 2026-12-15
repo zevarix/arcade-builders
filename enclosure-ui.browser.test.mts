@@ -1,3 +1,4 @@
+import { tab } from './tests/workspace.mts';
 import assert from 'node:assert/strict';
 import { before, after, test } from 'node:test';
 import { readFile } from 'node:fs/promises';
@@ -26,6 +27,7 @@ after(async () => {
     );
 });
 async function open(page: Page): Promise<void> {
+  await tab(page, 'panel');
   await page.getByRole('button', { name: 'Plan enclosure', exact: true }).click({ timeout: 5000 });
   await page.getByRole('dialog', { name: 'Enclosure planner' }).waitFor();
 }
@@ -71,7 +73,7 @@ void test('lazy enclosure planner previews measured views, preserves source, sav
   try {
     await page.goto(origin);
     await page.locator('.component').first().waitFor();
-    const original = await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1'));
+    const original = await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7'));
     assert.ok(!loaded.some((path) => /\/editor\/enclosure-.*\.mjs$/.test(path)));
     await open(page);
     assert.ok(loaded.includes('/editor/enclosure-dialog.mjs'));
@@ -120,7 +122,7 @@ void test('lazy enclosure planner previews measured views, preserves source, sav
     await field(page, 'close').click();
     await page.getByRole('dialog', { name: 'Enclosure planner' }).waitFor({ state: 'hidden' });
     assert.equal(
-      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')),
+      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7')),
       original,
     );
     await page.reload();
