@@ -9,7 +9,7 @@ import { browserEngine } from './tests/browser-engine.mts';
 import { captureFailure } from './tests/browser-diagnostics.mts';
 import { checkAccessibility } from './tests/accessibility.mts';
 import { serve } from './scripts/serve.mts';
-import { parseEnclosure } from './.build/editor/editor/enclosure-model.mjs';
+import { validateEnclosure } from './.build/editor/editor/enclosure-model.mjs';
 import { required } from './tests/tooling-helpers.mts';
 
 let browser: Browser, server: Server, origin: string;
@@ -57,7 +57,9 @@ async function download(page: Page) {
   await field(page, 'export').click();
   const file = await pending;
   assert.match(file.suggestedFilename(), /\.enclosure\.json$/);
-  return parseEnclosure(await readFile(required(await file.path()), 'utf8'));
+  const doc = await parseEnclosureFile(await readFile(required(await file.path()), 'utf8'));
+  assert.equal(doc.schemaVersion, 2);
+  return doc;
 }
 
 void test('lazy enclosure planner previews measured views, preserves source, saves and reopens separately', async () => {
@@ -418,7 +420,7 @@ async function exportVersion(page: Page) {
   return { doc, data };
 }
 
-void test('v2 previews a separate stack, preserves v1, and recovers measured files in the right slot', async () => {
+void test('one planner opens older drafts, preserves originals and always saves the current format', async () => {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     hasTouch: true,
@@ -426,9 +428,9 @@ void test('v2 previews a separate stack, preserves v1, and recovers measured fil
   });
   const page = await context.newPage();
   page.setDefaultTimeout(6500);
-  const requests: string[] = [];
+
   const errors: string[] = [];
-  page.on('request', (r) => requests.push(r.url()));
+
   page.on('pageerror', (e) => errors.push(e.message));
   let accept = true;
   const prompts: string[] = [];
@@ -439,25 +441,39 @@ void test('v2 previews a separate stack, preserves v1, and recovers measured fil
   try {
     await page.goto(origin);
     await open(page);
-    await field(page, 'label').fill('Portable stick');
-    await field(page, 'preview').click();
-    await readyStatus(page, 'Measurement preview updated');
-    await field(page, 'save').click();
-    await readyStatus(page, 'Saved enclosure on this device');
-    const original = await download(page);
-    assert.equal(
-      requests.some((url) => url.endsWith('/enclosure-measurements.mjs')),
-      false,
-    );
-    await field(page, 'upgrade').tap();
-    await field(page, 'add-above').waitFor();
-    assert.match(await field(page, 'version').innerText(), /v1.*v2/i);
-    assert.equal(await field(page, 'save').innerText(), 'Save as v2');
+    assert.equal(await field(page, 'upgrade').count(), 0);
+    assert.equal(await field(page, 'open-other').count(), 0);
+    assert.ok(await field(page, 'add-above').isVisible());
+    assert.equal(await field(page, 'save').innerText(), 'Save enclosure');
+    const current = await download(page);
+    await field(page, 'close').click();
+    const { measurements, ...base } = current;
+    assert.equal(measurements.layers, null);
+    const original = await validateEnclosure({
+      ...base,
+      schemaVersion: 1,
+      label: 'Portable stick',
+    });
+    // Populate the prior format using its real store, including an outgoing snapshot.
+    const prior = await page.evaluate(async (doc) => {
+      const { enclosureDraftStore } = await import('./editor/enclosure-storage.mjs');
+      const previous = await enclosureDraftStore.save(0, { ...doc, label: 'Earlier case' });
+      return enclosureDraftStore.save(previous.generation, doc);
+    }, original);
+    await page.reload();
+    await open(page);
+    assert.equal(await field(page, 'label').inputValue(), original.label);
+    assert.match(await field(page, 'stack-total').innerText(), /Unknown/);
+    assert.ok(await field(page, 'save').isEnabled());
+    assert.match(await field(page, 'status').innerText(), /original/i);
+    await field(page, 'recovery').selectOption('original-1');
+    assert.ok(await field(page, 'discard').isDisabled());
+    await field(page, 'restore').click();
+    await readyStatus(page, 'Recovery preview loaded');
+    assert.equal(await field(page, 'label').inputValue(), 'Earlier case');
     await field(page, 'undo').click();
-    assert.deepEqual(await download(page), original);
-    await field(page, 'open-other').click();
-    await readyStatus(page, 'No saved v2');
-    await field(page, 'redo').click();
+    assert.equal(await field(page, 'label').inputValue(), original.label);
+    assert.equal(await field(page, 'recovery').locator('option').count(), 2);
     await field(page, 'add-above').click();
     await field(page, 'layer-role-1').selectOption('clear-cover');
     await field(page, 'layer-thickness-1').fill('0');
@@ -477,7 +493,7 @@ void test('v2 previews a separate stack, preserves v1, and recovers measured fil
     assert.deepEqual(first.doc.source, original.source);
     assert.equal(first.doc.measurements.layers?.above[0]?.role, 'clear-cover');
     await field(page, 'save').click();
-    await readyStatus(page, 'Saved v2');
+    await readyStatus(page, 'Saved enclosure on this device');
     await field(page, 'label').fill('Portable stick B');
     await field(page, 'preview').click();
     await readyStatus(page, 'Measurement preview updated');
@@ -485,7 +501,7 @@ void test('v2 previews a separate stack, preserves v1, and recovers measured fil
     assert.equal(second.doc.schemaVersion, 2);
     assert.deepEqual(second.doc.measurements, first.doc.measurements);
     await field(page, 'save').click();
-    await readyStatus(page, 'Saved v2');
+    await readyStatus(page, 'Saved enclosure on this device');
     accept = false;
     await field(page, 'access').selectOption('hinged-top');
     await field(page, 'preview').click();
@@ -505,10 +521,15 @@ void test('v2 previews a separate stack, preserves v1, and recovers measured fil
     await field(page, 'recovery').selectOption('1');
     await field(page, 'restore').click();
     assert.deepEqual((await exportVersion(page)).doc, first.doc);
-    await field(page, 'open-other').click();
-    await field(page, 'upgrade').waitFor();
-    assert.deepEqual(await download(page), original);
-    assert.equal(await field(page, 'recovery').locator('option').count(), 1);
+    await field(page, 'import').setInputFiles({
+      name: 'old.enclosure.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(original)),
+    });
+    await readyStatus(page, 'Imported enclosure preview');
+    const converted = await download(page);
+    assert.deepEqual(converted.source, original.source);
+    assert.equal(converted.measurements.layers, null);
     await field(page, 'import').setInputFiles({
       name: 'example.enclosure.json',
       mimeType: 'application/json',
@@ -519,10 +540,13 @@ void test('v2 previews a separate stack, preserves v1, and recovers measured fil
     await field(page, 'close').click();
     await page.reload();
     await open(page);
-    assert.deepEqual(await download(page), original);
-    await field(page, 'open-other').click();
-    await field(page, 'add-above').waitFor();
-    assert.deepEqual((await exportVersion(page)).doc, second.doc);
+    assert.deepEqual(await download(page), second.doc);
+    const preserved = await page.evaluate(async () => {
+      const { enclosureDraftStore } = await import('./editor/enclosure-storage.mjs');
+      return enclosureDraftStore.read();
+    });
+    assert.deepEqual(preserved, prior);
+    assert.equal(await field(page, 'recovery').locator('option').count(), 4);
     await checkAccessibility(page, 'measured enclosure layers');
     assert.ok(await field(page, 'planner').evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
     assert.deepEqual(errors, []);
@@ -546,7 +570,6 @@ void test('v2 layers in millimeters preserve unknowns, undo removal and detect s
       await page.goto(origin);
       await page.locator('#units').selectOption('mm');
       await open(page);
-      await field(page, 'upgrade').click();
       await field(page, 'add-above').waitFor();
     }
     await field(a, 'add-below').click();
@@ -574,7 +597,7 @@ void test('v2 layers in millimeters preserve unknowns, undo removal and detect s
     await field(a, 'undo').click();
     assert.deepEqual((await exportVersion(a)).doc, doc);
     await field(a, 'save').click();
-    await readyStatus(a, 'Saved v2');
+    await readyStatus(a, 'Saved enclosure on this device');
     await field(b, 'save').click();
     await readyStatus(b, 'changed in another tab');
     await field(b, 'reload').click();
@@ -592,7 +615,6 @@ void test('importing a v2 stack preserves slab evidence and refuses stale contex
   try {
     await page.goto(origin);
     await open(page);
-    await field(page, 'upgrade').click();
     await field(page, 'add-above').click();
     await field(page, 'layer-role-1').selectOption('clear-cover');
     await field(page, 'layer-thickness-1').fill('0.0625');

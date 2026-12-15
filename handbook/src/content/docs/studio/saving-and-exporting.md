@@ -109,9 +109,9 @@ Export before cutting, after the final dry fit, and after changes made during as
 
 ## Enclosure planner
 
-Open **File → Plan enclosure** or **Panel → Plan enclosure**. The planner opens the saved v1 enclosure, or a new v1 case if you have none. Choose **Open saved v2** to resume a measured enclosure. Check the **Frozen controller** name and dimensions before entering measurements.
+Open **File → Plan enclosure** or **Panel → Plan enclosure**. The planner opens your saved case, or starts a new case around the current panel. Check the **Frozen controller** name and dimensions before entering measurements.
 
-- **New from controller (v1)** starts a new case around the current panel.
+- **New from controller** starts a new case around the current panel.
 - **Rebind to current controller** replaces the panel snapshot in the working enclosure after confirmation. It keeps the case and placement. Check the new outlines and warnings before saving.
 - **Export enclosure JSON** saves the assembly separately. Keep the controller JSON or project archive too. A controller backup alone cannot restore your enclosure draft.
 
@@ -119,11 +119,11 @@ Set **Mounting mode** and **Service access** independently. For a built-in deck,
 
 ### Add panel layers
 
-1. Choose **Preview v2** on a v1 enclosure. The panel, case and placement stay the same. Layers, installation and service measurements start unknown. **Undo** returns to the v1 preview.
+1. Open **Plan enclosure** and find **Panel layers**. Older drafts open here automatically with their original panel, case and placement. Unrecorded layers start unknown.
 2. Check that the frozen panel thickness is the **bare slab**. If it already includes the artwork or cover, adding those again would count them twice.
 3. Choose **Add above** or **Add below** for each full, parallel layer. Work from the slab outward on each side, with no gaps. Choose a material and enter its thickness. Leave a thickness blank to keep the total unknown.
 4. Choose **Preview measurements**. For example, a 0.75 in slab plus a 0.0625 in clear cover totals **0.8125 in**. The reference views still show the original slab. [Measure the complete stack](../../build/panel-and-mounting/#measure-the-complete-stack) separately at each mounting point.
-5. Choose **Save as v2** to keep the measured draft. **Open saved v1** and **Open saved v2** switch between the saved versions. Previewing or switching alone leaves saved data untouched.
+5. Choose **Save enclosure** to keep your measurements. You can still undo a preview before saving.
 
 **Remove** drops a layer from the pending edits. Removing the last layer preserves a recorded slab material. Without a recorded material, the stack returns to unknown. Imported stacks with partial coverage, clamp records, other construction or installation and service records are read-only here. Their data stays in the v2 file.
 
@@ -141,8 +141,8 @@ All four references use the same 20-by-14-inch body and 18-by-12-inch panel in t
 
 ### Save or exchange an enclosure
 
-**Save enclosure** updates v1. **Save as v2** updates the separate v2 draft. Each version has its own recovery list of up to 12 distinct snapshots and 8 MiB total. Preview a record and save to restore it. Discard a recovery record only when you no longer need it. A stale tab, unavailable storage or a full recovery store blocks writes. Export unsaved work before reloading a newer draft from another tab. Undo and Redo apply to the current dialog session. Closing with unsaved changes requires confirmation.
+**Save enclosure** updates the current browser-local draft and retains up to 12 distinct recovery snapshots and 8 MiB total. You can also preview original drafts and earlier snapshots from the same list. The planner keeps those originals read-only. Preview a record and save to restore it. Discard a recovery record only when you no longer need it. A stale tab, unavailable storage or a full recovery store blocks writes. Export unsaved work before reloading a newer draft from another tab. Undo and Redo apply to the current dialog session. Closing with unsaved changes requires confirmation.
 
-Choose **Export enclosure JSON** to keep a portable copy. To restore it, open **File → Plan enclosure** and select the file under **Import enclosure JSON (preview only)**. Check the frozen panel, case measurements and file version. Both versions accept files up to 2 MiB. Choose **Save enclosure** for v1 or **Save as v2** for v2 to keep the preview after reload. The enclosure file references local artwork. Keep the controller ZIP for the image itself.
+Choose **Export enclosure JSON** to keep a portable copy. To restore it, open **File → Plan enclosure** and select the file under **Import enclosure JSON (preview only)**. Check the frozen panel and case measurements. Files can be up to 2 MiB. Choose **Save enclosure** to keep the preview after reload. The enclosure file references local artwork. Keep the controller ZIP for the image itself.
 
 The footprint and mounting-plane checks describe only nominal modeled conditions. Support contacts, installed controls, hinge/latch travel, wiring, tolerances and service clearance remain unqualified. The planner does not approve a cut, fit, strength or physical assembly.

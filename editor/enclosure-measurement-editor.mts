@@ -4,13 +4,6 @@ import { previewMeasurementChange, validateMeasuredEnclosure } from './enclosure
 import { analyzeLayerStack } from './enclosure-layers.mjs';
 import type { LayerPlan, MeasuredLayer } from './enclosure-layers.mjs';
 
-export { measuredDraftStore } from './enclosure-measurement-storage.mjs';
-export {
-  previewEnclosureUpgrade,
-  serializeMeasuredEnclosure,
-  validateMeasuredEnclosure,
-} from './enclosure-measurements.mjs';
-
 export async function reviewChange(current: MeasuredEnclosure, proposed: EnclosureDocument) {
   const { after, reset } = await previewMeasurementChange(current, proposed);
   if (

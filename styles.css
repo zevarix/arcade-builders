@@ -969,7 +969,6 @@ footer p {
   margin-top: 8px;
 }
 .enclosure-stack,
-#enclosure-version,
 .enclosure-source {
   overflow-wrap: anywhere;
 }
@@ -991,11 +990,6 @@ footer p {
 }
 .enclosure-stack .actions {
   margin: 8px 0;
-}
-#enclosure-version {
-  padding: 8px 12px;
-  border-inline-start: 3px solid var(--line-2);
-  background: var(--card);
 }
 .enclosure-layout {
   display: grid;

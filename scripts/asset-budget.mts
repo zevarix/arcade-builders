@@ -58,7 +58,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
       ].map(async (name) => (await stat(join(output, 'editor', name + '.mjs'))).size),
     )
   ).reduce((sum, bytes) => sum + bytes, 0);
-  // Loaded only on explicit v2 preview, open or import. Keep the v1 budget independent.
+  // Both module groups load only with the enclosure planner. Track the measurement cost separately.
   const measuredEnclosure = (
     await Promise.all(
       [

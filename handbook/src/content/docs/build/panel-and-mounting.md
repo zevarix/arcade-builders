@@ -19,7 +19,7 @@ For example, a 0.75-inch structural slab, 0.0625-inch metal layer and 0.125-inch
 
 Do not assume that a blind recess in the original slab removes material from other layers. Partial coverage, unknown thickness, conflicting cuts or unconfirmed retaining surfaces can make the local measurement unknown. Preserve the original slab and its machining datum.
 
-If the panel thickness represents the bare slab, [add full panel layers](../../studio/saving-and-exporting/#add-panel-layers) to a separate v2 enclosure draft. The planner totals parallel, continuous layers above and below the slab. Check the actual material at each clamp, especially around a recess or pocket.
+If the panel thickness represents the bare slab, [add full panel layers](../../studio/saving-and-exporting/#add-panel-layers) in the enclosure planner. The planner totals parallel, continuous layers above and below the slab. Check the actual material at each clamp, especially around a recess or pocket.
 
 A button nominally sized for a 30 mm opening may have a 36 mm retaining nut. Two 33 mm flanges spaced 34 mm apart appear to clear from above, but two 36 mm nuts will interfere by 2 mm if they occupy the same plane. This is an illustrative calculation, not a universal specification.
 

@@ -6,7 +6,7 @@ Arcade Builders is an independent open-source, browser-based arcade hardware des
 
 The [controller studio](https://arcade.builders/) opens directly in the responsive editor. A new draft starts with an editable 18 × 12 inch fight stick. The measured SVG panel, controls, groups and artwork drive the JSON, SVG, PNG, PDF, project archive and CAD DXF exports. The interface uses Zevarix Themes independently of physical colors.
 
-The enclosure planner captures a frozen controller snapshot with its own case and placement measurements. The default v1 case and optional v2 measured enclosure have independent local drafts, recovery histories and portable JSON. Preview v2 to record full, parallel material layers on either side of the bare panel. The projected outlines still show the reference slab. The [approved enclosure and docking design](ENCLOSURE-DOCKING-DESIGN.md) defines the relationship between the controller, assembly and future cabinet. See [#66](https://github.com/zevarix/arcade-builders/issues/66).
+The enclosure planner captures a frozen controller snapshot with its own case and placement measurements. Panel layers are built into the planner. One save action keeps the measured case and its recovery history separate from the controller. Older enclosures open in the same editor. Portable enclosure JSON includes full, parallel material layers on either side of the bare panel. The projected outlines still show the reference slab. The [approved enclosure and docking design](ENCLOSURE-DOCKING-DESIGN.md) defines the relationship between the controller, assembly and future cabinet. See [#66](https://github.com/zevarix/arcade-builders/issues/66).
 
 ## Remaining work
 

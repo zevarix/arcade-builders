@@ -214,10 +214,9 @@ void test('combined Pages build has working handbook navigation, local assets an
     await page.getByRole('dialog', { name: 'Enclosure planner' }).waitFor();
     assert.equal(await page.locator('[data-enclosure-view]').count(), 4);
     assert.match(await page.locator('#enclosure-summary').innerText(), /Panel pose unknown/);
-    await page.locator('#enclosure-upgrade').click();
     await page.locator('#enclosure-add-above').waitFor({ timeout: 8000 });
-    assert.equal(await page.locator('#enclosure-save').innerText(), 'Save as v2');
-    await page.locator('#enclosure-undo').click();
+    assert.equal(await page.locator('#enclosure-save').innerText(), 'Save enclosure');
+    assert.equal(await page.locator('#enclosure-upgrade, #enclosure-open-other').count(), 0);
     await page.locator('#enclosure-close').click();
     await page.getByRole('dialog', { name: 'Enclosure planner' }).waitFor({ state: 'hidden' });
     const credits = [

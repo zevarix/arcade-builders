@@ -1,27 +1,28 @@
 import { normalizeDesign } from '../model.mjs';
 import type { Design } from '../model.mjs';
 import { showDialog, setDialogBusy, $, errorMessage, units } from './dom.mjs';
-import {
-  createEnclosure,
-  readEnclosureJson,
-  validateEnclosure,
-  rebindEnclosure,
-  serializeEnclosure,
-  MAX_FILE,
-} from './enclosure-model.mjs';
+import { createEnclosure, MAX_FILE, rebindEnclosure } from './enclosure-model.mjs';
 import type { EnclosureDocument } from './enclosure-model.mjs';
+import {
+  parseEnclosureFile,
+  serializeMeasuredEnclosure,
+  previewEnclosureUpgrade,
+} from './enclosure-measurements.mjs';
 import type { MeasuredEnclosure } from './enclosure-measurements.mjs';
+import { createLayerEditor, reviewChange } from './enclosure-measurement-editor.mjs';
+import { measuredDraftStore } from './enclosure-measurement-storage.mjs';
 import { deriveEnclosureGeometry } from './enclosure-geometry.mjs';
 import { enclosureDraftStore } from './enclosure-storage.mjs';
 import type { EnclosureDraftState } from './enclosure-storage.mjs';
 import { createEnclosureFields } from './enclosure-fields.mjs';
 import { createEnclosurePreview, describeEnclosure } from './enclosure-preview.mjs';
 
-type Plan = EnclosureDocument | MeasuredEnclosure;
-type V2 = typeof import('./enclosure-measurement-editor.mjs');
+const HISTORY_LIMIT = 12;
+async function current(doc: EnclosureDocument | MeasuredEnclosure): Promise<MeasuredEnclosure> {
+  return doc.schemaVersion === 1 ? (await previewEnclosureUpgrade(doc)).after : doc;
+}
 
-function baseOf(doc: Plan): EnclosureDocument {
-  if (doc.schemaVersion === 1) return doc;
+function reference(doc: MeasuredEnclosure): EnclosureDocument {
   const { kind, id, label, mountingMode, accessStrategy, datumLabel, body, pose, source } = doc;
   return {
     kind,
@@ -36,8 +37,8 @@ function baseOf(doc: Plan): EnclosureDocument {
     schemaVersion: 1,
   };
 }
-const HISTORY_LIMIT = 12;
-const equal = (a: Plan, b: Plan): boolean => JSON.stringify(a) === JSON.stringify(b);
+const equal = (a: MeasuredEnclosure, b: MeasuredEnclosure): boolean =>
+  JSON.stringify(a) === JSON.stringify(b);
 type Download = (content: Blob | BlobPart, type: string, name: string) => void;
 
 function newDraft(source: Design): Promise<EnclosureDocument> {
@@ -63,54 +64,31 @@ export async function openEnclosureDialog(
   const source = getDesign(),
     sourceDesign = normalizeDesign(source),
     unit = units();
-  let savedV1: EnclosureDraftState | null = null,
-    savedV2: EnclosureDraftState<MeasuredEnclosure> | null = null;
-  const errors = { 1: '', 2: '' };
-  try {
-    savedV1 = await enclosureDraftStore.read();
-  } catch (error) {
-    errors[1] = errorMessage(error);
-  }
+  let saved: EnclosureDraftState<MeasuredEnclosure> | null = null,
+    storageError = '';
+  // The previous store is a read-only source. Every edit, save and export uses one format.
+  const [draft, earlier] = await Promise.allSettled([
+    measuredDraftStore.read(),
+    enclosureDraftStore.read(),
+  ]);
+  if (draft.status === 'fulfilled') saved = draft.value;
+  else storageError = errorMessage(draft.reason);
+  const original = earlier.status === 'fulfilled' ? earlier.value : null;
   const fresh = await newDraft(sourceDesign);
-  if (document.querySelector('dialog[open]') || getDesign() !== source) return;
-  let working: Plan = savedV1?.active ?? fresh,
+  let working = saved?.active ?? (await current(original?.active ?? fresh)),
+    baseline = working,
     pending = false,
     editingLayers = false,
     busy = false;
-  const past: Plan[] = [],
-    future: Plan[] = [];
-  let v2: V2 | undefined, layers: ReturnType<V2['createLayerEditor']> | undefined;
-  const version = document.createElement('p');
-  version.id = 'enclosure-version';
-  version.className = 'group-hint';
-  version.tabIndex = -1;
-  const layerHost = document.createElement('div');
-  async function loadV2(refresh = false) {
-    if (!v2) {
-      v2 = await import('./enclosure-measurement-editor.mjs');
-      layers = v2.createLayerEditor(unit, () => {
-        pending = true;
-        editingLayers = true;
-        message('Preview or revert the layer changes before editing the case.');
-        sync();
-      });
-      layerHost.append(layers.root);
-      refresh = true;
-    }
-    if (refresh) {
-      try {
-        savedV2 = await v2.measuredDraftStore.read();
-        errors[2] = '';
-      } catch (error) {
-        savedV2 = null;
-        errors[2] = errorMessage(error);
-      }
-    }
-    return v2;
-  }
-  function currentDraft() {
-    return working.schemaVersion === 1 ? savedV1 : savedV2;
-  }
+  if (document.querySelector('dialog[open]') || getDesign() !== source) return;
+  const past: MeasuredEnclosure[] = [],
+    future: MeasuredEnclosure[] = [];
+  const layers = createLayerEditor(unit, () => {
+    pending = true;
+    editingLayers = true;
+    message('Preview or revert the layer changes before editing the case.');
+    sync();
+  });
   const dialog = document.createElement('dialog');
   dialog.id = 'enclosure-planner';
   dialog.setAttribute('aria-labelledby', 'enclosure-heading');
@@ -137,9 +115,7 @@ export async function openEnclosureDialog(
   status.setAttribute('role', 'status');
   const fields = createEnclosureFields(unit, () => {
     pending = true;
-    message(
-      'Measurements changed. Preview or revert before saving, exporting or switching drafts.',
-    );
+    message('Measurements changed. Preview or revert before saving or exporting.');
     sync();
   });
   const preview = createEnclosurePreview();
@@ -179,7 +155,7 @@ export async function openEnclosureDialog(
     status.classList.toggle('problem', problem);
   }
   function unsaved(): boolean {
-    return pending || !equal(working, currentDraft()?.active ?? fresh);
+    return pending || !equal(working, baseline);
   }
   function allowDiscard(): boolean {
     return (
@@ -202,7 +178,7 @@ export async function openEnclosureDialog(
       sync();
     }
   }
-  function remember(next: Plan): void {
+  function remember(next: MeasuredEnclosure): void {
     if (!equal(next, working)) {
       past.push(working);
       if (past.length > HISTORY_LIMIT) past.shift();
@@ -212,7 +188,7 @@ export async function openEnclosureDialog(
     pending = false;
     render();
   }
-  function moveHistory(from: Plan[], to: Plan[]): void {
+  function moveHistory(from: MeasuredEnclosure[], to: MeasuredEnclosure[]): void {
     const next = from.pop();
     if (!next) return;
     to.push(working);
@@ -225,10 +201,10 @@ export async function openEnclosureDialog(
   const freshButton = button(
     sourceActions,
     'new',
-    'New from controller (v1)',
+    'New from controller',
     () =>
       void run(async () => {
-        remember(await newDraft(sourceDesign));
+        remember(await current(await newDraft(sourceDesign)));
         message('New enclosure from the current controller. Existing saved data is unchanged.');
       }),
   );
@@ -238,7 +214,7 @@ export async function openEnclosureDialog(
     'Rebind to current controller',
     () =>
       void run(async () => {
-        const next = await rebindEnclosure(baseOf(working), sourceDesign);
+        const next = await rebindEnclosure(reference(working), sourceDesign);
         const old = working.source.design.panel,
           n = next.source.design.panel;
         if (
@@ -255,63 +231,15 @@ export async function openEnclosureDialog(
           )
         )
           return;
-        if (!(await revise(next))) return;
+        const rebound = await reviewChange(working, next);
+        if (!rebound) {
+          message('Change cancelled. Measurements are unchanged.');
+          return;
+        }
+        remember(rebound);
         message('Controller snapshot rebound. Review the new projections before saving.');
       }),
   );
-  const upgradeButton = button(
-    sourceActions,
-    'upgrade',
-    'Preview v2',
-    () =>
-      void run(async () => {
-        if (working.schemaVersion !== 1) return;
-        const { after } = await (await loadV2()).previewEnclosureUpgrade(working);
-        remember(after);
-        version.textContent =
-          'v1 → v2 preview · Same panel, case and placement. Layers, installation and service start unknown. ' +
-          (savedV2?.active
-            ? 'Saving replaces “' + savedV2.active.label + '” in v2 and keeps it in recovery.'
-            : 'Your v1 draft stays separate.');
-        version.focus();
-        message('Preview only. Undo returns to v1. Save as v2 keeps a separate draft.');
-      }),
-  );
-  const otherButton = button(
-    sourceActions,
-    'open-other',
-    'Open saved v2',
-    () =>
-      void run(async () => {
-        const target = working.schemaVersion === 1 ? 2 : 1;
-        if (target === 2) await loadV2(true);
-        else {
-          savedV1 = await enclosureDraftStore.read();
-          errors[1] = '';
-        }
-        const other = target === 1 ? savedV1 : savedV2;
-        if (!other) throw Error(errors[target]);
-        if (!other.active) {
-          message('No saved v' + target + ' enclosure on this device.');
-          return;
-        }
-        if (!allowDiscard()) return;
-        remember(other.active);
-        message('Opened saved v' + target + ' enclosure. Undo returns to the previous preview.');
-      }),
-  );
-  async function revise(proposed: EnclosureDocument) {
-    const next =
-      working.schemaVersion === 1
-        ? proposed
-        : await (await loadV2()).reviewChange(working, proposed);
-    if (!next) {
-      message('Change cancelled. Existing measurement records are unchanged.');
-      return false;
-    }
-    remember(next);
-    return true;
-  }
   const inputActions = actions();
   const finalActions = actions();
   const applyButton = button(
@@ -320,13 +248,20 @@ export async function openEnclosureDialog(
     'Preview measurements',
     () =>
       void run(async () => {
-        if (editingLayers && layers && working.schemaVersion === 2) {
+        if (editingLayers) {
           remember(await layers.preview(working));
-          message('Layer preview updated. Save as v2 to keep the stack.');
+          message('Layer preview updated. Save enclosure to keep the stack.');
           return;
         }
-        if (!(await revise(await createEnclosure(fields.read(working.id), working.source.design))))
+        const next = await reviewChange(
+          working,
+          await createEnclosure(fields.read(working.id), working.source.design),
+        );
+        if (!next) {
+          message('Change cancelled. Measurements are unchanged.');
           return;
+        }
+        remember(next);
         message('Measurement preview updated. Save enclosure to persist.');
       }),
     true,
@@ -348,20 +283,31 @@ export async function openEnclosureDialog(
   recoveryLabel.append('Previous saved enclosure', recovery);
   recovery.addEventListener('change', sync);
   const recoveryActions = actions();
-  const restoreButton = button(recoveryActions, 'restore', 'Preview recovery', () => {
-    const entry = currentDraft()?.recovery.find((r) => String(r.id) === recovery.value);
-    if (entry) {
-      remember(entry.document);
-      message('Recovery preview loaded. Save to make it the current draft.');
-    }
-  });
+  const originals = new Map<string, EnclosureDocument>();
+  if (original?.active) originals.set('original', original.active);
+  for (const entry of original?.recovery ?? [])
+    originals.set('original-' + entry.id, entry.document);
+  const restoreButton = button(
+    recoveryActions,
+    'restore',
+    'Preview recovery',
+    () =>
+      void run(async () => {
+        const entry =
+          originals.get(recovery.value) ??
+          saved?.recovery.find((r) => String(r.id) === recovery.value)?.document;
+        if (entry) {
+          remember(await current(entry));
+          message('Recovery preview loaded. Save enclosure to make it the saved draft.');
+        }
+      }),
+  );
   const discardButton = button(
     recoveryActions,
     'discard',
     'Discard recovery',
     () =>
       void run(async () => {
-        const saved = currentDraft();
         const entry = saved?.recovery.find((r) => String(r.id) === recovery.value);
         if (
           !saved ||
@@ -373,10 +319,7 @@ export async function openEnclosureDialog(
           )
         )
           return;
-        if (working.schemaVersion === 1)
-          savedV1 = await enclosureDraftStore.discard(saved.generation, entry.id);
-        else
-          savedV2 = await (await loadV2()).measuredDraftStore.discard(saved.generation, entry.id);
+        saved = await measuredDraftStore.discard(saved.generation, entry.id);
         renderRecovery();
         message('Selected recovery snapshot discarded.');
       }),
@@ -389,22 +332,15 @@ export async function openEnclosureDialog(
       void run(async () => {
         if (!allowDiscard()) return;
         try {
-          if (working.schemaVersion === 1) savedV1 = await enclosureDraftStore.read();
-          else savedV2 = await (await loadV2()).measuredDraftStore.read();
-          errors[working.schemaVersion] = '';
+          saved = await measuredDraftStore.read();
+          storageError = '';
         } catch (error) {
-          if (working.schemaVersion === 1) savedV1 = null;
-          else savedV2 = null;
-          errors[working.schemaVersion] = errorMessage(error);
-          renderRecovery();
+          saved = null;
+          storageError = errorMessage(error);
           throw error;
         }
-        const active = currentDraft()?.active;
-        if (!active && working.schemaVersion === 2) {
-          message('No saved v2 enclosure. Your preview is unchanged.');
-          return;
-        }
-        working = active ?? fresh;
+        working = saved.active ?? (await current(original?.active ?? fresh));
+        baseline = working;
         past.length = future.length = 0;
         pending = false;
         render();
@@ -426,14 +362,10 @@ export async function openEnclosureDialog(
         if (!selected) return;
         try {
           if (selected.size > MAX_FILE) throw Error('Enclosure JSON exceeds the 2 MiB limit.');
-          const raw = readEnclosureJson(
+          const imported = await parseEnclosureFile(
             new TextDecoder('utf-8', { fatal: true }).decode(await selected.arrayBuffer()),
           );
-          const imported =
-            raw && typeof raw === 'object' && 'schemaVersion' in raw && raw.schemaVersion === 2
-              ? await (await loadV2()).validateMeasuredEnclosure(raw)
-              : await validateEnclosure(raw);
-          remember(imported);
+          remember(await current(imported));
           message(
             'Imported enclosure preview. Save to replace the saved draft; prior saved data is retained in recovery.',
           );
@@ -457,11 +389,9 @@ export async function openEnclosureDialog(
         )
           return;
         download(
-          working.schemaVersion === 1
-            ? await serializeEnclosure(working)
-            : await (await loadV2()).serializeMeasuredEnclosure(working),
+          await serializeMeasuredEnclosure(working),
           'application/json',
-          working.id + (working.schemaVersion === 2 ? '.v2' : '') + '.enclosure.json',
+          working.id + '.enclosure.json',
         );
         message('Enclosure JSON exported. The controller file is unchanged.');
       }),
@@ -472,26 +402,11 @@ export async function openEnclosureDialog(
     'Save enclosure',
     () =>
       void run(async () => {
-        const saved = currentDraft();
         if (!saved) throw Error('Enclosure storage unavailable. Export JSON before closing.');
-        if (working.schemaVersion === 1) {
-          savedV1 = await enclosureDraftStore.save(saved.generation, working);
-          message('Saved enclosure on this device.');
-        } else {
-          if (
-            saved.active &&
-            saved.active.id !== working.id &&
-            !confirm(
-              'Replace the saved v2 draft “' +
-                saved.active.label +
-                '”? It will remain in v2 recovery.',
-            )
-          )
-            return;
-          savedV2 = await (await loadV2()).measuredDraftStore.save(saved.generation, working);
-          message('Saved v2 enclosure on this device. The v1 draft is unchanged.');
-        }
-        render();
+        saved = await measuredDraftStore.save(saved.generation, working);
+        baseline = working;
+        renderRecovery();
+        message('Saved enclosure on this device.');
       }),
     true,
   );
@@ -513,42 +428,44 @@ export async function openEnclosureDialog(
   );
 
   function renderRecovery(): void {
-    const saved = currentDraft();
-    const selected =
-      recovery.dataset['version'] === String(working.schemaVersion) ? recovery.value : '';
-    recovery.dataset['version'] = String(working.schemaVersion);
-    recoveryHeading.textContent = 'Saved draft and recovery · v' + working.schemaVersion;
+    const selected = recovery.value;
     recovery.replaceChildren(new Option('Select a recovery snapshot', ''));
     for (const entry of saved?.recovery ?? [])
       recovery.add(
         new Option(entry.document.label + ' · saved generation ' + entry.id, String(entry.id)),
       );
+    for (const [key, doc] of originals) {
+      if (key === 'original' && !saved?.active) continue;
+      recovery.add(
+        new Option(
+          doc.label +
+            ' · ' +
+            (key === 'original'
+              ? 'original draft'
+              : 'earlier snapshot ' + key.slice('original-'.length)),
+          key,
+        ),
+      );
+    }
     if (Array.from(recovery.options).some((option) => option.value === selected))
       recovery.value = selected;
   }
   function sync(): void {
-    const saved = currentDraft();
-    const storageError = errors[working.schemaVersion];
     fields.disable(busy || editingLayers);
-    if (layers) layers.root.disabled = busy || (pending && !editingLayers);
+    layers.root.disabled = busy || (pending && !editingLayers);
     const locked = busy || pending;
     applyButton.disabled = busy || !pending;
     revertButton.disabled = busy || !pending;
     undoButton.disabled = locked || past.length === 0;
     redoButton.disabled = locked || future.length === 0;
-    upgradeButton.hidden = working.schemaVersion === 2;
-    upgradeButton.disabled = locked;
-    otherButton.disabled = locked;
-    otherButton.textContent = working.schemaVersion === 1 ? 'Open saved v2' : 'Open saved v1';
-    saveButton.textContent = working.schemaVersion === 1 ? 'Save enclosure' : 'Save as v2';
     freshButton.disabled = locked;
     rebindButton.disabled = locked || working.source.sha256 === fresh.source.sha256;
     file.disabled = locked;
     exportButton.disabled = locked;
     saveButton.disabled = locked || saved === null;
-    recovery.disabled = busy || !saved?.recovery.length;
+    recovery.disabled = busy || recovery.options.length < 2;
     restoreButton.disabled = locked || !recovery.value;
-    discardButton.disabled = locked || !saved || !recovery.value;
+    discardButton.disabled = locked || !saved || !recovery.value || originals.has(recovery.value);
     reloadButton.disabled = busy;
     setDialogBusy(dialog, busy);
     closeButton.disabled = busy;
@@ -559,26 +476,19 @@ export async function openEnclosureDialog(
           ? 'Saved draft available · generation ' +
             saved.generation +
             ' · ' +
-            saved.recovery.length +
+            (recovery.options.length - 1) +
             ' recovery snapshots.'
-          : 'No saved enclosure yet.') +
+          : original?.active
+            ? 'The original draft is preserved. Save to keep changes.'
+            : 'No saved enclosure yet.') +
+      (earlier.status === 'rejected' ? ' Earlier recovery records unavailable.' : '') +
       (pending ? ' Unpreviewed measurements.' : unsaved() ? ' Unsaved preview.' : '');
   }
   function render(): void {
     editingLayers = false;
-    const base = baseOf(working);
+    const base = reference(working);
     fields.render(base);
-    layerHost.hidden = working.schemaVersion === 1;
-    if (working.schemaVersion === 2) layers?.render(working, base);
-    version.textContent =
-      working.schemaVersion === 1
-        ? 'Enclosure v1 · Preview v2 to add material layers in a separate draft.'
-        : 'Enclosure v2 · The v1 draft and recovery stay separate. ' +
-          (!savedV2
-            ? 'Storage unavailable.'
-            : savedV2.active
-              ? 'Saved v2 · ' + savedV2.active.label + '.'
-              : 'No saved v2 draft.');
+    layers.render(working, base);
     const panel = working.source.design;
     const g = deriveEnclosureGeometry(base);
     sourceText.textContent =
@@ -627,7 +537,7 @@ export async function openEnclosureDialog(
   }
   const measurements = document.createElement('div');
   measurements.className = 'enclosure-measurements';
-  measurements.append(layerHost, fields.root, inputActions);
+  measurements.append(layers.root, fields.root, inputActions);
   const projections = document.createElement('div');
   projections.className = 'enclosure-projections';
   projections.append(summary, preview.root, legend, checks);
@@ -640,7 +550,6 @@ export async function openEnclosureDialog(
     heading,
     intro,
     sourceText,
-    version,
     sourceActions,
     layout,
     recoveryHeading,
@@ -657,10 +566,12 @@ export async function openEnclosureDialog(
   $('workspace').append(dialog);
   render();
   message(
-    errors[1]
+    storageError
       ? 'Storage unavailable. Preview and export are available; saved records will not be overwritten.'
-      : 'Preview dimensions before saving.',
-    Boolean(errors[1]),
+      : !saved?.active && original?.active
+        ? 'Opened your earlier case with the same panel and placement. Layers start unknown. Saving keeps the original in recovery.'
+        : 'Preview dimensions before saving.',
+    Boolean(storageError),
   );
   showDialog(dialog);
   heading.focus();
