@@ -228,7 +228,6 @@ const sourceHosts = new Set([
   'groovygamegear.com',
   'help.autodesk.com',
   'kowalarcade.wordpress.com',
-  'na.suzohapp.com',
   'sdtechin.com',
   'seimitsu.co.jp',
   'shopbottools.com',
@@ -250,6 +249,8 @@ const sourceHosts = new Set([
 ]);
 
 export function approvedSource(url: URL): boolean {
+  // The Internet Archive hosts user submissions. Review individual items only.
+  if (url.href === 'https://archive.org/details/suzo-happ-2007-2008-amusement-catalog') return true;
   return (
     url.protocol === 'https:' &&
     !url.port &&
