@@ -2977,7 +2977,13 @@ void test('keyboard focus handoff reaches selected canvas and inspector without 
     await key('Enter');
     assert.equal(await reach('[data-id="b1"]'), 0);
     const selected = page.locator('[data-id="b1"] .selection');
-    assert.equal(await selected.evaluate((e) => getComputedStyle(e).strokeDasharray), 'none');
+    assert.notEqual(await selected.evaluate((e) => getComputedStyle(e).strokeDasharray), 'none');
+    assert.notEqual(
+      await page
+        .locator('[data-id="b1"] .focus-corners')
+        .evaluate((e) => getComputedStyle(e).stroke),
+      'none',
+    );
     assert.equal(
       await page.locator('[data-id="b1"]').getAttribute('aria-keyshortcuts'),
       'F2 D Delete Backspace Shift+Space',
@@ -4090,6 +4096,9 @@ void test('console preset preview offers independently editable arrangement, leg
     await dialog.waitFor();
     await dialog.locator('#console-mode').selectOption('group');
     await dialog.locator('#console-platform').selectOption('ps5');
+    assert.equal(await dialog.locator('.copy-color').count(), 0);
+    await dialog.locator('#console-colors').check();
+    assert.equal(await dialog.locator('.copy-color').count(), 8);
     await dialog.locator('#console-colors').uncheck();
     assert.equal(await dialog.locator('#console-arrangement').inputValue(), 'current');
     assert.match(await dialog.locator('[data-console-mapping]').innerText(), /P1: Y.*Square/s);
@@ -4863,6 +4872,7 @@ void test('leverless starter preview supports separate directions, six and eight
     await page.locator('#console-presets').click();
     await dialog.waitFor();
     await dialog.locator('#console-mode').selectOption('leverless');
+    assert.equal(await dialog.locator('.copy-color').count(), 0);
     await dialog.locator('#leverless-count').selectOption('6');
     assert.equal(await dialog.locator('#console-platform').isVisible(), false);
     assert.match(
@@ -6002,6 +6012,74 @@ async function desktopPage(width = 1440) {
   await page.locator('#desk').waitFor();
   return page;
 }
+void test('desktop console preset squares copy the displayed color and offer manual copy when blocked', async () => {
+  const page = await desktopPage();
+  try {
+    await page.click('#menu-Arrange');
+    await page.getByRole('button', { name: 'Console presets…', exact: true }).click();
+    const dialog = page.locator('#console-preset-dialog');
+    await dialog.locator('#console-platform').selectOption('switch2');
+    const mapping = dialog.locator('[data-console-mapping]');
+    const squares = mapping.getByRole('button');
+    const codes = await mapping.locator('code').allTextContents();
+    assert.equal(
+      await dialog.locator('summary').textContent(),
+      'Review action-button color assignments',
+    );
+    assert.deepEqual(codes, [
+      '#303840',
+      '#303840',
+      '#17191c',
+      '#17191c',
+      '#303840',
+      '#303840',
+      '#303d51',
+      '#303d51',
+    ]);
+    assert.deepEqual(
+      await squares.evaluateAll((els) =>
+        els.map((e) => getComputedStyle(e).getPropertyValue('--swatch').trim()),
+      ),
+      codes,
+    );
+    await page.setViewportSize({ width: 320, height: 660 });
+    await assertDialogFits(dialog);
+    // Keep automated runs off the developer's system clipboard.
+    await page.evaluate(() => {
+      let copied = '';
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: (value: string) => {
+            copied = value;
+            return Promise.resolve();
+          },
+          readText: () => Promise.resolve(copied),
+        },
+      });
+    });
+    await mapping.getByRole('button', { name: 'Copy #303840 for Slot 1: Y' }).click();
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), '#303840');
+    assert.match(await dialog.locator('details [role=status]').innerText(), /Copied #303840/);
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', { value: undefined });
+    });
+    await squares.last().press('Enter');
+    assert.match(
+      await dialog.locator('details [role=status]').innerText(),
+      /Clipboard unavailable/,
+    );
+    assert.equal(await page.evaluate(() => window.getSelection()?.toString()), '#303d51');
+    await dialog.locator('#console-colors').uncheck();
+    assert.equal(await dialog.locator('summary').textContent(), 'Review action-button assignments');
+    assert.equal(await mapping.locator('button, code').count(), 0);
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')), null);
+  } finally {
+    await page.context().close();
+  }
+});
+
 void test('desktop title bar stays visible above long dialogs and both close controls work', async () => {
   const page = await desktopPage(320);
   try {
@@ -6308,11 +6386,25 @@ void test('desktop workspace shares drafts with Classic and keeps temporary pick
     await page.getByRole('link', { name: 'Desktop workspace' }).click();
     await page.locator('#desk').waitFor();
     assert.deepEqual(await stored(page), draft);
+    const rings = page.locator('#layout .component[data-selected="true"] .selection');
+    const checkRings = async (count: number) => {
+      assert.equal(await rings.count(), count);
+      assert.ok(
+        await rings.evaluateAll((elements) =>
+          elements.every((ring) => {
+            const style = getComputedStyle(ring);
+            return style.strokeDasharray !== 'none' && style.vectorEffect === 'non-scaling-stroke';
+          }),
+        ),
+      );
+    };
     await page.locator('[data-id="b1"]').click();
+    await checkRings(1);
     await page.click('#d-multi');
     await page.locator('[data-id="b2"]').click();
     assert.equal(await page.innerText('#picked-count'), '2 selected');
     assert.equal(await page.locator('#d-group').isEnabled(), true);
+    await checkRings(2);
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('#d-select').getAttribute('aria-pressed'), 'true');
     assert.deepEqual(await stored(page), draft);

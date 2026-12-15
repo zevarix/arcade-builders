@@ -294,15 +294,23 @@ button:disabled {
 .canvas svg .component:active {
   cursor: grabbing;
 }
-.component:focus .selection,
+/* A control can be selected and keyboard-focused at the same time. */
 .component[data-selected='true'] .selection {
   stroke: var(--side-strong);
-  stroke-width: 0.055;
-  stroke-dasharray: 0.14 0.09;
+  filter: drop-shadow(0 0 0.035px #161622) drop-shadow(0 0 0.025px #161622);
+  stroke-width: 2px;
+  stroke-dasharray: 6px 4px;
+  vector-effect: non-scaling-stroke;
 }
-.component:focus .selection {
-  stroke-dasharray: none;
-  stroke-width: 0.085;
+.component .focus-corners {
+  fill: none;
+  stroke: none;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.component:focus-visible .focus-corners {
+  stroke: var(--side-strong);
+  filter: drop-shadow(0 0 0.04px #161622) drop-shadow(0 0 0.025px #161622);
 }
 .focus-canvas {
   width: 100%;
@@ -977,6 +985,66 @@ footer p {
 }
 .layout-field select {
   width: 100%;
+}
+#console-preset-dialog summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+[data-console-mapping]:has(li > span) {
+  margin: 8px 0;
+  padding: 0;
+  font-size: 13px;
+}
+[data-console-mapping] li:has(> span) {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-block: 2px;
+  border-bottom: 1px solid var(--line);
+}
+[data-console-mapping] li > span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+[data-console-mapping] code {
+  font:
+    13px ui-monospace,
+    monospace;
+  user-select: all;
+}
+.copy-color {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  min-height: 30px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.copy-color::before {
+  content: '';
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: var(--swatch);
+  box-shadow: 0 0 0 1px var(--line-2);
+}
+.copy-color:hover::before {
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.copy-color.copied::before {
+  content: '✓';
+  color: var(--on-ink);
+  background: var(--ink);
+}
+@media (pointer: coarse) {
+  .copy-color {
+    width: 44px;
+  }
 }
 #console-preset-dialog .fields select {
   width: 100%;

@@ -936,16 +936,11 @@ body[data-tool='measure'] #desk #layout .component {
 #desk #layout .component[data-selected='true'] .selection {
   stroke: #eeeaff;
   stroke-width: 2.5px;
-  vector-effect: non-scaling-stroke;
-  stroke-dasharray: none;
-  filter: drop-shadow(0 0 1.2px #3b118a) drop-shadow(0 0 1px #3600ad);
+  filter: drop-shadow(0 0 0.035px #3b118a) drop-shadow(0 0 0.025px #3600ad);
 }
-#desk #layout .component:focus-visible .selection {
+#desk #layout .component:focus-visible .focus-corners {
   stroke: #fff;
-  stroke-width: 3px;
-  vector-effect: non-scaling-stroke;
-  stroke-dasharray: none;
-  filter: drop-shadow(0 0 1.3px #270379);
+  filter: drop-shadow(0 0 0.04px #270379) drop-shadow(0 0 0.025px #270379);
 }
 #desk #layout .group-outline {
   opacity: 0.32;

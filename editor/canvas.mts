@@ -503,7 +503,16 @@ export function drawCanvas(
       const legend = legendElement(b, (r * faceScale(b.kind)) / 12);
       if (legend) g.append(legend);
     }
-    g.append(el('circle', { class: 'selection', r: (drill ? planningDiameter(b) / 2 : r) + 0.09 }));
+    const ring = (drill ? planningDiameter(b) / 2 : r) + 0.09;
+    g.append(
+      el('circle', { class: 'selection', r: ring }),
+      el('path', {
+        class: 'focus-corners',
+        transform: 'scale(' + ring + ')',
+        d: 'M-.65 -1H-1V-.65 M.65 -1H1V-.65 M1 .65V1H.65 M-.65 1H-1V.65',
+        'pointer-events': 'none',
+      }),
+    );
     svg.append(g);
   }
   if (clearance) {

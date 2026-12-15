@@ -43,7 +43,7 @@ Enable **Rulers & center guides** for top and left coordinate scales in the curr
 
 Choose a control in the component list, then <kbd>Tab</kbd> to **Focus on canvas** and activate it with <kbd>Enter</kbd> or <kbd>Space</kbd>. This focuses that same control on the measured drawing, without moving it. Use arrow keys <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> to nudge it; <kbd>Shift</kbd> increases the step.
 
-With a canvas component focused, press <kbd>F2</kbd> to select it, expand Selected component if necessary, and focus its Name field. The drawing toolbar's **Edit selected** button opens the same inspector. Edit X/Y or other fields normally. From the Name field, <kbd>Shift</kbd> + <kbd>Tab</kbd> reaches the inspector's **Focus on canvas** button in one step. Activate it to return to the selected drawing object. The focused drawing object uses a solid outline; selection alone uses a dashed outline. These navigation actions do not create design edits or history entries. <kbd>F2</kbd> is handled only on a focused canvas component, not in ordinary inputs.
+With a canvas component focused, press <kbd>F2</kbd> to select it, expand Selected component if necessary, and focus its Name field. The drawing toolbar's **Edit selected** button opens the same inspector. Edit X/Y or other fields normally. From the Name field, <kbd>Shift</kbd> + <kbd>Tab</kbd> reaches the inspector's **Focus on canvas** button in one step. Activate it to return to the selected drawing object. A dashed circle marks each selected control. Corner marks show keyboard focus. These navigation actions do not create design edits or history entries. <kbd>F2</kbd> is handled only on a focused canvas component, not in ordinary inputs.
 
 ## Name the layout
 
@@ -68,6 +68,8 @@ Surface checks compare the larger of the visible circle and known primary openin
 ## Console presets
 
 Open **Console presets** in Components to preview Xbox Series X|S, PlayStation 5 or Nintendo Switch 2 style arcade controls. Choose one or two matched player stations (17.5 or 35 inches wide, 11 inches deep). Choose the original showcase arrangement or one of the existing eight-action-button arrangements, independently of console legends, recommended face colors and showcase artwork. Clear the options you do not want. The preview shows the exact measured design and control count. **Use starter design** explicitly replaces the active workspace; save your existing project first if needed. Cancel preserves it, and Undo restores it, including local image references.
+
+With **Recommended face colors** enabled, expand **Review action-button color assignments**. Each square shows the proposed face color. Click a square or focus it and press <kbd>Enter</kbd> to copy the adjacent hex value, including the #. If the browser blocks clipboard access, copy the selected value manually. Copying leaves the design unchanged.
 
 To customize an existing design instead, select **Existing eight-button group** and choose a group with exactly eight action buttons. The initial physical arrangement is **Keep current positions**; choose a different arrangement only if desired. Console legends and face colors are independent. Review the ordered button assignments (saved component order, matching the Layout workflow) before applying. Existing labels, IDs, auxiliaries, hardware dimensions, other groups and panel artwork remain unchanged. No new geometry conflicts are accepted by the preview. Auxiliary legends remain individually editable.
 
