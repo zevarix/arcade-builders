@@ -58,6 +58,20 @@ export async function checkAssetBudget(output: string): Promise<void> {
       ].map(async (name) => (await stat(join(output, 'editor', name + '.mjs'))).size),
     )
   ).reduce((sum, bytes) => sum + bytes, 0);
+  // Both module groups load only with the enclosure planner. Track the measurement cost separately.
+  const measuredEnclosure = (
+    await Promise.all(
+      [
+        'enclosure-input',
+        'enclosure-layers',
+        'enclosure-installed',
+        'enclosure-service',
+        'enclosure-measurements',
+        'enclosure-measurement-storage',
+        'enclosure-measurement-editor',
+      ].map(async (name) => (await stat(join(output, 'editor', name + '.mjs'))).size),
+    )
+  ).reduce((sum, bytes) => sum + bytes, 0);
   const downloadDialogs = (await stat(join(output, 'editor/download-dialogs.mjs'))).size;
   const dxfWorkflow =
     (await stat(join(output, 'editor/dxf-model.mjs'))).size +
@@ -162,6 +176,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
         resetDialogLimit: 8 * 1024,
         enclosureWorkflowBytes: enclosureWorkflow,
         enclosureWorkflowLimit: 72 * 1024,
+        measuredEnclosureBytes: measuredEnclosure,
+        measuredEnclosureLimit: 64 * 1024,
         libraryWorkflowBytes: libraryWorkflow,
         libraryWorkflowLimit: 32 * 1024,
         downloadDialogsBytes: downloadDialogs,
@@ -242,6 +258,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(imageDialog <= 16 * 1024, 'Lazy image dialog exceeds 16 KiB');
   assert.ok(resetDialog <= 8 * 1024, 'Lazy reset dialog exceeds 8 KiB');
   assert.ok(libraryWorkflow <= 32 * 1024, 'Lazy local project library exceeds 32 KiB');
+  assert.ok(measuredEnclosure <= 64 * 1024, 'Lazy measured enclosure modules exceed 64 KiB');
   assert.ok(enclosureWorkflow <= 72 * 1024, 'Lazy enclosure workflow exceeds 72 KiB');
   assert.ok(downloadDialogs <= 2 * 1024, 'Lazy download dialog dispatch exceeds 2 KiB');
   assert.ok(dxfWorkflow <= 24 * 1024, 'Lazy CAD DXF workflow exceeds 24 KiB');

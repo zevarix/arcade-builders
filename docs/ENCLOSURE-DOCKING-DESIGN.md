@@ -54,7 +54,9 @@ Y = y0 + y*cos(theta) - d*sin(theta)
 Z = zRear - y*sin(theta) - d*cos(theta)
 ```
 
-Use finite values, reject degenerate slopes and unsupported pose axes. X/Y of holes, layer boundaries and offsets remain in the panel frame. Do not use the case depth as the sloped panel depth or subtract thickness vertically on a slope. At D=12 in and h=1 in (illustrative), run=sqrt(143)≈11.95826 in, not 12. A level panel is the identity transform with its translation. Measure front/rear at explicit stations, not from an unlabeled nominal case height. Check panel projections against the case envelope, declared supports and planned overhangs. A body with an incompatible mounting plane produces a conflict/unknown, not a corrected panel. First-phase previews include top, front, side section and underside; optional later 3D visualization uses the same validated projections, not a new independent model.
+Use finite values, reject degenerate slopes and unsupported pose axes. X/Y of holes, layer boundaries and offsets remain in the panel frame. Do not use the case depth as the sloped panel depth or subtract thickness vertically on a slope. At D=12 in and h=1 in (illustrative), run=sqrt(143)≈11.95826 in, not 12. A level panel is the identity transform with its translation. Measure front/rear at explicit stations, not from an unlabeled nominal case height. Check panel projections against the case envelope, declared supports and planned overhangs. A body with an incompatible mounting plane produces a conflict/unknown, not a corrected panel. First-phase previews include top, front, side section and underside; the planned 3D viewer will reuse the validated assembly geometry.
+
+After E2 and before docking, build rotation and hinged-lid controls directly into the planner’s 3D view. Drive the lid and its attached components from the same measured hinge axis and angle range used by the service checks. Keep the case stationary during lid motion. Where the axis, sweep or geometry is unknown, identify what is missing and keep unsupported motion unavailable. Keep the reference views available alongside 3D and when 3D rendering is unavailable. An animation cannot establish clearance or physical fit.
 
 ## 4. Physical layers and local mounting thickness
 
@@ -80,24 +82,21 @@ For the initial rectangular body, require measured wall/base thickness and usabl
 
 ### E2 compatibility boundary (implementation decision)
 
-Keep the published E1 `arcade-builders-enclosure` schemaVersion 1 reader, writer,
-draft key, recovery records, source digest and panel v1–v11 contract unchanged.
-The internal **schemaVersion 2** document retains the same enclosure kind,
-source, body and pose. Its bounded measurements object holds layer thicknesses,
-installed volumes, hard contacts and service-access evidence. A v1 reader
-rejects these additional fields and v2 documents. The version-aware reader
-validates both the panel digest and any nested measurements.
+The planner has one editor, one working model and one save action.
+Every new case, edit, save and export uses `arcade-builders-enclosure`
+schemaVersion 2. This retains the existing enclosure kind, source, body,
+pose and panel contract. Opening the planner, importing JSON or previewing
+a snapshot never triggers a write.
 
-Read v1 files as v1. Require a deliberate Save as v2 after showing a
-before/after preview. Preserve the original file and recovery slots.
+Reuse the existing schemaVersion 1 reader at the input boundary. When no
+current draft exists, open the previous draft with the same panel, case
+and placement. Expose original snapshots as read-only recovery choices.
+The planner writes only to the current key on **Save enclosure**.
 Conflicting drafts require a reload before retrying. Keep portable export
-and draft recovery independent of the controller archive, panel schema and
-save keys. Test the upgrade, size limits and browser recovery before
-enabling public editing.
+and draft recovery independent of the controller archive, panel schema
+and save keys.
 
-The internal v2 reader and draft store implement this boundary for testing.
-The published planner continues to use v1. Both versions use the same
-2 MiB UTF-8 limit and normalized panel digest. Under `measurements`, each
+Both input formats use the same 2 MiB UTF-8 limit and normalized panel digest. Under `measurements`, each
 of `layers`, `installation` and `service` starts as `null` (unknown).
 Service bindings reference the single installation record. Calculated
 bounds, warnings and reports are regenerated from measurements.
@@ -114,7 +113,11 @@ alongside the existing `state` in the same IndexedDB object store. Each key
 has its own generation and recovery list and accepts only its own document
 version, including restored snapshots. The storage wrapper stays at version 1.
 Quota, readback and cross-tab conflict checks still apply independently.
-No public v2 controls or automatic migration are enabled.
+The editor supports full parallel layers above and below a known
+bare slab. A missing thickness keeps the total unknown. More complex
+stacks and plans with installation or service records remain read-only in
+the layer editor. Context changes require confirmation before resetting
+populated groups. The reference outlines continue to describe the slab.
 
 The installed calculation uses inches. Internal input is bound to the
 enclosure ID, frozen panel digest and named assembly datum; applying it to a

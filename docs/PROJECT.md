@@ -6,12 +6,12 @@ Arcade Builders is an independent open-source, browser-based arcade hardware des
 
 The [controller studio](https://arcade.builders/) opens directly in the responsive editor. A new draft starts with an editable 18 × 12 inch fight stick. The measured SVG panel, controls, groups and artwork drive the JSON, SVG, PNG, PDF, project archive and CAD DXF exports. The interface uses Zevarix Themes independently of physical colors.
 
-The enclosure planner captures a frozen controller snapshot with its own case and placement measurements. It keeps a separate local draft, recovery history and portable enclosure JSON. The [approved enclosure and docking design](ENCLOSURE-DOCKING-DESIGN.md) defines the relationship between the controller, assembly and future cabinet. See [#66](https://github.com/zevarix/arcade-builders/issues/66).
+The enclosure planner captures a frozen controller snapshot with its own case and placement measurements. Panel layers are built into the planner. One save action keeps the measured case and its recovery history separate from the controller. Older enclosures open in the same editor. Portable enclosure JSON includes full, parallel material layers on either side of the bare panel. The projected outlines still show the reference slab. The [approved enclosure and docking design](ENCLOSURE-DOCKING-DESIGN.md) defines the relationship between the controller, assembly and future cabinet. See [#66](https://github.com/zevarix/arcade-builders/issues/66).
 
 ## Remaining work
 
 1. Extend manufacturer profiles and verify actual mounting and print results.
-2. Bring measured layer, installed hardware, support and service checks into the enclosure workflow after qualification.
+2. Finish local layer and clamp measurements, installed hardware, support and service checks, then add a 3D view driven by the same measured assembly before docking.
 3. Plan removable modules and repeatable dock interfaces where appropriate. Built-in control decks may use cabinet support directly.
 4. Design cabinet sides, monitor and marquee modules, ventilation and cut planning once the controller workflow is ready.
 

@@ -968,8 +968,28 @@ footer p {
 .enclosure-footer .actions {
   margin-top: 8px;
 }
+.enclosure-stack,
 .enclosure-source {
   overflow-wrap: anywhere;
+}
+.enclosure-stack strong {
+  font-size: 14px;
+}
+.enclosure-layer {
+  padding-block: 10px;
+  border-top: 1px solid var(--line);
+}
+.enclosure-layer span.wide {
+  font-size: 13px;
+  font-weight: 600;
+}
+.enclosure-layer button {
+  grid-column: 2;
+  align-self: end;
+  justify-self: end;
+}
+.enclosure-stack .actions {
+  margin: 8px 0;
 }
 .enclosure-layout {
   display: grid;

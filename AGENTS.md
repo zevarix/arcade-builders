@@ -5,6 +5,7 @@ This is an independent public project, not part of Retro Distro. GitHub issues a
 ## Product and engineering
 
 - Controller planning first; cabinet planning is not implemented yet.
+- Ship updates in the main workflow. Replace superseded UI and code as part of the change. Keep one editor and one current save path. Avoid opt-in replacements, parallel modes or speculative compatibility layers. Handle existing published data at the read boundary when needed.
 - Keep SVG and editable physical dimensions canonical. Geometry is stored in inches independently of screen size or display units.
 - Use the pinned Zevarix Themes tokens and starter conventions for interface appearance. Keep physical design colors separate. Retain upstream license, credits and revision on updates.
 - Keep the app static and local-first. No accounts, server dependencies, telemetry or private data by default. Browser-local saves are not cloud backups; preserve portable JSON.
