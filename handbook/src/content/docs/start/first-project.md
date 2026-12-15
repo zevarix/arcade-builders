@@ -13,7 +13,7 @@ List your target systems and games. Decide whether you need four-way directions,
 
 ## Design a top panel
 
-1. Open the [controller studio](../../../). The initial example is an 18 × 12 inch single-player panel.
+1. Open the [controller studio](../../../). On a new device, the starter is an 18 × 12 inch fight stick. The cyan row has light, medium and heavy punches (LP, MP, HP). The pink row has the matching kicks (LK, MK, HK). You can change the button legends and edit or remove the diagonal bands.
 2. Enter your intended panel dimensions and thickness. Treat the included joystick and button circles as provisional.
 3. Select an action button, create a group, add the other action buttons, then preview several [arrangements](../../studio/groups-and-layouts/).
 4. Leave room for relaxed hands, fasteners, side walls and the cable exit. Print or draw the layout on cardboard at actual size and try your usual grip.

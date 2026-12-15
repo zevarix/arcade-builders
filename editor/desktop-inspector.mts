@@ -171,7 +171,6 @@ export function initializeDock(update: (pattern: PanelPattern) => void) {
     ['groups-slot', $('arrangement-inspector')],
     ['selected-slot', $('part-inspector')],
   ] as const) {
-    section.open = true;
     move(slot, section);
   }
   const geometry = $('part-x').closest('.fields');

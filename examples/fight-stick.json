@@ -1,12 +1,12 @@
 {
-  "version": 1,
+  "version": 7,
   "panel": {
     "width": 18,
     "depth": 12,
     "thickness": 0.75,
     "radius": 0.25,
-    "color": "#b04b2c",
-    "trim": "#17191c"
+    "color": "#262740",
+    "trim": "#11152a"
   },
   "parts": [
     {
@@ -17,8 +17,8 @@
       "y": 6.1,
       "diameter": 2.2,
       "hole": 1.125,
-      "color": "#17191c",
-      "rim": "#17191c"
+      "color": "#ff2889",
+      "rim": "#11152a"
     },
     {
       "id": "b1",
@@ -28,8 +28,9 @@
       "y": 5.45,
       "diameter": 1.32,
       "hole": 1.125,
-      "color": "#17191c",
-      "rim": "#17191c"
+      "color": "#11deef",
+      "rim": "#11152a",
+      "legend": { "kind": "text", "text": "LP", "ink": "auto" }
     },
     {
       "id": "b2",
@@ -39,8 +40,9 @@
       "y": 5.1,
       "diameter": 1.32,
       "hole": 1.125,
-      "color": "#17191c",
-      "rim": "#17191c"
+      "color": "#11deef",
+      "rim": "#11152a",
+      "legend": { "kind": "text", "text": "MP", "ink": "auto" }
     },
     {
       "id": "b3",
@@ -50,8 +52,9 @@
       "y": 5.25,
       "diameter": 1.32,
       "hole": 1.125,
-      "color": "#17191c",
-      "rim": "#17191c"
+      "color": "#11deef",
+      "rim": "#11152a",
+      "legend": { "kind": "text", "text": "HP", "ink": "auto" }
     },
     {
       "id": "b4",
@@ -61,8 +64,9 @@
       "y": 7.1,
       "diameter": 1.32,
       "hole": 1.125,
-      "color": "#bd252b",
-      "rim": "#17191c"
+      "color": "#ff2889",
+      "rim": "#11152a",
+      "legend": { "kind": "text", "text": "LK", "ink": "auto" }
     },
     {
       "id": "b5",
@@ -72,8 +76,9 @@
       "y": 6.75,
       "diameter": 1.32,
       "hole": 1.125,
-      "color": "#bd252b",
-      "rim": "#17191c"
+      "color": "#ff2889",
+      "rim": "#11152a",
+      "legend": { "kind": "text", "text": "MK", "ink": "auto" }
     },
     {
       "id": "b6",
@@ -83,8 +88,9 @@
       "y": 6.9,
       "diameter": 1.32,
       "hole": 1.125,
-      "color": "#bd252b",
-      "rim": "#17191c"
+      "color": "#ff2889",
+      "rim": "#11152a",
+      "legend": { "kind": "text", "text": "HK", "ink": "auto" }
     },
     {
       "id": "coin",
@@ -95,7 +101,8 @@
       "diameter": 1.32,
       "hole": 1.125,
       "color": "#f2f0e9",
-      "rim": "#17191c"
+      "rim": "#11152a",
+      "legend": { "kind": "icon", "id": "coin", "ink": "auto" }
     },
     {
       "id": "start",
@@ -106,7 +113,8 @@
       "diameter": 1.32,
       "hole": 1.125,
       "color": "#f2f0e9",
-      "rim": "#17191c"
+      "rim": "#11152a",
+      "legend": { "kind": "icon", "id": "player-one", "ink": "auto" }
     }
   ],
   "groups": [
@@ -115,5 +123,16 @@
       "label": "Action buttons",
       "members": ["b1", "b2", "b3", "b4", "b5", "b6"]
     }
-  ]
+  ],
+  "panelPattern": {
+    "kind": "bands",
+    "angle": 36,
+    "offset": 1.7,
+    "bands": [
+      { "color": "#11deef", "width": 1.4, "gap": 0.13, "opacity": 1 },
+      { "color": "#4982ff", "width": 0.5, "gap": 0.13, "opacity": 1 },
+      { "color": "#8845ef", "width": 0.32, "gap": 0.13, "opacity": 1 },
+      { "color": "#ff2889", "width": 0.85, "gap": 10.24, "opacity": 1 }
+    ]
+  }
 }

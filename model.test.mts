@@ -38,6 +38,7 @@ import type { Point, MountingHole, PanelPocket } from './.build/editor/model.mjs
 import { required, component } from './tests/tooling-helpers.mts';
 import {
   defaultDesign,
+  starterFightStick,
   normalizeDesign,
   resizePanel,
   movePart,
@@ -76,6 +77,28 @@ import {
 } from './.build/editor/model.mjs';
 import { setMountingHoles, setPanelPockets, setPanelPattern } from './.build/editor/edit-model.mjs';
 import { svgDocument } from './.build/editor/svg-model.mjs';
+void test('starter fight stick has editable artwork and preserves the original layout and cuts', async () => {
+  const starter = starterFightStick();
+  const base = defaultDesign();
+  assert.deepEqual(inspectDesign(starter), []);
+  assert.deepEqual(await decodeShare(await encodeShare(starter)), starter);
+  assert.deepEqual(starter.groups, []);
+  assert.deepEqual(
+    starter.parts.map((part) =>
+      part.legend?.kind === 'text' ? part.legend.text : part.legend?.id,
+    ),
+    [undefined, 'LP', 'MP', 'HP', 'LK', 'MK', 'HK', 'coin', 'player-one'],
+  );
+  assert.match(svgDocument(starter), /data-panel-artwork="bands"/);
+  const plain = setPanelPattern(starter, undefined);
+  assert.doesNotMatch(svgDocument(plain), /data-panel-artwork/);
+  assert.deepEqual(plain.parts, starter.parts);
+  assert.equal(
+    svgDocument(starter, 'drill'),
+    svgDocument({ ...base, version: starter.version }, 'drill'),
+  );
+});
+
 void test('preserves the dockable layout and editable panel dimensions', () => {
   const design = defaultDesign();
   assert.equal(design.parts.length, 9);

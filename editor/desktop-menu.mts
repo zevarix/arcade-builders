@@ -80,19 +80,6 @@ export function initializeMenus(show: (panel: Panel) => void, panButtons: HTMLBu
       command('Zoom out', button('zoom-out')),
       command('Fit panel', button('fit-view')),
       ...panButtons.map((b) => command(b.textContent, b)),
-      null,
-      {
-        label: 'Classic workspace',
-        hint: 'Reload',
-        run: () => {
-          if (
-            confirm(
-              'Return to the classic workspace? This reloads the local draft and clears undo history. Save a JSON backup first if local storage is unavailable.',
-            )
-          )
-            location.assign('./');
-        },
-      },
     ],
     Export: [
       command('SVG', $('export'), 'Vector artwork'),

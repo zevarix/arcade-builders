@@ -1,3 +1,4 @@
+import { menu, tab } from '../tests/workspace.mts';
 import { keyFile as indexNowKeyFile, validateKey } from './notify-indexnow.mts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -178,9 +179,17 @@ void test('combined Pages build has working handbook navigation, local assets an
       if (r.url().startsWith(origin) && r.status() >= 400)
         badAssets.push(r.url() + ' ' + r.status());
     });
+    async function followMenuLink(section: string, command: string, destination: string) {
+      const opened = context.waitForEvent('page');
+      await menu(page, section, command);
+      const target = await opened;
+      await target.waitForURL(destination);
+      await target.close();
+      await page.goto(destination);
+    }
     const hash = process.env['GITHUB_SHA'];
     const build = hash ? 'Build ' + hash.slice(0, 8) : 'Local build';
-    await page.goto(origin + mount + '/?workspace=desktop');
+    await page.goto(origin + mount + '/');
     await page.locator('#desk').waitFor();
     assert.equal(await page.locator('#statusbar #build-id').textContent(), build);
     assert.ok(await page.locator('#build-id').isVisible());
@@ -197,9 +206,10 @@ void test('combined Pages build has working handbook navigation, local assets an
     );
     await page.goto(origin + mount + '/');
     await page.locator('.component').first().waitFor();
-    assert.equal(await page.locator('.topbar #build-id').textContent(), build);
+    assert.equal(await page.locator('#statusbar #build-id').textContent(), build);
     assert.ok(await page.locator('#build-id').isVisible());
     assert.equal(await page.title(), 'Arcade Builders — Arcade Stick Layout Designer');
+    await tab(page, 'panel');
     await page.getByRole('button', { name: 'Plan enclosure', exact: true }).click();
     await page.getByRole('dialog', { name: 'Enclosure planner' }).waitFor();
     assert.equal(await page.locator('[data-enclosure-view]').count(), 4);
@@ -210,18 +220,21 @@ void test('combined Pages build has working handbook navigation, local assets an
       ['Peder Klockmann', 'https://www.pederklockmann.com/'],
       ['Zevarix Studios', 'https://zevarix.com/'],
     ] as const;
+    await menu(page, 'Help', 'About Arcade Builders');
     for (const [name, href] of credits)
       assert.equal(
         await page.locator('footer').getByRole('link', { name, exact: true }).getAttribute('href'),
         href,
       );
+    await page.keyboard.press('Escape');
+    await tab(page, 'panel');
     const studioMode = page.getByRole('group', { name: 'Interface mode' });
     assert.equal(await studioMode.getByRole('button').count(), 2);
     await studioMode.getByRole('button', { name: 'Light' }).click();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
     await studioMode.getByRole('button', { name: 'Dark' }).click();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
-    await page.locator('#share-design').click();
+    await menu(page, 'File', 'Share design');
     await page.locator('#share-link').waitFor();
     const link = new URL(await page.locator('#share-link').inputValue());
     assert.equal(link.origin, origin);
@@ -233,11 +246,11 @@ void test('combined Pages build has working handbook navigation, local assets an
     const archiveModule = await page.request.get(origin + mount + '/editor/archive.mjs');
     assert.equal(archiveModule.status(), 200);
     const priorPresetWorkspace = await page.evaluate(() =>
-      localStorage.getItem('arcade-planner/design-v1'),
+      localStorage.getItem('arcade-planner/design-v7'),
     );
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
-      await page.getByRole('link', { name: 'Help', exact: true }).click();
+      await followMenuLink('Help', 'Troubleshooting', origin + docs + 'studio/troubleshooting/');
       await page.waitForURL(origin + docs + 'studio/troubleshooting/');
       await waitForHandbookSearchReady(page);
       assert.equal(await page.locator('main h1').innerText(), 'Studio help and troubleshooting');
@@ -263,13 +276,13 @@ void test('combined Pages build has working handbook navigation, local assets an
       await page.waitForURL(origin + mount + '/');
       await page.locator('.component').first().waitFor();
       assert.equal(
-        await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')),
+        await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7')),
         priorPresetWorkspace,
       );
     }
     await page.setViewportSize({ width: 1440, height: 1000 });
 
-    await page.locator('#project-library').click();
+    await menu(page, 'File', 'Projects');
     const library = page.locator('#project-library-dialog');
     await library.waitFor();
     assert.match(await library.locator('#library-detail').innerText(), /Save the current draft/);
@@ -283,10 +296,10 @@ void test('combined Pages build has working handbook navigation, local assets an
     await library.getByRole('button', { name: 'Close', exact: true }).click();
     await library.waitFor({ state: 'detached' });
     assert.equal(
-      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')),
+      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7')),
       priorPresetWorkspace,
     );
-    await page.locator('#export-dxf').click();
+    await menu(page, 'Export', 'CAD DXF');
     const cadDialog = page.locator('#dxf-dialog');
     await cadDialog.waitFor();
     await cadDialog.locator('#dxf-units').selectOption('mm');
@@ -298,10 +311,10 @@ void test('combined Pages build has working handbook navigation, local assets an
     await cadDialog.getByRole('button', { name: 'Close', exact: true }).click();
     await cadDialog.waitFor({ state: 'detached' });
     assert.equal(
-      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')),
+      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7')),
       priorPresetWorkspace,
     );
-    await page.locator('#print-actual').click();
+    await menu(page, 'Export', 'Actual-size PDF');
     const printDialog = page.locator('#actual-print-dialog');
     await printDialog.waitFor();
     assert.match(await printDialog.locator('#print-summary').innerText(), /6 sheets/);
@@ -313,18 +326,18 @@ void test('combined Pages build has working handbook navigation, local assets an
     await printDialog.getByRole('button', { name: 'Close', exact: true }).click();
     await printDialog.waitFor({ state: 'detached' });
     assert.equal(
-      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')),
+      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7')),
       priorPresetWorkspace,
     );
-    await page.locator('#multi-select').click();
-    await page.locator('#group-selection').click();
+    await page.locator('#d-multi').click();
+    await menu(page, 'Arrange', 'Group selection');
     const selectionDialog = page.locator('#selection-group-dialog');
     await selectionDialog.waitFor();
     assert.match(await selectionDialog.innerText(), /Group selected controls/);
     await selectionDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     await selectionDialog.waitFor({ state: 'detached' });
     await page.locator('[data-id="b2"]').click({ modifiers: ['Shift'] });
-    await page.locator('#transform-selection').click();
+    await menu(page, 'Arrange', 'Transform');
     const transformDialog = page.locator('#transform-dialog');
     await transformDialog.waitFor();
     assert.equal(await transformDialog.locator('#transform-apply').isDisabled(), true);
@@ -333,25 +346,25 @@ void test('combined Pages build has working handbook navigation, local assets an
     await transformDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     await transformDialog.waitFor({ state: 'detached' });
     assert.equal(
-      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')),
+      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7')),
       priorPresetWorkspace,
     );
-    await page.locator('#multi-select').click();
-    await page.locator('#viewport-tools').click();
-    await page.locator('#viewport-controls').waitFor();
+    await page.locator('#d-multi').click();
+
+    await page.locator('#zooms').waitFor();
     const fitted = await page.locator('#layout').getAttribute('viewBox');
     await page.locator('#zoom-in').click();
     assert.equal(await page.locator('#zoom-level').innerText(), '200%');
-    await page.locator('#viewport-guides').check();
+    await page.locator('#d-guides').click();
     assert.equal(await page.locator('#layout [data-viewport-guides]').count(), 1);
-    await page.locator('#viewport-guides').uncheck();
+    await page.locator('#d-guides').click();
     await page.locator('#fit-view').click();
     assert.equal(await page.locator('#layout').getAttribute('viewBox'), fitted);
     assert.equal(
-      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')),
+      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7')),
       priorPresetWorkspace,
     );
-    await page.locator('#keyboard-shortcuts').click();
+    await page.locator('#d-help').click();
     const shortcutHelp = page.locator('#shortcuts-dialog');
     await shortcutHelp.waitFor();
     assert.deepEqual(
@@ -364,7 +377,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     );
     await shortcutHelp.getByRole('button', { name: 'Close', exact: true }).click();
     await shortcutHelp.waitFor({ state: 'detached' });
-    await page.locator('#planning-clearances').click();
+    await page.locator('#d-clearance').click();
     const clearanceDialog = page.locator('#clearance-dialog');
     await clearanceDialog.waitFor();
     assert.equal(await clearanceDialog.locator('#clearance-apply').isEnabled(), false);
@@ -376,7 +389,7 @@ void test('combined Pages build has working handbook navigation, local assets an
       await page.evaluate(() => localStorage.getItem('arcade-planner/design-v11')),
       null,
     );
-    await page.locator('#reset').click();
+    await menu(page, 'File', 'Reset design');
     const resetDialog = page.locator('#reset-dialog');
     await resetDialog.waitFor();
     assert.equal(await resetDialog.locator('#reset-apply').isEnabled(), false);
@@ -385,10 +398,10 @@ void test('combined Pages build has working handbook navigation, local assets an
     await resetDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     await resetDialog.waitFor({ state: 'detached' });
     assert.equal(
-      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')),
+      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7')),
       priorPresetWorkspace,
     );
-    await page.locator('#console-presets').click();
+    await menu(page, 'Arrange', 'Console presets');
     const consoleDialog = page.locator('#console-preset-dialog');
     await consoleDialog.waitFor();
     await consoleDialog.locator('#console-platform').selectOption('xbox');
@@ -405,9 +418,10 @@ void test('combined Pages build has working handbook navigation, local assets an
     await consoleDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     await consoleDialog.waitFor({ state: 'detached' });
     assert.equal(
-      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')),
+      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7')),
       priorPresetWorkspace,
     );
+    await tab(page, 'artwork');
     await page.locator('#panel-decals').click();
     const decalsDialog = page.locator('#panel-decal-dialog');
     await decalsDialog.waitFor();
@@ -423,6 +437,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     await decalsDialog.waitFor({ state: 'detached' });
     assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v8')), null);
     assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v9')), null);
+    await tab(page, 'artwork');
     await page.locator('#panel-image').click();
     const imageDialog = page.locator('#panel-image-dialog');
     await imageDialog.waitFor();
@@ -604,6 +619,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     const example = await discovery('examples/fight-stick.json');
     assert.equal(example.status(), 200);
     const model = normalizeDesign((await example.json()) as unknown);
+    assert.equal(model.version, 7);
     assert.equal(model.parts.length, 9);
     assert.equal(required(model.groups[0]).members.length, 6);
     await page.locator('#file').setInputFiles({
@@ -612,7 +628,7 @@ void test('combined Pages build has working handbook navigation, local assets an
       buffer: Buffer.from(JSON.stringify(model)),
     });
     await page.waitForFunction(() => {
-      const raw: unknown = JSON.parse(localStorage.getItem('arcade-planner/design-v1') ?? 'null');
+      const raw: unknown = JSON.parse(localStorage.getItem('arcade-planner/design-v7') ?? 'null');
       return (
         typeof raw === 'object' &&
         raw !== null &&
@@ -624,9 +640,10 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.equal(await page.locator('#member-count').textContent(), '6 / 9');
     assert.ok((await llms.text()).includes(publicRoot + 'examples/'));
     assert.ok(urls.includes(publicRoot + 'examples/'));
-    const previous = await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1'));
+    const previous = await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7'));
+    assert.ok(previous);
     const openGallery = async (slug: string) => {
-      await page.getByRole('link', { name: 'Examples', exact: true }).click();
+      await followMenuLink('File', 'Browse examples', origin + mount + '/examples/index.html');
       await page.waitForURL(origin + mount + '/examples/index.html');
       assert.equal(await page.locator('article[data-example]').count(), 4);
       assert.ok(
@@ -650,12 +667,8 @@ void test('combined Pages build has working handbook navigation, local assets an
         .click();
       await page.locator('#share-accept').waitFor();
       assert.equal(
-        await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')),
-        previous,
-      );
-      assert.equal(
         await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7')),
-        null,
+        previous,
       );
     };
     await openGallery('xbox-series-two-player');
@@ -695,7 +708,7 @@ void test('combined Pages build has working handbook navigation, local assets an
       await page.locator('#undo').click();
       assert.equal(
         await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7')),
-        null,
+        previous,
       );
     }
     await page.setViewportSize({ width: 1440, height: 1000 });
@@ -711,8 +724,7 @@ void test('combined Pages build has working handbook navigation, local assets an
       monetization.adsensePublisherId ? 1 : 0,
     );
     assert.equal((await discovery('ads.txt.example')).status(), 404);
-    await page.getByRole('link', { name: 'Handbook' }).click();
-    await page.waitForURL(origin + docs);
+    await followMenuLink('Help', 'Handbook', origin + docs);
     await waitForHandbookSearchReady(page);
     assert.equal(await page.locator('main h1').innerText(), 'Arcade Builders Handbook');
     for (const [name, href] of credits)
@@ -1150,14 +1162,14 @@ void test('combined Pages build has working handbook navigation, local assets an
     await page.goto(origin + docs + 'build/panel-and-mounting/');
     await waitForHandbookSearchReady(page);
 
-    const menu = page.locator('.sl-menu-button');
-    assert.equal(await menu.isVisible(), true);
+    const mobileMenu = page.locator('.sl-menu-button');
+    assert.equal(await mobileMenu.isVisible(), true);
     assert.equal(
-      await menu.evaluate((e) => getComputedStyle(e).backgroundColor),
+      await mobileMenu.evaluate((e) => getComputedStyle(e).backgroundColor),
       'rgb(11, 16, 32)',
     );
-    assert.equal(await menu.evaluate((e) => getComputedStyle(e).color), 'rgb(231, 239, 249)');
-    await menu.click();
+    assert.equal(await mobileMenu.evaluate((e) => getComputedStyle(e).color), 'rgb(231, 239, 249)');
+    await mobileMenu.click();
     const mobileAppearance = page.locator('.sidebar-pane [data-handbook-mode-control]');
     assert.equal(await mobileAppearance.locator('button').count(), 2);
     await mobileAppearance.getByRole('button', { name: 'Dark', exact: true }).click();
@@ -1177,7 +1189,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     );
     await mobileAppearance.getByRole('button', { name: 'Light', exact: true }).click();
     await assertTheme('light');
-    await menu.click();
+    await mobileMenu.click();
     await page.goto(origin + docs);
     await waitForHandbookSearchReady(page);
     await page.getByRole('link', { name: 'Open the controller studio', exact: true }).click();

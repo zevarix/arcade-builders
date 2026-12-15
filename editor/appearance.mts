@@ -20,9 +20,7 @@ function readAppearance(): { palette: string; mode: ThemeMode | null } {
       ? savedPalette.split('/').at(-1)
       : undefined;
   return {
-    palette:
-      palettes.find((p) => p.key === id)?.key ??
-      (document.documentElement.classList.contains('desktop') ? 'studio-slate' : 'nessy'),
+    palette: palettes.find((p) => p.key === id)?.key ?? 'studio-slate',
     mode: parseMode(savedMode),
   };
 }

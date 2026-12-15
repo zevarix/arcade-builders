@@ -1,4 +1,4 @@
-import { defaultDesign, normalizeDesign } from '../model.mjs';
+import { normalizeDesign, starterFightStick } from '../model.mjs';
 import type { Design } from '../model.mjs';
 
 // Keep every existing save namespace and the highest-version-first read order.
@@ -60,10 +60,10 @@ export function readDesign(): { design: Design; message: string } {
           : 'Saved locally on this device',
       };
     }
-    return { design: defaultDesign(), message: 'New design - edits auto-save on this device' };
+    return { design: starterFightStick(), message: 'New design - edits auto-save on this device' };
   } catch {
     return {
-      design: defaultDesign(),
+      design: starterFightStick(),
       message: 'Saved design unavailable - use Save JSON to keep a backup',
     };
   }

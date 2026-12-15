@@ -27,20 +27,17 @@ export function openShortcutHelp(): void {
     pair.append(term, description);
     list.append(pair);
   }
-  const desktop = document.documentElement.classList.contains('desktop');
-  if (desktop) {
-    row('Save design JSON', 'save');
-    row('Select tool', 'select');
-    row('Measure tool', 'measure');
-    row('Zoom around the pointer', 'wheel');
-  }
+  row('Save design JSON', 'save');
+  row('Select tool', 'select');
+  row('Measure tool', 'measure');
+  row('Zoom around the pointer', 'wheel');
   row('Undo', 'undo');
   row('Redo', 'redo', 'redoY');
   row('Nudge selection', 'nudge');
   row('Nudge four steps', 'larger');
   row('Select focused control', 'choose');
   row('Add to or remove from selection', 'shiftClick', 'toggle');
-  row(desktop ? 'Exit selection, measure or pan' : 'Exit multi-selection', 'escape');
+  row('Exit selection, measure or pan', 'escape');
   row('Edit focused control', 'edit');
   row('Duplicate a single control', 'duplicate');
   row('Remove a single control', 'remove');
@@ -59,9 +56,8 @@ export function openShortcutHelp(): void {
     'close',
     () => {
       dialog.remove();
-      if (desktop && opener instanceof HTMLElement && opener.closest('#menus')) opener.focus();
-      else if (desktop) document.getElementById('d-help')?.focus();
-      else $('keyboard-shortcuts').focus();
+      if (opener instanceof HTMLElement && opener.closest('#menus')) opener.focus();
+      else document.getElementById('d-help')?.focus();
     },
     { once: true },
   );

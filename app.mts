@@ -29,7 +29,6 @@ import {
   componentTarget,
   el,
   legendElement,
-  loadStyles,
 } from './editor/dom.mjs';
 import type { InputId } from './editor/dom.mjs';
 import { readDesign, saveDesign } from './editor/storage.mjs';
@@ -47,7 +46,8 @@ import {
 import { createCompactAuxiliary } from './hardware/button-profiles.mjs';
 import { initializeDownloads } from './editor/downloads.mjs';
 import { suggestPlacement, uniqueLabel } from './editor/component-placement.mjs';
-import { initializeInspectorPanels } from './editor/inspector.mjs';
+import { initializeDesktop } from './editor/desktop.mjs';
+import { initializeViewport } from './editor/viewport.mjs';
 import { initializeUndersideDialog, renderUndersideControls } from './editor/underside-dialog.mjs';
 
 interface DragState {
@@ -66,20 +66,6 @@ const svg = $('layout'),
   canvasRemove = $('canvas-remove');
 const canvas = svg.parentElement;
 if (!canvas) throw Error('Missing editor canvas');
-const desktopMode = new URLSearchParams(location.search).get('workspace') === 'desktop';
-let desktop: ReturnType<typeof import('./editor/desktop.mjs').initializeDesktop> | undefined;
-const workspaceModules = desktopMode
-  ? await Promise.all([
-      import('./editor/desktop.mjs'),
-      import('./editor/viewport.mjs'),
-      loadStyles('./desktop.css'),
-    ]).catch(() => undefined)
-  : undefined;
-if (workspaceModules) document.documentElement.classList.add('desktop');
-else {
-  initializeInspectorPanels();
-  document.getElementById('nudge-keys')?.replaceChildren(shortcut('nudge'));
-}
 const loaded = readDesign();
 let design = loaded.design;
 let selected: string | null = design.parts.some((p) => p.id === 'b1')
@@ -87,7 +73,6 @@ let selected: string | null = design.parts.some((p) => p.id === 'b1')
   : (design.parts[0]?.id ?? null);
 let activeGroup: string | null = groupForPart(design, selected)?.id ?? design.groups[0]?.id ?? null;
 let drag: DragState | null = null;
-let viewport: ReturnType<typeof import('./editor/viewport.mjs').initializeViewport> | undefined;
 let temporary: string[] | null = null;
 const history = new DesignHistory();
 $('save-state').textContent = loaded.message;
@@ -134,26 +119,28 @@ initializeAppearance();
 function updateRemoveButton(): void {
   positionRemoveButton(
     design,
-    temporary === null && !viewport?.panMode ? selected : null,
+    temporary === null && !viewport.panMode ? selected : null,
     drag !== null,
   );
 }
 function updateGroupOutlines(): void {
   renderGroupOutlines(design, activeGroup);
 }
-function draw(): void {
+function drawPanel(): void {
   $('panel-pockets').hidden = $('view').value !== 'clearance';
   $('connect-pockets').hidden = $('view').value !== 'clearance';
   $('connect-pockets').disabled =
     design.parts.filter((p) => p.recess !== undefined).length + (design.pockets?.length ?? 0) < 2;
   drawCanvas(design, selected, activeGroup);
-  viewport?.refresh();
+}
+function draw(): void {
+  drawPanel();
+  viewport.refresh();
   syncSelection();
 }
 function groupFields() {
   const group = currentGroup(),
     memberGroup = selectedGroup();
-  $('group-count').textContent = String(design.groups.length);
   const options = design.groups.map(
     (g) => new Option(g.label + ' (' + g.members.length + ')', g.id),
   );
@@ -290,8 +277,6 @@ function fields() {
   $('radius').max = shown(Math.min(p.width, p.depth) / 2);
   $('wood').value = p.color;
   $('trim').value = p.trim;
-  $('count').textContent = String(design.parts.length);
-  $('panel-summary').textContent = shown(p.width) + ' × ' + shown(p.depth) + ' ' + $('units').value;
   const list = $('part-list');
   list.replaceChildren();
   for (const component of design.parts) {
@@ -309,7 +294,6 @@ function fields() {
   for (const id of ['list-focus-canvas', 'inspector-focus-canvas', 'edit-selected'] as const)
     $(id).disabled = !b;
   if (b) {
-    $('part-heading').textContent = b.label;
     $('part-name').value = b.label;
     for (const k of ['x', 'y', 'diameter', 'hole'] as const) {
       const value = b[k];
@@ -338,7 +322,7 @@ function fields() {
   groupFields();
   $('undo').disabled = !history.canUndo;
   $('redo').disabled = !history.canRedo;
-  desktop?.refresh();
+  desktop.refresh();
 }
 function render() {
   if (!part() && temporary === null) selected = design.parts[0]?.id ?? null;
@@ -365,7 +349,6 @@ function syncSelection(focus?: string): void {
 }
 function select(id: string | null, focus = false, retain = false): void {
   if (!retain) temporary = null;
-  if (id && id !== selected) $('part-inspector').open = true;
   selected = id;
   activeGroup = selectedGroup()?.id ?? activeGroup;
   fields();
@@ -417,7 +400,7 @@ $('group-selection').addEventListener('click', () => {
     .catch(dialogError);
 });
 $('transform-selection').addEventListener('click', () => {
-  if (drag || viewport?.panning) return;
+  if (drag || viewport.panning) return;
   const source = design,
     picks = () => temporary ?? currentGroup()?.members ?? [];
   const ids = [...picks()];
@@ -435,8 +418,7 @@ $('transform-selection').addEventListener('click', () => {
 function focusInspector(id: string | null): void {
   if (!design.parts.some((p) => p.id === id)) return;
   select(id);
-  $('part-inspector').open = true;
-  desktop?.selected();
+  desktop.selected();
   $('part-name').focus();
 }
 function changePart(changes: Partial<Component>, message?: string): void {
@@ -633,7 +615,6 @@ $('duplicate-group').addEventListener('click', () => {
         commitCopy: (next, groupId, firstId) => {
           selected = firstId;
           activeGroup = groupId;
-          $('part-inspector').open = true;
           commit(next, 'Group duplicated. Undo is available.');
         },
       }),
@@ -773,9 +754,8 @@ function add(kind: ComponentKind, compact = false): void {
       version: isDeckControl(kind) && design.version === 1 ? 2 : design.version,
       parts: [...design.parts, b],
     });
-    $('part-inspector').open = true;
     selected = id;
-    desktop?.selected();
+    desktop.selected();
     commit(
       next,
       b.label +
@@ -812,7 +792,7 @@ $('duplicate').addEventListener('click', () =>
     const [x, y] = suggestPlacement(design, copy, [b.x + 0.5, b.y + 0.5]);
     const next = normalizeDesign({ ...design, parts: [...design.parts, { ...copy, x, y }] });
     selected = id;
-    desktop?.selected();
+    desktop.selected();
     commit(next, copy.label + ' placed in available space. Review hardware clearance.');
   }),
 );
@@ -879,7 +859,7 @@ svg.addEventListener('pointerdown', (e) => {
   if (!g || e.button !== 0 || drag || e.ctrlKey || e.metaKey || e.altKey) return;
   const id = g.dataset['id'];
   if (!id) return;
-  if (e.shiftKey || (temporary !== null && (e.pointerType === 'touch' || desktop?.multi))) {
+  if (e.shiftKey || (temporary !== null && (e.pointerType === 'touch' || desktop.multi))) {
     e.preventDefault();
     toggleSelection(id);
     return;
@@ -957,7 +937,7 @@ svg.addEventListener('keydown', (e) => {
   if (
     !g ||
     drag ||
-    viewport?.panning ||
+    viewport.panning ||
     e.defaultPrevented ||
     e.isComposing ||
     e.ctrlKey ||
@@ -1017,7 +997,7 @@ document.addEventListener('keydown', (e) => {
   const target = e.target;
   if (
     drag ||
-    viewport?.panning ||
+    viewport.panning ||
     e.defaultPrevented ||
     e.isComposing ||
     e.repeat ||
@@ -1068,17 +1048,6 @@ $('keyboard-shortcuts').addEventListener('click', () => {
     .then(({ openShortcutHelp }) => openShortcutHelp())
     .catch(dialogError);
 });
-$('viewport-tools').addEventListener('click', () => {
-  void import('./editor/viewport.mjs')
-    .then(({ initializeViewport }) => {
-      viewport ??= initializeViewport(
-        () => design,
-        () => drag !== null,
-        updateRemoveButton,
-      );
-    })
-    .catch(dialogError);
-});
 function selectLoadedDesign(next: Design): void {
   temporary = null;
   selected = next.parts[0]?.id ?? null;
@@ -1127,28 +1096,26 @@ async function importDesign(): Promise<void> {
 $('file').addEventListener('change', () => {
   void importDesign();
 });
-render();
-if (desktopMode && !workspaceModules)
-  status('Desktop workspace unavailable. The classic workspace is still available.', true);
-if (workspaceModules) {
-  const [{ initializeDesktop }, { initializeViewport }] = workspaceModules;
-  viewport = initializeViewport(
-    () => design,
-    () => drag !== null,
-    () => {
-      updateRemoveButton();
-      desktop?.viewChanged();
-    },
-  );
-  desktop = initializeDesktop(
-    viewport,
-    () => ({ design, part: part(), group: selectedGroup()?.label, temporary }),
-    (panelPattern) => safe(() => commit({ ...design, panelPattern }, 'Artwork updated.')),
-    () => drag !== null || !!viewport?.panning,
-    draw,
-  );
-  updateRemoveButton();
-}
+// Measure the panel once before the viewport reads its fitted viewBox.
+drawPanel();
+const viewport = initializeViewport(
+  () => design,
+  () => drag !== null,
+  () => {
+    updateRemoveButton();
+    desktop.viewChanged();
+  },
+);
+const desktop = initializeDesktop(
+  viewport,
+  () => ({ design, part: part(), group: selectedGroup()?.label, temporary }),
+  (panelPattern) => safe(() => commit({ ...design, panelPattern }, 'Artwork updated.')),
+  () => drag !== null || viewport.panning,
+  draw,
+);
+viewport.refresh();
+syncSelection();
+fields();
 let shareOpener: Promise<() => Promise<void>> | undefined;
 function loadShare() {
   shareOpener ??= import('./editor/share-dialog.mjs').then(({ initializeShareDialog }) =>

@@ -69,8 +69,6 @@ function mount(view: Viewport) {
   main.prepend(template);
   const footer = main.querySelector('footer');
   if (footer) element('studio-credits').append(footer);
-  for (const n of document.querySelectorAll<HTMLElement>('.shell > .sidebar,.topbar,.editor'))
-    n.hidden = true;
   move('statusbar', element('build-id'));
   move('namewrap', $('design-title'));
   $('design-title').setAttribute('aria-label', 'Design title');
@@ -212,7 +210,7 @@ export function initializeDesktop(
     document.body.dataset['tool'] = tool;
     for (const id of ['select', 'multi', 'measure', 'pan']) pressed(id, id === tool);
     pressed('grid', $('grid').checked);
-    pressed('guides', view.ruler.checked);
+    pressed('guides', view.guidesVisible);
     button('d-pan').disabled = view.panButton.disabled;
     for (const b of element('views').children)
       b.setAttribute('aria-pressed', String(b.getAttribute('data-view') === $('view').value));
@@ -229,7 +227,10 @@ export function initializeDesktop(
     element('dimensions').textContent =
       shown(design.panel.width) + ' × ' + shown(design.panel.depth) + ' ' + units();
     element('totals').textContent =
-      design.parts.length + ' controls  ·  ' + design.groups.length + ' groups';
+      design.parts.length +
+      (design.parts.length === 1 ? ' control  ·  ' : ' controls  ·  ') +
+      design.groups.length +
+      (design.groups.length === 1 ? ' group' : ' groups');
     element('picked').textContent = temporary
       ? temporary.length + ' selected'
       : (part?.label ?? 'No selection');
@@ -260,10 +261,10 @@ export function initializeDesktop(
   }
   for (const key of ['select', 'multi', 'measure', 'pan', 'clear'])
     button('d-' + key).onclick = () => activate(key);
+  button('d-guides').onclick = () => view.toggleGuides();
   for (const [key, control] of [
     ['help', $('keyboard-shortcuts')],
     ['grid', $('grid')],
-    ['guides', view.ruler],
     ['clearance', $('planning-clearances')],
     ['transform', $('transform-selection')],
     ['motion', $('transform-selection')],

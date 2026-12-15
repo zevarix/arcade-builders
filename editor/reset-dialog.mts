@@ -1,4 +1,4 @@
-import { defaultDesign } from '../model.mjs';
+import { starterFightStick } from '../model.mjs';
 import type { Design } from '../model.mjs';
 import { showDialog, $, shown, units } from './dom.mjs';
 
@@ -60,7 +60,7 @@ export function openResetDialog({ getDesign, apply }: Actions): void {
       choice.value === 'blank'
         ? 'Keep current panel dimensions and wood/trim colors. Clear title, controls, groups, pockets and artwork.'
         : choice.value === 'default'
-          ? 'Restore the original 18 × 12-inch panel, finish and nine controls. Replace all current title, groups, pockets and artwork.'
+          ? 'Restore the 18 × 12-inch fight stick with nine controls and diagonal bands. This replaces the current title, groups, pockets and artwork.'
           : 'Choose an option to review its scope. Nothing has changed.';
   }
   choice.addEventListener('change', refresh);
@@ -74,12 +74,9 @@ export function openResetDialog({ getDesign, apply }: Actions): void {
       return;
     }
     const blank = choice.value === 'blank';
-    const next = defaultDesign();
-    if (blank) {
-      next.panel = { ...source.panel };
-      next.parts = [];
-      next.groups = [];
-    }
+    const next: Design = blank
+      ? { version: 1, panel: { ...source.panel }, parts: [], groups: [] }
+      : starterFightStick();
     dialog.close();
     apply(next, blank);
   });

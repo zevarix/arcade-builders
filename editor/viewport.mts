@@ -22,8 +22,7 @@ export function initializeViewport(
   busy: () => boolean,
   changed: () => void,
 ) {
-  const svg = $('layout'),
-    trigger = $('viewport-tools');
+  const svg = $('layout');
   let fit = box(svg),
     zoom = 1,
     cx = fit.x + fit.width / 2,
@@ -31,11 +30,6 @@ export function initializeViewport(
   let pan = false;
   let gesture:
     { id: number; x: number; y: number; cx: number; cy: number; scale: number } | undefined;
-  const controls = document.createElement('div');
-  controls.id = 'viewport-controls';
-  controls.className = 'actions';
-  controls.setAttribute('role', 'group');
-  controls.setAttribute('aria-label', 'Drawing viewport');
   const level = document.createElement('span');
   level.id = 'zoom-level';
   level.setAttribute('role', 'status');
@@ -84,24 +78,14 @@ export function initializeViewport(
     });
     return b;
   });
-  const rulerLabel = document.createElement('label'),
-    ruler = document.createElement('input');
-  ruler.id = 'viewport-guides';
-  ruler.type = 'checkbox';
-  ruler.style.touchAction = 'manipulation';
-  rulerLabel.className = 'check';
-  rulerLabel.append(ruler, ' Rulers & center guides');
-  ruler.addEventListener('change', render);
-  controls.append(minus, level, plus, reset, panButton, ...arrows, rulerLabel);
-  trigger.after(controls);
-  trigger.hidden = true;
+  let showGuides = false;
   // The viewport uses an unchanged aspect ratio and clips only the editor's
   // drawing; the exported SVG is produced independently from physical data.
   svg.style.overflow = 'hidden';
   let guideScale: number | undefined;
   function guides(): void {
     const layer = svg.querySelector('[data-viewport-guides]');
-    if (!ruler.checked) {
+    if (!showGuides) {
       layer?.remove();
       return;
     }
@@ -233,26 +217,23 @@ export function initializeViewport(
     }
   });
   new ResizeObserver(guides).observe(svg);
-  render();
-  if (document.documentElement.classList.contains('desktop')) {
-    svg.addEventListener(
-      'wheel',
-      (event) => {
-        if (event.ctrlKey || event.metaKey || busy() || gesture || !event.deltaY) return;
-        const matrix = svg.getScreenCTM();
-        if (!matrix) return;
-        event.preventDefault();
-        const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
-        const delta = event.deltaY * (event.deltaMode === 0 ? 1 : 30);
-        const next = clamp(zoom * 2 ** (-clamp(delta, -150, 150) / 320), 1, 4);
-        cx = point.x - ((point.x - cx) * zoom) / next;
-        cy = point.y - ((point.y - cy) * zoom) / next;
-        zoom = next;
-        render();
-      },
-      { passive: false },
-    );
-  } else plus.focus();
+  svg.addEventListener(
+    'wheel',
+    (event) => {
+      if (event.ctrlKey || event.metaKey || busy() || gesture || !event.deltaY) return;
+      const matrix = svg.getScreenCTM();
+      if (!matrix) return;
+      event.preventDefault();
+      const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+      const delta = event.deltaY * (event.deltaMode === 0 ? 1 : 30);
+      const next = clamp(zoom * 2 ** (-clamp(delta, -150, 150) / 320), 1, 4);
+      cx = point.x - ((point.x - cx) * zoom) / next;
+      cy = point.y - ((point.y - cy) * zoom) / next;
+      zoom = next;
+      render();
+    },
+    { passive: false },
+  );
   return {
     refresh,
     plus,
@@ -260,7 +241,13 @@ export function initializeViewport(
     reset,
     level,
     panButton,
-    ruler,
+    get guidesVisible() {
+      return showGuides;
+    },
+    toggleGuides() {
+      showGuides = !showGuides;
+      render();
+    },
     arrows,
     get panMode() {
       return pan;

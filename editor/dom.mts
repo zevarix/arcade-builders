@@ -16,7 +16,7 @@ const registry = [
   ],
   [
     HTMLDivElement,
-    'theme-mode empty-workspace warnings group-editor group-members mount-rows connect-list underside-controls hardware-controls hardware-evidence legend-controls swatches',
+    'enclosure-inspector components-inspector arrangement-inspector part-inspector theme-mode empty-workspace warnings group-editor group-members mount-rows connect-list underside-controls hardware-controls hardware-evidence legend-controls swatches',
   ],
   [
     HTMLElement,
@@ -24,7 +24,7 @@ const registry = [
   ],
   [
     HTMLButtonElement,
-    'project-library plan-enclosure import save export export-png export-pdf export-archive print-actual export-dxf share-design share-copy share-accept share-close keyboard-shortcuts viewport-tools multi-select group-selection transform-selection undo redo reset empty-add-stick empty-add-button empty-open canvas-remove add-stick add-button add-aux add-compact-aux add-trackball add-spinner list-focus-canvas inspector-focus-canvas edit-selected panel-artwork panel-decals panel-image planning-clearances console-presets new-group group-layout duplicate-group duplicate-group-apply ungroup mount-edit mount-add-through mount-add-blind mount-add-through-slot mount-add-blind-slot mount-apply connect-pockets connect-apply panel-pockets group-pocket panel-pocket-apply panel-pocket-remove plate-edit plate-clear plate-apply recess-edit recess-clear recess-apply underside-edit underside-clear underside-apply hardware-choose hardware-clear hardware-apply duplicate remove layout-apply',
+    'project-library plan-enclosure import save export export-png export-pdf export-archive print-actual export-dxf share-design share-copy share-accept share-close keyboard-shortcuts multi-select group-selection transform-selection undo redo reset empty-add-stick empty-add-button empty-open canvas-remove add-stick add-button add-aux add-compact-aux add-trackball add-spinner list-focus-canvas inspector-focus-canvas edit-selected panel-artwork panel-decals panel-image planning-clearances console-presets new-group group-layout duplicate-group duplicate-group-apply ungroup mount-edit mount-add-through mount-add-blind mount-add-through-slot mount-add-blind-slot mount-apply connect-pockets connect-apply panel-pockets group-pocket panel-pocket-apply panel-pocket-remove plate-edit plate-clear plate-apply recess-edit recess-clear recess-apply underside-edit underside-clear underside-apply hardware-choose hardware-clear hardware-apply duplicate remove layout-apply',
   ],
   [
     HTMLDialogElement,
@@ -46,13 +46,9 @@ const registry = [
   ],
   [
     HTMLSpanElement,
-    'size-summary count group-count member-count panel-summary part-heading layout-reference-note layout-horizontal-caption layout-vertical-caption',
+    'member-count layout-reference-note layout-horizontal-caption layout-vertical-caption',
   ],
   [HTMLUListElement, 'duplicate-group-labels'],
-  [
-    HTMLDetailsElement,
-    'enclosure-inspector components-inspector arrangement-inspector part-inspector',
-  ],
   [HTMLAnchorElement, 'hardware-source layout-reference-link'],
   [HTMLDListElement, 'hardware-dimensions'],
 ] as const;

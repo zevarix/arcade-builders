@@ -29,6 +29,11 @@ html.desktop[data-palette='studio-slate'][data-theme='light'] {
   --ink-hover: #514088;
   --amber: #91590a;
 }
+/* Keep small labels readable on palettes with low-contrast decorative accents. */
+html:not([data-palette='studio-slate']) #desk {
+  --ink-3: var(--ink-2);
+  --active-ink: color-mix(in srgb, var(--detail) 50%, var(--ink));
+}
 html.desktop,
 html.desktop :is(body, .shell, #workspace) {
   display: block;
@@ -110,7 +115,7 @@ html.desktop :is(body, .shell, #workspace) {
 #desk :is(#quick, #rail) button[aria-pressed='true'] {
   background: var(--soft);
   border-color: var(--tint);
-  color: var(--detail);
+  color: var(--active-ink, var(--detail));
 }
 #desk :is(#deskbody, #quick, .topline, #dock, #stage, #panes, .pane) {
   min-height: 0;
@@ -202,7 +207,7 @@ html.desktop :is(body, .shell, #workspace) {
 }
 #desk .topline button[aria-expanded='true'],
 #desk .topline #d-inspector[aria-pressed='true'] {
-  color: var(--detail);
+  color: var(--active-ink, var(--detail));
   background: var(--soft);
 }
 #namewrap {
@@ -455,7 +460,7 @@ body[data-tool='measure'] #desk #layout .component {
   white-space: pre-wrap;
 }
 #readout {
-  color: var(--detail);
+  color: var(--active-ink, var(--detail));
   font-size: 14px;
   font-weight: 600;
 }
@@ -522,7 +527,7 @@ body[data-tool='measure'] #desk #layout .component {
   color: var(--ink-3);
 }
 #desk #tabs button[aria-selected='true'] {
-  color: var(--detail);
+  color: var(--active-ink, var(--detail));
   box-shadow: inset 0 -2px var(--detail);
 }
 #panes {
@@ -532,17 +537,6 @@ body[data-tool='measure'] #desk #layout .component {
   height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
-}
-#desk .inspector-section {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  box-shadow: none;
-  border-radius: 0;
-  background: none;
-}
-#desk .inspector-section > summary {
-  display: none;
 }
 #desk .inspector-body .inspector-body {
   padding: 0;
@@ -622,7 +616,7 @@ body[data-tool='measure'] #desk #layout .component {
 }
 #desk .pane button:not(.swatches button):not(.mode-control button):not(:disabled):hover {
   background: var(--soft);
-  color: var(--detail);
+  color: var(--active-ink, var(--detail));
   border-color: var(--tint);
 }
 #desk .pane .actions {
@@ -704,7 +698,7 @@ body[data-tool='measure'] #desk #layout .component {
   color: var(--ink-2);
 }
 #desk #statusbar .previewmark {
-  color: var(--detail);
+  color: var(--active-ink, var(--detail));
   gap: 6px;
 }
 #desk #statusbar .glyph {

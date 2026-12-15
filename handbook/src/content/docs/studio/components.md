@@ -85,7 +85,7 @@ Drag a component with a pointer, or focus it and use the arrow keys <kbd>←</kb
 
 ## Keyboard shortcuts
 
-Choose **Help → Keyboard shortcuts** in the desktop workspace or **Keyboard shortcuts** in the classic drawing toolbar. Undo and redo work outside form fields and dialogs.
+Choose **Help → Keyboard shortcuts**. Undo and redo work outside form fields and dialogs.
 
 | Action | Shortcut |
 | --- | --- |
@@ -109,16 +109,16 @@ Single-key editing shortcuts apply only to a focused drawing component, not to a
 
 To edit a controller without a pointer:
 
-1. Press <kbd>Tab</kbd> until focus reaches the **Select component** control list in Controls (open the Controls section with <kbd>Enter</kbd> if it is collapsed). Use <kbd>↑</kbd> and <kbd>↓</kbd> to choose a component. These keys change the selection; they do not move the component.
-2. Press <kbd>Tab</kbd> once from the control list to **Focus on canvas**, then <kbd>Enter</kbd> or <kbd>Space</kbd>. The selected drawing object receives focus. You can also press <kbd>Tab</kbd> to move between drawing objects.
+1. Press <kbd>Tab</kbd> to reach the active inspector tab. Press <kbd>Home</kbd>, then <kbd>→</kbd> to open **Controls**. Tab to **Find a control**, type a name such as **Button 1** and press <kbd>Enter</kbd>. The **Selected** tab opens with focus in **Name**.
+2. Press <kbd>Tab</kbd> until you reach **Focus on canvas**, then press <kbd>Enter</kbd> or <kbd>Space</kbd>. The selected drawing object receives focus. You can also press <kbd>Tab</kbd> to move between drawing objects.
 3. With the canvas component focused, use the arrow keys <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> to move it. The step follows Snap (0.05 in when Snap is Off). Hold <kbd>Shift</kbd> while nudging to move four times that step.
-4. Press <kbd>F2</kbd> on a focused canvas component to open its inspector and focus Name. Use <kbd>Tab</kbd> to reach X or Y, enter the new center in the current display units and move focus away to commit it. <kbd>Shift</kbd> + <kbd>Tab</kbd> from Name reaches **Focus on canvas**; activate it to return to the drawing.
+4. Press <kbd>F2</kbd> on a focused canvas component to open the **Selected** tab and focus **Name**. Use <kbd>Tab</kbd> to reach X or Y, enter the new center in the current display units and move focus away to commit it. Tab to **Focus on canvas** to return to the drawing.
 5. Focus the drawing component and press <kbd>Delete</kbd> or <kbd>Backspace</kbd>, or press <kbd>Tab</kbd> to reach **Remove** in the inspector and press <kbd>Enter</kbd> or <kbd>Space</kbd>. The control is removed, while the rest of the design remains in place.
 6. Use the **Undo** or **Redo** buttons or the history shortcuts above to reverse or restore a design change, or save JSON to keep a permanent backup.
 
-To create a group, first choose an ungrouped component in the control list. Press <kbd>Tab</kbd> to reach the Groups section summary and press <kbd>Enter</kbd> to expand it if collapsed, then focus **+ Group** and press <kbd>Enter</kbd> or <kbd>Space</kbd>. That component becomes the initial member, and focus moves to the group name field. To work with an existing group, focus the group selector and use <kbd>↑</kbd> or <kbd>↓</kbd> to choose it; selecting a group does not move it. Press <kbd>Tab</kbd> to reach the membership checkboxes and press <kbd>Space</kbd> to add or remove components. Then focus a grouped component on the canvas and move it with the arrow keys <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd>, or change that member's X or Y field in the inspector. Moving a member translates all group members together.
+To create a group, first choose an ungrouped component in the control list. Use the arrow keys on the inspector tabs to open **Groups**, then tab to **+ Group** and press <kbd>Enter</kbd> or <kbd>Space</kbd>. That component becomes the initial member, and focus moves to the group name field. To work with an existing group, focus the group selector and use <kbd>↑</kbd> or <kbd>↓</kbd> to choose it; selecting a group does not move it. Press <kbd>Tab</kbd> to reach the membership checkboxes and press <kbd>Space</kbd> to add or remove components. Then focus a grouped component on the canvas and move it with the arrow keys <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd>, or change that member's X or Y field in the inspector. Moving a member translates all group members together.
 
-This workflow is exercised by browser keyboard tests. See [studio help](../troubleshooting/#keyboard-and-touch) for the supported touch alternatives. Use the focus handoff controls described above to avoid long tab sequences. <kbd>F2</kbd> applies only to focused drawing components. The toolbar also offers **Edit selected**. Layout previews, pointer gestures and screen-reader operation are outside this verification. Full screen-reader support and accessibility conformance have not been established.
+This workflow is exercised by browser keyboard tests. See [studio help](../troubleshooting/#keyboard-and-touch) for the supported touch alternatives. Use the focus handoff controls described above to avoid long tab sequences. <kbd>F2</kbd> applies only to focused drawing components. You can also use **Edit → Edit selected**. Layout previews, pointer gestures and screen-reader operation are outside this verification. Full screen-reader support and accessibility conformance have not been established.
 
 ## Remove safely
 

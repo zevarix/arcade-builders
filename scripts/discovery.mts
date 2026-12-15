@@ -129,7 +129,7 @@ export async function writeDiscovery(output: string): Promise<void> {
     new URL('examples/switch-2-two-player.json', siteRoot).href +
     '): Nintendo-style controls and cyan/coral artwork.\n- [Editable example](' +
     new URL('examples/fight-stick.json', siteRoot).href +
-    '): A version-one six-button fight stick with an action-button group.\n- [JSON schema](' +
+    '): A version-seven fight stick with six grouped action buttons and editable diagonal bands.\n- [JSON schema](' +
     new URL('design.schema.json', siteRoot).href +
     '): Version-one shape and range constraints. Application validation also checks cross-field and membership rules.\n- [Version-two JSON schema](' +
     new URL('design-v2.schema.json', siteRoot).href +

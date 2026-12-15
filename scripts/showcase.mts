@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { format } from 'prettier';
 import {
   createGroup,
-  defaultDesign,
+  starterFightStick,
   inspectDesign,
   normalizeDesign,
 } from '../.build/editor/model.mjs';
@@ -90,11 +90,11 @@ const showcases = (): Showcase[] => [
   },
   {
     slug: 'fight-stick',
-    title: 'Classic six-button fight stick',
+    title: 'Neon six-button fight stick',
     description:
-      '18 × 12 in · 9 controls · a single joystick, grouped action buttons and two auxiliary controls.',
+      '18 × 12 in · 9 controls · a pink joystick, six grouped punch and kick buttons, and editable neon bands.',
     design: normalizeDesign(
-      createGroup(defaultDesign(), 'action-buttons', 'Action buttons', [
+      createGroup(starterFightStick(), 'action-buttons', 'Action buttons', [
         'b1',
         'b2',
         'b3',
