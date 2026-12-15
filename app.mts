@@ -29,6 +29,7 @@ import {
   componentTarget,
   el,
   legendElement,
+  loadStyles,
 } from './editor/dom.mjs';
 import type { InputId } from './editor/dom.mjs';
 import { readDesign, saveDesign } from './editor/storage.mjs';
@@ -67,21 +68,11 @@ const canvas = svg.parentElement;
 if (!canvas) throw Error('Missing editor canvas');
 const desktopMode = new URLSearchParams(location.search).get('workspace') === 'desktop';
 let desktop: ReturnType<typeof import('./editor/desktop.mjs').initializeDesktop> | undefined;
-function loadDesktopStyles(): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = './desktop.css';
-    link.onload = () => resolve();
-    link.onerror = () => reject(Error('Could not load desktop workspace styles.'));
-    document.head.append(link);
-  });
-}
 const workspaceModules = desktopMode
   ? await Promise.all([
       import('./editor/desktop.mjs'),
       import('./editor/viewport.mjs'),
-      loadDesktopStyles(),
+      loadStyles('./desktop.css'),
     ]).catch(() => undefined)
   : undefined;
 if (workspaceModules) document.documentElement.classList.add('desktop');

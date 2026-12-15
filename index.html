@@ -91,10 +91,13 @@
           <a href="./docs/studio/troubleshooting/" class="handbook-link">Help</a>
         </nav>
         <div class="side-footer">
-          <span class="eyebrow">Appearance</span> <label for="theme-palette">Palette</label
-          ><select id="theme-palette" aria-label="Interface palette">
-            <option value="nessy">NES</option>
-          </select>
+          <span class="eyebrow">Appearance</span>
+          <label for="theme-palette">Palette</label>
+          <div id="palette-picker">
+            <select id="theme-palette" aria-label="Interface palette">
+              <option value="nessy">NES</option>
+            </select>
+          </div>
           <span class="mode-label">Mode</span>
           <!-- Shared Zevarix Themes selector (MIT); see vendor/THEMES-CREDITS.md. -->
           <div id="theme-mode" class="mode-control" role="group" aria-label="Interface mode">
@@ -132,7 +135,7 @@
       <main id="workspace">
         <header class="topbar">
           <div>
-            <span class="eyebrow">Controller studio</span>
+            <span class="eyebrow">Controller studio <span id="build-id">Local build</span></span>
             <h1>Design your arcade stick.</h1>
             <label class="design-title-field" for="design-title">Layout title</label>
             <input

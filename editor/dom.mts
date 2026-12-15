@@ -203,3 +203,14 @@ export function componentTarget(event: Event): SVGGElement | undefined {
   const group = target.closest('.component');
   return group instanceof SVGGElement && group.dataset['id'] ? group : undefined;
 }
+
+export function loadStyles(href: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    link.onload = () => resolve();
+    link.onerror = () => reject(Error('Could not load ' + href));
+    document.head.append(link);
+  });
+}

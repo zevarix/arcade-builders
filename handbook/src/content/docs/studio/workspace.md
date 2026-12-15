@@ -113,6 +113,10 @@ X is measured from the left edge, and Y from the rear edge toward the player. Bo
 
 ## Appearance
 
-Choose a Zevarix Themes palette, then use the same sliding Light/Dark control as the handbook. On the first visit the studio follows the device color preference. Choosing a mode saves it for later visits. Changing the palette does not change your chosen mode or the design. Studio and handbook appearance preferences are saved separately; wood, trim and control colors belong to your design.
+Open **Panel → Workspace** in Desktop or **Appearance → Palette** in Classic. The four squares beside each Zevarix Themes palette show its signature colors. Choose a row to change the interface. You can also type the start of a name, move with the arrow keys and press <kbd>Enter</kbd> to choose or <kbd>Esc</kbd> to cancel.
+
+For a screenshot or bug report, include the short build commit at the right of the Desktop status bar or next to **Controller studio** in Classic.
+
+Use the same sliding Light/Dark control as the handbook. On the first visit the studio follows the device color preference. Choosing a mode saves it for later visits. Changing the palette does not change your chosen mode or the design. Studio and handbook appearance preferences are saved separately; wood, trim and control colors belong to your design.
 
 The visual warnings identify configured circular overlap or edge problems. The separate underside projection checks only entered rectangular footprints for overlapping or touching projections and panel-outline conflicts. Missing footprints or heights remain unknown; this does not establish three-dimensional fit or enclosure clearance. Read [panel and mounting](../../build/panel-and-mounting/) before building.

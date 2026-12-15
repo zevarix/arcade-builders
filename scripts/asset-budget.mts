@@ -36,6 +36,9 @@ const initialAssets = [
 export async function checkAssetBudget(output: string): Promise<void> {
   let initial = 0;
   for (const path of initialAssets) initial += (await stat(join(output, path))).size;
+  const picker =
+    (await stat(join(output, 'editor/palette-picker.mjs'))).size +
+    (await stat(join(output, 'palette-picker.css'))).size;
   const footprintDialog = (await stat(join(output, 'editor/footprint-dialog.mjs'))).size;
   const artworkColors = (await stat(join(output, 'editor/artwork-colors.mjs'))).size;
   const imageAssets = (await stat(join(output, 'editor/image-assets.mjs'))).size;
@@ -127,6 +130,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
       assetBudget: {
         initialEditorBytes: initial,
         initialLimit: 600 * 1024,
+        palettePickerBytes: picker,
+        palettePickerLimit: 8 * 1024,
         footprintDialogBytes: footprintDialog,
         footprintDialogLimit: 16 * 1024,
         patternDialogBytes: patternDialog,
@@ -216,6 +221,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
     }),
   );
   assert.ok(initial <= 600 * 1024, 'Initial editor assets exceed 600 KiB uncompressed');
+  assert.ok(picker <= 8 * 1024, 'Lazy palette picker exceeds 8 KiB');
   assert.ok(footprintDialog <= 16 * 1024, 'Lazy footprint dialog exceeds 16 KiB');
   assert.ok(patternDialog <= 16 * 1024, 'Lazy artwork dialog exceeds 16 KiB');
   assert.ok(decalDialog <= 16 * 1024, 'Lazy decal dialog exceeds 16 KiB');

@@ -178,8 +178,17 @@ void test('combined Pages build has working handbook navigation, local assets an
       if (r.url().startsWith(origin) && r.status() >= 400)
         badAssets.push(r.url() + ' ' + r.status());
     });
+    const hash = process.env['GITHUB_SHA'];
+    const build = hash ? 'Build ' + hash.slice(0, 8) : 'Local build';
     await page.goto(origin + mount + '/?workspace=desktop');
     await page.locator('#desk').waitFor();
+    assert.equal(await page.locator('#statusbar #build-id').textContent(), build);
+    assert.ok(await page.locator('#build-id').isVisible());
+    await page.click('#tab-panel');
+    await page.click('#palette-button');
+    await page.locator('#palette-list [role=option]').first().waitFor();
+    assert.equal(await page.locator('#palette-list i').count(), 128 * 4);
+    await page.keyboard.press('Escape');
     await page.locator('#d-guides').click();
     assert.ok(await page.locator('[data-axis="x"]').isVisible());
     assert.equal(
@@ -188,6 +197,8 @@ void test('combined Pages build has working handbook navigation, local assets an
     );
     await page.goto(origin + mount + '/');
     await page.locator('.component').first().waitFor();
+    assert.equal(await page.locator('.topbar #build-id').textContent(), build);
+    assert.ok(await page.locator('#build-id').isVisible());
     assert.equal(await page.title(), 'Arcade Builders — Arcade Stick Layout Designer');
     await page.getByRole('button', { name: 'Plan enclosure', exact: true }).click();
     await page.getByRole('dialog', { name: 'Enclosure planner' }).waitFor();

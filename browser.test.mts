@@ -19,6 +19,7 @@ import { svgDocument } from './.build/editor/svg-model.mjs';
 import { readStoredZip } from './tests/archive-reader.mts';
 import { applyButtonProfile } from './.build/editor/hardware/button-profiles.mjs';
 import { readFile } from 'node:fs/promises';
+import { palettes } from './vendor/themes.mjs';
 import { PDFDocument } from 'pdf-lib';
 import { serve } from './scripts/serve.mts';
 let browser: Browser, server: Server | undefined, url: string;
@@ -36,6 +37,13 @@ after(async () => {
       server?.close((error) => (error ? reject(error) : resolve())),
     );
 });
+async function choosePalette(page: Page, id: string) {
+  const label = required(
+    await page.locator('#theme-palette option[value="' + id + '"]').textContent(),
+  );
+  await page.locator('#palette-button').click();
+  await page.locator('#palette-list').getByRole('option', { name: label, exact: true }).click();
+}
 async function expandInspector(page: Page): Promise<void> {
   for (const id of [
     'enclosure-inspector',
@@ -88,7 +96,7 @@ void test('controller editor: color, dimensions, theme, units, keyboard, drag, u
     assert.equal(d.panel.width, 20);
     assert.equal(d.panel.depth, 14);
     assert.equal(component(d, 'b1').x, 9.4);
-    await page.locator('#theme-palette').selectOption('cps2');
+    await choosePalette(page, 'cps2');
     await page.locator('#theme-mode button[data-mode=light]').click();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
     assert.equal(await page.locator('html').getAttribute('data-palette'), 'cps2');
@@ -1000,7 +1008,7 @@ void test('studio uses the shared two-option mode control with system defaults a
       await page.evaluate(() => localStorage.getItem('arcade-planner/appearance-v1')),
       null,
     );
-    await page.locator('#theme-palette').selectOption('cps2');
+    await choosePalette(page, 'cps2');
     await page.emulateMedia({ colorScheme: 'dark' });
     await assertMode('dark');
     const darkStyle = await selection();
@@ -1061,7 +1069,7 @@ void test('studio uses the shared two-option mode control with system defaults a
     await page.reload();
     await assertMode('light');
     assert.equal(await root.getAttribute('data-palette'), 'cps2');
-    await page.locator('#theme-palette').selectOption('phosphor');
+    await choosePalette(page, 'phosphor');
     assert.equal(await root.getAttribute('data-palette'), 'phosphor');
     await page.reload();
     await assertMode('light');
@@ -3343,7 +3351,7 @@ void test('artwork pop swatches copy palette colors and keep physical artwork in
     return readFile(await (await pending).path(), 'utf8');
   };
   try {
-    await page.locator('#theme-palette').selectOption('xboxseries');
+    await choosePalette(page, 'xboxseries');
     await page.locator('#theme-mode button[data-mode=dark]').click();
     const colors = await pop();
     await openArtwork();
@@ -3397,7 +3405,7 @@ void test('artwork pop swatches copy palette colors and keep physical artwork in
     );
     const exported = await svgDownload();
     assert.equal(exported, svgDocument(design));
-    await page.locator('#theme-palette').selectOption('switch2');
+    await choosePalette(page, 'switch2');
     await page.locator('#theme-mode button[data-mode=light]').click();
     const changed = await pop();
     assert.notDeepEqual(colors, changed);
@@ -6012,6 +6020,102 @@ async function desktopPage(width = 1440) {
   await page.locator('#desk').waitFor();
   return page;
 }
+void test('desktop picker shows each signature palette, supports typing and leaves the design alone', async () => {
+  const page = await desktopPage();
+  try {
+    await page.click('#tab-panel');
+    const trigger = page.locator('#palette-button');
+    const list = page.locator('#palette-list');
+    const rows = list.getByRole('option');
+    const current = page.locator('html');
+    const initial = await current.getAttribute('data-palette');
+    await trigger.click();
+    await rows.first().waitFor();
+    await checkAccessibility(page, 'open palette list');
+    assert.equal(await list.getByRole('group', { name: 'Nintendo', exact: true }).count(), 1);
+    assert.deepEqual(
+      await rows.evaluateAll((options) =>
+        options.map((option) => [
+          option.textContent,
+          Array.from(
+            option.querySelectorAll('i'),
+            (square) => getComputedStyle(square).backgroundColor,
+          ),
+        ]),
+      ),
+      palettes.map((p) => [
+        p.name,
+        p.pop.map(({ hex }) => {
+          const rgb = Buffer.from(hex.slice(1), 'hex');
+          return 'rgb(' + rgb.join(', ') + ')';
+        }),
+      ]),
+    );
+    assert.equal(await list.locator('[aria-selected=true]').innerText(), await trigger.innerText());
+    await page.keyboard.press('Home');
+    assert.equal(await list.locator(':focus').innerText(), 'NES');
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await list.locator(':focus').innerText(), 'SNES');
+    await page.keyboard.press('Escape');
+    assert.equal(await current.getAttribute('data-palette'), initial);
+    assert.ok(await trigger.evaluate((e) => e === document.activeElement));
+    await trigger.press('Enter');
+    await rows.first().waitFor();
+    await page.keyboard.type('game boy a');
+    assert.equal(await list.locator(':focus').innerText(), 'Game Boy Advance');
+    await page.keyboard.press('Enter');
+    assert.equal(await trigger.innerText(), 'Game Boy Advance');
+    assert.equal(await trigger.locator('i').count(), 4);
+    await trigger.click();
+    await rows.first().waitFor();
+    await list.getByRole('option', { name: 'NES', exact: true }).locator('i').first().click();
+    assert.equal(await current.getAttribute('data-palette'), 'nessy');
+    assert.deepEqual(
+      await trigger
+        .locator('i')
+        .evaluateAll((squares) => squares.map((s) => getComputedStyle(s).backgroundColor)),
+      ['rgb(230, 0, 18)', 'rgb(17, 17, 17)', 'rgb(118, 118, 118)', 'rgb(200, 200, 194)'],
+    );
+    assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')), null);
+    await page.reload();
+    await page.click('#tab-panel');
+    assert.equal(await trigger.innerText(), 'NES');
+  } finally {
+    await page.context().close();
+  }
+});
+
+void test('palette list fits touch screens and the native selector survives an unavailable picker', async () => {
+  const context = await browser.newContext({
+    ...touchContext,
+    viewport: { width: 320, height: 640 },
+  });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(5000);
+    await page.goto(url + '/?workspace=desktop');
+    await page.tap('#tab-panel');
+    await page.tap('#palette-button');
+    const list = page.locator('#palette-list');
+    const nes = list.getByRole('option', { name: 'NES', exact: true });
+    await nes.waitFor();
+    const box = required(await list.boundingBox());
+    assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= 320 && box.y + box.height <= 640);
+    assert.ok(await list.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await nes.tap();
+    assert.equal(await page.locator('#palette-button').innerText(), 'NES');
+    const build = required(await page.locator('#build-id').boundingBox());
+    assert.ok(build.x >= 0 && build.x + build.width <= 320 && build.y + build.height <= 640);
+    await page.route('**/palette-picker.mjs', (route) => route.abort());
+    await page.goto(url);
+    await page.tap('#palette-button');
+    await page.locator('#theme-palette').selectOption('cps2');
+    assert.equal(await page.locator('html').getAttribute('data-palette'), 'cps2');
+  } finally {
+    await context.close();
+  }
+});
+
 void test('desktop console preset squares copy the displayed color and offer manual copy when blocked', async () => {
   const page = await desktopPage();
   try {

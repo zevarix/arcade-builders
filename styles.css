@@ -119,6 +119,58 @@ input[type='color'] {
 .side-footer p {
   margin: 16px 0;
 }
+#build-id {
+  font:
+    11px ui-monospace,
+    monospace;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: nowrap;
+  margin-inline-start: 6px;
+}
+#palette-picker {
+  min-width: 0;
+}
+#palette-button {
+  text-align: left;
+  font-weight: 450;
+}
+.palette-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.palette-row span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.palette-row i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px #8885;
+}
+#palette-button .palette-row::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin: 0 2px 3px 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+#palette-list:empty {
+  visibility: hidden;
+}
+@media (pointer: coarse) {
+  #palette-picker #palette-button {
+    min-height: 44px;
+  }
+}
+.sidebar #palette-button,
 .sidebar select {
   width: 100%;
   background: var(--sidebar-2);

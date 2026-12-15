@@ -183,7 +183,7 @@ export function initializeDock(update: (pattern: PanelPattern) => void) {
   body.prepend(geometry, $('part-group'), heading);
   body.append($('inspector-focus-canvas'));
   move('panelOptions', $('plan-enclosure'), $('panel-pockets'), $('connect-pockets'));
-  move('panelExtra', $('theme-palette'), $('theme-mode'));
+  move('panelExtra', element('palette-picker'), $('theme-mode'));
   move('artoptions', $('panel-artwork'), $('panel-decals'), $('panel-image'));
   const filter = prepareControls();
   const art = artworkEditor(update);

@@ -71,6 +71,7 @@ function mount(view: Viewport) {
   if (footer) element('studio-credits').append(footer);
   for (const n of document.querySelectorAll<HTMLElement>('.shell > .sidebar,.topbar,.editor'))
     n.hidden = true;
+  move('statusbar', element('build-id'));
   move('namewrap', $('design-title'));
   $('design-title').setAttribute('aria-label', 'Design title');
   move('saved', $('save-state'));
@@ -336,7 +337,7 @@ export function initializeDesktop(
         e.ctrlKey ||
         e.metaKey ||
         (e.target instanceof Element &&
-          e.target.closest('textarea,input,select,[contenteditable],#flyout'))
+          e.target.closest('textarea,input,select,[contenteditable],#flyout,#palette-picker'))
       )
         return;
       if (measure.active && componentTarget(e) && ['Enter', ' '].includes(e.key)) {
