@@ -6077,11 +6077,17 @@ void test('desktop rulers follow both panel edges through fractional zoom, maxim
     async function checkRulers(level: string) {
       assert.equal(await page.innerText('#zoom-level'), level);
       const bounds = await svg.evaluate((drawing) => {
+        // Screen rectangles can round SVG positions before magnification. Project
+        // the SVG geometry directly, accounting for the panel's painted outline.
         function box(selector: string) {
-          const node = drawing.querySelector(selector);
-          if (!node) throw Error('Missing ' + selector);
-          const { top, left, right, bottom } = node.getBoundingClientRect();
-          return { top, left, right, bottom };
+          const node = drawing.querySelector<SVGGraphicsElement>(selector);
+          const matrix = node?.getScreenCTM();
+          if (!node || !matrix) throw Error('Missing ' + selector);
+          const { x, y, width, height } = node.getBBox();
+          const start = new DOMPoint(x, y).matrixTransform(matrix);
+          const end = new DOMPoint(x + width, y + height).matrixTransform(matrix);
+          const border = (Number(node.getAttribute('stroke-width')) * matrix.a) / 2;
+          return { top: start.y, left: start.x, right: end.x, bottom: end.y, border };
         }
         return {
           panel: box('[data-panel-edge]'),
@@ -6091,7 +6097,7 @@ void test('desktop rulers follow both panel edges through fractional zoom, maxim
       });
       const { panel, horizontal, vertical } = bounds;
       assert.ok(
-        horizontal.bottom < panel.top && vertical.right < panel.left,
+        horizontal.bottom < panel.top - panel.border && vertical.right < panel.left - panel.border,
         JSON.stringify(bounds),
       );
       // The complete scales should move with the drawing, including clipped ticks.
