@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="280" viewBox="0 0 520 280" role="img" aria-labelledby="title desc">
+  <title id="title">Where a screw-in button sits in a panel</title>
+  <desc id="desc">The bezel overlaps the top of the panel. The threaded body passes through the opening. A retaining nut clamps the underside, leaving the switch and its terminals below.</desc>
+  <defs>
+    <linearGradient id="body">
+      <stop stop-color="#aa1f36"/><stop offset=".28" stop-color="#ff6655"/>
+      <stop offset=".7" stop-color="#e4373a"/><stop offset="1" stop-color="#991737"/>
+    </linearGradient>
+    <pattern id="panel" width="12" height="12" patternUnits="userSpaceOnUse">
+      <rect width="12" height="12" fill="#f6d6a1"/>
+      <path d="M0 12L12 0" stroke="#ca9559" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <rect width="520" height="280" rx="12" fill="#f1f6fa"/>
+  <g stroke="#182b42" stroke-width="2.5" stroke-linejoin="round">
+    <path fill="url(#panel)" d="M26 69h85v44H26zm214 0h85v44h-85z"/>
+    <path fill="url(#body)" d="M116 60h119v116h-13v36h-19v-36h-55v36h-19v-36h-13z"/>
+    <path d="M113 86l125-10m-125 20l125-10m-125 20l125-10m-125 20l125-10m-125 40l125-10m-125 20l125-10m-125 20l125-10" stroke="#752133" stroke-width="4"/>
+    <path d="M118 49V36q2-17 57-17t58 17v13z" fill="url(#body)"/>
+    <path d="M133 34q12-8 37-8" stroke="#ffbaa6" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <rect x="86" y="46" width="179" height="23" rx="7" fill="url(#body)"/>
+    <path d="M98 53h101" stroke="#ffab94" stroke-width="3" stroke-linecap="round"/>
+    <rect x="83" y="113" width="185" height="28" rx="4" fill="#334c67"/>
+    <path d="M115 113h121v28H115z" fill="#607994"/>
+    <path d="M97 119v16m8-16v16m140-16v16m8-16v16"/>
+    <path d="M166 177h19v29h-19z" fill="#3b516e"/>
+    <path fill="#e6b866" d="M222 212h42v8h-42zm0 19h42v8h-42zm-90 8h9v24h-9z"/>
+    <rect x="116" y="202" width="119" height="44" rx="6" fill="#334c67"/>
+    <circle cx="132" cy="217" r="6" fill="#c7d8e5"/>
+    <circle cx="219" cy="217" r="6" fill="#c7d8e5"/>
+  </g>
+  <g fill="none" stroke="#006c73" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M251 57h44l18-18h18M295 91h36M252 128h43l18 18h18M199 226h81l26-26h25"/>
+    <g fill="#fff">
+      <circle cx="251" cy="57" r="5"/><circle cx="295" cy="91" r="5"/>
+      <circle cx="252" cy="128" r="5"/><circle cx="199" cy="226" r="5"/>
+    </g>
+  </g>
+  <g font-family="Arial, sans-serif" font-weight="bold" font-size="23" fill="#144356">
+    <text x="342" y="47">Bezel</text>
+    <text x="342" y="99">Panel</text>
+    <text x="342" y="154">Retaining nut</text>
+    <text x="342" y="208">Switch</text>
+  </g>
+</svg>

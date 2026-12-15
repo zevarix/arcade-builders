@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="294" viewBox="0 0 520 294" role="img" aria-labelledby="title desc">
+  <title id="title">Comparing bat-top joystick assemblies</title>
+  <desc id="desc">Compare the outside width of the mounting plate separately from the full height of the joystick, including the parts below the plate. Schematic only.</desc>
+  <defs>
+    <linearGradient id="grip" x2="1" y2=".15">
+      <stop stop-color="#a41d36"/><stop offset=".25" stop-color="#ff6854"/>
+      <stop offset=".6" stop-color="#e4373a"/><stop offset="1" stop-color="#991737"/>
+    </linearGradient>
+    <linearGradient id="shaft">
+      <stop stop-color="#61758a"/><stop offset=".3" stop-color="#edf7fa"/>
+      <stop offset=".6" stop-color="#aec1cb"/><stop offset="1" stop-color="#44536c"/>
+    </linearGradient>
+    <path id="tip" d="M0 0l-6 12h12z" fill="#006c73"/>
+  </defs>
+  <rect width="520" height="294" rx="12" fill="#f1f6fa"/>
+  <g stroke="#182b42" stroke-width="2.5" stroke-linejoin="round">
+    <!-- Lower body and switch blocks -->
+    <path fill="#425771" d="M239 164h158v35l-25 18H260l-21-18z"/>
+    <path fill="#223650" d="M268 174h103v40h-42v16h-22v-16h-39z"/>
+    <path fill="#dfad55" d="M244 196h-36v7h36m150-7h36v7h-36"/>
+    <path fill="#d4e3ec" d="M229 187h64v25h-64zm114 0h64v25h-64z"/>
+    <path d="M239 198h6m32 0h6m70 0h6m32 0h6" stroke-width="5" stroke-linecap="round"/>
+    <!-- Mounting plate, washer and lever -->
+    <path fill="#223650" d="M186 159h264v13H186z"/>
+    <path fill="#647d98" d="M186 159l38-36h188l38 36z"/>
+    <path d="M213 151h14m5-19h12m165 19h14m-31-19h12" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="318" cy="141" rx="62" ry="11" fill="#2c425f"/>
+    <ellipse cx="318" cy="138" rx="58" ry="9" fill="#405775"/>
+    <path d="M308 76h20v61q-10 5-20 0z" fill="url(#shaft)"/>
+    <path d="M289 54C279 6 357 6 347 54l-12 40q-17 7-34 0z" fill="url(#grip)"/>
+    <path d="M299 48q-1-15 15-19" fill="none" stroke="#ffb4a2" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <g stroke="#006c73" stroke-width="2" fill="none">
+    <path stroke-dasharray="4 4" d="M132 18h170M132 230h168M186 180v78M450 180v78"/>
+    <path d="M144 25v198M192 250h252"/>
+  </g>
+  <use href="#tip" transform="translate(144 18)"/>
+  <use href="#tip" transform="translate(144 230) rotate(180)"/>
+  <use href="#tip" transform="translate(186 250) rotate(-90)"/>
+  <use href="#tip" transform="translate(450 250) rotate(90)"/>
+  <g font-family="Arial, sans-serif" font-weight="bold" font-size="23" text-anchor="middle" fill="#144356">
+    <text x="71" y="118">Overall<tspan x="71" dy="26">height</tspan></text>
+    <text x="318" y="280">Plate width</text>
+  </g>
+</svg>
