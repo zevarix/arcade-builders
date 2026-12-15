@@ -121,13 +121,23 @@ Set **Mounting mode** and **Service access** independently. For a built-in deck,
 
 1. Open **Plan enclosure** and find **Panel layers**. Older drafts open here automatically with their original panel, case and placement. Unrecorded layers start unknown.
 2. Check that the frozen panel thickness is the **bare slab**. If it already includes the artwork or cover, adding those again would count them twice.
-3. Choose **Add above** or **Add below** for each full, parallel layer. Work from the slab outward on each side, with no gaps. Choose a material and enter its thickness. Leave a thickness blank to keep the total unknown.
+3. For a panel with no added layers, select **Bare slab only**. Otherwise choose **Add above** or **Add below** for each full, parallel layer. Work from the slab outward on each side, with no gaps. Choose a material and enter its thickness. Leave a thickness blank to keep the total unknown.
 4. Choose **Preview measurements**. For example, a 0.75 in slab plus a 0.0625 in clear cover totals **0.8125 in**. The reference views still show the original slab. [Measure the complete stack](../../build/panel-and-mounting/#measure-the-complete-stack) separately at each mounting point.
 5. Choose **Save enclosure** to keep your measurements. You can still undo a preview before saving.
 
-**Remove** drops a layer from the pending edits. Removing the last layer preserves a recorded slab material. Without a recorded material, the stack returns to unknown. Imported stacks with partial coverage, clamp records, other construction or installation and service records are read-only here. Their data stays in the v2 file.
+**Remove** drops a layer from the pending edits. If a control uses that surface, change its contact or set its retention to **Unknown** and preview first. The planner preserves recorded slab material and other contacts. Imported layers with partial coverage, unsupported construction, installed equipment or service records stay read-only.
 
 Renaming a case keeps its measurements. Changing the panel, mounting mode, access, datum, body or placement can invalidate them. Review the groups listed before accepting a reset to unknown. Cancel and choose **Revert fields** to keep the previous preview.
+
+### Check mounting thickness
+
+1. Preview the panel layers or confirm a bare slab. Under **Mounting thickness**, choose a control from the frozen panel. The opening and center coordinates are shown for reference.
+2. Choose **Measured contact** for a control that grips the panel. Choose **No clamp** if you know there is none, or leave **Unknown** when you lack measurements.
+3. Select the actual **Upper contact** and **Lower contact**. For a retainer seated inside a measured recess, select **Recess or pocket floor**. Layer numbers count outward from each side of the slab.
+4. Enter the [contact rectangle](../../build/panel-and-mounting/#check-the-contact-area) including the opening. Measure **Left X** from the panel’s left edge and **Rear Y** from its rear edge. Choose **Center on opening** only if the measured rectangle is centered. This fills the two coordinates from the width and depth you entered.
+5. Choose **Preview measurements**. Check **Local thickness** and **Remaining slab**. Preview or revert your changes before choosing another control. Choose **Save enclosure** to keep the measurements with the case.
+
+A hidden contact surface, incomplete coverage or a missing opening can leave the result unknown. Check a reported conflict against the original panel geometry. The calculation leaves the frozen panel and its cutting exports unchanged. Verify actual retention and material strength separately.
 
 ### Read the enclosure projections
 

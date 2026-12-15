@@ -62,7 +62,7 @@ After E2 and before docking, build rotation and hinged-lid controls directly int
 
 The existing `panel.thickness` denotes the slab used by current primary openings and blind depths. Do not silently reinterpret this as a whole layered assembly. A single contiguous structural slab is the first supported case. Before extending a saved panel into a multi-layer assembly, require the user to state whether its thickness describes one structural layer or an existing aggregate; aggregate/ambiguous mapping is unsupported until explicitly reconciled. Never recalculate existing hole or recess measurements from a supplier name.
 
-For a later layered slice, record the ordered stack, material/role (structural wood, metal, finish/adhesive, artwork, removable clear cover or other), measured thickness or unknown, measured coverage/edge relation and reference face. For a known full parallel stack its total normal thickness is the sum; unknown thickness does not become zero. Keep the structural slab's original top and underside as its machining datum; layer boundaries offset along the panel normal. Non-full-coverage layers, gaps and nonparallel surfaces need explicit regions or remain unsupported, not assumed to be full thickness. Preserve a declared local clamp path and actual engagement planes per control. Effective local mounting thickness is only computed when the relevant layer coverage, recess reference/depth and clamp surfaces are known. A blind recess in a structural layer does not automatically remove metal, overlay or cover. Record separate openings/fasteners and finish tolerances for different layers; no automatic copy of through geometry or DXF across layers. #90 owns local recess arithmetic and hardware warning semantics; #16 owns manufacturer evidence and physical fit tests.
+Record the ordered stack, material/role (structural wood, metal, finish/adhesive, artwork, removable clear cover or other), measured thickness or unknown, measured coverage/edge relation and reference face. For a known full parallel stack its total normal thickness is the sum; unknown thickness does not become zero. Keep the structural slab's original top and underside as its machining datum; layer boundaries offset along the panel normal. Non-full-coverage layers, gaps and nonparallel surfaces need explicit regions or remain unsupported, not assumed to be full thickness. Preserve a declared local clamp path and actual engagement planes per control. Effective local mounting thickness is only computed when the relevant layer coverage, recess reference/depth and clamp surfaces are known. A blind recess in a structural layer does not automatically remove metal, overlay or cover. Record separate openings/fasteners and finish tolerances for different layers; no automatic copy of through geometry or DXF across layers. #90 owns local recess arithmetic and hardware warning semantics; #16 owns manufacturer evidence and physical fit tests.
 
 Illustrative: a 0.75-inch measured structural slab with a 0.25-inch underside recess leaves 0.50 inch of that slab. A 0.0625-inch metal layer and 0.125-inch clear layer would make the total full stack 0.9375 inch before adhesive/artwork. The effective clamp stack would be 0.6875 inch **only** if that measured local region includes those layers and the retaining surfaces span them all. No universal material-strength conclusion follows.
 
@@ -113,10 +113,15 @@ alongside the existing `state` in the same IndexedDB object store. Each key
 has its own generation and recovery list and accepts only its own document
 version, including restored snapshots. The storage wrapper stays at version 1.
 Quota, readback and cross-tab conflict checks still apply independently.
-The editor supports full parallel layers above and below a known
-bare slab. A missing thickness keeps the total unknown. More complex
-stacks and plans with installation or service records remain read-only in
-the layer editor. Context changes require confirmation before resetting
+The editor supports an explicitly confirmed bare slab or full parallel
+layers above and below it. A missing thickness keeps the total unknown.
+Each control can have measured contact faces and a panel-local rectangle.
+Use the existing layer report to distinguish the nominal total, remaining
+structural slab and effective local thickness. Verify the full rectangle
+against the measured opening, coverage and recess or pocket floor.
+Referenced layers cannot be removed while a contact uses them.
+Imported partial coverage stays intact during contact edits. Installation
+or service records lock both layer and contact editing. Context changes require confirmation before resetting
 populated groups. The reference outlines continue to describe the slab.
 
 The installed calculation uses inches. Internal input is bound to the

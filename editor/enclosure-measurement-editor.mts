@@ -48,7 +48,15 @@ export function createLayerEditor(unit: 'mm' | 'in', changed: () => void) {
   explanation.className = 'group-hint';
   const evidence = document.createElement('p');
   evidence.className = 'group-hint';
-  root.append(title, total, note, list, explanation, actions, evidence);
+  const bareLabel = document.createElement('label');
+  bareLabel.className = 'group-hint';
+  const bare = document.createElement('input');
+  bare.type = 'checkbox';
+  bare.id = 'enclosure-bare';
+  bareLabel.append(bare, ' Bare slab only, no added layers');
+  bare.addEventListener('change', markEdited);
+  root.append(title, total, note, list, bareLabel, explanation, actions, evidence);
+  const retained = new Map<string, string[]>();
   let entries: { side: Side; row: HTMLElement; read: () => MeasuredLayer }[] = [];
   let editable = false;
   let rowNumber = 0;
@@ -62,6 +70,7 @@ export function createLayerEditor(unit: 'mm' | 'in', changed: () => void) {
     return button;
   }
   function updateButtons() {
+    bareLabel.hidden = !editable || entries.length > 0;
     addAbove.disabled = addBelow.disabled = entries.length >= 16;
   }
   function markEdited() {
@@ -111,6 +120,17 @@ export function createLayerEditor(unit: 'mm' | 'in', changed: () => void) {
       (side === 'above' ? addAbove : addBelow).focus();
     });
     remove.setAttribute('aria-label', 'Remove layer ' + index + ' ' + side + ' slab');
+    const contacts = retained.get(id);
+    if (contacts) {
+      remove.disabled = true;
+      const reason = document.createElement('span');
+      reason.className = 'wide group-hint';
+      reason.textContent =
+        'Contact surface for ' +
+        contacts.join(', ') +
+        '. Change the contact before removing this layer.';
+      row.append(reason);
+    }
     list.append(row);
     entries.push({
       side,
@@ -159,7 +179,22 @@ export function createLayerEditor(unit: 'mm' | 'in', changed: () => void) {
       entries = [];
       rowNumber = 0;
       list.replaceChildren();
-      const stack = layers ? analyzeLayerStack(base, layers).fullStack : null;
+      const analysis = layers ? analyzeLayerStack(base, layers) : null;
+      const stack = analysis?.fullStack;
+      retained.clear();
+      for (const clamp of layers?.clamps ?? []) {
+        if (clamp.state !== 'measured') continue;
+        const index = base.source.design.parts.findIndex((p) => p.id === clamp.partId);
+        const name = index + 1 + ' · ' + (base.source.design.parts[index]?.label ?? clamp.partId);
+        for (const face of [clamp.top, clamp.bottom])
+          if (face.kind === 'layer-outer') {
+            const names = retained.get(face.layerId) ?? [];
+            names.push(name);
+            retained.set(face.layerId, names);
+          }
+      }
+      bare.disabled = !!layers && (layers.clamps.length > 0 || layers.slabMaterial !== 'unknown');
+      bare.checked = !!layers && (bare.disabled || layers.above.length + layers.below.length === 0);
       total.textContent = 'Total thickness · ' + format(stack?.thickness ?? null);
       note.textContent =
         'Panel reference · ' +
@@ -173,7 +208,6 @@ export function createLayerEditor(unit: 'mm' | 'in', changed: () => void) {
         (!layers ||
           (layers.slabInterpretation === 'structural-slab' &&
             layers.construction === 'parallel-contiguous' &&
-            layers.clamps.length === 0 &&
             [...layers.above, ...layers.below].every((layer) => layer.coverage.kind === 'full')));
       actions.hidden = !editable;
       explanation.textContent = editable
@@ -205,6 +239,7 @@ export function createLayerEditor(unit: 'mm' | 'in', changed: () => void) {
         }
       }
       updateButtons();
+      return analysis;
     },
     preview(doc: MeasuredEnclosure) {
       if (!editable) throw Error('This layer plan is read-only.');
@@ -215,14 +250,14 @@ export function createLayerEditor(unit: 'mm' | 'in', changed: () => void) {
         slabMaterial: doc.measurements.layers?.slabMaterial ?? 'unknown',
         above: [],
         below: [],
-        clamps: [],
+        clamps: doc.measurements.layers?.clamps ?? [],
       };
       for (const { side, read } of entries) plan[side].push(read());
       return validateMeasuredEnclosure({
         ...doc,
         measurements: {
           ...doc.measurements,
-          layers: entries.length || plan.slabMaterial !== 'unknown' ? plan : null,
+          layers: entries.length || bare.checked ? plan : null,
         },
       });
     },

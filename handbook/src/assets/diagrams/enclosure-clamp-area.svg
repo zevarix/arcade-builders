@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 366" role="img" aria-labelledby="title desc">
+  <title id="title">Check the whole contact area</title>
+  <desc id="desc">Top views of the same 3 inch recess with a centered 1.125 inch opening. The corners of a 1.5 inch square are inside the floor. A 2.8 by 1.5 inch rectangle extends past the circular floor at all four corners, leaving local thickness unknown.</desc>
+  <rect width="460" height="366" rx="12" fill="#f5f7fa"/>
+  <g font-family="Arial, sans-serif" fill="#203044" text-anchor="middle">
+    <text x="230" y="32" font-size="22" font-weight="bold">3 in recess · top view</text>
+    <g stroke="#76532e" stroke-width="2.5" fill="#efdbb9">
+      <circle cx="119" cy="150" r="99"/>
+      <circle cx="341" cy="150" r="99"/>
+    </g>
+    <rect x="69.5" y="100.5" width="99" height="99" stroke="#07557f" fill="#badff0" stroke-width="3"/>
+    <rect x="248.6" y="100.5" width="184.8" height="99" stroke="#8b331f" stroke-dasharray="9 4" fill="#f6ccbe" fill-opacity="0.75" stroke-width="3"/>
+    <g stroke="#263e59" stroke-width="2.5" fill="#fff">
+      <circle cx="119" cy="150" r="37.125"/>
+      <circle cx="341" cy="150" r="37.125"/>
+    </g>
+    <g fill="#8b331f">
+      <circle cx="248.6" cy="100.5" r="5"/><circle cx="433.4" cy="100.5" r="5"/>
+      <circle cx="248.6" cy="199.5" r="5"/><circle cx="433.4" cy="199.5" r="5"/>
+    </g>
+    <g font-size="20">
+      <text x="119" y="279">1.5 × 1.5 in</text><text x="341" y="279">2.8 × 1.5 in</text>
+      <text x="119" y="307" fill="#07557f" font-weight="bold">Inside floor</text>
+      <text x="341" y="307" fill="#8b331f" font-weight="bold">Crosses edge</text>
+      <text x="230" y="345">White circle = 1.125 in opening</text>
+    </g>
+  </g>
+</svg>
