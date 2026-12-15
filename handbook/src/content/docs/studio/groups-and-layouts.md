@@ -12,7 +12,7 @@ The **Layout** dialog opens on **Current / custom arrangement**, with the saved 
 
 ## Rotate, mirror, align and distribute
 
-Choose a named group in Arrangement, or temporarily select the controls you want, then open **Transform** in the drawing toolbar. The dialog initially displays the unchanged design. Its selection list identifies which controls will move.
+Choose an active group in **Groups** or make a temporary selection. Open **Arrange → Transform**. The dialog initially displays the unchanged design. Its selection list identifies which controls will move.
 
 - Rotate clockwise or counterclockwise by 90 degrees, or rotate by 180 degrees. Mirror left/right or top/bottom. These geometric transforms use the midpoint of the selected control centers' bounding rectangle.
 - Align centers on X (a vertical line) or Y (a horizontal line). A complete named group counts as one rigid object, centered on the midpoint of its member centers. Ungrouped controls count individually. Select at least two objects. For the positions of buttons inside a group, use its Layout editor instead.
@@ -24,17 +24,17 @@ Select every member of a named group before transforming it. A group-owned pocke
 
 ## Temporary multi-selection
 
-Click one control, then <kbd>Shift</kbd> + click other controls to add or remove them from the temporary selection. With a keyboard, focus a control and press <kbd>Shift</kbd> + <kbd>Space</kbd>. On touch, activate **Multi-select** and tap controls to toggle them. The toolbar displays the selection count. Selection is an editor-only state: it does not change your saved design, group membership or history.
+Click one control, then <kbd>Shift</kbd> + click other controls to add or remove them from the temporary selection. With a keyboard, focus a control and press <kbd>Shift</kbd> + <kbd>Space</kbd>. On touch, choose **Multi** or **Arrange → Temporary selection** and tap controls to toggle them. Check the count and names in **Selected**. Selection is an editor-only state: it does not change your saved design, group membership or history.
 
 Drag an already selected control with the mouse to move the selection together, or focus a selected control and use the arrow keys <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd>. If the selection includes controls from a named group, select every member of that group before moving. Complete selected groups carry their owned pockets with them; partial groups cannot move together. The same measured translation is applied to all selected controls. Existing geometry warnings remain independent. A plain click without a drag returns to single selection. Tap mode is for selecting, not touch dragging. <kbd>Esc</kbd> or the selection count button exits multi-selection. Single-control edits, reset, import and Undo/Redo clear temporary selection.
 
-Choose **Group selection** to create a named group or add selected controls to an existing group. Review the selected names and existing memberships. Moving controls from another group requires explicit confirmation; the original groups and their owned pockets remain, even if empty. Group assignment never moves controls or alters artwork, and is one undoable operation. Cancel preserves the temporary selection.
+Choose **Arrange → Group selection** to create a named group or add selected controls to an existing group. Review the selected names and existing memberships. Moving controls from another group requires explicit confirmation; the original groups and their owned pockets remain, even if empty. Group assignment never moves controls or alters artwork, and is one undoable operation. Cancel preserves the temporary selection.
 
 
 ## Make and move a group
 
 1. Select an ungrouped component.
-2. Click **+ Group** in the Groups inspector and give it a meaningful name.
+2. Open **Groups → + Group** and give it a meaningful name.
 3. Check the other components that belong to it. Unchecking removes membership without moving or deleting that component. A control can belong to one group at a time.
 4. Drag any member to move the whole arrangement. Arrow keys <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> and the selected member's X/Y fields also move the group. The group translates together when it hits a panel edge; it is never squeezed to fit.
 5. **Ungroup all** removes the group relationship, not the controls.
@@ -51,13 +51,13 @@ A group may own one measured panel pocket via **Group pocket**. Moving or duplic
 
 ## Layout presets
 
-Select a group with two or more action buttons, then choose **Layout**. Preview a preset, adjust spacing if needed, and explicitly apply it. Cancel leaves the design unchanged.
+In **Groups**, select a group with two or more action buttons, then choose **Layout**. Preview a preset, adjust spacing if needed, and explicitly apply it. Cancel leaves the design unchanged.
 
 | Preset | Action buttons |
 | --- | --- |
 | Straight, Curved | 2–12 |
 | Staggered, Capcom USA Street Fighter | 6 |
-| Sega P1, Sega P2, Hori transition | 6 or 8 |
+| Sega P1, Sega P2, Hori transition, Noir-style (direct slant) | 6 or 8 |
 | Taito Vewlix | 6, 7 or 8 |
 | Mortal Kombat classic X | 5 or 6 |
 | Mortal Kombat six-button rows | 6 |
@@ -65,6 +65,6 @@ Select a group with two or more action buttons, then choose **Layout**. Preview 
 
 Only action buttons in the selected group are realigned. Joysticks and auxiliary buttons remain in place. Slot assignment follows the existing document component order, not an input-binding table. Unsupported counts are disabled. The preview flags new conflicts; an arrangement that overlaps its own visible buttons or cannot fit the panel cannot be applied.
 
-Noir-style (direct slant) is available for six or eight action buttons. Leverless starters use separate directional and action groups; choose the action group to adjust its layout. Slagcoin-derived presets expose reference pitches; altering either value scales that axis. See [layout geometry](../../reference/layouts/) for source links and limits. The classic Mortal Kombat X has a central Block and optionally Run below-left. The separate six-button rows preset places Block in the upper middle and Run (or a second Block in MK2) in the lower middle. The seven-button hybrid has two middle Block positions and adds offset Run. The row and hybrid presets have independent adjustable horizontal and vertical spacing; their positions are conceptual, not OEM dimensions. Preview labels suggest game roles but do not change component names, artwork or electrical mappings.
+Leverless starters use separate directional and action groups; choose the action group to adjust its layout. Slagcoin-derived presets expose reference pitches; altering either value scales that axis. See [layout geometry](../../reference/layouts/) for source links and limits. The classic Mortal Kombat X has a central Block and optionally Run below-left. The separate six-button rows preset places Block in the upper middle and Run (or a second Block in MK2) in the lower middle. The seven-button hybrid has two middle Block positions and adds offset Run. The row and hybrid presets have independent adjustable horizontal and vertical spacing; their positions are conceptual, not OEM dimensions. Preview labels suggest game roles but do not change component names, artwork or electrical mappings.
 
-Save JSON to preserve both positions and group membership.
+Use **File → Save JSON** to preserve positions and group membership.

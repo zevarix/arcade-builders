@@ -215,17 +215,54 @@ export function sourceResult(status: number, confirmation?: number): SourceResul
     return 'broken';
   return 'inconclusive';
 }
-async function sourceStatus(url: URL, allowedHosts: Set<string>): Promise<number> {
+// Review exact public hosts before adding them. Check every redirect against the same list.
+const sourceHosts = new Set([
+  'archive.supercombo.gg',
+  'docs.astro.build',
+  'docs.lightburnsoftware.com',
+  'ehs.mit.edu',
+  'fablab.gsd.harvard.edu',
+  'forum.digikey.com',
+  'github.com',
+  'gp2040-ce.info',
+  'groovygamegear.com',
+  'help.autodesk.com',
+  'kowalarcade.wordpress.com',
+  'na.suzohapp.com',
+  'sdtechin.com',
+  'seimitsu.co.jp',
+  'shopbottools.com',
+  'starlight.astro.build',
+  'stores.horiusa.com',
+  'wiki.arcadecontrols.com',
+  'www.acrylite.co',
+  'www.apawood.org',
+  'www.hse.gov.uk',
+  'www.industrias-lorenzo.com',
+  'www.osha.gov',
+  'www.rockler.com',
+  'www.sanwa-d.co.jp',
+  'www.sanwa-d.shop',
+  'www.slagcoin.com',
+  'www.troteclaser.com',
+  'www.ultimarc.com',
+  'www.woodcraft.com',
+]);
+
+export function approvedSource(url: URL): boolean {
+  return (
+    url.protocol === 'https:' &&
+    !url.port &&
+    !url.username &&
+    !url.password &&
+    sourceHosts.has(url.hostname)
+  );
+}
+
+async function sourceStatus(url: URL): Promise<number> {
   let current = url;
   for (let i = 0; i < 4; i++) {
-    if (
-      current.protocol !== 'https:' ||
-      current.port ||
-      current.username ||
-      current.password ||
-      !allowedHosts.has(current.hostname)
-    )
-      return 0;
+    if (!approvedSource(current)) return 0;
     try {
       const response = await fetch(current, {
         redirect: 'manual',
@@ -246,11 +283,11 @@ async function sourceStatus(url: URL, allowedHosts: Set<string>): Promise<number
   }
   return 0;
 }
-export async function checkSourceLinks(): Promise<void> {
+export async function reviewedSourceUrls(): Promise<URL[]> {
   const source = await readFile('handbook/src/content/docs/reference/sources.md', 'utf8');
   const urls = [
     ...new Set(
-      [...source.matchAll(/\]\((https:\/\/[^)\s]+)\)/g)]
+      [...source.matchAll(/\]\((https?:\/\/[^)\s]+)\)/g)]
         .map((m) => required(m[1]))
         .concat(hardwareCatalog.profiles.map((p) => p.source.url))
         .concat(controlDeckCatalog.profiles.flatMap((p) => [p.source.url, ...p.supportingSources])),
@@ -258,46 +295,29 @@ export async function checkSourceLinks(): Promise<void> {
   ]
     .map((u) => new URL(u))
     .sort((a, b) => a.href.localeCompare(b.href));
-  // Restrict requests and redirects to reviewed public source hosts. New hosts
-  // must be added deliberately; do not turn documentation into a general URL fetcher.
-  const hosts = new Set([
-    'archive.supercombo.gg',
-    'docs.astro.build',
-    'forum.digikey.com',
-    'github.com',
-    'gp2040-ce.info',
-    'groovygamegear.com',
-    'kowalarcade.wordpress.com',
-    'na.suzohapp.com',
-    'sdtechin.com',
-    'seimitsu.co.jp',
-    'starlight.astro.build',
-    'stores.horiusa.com',
-    'wiki.arcadecontrols.com',
-    'www.industrias-lorenzo.com',
-    'www.osha.gov',
-    'www.rockler.com',
-    'www.sanwa-d.co.jp',
-    'www.sanwa-d.shop',
-    'www.slagcoin.com',
-    'www.ultimarc.com',
-    'www.woodcraft.com',
-  ]);
+  const unknown = [
+    ...new Set(urls.filter((url) => !approvedSource(url)).map((url) => url.hostname)),
+  ];
   assert.ok(
-    urls.every((url) => hosts.has(url.hostname)),
-    'Review new source hosts before scheduling requests',
+    unknown.length === 0,
+    'Review cited source hosts or URL format before scheduling requests: ' + unknown.join(', '),
   );
+  return urls;
+}
+
+export async function checkSourceLinks(): Promise<void> {
+  const urls = await reviewedSourceUrls();
   const batchSize = 6;
   const offset =
     (Math.floor(Date.now() / 86400000) % Math.ceil(urls.length / batchSize)) * batchSize;
   const batch = urls.slice(offset, offset + batchSize);
   const report = [];
   for (const url of batch) {
-    const status = await sourceStatus(url, hosts);
+    const status = await sourceStatus(url);
     let confirmation: number | undefined;
     if (status === 404 || status === 410) {
       await new Promise((resolve) => setTimeout(resolve, 1000));
-      confirmation = await sourceStatus(url, hosts);
+      confirmation = await sourceStatus(url);
     }
     report.push({
       url: url.href,

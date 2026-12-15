@@ -14,7 +14,7 @@ When changing the interface, verify:
 - Usable narrow layouts and zoomed text, and understandable errors and status updates.
 - Respect for reduced-motion preferences and browser/platform assistive features.
 
-[Issue #33](https://github.com/zevarix/arcade-builders/issues/33) tracks further automated and manual accessibility validation. We aim toward WCAG 2.2 AA, but have not completed a conformance audit.
+[Issue #33](https://github.com/zevarix/arcade-builders/issues/33) records the expansion of automated browser checks. See [automated coverage and manual review](docs/QUALITY.md) for the checks that run today. Screen reader behavior, physical devices and contrast results marked incomplete still need manual review. We aim for WCAG 2.2 AA and have not completed a conformance audit.
 
 ## Reporting barriers
 

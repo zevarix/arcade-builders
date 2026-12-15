@@ -14,7 +14,7 @@ Keep Node declaration types aligned with the tested Node 26 LTS runtime. The roo
 
 ### Temporary handbook parser compatibility override
 
-Issue #17 tracks the patched `css-what` 8.1.0 dependency. SVGO 4.1.0 and css-select 6.0.0 still declare the older major. The handbook pins only these two dependency edges to 8.1.0. Upstream's v8 transition makes the package ESM-only; the pinned Node 26.15.0 has been requalified with both consumers. Qualification includes installed resolution checks, selector matching and parsing in ESM/CommonJS, SVG optimization equivalence, npm audit and both full assembled handbook configurations. The exact lockfile is reviewed; no advisory is dismissed. Remove the override and requalify when upstream publishes a compatible patched dependency graph. Do not generalize this exception to other dependencies or Node versions.
+[Issue #17](https://github.com/zevarix/arcade-builders/issues/17) records the decision to use the patched `css-what` 8.1.0 dependency. SVGO 4.1.0 and css-select 6.0.0 still declare the older major. The handbook pins only these two dependency edges to 8.1.0. Upstream's v8 transition makes the package ESM-only; the pinned Node 26.15.0 has been requalified with both consumers. Qualification includes installed resolution checks, selector matching and parsing in ESM/CommonJS, SVG optimization equivalence, npm audit and both full assembled handbook configurations. The exact lockfile is reviewed; no advisory is dismissed. Remove the override and requalify when upstream publishes a compatible patched dependency graph. Do not generalize this exception to other dependencies or Node versions.
 
 ### Vendored runtime assets
 
@@ -79,7 +79,7 @@ Scorecard workflow badge reports analysis success, not an aggregate score.
 - Keep CodeQL active for supported changes and require successful browser and
   validation checks before integration. Assess branch rules against real bot and
   fork behavior before changing required review or security settings.
-- Resolve upstream advisories through qualified compatible updates (#17).
+- Resolve upstream advisories through qualified compatible updates.
 - Recruit genuine independent human reviewers before requiring approvals; never
   manufacture reviews or use another account to approve one's own changes.
 - Evaluate the free OpenSSF Best Practices criteria using actual evidence.

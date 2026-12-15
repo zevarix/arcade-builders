@@ -9,13 +9,13 @@ Arcade Builders is a free, open-source controller layout editor and arcade-build
 
 ## Your designs
 
-The editor saves the active design and appearance preferences in your browser's local storage. The application does not send designs, imported JSON, component coordinates or exported plans to a server. Downloads are generated on your device. Named revisions and recovery snapshots in Projects use a separate local IndexedDB store; normalized image assets are also stored locally in IndexedDB. Use **Save JSON** for portable geometry and **Export archive** for a complete image-backed design. Clearing site data may remove drafts, revisions and artwork together. See [saving and exporting](../../studio/saving-and-exporting/).
+The editor saves the active design and appearance preferences in your browser's local storage. The application does not send designs, imported JSON, component coordinates or exported plans to a server. Downloads are generated on your device. Named revisions, recovery snapshots, normalized image assets and saved enclosure drafts use local IndexedDB storage. **File → Save JSON** preserves the controller geometry. **Export → Project archive** also includes its local images. Back up the separate assembly with **File → Plan enclosure → Export enclosure JSON**. Clearing site data can erase all of these local records. See [saving and exporting](../../studio/saving-and-exporting/).
 
 The handbook stores reading preferences locally. Its search index is served with the site and searches in the browser.
 
 ## Share links
 
-A share link is an explicit portable copy of the design encoded in a URL fragment. It is not a cloud save or encrypted storage. The site does not upload the payload, but people and services receiving the link can read it. Open a link only after reviewing the confirmation; invalid links do not replace local saves.
+A share link contains the design in a URL fragment. It omits local image bytes, the project library and separate enclosure drafts. It is not a cloud save or encrypted storage. The site does not upload the payload, but people and services receiving the link can read it. Open a link only after reviewing the confirmation; invalid links do not replace local saves.
 
 ## Hosting and links
 

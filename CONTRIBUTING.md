@@ -54,6 +54,8 @@ HANDBOOK_SITE=https://arcade.builders HANDBOOK_BASE=/docs npm --prefix handbook 
 TEST_SITE_BASE='' npm run test:handbook
 ```
 
+When changing the handbook source register or a hardware catalog, run the [offline citation checks](docs/QUALITY.md) with `npm test`. The scheduled network check rotates through only six links at a time.
+
 Do not claim a test passed unless you ran it. Explain any checks not run and why. Consult [TypeScript architecture](docs/TYPESCRIPT.md) and [AGENTS.md](AGENTS.md) for the source layout and engineering rules.
 
 ## Hardware and build contributions

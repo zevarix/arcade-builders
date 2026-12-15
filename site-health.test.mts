@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { certificateError, sitemapRoutes, sourceResult } from './scripts/site-health.mts';
+import {
+  approvedSource,
+  reviewedSourceUrls,
+  certificateError,
+  sitemapRoutes,
+  sourceResult,
+} from './scripts/site-health.mts';
 import {
   xboxTwoPlayer,
   ps5TwoPlayer,
@@ -38,6 +44,24 @@ void test('only a certificate-specific error qualifies for the known HTTPS block
     false,
   );
 });
+void test('the current handbook and hardware citations pass review before any requests', async () => {
+  const urls = await reviewedSourceUrls();
+  assert.ok(urls.length > 0);
+  assert.equal(new Set(urls.map((url) => url.href)).size, urls.length);
+});
+
+void test('source checks require exact approved HTTPS hosts, including on redirects', () => {
+  assert.ok(approvedSource(new URL('https://docs.lightburnsoftware.com/latest/')));
+  for (const url of [
+    'http://ehs.mit.edu/',
+    'https://ehs.mit.edu.example.invalid/',
+    'https://other.mit.edu/',
+    'https://ehs.mit.edu:444/',
+    'https://user@ehs.mit.edu/',
+  ])
+    assert.equal(approvedSource(new URL(url)), false);
+});
+
 void test('external link audit confirms hard missing pages and distinguishes transients', () => {
   assert.equal(sourceResult(200), 'available');
   assert.equal(sourceResult(404), 'inconclusive');

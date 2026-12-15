@@ -115,7 +115,7 @@ export async function writeDiscovery(output: string): Promise<void> {
     ['Reference', 'reference/'],
   ] as const;
   let llms =
-    '# Arcade Builders\n\n> Free open-source arcade controller layout designer and arcade-building handbook. The studio edits measured top-panel geometry in the browser and exports JSON, SVG, PNG and PDF. No account is required.\n\nDesigns are local to the browser. Use JSON import/export for portability. Geometry is in inches; X starts at the left edge and Y at the rear. Visible circular clearances are provisional; verify actual hardware, underside mounting, and print scale. Cabinet guides describe physical planning, not a cabinet CAD feature.\n\n## Start\n\n- [Controller studio](' +
+    '# Arcade Builders\n\n> Free open-source arcade controller layout designer and arcade-building handbook. The studio edits measured top-panel geometry in the browser and exports controller JSON, SVG, PNG, PDF, project archives and CAD DXF packages. No account is required.\n\nDesigns are local to the browser. Use controller JSON for geometry and a project archive for local images. The enclosure planner saves a separate assembly JSON with a frozen controller snapshot. Measurements use inches. X starts at the left edge and Y at the rear. Verify hardware, underside mounting and print scale. Cabinet modeling remains planned.\n\n## Start\n\n- [Controller studio](' +
     siteRoot +
     '): Edit a design.\n- [Handbook](' +
     docsBase +
@@ -149,7 +149,7 @@ export async function writeDiscovery(output: string): Promise<void> {
     new URL('design-v9.schema.json', siteRoot).href +
     '): Native device-dependent Unicode emoji artwork.\n- [Version-ten JSON schema](' +
     new URL('design-v10.schema.json', siteRoot).href +
-    '): Local raster artwork references; image bytes are in local storage or portable ZIP.\n- [Version-eleven JSON schema](' +
+    '): Local raster artwork references; image bytes are in IndexedDB or a project archive.\n- [Version-eleven JSON schema](' +
     new URL('design-v11.schema.json', siteRoot).href +
     '): Optional user-entered planning clearance checks, independent of cuts.\n- [Manufacturer hardware catalog](' +
     new URL('hardware-catalog.json', siteRoot).href +

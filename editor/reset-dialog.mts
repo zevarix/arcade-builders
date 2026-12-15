@@ -33,7 +33,7 @@ export function openResetDialog({ getDesign, apply }: Actions): void {
   const note = document.createElement('p');
   note.className = 'group-hint';
   note.textContent =
-    'This replaces the active design and its autosave. Undo restores it during this session only. Cancel and save a backup first if needed: Export archive (ZIP) includes local images. Stored image assets are not deleted.';
+    'This replaces the active design and its autosave. Undo restores it during this session only. For a backup that includes local images, cancel and choose Export → Project archive. Stored image assets are not deleted.';
   const label = document.createElement('label'),
     choice = document.createElement('select');
   label.className = 'layout-field';

@@ -68,9 +68,9 @@ export async function openEnclosureDialog(
   const intro = document.createElement('p');
   intro.className = 'group-hint';
   intro.textContent =
-    'Plan a separate measured enclosure around a frozen controller snapshot. Measurements are entered in ' +
-    unit +
-    '; saved geometry is in inches. No automatic cuts or physical fit qualification.';
+    'Plan a separate enclosure around a frozen controller snapshot. Enter measurements in ' +
+    (unit === 'mm' ? 'millimeters' : 'inches') +
+    '. The file stores inches. No automatic cuts or physical fit qualification.';
   const sourceText = document.createElement('p');
   sourceText.id = 'enclosure-source';
   sourceText.className = 'enclosure-source group-hint';

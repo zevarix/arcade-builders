@@ -31,15 +31,18 @@ No accounts. No cloud design storage. No ads in the editor or exported plans.
 
 ### From idea to build plan
 
-1. **Size your panel.** Set width, depth, thickness and corner radius in inches or millimeters.
-2. **Arrange your controls.** Place joysticks and buttons, change physical colors, group controls and try layout presets.
-3. **Save and export.** Save named project revisions, keep portable JSON or ZIP backups, and export measured drawings, a PDF build plan or an actual-size print.
+1. **Open [the studio](https://arcade.builders/).** A fresh browser starts with the neon six-button fight stick. Returning to the same browser restores your local draft. Set the units in the status bar and the dimensions in **Panel**.
+2. **Arrange the controls.** Add parts with **Insert**. Click a control to edit its position and colors in **Selected**. Open **Groups** to move several controls together or try a layout preset.
+3. **Keep a backup.** **File → Projects** saves local revisions. **File → Save JSON** downloads the design. Choose **Export → Project archive** to include local image artwork.
+
+Follow the [first project walkthrough](https://arcade.builders/docs/start/first-project/) to group the six buttons and print a cardboard mockup. To try the starter while keeping your current draft, open the studio in a private window.
 
 ### What you can do today
 
 | Feature | What it gives you |
 | --- | --- |
-| Measured workspace | Editable real-world geometry, grid, snapping, keyboard nudging and precise position fields. |
+| Measured workspace | Panel-edge rulers, center guides, two-point measurement, grid, snapping, zoom, pan and keyboard nudging. |
+| Enclosure planner | **File → Plan enclosure** previews a measured case or fixed deck around a controller snapshot. The assembly has a separate save and export. |
 | Groups and arcade layouts | Temporary multi-selection, named groups, measured presets including Noir-style, console and leverless starters, rotation, mirroring, alignment and distribution. |
 | Custom appearance | Panel, button and rim colors, decorative bands, text, shapes, emoji and local image artwork, independent of interface palettes. |
 | Documented button references | Preview and apply manufacturer-specified nominal holes and known flanges; keep editable dimensions and review thickness/fit limitations. |
@@ -52,12 +55,14 @@ The layout presets are planning starting points, not input mappings or manufactu
 
 | Format | Best for |
 | --- | --- |
-| JSON | Editable, portable project backups and sharing. |
+| Controller JSON | Editable design, including local image references. Use a project archive for the image bytes. |
 | SVG | Vector layout at physical dimensions, or a hole-center drawing. |
 | PNG | Sharing a raster preview, 3,000 pixels on the longest edge. |
 | PDF build plan | Scaled US Letter overview with measured positions, quantities and warnings. |
 | Actual-size PDF | Calibrated tiled home-printer or large-format single-sheet output, with separate decorative artwork PDF. |
-| ZIP | Complete portable design snapshot with verified local artwork assets when present. |
+| Project archive (ZIP) | Controller snapshot with verified local artwork assets when present, drawings and a PDF plan. |
+| CAD DXF (ZIP) | Through contours, separate blind depths and an operation schedule for CAD review. |
+| Enclosure JSON | Assembly measurements and frozen controller snapshot. Reopen through **File → Plan enclosure**. |
 
 > **Before cutting:** Check your actual hardware, flange and mounting-hole sizes, plate bolt patterns, underside clearances, enclosure strength and print scale. The editor checks modeled visible and explicitly entered underside geometry, not installed three-dimensional fit or strength. Use the separate actual-size PDF for a calibrated paper template; the build plan overview is scaled. SVG and PDF are not machine-ready toolpaths. See [saving and exporting](handbook/src/content/docs/studio/saving-and-exporting.md) for details.
 
@@ -180,11 +185,11 @@ CI checks Chromium, Firefox and WebKit, accessibility, model/export coverage and
 | Stage | Direction |
 | --- | --- |
 | **Current — Controller studio** | Measured top-panel design, groups, presets, local storage and exports. |
-| **Next — Hardware library** | Initial manufacturer-documented catalog; expand model coverage, establish full mounting footprints and qualify physical fit. |
+| Hardware library | Expand the existing manufacturer catalog, measure mounting footprints and qualify physical fit. |
 | Printable plans | Calibrated full-size tiling and larger sheets are implemented; physical print qualification remains. |
 | CAD interchange | Precise 2D DXF packages with separate blind depths and tested CAD import; STEP and solid modeling remain planned. |
-| Docking | Portable sticks that fit a repeatable modular shelf. |
-| Cabinet studio | Side profiles, display and marquee modules, ventilation and cut planning. |
+| Enclosures and docking | Extend measured assembly previews to check service space and removable controller interfaces. |
+| Cabinet studio | Plan fixed control decks and optional docks alongside cabinet sides, display, marquee, ventilation and cut planning. |
 
 Cabinet design is currently handbook guidance, not a cabinet CAD feature. Docking and cabinet modeling remain planned. Track accepted work through [issues](https://github.com/zevarix/arcade-builders/issues) and [milestones](https://github.com/zevarix/arcade-builders/milestones).
 
