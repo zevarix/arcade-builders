@@ -289,7 +289,9 @@ export function drawCanvas(
     'pointer-events': 'none',
   });
   const offset = pad * 0.5,
-    fs = Math.max(w, h) * (compact ? 0.038 : 0.019);
+    fs = Math.max(w, h) * (compact ? 0.038 : 0.019),
+    // Leave room for font descenders outside the dimension line at every scale.
+    labelOffset = offset + fs * 0.5;
   dim.append(
     el('path', {
       d:
@@ -320,7 +322,7 @@ export function drawCanvas(
   dim.append(
     el(
       'text',
-      { x: w / 2, y: -offset - 0.14, 'text-anchor': 'middle', 'font-size': fs, stroke: 'none' },
+      { x: w / 2, y: -labelOffset, 'text-anchor': 'middle', 'font-size': fs, stroke: 'none' },
       shown(w) + ' ' + $('units').value,
     ),
   );
@@ -328,7 +330,7 @@ export function drawCanvas(
     el(
       'text',
       {
-        transform: 'translate(' + (-offset - 0.15) + ' ' + h / 2 + ') rotate(-90)',
+        transform: 'translate(' + -labelOffset + ' ' + h / 2 + ') rotate(-90)',
         'text-anchor': 'middle',
         'font-size': fs,
         stroke: 'none',

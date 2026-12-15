@@ -14,7 +14,7 @@ export function drawRulers(svg: SVGSVGElement, panel: Design['panel'], view: Box
   const { width, depth } = panel;
   const px = 1 / Math.max(svg.getScreenCTM()?.a ?? 1, 0.01);
   const gap = -fit.x / 2;
-  const font = Math.min(11 * px, gap * 0.44);
+  const font = Math.min(11 * px, gap * 0.4);
   const layer = el('g', {
     'data-viewport-guides': 'true',
     'aria-hidden': 'true',
@@ -42,12 +42,12 @@ export function drawRulers(svg: SVGSVGElement, panel: Design['panel'], view: Box
     const ticks = el('g', { 'data-axis': vertical ? 'y' : 'x' });
     const first = Math.ceil((Math.max(0, origin) * conversion) / minor);
     const last = Math.floor((Math.min(length, origin + span) * conversion + 1e-8) / minor);
-    const baseline = edge - Math.min(3 * px, gap * 0.11);
+    const baseline = edge - Math.min(3 * px, gap * 0.085);
     for (let i = first; i <= last; i++) {
       const value = i * minor,
         point = value / conversion;
       const large = value % major === 0;
-      const size = Math.min(11 * px, gap * 0.27) * (large ? 1 : 0.5);
+      const size = Math.min(11 * px, gap * 0.22) * (large ? 1 : 0.5);
       ticks.append(
         el('path', {
           d: vertical
