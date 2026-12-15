@@ -1,6 +1,6 @@
 # README screenshots
 
-All four images show the compiled editor and the assembled Starlight handbook from [source build 2b39c333](https://github.com/zevarix/arcade-builders/commit/2b39c3338cf5896cebe7b2d458e9d55297aba877). The build ID in the editor identifies the source used for the captures.
+The editor images show [build 2b39c333](https://github.com/zevarix/arcade-builders/commit/2b39c3338cf5896cebe7b2d458e9d55297aba877). The status bar identifies that build. The handbook images show the assembled Starlight site from [revision ae576bf3](https://github.com/zevarix/arcade-builders/commit/ae576bf3a144eee836630403cddc526e801fea86).
 
 ## Capture settings
 
