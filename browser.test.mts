@@ -5996,18 +5996,42 @@ void test('desktop workspace keeps the loaded panel, ruler order, measured edits
     assert.deepEqual(parseDesign(required(original)), example);
     await page.click('#d-guides');
     async function checkDimensions(width: string, depth: string) {
-      const ruler = page.locator('[data-viewport-guides]');
-      const top = required(await ruler.locator('[data-axis=x] text').first().boundingBox());
-      const left = required(await ruler.locator('[data-axis=y] text').first().boundingBox());
-      const w = required(
-        await page.locator('#layout').getByText(width, { exact: true }).boundingBox(),
+      // ResizeObserver replaces the ticks. Read every bound in one frame after
+      // layout so a resize cannot detach a label or mix two viewport sizes.
+      const { panel, w, h, horizontal, vertical } = await page.locator('#layout').evaluate(
+        async (svg, labels) => {
+          await document.fonts.ready;
+          await new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          );
+          function bounds(node: Element | null | undefined) {
+            if (!node) throw Error('Missing dimension, ruler or panel');
+            const { top, right, bottom, left } = node.getBoundingClientRect();
+            if (right <= left || bottom <= top) throw Error('Empty bounds for ' + node.textContent);
+            return { top, right, bottom, left };
+          }
+          const dimensions = Array.from(svg.querySelectorAll('[data-dimensions] text'));
+          return {
+            panel: bounds(svg.querySelector('[data-panel-edge]')),
+            w: bounds(dimensions.find((e) => e.textContent === labels.width)),
+            h: bounds(dimensions.find((e) => e.textContent === labels.depth)),
+            horizontal: Array.from(svg.querySelectorAll('[data-axis=x] text'), bounds),
+            vertical: Array.from(svg.querySelectorAll('[data-axis=y] text'), bounds),
+          };
+        },
+        { width, depth },
       );
-      const h = required(
-        await page.locator('#layout').getByText(depth, { exact: true }).boundingBox(),
-      );
-      const panel = required(await page.locator('[data-panel-edge]').boundingBox());
-      assert.ok(w.y + w.height <= top.y && top.y + top.height <= panel.y);
-      assert.ok(h.x + h.width <= left.x && left.x + left.width <= panel.x);
+      assert.ok(horizontal.length > 1 && vertical.length > 1);
+      for (const tick of horizontal)
+        assert.ok(
+          w.bottom <= tick.top && tick.bottom <= panel.top,
+          JSON.stringify({ w, tick, panel }),
+        );
+      for (const tick of vertical)
+        assert.ok(
+          h.right <= tick.left && tick.right <= panel.left,
+          JSON.stringify({ h, tick, panel }),
+        );
     }
     await checkDimensions('35 in', '11 in');
     await page.selectOption('#units', 'mm');
