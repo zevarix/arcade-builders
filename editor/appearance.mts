@@ -20,9 +20,25 @@ function readAppearance(): { palette: string; mode: ThemeMode | null } {
       ? savedPalette.split('/').at(-1)
       : undefined;
   return {
-    palette: palettes.find((p) => p.key === id)?.key ?? 'nessy',
+    palette:
+      palettes.find((p) => p.key === id)?.key ??
+      (document.documentElement.classList.contains('desktop') ? 'studio-slate' : 'nessy'),
     mode: parseMode(savedMode),
   };
+}
+
+function paletteRow(p: (typeof palettes)[number]) {
+  const row = document.createElement('span');
+  row.className = 'palette-row';
+  const name = document.createElement('span');
+  name.textContent = p.name;
+  row.append(name);
+  for (const color of p.pop) {
+    const square = document.createElement('i');
+    square.style.backgroundColor = color.hex;
+    row.append(square);
+  }
+  return row;
 }
 
 export function initializeAppearance(): void {
@@ -43,11 +59,70 @@ export function initializeAppearance(): void {
   }
   palette.replaceChildren(...groups.values());
 
+  // The original select remains the fallback and the only source of change events.
+  const trigger = document.createElement('button');
+  const list = document.createElement('div');
+  if ('showPopover' in list) {
+    const label = palette.labels.item(0);
+    trigger.id = 'palette-button';
+    trigger.type = 'button';
+    trigger.ariaExpanded = 'false';
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    list.id = 'palette-list';
+    list.popover = 'auto';
+    list.role = 'listbox';
+    list.ariaLabel = 'Interface palette';
+    trigger.popoverTargetElement = list;
+    trigger.setAttribute('aria-controls', list.id);
+    palette.after(trigger, list);
+    palette.hidden = true;
+    if (label) label.htmlFor = trigger.id;
+    // Buffer type-ahead while the lazy picker and stylesheet load.
+    const keys: string[] = [];
+    trigger.onkeydown = (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || (event.key === ' ' && !keys.length))
+        return;
+      if (event.key.length === 1 || ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+        event.preventDefault();
+        keys.push(event.key);
+        if (!list.matches(':popover-open')) trigger.click();
+      }
+    };
+    list.onbeforetoggle = (event) => {
+      trigger.ariaExpanded = String(event.newState === 'open');
+      if (event.newState !== 'open') keys.length = 0;
+    };
+    // A cached import can resolve during beforetoggle, before :popover-open matches.
+    list.ontoggle = (event) => {
+      if (event.newState !== 'open') return;
+      void import('./palette-picker.mjs').then(
+        ({ openPaletteList }) => {
+          if (list.matches(':popover-open') && !list.firstChild)
+            openPaletteList(list, trigger, palette, paletteRow, keys.splice(0));
+        },
+        () => {
+          list.hidePopover();
+          trigger.remove();
+          palette.hidden = false;
+          if (label) label.htmlFor = palette.id;
+          palette.focus();
+        },
+      );
+    };
+  }
   const saved = readAppearance();
   palette.value = saved.palette;
   let preference = saved.mode;
   function render(): void {
     const mode = preference ?? (system.matches ? 'dark' : 'light');
+    const current = palettes.find((p) => p.key === palette.value);
+    if (current && trigger.isConnected && trigger.value !== current.key) {
+      trigger.value = current.key;
+      trigger.replaceChildren(paletteRow(current));
+      trigger.ariaLabel = 'Interface palette, ' + current.name;
+      trigger.title = current.name;
+      if (list.matches(':popover-open')) list.hidePopover();
+    }
     root.dataset['palette'] = palette.value;
     root.dataset['theme'] = mode;
     for (const button of buttons)

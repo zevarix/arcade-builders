@@ -5,7 +5,7 @@ import { designFileStem } from '../model.mjs';
 import { setPanelPattern } from '../edit-model.mjs';
 import { svgDocument } from '../svg-model.mjs';
 import type { Design, PanelBand, PanelPattern } from '../model.mjs';
-import { $, errorMessage, factor, round, units } from './dom.mjs';
+import { showDialog, $, errorMessage, factor, round, units } from './dom.mjs';
 
 interface Actions {
   getDesign: () => Design;
@@ -318,5 +318,5 @@ export async function openPanelPatternDialog({ getDesign, commit, safe }: Action
       'No panel artwork pattern. Your design is unchanged.' +
       (source.panelImage && !imageData ? ' Local image missing; relink before printing.' : '');
   }
-  dialog.showModal();
+  showDialog(dialog);
 }

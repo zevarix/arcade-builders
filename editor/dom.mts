@@ -90,6 +90,62 @@ export function el<K extends keyof SVGElementTagNameMap>(
   if (text !== undefined) element.textContent = text;
   return element;
 }
+
+// Keep custom title bars and scroll regions, such as the logo and the planner footer.
+function frameDialog(dialog: HTMLDialogElement): void {
+  let bar = dialog.querySelector(':scope > .dialog-titlebar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.className = 'dialog-titlebar';
+    const title = dialog.querySelector('h1');
+    if (!title) throw Error('Missing dialog title: ' + dialog.id);
+    const labels = document.createElement('div');
+    const eyebrow = title.previousElementSibling;
+    if (eyebrow?.matches('.eyebrow')) labels.append(eyebrow);
+    labels.append(title);
+    bar.append(labels);
+  }
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'dialog-close';
+  close.setAttribute('aria-label', 'Close dialog');
+  close.title = 'Close';
+  const icon = el('svg', { viewBox: '0 0 24 24', width: 20, height: 20, 'aria-hidden': true });
+  icon.append(
+    el('path', {
+      d: 'M5 5l14 14M19 5 5 19',
+      stroke: 'currentColor',
+      'stroke-width': 2,
+      'stroke-linecap': 'round',
+    }),
+  );
+  close.append(icon);
+  // Honor the same cancellation guards as Escape, including unsaved drafts.
+  close.addEventListener('click', () => {
+    if (typeof dialog.requestClose === 'function') dialog.requestClose();
+    else if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close();
+  });
+  bar.append(close);
+  if (!dialog.querySelector(':scope > .dialog-body')) {
+    const body = document.createElement('div');
+    body.className = 'dialog-body';
+    body.append(...dialog.childNodes);
+    dialog.append(body);
+  }
+  dialog.prepend(bar);
+}
+
+export function showDialog(dialog: HTMLDialogElement): void {
+  if (!dialog.querySelector(':scope > .dialog-titlebar > .dialog-close')) frameDialog(dialog);
+  dialog.showModal();
+  const body = dialog.querySelector('.dialog-body');
+  if (body) body.scrollTop = 0;
+}
+
+export function setDialogBusy(dialog: HTMLDialogElement, busy: boolean): void {
+  dialog.querySelector('.dialog-close')?.toggleAttribute('disabled', busy);
+}
+
 export function legendElement(part: Component, scale: number): SVGGElement | undefined {
   const art = legendArtwork(part);
   if (!art) return undefined;
@@ -146,4 +202,15 @@ export function componentTarget(event: Event): SVGGElement | undefined {
   if (!(target instanceof Element)) return undefined;
   const group = target.closest('.component');
   return group instanceof SVGGElement && group.dataset['id'] ? group : undefined;
+}
+
+export function loadStyles(href: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    link.onload = () => resolve();
+    link.onerror = () => reject(Error('Could not load ' + href));
+    document.head.append(link);
+  });
 }

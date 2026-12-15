@@ -1,3 +1,4 @@
+import { shortcut } from './editor/keycaps.mjs';
 import {
   normalizeDesign,
   resizePanel,
@@ -28,6 +29,7 @@ import {
   componentTarget,
   el,
   legendElement,
+  loadStyles,
 } from './editor/dom.mjs';
 import type { InputId } from './editor/dom.mjs';
 import { readDesign, saveDesign } from './editor/storage.mjs';
@@ -64,7 +66,20 @@ const svg = $('layout'),
   canvasRemove = $('canvas-remove');
 const canvas = svg.parentElement;
 if (!canvas) throw Error('Missing editor canvas');
-initializeInspectorPanels();
+const desktopMode = new URLSearchParams(location.search).get('workspace') === 'desktop';
+let desktop: ReturnType<typeof import('./editor/desktop.mjs').initializeDesktop> | undefined;
+const workspaceModules = desktopMode
+  ? await Promise.all([
+      import('./editor/desktop.mjs'),
+      import('./editor/viewport.mjs'),
+      loadStyles('./desktop.css'),
+    ]).catch(() => undefined)
+  : undefined;
+if (workspaceModules) document.documentElement.classList.add('desktop');
+else {
+  initializeInspectorPanels();
+  document.getElementById('nudge-keys')?.replaceChildren(shortcut('nudge'));
+}
 const loaded = readDesign();
 let design = loaded.design;
 let selected: string | null = design.parts.some((p) => p.id === 'b1')
@@ -76,9 +91,9 @@ let viewport: ReturnType<typeof import('./editor/viewport.mjs').initializeViewpo
 let temporary: string[] | null = null;
 const history = new DesignHistory();
 $('save-state').textContent = loaded.message;
-const status = (s: string, problem = false) => {
+const status = (s: string | DocumentFragment, problem = false) => {
   const feedback = $('status');
-  feedback.textContent = s;
+  feedback.replaceChildren(s);
   feedback.classList.toggle('problem', problem);
 };
 const part = () => design.parts.find((p) => p.id === selected);
@@ -323,6 +338,7 @@ function fields() {
   groupFields();
   $('undo').disabled = !history.canUndo;
   $('redo').disabled = !history.canRedo;
+  desktop?.refresh();
 }
 function render() {
   if (!part() && temporary === null) selected = design.parts[0]?.id ?? null;
@@ -370,11 +386,16 @@ $('multi-select').addEventListener('click', () => {
     temporary = selected ? [selected] : [];
     select(selected, false, true);
   }
-  status(
-    temporary === null
-      ? 'Temporary selection cleared.'
-      : temporary.length + ' controls selected. Shift-click or tap to toggle.',
-  );
+  if (temporary === null) status('Temporary selection cleared.');
+  else {
+    const message = document.createDocumentFragment();
+    message.append(
+      temporary.length + ' controls selected. ',
+      shortcut('shiftClick'),
+      ' or tap to toggle.',
+    );
+    status(message);
+  }
 });
 $('group-selection').addEventListener('click', () => {
   if (!temporary?.length || drag) return;
@@ -415,6 +436,7 @@ function focusInspector(id: string | null): void {
   if (!design.parts.some((p) => p.id === id)) return;
   select(id);
   $('part-inspector').open = true;
+  desktop?.selected();
   $('part-name').focus();
 }
 function changePart(changes: Partial<Component>, message?: string): void {
@@ -753,6 +775,7 @@ function add(kind: ComponentKind, compact = false): void {
     });
     $('part-inspector').open = true;
     selected = id;
+    desktop?.selected();
     commit(
       next,
       b.label +
@@ -789,6 +812,7 @@ $('duplicate').addEventListener('click', () =>
     const [x, y] = suggestPlacement(design, copy, [b.x + 0.5, b.y + 0.5]);
     const next = normalizeDesign({ ...design, parts: [...design.parts, { ...copy, x, y }] });
     selected = id;
+    desktop?.selected();
     commit(next, copy.label + ' placed in available space. Review hardware clearance.');
   }),
 );
@@ -855,7 +879,7 @@ svg.addEventListener('pointerdown', (e) => {
   if (!g || e.button !== 0 || drag || e.ctrlKey || e.metaKey || e.altKey) return;
   const id = g.dataset['id'];
   if (!id) return;
-  if (e.shiftKey || (temporary !== null && e.pointerType === 'touch')) {
+  if (e.shiftKey || (temporary !== null && (e.pointerType === 'touch' || desktop?.multi))) {
     e.preventDefault();
     toggleSelection(id);
     return;
@@ -1104,6 +1128,27 @@ $('file').addEventListener('change', () => {
   void importDesign();
 });
 render();
+if (desktopMode && !workspaceModules)
+  status('Desktop workspace unavailable. The classic workspace is still available.', true);
+if (workspaceModules) {
+  const [{ initializeDesktop }, { initializeViewport }] = workspaceModules;
+  viewport = initializeViewport(
+    () => design,
+    () => drag !== null,
+    () => {
+      updateRemoveButton();
+      desktop?.viewChanged();
+    },
+  );
+  desktop = initializeDesktop(
+    viewport,
+    () => ({ design, part: part(), group: selectedGroup()?.label, temporary }),
+    (panelPattern) => safe(() => commit({ ...design, panelPattern }, 'Artwork updated.')),
+    () => drag !== null || !!viewport?.panning,
+    draw,
+  );
+  updateRemoveButton();
+}
 let shareOpener: Promise<() => Promise<void>> | undefined;
 function loadShare() {
   shareOpener ??= import('./editor/share-dialog.mjs').then(({ initializeShareDialog }) =>

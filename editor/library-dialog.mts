@@ -1,6 +1,6 @@
 import { designFileStem } from '../model.mjs';
 import type { Design } from '../model.mjs';
-import { $, el, errorMessage, units, shown } from './dom.mjs';
+import { showDialog, setDialogBusy, $, el, errorMessage, units, shown } from './dom.mjs';
 import { readLibrary, writeLibrary } from './library-storage.mjs';
 import { findRevision } from './library-model.mjs';
 import type { Library, LibraryChange } from './library-model.mjs';
@@ -180,6 +180,7 @@ export async function openLibraryDialog({ getDesign, open, download }: Actions):
   function controls(): void {
     const hasRevision = !!currentRevision(),
       hasProject = !!currentProject();
+    setDialogBusy(dialog, busy);
     for (const input of [project, revision, projectName, revisionName, close, refresh])
       input.disabled = busy;
     create.disabled = busy || stale;
@@ -377,6 +378,5 @@ export async function openLibraryDialog({ getDesign, open, download }: Actions):
   );
   $('workspace').append(dialog);
   renderProjects();
-  dialog.showModal();
-  close.focus();
+  showDialog(dialog);
 }

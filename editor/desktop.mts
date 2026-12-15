@@ -1,0 +1,371 @@
+import { $, componentTarget, shown, units } from './dom.mjs';
+import { initializeDock, type WorkspaceState } from './desktop-inspector.mjs';
+import { desktopLayout } from './desktop-layout.mjs';
+import { initializeMenus } from './desktop-menu.mjs';
+import { createMeasure } from './desktop-measure.mjs';
+import { button, element, icon, move } from './desktop-dom.mjs';
+import { shortcut } from './keycaps.mjs';
+import type { initializeViewport } from './viewport.mjs';
+import type { PanelPattern } from '../model.mjs';
+
+type Viewport = ReturnType<typeof initializeViewport>;
+
+function shortcutTooltips() {
+  const tip = document.createElement('div');
+  tip.id = 'tool-shortcut';
+  tip.setAttribute('role', 'tooltip');
+  tip.hidden = true;
+  element('desk').append(tip);
+  let owner: HTMLButtonElement | undefined;
+  function hide() {
+    owner?.removeAttribute('aria-describedby');
+    owner = undefined;
+    tip.hidden = true;
+  }
+  for (const [id, label, combo] of [
+    ['d-select', 'Select and move', 'select'],
+    ['d-multi', 'Temporary selection', 'shiftClick'],
+    ['d-measure', 'Measure between points', 'measure'],
+    ['undo', 'Undo', 'undo'],
+    ['redo', 'Redo', 'redo'],
+  ] as const) {
+    const control = button(id);
+    control.removeAttribute('title');
+    function show() {
+      hide();
+      owner = control;
+      const rect = control.getBoundingClientRect();
+      tip.replaceChildren(label, shortcut(combo));
+      tip.hidden = false;
+      const rail = control.closest('#rail');
+      const left = rail ? rect.right + 10 : rect.left;
+      const top = rail ? rect.top + (rect.height - tip.offsetHeight) / 2 : rect.bottom + 7;
+      tip.style.left = Math.max(6, Math.min(left, innerWidth - tip.offsetWidth - 6)) + 'px';
+      tip.style.top = Math.min(top, innerHeight - tip.offsetHeight - 6) + 'px';
+      control.setAttribute('aria-describedby', tip.id);
+    }
+    control.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'mouse') show();
+    });
+    control.addEventListener('focus', () => {
+      if (control.matches(':focus-visible')) show();
+    });
+    for (const event of ['pointerleave', 'pointerdown', 'blur'])
+      control.addEventListener(event, hide);
+  }
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') hide();
+  });
+  window.addEventListener('resize', hide);
+  document.addEventListener('scroll', hide, true);
+}
+
+function mount(view: Viewport) {
+  const template = desktopLayout();
+  const canvas = $('layout').parentElement;
+  const snap = $('snap').parentElement;
+  if (!canvas || !snap) throw Error('Missing canvas or snap control');
+  const main = $('workspace');
+  main.prepend(template);
+  const footer = main.querySelector('footer');
+  if (footer) element('studio-credits').append(footer);
+  for (const n of document.querySelectorAll<HTMLElement>('.shell > .sidebar,.topbar,.editor'))
+    n.hidden = true;
+  move('statusbar', element('build-id'));
+  move('namewrap', $('design-title'));
+  $('design-title').setAttribute('aria-label', 'Design title');
+  move('saved', $('save-state'));
+  move('unitbox', $('units'));
+  $('units').setAttribute('aria-label', 'Units');
+  move('snapbox', snap);
+  element('stage').prepend(canvas);
+  move('feedback', $('status'), $('export-state'), $('image-state'));
+  move('details', $('warnings'));
+  move('stage', $('empty-workspace'));
+  for (const [control, glyph, label] of [
+    [$('undo'), 'undo', 'Undo'],
+    [$('redo'), 'redo', 'Redo'],
+    [view.plus, 'zoom', 'Zoom in'],
+    [view.minus, 'minus', 'Zoom out'],
+    [view.reset, 'fit', 'Fit panel'],
+  ] as const) {
+    control.replaceChildren(icon(glyph));
+    control.title = label;
+    control.setAttribute('aria-label', label);
+  }
+  move('historyBtns', $('undo'), $('redo'));
+  move('zooms', view.minus, view.level, view.plus, view.reset);
+  shortcutTooltips();
+  return canvas;
+}
+
+function messages() {
+  const feedback = element('feedback');
+  let timer: number | undefined;
+  new MutationObserver((records) => {
+    const target = records.at(-1)?.target;
+    if (!(target instanceof Element) || !target.textContent) return;
+    for (const child of feedback.children) child.classList.toggle('older', child !== target);
+    window.clearTimeout(timer);
+    feedback.classList.add('visible');
+    timer = window.setTimeout(
+      () => feedback.classList.remove('visible'),
+      target.classList.contains('problem') ? 10000 : 3500,
+    );
+  }).observe(feedback, { childList: true, subtree: true });
+  const notes = element('notices'),
+    trigger = button('d-notices');
+  function toggle(open: boolean) {
+    notes.hidden = !open;
+    trigger.setAttribute('aria-expanded', String(open));
+    if (open) button('d-closeNotes').focus();
+  }
+  function close() {
+    toggle(false);
+    trigger.focus();
+  }
+  trigger.onclick = () => toggle(!!notes.hidden);
+  button('d-closeNotes').onclick = close;
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target instanceof Element && !e.target.closest('#notices,#d-notices')) toggle(false);
+  });
+  notes.onkeydown = (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      close();
+    }
+  };
+  return () => {
+    const warnings = $('warnings');
+    const layout = Number(warnings.dataset['layout']),
+      hardware = Number(warnings.dataset['hardware']);
+    const alert = warnings.classList.contains('problem');
+    trigger.classList.toggle('attention', alert);
+    const text = layout
+      ? layout + ' layout warning' + (layout === 1 ? '' : 's')
+      : hardware
+        ? hardware + ' hardware note' + (hardware === 1 ? '' : 's')
+        : alert
+          ? 'Review notices'
+          : 'Planning notes';
+    trigger.replaceChildren(icon(alert ? 'alert' : 'info'), text);
+    trigger.title = layout + ' layout warnings · ' + hardware + ' hardware notices';
+  };
+}
+
+export function initializeDesktop(
+  view: Viewport,
+  state: () => WorkspaceState,
+  updateArt: (pattern: PanelPattern) => void,
+  busy: () => boolean,
+  redraw: () => void,
+) {
+  const canvas = mount(view);
+  const dock = initializeDock(updateArt);
+  const notices = messages();
+  const measure = createMeasure(() => state().design);
+  const small = matchMedia('(max-width:780px)');
+  let multi = false;
+  const hint = element('hint');
+  function updateHint() {
+    const mode = measure.active
+      ? 'measure'
+      : view.panMode
+        ? 'pan'
+        : state().temporary
+          ? multi
+            ? 'multi'
+            : 'temporary'
+          : small.matches
+            ? 'touch'
+            : 'select';
+    if (hint.dataset['mode'] === mode) return;
+    hint.dataset['mode'] = mode;
+    if (mode === 'touch') hint.textContent = 'Tap to select · Drag to move';
+    else if (mode === 'select') {
+      hint.replaceChildren(
+        'Drag to move   ·   ',
+        shortcut('shiftClick'),
+        ' to select several   ·   ',
+        shortcut('nudge'),
+        ' to nudge',
+      );
+    } else {
+      if (mode === 'temporary')
+        hint.replaceChildren(shortcut('shiftClick'), ' to adjust the selection');
+      else
+        hint.textContent =
+          mode === 'measure'
+            ? 'Click again to start a new measurement'
+            : mode === 'pan'
+              ? 'Drag to pan or use View → Pan'
+              : 'Click controls to add or remove them';
+      hint.append('   ·   ', shortcut('escape'), ' to finish');
+    }
+  }
+  const pressed = (id: string, on: boolean) =>
+    button('d-' + id).setAttribute('aria-pressed', String(on));
+  function viewChanged() {
+    const temp = state().temporary !== null;
+    if (!temp) multi = false;
+    const tool = measure.active ? 'measure' : view.panMode ? 'pan' : temp ? 'multi' : 'select';
+    document.body.dataset['tool'] = tool;
+    for (const id of ['select', 'multi', 'measure', 'pan']) pressed(id, id === tool);
+    pressed('grid', $('grid').checked);
+    pressed('guides', view.ruler.checked);
+    button('d-pan').disabled = view.panButton.disabled;
+    for (const b of element('views').children)
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-view') === $('view').value));
+    element('toolnote').textContent = $('view').selectedOptions[0]?.textContent ?? '';
+    element('magnify').textContent = view.level.textContent;
+    updateHint();
+    measure.render();
+  }
+  function refresh() {
+    const data = state();
+    const { design, part, temporary } = data;
+    viewChanged();
+    dock.refresh(data, multi);
+    element('dimensions').textContent =
+      shown(design.panel.width) + ' × ' + shown(design.panel.depth) + ' ' + units();
+    element('totals').textContent =
+      design.parts.length + ' controls  ·  ' + design.groups.length + ' groups';
+    element('picked').textContent = temporary
+      ? temporary.length + ' selected'
+      : (part?.label ?? 'No selection');
+    button('d-multi').disabled = !design.parts.length;
+    button('d-transform').disabled = $('transform-selection').disabled;
+    notices();
+  }
+  function leave() {
+    measure.set(false);
+    multi = false;
+    if (view.panMode) view.panButton.click();
+    if (state().temporary) $('multi-select').click();
+  }
+  function activate(tool: string) {
+    if (busy()) return;
+    const wasPan = view.panMode,
+      wasMulti = !!state().temporary,
+      wasMeasuring = measure.active;
+    leave();
+    if (tool === 'pan' && !wasPan) view.panButton.click();
+    if (tool === 'measure' && !wasMeasuring) measure.set(true);
+    if (tool === 'multi' && !wasMulti) {
+      multi = true;
+      $('multi-select').click();
+      dock.selected();
+    }
+    refresh();
+  }
+  for (const key of ['select', 'multi', 'measure', 'pan', 'clear'])
+    button('d-' + key).onclick = () => activate(key);
+  for (const [key, control] of [
+    ['help', $('keyboard-shortcuts')],
+    ['grid', $('grid')],
+    ['guides', view.ruler],
+    ['clearance', $('planning-clearances')],
+    ['transform', $('transform-selection')],
+    ['motion', $('transform-selection')],
+    ['group', $('group-selection')],
+    ['decals', $('panel-decals')],
+  ] as const)
+    button('d-' + key).onclick = () => {
+      control.click();
+      viewChanged();
+    };
+  for (const [key, section] of [
+    ['add', 'controls'],
+    ['controls', 'controls'],
+    ['art', 'artwork'],
+    ['artwork', 'artwork'],
+  ] as const) {
+    button('d-' + key).onclick = () => {
+      if (measure.active || view.panMode) activate('select');
+      dock.show(section);
+    };
+  }
+  button('d-guide').onclick = () => {
+    window.open('./docs/', '_blank', 'noopener,noreferrer');
+  };
+  button('d-mode').onclick = () => {
+    const target = document.documentElement.dataset['theme'] === 'dark' ? 'light' : 'dark';
+    $('theme-mode')
+      .querySelector<HTMLButtonElement>('button[data-mode="' + target + '"]')
+      ?.click();
+  };
+  for (const b of element('views').querySelectorAll('button')) {
+    b.onclick = () => {
+      $('view').value = b.dataset['view'] ?? 'layout';
+      $('view').dispatchEvent(new Event('change', { bubbles: true }));
+      viewChanged();
+    };
+  }
+  canvas.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (e.button !== 0 || !$('layout').contains(e.target instanceof Node ? e.target : null))
+        return;
+      if (measure.active) {
+        e.preventDefault();
+        e.stopPropagation();
+        measure.add(e);
+        return;
+      }
+      if (componentTarget(e) && !view.panMode) dock.selected(false);
+    },
+    true,
+  );
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (
+        document.querySelector('dialog[open]') ||
+        e.defaultPrevented ||
+        e.repeat ||
+        e.isComposing ||
+        busy() ||
+        e.altKey
+      )
+        return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        $('save').click();
+        return;
+      }
+      if (
+        e.ctrlKey ||
+        e.metaKey ||
+        (e.target instanceof Element &&
+          e.target.closest('textarea,input,select,[contenteditable],#flyout,#palette-picker'))
+      )
+        return;
+      if (measure.active && componentTarget(e) && ['Enter', ' '].includes(e.key)) {
+        e.preventDefault();
+        measure.add(e);
+        return;
+      }
+      const k = e.key.toLowerCase();
+      if (k === 'm' || k === 'v' || (k === 'escape' && (measure.active || view.panMode))) {
+        e.preventDefault();
+        activate(k === 'm' ? 'measure' : 'select');
+      }
+    },
+    true,
+  );
+  element('surface').textContent = 'Top panel';
+  initializeMenus(dock.show, view.arrows);
+  small.addEventListener('change', () => {
+    if (!busy()) redraw();
+    viewChanged();
+  });
+  refresh();
+  return {
+    refresh,
+    viewChanged,
+    selected: dock.selected,
+    get multi() {
+      return multi;
+    },
+  };
+}

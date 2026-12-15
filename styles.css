@@ -119,6 +119,58 @@ input[type='color'] {
 .side-footer p {
   margin: 16px 0;
 }
+#build-id {
+  font:
+    11px ui-monospace,
+    monospace;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: nowrap;
+  margin-inline-start: 6px;
+}
+#palette-picker {
+  min-width: 0;
+}
+#palette-button {
+  text-align: left;
+  font-weight: 450;
+}
+.palette-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.palette-row span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.palette-row i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px #8885;
+}
+#palette-button .palette-row::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin: 0 2px 3px 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+#palette-list:empty {
+  visibility: hidden;
+}
+@media (pointer: coarse) {
+  #palette-picker #palette-button {
+    min-height: 44px;
+  }
+}
+.sidebar #palette-button,
 .sidebar select {
   width: 100%;
   background: var(--sidebar-2);
@@ -294,15 +346,23 @@ button:disabled {
 .canvas svg .component:active {
   cursor: grabbing;
 }
-.component:focus .selection,
+/* A control can be selected and keyboard-focused at the same time. */
 .component[data-selected='true'] .selection {
   stroke: var(--side-strong);
-  stroke-width: 0.055;
-  stroke-dasharray: 0.14 0.09;
+  filter: drop-shadow(0 0 0.035px #161622) drop-shadow(0 0 0.025px #161622);
+  stroke-width: 2px;
+  stroke-dasharray: 6px 4px;
+  vector-effect: non-scaling-stroke;
 }
-.component:focus .selection {
-  stroke-dasharray: none;
-  stroke-width: 0.085;
+.component .focus-corners {
+  fill: none;
+  stroke: none;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.component:focus-visible .focus-corners {
+  stroke: var(--side-strong);
+  filter: drop-shadow(0 0 0.04px #161622) drop-shadow(0 0 0.025px #161622);
 }
 .focus-canvas {
   width: 100%;
@@ -871,20 +931,83 @@ footer p {
   }
 }
 
-/* The native dialog contains an isolated, measured arrangement preview. */
+/* Keep the title and dismiss action above each scrolling dialog body. */
 #workspace dialog {
   box-sizing: border-box;
   width: min(34rem, calc(100% - 24px));
   max-height: calc(100% - 24px);
-  overflow: auto;
-  padding: 20px;
+  overflow: hidden;
+  padding: 0;
   border: 1px solid var(--line-2);
   border-radius: 12px;
   background: var(--card);
   color: var(--ink);
 }
-#workspace dialog:modal {
+#workspace dialog[open] {
+  display: flex;
+  flex-direction: column;
   overscroll-behavior: contain;
+}
+.dialog-titlebar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px 12px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.dialog-titlebar h1 {
+  margin: 0;
+  font-size: 21px;
+  letter-spacing: -0.45px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.dialog-titlebar .eyebrow {
+  white-space: normal;
+  margin-bottom: 3px;
+}
+#workspace .dialog-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: var(--ink-2);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+}
+#workspace .dialog-close:is(:hover, :focus-visible):enabled {
+  color: var(--ink);
+  background: var(--panel);
+  border-color: var(--line-2);
+}
+.dialog-body {
+  position: relative;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px 20px 20px;
+}
+@media (pointer: coarse) {
+  #workspace .dialog-close {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (max-width: 460px) {
+  .dialog-titlebar {
+    padding: 9px 10px 9px 14px;
+  }
+  .dialog-titlebar h1 {
+    font-size: 18px;
+  }
+  .dialog-body {
+    padding: 10px 14px 14px;
+  }
 }
 #workspace dialog::backdrop {
   background: #0008;
@@ -905,12 +1028,6 @@ footer p {
 .mount-row .fields {
   margin: 8px 0;
 }
-.layout-dialog-heading h1 {
-  font-size: 24px;
-  line-height: 1.15;
-  letter-spacing: -0.5px;
-  margin: 5px 0;
-}
 .layout-field {
   display: grid;
   gap: 5px;
@@ -920,6 +1037,66 @@ footer p {
 }
 .layout-field select {
   width: 100%;
+}
+#console-preset-dialog summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+[data-console-mapping]:has(li > span) {
+  margin: 8px 0;
+  padding: 0;
+  font-size: 13px;
+}
+[data-console-mapping] li:has(> span) {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-block: 2px;
+  border-bottom: 1px solid var(--line);
+}
+[data-console-mapping] li > span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+[data-console-mapping] code {
+  font:
+    13px ui-monospace,
+    monospace;
+  user-select: all;
+}
+.copy-color {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  min-height: 30px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.copy-color::before {
+  content: '';
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: var(--swatch);
+  box-shadow: 0 0 0 1px var(--line-2);
+}
+.copy-color:hover::before {
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.copy-color.copied::before {
+  content: '✓';
+  color: var(--on-ink);
+  background: var(--ink);
+}
+@media (pointer: coarse) {
+  .copy-color {
+    width: 44px;
+  }
 }
 #console-preset-dialog .fields select {
   width: 100%;
@@ -1157,21 +1334,13 @@ footer p {
 #workspace #enclosure-planner {
   width: min(70rem, calc(100% - 24px));
 }
-#workspace #enclosure-planner[open] {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
 .enclosure-scroll {
-  min-block-size: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: 2px 4px 4px;
+  padding: 12px 20px 4px;
 }
 .enclosure-footer {
   flex: none;
   border-top: 1px solid var(--line);
-  padding-top: 8px;
+  padding: 8px 20px 16px;
   background: var(--card);
 }
 .enclosure-footer .layout-feedback {
@@ -1253,11 +1422,85 @@ footer p {
   }
 }
 @media (max-width: 440px) {
-  #workspace #enclosure-planner {
-    padding: 12px;
+  .enclosure-scroll,
+  .enclosure-footer {
+    padding-inline: 12px;
   }
   .enclosure-fields,
   .enclosure-views {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Keyboard reference */
+#workspace #shortcuts-dialog {
+  width: min(43rem, calc(100% - 24px));
+  padding: 0;
+  font-size: 14px;
+}
+#shortcuts-dialog .dialog-body {
+  padding: 14px 0 0;
+}
+#shortcuts-dialog .dialog-titlebar {
+  padding-inline-start: 24px;
+}
+#shortcuts-dialog p {
+  font-size: 13px;
+  margin: 0 24px 14px;
+  color: var(--ink-2);
+}
+#shortcuts-dialog dl {
+  margin: 0 24px;
+}
+#shortcuts-dialog dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px 18px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding: 7px 0;
+}
+#shortcuts-dialog dd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 0;
+  color: var(--ink-2);
+}
+#shortcuts-dialog dd > span {
+  white-space: nowrap;
+}
+#shortcuts-dialog .shortcut-actions {
+  position: sticky;
+  bottom: 0;
+  padding: 13px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+#shortcuts-dialog .shortcut-actions button {
+  padding: 6px 15px;
+}
+@media (max-width: 620px) {
+  #shortcuts-dialog .dialog-titlebar {
+    padding-inline-start: 14px;
+  }
+  #shortcuts-dialog :is(p, dl) {
+    margin-inline: 14px;
+  }
+  #shortcuts-dialog .shortcut-actions {
+    padding: 10px 14px;
+  }
+  #shortcuts-dialog dl > div {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 9px 0;
   }
 }

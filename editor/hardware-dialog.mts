@@ -23,7 +23,7 @@ import {
   applyDeckReference,
 } from '../hardware/deck-profiles.mjs';
 import type { DeckOption } from '../hardware/deck-profiles.mjs';
-import { $, shown, units, errorMessage } from './dom.mjs';
+import { showDialog, $, shown, units, errorMessage } from './dom.mjs';
 
 const optionKey = (option: DeckOption): string => option.profile.id + '/' + option.id;
 
@@ -197,7 +197,7 @@ export function initializeHardwareDialog({
         select.value = saved ? optionKey(saved) : '';
         dialog.returnValue = '';
         preview();
-        dialog.showModal();
+        showDialog(dialog);
         return;
       }
       const manufacturers = new Map<string, HTMLOptGroupElement>();
@@ -219,7 +219,7 @@ export function initializeHardwareDialog({
       select.value = getButtonProfile(current.hardwareProfileId)?.id ?? '';
       dialog.returnValue = '';
       preview();
-      dialog.showModal();
+      showDialog(dialog);
     });
   select.addEventListener('change', preview);
   $('hardware-apply').addEventListener('click', () =>

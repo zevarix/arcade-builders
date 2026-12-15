@@ -1,12 +1,7 @@
-import { $, el, shown, units } from './dom.mjs';
+import { $ } from './dom.mjs';
 import type { Design } from '../model.mjs';
 
-interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
+import { drawRulers, type Box } from './rulers.mjs';
 function box(svg: SVGSVGElement): Box {
   const [x, y, width, height] = (svg.getAttribute('viewBox') ?? '').split(/\s+/).map(Number);
   if (
@@ -103,83 +98,19 @@ export function initializeViewport(
   // The viewport uses an unchanged aspect ratio and clips only the editor's
   // drawing; the exported SVG is produced independently from physical data.
   svg.style.overflow = 'hidden';
-  function guides(v: Box): void {
-    svg.querySelector('[data-viewport-guides]')?.remove();
-    if (!ruler.checked) return;
+  let guideScale: number | undefined;
+  function guides(): void {
+    const layer = svg.querySelector('[data-viewport-guides]');
+    if (!ruler.checked) {
+      layer?.remove();
+      return;
+    }
+    // Panning translates the entire SVG. Only a redraw or scale change needs new ticks.
     const scale = svg.getScreenCTM()?.a ?? 1;
-    const fs = 12 / Math.max(scale, 0.01),
-      step = units() === 'mm' ? 25 / 25.4 : 1;
-    // Use larger integral ruler increments when labels would crowd.
-    const pitch = step * Math.max(1, Math.ceil((fs * 3) / step));
-    const layer = el('g', {
-      'data-viewport-guides': 'true',
-      'aria-hidden': 'true',
-      'pointer-events': 'none',
-    });
-    const ink = 'var(--ink)',
-      background = 'var(--panel)',
-      h = fs * 2.5;
-    const { width, depth } = getDesign().panel;
-    layer.append(
-      el('path', {
-        d: 'M' + width / 2 + ' 0V' + depth + 'M0 ' + depth / 2 + 'H' + width,
-        stroke: ink,
-        'stroke-width': 1,
-        'vector-effect': 'non-scaling-stroke',
-        'stroke-dasharray': '6 4',
-        fill: 'none',
-      }),
-    );
-    layer.append(
-      el('rect', {
-        x: v.x,
-        y: v.y,
-        width: v.width,
-        height: h,
-        fill: background,
-        'fill-opacity': 0.94,
-      }),
-      el('rect', {
-        x: v.x,
-        y: v.y,
-        width: h,
-        height: v.height,
-        fill: background,
-        'fill-opacity': 0.94,
-      }),
-    );
-    const tick = (x: number, y: number, vertical: boolean) => {
-      layer.append(
-        el('path', {
-          d: 'M' + x + ' ' + y + (vertical ? 'h' : 'v') + fs * 0.35,
-          stroke: ink,
-          'stroke-width': 1,
-          'vector-effect': 'non-scaling-stroke',
-        }),
-      );
-    };
-    for (let n = Math.ceil((v.x + h) / pitch); n * pitch < v.x + v.width; n++) {
-      const x = n * pitch;
-      tick(x, v.y + h - fs * 0.35, false);
-      layer.append(
-        el(
-          'text',
-          { x, y: v.y + fs * 1.15, 'font-size': fs, fill: ink, 'text-anchor': 'middle' },
-          shown(x),
-        ),
-      );
-    }
-    for (let n = Math.ceil((v.y + h) / pitch); n * pitch < v.y + v.height; n++) {
-      const y = n * pitch;
-      tick(v.x + h - fs * 0.35, y, true);
-      layer.append(
-        el('text', { x: v.x + fs * 0.25, y: y + fs * 0.35, 'font-size': fs, fill: ink }, shown(y)),
-      );
-    }
-    layer.append(
-      el('text', { x: v.x + fs * 0.25, y: v.y + fs * 1.15, 'font-size': fs, fill: ink }, units()),
-    );
-    svg.append(layer);
+    if (layer && scale === guideScale) return;
+    layer?.remove();
+    drawRulers(svg, getDesign().panel, fit, scale);
+    guideScale = scale;
   }
   function render(): void {
     const width = fit.width / zoom,
@@ -188,7 +119,7 @@ export function initializeViewport(
     cy = clamp(cy, fit.y + height / 2, fit.y + fit.height - height / 2);
     const v = zoom === 1 ? fit : { x: cx - width / 2, y: cy - height / 2, width, height };
     svg.setAttribute('viewBox', [v.x, v.y, v.width, v.height].join(' '));
-    level.textContent = zoom * 100 + '%';
+    level.textContent = Math.round(zoom * 100) + '%';
     minus.disabled = reset.disabled = zoom === 1;
     plus.disabled = zoom === 4;
     panButton.disabled = zoom === 1;
@@ -197,7 +128,7 @@ export function initializeViewport(
     panButton.style.boxShadow = pan ? 'inset 0 0 0 2px var(--ink)' : '';
     svg.style.cursor = pan ? 'grab' : '';
     for (const b of arrows) b.disabled = zoom === 1;
-    guides(v);
+    guides();
     changed();
   }
   // The normal drawing render supplies the fit rectangle. Persist the
@@ -301,11 +232,36 @@ export function initializeViewport(
       render();
     }
   });
-  new ResizeObserver(() => guides(box(svg))).observe(svg);
+  new ResizeObserver(guides).observe(svg);
   render();
-  plus.focus();
+  if (document.documentElement.classList.contains('desktop')) {
+    svg.addEventListener(
+      'wheel',
+      (event) => {
+        if (event.ctrlKey || event.metaKey || busy() || gesture || !event.deltaY) return;
+        const matrix = svg.getScreenCTM();
+        if (!matrix) return;
+        event.preventDefault();
+        const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+        const delta = event.deltaY * (event.deltaMode === 0 ? 1 : 30);
+        const next = clamp(zoom * 2 ** (-clamp(delta, -150, 150) / 320), 1, 4);
+        cx = point.x - ((point.x - cx) * zoom) / next;
+        cy = point.y - ((point.y - cy) * zoom) / next;
+        zoom = next;
+        render();
+      },
+      { passive: false },
+    );
+  } else plus.focus();
   return {
     refresh,
+    plus,
+    minus,
+    reset,
+    level,
+    panButton,
+    ruler,
+    arrows,
     get panMode() {
       return pan;
     },

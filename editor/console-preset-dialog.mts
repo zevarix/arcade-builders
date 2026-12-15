@@ -17,7 +17,7 @@ import {
 import type { Design } from '../model.mjs';
 import { GROUP_LAYOUTS } from '../layout-model.mjs';
 import { svgDocument } from '../svg-model.mjs';
-import { $, errorMessage, shown, units } from './dom.mjs';
+import { showDialog, $, errorMessage, shown, units } from './dom.mjs';
 
 interface Actions {
   getDesign: () => Design;
@@ -126,8 +126,10 @@ export async function openConsolePresetDialog({ getDesign, commit, safe }: Actio
     mappingDetails = document.createElement('details'),
     mappingTitle = document.createElement('summary');
   mapping.dataset['consoleMapping'] = 'true';
-  mappingTitle.textContent = 'Review action-button assignments';
-  mappingDetails.append(mappingTitle, mapping);
+  const copyNote = document.createElement('p');
+  copyNote.className = 'group-hint';
+  copyNote.setAttribute('role', 'status');
+  mappingDetails.append(mappingTitle, copyNote, mapping);
   mappingDetails.open = true;
   let candidate: Design | undefined, previewUrl: string | undefined;
   function release(): void {
@@ -140,6 +142,30 @@ export async function openConsolePresetDialog({ getDesign, commit, safe }: Actio
     b.textContent = label;
     b.addEventListener('click', action);
     return b;
+  }
+  function addColor(row: HTMLLIElement, hex: string) {
+    const value = document.createElement('code');
+    value.textContent = hex;
+    const swatch = button('', () => void copy());
+    swatch.className = 'copy-color';
+    swatch.style.setProperty('--swatch', hex);
+    swatch.title = 'Copy ' + hex;
+    swatch.setAttribute('aria-label', swatch.title + ' for ' + row.textContent);
+    row.append(swatch, value);
+
+    async function copy() {
+      try {
+        await navigator.clipboard.writeText(hex);
+        if (!row.isConnected) return;
+        copyNote.textContent = 'Copied ' + hex + ' to the clipboard.';
+        swatch.classList.add('copied');
+        window.setTimeout(() => swatch.classList.remove('copied'), 1300);
+      } catch {
+        if (!row.isConnected) return;
+        window.getSelection()?.selectAllChildren(value);
+        copyNote.textContent = 'Clipboard unavailable. Copy the selected hex value manually.';
+      }
+    }
   }
   const cancel = button('Cancel', () => dialog.close());
   const apply = button('Use starter design', () =>
@@ -198,13 +224,16 @@ export async function openConsolePresetDialog({ getDesign, commit, safe }: Actio
     candidate = undefined;
     apply.disabled = true;
     mapping.replaceChildren();
-    mappingTitle.textContent = isLeverless()
-      ? 'Review directional and action roles'
-      : 'Review action-button assignments';
+    copyNote.hidden = true;
     const consoleChoice = CONSOLES.find((c) => c.id === platform.control.value);
     const existing = mode.control.value === 'group',
       leverless = isLeverless();
     if (!consoleChoice) return;
+    mappingTitle.textContent = leverless
+      ? 'Review directional and action roles'
+      : colors.control.checked
+        ? 'Review action-button color assignments'
+        : 'Review action-button assignments';
     reference.href = leverless ? LEVERLESS_SOURCE : consoleChoice.source;
     const physical = GROUP_LAYOUTS[arrangement.control.value];
     sourceNote.textContent = leverless
@@ -247,15 +276,19 @@ export async function openConsolePresetDialog({ getDesign, commit, safe }: Actio
         const targets = existing
           ? groupActionButtons(source, group.control.value)
           : groupActionButtons(next, next.groups[0]?.id ?? '');
+        copyNote.hidden = !options.colors;
+        copyNote.textContent = 'Select a color square to copy its hex value.';
         targets.forEach((p, i) => {
           const role = roles[i];
           if (!role) return;
           const li = document.createElement('li');
           const label = role.label.replace(/^P1: /, '');
-          li.textContent =
+          const name = document.createElement('span');
+          name.textContent =
             (existing ? p.label + ' → ' : 'Slot ' + (i + 1) + ': ') +
-            (options.legends ? label : 'Keep ' + (existing ? 'legend' : 'generic legend')) +
-            (options.colors ? ' · ' + role.color : '');
+            (options.legends ? label : 'Keep ' + (existing ? 'legend' : 'generic legend'));
+          li.append(name);
+          if (options.colors) addColor(li, role.color);
           mapping.append(li);
         });
       }
@@ -283,7 +316,7 @@ export async function openConsolePresetDialog({ getDesign, commit, safe }: Actio
         next.parts.length +
         ' controls · ' +
         next.groups.length +
-        ' groups';
+        (next.groups.length === 1 ? ' group' : ' groups');
       const unchanged = JSON.stringify(next) === JSON.stringify(source);
       const missing = existing && source.panelImage && !imageData;
       feedback.classList.toggle('problem', added.length > 0 || Boolean(missing));
@@ -338,5 +371,5 @@ export async function openConsolePresetDialog({ getDesign, commit, safe }: Actio
     { once: true },
   );
   updateMode();
-  dialog.showModal();
+  showDialog(dialog);
 }

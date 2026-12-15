@@ -71,6 +71,8 @@
     <link rel="stylesheet" href="./vendor/themes.css" />
     <link rel="stylesheet" href="./vendor/mode-control.css" />
     <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./keycaps.css" />
+
     <script type="module" src="./app.mjs"></script>
   </head>
   <body>
@@ -84,14 +86,18 @@
         <nav aria-label="Studio">
           <a href="#workspace" aria-current="page">Controller studio</a
           ><a href="./docs/" class="handbook-link">Handbook</a>
+          <a href="?workspace=desktop" class="handbook-link">Desktop workspace</a>
           <a href="./examples/index.html" class="handbook-link">Examples</a>
           <a href="./docs/studio/troubleshooting/" class="handbook-link">Help</a>
         </nav>
         <div class="side-footer">
-          <span class="eyebrow">Appearance</span> <label for="theme-palette">Palette</label
-          ><select id="theme-palette" aria-label="Interface palette">
-            <option value="nessy">NES</option>
-          </select>
+          <span class="eyebrow">Appearance</span>
+          <label for="theme-palette">Palette</label>
+          <div id="palette-picker">
+            <select id="theme-palette" aria-label="Interface palette">
+              <option value="nessy">NES</option>
+            </select>
+          </div>
           <span class="mode-label">Mode</span>
           <!-- Shared Zevarix Themes selector (MIT); see vendor/THEMES-CREDITS.md. -->
           <div id="theme-mode" class="mode-control" role="group" aria-label="Interface mode">
@@ -129,7 +135,7 @@
       <main id="workspace">
         <header class="topbar">
           <div>
-            <span class="eyebrow">Controller studio</span>
+            <span class="eyebrow">Controller studio <span id="build-id">Local build</span></span>
             <h1>Design your arcade stick.</h1>
             <label class="design-title-field" for="design-title">Layout title</label>
             <input
@@ -262,7 +268,8 @@
               <span id="size-summary"></span
               ><span
                 >Drag a control or any group member to move it. Select a control and click × to
-                remove it. Arrow keys nudge the selected item or group.</span
+                remove it. Use <span id="nudge-keys">arrow keys</span> to nudge the selected item or
+                group.</span
               >
             </div>
             <p id="image-state" class="export-state" role="status" hidden></p>

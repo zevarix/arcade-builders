@@ -2,7 +2,7 @@ import { normalizeDesign, designFileStem, at } from '../model.mjs';
 import type { Design } from '../model.mjs';
 import { buildDxfPackage } from './dxf-model.mjs';
 import type { DxfPackage } from './dxf-model.mjs';
-import { $, el, units, errorMessage } from './dom.mjs';
+import { showDialog, setDialogBusy, $, el, units, errorMessage } from './dom.mjs';
 
 type FileRecord = DxfPackage['schedule']['files'][number];
 type Geometry = FileRecord['operations'][number]['geometry'];
@@ -169,6 +169,7 @@ export function openDxfDialog(
           ' nominal remaining material.');
   }
   function controls(): void {
+    setDialogBusy(dialog, busy);
     close.disabled = unit.disabled = busy;
     file.disabled = busy || !candidate;
     review.disabled = busy || !candidate;
@@ -303,6 +304,5 @@ export function openDxfDialog(
   );
   $('workspace').append(dialog);
   refresh();
-  dialog.showModal();
-  close.focus();
+  showDialog(dialog);
 }

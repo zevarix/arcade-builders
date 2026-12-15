@@ -178,8 +178,27 @@ void test('combined Pages build has working handbook navigation, local assets an
       if (r.url().startsWith(origin) && r.status() >= 400)
         badAssets.push(r.url() + ' ' + r.status());
     });
+    const hash = process.env['GITHUB_SHA'];
+    const build = hash ? 'Build ' + hash.slice(0, 8) : 'Local build';
+    await page.goto(origin + mount + '/?workspace=desktop');
+    await page.locator('#desk').waitFor();
+    assert.equal(await page.locator('#statusbar #build-id').textContent(), build);
+    assert.ok(await page.locator('#build-id').isVisible());
+    await page.click('#tab-panel');
+    await page.click('#palette-button');
+    await page.locator('#palette-list [role=option]').first().waitFor();
+    assert.equal(await page.locator('#palette-list i').count(), 128 * 4);
+    await page.keyboard.press('Escape');
+    await page.locator('#d-guides').click();
+    assert.ok(await page.locator('[data-axis="x"]').isVisible());
+    assert.equal(
+      await page.locator('#desk').evaluate((node) => getComputedStyle(node).display),
+      'grid',
+    );
     await page.goto(origin + mount + '/');
     await page.locator('.component').first().waitFor();
+    assert.equal(await page.locator('.topbar #build-id').textContent(), build);
+    assert.ok(await page.locator('#build-id').isVisible());
     assert.equal(await page.title(), 'Arcade Builders — Arcade Stick Layout Designer');
     await page.getByRole('button', { name: 'Plan enclosure', exact: true }).click();
     await page.getByRole('dialog', { name: 'Enclosure planner' }).waitFor();
@@ -335,7 +354,14 @@ void test('combined Pages build has working handbook navigation, local assets an
     await page.locator('#keyboard-shortcuts').click();
     const shortcutHelp = page.locator('#shortcuts-dialog');
     await shortcutHelp.waitFor();
-    assert.match(await shortcutHelp.innerText(), /Delete.*Backspace/);
+    assert.deepEqual(
+      await shortcutHelp
+        .locator('dd')
+        .filter({ hasText: 'Backspace' })
+        .locator('kbd')
+        .allTextContents(),
+      ['Delete', 'Backspace'],
+    );
     await shortcutHelp.getByRole('button', { name: 'Close', exact: true }).click();
     await shortcutHelp.waitFor({ state: 'detached' });
     await page.locator('#planning-clearances').click();
@@ -735,6 +761,17 @@ void test('combined Pages build has working handbook navigation, local assets an
       const response = await page.goto(origin + route);
       await waitForHandbookSearchReady(page);
       assert.equal(required(response).status(), 200, route);
+      if (route === docs + 'studio/components/') {
+        const save = page
+          .locator('main tr')
+          .filter({ hasText: 'Save design JSON (desktop)' })
+          .locator('kbd');
+        assert.deepEqual(await save.allTextContents(), ['Ctrl', '⌘ Command', 'S']);
+        assert.equal(
+          await save.first().evaluate((e) => getComputedStyle(e).borderBottomWidth),
+          '2px',
+        );
+      }
       const h1 = page.locator('main h1');
       assert.equal(await h1.count(), 1, route);
       const icon = required(await page.locator('link[rel~="icon"]').getAttribute('href'));

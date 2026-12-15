@@ -1,6 +1,6 @@
 import type { Design, PlanningClearances } from '../model.mjs';
 import { clearanceReport, setPlanningClearances } from '../hardware/planning-clearances.mjs';
-import { $, factor, units, shown, errorMessage } from './dom.mjs';
+import { showDialog, $, factor, units, shown, errorMessage } from './dom.mjs';
 
 interface Actions {
   getDesign: () => Design;
@@ -142,7 +142,7 @@ export function openClearanceDialog({ getDesign, commit, safe }: Actions): void 
   dialog.append(heading, fields, feedback, details, actions);
   $('workspace').append(dialog);
   preview();
-  dialog.showModal();
+  showDialog(dialog);
 }
 export function renderClearanceReport(
   container: HTMLElement,

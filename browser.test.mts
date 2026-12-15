@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { browserEngine, touchContext } from './tests/browser-engine.mts';
 import { checkAccessibility } from './tests/accessibility.mts';
 import { captureFailure } from './tests/browser-diagnostics.mts';
-import type { Browser, Page } from 'playwright';
+import type { Browser, Locator, Page } from 'playwright';
 import type { Server } from 'node:http';
 import type { Design, Point } from './.build/editor/model.mjs';
 import { required, component, parseDesign, record, array } from './tests/tooling-helpers.mts';
@@ -19,6 +19,7 @@ import { svgDocument } from './.build/editor/svg-model.mjs';
 import { readStoredZip } from './tests/archive-reader.mts';
 import { applyButtonProfile } from './.build/editor/hardware/button-profiles.mjs';
 import { readFile } from 'node:fs/promises';
+import { palettes } from './vendor/themes.mjs';
 import { PDFDocument } from 'pdf-lib';
 import { serve } from './scripts/serve.mts';
 let browser: Browser, server: Server | undefined, url: string;
@@ -36,6 +37,13 @@ after(async () => {
       server?.close((error) => (error ? reject(error) : resolve())),
     );
 });
+async function choosePalette(page: Page, id: string) {
+  const label = required(
+    await page.locator('#theme-palette option[value="' + id + '"]').textContent(),
+  );
+  await page.locator('#palette-button').click();
+  await page.locator('#palette-list').getByRole('option', { name: label, exact: true }).click();
+}
 async function expandInspector(page: Page): Promise<void> {
   for (const id of [
     'enclosure-inspector',
@@ -47,6 +55,14 @@ async function expandInspector(page: Page): Promise<void> {
     if (await summary.isVisible()) await summary.click();
   }
 }
+async function assertDialogFits(dialog: Locator): Promise<void> {
+  assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+  assert.ok(
+    await dialog.locator('.dialog-body').evaluate((e) => e.scrollWidth <= e.clientWidth + 1),
+  );
+  assert.equal(await dialog.getByRole('button', { name: 'Close dialog', exact: true }).count(), 1);
+}
+
 async function open(viewport = { width: 1440, height: 1000 }) {
   const page = await browser.newPage({ viewport, acceptDownloads: true });
   const errors: string[] = [];
@@ -80,7 +96,7 @@ void test('controller editor: color, dimensions, theme, units, keyboard, drag, u
     assert.equal(d.panel.width, 20);
     assert.equal(d.panel.depth, 14);
     assert.equal(component(d, 'b1').x, 9.4);
-    await page.locator('#theme-palette').selectOption('cps2');
+    await choosePalette(page, 'cps2');
     await page.locator('#theme-mode button[data-mode=light]').click();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
     assert.equal(await page.locator('html').getAttribute('data-palette'), 'cps2');
@@ -992,7 +1008,7 @@ void test('studio uses the shared two-option mode control with system defaults a
       await page.evaluate(() => localStorage.getItem('arcade-planner/appearance-v1')),
       null,
     );
-    await page.locator('#theme-palette').selectOption('cps2');
+    await choosePalette(page, 'cps2');
     await page.emulateMedia({ colorScheme: 'dark' });
     await assertMode('dark');
     const darkStyle = await selection();
@@ -1053,7 +1069,7 @@ void test('studio uses the shared two-option mode control with system defaults a
     await page.reload();
     await assertMode('light');
     assert.equal(await root.getAttribute('data-palette'), 'cps2');
-    await page.locator('#theme-palette').selectOption('phosphor');
+    await choosePalette(page, 'phosphor');
     assert.equal(await root.getAttribute('data-palette'), 'phosphor');
     await page.reload();
     await assertMode('light');
@@ -1502,11 +1518,14 @@ void test('measured underside dialog preserves geometry and exports a separate c
     assert.equal(await page.locator('#underside-apply').isEnabled(), false);
     await enter('3', '2.5', '.25', '-.25', '2');
     assert.match(await page.locator('#underside-feedback').innerText(), /1 of 9/);
-    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await dialog.getByRole('button', { name: 'Close dialog', exact: true }).press('Enter');
+    await dialog.waitFor({ state: 'hidden' });
     assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v2')), null);
     assert.deepEqual(await stored(page), legacy);
     await page.locator('#underside-edit').click();
     await dialog.waitFor();
+    await assertDialogFits(dialog);
+    assert.equal(await page.locator('#underside-width').inputValue(), '');
     await enter('3', '2.5', '.25', '-.25', '2');
     await page.locator('#underside-apply').click();
     const first = await v2();
@@ -2966,7 +2985,13 @@ void test('keyboard focus handoff reaches selected canvas and inspector without 
     await key('Enter');
     assert.equal(await reach('[data-id="b1"]'), 0);
     const selected = page.locator('[data-id="b1"] .selection');
-    assert.equal(await selected.evaluate((e) => getComputedStyle(e).strokeDasharray), 'none');
+    assert.notEqual(await selected.evaluate((e) => getComputedStyle(e).strokeDasharray), 'none');
+    assert.notEqual(
+      await page
+        .locator('[data-id="b1"] .focus-corners')
+        .evaluate((e) => getComputedStyle(e).stroke),
+      'none',
+    );
     assert.equal(
       await page.locator('[data-id="b1"]').getAttribute('aria-keyshortcuts'),
       'F2 D Delete Backspace Shift+Space',
@@ -3326,7 +3351,7 @@ void test('artwork pop swatches copy palette colors and keep physical artwork in
     return readFile(await (await pending).path(), 'utf8');
   };
   try {
-    await page.locator('#theme-palette').selectOption('xboxseries');
+    await choosePalette(page, 'xboxseries');
     await page.locator('#theme-mode button[data-mode=dark]').click();
     const colors = await pop();
     await openArtwork();
@@ -3380,7 +3405,7 @@ void test('artwork pop swatches copy palette colors and keep physical artwork in
     );
     const exported = await svgDownload();
     assert.equal(exported, svgDocument(design));
-    await page.locator('#theme-palette').selectOption('switch2');
+    await choosePalette(page, 'switch2');
     await page.locator('#theme-mode button[data-mode=light]').click();
     const changed = await pop();
     assert.notDeepEqual(colors, changed);
@@ -3398,7 +3423,7 @@ void test('artwork pop swatches copy palette colors and keep physical artwork in
       await swatches('artwork-color-0').first().getAttribute('aria-label'),
       'Pop 1 (' + required(changed[0]) + ')',
     );
-    assert.ok(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth + 1));
+    await assertDialogFits(dialog);
     await checkAccessibility(page, 'artwork theme pop colors mobile');
     await swatches('artwork-color-0').first().click();
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
@@ -3605,7 +3630,7 @@ void test('panel text and shapes are editable vector decals with isolated previe
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await openDecals();
-    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await assertDialogFits(dialog);
     await checkAccessibility(page, 'panel decals mobile');
     await dialog.getByRole('button', { name: 'Remove selected decal', exact: true }).click();
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
@@ -4079,10 +4104,13 @@ void test('console preset preview offers independently editable arrangement, leg
     await dialog.waitFor();
     await dialog.locator('#console-mode').selectOption('group');
     await dialog.locator('#console-platform').selectOption('ps5');
+    assert.equal(await dialog.locator('.copy-color').count(), 0);
+    await dialog.locator('#console-colors').check();
+    assert.equal(await dialog.locator('.copy-color').count(), 8);
     await dialog.locator('#console-colors').uncheck();
     assert.equal(await dialog.locator('#console-arrangement').inputValue(), 'current');
     assert.match(await dialog.locator('[data-console-mapping]').innerText(), /P1: Y.*Square/s);
-    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await assertDialogFits(dialog);
     await checkAccessibility(page, 'console presets mobile');
     await dialog.locator('#console-apply').click();
     await dialog.waitFor({ state: 'detached' });
@@ -4356,7 +4384,7 @@ void test('blank workspace retains measured panel, image bytes for undo, and usa
     await dialog.waitFor({ timeout: 4000 });
     await dialog.locator('#reset-kind').selectOption('blank');
     await checkAccessibility(page, 'reset workspace mobile');
-    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await assertDialogFits(dialog);
     await dialog.locator('#reset-apply').tap();
     await dialog.waitFor({ state: 'detached' });
     const blank = await stored(page);
@@ -4613,7 +4641,7 @@ void test('planning clearances preview independently, persist with designs and r
     await dialog.waitFor();
     assert.equal(await dialog.locator('#clearance-surface-gap').inputValue(), '12.7');
     await checkAccessibility(page, 'planning clearance dialog mobile');
-    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await assertDialogFits(dialog);
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     await page.locator('#view').selectOption('drill');
     const pending = page.waitForEvent('download');
@@ -4813,9 +4841,16 @@ void test('keyboard shortcuts preserve native editors, modal drafts and repeat o
     await page.locator('#keyboard-shortcuts').click();
     const help = page.locator('#shortcuts-dialog');
     await help.waitFor();
-    assert.match(await help.innerText(), /Ctrl.*Cmd.*Z/);
-    assert.match(await help.innerText(), /Delete.*Backspace/);
-    assert.ok(await help.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    assert.deepEqual(
+      await help.locator('dl > div').filter({ hasText: 'Undo' }).locator('kbd').allTextContents(),
+      ['Ctrl', '⌘ Command', 'Z'],
+    );
+    assert.deepEqual(
+      await help.locator('dd').filter({ hasText: 'Backspace' }).locator('kbd').allTextContents(),
+      ['Delete', 'Backspace'],
+    );
+    assert.deepEqual(await page.locator('#nudge-keys kbd').allTextContents(), ['←', '↑', '↓', '→']);
+    await assertDialogFits(help);
     await checkAccessibility(page, 'keyboard shortcut reference mobile');
     await page.keyboard.press('Escape');
     await help.waitFor({ state: 'detached' });
@@ -4845,6 +4880,7 @@ void test('leverless starter preview supports separate directions, six and eight
     await page.locator('#console-presets').click();
     await dialog.waitFor();
     await dialog.locator('#console-mode').selectOption('leverless');
+    assert.equal(await dialog.locator('.copy-color').count(), 0);
     await dialog.locator('#leverless-count').selectOption('6');
     assert.equal(await dialog.locator('#console-platform').isVisible(), false);
     assert.match(
@@ -4871,7 +4907,7 @@ void test('leverless starter preview supports separate directions, six and eight
       /28 controls.*4 groups/,
     );
     await page.setViewportSize({ width: 390, height: 844 });
-    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await assertDialogFits(dialog);
     await checkAccessibility(page, 'leverless preset mobile');
     await dialog.locator('#console-apply').click();
     await dialog.waitFor({ state: 'detached' });
@@ -5079,7 +5115,7 @@ void test('multi-select mode supports touch, preserves temporary picks on cancel
     await page.locator('#group-selection').tap();
     const dialog = page.locator('#selection-group-dialog');
     await dialog.waitFor();
-    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await assertDialogFits(dialog);
     await checkAccessibility(page, 'temporary selection grouping mobile');
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).tap();
     assert.match(await page.locator('#multi-select').innerText(), /3 selected/);
@@ -5406,7 +5442,7 @@ void test('transform dialog previews reversible measured rotations and never com
     await dialog.locator('#transform-operation').selectOption('alignY');
     assert.equal(await dialog.locator('#transform-apply').isEnabled(), true);
     await page.setViewportSize({ width: 390, height: 844 });
-    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await assertDialogFits(dialog);
     await checkAccessibility(page, 'transform selection mobile');
     await dialog.locator('#transform-apply').click();
     await dialog.waitFor({ state: 'detached' });
@@ -5463,7 +5499,7 @@ void test('actual-size print dialog previews home tiles and larger print-shop sh
     await page.setViewportSize({ width: 390, height: 844 });
     await page.locator('#print-actual').click();
     await dialog.waitFor();
-    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await assertDialogFits(dialog);
     await checkAccessibility(page, 'actual-size print dialog mobile');
     await dialog.getByRole('button', { name: 'Close', exact: true }).click();
     assert.deepEqual(await stored(page), before);
@@ -5604,7 +5640,7 @@ void test('local project library saves immutable revisions and recovers the outg
     );
     assert.deepEqual(await stored(page), revised);
     await page.setViewportSize({ width: 390, height: 844 });
-    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await assertDialogFits(dialog);
     await checkAccessibility(page, 'project library mobile');
     await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   } catch (error) {
@@ -5907,7 +5943,7 @@ void test('CAD DXF review previews exact contours by depth and downloads a separ
     await page.setViewportSize({ width: 390, height: 844 });
     await page.locator('#export-dxf').click();
     await dialog.waitFor();
-    assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await assertDialogFits(dialog);
     await checkAccessibility(page, 'CAD DXF preview mobile');
     await dialog.getByRole('button', { name: 'Close', exact: true }).click();
     const bad = normalizeDesign({
@@ -5969,5 +6005,541 @@ void test('CAD DXF review previews exact contours by depth and downloads a separ
     throw error;
   } finally {
     await context.close();
+  }
+});
+
+async function desktopPage(width = 1440) {
+  const context = await browser.newContext({
+    viewport: { width, height: 900 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(5000);
+  await page.goto(url);
+  await page.getByRole('link', { name: 'Desktop workspace' }).click();
+  await page.locator('#desk').waitFor();
+  return page;
+}
+void test('desktop picker shows each signature palette, supports typing and leaves the design alone', async () => {
+  const page = await desktopPage();
+  try {
+    await page.click('#tab-panel');
+    const trigger = page.locator('#palette-button');
+    const list = page.locator('#palette-list');
+    const rows = list.getByRole('option');
+    const current = page.locator('html');
+    const initial = await current.getAttribute('data-palette');
+    await trigger.click();
+    await rows.first().waitFor();
+    await checkAccessibility(page, 'open palette list');
+    assert.equal(await list.getByRole('group', { name: 'Nintendo', exact: true }).count(), 1);
+    assert.deepEqual(
+      await rows.evaluateAll((options) =>
+        options.map((option) => [
+          option.textContent,
+          Array.from(
+            option.querySelectorAll('i'),
+            (square) => getComputedStyle(square).backgroundColor,
+          ),
+        ]),
+      ),
+      palettes.map((p) => [
+        p.name,
+        p.pop.map(({ hex }) => {
+          const rgb = Buffer.from(hex.slice(1), 'hex');
+          return 'rgb(' + rgb.join(', ') + ')';
+        }),
+      ]),
+    );
+    assert.equal(await list.locator('[aria-selected=true]').innerText(), await trigger.innerText());
+    await page.keyboard.press('Home');
+    assert.equal(await list.locator(':focus').innerText(), 'NES');
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await list.locator(':focus').innerText(), 'SNES');
+    await page.keyboard.press('Escape');
+    assert.equal(await current.getAttribute('data-palette'), initial);
+    assert.ok(await trigger.evaluate((e) => e === document.activeElement));
+    await trigger.press('Enter');
+    await rows.first().waitFor();
+    await page.keyboard.type('game boy a');
+    assert.equal(await list.locator(':focus').innerText(), 'Game Boy Advance');
+    await page.keyboard.press('Enter');
+    assert.equal(await trigger.innerText(), 'Game Boy Advance');
+    assert.equal(await trigger.locator('i').count(), 4);
+    await trigger.click();
+    await rows.first().waitFor();
+    await list.getByRole('option', { name: 'NES', exact: true }).locator('i').first().click();
+    assert.equal(await current.getAttribute('data-palette'), 'nessy');
+    assert.deepEqual(
+      await trigger
+        .locator('i')
+        .evaluateAll((squares) => squares.map((s) => getComputedStyle(s).backgroundColor)),
+      ['rgb(230, 0, 18)', 'rgb(17, 17, 17)', 'rgb(118, 118, 118)', 'rgb(200, 200, 194)'],
+    );
+    assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')), null);
+    await page.reload();
+    await page.click('#tab-panel');
+    assert.equal(await trigger.innerText(), 'NES');
+  } finally {
+    await page.context().close();
+  }
+});
+
+void test('palette list fits touch screens and the native selector survives an unavailable picker', async () => {
+  const context = await browser.newContext({
+    ...touchContext,
+    viewport: { width: 320, height: 640 },
+  });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(5000);
+    await page.goto(url + '/?workspace=desktop');
+    await page.tap('#tab-panel');
+    await page.tap('#palette-button');
+    const list = page.locator('#palette-list');
+    const nes = list.getByRole('option', { name: 'NES', exact: true });
+    await nes.waitFor();
+    const box = required(await list.boundingBox());
+    assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= 320 && box.y + box.height <= 640);
+    assert.ok(await list.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await nes.tap();
+    assert.equal(await page.locator('#palette-button').innerText(), 'NES');
+    const build = required(await page.locator('#build-id').boundingBox());
+    assert.ok(build.x >= 0 && build.x + build.width <= 320 && build.y + build.height <= 640);
+    await page.route('**/palette-picker.mjs', (route) => route.abort());
+    await page.goto(url);
+    await page.tap('#palette-button');
+    await page.locator('#theme-palette').selectOption('cps2');
+    assert.equal(await page.locator('html').getAttribute('data-palette'), 'cps2');
+  } finally {
+    await context.close();
+  }
+});
+
+void test('desktop console preset squares copy the displayed color and offer manual copy when blocked', async () => {
+  const page = await desktopPage();
+  try {
+    await page.click('#menu-Arrange');
+    await page.getByRole('button', { name: 'Console presets…', exact: true }).click();
+    const dialog = page.locator('#console-preset-dialog');
+    await dialog.locator('#console-platform').selectOption('switch2');
+    const mapping = dialog.locator('[data-console-mapping]');
+    const squares = mapping.getByRole('button');
+    const codes = await mapping.locator('code').allTextContents();
+    assert.equal(
+      await dialog.locator('summary').textContent(),
+      'Review action-button color assignments',
+    );
+    assert.deepEqual(codes, [
+      '#303840',
+      '#303840',
+      '#17191c',
+      '#17191c',
+      '#303840',
+      '#303840',
+      '#303d51',
+      '#303d51',
+    ]);
+    assert.deepEqual(
+      await squares.evaluateAll((els) =>
+        els.map((e) => getComputedStyle(e).getPropertyValue('--swatch').trim()),
+      ),
+      codes,
+    );
+    await page.setViewportSize({ width: 320, height: 660 });
+    await assertDialogFits(dialog);
+    // Keep automated runs off the developer's system clipboard.
+    await page.evaluate(() => {
+      let copied = '';
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: (value: string) => {
+            copied = value;
+            return Promise.resolve();
+          },
+          readText: () => Promise.resolve(copied),
+        },
+      });
+    });
+    await mapping.getByRole('button', { name: 'Copy #303840 for Slot 1: Y' }).click();
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), '#303840');
+    assert.match(await dialog.locator('details [role=status]').innerText(), /Copied #303840/);
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', { value: undefined });
+    });
+    await squares.last().press('Enter');
+    assert.match(
+      await dialog.locator('details [role=status]').innerText(),
+      /Clipboard unavailable/,
+    );
+    assert.equal(await page.evaluate(() => window.getSelection()?.toString()), '#303d51');
+    await dialog.locator('#console-colors').uncheck();
+    assert.equal(await dialog.locator('summary').textContent(), 'Review action-button assignments');
+    assert.equal(await mapping.locator('button, code').count(), 0);
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v1')), null);
+  } finally {
+    await page.context().close();
+  }
+});
+
+void test('desktop title bar stays visible above long dialogs and both close controls work', async () => {
+  const page = await desktopPage(320);
+  try {
+    await page.setViewportSize({ width: 320, height: 568 });
+    for (const id of ['shortcuts-dialog', 'aboutdesk']) {
+      const dialog = page.locator('#' + id);
+      const body = dialog.locator('.dialog-body');
+      const dismiss = dialog.getByRole('button', { name: 'Close dialog', exact: true });
+      const close = dialog.getByRole('button', { name: 'Close', exact: true });
+      for (const action of [dismiss, close]) {
+        if (id === 'shortcuts-dialog') await page.click('#d-help');
+        else {
+          await page.click('#menu-Help');
+          await page.locator('#flyout').getByText('About Arcade Builders').click();
+        }
+        await dialog.waitFor();
+        await assertDialogFits(dialog);
+        assert.equal(await body.evaluate((e) => e.scrollTop), 0);
+        if (id === 'aboutdesk')
+          await body
+            .locator('details')
+            .last()
+            .evaluate((e) => e.setAttribute('open', ''));
+        const before = required(await dismiss.boundingBox());
+        const frame = required(await dialog.boundingBox());
+        assert.ok(before.x + before.width > frame.x + frame.width - 26 && before.y < frame.y + 36);
+        assert.ok(
+          await body.evaluate((e) => {
+            e.scrollTop = e.scrollHeight;
+            return e.scrollTop > 0;
+          }),
+        );
+        assert.deepEqual(await dismiss.boundingBox(), before);
+        assert.ok(await dialog.evaluate((e) => e.scrollHeight <= e.clientHeight + 1));
+        await action.click();
+        await dialog.waitFor({ state: 'hidden' });
+      }
+    }
+  } finally {
+    await page.context().close();
+  }
+});
+
+void test('desktop shows individual keys in command menus, tooltips, hints and shortcut help', async () => {
+  const page = await desktopPage();
+  try {
+    const caps = (selector: string) => page.locator(selector).locator('kbd').allTextContents();
+    const save = ['Ctrl', '⌘ Command', 'S'];
+    assert.deepEqual(await caps('#hint'), ['Shift', '←', '↑', '↓', '→']);
+    await page.hover('#d-multi');
+    const tip = page.locator('#tool-shortcut');
+    await tip.waitFor();
+    assert.deepEqual(await caps('#tool-shortcut'), ['Shift']);
+    assert.equal(await tip.locator('.key-combo').textContent(), 'Shift + click');
+    await page.keyboard.press('Escape');
+    assert.ok(await tip.isHidden());
+    await page.click('#d-measure');
+    assert.deepEqual(await caps('#hint'), ['Esc']);
+    await page.keyboard.press('Escape');
+    await page.locator('[data-id="b1"]').click();
+    await page.locator('[data-id="b2"]').click({ modifiers: ['Shift'] });
+    assert.deepEqual(await caps('#pick-help'), ['Shift']);
+    await page.keyboard.press('Escape');
+
+    for (const menu of ['File', 'Export']) {
+      await page.click('#menu-' + menu);
+      const item = page.locator('#flyout button').filter({ hasText: 'Save JSON' });
+      assert.deepEqual(await item.locator('kbd').allTextContents(), save);
+      assert.equal(await item.locator('.key-combo').textContent(), 'Ctrl / ⌘ Command + S');
+      await page.keyboard.press('Escape');
+    }
+    await page.setViewportSize({ width: 320, height: 660 });
+    await page.click('#menu-Edit');
+    assert.deepEqual(
+      await page
+        .locator('#flyout button')
+        .filter({ hasText: 'Redo' })
+        .locator('kbd')
+        .allTextContents(),
+      ['Ctrl', '⌘ Command', 'Shift', 'Z'],
+    );
+    assert.ok(await page.locator('#flyout').evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await page.keyboard.press('Escape');
+    await page.click('#d-mode');
+    await page.click('#d-help');
+    const dialog = page.locator('#shortcuts-dialog');
+    await dialog.waitFor();
+    assert.deepEqual(await caps('#shortcuts-dialog dl > div:first-child dd'), save);
+    await assertDialogFits(dialog);
+    assert.equal(
+      await dialog
+        .locator('kbd')
+        .first()
+        .evaluate((e) => getComputedStyle(e).borderBottomWidth),
+      '2px',
+    );
+    await checkAccessibility(page, 'Desktop keyboard help');
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
+    assert.ok(await page.locator('#d-help').evaluate((e) => e === document.activeElement));
+  } finally {
+    await page.context().close();
+  }
+});
+
+void test('desktop workspace keeps the loaded panel, ruler order, measured edits and exports', async () => {
+  const page = await desktopPage();
+  try {
+    const data = await readFile('examples/ps5-two-player.json', 'utf8');
+    const example = parseDesign(data);
+    await page.locator('#file').setInputFiles('examples/ps5-two-player.json');
+    await page.locator('[data-id="p1-square"]').waitFor();
+    const saved = () => page.evaluate(() => localStorage.getItem('arcade-planner/design-v7'));
+    const original = await saved();
+    assert.deepEqual(parseDesign(required(original)), example);
+    await page.click('#d-guides');
+    async function checkDimensions(width: string, depth: string) {
+      // ResizeObserver replaces the ticks. Read every bound in one frame after
+      // layout so a resize cannot detach a label or mix two viewport sizes.
+      const { panel, w, h, horizontal, vertical } = await page.locator('#layout').evaluate(
+        async (svg, labels) => {
+          await document.fonts.ready;
+          await new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          );
+          function bounds(node: Element | null | undefined) {
+            if (!node) throw Error('Missing dimension, ruler or panel');
+            const { top, right, bottom, left } = node.getBoundingClientRect();
+            if (right <= left || bottom <= top) throw Error('Empty bounds for ' + node.textContent);
+            return { top, right, bottom, left };
+          }
+          const dimensions = Array.from(svg.querySelectorAll('[data-dimensions] text'));
+          return {
+            panel: bounds(svg.querySelector('[data-panel-edge]')),
+            w: bounds(dimensions.find((e) => e.textContent === labels.width)),
+            h: bounds(dimensions.find((e) => e.textContent === labels.depth)),
+            horizontal: Array.from(svg.querySelectorAll('[data-axis=x] text'), bounds),
+            vertical: Array.from(svg.querySelectorAll('[data-axis=y] text'), bounds),
+          };
+        },
+        { width, depth },
+      );
+      assert.ok(horizontal.length > 1 && vertical.length > 1);
+      for (const tick of horizontal)
+        assert.ok(
+          w.bottom <= tick.top && tick.bottom <= panel.top,
+          JSON.stringify({ w, tick, panel }),
+        );
+      for (const tick of vertical)
+        assert.ok(
+          h.right <= tick.left && tick.right <= panel.left,
+          JSON.stringify({ h, tick, panel }),
+        );
+    }
+    await checkDimensions('35 in', '11 in');
+    await page.selectOption('#units', 'mm');
+    await checkDimensions('889 mm', '279.4 mm');
+    await page.click('#d-measure');
+    for (const id of ['p1-stick', 'p2-stick']) await page.locator('[data-id="' + id + '"]').click();
+    assert.match(await page.innerText('#readout'), /444\.5 mm/);
+    await page.keyboard.press('Escape');
+    await page.click('#zoom-in');
+    await page.click('#fit-view');
+    await page.selectOption('#units', 'in');
+    await page.setViewportSize({ width: 1080, height: 768 });
+    await checkDimensions('35 in', '11 in');
+    assert.equal(await saved(), original);
+    await page.click('#tab-panel');
+    await page.locator('[data-id="p1-square"]').click();
+    assert.equal(await page.locator('#tab-selected').getAttribute('aria-selected'), 'true');
+    await change(page, 'part-x', 10.1);
+    assert.equal(component(parseDesign(required(await saved())), 'p1-square').x, 10.1);
+    await page.click('#undo');
+    assert.equal(await saved(), original);
+    await page.click('#menu-File');
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.locator('#flyout').getByText('Save JSON').click(),
+    ]);
+    assert.deepEqual(parseDesign(await readFile(await download.path(), 'utf8')), example);
+    await page.reload();
+    await page.locator('#desk').waitFor();
+    assert.equal(await page.locator('#layout .component').count(), 32);
+    assert.equal(await saved(), original);
+  } finally {
+    await page.context().close();
+  }
+});
+void test('desktop rulers follow both panel edges through fractional zoom, maximum zoom and pan', async () => {
+  const page = await desktopPage();
+  try {
+    await page.locator('#file').setInputFiles('examples/ps5-two-player.json');
+    await page.locator('[data-id="p1-square"]').waitFor();
+    await page.click('#d-guides');
+    const svg = page.locator('#layout');
+    async function checkRulers(level: string) {
+      assert.equal(await page.innerText('#zoom-level'), level);
+      const bounds = await svg.evaluate((drawing) => {
+        // Screen rectangles can round SVG positions before magnification. Project
+        // the SVG geometry directly, accounting for the panel's painted outline.
+        function box(selector: string) {
+          const node = drawing.querySelector<SVGGraphicsElement>(selector);
+          const matrix = node?.getScreenCTM();
+          if (!node || !matrix) throw Error('Missing ' + selector);
+          const { x, y, width, height } = node.getBBox();
+          const start = new DOMPoint(x, y).matrixTransform(matrix);
+          const end = new DOMPoint(x + width, y + height).matrixTransform(matrix);
+          const border = (Number(node.getAttribute('stroke-width')) * matrix.a) / 2;
+          return { top: start.y, left: start.x, right: end.x, bottom: end.y, border };
+        }
+        return {
+          panel: box('[data-panel-edge]'),
+          horizontal: box('[data-axis=x]'),
+          vertical: box('[data-axis=y]'),
+        };
+      });
+      const { panel, horizontal, vertical } = bounds;
+      assert.ok(
+        horizontal.bottom < panel.top - panel.border && vertical.right < panel.left - panel.border,
+        JSON.stringify(bounds),
+      );
+      // The complete scales should move with the drawing, including clipped ticks.
+      assert.ok(horizontal.left <= panel.left && horizontal.right >= panel.right);
+      assert.ok(vertical.top <= panel.top && vertical.bottom >= panel.bottom);
+      return panel;
+    }
+    await checkRulers('100%');
+    const area = required(await svg.boundingBox());
+    await svg.dispatchEvent('wheel', {
+      deltaY: -100,
+      clientX: area.x + area.width / 2,
+      clientY: area.y + area.height / 2,
+    });
+    await checkRulers('124%');
+    await page.click('#zoom-in');
+    await page.click('#zoom-in');
+    const before = await checkRulers('400%');
+    for (const direction of ['Pan left', 'Pan up']) {
+      await page.click('#menu-View');
+      await page.locator('#flyout').getByText(direction, { exact: true }).click();
+    }
+    const after = await checkRulers('400%');
+    assert.ok(after.left > before.left && after.top > before.top);
+    await page.click('#fit-view');
+    await checkRulers('100%');
+  } finally {
+    await page.context().close();
+  }
+});
+void test('desktop workspace supports keyboard menus, narrow screens and fixed brand contrast', async () => {
+  const page = await desktopPage(390);
+  try {
+    const logo = page.locator('.topline img');
+    assert.ok(await logo.isVisible());
+    const bar = page.locator('.topline');
+    const color = () => bar.evaluate((e) => getComputedStyle(e).backgroundColor);
+    const dark = await color();
+    await page.click('#d-mode');
+    assert.equal(await color(), dark);
+    const github = page.locator('#github-link');
+    assert.equal(await github.getAttribute('href'), 'https://github.com/zevarix/arcade-builders');
+    assert.equal(await github.getAttribute('target'), '_blank');
+    assert.ok(await github.isVisible());
+    await page.focus('#menu-Help');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    assert.equal(
+      await page.locator('.about-header').evaluate((e) => getComputedStyle(e).backgroundColor),
+      dark,
+    );
+    assert.deepEqual(await page.locator('#aboutdesk kbd').allTextContents(), [
+      'V',
+      'M',
+      'F2',
+      '←',
+      '→',
+    ]);
+    await page.keyboard.press('Escape');
+    await page.click('#tab-panel');
+    await page.keyboard.press('ArrowRight');
+    assert.ok(await page.locator('#part-list').isVisible());
+    await page.click('#d-inspector');
+    assert.ok(await page.locator('#dock').isHidden());
+    await page.click('#d-inspector');
+    assert.ok(
+      await page.evaluate(
+        () =>
+          document.body.scrollWidth === innerWidth && document.body.scrollHeight === innerHeight,
+      ),
+    );
+    await checkAccessibility(page, 'Desktop workspace narrow');
+  } finally {
+    await page.context().close();
+  }
+});
+
+void test('desktop workspace shares drafts with Classic and keeps temporary picks out of saved designs', async () => {
+  const { page, errors } = await open();
+  try {
+    page.setDefaultTimeout(5000);
+    await change(page, 'width', 20);
+    const draft = await stored(page);
+    await page.getByRole('link', { name: 'Desktop workspace' }).click();
+    await page.locator('#desk').waitFor();
+    assert.deepEqual(await stored(page), draft);
+    const rings = page.locator('#layout .component[data-selected="true"] .selection');
+    const checkRings = async (count: number) => {
+      assert.equal(await rings.count(), count);
+      assert.ok(
+        await rings.evaluateAll((elements) =>
+          elements.every((ring) => {
+            const style = getComputedStyle(ring);
+            return style.strokeDasharray !== 'none' && style.vectorEffect === 'non-scaling-stroke';
+          }),
+        ),
+      );
+    };
+    await page.locator('[data-id="b1"]').click();
+    await checkRings(1);
+    await page.click('#d-multi');
+    await page.locator('[data-id="b2"]').click();
+    assert.equal(await page.innerText('#picked-count'), '2 selected');
+    assert.equal(await page.locator('#d-group').isEnabled(), true);
+    await checkRings(2);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#d-select').getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(await stored(page), draft);
+    await page.locator('[data-id="b2"]').click();
+    await change(page, 'part-name', 'Second action');
+    const edited = await stored(page);
+    assert.equal(component(edited, 'b2').label, 'Second action');
+    await page.click('#menu-View');
+    page.once('dialog', (dialog) => void dialog.accept());
+    await page.locator('#flyout').getByText('Classic workspace').click();
+    await page.waitForURL(url + '/');
+    await page.locator('.component').first().waitFor();
+    assert.equal(await page.locator('#desk').count(), 0);
+    assert.deepEqual(await stored(page), edited);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+});
+void test('desktop workspace falls back to the working classic editor when desktop styles fail to load', async () => {
+  const page = await browser.newPage();
+  try {
+    page.setDefaultTimeout(5000);
+    await page.route('**/desktop.css', (route) => route.abort());
+    await page.goto(url + '/?workspace=desktop');
+    await page.locator('.component').first().waitFor();
+    assert.match(await page.innerText('#status'), /Desktop workspace unavailable/);
+    await expandInspector(page);
+    await change(page, 'width', 22);
+    assert.equal((await stored(page)).panel.width, 22);
+  } finally {
+    await page.close();
   }
 });

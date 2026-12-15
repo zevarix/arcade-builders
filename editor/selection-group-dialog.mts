@@ -1,7 +1,7 @@
 import { groupForPart } from '../model.mjs';
 import { groupSelection } from '../edit-model.mjs';
 import type { Design } from '../model.mjs';
-import { $, errorMessage } from './dom.mjs';
+import { showDialog, $, errorMessage } from './dom.mjs';
 
 interface Actions {
   getDesign: () => Design;
@@ -135,6 +135,5 @@ export function openSelectionGroupDialog({ getDesign, ids, apply }: Actions): vo
   dialog.append(title, intro, targetLabel, nameLabel, list, confirmation, feedback, actions);
   $('workspace').append(dialog);
   refresh();
-  dialog.showModal();
-  cancel.focus();
+  showDialog(dialog);
 }

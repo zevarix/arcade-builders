@@ -1,3 +1,27 @@
+@import '../../../keycaps.css';
+
+/* Stack each shortcut under its action when the two columns get too tight. */
+.sl-markdown-content table:has(kbd) td:last-child span {
+  white-space: nowrap;
+}
+@media (max-width: 40rem) {
+  .sl-markdown-content table:has(kbd) thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .sl-markdown-content table:has(kbd) td {
+    margin: 0;
+    display: block;
+    padding: 0.5rem 0 0;
+    border: 0;
+  }
+  .sl-markdown-content table:has(kbd) td:last-child {
+    padding: 0.25rem 0 0.75rem;
+    border-bottom: 1px solid var(--zt-line);
+    font-size: 0.875rem;
+  }
+}
+
 /* Map the generated, pinned Arcade Midnight tokens to Starlight roles.
    Palette values and shared selector styling are owned by Zevarix Themes.
    See vendor/THEMES-CREDITS.md for the exact revision. */

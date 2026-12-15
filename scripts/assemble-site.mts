@@ -1,12 +1,14 @@
-import { cp, mkdir, stat } from 'node:fs/promises';
+import { cp, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { writeDiscovery } from './discovery.mts';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const output = resolve(process.argv[2] ?? '_site');
 const assets = [
-  'index.html',
   'styles.css',
+  'keycaps.css',
+  'desktop.css',
+  'palette-picker.css',
   '.nojekyll',
   'LICENSE',
   'vendor/themes.css',
@@ -27,6 +29,14 @@ const assets = [
 if (!(await stat(resolve(root, 'handbook/dist/index.html'))).isFile())
   throw Error('Build handbook first');
 await mkdir(output, { recursive: false }); // Fail closed instead of reusing a stale deployment directory.
+// The Pages job builds the checked-out commit. Stamp only the published copy.
+const sha = process.env['GITHUB_SHA'];
+if (sha !== undefined && !/^[a-f0-9]{40}$/.test(sha)) throw Error('Invalid build commit.');
+const html = await readFile(resolve(root, 'index.html'), 'utf8');
+await writeFile(
+  resolve(output, 'index.html'),
+  sha ? html.replace('Local build', 'Build ' + sha.slice(0, 8)) : html,
+);
 for (const asset of assets) {
   const destination = resolve(output, asset);
   await mkdir(dirname(destination), { recursive: true });
@@ -46,8 +56,10 @@ for (const module of [
 await mkdir(resolve(output, 'editor'));
 for (const module of [
   'appearance.mjs',
+  'palette-picker.mjs',
   'canvas.mjs',
   'dom.mjs',
+  'keycaps.mjs',
   'downloads.mjs',
   'export-workflow.mjs',
   'history.mjs',
@@ -70,6 +82,13 @@ for (const module of [
   'shortcut-help.mjs',
   'selection-group-dialog.mjs',
   'viewport.mjs',
+  'desktop.mjs',
+  'desktop-layout.mjs',
+  'desktop-menu.mjs',
+  'desktop-inspector.mjs',
+  'desktop-measure.mjs',
+  'desktop-dom.mjs',
+  'rulers.mjs',
   'transform-model.mjs',
   'transform-dialog.mjs',
   'print-dialog.mjs',

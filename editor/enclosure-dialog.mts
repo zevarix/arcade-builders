@@ -1,6 +1,6 @@
 import { normalizeDesign } from '../model.mjs';
 import type { Design } from '../model.mjs';
-import { $, errorMessage, units } from './dom.mjs';
+import { showDialog, setDialogBusy, $, errorMessage, units } from './dom.mjs';
 import {
   createEnclosure,
   parseEnclosure,
@@ -394,6 +394,7 @@ export async function openEnclosureDialog(
     restoreButton.disabled = locked || !recovery.value;
     discardButton.disabled = locked || !saved || !recovery.value;
     reloadButton.disabled = busy;
+    setDialogBusy(dialog, busy);
     closeButton.disabled = busy;
     stateText.textContent =
       (saved === null
@@ -465,7 +466,7 @@ export async function openEnclosureDialog(
   layout.className = 'enclosure-layout';
   layout.append(measurements, projections);
   const content = document.createElement('div');
-  content.className = 'enclosure-scroll';
+  content.className = 'dialog-body enclosure-scroll';
   content.append(
     heading,
     intro,
@@ -491,6 +492,6 @@ export async function openEnclosureDialog(
       : 'Preview dimensions before saving.',
     Boolean(storageError),
   );
-  dialog.showModal();
+  showDialog(dialog);
   heading.focus();
 }

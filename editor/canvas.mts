@@ -148,7 +148,10 @@ export function drawCanvas(
     drill = $('view').value === 'drill',
     clearance = $('view').value === 'clearance',
     neutral = drill || clearance,
-    pad = Math.max(w, h) * 0.065 + 0.32;
+    compact =
+      document.documentElement.classList.contains('desktop') &&
+      matchMedia('(max-width:780px)').matches,
+    pad = Math.max(w, h) * (compact ? 0.13 : 0.065) + 0.32;
   svg.setAttribute('viewBox', [-pad, -pad, w + pad * 2, h + pad * 2].join(' '));
   svg.setAttribute('role', 'group');
   svg.replaceChildren();
@@ -194,6 +197,7 @@ export function drawCanvas(
       width: w,
       height: h,
       rx: radius,
+      'data-panel-edge': 'true',
       fill: neutral ? '#fff' : tile ? 'url(#panel-art-pattern)' : color,
       stroke: neutral ? '#151515' : trim,
       'stroke-width': 0.09,
@@ -278,13 +282,16 @@ export function drawCanvas(
       }),
     );
   const dim = el('g', {
+    'data-dimensions': 'true',
     fill: 'var(--ink)',
     stroke: 'var(--ink-2)',
     'stroke-width': 0.025,
     'pointer-events': 'none',
   });
-  const offset = pad * 0.44,
-    fs = Math.max(w, h) * 0.026;
+  const offset = pad * 0.5,
+    fs = Math.max(w, h) * (compact ? 0.038 : 0.019),
+    // Leave room for font descenders outside the dimension line at every scale.
+    labelOffset = offset + fs * 0.5;
   dim.append(
     el('path', {
       d:
@@ -315,7 +322,7 @@ export function drawCanvas(
   dim.append(
     el(
       'text',
-      { x: w / 2, y: -offset - 0.14, 'text-anchor': 'middle', 'font-size': fs, stroke: 'none' },
+      { x: w / 2, y: -labelOffset, 'text-anchor': 'middle', 'font-size': fs, stroke: 'none' },
       shown(w) + ' ' + $('units').value,
     ),
   );
@@ -323,7 +330,7 @@ export function drawCanvas(
     el(
       'text',
       {
-        transform: 'translate(' + (-offset - 0.15) + ' ' + h / 2 + ') rotate(-90)',
+        transform: 'translate(' + -labelOffset + ' ' + h / 2 + ') rotate(-90)',
         'text-anchor': 'middle',
         'font-size': fs,
         stroke: 'none',
@@ -496,7 +503,16 @@ export function drawCanvas(
       const legend = legendElement(b, (r * faceScale(b.kind)) / 12);
       if (legend) g.append(legend);
     }
-    g.append(el('circle', { class: 'selection', r: (drill ? planningDiameter(b) / 2 : r) + 0.09 }));
+    const ring = (drill ? planningDiameter(b) / 2 : r) + 0.09;
+    g.append(
+      el('circle', { class: 'selection', r: ring }),
+      el('path', {
+        class: 'focus-corners',
+        transform: 'scale(' + ring + ')',
+        d: 'M-.65 -1H-1V-.65 M.65 -1H1V-.65 M1 .65V1H.65 M-.65 1H-1V.65',
+        'pointer-events': 'none',
+      }),
+    );
     svg.append(g);
   }
   if (clearance) {
@@ -655,6 +671,8 @@ export function drawCanvas(
     ' components' +
     (design.groups.length ? ' · ' + design.groups.length + ' groups' : '');
   const warnings = $('warnings');
+  warnings.dataset['layout'] = String(issues.length);
+  warnings.dataset['hardware'] = String(references.length);
   warnings.replaceChildren();
   warnings.classList.toggle(
     'problem',

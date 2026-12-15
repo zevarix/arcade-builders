@@ -7,7 +7,23 @@ sidebar:
 
 The studio is the working surface where you design the controller's top panel. It is not a photo editor: each control has an identity, physical dimensions and measured coordinates.
 
+## Desktop workspace
+
+Choose **Desktop workspace** in the studio navigation to open a full-window view of the same local draft. Save a JSON copy or a project archive with images before switching if the browser reports a storage problem. Switching workspaces reloads the editor and starts a fresh undo history. Use **View → Classic workspace** to return.
+
+- Choose a control on the canvas to show its position, size, colors and hardware in **Selected**. Editing X or Y moves the whole station when the control belongs to a group. **Controls** also lets you find a part by name.
+- Drag the divider or focus it and press <kbd>←</kbd> or <kbd>→</kbd> to resize the inspector. Double-click to restore its width. On small screens, the inspector moves below the canvas. The toolbar scrolls horizontally.
+- Toggle **Rulers & center guides** to see the scale along the top and left panel edges. Overall width and depth sit outside the ticks. The scale follows the selected units. When you zoom or pan, each ruler stays with its panel edge. If an edge moves off screen, pan back to it or choose **Fit panel** to see both rulers again.
+- Press <kbd>M</kbd> or choose **Measure**, then choose two points. A control snaps the measurement to its center. A third point starts a new measurement. Press <kbd>V</kbd> or <kbd>Esc</kbd> to return to selection. Rulers and measurements stay out of saved designs and exports.
+- **File** contains projects, import, save, share and the enclosure planner. Use **Export** to download drawings or build plans. Open the planning notes in the status bar to read geometry warnings and hardware limitations before drilling.
+
+## Closing dialogs
+
+In both workspaces, use the **×** in the upper-right corner or press <kbd>Esc</kbd> to dismiss a dialog. The title and **×** stay in view while you scroll. You can still use the buttons at the bottom. Closing a dialog does not apply a pending edit. If the enclosure planner asks about unsaved changes, choose **Cancel** to keep editing.
+
 ## The interface
+
+The classic workspace keeps the original layout.
 
 - The left navigation contains the product identity and appearance settings.
 - The layout area displays the panel and its controls. **Appearance** shows colors; **Hole centers** shows the planned circular openings; **Underside clearance** shows measured rectangular projections, thickness/recess advisories and possible conflicts.
@@ -17,17 +33,17 @@ The studio is the working surface where you design the controller's top panel. I
 
 ## Zoom and pan the workspace
 
-Open **Zoom & pan** in the drawing toolbar to reveal the view controls. Zoom + and Zoom − change the drawing between 100%, 200% and 400% of the fitted view. These percentages describe screen magnification, not actual-size print scale. **Fit view** restores the whole panel and exits Pan mode. Resizing the physical panel fits the new dimensions; reloading starts with the normal fitted view.
+In the classic workspace, open **Zoom & pan** in the drawing toolbar to reveal the view controls. The desktop toolbar shows them directly. Zoom + and Zoom − change the drawing between 100%, 200% and 400% of the fitted view. These percentages describe screen magnification, not actual-size print scale. **Fit view** restores the whole panel and exits Pan mode. Resizing the physical panel fits the new dimensions; reloading starts with the normal fitted view.
 
-At higher zoom, **Pan mode** lets you drag the drawing with a mouse or pen without moving any controls. Touch navigation uses the four Pan direction buttons; swipe-to-pan is not enabled. Leave Pan mode to drag components normally. The four Pan direction buttons also work with touch taps or the keyboard. Ordinary browser scrolling and browser zoom shortcuts are not intercepted. Focusing a component with the keyboard reveals it if it is outside the current view. Temporary selections and named groups use the same measured movement rules at every zoom.
+At higher zoom, **Pan mode** lets you drag the drawing with a mouse or pen without moving any controls. Touch navigation uses the four Pan direction buttons; swipe-to-pan is not enabled. Leave Pan mode to drag components normally. The four Pan direction buttons also work with touch taps or the keyboard. In the desktop workspace the wheel zooms over the drawing. Browser zoom shortcuts remain available. Focusing a component with the keyboard reveals it if it is outside the current view. Temporary selections and named groups use the same measured movement rules at every zoom.
 
 Enable **Rulers & center guides** for top and left coordinate scales in the current units and dashed lines at the physical panel center. Tick spacing adapts to available screen space. These are display-only guides, not automatic alignment or fabrication tolerances. Zoom, pan and guides do not change the saved design, the undo history, snapping, or exported geometry. Actual alignment and distribution commands are separate from view navigation: use **Transform** for a named group or temporary selection (see [groups and layouts](../groups-and-layouts/#rotate-mirror-align-and-distribute)).
 
 ## Move focus between canvas and inspector
 
-Choose a control in the component list, then Tab to **Focus on canvas** and activate it with Enter or Space. This focuses that same control on the measured drawing, without moving it. Use arrow keys to nudge it; Shift increases the step.
+Choose a control in the component list, then <kbd>Tab</kbd> to **Focus on canvas** and activate it with <kbd>Enter</kbd> or <kbd>Space</kbd>. This focuses that same control on the measured drawing, without moving it. Use arrow keys <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> to nudge it; <kbd>Shift</kbd> increases the step.
 
-With a canvas component focused, press **F2** to select it, expand Selected component if necessary, and focus its Name field. The drawing toolbar's **Edit selected** button opens the same inspector. Edit X/Y or other fields normally. From the Name field, Shift + Tab reaches the inspector's **Focus on canvas** button in one step. Activate it to return to the selected drawing object. The focused drawing object uses a solid outline; selection alone uses a dashed outline. These navigation actions do not create design edits or history entries. F2 is handled only on a focused canvas component, not in ordinary inputs.
+With a canvas component focused, press <kbd>F2</kbd> to select it, expand Selected component if necessary, and focus its Name field. The drawing toolbar's **Edit selected** button opens the same inspector. Edit X/Y or other fields normally. From the Name field, <kbd>Shift</kbd> + <kbd>Tab</kbd> reaches the inspector's **Focus on canvas** button in one step. Activate it to return to the selected drawing object. A dashed circle marks each selected control. Corner marks show keyboard focus. These navigation actions do not create design edits or history entries. <kbd>F2</kbd> is handled only on a focused canvas component, not in ordinary inputs.
 
 ## Name the layout
 
@@ -35,7 +51,7 @@ Enter a Layout title at the top of the studio. The name is saved with the design
 
 ## Reset or start a blank workspace
 
-**Reset** opens a confirmation with two explicit choices. Restore default example replaces the active design with the original 18 × 12-inch panel and nine controls. Start with blank panel keeps your current panel dimensions, wood color and edge trim, but clears the title, controls, groups, pockets and artwork. Nothing changes until you choose and confirm a starting point. Cancel or Escape leaves the saved design unchanged. Save a portable backup first if you need to return to the design later; Export archive (ZIP) includes local image artwork. Undo restores the previous workspace during the current session, and stored image assets are not deleted. Reset does not change interface appearance or measurement units.
+**Reset** opens a confirmation with two explicit choices. Restore default example replaces the active design with the original 18 × 12-inch panel and nine controls. Start with blank panel keeps your current panel dimensions, wood color and edge trim, but clears the title, controls, groups, pockets and artwork. Nothing changes until you choose and confirm a starting point. Cancel or <kbd>Esc</kbd> leaves the saved design unchanged. Save a portable backup first if you need to return to the design later; Export archive (ZIP) includes local image artwork. Undo restores the previous workspace during the current session, and stored image assets are not deleted. Reset does not change interface appearance or measurement units.
 
 When no controls remain, the drawing offers **Add first joystick**, **Add first button**, **Open saved design** and **Browse examples**. The panel remains editable. Removing the final control is not a reset: any existing artwork, empty groups and group-owned pockets are retained. An empty group with a pocket can still edit that pocket.
 
@@ -52,6 +68,8 @@ Surface checks compare the larger of the visible circle and known primary openin
 ## Console presets
 
 Open **Console presets** in Components to preview Xbox Series X|S, PlayStation 5 or Nintendo Switch 2 style arcade controls. Choose one or two matched player stations (17.5 or 35 inches wide, 11 inches deep). Choose the original showcase arrangement or one of the existing eight-action-button arrangements, independently of console legends, recommended face colors and showcase artwork. Clear the options you do not want. The preview shows the exact measured design and control count. **Use starter design** explicitly replaces the active workspace; save your existing project first if needed. Cancel preserves it, and Undo restores it, including local image references.
+
+With **Recommended face colors** enabled, expand **Review action-button color assignments**. Each square shows the proposed face color. Click a square or focus it and press <kbd>Enter</kbd> to copy the adjacent hex value, including the #. If the browser blocks clipboard access, copy the selected value manually. Copying leaves the design unchanged.
 
 To customize an existing design instead, select **Existing eight-button group** and choose a group with exactly eight action buttons. The initial physical arrangement is **Keep current positions**; choose a different arrangement only if desired. Console legends and face colors are independent. Review the ordered button assignments (saved component order, matching the Layout workflow) before applying. Existing labels, IDs, auxiliaries, hardware dimensions, other groups and panel artwork remain unchanged. No new geometry conflicts are accepted by the preview. Auxiliary legends remain individually editable.
 
@@ -95,6 +113,10 @@ X is measured from the left edge, and Y from the rear edge toward the player. Bo
 
 ## Appearance
 
-Choose a Zevarix Themes palette, then use the same sliding Light/Dark control as the handbook. On the first visit the studio follows the device color preference. Choosing a mode saves it for later visits. Changing the palette does not change your chosen mode or the design. Studio and handbook appearance preferences are saved separately; wood, trim and control colors belong to your design.
+Open **Panel → Workspace** in Desktop or **Appearance → Palette** in Classic. The four squares beside each Zevarix Themes palette show its signature colors. Choose a row to change the interface. You can also type the start of a name, move with the arrow keys and press <kbd>Enter</kbd> to choose or <kbd>Esc</kbd> to cancel.
+
+For a screenshot or bug report, include the short build commit at the right of the Desktop status bar or next to **Controller studio** in Classic.
+
+Use the same sliding Light/Dark control as the handbook. On the first visit the studio follows the device color preference. Choosing a mode saves it for later visits. Changing the palette does not change your chosen mode or the design. Studio and handbook appearance preferences are saved separately; wood, trim and control colors belong to your design.
 
 The visual warnings identify configured circular overlap or edge problems. The separate underside projection checks only entered rectangular footprints for overlapping or touching projections and panel-outline conflicts. Missing footprints or heights remain unknown; this does not establish three-dimensional fit or enclosure clearance. Read [panel and mounting](../../build/panel-and-mounting/) before building.

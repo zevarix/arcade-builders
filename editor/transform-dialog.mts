@@ -2,7 +2,7 @@ import { TRANSFORM_OPERATIONS, transformSelection, transformBlockers } from './t
 import { svgDocument } from '../svg-model.mjs';
 import { clearanceReport } from '../hardware/planning-clearances.mjs';
 import type { Design, DrawingMode } from '../model.mjs';
-import { $, units, errorMessage, shown } from './dom.mjs';
+import { showDialog, $, units, errorMessage, shown } from './dom.mjs';
 
 interface Actions {
   source: Design;
@@ -189,6 +189,5 @@ export async function openTransformDialog({
   dialog.append(title, context, note, fields, preview, feedback, details, warnings, actions);
   $('workspace').append(dialog);
   render();
-  dialog.showModal();
-  cancel.focus();
+  showDialog(dialog);
 }

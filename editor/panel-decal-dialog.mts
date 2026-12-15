@@ -12,7 +12,7 @@ import { designFileStem } from '../model.mjs';
 import { setPanelDecals } from '../edit-model.mjs';
 import { svgDocument } from '../svg-model.mjs';
 import { artworkSvg } from '../exports.mjs';
-import { $, errorMessage, factor, round, units } from './dom.mjs';
+import { showDialog, $, errorMessage, factor, round, units } from './dom.mjs';
 import { artworkPopColors, artworkColorField } from './artwork-colors.mjs';
 
 interface Actions {
@@ -349,5 +349,5 @@ export async function openPanelDecalDialog({ getDesign, commit, safe }: Actions)
   dialog.append(heading, previewBox, selectorLabel, tools, fields, feedback, artworkLink, actions);
   $('workspace').append(dialog);
   render();
-  dialog.showModal();
+  showDialog(dialog);
 }
