@@ -86,9 +86,9 @@ header.header .site-title img {
     text-wrap: balance;
   }
 }
-@media (max-width: 24rem) {
+@media (max-width: 25rem) {
   header.header .site-title img {
-    max-width: 4rem;
+    max-width: min(4rem, 16vw);
   }
   header.header .site-title {
     font-size: 0.875rem;
