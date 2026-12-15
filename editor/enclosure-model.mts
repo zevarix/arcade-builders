@@ -55,7 +55,7 @@ export interface EnclosureDocument extends EnclosureFields {
 
 // Independent internal E1 envelope; these are digital bounds, not fabrication limits.
 const MAX_SNAPSHOT = 1024 * 1024;
-const MAX_FILE = 2 * 1024 * 1024;
+export const MAX_FILE = 2 * 1024 * 1024;
 const MAX_DEPTH = 32;
 const MAX_NODES = 100_000;
 const MAX_DIMENSION = 120;
@@ -77,7 +77,7 @@ function jsonError(): never {
 
 // Ordinal key order, preserved array order, JSON number/string representation.
 // Inspect descriptors instead of invoking user-supplied getters or toJSON.
-function canonicalJson(raw: unknown, limit = MAX_FILE): string {
+export function canonicalJson(raw: unknown, limit = MAX_FILE): string {
   const chunks: string[] = [];
   const active = new Set<object>();
   let bytes = 0,
@@ -367,6 +367,10 @@ function fieldsOf(r: Record<string, unknown>, design: Design): EnclosureFields {
   };
 }
 
+export async function enclosureDigest(normalized: string): Promise<string> {
+  const bytes = await crypto.subtle.digest('SHA-256', encoder.encode(normalized));
+  return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
 async function snapshot(raw: unknown): Promise<PanelSnapshot> {
   const original = canonicalJson(raw, MAX_SNAPSHOT);
   // Reparse before normalization: no mutable input references are retained.
@@ -375,13 +379,10 @@ async function snapshot(raw: unknown): Promise<PanelSnapshot> {
   const normalized = canonicalJson(design, MAX_SNAPSHOT);
   if (original !== normalized)
     throw Error('Enclosure source must be an exact normalized panel snapshot.');
-  const bytes = await crypto.subtle.digest('SHA-256', encoder.encode(normalized));
-  const sha256 = Array.from(new Uint8Array(bytes), (byte) =>
-    byte.toString(16).padStart(2, '0'),
-  ).join('');
+  const sha256 = await enclosureDigest(normalized);
   return { version: design.version, sha256, design };
 }
-function freeze<T>(value: T): T {
+export function freeze<T>(value: T): T {
   if (value && typeof value === 'object') {
     const children: unknown[] = Object.values(value);
     for (const child of children) freeze(child);
@@ -420,12 +421,15 @@ export async function validateEnclosure(raw: unknown): Promise<EnclosureDocument
     throw Error('Enclosure source version or digest mismatch.');
   return document(fieldsOf(r, source.design), source);
 }
-export async function parseEnclosure(text: string): Promise<EnclosureDocument> {
+export function readEnclosureJson(text: string): unknown {
   if (typeof text !== 'string' || text.length > MAX_FILE || encoder.encode(text).length > MAX_FILE)
     throw Error('Enclosure JSON exceeds the 2 MiB file limit.');
   const raw: unknown = JSON.parse(text);
   assertUniqueMembers(text);
-  return validateEnclosure(raw);
+  return raw;
+}
+export async function parseEnclosure(text: string): Promise<EnclosureDocument> {
+  return validateEnclosure(readEnclosureJson(text));
 }
 export async function serializeEnclosure(enclosure: EnclosureDocument): Promise<string> {
   return canonicalJson(await validateEnclosure(enclosure), MAX_FILE - 1) + '\n';
