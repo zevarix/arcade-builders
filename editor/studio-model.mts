@@ -1,4 +1,4 @@
-import { controlPicking, raisedOption, type Selection } from './control-picking.mjs';
+import { controlPicking, modelOption, type Selection } from './control-picking.mjs';
 import type { Design } from '../model.mjs';
 import { $, el, loadStyles, shown, units } from './dom.mjs';
 import { element } from './desktop-dom.mjs';
@@ -154,7 +154,8 @@ export function createStudioModel(selection: Selection) {
   const cameraBar = document.createElement('div');
   cameraBar.className = 'model-camera';
   bar.append(source);
-  const raised = raisedOption(bar);
+  const raised = modelOption(bar, 'model-raised', 'Raised controls', true);
+  const inside = modelOption(bar, 'model-internals', 'Show internals');
   bar.append(cameraBar);
   const svg = el('svg', {
     id: 'model-stage',
@@ -244,11 +245,12 @@ export function createStudioModel(selection: Selection) {
     });
     sync();
   }
-  raised.onchange = draw;
+  raised.onchange = inside.onchange = draw;
   const camera = modelCamera(svg, cameraBar, draw);
   const resize = new ResizeObserver(draw);
   resize.observe(svg);
   function show(design: Design, assembly: Assembly | null, note: string) {
+    if (inside.parentElement) inside.parentElement.hidden = !assembly?.geometry.bodyBounds;
     faces = surfaces(design, assembly, raised);
     view = scene(design, assembly, faces.bounds);
     svg.style.setProperty('--edge', design.panel.trim);

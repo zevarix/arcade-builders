@@ -31,6 +31,7 @@ async function open(page: Page): Promise<void> {
   await tab(page, 'panel');
   await page.locator('#plan-enclosure').click({ timeout: 5000 });
   await page.getByRole('dialog', { name: 'Enclosure planner' }).waitFor();
+  await page.locator('#enclosure-expand').click();
 }
 const field = (page: Page, id: string) => page.locator('#enclosure-' + id);
 async function dimensions(page: Page, mm = false): Promise<void> {
@@ -1230,6 +1231,7 @@ void test('lid travel catches a mid-swing conflict, moves only assigned parts an
     assert.deepEqual(await projectedFace(page, '@case'), body);
     await modelView.getByRole('button', { name: 'Plan enclosure' }).click();
     await f('planner').waitFor();
+    await f('expand').click();
     await pageReady(page);
     assert.deepEqual(await download(page), original);
     await f('close').click();
@@ -1700,6 +1702,7 @@ void test('a fixed deck keeps the cabinet stationary through a mid-swing obstruc
     await cab('example').click();
     await cab('tab-cab-mount').click();
     await m('plan-deck').click();
+    await f('expand').click();
     await f('mounting-mode').selectOption('cabinet-mounted');
     await f('access').selectOption('hinged-top');
     await dimensions(page);
@@ -1769,6 +1772,156 @@ void test('a fixed deck keeps the cabinet stationary through a mid-swing obstruc
     await cab('undo').click();
     assert.equal(await m('support').inputValue(), 'measured');
     assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+void test('a flush box follows a real controller in metric units and stays a preview until saved', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 320, height: 700 },
+    hasTouch: true,
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  const f = (id: string) => field(page, id);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  try {
+    await page.goto(origin);
+    await studioChoice(page, 'Millimeters');
+    await tab(page, 'panel');
+    await page.locator('#plan-enclosure').click();
+    const height = f('box-height');
+    await height.waitFor();
+    assert.equal(await height.inputValue(), '');
+    assert.ok(await f('body-kind').isHidden());
+    assert.ok(await f('source').isHidden());
+    assert.ok(
+      await height.evaluate((input) => {
+        const r = input.getBoundingClientRect();
+        return (
+          r.left >= 0 &&
+          r.right <= innerWidth &&
+          document.elementFromPoint(r.x + 10, r.y + r.height / 2) === input
+        );
+      }),
+      'Height is accessible without scrolling',
+    );
+    const solids = f('lid-model').locator('[data-kind="case"]');
+    assert.equal(await solids.count(), 0);
+    await height.fill('0');
+    assert.ok(await f('save').isDisabled());
+    await height.fill('10000');
+    await page.waitForFunction(() =>
+      document.getElementById('enclosure-status')?.classList.contains('problem'),
+    );
+    assert.ok(await f('save').isDisabled());
+    await height.fill('');
+    await height.pressSequentially('63.5');
+    await readyStatus(page, 'Box preview ready');
+    await solids.first().waitFor({ state: 'attached' });
+    assert.equal(await f('box-total').innerText(), 'Box + panel · 82.55 mm tall');
+    assert.equal(await f('mounting-mode').inputValue(), 'portable');
+    await f('undo').click();
+    assert.equal(await solids.count(), 0);
+    assert.equal(await height.inputValue(), '');
+    await f('redo').click();
+    assert.equal(await height.inputValue(), '63.5');
+    await f('internals').check();
+    assert.ok((await f('lid-model').locator('.lid-ring').count()) > 0);
+    await f('internals').uncheck();
+    await checkAccessibility(page, 'Compact box inspector');
+    await f('save').click();
+    await readyStatus(page, 'Saved enclosure');
+    await f('close').click();
+    await f('planner').waitFor({ state: 'detached' });
+    const modelCase = page.locator('#model-stage [data-kind="case"]').first();
+    await modelCase.waitFor({ state: 'attached' });
+    const opacity = () => modelCase.evaluate((e) => Number(getComputedStyle(e).fillOpacity));
+    assert.equal(await opacity(), 1);
+    await page.locator('#model-internals').check();
+    assert.ok((await opacity()) < 1);
+    await page.reload();
+    await studioChoice(page, 'Millimeters');
+    await open(page);
+    const doc = await download(page);
+    assert.deepEqual(doc.body, {
+      kind: 'rectangular',
+      width: doc.source.design.panel.width,
+      depth: doc.source.design.panel.depth,
+      rearTop: 2.5,
+      frontTop: 2.5,
+      wallThickness: null,
+      baseThickness: null,
+      usableInterior: null,
+    });
+    assert.deepEqual(doc.pose, { x: 0, y: 0, zRear: 3.25, zFront: 3.25 });
+    assert.equal(doc.accessStrategy, 'unknown');
+    assert.deepEqual(
+      [doc.measurements.installation, doc.measurements.layers, doc.measurements.service],
+      [null, null, null],
+    );
+    await f('wallThickness').fill('6.35');
+    await f('preview').click();
+    await readyStatus(page, 'Measurement preview updated');
+    assert.ok(await height.isHidden());
+    await f('undo').click();
+    assert.ok(await height.isVisible());
+    await height.fill('50.8');
+    await readyStatus(page, 'Box preview ready');
+    page.once('dialog', (d) => d.accept());
+    await f('close').click();
+    await f('planner').waitFor({ state: 'detached' });
+    await open(page);
+    assert.deepEqual(await download(page), doc);
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
+void test('the cabinet adds the box under its displayed panel and applies the ledge pitch once', async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  const f = (id: string) => field(page, id);
+  try {
+    await page.goto(origin);
+    await page.locator('#file').setInputFiles('examples/xbox-series-two-player.json');
+    await page.locator('[data-id="p1-x"]').first().waitFor({ state: 'attached' });
+    await studioChoice(page, 'Cabinet');
+    await page.locator('#cab-bind').check();
+    await page.locator('#cab-example').click();
+    await page.locator('#cab-width').fill('25');
+    await page.locator('#cab-width').press('Tab');
+    await page.locator('#cab-edit-surfaces').click();
+    await page.locator('#surface-place').click();
+    await page.locator('#cab-stage [data-raised]').first().waitFor({ state: 'attached' });
+    await studioChoice(page, 'Controller');
+    await page.locator('#design-title').fill('Separate controller edit');
+    await page.locator('#design-title').press('Tab');
+    await studioChoice(page, 'Cabinet');
+    await page.locator('#cab-edit-surfaces').click();
+    await page.locator('#surface-enclosure').click();
+    await f('box-height').waitFor();
+    assert.match(await f('planner').innerText(), /Xbox Series/);
+    assert.equal(await f('mounting-mode').inputValue(), 'cabinet-mounted');
+    assert.ok(await f('use-deck').isHidden());
+    await f('box-height').fill('3.625');
+    await readyStatus(page, 'Box preview ready');
+    assert.match(await f('box-total').innerText(), /4\.375 in/);
+    assert.equal(await f('lid-model').locator('[data-raised]').count(), 30);
+    assert.equal(await f('lid-model').locator('[data-panel-artwork]').count(), 1);
+    await f('save').click();
+    await f('use-deck').click();
+    await page.locator('#cab-confirm').click();
+    await page.locator('#cab-stage [data-kind="case"]').first().waitFor({ state: 'attached' });
+    const mount = await page.locator('#cab-mount').innerText();
+    assert.match(mount, /Mount 7\.125° \+ source 0°/);
+    assert.match(mount, /Outside overhang · left 5 in · right 5 in/);
+    await studioChoice(page, 'Controller');
+    assert.equal(await page.locator('#design-title').inputValue(), 'Separate controller edit');
   } finally {
     await context.close();
   }

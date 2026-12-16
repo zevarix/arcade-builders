@@ -1,8 +1,5 @@
-import { panelImageGeometry, type Design } from '../model.mjs';
-import { resolveImage } from './image-assets.mjs';
-import { panelFinish } from './canvas.mjs';
 import { el } from './dom.mjs';
-import { raisedControls } from './raised-controls.mjs';
+import { panelSurface } from './panel-surface.mjs';
 import { toAssembly, type Point3 } from './enclosure-geometry.mjs';
 import { positioned, segmentBounds } from './enclosure-service.mjs';
 import { transform, type Fit } from './mount-fit.mjs';
@@ -37,40 +34,6 @@ export function prism(ps: Point3[], label: string, kind: string, id: string, fil
   });
   for (const p of panels.sort((a, b) => a.depth - b.depth)) group.append(p.face);
   return { group, depth: ps.reduce((n, p) => n + p.z, 0) / ps.length };
-}
-export function panelSurface(design: Design, finish: number, prefix: string) {
-  const art = panelFinish(design, false, prefix);
-  const ref = design.panelImage;
-  if (ref) {
-    const layer = el('g', { 'clip-path': 'url(#' + prefix + 'panel-clip)' });
-    art.finish.append(layer);
-    void resolveImage(ref)
-      .then((data) => {
-        if (data) layer.append(el('image', { ...panelImageGeometry(ref), href: data }));
-      })
-      .catch(() => layer.remove());
-  }
-  art.addDecals();
-  const controls = raisedControls(design.parts, finish, prefix);
-  return {
-    bounds: controls.bounds,
-    paint(group: SVGGElement, panel: (x: number, y: number, h: number) => Point3, scale: number) {
-      const raised = controls.draw(panel, scale);
-      if (!raised.front) {
-        group.prepend(raised.controls);
-        return;
-      }
-      const o = panel(0, 0, finish),
-        x = panel(1, 0, finish),
-        y = panel(0, 1, finish);
-      const matrix = [x.x - o.x, x.y - o.y, y.x - o.x, y.y - o.y, o.x, o.y];
-      if (Math.abs((x.x - o.x) * (y.y - o.y) - (y.x - o.x) * (x.y - o.y)) > 1e-8) {
-        art.finish.setAttribute('transform', 'matrix(' + matrix.join(' ') + ')');
-        group.append(art.defs, art.finish);
-      }
-      group.append(raised.controls);
-    },
-  };
 }
 // Compare the placed panel itself with each inside wall, independently of
 // the case width and of its position inside a dock.

@@ -1,3 +1,10 @@
+import {
+  createBox,
+  inspector,
+  reviewGeometry,
+  describeSource,
+  drawingKey,
+} from './enclosure-inspector.mjs';
 import { createServiceEditor } from './enclosure-service-editor.mjs';
 import { createInstallationEditor } from './enclosure-installation-editor.mjs';
 import { createClampEditor } from './enclosure-clamps.mjs';
@@ -26,12 +33,12 @@ const equal = (a: MeasuredEnclosure, b: MeasuredEnclosure): boolean =>
   JSON.stringify(a) === JSON.stringify(b);
 type Download = (content: Blob | BlobPart, type: string, name: string) => void;
 
-function newDraft(source: Design): Promise<EnclosureDocument> {
+function newDraft(source: Design, cabinet: boolean): Promise<EnclosureDocument> {
   return createEnclosure(
     {
       id: crypto.randomUUID(),
       label: 'New enclosure',
-      mountingMode: 'portable',
+      mountingMode: cabinet ? 'cabinet-mounted' : 'portable',
       accessStrategy: 'unknown',
       datumLabel: 'Rigid bottom or support datum',
       body: { kind: 'unknown' },
@@ -44,8 +51,11 @@ function newDraft(source: Design): Promise<EnclosureDocument> {
 export async function openEnclosureDialog(
   getDesign: () => Design,
   download: Download,
+  mount?: (deck: MeasuredEnclosure) => void,
 ): Promise<void> {
   if (document.querySelector('dialog[open]')) return;
+  const cabinet = !!mount;
+  const returnTo = document.activeElement;
   const source = getDesign(),
     sourceDesign = normalizeDesign(source),
     unit = units();
@@ -59,11 +69,11 @@ export async function openEnclosureDialog(
   if (draft.status === 'fulfilled') saved = draft.value;
   else storageError = errorMessage(draft.reason);
   const original = earlier.status === 'fulfilled' ? earlier.value : null;
-  const fresh = await newDraft(sourceDesign);
+  const fresh = await newDraft(sourceDesign, cabinet);
   let working = saved?.active ?? (await current(original?.active ?? fresh)),
     baseline = working,
     busy = false;
-  let pending: 'case' | 'layers' | 'clamp' | 'installation' | 'service' | null = null;
+  let pending: 'box' | 'case' | 'layers' | 'clamp' | 'installation' | 'service' | null = null;
   if (document.querySelector('dialog[open]') || getDesign() !== source) return;
   const past: MeasuredEnclosure[] = [],
     future: MeasuredEnclosure[] = [];
@@ -124,10 +134,8 @@ export async function openEnclosureDialog(
   heading.tabIndex = -1;
   const intro = document.createElement('p');
   intro.className = 'group-hint';
-  intro.textContent =
-    'Plan a separate enclosure around a frozen controller snapshot. Enter measurements in ' +
-    (unit === 'mm' ? 'millimeters' : 'inches') +
-    '. The file stores inches. Set service access and placement before layers or hardware. No automatic cuts or physical fit qualification.';
+  const warning = document.createElement('p');
+  warning.className = 'box-warning';
   const sourceText = document.createElement('p');
   sourceText.id = 'enclosure-source';
   sourceText.className = 'enclosure-source group-hint';
@@ -139,13 +147,48 @@ export async function openEnclosureDialog(
   status.id = 'enclosure-status';
   status.className = 'layout-feedback';
   status.setAttribute('role', 'status');
-  const fields = createEnclosureFields(unit, () => {
+  let customPending = false,
+    revision = 0,
+    typing = false;
+  const fields = createEnclosureFields(unit, (custom) => {
+    if (!custom && !customPending && (pending === 'box' || box.hasHeight())) {
+      void showBox();
+      return;
+    }
+    customPending ||= custom;
     pending = 'case';
     installation.stale();
     service.stale();
     message('Measurements changed. Preview or revert before saving or exporting.');
     sync();
   });
+  const box = createBox(fields, () => void showBox());
+  box.height.onblur = () => {
+    typing = false;
+  };
+  async function showBox() {
+    const ticket = ++revision;
+    pending = 'box';
+    sync();
+    try {
+      const next = await box.preview(working);
+      if (ticket !== revision) return;
+      if (!equal(next, working)) {
+        if (!typing) pushHistory();
+        working = next;
+        typing = document.activeElement === box.height;
+      }
+      pending = null;
+      fields.geometry(reference(working));
+      display(reference(working));
+      message('Box preview ready. Save to keep it.');
+    } catch (error) {
+      if (ticket !== revision) return;
+      box.invalid();
+      message(errorMessage(error), true);
+    }
+    sync();
+  }
   const preview = createEnclosurePreview();
   const summary = document.createElement('p');
   summary.id = 'enclosure-summary';
@@ -153,10 +196,6 @@ export async function openEnclosureDialog(
   const checks = document.createElement('ul');
   checks.id = 'enclosure-checks';
   checks.className = 'enclosure-checks';
-  const legend = document.createElement('p');
-  legend.className = 'group-hint';
-  legend.textContent =
-    'Solid: body and panel face; long dash: slab bounds; short dash: measured usable interior; crosses: reference control centers. Top and underside keep X right and Y toward the player. Front and side keep Z up. Shaded boxes show occupied bounds and dotted boxes show space to keep clear. Rounded contours are omitted.';
   function actions(): HTMLDivElement {
     const row = document.createElement('div');
     row.className = 'actions layout-dialog-actions';
@@ -206,11 +245,14 @@ export async function openEnclosureDialog(
       sync();
     }
   }
+  function pushHistory() {
+    past.push(working);
+    if (past.length > HISTORY_LIMIT) past.shift();
+    future.length = 0;
+  }
   function remember(next: MeasuredEnclosure): void {
     if (!equal(next, working)) {
-      past.push(working);
-      if (past.length > HISTORY_LIMIT) past.shift();
-      future.length = 0;
+      pushHistory();
       working = next;
     }
     pending = null;
@@ -232,7 +274,7 @@ export async function openEnclosureDialog(
     'New from controller',
     () =>
       void run(async () => {
-        remember(await current(await newDraft(sourceDesign)));
+        remember(await current(await newDraft(sourceDesign, cabinet)));
         message('New enclosure from the current controller. Existing saved data is unchanged.');
       }),
   );
@@ -269,6 +311,7 @@ export async function openEnclosureDialog(
       }),
   );
   const inputActions = actions();
+  inputActions.classList.add('box-history');
   const finalActions = actions();
   const applyButton = button(
     finalActions,
@@ -459,8 +502,20 @@ export async function openEnclosureDialog(
         saved = await measuredDraftStore.save(saved.generation, working);
         baseline = working;
         renderRecovery();
-        message('Saved enclosure on this device.');
+        message(
+          'Saved enclosure on this device.' +
+            (cabinet && working.mountingMode === 'cabinet-mounted'
+              ? ' Choose Use saved deck to preview the mount.'
+              : ''),
+        );
       }),
+    true,
+  );
+  const useDeck = button(
+    finalActions,
+    'use-deck',
+    'Use saved deck',
+    () => dialog.close('mount'),
     true,
   );
   function close(): void {
@@ -475,7 +530,9 @@ export async function openEnclosureDialog(
     'close',
     () => {
       dialog.remove();
-      $('plan-enclosure').focus();
+      if (returnTo instanceof HTMLElement && returnTo.isConnected) returnTo.focus();
+      else $('plan-enclosure').focus();
+      if (dialog.returnValue === 'mount') mount?.(working);
     },
     { once: true },
   );
@@ -504,13 +561,20 @@ export async function openEnclosureDialog(
       recovery.value = selected;
   }
   function sync(): void {
-    fields.disable(busy || (pending !== null && pending !== 'case'));
+    fields.disable(
+      busy || (pending !== null && pending !== 'case' && pending !== 'box'),
+      pending === 'box',
+    );
+    box.height.disabled =
+      busy || (pending !== null && pending !== 'box' && pending !== 'case') || customPending;
+
     service.root.disabled = busy || (pending !== null && pending !== 'service');
     installation.root.disabled = busy || (pending !== null && pending !== 'installation');
     layers.root.disabled = busy || (pending !== null && pending !== 'layers');
     clamps.root.disabled = busy || (pending !== null && pending !== 'clamp');
     const locked = busy || pending !== null;
-    applyButton.disabled = busy || !pending;
+    applyButton.disabled = busy || !pending || pending === 'box';
+    applyButton.classList.toggle('primary', !!pending && pending !== 'box');
     revertButton.disabled = busy || !pending;
     undoButton.disabled = locked || past.length === 0;
     redoButton.disabled = locked || future.length === 0;
@@ -519,10 +583,23 @@ export async function openEnclosureDialog(
     file.disabled = locked;
     planButton.disabled = exportButton.disabled = locked;
     saveButton.disabled = locked || saved === null;
+    useDeck.hidden =
+      !cabinet ||
+      !saved?.active ||
+      working.mountingMode !== 'cabinet-mounted' ||
+      unsaved() ||
+      !equal(saved.active, working);
+    useDeck.disabled = busy;
+    saveButton.classList.toggle('primary', useDeck.hidden && !saveButton.disabled);
+    sourceActions.classList.toggle(
+      'box-secondary',
+      working.source.sha256 === fresh.source.sha256 && !saved?.active,
+    );
+    rebindButton.classList.toggle('box-secondary', working.source.sha256 === fresh.source.sha256);
     recovery.disabled = busy || recovery.options.length < 2;
     restoreButton.disabled = locked || !recovery.value;
     discardButton.disabled = locked || !saved || !recovery.value || originals.has(recovery.value);
-    reloadButton.disabled = busy;
+    reloadButton.disabled = busy || pending === 'box';
     setDialogBusy(dialog, busy);
     closeButton.disabled = busy;
     stateText.textContent =
@@ -542,93 +619,45 @@ export async function openEnclosureDialog(
   }
   function render(): void {
     const base = reference(working);
+    customPending = false;
+    ++revision;
+    typing = false;
     fields.render(base);
-    clamps.render(working, layers.render(working, base));
-    const panel = working.source.design;
-    const g = deriveEnclosureGeometry(base);
-    sourceText.textContent =
-      'Frozen controller: ' +
-      (panel.title ?? 'Untitled layout') +
-      ' · ' +
-      panel.panel.width +
-      ' × ' +
-      panel.panel.depth +
-      ' in · v' +
-      working.source.version +
-      ' · SHA-256 ' +
-      working.source.sha256 +
-      (working.source.sha256 !== fresh.source.sha256
-        ? ' · Current studio controller differs. Rebind is explicit.'
-        : '') +
-      (panel.panelImage ? ' · Local artwork reference only; image bytes are not included.' : '');
-    summary.textContent = describeEnclosure(base, g, unit);
-    preview.render(g, installation.render(working, base));
-    service.render(working, base, g);
-    checks.replaceChildren();
-    for (const [name, value] of [
-      ['Footprint', g.checks.footprint],
-      ['Mounting plane', g.checks.mountingPlane],
-      ...(!working.measurements.installation?.supports.length
-        ? [['Supports', g.checks.supports] as const]
-        : []),
-      ...(!working.measurements.service
-        ? [['Service access', g.checks.serviceAccess] as const]
-        : []),
-    ] as const) {
-      const li = document.createElement('li');
-      li.textContent =
-        name +
-        ' — ' +
-        (value.status === 'meets-modeled-condition'
-          ? 'Modeled condition only'
-          : value.status === 'conflict'
-            ? 'Review conflict'
-            : 'Unknown') +
-        ': ' +
-        value.message;
-      checks.append(li);
-    }
-    const qualification = document.createElement('li');
-    qualification.textContent =
-      'Not qualified: no physical fit, hinge/latch, load or machining approval.';
-    checks.append(qualification);
+    box.render(working);
+    describeSource(working, fresh.source.sha256, cabinet, warning, intro, sourceText);
+    display(base);
     renderRecovery();
     sync();
   }
-  const measurements = document.createElement('div');
-  measurements.className = 'enclosure-measurements';
-  measurements.append(
-    layers.root,
-    clamps.root,
-    fields.root,
-    installation.root,
-    service.root,
-    inputActions,
-  );
-  const projections = document.createElement('div');
-  projections.className = 'enclosure-projections';
-  projections.append(summary, service.preview, preview.root, legend, checks);
-  const layout = document.createElement('div');
-  layout.className = 'enclosure-layout';
-  layout.append(measurements, projections);
-  const content = document.createElement('div');
-  content.className = 'dialog-body enclosure-scroll';
-  content.append(
-    heading,
-    intro,
-    sourceText,
-    sourceActions,
-    layout,
-    recoveryHeading,
-    stateText,
-    recoveryLabel,
-    recoveryActions,
-    files,
-    fileActions,
-  );
+  function display(base: EnclosureDocument) {
+    clamps.render(working, layers.render(working, base));
+    const g = deriveEnclosureGeometry(base);
+    summary.textContent = describeEnclosure(base, g, unit);
+    preview.render(g, installation.render(working, base));
+    service.render(working, base, g);
+    reviewGeometry(checks, working, g);
+  }
+  const content = inspector(service.view.root, heading, intro, [
+    ['Box', warning, box.root, sourceActions],
+    ['Custom measurements', fields.root],
+    ['Lid & access', fields.lid, service.root, service.preview],
+    ['Panel layers & mounting', layers.root, clamps.root],
+    ['Hardware & clearances', installation.root],
+    ['Review & drawings', summary, checks, preview.root, drawingKey()],
+    [
+      'Files & recovery',
+      sourceText,
+      fileActions,
+      files,
+      recoveryHeading,
+      stateText,
+      recoveryLabel,
+      recoveryActions,
+    ],
+  ]);
   const footer = document.createElement('div');
   footer.className = 'enclosure-footer';
-  footer.append(status, finalActions);
+  footer.append(status, inputActions, finalActions);
   dialog.append(content, footer);
   $('workspace').append(dialog);
   render();
@@ -637,7 +666,9 @@ export async function openEnclosureDialog(
       ? 'Storage unavailable. Preview and export are available; saved records will not be overwritten.'
       : !saved?.active && original?.active
         ? 'Opened your earlier case with the same panel and placement. Layers start unknown. Saving keeps the original in recovery.'
-        : 'Preview dimensions before saving.',
+        : saved?.active
+          ? 'Opened your saved enclosure.'
+          : 'Enter a height to see your box.',
     Boolean(storageError),
   );
   showDialog(dialog);

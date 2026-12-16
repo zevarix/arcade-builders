@@ -9,6 +9,10 @@ Design the box around the mounted components, not only the visible layout. A por
 
 Use the [printable inspection plan](../assembly-plans/) to compare projected centers, support and access with the finished assembly.
 
+## Start with the controller
+
+In **Panel → Plan enclosure**, enter **Box height below panel** to see a flush box under the controls. Its outside dimensions follow the panel. Rotate it in 3D, then choose **Save enclosure** to keep the draft. Use [custom measurements](../../studio/saving-and-exporting/#refine-the-measurements) for slopes, wall stock, interior measurements or an offset panel.
+
 ## Record dimensions
 
 Use the outside panel width and depth, the chosen joinery and actual wall thickness. For an illustrative rectangular box with full-width front and rear walls and sides between them, a width W, depth D and equal wall thickness t give two front/rear pieces of length W and two side pieces of length D − 2t. That relationship changes with rabbets, miters, overhangs or a different joint.

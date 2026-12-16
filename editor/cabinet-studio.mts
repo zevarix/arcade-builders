@@ -350,6 +350,7 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     }
   }
   const mounted = mountEditor(mountTab, guide, {
+    controller,
     commit,
     task,
     say,

@@ -49,6 +49,12 @@ The preview uses your control positions, diameters, colors and button legends. T
 
 Change X and Y under **Selected** to position a control in 3D. Switch to **2D** to drag it on the drawing. **Measure** opens Appearance. If the 3D view fails to load, the editor returns to Appearance with your work intact. The display switch, camera changes and lid positions leave your saved design, selection and undo history alone. SVG and PNG use the appearance drawing while you are in 3D.
 
+### Add the controller box
+
+Choose **Plan enclosure** in 3D. For a new flush box, enter **Box height below panel** to see the case under your controls. The planner adds the panel thickness to show the full height. Choose **Save enclosure** and close the planner. When the controller matches, the box stays visible in 3D. Turn on **Show internals** to see through it.
+
+For a sloped box, offsets or a custom interior, use the [enclosure measurements](../saving-and-exporting/#refine-the-measurements). A cabinet with a flat box supplies its own angle when you mount the deck.
+
 ### Open a measured lid
 
 ![A lid pivots from closed to 45 degrees and then upright while the case and rear hinge stay in place](../../../assets/diagrams/studio-lid-travel.svg)

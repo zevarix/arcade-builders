@@ -44,14 +44,14 @@ export function controlPicking(svg: SVGSVGElement, selection: Selection) {
   };
 }
 
-export function raisedOption(bar: HTMLElement) {
-  const raised = document.createElement('input');
-  raised.id = 'model-raised';
-  raised.type = 'checkbox';
-  raised.checked = true;
+export function modelOption(bar: HTMLElement, id: string, label: string, checked = false) {
+  const input = document.createElement('input');
+  input.id = id;
+  input.type = 'checkbox';
+  input.checked = checked;
   const option = document.createElement('label');
   option.className = 'model-option';
-  option.append(raised, 'Raised controls');
+  option.append(input, label);
   bar.append(option);
-  return raised;
+  return input;
 }

@@ -3,19 +3,20 @@ import type { Design } from '../model.mjs';
 import type { ExportKind } from './export-workflow.mjs';
 import { $, drawingMode, units, errorMessage } from './dom.mjs';
 
+export function download(content: Blob | BlobPart, type: string, name: string): void {
+  const url = URL.createObjectURL(
+      content instanceof Blob ? content : new Blob([content], { type }),
+    ),
+    a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function initializeDownloads(getDesign: () => Design, open: (next: Design) => void): void {
-  function download(content: Blob | BlobPart, type: string, name: string): void {
-    const url = URL.createObjectURL(
-        content instanceof Blob ? content : new Blob([content], { type }),
-      ),
-      a = document.createElement('a');
-    a.href = url;
-    a.download = name;
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
   let exporting = false;
   async function exportFile(button: HTMLButtonElement, kind: ExportKind): Promise<void> {
     if (exporting) return;

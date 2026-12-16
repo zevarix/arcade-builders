@@ -40,6 +40,10 @@ These panels illustrate the outside of the cabinet. The display and marquee star
 
 Choose **Controller → Use current controller** in the cabinet inspector, or use the same button under **Surfaces**. The panel snaps to the rear edge of the ledge, centered between the sides. It follows the pitch, keeps its own dimensions and shows any overhang. The example leaves 9.5 inches on either side of an 18-inch panel in a 37-inch opening.
 
+To add a box to the panel you see, choose **Surfaces → Add controller enclosure**. A fresh case uses the previewed controller, even if you have since edited the controller separately. If an older enclosure opens, compare the name and size, then choose **New from controller** to start over without changing the saved case yet.
+
+Enter **Box height below panel**. Keep **Fixed cabinet deck** for a built-in box. The cabinet adds the ledge angle when you mount it. Choose **Save enclosure → Use saved deck**, review the placement and confirm **Mount**. Check the overhang and support under **Mount**, then save the cabinet separately.
+
 Choose **Hide preview** under **Surfaces** to clear the ledge. A measured mount takes priority. Detach it under **Mount** before previewing another panel. The preview alone supplies no support or clearance measurements.
 
 ### Extend the controller past both sides
@@ -54,7 +58,7 @@ In either 3D workspace, open **Orbit** and choose **Front** to compare both ends
 
 Open **Mount**. A controller snapshot alone has no measured seat. Choose the source that matches how you plan to build.
 
-- For a built-in deck, choose **Plan enclosure → Fixed cabinet deck** under **Mounting mode**. Choose **Cabinet-provided support** or measure the box. Set **Panel placement** to **Measured pose**, then preview and save. Close the planner and choose **Use saved deck**.
+- For a built-in deck, choose **Plan enclosure → Fixed cabinet deck** under **Mounting mode**. Enter the box height or open **Custom measurements**. For **Cabinet-provided support**, set **Panel placement** to **Measured pose** and preview your measurements. Save and choose **Use saved deck**.
 - For portable sticks, save each enclosure and [plan the dock](../modular-controls/). Save the receiver with its slots, close the planner and choose **Use saved dock**. All stations use the same ledge.
 
 Review the proposed position. **X** starts at the outside left of the cabinet. **Advance** follows the slope toward the player from the rear ledge. **Rise** follows the ledge normal. Zero seats the source datum directly on the ledge. Check the case or receiver datum before accepting the position. **Focus mount** switches between a close view and the whole upright.

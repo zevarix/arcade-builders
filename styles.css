@@ -948,9 +948,6 @@ footer p {
 /* The enclosure planner is a separate measured assembly workspace. */
 #workspace #assembly-plan,
 #workspace #dock-planner,
-#workspace #enclosure-planner {
-  width: min(70rem, calc(100% - 24px));
-}
 #workspace #assembly-plan {
   height: min(60rem, calc(100% - 24px));
 }
@@ -964,9 +961,6 @@ footer p {
 #assembly-plan .actions {
   justify-content: flex-start;
 }
-.enclosure-scroll {
-  padding: 12px 20px 4px;
-}
 .enclosure-footer {
   flex: none;
   border-top: 1px solid var(--line);
@@ -979,9 +973,6 @@ footer p {
   overflow-wrap: anywhere;
   max-block-size: 5em;
   overflow-y: auto;
-}
-.enclosure-footer .actions {
-  margin-top: 8px;
 }
 .enclosure-stack,
 .enclosure-source {
@@ -1005,17 +996,6 @@ footer p {
 }
 .enclosure-stack .actions {
   margin: 8px 0;
-}
-.enclosure-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: 16px;
-  align-items: start;
-  margin-top: 14px;
-}
-.enclosure-measurements,
-.enclosure-projections {
-  min-width: 0;
 }
 .enclosure-fields {
   border: 1px solid var(--line);
@@ -1053,11 +1033,30 @@ footer p {
 .lid-view svg:active {
   cursor: grabbing;
 }
-.lid-view path {
+.lid-view :is([data-lid-solid], .lid-ring) {
   stroke: var(--ink);
   stroke-width: 1.25;
   stroke-linejoin: round;
   fill: var(--card);
+}
+/* Both views use the same box finish. Keep inspection highlights visible through the shell. */
+:is(
+    #enclosure-lid-model.assembled,
+    #studio-model:has(#model-internals:not(:checked)) #model-stage:not(:has(.lid-highlight))
+  )
+  [data-kind='case'] {
+  fill: color-mix(in srgb, var(--edge) var(--shade, 85%), white);
+  stroke: color-mix(in srgb, var(--edge) 70%, white);
+  fill-opacity: 1;
+}
+
+[data-wall='3'],
+[data-wall='5'] {
+  --shade: 94%;
+}
+[data-wall='0'],
+[data-wall='1'] {
+  --shade: 90%;
 }
 .lid-view [data-kind='case'] {
   fill: var(--ink);
@@ -1208,13 +1207,7 @@ footer p {
 #enclosure-planner .actions {
   justify-content: flex-start;
 }
-@media (max-width: 760px) {
-  .enclosure-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 @media (max-width: 440px) {
-  .enclosure-scroll,
   .enclosure-footer {
     padding-inline: 12px;
   }

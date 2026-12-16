@@ -1,6 +1,8 @@
 import { $, shown, units, factor, errorMessage } from './dom.mjs';
 import { cabinetCodec, setPitch, type Cabinet, type Shell } from './cabinet-model.mjs';
-import { current } from './enclosure-measurements.mjs';
+import type { Design } from '../model.mjs';
+import { download } from './downloads.mjs';
+import { current, type MeasuredEnclosure } from './enclosure-measurements.mjs';
 import { measuredDraftStore } from './enclosure-measurement-storage.mjs';
 import { enclosureDraftStore } from './enclosure-storage.mjs';
 import { canonicalJson, enclosureDigest } from './enclosure-model.mjs';
@@ -189,6 +191,7 @@ function diagnostics(
 }
 
 interface Actions {
+  controller: () => Design;
   commit: (c: Cabinet) => void;
   task: (fn: () => Promise<void>) => void;
   question: (title: string, body: string, ok: string, fn: () => void) => void;
@@ -235,11 +238,21 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
     },
     true,
   );
-  function bind(dock: boolean) {
+  function planDeck() {
+    const cabinet = doc;
+    if (!cabinet) return;
+    const source = () =>
+      cabinet.surfaces?.preview && cabinet.source ? cabinet.source.design : actions.controller();
+    actions.task(async () => {
+      const { openEnclosureDialog } = await import('./enclosure-dialog.mjs');
+      await openEnclosureDialog(source, download, (deck) => bind(false, deck));
+    });
+  }
+  function bind(dock: boolean, deck?: MeasuredEnclosure) {
     const c = doc;
     if (!c) return;
     actions.task(async () => {
-      const source = await saved(dock);
+      const source = deck ?? (await saved(dock));
       if (!source)
         throw Error(
           dock ? 'Plan and save a dock first.' : 'Plan and save a cabinet-mounted deck first.',
@@ -395,7 +408,7 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
       );
     const sources = grid();
     sources.append(
-      button('Plan enclosure', () => $('plan-enclosure').click(), 'plan-deck'),
+      button('Plan enclosure', planDeck, 'plan-deck'),
       button('Plan dock', () => $('plan-dock').click(), 'plan-dock'),
       button('Use saved deck', () => bind(false), 'bind-deck'),
       button('Use saved dock', () => bind(true), 'bind-dock'),

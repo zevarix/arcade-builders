@@ -128,6 +128,7 @@ export function scene(
       const face = el('path', {
         d: path(pts),
         'data-lid-solid': solid.id,
+        ...(solid.kind === 'case' ? { 'data-wall': side } : {}),
         'data-kind': solid.kind,
         'data-face': side === 0 ? 'top' : side === 1 ? 'bottom' : 'side',
       });
