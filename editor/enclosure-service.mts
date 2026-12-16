@@ -212,7 +212,7 @@ export function positioned(p: Point3, m: Motion, t: number): Point3 {
     z: m.pivotZ + y * Math.sin(a) + z * Math.cos(a),
   };
 }
-function segmentBounds(points: Point3[], m: Motion, from: number, to: number): Bounds3 {
+export function segmentBounds(points: Point3[], m: Motion, from: number, to: number): Bounds3 {
   const corners = points.flatMap((p) => [positioned(p, m, from), positioned(p, m, to)]);
   // For a hinge, a corner follows a circle in YZ. Each coordinate reaches
   // its extrema at the ends or at a multiple of a quarter turn in polar angle.

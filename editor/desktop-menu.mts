@@ -36,6 +36,7 @@ export function initializeMenus(show: (panel: Panel) => void, panButtons: HTMLBu
       command('Share design…', $('share-design')),
       null,
       command('Plan enclosure…', $('plan-enclosure')),
+      command('Plan dock…', $('plan-dock')),
       { label: 'Browse examples', run: external('./examples/index.html') },
       command('Reset design…', $('reset')),
     ],

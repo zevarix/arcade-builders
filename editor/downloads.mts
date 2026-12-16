@@ -38,7 +38,13 @@ export function initializeDownloads(getDesign: () => Design, open: (next: Design
     message.textContent = 'Export failed: ' + errorMessage(error);
     message.classList.add('problem');
   }
-  for (const id of ['project-library', 'plan-enclosure', 'print-actual', 'export-dxf'] as const)
+  for (const id of [
+    'project-library',
+    'plan-enclosure',
+    'plan-dock',
+    'print-actual',
+    'export-dxf',
+  ] as const)
     $(id).addEventListener('click', () => {
       if (!exporting)
         void import('./download-dialogs.mjs')

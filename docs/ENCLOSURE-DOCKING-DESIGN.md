@@ -204,6 +204,12 @@ Compare each against the user-chosen allowance independently. Analogous Y/Z chec
 
 Evaluate the insertion and removal path separately from the final seated placement. First slice supports straight translations along a declared axis and conservative swept envelopes; exclude complex mechanisms and rotations. Compare support footprints, retain/release access, cable disconnected/connected clearance, neighboring modules and cabinet projections at required positions. If the sweep intersects an obstruction or evidence is missing, show potential conflict/unknown, not a green seated-fit result. Do not create a retention design automatically. The builder still prototypes load-bearing support, retention and release with real parts, confirms stable use and safe service. No force, tip, electrical or thermal calculations inferred from geometry. A cabinet's final support, anti-tip restraint, display and ventilation remain separate.
 
+### Implemented dock boundary (#193)
+
+Each named slot uses the enclosure origin relative to the rear-left shelf datum. The document embeds normalized measured enclosures once per SHA-256 digest. Replacing one instance keeps its origin and resets that instance’s dependent measurements. Unused revisions leave the next document. Previous saves use a separate browser record.
+
+Up to eight front-facing cases share a rectangular receiver. Each case can grow outward independently at all six faces. Each receiver face can move inward. Include placement error in the case bounds and use the most restrictive measured bounds for fixed obstructions. Compare clearance to the relevant minimum on each face and between neighbors. Only a measured path through the selected exit can clear that edge. The slider changes the drawing only. Rigid contact checks compare nominal opposing rectangles and plane offsets independently of strength. The report preserves missing measurements, conservative intersections and the limits of each comparison. A report is never a qualification.
+
 ## 7. Proposed interaction
 
 Use the existing studio conventions: explicit action, local measured previews, keyboard/touch-accessible fields, visible warnings and undo/cancel. Avoid a permanent large startup dependency.

@@ -53,6 +53,6 @@ A removable bottom or hinged access panel simplifies maintenance. Route the USB 
 
 ## Docking concept
 
-For two portable controllers, decide a common external envelope and define actual measured tolerances. The shelf should support the cases, allow safe insertion/removal and include a mechanical retention solution separate from the USB connection. Prototype the latch and clearance before building the cabinet. Arcade Builders does not yet model this docking structure.
+For two portable controllers, decide a common external envelope and define actual measured tolerances. The shelf should support the cases, allow safe insertion/removal and include a mechanical retention solution separate from the USB connection. Prototype the latch and clearance before building the cabinet. Use **File → Plan dock** to [check the seated cases and each removal path](../../cabinet/modular-controls/) with the other controller still in place.
 
 See [Slagcoin's box guide](https://www.slagcoin.com/joystick/box.html) and [BYOAC's construction portal](https://wiki.arcadecontrols.com/index.php/Building).
