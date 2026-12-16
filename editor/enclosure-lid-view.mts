@@ -1,16 +1,17 @@
+import { panelSurface } from './panel-surface.mjs';
 import { el } from './dom.mjs';
 import { scene } from './assembly-scene.mjs';
 import type { Assembly } from './assembly-scene.mjs';
 export function createLidView(unit: 'mm' | 'in') {
   const root = document.createElement('section');
-  root.className = 'enclosure-fields lid-view';
+  root.className = 'lid-view';
   const title = document.createElement('h2');
   title.textContent = '3D enclosure';
   title.tabIndex = -1;
   const svg = el('svg', {
     viewBox: '0 0 480 288',
     role: 'img',
-    'aria-label': 'Rotatable enclosure reference with control centers',
+    'aria-label': 'Rotatable controller and enclosure preview',
     id: 'enclosure-lid-model',
   });
   const hint = document.createElement('p');
@@ -29,7 +30,26 @@ export function createLidView(unit: 'mm' | 'in') {
   actions.className = 'actions';
   const readout = document.createElement('strong');
   readout.id = 'enclosure-lid-readout';
-  root.append(title, svg, hint, selection, settings, readout, actions);
+  const technical = document.createElement('input');
+  technical.type = 'checkbox';
+  technical.id = 'enclosure-internals';
+  technical.onchange = () => {
+    clearSelection();
+    draw();
+  };
+  const option = document.createElement('label');
+  option.append(technical, 'Show internals');
+  const bar = document.createElement('div');
+  bar.className = 'box-heading';
+  bar.append(title, option);
+  const qualification = document.createElement('span');
+  qualification.className = 'box-notice';
+  qualification.textContent = 'Planning preview · Hardware fit unverified';
+  const camera = document.createElement('details');
+  const summary = document.createElement('summary');
+  summary.textContent = 'View controls';
+  camera.append(summary, settings);
+  root.append(bar, svg, qualification, hint, selection, camera, readout, actions);
   function slider(key: string, name: string, minimum: number, maximum: number, initial: number) {
     const label = document.createElement('label'),
       input = document.createElement('input');
@@ -74,9 +94,16 @@ export function createLidView(unit: 'mm' | 'in') {
     tilt.value = '28';
   });
   let target = 'access';
-  const setup = button('setup', 'Set up lid', () =>
-    document.getElementById('enclosure-' + target)?.focus(),
-  );
+  const setup = button('setup', 'Set up lid', () => {
+    const input = document.getElementById('enclosure-' + target);
+    const group = input?.closest('details');
+    if (group) group.open = true;
+    input?.focus();
+    input?.scrollIntoView({ block: 'center' });
+  });
+  let surface: ReturnType<typeof panelSurface> | undefined;
+  const top = el('g', { 'data-surface': 'top' });
+  const bottom = el('g', {});
   let current: ReturnType<typeof scene> | null = null;
   function draw() {
     if (!current) return;
@@ -98,7 +125,31 @@ export function createLidView(unit: 'mm' | 'in') {
           ' · Z ' +
           distance(motion.dz);
     position.setAttribute('aria-valuetext', readout.textContent);
-    current.draw(svg, orbit.valueAsNumber, tilt.valueAsNumber, t, highlight);
+    const art = surface;
+    const illustrated = art && !technical.checked && !highlight.size;
+    svg.classList.toggle('assembled', Boolean(illustrated));
+    current.draw(
+      svg,
+      orbit.valueAsNumber,
+      tilt.valueAsNumber,
+      t,
+      highlight,
+      illustrated
+        ? {
+            width: 480,
+            height: 288,
+            zoom: 1,
+            top,
+            bottom,
+            decorate(project, scale) {
+              const { raised, face } = art.project(project, scale);
+              top.replaceChildren();
+              if (face) top.append(face.defs, face.finish);
+              return raised;
+            },
+          }
+        : undefined,
+    );
   }
   let drag: { id: number; x: number; y: number; yaw: number; pitch: number } | null = null;
   svg.addEventListener('pointerdown', (e) => {
@@ -151,9 +202,17 @@ export function createLidView(unit: 'mm' | 'in') {
             : report?.plan.motion?.kind === 'hinge'
               ? 'service-stopDegrees'
               : 'service-motion';
-      current = scene(doc.source.design, assembly);
+      const finish = Math.max(0, ...assembly.layers.map((layer) => -layer.topBelow));
+      surface = panelSurface(doc.source.design, finish, 'enclosure-');
+      svg.style.setProperty('--edge', doc.source.design.panel.trim);
+      current = scene(doc.source.design, assembly, surface.bounds);
       setup.hidden = !!current.motion;
-      hint.textContent = current.hint;
+      hint.textContent =
+        !doc.pose && doc.body.kind === 'unknown'
+          ? 'Drag to rotate. Enter the height under Box to see your enclosure.'
+          : current.hint;
+      if (current.motion) camera.open = true;
+      root.classList.toggle('has-motion', !!current.motion);
       position.value = '0';
       position.disabled = close.disabled = open.disabled = !current.motion;
       draw();

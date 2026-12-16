@@ -7,7 +7,7 @@ import type {
   AccessStrategy,
 } from './enclosure-model.mjs';
 
-export function createEnclosureFields(unit: 'in' | 'mm', changed: () => void) {
+export function createEnclosureFields(unit: 'in' | 'mm', changed: (custom: boolean) => void) {
   const factor = unit === 'mm' ? 25.4 : 1;
   const root = document.createElement('div');
   const controls: (HTMLInputElement | HTMLSelectElement)[] = [];
@@ -34,11 +34,11 @@ export function createEnclosureFields(unit: 'in' | 'mm', changed: () => void) {
     controls.push(control);
     control.addEventListener('input', () => {
       visibility();
-      changed();
+      changed(parent !== basic && parent !== lid);
     });
     control.addEventListener('change', () => {
       visibility();
-      changed();
+      changed(parent !== basic && parent !== lid);
     });
     return control;
   }
@@ -52,17 +52,21 @@ export function createEnclosureFields(unit: 'in' | 'mm', changed: () => void) {
     for (const [value, text] of options) control.add(new Option(text, value));
     return control;
   }
-  const identity = group(root, 'Assembly and support');
-  const label = field(identity, 'label', 'Enclosure name', 'input');
+  const basic = document.createElement('div');
+  basic.className = 'fields box-identity';
+  const lid = document.createElement('div');
+  lid.className = 'fields box-access';
+  const identity = group(root, 'Custom case and placement');
+  const label = field(basic, 'label', 'Enclosure name', 'input');
   label.maxLength = 80;
   const datum = field(identity, 'datum', 'Rigid datum label', 'input');
   datum.maxLength = 80;
-  const mounting = select(identity, 'mounting-mode', 'Mounting mode', [
+  const mounting = select(basic, 'mounting-mode', 'Mounting mode', [
     ['portable', 'Portable'],
     ['dockable', 'Dockable'],
     ['cabinet-mounted', 'Fixed cabinet deck'],
   ]);
-  const access = select(identity, 'access', 'Service access', [
+  const access = select(lid, 'access', 'Service access', [
     ['unknown', 'Unknown'],
     ['hinged-top', 'Hinged top (not qualified)'],
     ['removable-top', 'Removable top'],
@@ -206,11 +210,17 @@ export function createEnclosureFields(unit: 'in' | 'mm', changed: () => void) {
   }
   return {
     root,
+    basic,
+    lid,
+    mounting,
     render(doc: EnclosureDocument): void {
       label.value = doc.label;
       datum.value = doc.datumLabel;
       mounting.value = doc.mountingMode;
       access.value = doc.accessStrategy;
+      this.geometry(doc);
+    },
+    geometry(doc: EnclosureDocument) {
       bodyKind.value = doc.body.kind;
       poseKind.value = doc.pose ? 'measured' : 'unknown';
       for (const id of fields.keys()) set(id, null);
@@ -243,19 +253,18 @@ export function createEnclosureFields(unit: 'in' | 'mm', changed: () => void) {
       if (doc.pose) for (const id of ['x', 'y', 'zRear', 'zFront'] as const) set(id, doc.pose[id]);
       visibility();
     },
-    read(id: string): EnclosureFields {
+    read(id: string, box?: Pick<EnclosureFields, 'body' | 'pose'>): EnclosureFields {
       return {
         id,
         label: label.value.trim(),
         datumLabel: datum.value.trim(),
         mountingMode: mountMode(),
         accessStrategy: accessMode(),
-        body: readBody(),
-        pose: readPose(),
+        ...(box ?? { body: readBody(), pose: readPose() }),
       };
     },
-    disable(value: boolean): void {
-      for (const c of controls) c.disabled = value;
+    disable(value: boolean, lockCustom: boolean): void {
+      for (const c of controls) c.disabled = value || (lockCustom && root.contains(c));
     },
   };
 }

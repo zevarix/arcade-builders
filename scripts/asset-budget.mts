@@ -46,6 +46,9 @@ export async function checkAssetBudget(output: string): Promise<void> {
     (await stat(join(output, 'editor/library-dialog.mjs'))).size +
     (await stat(join(output, 'editor/library-model.mjs'))).size +
     (await stat(join(output, 'editor/library-storage.mjs'))).size;
+  const inspector =
+    (await stat(join(output, 'editor/enclosure-inspector.mjs'))).size +
+    (await stat(join(output, 'enclosure.css'))).size;
   const enclosureWorkflow = (
     await Promise.all(
       [
@@ -98,6 +101,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
     await Promise.all(
       [
         'mount.css',
+        'editor/panel-surface.mjs',
         ...['model', 'fit', 'editor', 'view'].map((s) => 'editor/mount-' + s + '.mjs'),
       ].map(async (file) => (await stat(join(output, file))).size),
     )
@@ -267,6 +271,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
         imageDialogLimit: 16 * 1024,
         resetDialogBytes: resetDialog,
         resetDialogLimit: 8 * 1024,
+        enclosureInspectorBytes: inspector,
+        enclosureInspectorLimit: 16 * 1024,
         enclosureWorkflowBytes: enclosureWorkflow,
         enclosureWorkflowLimit: 72 * 1024,
         measuredEnclosureBytes: measuredEnclosure,
@@ -395,6 +401,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(installationEditor <= 22 * 1024, 'Lazy installation editor exceeds 22 KiB');
   assert.ok(clampEditor <= 12 * 1024, 'Lazy mounting thickness editor exceeds 12 KiB');
   assert.ok(measuredEnclosure <= 64 * 1024, 'Lazy measured enclosure modules exceed 64 KiB');
+  assert.ok(inspector <= 16 * 1024, 'Enclosure inspector and styles exceed 16 KiB');
   assert.ok(enclosureWorkflow <= 72 * 1024, 'Lazy enclosure workflow exceeds 72 KiB');
   assert.ok(downloadDialogs <= 2 * 1024, 'Lazy download dialog dispatch exceeds 2 KiB');
   assert.ok(dxfWorkflow <= 24 * 1024, 'Lazy CAD DXF workflow exceeds 24 KiB');

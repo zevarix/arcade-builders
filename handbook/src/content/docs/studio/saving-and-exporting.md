@@ -109,17 +109,26 @@ Export before cutting, after the final dry fit, and after changes made during as
 
 ## Enclosure planner
 
-Open **File → Plan enclosure** or **Panel → Plan enclosure**. The planner opens your saved case, or starts a new case around the current panel. Check the **Frozen controller** name and dimensions before entering measurements.
+Open **File → Plan enclosure** or **Panel → Plan enclosure**. The planner opens your saved case first. Check the controller name and panel size under **Box**. If the snapshot differs, choose **New from controller** for a fresh case. **Rebind to current controller** keeps the existing case and placement while replacing the panel after confirmation.
 
-- **New from controller** starts a new case around the current panel.
-- **Rebind to current controller** replaces the panel snapshot in the working enclosure after confirmation. It keeps the case and placement. Check the new outlines and warnings before saving.
-- **Export enclosure JSON** saves the assembly separately. Keep the controller JSON or project archive too. A controller backup alone cannot restore your enclosure draft.
+### Put a box under the panel
 
-Set **Mounting mode**, **Service access** and panel placement before entering layers or hardware. Changing the reference later asks you to confirm which measurements to reset. For a built-in deck, choose **Fixed cabinet deck**. If the cabinet carries the panel, set **Case geometry** to **Cabinet-provided support**. See [cabinet planning](../../cabinet/planning/). Enter measured rectangular case dimensions, body-top elevations and panel placement relative to a named rigid datum. Unknown stock, interior and placement can remain unknown. The Preview, Save and Close actions stay available while the form and projections scroll. **Preview measurements** validates the entries and updates top, front, side and underside-reference projections; **Revert fields** cancels unpreviewed entries. The case dimensions are independent of the panel's sloped depth and normal thickness. The views show conservative reference outlines. Use separate machining drawings for fabrication.
+1. Enter **Box height below panel** in the units shown. Measure from the outside bottom of the case to the underside of the panel. The preview uses the panel's width and depth. The total includes the panel thickness once.
+2. Rotate the model to inspect the edges. **Show internals** switches to control centers and recorded hardware bounds. **View controls** includes keyboard-accessible sliders. The raised controls are illustrations.
+3. Select **Mounting mode**. A new box starts as **Portable** in Controller and **Fixed cabinet deck** in Cabinet. The cabinet supplies the slope for a flat box. For a separate removable stick see [modular controls](../../cabinet/modular-controls/).
+4. Choose **Save enclosure**. Only the enclosure draft changes. Closing an unsaved preview leaves the previous save intact.
+
+### Refine the measurements
+
+- **Custom measurements** handles unequal front and rear elevations, offsets, wall and base thickness, measured interior space and cabinet-provided support. Use it for existing assemblies with a custom shape, layer stack, installed hardware or service plan. The height shortcut stays hidden to protect those measurements.
+- **Lid & access** lets you choose how to open the case. Set the access strategy, mounting mode and placement before adding layers or hardware. Changing the reference later asks you to confirm which measurements to reset.
+- **Preview measurements** validates edited fields. Choose **Revert fields** to discard pending edits. Open **Review & drawings** for the top, front, side and underside projections and the checks they support. **Expand all** opens every section.
+
+The footprint describes the exterior. Wall stock, usable space, clearance and support remain unknown until recorded. Check the actual parts before cutting.
 
 ### Add panel layers
 
-1. Open **Plan enclosure** and find **Panel layers**. Older drafts open here automatically with their original panel, case and placement. Unrecorded layers start unknown.
+1. Open **Plan enclosure** and open **Panel layers & mounting**. Older drafts open here automatically with their original panel, case and placement. Unrecorded layers start unknown.
 2. Check that the frozen panel thickness is the **bare slab**. If it already includes the artwork or cover, adding those again would count them twice.
 3. For a panel with no added layers, select **Bare slab only**. Otherwise choose **Add above** or **Add below** for each full, parallel layer. Work from the slab outward on each side, with no gaps. Choose a material and enter its thickness. Leave a thickness blank to keep the total unknown.
 4. Choose **Preview measurements**. For example, a 0.75 in slab plus a 0.0625 in clear cover totals **0.8125 in**. The reference views still show the original slab. [Measure the complete stack](../../build/panel-and-mounting/#measure-the-complete-stack) separately at each mounting point.
@@ -141,7 +150,7 @@ A hidden contact surface, incomplete coverage or a missing opening can leave the
 
 ### Check installed hardware and supports
 
-Finish the case, layers and mounting measurements first. In **Hardware, clearance and supports**, choose **Add part or clearance**. Give each item a distinct name so you can find it again. Choose **Occupied** for the body of an encoder, for example, and **Keep empty** for the space needed to plug in its cable. Enter each separately.
+Finish the case, layers and mounting measurements first. Under **Hardware & clearances**, choose **Add part or clearance**. Give each item a distinct name so you can find it again. Choose **Occupied** for the body of an encoder, for example, and **Keep empty** for the space needed to plug in its cable. Enter each separately.
 
 1. Leave **Evidence** at **Unknown** when a measurement is missing. Choose **Explicitly absent** only when you know the item is absent.
 2. For **Measured** items, enter the minimum corner and dimensions relative to the assembly datum. For a part attached to a sloped panel, choose **Panel axes**. Measure X and Y from the rear left of the panel. Measure the offset below the original slab top and the height perpendicular to that surface. Panel placement is required to project the result.
@@ -156,9 +165,9 @@ Use **Revert fields** to cancel an edit or **Remove item** to drop a previewed r
 
 For a quick look at the current layout, choose [**3D** on the studio toolbar](../workspace/#inspect-in-3d). It includes your saved case when the controller revisions match. Use the enclosure planner to enter or preview measurements before saving.
 
-Drag the **3D enclosure** or use **Rotate** and **Tilt** with the arrow keys. The initial view shows your panel with control centers and opening references. Choose **Set up lid** to reach the next measurement. The top, front, side and underside drawings below the model stay in the closed position.
+Drag the **3D enclosure** or use **Rotate** and **Tilt** with the arrow keys. **Show internals** reveals control centers and opening references. Choose **Set up lid** to reach the next measurement. On a phone, open **View controls** first. The projections under **Review & drawings** stay in the closed position.
 
-1. Choose **Hinged top** or **Removable top** under **Service access**, enter **Panel placement** and preview the case. Complete the layers, mounting contacts and installed hardware. Add obstructions, extra material and clearance volumes explicitly. The case outline alone supplies no collision surfaces.
+1. Choose **Hinged top** or **Removable top** under **Lid & access → Service access**, confirm **Panel placement** and preview the case. Complete the layers, mounting contacts and installed hardware. Add obstructions, extra material and clearance volumes explicitly. The case outline alone supplies no collision surfaces.
 2. In **Lid travel and service**, choose the measured motion. For a hinge running along X, enter its Y and Z coordinates in the assembly frame, a signed opening angle and the measured stop limit. Positive rotation raises the player edge of a level rear-hinged panel. An unknown stop or an angle beyond it leaves the lid closed. For straight removal, enter signed X, Y and Z distances. Enter zero on unchanged axes.
 3. Assign every item to its moving or fixed role. Assign **Service space** to release access while closed or tool access while open. Choose which rigid contacts support the closed lid. Record latch engagement, hold-open method and pinch review. For a connected cable, compare available and required slack, minimum and routed bend radii, and strain relief.
 4. Choose **Preview measurements**, then **View in 3D**. Use **Open lid**, **Close lid** or the **Lid travel** slider. Camera position and slider movement do not edit your design. **Reset view** restores the viewing angle.
@@ -178,7 +187,7 @@ All four references use the same 20-by-14-inch body and 18-by-12-inch panel in t
 
 ### Save or exchange an enclosure
 
-Choose **Preview plan** to inspect the case before downloading a [printable inspection plan and matching JSON](../../build/assembly-plans/). The plan includes a blank sheet for physical checks.
+Open **Files & recovery** and choose **Preview plan** to inspect the case before downloading a [printable inspection plan and matching JSON](../../build/assembly-plans/). The plan includes a blank sheet for physical checks.
 
 **Save enclosure** updates the current browser-local draft and retains up to 12 distinct recovery snapshots and 8 MiB total. You can also preview original drafts and earlier snapshots from the same list. The planner keeps those originals read-only. Preview a record and save to restore it. Discard a recovery record only when you no longer need it. A stale tab, unavailable storage or a full recovery store blocks writes. Export unsaved work before reloading a newer draft from another tab. Undo and Redo apply to the current dialog session. Closing with unsaved changes requires confirmation.
 

@@ -229,6 +229,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     await tab(page, 'panel');
     await page.getByRole('button', { name: 'Plan enclosure', exact: true }).click();
     await page.getByRole('dialog', { name: 'Enclosure planner' }).waitFor();
+    await page.locator('#enclosure-expand').click();
     assert.equal(await page.locator('[data-enclosure-view]').count(), 4);
     assert.match(await page.locator('#enclosure-summary').innerText(), /Panel pose unknown/);
     const lid = page.locator('[data-lid-solid="@panel"]').first();

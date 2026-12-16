@@ -140,7 +140,7 @@ export function createServiceEditor(unit: 'in' | 'mm', changed: () => void, onCl
   root.append(controls);
   const preview = document.createElement('div');
   preview.className = 'enclosure-lid-review';
-  preview.append(view.root, report.root);
+  preview.append(report.root);
   const selects = new Map<string, HTMLSelectElement>(),
     checks = new Map<string, HTMLInputElement>();
   function update() {
@@ -213,6 +213,7 @@ export function createServiceEditor(unit: 'in' | 'mm', changed: () => void, onCl
   return {
     root,
     preview,
+    view,
     stale,
     summary: report.summary,
     render(doc: MeasuredEnclosure, base: EnclosureDocument, g: EnclosureGeometry) {

@@ -162,6 +162,10 @@ export function surfaceEditor(
       s.preview = false;
     }),
   );
+  const enclosure = button('enclosure', 'Add controller enclosure', () => {
+    toMount();
+    document.getElementById('mount-plan-deck')?.click();
+  });
   const mount = button('mount', 'Plan measured mount', toMount);
   const note = node('p'),
     hint = node('p');
@@ -181,6 +185,7 @@ export function surfaceEditor(
     node('h2', 'Controller'),
     use,
     note,
+    enclosure,
     row(hide, mount),
   );
   function choose(k: Face) {
@@ -214,6 +219,7 @@ export function surfaceEditor(
     remove.disabled = !f.art;
     use.disabled = !!c.mount;
     hide.hidden = !s.preview;
+    enclosure.hidden = !!c.mount;
     mount.textContent = c.mount ? 'View mount' : 'Plan measured mount';
     note.textContent = placement(c);
   }

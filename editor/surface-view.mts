@@ -3,7 +3,8 @@ import { previewOffset } from './equipment-model.mjs';
 import { el } from './dom.mjs';
 import type { Cabinet, Shell, Station } from './cabinet-model.mjs';
 import type { Point3 } from './enclosure-geometry.mjs';
-import { panelSurface, prism } from './mount-view.mjs';
+import { panelSurface } from './panel-surface.mjs';
+import { prism } from './mount-view.mjs';
 import { transform } from './mount-fit.mjs';
 import { names, isFace, type Face, type Texture, type Surfaces } from './surface-model.mjs';
 
