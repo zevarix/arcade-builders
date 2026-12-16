@@ -9,7 +9,7 @@ The studio is the working surface where you design the controller's top panel. I
 
 ## Desktop workspace
 
-The [studio](../../../) opens in a full-window editor. It loads your local draft when one is available. Otherwise, it starts with the six-button fight stick.
+The [studio](../../../) opens in **3D**. Click or tap a control to inspect it. Drag to turn the panel. It loads your local draft when one is available. Otherwise, it starts with the six-button fight stick.
 
 - Choose a control on the canvas to show its position, size, colors and hardware in **Selected**. Editing X or Y moves the whole station when the control belongs to a group. **Controls** also lets you find a part by name.
 - Drag the divider or focus it and press <kbd>←</kbd> or <kbd>→</kbd> to resize the inspector. Double-click to restore its width. On small screens, the inspector moves below the canvas. The toolbar scrolls horizontally.
@@ -23,13 +23,16 @@ Use the **×** in the upper-right corner or press <kbd>Esc</kbd> to dismiss a di
 
 ## The interface
 
-- Switch between **Appearance**, **Hole centers**, **Underside** and **3D** in the top toolbar. Use the 2D views to set snapping and toggle the reference grid.
+- **2D** returns to your last flat view, starting with **Appearance**. Choose **Hole centers** or **Underside** to check the drawing. Set snapping and toggle the reference grid in 2D. Choose **3D** to rotate the panel again.
+- Choose **Cabinet** in the toolbar to [shape an upright](../../cabinet/planning/). Switch back to **Controller** to continue editing the panel.
 - Choose inches or millimeters in the status bar. Open **Panel** to set the panel size and finish, **Groups** to organize controls, or **Artwork** to edit the surface design.
 - Choose **Help → Troubleshooting** for [recovery steps and touch controls](../troubleshooting/).
 
 ## Inspect in 3D
 
-Choose **3D** on the toolbar. You can spin the current panel immediately, including edits you have yet to export. Try **Top** to check spacing, **Front** for panel thickness and **Bottom** to see known openings and measured underside bounds. Bottom looks up from below, so the player edge appears at the top. The [printed underside reference](../../build/assembly-plans/) keeps the top-view orientation.
+Use **Select** or <kbd>V</kbd> to stay in 3D after adding a control. Click or tap a raised grip, knob, button, flat face or underside opening. The control lights up and **Selected** shows its dimensions. Shift-click to adjust a temporary selection, or choose **Multi** and tap the controls. You can also choose by name under **Controls**. Picking a part keeps the camera and lid position.
+
+Drag anywhere on the model to rotate it. Try **Top** to check spacing, **Front** for panel thickness and **Bottom** to see known openings and measured underside bounds. Bottom looks up from below, so the player edge appears at the top. The [printed underside reference](../../build/assembly-plans/) keeps the top-view orientation.
 
 | Action | Mouse or touch | Keyboard with the model focused |
 | --- | --- | --- |
@@ -44,7 +47,7 @@ Try **Front**, then press **Down** once for a low view of the joystick shaft, gr
 
 The preview uses your control positions, diameters, colors and button legends. The shapes and heights above the surface are illustrations. Clearance checks ignore these heights. Measure your installed hardware and check the full lid swing with the actual controls in place.
 
-Choose **Appearance** to move controls again. The display switch, camera changes and lid positions leave your saved design, selection and undo history alone. SVG and PNG use the appearance drawing while you are in 3D.
+Change X and Y under **Selected** to position a control in 3D. Switch to **2D** to drag it on the drawing. **Measure** opens Appearance. If the 3D view fails to load, the editor returns to Appearance with your work intact. The display switch, camera changes and lid positions leave your saved design, selection and undo history alone. SVG and PNG use the appearance drawing while you are in 3D.
 
 ### Open a measured lid
 
@@ -60,7 +63,7 @@ The slab and layers are uncut references. Missing measurements stay unknown. Tra
 
 ## Zoom and pan the workspace
 
-The toolbar’s **Zoom in** and **Zoom out** buttons double or halve the magnification within the 100% to 400% range. The scroll wheel also supports intermediate settings. These percentages describe screen magnification, not actual-size print scale. **Fit panel** restores the whole panel and exits Pan mode. Resizing the physical panel fits the new dimensions; reloading starts with the normal fitted view.
+In 2D, the toolbar’s **Zoom in** and **Zoom out** buttons double or halve the magnification within the 100% to 400% range. The scroll wheel also supports intermediate settings. These percentages describe screen magnification, not actual-size print scale. **Fit panel** restores the whole panel and exits Pan mode. Resizing the physical panel fits the new dimensions; reloading starts with the normal fitted view.
 
 At higher zoom, **Pan** lets you drag the drawing with a mouse or pen without moving any controls. Use the four pan commands in **View** with touch or a keyboard. Leave Pan mode to drag components normally. Scroll over the drawing to zoom around the pointer. Browser zoom shortcuts remain available. Focusing a component with the keyboard reveals it if it is outside the current view. Temporary selections and named groups use the same measured movement rules at every zoom.
 
@@ -68,7 +71,7 @@ Enable **Rulers & center guides** for top and left coordinate scales in the curr
 
 ## Move focus between canvas and inspector
 
-Choose a control in **Controls**, then press <kbd>Tab</kbd> in the **Selected** tab until you reach **Focus on canvas** and activate it with <kbd>Enter</kbd> or <kbd>Space</kbd>. This focuses that same control on the measured drawing, without moving it. Use arrow keys <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> to nudge it; <kbd>Shift</kbd> increases the step.
+Choose a control in **Controls**, then press <kbd>Tab</kbd> in the **Selected** tab until you reach **Focus on canvas** and activate it with <kbd>Enter</kbd> or <kbd>Space</kbd>. In 3D this focuses the model for camera controls. In 2D it focuses the selected control on the measured drawing. Use arrow keys <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> to nudge it; <kbd>Shift</kbd> increases the step.
 
 With a canvas component focused, press <kbd>F2</kbd> to select it, open **Selected**, and focus its Name field. **Edit → Edit selected** opens the same inspector. Edit X/Y or other fields normally. Tab to **Focus on canvas** and activate it to return to the selected drawing object. A dashed circle marks each selected control. Corner marks show keyboard focus. These navigation actions do not create design edits or history entries. <kbd>F2</kbd> is handled only on a focused canvas component, not in ordinary inputs.
 
@@ -80,7 +83,7 @@ Enter a Layout title at the top of the studio. The name is saved with the design
 
 **File → Reset design** opens a confirmation with two choices. Restore default example replaces the active design with the 18 × 12-inch fight stick, its nine controls and editable diagonal bands. Start with blank panel keeps your current panel dimensions, wood color and edge trim, but clears the title, controls, groups, pockets and artwork. Nothing changes until you choose and confirm a starting point. Cancel or <kbd>Esc</kbd> leaves the saved design unchanged. Before replacing the draft, choose **Export → Project archive** to back up the design and its local images. Undo restores the previous workspace during the current session, and stored image assets are not deleted. Reset does not change interface appearance or measurement units.
 
-When no controls remain, the drawing offers **Add first joystick**, **Add first button**, **Open saved design** and **Browse examples**. The panel remains editable. Removing the final control is not a reset: any existing artwork, empty groups and group-owned pockets are retained. An empty group with a pocket can still edit that pocket.
+When no controls remain, the 2D drawing offers **Add first joystick**, **Add first button**, **Open saved design** and **Browse examples**. The panel remains editable. Removing the final control is not a reset: any existing artwork, empty groups and group-owned pockets are retained. An empty group with a pocket can still edit that pocket.
 
 ## Set the panel
 

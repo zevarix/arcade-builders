@@ -198,6 +198,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     await page.locator('#palette-list [role=option]').first().waitFor();
     assert.equal(await page.locator('#palette-list i').count(), 128 * 4);
     await page.keyboard.press('Escape');
+    await page.locator('[data-view="2d"]').click();
     await page.locator('#d-guides').click();
     assert.ok(await page.locator('[data-axis="x"]').isVisible());
     assert.equal(
@@ -209,9 +210,12 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.equal(await page.locator('#statusbar #build-id').textContent(), build);
     assert.ok(await page.locator('#build-id').isVisible());
     assert.equal(await page.title(), 'Arcade Builders — Arcade Stick Layout Designer');
-    await page.locator('[data-view="3d"]').click();
     await page.locator('#model-stage [data-grip="stick"]').waitFor();
     await page.locator('#model-stage [data-cap="b1"]').waitFor();
+    await menu(page, 'File', 'New cabinet');
+    await page.locator('#cab-example').click();
+    await page.locator('#cab-stage [data-ledge]').waitFor();
+    await page.locator('#studio-subject').selectOption('controller');
     await page.locator('#model-raised').uncheck();
     await page.locator('#model-stage [data-control="b1"] [data-legend]').waitFor();
     await page.locator('#model-face').selectOption('bottom');
@@ -369,6 +373,7 @@ void test('combined Pages build has working handbook navigation, local assets an
       await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7')),
       priorPresetWorkspace,
     );
+    await page.locator('[data-view="2d"]').click();
     await page.locator('#d-multi').click();
     await menu(page, 'Arrange', 'Group selection');
     const selectionDialog = page.locator('#selection-group-dialog');
@@ -874,6 +879,15 @@ void test('combined Pages build has working handbook navigation, local assets an
           [
             'A diagonal lift carries an attached part through a fixed stop halfway between its starting and ending positions',
             'enclosure-removal',
+          ],
+        ],
+      ],
+      [
+        docs + 'cabinet/planning/',
+        [
+          [
+            'A 12 inch horizontal run drops 1.5 inches toward the player, giving a pitched mount of 7.13 degrees',
+            'controller-pitch',
           ],
         ],
       ],

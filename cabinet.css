@@ -1,0 +1,415 @@
+#desk:not(.cabinet) :is(#cab-scene, #cab-toolbar, #cab-inspector, #cab-name, #cab-status),
+#desk.cabinet #quick > :not(#studio-subject, #cab-toolbar),
+#desk.cabinet #dock > :not(#cab-inspector, #grip),
+#desk.cabinet #menus > :not(#menu-File, #menu-Edit, #menu-Help),
+#desk.cabinet :is(#design-title, #saved, #rail, #notices),
+#desk.cabinet #statusbar > :not(#cab-status, #unitbox, #build-id),
+#desk.cabinet #cab-inspector [hidden],
+#cab-camera[hidden] {
+  display: none !important;
+}
+#desk.cabinet #stage > :not(#cab-scene) {
+  visibility: hidden;
+  pointer-events: none;
+}
+#desk.cabinet #deskbody {
+  grid-template-columns: minmax(0, 1fr) var(--inspector, 348px);
+}
+#desk.cabinet.closed #deskbody {
+  grid-template-columns: minmax(0, 1fr);
+}
+#desk.cabinet #dock {
+  grid-template-rows: minmax(0, 1fr);
+}
+#desk.cabinet #namewrap {
+  display: block;
+}
+#desk #cab-name {
+  width: min(100%, 300px);
+  min-width: 0;
+  border: 1px solid transparent;
+  margin: 0;
+  text-align: center;
+  max-width: 300px;
+  background: none;
+  color: var(--ink);
+  padding: 4px;
+  font: inherit;
+}
+#desk #cab-name:is(:focus, :hover) {
+  border-color: var(--line-2);
+}
+#cab-status {
+  order: -1;
+  color: var(--ink-2);
+  margin-right: auto;
+}
+#desk #cab-toolbar,
+#cab-views,
+#cab-camera,
+#cab-sections,
+#cab-summary {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#desk #cab-toolbar {
+  flex: 1;
+  min-width: max-content;
+}
+#cab-views {
+  margin-left: auto;
+}
+#cab-views button:nth-child(4) {
+  margin-left: 5px;
+}
+#desk #cab-save {
+  border: 1px solid var(--line-2);
+  color: var(--ink);
+  margin-left: 5px;
+}
+#cab-scene {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding: 14px;
+  overflow: auto;
+}
+#cab-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 135px;
+}
+#cab-viewport svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+}
+#cab-stage {
+  cursor: grab;
+}
+#cab-stage:active {
+  cursor: grabbing;
+}
+#cab-drawing [data-station] {
+  cursor: move;
+}
+#cab-drawing [data-station]:hover .knob {
+  fill: var(--detail);
+}
+#cab-viewport .sheet {
+  fill: color-mix(in srgb, var(--detail) 19%, var(--panel));
+  stroke: var(--detail);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+#cab-viewport .far {
+  fill: var(--panel);
+  stroke: var(--ink-3);
+}
+#cab-viewport .edge {
+  stroke: var(--detail);
+  fill: var(--tint);
+}
+#cab-viewport .guide {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-dasharray: 5 6;
+}
+#cab-viewport .measure {
+  stroke: var(--ink-3);
+}
+#cab-viewport .section {
+  stroke: var(--ink);
+  stroke-dasharray: 5 3;
+  stroke-width: 2;
+}
+#cab-viewport .datum {
+  fill: color-mix(in srgb, var(--amber) 17%, transparent);
+  stroke: var(--amber);
+  stroke-dasharray: 4 3;
+}
+#cab-viewport .ledge {
+  stroke: var(--amber);
+  stroke-width: 3;
+}
+#cab-viewport .hot {
+  fill: var(--amber);
+}
+#cab-viewport .knob {
+  fill: var(--ground);
+  stroke: var(--detail);
+  stroke-width: 2;
+}
+#cab-viewport .selected {
+  fill: var(--detail);
+  stroke: var(--ink);
+}
+#cab-viewport text {
+  font-size: 13px;
+  fill: var(--ink);
+  font-weight: 600;
+  stroke: var(--ground);
+  stroke-width: 7;
+  paint-order: stroke;
+  stroke-linejoin: round;
+}
+#cab-viewport .caption {
+  font-size: 12px;
+  fill: var(--ink-2);
+}
+#cab-viewport .callout {
+  fill: var(--amber);
+}
+#cab-summary,
+#cab-guide,
+#cab-message {
+  background: var(--ground);
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+#cab-summary {
+  gap: 16px;
+  flex-wrap: wrap;
+}
+#cab-summary strong {
+  color: var(--ink);
+}
+#cab-summary span:last-child {
+  color: var(--amber);
+  margin-left: auto;
+}
+#cab-message {
+  min-height: 18px;
+}
+#cab-message.error {
+  color: var(--red);
+}
+#cab-camera {
+  justify-content: center;
+}
+#cab-camera-zoom {
+  min-width: 41px;
+  text-align: center;
+}
+#desk :is(#cab-camera, #cab-inspector) :is(button, input, select) {
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  margin: 0;
+  min-height: 34px;
+  min-width: 0;
+  padding: 6px 8px;
+  font: inherit;
+  line-height: 1.35;
+  color: var(--ink);
+  background: var(--card);
+}
+#desk #cab-camera :is(select, button) {
+  width: auto;
+  min-width: 34px;
+  height: 34px;
+  font-weight: 550;
+  font-size: 12px;
+}
+#desk #cab-inspector {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+#desk #cab-inspector input {
+  display: block;
+  width: 100%;
+  height: 34px;
+  margin-top: 4px;
+  color: var(--ink);
+  background: var(--ground);
+  font-size: 13px;
+}
+#desk #cab-inspector input.highlight {
+  border-color: var(--detail);
+}
+#desk #cab-inspector input::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+}
+#desk #cab-sections {
+  padding: 9px;
+  border-bottom: 1px solid var(--line);
+  gap: 2px;
+}
+#desk #cab-sections button {
+  flex: 1 1 auto;
+  font-size: 12px;
+  font-weight: 550;
+  border-color: transparent;
+  padding: 5px 3px;
+}
+#desk #cab-inspector button[aria-pressed='true'] {
+  color: var(--active-ink);
+  background: var(--soft);
+  border-color: var(--tint);
+}
+#desk :is(#cab-inspector, #cab-camera) button:hover:enabled {
+  background: var(--panel);
+}
+#cab-pane {
+  min-height: 0;
+  overflow: auto;
+  padding: 14px 16px 24px;
+}
+#cab-pane h2 {
+  font-size: 13px;
+  color: var(--ink);
+  font-weight: 650;
+  letter-spacing: normal;
+  margin: 16px 0 9px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+#cab-pane h2:first-of-type {
+  margin-top: 0;
+  border: 0;
+  padding-top: 0;
+}
+#cab-pane p,
+.cab-dialog p {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ink-2);
+  margin: 6px 0 12px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+#cab-pane .cab-fields,
+#cab-stations {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+#cab-inspector label {
+  display: block;
+  font: inherit;
+  color: var(--ink-2);
+  font-size: 12px;
+  min-width: 0;
+}
+#cab-pane #cab-ledge-size {
+  margin: 9px 0;
+  color: var(--active-ink);
+}
+#cab-stations {
+  margin-bottom: 15px;
+  gap: 6px;
+}
+#desk #cab-history button {
+  width: auto;
+  margin: 0 4px 5px 0;
+}
+#desk #cab-source button,
+#desk #cab-revisions > button {
+  width: 100%;
+  margin: 5px 0;
+}
+.cab-dialog label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 15px;
+}
+.cab-dialog label input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--detail);
+}
+.cab-dialog .actions {
+  flex-wrap: wrap;
+}
+.cab-dialog p {
+  font-size: 14px;
+}
+@media (max-width: 780px) {
+  #desk.cabinet #deskbody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #desk.cabinet #dock {
+    grid-column: 1;
+  }
+  #desk.cabinet #quick {
+    gap: 3px;
+  }
+  #desk #cab-toolbar,
+  #cab-views {
+    gap: 1px;
+  }
+  #desk #cab-views button {
+    padding: 4px;
+    font-size: 12px;
+  }
+  #cab-scene {
+    padding: 7px 10px;
+    gap: 4px;
+  }
+  #cab-summary {
+    gap: 6px;
+  }
+  #cab-guide,
+  #cab-summary {
+    font-size: 11px;
+  }
+  #desk #cab-sections {
+    padding: 5px;
+  }
+  #cab-pane {
+    padding: 10px 12px 18px;
+  }
+}
+@media (max-width: 520px) {
+  #desk #cab-toolbar > button {
+    display: none;
+  }
+  #desk.cabinet #studio-subject {
+    width: 88px;
+    font-size: 12px;
+  }
+  #desk.cabinet #quick {
+    padding-inline: 5px;
+  }
+  #desk.cabinet #menus {
+    justify-content: flex-start;
+    gap: 14px;
+  }
+  #desk.cabinet .topline {
+    padding-inline: 4px;
+  }
+  #desk.cabinet .wordmark img {
+    width: 88px;
+  }
+  #desk.cabinet #statusbar {
+    display: flex;
+    gap: 5px;
+  }
+  #desk.cabinet #unitbox {
+    order: 2;
+  }
+  #cab-viewport text {
+    font-size: 11px;
+  }
+  #cab-camera {
+    gap: 3px;
+  }
+  #desk #cab-camera :is(select, button) {
+    padding: 4px 6px;
+  }
+}
