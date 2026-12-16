@@ -36,6 +36,9 @@ void test('cabinet pitch, revisions and responsive 3D stay independent of contro
       ),
       false,
     );
+    await page.locator('#d-multi').click();
+    await page.locator('#model-stage [data-raised="b2"]').click();
+    assert.equal(await page.locator('#model-stage [data-raised][data-picked]').count(), 2);
     await menu(page, 'File', 'New cabinet');
     await item('bind').check();
     await item('example').click();
@@ -83,6 +86,7 @@ void test('cabinet pitch, revisions and responsive 3D stay independent of contro
     await stage.press('ArrowLeft');
     assert.notEqual(await stage.getAttribute('aria-label'), initial);
     await stage.press('Home');
+    await stage.press('Escape');
     assert.equal(await stage.getAttribute('aria-label'), initial);
     for (const width of [960, 781, 780, 390, 320]) {
       await page.setViewportSize({ width, height: 800 });
@@ -101,6 +105,8 @@ void test('cabinet pitch, revisions and responsive 3D stay independent of contro
     assert.ok(doc.source);
     await scope.selectOption('controller');
     await page.locator('#model-stage').waitFor();
+    assert.equal(await page.locator('#model-stage [data-raised][data-picked]').count(), 2);
+    await page.locator('#d-select').click();
     await page.locator('[data-view="2d"]').click();
     const part = page.locator('#layout .component[data-id="b1"]');
     await part.focus();

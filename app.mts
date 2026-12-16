@@ -1047,6 +1047,7 @@ svg.addEventListener('keydown', (e) => {
 document.addEventListener('keydown', (e) => {
   const target = e.target;
   if (
+    document.getElementById('desk')?.classList.contains('cabinet') ||
     drag ||
     viewport.panning ||
     e.defaultPrevented ||
