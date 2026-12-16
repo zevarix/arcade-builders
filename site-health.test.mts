@@ -46,7 +46,20 @@ void test('only a certificate-specific error qualifies for the known HTTPS block
 });
 void test('the current handbook and hardware citations pass review before any requests', async () => {
   const urls = await reviewedSourceUrls();
-  assert.ok(urls.length > 0);
+  for (const host of [
+    'www.qanba.com',
+    'shop.gamerfinger.com',
+    'www.bao-lian.com',
+    'www.us.istmall.co.kr',
+    'www.sparkfun.com',
+    'cdn.sparkfun.com',
+    'paradisearcadeshop.com',
+  ]) {
+    assert.ok(
+      urls.some((url) => url.hostname === host),
+      host,
+    );
+  }
   assert.equal(new Set(urls.map((url) => url.href)).size, urls.length);
 });
 

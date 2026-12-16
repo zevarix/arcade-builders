@@ -21,6 +21,7 @@ Arcade Builders is an independent open-source project maintained by [Peder Klock
 | Recover a design or find help | [Studio help and troubleshooting](studio/troubleshooting/) |
 | Share an original design or build | [Share a design or build](start/share-your-build/) |
 | Choose physical parts | [Hardware selection](build/hardware/) |
+| Check a replacement control | [Button hole sizes](reference/arcade-button-hole-sizes/) or [joystick mounting plates](reference/joystick-mounting-plates/) |
 | Build a wooden enclosure | [Enclosure design](build/enclosure/) |
 | Prepare a panel for CNC or laser fabrication | [CNC and laser preparation](build/cnc-and-laser-preparation/) |
 | Wire a USB controller | [Electronics and wiring](build/wiring/) |

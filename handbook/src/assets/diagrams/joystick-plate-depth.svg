@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="302" viewBox="0 0 500 302" role="img" aria-labelledby="title desc">
+  <title id="title">Two ways to measure joystick depth</title>
+  <desc id="desc">A section through a mounting plate and lever body. The same lower reference line lies 57.7 mm below the plate underside and 59.7 mm below its top. Plate thickness is exaggerated for clarity.</desc>
+  <defs>
+    <linearGradient id="metal">
+      <stop stop-color="#8395ac"/><stop offset=".4" stop-color="#f8fcff"/><stop offset="1" stop-color="#65768e"/>
+    </linearGradient>
+    <linearGradient id="shell">
+      <stop stop-color="#213959"/><stop offset=".42" stop-color="#476689"/><stop offset="1" stop-color="#213959"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="4.5" refY="4.5" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+      <path d="M0 0 9 4.5 0 9Z" fill="#125a82"/>
+    </marker>
+  </defs>
+  <rect width="500" height="302" rx="14" fill="#f2f7fc"/>
+  <g stroke="#182b42" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M240 9h20v57h-20z" fill="url(#metal)"/>
+    <path d="M178 77h144v94l-16 18H194l-16-18z" fill="url(#shell)"/>
+    <path d="M168 111h164v13H168z" fill="#5c7c9e"/>
+    <path d="M200 189h100v17H200z" fill="#348f9b"/>
+    <path d="M230 206h40v21h-40z" fill="#334c67"/>
+    <path d="M240 227h20v19h-20z" fill="url(#metal)"/>
+    <rect x="134" y="57" width="232" height="22" rx="2" fill="url(#metal)"/>
+    <path d="M150 57v22m8-22v22m184-22v22m8-22v22" stroke="#435973"/>
+  </g>
+  <g fill="none" stroke="#125a82" stroke-width="2">
+    <path d="M32 57h102m232 22h102M32 246h436" stroke-dasharray="6 4"/>
+    <path d="M58 63v177" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <path d="M442 85v155" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <path d="M300 39l-16 27h-13"/>
+  </g>
+  <g fill="#142e4e" font-family="system-ui,sans-serif" font-size="21" font-weight="650" text-anchor="middle">
+    <text x="357" y="32">2 mm plate</text>
+    <rect x="4" y="117" width="143" height="61" fill="#f2f7fc"/>
+    <text x="75" y="142">59.7 mm</text><text x="75" y="168" font-size="19">from top</text>
+    <rect x="334" y="128" width="164" height="61" fill="#f2f7fc"/>
+    <text x="410" y="153">57.7 mm</text><text x="410" y="179" font-size="18">from underside</text>
+    <text x="250" y="279">Same lower reference line</text>
+  </g>
+</svg>

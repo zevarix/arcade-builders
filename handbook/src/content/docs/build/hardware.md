@@ -9,6 +9,11 @@ Start with the games you play and the space inside your panel. For current produ
 
 For older Happ controls, use the illustrated [Suzo-Happ parts guide](../../reference/suzo-happ/) to compare joystick plates, pushbuttons and trackball kits. For other models, see the [archived 2007–2008 Suzo-Happ amusement catalog](https://archive.org/details/suzo-happ-2007-2008-amusement-catalog). Match the part number and mounting plate to the hardware in hand. A familiar product name alone cannot confirm that a replacement will fit.
 
+## Will a replacement fit?
+
+- **Replacing a button?** Compare [24 and 30 mm openings and panel limits](../../reference/arcade-button-hole-sizes/) for Qanba and GamerFinger. Check the tabs or nut underneath before choosing the replacement.
+- **Changing a joystick?** Check [mounting plates and case depth](../../reference/joystick-mounting-plates/) for Ultimarc, Baolian and IST. Compare fastener centers, shaft opening and harness space separately.
+
 ## Joystick feel
 
 A digital joystick activates discrete directional switches. Engage is the distance from neutral at which a direction registers; throw is the available mechanical travel before the movement stop. Tension, actuator, pivot and gate all affect the experience. A four-way gate or dedicated four-way joystick can suit games that should not accept diagonals; a fighting-game stick generally needs eight-way motion.
