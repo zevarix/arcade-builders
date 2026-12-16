@@ -91,6 +91,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
     (await stat(join(output, 'editor/enclosure-service-report.mjs'))).size +
     (await stat(join(output, 'editor/enclosure-lid-view.mjs'))).size;
   const sharedScene = (await stat(join(output, 'editor', 'assembly-scene.mjs'))).size;
+  const raisedControls = (await stat(join(output, 'editor', 'raised-controls.mjs'))).size;
   const studioModel =
     (await stat(join(output, 'editor', 'studio-model.mjs'))).size +
     (await stat(join(output, 'editor', 'model-camera.mjs'))).size +
@@ -210,6 +211,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
         dockEditorBytes: dockEditor,
         dockEditorLimit: 64 * 1024,
         sharedSceneBytes: sharedScene,
+        raisedControlBytes: raisedControls,
+        raisedControlLimit: 10 * 1024,
         studioModelBytes: studioModel,
         studioModelLimit: 24 * 1024,
         serviceEditorBytes: serviceEditor + sharedScene,
@@ -300,6 +303,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(libraryWorkflow <= 32 * 1024, 'Lazy local project library exceeds 32 KiB');
   assert.ok(planBytes <= 30 * 1024, 'Lazy assembly plan and preview exceed 30 KiB');
   assert.ok(dockEditor <= 64 * 1024, 'Lazy dock editor and clearance report exceed 64 KiB');
+  assert.ok(raisedControls <= 10 * 1024, 'Lazy control illustrations exceed 10 KiB');
   assert.ok(studioModel <= 24 * 1024, 'Lazy studio 3D controls and styles exceed 24 KiB');
   assert.ok(
     serviceEditor + sharedScene <= 37 * 1024,

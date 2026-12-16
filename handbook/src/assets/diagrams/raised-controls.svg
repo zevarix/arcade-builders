@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title description" width="640" height="342" viewBox="0 0 640 342">
+  <title id="title">Front view with raised controls</title>
+  <desc id="description">The pink stick and blue button caps illustrate appearance. The thickness arrow spans just the panel. No height is assigned to the controls for fit checks.</desc>
+  <rect width="640" height="342" rx="14" fill="#f0f5fb"/>
+  <g stroke="#173958" stroke-width="3" stroke-linejoin="round">
+    <rect x="42" y="194" width="448" height="46" fill="#c6d7e6"/>
+    <rect x="85" y="184" width="134" height="10" rx="3" fill="#34558d"/>
+    <rect x="142" y="86" width="20" height="98" fill="#93adc9"/>
+    <circle cx="152" cy="77" r="42" fill="#ee568d"/>
+    <path d="M133 65q5-10 16-10" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+    <path d="M286 194v-13h78v13Zm100 0v-13h78v13Z" fill="#34558d"/>
+    <path d="M296 181v-12q0-5 5-5h48q5 0 5 5v12Zm100 0v-12q0-5 5-5h48q5 0 5 5v12Z" fill="#43d4e4"/>
+    <path d="M204 76h51m70 75v-41h100v41M490 194h99m-99 46h99m-28-46v46" fill="none"/>
+    <path d="M554 204l7-10 7 10m-14 26 7 10 7-10" fill="none"/>
+  </g>
+  <g fill="#173958" font-size="25" font-family="system-ui,sans-serif" font-weight="600">
+    <text x="270" y="84">Illustrative controls</text>
+    <text x="582" y="285" text-anchor="end">Panel thickness</text>
+    <text x="42" y="285">Front view</text>
+  </g>
+</svg>

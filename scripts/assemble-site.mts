@@ -120,6 +120,7 @@ for (const module of [
   'enclosure-lid-view.mjs',
   'assembly-scene.mjs',
   'studio-model.mjs',
+  'raised-controls.mjs',
   'model-camera.mjs',
   'enclosure-measurements.mjs',
   'enclosure-measurement-storage.mjs',
