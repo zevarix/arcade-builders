@@ -349,6 +349,10 @@ void test('cabinet surfaces, artwork and a snapped controller survive orbit, pit
     await checkAccessibility(page, 'Cabinet surface finishes');
     await context.setOffline(true);
     await page.setViewportSize({ width: 320, height: 810 });
+    assert.ok(
+      await item('pane').evaluate((e) => e.clientHeight >= 190),
+      'Room to pick a face and texture on a phone',
+    );
     await surface('face-front').tap();
     await surface('remove').tap();
     await surface('plain').tap();

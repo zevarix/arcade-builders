@@ -98,7 +98,7 @@
   cursor: pointer;
 }
 @media (max-width: 780px) {
-  #desk.cabinet:not(.closed) #deskbody {
+  #desk.cabinet:not(.closed) #deskbody:has(#cab-inspector) {
     grid-template-rows: 53% minmax(0, 1fr);
   }
 }
