@@ -361,7 +361,8 @@ export function initializeDesktop(
   element('surface').textContent = 'Top panel';
   initializeMenus(dock.show, view.arrows);
   small.addEventListener('change', () => {
-    if (!busy()) redraw();
+    // The model resizes itself. Rebuilding it would reset lid travel and conflict inspection.
+    if (!busy() && $('view').value !== '3d') redraw();
     viewChanged();
   });
   refresh();

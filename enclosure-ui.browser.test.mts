@@ -1227,10 +1227,21 @@ void test('lid travel catches a mid-swing conflict, moves only assigned parts an
     await page.locator('#undo').click();
     await modelView.getByRole('button', { name: 'Open lid' }).waitFor();
     const viewport = required(page.viewportSize());
+    const travel = page.locator('#model-travel');
+    await travel.fill('50');
     await page.setViewportSize({ width: 320, height: 740 });
-    await page.locator('#model-travel').fill('50');
+    await page.waitForFunction(() => {
+      const stage = document.querySelector('#model-stage');
+      return (
+        stage instanceof SVGSVGElement &&
+        stage.clientWidth <= 320 &&
+        stage.viewBox.baseVal.width === stage.clientWidth
+      );
+    });
+    assert.equal(await travel.inputValue(), '50');
+    assert.equal(await travel.getAttribute('aria-valuetext'), '45°');
     assert.ok(await modelView.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
-    assert.ok(required(await page.locator('#model-travel').boundingBox()).width >= 60);
+    assert.ok(required(await travel.boundingBox()).width >= 60);
     await checkViewport();
     await page.setViewportSize(viewport);
     await page.reload();
