@@ -14,7 +14,7 @@ Both planners generate a [printable inspection plan](../handbook/src/content/doc
 
 The [3D studio view](../handbook/src/content/docs/studio/workspace.md#inspect-in-3d) opens by default. Click or tap a control to select it and use 2D to return to the previous drawing. It uses the same orthographic projection and service transforms as the planner. Only an exact controller snapshot match can add the saved assembly. Camera and motion never enter the design history or file formats. See [#222](https://github.com/zevarix/arcade-builders/issues/222).
 
-The [upright editor](../handbook/src/content/docs/cabinet/planning.md) shares the studio. It projects the side profile, both side thicknesses and sloped control ledge from one inch-based document. Cabinet revisions and controller snapshots remain separate from the active panel.
+The [upright editor](../handbook/src/content/docs/cabinet/planning.md) shares the studio. It projects the side profile, both side thicknesses and sloped control ledge from one inch-based document. Mount a fixed deck or a saved dock to combine the source slope with the ledge pitch. Inspect recorded service and removal travel in cabinet coordinates. Cabinet revisions and controller snapshots remain separate from the active panel.
 
 ## Remaining work
 

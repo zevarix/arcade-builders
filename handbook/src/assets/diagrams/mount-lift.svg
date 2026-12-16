@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="740" height="470" viewBox="0 0 740 470" role="img" aria-labelledby="title desc">
+  <title id="title">Two ways to lift a controller off a sloped shelf</title>
+  <desc id="desc">Side view. The ledge drops one inch per eight inches toward the player at right. A vertical lift of eight inches stays over the same floor point. A lift of eight inches perpendicular to the ledge advances 0.99 inches and rises 7.94 inches. Check the plug and rear edge through the entire motion.</desc>
+  <rect width="740" height="470" rx="18" fill="#f1f6fc"/>
+  <g fill="#15314e" font-family="system-ui,sans-serif" font-size="28">
+    <text x="30" y="45" font-weight="700">8 in of travel</text>
+    <text x="710" y="45" text-anchor="end">Side view</text>
+    <g transform="translate(337 310) rotate(7.125016)">
+      <rect x="-218" width="436" height="29" rx="4" fill="#264969"/>
+      <rect x="-159" y="-75" width="318" height="74" rx="5" fill="#ffdfae" stroke="#8e4911" stroke-width="3"/>
+      <path d="M-30 0v-30H0" fill="none" stroke="#006c5f" stroke-width="3"/>
+    </g>
+    <path d="M337 310V78m-10 17 10-18 10 18" fill="none" stroke="#234caa" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M337 310l28.78-230.21m-12.1 15.6 12.1-15.6 7.6 19" fill="none" stroke="#006c5f" stroke-width="5" stroke-linejoin="round"/>
+    <circle cx="337" cy="310" r="7" fill="#15314e"/>
+    <path d="M337 129H274M359 144H427" stroke="#15314e" stroke-width="2" stroke-dasharray="6 4"/>
+    <g fill="#234caa"><text x="32" y="120" font-weight="700">Vertical</text><text x="32" y="157">8 in up</text><text x="32" y="194">0 in forward</text></g>
+    <g fill="#006c5f"><text x="445" y="120" font-weight="700">Ledge normal</text><text x="445" y="157">7.94 in up</text><text x="445" y="194">0.99 in forward</text></g>
+    <path d="M96 280H50v102h640l-14-9m14 9-14 9" stroke="#426388" fill="none" stroke-width="3"/>
+    <text x="30" y="438">Rear</text>
+    <text x="370" y="438" text-anchor="middle">7.125° slope</text>
+    <text x="710" y="438" text-anchor="end">Player</text>
+  </g>
+</svg>

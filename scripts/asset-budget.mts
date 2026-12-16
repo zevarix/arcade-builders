@@ -91,6 +91,17 @@ export async function checkAssetBudget(output: string): Promise<void> {
     (await stat(join(output, 'editor/enclosure-service-report.mjs'))).size +
     (await stat(join(output, 'editor/enclosure-lid-view.mjs'))).size;
   const sharedScene = (await stat(join(output, 'editor', 'assembly-scene.mjs'))).size;
+  // The solid builder is shared by the controller and cabinet. Include it in
+  // the startup total and budget it separately from the service UI.
+  const sharedSolids = (await stat(join(output, 'editor', 'assembly-solids.mjs'))).size;
+  const mount = (
+    await Promise.all(
+      [
+        'mount.css',
+        ...['model', 'fit', 'editor', 'view'].map((s) => 'editor/mount-' + s + '.mjs'),
+      ].map(async (file) => (await stat(join(output, file))).size),
+    )
+  ).reduce((a, b) => a + b, 0);
   const raisedControls = (await stat(join(output, 'editor', 'raised-controls.mjs'))).size;
   const cabinet = (
     await Promise.all(
@@ -112,6 +123,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   const startupModel =
     studioModel +
     sharedScene +
+    sharedSolids +
     picking +
     raisedControls +
     (
@@ -250,6 +262,9 @@ export async function checkAssetBudget(output: string): Promise<void> {
         raisedControlLimit: 10 * 1024,
         pickingBytes: picking,
         pickingLimit: 4 * 1024,
+        mountBytes: mount,
+        mountLimit: 56 * 1024,
+        solidsBytes: sharedSolids,
         cabinetBytes: cabinet,
         cabinetLimit: 56 * 1024,
         studioModelBytes: studioModel,
@@ -345,6 +360,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(startupModel <= 136 * 1024, 'Default 3D view exceeds 136 KiB');
   assert.ok(raisedControls <= 10 * 1024, 'Control illustrations exceed 10 KiB');
   assert.ok(picking <= 4 * 1024, '3D selection exceeds 4 KiB');
+  assert.ok(mount <= 56 * 1024, 'Mount editor exceeds 56 KiB');
+  assert.ok(sharedSolids <= 6 * 1024, 'Shared assembly solids exceed 6 KiB');
   assert.ok(cabinet <= 56 * 1024, 'Lazy cabinet editor exceeds 56 KiB');
   assert.ok(studioModel <= 24 * 1024, 'Studio 3D controls and styles exceed 24 KiB');
   assert.ok(

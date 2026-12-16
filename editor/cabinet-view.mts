@@ -3,6 +3,7 @@ import { modelCamera } from './model-camera.mjs';
 import { inspectShell, spansAt, stationNames } from './cabinet-model.mjs';
 import type { Shell, Station } from './cabinet-model.mjs';
 
+import { mountView, type Preview } from './mount-view.mjs';
 interface Point {
   x: number;
   y: number;
@@ -38,6 +39,8 @@ export function cabinetView(
     selected = 2,
     probe: number | null = null;
   let drag: { index: number; id: number; from: Point; scale: number; station: Station } | undefined;
+  let preview: Preview | null = null,
+    installed: ReturnType<typeof mountView> | undefined;
   let displayScale = 1;
   const controls = new Map<View | '2D', HTMLButtonElement>();
   for (const name of ['Side', 'Front', 'Plan', '2D', '3D'] as const) {
@@ -103,7 +106,10 @@ export function cabinetView(
         z: d * Math.cos(b) + p.z * Math.sin(b),
       };
     }
-    const world = [0, physicalWidth].flatMap((x) => profile.map((p) => project(x, p)));
+    const body = [0, physicalWidth].flatMap((x) => profile.map((p) => project(x, p)));
+    const parts = installed?.box.map((p) => project(p.x, p)) ?? [];
+    const focus = preview?.focus && parts.length;
+    const world = focus ? parts : [...body, ...parts];
     const xs = world.map((p) => p.x),
       ys = world.map((p) => p.y);
     const minX = Math.min(...xs),
@@ -124,8 +130,20 @@ export function cabinetView(
       const r = project(x, p);
       return { x: x0 + scale * (r.x - minX), y: y0 + scale * (r.y - minY) };
     }
-    const endX = w - x0,
-      endY = h - y0;
+    function mounted() {
+      if (preview && installed)
+        f.append(
+          installed.draw(preview, (p) => ({ ...pos(p.x, p), z: project(p.x, p).z * scale }), scale),
+        );
+    }
+    const screen = body.map((r) => ({
+      x: x0 + scale * (r.x - minX),
+      y: y0 + scale * (r.y - minY),
+    }));
+    const startX = Math.min(...screen.map((p) => p.x)),
+      startY = Math.min(...screen.map((p) => p.y)),
+      endX = Math.max(...screen.map((p) => p.x)),
+      endY = Math.max(...screen.map((p) => p.y));
     const left = profile.map((p) => pos(0, p)),
       right = profile.map((p) => pos(physicalWidth, p));
     const p = left[2],
@@ -142,7 +160,8 @@ export function cabinetView(
       const ledge = line(q, p, 'ledge');
       ledge.setAttribute('data-ledge', 'side');
       f.append(ledge);
-      if (!small) {
+      mounted();
+      if (!small && !preview) {
         const cp = { x: (p.x + q.x) / 2, y: Math.min(p.y, q.y) - 30 };
         f.append(
           label(cp, slope(pitch), 'callout'),
@@ -183,6 +202,7 @@ export function cabinetView(
             el('polygon', { points: path([p, u, v, q]), class: 'datum', 'data-ledge': view }),
           );
           f.append(line(p, u, 'ledge'), line(q, v, 'ledge'));
+          mounted();
         }
         const outer = profile.map((s) => pos(side.outer, s));
         if (side.stock === null) {
@@ -218,20 +238,21 @@ export function cabinetView(
         if (three) f.append(line(visible[2] ?? p, visible[3] ?? q, 'ledge'));
       }
     }
-    if (!three) {
+    if (!three && focus) drawing.setAttribute('aria-label', view + ' of mounted controllers');
+    if (!three && !focus) {
       const across = view === 'Side' ? depth : physicalWidth,
         tall = view === 'Plan' ? depth : height;
-      const yy = y0 - (small ? 13 : 28),
-        xx = x0 - (small ? 23 : 46);
+      const yy = startY - (small ? 13 : 28),
+        xx = startX - (small ? 23 : 46);
       f.append(
-        line({ x: x0, y: yy }, { x: endX, y: yy }, 'measure'),
-        line({ x: xx, y: y0 }, { x: xx, y: endY }, 'measure'),
+        line({ x: startX, y: yy }, { x: endX, y: yy }, 'measure'),
+        line({ x: xx, y: startY }, { x: xx, y: endY }, 'measure'),
       );
-      for (const x of [x0, endX]) f.append(line({ x, y: yy - 4 }, { x, y: yy + 4 }, 'measure'));
-      for (const y of [y0, endY]) f.append(line({ x: xx - 4, y }, { x: xx + 4, y }, 'measure'));
-      const high = label({ x: xx, y: h / 2 }, value(tall));
-      high.setAttribute('transform', 'rotate(-90 ' + xx + ' ' + h / 2 + ')');
-      f.append(high, label({ x: w / 2, y: yy }, value(across)));
+      for (const x of [startX, endX]) f.append(line({ x, y: yy - 4 }, { x, y: yy + 4 }, 'measure'));
+      for (const y of [startY, endY]) f.append(line({ x: xx - 4, y }, { x: xx + 4, y }, 'measure'));
+      const high = label({ x: xx, y: (startY + endY) / 2 }, value(tall));
+      high.setAttribute('transform', 'rotate(-90 ' + xx + ' ' + (startY + endY) / 2 + ')');
+      f.append(high, label({ x: (startX + endX) / 2, y: yy }, value(across)));
       drawing.setAttribute(
         'aria-label',
         view +
@@ -281,7 +302,9 @@ export function cabinetView(
       onStation(index);
     }
   };
-  return (next: Shell, index: number, section: number | null) => {
+  return (next: Shell, index: number, section: number | null, state: Preview | null) => {
+    preview = state;
+    if (installed?.fit !== state?.fit) installed = state ? mountView(state.fit) : undefined;
     shell = next;
     selected = index;
     probe = section;

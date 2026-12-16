@@ -1,0 +1,130 @@
+#desk #cab-sections {
+  flex-wrap: wrap;
+}
+#desk #cab-mount :is(select, button, input) {
+  width: 100%;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  margin-block: 4px;
+}
+#desk #cab-mount button {
+  min-height: 36px;
+}
+#cab-mount {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#cab-mount label {
+  margin-top: 7px;
+}
+#cab-mount .cab-fields {
+  gap: 3px 8px;
+}
+#cab-mount .cab-fields label {
+  margin-top: 3px;
+}
+#cab-pane #mount-angles {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+}
+#mount-angles > div {
+  background: var(--card);
+  padding: 10px 11px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 13px;
+}
+#mount-angles > div.current {
+  border-color: var(--tint);
+  background: var(--soft);
+}
+#cab-pane #mount-angles p,
+#cab-pane #mount-width p {
+  margin: 3px 0 0;
+}
+#cab-pane .mount-warning {
+  color: var(--amber);
+}
+#mount-playback {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  align-self: center;
+  width: min(100%, 500px);
+}
+#mount-playback:empty {
+  display: none;
+}
+#desk #mount-playback button {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--ink);
+  padding: 5px 7px;
+  font: inherit;
+  min-height: 32px;
+}
+#desk #mount-playback button[aria-pressed='true'] {
+  background: var(--soft);
+  color: var(--active-ink);
+  border-color: var(--tint);
+}
+#desk #mount-travel {
+  flex: 1;
+  min-width: 36px;
+  padding: 0;
+  accent-color: var(--detail);
+  height: 32px;
+}
+#mount-position {
+  text-align: right;
+  min-width: 41px;
+}
+#cab-viewport [data-solid] {
+  fill: var(--panel);
+  stroke: var(--ink-2);
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+}
+#cab-viewport [data-kind='panel'] {
+  fill: var(--line-2);
+}
+#cab-viewport [data-kind='case'] {
+  fill: color-mix(in srgb, var(--detail) 26%, var(--card));
+}
+#cab-viewport [data-kind='case'] [data-face='0'] {
+  fill: var(--soft);
+}
+#cab-viewport [data-kind='layer'],
+#cab-viewport [data-kind='footprint'] {
+  fill: none;
+  stroke: var(--ink-2);
+  opacity: 0.5;
+}
+#cab-viewport [data-kind='occupied'] {
+  fill: var(--detail);
+}
+#cab-viewport [data-kind='required-empty'] {
+  fill: none;
+  stroke: var(--amber);
+  stroke-dasharray: 3 3;
+}
+#cab-viewport [data-kind='obstacle'] {
+  fill: var(--red);
+  stroke: var(--ink);
+  opacity: 0.75;
+}
+#cab-viewport [data-selected='true'] [data-kind='panel'] {
+  stroke: var(--detail);
+  stroke-width: 1.35;
+}
+#cab-viewport [data-raised] text {
+  font-size: inherit;
+  stroke: none;
+  fill: inherit;
+}

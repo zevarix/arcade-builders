@@ -889,6 +889,10 @@ void test('combined Pages build has working handbook navigation, local assets an
             'A 12 inch horizontal run drops 1.5 inches toward the player, giving a pitched mount of 7.13 degrees',
             'controller-pitch',
           ],
+          [
+            'On a ledge that falls toward the player a normal lift moves forward while a vertical lift stays above the same floor point',
+            'mount-lift',
+          ],
         ],
       ],
       [

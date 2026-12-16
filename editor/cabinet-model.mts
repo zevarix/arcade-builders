@@ -1,3 +1,4 @@
+import { validateMount, type Mount } from './mount-model.mjs';
 import type { Design } from '../model.mjs';
 import {
   canonicalJson,
@@ -27,7 +28,8 @@ export type Field = keyof typeof fields;
 export type Shell = Record<Field, number | null>;
 export interface Cabinet {
   kind: 'arcade-builders-cabinet';
-  schemaVersion: 1;
+  schemaVersion: 1 | 2;
+  mount?: Mount;
   units: 'in';
   id: string;
   label: string;
@@ -217,14 +219,24 @@ function record(value: unknown, keys: string[]): Record<string, unknown> {
 }
 export async function validateCabinet(raw: unknown): Promise<Cabinet> {
   const copy: unknown = JSON.parse(canonicalJson(raw, MAX_FILE - 1));
-  const row = record(copy, ['kind', 'schemaVersion', 'units', 'id', 'label', 'shell', 'source']);
+  const mounted = !!copy && typeof copy === 'object' && Object.hasOwn(copy, 'mount');
+  const row = record(copy, [
+    'kind',
+    'schemaVersion',
+    'units',
+    'id',
+    'label',
+    'shell',
+    'source',
+    ...(mounted ? ['mount'] : []),
+  ]);
   const { id, label } = row;
   if (
     row['kind'] !== 'arcade-builders-cabinet' ||
-    row['schemaVersion'] !== 1 ||
+    row['schemaVersion'] !== (mounted ? 2 : 1) ||
     row['units'] !== 'in'
   )
-    throw Error('Choose a cabinet JSON file (version 1).');
+    throw Error('Choose a cabinet JSON file (version 1 or 2).');
   if (
     typeof id !== 'string' ||
     !/^[a-zA-Z0-9_-]{1,80}$/.test(id) ||
@@ -250,7 +262,8 @@ export async function validateCabinet(raw: unknown): Promise<Cabinet> {
     throw Error('Controller revision mismatch.');
   return freeze({
     kind: 'arcade-builders-cabinet',
-    schemaVersion: 1,
+    schemaVersion: mounted ? 2 : 1,
+    ...(mounted ? { mount: await validateMount(row['mount']) } : {}),
     units: 'in',
     id,
     label,

@@ -360,3 +360,103 @@ void test('inspection plans export the reviewed assembly, recover a prior dock a
     await context.close();
   }
 });
+
+void test('mounted dock keeps its revision, separates the two lift axes and moves just one stick', async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.setDefaultTimeout(6500);
+  try {
+    await page.goto(origin);
+    await savedStick(page);
+    await openDock(page);
+    await plan(page);
+    const f = dock(page);
+    await f('close').click();
+    const cab = (id: string) => page.locator('#cab-' + id),
+      m = (id: string) => page.locator('#mount-' + id);
+    await page.locator('#studio-subject').selectOption('cabinet');
+    await cab('example').click();
+    await cab('tab-cab-mount').click();
+    await m('bind-dock').click();
+    await cab('confirm').click();
+    await m('status').filter({ hasText: 'Matches saved' }).waitFor();
+    assert.match(await m('angles').innerText(), /7\.125/);
+    assert.match(await m('review').innerText(), /Joystick/);
+    const body = (i: number) =>
+      page
+        .locator('#cab-stage [data-installed="' + i + '"] [data-kind="case"] [data-face="0"]')
+        .getAttribute('points');
+    assert.equal(await page.locator('#cab-stage [data-raised]').count(), 18);
+    assert.equal(
+      (await page
+        .locator('#cab-stage [data-panel-decals],#cab-stage [data-panel-artwork]')
+        .count()) >= 2,
+      true,
+    );
+    const initial = await body(0),
+      other = await body(1);
+    await m('remove').click();
+    assert.notEqual(await body(0), initial);
+    assert.equal(await body(1), other);
+    await m('travel').press('Home');
+    assert.equal(await body(0), initial);
+    await m('lift').selectOption('vertical');
+    await m('distance').fill('8');
+    await m('distance').press('Tab');
+    await m('remove').click();
+    const up = await body(0);
+    await m('lift').selectOption('normal');
+    const parked = await body(1);
+    await m('remove').click();
+    assert.notEqual(await body(0), up);
+    assert.equal(await body(1), parked);
+    await m('seated').click();
+    await m('rightRail').fill('0.5');
+    await m('rightRail').press('Tab');
+    assert.match(await m('width').innerText(), /short/);
+    await m('station').selectOption('1');
+    const seated = await body(0);
+    await m('remove').click();
+    assert.equal(await body(0), seated);
+    assert.notEqual(await body(1), parked);
+    await m('seated').click();
+    await checkAccessibility(page, 'Mounted receiver');
+    await cab('save').click();
+    await cab('message').filter({ hasText: 'Saved cabinet' }).waitFor();
+    await m('plan-dock').click();
+    await f('name').fill('Adjusted dock');
+    await f('preview').click();
+    await status(page, 'Dock preview updated');
+    await f('save').click();
+    await status(page, 'Saved dock');
+    await f('close').click();
+    await m('status').filter({ hasText: 'Saved source changed' }).waitFor();
+    assert.equal(await m('rightRail').inputValue(), '0.5');
+    await m('bind-dock').click();
+    await cab('confirm').click();
+    await m('status').filter({ hasText: 'Matches saved' }).waitFor();
+    assert.equal(await m('rightRail').inputValue(), '0');
+    await cab('undo').click();
+    await m('status').filter({ hasText: 'Saved source changed' }).waitFor();
+    assert.equal(await m('rightRail').inputValue(), '0.5');
+    await page.reload();
+    await page.locator('#studio-subject').selectOption('cabinet');
+    await cab('tab-cab-mount').click();
+    await m('status').filter({ hasText: 'Saved source changed' }).waitFor();
+    await page.context().setOffline(true);
+    await m('focus').click();
+    await m('remove').click();
+    for (const width of [781, 390, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      for (const id of ['scene', 'pane', 'inspector'])
+        assert.ok(await cab(id).evaluate((el) => el.scrollWidth <= el.clientWidth + 1), id);
+    }
+    await checkAccessibility(page, 'Mounted cabinet at 320');
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});

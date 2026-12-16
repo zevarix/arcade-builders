@@ -1654,3 +1654,124 @@ void test('raised controls project above the panel in profile and stay out of th
     await context.close();
   }
 });
+
+void test('the right view labels the actual sloping case top above its level base', async () => {
+  const context = await browser.newContext({ viewport: { width: 1260, height: 870 } });
+  const page = await context.newPage();
+  page.setDefaultTimeout(8500);
+  try {
+    await page.goto(origin);
+    await open(page);
+    await dimensions(page);
+    const f = (id: string) => field(page, id);
+    await f('rearTop').fill('3.219');
+    await f('frontTop').fill('1.469');
+    await f('zFront').fill('2.26158');
+    await servicePreview(page, 'Measurement preview updated');
+    await f('save').click();
+    await readyStatus(page, 'Saved enclosure on this device');
+    await f('close').click();
+    await page
+      .locator('#model-details')
+      .filter({ hasText: /Matching enclosure/ })
+      .waitFor();
+    await page.locator('#model-face').selectOption('right');
+    const base = await projectedFace(page, '@case', 'bottom'),
+      top = await projectedFace(page, '@case');
+    const px = (required(base[0]) - required(base[4])) / 14;
+    assert.ok(px > 0);
+    near(required(base[1]), required(base[5]));
+    near(required(base[1]) - required(top[1]), px * 3.219);
+    near(required(base[5]) - required(top[5]), px * 1.469);
+  } finally {
+    await context.close();
+  }
+});
+void test('a fixed deck keeps the cabinet stationary through a mid-swing obstruction', async () => {
+  const context = await browser.newContext({ viewport: { width: 1300, height: 900 } });
+  const page = await context.newPage();
+  page.setDefaultTimeout(7200);
+  const cab = (id: string) => page.locator('#cab-' + id),
+    m = (id: string) => page.locator('#mount-' + id);
+  const f = (id: string) => field(page, id);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  try {
+    await page.goto(origin);
+    await page.locator('#studio-subject').selectOption('cabinet');
+    await cab('example').click();
+    await cab('tab-cab-mount').click();
+    await m('plan-deck').click();
+    await f('mounting-mode').selectOption('cabinet-mounted');
+    await f('access').selectOption('hinged-top');
+    await dimensions(page);
+    await servicePreview(page, 'Measurement preview updated');
+    await f('add-above').click();
+    await f('layer-role-1').selectOption('clear-cover');
+    await f('layer-thickness-1').fill('0.0625');
+    await servicePreview(page, 'Layer preview updated');
+    await f('service-motion').selectOption('continuous');
+    for (const [k, v] of Object.entries({
+      pivotY: 1,
+      pivotZ: 3.75,
+      openDegrees: 90,
+      stopDegrees: 90,
+    }))
+      await f('service-' + k).fill(String(v));
+    await servicePreview(page);
+    await f('save').click();
+    await readyStatus(page, 'Saved enclosure on this device');
+    await f('close').click();
+    await m('bind-deck').click();
+    await cab('confirm').click();
+    await m('angles').filter({ hasText: 'Finished' }).waitFor();
+    await m('target').fill('7.125');
+    await m('target').press('Tab');
+    await m('solve').click();
+    await m('label').fill('Bracket');
+    for (const [k, v] of Object.entries({
+      x: 16,
+      y: 25.86,
+      z: 48,
+      width: 0.2,
+      depth: 0.2,
+      height: 0.2,
+    }))
+      await m('block-' + k).fill(String(v));
+    await m('add').click();
+    const points = (kind: string) =>
+      page
+        .locator('#cab-stage [data-kind="' + kind + '"] [data-face="0"]')
+        .first()
+        .getAttribute('points');
+    const panel = await points('panel'),
+      body = await points('case'),
+      block = await points('obstacle');
+    const hit = m('review')
+      .locator('button')
+      .filter({ hasText: /lid .*Reference slab.*Bracket/ });
+    await hit.click();
+    const at = Number(await m('travel').inputValue());
+    assert.ok(at > 20 && at < 90);
+    assert.notEqual(await points('panel'), panel);
+    assert.equal(await points('case'), body);
+    assert.equal(await points('obstacle'), block);
+    await m('lid').click();
+    assert.equal(await m('position').innerText(), '90°');
+    await m('travel').fill('50');
+    assert.equal(await m('position').innerText(), '45°');
+    await m('seated').click();
+    assert.equal(await points('panel'), panel);
+    await m('support').selectOption('measured');
+    await cab('tab-cab-shape').click();
+    await cab('pitch').fill('3');
+    await cab('pitch').press('Tab');
+    await cab('tab-cab-mount').click();
+    assert.equal(await m('support').inputValue(), 'unknown');
+    await cab('undo').click();
+    assert.equal(await m('support').inputValue(), 'measured');
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
