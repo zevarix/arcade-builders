@@ -1,3 +1,4 @@
+import { controlPicking, raisedOption, type Selection } from './control-picking.mjs';
 import type { Design } from '../model.mjs';
 import { $, el, loadStyles, shown, units } from './dom.mjs';
 import { element } from './desktop-dom.mjs';
@@ -142,7 +143,7 @@ function findings(a: Assembly | null, model: ReturnType<typeof scene>) {
 }
 
 export type StudioModel = ReturnType<typeof createStudioModel>;
-export function createStudioModel() {
+export function createStudioModel(selection: Selection) {
   const root = document.createElement('section');
   root.id = 'studio-model';
   root.setAttribute('aria-label', '3D inspection');
@@ -152,25 +153,22 @@ export function createStudioModel() {
   source.id = 'model-source';
   const cameraBar = document.createElement('div');
   cameraBar.className = 'model-camera';
-  const raised = document.createElement('input');
-  raised.id = 'model-raised';
-  raised.type = 'checkbox';
-  raised.checked = true;
-  const option = document.createElement('label');
-  option.className = 'model-option';
-  option.append(raised, 'Raised controls');
-  bar.append(source, option, cameraBar);
+  bar.append(source);
+  const raised = raisedOption(bar);
+  bar.append(cameraBar);
   const svg = el('svg', {
     id: 'model-stage',
     role: 'img',
     tabindex: 0,
     'aria-describedby': 'model-help',
   });
+  const sync = controlPicking(svg, selection);
   const notes = document.createElement('div');
   notes.className = 'model-notes';
   const hint = document.createElement('span');
   hint.id = 'model-help';
-  hint.textContent = 'Drag to rotate · Wheel or pinch to zoom · Arrow keys to turn';
+  hint.textContent =
+    'Tap a control to select · Drag to rotate · Wheel or pinch to zoom · Arrow keys to turn';
   const inspect = document.createElement('button');
   inspect.type = 'button';
   inspect.textContent = 'Plan enclosure';
@@ -244,6 +242,7 @@ export function createStudioModel() {
       height,
       zoom: camera.zoom,
     });
+    sync();
   }
   raised.onchange = draw;
   const camera = modelCamera(svg, cameraBar, draw);
@@ -314,6 +313,7 @@ export function createStudioModel() {
     draw();
   }
   return {
+    sync,
     async render(design: Design) {
       const id = ++generation;
       show(design, null, 'Checking saved enclosure…');

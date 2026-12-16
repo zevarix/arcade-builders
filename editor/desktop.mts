@@ -203,18 +203,26 @@ export function initializeDesktop(
   }
   const pressed = (id: string, on: boolean) =>
     button('d-' + id).setAttribute('aria-pressed', String(on));
+  let planar = 'layout';
   function viewChanged() {
+    if ($('view').value !== '3d') planar = $('view').value;
     const temp = state().temporary !== null;
     if (!temp) multi = false;
     const tool = measure.active ? 'measure' : view.panMode ? 'pan' : temp ? 'multi' : 'select';
     document.body.dataset['tool'] = tool;
-    for (const id of ['select', 'multi', 'measure', 'pan'])
-      pressed(id, $('view').value !== '3d' && id === tool);
+    for (const id of ['select', 'multi', 'measure', 'pan']) pressed(id, id === tool);
     pressed('grid', $('grid').checked);
     pressed('guides', view.guidesVisible);
     button('d-pan').disabled = view.panButton.disabled;
     for (const b of element('views').children)
-      b.setAttribute('aria-pressed', String(b.getAttribute('data-view') === $('view').value));
+      b.setAttribute(
+        'aria-pressed',
+        String(
+          b.getAttribute('data-view') === '2d'
+            ? $('view').value !== '3d'
+            : b.getAttribute('data-view') === $('view').value,
+        ),
+      );
     element('toolnote').textContent = $('view').selectedOptions[0]?.textContent ?? '';
     element('magnify').textContent = view.level.textContent;
     updateHint();
@@ -247,7 +255,7 @@ export function initializeDesktop(
   }
   function activate(tool: string) {
     if (busy()) return;
-    if ($('view').value === '3d')
+    if ((tool === 'measure' || tool === 'pan') && $('view').value === '3d')
       element('views').querySelector<HTMLButtonElement>('[data-view="layout"]')?.click();
     const wasPan = view.panMode,
       wasMulti = !!state().temporary,
@@ -301,7 +309,13 @@ export function initializeDesktop(
   for (const b of element('views').querySelectorAll('button')) {
     b.onclick = () => {
       if (busy()) return;
-      $('view').value = b.dataset['view'] ?? 'layout';
+      const target = b.dataset['view'] === '2d' ? planar : (b.dataset['view'] ?? 'layout');
+      if (target === $('view').value) return;
+      if (target === '3d') {
+        measure.set(false);
+        if (view.panMode) view.panButton.click();
+      }
+      $('view').value = target;
       $('view').dispatchEvent(new Event('change', { bubbles: true }));
       viewChanged();
     };
@@ -325,6 +339,7 @@ export function initializeDesktop(
     'keydown',
     (e) => {
       if (
+        element('desk').classList.contains('cabinet') ||
         document.querySelector('dialog[open]') ||
         e.defaultPrevented ||
         e.repeat ||
@@ -359,7 +374,45 @@ export function initializeDesktop(
     true,
   );
   element('surface').textContent = 'Top panel';
-  initializeMenus(dock.show, view.arrows);
+  const subject = document.createElement('select');
+  subject.id = 'studio-subject';
+  subject.setAttribute('aria-label', 'Workspace subject');
+  subject.add(new Option('Controller', 'controller'));
+  subject.add(new Option('Cabinet', 'cabinet'));
+  element('quick').prepend(subject);
+  let cabinet:
+    Awaited<ReturnType<typeof import('./cabinet-studio.mjs').installCabinet>> | undefined;
+  async function enter(fresh: boolean) {
+    if (busy() || subject.disabled) {
+      subject.value = cabinet?.active ? 'cabinet' : 'controller';
+      return;
+    }
+    subject.disabled = true;
+    try {
+      cabinet ??= await (
+        await import('./cabinet-studio.mjs')
+      ).installCabinet(() => state().design, subject);
+      await cabinet.open(fresh);
+    } catch {
+      $('status').classList.add('problem');
+      $('status').textContent = 'Could not open the cabinet editor. Your controller is unchanged.';
+    } finally {
+      subject.disabled = false;
+      subject.value = cabinet?.active ? 'cabinet' : 'controller';
+    }
+  }
+  subject.onchange = () => {
+    if (subject.value === 'controller') cabinet?.leave();
+    else void enter(false);
+  };
+  initializeMenus(
+    dock.show,
+    view.arrows,
+    () => {
+      void enter(true);
+    },
+    () => (cabinet?.active ? cabinet.menus : undefined),
+  );
   small.addEventListener('change', () => {
     // The model resizes itself. Rebuilding it would reset lid travel and conflict inspection.
     if (!busy() && $('view').value !== '3d') redraw();

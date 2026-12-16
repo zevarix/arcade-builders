@@ -92,10 +92,43 @@ export async function checkAssetBudget(output: string): Promise<void> {
     (await stat(join(output, 'editor/enclosure-lid-view.mjs'))).size;
   const sharedScene = (await stat(join(output, 'editor', 'assembly-scene.mjs'))).size;
   const raisedControls = (await stat(join(output, 'editor', 'raised-controls.mjs'))).size;
+  const cabinet = (
+    await Promise.all(
+      [
+        'cabinet.css',
+        'editor/cabinet-model.mjs',
+        'editor/cabinet-view.mjs',
+        'editor/cabinet-studio.mjs',
+      ].map(async (file) => (await stat(join(output, file))).size),
+    )
+  ).reduce((total, n) => total + n, 0);
+  const picking = (await stat(join(output, 'editor/control-picking.mjs'))).size;
   const studioModel =
     (await stat(join(output, 'editor', 'studio-model.mjs'))).size +
     (await stat(join(output, 'editor', 'model-camera.mjs'))).size +
     (await stat(join(output, 'studio-model.css'))).size;
+  // The default 3D view also loads the shared assembly calculations. Count
+  // them once here, independently of the limits on the optional planners.
+  const startupModel =
+    studioModel +
+    sharedScene +
+    picking +
+    raisedControls +
+    (
+      await Promise.all(
+        [
+          'enclosure-measurement-storage',
+          'enclosure-storage',
+          'enclosure-measurements',
+          'enclosure-model',
+          'enclosure-installed',
+          'enclosure-geometry',
+          'enclosure-input',
+          'enclosure-layers',
+          'enclosure-service',
+        ].map(async (name) => (await stat(join(output, 'editor', name + '.mjs'))).size),
+      )
+    ).reduce((total, n) => total + n, 0);
   const installationEditor =
     (await stat(join(output, 'editor/enclosure-installation-editor.mjs'))).size +
     (await stat(join(output, 'editor/enclosure-installation-report.mjs'))).size;
@@ -169,7 +202,9 @@ export async function checkAssetBudget(output: string): Promise<void> {
   console.log(
     JSON.stringify({
       assetBudget: {
-        initialEditorBytes: initial + desktop + viewport,
+        initialEditorBytes: initial + desktop + viewport + startupModel,
+        startupModelBytes: startupModel,
+        startupModelLimit: 136 * 1024,
         coreEditorBytes: initial,
         coreEditorLimit: 600 * 1024,
         palettePickerBytes: picker,
@@ -213,6 +248,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
         sharedSceneBytes: sharedScene,
         raisedControlBytes: raisedControls,
         raisedControlLimit: 10 * 1024,
+        pickingBytes: picking,
+        pickingLimit: 4 * 1024,
+        cabinetBytes: cabinet,
+        cabinetLimit: 56 * 1024,
         studioModelBytes: studioModel,
         studioModelLimit: 24 * 1024,
         serviceEditorBytes: serviceEditor + sharedScene,
@@ -303,8 +342,11 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(libraryWorkflow <= 32 * 1024, 'Lazy local project library exceeds 32 KiB');
   assert.ok(planBytes <= 30 * 1024, 'Lazy assembly plan and preview exceed 30 KiB');
   assert.ok(dockEditor <= 64 * 1024, 'Lazy dock editor and clearance report exceed 64 KiB');
-  assert.ok(raisedControls <= 10 * 1024, 'Lazy control illustrations exceed 10 KiB');
-  assert.ok(studioModel <= 24 * 1024, 'Lazy studio 3D controls and styles exceed 24 KiB');
+  assert.ok(startupModel <= 136 * 1024, 'Default 3D view exceeds 136 KiB');
+  assert.ok(raisedControls <= 10 * 1024, 'Control illustrations exceed 10 KiB');
+  assert.ok(picking <= 4 * 1024, '3D selection exceeds 4 KiB');
+  assert.ok(cabinet <= 56 * 1024, 'Lazy cabinet editor exceeds 56 KiB');
+  assert.ok(studioModel <= 24 * 1024, 'Studio 3D controls and styles exceed 24 KiB');
   assert.ok(
     serviceEditor + sharedScene <= 37 * 1024,
     'Lazy lid editor, motion report and 3D view exceed 37 KiB',

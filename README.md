@@ -42,7 +42,7 @@ Follow the [first project walkthrough](https://arcade.builders/docs/start/first-
 | Feature | What it gives you |
 | --- | --- |
 | Measured workspace | Panel-edge rulers, center guides, two-point measurement, grid, snapping, zoom, pan and keyboard nudging. |
-| 3D inspection | Choose **3D** to rotate the current panel, inspect the underside and [open the lid on a matching enclosure](handbook/src/content/docs/studio/workspace.md#inspect-in-3d). |
+| 3D workspace | The editor opens in **3D**. Pick a control to edit it, drag to rotate, use **2D** to move controls on the drawing, or [open the lid on a matching enclosure](handbook/src/content/docs/studio/workspace.md#inspect-in-3d). |
 | Enclosure planner | **File → Plan enclosure** previews a measured case or fixed deck around a controller snapshot. The assembly has a separate save and export. |
 | Dock planner | **File → Plan dock** compares measured cases, shelf gaps, straight removal paths and service access with the other sticks seated. [Check a two-stick layout](handbook/src/content/docs/cabinet/modular-controls.md). |
 | Groups and arcade layouts | Temporary multi-selection, named groups, measured presets including Noir-style, console and leverless starters, rotation, mirroring, alignment and distribution. |
@@ -127,7 +127,7 @@ The searchable Astro Starlight handbook connects the software to the workshop. L
 | [Hardware selection](handbook/src/content/docs/build/hardware.md) | Understand real joystick and button dimensions. |
 | [Manufacturer hardware profiles](handbook/src/content/docs/reference/hardware-profiles.md) | Thirty-one button/lever records plus two Ultimarc control-deck research records; physical fit remains untested. |
 | [Panel and mounting](handbook/src/content/docs/build/panel-and-mounting.md) | Check fit and mounting requirements. |
-| [Cabinet planning](handbook/src/content/docs/cabinet/planning.md) | Prepare for a future complete cabinet. |
+| [Cabinet planning](handbook/src/content/docs/cabinet/planning.md) | Shape an upright with measured sides and a pitched control ledge. |
 | [CNC and laser preparation](handbook/src/content/docs/build/cnc-and-laser-preparation.md) | Prepare a measured fabrication handoff, not a machine program. |
 | [Design format for agents](handbook/src/content/docs/reference/design-format.md) | Exchange supported editable JSON versions 1–11. |
 
@@ -195,7 +195,7 @@ CI checks Chromium, Firefox and WebKit, accessibility, model/export coverage and
 | Enclosures and docking | Inspect seated, removal and lid clearance in printable plans. Physical prototype checks remain. |
 | Cabinet studio | Plan fixed control decks and optional docks alongside cabinet sides, display, marquee, ventilation and cut planning. |
 
-The handbook covers full cabinet design. The studio currently models panels, enclosures and docks. Track accepted work through [issues](https://github.com/zevarix/arcade-builders/issues) and [milestones](https://github.com/zevarix/arcade-builders/milestones).
+The handbook covers full cabinet design. The studio currently models panels, enclosures, docks and upright shells. Track accepted work through [issues](https://github.com/zevarix/arcade-builders/issues) and [milestones](https://github.com/zevarix/arcade-builders/milestones).
 
 ## Community
 

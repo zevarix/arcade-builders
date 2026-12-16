@@ -1,10 +1,10 @@
 # Upright cabinet in the studio
 
-Proposal for [#227](https://github.com/zevarix/arcade-builders/issues/227) · Owner review pending
+Approved in [#227](https://github.com/zevarix/arcade-builders/issues/227) with the pitched controller mount
 
 Start with an upright around the controls and display the builder actually intends to use. The first useful result is a side profile with a pitched control mount, a measured opening and a rotatable shell. The next question is whether the deck can open or either stick can come out. Those answers must survive changing the display, switching units and reopening a saved design.
 
-This proposal extends the [assembly design](ENCLOSURE-DOCKING-DESIGN.md) and [3D workspace](../handbook/src/content/docs/studio/workspace.md#inspect-in-3d). Cabinet editing remains future work. Approval establishes the direction and order below. Each change still requires its own review. No stock size, hardware choice or physical construction is prescribed here.
+This design extends the [assembly design](ENCLOSURE-DOCKING-DESIGN.md) and [3D workspace](../handbook/src/content/docs/studio/workspace.md#inspect-in-3d). The [current shell editor](../handbook/src/content/docs/cabinet/planning.md) covers the outline, stock, ledge angle, panel snapshot and local revisions. The remaining phases below cover placement and qualification. Each change still requires its own review. No stock size, hardware choice or physical construction is prescribed here.
 
 ## One studio
 
@@ -100,4 +100,4 @@ Use the [cabinet planning](../handbook/src/content/docs/cabinet/planning.md) and
 4. [#232](https://github.com/zevarix/arcade-builders/issues/232) — Review ventilation, support, stability and transport constraints.
 5. [#233](https://github.com/zevarix/arcade-builders/issues/233) — Qualify inspectable upright plans, recovery and handoff.
 
-Review the upright scope, one-workspace interaction, two deck choices, measurement boundaries and sequence together. Each ticket depends on its predecessor, beginning with approval of #227. Reconcile the accepted revision, current main and owned surfaces before implementation. Exercise each phase with keyboard, touch, narrow layouts and Chromium, Firefox and WebKit. Verify portable recovery and both handbook paths before integration.
+Each ticket depends on its predecessor. Reconcile the accepted revision, current main and owned surfaces before implementation. Exercise each phase with keyboard, touch, narrow layouts and Chromium, Firefox and WebKit. Verify portable recovery and both handbook paths before integration.

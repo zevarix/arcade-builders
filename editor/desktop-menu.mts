@@ -3,7 +3,7 @@ import { button, element } from './desktop-dom.mjs';
 import type { Panel } from './desktop-inspector.mjs';
 import { shortcut } from './keycaps.mjs';
 
-interface Command {
+export interface Command {
   label: string;
   run: () => void;
   enabled?: () => boolean;
@@ -27,7 +27,12 @@ const external = (url: string) => () => {
   window.open(url, '_blank', 'noopener,noreferrer');
 };
 
-export function initializeMenus(show: (panel: Panel) => void, panButtons: HTMLButtonElement[]) {
+export function initializeMenus(
+  show: (panel: Panel) => void,
+  panButtons: HTMLButtonElement[],
+  cabinet: () => void,
+  activeMenus: () => Record<string, Command[]> | undefined,
+) {
   const flyout = element('flyout');
   const zoom = (label: string, id: string, modelId: string): Command => {
     const target = () => document.getElementById('model-' + modelId) ?? button(id);
@@ -40,6 +45,7 @@ export function initializeMenus(show: (panel: Panel) => void, panButtons: HTMLBu
       command('Save JSON', $('save'), shortcut('save')),
       command('Share design…', $('share-design')),
       null,
+      { label: 'New cabinet…', run: cabinet },
       command('Plan enclosure…', $('plan-enclosure')),
       command('Plan dock…', $('plan-dock')),
       { label: 'Browse examples', run: external('./examples/index.html') },
@@ -135,7 +141,7 @@ export function initializeMenus(show: (panel: Panel) => void, panButtons: HTMLBu
       active = anchor;
       anchor.setAttribute('aria-expanded', 'true');
       flyout.replaceChildren();
-      for (const item of commands) {
+      for (const item of activeMenus()?.[label] ?? commands) {
         if (!item) {
           flyout.append(document.createElement('hr'));
           continue;
@@ -174,8 +180,9 @@ export function initializeMenus(show: (panel: Panel) => void, panButtons: HTMLBu
     if (!active) return;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault();
-      anchors
-        .at((anchors.indexOf(active) + (e.key === 'ArrowLeft' ? -1 : 1)) % anchors.length)
+      const available = anchors.filter((b) => b.getClientRects().length > 0);
+      available
+        .at((available.indexOf(active) + (e.key === 'ArrowLeft' ? -1 : 1)) % available.length)
         ?.click();
     } else if (e.key === 'Escape' || e.key === 'Tab') {
       if (e.key === 'Escape') e.preventDefault();

@@ -61,6 +61,7 @@ async function open(viewport = { width: 1440, height: 1000 }) {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(url);
+  await view(page, '2d');
   await page.locator('.component').first().waitFor();
   return { page, errors };
 }
@@ -80,6 +81,7 @@ async function openLegacyLayout(page: Page): Promise<void> {
     defaultDesign(),
   );
   await page.reload();
+  await view(page, '2d');
 }
 // These tests edit either the new starter or a legacy layout. Migration tests
 // also inspect the specific versioned slots before and after each operation.
@@ -345,6 +347,7 @@ void test('canvas remove targets the selected component and is undoable and auto
     await page.locator('#redo').click();
     assert.equal(await page.locator('[data-id="b3"]').count(), 0);
     await page.reload();
+    await view(page, '2d');
     await page.locator('.component').first().waitFor();
     assert.equal(await page.locator('[data-id="b3"]').count(), 0);
     await chooseControl(page, 'stick');
@@ -374,6 +377,7 @@ void test('canvas remove has a touch-sized target and supports removing the last
   try {
     const page = await ctx.newPage();
     await page.goto(url);
+    await view(page, '2d');
     await page.locator('.component').first().waitFor();
     const remove = page.locator('#canvas-remove');
     assert.equal(await remove.count(), 1);
@@ -489,6 +493,7 @@ void test('named groups move together, preserve membership through saves, and un
     const json = parseDesign(await readFile(await (await downloadReady).path(), 'utf8'));
     assert.deepEqual(json, nudged);
     await page.reload();
+    await view(page, '2d');
     await tab(page, 'groups');
     await page.locator('#group-name').waitFor();
     assert.equal(await page.locator('#group-name').inputValue(), 'Action buttons');
@@ -2993,6 +2998,7 @@ void test('keyboard focus handoff reaches selected canvas and inspector without 
   };
   try {
     await page.goto(url);
+    await view(page, '2d');
     await page.locator('.component').first().waitFor();
     await reach('#tab-selected');
     await key('Home');
@@ -4387,6 +4393,7 @@ void test('blank workspace retains measured panel, image bytes for undo, and usa
   const page = await context.newPage();
   try {
     await page.goto(url);
+    await view(page, '2d');
     await page.locator('.component').first().waitFor();
     await change(page, 'width', 22);
     await page.locator('#design-title').fill('Image workspace');
@@ -4440,6 +4447,7 @@ void test('blank workspace retains measured panel, image bytes for undo, and usa
     await page.locator('#redo').tap();
     assert.deepEqual(await stored(page), blank);
     await page.reload();
+    await view(page, '2d');
     await page.locator('#empty-workspace').waitFor();
     assert.deepEqual(await stored(page), blank);
     assert.equal(await page.locator('.component').count(), 0);
@@ -4815,6 +4823,7 @@ void test('keyboard shortcuts preserve native editors, modal drafts and repeat o
   const page = await context.newPage();
   try {
     await page.goto(url);
+    await view(page, '2d');
     await page.locator('.component').first().waitFor();
     await change(page, 'width', 20);
     const before = await stored(page);
@@ -5144,6 +5153,7 @@ void test('multi-select mode supports touch, preserves temporary picks on cancel
   const page = await context.newPage();
   try {
     await page.goto(url);
+    await view(page, '2d');
     await page.locator('.component').first().waitFor();
     await change(page, 'width', 20);
     const before = await stored(page);
@@ -5353,6 +5363,7 @@ void test('viewport navigation remains accessible with touch controls on narrow 
   const page = await context.newPage();
   try {
     await page.goto(url);
+    await view(page, '2d');
     await page.locator('.component').first().waitFor();
     await change(page, 'width', 35);
     const before = await stored(page);
@@ -6050,6 +6061,7 @@ async function desktopPage(width = 1440) {
   page.setDefaultTimeout(5000);
   await page.goto(url);
   await page.locator('#desk').waitFor();
+  await view(page, '2d');
   return page;
 }
 void test('desktop picker shows each signature palette, supports typing and leaves the design alone', async () => {
@@ -6523,6 +6535,8 @@ void test('desktop workspace keeps drafts across reloads and temporary picks out
     const draft = await stored(page);
     await page.reload();
     await page.locator('#desk').waitFor();
+    await page.locator('#model-stage').waitFor();
+    await view(page, '2d');
     assert.deepEqual(await stored(page), draft);
     const rings = page.locator('#layout .component[data-selected="true"] .selection');
     const checkRings = async (count: number) => {

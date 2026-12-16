@@ -1,0 +1,290 @@
+import { el, shown, units } from './dom.mjs';
+import { modelCamera } from './model-camera.mjs';
+import { inspectShell, spansAt, stationNames } from './cabinet-model.mjs';
+import type { Shell, Station } from './cabinet-model.mjs';
+
+interface Point {
+  x: number;
+  y: number;
+}
+type View = 'Side' | 'Front' | 'Plan' | '3D';
+const path = (ps: Point[]) => ps.map((p) => p.x + ',' + p.y).join(' ');
+const value = (n: number) => shown(n) + ' ' + units();
+const slope = (n: number) => Number(n.toFixed(2)) + '°';
+function line(a: Point, b: Point, cls: string) {
+  return el('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: cls });
+}
+function label(p: Point, text: string, cls = 'dimension') {
+  return el(
+    'text',
+    { ...p, class: cls, 'text-anchor': 'middle', 'dominant-baseline': 'central' },
+    text,
+  );
+}
+
+export function cabinetView(
+  container: HTMLElement,
+  bar: HTMLElement,
+  cameraBar: HTMLElement,
+  onStation: (i: number) => void,
+  onMove: (i: number, p: Station, commit: boolean) => void,
+) {
+  const drawing = el('svg', { role: 'img', id: 'cab-drawing' });
+  const orbit = el('svg', { role: 'img', id: 'cab-stage', tabindex: 0 });
+  container.append(drawing, orbit);
+  let view: View = '3D',
+    planar: Exclude<View, '3D'> = 'Side',
+    shell: Shell | undefined,
+    selected = 2,
+    probe: number | null = null;
+  let drag: { index: number; id: number; from: Point; scale: number; station: Station } | undefined;
+  let displayScale = 1;
+  const controls = new Map<View | '2D', HTMLButtonElement>();
+  for (const name of ['Side', 'Front', 'Plan', '2D', '3D'] as const) {
+    const b = document.createElement('button');
+    b.textContent = name;
+    b.onclick = () => {
+      view = name === '2D' ? planar : name;
+      if (view !== '3D') planar = view;
+      redraw();
+    };
+    controls.set(name, b);
+    bar.append(b);
+  }
+  const camera = modelCamera(orbit, cameraBar, redraw, 'cab-camera-');
+  const resize = new ResizeObserver(redraw);
+  resize.observe(container);
+  function redraw() {
+    if (!shell || !container.clientWidth || !container.clientHeight) return;
+    const w = container.clientWidth,
+      h = container.clientHeight,
+      small = w < 500 || h < 360;
+    const { profile, depth, width, height, pitch } = inspectShell(shell);
+    const three = view === '3D';
+    for (const [name, button] of controls)
+      button.setAttribute('aria-pressed', String(name === '2D' ? !three : name === view));
+    drawing.style.display = three ? 'none' : 'block';
+    orbit.style.display = three ? 'block' : 'none';
+    cameraBar.hidden = !three;
+    const svg = three ? orbit : drawing;
+    (three ? drawing : orbit).replaceChildren();
+    svg.setAttribute('viewBox', [three ? -camera.x : 0, three ? -camera.y : 0, w, h].join(' '));
+    const f = document.createDocumentFragment();
+    if (!depth || !height || pitch === null || (!width && view !== 'Side')) {
+      const note = !profile.length ? 'Complete the side profile' : 'Enter the outside width';
+      svg.setAttribute('aria-label', note);
+      f.append(
+        label({ x: w / 2, y: h / 2 - 12 }, note),
+        label({ x: w / 2, y: h / 2 + 14 }, 'Unknown dimensions stay blank.', 'caption'),
+      );
+      svg.replaceChildren(f);
+      return;
+    }
+    if (three)
+      orbit.setAttribute(
+        'aria-label',
+        '3D cabinet · rotation ' +
+          Math.round(camera.yaw) +
+          '°, tilt ' +
+          Math.round(camera.pitch) +
+          '°, zoom ' +
+          Math.round(camera.zoom * 100) +
+          '%',
+      );
+    const physicalWidth = width ?? 0;
+    const a = three ? (camera.yaw * Math.PI) / 180 : view === 'Side' ? -Math.PI / 2 : 0;
+    const b = three ? (camera.pitch * Math.PI) / 180 : view === 'Plan' ? Math.PI / 2 : 0;
+    function project(x: number, p: Station) {
+      const horizontal = x * Math.cos(a) - p.y * Math.sin(a);
+      const d = x * Math.sin(a) + p.y * Math.cos(a);
+      return {
+        x: horizontal,
+        y: d * Math.sin(b) - p.z * Math.cos(b),
+        z: d * Math.cos(b) + p.z * Math.sin(b),
+      };
+    }
+    const world = [0, physicalWidth].flatMap((x) => profile.map((p) => project(x, p)));
+    const xs = world.map((p) => p.x),
+      ys = world.map((p) => p.y);
+    const minX = Math.min(...xs),
+      minY = Math.min(...ys),
+      dx = Math.max(...xs) - minX,
+      dy = Math.max(...ys) - minY;
+    const padX = three ? 16 : small ? 39 : 94,
+      padY = three ? 14 : small ? 23 : 58;
+    const scale =
+      Math.min(
+        Math.max(w - 2 * padX, 24) / Math.max(dx, 0.001),
+        Math.max(h - 2 * padY, 24) / Math.max(dy, 0.001),
+      ) * (three ? camera.zoom : 1);
+    displayScale = scale;
+    const x0 = (w - scale * dx) / 2,
+      y0 = (h - scale * dy) / 2;
+    function pos(x: number, p: Station) {
+      const r = project(x, p);
+      return { x: x0 + scale * (r.x - minX), y: y0 + scale * (r.y - minY) };
+    }
+    const endX = w - x0,
+      endY = h - y0;
+    const left = profile.map((p) => pos(0, p)),
+      right = profile.map((p) => pos(physicalWidth, p));
+    const p = left[2],
+      q = left[3],
+      u = right[2],
+      v = right[3];
+    if (!p || !q || !u || !v) return;
+    if (view === 'Side') {
+      f.append(el('polygon', { points: path(left), id: 'cab-profile', class: 'sheet' }));
+      if (probe !== null)
+        for (const [rear, front] of spansAt(profile, probe)) {
+          f.append(line(pos(0, { y: rear, z: probe }), pos(0, { y: front, z: probe }), 'section'));
+        }
+      const ledge = line(q, p, 'ledge');
+      ledge.setAttribute('data-ledge', 'side');
+      f.append(ledge);
+      if (!small) {
+        const cp = { x: (p.x + q.x) / 2, y: Math.min(p.y, q.y) - 30 };
+        f.append(
+          label(cp, slope(pitch), 'callout'),
+          label({ x: x0 + 26, y: endY + 24 }, 'Rear', 'caption'),
+          label({ x: endX - 24, y: endY + 24 }, 'Player', 'caption'),
+        );
+      }
+      for (const [i, point] of left.entries()) {
+        if (!i) continue;
+        const grip = el('g', { 'data-station': i });
+        grip.append(
+          el('title', {}, stationNames[i] ?? ''),
+          el('circle', { cx: point.x, cy: point.y, r: 13, fill: 'transparent' }),
+          el('circle', {
+            cx: point.x,
+            cy: point.y,
+            r: i === selected ? 6 : 4,
+            class: i === selected ? 'knob selected' : 'knob',
+          }),
+        );
+        f.append(grip);
+      }
+    } else {
+      // Extrude each measured sheet inwards. Unknown thickness leaves an outline.
+      const sheets = [
+        { outer: 0, stock: shell.left, sign: 1 },
+        { outer: physicalWidth, stock: shell.right, sign: -1 },
+      ];
+      const facing = Math.sin(a) * Math.cos(b);
+      const ordered = facing >= 0 ? sheets : sheets.reverse();
+      for (const [i, side] of ordered.entries()) {
+        if (i === 1) {
+          for (const [j, l] of left.entries()) {
+            const r = right[j];
+            if (r && j !== 2 && j !== 3) f.append(line(l, r, 'guide'));
+          }
+          f.append(
+            el('polygon', { points: path([p, u, v, q]), class: 'datum', 'data-ledge': view }),
+          );
+          f.append(line(p, u, 'ledge'), line(q, v, 'ledge'));
+        }
+        const outer = profile.map((s) => pos(side.outer, s));
+        if (side.stock === null) {
+          f.append(el('polygon', { points: path(outer), class: 'guide' }));
+          continue;
+        }
+        const innerX = side.outer + side.sign * side.stock;
+        const inner = profile.map((s) => pos(innerX, s));
+        const visible = facing * side.sign > 0 ? inner : outer;
+        f.append(el('polygon', { points: path(visible), class: i === 0 ? 'sheet far' : 'sheet' }));
+        // Side profile winds counterclockwise in Y,Z. Paint the edges facing the camera.
+        const edges = profile.map((s, j) => {
+          const t = profile.at(j - 1) ?? s;
+          return {
+            j,
+            z: project(0, t).z + project(0, s).z,
+            facing: (s.z - t.z) * Math.cos(a) * Math.cos(b) - (s.y - t.y) * Math.sin(b),
+          };
+        });
+        for (const { j, facing: sideFacing } of edges.sort((l, r) => l.z - r.z)) {
+          const start = outer.at(j - 1),
+            end = outer[j],
+            inside = inner[j],
+            tail = inner.at(j - 1);
+          if (start && end && inside && tail && sideFacing > 1e-8)
+            f.append(
+              el('polygon', {
+                points: path([start, end, inside, tail]),
+                class: j === 3 ? 'edge hot' : 'edge',
+              }),
+            );
+        }
+        if (three) f.append(line(visible[2] ?? p, visible[3] ?? q, 'ledge'));
+      }
+    }
+    if (!three) {
+      const across = view === 'Side' ? depth : physicalWidth,
+        tall = view === 'Plan' ? depth : height;
+      const yy = y0 - (small ? 13 : 28),
+        xx = x0 - (small ? 23 : 46);
+      f.append(
+        line({ x: x0, y: yy }, { x: endX, y: yy }, 'measure'),
+        line({ x: xx, y: y0 }, { x: xx, y: endY }, 'measure'),
+      );
+      for (const x of [x0, endX]) f.append(line({ x, y: yy - 4 }, { x, y: yy + 4 }, 'measure'));
+      for (const y of [y0, endY]) f.append(line({ x: xx - 4, y }, { x: xx + 4, y }, 'measure'));
+      const high = label({ x: xx, y: h / 2 }, value(tall));
+      high.setAttribute('transform', 'rotate(-90 ' + xx + ' ' + h / 2 + ')');
+      f.append(high, label({ x: w / 2, y: yy }, value(across)));
+      drawing.setAttribute(
+        'aria-label',
+        view +
+          ' of upright, ' +
+          value(across) +
+          ' by ' +
+          value(tall) +
+          ', deck pitch ' +
+          slope(pitch),
+      );
+    }
+    svg.replaceChildren(f);
+  }
+  drawing.onpointerdown = (e) => {
+    if (!shell || drag || e.button !== 0 || !(e.target instanceof Element)) return;
+    const index = Number(e.target.closest('[data-station]')?.getAttribute('data-station') ?? -1);
+    const station = inspectShell(shell).profile[index];
+    if (!station) return;
+    drawing.setPointerCapture(e.pointerId);
+    drag = {
+      index,
+      id: e.pointerId,
+      from: { x: e.clientX, y: e.clientY },
+      scale: displayScale,
+      station,
+    };
+    onStation(index);
+  };
+  function move(e: PointerEvent, commit: boolean) {
+    if (drag?.id !== e.pointerId) return;
+    const { index, from, station, scale } = drag;
+    if (commit) drag = undefined;
+    const dx = e.clientX - from.x,
+      dy = e.clientY - from.y;
+    if (Math.hypot(dx, dy) < 3) {
+      if (commit && shell) onStation(index);
+      return;
+    }
+    onMove(index, { y: station.y + dx / scale, z: station.z - dy / scale }, commit);
+  }
+  drawing.onpointermove = (e) => move(e, false);
+  drawing.onpointerup = (e) => move(e, true);
+  drawing.onpointercancel = drawing.onlostpointercapture = () => {
+    if (drag) {
+      const { index } = drag;
+      drag = undefined;
+      onStation(index);
+    }
+  };
+  return (next: Shell, index: number, section: number | null) => {
+    shell = next;
+    selected = index;
+    probe = section;
+    redraw();
+  };
+}

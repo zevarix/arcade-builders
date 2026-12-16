@@ -36,7 +36,7 @@ async function file(page: Page, id: string) {
 }
 async function savedStick(page: Page) {
   await tab(page, 'panel');
-  await page.getByRole('button', { name: 'Plan enclosure', exact: true }).click();
+  await page.locator('#plan-enclosure').click();
   const f = (id: string) => page.locator('#enclosure-' + id);
   await f('body-kind').selectOption('rectangular');
   await f('pose-kind').selectOption('measured');
@@ -188,7 +188,7 @@ void test('two sticks move independently, keep their source, export, rebind one 
     assert.deepEqual(await parseDock(await file(page, 'dock-export')), rebound);
     await f('close').click();
     await f('planner').waitFor({ state: 'hidden' });
-    await page.getByRole('button', { name: 'Plan enclosure', exact: true }).click();
+    await page.locator('#plan-enclosure').click();
     assert.deepEqual(
       await parseEnclosureFile(await file(page, 'enclosure-export')),
       await parseEnclosureFile(original),
@@ -296,7 +296,7 @@ void test('inspection plans export the reviewed assembly, recover a prior dock a
     await page.goto(origin);
     await page.locator('.component').first().waitFor();
     const source = await savedStick(page);
-    await page.getByRole('button', { name: 'Plan enclosure', exact: true }).click();
+    await page.locator('#plan-enclosure').click();
     const enclosure = (id: string) => page.locator('#enclosure-' + id);
     await enclosure('width').fill('21');
     assert.ok(await enclosure('plan').isDisabled());

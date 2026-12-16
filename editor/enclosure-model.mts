@@ -371,7 +371,7 @@ export async function enclosureDigest(normalized: string): Promise<string> {
   const bytes = await crypto.subtle.digest('SHA-256', encoder.encode(normalized));
   return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
-async function snapshot(raw: unknown): Promise<PanelSnapshot> {
+export async function snapshot(raw: unknown): Promise<PanelSnapshot> {
   const original = canonicalJson(raw, MAX_SNAPSHOT);
   // Reparse before normalization: no mutable input references are retained.
   const parsed: unknown = JSON.parse(original);

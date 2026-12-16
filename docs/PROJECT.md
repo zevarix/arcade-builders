@@ -12,13 +12,15 @@ The dock planner places frozen enclosure revisions on a measured receiver. Each 
 
 Both planners generate a [printable inspection plan](../handbook/src/content/docs/build/assembly-plans.md) and matching JSON from one normalized revision. Projections, bounded checks and a blank prototype record support inspection. Real fit and stability still need separate evidence.
 
-The [3D studio view](../handbook/src/content/docs/studio/workspace.md#inspect-in-3d) fits the current panel on entry. It uses the same orthographic projection and service transforms as the planner. Only an exact controller snapshot match can add the saved assembly. Camera and motion never enter the design history or file formats. See [#222](https://github.com/zevarix/arcade-builders/issues/222).
+The [3D studio view](../handbook/src/content/docs/studio/workspace.md#inspect-in-3d) opens by default. Click or tap a control to select it and use 2D to return to the previous drawing. It uses the same orthographic projection and service transforms as the planner. Only an exact controller snapshot match can add the saved assembly. Camera and motion never enter the design history or file formats. See [#222](https://github.com/zevarix/arcade-builders/issues/222).
+
+The [upright editor](../handbook/src/content/docs/cabinet/planning.md) shares the studio. It projects the side profile, both side thicknesses and sloped control ledge from one inch-based document. Cabinet revisions and controller snapshots remain separate from the active panel.
 
 ## Remaining work
 
 1. Extend manufacturer profiles and verify actual mounting and print results.
 2. [Inspect real prototypes](https://github.com/zevarix/arcade-builders/issues/224) for standalone, fixed-deck and dock arrangements and retain dated measurements before making physical claims.
-3. Review the [upright cabinet proposal](CABINET-DESIGN.md) in [#227](https://github.com/zevarix/arcade-builders/issues/227). Cabinet editing and stock plans remain future work.
+3. Continue the [approved upright design](CABINET-DESIGN.md) with [fixed decks and removable controllers](https://github.com/zevarix/arcade-builders/issues/230), then equipment, stability and stock plans.
 
 GitHub issues own implementation and acceptance. GitHub Pages is the public static deployment target. Browser-local autosave and JSON exports keep the workflow account-free. A published site is not a claim of hardware qualification.
 

@@ -6,8 +6,8 @@
   "description": "Measured SVG arcade controller planner",
   "scripts": {
     "start": "npm run build:editor && node scripts/serve.mts",
-    "test": "npm run typecheck && node --test model.test.mts exports.test.mts site-health.test.mts scripts/notify-indexnow.test.mts model.fuzz.test.ts hardware.test.mts storage.test.mts dxf.test.mts scripts/pages-artifact.test.mts scripts/pr-labeler.test.mts enclosure.test.mts enclosure-geometry.test.mts enclosure-storage.test.mts enclosure-layers.test.mts enclosure-installed.test.mts enclosure-service.test.mts enclosure-measurements.test.mts dock.test.mts assembly-plan.test.mts",
-    "test:browser": "npm run build:editor && node --test browser.test.mts enclosure-storage.browser.test.mts enclosure-ui.browser.test.mts dock.browser.test.mts",
+    "test": "npm run typecheck && node --test model.test.mts exports.test.mts site-health.test.mts scripts/notify-indexnow.test.mts model.fuzz.test.ts hardware.test.mts storage.test.mts dxf.test.mts scripts/pages-artifact.test.mts scripts/pr-labeler.test.mts enclosure.test.mts enclosure-geometry.test.mts enclosure-storage.test.mts enclosure-layers.test.mts enclosure-installed.test.mts enclosure-service.test.mts enclosure-measurements.test.mts dock.test.mts assembly-plan.test.mts cabinet.test.mts",
+    "test:browser": "npm run build:editor && node --test browser.test.mts enclosure-storage.browser.test.mts enclosure-ui.browser.test.mts dock.browser.test.mts cabinet.browser.test.mts",
     "test:all": "npm test && npm run test:browser",
     "test:handbook": "node --test handbook/integrations/selector-compat.test.mts && npm run build:editor && node --test scripts/test-handbook.mts",
     "build:editor": "tsc -p tsconfig.json",

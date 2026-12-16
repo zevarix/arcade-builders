@@ -10,19 +10,25 @@ const angles = new Map<string, [number, number]>([
 ]);
 const clamp = (x: number, min: number, max: number) => Math.max(min, Math.min(max, x));
 
-export function modelCamera(svg: SVGSVGElement, bar: HTMLElement, draw: () => void) {
+export function modelCamera(
+  svg: SVGSVGElement,
+  bar: HTMLElement,
+  draw: () => void,
+  prefix = 'model-',
+) {
   const face = document.createElement('select');
-  face.id = 'model-face';
+  face.id = prefix + 'face';
   face.setAttribute('aria-label', 'Camera view');
   for (const key of angles.keys()) face.add(new Option(key, key.toLowerCase()));
   const level = document.createElement('span');
-  level.id = 'model-zoom';
+  level.id = prefix + 'zoom';
   const state = { yaw: 24, pitch: 36, zoom: 1, x: 0, y: 0 };
   function update() {
     level.textContent = Math.round(state.zoom * 100) + '%';
     svg.setAttribute(
       'aria-label',
-      '3D controller · rotation ' +
+      (prefix === 'model-' ? '3D controller' : '3D cabinet') +
+        ' · rotation ' +
         Math.round(state.yaw) +
         '°, tilt ' +
         Math.round(state.pitch) +
@@ -73,11 +79,11 @@ export function modelCamera(svg: SVGSVGElement, bar: HTMLElement, draw: () => vo
     return b;
   }
   const reset = button('Reset 3D view', 'Reset', () => look('Orbit'));
-  reset.id = 'model-reset';
+  reset.id = prefix + 'reset';
   const minus = button('Zoom out in 3D', '−', () => zoom(1 / 1.25)),
     plus = button('Zoom in 3D', '+', () => zoom(1.25));
-  minus.id = 'model-out';
-  plus.id = 'model-in';
+  minus.id = prefix + 'out';
+  plus.id = prefix + 'in';
   bar.append(face, minus, level, plus, reset);
   svg.addEventListener('keydown', (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;

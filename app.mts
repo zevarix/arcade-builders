@@ -153,7 +153,15 @@ function updateModel() {
   void import('./editor/studio-model.mjs')
     .then(async ({ createStudioModel }) => {
       if (request !== modelRequest) return;
-      model ??= createStudioModel();
+      model ??= createStudioModel({
+        ids: () => temporary ?? (selected ? [selected] : []),
+        pick(id, add) {
+          if (!design.parts.some((p) => p.id === id)) return;
+          if (add || (temporary !== null && desktop.multi)) toggleSelection(id);
+          else select(id);
+          desktop.selected();
+        },
+      });
       await model.render(snapshot);
     })
     .catch(failed);
@@ -369,6 +377,7 @@ function render() {
   fields();
 }
 function syncSelection(focus?: string): void {
+  model?.sync();
   const active = temporary !== null;
   const toggle = $('multi-select');
   toggle.setAttribute('aria-pressed', String(active));
@@ -397,7 +406,7 @@ function toggleSelection(id: string): void {
   const ids = temporary ?? (selected ? [selected] : []);
   temporary = ids.includes(id) ? ids.filter((value) => value !== id) : [...ids, id];
   select(temporary.includes(id) ? id : (temporary.at(-1) ?? null), false, true);
-  svg.querySelector<SVGGElement>('[data-id="' + CSS.escape(id) + '"]')?.focus();
+  if (!model) svg.querySelector<SVGGElement>('[data-id="' + CSS.escape(id) + '"]')?.focus();
   status(temporary.length + ' controls selected. Group selection to save membership.');
 }
 $('multi-select').addEventListener('click', () => {
@@ -539,7 +548,10 @@ $('design-title').addEventListener('keydown', (event) => {
 });
 $('part-list').addEventListener('change', () => select($('part-list').value));
 for (const id of ['list-focus-canvas', 'inspector-focus-canvas'] as const)
-  $(id).addEventListener('click', () => select(selected, true));
+  $(id).addEventListener('click', () => {
+    if (model) document.getElementById('model-stage')?.focus();
+    else select(selected, true);
+  });
 $('edit-selected').addEventListener('click', () => focusInspector(selected));
 $('panel-artwork').addEventListener('click', () => {
   void import('./editor/panel-pattern-dialog.mjs')
@@ -974,6 +986,7 @@ svg.addEventListener('keydown', (e) => {
   const g = componentTarget(e);
   if (
     !g ||
+    document.getElementById('desk')?.classList.contains('cabinet') ||
     drag ||
     viewport.panning ||
     e.defaultPrevented ||
@@ -1034,6 +1047,7 @@ svg.addEventListener('keydown', (e) => {
 document.addEventListener('keydown', (e) => {
   const target = e.target;
   if (
+    document.getElementById('desk')?.classList.contains('cabinet') ||
     drag ||
     viewport.panning ||
     e.defaultPrevented ||
@@ -1151,6 +1165,8 @@ const desktop = initializeDesktop(
   () => drag !== null || viewport.panning,
   draw,
 );
+$('view').value = '3d';
+updateModel();
 viewport.refresh();
 syncSelection();
 fields();

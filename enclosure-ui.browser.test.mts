@@ -29,7 +29,7 @@ after(async () => {
 });
 async function open(page: Page): Promise<void> {
   await tab(page, 'panel');
-  await page.getByRole('button', { name: 'Plan enclosure', exact: true }).click({ timeout: 5000 });
+  await page.locator('#plan-enclosure').click({ timeout: 5000 });
   await page.getByRole('dialog', { name: 'Enclosure planner' }).waitFor();
 }
 const field = (page: Page, id: string) => page.locator('#enclosure-' + id);
@@ -77,7 +77,9 @@ void test('lazy enclosure planner previews measured views, preserves source, sav
     await page.goto(origin);
     await page.locator('.component').first().waitFor();
     const original = await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7'));
-    assert.ok(!loaded.some((path) => /\/editor\/enclosure-.*\.mjs$/.test(path)));
+    assert.ok(
+      !loaded.some((path) => /\/editor\/enclosure-.*(?:dialog|editor|fields)\.mjs$/.test(path)),
+    );
     await open(page);
     assert.ok(loaded.includes('/editor/enclosure-dialog.mjs'));
     assert.match(await field(page, 'source').innerText(), /18.*12/);
@@ -1092,6 +1094,7 @@ void test('lid travel catches a mid-swing conflict, moves only assigned parts an
       .getAttribute('d');
   try {
     await page.goto(origin);
+    await page.locator('[data-view="2d"]').click();
     await open(page);
     await f('access').selectOption('hinged-top');
     await dimensions(page);
@@ -1212,6 +1215,10 @@ void test('lid travel catches a mid-swing conflict, moves only assigned parts an
     await page.locator('#model-travel').fill('50');
     const half = await projectedFace(page, '@panel');
     assert.notEqual(await grip.getAttribute('cy'), gripAtRest);
+    const handle = required(await grip.boundingBox());
+    await page.mouse.click(handle.x + handle.width / 2, handle.y + handle.height / 2);
+    assert.equal(await page.locator('#part-list').inputValue(), 'stick');
+    assert.equal(await page.locator('#model-travel').inputValue(), '50');
     await page.locator('#model-raised').uncheck();
     assert.equal(await grip.count(), 0);
     assert.deepEqual(await projectedFace(page, '@panel'), half);
@@ -1280,7 +1287,7 @@ void test('lid preview rotates on a narrow screen and a removable top translates
     await page.goto(origin);
     await page.locator('#units').selectOption('mm');
     await open(page);
-    const slab = page.locator('[data-lid-solid="@panel"]').first();
+    const slab = f('planner').locator('[data-lid-solid="@panel"]').first();
     const initial = await slab.getAttribute('d');
     await f('lid-orbit').press('ArrowRight');
     assert.notEqual(await slab.getAttribute('d'), initial);
@@ -1361,6 +1368,103 @@ async function projectedFace(page: Page, id: string, face = 'top') {
 }
 const model = '#studio-model';
 const view3d = (page: Page) => page.locator('[data-view="3d"]').click({ timeout: 3500 });
+void test('3D opens first, selects the visible controls and keeps rotation separate from picking', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(4500);
+  try {
+    await page.goto(origin);
+    const stage = page.locator('#model-stage');
+    const actual = () => page.locator('#view').inputValue();
+    const selected = () => page.locator('#part-list').inputValue();
+    const two = page.locator('[data-view="2d"]');
+    assert.equal(await actual(), '3d');
+    await stage.waitFor();
+    const additions: string[] = [];
+    for (const kind of ['trackball', 'spinner']) {
+      await tab(page, 'controls');
+      await page.locator('#add-' + kind).click();
+      additions.push(await selected());
+    }
+    await page.locator('#d-select').click();
+    assert.equal(await actual(), '3d');
+    assert.equal(await page.locator('#d-select').getAttribute('aria-pressed'), 'true');
+    await stage.press('v');
+    await stage.press('ArrowLeft');
+    const pose = await stage.getAttribute('aria-label');
+    const grip = async (touch = false) => {
+      const target = stage.locator('[data-grip="stick"]');
+      await target.waitFor();
+      const r = await stage.evaluate((el) => {
+        const grip = el.querySelector('[data-grip="stick"]');
+        if (!grip) throw Error('Missing projected grip');
+        const { x, y, width, height } = grip.getBoundingClientRect();
+        return { x, y, width, height };
+      });
+      const x = r.x + r.width / 2,
+        y = r.y + r.height / 2;
+      if (touch) await page.touchscreen.tap(x, y);
+      else await page.mouse.click(x, y);
+    };
+    await grip();
+    assert.equal(await selected(), 'stick');
+    assert.equal(await page.locator('#tab-selected').getAttribute('aria-selected'), 'true');
+    assert.equal(await stage.getAttribute('aria-label'), pose);
+    await page.locator('#inspector-focus-canvas').click();
+    assert.ok(await stage.evaluate((el) => el === document.activeElement));
+    const raised = (id: string) => stage.locator('[data-raised="' + id + '"]');
+    const b = required(await raised('b1').boundingBox());
+    for (const modifier of [false, true]) {
+      if (modifier) await page.keyboard.down('Shift');
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(b.x + b.width / 2 + 32, b.y + b.height / 2 + 10, { steps: 6 });
+      await page.mouse.up();
+      if (modifier) await page.keyboard.up('Shift');
+      assert.equal(await selected(), 'stick');
+    }
+    assert.notEqual(await stage.getAttribute('aria-label'), pose);
+    await page.locator('#model-face').selectOption('top');
+    for (const id of [...additions, 'start', 'b1']) {
+      await raised(id).tap();
+      assert.equal(await selected(), id);
+      assert.ok(await raised(id).evaluate((e) => e.hasAttribute('data-picked')));
+    }
+    await raised('b2').click({ modifiers: ['Shift'] });
+    assert.equal(await stage.locator('[data-raised][data-picked]').count(), 2);
+    await page.locator('#d-select').click();
+    await page.locator('#model-raised').uncheck();
+    await stage.locator('[data-control="b3"]').click();
+    assert.equal(await selected(), 'b3');
+    await two.click();
+    assert.equal(await actual(), 'layout');
+    await page.locator('[data-view="drill"]').click();
+    await view3d(page);
+    await two.click();
+    assert.equal(await actual(), 'drill');
+    assert.equal(await selected(), 'b3');
+    await page.setViewportSize({ width: 320, height: 740 });
+    await view3d(page);
+    await grip(true);
+    assert.equal(await selected(), 'stick');
+    assert.equal(await actual(), '3d');
+    assert.ok(
+      await page
+        .locator('#studio-subject')
+        .evaluate((el) => el.getBoundingClientRect().right <= innerWidth),
+    );
+    await two.tap();
+    assert.equal(await actual(), 'drill');
+    await page.locator('[data-view="clearance"]').tap();
+    assert.equal(await actual(), 'clearance');
+  } finally {
+    await context.close();
+  }
+});
 void test('studio 3D follows the edited panel, keeping camera, selection, exports and undo independent', async () => {
   const context = await browser.newContext({
     viewport: { width: 1320, height: 900 },
@@ -1369,6 +1473,7 @@ void test('studio 3D follows the edited panel, keeping camera, selection, export
   const page = await context.newPage();
   try {
     await page.goto(origin);
+    await page.locator('[data-view="2d"]').click();
     const part = page.locator('#layout .component[data-id="b1"]');
     await part.focus();
     const prior = await part.getAttribute('transform');
@@ -1381,12 +1486,7 @@ void test('studio 3D follows the edited panel, keeping camera, selection, export
       return readFile(required(await (await waiting).path()), 'utf8');
     };
     const edited = await design();
-    assert.equal(
-      await page.evaluate(() =>
-        performance.getEntriesByType('resource').some((e) => e.name.includes('studio-model')),
-      ),
-      false,
-    );
+    assert.equal(await page.locator(model).count(), 0);
     await view3d(page);
     const svg = page.locator(model + ' svg').first();
     await svg.waitFor();
@@ -1470,7 +1570,6 @@ void test('3D on a narrow touchscreen, measured underside offsets and recovery f
     await checkAccessibility(page, '3D touch view');
     await page.route('**/studio-model.mjs', (r) => r.abort());
     await page.reload();
-    await btn.tap();
     await page
       .locator('#status')
       .filter({ hasText: '3D unavailable' })

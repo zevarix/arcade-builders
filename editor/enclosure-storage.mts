@@ -300,7 +300,9 @@ function cursorValue(cursor: IDBCursorWithValue | null): unknown {
   // An existing key with undefined is corrupt, not an absent record.
   return raw === undefined ? null : raw;
 }
-export function indexedDraftBackend(key: 'state' | 'state-v2' | 'dock-v1'): DraftBackend {
+export function indexedDraftBackend(
+  key: 'state' | 'state-v2' | 'dock-v1' | 'cabinet-v1',
+): DraftBackend {
   return {
     read() {
       return transaction('readonly', (store, complete) => {
