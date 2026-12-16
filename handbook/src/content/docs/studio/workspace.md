@@ -23,7 +23,7 @@ Use the **×** in the upper-right corner or press <kbd>Esc</kbd> to dismiss a di
 
 ## The interface
 
-- **2D** returns to your last flat view, starting with **Appearance**. Choose **Hole centers** or **Underside** to check the drawing. Set snapping and toggle the reference grid in 2D. Choose **3D** to rotate the panel again.
+- **2D** returns to your last flat view, starting with **Appearance**. On a phone, tap **2D** to reveal the drawing choices. Choose **Hole centers** or **Underside** to check the drawing. Set snapping and toggle the reference grid in 2D. Choose **3D** to rotate the panel again.
 - Choose **Cabinet** in the toolbar to [shape an upright](../../cabinet/planning/). Switch back to **Controller** to continue editing the panel.
 - Choose inches or millimeters in the status bar. Open **Panel** to set the panel size and finish, **Groups** to organize controls, or **Artwork** to edit the surface design.
 - Choose **Help → Troubleshooting** for [recovery steps and touch controls](../troubleshooting/).

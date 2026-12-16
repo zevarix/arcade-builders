@@ -1452,6 +1452,15 @@ void test('3D opens first, selects the visible controls and keeps rotation separ
     await grip(true);
     assert.equal(await selected(), 'stick');
     assert.equal(await actual(), '3d');
+    assert.ok(
+      await page
+        .locator('#studio-subject')
+        .evaluate((el) => el.getBoundingClientRect().right <= innerWidth),
+    );
+    await two.tap();
+    assert.equal(await actual(), 'drill');
+    await page.locator('[data-view="clearance"]').tap();
+    assert.equal(await actual(), 'clearance');
   } finally {
     await context.close();
   }

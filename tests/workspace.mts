@@ -17,5 +17,8 @@ export async function chooseControl(page: Page, id: string) {
   await page.locator('#part-list').selectOption(id);
 }
 export async function view(page: Page, name: string) {
+  // Narrow 3D toolbars expose the drawing options through the 2D switch.
+  if (name !== '2d' && name !== '3d' && (await page.locator('#view').inputValue()) === '3d')
+    await page.locator('#views [data-view="2d"]').click();
   await page.locator('#views [data-view="' + name + '"]').click();
 }
