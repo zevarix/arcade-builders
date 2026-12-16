@@ -23,6 +23,8 @@ If the panel thickness represents the bare slab, [add full panel layers](../../s
 
 A button nominally sized for a 30 mm opening may have a 36 mm retaining nut. Two 33 mm flanges spaced 34 mm apart appear to clear from above, but two 36 mm nuts will interfere by 2 mm if they occupy the same plane. This is an illustrative calculation, not a universal specification.
 
+Use the [button depth example](../../reference/arcade-button-hole-sizes/#how-much-room-goes-under-a-button) to work out how far the bare tabs project below a flat panel.
+
 ## Check the contact area
 
 In [Mounting thickness](../../studio/saving-and-exporting/#check-mounting-thickness), the rectangle describes the area over which the control grips the panel. Include the opening and the full contact area. Measure the width and depth along the panel. The left and rear coordinates locate the rectangle’s rear-left corner.
@@ -40,6 +42,8 @@ A bottom-mounted lever may need a recess to achieve the desired height. Locate t
 Work out the remaining thickness after routing. A shallow recess that is structurally sound for one material may not be appropriate for another. Test in scrap of the same material and never rely on screws that can penetrate the playing surface.
 
 Before routing or cutting the final panel, use the [CNC and laser preparation guide](../cnc-and-laser-preparation/) to identify the operation, actual stock, reference face and representative test-cut coupon. A hardware outline is not a cut contour.
+
+For an example with a 2 mm mounting plate, see [how the starting surface changes joystick depth](../../reference/joystick-mounting-plates/#baolian-hall-joystick-depth).
 
 ## Service clearance
 

@@ -1,6 +1,6 @@
 ---
 title: "Suzo-Happ parts guide"
-description: "Identify Happ joysticks, pushbuttons, trackball assemblies and mounting kits by part number in the 2007–2008 amusement catalog."
+description: "Compare Happ Super, Competition and Ultimate joysticks, identify pushbutton openings and match trackball kits in the 2007–2008 catalog."
 sidebar:
   order: 8
 ---
@@ -25,7 +25,13 @@ Both families came in an eight-way version. If the label is missing, measure the
 - **Competition** has a 3.60 × 3.15 in plate and a listed overall height of 5.75 in.
 - **Ultimate** has a 3.50 × 3.08 in plate and a listed overall height of 5.91 in. Its adjustable shaft can affect a height comparison.
 
-The last three digits identify the color. For example, `50-6070-160` is a black Competition stick. Check the [joystick drawings and color codes on page 154](https://archive.org/details/suzo-happ-2007-2008-amusement-catalog/page/n155/mode/1up).
+For these two families the last three digits identify the color. For example, `50-6070-160` is a black Competition stick. Check the [joystick drawings and color codes on page 154](https://archive.org/details/suzo-happ-2007-2008-amusement-catalog/page/n155/mode/1up).
+
+### How do I identify a Happ Super joystick?
+
+The [Super drawing on page 155](https://archive.org/details/suzo-happ-2007-2008-amusement-catalog/page/n156/mode/1up) lists `50-6084-100` at **6.05 in overall**. Its 3.60 × 3.15 in plate matches the Competition. All three families share the 3.00 × 2.60 in fastener spacing.
+
+If the plates match, compare the part marking and the complete assembly from the top of the handle to the lowest point. A replacement shaft or grip can change this height. See [which measurements matter inside the case](../joystick-mounting-plates/).
 
 ## Competition pushbutton
 
@@ -39,7 +45,16 @@ Look for the convex button on the right of [page 142](https://archive.org/detail
 
 ![Mounted pushbutton with the bezel overlapping the panel opening, a retaining nut below the panel and a switch underneath](../../../assets/diagrams/suzo-happ-button.svg)
 
-The catalog lists a **1.30 in bezel** over a **1⅛ in opening**. The drawing rounds the opening to 1.13 in. Measure the body where it passes through the panel, then check the space around the nut and the depth with the switch and connectors attached.
+The Competition has a **1.30 in bezel** and a **1.10 in body**. The separate circle marked **1.13 in** represents the **1⅛ in mounting hole** (28.575 mm), rounded to two decimal places. Measure the hole in the panel with the button removed.
+
+### Horizontal or vertical microswitch?
+
+Turn the panel over and compare the switch orientation with [both concave buttons on page 143](https://archive.org/details/suzo-happ-2007-2008-amusement-catalog/page/n144/mode/1up). The same nominal opening can hide a different switch arrangement.
+
+- **Horizontal** `58-91XX-LSH` has a 0.87 in plunger and a 1.30 in bezel.
+- **Vertical Ultimate** `53-9200-XX` has a 0.90 in plunger and a 1.32 in bezel.
+
+Check the space for the nut, switch and connectors in their actual orientation. For a replacement, [compare the hole and local panel thickness](../arcade-button-hole-sizes/) against the exact part you have.
 
 ## Trackballs and mounting kits
 

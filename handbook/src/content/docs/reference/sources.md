@@ -51,7 +51,7 @@ We do not reuse another author's illustrations, product rankings, photographs, c
 | --- | --- |
 | Sanwa | Located — [official product history](https://www.sanwa-d.co.jp/product/index.html); identify lever and button families, then obtain exact drawings |
 | Seimitsu | Located — [official manufacturer](https://seimitsu.co.jp/); find model-specific product data |
-| Happ | Historical — [Suzo-Happ 2007–2008 amusement catalog](https://archive.org/details/suzo-happ-2007-2008-amusement-catalog). The [illustrated parts guide](../suzo-happ/) covers Competition buttons and compares Ultimate and Competition joysticks. The catalog cannot establish current availability. |
+| Happ | Historical — [Suzo-Happ 2007–2008 amusement catalog](https://archive.org/details/suzo-happ-2007-2008-amusement-catalog). The [illustrated parts guide](../suzo-happ/) covers Competition buttons and compares Super, Ultimate and Competition joysticks. The catalog cannot establish current availability. |
 | Suzo | Historical — the combined catalog covers multiple product families. Check the original manufacturer, model and revision before comparing parts. |
 | Industrias Lorenzo | Located — [official arcade joystick catalog](https://www.industrias-lorenzo.com/en/8-joysticks); obtain exact plate and pushbutton specifications |
 | TaeYoung | Historical manufacturer lead; [kowal's review index](https://kowalarcade.wordpress.com/arcade-parts/joystick/) includes Korean lever models; current primary model drawings not yet established |
@@ -94,6 +94,26 @@ Slagcoin also thanks Paik4Life, Timoe/TMO, Jaxel/Crooked Jester, TheRealNeoGeo, 
 
 The [control-deck component design proposal](https://github.com/zevarix/arcade-builders/blob/main/docs/CONTROL-DECK-COMPONENTS.md) records this research and a measured model for future trackball and spinner support. The version-one companion [control-deck catalog](../../../control-deck-catalog.json) records two typed manufacturer references without changing the existing button/lever catalog. Trackball and spinner placement and explicit reference selection are available; these are not qualified machining plans.
 
+## Button and joystick fit
+
+Reviewed December 16, 2026. These sources support the [button comparison](../arcade-button-hole-sizes/) and [joystick mounting guide](../joystick-mounting-plates/). For a part listed without a drawing revision, match the size and fixing on the part itself and check the current instructions.
+
+- **Qanba** publishes dimensions in images on the [Gravity KS](https://www.qanba.com/products/qanba-gravity-30ks-button-clear-blue), [LX Clear](https://www.qanba.com/products/qanba-gravity-clear-30mm-mechanical-pushbutton-9) and [KT](https://www.qanba.com/products/gravity-kt) pages. The [Clear 30 screw-in listing](https://www.qanba.com/products/qanba-gravity-clear-30mm-mechanical-pushbutton) also gives an opening range and panel limits. Keep KT opening limits separate until confirmed.
+- **GamerFinger** lists [HBFS G3 30 Buckle](https://shop.gamerfinger.com/product/hbfs-30-g3-black/), [30 Screw](https://shop.gamerfinger.com/product/hbfs-30-g3-black-screw/), [24 Buckle](https://shop.gamerfinger.com/product/hbfs-24-g3-black/) and [24 Screw](https://shop.gamerfinger.com/product/hbfs-24-g3-black-screw/) separately. The Black listings give a panel range for two of those four combinations.
+- **Baolian** identifies [Round-Locking III](https://www.bao-lian.com/en/products/button-series/30mm-enhanced-snap-in-arcade-button-iii/) and the [Hall RGB joystick](https://www.bao-lian.com/en/products/joysticks/hall-effect-rgb-omnidirectional-joystick/) by product code. Read the revision on the cover and check the ordering table before using a dimensioned view. For the [BL iron-base lever](https://www.bao-lian.com/wp-content/uploads/2016/05/BL铁座摇杆红圆头铁锥体_规格书.pdf), PDF page 3 covers 10612010 and 10612044.
+- **Ultimarc** publishes [mounting diagrams](https://www.ultimarc.com/mounting-diagrams/) for levers, Classic and Ultralux buttons. The [ServoStik template](https://www.ultimarc.com/images/1/servostik_mounting.pdf) distinguishes plate and motor space. The [GoldLeaf description](https://www.ultimarc.com/arcade/buttons/goldleaf-pushbuttons/) distinguishes the moving part from the complete button.
+- **IST** gives a minimum lever opening and specifies the switch in the [Alpha 49S table](https://www.us.istmall.co.kr/Mobile/Product/Detail/view/pid/234/cid/131). Match the model code and plate. A body height that excludes the neck and grip cannot establish installed depth.
+
+### When published numbers disagree
+
+Keep both sources and check which physical part each describes. Leave the disputed measurement open until the maker resolves it or you measure an identified sample.
+
+| Part | What needs confirmation |
+| --- | --- |
+| [Baolian short travel](https://www.bao-lian.com/en/products/button-series/strengthened-locking-short-push-button/) | The listing names 10123036. The [rev. 1.1 sheet](https://www.bao-lian.com/wp-content/uploads/2016/05/30加强型卡式按钮-短行程-规格书.pdf#page=2) dated 2019-01-19 lists 10123030 through 10123035. Confirm the revision for the last variant before transferring dimensions. |
+| [Paradise LED button](https://paradisearcadeshop.com/products/paradise-led-button-black-and-green) | The same listing gives both 24–30 mm and 24–28 mm openings. Its 65 mm height starts at the top of the plunger. Ask for the opening and depth from the flange seat. |
+| [Zippyy short handle](https://www.sparkfun.com/arcade-joystick-short-handle.html) | SparkFun lists 101 mm overall for COM-09182. The [short-actuator manual](https://cdn.sparkfun.com/datasheets/Components/Switches/ZippyyStick.pdf) shows 103.14 mm for ID 6048. Confirm the exact assembly and measure from the same endpoints. |
+
 ## Workshop preparation references
 
 Reviewed December 14, 2026. These sources support the [CNC and laser preparation guide](../../build/cnc-and-laser-preparation/) as planning and hazard-awareness guidance. No machine or physical part was qualified in this documentation pass.
@@ -113,4 +133,4 @@ Reviewed December 14, 2026. These sources support the [CNC and laser preparation
 
 The thirty-one [manufacturer hardware profiles](../hardware-profiles/) use eleven Seimitsu drawings, fourteen official Sanwa product specifications and six Industrias Lorenzo drawings (English revisions 2.0.0 and 3.0.0; individual drawing pages identified in the records), with explicit unknown dimensions and measurement reference planes. The [official OBSC-24 listing](https://www.sanwa-d.shop/shopdetail/000000000176/) conflicts with itself on the hole diameter and is excluded until confirmed. Physical fit, current production revisions, other manufacturers, exact mounting-plate templates, all historical layout variants, detailed cable/board profiles and cabinet cut-list qualification still require evidence. Further investigate the historic contributor and vendor links that have not been recovered. Record the exact revision and evidence for each proposed product specification; when a manufacturer drawing and a physical part differ, surface the discrepancy rather than guessing.
 
-Last initial source survey: December 12, 2026 (Arizona time). Report corrections or further sources in [GitHub Issues](https://github.com/zevarix/arcade-builders/issues).
+Initial survey December 12, 2026. Button and joystick follow-up December 16, 2026. Report corrections or further sources in [GitHub Issues](https://github.com/zevarix/arcade-builders/issues).

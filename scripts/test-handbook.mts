@@ -552,11 +552,10 @@ void test('combined Pages build has working handbook navigation, local assets an
     const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) =>
       required(m[1]),
     );
-    assert.equal(urls.length, 32);
-    assert.equal(new Set(urls).size, 32);
+    assert.equal(urls.length, 34);
+    assert.equal(new Set(urls).size, 34);
     assert.ok(urls.includes(publicRoot + 'docs/start/share-your-build/'));
     assert.ok(urls.includes(publicRoot + 'docs/build/cnc-and-laser-preparation/'));
-    assert.ok(urls.includes(publicRoot + 'docs/reference/suzo-happ/'));
     assert.ok(urls.includes(publicRoot + 'docs/build/assembly-plans/'));
     assert.ok(urls.every((u) => u.startsWith(publicRoot)));
     for (const url of urls)
@@ -566,7 +565,12 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.ok((await llms.text()).includes(publicRoot + 'examples/fight-stick.json'));
     assert.ok((await llms.text()).includes(publicRoot + 'docs/start/share-your-build/'));
     assert.ok((await llms.text()).includes(publicRoot + 'docs/build/cnc-and-laser-preparation/'));
-    assert.ok((await llms.text()).includes(publicRoot + 'docs/reference/suzo-happ/'));
+    const discoveryText = await llms.text();
+    for (const slug of ['suzo-happ', 'arcade-button-hole-sizes', 'joystick-mounting-plates']) {
+      const url = publicRoot + 'docs/reference/' + slug + '/';
+      assert.ok(urls.includes(url), url);
+      assert.ok(discoveryText.includes(url), url);
+    }
     assert.ok((await llms.text()).includes(publicRoot + 'hardware-catalog.json'));
     const catalog = await discovery('hardware-catalog.json');
     assert.equal(catalog.status(), 200);
@@ -821,7 +825,7 @@ void test('combined Pages build has working handbook navigation, local assets an
             .split(sep)
             .join('/'),
       );
-    assert.equal(routes.length, 30);
+    assert.equal(routes.length, 32);
     const figuresByRoute = new Map<string, readonly (readonly [string, string])[]>([
       [
         docs + 'studio/workspace/',
@@ -907,6 +911,24 @@ void test('combined Pages build has working handbook navigation, local assets an
           [
             'Two sticks clear each other when seated, but a front rail blocks straight removal of the left stick',
             'dock-path',
+          ],
+        ],
+      ],
+      [
+        docs + 'reference/arcade-button-hole-sizes/',
+        [
+          [
+            'Section of a KS 30 example showing 28.3 mm from the seat to the tab tips, including 3 mm of panel and 25.3 mm below it',
+            'button-terminal-depth',
+          ],
+        ],
+      ],
+      [
+        docs + 'reference/joystick-mounting-plates/',
+        [
+          [
+            'A 2 mm plate changes the distance to the same lower reference line from 57.7 mm below the plate to 59.7 mm from its top',
+            'joystick-plate-depth',
           ],
         ],
       ],
@@ -1028,7 +1050,7 @@ void test('combined Pages build has working handbook navigation, local assets an
       const figures = figuresByRoute.get(route) ?? [];
       if (route === docs + 'reference/suzo-happ/') {
         const catalog = 'https://archive.org/details/suzo-happ-2007-2008-amusement-catalog';
-        for (const scan of [143, 150, 151, 152, 155])
+        for (const scan of [143, 144, 150, 151, 152, 155, 156])
           assert.equal(
             await page.locator(`main a[href="${catalog}/page/n${scan}/mode/1up"]`).count(),
             1,
@@ -1279,11 +1301,18 @@ void test('combined Pages build has working handbook navigation, local assets an
       .filter({ hasText: /mounting|hardware|clearance/i })
       .first();
     await result.waitFor({ timeout: 15000 });
-    await box.fill('55-0321-00');
-    await page
-      .locator('site-search dialog a[href*="reference/suzo-happ/"]')
-      .first()
-      .waitFor({ timeout: 15000 });
+    for (const [part, guide] of [
+      ['55-0321-00', 'suzo-happ'],
+      ['HBFS-30-G3-BUCKLE', 'arcade-button-hole-sizes'],
+      ['10111200', 'joystick-mounting-plates'],
+      ['50-6084-100', 'suzo-happ'],
+    ] as const) {
+      await box.fill(part);
+      await page
+        .locator(`site-search dialog a[href*="reference/${guide}/"]`)
+        .first()
+        .waitFor({ timeout: 15000 });
+    }
     await box.fill('test-cut coupon');
     const workshopResult = page
       .locator('[data-pagefind-ui] a, .pagefind-ui__result-link, site-search dialog a')
