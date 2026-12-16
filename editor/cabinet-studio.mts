@@ -1,3 +1,4 @@
+import { equipmentEditor } from './equipment-editor.mjs';
 import type { Design } from '../model.mjs';
 import { $, factor, shown, round, units, errorMessage, loadStyles, showDialog } from './dom.mjs';
 import { button, element, icon } from './desktop-dom.mjs';
@@ -71,6 +72,7 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     loadStyles('./cabinet.css'),
     loadStyles('./mount.css'),
     loadStyles('./surfaces.css'),
+    loadStyles('./equipment.css'),
   ]);
   const desk = element('desk'),
     stage = element('stage'),
@@ -120,8 +122,9 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     storageTab = node('div', 'revisions');
   inspector.append(sections, pane);
   const mountTab = node('div', 'mount');
+  const equipmentTab = node('div', 'equipment');
   const surfaceTab = node('div', 'surfaces');
-  pane.append(shapeTab, surfaceTab, mountTab, sourceTab, storageTab);
+  pane.append(shapeTab, surfaceTab, mountTab, equipmentTab, sourceTab, storageTab);
   dock.append(inspector);
   const title = node('input', 'name');
   title.setAttribute('aria-label', 'Cabinet name');
@@ -140,9 +143,9 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
   const status = node('span', 'status');
   element('statusbar').append(status);
 
-  const panels = [shapeTab, surfaceTab, mountTab, sourceTab, storageTab];
+  const panels = [shapeTab, surfaceTab, mountTab, equipmentTab, sourceTab, storageTab];
   const tabs = panels.map((panel, i) => {
-    const name = ['Shell', 'Surfaces', 'Mount', 'Controller', 'Revisions'][i] ?? '';
+    const name = ['Shell', 'Surfaces', 'Mount', 'Equipment', 'Controller', 'Revisions'][i] ?? '';
     const b = action('tab-' + panel.id, name, () => select(panel));
     sections.append(b);
     return b;
@@ -212,9 +215,23 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     if (input.validity.badInput) throw Error('Enter a number or clear the field.');
     return input.value === '' ? null : input.valueAsNumber;
   }
+  const gear = equipmentEditor(equipmentTab, {
+    commit,
+    task,
+    say,
+    draw: drawScene,
+    inspect: (i, a, t) => {
+      select(mountTab);
+      mounted.inspect(i, a, t);
+    },
+  });
+  function drawScene() {
+    if (doc) redraw(doc.shell, selected, section, mounted.view(doc.shell), doc);
+  }
   const unitNote = node('p', 'unit-note');
   shapeTab.append(unitNote);
   group('Body and side sheets', ['width', 'base', 'left', 'right', 'height']);
+  shapeTab.append(gear.stock);
   group('Control ledge', ['rearY', 'run', 'rear', 'front', 'pitch']);
   const ledge = node('p', 'ledge-size');
   shapeTab.append(ledge);
@@ -279,7 +296,15 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     select(surfaceTab);
   }
   const editSurfaces = action('edit-surfaces', 'Surfaces', () => editFace());
-  const redraw = cabinetView(viewport, views, camera, choosePoint, movePoint, editFace);
+  const redraw = cabinetView(
+    viewport,
+    views,
+    camera,
+    choosePoint,
+    movePoint,
+    editFace,
+    gear.settings,
+  );
   function movePoint(i: number, p: Station, end: boolean) {
     if (!doc || busy) return;
     const shell = { ...doc.shell };
@@ -329,9 +354,7 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     task,
     say,
     question,
-    draw: () => {
-      if (doc) redraw(doc.shell, selected, section, mounted.view(doc.shell), doc);
-    },
+    draw: drawScene,
   });
   function updateDrawing(s: Shell) {
     const m = inspectShell(s);
@@ -419,6 +442,7 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     sourceInfo,
     placementInfo,
     bind,
+    gear.center,
     node(
       'p',
       '',
@@ -555,6 +579,7 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     if (tab) tab.textContent = changed ? 'Source changed' : 'Controller';
     history();
     mounted.render(doc);
+    gear.render(doc, mounted.view(doc.shell)?.fit ?? null);
     updateDrawing(doc.shell);
   }
   function show(next: Cabinet) {

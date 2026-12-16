@@ -1,3 +1,4 @@
+import { previewOffset } from './equipment-model.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import {
   faces,
@@ -39,7 +40,7 @@ export function seated(c: Cabinet): Cabinet {
   if (!c.source || c.mount) return c;
   return {
     ...c,
-    schemaVersion: 3,
+    schemaVersion: c.equipment ? 4 : 3,
     surfaces: { ...(c.surfaces ?? initialSurfaces()), preview: true },
   };
 }
@@ -54,10 +55,24 @@ export function placement(c: Cabinet) {
   const { width, depth } = c.source.design.panel;
   const amount = (n: number) => shown(n) + ' ' + units();
   const over = [];
-  if (width > inside + 1e-6) over.push(amount((width - inside) / 2) + ' past each inside edge');
+  const { width: outside, left, right } = c.shell;
+  if (outside !== null && left !== null && right !== null) {
+    const x = previewOffset(c, outside, left, right, width);
+    if (x < -1e-6 || x + width > outside + 1e-6)
+      over.push(
+        'past outside walls · left ' +
+          amount(Math.max(0, -x)) +
+          ' · right ' +
+          amount(Math.max(0, x + width - outside)),
+      );
+    else if (x < left - 1e-6 || x + width > outside - right + 1e-6)
+      over.push('over side stock · check support');
+  }
   if (depth > length + 1e-6) over.push(amount(depth - length) + ' past the front');
   return (
-    'Preview centered at the rear ledge.' +
+    (c.equipment?.center === 'cabinet'
+      ? 'Centered on outside width.'
+      : 'Centered in the opening.') +
     (over.length ? ' Overhang · ' + over.join(', ') + '.' : '') +
     ' Use Mount to check fit.'
   );
@@ -76,7 +91,7 @@ export function surfaceEditor(
     if (!doc) return;
     const surfaces = doc.surfaces ? structuredClone(doc.surfaces) : initialSurfaces();
     change(surfaces);
-    commit({ ...doc, schemaVersion: 3, surfaces });
+    commit({ ...doc, schemaVersion: doc.equipment ? 4 : 3, surfaces });
   }
   const finish = (patch: Partial<Finish>) =>
     update((s) => Object.assign(s.faces[key], { visible: true }, patch));

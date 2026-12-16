@@ -254,7 +254,11 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
         mounted.obstacles = old.obstacles;
         mounted.target = old.target;
       }
-      const next: Cabinet = { ...c, schemaVersion: c.surfaces ? 3 : 2, mount: mounted };
+      const next: Cabinet = {
+        ...c,
+        schemaVersion: c.equipment ? 4 : c.surfaces ? 3 : 2,
+        mount: mounted,
+      };
       if (c.surfaces) next.surfaces = { ...c.surfaces, preview: false };
       await cabinetCodec.serialize(next);
       const name = source.label + ' · ' + mounted.digest.slice(0, 8);
@@ -326,7 +330,7 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
       if (!m) focus = false;
     }
     doc = c;
-    const fit = m ? fitMount(c.shell, m) : null;
+    const fit = m ? fitMount(c.shell, m, c.equipment) : null;
     preview = fit ? { fit, index, focus, spaces, t: 0, action: 'seated' } : null;
     play();
     tab.replaceChildren(node('h2', m ? m.source.label : 'Mount a controller'));
@@ -407,7 +411,7 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
               'Remove the mounted source and its checks from this cabinet. The saved original stays available. Undo restores the mount.',
               'Detach',
               () => {
-                const next: Cabinet = { ...c, schemaVersion: c.surfaces ? 3 : 1 };
+                const next: Cabinet = { ...c, schemaVersion: c.equipment ? 4 : c.surfaces ? 3 : 1 };
                 delete next.mount;
                 focus = false;
                 actions.commit(next);
@@ -499,6 +503,29 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
     );
     if (item.e.source.design.panelImage)
       tab.append(note('Image reference only. Keep the original project archive.'));
+    const width = c.shell.width,
+      panel = item.solids.find((s) => s.kind === 'panel');
+    if (!item.slot && width !== null && panel) {
+      const xs = panel.points.map((p) => p.x),
+        min = Math.min(...xs),
+        max = Math.max(...xs);
+      const x = m.at.x + (width - min - max) / 2;
+      const center = button(
+        'Center on outside width',
+        () => update(c, { ...m, at: { ...m.at, x } }, true),
+        'center',
+      );
+      center.disabled = Math.abs(x - m.at.x) < 1e-7 || Math.abs(x) > 1000;
+      tab.append(
+        note(
+          'Outside overhang · left ' +
+            size(Math.max(0, -min)) +
+            ' · right ' +
+            size(Math.max(0, max - width)),
+        ),
+        center,
+      );
+    }
     if (item.slot) tab.append(note('Case revision · ' + item.slot.digest.slice(0, 8)));
     field(
       tab,
@@ -685,9 +712,15 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
   return {
     render,
     compare,
+    inspect: (i: number, action: Preview['action'], fraction: number) => {
+      if (!doc || !preview) return;
+      index = i;
+      render(doc);
+      show(action, fraction);
+    },
     view: (s: Shell): Preview | null => {
       if (!doc?.mount || s === doc.shell) return preview;
-      const fit = fitMount(s, doc.mount);
+      const fit = fitMount(s, doc.mount, doc.equipment);
       return fit ? { fit, index, focus, spaces, t: 0, action: 'seated' } : null;
     },
   };

@@ -1,5 +1,5 @@
 import { parseEnclosureFile } from './.build/editor/editor/enclosure-measurements.mjs';
-import { studioChoice, chooseControl, tab } from './tests/workspace.mts';
+import { cameraChoice, studioChoice, chooseControl, tab } from './tests/workspace.mts';
 import assert from 'node:assert/strict';
 import { before, after, test } from 'node:test';
 import { readFile } from 'node:fs/promises';
@@ -1198,7 +1198,7 @@ void test('lid travel catches a mid-swing conflict, moves only assigned parts an
     assert.notEqual(await points(attached.id), moving);
     await modelView.getByRole('button', { name: 'Close lid' }).click();
     assert.equal(await points(attached.id), moving);
-    await page.locator('#model-face').selectOption('right');
+    await cameraChoice(page, 'Right');
     const body = await projectedFace(page, '@case');
     const grip = page.locator('[data-grip="stick"]');
     const gripAtRest = await grip.getAttribute('cy');
@@ -1428,7 +1428,7 @@ void test('3D opens first, selects the visible controls and keeps rotation separ
       assert.equal(await selected(), 'stick');
     }
     assert.notEqual(await stage.getAttribute('aria-label'), pose);
-    await page.locator('#model-face').selectOption('top');
+    await cameraChoice(page, 'Top');
     for (const id of [...additions, 'start', 'b1']) {
       await raised(id).tap();
       assert.equal(await selected(), id);
@@ -1508,7 +1508,7 @@ void test('studio 3D follows the edited panel, keeping camera, selection, export
     assert.notEqual(await projection(), original);
     await page.mouse.wheel(0, -125);
     await page.waitForFunction(() => document.querySelector('#model-zoom')?.textContent !== '100%');
-    await page.locator('#model-face').selectOption('top');
+    await cameraChoice(page, 'Top');
     const corners = await projectedFace(page, '@panel');
     const scale = (required(corners[2]) - required(corners[0])) / 18;
     const center = (await face.evaluate(inModel))[1];
@@ -1550,14 +1550,13 @@ void test('3D on a narrow touchscreen, measured underside offsets and recovery f
     const root = page.locator(model);
     await root.getByText(/Panel only/).waitFor();
     assert.ok(await root.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
-    const select = page.locator('#model-face');
-    await select.selectOption('top');
+    await cameraChoice(page, 'Top');
     const control = page.locator('[data-control="b1"]');
     const matrix = await control.evaluate(inModel);
     const foot = await projectedFace(page, '@under-b1');
     near(required(foot[0]), required(matrix[1]) - 0.25 * required(matrix[0]));
     near(required(foot[1]), required(matrix[2]) - 0.75 * required(matrix[0]));
-    await select.selectOption('front');
+    await cameraChoice(page, 'Front');
     const side = await projectedFace(page, '@panel');
     const footBottom = await projectedFace(page, '@under-b1', 'bottom');
     near(
@@ -1592,11 +1591,10 @@ void test('raised controls project above the panel in profile and stay out of th
     const raised = page.getByRole('checkbox', { name: 'Raised controls' });
     assert.ok(await raised.isChecked());
     const stage = page.locator('#model-stage');
-    const view = page.locator('#model-face');
     const grip = stage.locator('[data-grip="stick"]');
     await page.locator('#model-details').filter({ hasText: 'Panel only' }).waitFor();
     await grip.waitFor();
-    await view.selectOption('front');
+    await cameraChoice(page, 'Front');
     const slab = await projectedFace(page, '@panel');
     const top = required(slab[1]);
     const gripY = Number(await grip.getAttribute('cy'));
@@ -1621,15 +1619,15 @@ void test('raised controls project above the panel in profile and stay out of th
     const ball = await rect('[data-grip="stick"]');
     assert.ok(ball.width > 0);
     near(ball.width, ball.height);
-    await view.selectOption('top');
+    await cameraChoice(page, 'Top');
     const center = await stage.locator('[data-control="stick"]').evaluate(inModel);
     near(Number(await grip.getAttribute('cx')), required(center[1]));
     near(Number(await grip.getAttribute('cy')), required(center[2]));
     assert.equal(await stage.locator('[data-raised="b1"] [data-legend]').textContent(), 'LP');
-    await view.selectOption('bottom');
+    await cameraChoice(page, 'Bottom');
     assert.equal(await stage.locator('[data-grip]').count(), 0);
     assert.equal(await stage.locator('[data-under="stick"]').count(), 1);
-    await view.selectOption('orbit');
+    await cameraChoice(page, 'Orbit');
     await raised.uncheck();
     assert.equal(await stage.locator('[data-raised]').count(), 0);
     assert.equal(await stage.locator('[data-control="b1"] [data-legend]').textContent(), 'LP');
@@ -1645,7 +1643,7 @@ void test('raised controls project above the panel in profile and stay out of th
     const spinner = await page.locator('#part-list').inputValue();
     await view3d(page);
     await page.locator('#model-details').filter({ hasText: 'Panel only' }).waitFor();
-    await view.selectOption('front');
+    await cameraChoice(page, 'Front');
     await stage.locator('[data-raised="' + trackball + '"] [clip-path] [data-grip]').waitFor();
     assert.ok(
       (await rect('[data-cap="' + spinner + '"]')).height > (await rect('[data-cap="b1"]')).height,
@@ -1675,7 +1673,7 @@ void test('the right view labels the actual sloping case top above its level bas
       .locator('#model-details')
       .filter({ hasText: /Matching enclosure/ })
       .waitFor();
-    await page.locator('#model-face').selectOption('right');
+    await cameraChoice(page, 'Right');
     const base = await projectedFace(page, '@case', 'bottom'),
       top = await projectedFace(page, '@case');
     const px = (required(base[0]) - required(base[4])) / 14;

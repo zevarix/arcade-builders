@@ -1,3 +1,5 @@
+import { emptyEquipment, newModule } from './.build/editor/editor/equipment-model.mjs';
+import { inspectEquipment } from './.build/editor/editor/equipment-checks.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { defaultDesign } from './.build/editor/model.mjs';
@@ -212,5 +214,70 @@ void test('a fixed release zone, a neighbor and an overhead stop stay in cabinet
   assert.equal(
     lift.hits.some((h) => h.action === 'remove' && h.target === 'Right'),
     false,
+  );
+});
+
+void test('equipment catches a lid between clear endpoints and a separate dock extraction', async () => {
+  const shell = setPitch((await newCabinet(true)).shell, 0);
+  const source = structuredClone(await deck());
+  source.measurements.installation = {
+    enclosureId: source.id,
+    sourceSha256: source.source.sha256,
+    datumLabel: source.datumLabel,
+    allowance: 0,
+    volumes: [],
+    supports: [],
+  };
+  source.measurements.service = {
+    bindings: [],
+    closedSupportIds: [],
+    motion: {
+      kind: 'hinge',
+      axis: 'x',
+      style: 'continuous',
+      pivotY: 0,
+      pivotZ: 3.75,
+      openDegrees: 90,
+      stopDegrees: 90,
+    },
+    latchEngaged: 'unknown',
+    holdOpen: 'unknown',
+    pinchReview: 'unknown',
+    cable: { state: 'unknown' },
+  };
+  const e = emptyEquipment(),
+    sound = newModule('audio');
+  e.modules.push(sound);
+  // Pivot at Y 16 and Z 39.75. The thin speaker crosses the diagonal sweep,
+  // well above the seated slab and forward of the fully open slab.
+  sound.body = { width: 1, height: 0.3, depth: 0.3, x: 19, y: 24.15, z: 47.75, tilt: 0 };
+  const fixed = await mountSource(source, shell);
+  const fit = required(fitMount(shell, fixed, e));
+  const hits = inspectEquipment(shell, e, fit).filter(
+    (r) => r.label.includes('Audio') && r.station === 0,
+  );
+  assert.ok(
+    hits.some(
+      (r) => r.action === 'lid' && r.fraction !== undefined && r.fraction > 0 && r.fraction < 1,
+    ),
+  );
+  assert.ok(!hits.some((r) => r.action === 'seated'));
+  const dock = await mountSource(await pair(), shell);
+  for (const slot of dock.slots) {
+    slot.lift = 'vertical';
+    slot.distance = 8;
+  }
+  sound.body = { width: 0.3, height: 0.2, depth: 0.3, x: 4.15, y: 20.3, z: 42.1, tilt: 0 };
+  const moving = required(fitMount(shell, dock, e));
+  assert.ok(
+    inspectEquipment(shell, e, moving).some(
+      (r) =>
+        r.label.includes('Audio') &&
+        r.station === 0 &&
+        r.action === 'remove' &&
+        r.fraction !== undefined &&
+        r.fraction > 0 &&
+        r.fraction < 1,
+    ),
   );
 });

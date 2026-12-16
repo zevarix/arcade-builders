@@ -1,0 +1,46 @@
+.eq-row {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+#desk #cab-inspector .eq-row button {
+  flex: 1 0 auto;
+  max-width: 100%;
+  font-size: 12px;
+  padding: 5px 7px;
+}
+#cab-equipment {
+  overflow-wrap: anywhere;
+}
+#cab-equipment .cab-fields,
+#cab-equipment > label,
+#cab-equipment details > label {
+  margin: 8px 0;
+}
+#cab-equipment summary {
+  cursor: pointer;
+  padding: 10px 0;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 13px;
+}
+#cab-equipment details,
+.eq-result {
+  border-top: 1px solid var(--line);
+  padding-bottom: 4px;
+}
+#cab-pane .eq-warn p:first-child,
+#cab-pane #eq-stock {
+  color: var(--amber);
+}
+#cab-viewport [data-role='space'] polygon {
+  fill-opacity: 0.12;
+  stroke-dasharray: 4 3;
+}
+#cab-viewport [data-role='bay'] polygon {
+  stroke-dasharray: 4 3;
+}
+#cab-viewport [data-equipment] {
+  pointer-events: none;
+}

@@ -1,3 +1,5 @@
+import type { EquipmentDrawing } from './equipment-view.mjs';
+import { previewOffset } from './equipment-model.mjs';
 import { el } from './dom.mjs';
 import type { Cabinet, Shell, Station } from './cabinet-model.mjs';
 import type { Point3 } from './enclosure-geometry.mjs';
@@ -76,7 +78,7 @@ export function visualController(c: Cabinet | undefined) {
       s.rear === null
     )
       return;
-    const origin = { x: (s.width + s.left - s.right - width) / 2, y: s.rearY, z: s.rear };
+    const origin = { x: previewOffset(c, s.width, s.left, s.right, width), y: s.rearY, z: s.rear };
     const point = (x: number, y: number, z: number) => transform(origin, pitch, { x, y, z });
     const corners = [thickness, 0].flatMap((z) => [
       point(0, 0, z),
@@ -85,6 +87,7 @@ export function visualController(c: Cabinet | undefined) {
       point(0, depth, z),
     ]);
     return {
+      crosses: origin.x < s.left || origin.x + width > s.width - s.right,
       box: [...corners, ...art.bounds.map((p) => point(p.x, p.y, p.z))],
       draw(project: Project, scale: number) {
         const { group } = prism(
@@ -134,6 +137,44 @@ export function facePicker(svg: SVGSVGElement, pick: (key: Face) => void) {
   });
 }
 
+interface Screen {
+  x: number;
+  y: number;
+}
+export function sideEdges(
+  f: DocumentFragment,
+  profile: Station[],
+  project: (x: number, p: Station) => Point3,
+  outer: Screen[],
+  inner: Screen[],
+  a: number,
+  b: number,
+) {
+  const path = (ps: Screen[]) => ps.map((p) => p.x + ',' + p.y).join(' ');
+  // Side profile winds counterclockwise in Y,Z. Paint the edges facing the camera.
+  const edges = profile.map((s, j) => {
+    const t = profile.at(j - 1) ?? s;
+    return {
+      j,
+      z: project(0, t).z + project(0, s).z,
+      facing: (s.z - t.z) * Math.cos(a) * Math.cos(b) - (s.y - t.y) * Math.sin(b),
+    };
+  });
+  for (const { j, facing: sideFacing } of edges.sort((l, r) => l.z - r.z)) {
+    const start = outer.at(j - 1),
+      end = outer[j],
+      inside = inner[j],
+      tail = inner.at(j - 1);
+    if (start && end && inside && tail && sideFacing > 1e-8)
+      f.append(
+        el('polygon', {
+          points: path([start, end, inside, tail]),
+          class: j === 3 ? 'edge hot' : 'edge',
+        }),
+      );
+  }
+}
+
 // Edges follow the same counterclockwise Y,Z perimeter as the station grips.
 const edges: Face[] = ['back', 'base', 'front', 'deck', 'display', 'underside', 'marquee', 'top'];
 export function paintSurfaces(
@@ -141,6 +182,7 @@ export function paintSurfaces(
   profile: Station[],
   surfaces: Surfaces | undefined,
   project: Project,
+  equipment: EquipmentDrawing,
 ) {
   function face(
     key: Face,
@@ -154,6 +196,7 @@ export function paintSurfaces(
   ) {
     const finish = surfaces?.faces[key];
     const g = el('g', { 'data-cab-face': key });
+    if (equipment?.inside && (key === 'left' || key === 'right')) g.setAttribute('opacity', '.16');
     const outline = el('polygon', {
       points: points.map((p) => [p.x, p.y].join(',')).join(' '),
       class: cls,
@@ -231,7 +274,11 @@ export function paintSurfaces(
     );
   }
   function panels(parent: DocumentFragment, deck: () => void) {
+    function devices() {
+      if (equipment) parent.append(equipment.draw(project));
+    }
     if (!surfaces || s.left === null || s.right === null || s.width === null) {
+      devices();
       deck();
       return;
     }
@@ -240,6 +287,8 @@ export function paintSurfaces(
     const rows = edges.flatMap((key, j) => {
       const top = profile[j],
         bottom = profile.at(j - 1);
+      if ((key === 'display' && equipment?.display) || (key === 'marquee' && equipment?.marquee))
+        return [];
       if (!top || !bottom || (!surfaces.faces[key].visible && key !== 'deck')) return [];
       const a = project({ x: l, ...top }),
         b = project({ x: r, ...top }),
@@ -247,7 +296,11 @@ export function paintSurfaces(
         d = project({ x: l, ...bottom });
       const facing = (b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x);
       const draw = () => {
-        if (surfaces.faces[key].visible && Math.abs(facing) > 1e-8) {
+        if (
+          (!equipment?.inside || key === 'deck') &&
+          surfaces.faces[key].visible &&
+          Math.abs(facing) > 1e-8
+        ) {
           const reverse = key === 'back';
           parent.append(
             face(
@@ -266,7 +319,15 @@ export function paintSurfaces(
       };
       return [{ draw, depth: a.z + c.z, front: Number(facing > 0) }];
     });
-    for (const row of rows.sort((a, b) => a.front - b.front || a.depth - b.depth)) row.draw();
+    let drawn = false;
+    for (const row of rows.sort((a, b) => a.front - b.front || a.depth - b.depth)) {
+      if (row.front && !drawn) {
+        devices();
+        drawn = true;
+      }
+      row.draw();
+    }
+    if (!drawn) devices();
   }
   return { sheet, panels };
 }

@@ -1,4 +1,5 @@
-import { paintSurfaces, facePicker, visualController } from './surface-view.mjs';
+import { equipmentView, type EquipmentView } from './equipment-view.mjs';
+import { sideEdges, paintSurfaces, facePicker, visualController } from './surface-view.mjs';
 import type { Face } from './surface-model.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
 import type { Point3 } from './enclosure-geometry.mjs';
@@ -7,7 +8,7 @@ import { modelCamera } from './model-camera.mjs';
 import { inspectShell, spansAt, stationNames } from './cabinet-model.mjs';
 import type { Shell, Station } from './cabinet-model.mjs';
 
-import { mountView, type Preview } from './mount-view.mjs';
+import { spansStock, mountView, type Preview } from './mount-view.mjs';
 interface Point {
   x: number;
   y: number;
@@ -34,6 +35,7 @@ export function cabinetView(
   onStation: (i: number) => void,
   onMove: (i: number, p: Station, commit: boolean) => void,
   onFace: (key: Face) => void,
+  settings: EquipmentView,
 ) {
   const drawing = el('svg', { role: 'img', id: 'cab-drawing' });
   const orbit = el('svg', { role: 'img', id: 'cab-stage', tabindex: 0 });
@@ -119,7 +121,10 @@ export function cabinetView(
     const bare = controller?.(shell, pitch);
     const parts = (installed ?? bare)?.box.map((p) => project(p.x, p)) ?? [];
     const focus = preview?.focus && parts.length;
-    const world = focus ? parts : [...body, ...parts];
+    const equipment = equipmentView(doc, settings);
+    const world = focus
+      ? parts
+      : [...body, ...parts, ...(equipment?.box.map((p) => project(p.x, p)) ?? [])];
     const xs = world.map((p) => p.x),
       ys = world.map((p) => p.y);
     const minX = Math.min(...xs),
@@ -141,8 +146,19 @@ export function cabinetView(
       return { x: x0 + scale * (r.x - minX), y: y0 + scale * (r.y - minY) };
     }
     const screenPoint = (p: Point3) => ({ ...pos(p.x, p), z: project(p.x, p).z * scale });
-    const surfaces = paintSurfaces(shell, profile, doc?.surfaces, screenPoint);
-    function mounted() {
+    const surfaces = paintSurfaces(shell, profile, doc?.surfaces, screenPoint, equipment);
+    // A spanning slab sits above both ledge edges. Test the view direction
+    // against the pitched support plane before drawing the nearer sheet.
+    const slopeAngle = (pitch * Math.PI) / 180;
+    const over =
+      (bare?.crosses ??
+        (preview && spansStock(preview.fit, physicalWidth, shell.left, shell.right))) &&
+      view !== 'Side' &&
+      Math.cos(a) >= 0 &&
+      Math.sin(b) * Math.cos(slopeAngle) + Math.cos(a) * Math.cos(b) * Math.sin(slopeAngle) >=
+        -1e-8;
+    function mounted(afterSides = false) {
+      if (!!over !== afterSides) return;
       if (bare) f.append(bare.draw(screenPoint, scale));
       if (preview && installed) f.append(installed.draw(preview, screenPoint, scale));
     }
@@ -165,6 +181,7 @@ export function cabinetView(
       const side = surfaces.sheet(0, true, 'sheet');
       side.querySelector('polygon')?.setAttribute('id', 'cab-profile');
       f.append(side);
+      if (equipment) f.append(equipment.draw(screenPoint));
       if (probe !== null)
         for (const [rear, front] of spansAt(profile, probe)) {
           f.append(line(pos(0, { y: rear, z: probe }), pos(0, { y: front, z: probe }), 'section'));
@@ -244,31 +261,11 @@ export function cabinetView(
             i === 0 ? 'sheet far' : 'sheet',
           ),
         );
-        // Side profile winds counterclockwise in Y,Z. Paint the edges facing the camera.
-        const edges = profile.map((s, j) => {
-          const t = profile.at(j - 1) ?? s;
-          return {
-            j,
-            z: project(0, t).z + project(0, s).z,
-            facing: (s.z - t.z) * Math.cos(a) * Math.cos(b) - (s.y - t.y) * Math.sin(b),
-          };
-        });
-        for (const { j, facing: sideFacing } of edges.sort((l, r) => l.z - r.z)) {
-          const start = outer.at(j - 1),
-            end = outer[j],
-            inside = inner[j],
-            tail = inner.at(j - 1);
-          if (start && end && inside && tail && sideFacing > 1e-8)
-            f.append(
-              el('polygon', {
-                points: path([start, end, inside, tail]),
-                class: j === 3 ? 'edge hot' : 'edge',
-              }),
-            );
-        }
+        sideEdges(f, profile, project, outer, inner, a, b);
         if (three) f.append(line(visible[2] ?? p, visible[3] ?? q, 'ledge'));
       }
     }
+    mounted(true);
     if (!three && focus) drawing.setAttribute('aria-label', view + ' of mounted controllers');
     if (!three && !focus) {
       const across = view === 'Side' ? depth : physicalWidth,

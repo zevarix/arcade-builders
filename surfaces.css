@@ -15,9 +15,6 @@
 #desk #cab-sections button {
   grid-column: span 2;
 }
-#desk #cab-sections button:nth-last-child(-n + 2) {
-  grid-column: span 3;
-}
 #cab-stage [data-cab-face] {
   cursor: pointer;
 }

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 460" width="660" height="460" role="img" aria-labelledby="title desc">
+  <title id="title">Display and bezel in side section</title>
+  <desc id="desc">The front points right toward the player. The 20 inch high, 3 inch deep case leans back 10 degrees. A dotted vertical through the face center shows the tilt. The rear datum is 3 inches behind the face center. The two gold edges of a removable bezel stand half an inch in front. The arrow shows an 8 inch pull perpendicular to the face.</desc>
+  <rect width="660" height="460" rx="18" fill="#f1f6fc"/>
+  <g font-family="system-ui,sans-serif" font-weight="600" font-size="23" fill="#15354f">
+    <text x="29" y="40">Rear</text>
+    <text x="631" y="40" text-anchor="end">Player</text>
+    <path d="M320 28V407" fill="none" stroke="#517191" stroke-width="2" stroke-dasharray="6 6"/>
+    <!-- Side section at 15 units per inch. Origin at the front center. -->
+    <g transform="translate(320 217) rotate(-10)" stroke="#15354f" stroke-width="2.5">
+      <rect x="-45" y="-150" width="45" height="300" fill="#739cbd"/>
+      <path d="M0 -131.25V131.25" stroke="#007b89" stroke-width="5"/>
+      <path d="M7.5 -172.5h3.75v37.5H7.5zM7.5 135h3.75v37.5H7.5z" fill="#ffc659" stroke="#86500a" stroke-width="2"/>
+      <path d="M-45 0H0" stroke-dasharray="4 3"/>
+      <path d="M11.25 -150h120m-13 -7 13 7 -13 7" stroke="#945111" stroke-width="3" fill="none"/>
+      <path d="M0 -118A118 118 0 0 1 20.49 -116.21" stroke="#155074" fill="none"/>
+      <circle r="6" fill="#ee4474"/>
+      <circle cx="-45" r="6" fill="#fff"/>
+    </g>
+    <g stroke="#31526e" stroke-width="2" fill="none">
+      <path d="M156 121H215L254 109M178 225H267M327 217H398L431 247M352 126H332L311 103M359 365H421"/>
+    </g>
+    <text x="29" y="114">20 × 3 in</text>
+    <text x="29" y="142">housing</text>
+    <text x="29" y="217">Rear datum</text>
+    <text x="29" y="247">3 in behind</text>
+    <text x="362" y="134">10° tilt</text>
+    <text x="444" y="67" fill="#804509">8 in pull</text>
+    <text x="438" y="254">Face center</text>
+    <text x="430" y="359">Bezel</text>
+    <text x="430" y="387">½ in gap</text>
+    <text x="330" y="439" text-anchor="middle" font-size="20">Worked example · side view</text>
+  </g>
+</svg>

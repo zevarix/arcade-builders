@@ -1,0 +1,588 @@
+import { factor, shown, units, errorMessage } from './dom.mjs';
+import type { Cabinet } from './cabinet-model.mjs';
+import { inspectEquipment, stockConflicts, type Result } from './equipment-checks.mjs';
+import {
+  emptyEquipment,
+  equipmentExample,
+  newDisplay,
+  newCover,
+  newMarquee,
+  newModule,
+  moduleKinds,
+  isModuleKind,
+  maxModules,
+  reviewKey,
+  validateEquipment,
+  type Size,
+  type Body,
+  type Rectangle,
+  type Datum,
+  type Zone,
+  type Measurement,
+} from './equipment-model.mjs';
+import type { EquipmentView } from './equipment-view.mjs';
+import type { Fit } from './mount-fit.mjs';
+
+interface Actions {
+  commit: (doc: Cabinet) => void;
+  task: (fn: () => Promise<void>) => void;
+  draw: () => void;
+  say: (msg: string, bad: boolean) => void;
+  inspect: (index: number, action: 'remove' | 'lid' | 'seated', t: number) => void;
+}
+function node<K extends keyof HTMLElementTagNameMap>(tag: K, text = '') {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  return el;
+}
+function button(label: string, run: () => void, pressed?: boolean) {
+  const b = node('button', label);
+  b.type = 'button';
+  b.onclick = run;
+  if (pressed !== undefined) b.setAttribute('aria-pressed', String(pressed));
+  return b;
+}
+function row(...elements: HTMLElement[]) {
+  const group = node('div');
+  group.className = 'eq-row';
+  group.append(...elements);
+  return group;
+}
+const distance = (n: number) => shown(n) + ' ' + units();
+const titles = ['Display', 'Bezel', 'Marquee', 'Devices', 'Review'] as const;
+const priority = { conflict: 0, 'possible conflict': 1, unknown: 2, 'within entered limits': 3 };
+
+export function equipmentEditor(tab: HTMLElement, actions: Actions) {
+  const settings: EquipmentView = {
+    hidden: new Set(),
+    spaces: false,
+    inside: false,
+    move: null,
+    travel: 0,
+  };
+  const center = node('div'),
+    stock = node('p'),
+    status = node('div'),
+    report = node('div'),
+    record = node('p');
+  stock.id = 'eq-stock';
+  stock.setAttribute('role', 'status');
+  const open = new Set<string>();
+  let current: (typeof titles)[number] = 'Display',
+    editing: Cabinet | undefined,
+    latest: Cabinet,
+    latestFit: Fit | null,
+    version = 0;
+  function move(owner: 'marquee' | 'cover', fraction: number) {
+    settings.move = owner;
+    settings.travel = fraction;
+    settings.hidden.delete(owner);
+    actions.draw();
+  }
+  function results(doc: Cabinet, fit: Fit | null) {
+    const e = doc.equipment ?? emptyEquipment();
+    const rev = ++version;
+    if (e.review) {
+      record.textContent = 'Checking measurements…';
+      void reviewKey(doc)
+        .then((key) => {
+          if (version === rev)
+            record.textContent =
+              key === e.review
+                ? 'Recorded dimensions are current.'
+                : 'Dimensions changed · recheck measurements.';
+        })
+        .catch(() => {
+          if (version === rev) record.textContent = 'Unable to check recorded dimensions.';
+        });
+    } else record.textContent = 'No dimensions recorded for comparison.';
+    const results = inspectEquipment(doc.shell, e, fit).sort(
+      (a, b) => priority[a.status] - priority[b.status],
+    );
+    const total = (p: number) => results.filter((r) => priority[r.status] === p).length;
+    const summary = total(0) + ' conflicts · ' + total(1) + ' possible · ' + total(2) + ' unknown';
+    status.replaceChildren(node('p', summary));
+    if (e.review || current === 'Review') status.append(record);
+    if (e.source.startsWith('Worked example')) status.append(node('p', e.source));
+    status.classList.toggle('eq-warn', !!(total(0) || total(1)));
+    if (current !== 'Review') return;
+    report.replaceChildren();
+    function show(r: Result) {
+      const card = node('div');
+      card.className = 'eq-result';
+      const text = [r.label, r.status];
+      if (r.gap !== undefined) text.push('gap ' + distance(r.gap));
+      if (r.worst !== undefined) text.push('worst ' + distance(r.worst));
+      if (r.limit !== undefined) text.push('required ' + distance(r.limit));
+      const t = r.fraction;
+      if (t !== undefined) {
+        const label = 'Inspect ' + (r.action ?? 'removal') + ' at ' + Math.round(t * 100) + '%';
+        card.append(
+          button(label, () => {
+            if (r.station !== undefined && r.action) actions.inspect(r.station, r.action, t);
+            else if (r.owner === 'cover' || r.owner === 'marquee') move(r.owner, t);
+          }),
+        );
+      }
+      card.prepend(node('p', text.join(' · ')));
+      if (priority[r.status] < 2) card.classList.add('eq-warn');
+      return card;
+    }
+    for (const [index, title] of [
+      'Conflicts',
+      'Possible conflicts',
+      'Unknowns',
+      'Within entered limits',
+    ].entries()) {
+      const rows = results.filter((r) => priority[r.status] === index);
+      if (!rows.length) continue;
+      const group = node('details');
+      group.open = index < 2;
+      group.append(node('summary', title + ' · ' + rows.length), ...rows.map(show));
+      report.append(group);
+    }
+  }
+  function render(c: Cabinet, fit: Fit | null) {
+    const messages = stockConflicts(c, c.shell).map(
+      ({ name, short }) => name + ' exceeds the inside width by ' + distance(short) + '.',
+    );
+    stock.hidden = !messages.length;
+    stock.textContent =
+      messages.join(' ') + ' Check both stock thicknesses and support for any overhang.';
+    if (latest?.id !== c.id) {
+      settings.hidden.clear();
+      settings.spaces = settings.inside = false;
+      settings.move = null;
+      current = 'Display';
+      open.clear();
+    }
+    if (!c.equipment?.display) settings.hidden.delete('display');
+    if (!c.equipment?.display?.cover) {
+      settings.hidden.delete('cover');
+      if (settings.move === 'cover') settings.move = null;
+    }
+    if (!c.equipment?.marquee) {
+      settings.hidden.delete('marquee');
+      if (settings.move === 'marquee') settings.move = null;
+    }
+    latest = c;
+    latestFit = fit;
+    // Preserve focus and the next click when a measurement commits on blur.
+    if (editing === c) {
+      results(c, fit);
+      return;
+    }
+    const scroll = tab.parentElement?.scrollTop ?? 0;
+    const e = structuredClone(c.equipment ?? emptyEquipment());
+    const d = e.display,
+      m = e.marquee;
+    function save(field = false) {
+      try {
+        const equipment = validateEquipment(e);
+        const next: Cabinet = { ...latest, schemaVersion: 4, equipment };
+        editing = field ? next : undefined;
+        actions.commit(next);
+      } catch (err) {
+        render(latest, latestFit);
+        actions.say(errorMessage(err), true);
+      } finally {
+        editing = undefined;
+      }
+    }
+    function refresh() {
+      render(latest, latestFit);
+      actions.draw();
+    }
+    function navigate(name: typeof current) {
+      current = name;
+      render(latest, latestFit);
+      if (tab.parentElement) tab.parentElement.scrollTop = 0;
+    }
+    center.replaceChildren();
+    if (c.surfaces?.preview && !c.mount)
+      center.append(
+        row(
+          button(
+            'Center in opening',
+            () => {
+              e.center = 'opening';
+              save();
+            },
+            e.center === 'opening',
+          ),
+          button(
+            'Center on cabinet',
+            () => {
+              e.center = 'cabinet';
+              save();
+            },
+            e.center === 'cabinet',
+          ),
+        ),
+      );
+    const amount = (
+      label: string,
+      n: Measurement,
+      change: (x: Measurement) => void,
+      raw = false,
+    ) => {
+      const wrap = node('label', label),
+        input = node('input');
+      input.type = 'number';
+      input.step = 'any';
+      input.inputMode = 'decimal';
+      input.placeholder = 'Unknown';
+      input.value = n === null ? '' : raw ? String(n) : shown(n);
+      input.onchange = () => {
+        if (input.validity.badInput) {
+          render(latest, latestFit);
+          actions.say('Check ' + label + '.', true);
+          return;
+        }
+        change(input.value === '' ? null : input.valueAsNumber / (raw ? 1 : factor()));
+        save(true);
+      };
+      input.onkeydown = (event) => {
+        if (event.key === 'Enter') input.blur();
+      };
+      wrap.append(input);
+      return wrap;
+    };
+    function note(label: string, value: string, change: (x: string) => void) {
+      const wrap = node('label', label),
+        input = node('input');
+      input.maxLength = 120;
+      input.value = value;
+      input.placeholder = 'Unknown';
+      input.onchange = () => {
+        change(input.value.trim());
+        save(true);
+      };
+      wrap.append(input);
+      return wrap;
+    }
+    function fields(...items: HTMLElement[]) {
+      const grid = node('div');
+      grid.className = 'cab-fields';
+      grid.append(...items);
+      return grid;
+    }
+    function size(s: Size) {
+      return fields(
+        amount('Width', s.width, (n) => (s.width = n)),
+        amount('Height', s.height, (n) => (s.height = n)),
+        amount('Depth', s.depth, (n) => (s.depth = n)),
+      );
+    }
+    function body(b: Body) {
+      return [
+        size(b),
+        node(
+          'p',
+          'Front center from the outside left, rear and floor. Positive tilt tips the top back.',
+        ),
+        fields(
+          amount('From left', b.x, (n) => (b.x = n)),
+          amount('From rear', b.y, (n) => (b.y = n)),
+          amount('From floor', b.z, (n) => (b.z = n)),
+          amount('Tilt (°)', b.tilt, (n) => (b.tilt = n), true),
+        ),
+      ];
+    }
+    function rect(r: Rectangle) {
+      return fields(
+        amount('Width', r.width, (n) => (r.width = n)),
+        amount('Height', r.height, (n) => (r.height = n)),
+        amount('Right offset', r.x, (n) => (r.x = n)),
+        amount('Up offset', r.up, (n) => (r.up = n)),
+      );
+    }
+    function datum(r: Datum) {
+      return fields(
+        amount('Right offset', r.x, (n) => (r.x = n)),
+        amount('Up offset', r.up, (n) => (r.up = n)),
+        amount('Behind face', r.behind, (n) => (r.behind = n)),
+      );
+    }
+    function details(title: string, ...items: HTMLElement[]) {
+      const group = node('details');
+      group.open = open.has(title);
+      group.append(node('summary', title), ...items);
+      group.ontoggle = () => {
+        if (!group.isConnected) return;
+        if (group.open) open.add(title);
+        else open.delete(title);
+      };
+      return group;
+    }
+    function zone(title: string, z: Zone) {
+      return details(
+        title,
+        node(
+          'p',
+          'Front center relative to the equipment face. Negative depth offset points toward the player.',
+        ),
+        size(z),
+        datum(z),
+      );
+    }
+    function visibility(owner: string) {
+      return button(settings.hidden.has(owner) ? 'Show in view' : 'Hide in view', () => {
+        if (settings.hidden.has(owner)) settings.hidden.delete(owner);
+        else settings.hidden.add(owner);
+        refresh();
+      });
+    }
+    function travel(owner: 'marquee' | 'cover', length: Measurement) {
+      const label = node('label'),
+        range = node('input');
+      range.type = 'range';
+      range.min = '0';
+      range.max = '100';
+      range.step = '1';
+      range.value = String(settings.move === owner ? Math.round(settings.travel * 100) : 0);
+      const title = node('span', 'Removal · ' + range.value + '%');
+      range.oninput = () => {
+        title.textContent = 'Removal · ' + range.value + '%';
+        move(owner, range.valueAsNumber / 100);
+      };
+      label.append(title, range);
+      label.hidden = length === null;
+      label.dataset['travel'] = owner;
+      return label;
+    }
+    function pull(obj: { pull: Measurement }, owner: 'marquee' | 'cover') {
+      return amount('Removal distance', obj.pull, (n) => {
+        obj.pull = n;
+        const el = tab.querySelector<HTMLElement>('[data-travel="' + owner + '"]');
+        if (el) el.hidden = n === null;
+      });
+    }
+    tab.replaceChildren(
+      row(...titles.map((title) => button(title, () => navigate(title), current === title))),
+    );
+    const hasGear = d ?? m ?? e.modules.length;
+    if (!hasGear) {
+      settings.inside = false;
+      settings.move = null;
+    }
+    if (!hasGear && current !== 'Review')
+      tab.append(
+        node(
+          'p',
+          'Enter your own measurements or explore a 34 × 20 × 3 in display with a removable bezel and sign.',
+        ),
+        button('Try worked example', () => {
+          const example = equipmentExample();
+          e.display = example.display;
+          e.marquee = example.marquee;
+          e.source = example.source;
+          e.review = null;
+          settings.hidden.clear();
+          current = 'Display';
+          save();
+        }),
+      );
+    else
+      tab.append(
+        row(
+          button(
+            'Look inside',
+            () => {
+              settings.inside = !settings.inside;
+              refresh();
+            },
+            settings.inside,
+          ),
+          button(
+            'Show spaces',
+            () => {
+              settings.spaces = !settings.spaces;
+              refresh();
+            },
+            settings.spaces,
+          ),
+        ),
+        status,
+      );
+    tab.append(node('p', 'Dimensions in ' + units() + ' · Blank means unknown.'));
+    if (current === 'Display') {
+      if (!d)
+        tab.append(
+          button('Add display', () => {
+            e.display = newDisplay();
+            save();
+          }),
+        );
+      else {
+        tab.append(
+          node('h2', 'Display housing'),
+          note('Model', d.model, (n) => (d.model = n)),
+          ...body(d.body),
+          node('p', 'Measure offsets from the center of the front face.'),
+          details('Illuminated area', rect(d.active)),
+          details('Mount datum', datum(d.datum)),
+          zone('Bracket', d.bracket),
+          zone('Plug and cable', d.plug),
+          zone('Button access', d.button),
+          zone('Vent space', d.vent),
+          zone('Tool access', d.tool),
+          details(
+            'Mounting evidence',
+            amount('Mass (kg)', d.mass, (n) => (d.mass = n), true),
+            note('Bracket compatibility', d.compatibility, (n) => (d.compatibility = n)),
+            note('Rated orientation', d.orientation, (n) => (d.orientation = n)),
+            note('Attachment reference', d.attachment, (n) => (d.attachment = n)),
+          ),
+          row(
+            visibility('display'),
+            button('Remove display and bezel', () => {
+              e.display = null;
+              save();
+            }),
+          ),
+        );
+      }
+    }
+    if (current === 'Bezel') {
+      const cover = d?.cover;
+      if (!d) tab.append(button('Set up display first', () => navigate('Display')));
+      else if (!cover)
+        tab.append(
+          button('Add bezel', () => {
+            d.cover = newCover();
+            save();
+          }),
+        );
+      else
+        tab.append(
+          node('h2', 'Removable bezel'),
+          node(
+            'p',
+            'Both centers are offsets from the display center. The bezel follows the screen tilt.',
+          ),
+          rect(cover.size),
+          node('h2', 'Opening'),
+          rect(cover.opening),
+          fields(
+            amount('Thickness', cover.thickness, (n) => (cover.thickness = n)),
+            amount('Face gap', cover.gap, (n) => (cover.gap = n)),
+            pull(cover, 'cover'),
+          ),
+          travel('cover', cover.pull),
+          note('Retention', cover.retention, (n) => (cover.retention = n)),
+          row(
+            visibility('cover'),
+            button('Remove bezel', () => {
+              d.cover = null;
+              save();
+            }),
+          ),
+        );
+    }
+    if (current === 'Marquee') {
+      if (!m)
+        tab.append(
+          button('Add marquee', () => {
+            e.marquee = newMarquee();
+            save();
+          }),
+        );
+      else {
+        const i = m[m.mode];
+        tab.append(
+          node('h2', 'Marquee bay'),
+          ...body(m.body),
+          node('h2', 'Centered insert'),
+          row(
+            ...(['printed', 'screen'] as const).map((k) =>
+              button(
+                k === 'printed' ? 'Printed' : 'Screen',
+                () => {
+                  m.mode = k;
+                  settings.move = null;
+                  save();
+                },
+                m.mode === k,
+              ),
+            ),
+          ),
+          note('Insert name', i.label, (n) => (i.label = n)),
+          size(i),
+          fields(
+            amount('Power space', i.power, (n) => (i.power = n)),
+            amount('Air space', i.air, (n) => (i.air = n)),
+            pull(i, 'marquee'),
+          ),
+          travel('marquee', i.pull),
+          note('Retention', i.retention, (n) => (i.retention = n)),
+          row(
+            visibility('marquee'),
+            button('Remove marquee', () => {
+              e.marquee = null;
+              save();
+            }),
+          ),
+        );
+      }
+    }
+    if (current === 'Devices') {
+      tab.append(node('h2', 'Add equipment'));
+      if (e.modules.length < maxModules)
+        tab.append(
+          row(
+            ...Object.entries(moduleKinds).map(([key, label]) =>
+              button(label, () => {
+                if (!isModuleKind(key)) return;
+                const part = newModule(key);
+                e.modules.unshift(part);
+                open.add(part.label + ' · 1');
+                save();
+              }),
+            ),
+          ),
+        );
+      for (const [index, part] of e.modules.entries()) {
+        tab.append(
+          details(
+            part.label + ' · ' + (index + 1),
+            note('Device name', part.label, (n) => (part.label = n)),
+            ...body(part.body),
+            zone('Service space', part.service),
+            row(
+              visibility(part.id),
+              button('Remove device', () => {
+                e.modules.splice(index, 1);
+                save();
+              }),
+            ),
+          ),
+        );
+      }
+    }
+    if (current === 'Review') {
+      tab.append(
+        node('h2', 'Measurements'),
+        note('Measurement source', e.source, (n) => (e.source = n)),
+        fields(
+          amount('Required gap', e.gap, (n) => (e.gap = n)),
+          amount('Per-face tolerance', e.tolerance, (n) => (e.tolerance = n)),
+        ),
+        button('Record dimensions', () =>
+          actions.task(async () => {
+            e.review = await reviewKey({ ...latest, equipment: e });
+            save();
+          }),
+        ),
+        node(
+          'p',
+          'Records changes for comparison. Hidden parts still count. Check hardware, retention and support separately.',
+        ),
+        report,
+      );
+    }
+    results(c, fit);
+    if (tab.parentElement) tab.parentElement.scrollTop = scroll;
+  }
+  return { settings, stock, center, render };
+}

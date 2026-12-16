@@ -14,7 +14,7 @@ The example is 38.5 inches wide, 28 deep and 72 high. Try these edits to see whi
 1. Under **Shell**, change **Left stock** or **Right stock**. The example starts with ¾ inch on each side, leaving 37 inches inside. Leave a thickness blank to keep the inside width unknown.
 2. Choose **2D → Side**. Drag a point or choose its name under **Profile stations** and edit the highlighted field. Depths run forward from the rear and heights start at the floor. If the profile crosses itself, the studio keeps the previous outline.
 3. Enter **Section height from floor** to see where a horizontal line falls inside the side outline. The readout lists each span separately. Leave space for rails and hardware.
-4. Use **Front** to check width and height, **Plan** to check footprint, and **3D** to orbit the two sides. The highlighted surface marks the control ledge. Open **Mount** to place the fixed deck or dock. Plan display placement and cut lists separately.
+4. Use **Front** to check width and height, **Plan** to check footprint, and **3D** to orbit the two sides. The highlighted surface marks the control ledge. Open **Mount** to place the fixed deck or dock. Choose **Equipment** for the display and marquee. Plan cuts separately.
 
 ### Set the playing angle
 
@@ -34,13 +34,21 @@ Choose **Surfaces** above the drawing or in the inspector. **Add all panels** cl
 - Leave **Plain** selected or pick **Walnut**, **Birch**, **Carbon fiber** or **Brushed steel**. Pick a color for paint or to tint the grain. Picking a finish also shows that panel. **Apply texture and color to all faces** keeps individual artwork and visibility.
 - **Add artwork** takes a PNG, JPEG or WebP from your device. The image fills the face and crops from the center. The cabinet embeds a PNG up to 1024 pixels on its longest side. Keep the original for print. If the entire file exceeds 2 MiB, use a smaller image. Choose **Remove artwork** and **Plain** to restore the original appearance.
 
-These panels illustrate the outside of the cabinet. The display and marquee are blank faces. Plan openings, stock, fasteners and clearances separately.
+These panels illustrate the outside of the cabinet. The display and marquee start as blank faces. [Place equipment](../display-and-ventilation/) to see the measured parts instead. Plan openings, stock, fasteners and clearances separately.
 
 ## Snap on the current controller
 
 Choose **Controller → Use current controller** in the cabinet inspector, or use the same button under **Surfaces**. The panel snaps to the rear edge of the ledge, centered between the sides. It follows the pitch, keeps its own dimensions and shows any overhang. The example leaves 9.5 inches on either side of an 18-inch panel in a 37-inch opening.
 
 Choose **Hide preview** under **Surfaces** to clear the ledge. A measured mount takes priority. Detach it under **Mount** before previewing another panel. The preview alone supplies no support or clearance measurements.
+
+### Extend the controller past both sides
+
+Try the 35 × 11 inch two-player controller on a 31-inch upright. Under **Shell** enter 31 for **Outside width** and 0.75 for each side. That leaves 29.5 inches between the sides. The panel extends 2 inches past each **outside** wall. Increasing the stock thickness only takes space from the opening.
+
+Choose **Controller → Center on cabinet** to split the overhang evenly when the side thicknesses differ. **Center in opening** centers between the inner faces. Neither changes the controller size. For a measured fixed deck, use **Mount → Center on outside width** and review the new position and support.
+
+In either 3D workspace, open **Orbit** and choose **Front** to compare both ends. The checkmark shows the current view. Drag to orbit again, or choose **Reset** to return to the starting angle and zoom.
 
 ## Place a deck or a dock
 
