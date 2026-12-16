@@ -461,6 +461,16 @@ void test('mounted dock keeps its revision, separates the two lift axes and move
       for (const id of ['scene', 'pane', 'inspector'])
         assert.ok(await cab(id).evaluate((el) => el.scrollWidth <= el.clientWidth + 1), id);
     }
+    // Wait for ResizeObserver to finish replacing the SVG before axe walks its nodes.
+    await page.waitForFunction(() => {
+      const svg = document.querySelector('#cab-stage');
+      return (
+        svg instanceof SVGSVGElement &&
+        svg.viewBox.baseVal.width === svg.parentElement?.clientWidth &&
+        svg.viewBox.baseVal.height === svg.parentElement.clientHeight &&
+        svg.querySelectorAll('[data-installed]').length === 2
+      );
+    });
     await checkAccessibility(page, 'Mounted cabinet at 320');
     assert.deepEqual(errors, []);
   } finally {

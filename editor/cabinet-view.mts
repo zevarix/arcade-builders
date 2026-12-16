@@ -65,17 +65,19 @@ export function cabinetView(
   const resize = new ResizeObserver(redraw);
   resize.observe(container);
   function redraw() {
-    if (!shell || !container.clientWidth || !container.clientHeight) return;
+    if (!shell) return;
+    const three = view === '3D';
+    // The camera toolbar takes space from the viewport only in 3D.
+    cameraBar.hidden = !three;
     const w = container.clientWidth,
       h = container.clientHeight,
       small = w < 500 || h < 360;
+    if (!w || !h) return;
     const { profile, depth, width, height, pitch } = inspectShell(shell);
-    const three = view === '3D';
     for (const [name, button] of controls)
       button.setAttribute('aria-pressed', String(name === '2D' ? !three : name === view));
     drawing.style.display = three ? 'none' : 'block';
     orbit.style.display = three ? 'block' : 'none';
-    cameraBar.hidden = !three;
     const svg = three ? orbit : drawing;
     (three ? drawing : orbit).replaceChildren();
     svg.setAttribute('viewBox', [three ? -camera.x : 0, three ? -camera.y : 0, w, h].join(' '));

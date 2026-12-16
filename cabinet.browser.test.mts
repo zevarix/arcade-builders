@@ -45,6 +45,20 @@ void test('cabinet pitch, revisions and responsive 3D stay independent of contro
     await page.locator('#cab-stage [data-ledge]').waitFor();
     await item('views').getByText('2D', { exact: true }).click();
     await item('profile').waitFor();
+    // Inspect the very first frame before any ResizeObserver callback can correct the scale.
+    const firstFrames = await item('views').evaluate((bar) =>
+      ['3D', '2D'].map((view) => {
+        const button = Array.from(bar.querySelectorAll('button')).find(
+          (b) => b.textContent === view,
+        );
+        if (!button) throw Error('Missing view button');
+        button.click();
+        const svg = document.querySelector(view === '3D' ? '#cab-stage' : '#cab-drawing');
+        if (!(svg instanceof SVGSVGElement) || !svg.parentElement) throw Error('Missing drawing');
+        return [svg.viewBox.baseVal.height, svg.parentElement.clientHeight];
+      }),
+    );
+    for (const [height, available] of firstFrames) assert.equal(height, available);
     const edit = async (id: string, value: string) => {
       await item(id).fill(value);
       await item(id).press('Tab');
