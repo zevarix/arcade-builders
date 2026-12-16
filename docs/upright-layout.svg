@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="640" viewBox="0 0 840 640" role="img" aria-labelledby="title desc">
+  <title id="title">Upright cabinet reference planes in inches</title>
+  <desc id="desc">Two sections use six drawing units per inch. The side runs 28 inches from the rear to the player. The control ledge is 36 inches above the floor. In front, two three-quarter inch sides reduce the 38.5 inch outside width to 37 inches between the inner faces. A display at ten degrees and two docked controllers illustrate placements.</desc>
+  <rect width="840" height="640" rx="15" fill="#f1f6fc"/>
+  <g font-family="system-ui,sans-serif" fill="#15314e">
+    <g font-weight="700" font-size="22">
+      <text x="43" y="44">Side section</text><text x="483" y="44">Front section</text>
+    </g>
+    <g stroke="#173958" stroke-linejoin="round" stroke-width="2.2">
+      <path d="M85 536H253V320H181L157 164L193 152V104H85Z" fill="#d8e5f1"/>
+      <path d="M497 536V104H728V536Z" fill="#d8e5f1"/>
+      <path d="M501.5 536V104H723.5V536Z" fill="#f9fcff" stroke-width="1.5"/>
+      <path d="M102 116H186V146H102ZM509 116H716V146H509Z" fill="#b0c6f6" stroke="#375884"/>
+      <g stroke="#006b63" fill="#85e1cb">
+        <path d="M0 -60V60H-18V-60Z" transform="translate(145 242) rotate(-10)"/>
+        <rect x="510.5" y="182.91" width="204" height="121.31"/>
+      </g>
+      <path d="M181 344H253V348.5H181ZM501.5 344H723.5V348.5H501.5Z" fill="#385577"/>
+      <path d="M186 325H248V344H186ZM503 325H611V344H503ZM614 325H722V344H614Z" stroke="#8e4911" fill="#ffd896"/>
+      <g stroke="#8e4911" stroke-width="3.5" fill="#ffd896">
+        <path d="M219 325v-14m309 14v-14m111 14v-14"/>
+        <circle cx="219" cy="309" r="4"/><circle cx="528" cy="309" r="4"/><circle cx="639" cy="309" r="4"/>
+      </g>
+      <path d="M53 536H282M465 536H760M85 104H42M54 104V536M85 536V575M253 536V575M85 565H253M497 536V575M728 536V575M497 565H728M501.5 402H723.5" fill="none" stroke-width="1.6"/>
+      <g fill="none" stroke-width="2">
+        <path d="M49 113l5-9 5 9m-10 414 5 9 5-9M94 560l-9 5 9 5m150-10 9 5-9 5M506 560l-9 5 9 5m213-10 9 5-9 5M510.5 397l-9 5 9 5m204-10 9 5-9 5"/>
+        <path d="M193 131H259M147 232H259M253 320H281V290H297M253 346H281V377H297M85 536l29-29h23" stroke="#426388" stroke-width="1.6"/>
+      </g>
+      <path d="M181 320H253" fill="none" stroke="#994b12" stroke-width="2.5" stroke-dasharray="5 4"/>
+      <circle cx="85" cy="536" r="4" fill="#173958"/>
+    </g>
+    <g font-size="18">
+      <text x="26" y="320" text-anchor="middle" transform="rotate(-90 26 320)">72 height</text>
+      <text x="268" y="137">Marquee</text><text x="268" y="238">10° display</text>
+      <text x="303" y="296">36 ledge</text><text x="303" y="383">32 shelf</text>
+      <text x="143" y="513">Origin</text>
+      <g text-anchor="middle">
+        <text x="612.5" y="248" fill="#003d37" font-weight="600">34 body width</text>
+        <text x="612.5" y="389">37 inside</text>
+        <text x="169" y="594">28 depth</text><text x="612.5" y="594">38.5 outside</text>
+        <text x="420" y="625" font-size="16" fill="#415a74">Planning example in inches · Controller silhouettes are illustrative</text>
+      </g>
+    </g>
+  </g>
+</svg>
