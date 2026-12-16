@@ -28,6 +28,10 @@
   align-items: center;
   gap: 8px;
 }
+/* Keep small text off the dotted grid in both reading modes. */
+#studio-model :is(.model-bar, .model-travel, .model-notes) {
+  background-color: var(--ground);
+}
 #studio-model [hidden] {
   display: none !important;
 }
