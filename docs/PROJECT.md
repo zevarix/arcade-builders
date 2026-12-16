@@ -18,7 +18,7 @@ The [3D studio view](../handbook/src/content/docs/studio/workspace.md#inspect-in
 
 1. Extend manufacturer profiles and verify actual mounting and print results.
 2. [Inspect real prototypes](https://github.com/zevarix/arcade-builders/issues/224) for standalone, fixed-deck and dock arrangements and retain dated measurements before making physical claims.
-3. Design cabinet sides, monitor and marquee modules, ventilation and cut planning once the controller workflow is ready.
+3. Review the [upright cabinet proposal](CABINET-DESIGN.md) in [#227](https://github.com/zevarix/arcade-builders/issues/227). Cabinet editing and stock plans remain future work.
 
 GitHub issues own implementation and acceptance. GitHub Pages is the public static deployment target. Browser-local autosave and JSON exports keep the workflow account-free. A published site is not a claim of hardware qualification.
 
