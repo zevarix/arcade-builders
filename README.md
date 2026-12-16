@@ -63,6 +63,7 @@ The layout presets are planning starting points, not input mappings or manufactu
 | Actual-size PDF | Calibrated tiled home-printer or large-format single-sheet output, with separate decorative artwork PDF. |
 | Project archive (ZIP) | Controller snapshot with verified local artwork assets when present, drawings and a PDF plan. |
 | CAD DXF (ZIP) | Through contours, separate blind depths and an operation schedule for CAD review. |
+| Inspection plan | Choose **Preview plan** in either planner. [Print the HTML and keep the matching JSON](handbook/src/content/docs/build/assembly-plans.md) for the same revision. |
 | Dock JSON | Receiver and slot measurements with frozen enclosure snapshots. Reopen through **File → Plan dock**. The separate report records the comparisons in inches. |
 | Enclosure JSON | Assembly measurements and frozen controller snapshot. Reopen through **File → Plan enclosure**. |
 
@@ -190,7 +191,7 @@ CI checks Chromium, Firefox and WebKit, accessibility, model/export coverage and
 | Hardware library | Expand the existing manufacturer catalog, measure mounting footprints and qualify physical fit. |
 | Printable plans | Calibrated full-size tiling and larger sheets are implemented; physical print qualification remains. |
 | CAD interchange | Precise 2D DXF packages with separate blind depths and tested CAD import; STEP and solid modeling remain planned. |
-| Enclosures and docking | Check seated, removal and lid clearance. Independent plan and physical prototype qualification remain. |
+| Enclosures and docking | Inspect seated, removal and lid clearance in printable plans. Physical prototype checks remain. |
 | Cabinet studio | Plan fixed control decks and optional docks alongside cabinet sides, display, marquee, ventilation and cut planning. |
 
 The handbook covers full cabinet design. The studio currently models panels, enclosures and docks. Track accepted work through [issues](https://github.com/zevarix/arcade-builders/issues) and [milestones](https://github.com/zevarix/arcade-builders/milestones).

@@ -217,7 +217,17 @@ export async function openDockDialog(download: Download) {
         message('Exported dock measurements and frozen enclosures.');
       }),
   );
-  button(downloads, 'report-file', 'Download report', () => {
+  const planButton = button(
+    downloads,
+    'plan',
+    'Preview plan',
+    () =>
+      void run(async () => {
+        const { previewPlan } = await import('./plan-preview.mjs');
+        await previewPlan(doc, unit, download, planButton);
+      }),
+  );
+  button(downloads, 'report-file', 'Report JSON', () => {
     download(
       JSON.stringify(inspectDock(doc), null, 2) + '\n',
       'application/json',

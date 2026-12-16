@@ -176,6 +176,8 @@ All four references use the same 20-by-14-inch body and 18-by-12-inch panel in t
 
 ### Save or exchange an enclosure
 
+Choose **Preview plan** to inspect the case before downloading a [printable inspection plan and matching JSON](../../build/assembly-plans/). The plan includes a blank sheet for physical checks.
+
 **Save enclosure** updates the current browser-local draft and retains up to 12 distinct recovery snapshots and 8 MiB total. You can also preview original drafts and earlier snapshots from the same list. The planner keeps those originals read-only. Preview a record and save to restore it. Discard a recovery record only when you no longer need it. A stale tab, unavailable storage or a full recovery store blocks writes. Export unsaved work before reloading a newer draft from another tab. Undo and Redo apply to the current dialog session. Closing with unsaved changes requires confirmation.
 
 Choose **Export enclosure JSON** to keep a portable copy. To restore it, open **File → Plan enclosure** and select the file under **Import enclosure JSON (preview only)**. Check the frozen panel and case measurements. Files can be up to 2 MiB. Choose **Save enclosure** to keep the preview after reload. The enclosure file references local artwork. Keep the controller ZIP for the image itself.
@@ -188,4 +190,4 @@ Open **File → Plan dock** or **Panel → Plan dock**. Use a saved enclosure or
 
 **Preview measurements** updates the [dock comparisons](../../cabinet/modular-controls/). **Revert fields** cancels unpreviewed edits. **Undo** and **Redo** step through previews. **Save dock** stores the arrangement separately in this browser. Under **Dock files and recovery**, choose a previous save and **Preview save**, then save to restore. **Reload dock** returns to the current saved arrangement.
 
-Use **Export dock JSON** for a portable copy. It includes the referenced enclosure snapshots and their controller data, with references to artwork. Keep image files separately. **Open dock JSON as a preview** lets you inspect a file before saving. **Download report** exports the comparisons in inches for inspection. Reopen the dock JSON to continue editing.
+Use **Export dock JSON** for a portable copy. It includes the referenced enclosure snapshots and their controller data, with references to artwork. Keep image files separately. **Open dock JSON as a preview** lets you inspect a file before saving. **Preview plan** opens the [printable dock plan](../../build/assembly-plans/) with **Download plan** and **Matching JSON**. **Report JSON** exports the comparisons in inches for inspection. Reopen the dock JSON to continue editing.

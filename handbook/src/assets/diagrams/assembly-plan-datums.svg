@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 402" width="640" height="402" role="img" aria-labelledby="title desc">
+  <title id="title">One opening through a sloped panel</title>
+  <desc id="desc">Side view looking along the width. The top slopes down toward the player on the right. A line perpendicular to the top reaches the underside at a smaller Y coordinate. Vertical guides show both projected centers.</desc>
+  <rect width="640" height="402" rx="12" fill="#f6fafb"/>
+  <g fill="none" stroke="#234058" stroke-width="3" stroke-linejoin="round">
+    <path d="M100 82 550 232 526 304 76 154 Z" fill="#d8eeef"/>
+    <path d="M325 157 301 229" stroke="#006250" stroke-width="5"/>
+    <path d="M343 163 337 181 319 175" stroke="#006250"/>
+    <path d="M301 229V329M325 157V329" stroke-dasharray="6 6" stroke-width="2"/>
+    <path d="M76 329H564l-14 -8m14 8-14 8"/>
+    <path d="M301 321v16m24-16v16M325 157l45-70h53M301 229l-47 43h-47"/>
+    <circle cx="325" cy="157" r="7" fill="#994011" stroke="#fff"/>
+    <circle cx="301" cy="229" r="7" fill="#006250" stroke="#fff"/>
+  </g>
+  <g font-family="system-ui,sans-serif" font-size="23" font-weight="600" fill="#18344a">
+    <text x="52" y="51">Rear</text>
+    <text x="362" y="73" fill="#873606">Top center</text>
+    <text x="46" y="256" fill="#005545">Underside center</text>
+    <text x="71" y="373">Side view</text>
+    <text x="582" y="373" text-anchor="end">+Y toward player</text>
+  </g>
+</svg>

@@ -72,6 +72,13 @@ export async function checkAssetBudget(output: string): Promise<void> {
       ].map(async (name) => (await stat(join(output, 'editor', name + '.mjs'))).size),
     )
   ).reduce((sum, bytes) => sum + bytes, 0);
+  const planBytes = (
+    await Promise.all(
+      ['assembly-plan', 'plan-document', 'plan-views', 'plan-preview'].map(
+        async (name) => (await stat(join(output, 'editor', name + '.mjs'))).size,
+      ),
+    )
+  ).reduce((sum, bytes) => sum + bytes, 0);
   const dockEditor = (
     await Promise.all(
       ['model', 'checks', 'dialog', 'fields', 'preview'].map(
@@ -193,6 +200,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
         enclosureWorkflowLimit: 72 * 1024,
         measuredEnclosureBytes: measuredEnclosure,
         measuredEnclosureLimit: 64 * 1024,
+        planBytes,
+        planLimit: 30 * 1024,
         dockEditorBytes: dockEditor,
         dockEditorLimit: 64 * 1024,
         serviceEditorBytes: serviceEditor,
@@ -281,6 +290,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(imageDialog <= 16 * 1024, 'Lazy image dialog exceeds 16 KiB');
   assert.ok(resetDialog <= 8 * 1024, 'Lazy reset dialog exceeds 8 KiB');
   assert.ok(libraryWorkflow <= 32 * 1024, 'Lazy local project library exceeds 32 KiB');
+  assert.ok(planBytes <= 30 * 1024, 'Lazy assembly plan and preview exceed 30 KiB');
   assert.ok(dockEditor <= 64 * 1024, 'Lazy dock editor and clearance report exceed 64 KiB');
   assert.ok(serviceEditor <= 37 * 1024, 'Lazy lid editor, motion report and 3D view exceed 37 KiB');
   assert.ok(installationEditor <= 22 * 1024, 'Lazy installation editor exceeds 22 KiB');

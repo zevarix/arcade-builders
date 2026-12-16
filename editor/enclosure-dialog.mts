@@ -436,6 +436,16 @@ export async function openEnclosureDialog(
       }),
   );
   const fileActions = actions();
+  const planButton = button(
+    fileActions,
+    'plan',
+    'Preview plan',
+    () =>
+      void run(async () => {
+        const { previewPlan } = await import('./plan-preview.mjs');
+        await previewPlan(working, unit, download, planButton);
+      }),
+  );
   const exportButton = button(
     fileActions,
     'export',
@@ -525,7 +535,7 @@ export async function openEnclosureDialog(
     freshButton.disabled = locked;
     rebindButton.disabled = locked || working.source.sha256 === fresh.source.sha256;
     file.disabled = locked;
-    exportButton.disabled = locked;
+    planButton.disabled = exportButton.disabled = locked;
     saveButton.disabled = locked || saved === null;
     recovery.disabled = busy || recovery.options.length < 2;
     restoreButton.disabled = locked || !recovery.value;
