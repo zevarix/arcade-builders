@@ -210,7 +210,10 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.ok(await page.locator('#build-id').isVisible());
     assert.equal(await page.title(), 'Arcade Builders — Arcade Stick Layout Designer');
     await page.locator('[data-view="3d"]').click();
-    await page.locator('#model-stage [data-control="b1"]').waitFor();
+    await page.locator('#model-stage [data-grip="stick"]').waitFor();
+    await page.locator('#model-stage [data-cap="b1"]').waitFor();
+    await page.locator('#model-raised').uncheck();
+    await page.locator('#model-stage [data-control="b1"] [data-legend]').waitFor();
     await page.locator('#model-face').selectOption('bottom');
     await page.locator('#model-reset').click();
     await page.locator('[data-view="layout"]').click();
@@ -812,6 +815,10 @@ void test('combined Pages build has working handbook navigation, local assets an
       [
         docs + 'studio/workspace/',
         [
+          [
+            'Front view with a joystick and two raised buttons above the measured panel thickness',
+            'raised-controls',
+          ],
           [
             'A lid pivots from closed to 45 degrees and then upright while the case and rear hinge stay in place',
             'studio-lid-travel',

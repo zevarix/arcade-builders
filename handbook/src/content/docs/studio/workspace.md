@@ -38,7 +38,13 @@ Choose **3D** on the toolbar. You can spin the current panel immediately, includ
 | Pan | Shift-drag or move two fingers together | Shift + arrow keys |
 | Refit | Choose a face or **Reset** | Home |
 
-Choose **Appearance** to move controls again. Camera changes and lid positions leave your saved design, selection and undo history alone. SVG and PNG use the appearance drawing while you are in 3D.
+![Front view with a joystick and two raised buttons above the measured panel thickness](../../../assets/diagrams/raised-controls.svg)
+
+Try **Front**, then press **Down** once for a low view of the joystick shaft, grip, rims and button caps. **Raised controls** also shows a seated trackball and a spinner knob. Turn it off to see the flat layout at the same angle.
+
+The preview uses your control positions, diameters, colors and button legends. The shapes and heights above the surface are illustrations. Clearance checks ignore these heights. Measure your installed hardware and check the full lid swing with the actual controls in place.
+
+Choose **Appearance** to move controls again. The display switch, camera changes and lid positions leave your saved design, selection and undo history alone. SVG and PNG use the appearance drawing while you are in 3D.
 
 ### Open a measured lid
 
@@ -50,7 +56,7 @@ Choose **Appearance** to move controls again. Camera changes and lid positions l
 
 **Panel only** after an edit means you can still inspect the current layout. When the saved revision differs, open **Plan enclosure** and review the frozen panel before choosing **Rebind to current controller**. Back up the enclosure first. Changing the panel can invalidate measurements. Only save the new binding once you have checked it.
 
-The slab and layers are uncut references. Colored controls show face positions. Unknown heights stay unmodeled. Translucent boxes mark measured bounds and dashed boxes mark space to keep empty. Check the full motion on a prototype before relying on clearance.
+The slab and layers are uncut references. Missing measurements stay unknown. Translucent boxes mark measured bounds and dashed boxes mark space to keep empty. Check the full motion on a prototype before relying on clearance.
 
 ## Zoom and pan the workspace
 

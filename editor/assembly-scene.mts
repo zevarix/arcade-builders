@@ -58,6 +58,10 @@ export function measuredAssembly(
 interface Surface {
   top: SVGGElement;
   bottom: SVGGElement;
+  decorate: (
+    project: (x: number, y: number, height: number) => Point3,
+    scale: number,
+  ) => { front: boolean; controls: SVGGElement } | null;
   zoom: number;
   width: number;
   height: number;
@@ -65,6 +69,7 @@ interface Surface {
 export function scene(
   design: Design,
   assembly: Assembly | null,
+  illustration: Point3[] = [],
 ): {
   draw: (
     svg: SVGSVGElement,
@@ -158,10 +163,11 @@ export function scene(
     };
   });
   // Fit the entire continuous path once. Opening the lid never moves the camera.
-  const limits = solids.flatMap((s) => s.points);
+  const extra = illustration.map((p) => local(p.x, p.y, -p.z));
+  const limits = [...solids.flatMap((s) => s.points), ...extra];
   if (motion)
-    for (const s of solids)
-      if (s.moving) {
+    for (const s of [...solids, { moving: true, points: extra }])
+      if (s.moving && s.points.length) {
         const swept = segmentBounds(s.points, motion, 0, 1);
         limits.push(swept.min, swept.max);
       }
@@ -216,6 +222,11 @@ export function scene(
       });
     });
     const fragment = document.createDocumentFragment();
+    const details = surface?.decorate((x, y, h) => {
+      const p = project(local(x, y, -h), true);
+      return { x: px(p), y: py(p), z: p.z * scale };
+    }, scale);
+    if (details && !details.front) fragment.append(details.controls);
     for (const { solid, side, pts } of layers.sort((l, r) => l.depth - r.depth)) {
       const face = el('path', {
         d: path(pts),
@@ -226,21 +237,7 @@ export function scene(
       face.append(el('title', {}, solid.label));
       fragment.append(face);
       if (surface && solid.kind === 'panel' && side < 2) {
-        // The face is a true orthographic transform of panel-local inches.
-        const o = vertex(pts, 0),
-          right = vertex(pts, 1),
-          front = vertex(pts, 3);
-        const skin = side === 0 ? surface.top : surface.bottom;
-        const matrix = [
-          (px(right) - px(o)) / panel.width,
-          (py(right) - py(o)) / panel.width,
-          (px(front) - px(o)) / panel.depth,
-          (py(front) - py(o)) / panel.depth,
-          px(o),
-          py(o),
-        ];
-        skin.setAttribute('transform', 'matrix(' + matrix.join(' ') + ')');
-        fragment.append(skin);
+        fragment.append(side === 0 ? surface.top : surface.bottom);
       } else if (solid.kind === 'panel' && side === 0) {
         for (const { center, ring } of controls) {
           const p = project(center, true);
@@ -252,6 +249,7 @@ export function scene(
         }
       }
     }
+    if (details?.front) fragment.append(details.controls);
     if (motion?.kind === 'hinge' && frame) {
       const start = project({ x: frame.origin.x, y: motion.pivotY, z: motion.pivotZ });
       const end = project({ x: frame.origin.x + panel.width, y: motion.pivotY, z: motion.pivotZ });

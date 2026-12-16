@@ -2,6 +2,7 @@ import type { Design } from '../model.mjs';
 import { $, el, loadStyles, shown, units } from './dom.mjs';
 import { element } from './desktop-dom.mjs';
 import { drawControlFace } from './canvas.mjs';
+import { raisedControls } from './raised-controls.mjs';
 import { measuredDraftStore } from './enclosure-measurement-storage.mjs';
 import { enclosureDraftStore } from './enclosure-storage.mjs';
 import { current, reference } from './enclosure-measurements.mjs';
@@ -32,12 +33,14 @@ async function matchPanel(design: Design): Promise<{ assembly: Assembly | null; 
   return { assembly, note: 'Matching enclosure · ' + doc.label };
 }
 
-function surfaces(design: Design) {
+function surfaces(design: Design, assembly: Assembly | null, raised: HTMLInputElement) {
   const top = el('g', { 'data-surface': 'top' });
   // The live appearance layer also contains local artwork when it resolves.
   top.append(el('use', { href: '#panel-finish' }));
   const bottom = el('g', { 'data-surface': 'bottom' });
   const { width, depth } = design.panel;
+  const finish = Math.max(0, ...(assembly?.layers.map((l) => -l.topBelow) ?? []));
+  const details = raisedControls(design.parts, finish);
   bottom.append(
     el('rect', {
       width,
@@ -52,6 +55,7 @@ function surfaces(design: Design) {
     const transform = 'translate(' + part.x + ' ' + part.y + ')';
     const g = el('g', { 'data-control': part.id, transform });
     g.append(el('title', {}, part.label));
+    g.append(el('circle', { class: 'contact', r: part.diameter * 0.53, fill: '#0004' }));
     drawControlFace(g, part);
     top.append(g);
     const under = el('g', { 'data-under': part.id, transform });
@@ -69,7 +73,22 @@ function surfaces(design: Design) {
     );
     bottom.append(under);
   }
-  return { top, bottom };
+  const decorate = (project: Parameters<typeof details.draw>[0], scale: number) => {
+    function place(face: SVGGElement, h: number) {
+      const o = project(0, 0, h),
+        x = project(1, 0, h),
+        y = project(0, 1, h);
+      face.setAttribute(
+        'transform',
+        'matrix(' + [x.x - o.x, x.y - o.y, y.x - o.x, y.y - o.y, o.x, o.y].join(' ') + ')',
+      );
+    }
+    place(top, 0);
+    place(bottom, -design.panel.thickness);
+    top.classList.toggle('raised', raised.checked);
+    return raised.checked ? details.draw(project, scale) : null;
+  };
+  return { top, bottom, decorate, bounds: details.bounds };
 }
 
 interface Finding {
@@ -133,7 +152,14 @@ export function createStudioModel() {
   source.id = 'model-source';
   const cameraBar = document.createElement('div');
   cameraBar.className = 'model-camera';
-  bar.append(source, cameraBar);
+  const raised = document.createElement('input');
+  raised.id = 'model-raised';
+  raised.type = 'checkbox';
+  raised.checked = true;
+  const option = document.createElement('label');
+  option.className = 'model-option';
+  option.append(raised, 'Raised controls');
+  bar.append(source, option, cameraBar);
   const svg = el('svg', {
     id: 'model-stage',
     role: 'img',
@@ -219,17 +245,18 @@ export function createStudioModel() {
       zoom: camera.zoom,
     });
   }
+  raised.onchange = draw;
   const camera = modelCamera(svg, cameraBar, draw);
   const resize = new ResizeObserver(draw);
   resize.observe(svg);
   function show(design: Design, assembly: Assembly | null, note: string) {
-    view = scene(design, assembly);
-    faces = surfaces(design);
+    faces = surfaces(design, assembly, raised);
+    view = scene(design, assembly, faces.bounds);
     svg.style.setProperty('--edge', design.panel.trim);
     const { panel } = design;
     const size = [panel.width, panel.depth, panel.thickness].map(shown).join(' × ') + ' ' + units();
     source.textContent = 'Panel · ' + size;
-    const details = [note];
+    const details = [note, 'Raised shapes are illustrative. Heights excluded from checks.'];
     if (assembly) {
       if (!assembly.geometry.frame) details.push('Panel placement unknown.');
       else if (!assembly.geometry.bodyBounds) details.push('Case outline unknown.');
@@ -246,7 +273,7 @@ export function createStudioModel() {
       details.push('Missing footprints · ' + view.underside.missing + '.');
     if (view.underside.unknownHeight)
       details.push(view.underside.unknownHeight + ' underside heights unknown.');
-    details.push('Control heights omitted. Verify fit on a prototype.');
+    details.push('Verify fit on a prototype.');
     info.textContent = details.join(' ');
     position.value = '0';
     travel.hidden = !view.motion;

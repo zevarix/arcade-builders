@@ -1197,6 +1197,8 @@ void test('lid travel catches a mid-swing conflict, moves only assigned parts an
     assert.equal(await points(attached.id), moving);
     await page.locator('#model-face').selectOption('right');
     const body = await projectedFace(page, '@case');
+    const grip = page.locator('[data-grip="stick"]');
+    const gripAtRest = await grip.getAttribute('cy');
     const closed = await projectedFace(page, '@panel');
     // In the right view, Y toward the player runs left on screen.
     const scale = (required(closed[0]) - required(closed[4])) / 12;
@@ -1209,6 +1211,12 @@ void test('lid travel catches a mid-swing conflict, moves only assigned parts an
     near(required(closed[1]) - required(surface[1]), 0.0625 * scale);
     await page.locator('#model-travel').fill('50');
     const half = await projectedFace(page, '@panel');
+    assert.notEqual(await grip.getAttribute('cy'), gripAtRest);
+    await page.locator('#model-raised').uncheck();
+    assert.equal(await grip.count(), 0);
+    assert.deepEqual(await projectedFace(page, '@panel'), half);
+    assert.equal(await page.locator('#model-travel').inputValue(), '50');
+    await page.locator('#model-raised').check();
     // The hinge runs through the rear edge. At 45° the 12 inch face has equal rise and run.
     near(required(half[0]) - required(half[4]), 12 * Math.SQRT1_2 * scale);
     near(required(half[1]) - required(half[5]), 12 * Math.SQRT1_2 * scale);
@@ -1386,6 +1394,7 @@ void test('studio 3D follows the edited panel, keeping camera, selection, export
     assert.equal(await face.getAttribute('transform'), moved);
     const top = page.locator(model + ' [data-lid-solid="@panel"][data-face="top"]');
     const projection = () => top.getAttribute('d');
+    await page.locator('#model-details').filter({ hasText: 'Panel only' }).waitFor();
     const original = await projection();
     await svg.press('ArrowRight');
     assert.notEqual(await projection(), original);
@@ -1469,6 +1478,79 @@ void test('3D on a narrow touchscreen, measured underside offsets and recovery f
     await page.locator('[data-view="drill"]').tap();
     assert.equal(await page.locator('#view').inputValue(), 'drill');
     assert.ok(await page.locator('#layout').isVisible());
+  } finally {
+    await context.close();
+  }
+});
+
+void test('raised controls project above the panel in profile and stay out of the underside', async () => {
+  const context = await browser.newContext({ viewport: { width: 1340, height: 860 } });
+  const page = await context.newPage();
+  page.setDefaultTimeout(4500);
+  try {
+    await page.goto(origin);
+    await view3d(page);
+    const raised = page.getByRole('checkbox', { name: 'Raised controls' });
+    assert.ok(await raised.isChecked());
+    const stage = page.locator('#model-stage');
+    const view = page.locator('#model-face');
+    const grip = stage.locator('[data-grip="stick"]');
+    await page.locator('#model-details').filter({ hasText: 'Panel only' }).waitFor();
+    await grip.waitFor();
+    await view.selectOption('front');
+    const slab = await projectedFace(page, '@panel');
+    const top = required(slab[1]);
+    const gripY = Number(await grip.getAttribute('cy'));
+    const gripR = Number(await grip.getAttribute('r'));
+    assert.ok(gripR > 0 && gripY > gripR && gripY + gripR < top);
+    // Read in the same frame as the lookup. A resize replaces the projected walls.
+    const rect = (selector: string) =>
+      stage.evaluate((svg, query) => {
+        const node = svg.querySelector(query);
+        if (!node) throw Error('Missing 3D part ' + query);
+        const { height, width, y } = node.getBoundingClientRect();
+        return { height, width, y };
+      }, selector);
+    const shaft = await rect('[data-shaft="stick"]');
+    assert.ok(shaft.height > shaft.width);
+    for (const id of ['b1', 'start']) {
+      const wall = await rect('[data-cap="' + id + '"]');
+      assert.ok(wall.height > 1);
+      assert.ok(wall.y + wall.height <= required(await stage.boundingBox()).y + top + 1);
+    }
+    await stage.press('ArrowDown');
+    const ball = await rect('[data-grip="stick"]');
+    assert.ok(ball.width > 0);
+    near(ball.width, ball.height);
+    await view.selectOption('top');
+    const center = await stage.locator('[data-control="stick"]').evaluate(inModel);
+    near(Number(await grip.getAttribute('cx')), required(center[1]));
+    near(Number(await grip.getAttribute('cy')), required(center[2]));
+    assert.equal(await stage.locator('[data-raised="b1"] [data-legend]').textContent(), 'LP');
+    await view.selectOption('bottom');
+    assert.equal(await stage.locator('[data-grip]').count(), 0);
+    assert.equal(await stage.locator('[data-under="stick"]').count(), 1);
+    await view.selectOption('orbit');
+    await raised.uncheck();
+    assert.equal(await stage.locator('[data-raised]').count(), 0);
+    assert.equal(await stage.locator('[data-control="b1"] [data-legend]').textContent(), 'LP');
+    await raised.check();
+    await grip.waitFor();
+    await checkAccessibility(page, 'raised controls in orbit');
+    await page.locator('[data-view="layout"]').click();
+    await tab(page, 'controls');
+    await page.locator('#add-trackball').click();
+    const trackball = await page.locator('#part-list').inputValue();
+    await tab(page, 'controls');
+    await page.locator('#add-spinner').click();
+    const spinner = await page.locator('#part-list').inputValue();
+    await view3d(page);
+    await page.locator('#model-details').filter({ hasText: 'Panel only' }).waitFor();
+    await view.selectOption('front');
+    await stage.locator('[data-raised="' + trackball + '"] [clip-path] [data-grip]').waitFor();
+    assert.ok(
+      (await rect('[data-cap="' + spinner + '"]')).height > (await rect('[data-cap="b1"]')).height,
+    );
   } finally {
     await context.close();
   }
