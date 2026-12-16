@@ -189,12 +189,86 @@ export function drawControlFace(g: SVGGElement, b: Component) {
   if (legend) g.append(legend);
 }
 
+// Cabinet stations use the same artwork with separate SVG resource IDs.
+export function panelFinish(design: Design, neutral: boolean, prefix = '') {
+  const { width: w, depth: h, radius, color, trim } = design.panel;
+  const defs = el('defs'),
+    clip = el('clipPath', { id: prefix + 'panel-clip' });
+  clip.append(el('rect', { width: w, height: h, rx: radius }));
+  defs.append(clip);
+
+  const tile = neutral ? undefined : panelPatternTile(design);
+  if (tile) {
+    const art = el('pattern', {
+      id: prefix + 'panel-art-pattern',
+      'data-panel-artwork': 'bands',
+      patternUnits: 'userSpaceOnUse',
+      width: tile.width,
+      height: 1,
+      patternTransform: tile.transform,
+    });
+    for (const r of tile.rects)
+      art.append(
+        el('rect', { x: r.x, width: r.width, height: 1, fill: r.color, 'fill-opacity': r.opacity }),
+      );
+    defs.append(art);
+  }
+
+  const finish = el('g', { id: prefix + 'panel-finish' });
+
+  finish.append(
+    el('rect', {
+      width: w,
+      height: h,
+      rx: radius,
+      'data-panel-edge': 'true',
+      fill: neutral ? '#fff' : tile ? 'url(#' + prefix + 'panel-art-pattern)' : color,
+      stroke: neutral ? '#151515' : trim,
+      'stroke-width': 0.09,
+    }),
+  );
+
+  function addDecals() {
+    if (!neutral && design.decals?.length) {
+      const layer = el('g', {
+        'data-panel-decals': 'true',
+        'clip-path': 'url(#' + prefix + 'panel-clip)',
+        'pointer-events': 'none',
+        'aria-hidden': 'true',
+      });
+      for (const decal of design.decals) {
+        const p = decalPrimitive(decal);
+        const group = el('g', { 'data-decal': p.id, transform: p.transform });
+        group.append(
+          el('title', {}, p.label),
+          'emoji' in p
+            ? el(
+                'text',
+                {
+                  'font-family': EMOJI_FONT,
+                  'font-size': p.size,
+                  'text-anchor': 'middle',
+                  'dominant-baseline': 'central',
+                  opacity: p.opacity,
+                },
+                p.emoji,
+              )
+            : el('path', { d: p.path, fill: p.color, opacity: p.opacity, 'fill-rule': 'evenodd' }),
+        );
+        layer.append(group);
+      }
+      finish.append(layer);
+    }
+  }
+  return { defs, finish, addDecals };
+}
+
 export function drawCanvas(
   design: Design,
   selected: string | null,
   activeGroup: string | null,
 ): void {
-  const { width: w, depth: h, radius, color, trim } = design.panel,
+  const { width: w, depth: h } = design.panel,
     drill = $('view').value === 'drill',
     clearance = $('view').value === 'clearance',
     neutral = drill || clearance,
@@ -203,10 +277,7 @@ export function drawCanvas(
   svg.setAttribute('viewBox', [-pad, -pad, w + pad * 2, h + pad * 2].join(' '));
   svg.setAttribute('role', 'group');
   svg.replaceChildren();
-  const defs = el('defs'),
-    clip = el('clipPath', { id: 'panel-clip' });
-  clip.append(el('rect', { width: w, height: h, rx: radius }));
-  defs.append(clip);
+  const { defs, finish, addDecals } = panelFinish(design, neutral);
   const pattern = el('pattern', {
     id: 'inch-grid',
     width: 1,
@@ -223,36 +294,7 @@ export function drawCanvas(
     }),
   );
   defs.append(pattern);
-  const tile = neutral ? undefined : panelPatternTile(design);
-  if (tile) {
-    const art = el('pattern', {
-      id: 'panel-art-pattern',
-      'data-panel-artwork': 'bands',
-      patternUnits: 'userSpaceOnUse',
-      width: tile.width,
-      height: 1,
-      patternTransform: tile.transform,
-    });
-    for (const r of tile.rects)
-      art.append(
-        el('rect', { x: r.x, width: r.width, height: 1, fill: r.color, 'fill-opacity': r.opacity }),
-      );
-    defs.append(art);
-  }
-  svg.append(defs);
-  const finish = el('g', { id: 'panel-finish' });
-  svg.append(finish);
-  finish.append(
-    el('rect', {
-      width: w,
-      height: h,
-      rx: radius,
-      'data-panel-edge': 'true',
-      fill: neutral ? '#fff' : tile ? 'url(#panel-art-pattern)' : color,
-      stroke: neutral ? '#151515' : trim,
-      'stroke-width': 0.09,
-    }),
-  );
+  svg.append(defs, finish);
   const imageState = $('image-state');
   const ref = design.panelImage;
   imageState.hidden = !ref;
@@ -291,36 +333,7 @@ export function drawCanvas(
         });
     }
   }
-  if (!neutral && design.decals?.length) {
-    const layer = el('g', {
-      'data-panel-decals': 'true',
-      'clip-path': 'url(#panel-clip)',
-      'pointer-events': 'none',
-      'aria-hidden': 'true',
-    });
-    for (const decal of design.decals) {
-      const p = decalPrimitive(decal);
-      const group = el('g', { 'data-decal': p.id, transform: p.transform });
-      group.append(
-        el('title', {}, p.label),
-        'emoji' in p
-          ? el(
-              'text',
-              {
-                'font-family': EMOJI_FONT,
-                'font-size': p.size,
-                'text-anchor': 'middle',
-                'dominant-baseline': 'central',
-                opacity: p.opacity,
-              },
-              p.emoji,
-            )
-          : el('path', { d: p.path, fill: p.color, opacity: p.opacity, 'fill-rule': 'evenodd' }),
-      );
-      layer.append(group);
-    }
-    finish.append(layer);
-  }
+  addDecals();
   if ($('grid').checked)
     svg.append(
       el('rect', {

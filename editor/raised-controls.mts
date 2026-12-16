@@ -21,9 +21,10 @@ function profile(part: Component) {
   }
 }
 
-function lighting() {
+function lighting(prefix: string) {
   const defs = el('defs');
   function gradient(id: string, sphere: boolean, stops: [number, string, number][]) {
+    id = prefix + id;
     const g = sphere
       ? el('radialGradient', { id, cx: '34%', cy: '23%', r: '77%' })
       : el('linearGradient', { id });
@@ -61,8 +62,8 @@ function lighting() {
   return defs;
 }
 
-export function raisedControls(parts: readonly Component[], finish: number) {
-  const defs = lighting();
+export function raisedControls(parts: readonly Component[], finish: number, prefix = '') {
+  const defs = lighting(prefix);
   const models = parts.map((part, index) => {
     const { r, cap, base, rise, ball } = profile(part);
     const root = el('g', { 'data-raised': part.id });
@@ -117,7 +118,7 @@ export function raisedControls(parts: readonly Component[], finish: number) {
         const d = 'M' + -w + ' 0' + arc + w + ' 0 V' + -h + arc + -w + ' ' + -h + ' Z';
         wall.append(
           el('path', { d, fill: color, stroke: '#0005', 'stroke-width': 0.6 }),
-          el('path', { d, fill: 'url(#control-edge)' }),
+          el('path', { d, fill: 'url(#' + prefix + 'control-edge)' }),
         );
         if (front && e > 0.001) {
           wall.append(
@@ -133,7 +134,7 @@ export function raisedControls(parts: readonly Component[], finish: number) {
               cy: -h,
               rx: w * 0.97,
               ry: e * 0.97,
-              fill: 'url(#control-face)',
+              fill: 'url(#' + prefix + 'control-face)',
               stroke: '#fff4',
               'stroke-width': 0.8,
             }),
@@ -155,7 +156,7 @@ export function raisedControls(parts: readonly Component[], finish: number) {
             stroke: '#1117',
             'stroke-width': 0.8,
           }),
-          el('circle', { ...circle, fill: 'url(#control-ball)' }),
+          el('circle', { ...circle, fill: 'url(#' + prefix + 'control-ball)' }),
           el('ellipse', {
             cx: center.x - rad * 0.31,
             cy: center.y - rad * 0.49,
@@ -167,14 +168,14 @@ export function raisedControls(parts: readonly Component[], finish: number) {
           }),
         );
         if (part.kind === 'stick') {
-          const shaft = cylinder(base, rise, r * 0.18, 'url(#control-metal)');
+          const shaft = cylinder(base, rise, r * 0.18, 'url(#' + prefix + 'control-metal)');
           shaft.setAttribute('data-shaft', part.id);
           if (front) root.replaceChildren(washer, shaft, sphere);
           else root.replaceChildren(shaft, sphere, washer);
         } else {
           // The lower half of a trackball sits in the panel. Clip along the
           // projected seat so the sphere never hangs below the front edge.
-          const id = 'trackball-seat-' + model.index;
+          const id = prefix + 'trackball-seat-' + model.index;
           const seat = at(base);
           const edge = Math.sqrt(cap ** 2 - (rise - base) ** 2) * scale;
           const clip = el('clipPath', { id });

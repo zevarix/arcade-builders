@@ -4,7 +4,7 @@ This is an independent public project, not part of Retro Distro. GitHub issues a
 
 ## Product and engineering
 
-- Keep controller and upright shell planning in the same studio. Follow docs/CABINET-DESIGN.md for the remaining cabinet phases.
+- Keep controller, upright shell and mount planning in the same studio. Follow docs/CABINET-DESIGN.md for the remaining cabinet phases.
 - Ship updates in the main workflow. Replace superseded UI and code as part of the change. Keep one editor and one current save path. Avoid opt-in replacements, parallel modes or speculative compatibility layers. Handle existing published data at the read boundary when needed.
 - Keep SVG and editable physical dimensions canonical. Geometry is stored in inches independently of screen size or display units.
 - Use the pinned Zevarix Themes tokens and starter conventions for interface appearance. Keep physical design colors separate. Retain upstream license, credits and revision on updates.

@@ -15,6 +15,7 @@ import {
   stationNames,
 } from './cabinet-model.mjs';
 import type { Cabinet, Shell, Station, Field } from './cabinet-model.mjs';
+import { mountEditor } from './mount-editor.mjs';
 import { cabinetView } from './cabinet-view.mjs';
 
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, id = '', text = '') {
@@ -64,7 +65,7 @@ function question(title: string, details: string, accept: string, apply: () => v
 }
 
 export async function installCabinet(controller: () => Design, subject: HTMLSelectElement) {
-  await loadStyles('./cabinet.css');
+  await Promise.all([loadStyles('./cabinet.css'), loadStyles('./mount.css')]);
   const desk = element('desk'),
     stage = element('stage'),
     dock = element('dock');
@@ -112,7 +113,8 @@ export async function installCabinet(controller: () => Design, subject: HTMLSele
     shapeTab = node('div', 'shape'),
     storageTab = node('div', 'revisions');
   inspector.append(sections, pane);
-  pane.append(shapeTab, sourceTab, storageTab);
+  const mountTab = node('div', 'mount');
+  pane.append(shapeTab, mountTab, sourceTab, storageTab);
   dock.append(inspector);
   const title = node('input', 'name');
   title.setAttribute('aria-label', 'Cabinet name');
@@ -131,9 +133,9 @@ export async function installCabinet(controller: () => Design, subject: HTMLSele
   const status = node('span', 'status');
   element('statusbar').append(status);
 
-  const panels = [shapeTab, sourceTab, storageTab];
+  const panels = [shapeTab, mountTab, sourceTab, storageTab];
   const tabs = panels.map((panel, i) => {
-    const name = ['Shell', 'Controller', 'Revisions'][i] ?? '';
+    const name = ['Shell', 'Mount', 'Controller', 'Revisions'][i] ?? '';
     const b = action('tab-' + panel.id, name, () => select(panel));
     sections.append(b);
     return b;
@@ -143,6 +145,7 @@ export async function installCabinet(controller: () => Design, subject: HTMLSele
       p.hidden = p !== tab;
       tabs[i]?.setAttribute('aria-pressed', String(p === tab));
     }
+    if (tab === mountTab) void mounted.compare();
     pane.scrollTop = 0;
   }
   function say(text: string, problem = false) {
@@ -307,11 +310,21 @@ export async function installCabinet(controller: () => Design, subject: HTMLSele
       say(explain(err), true);
     }
   }
+  const mounted = mountEditor(mountTab, guide, {
+    commit,
+    task,
+    say,
+    question,
+    draw: () => {
+      if (doc) redraw(doc.shell, selected, section, mounted.view(doc.shell));
+    },
+  });
   function updateDrawing(s: Shell) {
     const m = inspectShell(s);
     for (const [k, input] of inputs)
       input.value = k === 'pitch' ? formatPitch(m.pitch) : display(s[k]);
-    const angle = m.pitch === null ? 'Pitch unknown' : Number(m.pitch.toFixed(2)) + '°';
+    const angle =
+      m.pitch === null ? 'Pitch unknown' : Number(m.pitch.toFixed(doc?.mount ? 4 : 2)) + '°';
     const heading = node('strong', '', 'Upright');
     summary.replaceChildren(
       heading,
@@ -333,9 +346,22 @@ export async function installCabinet(controller: () => Design, subject: HTMLSele
         ' · ' +
         (s.left === null || s.right === null ? 'Stock unknown' : 'Finished stock')
       : 'Enter the remaining station dimensions or choose File → New cabinet for an example.';
-    redraw(s, selected, section);
+    redraw(s, selected, section, mounted.view(s));
   }
   function commit(next: Cabinet) {
+    try {
+      canonicalJson(next, MAX_FILE - 1);
+    } catch {
+      say('Cabinet exceeds the 2 MiB limit. The previous revision is unchanged.', true);
+      refresh();
+      return;
+    }
+    if (
+      doc?.mount &&
+      next.mount === doc.mount &&
+      canonicalJson(next.shell) !== canonicalJson(doc.shell)
+    )
+      next = { ...next, mount: { ...doc.mount, support: 'unknown', restraint: 'unknown' } };
     if (doc && canonicalJson(doc) !== canonicalJson(next)) {
       undo.push(doc);
       if (undo.length > 60) undo.shift();
@@ -367,7 +393,7 @@ export async function installCabinet(controller: () => Design, subject: HTMLSele
       'Use current controller?',
       (existing ? 'Replace ' + describe(existing.design) + ' with ' : 'Store ') +
         describe(panel) +
-        '. Mount and clearance remain unmeasured. Undo restores the prior link.',
+        '. The mounted revision stays separate. Undo restores the prior link.',
       'Use controller',
       () =>
         task(async () => {
@@ -511,9 +537,10 @@ export async function installCabinet(controller: () => Design, subject: HTMLSele
       'Current · ' +
       describe(current);
     bind.disabled = !!source && !changed;
-    const tab = tabs[1];
+    const tab = tabs[2];
     if (tab) tab.textContent = changed ? 'Source changed' : 'Controller';
     history();
+    mounted.render(doc);
     updateDrawing(doc.shell);
   }
   function show(next: Cabinet) {
