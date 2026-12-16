@@ -1,3 +1,4 @@
+import { bindChoice } from './desktop-menu.mjs';
 // Screen-space interaction is transient. No camera state belongs in the design.
 const angles = new Map<string, [number, number]>([
   ['Orbit', [24, 36]],
@@ -16,10 +17,21 @@ export function modelCamera(
   draw: () => void,
   prefix = 'model-',
 ) {
-  const face = document.createElement('select');
+  const face = document.createElement('button');
+  face.type = 'button';
   face.id = prefix + 'face';
-  face.setAttribute('aria-label', 'Camera view');
-  for (const key of angles.keys()) face.add(new Option(key, key.toLowerCase()));
+  function current(name: string) {
+    face.textContent = name;
+    face.setAttribute('aria-label', 'Camera view · ' + name);
+  }
+  current('Orbit');
+  bindChoice(face, () =>
+    Array.from(angles.keys(), (label) => ({
+      label,
+      checked: label === face.textContent,
+      run: () => look(label),
+    })),
+  );
   const level = document.createElement('span');
   level.id = prefix + 'zoom';
   const state = { yaw: 24, pitch: 36, zoom: 1, x: 0, y: 0 };
@@ -40,13 +52,12 @@ export function modelCamera(
   function look(name: string) {
     const pair = angles.get(name);
     if (!pair) return;
-    face.value = name.toLowerCase();
+    current(name);
     [state.yaw, state.pitch] = pair;
     state.x = state.y = 0;
     state.zoom = 1;
     update();
   }
-  face.onchange = () => look(face.selectedOptions[0]?.text ?? 'Orbit');
   function shift(dx: number, dy: number) {
     const w = svg.clientWidth * 0.42 * state.zoom,
       h = svg.clientHeight * 0.42 * state.zoom;
@@ -63,7 +74,7 @@ export function modelCamera(
   function turn(dx: number, dy: number, pan: boolean) {
     if (pan) shift(dx, dy);
     else {
-      face.value = 'orbit';
+      current('Orbit');
       state.yaw = ((((state.yaw - dx) % 360) + 540) % 360) - 180;
       state.pitch = clamp(state.pitch + dy, -90, 90);
     }

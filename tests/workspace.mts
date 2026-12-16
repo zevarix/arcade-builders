@@ -31,3 +31,9 @@ export async function studioChoice(
   await page.locator(anchor).click();
   await page.locator('#flyout').getByRole('menuitemradio', { name: label, exact: true }).click();
 }
+
+export async function cameraChoice(page: Page, name: string, cabinet = false) {
+  const trigger = page.locator(cabinet ? '#cab-camera-face' : '#model-face');
+  await trigger.click();
+  await page.locator('#flyout').getByRole('menuitemradio', { name, exact: true }).click();
+}

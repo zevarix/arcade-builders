@@ -14,13 +14,13 @@ Both planners generate a [printable inspection plan](../handbook/src/content/doc
 
 The [3D studio view](../handbook/src/content/docs/studio/workspace.md#inspect-in-3d) opens by default. Click or tap a control to select it and use 2D to return to the previous drawing. It uses the same orthographic projection and service transforms as the planner. Only an exact controller snapshot match can add the saved assembly. Camera and motion never enter the design history or file formats. See [#222](https://github.com/zevarix/arcade-builders/issues/222).
 
-The [upright editor](../handbook/src/content/docs/cabinet/planning.md) shares the studio. It projects the side profile, both side thicknesses and sloped control ledge from one inch-based document. Mount a fixed deck or a saved dock to combine the source slope with the ledge pitch. Inspect recorded service and removal travel in cabinet coordinates. Cabinet revisions and controller snapshots remain separate from the active panel. The Surfaces inspector projects optional visual faces, finishes and embedded artwork over the station profile. Use current controller seats a copy at the rear ledge, centered inside the side stock. Measured mounts take priority and exclude the decorative panels from fit and motion checks.
+The [upright editor](../handbook/src/content/docs/cabinet/planning.md) shares the studio. It projects the side profile, both side thicknesses and sloped control ledge from one inch-based document. Mount a fixed deck or a saved dock to combine the source slope with the ledge pitch. Inspect recorded service and removal travel in cabinet coordinates. Cabinet revisions and controller snapshots remain separate from the active panel. The Surfaces inspector projects optional visual faces, finishes and embedded artwork over the station profile. Use current controller seats a copy at the rear ledge, centered inside the side stock. Exterior centering is available for a wider controller. Measured mounts take priority and exclude the decorative panels from fit and motion checks. Equipment records locate the tilted housing, removable bezel, interchangeable marquee inserts and device volumes. Service sweeps include those volumes even when hidden.
 
 ## Remaining work
 
 1. Extend manufacturer profiles and verify actual mounting and print results.
 2. [Inspect real prototypes](https://github.com/zevarix/arcade-builders/issues/224) for standalone, fixed-deck and dock arrangements and retain dated measurements before making physical claims.
-3. Continue the [approved upright design](CABINET-DESIGN.md) with [fixed decks and removable controllers](https://github.com/zevarix/arcade-builders/issues/230), then equipment, stability and stock plans.
+3. Continue the [approved upright design](CABINET-DESIGN.md) with [ventilation, support, stability and transport](https://github.com/zevarix/arcade-builders/issues/232), then stock plans.
 
 GitHub issues own implementation and acceptance. GitHub Pages is the public static deployment target. Browser-local autosave and JSON exports keep the workflow account-free. A published site is not a claim of hardware qualification.
 

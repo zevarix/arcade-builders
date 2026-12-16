@@ -103,6 +103,16 @@ export async function checkAssetBudget(output: string): Promise<void> {
     )
   ).reduce((a, b) => a + b, 0);
   const raisedControls = (await stat(join(output, 'editor', 'raised-controls.mjs'))).size;
+  const equipment = (
+    await Promise.all(
+      [
+        'equipment.css',
+        ...['model', 'view', 'geometry', 'checks', 'editor'].map(
+          (s) => 'editor/equipment-' + s + '.mjs',
+        ),
+      ].map(async (file) => (await stat(join(output, file))).size),
+    )
+  ).reduce((a, b) => a + b, 0);
   const surfaces = (
     await Promise.all(
       [
@@ -273,6 +283,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
         mountBytes: mount,
         mountLimit: 56 * 1024,
         solidsBytes: sharedSolids,
+        equipmentBytes: equipment,
+        equipmentLimit: 56 * 1024,
         surfaceBytes: surfaces,
         surfaceLimit: 36 * 1024,
         cabinetBytes: cabinet,
@@ -372,6 +384,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(picking <= 4 * 1024, '3D selection exceeds 4 KiB');
   assert.ok(mount <= 56 * 1024, 'Mount editor exceeds 56 KiB');
   assert.ok(sharedSolids <= 6 * 1024, 'Shared assembly solids exceed 6 KiB');
+  assert.ok(equipment <= 56 * 1024, 'Cabinet equipment exceeds 56 KiB');
   assert.ok(surfaces <= 36 * 1024, 'Cabinet surfaces exceed 36 KiB');
   assert.ok(cabinet <= 56 * 1024, 'Lazy cabinet editor exceeds 56 KiB');
   assert.ok(studioModel <= 24 * 1024, 'Studio 3D controls and styles exceed 24 KiB');

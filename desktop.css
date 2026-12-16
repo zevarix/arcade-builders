@@ -734,7 +734,7 @@ body[data-tool='measure'] #desk #layout .component {
   height: 15px;
   width: 15px;
 }
-#desk :is(#studio-subject, #units)::after {
+#desk :is(#studio-subject, #units, #model-face, #cab-camera-face)::after {
   content: '';
   width: 6px;
   height: 6px;
@@ -743,7 +743,7 @@ body[data-tool='measure'] #desk #layout .component {
   transform: translateY(-1.5px) rotate(45deg);
   margin: 0 3px;
 }
-#desk :is(#studio-subject, #units)[aria-expanded='true'] {
+#desk :is(#studio-subject, #units, #model-face, #cab-camera-face)[aria-expanded='true'] {
   background: var(--panel);
   border-color: var(--line-2);
 }
@@ -1217,4 +1217,11 @@ body[data-tool='pan'] #desk #layout .component {
     padding-inline: 0;
     font-size: 10.5px;
   }
+}
+
+#desk :is(#model-face, #cab-camera-face) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
 }

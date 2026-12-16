@@ -72,6 +72,19 @@ export function panelSurface(design: Design, finish: number, prefix: string) {
     },
   };
 }
+// Compare the placed panel itself with each inside wall, independently of
+// the case width and of its position inside a dock.
+export function spansStock(fit: Fit, width: number, left: number | null, right: number | null) {
+  return fit.items.some(
+    (item) =>
+      !item.slot &&
+      item.solids.some(
+        (s) =>
+          s.kind === 'panel' &&
+          s.points.some((p) => p.x < (left ?? 0) || p.x > width - (right ?? 0)),
+      ),
+  );
+}
 export function mountView(fit: Fit): {
   box: Point3[];
   fit: Fit;

@@ -1,4 +1,4 @@
-import { studioChoice, menu, tab } from '../tests/workspace.mts';
+import { cameraChoice, studioChoice, menu, tab } from '../tests/workspace.mts';
 import { keyFile as indexNowKeyFile, validateKey } from './notify-indexnow.mts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -223,7 +223,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     await studioChoice(page, 'Controller');
     await page.locator('#model-raised').uncheck();
     await page.locator('#model-stage [data-control="b1"] [data-legend]').waitFor();
-    await page.locator('#model-face').selectOption('bottom');
+    await cameraChoice(page, 'Bottom');
     await page.locator('#model-reset').click();
     await page.locator('[data-view="layout"]').click();
     await tab(page, 'panel');

@@ -7,6 +7,27 @@ sidebar:
 
 Select a display by its outside dimensions, mounting pattern, weight, inputs and the games you intend to play. Read the exact device manual for required ventilation and mounting orientation. A computer monitor is not automatically suitable for a closed box.
 
+## Place the display
+
+In the [studio](../../../), open **Cabinet → Equipment**. Choose **Add display** for blank measurements. To see an example first, start with **File → New cabinet → Use worked example**, then choose **Equipment → Try worked example**. The sample fits the example shell and leaves hardware evidence unknown.
+
+![A display tilted 10 degrees toward the rear with a mounting datum behind its face and an arrow showing the bezel pulling toward the player](../../../assets/diagrams/display-tilt.svg)
+
+1. Measure the housing width, height and depth. A screen diagonal alone gives none of these. Locate the center of its front face from the outside left, rear and floor. The example uses 19.25, 10 and 49 inches respectively.
+2. Enter **Tilt** in degrees. A positive value leans the top back. Enter 0 for vertical. Choose **Side** to inspect the angle and **Front** to check the illuminated rectangle against the bezel.
+3. Under **Illuminated area**, enter the image dimensions and offsets from the housing face center. In the example a 31 × 17.5 inch image sits inside a 31.5 × 18 inch opening with ¼ inch on each edge.
+4. Expand **Mount datum** and measure right, up and behind the tilted face. Measure the bracket and the spaces for plugs, cables, buttons, vents and tools from that same reference. Use a negative **Behind face** for space toward the player. Record the model, mass in kilograms and mounting evidence separately. The editor does not infer a hole pattern.
+5. Use **Look inside** to see through the shell. **Show spaces** reveals the datum, service spaces and bay outline. Hiding a component only affects the view.
+
+## Check removal and exchange
+
+- **Bezel** follows the display tilt. Locate both the outside frame and the opening relative to the display center. Set the face gap, thickness, retention and removal distance. Drag **Removal** to pull the frame straight out.
+- **Marquee** keeps one bay and separate **Printed** and **Screen** inserts. Switching inserts retains the other measurements. Both start centered at the bay face. Power and air depths share the space behind the insert. Measure any additional separation your installation requires.
+- **Devices** adds a soundbar, computer, power supply, fan, filter or another component with its own name, housing and service space. These are rectangular planning volumes.
+- **Review** lists interference and missing measurements. Enter a required gap and per-face tolerance. The displayed worst gap subtracts the tolerance twice. Motion checks use conservative bounds, so inspect possible conflicts at the indicated travel. A snapped controller has no measured travel. Use [a measured mount](../planning/#place-a-deck-or-a-dock) to check the lid or removal path.
+
+Enter a measurement source and choose **Record dimensions**, then **Save cabinet**. Changing the shell, linked assembly or equipment can mark the record for rechecking. The comparison tracks changes only. Verify the actual fit, attachment, loads, heat and access with the hardware.
+
 ## Mount and service
 
 Use a rated mount compatible with the display's VESA pattern if it has one. Verify screw lengths and load rating against the manual, and anchor the mount to appropriately designed structure rather than thin decorative trim. Leave room to connect and disconnect cables. Avoid enclosing controls needed for startup.

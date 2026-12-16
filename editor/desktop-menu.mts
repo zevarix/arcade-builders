@@ -118,79 +118,6 @@ export function initializeMenus(
     ],
   };
   const anchors: HTMLButtonElement[] = [];
-  let active: HTMLButtonElement | undefined;
-  function close(focus = false) {
-    const previous = active;
-    active = undefined;
-    flyout.hidden = true;
-    previous?.setAttribute('aria-expanded', 'false');
-    if (focus) previous?.focus();
-  }
-  function bind(anchor: HTMLButtonElement, items: () => (Command | null)[], choice = false) {
-    if (choice) anchor.setAttribute('aria-haspopup', 'menu');
-    anchor.setAttribute('aria-expanded', 'false');
-    anchor.setAttribute('aria-controls', 'flyout');
-
-    function open() {
-      if (active === anchor) {
-        close(true);
-        return;
-      }
-      close();
-      active = anchor;
-      anchor.setAttribute('aria-expanded', 'true');
-      flyout.replaceChildren();
-      if (choice) {
-        flyout.setAttribute('role', 'menu');
-        flyout.setAttribute('aria-labelledby', anchor.id);
-      } else {
-        flyout.removeAttribute('role');
-        flyout.removeAttribute('aria-labelledby');
-      }
-      for (const item of items()) {
-        if (!item) {
-          flyout.append(document.createElement('hr'));
-          continue;
-        }
-        if (item.planar && $('view').value === '3d') continue;
-        const b = document.createElement('button');
-        b.textContent = item.label;
-        b.disabled = item.enabled?.() === false;
-        if (item.checked !== undefined) {
-          b.setAttribute('role', 'menuitemradio');
-          b.setAttribute('aria-checked', String(item.checked));
-          b.tabIndex = -1;
-        }
-        if (item.hint) {
-          const hint = document.createElement('small');
-          hint.append(item.hint);
-          b.append(hint);
-        }
-        b.onclick = () => {
-          close(true);
-          item.run();
-        };
-        flyout.append(b);
-      }
-      const r = anchor.getBoundingClientRect();
-      flyout.hidden = false;
-      const above = anchor === $('units');
-      flyout.style.maxHeight = Math.max(0, (above ? r.top : innerHeight - r.bottom) - 11) + 'px';
-      flyout.style.top = (above ? r.top - flyout.offsetHeight - 3 : r.bottom + 3) + 'px';
-      const left = above ? r.right - flyout.offsetWidth : r.left;
-      flyout.style.left = Math.max(6, Math.min(left, innerWidth - flyout.offsetWidth - 8)) + 'px';
-      flyout
-        .querySelector<HTMLButtonElement>(choice ? '[aria-checked=true]' : 'button:enabled')
-        ?.focus();
-    }
-    anchor.onclick = open;
-    anchor.onkeydown = (e) => {
-      if (e.key === 'ArrowDown' || (choice && e.key === 'ArrowUp')) {
-        e.preventDefault();
-        open();
-      }
-    };
-  }
   for (const [label, commands] of Object.entries(groups)) {
     const anchor = document.createElement('button');
     anchor.id = 'menu-' + label;
@@ -268,4 +195,84 @@ export function initializeMenus(
   element('quick').addEventListener('scroll', () => {
     if (active === subject) close();
   });
+}
+
+let active: HTMLButtonElement | undefined;
+function close(focus = false) {
+  const flyout = element('flyout');
+  const previous = active;
+  active = undefined;
+  flyout.hidden = true;
+  previous?.setAttribute('aria-expanded', 'false');
+  if (focus) previous?.focus();
+}
+function bind(anchor: HTMLButtonElement, items: () => (Command | null)[], choice = false) {
+  const flyout = element('flyout');
+  if (choice) anchor.setAttribute('aria-haspopup', 'menu');
+  anchor.setAttribute('aria-expanded', 'false');
+  anchor.setAttribute('aria-controls', 'flyout');
+
+  function open() {
+    if (active === anchor) {
+      close(true);
+      return;
+    }
+    close();
+    active = anchor;
+    anchor.setAttribute('aria-expanded', 'true');
+    flyout.replaceChildren();
+    if (choice) {
+      flyout.setAttribute('role', 'menu');
+      flyout.setAttribute('aria-labelledby', anchor.id);
+    } else {
+      flyout.removeAttribute('role');
+      flyout.removeAttribute('aria-labelledby');
+    }
+    for (const item of items()) {
+      if (!item) {
+        flyout.append(document.createElement('hr'));
+        continue;
+      }
+      if (item.planar && $('view').value === '3d') continue;
+      const b = document.createElement('button');
+      b.textContent = item.label;
+      b.disabled = item.enabled?.() === false;
+      if (item.checked !== undefined) {
+        b.setAttribute('role', 'menuitemradio');
+        b.setAttribute('aria-checked', String(item.checked));
+        b.tabIndex = -1;
+      }
+      if (item.hint) {
+        const hint = document.createElement('small');
+        hint.append(item.hint);
+        b.append(hint);
+      }
+      b.onclick = () => {
+        close(true);
+        item.run();
+      };
+      flyout.append(b);
+    }
+    const r = anchor.getBoundingClientRect();
+    flyout.hidden = false;
+    const above = anchor === $('units');
+    flyout.style.maxHeight = Math.max(0, (above ? r.top : innerHeight - r.bottom) - 11) + 'px';
+    flyout.style.top = (above ? r.top - flyout.offsetHeight - 3 : r.bottom + 3) + 'px';
+    const left = above ? r.right - flyout.offsetWidth : r.left;
+    flyout.style.left = Math.max(6, Math.min(left, innerWidth - flyout.offsetWidth - 8)) + 'px';
+    flyout
+      .querySelector<HTMLButtonElement>(choice ? '[aria-checked=true]' : 'button:enabled')
+      ?.focus();
+  }
+  anchor.onclick = open;
+  anchor.onkeydown = (e) => {
+    if (e.key === 'ArrowDown' || (choice && e.key === 'ArrowUp')) {
+      e.preventDefault();
+      open();
+    }
+  };
+}
+
+export function bindChoice(anchor: HTMLButtonElement, items: () => Command[]) {
+  bind(anchor, items, true);
 }

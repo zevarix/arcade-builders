@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { serve } from './scripts/serve.mts';
 import { browserEngine } from './tests/browser-engine.mts';
-import { studioChoice, menu } from './tests/workspace.mts';
+import { cameraChoice, studioChoice, menu } from './tests/workspace.mts';
 import { checkAccessibility } from './tests/accessibility.mts';
 import { cabinetCodec } from './.build/editor/editor/cabinet-model.mjs';
 import { required } from './tests/tooling-helpers.mts';
@@ -296,7 +296,7 @@ void test('cabinet surfaces, artwork and a snapped controller survive orbit, pit
     await surface('all').click();
     await surface('walnut').click();
     await surface('copy').click();
-    await item('camera-face').selectOption('front');
+    await cameraChoice(page, 'Front', true);
     const panel = page.locator('#cab-stage [data-cab-face="front"] polygon').first();
     const bounds = required(await panel.boundingBox());
     // Browser hit boxes may include the stroke. Measure the projected SVG geometry.
@@ -316,7 +316,7 @@ void test('cabinet surfaces, artwork and a snapped controller survive orbit, pit
     await page.mouse.move(x + 44, y);
     await page.mouse.up();
     assert.equal(await surface('face-right').getAttribute('aria-pressed'), 'true');
-    await item('camera-face').selectOption('front');
+    await cameraChoice(page, 'Front', true);
     await panel.tap();
     assert.equal(await surface('face-front').getAttribute('aria-pressed'), 'true');
     await surface('steel').click();
@@ -386,6 +386,168 @@ void test('cabinet surfaces, artwork and a snapped controller survive orbit, pit
     await art.waitFor();
     await placed.waitFor();
     assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+void test('both ends of a wide deck stay above the side sheets on orbit and presets use the studio menu', async () => {
+  const server = await serve(),
+    address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const browser = await browserEngine.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, hasTouch: true });
+    page.setDefaultTimeout(7000);
+    const item = (id: string) => page.locator('#cab-' + id),
+      flyout = page.locator('#flyout');
+    await page.goto('http://127.0.0.1:' + address.port);
+    const face = page.locator('#model-face');
+    await face.tap();
+    assert.equal(await flyout.getByRole('menuitemradio').count(), 7);
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    assert.equal(await face.innerText(), 'Bottom');
+    await page.locator('#model-reset').click();
+    await page.locator('#file').setInputFiles('examples/xbox-series-two-player.json');
+    await page.locator('[data-id="p1-x"]').first().waitFor({ state: 'attached' });
+    await studioChoice(page, 'Cabinet');
+    await item('bind').check();
+    await item('example').click();
+    for (const [id, n] of [
+      ['width', '31'],
+      ['height', '73'],
+    ] as const) {
+      await item(id).fill(n);
+      await item(id).press('Tab');
+    }
+    assert.match(await item('guide').innerText(), /left 2 in · right 2 in/);
+    assert.match(await page.locator('#eq-stock').innerText(), /5\.5 in/);
+    await item('edit-surfaces').click();
+    await page.locator('#surface-walnut').click();
+    await page.locator('#surface-copy').click();
+    const stage = item('stage'),
+      box = required(await stage.boundingBox()),
+      x = box.x + box.width / 2,
+      y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.wheel(0, -100);
+    await item('camera-zoom').filter({ hasText: '121%' }).waitFor();
+    await page.mouse.wheel(0, -100);
+    await item('camera-zoom').filter({ hasText: '147%' }).waitFor();
+    for (const yaw of [24, -24]) {
+      if (yaw < 0) {
+        await page.mouse.down();
+        await page.mouse.move(x + 80, y, { steps: 5 });
+        await page.mouse.up();
+      }
+      assert.match(
+        required(await stage.getAttribute('aria-label')),
+        new RegExp('rotation ' + yaw + '°'),
+      );
+      // Probe the visible surface over each wall and both outside wings, in panel inches.
+      const hits = await page.locator('#surface-panel-finish [data-panel-edge]').evaluate((e) => {
+        if (!(e instanceof SVGGraphicsElement)) throw Error('Panel is missing');
+        const matrix = e.getScreenCTM();
+        if (!matrix) throw Error('No screen transform');
+        return [0.35, 1.3, 2.35, 32.65, 33.7, 34.65].map((x) => {
+          const p = new DOMPoint(x, 5.5).matrixTransform(matrix);
+          return document
+            .elementFromPoint(p.x, p.y)
+            ?.closest('[data-cab-face]')
+            ?.getAttribute('data-cab-face');
+        });
+      });
+      assert.deepEqual(hits, ['deck', 'deck', 'deck', 'deck', 'deck', 'deck']);
+    }
+    await item('camera-face').press('ArrowDown');
+    assert.equal(await flyout.locator('[aria-checked=true]').innerText(), 'Orbit');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator(':focus').getAttribute('id'), 'cab-camera-face');
+    await item('tab-cab-shape').click();
+    await item('right').fill('1.75');
+    await item('right').press('Tab');
+    assert.match(await item('guide').innerText(), /left 2\.5 in · right 1\.5 in/);
+    await item('tab-cab-source').click();
+    await page.getByText('Center on cabinet', { exact: true }).click();
+    assert.match(await item('guide').innerText(), /left 2 in · right 2 in/);
+    await item('undo').click();
+    assert.match(await item('guide').innerText(), /left 2\.5 in/);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+void test('cabinet equipment keeps dimensions, removable parts and review evidence through edits and reload', async () => {
+  const server = await serve(),
+    address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const browser = await browserEngine.launch();
+  try {
+    const context = await browser.newContext({
+      viewport: { width: 1360, height: 880 },
+      hasTouch: true,
+    });
+    const page = await context.newPage();
+    const item = (id: string) => page.locator('#cab-' + id),
+      panel = item('equipment'),
+      stage = item('stage');
+    const act = (name: string) => panel.getByRole('button', { name, exact: true }).click();
+    page.setDefaultTimeout(7000);
+    await page.goto('http://127.0.0.1:' + address.port);
+    await studioChoice(page, 'Cabinet');
+    await item('example').click();
+    await item('tab-cab-equipment').click();
+    await act('Add display');
+    assert.equal(await panel.getByLabel('Width', { exact: true }).first().inputValue(), '');
+    assert.equal(await stage.locator('[data-gear]').count(), 0);
+    await item('undo').click();
+    await act('Try worked example');
+    assert.equal(await stage.locator('[data-role=image]').count(), 1);
+    const bezel = stage.locator('[data-gear=cover] polygon').first();
+    await act('Bezel');
+    const start = await bezel.getAttribute('points');
+    await panel.getByRole('slider').press('End');
+    assert.notEqual(await bezel.getAttribute('points'), start);
+    await panel.getByRole('slider').press('Home');
+    await act('Marquee');
+    await act('Screen');
+    assert.equal(await stage.locator('[data-role=screen]').count(), 1);
+    await act('Hide in view');
+    assert.equal(await stage.locator('[data-role=screen]').count(), 0);
+    await act('Show in view');
+    await act('Show spaces');
+    assert.equal(await stage.locator('[data-mount-datum]').count(), 1);
+    await act('Review');
+    await act('Record dimensions');
+    await panel.getByText('Recorded dimensions are current.').waitFor();
+    await act('Display');
+    const tilt = panel.getByLabel('Tilt (°)');
+    await tilt.fill('11');
+    await tilt.press('Tab');
+    await panel.getByText(/Dimensions changed/).waitFor();
+    await act('Review');
+    await act('Display');
+    assert.equal(await tilt.inputValue(), '11');
+    await item('views').getByText('Side', { exact: true }).click();
+    assert.equal(await item('drawing').locator('[data-role=body]').count(), 1);
+    await item('views').getByText('3D', { exact: true }).click();
+    await studioChoice(page, 'Millimeters');
+    assert.equal(await panel.getByLabel('Width', { exact: true }).first().inputValue(), '863.6');
+    await page.setViewportSize({ width: 320, height: 820 });
+    for (const id of ['pane', 'scene', 'inspector'])
+      assert.ok(await item(id).evaluate((el) => el.scrollWidth <= el.clientWidth + 1), id);
+    await checkAccessibility(page, 'Equipment on a narrow screen');
+    await menu(page, 'File', 'Save cabinet');
+    await item('message').filter({ hasText: 'Saved' }).waitFor();
+    await page.reload();
+    await studioChoice(page, 'Cabinet');
+    await item('tab-cab-equipment').click();
+    await panel.getByText(/Dimensions changed/).waitFor();
+    assert.equal(await tilt.inputValue(), '11');
+    assert.equal(await stage.locator('[data-role=screen]').count(), 1);
+    assert.equal(await stage.locator('[data-mount-datum]').count(), 0);
   } finally {
     await browser.close();
     server.close();

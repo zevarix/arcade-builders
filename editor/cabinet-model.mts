@@ -1,4 +1,5 @@
 import { validateSurfaces, type Surfaces } from './surface-model.mjs';
+import { validateEquipment, type Equipment } from './equipment-model.mjs';
 import { validateMount, type Mount } from './mount-model.mjs';
 import type { Design } from '../model.mjs';
 import {
@@ -29,7 +30,8 @@ export type Field = keyof typeof fields;
 export type Shell = Record<Field, number | null>;
 export interface Cabinet {
   kind: 'arcade-builders-cabinet';
-  schemaVersion: 1 | 2 | 3;
+  schemaVersion: 1 | 2 | 3 | 4;
+  equipment?: Equipment;
   surfaces?: Surfaces;
   mount?: Mount;
   units: 'in';
@@ -221,6 +223,7 @@ function record(value: unknown, keys: string[]): Record<string, unknown> {
 }
 export async function validateCabinet(raw: unknown): Promise<Cabinet> {
   const copy: unknown = JSON.parse(canonicalJson(raw, MAX_FILE - 1));
+  const equipped = !!copy && typeof copy === 'object' && Object.hasOwn(copy, 'equipment');
   const surfaced = !!copy && typeof copy === 'object' && Object.hasOwn(copy, 'surfaces');
   const mounted = !!copy && typeof copy === 'object' && Object.hasOwn(copy, 'mount');
   const row = record(copy, [
@@ -233,14 +236,15 @@ export async function validateCabinet(raw: unknown): Promise<Cabinet> {
     'source',
     ...(mounted ? ['mount'] : []),
     ...(surfaced ? ['surfaces'] : []),
+    ...(equipped ? ['equipment'] : []),
   ]);
   const { id, label } = row;
   if (
     row['kind'] !== 'arcade-builders-cabinet' ||
-    row['schemaVersion'] !== (surfaced ? 3 : mounted ? 2 : 1) ||
+    row['schemaVersion'] !== (equipped ? 4 : surfaced ? 3 : mounted ? 2 : 1) ||
     row['units'] !== 'in'
   )
-    throw Error('Choose a cabinet JSON file (version 1, 2 or 3).');
+    throw Error('Choose a cabinet JSON file (versions 1–4).');
   if (
     typeof id !== 'string' ||
     !/^[a-zA-Z0-9_-]{1,80}$/.test(id) ||
@@ -266,7 +270,8 @@ export async function validateCabinet(raw: unknown): Promise<Cabinet> {
     throw Error('Controller revision mismatch.');
   return freeze({
     kind: 'arcade-builders-cabinet',
-    schemaVersion: surfaced ? 3 : mounted ? 2 : 1,
+    ...(equipped ? { equipment: validateEquipment(row['equipment']) } : {}),
+    schemaVersion: equipped ? 4 : surfaced ? 3 : mounted ? 2 : 1,
     ...(surfaced ? { surfaces: validateSurfaces(row['surfaces'], !!source && !mounted) } : {}),
     ...(mounted ? { mount: await validateMount(row['mount']) } : {}),
     units: 'in',

@@ -1,3 +1,5 @@
+import type { Equipment } from './equipment-model.mjs';
+import { geometry, physical } from './equipment-geometry.mjs';
 import { inspectShell, setPitch, spansAt, type Shell, type Station } from './cabinet-model.mjs';
 import { assemblySolids, measuredAssembly, type Solid, type Assembly } from './assembly-solids.mjs';
 import { reference, type MeasuredEnclosure } from './enclosure-measurements.mjs';
@@ -350,7 +352,7 @@ export function matchLedge(shell: Shell, length: number, pitch: number) {
     throw Error('Check the ledge depth and angle.');
   return setPitch({ ...shell, run: length * Math.cos((pitch * Math.PI) / 180) }, pitch);
 }
-export function fitMount(shell: Shell, m: Mount) {
+export function fitMount(shell: Shell, m: Mount, equipment?: Equipment) {
   const { profile, pitch: angle } = inspectShell(shell);
   if (angle === null || shell.rearY === null || shell.rear === null) return null;
   const origin = transform({ x: 0, y: shell.rearY, z: shell.rear }, angle, m.at);
@@ -375,12 +377,19 @@ export function fitMount(shell: Shell, m: Mount) {
       points: corners(extent(o.box)).map(place),
     })),
   ];
+  const equipmentParts = equipment ? geometry(equipment) : null;
+  const targetsInCabinet =
+    equipmentParts?.parts
+      .filter(physical)
+      .map((p) => ({ label: 'Equipment · ' + p.label, box: bounds(p.points) })) ?? [];
   const { left, right, width } = shell;
   for (const item of items) {
+    if (equipmentParts?.missing.length) item.unknown.push('Equipment dimensions');
     const targets = [...blocks, ...items.filter((t) => t !== item)].map((t) => ({
       label: t.label,
       box: bounds('points' in t ? t.points : t.envelope),
     }));
+    targets.unshift(...targetsInCabinet);
     function test(part: Block, action: Alert['action'], motion: Motion | null) {
       const probe = (target: string, overlap: (b: Bounds3) => boolean) => {
         const fraction = motion
