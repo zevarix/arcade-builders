@@ -1,3 +1,5 @@
+import { panelImageGeometry, type Design } from '../model.mjs';
+import { resolveImage } from './image-assets.mjs';
 import { panelFinish } from './canvas.mjs';
 import { el } from './dom.mjs';
 import { raisedControls } from './raised-controls.mjs';
@@ -22,7 +24,7 @@ const faces = [
   [2, 6, 7, 3],
   [3, 7, 4, 0],
 ];
-function prism(ps: Point3[], label: string, kind: string, id: string, fill?: string) {
+export function prism(ps: Point3[], label: string, kind: string, id: string, fill?: string) {
   const group = el('g', { 'data-solid': id, 'data-kind': kind });
   group.append(el('title', {}, label));
   const panels = faces.map((indices, i) => {
@@ -36,6 +38,40 @@ function prism(ps: Point3[], label: string, kind: string, id: string, fill?: str
   for (const p of panels.sort((a, b) => a.depth - b.depth)) group.append(p.face);
   return { group, depth: ps.reduce((n, p) => n + p.z, 0) / ps.length };
 }
+export function panelSurface(design: Design, finish: number, prefix: string) {
+  const art = panelFinish(design, false, prefix);
+  const ref = design.panelImage;
+  if (ref) {
+    const layer = el('g', { 'clip-path': 'url(#' + prefix + 'panel-clip)' });
+    art.finish.append(layer);
+    void resolveImage(ref)
+      .then((data) => {
+        if (data) layer.append(el('image', { ...panelImageGeometry(ref), href: data }));
+      })
+      .catch(() => layer.remove());
+  }
+  art.addDecals();
+  const controls = raisedControls(design.parts, finish, prefix);
+  return {
+    bounds: controls.bounds,
+    paint(group: SVGGElement, panel: (x: number, y: number, h: number) => Point3, scale: number) {
+      const raised = controls.draw(panel, scale);
+      if (!raised.front) {
+        group.prepend(raised.controls);
+        return;
+      }
+      const o = panel(0, 0, finish),
+        x = panel(1, 0, finish),
+        y = panel(0, 1, finish);
+      const matrix = [x.x - o.x, x.y - o.y, y.x - o.x, y.y - o.y, o.x, o.y];
+      if (Math.abs((x.x - o.x) * (y.y - o.y) - (y.x - o.x) * (x.y - o.y)) > 1e-8) {
+        art.finish.setAttribute('transform', 'matrix(' + matrix.join(' ') + ')');
+        group.append(art.defs, art.finish);
+      }
+      group.append(raised.controls);
+    },
+  };
+}
 export function mountView(fit: Fit): {
   box: Point3[];
   fit: Fit;
@@ -45,9 +81,7 @@ export function mountView(fit: Fit): {
   const views = fit.items.map((item, i) => {
     const frame = item.assembly.geometry.frame;
     const design = item.e.source.design;
-    const art = panelFinish(design, false, 'cab-' + i + '-');
-    art.addDecals();
-    const controls = frame ? raisedControls(design.parts, item.finish, 'cab-' + i + '-') : null;
+    const controls = frame ? panelSurface(design, item.finish, 'cab-' + i + '-') : null;
     const panel = (x: number, y: number, h: number) =>
       frame
         ? transform(item.origin, fit.angle, toAssembly(frame, { x, y, belowTop: -h }))
@@ -88,20 +122,8 @@ export function mountView(fit: Fit): {
             s.kind === 'panel' ? design.panel.color : undefined,
           ),
         );
-      const raised = controls?.draw((x, y, h) => screen(panel(x, y, h), true), scale);
-      if (raised && !raised.front) group.append(raised.controls);
       for (const s of shapes.sort((a, b) => a.depth - b.depth)) group.append(s.group);
-      if (raised?.front) {
-        const o = screen(panel(0, 0, item.finish), true),
-          x = screen(panel(1, 0, item.finish), true),
-          y = screen(panel(0, 1, item.finish), true);
-        const matrix = [x.x - o.x, x.y - o.y, y.x - o.x, y.y - o.y, o.x, o.y];
-        if (Math.abs((x.x - o.x) * (y.y - o.y) - (y.x - o.x) * (x.y - o.y)) > 1e-8) {
-          art.finish.setAttribute('transform', 'matrix(' + matrix.join(' ') + ')');
-          group.append(art.defs, art.finish);
-        }
-        group.append(raised.controls);
-      }
+      controls?.paint(group, (x, y, h) => screen(panel(x, y, h), true), scale);
       if (preview.spaces)
         for (const z of item.zones)
           group.append(prism(z.points.map(project), z.label, 'required-empty', z.label).group);

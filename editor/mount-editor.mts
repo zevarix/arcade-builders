@@ -254,7 +254,8 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
         mounted.obstacles = old.obstacles;
         mounted.target = old.target;
       }
-      const next = { ...c, schemaVersion: 2 as const, mount: mounted };
+      const next: Cabinet = { ...c, schemaVersion: c.surfaces ? 3 : 2, mount: mounted };
+      if (c.surfaces) next.surfaces = { ...c.surfaces, preview: false };
       await cabinetCodec.serialize(next);
       const name = source.label + ' · ' + mounted.digest.slice(0, 8);
       actions.question(
@@ -406,7 +407,7 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
               'Remove the mounted source and its checks from this cabinet. The saved original stays available. Undo restores the mount.',
               'Detach',
               () => {
-                const next = { ...c, schemaVersion: 1 as const };
+                const next: Cabinet = { ...c, schemaVersion: c.surfaces ? 3 : 1 };
                 delete next.mount;
                 focus = false;
                 actions.commit(next);

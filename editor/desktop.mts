@@ -74,7 +74,7 @@ function mount(view: Viewport) {
   $('design-title').setAttribute('aria-label', 'Design title');
   move('saved', $('save-state'));
   move('unitbox', $('units'));
-  $('units').setAttribute('aria-label', 'Units');
+  $('units').title = 'Units';
   move('snapbox', snap);
   element('stage').prepend(canvas);
   move('feedback', $('status'), $('export-state'), $('image-state'));
@@ -374,19 +374,16 @@ export function initializeDesktop(
     true,
   );
   element('surface').textContent = 'Top panel';
-  const subject = document.createElement('select');
+  const subject = document.createElement('button');
   subject.id = 'studio-subject';
-  subject.setAttribute('aria-label', 'Workspace subject');
-  subject.add(new Option('Controller', 'controller'));
-  subject.add(new Option('Cabinet', 'cabinet'));
+  subject.type = 'button';
+  subject.title = 'Workspace subject';
+  subject.textContent = 'Controller';
   element('quick').prepend(subject);
   let cabinet:
     Awaited<ReturnType<typeof import('./cabinet-studio.mjs').installCabinet>> | undefined;
   async function enter(fresh: boolean) {
-    if (busy() || subject.disabled) {
-      subject.value = cabinet?.active ? 'cabinet' : 'controller';
-      return;
-    }
+    if (busy() || subject.disabled) return;
     subject.disabled = true;
     try {
       cabinet ??= await (
@@ -398,18 +395,18 @@ export function initializeDesktop(
       $('status').textContent = 'Could not open the cabinet editor. Your controller is unchanged.';
     } finally {
       subject.disabled = false;
-      subject.value = cabinet?.active ? 'cabinet' : 'controller';
     }
   }
-  subject.onchange = () => {
-    if (subject.value === 'controller') cabinet?.leave();
-    else void enter(false);
-  };
+
   initializeMenus(
     dock.show,
     view.arrows,
     () => {
       void enter(true);
+    },
+    (useCabinet) => {
+      if (useCabinet) void enter(false);
+      else cabinet?.leave();
     },
     () => (cabinet?.active ? cabinet.menus : undefined),
   );

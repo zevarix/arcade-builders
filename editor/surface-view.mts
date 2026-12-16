@@ -1,0 +1,272 @@
+import { el } from './dom.mjs';
+import type { Cabinet, Shell, Station } from './cabinet-model.mjs';
+import type { Point3 } from './enclosure-geometry.mjs';
+import { panelSurface, prism } from './mount-view.mjs';
+import { transform } from './mount-fit.mjs';
+import { names, isFace, type Face, type Texture, type Surfaces } from './surface-model.mjs';
+
+// Seamless grain in physical face coordinates. The same tile paints the picker and the SVG.
+const tiles = new Map<Texture, string>();
+export function tile(name: Texture) {
+  const saved = tiles.get(name);
+  if (saved) return saved;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return '';
+  const image = ctx.createImageData(256, 256);
+  const base =
+    name === 'walnut'
+      ? [136, 77, 46]
+      : name === 'birch'
+        ? [226, 193, 141]
+        : name === 'carbon'
+          ? [51, 56, 64]
+          : [170, 178, 188];
+  let seed = 1701;
+  const noise = () => (seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5;
+  for (let y = 0; y < 256; y++) {
+    const v = (y * Math.PI) / 128,
+      brush = noise() * 32;
+    for (let x = 0; x < 256; x++) {
+      const u = (x * Math.PI) / 128;
+      let shade = noise() * 13;
+      if (name === 'carbon') {
+        const swap = (Math.floor(y / 16) + Math.floor(x / 16)) % 2;
+        const d = swap ? x : y;
+        shade +=
+          Math.sin((d * Math.PI) / 16) * 30 - 22 + Math.sin((d * Math.PI) / 2) * 6 + (swap ? 7 : 0);
+      } else if (name === 'steel') shade += brush + 26 * Math.cos(u) + 9 * Math.sin(3 * u);
+      else {
+        const g =
+          v +
+          0.09 * Math.sin(u + Math.sin(3 * v)) +
+          0.028 * Math.cos(2 * u - 5 * v) +
+          0.02 * Math.sin(9 * v + u);
+        shade +=
+          (name === 'birch' ? 0.6 : 1) *
+          (14 * Math.sin(3 * g) +
+            9 * Math.sin(14 * g) +
+            6 * Math.sin(32 * g) -
+            32 * Math.pow(0.5 + 0.5 * Math.sin(21 * g), 8));
+      }
+      const i = 4 * (y * 256 + x);
+      for (const [j, channel] of base.entries()) image.data[i + j] = channel + shade;
+      image.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  const url = canvas.toDataURL();
+  tiles.set(name, url);
+  return url;
+}
+type Project = (p: Point3) => Point3;
+export function visualController(c: Cabinet | undefined) {
+  if (!c?.surfaces?.preview || !c.source || c.mount) return;
+  const design = c.source.design;
+  const { width, depth, thickness } = design.panel;
+  const art = panelSurface(design, thickness, 'surface-');
+  return (s: Shell, pitch: number | null) => {
+    if (
+      pitch === null ||
+      s.width === null ||
+      s.left === null ||
+      s.right === null ||
+      s.rearY === null ||
+      s.rear === null
+    )
+      return;
+    const origin = { x: (s.width + s.left - s.right - width) / 2, y: s.rearY, z: s.rear };
+    const point = (x: number, y: number, z: number) => transform(origin, pitch, { x, y, z });
+    const corners = [thickness, 0].flatMap((z) => [
+      point(0, 0, z),
+      point(width, 0, z),
+      point(width, depth, z),
+      point(0, depth, z),
+    ]);
+    return {
+      box: [...corners, ...art.bounds.map((p) => point(p.x, p.y, p.z))],
+      draw(project: Project, scale: number) {
+        const { group } = prism(
+          corners.map(project),
+          'Controller preview',
+          'panel',
+          'visual-controller',
+          design.panel.color,
+        );
+        const root = el('g', { 'data-cab-face': 'deck', 'data-preview-pitch': pitch });
+        root.append(group);
+        art.paint(root, (x, y, h) => project(point(x, y, h)), scale);
+        return root;
+      },
+    };
+  };
+}
+export function facePicker(svg: SVGSVGElement, pick: (key: Face) => void) {
+  let start: { key: Face; id: number; x: number; y: number } | undefined;
+  svg.addEventListener('pointerdown', (e) => {
+    const key =
+      e.target instanceof Element
+        ? e.target.closest('[data-cab-face]')?.getAttribute('data-cab-face')
+        : null;
+    start =
+      e.isPrimary && e.button === 0 && key && isFace(key)
+        ? { key, id: e.pointerId, x: e.clientX, y: e.clientY }
+        : undefined;
+  });
+  function cancel() {
+    start = undefined;
+  }
+  function moved(e: PointerEvent) {
+    if (
+      start &&
+      (start.id !== e.pointerId || Math.hypot(e.clientX - start.x, e.clientY - start.y) > 4)
+    )
+      cancel();
+  }
+  svg.addEventListener('pointermove', moved);
+  svg.addEventListener('pointercancel', cancel);
+  svg.addEventListener('lostpointercapture', cancel);
+  svg.addEventListener('pointerup', (e) => {
+    moved(e);
+    if (start) pick(start.key);
+    cancel();
+  });
+}
+
+// Edges follow the same counterclockwise Y,Z perimeter as the station grips.
+const edges: Face[] = ['back', 'base', 'front', 'deck', 'display', 'underside', 'marquee', 'top'];
+export function paintSurfaces(
+  s: Shell,
+  profile: Station[],
+  surfaces: Surfaces | undefined,
+  project: Project,
+) {
+  function face(
+    key: Face,
+    points: Point3[],
+    cls: string,
+    origin: Point3,
+    right: Point3,
+    down: Point3,
+    width: number,
+    height: number,
+  ) {
+    const finish = surfaces?.faces[key];
+    const g = el('g', { 'data-cab-face': key });
+    const outline = el('polygon', {
+      points: points.map((p) => [p.x, p.y].join(',')).join(' '),
+      class: cls,
+    });
+    g.append(el('title', {}, names[key]), outline);
+    if (
+      !finish ||
+      (!finish.color && finish.texture === 'plain' && !finish.art) ||
+      width <= 0 ||
+      height <= 0
+    )
+      return g;
+    const a = (right.x - origin.x) / width,
+      b = (right.y - origin.y) / width,
+      c = (down.x - origin.x) / height,
+      d = (down.y - origin.y) / height;
+    if (Math.abs(a * d - b * c) < 1e-8) return g;
+    const matrix = 'matrix(' + [a, b, c, d, origin.x, origin.y].join(' ') + ')';
+    const id = 'cab-finish-' + key;
+    if (finish.texture !== 'plain') {
+      const size = finish.texture === 'carbon' ? 3 : 14;
+      const pattern = el('pattern', {
+        id,
+        width: size,
+        height: size,
+        patternUnits: 'userSpaceOnUse',
+        patternTransform: matrix,
+      });
+      pattern.append(el('image', { href: tile(finish.texture), width: size, height: size }));
+      g.prepend(pattern);
+      outline.style.fill = 'url(#' + id + ')';
+    }
+    if (finish.color) {
+      if (finish.texture === 'plain') outline.style.fill = finish.color;
+      else
+        g.append(
+          el('polygon', {
+            points: outline.getAttribute('points') ?? '',
+            fill: finish.color,
+            opacity: 0.48,
+          }),
+        );
+    }
+    if (finish.art) {
+      const clip = el('clipPath', { id: id + '-mask' });
+      clip.append(el('polygon', { points: outline.getAttribute('points') ?? '' }));
+      const layer = el('g', { 'clip-path': 'url(#' + clip.id + ')' });
+      layer.append(
+        el('image', {
+          href: finish.art,
+          width,
+          height,
+          transform: matrix,
+          preserveAspectRatio: 'xMidYMid slice',
+          'data-cab-art': key,
+        }),
+      );
+      g.append(clip, layer);
+    }
+    return g;
+  }
+  function sheet(x: number, left: boolean, cls: string) {
+    const depth = Math.max(...profile.map((p) => p.y)),
+      height = s.height ?? 0;
+    const u = left ? 0 : depth;
+    return face(
+      left ? 'left' : 'right',
+      profile.map((p) => project({ x, ...p })),
+      cls,
+      project({ x, y: u, z: height }),
+      project({ x, y: depth - u, z: height }),
+      project({ x, y: u, z: 0 }),
+      depth,
+      height,
+    );
+  }
+  function panels(parent: DocumentFragment, deck: () => void) {
+    if (!surfaces || s.left === null || s.right === null || s.width === null) {
+      deck();
+      return;
+    }
+    const l = s.left,
+      r = s.width - s.right;
+    const rows = edges.flatMap((key, j) => {
+      const top = profile[j],
+        bottom = profile.at(j - 1);
+      if (!top || !bottom || (!surfaces.faces[key].visible && key !== 'deck')) return [];
+      const a = project({ x: l, ...top }),
+        b = project({ x: r, ...top }),
+        c = project({ x: r, ...bottom }),
+        d = project({ x: l, ...bottom });
+      const facing = (b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x);
+      const draw = () => {
+        if (surfaces.faces[key].visible && Math.abs(facing) > 1e-8) {
+          const reverse = key === 'back';
+          parent.append(
+            face(
+              key,
+              [a, b, c, d],
+              'sheet surface-' + key,
+              reverse ? c : a,
+              reverse ? d : b,
+              reverse ? b : d,
+              r - l,
+              Math.hypot(top.y - bottom.y, top.z - bottom.z),
+            ),
+          );
+        }
+        if (key === 'deck') deck();
+      };
+      return [{ draw, depth: a.z + c.z, front: Number(facing > 0) }];
+    });
+    for (const row of rows.sort((a, b) => a.front - b.front || a.depth - b.depth)) row.draw();
+  }
+  return { sheet, panels };
+}

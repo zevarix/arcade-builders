@@ -1,0 +1,109 @@
+#desk #cab-edit-surfaces {
+  background: var(--soft);
+  color: var(--active-ink);
+  border: 1px solid var(--tint);
+  border-radius: 6px;
+  padding: 4px 9px;
+  font: inherit;
+  font-weight: 600;
+  min-height: 30px;
+}
+#desk #cab-sections {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+#desk #cab-sections button {
+  grid-column: span 2;
+}
+#desk #cab-sections button:nth-last-child(-n + 2) {
+  grid-column: span 3;
+}
+#cab-stage [data-cab-face] {
+  cursor: pointer;
+}
+#cab-viewport .surface-top,
+#cab-viewport .surface-deck {
+  fill: color-mix(in srgb, var(--detail) 30%, var(--panel));
+}
+#cab-viewport .surface-display,
+#cab-viewport .surface-underside {
+  fill: var(--panel);
+}
+#cab-viewport .surface-marquee {
+  fill: color-mix(in srgb, var(--detail) 12%, var(--panel));
+}
+#cab-surfaces .surface-row {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 7px 0;
+}
+#desk #cab-surfaces button {
+  font-size: 12px;
+  line-height: 1.25;
+  padding: 6px 4px;
+  overflow-wrap: anywhere;
+}
+#desk #cab-surfaces > button,
+#cab-surfaces .surface-row button:has(+ [hidden]),
+#cab-surfaces .surface-row [hidden] + button {
+  grid-column: 1/-1;
+  width: 100%;
+}
+#desk #cab-surfaces #surface-all:enabled,
+#desk #cab-surfaces #surface-place:enabled {
+  color: var(--active-ink);
+  border-color: var(--tint);
+  background: var(--soft);
+  font-weight: 600;
+}
+#desk #cab-surfaces .surface-targets button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  text-align: left;
+  padding-left: 9px;
+}
+#cab-surfaces .surface-targets button::before {
+  content: '';
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--ink-3);
+  border-radius: 50%;
+}
+#cab-surfaces .surface-targets [data-visible='true']::before {
+  background: var(--detail);
+  border-color: var(--detail);
+}
+#cab-surfaces .surface-samples {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#desk #cab-surfaces .surface-samples button {
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
+  gap: 5px;
+}
+#cab-surfaces .surface-samples span {
+  display: block;
+  height: 32px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--detail) 19%, var(--panel)) center/88px;
+}
+#desk #cab-surfaces #surface-tint {
+  margin: 0;
+  padding: 1px 4px;
+  cursor: pointer;
+}
+@media (max-width: 780px) {
+  #desk.cabinet:not(.closed) #deskbody {
+    grid-template-rows: 53% minmax(0, 1fr);
+  }
+}
+@media (max-width: 430px) {
+  #cab-summary strong {
+    display: none;
+  }
+}

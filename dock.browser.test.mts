@@ -6,7 +6,7 @@ import type { Server } from 'node:http';
 import type { Page, Browser } from 'playwright';
 import { serve } from './scripts/serve.mts';
 import { browserEngine } from './tests/browser-engine.mts';
-import { tab, menu } from './tests/workspace.mts';
+import { studioChoice, tab, menu } from './tests/workspace.mts';
 import { checkAccessibility } from './tests/accessibility.mts';
 import { parseDock } from './.build/editor/editor/dock-model.mjs';
 import { parseEnclosureFile } from './.build/editor/editor/enclosure-measurements.mjs';
@@ -211,7 +211,7 @@ void test('narrow metric dock accepts a portable document, rejects bad files and
     await page.goto(origin);
     await page.locator('.component').first().waitFor();
     await savedStick(page);
-    await page.locator('#units').selectOption('mm');
+    await studioChoice(page, 'Millimeters');
     await openDock(page);
     await f('add-saved').click();
     await status(page, 'Enclosure placed');
@@ -376,8 +376,12 @@ void test('mounted dock keeps its revision, separates the two lift axes and move
     await f('close').click();
     const cab = (id: string) => page.locator('#cab-' + id),
       m = (id: string) => page.locator('#mount-' + id);
-    await page.locator('#studio-subject').selectOption('cabinet');
+    await studioChoice(page, 'Cabinet');
     await cab('example').click();
+    await cab('edit-surfaces').click();
+    await page.locator('#surface-walnut').click();
+    await page.locator('#surface-place').click();
+    await page.locator('#cab-stage [data-preview-pitch]').waitFor();
     await cab('tab-cab-mount').click();
     await m('bind-dock').click();
     await cab('confirm').click();
@@ -389,6 +393,9 @@ void test('mounted dock keeps its revision, separates the two lift axes and move
         .locator('#cab-stage [data-installed="' + i + '"] [data-kind="case"] [data-face="0"]')
         .getAttribute('points');
     assert.equal(await page.locator('#cab-stage [data-raised]').count(), 18);
+    assert.equal(await page.locator('#cab-stage [data-preview-pitch]').count(), 0);
+    assert.ok(await page.locator('#surface-place').isDisabled());
+    await page.locator('#cab-stage #cab-finish-right').waitFor({ state: 'attached' });
     assert.equal(
       (await page
         .locator('#cab-stage [data-panel-decals],#cab-stage [data-panel-artwork]')
@@ -442,7 +449,7 @@ void test('mounted dock keeps its revision, separates the two lift axes and move
     await m('status').filter({ hasText: 'Saved source changed' }).waitFor();
     assert.equal(await m('rightRail').inputValue(), '0.5');
     await page.reload();
-    await page.locator('#studio-subject').selectOption('cabinet');
+    await studioChoice(page, 'Cabinet');
     await cab('tab-cab-mount').click();
     await m('status').filter({ hasText: 'Saved source changed' }).waitFor();
     await page.context().setOffline(true);

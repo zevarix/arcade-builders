@@ -1,3 +1,4 @@
+import { initialSurfaces } from './.build/editor/editor/surface-model.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { defaultDesign } from './.build/editor/model.mjs';
@@ -12,6 +13,46 @@ import {
 } from './.build/editor/editor/cabinet-model.mjs';
 import { createDraftStore } from './.build/editor/editor/enclosure-storage.mjs';
 
+void test('surface finishes are portable visual plans and require an explicit snapshot for placement', async () => {
+  const c = await newCabinet(true, defaultDesign());
+  const surfaces = initialSurfaces();
+  assert.equal(surfaces.faces.left.visible, true);
+  assert.equal(surfaces.faces.front.visible, false);
+  assert.equal(surfaces.faces.left.texture, 'plain');
+  surfaces.preview = true;
+  surfaces.faces.front = { visible: true, texture: 'walnut', color: '#ae6331', art: null };
+  const design = { ...c, schemaVersion: 3 as const, surfaces };
+  const parsed = await cabinetCodec.parse(await cabinetCodec.serialize(design));
+  assert.deepEqual(parsed, design);
+  assert.deepEqual(inspectShell(parsed.shell), inspectShell(c.shell));
+  assert.ok(Object.isFrozen(parsed.surfaces?.faces.front));
+  for (const patch of [
+    { schemaVersion: 1 },
+    { source: null },
+    { surfaces: {} },
+    { surfaces: { ...surfaces, preview: 1 } },
+  ])
+    await assert.rejects(validateCabinet({ ...design, ...patch }));
+  for (const bad of [
+    { visible: false },
+    { visible: 0 },
+    { color: 'url(#foo)' },
+    { art: 'https://example.com/' },
+    { art: 'data:image/png;base64,SGVsbG8=' },
+    { art: 'data:image/svg+xml;base64,PHN2Zz4=' },
+    { texture: 'glass' },
+    { extra: 42 },
+  ])
+    await assert.rejects(
+      validateCabinet({
+        ...design,
+        surfaces: {
+          ...surfaces,
+          faces: { ...surfaces.faces, left: { ...surfaces.faces.left, ...bad } },
+        },
+      }),
+    );
+});
 void test('upright profile and pitched ledge use finished dimensions', async () => {
   const { shell } = await newCabinet(true);
   const model = inspectShell(shell);

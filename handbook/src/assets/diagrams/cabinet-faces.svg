@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="620" height="410" viewBox="0 0 620 410" role="img" aria-labelledby="title desc">
+  <title id="title">Where the upright faces meet</title>
+  <desc id="desc">Looking down at the front and right side. A top and marquee sit above a blank display panel. A narrow overhang connects the display and marquee. A controller sits centered on the sloped control deck above the lower front. The base, rear and opposite side are hidden.</desc>
+  <rect width="620" height="410" rx="14" fill="#f1f6fc"/>
+  <g stroke="#1f405e" stroke-width="2" stroke-linejoin="round">
+    <path fill="#46749a" d="M355 74 440 36V305L365 360V210L330 99Z"/>
+    <path fill="#a1c7e0" d="M180 57 265 20 440 36 355 74Z"/>
+    <path fill="#627fa4" d="M180 57 355 74V115L180 98Z"/>
+    <path fill="#172e47" d="M180 98 355 115 330 106 155 89Z"/>
+    <path fill="#bdd6e9" d="M155 89 330 106 350 190 175 173Z"/>
+    <path fill="#e4ad48" d="M175 173 350 190 365 224 190 207Z"/>
+    <path fill="#19395c" d="M212 179 313 189 324 215 223 205Z"/>
+    <path fill="#819fbe" d="M190 207 365 224 365 360 190 343Z"/>
+    <path stroke="#f7faff" stroke-width="4" d="M243 195V174"/>
+    <circle cx="243" cy="171" r="7" fill="#df376c"/>
+    <path stroke="#7ad4fa" stroke-linecap="round" stroke-width="5" d="M280 195h1m10 1h1m10 1h1m-18 6h1m10 1h1m10 1h1"/>
+  </g>
+  <g fill="#163350" font-family="system-ui,sans-serif" font-size="22" font-weight="600">
+    <text x="22" y="72">Marquee</text><text x="22" y="141">Display</text>
+    <text x="22" y="207">Deck</text><text x="22" y="291">Front</text>
+    <text x="493" y="48">Top</text><text x="493" y="244">Side</text>
+    <text x="310" y="393" text-anchor="middle" font-size="19">Preview only · rear, base and left side hidden</text>
+  </g>
+  <g stroke="#234f77" stroke-width="2" fill="none">
+    <path d="M128 65H153L180 79M118 134H165M92 200H186M98 284H190M486 41H430L390 53M486 237H440"/>
+  </g>
+</svg>
