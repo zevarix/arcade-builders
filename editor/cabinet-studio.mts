@@ -16,6 +16,8 @@ import {
 } from './cabinet-model.mjs';
 import type { Cabinet, Shell, Station, Field } from './cabinet-model.mjs';
 import { mountEditor } from './mount-editor.mjs';
+import { surfaceEditor, seated, placement } from './surface-editor.mjs';
+import type { Face } from './surface-model.mjs';
 import { cabinetView } from './cabinet-view.mjs';
 
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, id = '', text = '') {
@@ -64,8 +66,12 @@ function question(title: string, details: string, accept: string, apply: () => v
   cancel.focus();
 }
 
-export async function installCabinet(controller: () => Design, subject: HTMLSelectElement) {
-  await Promise.all([loadStyles('./cabinet.css'), loadStyles('./mount.css')]);
+export async function installCabinet(controller: () => Design, subject: HTMLButtonElement) {
+  await Promise.all([
+    loadStyles('./cabinet.css'),
+    loadStyles('./mount.css'),
+    loadStyles('./surfaces.css'),
+  ]);
   const desk = element('desk'),
     stage = element('stage'),
     dock = element('dock');
@@ -114,7 +120,8 @@ export async function installCabinet(controller: () => Design, subject: HTMLSele
     storageTab = node('div', 'revisions');
   inspector.append(sections, pane);
   const mountTab = node('div', 'mount');
-  pane.append(shapeTab, mountTab, sourceTab, storageTab);
+  const surfaceTab = node('div', 'surfaces');
+  pane.append(shapeTab, surfaceTab, mountTab, sourceTab, storageTab);
   dock.append(inspector);
   const title = node('input', 'name');
   title.setAttribute('aria-label', 'Cabinet name');
@@ -133,9 +140,9 @@ export async function installCabinet(controller: () => Design, subject: HTMLSele
   const status = node('span', 'status');
   element('statusbar').append(status);
 
-  const panels = [shapeTab, mountTab, sourceTab, storageTab];
+  const panels = [shapeTab, surfaceTab, mountTab, sourceTab, storageTab];
   const tabs = panels.map((panel, i) => {
-    const name = ['Shell', 'Mount', 'Controller', 'Revisions'][i] ?? '';
+    const name = ['Shell', 'Surfaces', 'Mount', 'Controller', 'Revisions'][i] ?? '';
     const b = action('tab-' + panel.id, name, () => select(panel));
     sections.append(b);
     return b;
@@ -265,7 +272,14 @@ export async function installCabinet(controller: () => Design, subject: HTMLSele
     section = probe.value === '' ? null : probe.valueAsNumber / factor();
     refresh();
   };
-  const redraw = cabinetView(viewport, views, camera, choosePoint, movePoint);
+  const surfaces = surfaceEditor(surfaceTab, commit, task, useCurrent, () => select(mountTab));
+  function editFace(key?: Face) {
+    if (desk.classList.contains('closed')) button('d-inspector').click();
+    if (key) surfaces.choose(key);
+    select(surfaceTab);
+  }
+  const editSurfaces = action('edit-surfaces', 'Surfaces', () => editFace());
+  const redraw = cabinetView(viewport, views, camera, choosePoint, movePoint, editFace);
   function movePoint(i: number, p: Station, end: boolean) {
     if (!doc || busy) return;
     const shell = { ...doc.shell };
@@ -316,7 +330,7 @@ export async function installCabinet(controller: () => Design, subject: HTMLSele
     say,
     question,
     draw: () => {
-      if (doc) redraw(doc.shell, selected, section, mounted.view(doc.shell));
+      if (doc) redraw(doc.shell, selected, section, mounted.view(doc.shell), doc);
     },
   });
   function updateDrawing(s: Shell) {
@@ -328,6 +342,7 @@ export async function installCabinet(controller: () => Design, subject: HTMLSele
     const heading = node('strong', '', 'Upright');
     summary.replaceChildren(
       heading,
+      editSurfaces,
       node('span', '', 'Inside ' + size(m.inside)),
       node('span', '', 'Deck ' + angle),
     );
@@ -346,7 +361,8 @@ export async function installCabinet(controller: () => Design, subject: HTMLSele
         ' · ' +
         (s.left === null || s.right === null ? 'Stock unknown' : 'Finished stock')
       : 'Enter the remaining station dimensions or choose File → New cabinet for an example.';
-    redraw(s, selected, section, mounted.view(s));
+    if (doc?.surfaces?.preview) guide.textContent += ' · ' + placement({ ...doc, shell: s });
+    redraw(s, selected, section, mounted.view(s), doc);
   }
   function commit(next: Cabinet) {
     try {
@@ -386,32 +402,28 @@ export async function installCabinet(controller: () => Design, subject: HTMLSele
   function describe(d: Design) {
     return size(d.panel.width) + ' × ' + size(d.panel.depth) + ' · ' + d.parts.length + ' controls';
   }
-  const bind = action('replace', 'Use current controller', () => {
-    const panel = controller();
-    const existing = doc?.source;
-    question(
-      'Use current controller?',
-      (existing ? 'Replace ' + describe(existing.design) + ' with ' : 'Store ') +
-        describe(panel) +
-        '. The mounted revision stays separate. Undo restores the prior link.',
-      'Use controller',
-      () =>
-        task(async () => {
-          const source = await snapshot(panel);
-          if (doc) commit({ ...doc, source });
-        }),
-    );
-  });
+  function useCurrent() {
+    if (!doc || doc.mount) return;
+    const current = doc;
+    task(async () => {
+      const source = await snapshot(controller());
+      const next = seated({ ...current, source });
+      commit(next);
+    });
+  }
+  const bind = action('replace', 'Use current controller', useCurrent);
+  const placementInfo = node('p');
   sourceTab.append(
     sourceTitle,
     sourceStatus,
     sourceInfo,
+    placementInfo,
+    bind,
     node(
       'p',
       '',
-      'The controller stays editable separately. A snapshot records the design without placing it in the shell. Keep a project archive for local artwork.',
+      'The preview keeps a snapshot. Use the button again after editing your controller. Keep a project archive for local controller artwork.',
     ),
-    bind,
     action('back', 'Edit controller', leave),
   );
   const file = node('input', 'file');
@@ -536,8 +548,10 @@ export async function installCabinet(controller: () => Design, subject: HTMLSele
         : '') +
       'Current · ' +
       describe(current);
-    bind.disabled = !!source && !changed;
-    const tab = tabs[2];
+    bind.disabled = !!doc.mount;
+    placementInfo.textContent = placement(doc);
+    surfaces.render(doc);
+    const tab = tabs[panels.indexOf(sourceTab)];
     if (tab) tab.textContent = changed ? 'Source changed' : 'Controller';
     history();
     mounted.render(doc);
@@ -548,7 +562,7 @@ export async function installCabinet(controller: () => Design, subject: HTMLSele
       previouslyClosed = desk.classList.contains('closed');
       if (previouslyClosed) button('d-inspector').click();
       desk.classList.add('cabinet');
-      subject.value = 'cabinet';
+      subject.textContent = 'Cabinet';
       stage.setAttribute('aria-label', 'Cabinet workspace');
       dock.setAttribute('aria-label', 'Cabinet inspector');
       element('quick').scrollLeft = 0;
@@ -562,7 +576,7 @@ export async function installCabinet(controller: () => Design, subject: HTMLSele
   function leave() {
     if (busy) return;
     desk.classList.remove('cabinet');
-    subject.value = 'controller';
+    subject.textContent = 'Controller';
     stage.setAttribute('aria-label', 'Panel workspace');
     dock.setAttribute('aria-label', 'Design inspector');
     if (previouslyClosed && !desk.classList.contains('closed')) button('d-inspector').click();
@@ -578,7 +592,11 @@ export async function installCabinet(controller: () => Design, subject: HTMLSele
     check.type = 'checkbox';
     const linked = node('label', '', 'Include current controller');
     linked.prepend(check);
-    const intro = node('p', '', describe(panel) + ' · No mounting position or clearance assumed.');
+    const intro = node(
+      'p',
+      '',
+      describe(panel) + ' · Preview centered on the ledge once dimensions are complete.',
+    );
     const result = node('p');
     result.setAttribute('role', 'status');
     if (doc || saved?.active)
@@ -592,7 +610,7 @@ export async function installCabinet(controller: () => Design, subject: HTMLSele
           const next = await newCabinet(worked, link ? panel : undefined);
           if (!d.open) return;
           d.close();
-          show(next);
+          show(link ? seated(next) : next);
         } catch (err) {
           result.textContent = explain(err);
         }

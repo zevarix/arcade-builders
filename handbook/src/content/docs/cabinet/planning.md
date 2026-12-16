@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-In the [studio](../../../), choose **File → New cabinet**. **Use worked example** opens an upright you can rotate. **Start blank** leaves the measurements unknown. Choose **Include current controller** to keep a snapshot of the panel alongside the shell. Switch between **Controller** and **Cabinet** in the toolbar to work on either one. Each has its own undo history.
+In the [studio](../../../), choose **File → New cabinet**. **Use worked example** opens an upright you can rotate. **Start blank** leaves the measurements unknown. Choose **Include current controller** to snap a copy of your panel onto the angled ledge as soon as the shell has dimensions. Switch between **Controller** and **Cabinet** in the toolbar to work on either one. Each has its own undo history.
 
 ## Shape an upright
 
@@ -23,6 +23,24 @@ The example is 38.5 inches wide, 28 deep and 72 high. Try these edits to see whi
 The example drops from 36 inches at the rear to 34.5 at the player edge. A 12-inch **Horizontal run** with that drop measures **12.0934 inches along the slope**. Change **Front height** to calculate the angle, or edit **Pitch (°)** to calculate the front height from the rear height and run. Positive pitch slopes down toward the player. Enter zero for a level ledge or clear the pitch to leave the front height unresolved. The example illustrates a choice you can try on a mockup.
 
 The diagram shows how a case with parallel faces follows the ledge. If the case has its own wedge, measure the playing surface separately. Check the slope and wrist position with the actual controller in place.
+
+## Add surfaces and finishes
+
+Choose **Surfaces** above the drawing or in the inspector. **Add all panels** closes the space between the two sides. **Open shell** hides those panels again and keeps your finishes. A blank cabinet needs a complete side profile, outside width and both side thicknesses.
+
+![A centered controller on the angled deck above the front panel, below the display and marquee, with the top and right side visible](../../../assets/diagrams/cabinet-faces.svg)
+
+- Tap a face in **3D** or choose it in the list. A filled dot means the face is visible. Use **Add** or **Hide** for one panel. Both structural sides stay in place.
+- Leave **Plain** selected or pick **Walnut**, **Birch**, **Carbon fiber** or **Brushed steel**. Pick a color for paint or to tint the grain. Picking a finish also shows that panel. **Apply texture and color to all faces** keeps individual artwork and visibility.
+- **Add artwork** takes a PNG, JPEG or WebP from your device. The image fills the face and crops from the center. The cabinet embeds a PNG up to 1024 pixels on its longest side. Keep the original for print. If the entire file exceeds 2 MiB, use a smaller image. Choose **Remove artwork** and **Plain** to restore the original appearance.
+
+These panels illustrate the outside of the cabinet. The display and marquee are blank faces. Plan openings, stock, fasteners and clearances separately.
+
+## Snap on the current controller
+
+Choose **Controller → Use current controller** in the cabinet inspector, or use the same button under **Surfaces**. The panel snaps to the rear edge of the ledge, centered between the sides. It follows the pitch, keeps its own dimensions and shows any overhang. The example leaves 9.5 inches on either side of an 18-inch panel in a 37-inch opening.
+
+Choose **Hide preview** under **Surfaces** to clear the ledge. A measured mount takes priority. Detach it under **Mount** before previewing another panel. The preview alone supplies no support or clearance measurements.
 
 ## Place a deck or a dock
 
@@ -55,9 +73,9 @@ Use **Show spaces** to see recorded release, connector and service areas. Add me
 
 Choose **Save cabinet** or **File → Save cabinet** to save on this device. Use **Revisions** to restore an earlier local save, then save again to make it current. **File → Export cabinet JSON** gives you a portable copy. To reopen it, switch to Cabinet and choose **File → Open cabinet JSON**. Keep a separate controller project archive for local image files.
 
-Editing the controller keeps the original cabinet snapshot intact. **Source changed** lets you compare it with the current panel. Choose **Use current controller** and confirm only when you want to replace the snapshot.
+Editing the controller keeps the original cabinet snapshot intact. **Source changed** lets you compare it with the current panel. Choose **Use current controller** to update the preview. Undo restores the prior snapshot.
 
-The mount keeps the entire saved enclosure or dock. **Saved source changed** means the local revision differs. Use **Use saved deck** or **Use saved dock** to review a replacement. Replacing resets placement, rail allowances, station settings and support evidence. Undo restores the prior revision. Cabinet JSON retains patterns and decals. Local image files stay in the controller project archive.
+The mount keeps the entire saved enclosure or dock. **Saved source changed** means the local revision differs. Use **Use saved deck** or **Use saved dock** to review a replacement. Replacing resets placement, rail allowances, station settings and support evidence. Undo restores the prior revision. Cabinet JSON retains controller patterns and decals and embeds cabinet face artwork. Controller image layers still need the separate project archive.
 
 ## Set requirements
 

@@ -1,5 +1,5 @@
 import { parseEnclosureFile } from './.build/editor/editor/enclosure-measurements.mjs';
-import { chooseControl, tab } from './tests/workspace.mts';
+import { studioChoice, chooseControl, tab } from './tests/workspace.mts';
 import assert from 'node:assert/strict';
 import { before, after, test } from 'node:test';
 import { readFile } from 'node:fs/promises';
@@ -192,7 +192,7 @@ void test('mobile enclosure planner keeps millimeter edits, undo and import/rebi
   page.on('dialog', (dialog) => dialog.accept());
   try {
     await page.goto(origin);
-    await page.locator('#units').selectOption('mm');
+    await studioChoice(page, 'Millimeters');
     await open(page);
     await dimensions(page, true);
     await field(page, 'mounting-mode').selectOption('dockable');
@@ -570,7 +570,7 @@ void test('v2 layers in millimeters preserve unknowns, undo removal and detect s
       page.setDefaultTimeout(7000);
       page.on('dialog', (d) => d.accept());
       await page.goto(origin);
-      await page.locator('#units').selectOption('mm');
+      await studioChoice(page, 'Millimeters');
       await open(page);
       await field(page, 'add-above').waitFor();
     }
@@ -779,7 +779,7 @@ void test('bare slab confirmation, millimeter contacts, and a control without a 
   };
   try {
     await page.goto(origin);
-    await page.locator('#units').selectOption('mm');
+    await studioChoice(page, 'Millimeters');
     await open(page);
     await f('clamp-control').selectOption('stick');
     assert.match(await f('clamp-result').innerText(), /Unknown/);
@@ -955,7 +955,7 @@ void test('installation compares rigid locator faces and keeps pads separate on 
   }
   try {
     await page.goto(origin);
-    await page.locator('#units').selectOption('mm');
+    await studioChoice(page, 'Millimeters');
     await open(page);
     await f('item').selectOption('+support');
     await f('name').fill('Side stop');
@@ -1285,7 +1285,7 @@ void test('lid preview rotates on a narrow screen and a removable top translates
   const s = (id: string) => f('service-' + id);
   try {
     await page.goto(origin);
-    await page.locator('#units').selectOption('mm');
+    await studioChoice(page, 'Millimeters');
     await open(page);
     const slab = f('planner').locator('[data-lid-solid="@panel"]').first();
     const initial = await slab.getAttribute('d');
@@ -1698,7 +1698,7 @@ void test('a fixed deck keeps the cabinet stationary through a mid-swing obstruc
   page.on('pageerror', (e) => errors.push(e.message));
   try {
     await page.goto(origin);
-    await page.locator('#studio-subject').selectOption('cabinet');
+    await studioChoice(page, 'Cabinet');
     await cab('example').click();
     await cab('tab-cab-mount').click();
     await m('plan-deck').click();

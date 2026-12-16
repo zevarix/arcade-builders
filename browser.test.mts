@@ -1,4 +1,4 @@
-import { menu, tab, chooseControl, view } from './tests/workspace.mts';
+import { studioChoice, menu, tab, chooseControl, view } from './tests/workspace.mts';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { browserEngine, touchContext } from './tests/browser-engine.mts';
@@ -114,9 +114,9 @@ void test('controller editor: color, dimensions, theme, units, keyboard, drag, u
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
     assert.equal(await page.locator('html').getAttribute('data-palette'), 'cps2');
     assert.equal(component(await stored(page), 'b1').color, '#287cc6');
-    await page.locator('#units').selectOption('mm');
+    await studioChoice(page, 'Millimeters');
     assert.equal(await page.locator('#width').inputValue(), '508');
-    await page.locator('#units').selectOption('in');
+    await studioChoice(page, 'Inches');
     await page.locator('[data-id="stick"]').focus();
     await page.keyboard.press('ArrowRight');
     assert.equal(component(await stored(page), 'stick').x, 4.375);
@@ -680,7 +680,7 @@ void test('five-button Mortal Kombat preview has no Run; spacing uses millimeter
     await page.locator('#new-group').tap();
     for (const id of ['b2', 'b3', 'b4', 'b5'])
       await page.locator('#group-members input[data-part-id="' + id + '"]').check();
-    await page.locator('#units').selectOption('mm');
+    await studioChoice(page, 'Millimeters');
     await tab(page, 'groups');
     await page.locator('#group-layout').tap();
     assert.equal(
@@ -723,7 +723,7 @@ void test('Slagcoin layouts expose measured defaults, source links and preserve 
     for (const id of ['b2', 'b3', 'b4', 'b5', 'b6', 'stick', 'coin'])
       await page.locator('#group-members input[data-part-id="' + id + '"]').check();
     const before = await stored(page);
-    await page.locator('#units').selectOption('mm');
+    await studioChoice(page, 'Millimeters');
     await tab(page, 'groups');
     await page.locator('#group-layout').click();
     const select = page.locator('#layout-preset'),
@@ -1639,7 +1639,7 @@ void test('measured underside dialog preserves geometry and exports a separate c
     assert.deepEqual(await v2(), both);
     await chooseControl(page, 'b2');
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.locator('#units').selectOption('mm');
+    await studioChoice(page, 'Millimeters');
     await tab(page, 'selected');
     await page.locator('#underside-edit').click();
     await dialog.waitFor();
@@ -1929,7 +1929,7 @@ void test('archive download is a consistent design snapshot with all relevant fi
     await page.waitForFunction(
       () => document.getElementById('status')?.textContent === 'Design imported.',
     );
-    await page.locator('#units').selectOption('mm');
+    await studioChoice(page, 'Millimeters');
     await view(page, 'drill');
     const pending = page.waitForEvent('download', { timeout: 20000 });
     await menu(page, 'Export', 'Project archive');
@@ -2489,7 +2489,7 @@ void test('measured slots preview angles in millimeters and export exact separat
     await change(page, 'width', 20);
     const before = await stored(page);
     await chooseControl(page, 'stick');
-    await page.locator('#units').selectOption('mm');
+    await studioChoice(page, 'Millimeters');
     await tab(page, 'selected');
     await page.locator('#mount-edit').click();
     const dialog = page.locator('#mount-dialog');
@@ -3221,7 +3221,7 @@ void test('panel artwork previews, edits, persists, shares and exports measured 
     assert.equal(await dialog.locator('fieldset').count(), 3);
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     assert.equal(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7')), null);
-    await page.locator('#units').selectOption('mm');
+    await studioChoice(page, 'Millimeters');
     await tab(page, 'artwork');
     await page.locator('#panel-artwork').click();
     await dialog.waitFor();
@@ -4186,7 +4186,7 @@ void test('precise measurements remain valid and numeric clamping is explained w
     assert.match(await page.locator('#status').innerText(), /constrain|limit/i);
     await change(page, 'part-diameter', 1.321234);
     assert.equal(component(await stored(page), 'coin').diameter, 1.321234);
-    await page.locator('#units').selectOption('mm');
+    await studioChoice(page, 'Millimeters');
     const prior = await stored(page);
     const input = page.locator('#part-diameter');
     await input.evaluate((e) => e.dispatchEvent(new Event('change', { bubbles: true })));
@@ -4195,7 +4195,7 @@ void test('precise measurements remain valid and numeric clamping is explained w
     await change(page, 'part-hole', 1000);
     assert.deepEqual(await stored(page), prior);
     assert.match(await page.locator('#status').innerText(), /hole|measurement/i);
-    await page.locator('#units').selectOption('in');
+    await studioChoice(page, 'Inches');
     await chooseControl(page, 'b1');
     await tab(page, 'groups');
     await page.locator('#new-group').click();
@@ -4340,7 +4340,7 @@ void test('reset previews explicit choices and restores decorated workspace with
     await page.waitForFunction(
       () => document.getElementById('status')?.textContent === 'Design imported.',
     );
-    await page.locator('#units').selectOption('mm');
+    await studioChoice(page, 'Millimeters');
     const dialog = page.locator('#reset-dialog');
     await page.locator('#menu-File').press('Enter');
     await page.locator('#flyout').getByText('Reset design').press('Enter');
@@ -4370,7 +4370,7 @@ void test('reset previews explicit choices and restores decorated workspace with
     await dialog.waitFor({ state: 'detached' });
     assert.deepEqual(await stored(page), starterFightStick());
     assert.equal(await page.locator('#layout [data-panel-artwork]').count(), 1);
-    assert.equal(await page.locator('#units').inputValue(), 'mm');
+    assert.equal(await page.locator('#units').innerText(), 'Millimeters');
     await page.locator('#undo').click();
     assert.deepEqual(await saved(), initial);
     assert.equal(await page.locator('#layout [data-panel-artwork]').count(), 1);
@@ -4566,7 +4566,7 @@ void test('generic and referenced controls explain actual dimensions and fabrica
     assert.match(await page.locator('#add-button').innerText(), /generic/i);
     assert.match(await page.locator('#hardware-current').innerText(), /no documented reference/i);
     assert.match(await page.locator('#hardware-notes').innerText(), /1.125 in.*1.32 in/);
-    await page.locator('#units').selectOption('mm');
+    await studioChoice(page, 'Millimeters');
     assert.match(await page.locator('#hardware-notes').innerText(), /28.575 mm.*33.528 mm/);
     assert.equal(component(await stored(page), id).hole, 1.125);
     await tab(page, 'selected');
@@ -4642,7 +4642,7 @@ void test('planning clearances preview independently, persist with designs and r
     assert.equal(await dialog.locator('#clearance-apply').isEnabled(), false);
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     assert.deepEqual(await stored(page), before);
-    await page.locator('#units').selectOption('mm');
+    await studioChoice(page, 'Millimeters');
     await page.locator('#d-clearance').click();
     await dialog.waitFor();
     await dialog.locator('#clearance-surface-gap').fill('304.8');
@@ -4684,7 +4684,7 @@ void test('planning clearances preview independently, persist with designs and r
       .filter({ hasText: /surface gap/i })
       .waitFor();
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.locator('#units').selectOption('mm');
+    await studioChoice(page, 'Millimeters');
     await page.locator('#d-clearance').click();
     await dialog.waitFor();
     assert.equal(await dialog.locator('#clearance-surface-gap').inputValue(), '12.7');
@@ -5211,7 +5211,7 @@ void test('viewport navigation is reversible and independent of stored geometry 
     assert.ok(required((await readBox())[0]) > required(left[0]));
     await page.locator('#d-guides').click();
     assert.equal(await svg.locator('[data-viewport-guides]').count(), 1);
-    await page.locator('#units').selectOption('mm');
+    await studioChoice(page, 'Millimeters');
     assert.match((await svg.locator('[data-viewport-guides]').textContent()) ?? '', /mm/);
     assert.equal(await page.locator('#zoom-level').innerText(), '200%');
     assert.deepEqual(await stored(page), before);
@@ -6385,7 +6385,7 @@ void test('desktop workspace keeps the loaded panel, ruler order, measured edits
         );
     }
     await checkDimensions('35 in', '11 in');
-    await page.selectOption('#units', 'mm');
+    await studioChoice(page, 'Millimeters');
     await checkDimensions('889 mm', '279.4 mm');
     await page.click('#d-measure');
     for (const id of ['p1-stick', 'p2-stick']) await page.locator('[data-id="' + id + '"]').click();
@@ -6393,7 +6393,7 @@ void test('desktop workspace keeps the loaded panel, ruler order, measured edits
     await page.keyboard.press('Escape');
     await page.click('#zoom-in');
     await page.click('#fit-view');
-    await page.selectOption('#units', 'in');
+    await studioChoice(page, 'Inches');
     await page.setViewportSize({ width: 1080, height: 768 });
     await checkDimensions('35 in', '11 in');
     assert.equal(await saved(), original);

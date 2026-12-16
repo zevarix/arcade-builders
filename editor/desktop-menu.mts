@@ -9,6 +9,7 @@ export interface Command {
   enabled?: () => boolean;
   hint?: string | HTMLElement;
   planar?: boolean;
+  checked?: boolean;
 }
 
 const command = (
@@ -31,6 +32,7 @@ export function initializeMenus(
   show: (panel: Panel) => void,
   panButtons: HTMLButtonElement[],
   cabinet: () => void,
+  switchWorkspace: (cabinet: boolean) => void,
   activeMenus: () => Record<string, Command[]> | undefined,
 ) {
   const flyout = element('flyout');
@@ -124,14 +126,11 @@ export function initializeMenus(
     previous?.setAttribute('aria-expanded', 'false');
     if (focus) previous?.focus();
   }
-  for (const [label, commands] of Object.entries(groups)) {
-    const anchor = document.createElement('button');
-    anchor.id = 'menu-' + label;
-    anchor.textContent = label;
+  function bind(anchor: HTMLButtonElement, items: () => (Command | null)[], choice = false) {
+    if (choice) anchor.setAttribute('aria-haspopup', 'menu');
     anchor.setAttribute('aria-expanded', 'false');
     anchor.setAttribute('aria-controls', 'flyout');
-    anchors.push(anchor);
-    element('menus').append(anchor);
+
     function open() {
       if (active === anchor) {
         close(true);
@@ -141,7 +140,14 @@ export function initializeMenus(
       active = anchor;
       anchor.setAttribute('aria-expanded', 'true');
       flyout.replaceChildren();
-      for (const item of activeMenus()?.[label] ?? commands) {
+      if (choice) {
+        flyout.setAttribute('role', 'menu');
+        flyout.setAttribute('aria-labelledby', anchor.id);
+      } else {
+        flyout.removeAttribute('role');
+        flyout.removeAttribute('aria-labelledby');
+      }
+      for (const item of items()) {
         if (!item) {
           flyout.append(document.createElement('hr'));
           continue;
@@ -150,6 +156,11 @@ export function initializeMenus(
         const b = document.createElement('button');
         b.textContent = item.label;
         b.disabled = item.enabled?.() === false;
+        if (item.checked !== undefined) {
+          b.setAttribute('role', 'menuitemradio');
+          b.setAttribute('aria-checked', String(item.checked));
+          b.tabIndex = -1;
+        }
         if (item.hint) {
           const hint = document.createElement('small');
           hint.append(item.hint);
@@ -163,23 +174,65 @@ export function initializeMenus(
       }
       const r = anchor.getBoundingClientRect();
       flyout.hidden = false;
-      flyout.style.top = r.bottom + 3 + 'px';
-      flyout.style.maxHeight = innerHeight - r.bottom - 11 + 'px';
-      flyout.style.left = Math.max(6, Math.min(r.left, innerWidth - flyout.offsetWidth - 8)) + 'px';
-      flyout.querySelector<HTMLButtonElement>('button:enabled')?.focus();
+      const above = anchor === $('units');
+      flyout.style.maxHeight = Math.max(0, (above ? r.top : innerHeight - r.bottom) - 11) + 'px';
+      flyout.style.top = (above ? r.top - flyout.offsetHeight - 3 : r.bottom + 3) + 'px';
+      const left = above ? r.right - flyout.offsetWidth : r.left;
+      flyout.style.left = Math.max(6, Math.min(left, innerWidth - flyout.offsetWidth - 8)) + 'px';
+      flyout
+        .querySelector<HTMLButtonElement>(choice ? '[aria-checked=true]' : 'button:enabled')
+        ?.focus();
     }
     anchor.onclick = open;
     anchor.onkeydown = (e) => {
-      if (e.key === 'ArrowDown') {
+      if (e.key === 'ArrowDown' || (choice && e.key === 'ArrowUp')) {
         e.preventDefault();
         open();
       }
     };
   }
+  for (const [label, commands] of Object.entries(groups)) {
+    const anchor = document.createElement('button');
+    anchor.id = 'menu-' + label;
+    anchor.textContent = label;
+    anchors.push(anchor);
+    element('menus').append(anchor);
+    bind(anchor, () => activeMenus()?.[label] ?? commands);
+  }
+  const subject = button('studio-subject'),
+    unit = $('units');
+  bind(
+    subject,
+    () =>
+      ['Controller', 'Cabinet'].map((label) => ({
+        label,
+        checked: subject.textContent === label,
+        run: () => {
+          if (subject.textContent !== label) switchWorkspace(label === 'Cabinet');
+        },
+      })),
+    true,
+  );
+  bind(
+    unit,
+    () =>
+      Object.entries({ in: 'Inches', mm: 'Millimeters' }).map(([value, label]) => ({
+        label,
+        checked: unit.value === value,
+        run: () => {
+          if (unit.value === value) return;
+          unit.value = value;
+          unit.textContent = label;
+          unit.dispatchEvent(new Event('change', { bubbles: true }));
+        },
+      })),
+    true,
+  );
   flyout.onkeydown = (e) => {
     if (!active) return;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault();
+      if (!anchors.includes(active)) return;
       const available = anchors.filter((b) => b.getClientRects().length > 0);
       available
         .at((available.indexOf(active) + (e.key === 'ArrowLeft' ? -1 : 1)) % available.length)
@@ -201,9 +254,18 @@ export function initializeMenus(
     }
   };
   const outside = (e: Event) => {
-    if (active && e.target instanceof Element && !e.target.closest('#menus,#flyout')) close();
+    if (
+      active &&
+      e.target instanceof Element &&
+      !active.contains(e.target) &&
+      !e.target.closest('#menus,#flyout')
+    )
+      close();
   };
   document.addEventListener('pointerdown', outside);
   document.addEventListener('focusin', outside);
   window.addEventListener('resize', () => close());
+  element('quick').addEventListener('scroll', () => {
+    if (active === subject) close();
+  });
 }

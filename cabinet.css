@@ -379,7 +379,7 @@
   #desk #cab-toolbar > button {
     display: none;
   }
-  #desk.cabinet #studio-subject {
+  #desk.cabinet #quick #studio-subject {
     width: 88px;
     font-size: 12px;
   }

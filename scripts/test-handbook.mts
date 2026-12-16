@@ -1,4 +1,4 @@
-import { menu, tab } from '../tests/workspace.mts';
+import { studioChoice, menu, tab } from '../tests/workspace.mts';
 import { keyFile as indexNowKeyFile, validateKey } from './notify-indexnow.mts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -215,7 +215,12 @@ void test('combined Pages build has working handbook navigation, local assets an
     await menu(page, 'File', 'New cabinet');
     await page.locator('#cab-example').click();
     await page.locator('#cab-stage [data-ledge]').waitFor();
-    await page.locator('#studio-subject').selectOption('controller');
+    await page.locator('#cab-edit-surfaces').click();
+    await page.locator('#surface-all').click();
+    await page.locator('#surface-walnut').click();
+    await page.locator('#surface-place').click();
+    await page.locator('#cab-stage [data-preview-pitch] [data-grip="stick"]').waitFor();
+    await studioChoice(page, 'Controller');
     await page.locator('#model-raised').uncheck();
     await page.locator('#model-stage [data-control="b1"] [data-legend]').waitFor();
     await page.locator('#model-face').selectOption('bottom');

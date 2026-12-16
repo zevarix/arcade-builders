@@ -1,3 +1,7 @@
+import { paintSurfaces, facePicker, visualController } from './surface-view.mjs';
+import type { Face } from './surface-model.mjs';
+import type { Cabinet } from './cabinet-model.mjs';
+import type { Point3 } from './enclosure-geometry.mjs';
 import { el, shown, units } from './dom.mjs';
 import { modelCamera } from './model-camera.mjs';
 import { inspectShell, spansAt, stationNames } from './cabinet-model.mjs';
@@ -29,10 +33,13 @@ export function cabinetView(
   cameraBar: HTMLElement,
   onStation: (i: number) => void,
   onMove: (i: number, p: Station, commit: boolean) => void,
+  onFace: (key: Face) => void,
 ) {
   const drawing = el('svg', { role: 'img', id: 'cab-drawing' });
   const orbit = el('svg', { role: 'img', id: 'cab-stage', tabindex: 0 });
   container.append(drawing, orbit);
+  facePicker(orbit, onFace);
+  let doc: Cabinet | undefined, controller: ReturnType<typeof visualController>;
   let view: View = '3D',
     planar: Exclude<View, '3D'> = 'Side',
     shell: Shell | undefined,
@@ -58,17 +65,19 @@ export function cabinetView(
   const resize = new ResizeObserver(redraw);
   resize.observe(container);
   function redraw() {
-    if (!shell || !container.clientWidth || !container.clientHeight) return;
+    if (!shell) return;
+    const three = view === '3D';
+    // The camera toolbar takes space from the viewport only in 3D.
+    cameraBar.hidden = !three;
     const w = container.clientWidth,
       h = container.clientHeight,
       small = w < 500 || h < 360;
+    if (!w || !h) return;
     const { profile, depth, width, height, pitch } = inspectShell(shell);
-    const three = view === '3D';
     for (const [name, button] of controls)
       button.setAttribute('aria-pressed', String(name === '2D' ? !three : name === view));
     drawing.style.display = three ? 'none' : 'block';
     orbit.style.display = three ? 'block' : 'none';
-    cameraBar.hidden = !three;
     const svg = three ? orbit : drawing;
     (three ? drawing : orbit).replaceChildren();
     svg.setAttribute('viewBox', [three ? -camera.x : 0, three ? -camera.y : 0, w, h].join(' '));
@@ -107,7 +116,8 @@ export function cabinetView(
       };
     }
     const body = [0, physicalWidth].flatMap((x) => profile.map((p) => project(x, p)));
-    const parts = installed?.box.map((p) => project(p.x, p)) ?? [];
+    const bare = controller?.(shell, pitch);
+    const parts = (installed ?? bare)?.box.map((p) => project(p.x, p)) ?? [];
     const focus = preview?.focus && parts.length;
     const world = focus ? parts : [...body, ...parts];
     const xs = world.map((p) => p.x),
@@ -130,11 +140,11 @@ export function cabinetView(
       const r = project(x, p);
       return { x: x0 + scale * (r.x - minX), y: y0 + scale * (r.y - minY) };
     }
+    const screenPoint = (p: Point3) => ({ ...pos(p.x, p), z: project(p.x, p).z * scale });
+    const surfaces = paintSurfaces(shell, profile, doc?.surfaces, screenPoint);
     function mounted() {
-      if (preview && installed)
-        f.append(
-          installed.draw(preview, (p) => ({ ...pos(p.x, p), z: project(p.x, p).z * scale }), scale),
-        );
+      if (bare) f.append(bare.draw(screenPoint, scale));
+      if (preview && installed) f.append(installed.draw(preview, screenPoint, scale));
     }
     const screen = body.map((r) => ({
       x: x0 + scale * (r.x - minX),
@@ -152,7 +162,9 @@ export function cabinetView(
       v = right[3];
     if (!p || !q || !u || !v) return;
     if (view === 'Side') {
-      f.append(el('polygon', { points: path(left), id: 'cab-profile', class: 'sheet' }));
+      const side = surfaces.sheet(0, true, 'sheet');
+      side.querySelector('polygon')?.setAttribute('id', 'cab-profile');
+      f.append(side);
       if (probe !== null)
         for (const [rear, front] of spansAt(profile, probe)) {
           f.append(line(pos(0, { y: rear, z: probe }), pos(0, { y: front, z: probe }), 'section'));
@@ -198,11 +210,24 @@ export function cabinetView(
             const r = right[j];
             if (r && j !== 2 && j !== 3) f.append(line(l, r, 'guide'));
           }
-          f.append(
-            el('polygon', { points: path([p, u, v, q]), class: 'datum', 'data-ledge': view }),
-          );
-          f.append(line(p, u, 'ledge'), line(q, v, 'ledge'));
-          mounted();
+          surfaces.panels(f, () => {
+            if (
+              !doc?.surfaces?.faces.deck.visible ||
+              shell?.left === null ||
+              shell?.right === null
+            ) {
+              f.append(
+                el('polygon', {
+                  points: path([p, u, v, q]),
+                  class: 'datum',
+                  'data-ledge': view,
+                  'data-cab-face': 'deck',
+                }),
+              );
+              f.append(line(p, u, 'ledge'), line(q, v, 'ledge'));
+            }
+            mounted();
+          });
         }
         const outer = profile.map((s) => pos(side.outer, s));
         if (side.stock === null) {
@@ -212,7 +237,13 @@ export function cabinetView(
         const innerX = side.outer + side.sign * side.stock;
         const inner = profile.map((s) => pos(innerX, s));
         const visible = facing * side.sign > 0 ? inner : outer;
-        f.append(el('polygon', { points: path(visible), class: i === 0 ? 'sheet far' : 'sheet' }));
+        f.append(
+          surfaces.sheet(
+            visible === inner ? innerX : side.outer,
+            side.sign === 1,
+            i === 0 ? 'sheet far' : 'sheet',
+          ),
+        );
         // Side profile winds counterclockwise in Y,Z. Paint the edges facing the camera.
         const edges = profile.map((s, j) => {
           const t = profile.at(j - 1) ?? s;
@@ -302,7 +333,15 @@ export function cabinetView(
       onStation(index);
     }
   };
-  return (next: Shell, index: number, section: number | null, state: Preview | null) => {
+  return (
+    next: Shell,
+    index: number,
+    section: number | null,
+    state: Preview | null,
+    nextDoc: Cabinet | undefined,
+  ) => {
+    if (nextDoc !== doc) controller = visualController(nextDoc);
+    doc = nextDoc;
     preview = state;
     if (installed?.fit !== state?.fit) installed = state ? mountView(state.fit) : undefined;
     shell = next;

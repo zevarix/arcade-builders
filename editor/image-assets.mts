@@ -166,18 +166,19 @@ async function decoded(blob: Blob): Promise<ImageBitmap> {
   }
   return bitmap;
 }
-export async function normalizeImage(file: Blob): Promise<ImageAsset> {
+export async function normalizeImage(file: Blob, maxSide = 4096): Promise<ImageAsset> {
   if (file.size > MAX_SOURCE) throw Error('Image file exceeds 12 MiB.');
   const bytes = new Uint8Array(await file.arrayBuffer()),
     header = imageHeader(bytes);
   const bitmap = await decoded(new Blob([bytes], { type: header.type }));
   try {
     const canvas = document.createElement('canvas');
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
+    const ratio = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+    canvas.width = Math.max(1, Math.round(bitmap.width * ratio));
+    canvas.height = Math.max(1, Math.round(bitmap.height * ratio));
     const context = canvas.getContext('2d');
     if (!context) throw Error('Image conversion is unavailable.');
-    context.drawImage(bitmap, 0, 0);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     const encoded = await new Promise<Blob>((resolve, reject) =>
       canvas.toBlob(
         (b) => (b ? resolve(b) : reject(Error('Image conversion failed.'))),
@@ -188,7 +189,7 @@ export async function normalizeImage(file: Blob): Promise<ImageAsset> {
     if (blob.size > MAX_PNG)
       throw Error('Normalized image exceeds 8 MiB. Reduce image dimensions or complexity.');
     const h = imageHeader(new Uint8Array(await blob.arrayBuffer()), true);
-    if (h.width !== bitmap.width || h.height !== bitmap.height)
+    if (h.width !== canvas.width || h.height !== canvas.height)
       throw Error('Image conversion changed dimensions.');
     return { id: await digest(blob), pixelWidth: h.width, pixelHeight: h.height, blob };
   } finally {

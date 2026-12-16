@@ -274,7 +274,7 @@ html.desktop :is(body, .shell, #workspace) {
   overflow-x: auto;
   scrollbar-width: none;
 }
-#desk #studio-subject {
+#desk #quick #studio-subject {
   width: auto;
   min-height: 32px;
   height: 32px;
@@ -734,7 +734,24 @@ body[data-tool='measure'] #desk #layout .component {
   height: 15px;
   width: 15px;
 }
+#desk :is(#studio-subject, #units)::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-1.5px) rotate(45deg);
+  margin: 0 3px;
+}
+#desk :is(#studio-subject, #units)[aria-expanded='true'] {
+  background: var(--panel);
+  border-color: var(--line-2);
+}
+#desk #unitbox {
+  flex: none;
+}
 #desk #statusbar #units {
+  min-height: 24px !important;
   font-size: 11.5px;
   height: 25px;
   margin: 0;
@@ -778,6 +795,18 @@ body[data-tool='measure'] #desk #layout .component {
   padding: 7px 10px;
   color: var(--ink);
   white-space: normal;
+}
+#desk #flyout[role='menu'] {
+  min-width: min(184px, calc(100% - 12px));
+}
+#desk #flyout [aria-checked='true']::after {
+  content: '';
+  width: 10px;
+  height: 6px;
+  flex: none;
+  border: solid var(--active-ink, var(--detail));
+  border-width: 0 0 2px 2px;
+  transform: translateY(-2px) rotate(-45deg);
 }
 #desk #flyout small {
   color: var(--ink-3);

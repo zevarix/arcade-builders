@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 556" width="680" height="556" role="img" aria-labelledby="title desc">
+  <title id="title">The upright cabinet and its control deck</title>
+  <desc id="desc">The marquee projects ahead of a recessed display panel. The display meets the high rear edge of the gold deck. A controller sits centered on the deck, which falls toward the player. The front extends down to the floor. The right side follows the outline from the top to the base. The back, left exterior and base are hidden.</desc>
+  <defs>
+    <linearGradient id="side" x2="0" y2="1"><stop stop-color="#3e6892"/><stop offset="1" stop-color="#274666"/></linearGradient>
+    <linearGradient id="front" x2="0" y2="1"><stop stop-color="#92b2d1"/><stop offset="1" stop-color="#7198be"/></linearGradient>
+    <linearGradient id="display" x2="0.4" y2="1"><stop stop-color="#98b9d7"/><stop offset="0.4" stop-color="#c8e0f3"/><stop offset="1" stop-color="#adcee8"/></linearGradient>
+    <radialGradient id="ball" cx=".32" cy=".24" r=".8"><stop stop-color="#ffb7d6"/><stop offset=".4" stop-color="#ff2864"/><stop offset="1" stop-color="#970d47"/></radialGradient>
+  </defs>
+  <rect width="680" height="556" rx="16" fill="#f1f6fc"/>
+  <!-- Worked example, projected at yaw 31 degrees and elevation 25 degrees. -->
+  <g stroke="#183855" stroke-width="1.9" stroke-linejoin="round">
+    <path id="inner-wall" fill="#436589" d="M290.92 422.05 L202.95 483.92 L202.95 293.19 L240.65 258.38 L253.22 105.8 L234.37 108 L234.37 63.77 L290.92 24 Z"/>
+    <path id="display-panel" fill="url(#display)" d="M253.22 105.8 L446.68 154.92 L434.12 307.5 L240.65 258.38 Z"/>
+    <path id="overhang" fill="#25496e" d="M234.37 108 L427.83 157.13 L446.68 154.92 L253.22 105.8 Z"/>
+    <path id="marquee" fill="#759cc1" d="M234.37 63.77 L427.83 112.9 L427.83 157.13 L234.37 108 Z"/>
+    <path id="top" fill="#b8d9f1" d="M290.92 24 L484.38 73.12 L427.83 112.9 L234.37 63.77 Z"/>
+    <path id="front-panel" fill="url(#front)" d="M202.95 293.19 L396.42 342.31 L396.42 533.05 L202.95 483.92 Z"/>
+    <path id="deck" fill="#ffbd42" d="M240.65 258.38 L434.12 307.5 L396.42 342.31 L202.95 293.19 Z"/>
+    <path id="left-trim" fill="#94b6d5" d="M199.03 482.92 L199.03 292.19 L236.73 257.38 L249.3 104.8 L230.45 107 L230.45 62.78 L287 23 L290.92 24 L234.37 63.77 L234.37 108 L253.22 105.8 L240.65 258.38 L202.95 293.19 L202.95 483.92 Z"/>
+    <path id="right-side" fill="url(#side)" d="M488.31 472.17 L400.34 534.04 L400.34 343.31 L438.04 308.5 L450.6 155.92 L431.75 158.12 L431.75 113.89 L488.31 74.12 Z"/>
+    <path id="right-trim" fill="#94b6d5" d="M396.42 533.05 L396.42 342.31 L434.12 307.5 L446.68 154.92 L427.83 157.13 L427.83 112.9 L484.38 73.12 L488.31 74.12 L431.75 113.89 L431.75 158.12 L450.6 155.92 L438.04 308.5 L400.34 343.31 L400.34 534.04 Z"/>
+  </g>
+  <!-- Centered 18 by 12 inch panel on the 7.125 degree ledge. -->
+  <g stroke="#152940" stroke-width="1.4" stroke-linejoin="round">
+    <path id="panel-edges" fill="#506381" d="M384.15 290.98 L346.74 325.52 L252.62 301.62 L252.92 305.53 L347.03 329.43 L384.44 294.89 Z"/>
+    <path id="panel" fill="#192842" d="M290.03 267.08 L384.15 290.98 L346.74 325.52 L252.62 301.62 Z"/>
+  </g>
+  <g>
+    <ellipse cx="293.17" cy="289.35" rx="7" ry="4" fill="#0b1321"/>
+    <path d="M293.17 289.35 L291.82 271.26" stroke="#d7ecff" stroke-width="4"/>
+    <circle cx="291.82" cy="271.26" r="6.6" fill="url(#ball)" stroke="#751033" stroke-width="1.5"/>
+    <ellipse cx="322.12" cy="294.31" rx="4" ry="2.35" fill="#1fe2ed" stroke="#101e36" stroke-width="1.2" transform="rotate(14 322.12 294.31)"/>
+    <ellipse cx="332.1" cy="295.56" rx="4" ry="2.35" fill="#1fe2ed" stroke="#101e36" stroke-width="1.2" transform="rotate(14 332.1 295.56)"/>
+    <ellipse cx="340.53" cy="298.25" rx="4" ry="2.35" fill="#1fe2ed" stroke="#101e36" stroke-width="1.2" transform="rotate(14 340.53 298.25)"/>
+    <ellipse cx="316.98" cy="299.06" rx="4" ry="2.35" fill="#ff427d" stroke="#101e36" stroke-width="1.2" transform="rotate(14 316.98 299.06)"/>
+    <ellipse cx="326.96" cy="300.31" rx="4" ry="2.35" fill="#ff427d" stroke="#101e36" stroke-width="1.2" transform="rotate(14 326.96 300.31)"/>
+    <ellipse cx="335.38" cy="303" rx="4" ry="2.35" fill="#ff427d" stroke="#101e36" stroke-width="1.2" transform="rotate(14 335.38 303)"/>
+    <ellipse cx="324.67" cy="283.03" rx="4" ry="2.35" fill="#fafbff" stroke="#101e36" stroke-width="1.2" transform="rotate(14 324.67 283.03)"/>
+    <ellipse cx="335.13" cy="285.69" rx="4" ry="2.35" fill="#fafbff" stroke="#101e36" stroke-width="1.2" transform="rotate(14 335.13 285.69)"/>
+  </g>
+  <g fill="#143554" font-family="system-ui,sans-serif" font-size="23" font-weight="650">
+    <path d="M145 90.2 L251.36 90.2" fill="none" stroke="#244967" stroke-width="2"/>
+    <circle cx="251.36" cy="90.2" r="4.8" stroke="white" stroke-width="2"/>
+    <text x="21" y="98.2">Marquee</text>
+    <path d="M121 186.4 L263.93 186.4" fill="none" stroke="#244967" stroke-width="2"/>
+    <circle cx="263.93" cy="186.4" r="4.8" stroke="white" stroke-width="2"/>
+    <text x="21" y="194.4">Display</text>
+    <path d="M92 281.42 L244.03 281.42" fill="none" stroke="#244967" stroke-width="2"/>
+    <circle cx="244.03" cy="281.42" r="4.8" stroke="white" stroke-width="2"/>
+    <text x="21" y="289.42">Deck</text>
+    <path d="M96 399.78 L219.95 399.78" fill="none" stroke="#244967" stroke-width="2"/>
+    <circle cx="219.95" cy="399.78" r="4.8" stroke="white" stroke-width="2"/>
+    <text x="21" y="407.78">Front</text>
+    <path d="M522 40.3 h-25 L421.87 78.3" fill="none" stroke="#244967" stroke-width="2"/>
+    <circle cx="421.87" cy="78.3" r="4.8" stroke="white" stroke-width="2"/>
+    <text x="533" y="48.3">Top</text>
+    <path d="M522 335.05 L463.17 335.05" fill="none" stroke="#244967" stroke-width="2"/>
+    <circle cx="463.17" cy="335.05" r="4.8" stroke="white" stroke-width="2"/>
+    <text x="533" y="343.05">Right side</text>
+  </g>
+</svg>

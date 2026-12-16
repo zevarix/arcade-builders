@@ -45,7 +45,7 @@ Follow the [first project walkthrough](https://arcade.builders/docs/start/first-
 | 3D workspace | The editor opens in **3D**. Pick a control to edit it, drag to rotate, use **2D** to move controls on the drawing, or [open the lid on a matching enclosure](handbook/src/content/docs/studio/workspace.md#inspect-in-3d). |
 | Enclosure planner | **File → Plan enclosure** previews a measured case or fixed deck around a controller snapshot. The assembly has a separate save and export. |
 | Dock planner | **File → Plan dock** compares measured cases, shelf gaps, straight removal paths and service access with the other sticks seated. [Check a two-stick layout](handbook/src/content/docs/cabinet/modular-controls.md). |
-| Upright cabinet | **File → New cabinet → Mount** places a fixed deck or a saved dock on a sloping ledge. Check installed playing angles and inspect lid or removal travel. |
+| Upright cabinet | Choose **File → New cabinet**. **Surfaces** adds panels, textures and artwork. **Use current controller** snaps the panel onto the angled ledge. **Mount** places a measured deck or dock for angle and travel checks. |
 | Groups and arcade layouts | Temporary multi-selection, named groups, measured presets including Noir-style, console and leverless starters, rotation, mirroring, alignment and distribution. |
 | Custom appearance | Panel, button and rim colors, decorative bands, text, shapes, emoji and local image artwork, independent of interface palettes. |
 | Documented button references | Preview and apply manufacturer-specified nominal holes and known flanges; keep editable dimensions and review thickness/fit limitations. |

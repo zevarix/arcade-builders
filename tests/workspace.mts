@@ -22,3 +22,12 @@ export async function view(page: Page, name: string) {
     await page.locator('#views [data-view="2d"]').click();
   await page.locator('#views [data-view="' + name + '"]').click();
 }
+
+export async function studioChoice(
+  page: Page,
+  label: 'Controller' | 'Cabinet' | 'Inches' | 'Millimeters',
+) {
+  const anchor = label === 'Controller' || label === 'Cabinet' ? '#studio-subject' : '#units';
+  await page.locator(anchor).click();
+  await page.locator('#flyout').getByRole('menuitemradio', { name: label, exact: true }).click();
+}
