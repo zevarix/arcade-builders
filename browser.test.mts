@@ -1080,7 +1080,10 @@ void test('studio uses the shared two-option mode control with system defaults a
       for (const button of [light, dark]) {
         const b = required(await button.boundingBox());
         assert.ok(b.x >= bounds.x && b.x + b.width <= bounds.x + bounds.width + 1);
-        if (width <= 850) assert.ok(b.height >= 44);
+        // Firefox can lose a fraction of a pixel when Playwright subtracts distant
+        // page coordinates. Read the rendered height directly at the mobile breakpoint.
+        if (width <= 850)
+          assert.ok((await button.evaluate((el) => el.getBoundingClientRect().height)) >= 44);
       }
     }
     await light.click();
