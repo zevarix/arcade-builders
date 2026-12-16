@@ -230,6 +230,10 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.equal(await page.locator('#enclosure-upgrade, #enclosure-open-other').count(), 0);
     await page.locator('#enclosure-close').click();
     await page.getByRole('dialog', { name: 'Enclosure planner' }).waitFor({ state: 'hidden' });
+    await menu(page, 'File', 'Plan dock');
+    await page.locator('#dock-width').waitFor();
+    await page.locator('#dock-close').click();
+    await page.locator('#dock-planner').waitFor({ state: 'hidden' });
     const credits = [
       ['Peder Klockmann', 'https://www.pederklockmann.com/'],
       ['Zevarix Studios', 'https://zevarix.com/'],
@@ -825,6 +829,15 @@ void test('combined Pages build has working handbook navigation, local assets an
           [
             'A diagonal lift carries an attached part through a fixed stop halfway between its starting and ending positions',
             'enclosure-removal',
+          ],
+        ],
+      ],
+      [
+        docs + 'cabinet/modular-controls/',
+        [
+          [
+            'Two sticks clear each other when seated, but a front rail blocks straight removal of the left stick',
+            'dock-path',
           ],
         ],
       ],

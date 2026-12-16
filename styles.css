@@ -946,6 +946,7 @@ footer p {
 }
 
 /* The enclosure planner is a separate measured assembly workspace. */
+#workspace #dock-planner,
 #workspace #enclosure-planner {
   width: min(70rem, calc(100% - 24px));
 }
@@ -1119,10 +1120,71 @@ footer p {
 .enclosure-checks li + li {
   margin-top: 6px;
 }
+#dock-planner h2,
 #enclosure-planner h2 {
   margin: 18px 0 6px;
   font-size: 16px;
 }
+#dock-planner {
+  overflow-wrap: anywhere;
+}
+#dock-planner label,
+#dock-planner input,
+#dock-planner select,
+.dock-fields {
+  min-width: 0;
+  max-width: 100%;
+}
+#dock-planner details {
+  border-top: 1px solid var(--line);
+  margin-top: 10px;
+}
+#dock-planner summary {
+  cursor: pointer;
+  padding-block: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+#dock-planner .dock-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#dock-planner .dock-check input {
+  width: auto;
+}
+.dock-preview figure {
+  margin: 10px 0;
+}
+.dock-preview svg {
+  width: 100%;
+  max-height: 240px;
+}
+.dock-preview [data-dock-shape] {
+  stroke: var(--ink);
+  fill: none;
+}
+.dock-preview [data-dock-shape='path'] {
+  stroke-dasharray: 5 4;
+  stroke-width: 2;
+}
+.dock-preview [data-dock-shape='stick'],
+.dock-preview [data-dock-shape='selected'] {
+  fill: var(--ink);
+  fill-opacity: 0.08;
+}
+.dock-preview [data-dock-shape='selected'] {
+  stroke-width: 2.5;
+  fill-opacity: 0.18;
+}
+.dock-preview [data-dock-shape='obstacle'] {
+  fill: var(--ink);
+  fill-opacity: 0.7;
+}
+.dock-warning summary {
+  background: var(--amber-bg);
+}
+#dock-planner .actions,
 #enclosure-planner .actions {
   justify-content: flex-start;
 }

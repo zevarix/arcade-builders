@@ -7,7 +7,7 @@ interface Actions {
 }
 
 export async function openDownloadDialog(
-  id: 'project-library' | 'plan-enclosure' | 'print-actual' | 'export-dxf',
+  id: 'project-library' | 'plan-enclosure' | 'plan-dock' | 'print-actual' | 'export-dxf',
   actions: Actions,
 ): Promise<void> {
   const { getDesign, download } = actions;
@@ -17,6 +17,9 @@ export async function openDownloadDialog(
   } else if (id === 'plan-enclosure') {
     const { openEnclosureDialog } = await import('./enclosure-dialog.mjs');
     await openEnclosureDialog(getDesign, download);
+  } else if (id === 'plan-dock') {
+    const { openDockDialog } = await import('./dock-dialog.mjs');
+    await openDockDialog(download);
   } else if (id === 'print-actual') {
     const { openPrintDialog } = await import('./print-dialog.mjs');
     openPrintDialog(getDesign, download);

@@ -8,12 +8,13 @@ The [controller studio](https://arcade.builders/) opens directly in the responsi
 
 The enclosure planner captures a frozen controller snapshot with its own case and placement measurements. Panel layers are built into the planner. One save action keeps the measured case and its recovery history separate from the controller. Older enclosures open in the same editor. Portable enclosure JSON includes full, parallel material layers and control contact measurements. The planner reports local mounting thickness separately from the full panel total. The same planner compares measured hardware and required clearances, projects their conservative bounds alongside the reference slab and checks paired rigid faces separately from pads. The rotatable 3D view uses the same measured hinge or straight removal path as the clearance checks. Builders can inspect a potential mid-travel conflict and check release space, tool access and cable measurements. Enclosure JSON keeps the source measurements and assignments. The [approved enclosure and docking design](ENCLOSURE-DOCKING-DESIGN.md) defines the relationship between the controller, assembly and future cabinet. See [#66](https://github.com/zevarix/arcade-builders/issues/66).
 
+The dock planner places frozen enclosure revisions on a measured receiver. Each slot has its own position, uncertainty, rigid contacts, release and service space and straight removal path. Inspect seated spacing and removal with neighboring sticks in place. Fixed decks use cabinet support directly. The [dock guide](../handbook/src/content/docs/cabinet/modular-controls.md) covers measurement and prototype checks.
+
 ## Remaining work
 
 1. Extend manufacturer profiles and verify actual mounting and print results.
-2. Complete installed hardware, support and service checks, then add a 3D view driven by the same measured assembly before docking.
-3. Plan removable modules and repeatable dock interfaces where appropriate. Built-in control decks may use cabinet support directly.
-4. Design cabinet sides, monitor and marquee modules, ventilation and cut planning once the controller workflow is ready.
+2. Qualify the measured assembly and dock workflow with inspectable plans, independent comparisons and prototype evidence.
+3. Design cabinet sides, monitor and marquee modules, ventilation and cut planning once the controller workflow is ready.
 
 GitHub issues own implementation and acceptance. GitHub Pages is the public static deployment target. Browser-local autosave and JSON exports keep the workflow account-free. A published site is not a claim of hardware qualification.
 

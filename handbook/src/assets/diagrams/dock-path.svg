@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 378" width="640" height="378" role="img" aria-labelledby="title desc">
+  <title id="title">Seated spacing and straight removal</title>
+  <desc id="desc">Two sticks clear each other when seated, but a front rail blocks straight removal of the left stick. The dashed outline covers the entire travel of the moving case.</desc>
+  <rect width="640" height="378" rx="16" fill="#f3f6fa"/>
+  <g font-family="system-ui,sans-serif" fill="#142e44" font-size="21" text-anchor="middle">
+    <text x="320" y="34" font-weight="700">Rear of shelf · top view</text>
+    <path d="M24 219V57H616V219" fill="none" stroke="#304964" stroke-width="9"/>
+    <path d="M24 219H616" stroke="#304964" stroke-width="2"/>
+    <rect x="49" y="82" width="243" height="116" rx="5" fill="#cae7ff" stroke="#175588" stroke-width="3"/>
+    <rect x="348" y="82" width="243" height="116" rx="5" fill="#cee8de" stroke="#136655" stroke-width="3"/>
+    <text x="171" y="138" font-weight="700">Left stick</text>
+    <text x="469" y="148" font-weight="700">Right stays put</text>
+    <path d="M300 138L307 131M300 138L307 145M300 138H340L333 131M340 138L333 145" fill="none" stroke="#142e44" stroke-width="3"/>
+    <rect x="43" y="76" width="255" height="269" rx="8" fill="none" stroke="#175588" stroke-width="3" stroke-dasharray="9 6"/>
+    <path d="M171 158V315M155 298L171 315L187 298" stroke="#175588" fill="none" stroke-width="5"/>
+    <rect x="89" y="242" width="161" height="32" fill="#9f3426"/>
+    <text x="170" y="265" fill="white" font-weight="700">Fixed rail</text>
+    <path d="M265 258H344" stroke="#9f3426" stroke-width="3"/>
+    <text x="466" y="266" fill="#892d21" font-weight="700">Path blocked</text>
+    <text x="466" y="331">Toward player ↓</text>
+  </g>
+</svg>

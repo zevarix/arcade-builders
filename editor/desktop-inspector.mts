@@ -181,7 +181,13 @@ export function initializeDock(update: (pattern: PanelPattern) => void) {
   heading.textContent = 'Appearance';
   body.prepend(geometry, $('part-group'), heading);
   body.append($('inspector-focus-canvas'));
-  move('panelOptions', $('plan-enclosure'), $('panel-pockets'), $('connect-pockets'));
+  move(
+    'panelOptions',
+    $('plan-enclosure'),
+    $('plan-dock'),
+    $('panel-pockets'),
+    $('connect-pockets'),
+  );
   move('panelExtra', element('palette-picker'), $('theme-mode'));
   move('artoptions', $('panel-artwork'), $('panel-decals'), $('panel-image'));
   const filter = prepareControls();

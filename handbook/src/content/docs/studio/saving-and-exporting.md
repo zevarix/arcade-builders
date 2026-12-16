@@ -181,3 +181,11 @@ All four references use the same 20-by-14-inch body and 18-by-12-inch panel in t
 Choose **Export enclosure JSON** to keep a portable copy. To restore it, open **File → Plan enclosure** and select the file under **Import enclosure JSON (preview only)**. Check the frozen panel and case measurements. Files can be up to 2 MiB. Choose **Save enclosure** to keep the preview after reload. The enclosure file references local artwork. Keep the controller ZIP for the image itself.
 
 The footprint and mounting-plane checks describe only nominal modeled conditions. Support contacts, installed controls, hinge/latch travel, wiring, tolerances and service clearance remain unqualified. The planner does not approve a cut, fit, strength or physical assembly.
+
+## Dock planner
+
+Open **File → Plan dock** or **Panel → Plan dock**. Use a saved enclosure or load its JSON. Each position keeps a copy of the measured case and panel. **Duplicate stick** shares that revision with an independently positioned copy. To update one, select its slot, choose **Replace selected enclosure**, then load the new file or saved case. Review the two revisions before confirming. The origin stays in place. Recheck its tolerances, contacts, access and removal path.
+
+**Preview measurements** updates the [dock comparisons](../../cabinet/modular-controls/). **Revert fields** cancels unpreviewed edits. **Undo** and **Redo** step through previews. **Save dock** stores the arrangement separately in this browser. Under **Dock files and recovery**, choose a previous save and **Preview save**, then save to restore. **Reload dock** returns to the current saved arrangement.
+
+Use **Export dock JSON** for a portable copy. It includes the referenced enclosure snapshots and their controller data, with references to artwork. Keep image files separately. **Open dock JSON as a preview** lets you inspect a file before saving. **Download report** exports the comparisons in inches for inspection. Reopen the dock JSON to continue editing.

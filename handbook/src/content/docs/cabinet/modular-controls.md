@@ -5,22 +5,46 @@ sidebar:
   order: 3
 ---
 
-A cabinet can use a fixed control deck, interchangeable panels, or independently portable USB controllers. Separate controllers are convenient when the goal is also to play at a desk or on a different device. The [enclosure planner](../../studio/saving-and-exporting/#enclosure-planner) describes an individual measured case or cabinet-provided support; docking retention and cabinet fit are not yet modeled.
+Use a [fixed control deck](../planning/#plan-the-control-deck) when the cabinet supports the panel directly. For controllers you can carry to a desk, measure the finished cases and check whether each can come out while its neighbor stays seated.
 
-For a [fixed control deck](../planning/#plan-the-control-deck), start with the cabinet supports and the service opening. The shelf and detachable connection steps below apply to removable modules.
+## Measure the opening
 
-## Define a mechanical interface
+A cabinet can have a wider control deck than its body. For example, Ourcades lists a [four-player Standard](https://ourcadecustomarcades.com/product/4-player-standard-diy/) with a 32-inch body and a 48-inch panel. Its [four-player Supreme](https://ourcadecustomarcades.com/product/4-player-supreme-diy/) lists both at 48 inches. Neither measurement establishes the clear width between the supports. A projecting deck needs its own support design.
 
-Record the outside width, depth, height and corner shape of the finished case, including feet, trim and protruding fasteners. Decide whether the docking shelf locates each case from the side, rear, bottom or a combination. Allow manufacturing variation and finish thickness. A secure latch should resist gameplay forces without depending on the USB connector.
+Measure between the inside faces of the finished opening. Measure depth to the front edge and height above the shelf. Record rails, brackets, cabinet lips and other obstructions along the entire removal path, even beyond the shelf.
 
-Prototype the retention mechanism and the release action. Check finger clearance and ensure the units cannot lift or slide out unexpectedly. Do not obstruct service openings.
+## Place two sticks
 
-## Electrical interface
+1. In **File → Plan enclosure**, measure the first portable or dockable case, panel and installed hardware. Include feet, trim and protruding fasteners. Save the enclosure or export its JSON.
+2. Open **File → Plan dock**. Choose **Use saved enclosure** or **Load enclosure JSON**. Enter the usable receiver size and reference point. From the rear left of the shelf, X increases to the right, Y toward the player and Z upward.
+3. Enter the position of the case origin. Under **Required gaps**, set the space you want at each face and between sticks. Under **Receiver tolerances**, enter the maximum inward change on each side. Under **Stick tolerances**, enter the maximum outward change, including placement error. A blank stays unknown. Enter zero only when you intend zero.
+4. Choose a removal direction and travel distance. **Preview measurements** updates the drawing and checks. For a second identical case choose **Duplicate stick**. It starts at the same position, so move it and set its own path. For a different case load another enclosure instead.
+5. Select each stick in turn. Compare **Seated** with **Insertion and removal**. Drag the removal slider or use its arrow keys. Insertion follows the same straight path in reverse. The drawing moves one case while the checks cover its whole path.
 
-Detachable USB cables can connect controllers to a hub or host. Match the cable and connector to the encoder, provide strain relief and avoid forcing a connector into alignment. Test the complete configuration with both controllers active, including reconnect behavior and input mapping.
+![Two sticks clear each other when seated, but a front rail blocks straight removal of the left stick](../../../assets/diagrams/dock-path.svg)
 
-## Plan the cabinet around the prototype
+The dashed outline shows the space the moving case needs at every point along the way. The rail sits outside the shelf and still blocks the stick. An overlap between bounding boxes calls for a closer look at the actual shapes. A missing measurement stays unresolved even when the drawing looks clear.
 
-Finish and test one or both controllers first. Measure their real envelopes before finalizing shelf width. With two nominal 18-inch cases, the combined nominal width is already 36 inches before clearance or shelf structure. A narrower cabinet body may require a projecting deck, whose support must be designed separately.
+## Work through a width example
 
-[BYOAC's control portal](https://wiki.arcadecontrols.com/wiki/Controls) covers swappable and modular approaches. The docking concept here is an original design strategy; there is not yet a qualified universal Arcade Builders docking standard.
+Suppose two 18-inch cases can each extend another 1/16 inch to the right. Allow 1/8 inch at each end and 1/4 inch between the sticks. Assume the other side measurements are exact and include all projections.
+
+| Distance from the left inside face | Inches |
+| --- | ---: |
+| First case origin | 0.125 |
+| First case maximum right edge | 18.1875 |
+| Second case origin | 18.4375 |
+| Second case maximum right edge | 36.5 |
+| Minimum usable width including the right gap | **36.625** |
+
+That width only addresses the horizontal spacing in this example. Add any inward loss from the shelf itself. Check depth, headroom and removal separately.
+
+## Verify the physical interface
+
+Measure the rigid contact patches on both the stick and shelf. Enter their planes and rectangular footprints under **Rigid shelf support** and **Locating faces**. Matching planes need positive overlap. A soft pad may compress. Prototype the support with both controllers in place.
+
+Under **Retention, USB and service**, record whether the dock latch engages, what happens to the cable during removal and where you need clear space for fingers, plugs and tools. A dock latch holds the case to the shelf. A separate lid latch holds the panel closed. Check that the lid can open without striking the cabinet or the neighboring stick.
+
+Test release, cable strain relief, input mapping and reconnection with both controllers active. Inspect the actual build for sliding, lifting and stability under play. The planner cannot establish load capacity, latch strength or electrical compatibility.
+
+[Save a dock, recover a previous arrangement or export a report](../../studio/saving-and-exporting/#dock-planner). [BYOAC's control portal](https://wiki.arcadecontrols.com/wiki/Controls) covers other swappable and modular approaches.

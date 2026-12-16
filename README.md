@@ -43,6 +43,7 @@ Follow the [first project walkthrough](https://arcade.builders/docs/start/first-
 | --- | --- |
 | Measured workspace | Panel-edge rulers, center guides, two-point measurement, grid, snapping, zoom, pan and keyboard nudging. |
 | Enclosure planner | **File → Plan enclosure** previews a measured case or fixed deck around a controller snapshot. The assembly has a separate save and export. |
+| Dock planner | **File → Plan dock** compares measured cases, shelf gaps, straight removal paths and service access with the other sticks seated. [Check a two-stick layout](handbook/src/content/docs/cabinet/modular-controls.md). |
 | Groups and arcade layouts | Temporary multi-selection, named groups, measured presets including Noir-style, console and leverless starters, rotation, mirroring, alignment and distribution. |
 | Custom appearance | Panel, button and rim colors, decorative bands, text, shapes, emoji and local image artwork, independent of interface palettes. |
 | Documented button references | Preview and apply manufacturer-specified nominal holes and known flanges; keep editable dimensions and review thickness/fit limitations. |
@@ -62,6 +63,7 @@ The layout presets are planning starting points, not input mappings or manufactu
 | Actual-size PDF | Calibrated tiled home-printer or large-format single-sheet output, with separate decorative artwork PDF. |
 | Project archive (ZIP) | Controller snapshot with verified local artwork assets when present, drawings and a PDF plan. |
 | CAD DXF (ZIP) | Through contours, separate blind depths and an operation schedule for CAD review. |
+| Dock JSON | Receiver and slot measurements with frozen enclosure snapshots. Reopen through **File → Plan dock**. The separate report records the comparisons in inches. |
 | Enclosure JSON | Assembly measurements and frozen controller snapshot. Reopen through **File → Plan enclosure**. |
 
 > **Before cutting:** Check your actual hardware, flange and mounting-hole sizes, plate bolt patterns, underside clearances, enclosure strength and print scale. The editor checks modeled visible and explicitly entered underside geometry, not installed three-dimensional fit or strength. Use the separate actual-size PDF for a calibrated paper template; the build plan overview is scaled. SVG and PDF are not machine-ready toolpaths. See [saving and exporting](handbook/src/content/docs/studio/saving-and-exporting.md) for details.
@@ -188,10 +190,10 @@ CI checks Chromium, Firefox and WebKit, accessibility, model/export coverage and
 | Hardware library | Expand the existing manufacturer catalog, measure mounting footprints and qualify physical fit. |
 | Printable plans | Calibrated full-size tiling and larger sheets are implemented; physical print qualification remains. |
 | CAD interchange | Precise 2D DXF packages with separate blind depths and tested CAD import; STEP and solid modeling remain planned. |
-| Enclosures and docking | Extend measured assembly previews to check service space and removable controller interfaces. |
+| Enclosures and docking | Check seated, removal and lid clearance. Independent plan and physical prototype qualification remain. |
 | Cabinet studio | Plan fixed control decks and optional docks alongside cabinet sides, display, marquee, ventilation and cut planning. |
 
-Cabinet design is currently handbook guidance, not a cabinet CAD feature. Docking and cabinet modeling remain planned. Track accepted work through [issues](https://github.com/zevarix/arcade-builders/issues) and [milestones](https://github.com/zevarix/arcade-builders/milestones).
+The handbook covers full cabinet design. The studio currently models panels, enclosures and docks. Track accepted work through [issues](https://github.com/zevarix/arcade-builders/issues) and [milestones](https://github.com/zevarix/arcade-builders/milestones).
 
 ## Community
 
