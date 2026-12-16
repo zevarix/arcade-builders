@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { before, after, test } from 'node:test';
 import { readFile } from 'node:fs/promises';
@@ -242,6 +243,119 @@ void test('narrow metric dock accepts a portable document, rejects bad files and
     await f('revert').click();
     assert.ok((await overflow()) <= 1, 'drawings fit');
     await checkAccessibility(page, 'dock on a narrow screen');
+  } finally {
+    await context.close();
+  }
+});
+
+async function readPlan(page: Page, kind: 'enclosure' | 'dock', raw: string) {
+  const trigger = page.locator('#' + kind + '-plan');
+  await trigger.press('Enter');
+  const modal = page.getByRole('dialog', {
+    name: kind === 'dock' ? 'Dock plan' : 'Enclosure plan',
+    exact: true,
+  });
+  await modal.waitFor({ timeout: 6500 });
+  const embedded = modal.frameLocator('iframe');
+  await embedded.getByRole('heading', { name: 'Physical inspection' }).waitFor();
+  const html = await file(page, 'plan-html');
+  assert.equal(html, await modal.locator('iframe').getAttribute('srcdoc'));
+  const json = await file(page, 'plan-json');
+  assert.equal(json, raw);
+  assert.ok(html.includes(createHash('sha256').update(json.trimEnd()).digest('hex')));
+  assert.ok(await modal.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+  assert.ok(await embedded.locator('html').evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+  await checkAccessibility(page, kind + ' inspection preview');
+  const offline = await page.context().newPage();
+  const requests: string[] = [];
+  offline.on('request', (req) => requests.push(req.url()));
+  await offline.setContent(html);
+  assert.equal(
+    await offline.locator('main').innerText(),
+    await embedded.locator('main').innerText(),
+  );
+  assert.deepEqual(requests, []);
+  await checkAccessibility(offline, kind + ' standalone inspection plan');
+  await offline.close();
+  await page.locator('#plan-back').press('Enter');
+  await modal.waitFor({ state: 'hidden' });
+  await page.waitForFunction((id) => document.activeElement?.id === id, kind + '-plan');
+  return { html, json };
+}
+void test('inspection plans export the reviewed assembly, recover a prior dock and preserve stale-tab work', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage(),
+    f = dock(page);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('dialog', (d) => d.accept());
+  try {
+    await page.goto(origin);
+    await page.locator('.component').first().waitFor();
+    const source = await savedStick(page);
+    await page.getByRole('button', { name: 'Plan enclosure', exact: true }).click();
+    const enclosure = (id: string) => page.locator('#enclosure-' + id);
+    await enclosure('width').fill('21');
+    assert.ok(await enclosure('plan').isDisabled());
+    await enclosure('revert').click();
+    assert.equal(
+      await page.evaluate(() =>
+        performance
+          .getEntriesByType('resource')
+          .some((e) => e.name.includes('/editor/assembly-plan.')),
+      ),
+      false,
+    );
+    const saved = await readPlan(page, 'enclosure', source);
+    assert.match(saved.html, /Horizontal run/);
+    await enclosure('new').click();
+    await enclosure('import').setInputFiles(jsonFile(saved.json));
+    await page.waitForFunction(() =>
+      document.querySelector('#enclosure-status')?.textContent?.includes('Imported enclosure'),
+    );
+    assert.equal(await file(page, 'enclosure-export'), source);
+    await enclosure('close').click();
+    await enclosure('planner').waitFor({ state: 'hidden' });
+    await openDock(page);
+    await plan(page);
+    const first = await file(page, 'dock-export');
+    const second = await context.newPage();
+    second.on('dialog', (d) => d.accept());
+    await second.goto(origin);
+    await second.locator('.component').first().waitFor();
+    await openDock(second);
+    await f('name').fill('Second revision');
+    assert.ok(await f('plan').isDisabled());
+    await f('preview').click();
+    await status(page, 'Dock preview updated');
+    await f('save').click();
+    await status(page, 'Saved dock');
+    const other = dock(second);
+    await other('name').fill('Separate measurements');
+    await other('preview').click();
+    await status(second, 'Dock preview updated');
+    await other('save').click();
+    await status(second, 'changed in another tab');
+    await other('plan').click();
+    const pending = await parseDock(await file(second, 'plan-json'));
+    assert.equal(pending.label, 'Separate measurements');
+    await second.close();
+    await f('recovery').selectOption({ index: 1 });
+    await f('restore').click();
+    await status(page, 'Recovery preview');
+    await page.setViewportSize({ width: 320, height: 760 });
+    const restored = await readPlan(page, 'dock', first);
+    assert.match(restored.html, /36.625 in/);
+    await f('reload').click();
+    await status(page, 'Reloaded');
+    assert.equal(await f('name').inputValue(), 'Second revision');
+    await f('import').setInputFiles(jsonFile(restored.json));
+    await status(page, 'Imported dock');
+    assert.equal(await file(page, 'dock-export'), first);
+    assert.deepEqual(errors, []);
   } finally {
     await context.close();
   }

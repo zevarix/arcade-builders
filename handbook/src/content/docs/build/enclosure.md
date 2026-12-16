@@ -7,6 +7,8 @@ sidebar:
 
 Design the box around the mounted components, not only the visible layout. A portable controller should remain stable during play and allow repairs without tearing apart finished surfaces.
 
+Use the [printable inspection plan](../assembly-plans/) to compare projected centers, support and access with the finished assembly.
+
 ## Record dimensions
 
 Use the outside panel width and depth, the chosen joinery and actual wall thickness. For an illustrative rectangular box with full-width front and rear walls and sides between them, a width W, depth D and equal wall thickness t give two front/rear pieces of length W and two side pieces of length D − 2t. That relationship changes with rabbets, miters, overhangs or a different joint.

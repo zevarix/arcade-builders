@@ -1,0 +1,43 @@
+---
+title: "Inspect an enclosure or dock plan"
+description: "Print a measured inspection plan, reopen the matching JSON and record checks on a real controller, fixed deck or dock."
+sidebar:
+  order: 5.5
+---
+
+Take a copy of the measurements to the workbench. Each plan records one revision and ends with a blank **Physical inspection** sheet. Use this sheet to compare the build with the plan. The drawings fit the page and have no fixed print scale.
+
+## Make a matched pair
+
+1. Open **File → Plan enclosure** or **File → Plan dock**. Check the frozen controller or the case in each position. A later edit to the controller does not change those copies.
+2. Choose **Preview measurements** to apply pending entries, then **Preview plan** in the file controls. Read the warnings, missing dimensions and reported gaps. Choose **Back** to correct the measurements.
+3. Select **Download plan** for the HTML and **Matching JSON** for the editable measurements. Both filenames include the same short revision code. Open the HTML in a browser, even offline, and use the browser’s Print command.
+4. To reopen, import the JSON in the same planner. Check the preview before saving. Keep the [controller archive](../../studio/saving-and-exporting/#restore-a-controller-with-its-artwork) for local artwork.
+
+The full SHA-256 under **Revision** identifies the normalized assembly JSON, in inches, without its final newline. Display units do not change it. The panel hash identifies the frozen controller. On a dock, match each enclosure hash to the **Revision** of its own enclosure plan to inspect the internals. Several positions can use the same case revision.
+
+If storage is full or a newer tab has saved changes, **keep the current tab open**. Download the matching JSON first. Then reload the newer draft or preview an earlier save from recovery. Check the measurements before restoring it. Downloading a plan leaves browser saves unchanged.
+
+## Read the projections
+
+![A sloped slab in side view with the underside center of one opening closer to the rear than its top center](../../../assets/diagrams/assembly-plan-datums.svg)
+
+Start at the named datum. X runs to the right, Y toward the player and Z upward. On the [sloped enclosure](../enclosure/), thickness runs perpendicular to the panel. Follow the centerline through the slab. In this example its lower end is closer to the rear. Top and underside use the same orientation, so compare the two Y values directly. A dot locates a center and says nothing about the opening diameter.
+
+Check the full layer stack separately from the material gripped by each control. Compare the hard support faces before considering pad compression. **Unknown** means a comparison lacks evidence. A negative gap flags overlapping bounds. Inspect the actual shapes wherever a conservative box could overstate interference.
+
+On a [dock](../../cabinet/modular-controls/), trace each straight removal path with its neighbors seated. Review latch access, lid travel and cable slack separately. An empty path on the page cannot establish clearance through unmeasured space. Use the assembly drawings for inspection only. Keep drilling templates and cutting geometry separate.
+
+## Record a physical trial
+
+Use one sheet per actual arrangement. Record the prototype ID, full revision, date, inspector, units, instrument, intended limits and test conditions. For each check, write down the actual measurements, evidence reference, result and any correction or retest needed. Mark untested items explicitly. Keep private build details and photos with your own records.
+
+| Arrangement | What to observe |
+| --- | --- |
+| Every controller | Measure finished stock, layers, controls, feet, trim and protrusions. Compare the outside envelope and local mounting thickness with the plan. |
+| Standalone stick | Check rigid support, pad contact, rocking and stability during representative play. Check positive lid closure, retention and release. |
+| Fixed deck | Repeat the support and lid checks on the actual cabinet rails. Inspect fastener access and stability with the deck installed. |
+| Service access | Observe opening, intermediate positions, stop, hold-open support and closing. Check pinch points, control movement, tool and plug access, cable slack, bends and strain relief without dismantling the case. |
+| Dock | Measure shelf, locators and each gap. Insert, retain, release and withdraw each stick with its neighbor seated. Check cable access, repeatable seating and stability under use. Test dock retention separately from lid retention. |
+
+A digital comparison only covers the measured geometry and limits you entered. Real fit, strength and stability need their own evidence for each build.

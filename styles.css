@@ -946,9 +946,23 @@ footer p {
 }
 
 /* The enclosure planner is a separate measured assembly workspace. */
+#workspace #assembly-plan,
 #workspace #dock-planner,
 #workspace #enclosure-planner {
   width: min(70rem, calc(100% - 24px));
+}
+#workspace #assembly-plan {
+  height: min(60rem, calc(100% - 24px));
+}
+#assembly-plan iframe.dialog-body {
+  flex: 1;
+  display: block;
+  width: 100%;
+  border: 0;
+  padding: 0;
+}
+#assembly-plan .actions {
+  justify-content: flex-start;
 }
 .enclosure-scroll {
   padding: 12px 20px 4px;

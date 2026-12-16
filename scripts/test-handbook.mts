@@ -220,6 +220,13 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.notEqual(await lid.getAttribute('d'), closed);
     assert.ok(await page.locator('#enclosure-lid-position').isDisabled());
     await page.locator('#enclosure-add-above').waitFor({ timeout: 8000 });
+    await page.locator('#enclosure-plan').click();
+    await page
+      .frameLocator('#assembly-plan iframe')
+      .getByRole('heading', { name: 'Physical inspection' })
+      .waitFor();
+    await page.locator('#plan-back').click();
+    await page.locator('#assembly-plan').waitFor({ state: 'hidden' });
     await page.locator('#enclosure-install-item').selectOption('+volume');
     assert.ok(await page.locator('#enclosure-install-role').isVisible());
     await page.locator('#enclosure-install-item').selectOption('+support');
@@ -232,6 +239,13 @@ void test('combined Pages build has working handbook navigation, local assets an
     await page.getByRole('dialog', { name: 'Enclosure planner' }).waitFor({ state: 'hidden' });
     await menu(page, 'File', 'Plan dock');
     await page.locator('#dock-width').waitFor();
+    await page.locator('#dock-plan').click();
+    await page
+      .frameLocator('#assembly-plan iframe')
+      .getByText('No cases placed.', { exact: false })
+      .waitFor();
+    await page.locator('#plan-back').click();
+    await page.locator('#assembly-plan').waitFor({ state: 'hidden' });
     await page.locator('#dock-close').click();
     await page.locator('#dock-planner').waitFor({ state: 'hidden' });
     const credits = [
@@ -519,11 +533,12 @@ void test('combined Pages build has working handbook navigation, local assets an
     const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) =>
       required(m[1]),
     );
-    assert.equal(urls.length, 31);
-    assert.equal(new Set(urls).size, 31);
+    assert.equal(urls.length, 32);
+    assert.equal(new Set(urls).size, 32);
     assert.ok(urls.includes(publicRoot + 'docs/start/share-your-build/'));
     assert.ok(urls.includes(publicRoot + 'docs/build/cnc-and-laser-preparation/'));
     assert.ok(urls.includes(publicRoot + 'docs/reference/suzo-happ/'));
+    assert.ok(urls.includes(publicRoot + 'docs/build/assembly-plans/'));
     assert.ok(urls.every((u) => u.startsWith(publicRoot)));
     for (const url of urls)
       assert.equal((await page.request.get(origin + new URL(url).pathname)).status(), 200, url);
@@ -787,7 +802,7 @@ void test('combined Pages build has working handbook navigation, local assets an
             .split(sep)
             .join('/'),
       );
-    assert.equal(routes.length, 29);
+    assert.equal(routes.length, 30);
     const figuresByRoute = new Map<string, readonly (readonly [string, string])[]>([
       [
         docs + 'studio/saving-and-exporting/',
@@ -812,6 +827,15 @@ void test('combined Pages build has working handbook navigation, local assets an
           [
             'A square contact area lies inside a round recess while a wider rectangle crosses its edge',
             'enclosure-clamp-area',
+          ],
+        ],
+      ],
+      [
+        docs + 'build/assembly-plans/',
+        [
+          [
+            'A sloped slab in side view with the underside center of one opening closer to the rear than its top center',
+            'assembly-plan-datums',
           ],
         ],
       ],
