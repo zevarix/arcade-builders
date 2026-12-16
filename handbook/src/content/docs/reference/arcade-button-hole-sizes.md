@@ -14,13 +14,13 @@ Measure the opening across the panel and the thickness **where the clip or nut g
 
 The [KS drawing](https://www.qanba.com/products/qanba-gravity-30ks-button-clear-blue) and [LX Clear drawing](https://www.qanba.com/products/qanba-gravity-clear-30mm-mechanical-pushbutton-9) appear in the product images under **Button size**. All table dimensions are in millimeters. An opening range describes acceptable holes for that model. It does not pick a drill size for you.
 
-| Button | Hole Ø | Panel | Flange Ø |
-| --- | --- | --- | --- |
-| KS 24 snap-in | 24–24.5 | 1–5 | 27.2 |
-| KS 30 snap-in | 30–30.5 | 1–5 | 33.6 |
-| LX Clear 30 screw-in | 30–32 | 1–13 | 33.6 |
+| Button | Hole Ø | Panel |
+| --- | --- | --- |
+| KS 24 | 24–24.5 | 1–5 |
+| KS 30 | 30–30.5 | 1–5 |
+| LX Clear 30 | 30–32 | 1–13 |
 
-The flange is the visible rim that sits on the panel. The KS 30 and LX Clear 30 have the same rim size. From underneath, check for flexible tabs on the KS or a threaded barrel and nut on the LX.
+The flange is the visible rim that sits on the panel. The **KS 24** has a 27.2 mm rim. The **KS 30** and **LX Clear 30** both have a 33.6 mm rim. Look underneath to tell them apart. The KS snaps in with flexible tabs. The LX has a threaded barrel and nut.
 
 **Will either fit ¾ in plywood?** A full ¾ in is 19.05 mm. That exceeds both published thickness ranges. Measure your actual stock and choose a compatible mounting arrangement before cutting. A wider opening cannot make the panel thinner.
 
@@ -51,15 +51,13 @@ The [Ultimarc GoldLeaf description](https://www.ultimarc.com/arcade/buttons/gold
 
 ## Reading a Baolian button drawing
 
-Match the part number on the ordering page of the sheet before using its drawing. Here are three examples with dimensions in millimeters.
+Find your part number in the sheet’s ordering table before using its drawing.
 
-| Model and drawing | Flange Ø | Feature to check |
-| --- | --- | --- |
-| [Round-Locking III](https://www.bao-lian.com/wp-content/uploads/2026/06/30加强型卡式按钮Ⅲ-规格书.pdf#page=4), 10113900–10113913 | 32.8 | 38.3 spans the free clips |
-| [24 Strengthened Round](https://www.bao-lian.com/wp-content/uploads/2016/05/24型加强圆按即插按钮-规格书.pdf#page=4), 10109006–10109009 | 27.6 | M24 × 2 thread and nut |
-| [28 Round Convexity](https://www.bao-lian.com/wp-content/uploads/2016/05/新凸型豪华即插按钮-规格书.pdf#page=4), 10103010–10103013 | 34.2 | M28 × 1.5 thread and nut |
+- **[Round-Locking III](https://www.bao-lian.com/wp-content/uploads/2026/06/30加强型卡式按钮Ⅲ-规格书.pdf#page=4)** covers 10113900–10113913. The flange is 32.8 mm across. The 38.3 mm span is across the free clips. Depth to bare tabs is 26.4 mm from the seat, compared with 33.82 mm overall (rev. 1.1, 2021-10-13).
+- **[24 Strengthened Round](https://www.bao-lian.com/wp-content/uploads/2016/05/24型加强圆按即插按钮-规格书.pdf#page=4)** covers 10109006–10109009. The flange is 27.6 mm across. The thread is M24 × 2.
+- **[28 Round Convexity](https://www.bao-lian.com/wp-content/uploads/2016/05/新凸型豪华即插按钮-规格书.pdf#page=4)** covers 10103010–10103013. The flange is 34.2 mm across. The thread is M28 × 1.5.
 
-The first sheet (rev. 1.1, 2021-10-13) shows **26.4 mm** from the seat to bare tabs and **33.82 mm** overall. The other two sheets (rev. 1.0, 2018-08-28) show the nuts on PDF page 5 despite the “plug-in” name. Get an explicit opening specification before using a clip span or thread diameter to plan a hole.
+Both threaded models carry the “plug-in” name. PDF page 5 of each sheet shows the retaining nut (rev. 1.0, 2018-08-28). Confirm the opening size from a mounting specification. A free clip span or thread designation alone cannot establish it.
 
 ## Check your layout
 

@@ -1083,9 +1083,25 @@ void test('combined Pages build has working handbook navigation, local assets an
           ),
         );
       }
-      if (figures.length) {
+      const fitGuide = [
+        'arcade-button-hole-sizes',
+        'joystick-mounting-plates',
+        'suzo-happ',
+        'sources',
+      ].some((slug) => route === docs + 'reference/' + slug + '/');
+      if (figures.length || fitGuide) {
         const viewport = required(page.viewportSize());
         await page.setViewportSize({ width: 320, height: 844 });
+        if (fitGuide) {
+          const overflow = await page
+            .locator('main table')
+            .evaluateAll((tables) =>
+              tables
+                .filter((table) => table.scrollWidth > table.clientWidth + 1)
+                .map((table) => table.querySelector('thead')?.textContent),
+            );
+          assert.deepEqual(overflow, [], route + ' should show all columns at 320px');
+        }
         if (route === docs + 'reference/suzo-happ/') {
           const wrapped = await page
             .locator('main td code')
