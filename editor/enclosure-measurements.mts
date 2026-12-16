@@ -144,3 +144,25 @@ export async function previewMeasurementChange(
     reset: Object.freeze(reset),
   });
 }
+
+export async function current(
+  doc: EnclosureDocument | MeasuredEnclosure,
+): Promise<MeasuredEnclosure> {
+  return doc.schemaVersion === 1 ? (await previewEnclosureUpgrade(doc)).after : doc;
+}
+
+export function reference(doc: MeasuredEnclosure): EnclosureDocument {
+  const { kind, id, label, mountingMode, accessStrategy, datumLabel, body, pose, source } = doc;
+  return {
+    kind,
+    id,
+    label,
+    mountingMode,
+    accessStrategy,
+    datumLabel,
+    body,
+    pose,
+    source,
+    schemaVersion: 1,
+  };
+}

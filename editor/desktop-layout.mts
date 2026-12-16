@@ -118,7 +118,7 @@ export function desktopLayout() {
         <div id="views" role="group" aria-label="Panel view">
           <button data-view="layout">Appearance</button
           ><button data-view="drill">Hole centers</button
-          ><button data-view="clearance">Underside</button>
+          ><button data-view="clearance">Underside</button><button data-view="3d">3D</button>
         </div>
       </div>
       <div id="deskbody">

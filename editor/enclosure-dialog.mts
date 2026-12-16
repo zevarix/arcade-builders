@@ -9,7 +9,8 @@ import type { EnclosureDocument } from './enclosure-model.mjs';
 import {
   parseEnclosureFile,
   serializeMeasuredEnclosure,
-  previewEnclosureUpgrade,
+  current,
+  reference,
 } from './enclosure-measurements.mjs';
 import type { MeasuredEnclosure } from './enclosure-measurements.mjs';
 import { createLayerEditor, reviewChange } from './enclosure-measurement-editor.mjs';
@@ -21,25 +22,6 @@ import { createEnclosureFields } from './enclosure-fields.mjs';
 import { createEnclosurePreview, describeEnclosure } from './enclosure-preview.mjs';
 
 const HISTORY_LIMIT = 12;
-async function current(doc: EnclosureDocument | MeasuredEnclosure): Promise<MeasuredEnclosure> {
-  return doc.schemaVersion === 1 ? (await previewEnclosureUpgrade(doc)).after : doc;
-}
-
-function reference(doc: MeasuredEnclosure): EnclosureDocument {
-  const { kind, id, label, mountingMode, accessStrategy, datumLabel, body, pose, source } = doc;
-  return {
-    kind,
-    id,
-    label,
-    mountingMode,
-    accessStrategy,
-    datumLabel,
-    body,
-    pose,
-    source,
-    schemaVersion: 1,
-  };
-}
 const equal = (a: MeasuredEnclosure, b: MeasuredEnclosure): boolean =>
   JSON.stringify(a) === JSON.stringify(b);
 type Download = (content: Blob | BlobPart, type: string, name: string) => void;

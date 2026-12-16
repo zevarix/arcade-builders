@@ -20,7 +20,7 @@ import {
 import { hardwareReferenceWarnings } from '../hardware/button-profiles.mjs';
 import { deckReferenceWarnings } from '../hardware/deck-profiles.mjs';
 import { recessAdvisories } from '../hardware/recess-advice.mjs';
-import type { Design, Point } from '../model.mjs';
+import type { Design, Point, Component } from '../model.mjs';
 import { $, el, shown, units, legendElement } from './dom.mjs';
 const svg = $('layout'),
   canvasRemove = $('canvas-remove');
@@ -140,6 +140,55 @@ export function updateGroupOutlines(design: Design, activeGroup: string | null):
   }
   svg.insertBefore(layer, svg.querySelector('.component'));
 }
+export function drawControlFace(g: SVGGElement, b: Component) {
+  const r = b.diameter / 2;
+  g.append(
+    el('circle', { r, fill: b.rim, stroke: '#101010', 'stroke-width': 0.035 }),
+    el('circle', {
+      r: r * faceScale(b.kind),
+      fill: b.color,
+      stroke: '#ffffff',
+      'stroke-opacity': 0.18,
+      'stroke-width': 0.022,
+    }),
+  );
+  if (b.kind === 'stick' || b.kind === 'trackball')
+    g.append(
+      el('ellipse', {
+        cx: -r * 0.15,
+        cy: -r * 0.17,
+        rx: r * 0.22,
+        ry: r * 0.13,
+        fill: '#fff',
+        'fill-opacity': 0.13,
+      }),
+    );
+  if (isDeckControl(b.kind)) {
+    g.append(
+      el('circle', {
+        r,
+        fill: 'none',
+        stroke: b.rim,
+        'stroke-width': 0.035,
+        'pointer-events': 'none',
+      }),
+    );
+    if (b.kind === 'spinner')
+      g.append(
+        el('path', {
+          d: 'M0 ' + -r * 0.7 + 'V' + -r * 0.25,
+          stroke: b.rim,
+          'stroke-width': 0.055,
+          'stroke-linecap': 'round',
+          'pointer-events': 'none',
+        }),
+      );
+  }
+
+  const legend = legendElement(b, (r * faceScale(b.kind)) / 12);
+  if (legend) g.append(legend);
+}
+
 export function drawCanvas(
   design: Design,
   selected: string | null,
@@ -190,8 +239,10 @@ export function drawCanvas(
       );
     defs.append(art);
   }
-  svg.append(
-    defs,
+  svg.append(defs);
+  const finish = el('g', { id: 'panel-finish' });
+  svg.append(finish);
+  finish.append(
     el('rect', {
       width: w,
       height: h,
@@ -216,7 +267,7 @@ export function drawCanvas(
         'clip-path': 'url(#panel-clip)',
         'pointer-events': 'none',
       });
-      svg.append(layer);
+      finish.append(layer);
       void import('./image-assets.mjs')
         .then(({ resolveImage }) => resolveImage(ref))
         .then((data) => {
@@ -268,7 +319,7 @@ export function drawCanvas(
       );
       layer.append(group);
     }
-    svg.append(layer);
+    finish.append(layer);
   }
   if ($('grid').checked)
     svg.append(
@@ -457,52 +508,7 @@ export function drawCanvas(
         );
       }
     } else {
-      g.append(
-        el('circle', { r, fill: b.rim, stroke: '#101010', 'stroke-width': 0.035 }),
-        el('circle', {
-          r: r * faceScale(b.kind),
-          fill: b.color,
-          stroke: '#ffffff',
-          'stroke-opacity': 0.18,
-          'stroke-width': 0.022,
-        }),
-      );
-      if (b.kind === 'stick' || b.kind === 'trackball')
-        g.append(
-          el('ellipse', {
-            cx: -r * 0.15,
-            cy: -r * 0.17,
-            rx: r * 0.22,
-            ry: r * 0.13,
-            fill: '#fff',
-            'fill-opacity': 0.13,
-          }),
-        );
-      if (isDeckControl(b.kind)) {
-        g.append(
-          el('circle', {
-            r,
-            fill: 'none',
-            stroke: b.rim,
-            'stroke-width': 0.035,
-            'pointer-events': 'none',
-          }),
-        );
-        if (b.kind === 'spinner')
-          g.append(
-            el('path', {
-              d: 'M0 ' + -r * 0.7 + 'V' + -r * 0.25,
-              stroke: b.rim,
-              'stroke-width': 0.055,
-              'stroke-linecap': 'round',
-              'pointer-events': 'none',
-            }),
-          );
-      }
-    }
-    if (!neutral) {
-      const legend = legendElement(b, (r * faceScale(b.kind)) / 12);
-      if (legend) g.append(legend);
+      drawControlFace(g, b);
     }
     const ring = (drill ? planningDiameter(b) / 2 : r) + 0.09;
     g.append(

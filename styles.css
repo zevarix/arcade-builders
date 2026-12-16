@@ -1074,6 +1074,12 @@ footer p {
   fill: none;
   stroke-dasharray: 3 4;
 }
+.lid-view [data-kind='layer'],
+.lid-view [data-kind='footprint'] {
+  stroke: var(--detail);
+  fill: var(--detail);
+  fill-opacity: 0.1;
+}
 .lid-view .lid-ring {
   fill: var(--panel);
 }

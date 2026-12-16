@@ -209,6 +209,11 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.equal(await page.locator('#statusbar #build-id').textContent(), build);
     assert.ok(await page.locator('#build-id').isVisible());
     assert.equal(await page.title(), 'Arcade Builders — Arcade Stick Layout Designer');
+    await page.locator('[data-view="3d"]').click();
+    await page.locator('#model-stage [data-control="b1"]').waitFor();
+    await page.locator('#model-face').selectOption('bottom');
+    await page.locator('#model-reset').click();
+    await page.locator('[data-view="layout"]').click();
     await tab(page, 'panel');
     await page.getByRole('button', { name: 'Plan enclosure', exact: true }).click();
     await page.getByRole('dialog', { name: 'Enclosure planner' }).waitFor();
@@ -804,6 +809,15 @@ void test('combined Pages build has working handbook navigation, local assets an
       );
     assert.equal(routes.length, 30);
     const figuresByRoute = new Map<string, readonly (readonly [string, string])[]>([
+      [
+        docs + 'studio/workspace/',
+        [
+          [
+            'A lid pivots from closed to 45 degrees and then upright while the case and rear hinge stay in place',
+            'studio-lid-travel',
+          ],
+        ],
+      ],
       [
         docs + 'studio/saving-and-exporting/',
         [

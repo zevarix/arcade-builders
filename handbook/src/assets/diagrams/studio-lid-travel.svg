@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title description" width="640" height="392" viewBox="0 0 640 392">
+  <title id="title">Lid travel in side view</title>
+  <desc id="description">The same point on the player edge travels a quarter circle around the fixed rear hinge. Halfway to 90 degrees its rise equals its horizontal run. The case stays still.</desc>
+  <rect width="640" height="392" rx="14" fill="#f0f5fb"/>
+  <g stroke-linejoin="round" stroke-width="3" fill="none">
+    <path d="M135 284H385V352H135Z" fill="#c6d7e6" stroke="#304a67"/>
+    <path d="M375 266A224 224 0 0 0 151 42" stroke="#385777" stroke-dasharray="8 6"/>
+    <g fill="#e9efff" stroke="#34558d">
+      <path d="M151 266h224v14H151Z"/>
+      <path d="M151 266h224v14H151Z" transform="rotate(-90 151 266)"/>
+    </g>
+    <g transform="rotate(-45 151 266)" stroke="#006858">
+      <path d="M151 266h224v14H151Z" fill="#72dcc5"/>
+      <circle cx="375" cy="266" r="5" fill="#006858"/>
+    </g>
+    <path d="M151 266H309.392V107.608" stroke="#006858" stroke-width="2" stroke-dasharray="4 6"/>
+    <path d="M300 266v-10h9.392" stroke="#006858" stroke-width="2"/>
+    <path d="M141 266H86v-28" stroke="#304a67"/>
+    <circle cx="151" cy="266" r="8" fill="#fff" stroke="#173958" stroke-width="5"/>
+  </g>
+  <g fill="#173958" font-size="23" font-family="system-ui,sans-serif" font-weight="600">
+    <text x="182" y="46">Open · 90°</text>
+    <text x="345" y="108" fill="#005847">Halfway · 45°</text>
+    <text x="393" y="275">Closed · 0°</text>
+    <text x="20" y="226">Hinge</text>
+    <text x="260" y="326" text-anchor="middle">Fixed case</text>
+    <text x="483" y="363" font-size="20">Player side →</text>
+  </g>
+</svg>

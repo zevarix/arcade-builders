@@ -8,6 +8,7 @@ interface Command {
   run: () => void;
   enabled?: () => boolean;
   hint?: string | HTMLElement;
+  planar?: boolean;
 }
 
 const command = (
@@ -28,6 +29,10 @@ const external = (url: string) => () => {
 
 export function initializeMenus(show: (panel: Panel) => void, panButtons: HTMLButtonElement[]) {
   const flyout = element('flyout');
+  const zoom = (label: string, id: string, modelId: string): Command => {
+    const target = () => document.getElementById('model-' + modelId) ?? button(id);
+    return { label, run: () => target().click(), enabled: () => !target().matches(':disabled') };
+  };
   const groups: Record<string, (Command | null)[]> = {
     File: [
       command('Projects…', $('project-library')),
@@ -72,15 +77,15 @@ export function initializeMenus(show: (panel: Panel) => void, panButtons: HTMLBu
       { label: 'Panel settings', run: () => show('panel') },
       tool('Toggle inspector', 'inspector'),
       tool('Switch light / dark', 'mode'),
-      tool('Grid', 'grid'),
-      tool('Rulers & center guides', 'guides'),
+      { ...tool('Grid', 'grid'), planar: true },
+      { ...tool('Rulers & center guides', 'guides'), planar: true },
       tool('Planning clearances…', 'clearance'),
       tool('Planning notices', 'notices'),
       null,
-      command('Zoom in', button('zoom-in')),
-      command('Zoom out', button('zoom-out')),
-      command('Fit panel', button('fit-view')),
-      ...panButtons.map((b) => command(b.textContent, b)),
+      zoom('Zoom in', 'zoom-in', 'in'),
+      zoom('Zoom out', 'zoom-out', 'out'),
+      zoom('Fit panel', 'fit-view', 'reset'),
+      ...panButtons.map((b) => ({ ...command(b.textContent, b), planar: true })),
     ],
     Export: [
       command('SVG', $('export'), 'Vector artwork'),
@@ -135,6 +140,7 @@ export function initializeMenus(show: (panel: Panel) => void, panButtons: HTMLBu
           flyout.append(document.createElement('hr'));
           continue;
         }
+        if (item.planar && $('view').value === '3d') continue;
         const b = document.createElement('button');
         b.textContent = item.label;
         b.disabled = item.enabled?.() === false;

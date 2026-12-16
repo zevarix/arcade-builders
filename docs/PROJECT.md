@@ -12,12 +12,13 @@ The dock planner places frozen enclosure revisions on a measured receiver. Each 
 
 Both planners generate a [printable inspection plan](../handbook/src/content/docs/build/assembly-plans.md) and matching JSON from one normalized revision. Projections, bounded checks and a blank prototype record support inspection. Real fit and stability still need separate evidence.
 
+The [3D studio view](../handbook/src/content/docs/studio/workspace.md#inspect-in-3d) fits the current panel on entry. It uses the same orthographic projection and service transforms as the planner. Only an exact controller snapshot match can add the saved assembly. Camera and motion never enter the design history or file formats. See [#222](https://github.com/zevarix/arcade-builders/issues/222).
+
 ## Remaining work
 
 1. Extend manufacturer profiles and verify actual mounting and print results.
-2. Bring the existing measured 3D view into the [main workspace](https://github.com/zevarix/arcade-builders/issues/222).
-3. Inspect real standalone, fixed-deck and dock prototypes and retain dated measurements before making physical claims.
-4. Design cabinet sides, monitor and marquee modules, ventilation and cut planning once the controller workflow is ready.
+2. [Inspect real prototypes](https://github.com/zevarix/arcade-builders/issues/224) for standalone, fixed-deck and dock arrangements and retain dated measurements before making physical claims.
+3. Design cabinet sides, monitor and marquee modules, ventilation and cut planning once the controller workflow is ready.
 
 GitHub issues own implementation and acceptance. GitHub Pages is the public static deployment target. Browser-local autosave and JSON exports keep the workflow account-free. A published site is not a claim of hardware qualification.
 

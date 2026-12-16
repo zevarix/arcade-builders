@@ -58,7 +58,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
       ].map(async (name) => (await stat(join(output, 'editor', name + '.mjs'))).size),
     )
   ).reduce((sum, bytes) => sum + bytes, 0);
-  // Both module groups load only with the enclosure planner. Track the measurement cost separately.
+  // The planner and 3D view share the measurement modules. Track their cost separately.
   const measuredEnclosure = (
     await Promise.all(
       [
@@ -90,6 +90,11 @@ export async function checkAssetBudget(output: string): Promise<void> {
     (await stat(join(output, 'editor/enclosure-service-editor.mjs'))).size +
     (await stat(join(output, 'editor/enclosure-service-report.mjs'))).size +
     (await stat(join(output, 'editor/enclosure-lid-view.mjs'))).size;
+  const sharedScene = (await stat(join(output, 'editor', 'assembly-scene.mjs'))).size;
+  const studioModel =
+    (await stat(join(output, 'editor', 'studio-model.mjs'))).size +
+    (await stat(join(output, 'editor', 'model-camera.mjs'))).size +
+    (await stat(join(output, 'studio-model.css'))).size;
   const installationEditor =
     (await stat(join(output, 'editor/enclosure-installation-editor.mjs'))).size +
     (await stat(join(output, 'editor/enclosure-installation-report.mjs'))).size;
@@ -204,7 +209,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
         planLimit: 30 * 1024,
         dockEditorBytes: dockEditor,
         dockEditorLimit: 64 * 1024,
-        serviceEditorBytes: serviceEditor,
+        sharedSceneBytes: sharedScene,
+        studioModelBytes: studioModel,
+        studioModelLimit: 24 * 1024,
+        serviceEditorBytes: serviceEditor + sharedScene,
         serviceEditorLimit: 37 * 1024,
         installationEditorBytes: installationEditor,
         installationEditorLimit: 22 * 1024,
@@ -292,7 +300,11 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(libraryWorkflow <= 32 * 1024, 'Lazy local project library exceeds 32 KiB');
   assert.ok(planBytes <= 30 * 1024, 'Lazy assembly plan and preview exceed 30 KiB');
   assert.ok(dockEditor <= 64 * 1024, 'Lazy dock editor and clearance report exceed 64 KiB');
-  assert.ok(serviceEditor <= 37 * 1024, 'Lazy lid editor, motion report and 3D view exceed 37 KiB');
+  assert.ok(studioModel <= 24 * 1024, 'Lazy studio 3D controls and styles exceed 24 KiB');
+  assert.ok(
+    serviceEditor + sharedScene <= 37 * 1024,
+    'Lazy lid editor, motion report and 3D view exceed 37 KiB',
+  );
   assert.ok(installationEditor <= 22 * 1024, 'Lazy installation editor exceeds 22 KiB');
   assert.ok(clampEditor <= 12 * 1024, 'Lazy mounting thickness editor exceeds 12 KiB');
   assert.ok(measuredEnclosure <= 64 * 1024, 'Lazy measured enclosure modules exceed 64 KiB');
