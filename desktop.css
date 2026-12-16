@@ -826,6 +826,11 @@ body[data-tool='measure'] #desk #layout .component {
     gap: 0;
   }
 }
+@media (max-width: 1050px) {
+  #desk #views {
+    order: -1;
+  }
+}
 @media (max-width: 940px) {
   #desk #quick {
     overflow: auto;

@@ -208,7 +208,8 @@ export function initializeDesktop(
     if (!temp) multi = false;
     const tool = measure.active ? 'measure' : view.panMode ? 'pan' : temp ? 'multi' : 'select';
     document.body.dataset['tool'] = tool;
-    for (const id of ['select', 'multi', 'measure', 'pan']) pressed(id, id === tool);
+    for (const id of ['select', 'multi', 'measure', 'pan'])
+      pressed(id, $('view').value !== '3d' && id === tool);
     pressed('grid', $('grid').checked);
     pressed('guides', view.guidesVisible);
     button('d-pan').disabled = view.panButton.disabled;
@@ -246,6 +247,8 @@ export function initializeDesktop(
   }
   function activate(tool: string) {
     if (busy()) return;
+    if ($('view').value === '3d')
+      element('views').querySelector<HTMLButtonElement>('[data-view="layout"]')?.click();
     const wasPan = view.panMode,
       wasMulti = !!state().temporary,
       wasMeasuring = measure.active;
@@ -297,6 +300,7 @@ export function initializeDesktop(
   };
   for (const b of element('views').querySelectorAll('button')) {
     b.onclick = () => {
+      if (busy()) return;
       $('view').value = b.dataset['view'] ?? 'layout';
       $('view').dispatchEvent(new Event('change', { bubbles: true }));
       viewChanged();
@@ -357,7 +361,8 @@ export function initializeDesktop(
   element('surface').textContent = 'Top panel';
   initializeMenus(dock.show, view.arrows);
   small.addEventListener('change', () => {
-    if (!busy()) redraw();
+    // The model resizes itself. Rebuilding it would reset lid travel and conflict inspection.
+    if (!busy() && $('view').value !== '3d') redraw();
     viewChanged();
   });
   refresh();

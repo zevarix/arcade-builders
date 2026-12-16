@@ -42,6 +42,7 @@ Follow the [first project walkthrough](https://arcade.builders/docs/start/first-
 | Feature | What it gives you |
 | --- | --- |
 | Measured workspace | Panel-edge rulers, center guides, two-point measurement, grid, snapping, zoom, pan and keyboard nudging. |
+| 3D inspection | Choose **3D** to rotate the current panel, inspect the underside and [open the lid on a matching enclosure](handbook/src/content/docs/studio/workspace.md#inspect-in-3d). |
 | Enclosure planner | **File → Plan enclosure** previews a measured case or fixed deck around a controller snapshot. The assembly has a separate save and export. |
 | Dock planner | **File → Plan dock** compares measured cases, shelf gaps, straight removal paths and service access with the other sticks seated. [Check a two-stick layout](handbook/src/content/docs/cabinet/modular-controls.md). |
 | Groups and arcade layouts | Temporary multi-selection, named groups, measured presets including Noir-style, console and leverless starters, rotation, mirroring, alignment and distribution. |

@@ -1,6 +1,6 @@
 ---
 title: "Workspace and canvas"
-description: "Use the measured top-down editor, inspector and themes."
+description: "Edit a control panel, rotate it in 3D and check lid travel on a matching enclosure."
 sidebar:
   order: 1
 ---
@@ -23,9 +23,34 @@ Use the **×** in the upper-right corner or press <kbd>Esc</kbd> to dismiss a di
 
 ## The interface
 
-- Switch between **Appearance**, **Hole centers** and **Underside** in the top toolbar. Use the same toolbar to set snapping and toggle the reference grid.
+- Switch between **Appearance**, **Hole centers**, **Underside** and **3D** in the top toolbar. Use the 2D views to set snapping and toggle the reference grid.
 - Choose inches or millimeters in the status bar. Open **Panel** to set the panel size and finish, **Groups** to organize controls, or **Artwork** to edit the surface design.
 - Choose **Help → Troubleshooting** for [recovery steps and touch controls](../troubleshooting/).
+
+## Inspect in 3D
+
+Choose **3D** on the toolbar. You can spin the current panel immediately, including edits you have yet to export. Try **Top** to check spacing, **Front** for panel thickness and **Bottom** to see known openings and measured underside bounds. Bottom looks up from below, so the player edge appears at the top. The [printed underside reference](../../build/assembly-plans/) keeps the top-view orientation.
+
+| Action | Mouse or touch | Keyboard with the model focused |
+| --- | --- | --- |
+| Rotate | Drag with one finger or the mouse | Arrow keys |
+| Zoom | Wheel, pinch or use the plus and minus buttons | + or − |
+| Pan | Shift-drag or move two fingers together | Shift + arrow keys |
+| Refit | Choose a face or **Reset** | Home |
+
+Choose **Appearance** to move controls again. Camera changes and lid positions leave your saved design, selection and undo history alone. SVG and PNG use the appearance drawing while you are in 3D.
+
+### Open a measured lid
+
+![A lid pivots from closed to 45 degrees and then upright while the case and rear hinge stay in place](../../../assets/diagrams/studio-lid-travel.svg)
+
+1. Choose **Plan enclosure**. Check the frozen controller, record the [placement and lid measurements](../saving-and-exporting/#preview-lid-travel-in-3d), then choose **Save enclosure** and close the planner.
+2. Look for **Matching enclosure**. Press **Open lid**, move **Lid travel** through the opening path and press **Close lid**. A measured removable top uses **Remove top** and **Seat top**. A missing pivot, unknown stop or missing panel placement leaves travel unavailable.
+3. If a possible conflict appears, choose **Inspect** to highlight the pair and jump to the estimated interval when available. Use **Next** to review other concerns. Check cable, release and support details in the enclosure planner.
+
+**Panel only** after an edit means you can still inspect the current layout. When the saved revision differs, open **Plan enclosure** and review the frozen panel before choosing **Rebind to current controller**. Back up the enclosure first. Changing the panel can invalidate measurements. Only save the new binding once you have checked it.
+
+The slab and layers are uncut references. Colored controls show face positions. Unknown heights stay unmodeled. Translucent boxes mark measured bounds and dashed boxes mark space to keep empty. Check the full motion on a prototype before relying on clearance.
 
 ## Zoom and pan the workspace
 
@@ -85,7 +110,7 @@ Open **Artwork** to adjust the current angle and band colors directly. Choose **
 
 Theme pop-color swatches in **Panel artwork** offer the four accents from the interface palette and mode when the editor opens. Choose a swatch or set a custom color. The selected RGB value is saved in the design, so changing the interface palette later does not recolor the artwork or change exported drawings.
 
-Artwork is shown in Appearance only; drilling and underside views do not contain decorative geometry. The actual-size artwork SVG download is for printing the decorative surface without the controls, not for cutting. Verify physical print scale. Patterns are saved as compact parameters in version-seven designs and remain editable in JSON, share links and archives. Local images use the separate Image artwork editor.
+Appearance and the top of the 3D model show your artwork. Drilling and underside views omit decoration. The actual-size artwork SVG download is for printing the decorative surface without the controls, not for cutting. Verify physical print scale. Patterns are saved as compact parameters in version-seven designs and remain editable in JSON, share links and archives. Local images use the separate Image artwork editor.
 
 ### Image artwork
 

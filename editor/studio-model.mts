@@ -1,0 +1,306 @@
+import type { Design } from '../model.mjs';
+import { $, el, loadStyles, shown, units } from './dom.mjs';
+import { element } from './desktop-dom.mjs';
+import { drawControlFace } from './canvas.mjs';
+import { measuredDraftStore } from './enclosure-measurement-storage.mjs';
+import { enclosureDraftStore } from './enclosure-storage.mjs';
+import { current, reference } from './enclosure-measurements.mjs';
+import { canonicalJson } from './enclosure-model.mjs';
+import { deriveEnclosureGeometry } from './enclosure-geometry.mjs';
+import { analyzeInstalledGeometry } from './enclosure-installed.mjs';
+import type { PairCheck } from './enclosure-installed.mjs';
+import { measuredAssembly, scene } from './assembly-scene.mjs';
+import type { Assembly } from './assembly-scene.mjs';
+import { modelCamera } from './model-camera.mjs';
+
+await loadStyles('./studio-model.css');
+
+async function matchPanel(design: Design): Promise<{ assembly: Assembly | null; note: string }> {
+  const saved =
+    (await measuredDraftStore.read()).active ?? (await enclosureDraftStore.read()).active;
+  if (!saved)
+    return { assembly: null, note: 'Panel only · Save an enclosure to include its measurements.' };
+  // Compare the complete normalized snapshot, including labels and control identities.
+  if (canonicalJson(saved.source.design) !== canonicalJson(design))
+    return {
+      assembly: null,
+      note: 'Panel only · The saved enclosure uses a different controller revision. Review it in Plan enclosure before rebinding.',
+    };
+  const doc = await current(saved),
+    base = reference(doc);
+  const assembly = measuredAssembly(base, deriveEnclosureGeometry(base), doc.measurements);
+  return { assembly, note: 'Matching enclosure · ' + doc.label };
+}
+
+function surfaces(design: Design) {
+  const top = el('g', { 'data-surface': 'top' });
+  // The live appearance layer also contains local artwork when it resolves.
+  top.append(el('use', { href: '#panel-finish' }));
+  const bottom = el('g', { 'data-surface': 'bottom' });
+  const { width, depth } = design.panel;
+  bottom.append(
+    el('rect', {
+      width,
+      height: depth,
+      rx: design.panel.radius,
+      fill: design.panel.color,
+      stroke: design.panel.trim,
+      'stroke-width': 0.07,
+    }),
+  );
+  for (const part of design.parts) {
+    const transform = 'translate(' + part.x + ' ' + part.y + ')';
+    const g = el('g', { 'data-control': part.id, transform });
+    g.append(el('title', {}, part.label));
+    drawControlFace(g, part);
+    top.append(g);
+    const under = el('g', { 'data-under': part.id, transform });
+    if (part.hole !== null)
+      under.append(
+        el('circle', {
+          r: part.hole / 2,
+          stroke: '#96abc1',
+          'stroke-width': 0.025,
+          fill: '#10131c',
+        }),
+      );
+    under.append(
+      el('circle', { r: 0.048, fill: '#f7fbff', stroke: '#202631', 'stroke-width': 0.018 }),
+    );
+    bottom.append(under);
+  }
+  return { top, bottom };
+}
+
+interface Finding {
+  label: string;
+  ids: string[];
+  at: number;
+}
+function findings(a: Assembly | null, model: ReturnType<typeof scene>) {
+  const list: Finding[] = [];
+  const add = (label: string, ids: string[] = [], at = 0) => list.push({ label, ids, at });
+  const { underside } = model;
+  for (const u of underside.rectangles)
+    if (u.conflict) add(u.label + ' · check underside projection', ['@under-' + u.partId]);
+  if (!a) return list;
+  const { installation, report, geometry } = a;
+  for (const check of [geometry.checks.footprint, geometry.checks.mountingPlane])
+    if (check.status === 'conflict') add(check.message, ['@panel', '@case']);
+  if (!installation) return list;
+  const names = new Map(installation.volumes.map((v) => [v.id, v.label]));
+  names.set('@panel', 'Panel');
+  function pair(stage: string, p: PairCheck, at: number) {
+    if (p.status === 'conflict')
+      add(
+        stage +
+          ' · ' +
+          (names.get(p.firstId) ?? p.firstId) +
+          ' / ' +
+          (names.get(p.secondId) ?? p.secondId),
+        [p.firstId, p.secondId],
+        at,
+      );
+  }
+  if (report) {
+    for (const p of report.sweep)
+      pair('In motion', p, p.interval ? (p.interval[0] + p.interval[1]) / 2 : 0);
+    for (const p of report.closed) pair('Closed', p, 0);
+    for (const p of report.opened) pair('Open', p, 1);
+    for (const p of report.release) pair('Release', p, 0);
+    for (const p of report.service) pair('Tool access', p, 1);
+    for (const [key, value] of Object.entries(report.checks))
+      if (value === 'conflict') add('Check ' + (key === 'holdOpen' ? 'hold-open support' : key));
+  }
+  const installed = analyzeInstalledGeometry(a.doc, installation);
+  const pairKey = (p: PairCheck) => JSON.stringify([p.firstId, p.secondId].sort());
+  const closed = new Set(report?.closed.map(pairKey));
+  for (const p of installed.pairs)
+    if (p.status === 'conflict' && !closed.has(pairKey(p))) pair('Installed', p, 0);
+  for (const v of installed.volumes)
+    if (v.interior.status === 'conflict') add('Interior · ' + v.label, [v.id]);
+  return list;
+}
+
+export type StudioModel = ReturnType<typeof createStudioModel>;
+export function createStudioModel() {
+  const root = document.createElement('section');
+  root.id = 'studio-model';
+  root.setAttribute('aria-label', '3D inspection');
+  const bar = document.createElement('div');
+  bar.className = 'model-bar';
+  const source = document.createElement('strong');
+  source.id = 'model-source';
+  const cameraBar = document.createElement('div');
+  cameraBar.className = 'model-camera';
+  bar.append(source, cameraBar);
+  const svg = el('svg', {
+    id: 'model-stage',
+    role: 'img',
+    tabindex: 0,
+    'aria-describedby': 'model-help',
+  });
+  const notes = document.createElement('div');
+  notes.className = 'model-notes';
+  const hint = document.createElement('span');
+  hint.id = 'model-help';
+  hint.textContent = 'Drag to rotate · Wheel or pinch to zoom · Arrow keys to turn';
+  const inspect = document.createElement('button');
+  inspect.type = 'button';
+  inspect.textContent = 'Plan enclosure';
+  inspect.onclick = () => $('plan-enclosure').click();
+  const info = document.createElement('span');
+  info.id = 'model-details';
+  info.setAttribute('role', 'status');
+  info.tabIndex = 0;
+  const travel = document.createElement('div');
+  travel.className = 'model-travel';
+  const position = document.createElement('input');
+  position.type = 'range';
+  position.min = '0';
+  position.max = '100';
+  position.step = '0.1';
+  position.value = '0';
+  position.id = 'model-travel';
+  position.setAttribute('aria-label', 'Lid travel');
+  const readout = document.createElement('span');
+  function endpoint(label: string, value: string) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.onclick = () => {
+      position.value = value;
+      position.dispatchEvent(new Event('input'));
+    };
+    return b;
+  }
+  const close = endpoint('Close lid', '0'),
+    open = endpoint('Open lid', '100');
+  travel.append(close, position, open, readout);
+  const issues = document.createElement('div');
+  issues.className = 'model-conflicts';
+  const next = document.createElement('button');
+  next.type = 'button';
+  next.textContent = 'Inspect';
+  const label = document.createElement('span');
+  label.setAttribute('role', 'status');
+  issues.append(label, next);
+  notes.append(hint, inspect, info);
+  // Isolate the SVG's intrinsic aspect ratio from the grid as the lid controls change.
+  const viewport = document.createElement('div');
+  viewport.className = 'model-viewport';
+  viewport.append(svg);
+  root.append(bar, viewport, issues, travel, notes);
+  element('stage').append(root);
+  const canvas = element('layout').parentElement;
+  if (canvas) canvas.inert = true;
+  let view: ReturnType<typeof scene> | undefined;
+  let faces: ReturnType<typeof surfaces>;
+  let generation = 0;
+  const highlight = new Set<string>();
+  function draw() {
+    if (!view) return;
+    const width = Math.max(svg.clientWidth, 60),
+      height = Math.max(svg.clientHeight, 60);
+    svg.setAttribute('viewBox', [-camera.x, -camera.y, width, height].join(' '));
+    const t = position.valueAsNumber / 100,
+      m = view.motion;
+    if (m) {
+      readout.textContent =
+        m.kind === 'hinge'
+          ? Number((t * m.openDegrees).toFixed(2)) + '°'
+          : (100 * t).toFixed(0) + '%';
+      position.setAttribute('aria-valuetext', readout.textContent);
+    }
+    view.draw(svg, camera.yaw, camera.pitch, t, highlight, {
+      ...faces,
+      width,
+      height,
+      zoom: camera.zoom,
+    });
+  }
+  const camera = modelCamera(svg, cameraBar, draw);
+  const resize = new ResizeObserver(draw);
+  resize.observe(svg);
+  function show(design: Design, assembly: Assembly | null, note: string) {
+    view = scene(design, assembly);
+    faces = surfaces(design);
+    svg.style.setProperty('--edge', design.panel.trim);
+    const { panel } = design;
+    const size = [panel.width, panel.depth, panel.thickness].map(shown).join(' × ') + ' ' + units();
+    source.textContent = 'Panel · ' + size;
+    const details = [note];
+    if (assembly) {
+      if (!assembly.geometry.frame) details.push('Panel placement unknown.');
+      else if (!assembly.geometry.bodyBounds) details.push('Case outline unknown.');
+      if (!assembly.layers.length) details.push('Layer stack unknown.');
+      if (!view.motion)
+        details.push(
+          assembly.report?.plan.motion
+            ? 'Check placement and stop limits.'
+            : 'No measured lid travel.',
+        );
+      if (view.missing) details.push(view.missing + ' unplaced items.');
+    }
+    if (view.underside.missing)
+      details.push('Missing footprints · ' + view.underside.missing + '.');
+    if (view.underside.unknownHeight)
+      details.push(view.underside.unknownHeight + ' underside heights unknown.');
+    details.push('Control heights omitted. Verify fit on a prototype.');
+    info.textContent = details.join(' ');
+    position.value = '0';
+    travel.hidden = !view.motion;
+    const lift = view.motion?.kind === 'translation';
+    open.textContent = lift ? 'Remove top' : 'Open lid';
+    close.textContent = lift ? 'Seat top' : 'Close lid';
+    highlight.clear();
+    const warnings = findings(assembly, view);
+    issues.hidden = !warnings.length;
+    let index = 0;
+    let inspected = false;
+    function select(advance: boolean) {
+      if (advance && inspected) index = (index + 1) % warnings.length;
+      const item = warnings[index];
+      if (!item) return;
+      highlight.clear();
+      for (const id of item.ids) highlight.add(id);
+      label.textContent =
+        'Potential conflict ' + (index + 1) + ' of ' + warnings.length + ' · ' + item.label;
+      next.textContent = advance && warnings.length > 1 ? 'Next' : 'Inspect';
+      next.hidden = warnings.length === 1 && !item.ids.length;
+      if (advance) {
+        position.value = String(item.at * 100);
+        draw();
+        inspected = true;
+      }
+    }
+    select(false);
+    next.onclick = () => select(true);
+    position.oninput = () => {
+      highlight.clear();
+      if (warnings.length) {
+        inspected = false;
+        next.textContent = 'Inspect';
+      }
+      draw();
+    };
+    draw();
+  }
+  return {
+    async render(design: Design) {
+      const id = ++generation;
+      show(design, null, 'Checking saved enclosure…');
+      const result = await matchPanel(design).catch(() => ({
+        assembly: null,
+        note: 'Panel only · Saved enclosure unavailable.',
+      }));
+      if (id === generation) show(design, result.assembly, result.note);
+    },
+    dispose() {
+      generation++;
+      resize.disconnect();
+      if (canvas) canvas.inert = false;
+      root.remove();
+    },
+  };
+}

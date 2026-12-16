@@ -133,8 +133,46 @@ function drawPanel(): void {
     design.parts.filter((p) => p.recess !== undefined).length + (design.pockets?.length ?? 0) < 2;
   drawCanvas(design, selected, activeGroup);
 }
+// Keep the fitted 2D viewport and selection alive underneath the inspection view.
+let model: import('./editor/studio-model.mjs').StudioModel | undefined;
+let modelRequest = 0;
+function updateModel() {
+  const request = ++modelRequest;
+  if ($('view').value !== '3d') {
+    model?.dispose();
+    model = undefined;
+    return;
+  }
+  const snapshot = design;
+  const failed = () => {
+    if (request !== modelRequest) return;
+    $('view').value = 'layout';
+    draw();
+    status('3D unavailable. Returned to Appearance with your edits intact.', true);
+  };
+  void import('./editor/studio-model.mjs')
+    .then(async ({ createStudioModel }) => {
+      if (request !== modelRequest) return;
+      model ??= createStudioModel();
+      await model.render(snapshot);
+    })
+    .catch(failed);
+}
+document.addEventListener(
+  'close',
+  (e) => {
+    if (
+      e.target instanceof Element &&
+      e.target.id === 'enclosure-planner' &&
+      $('view').value === '3d'
+    )
+      updateModel();
+  },
+  true,
+);
 function draw(): void {
   drawPanel();
+  updateModel();
   viewport.refresh();
   syncSelection();
 }

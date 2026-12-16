@@ -1,4 +1,5 @@
-import { analyzeServiceAccess, bindingRoles, canSupportLid } from './enclosure-service.mjs';
+import { measuredAssembly } from './assembly-scene.mjs';
+import { bindingRoles, canSupportLid } from './enclosure-service.mjs';
 import type { Binding } from './enclosure-service.mjs';
 import { validateMeasuredEnclosure } from './enclosure-measurements.mjs';
 import type { MeasuredEnclosure } from './enclosure-measurements.mjs';
@@ -281,10 +282,9 @@ export function createServiceEditor(unit: 'in' | 'mm', changed: () => void, onCl
       jump.disabled = false;
       preview.hidden = false;
       update();
-      const analysis =
-        installation && service ? analyzeServiceAccess(base, { ...service, installation }) : null;
-      view.render(base, g, installation, analysis);
-      report.render(analysis);
+      const assembly = measuredAssembly(base, g, doc.measurements);
+      view.render(assembly);
+      report.render(assembly.report);
     },
     async apply(doc: MeasuredEnclosure, reset = false) {
       const current = doc.measurements.installation;
