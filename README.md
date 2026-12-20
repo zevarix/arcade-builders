@@ -24,7 +24,7 @@ No accounts. No cloud design storage. No ads in the editor or exported plans.
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/studio-dark.webp">
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/studio-light.webp">
-  <img alt="Arcade Builders desktop editor with an 18 by 12 inch fight stick, pink joystick, cyan punch buttons and pink kick buttons" src="docs/screenshots/studio-dark.webp">
+  <img alt="Arcade Builders 3D desktop studio in Move mode with an 18 by 12 inch fight stick, pink joystick, cyan punch buttons and pink kick buttons" src="docs/screenshots/studio-dark.webp">
 </picture>
 
 *[Open the editor](https://arcade.builders/) with the neon six-button fight stick. [Dark](docs/screenshots/studio-dark.webp) and [light](docs/screenshots/studio-light.webp) views.*
