@@ -208,12 +208,18 @@ Match the exact code to the drawing before selecting a plate or ball configurati
 - **[Baolian Hall 43 clear unlit (no board connector)](https://www.bao-lian.com/wp-content/uploads/2026/05/%E9%9C%8D%E5%B0%94%E6%84%9F%E5%BA%94%E4%B8%87%E5%90%91%E6%B8%B8%E6%88%8F%E6%91%87%E6%9D%86-%E8%A7%84%E6%A0%BC%E4%B9%A6.pdf):** 10111300 (Clear). Rev. 1.0 (2021-06-03); ordering PDF p. 2 (printed 1), drawing PDF p. 8 (printed 7).
 - **[Baolian Hall 43 clear lit (board connector)](https://www.bao-lian.com/wp-content/uploads/2026/05/%E9%9C%8D%E5%B0%94%E6%84%9F%E5%BA%94%E4%B8%87%E5%90%91%E6%B8%B8%E6%88%8F%E6%91%87%E6%9D%86-%E8%A7%84%E6%A0%BC%E4%B9%A6.pdf):** 10111200 (Clear). Rev. 1.0 (2021-06-03); ordering PDF p. 2 (printed 1), drawing PDF p. 10 (printed 9).
 
+Scroll horizontally to see all columns, or focus the table region and use the arrow keys.
+
+<div class="hardware-dimension-table" role="region" aria-labelledby="baolian-joystick-ordering-and-reference-planes" tabindex="0">
+
 | Model | Ball Ø (mm) | Plate top to ball underside (mm) | Plate underside to illustrated bottom (mm) | Plate top to same bottom (mm) |
 | --- | ---: | ---: | ---: | ---: |
 | [Baolian BL iron-base (injected ball)](https://www.bao-lian.com/wp-content/uploads/2016/05/BL%E9%93%81%E5%BA%A7%E6%91%87%E6%9D%86%E7%BA%A2%E5%9C%86%E5%A4%B4%E9%93%81%E9%94%A5%E4%BD%93_%E8%A7%84%E6%A0%BC%E4%B9%A6.pdf) | 35 | 44 | Unknown | 40.7 |
 | [Baolian Hall 35 unlit (no board connector)](https://www.bao-lian.com/wp-content/uploads/2026/05/%E9%9C%8D%E5%B0%94%E6%84%9F%E5%BA%94%E4%B8%87%E5%90%91%E6%B8%B8%E6%88%8F%E6%91%87%E6%9D%86-%E8%A7%84%E6%A0%BC%E4%B9%A6.pdf) | 34.8 | 35.95 | 55.9 | 57.9 |
 | [Baolian Hall 43 clear unlit (no board connector)](https://www.bao-lian.com/wp-content/uploads/2026/05/%E9%9C%8D%E5%B0%94%E6%84%9F%E5%BA%94%E4%B8%87%E5%90%91%E6%B8%B8%E6%88%8F%E6%91%87%E6%9D%86-%E8%A7%84%E6%A0%BC%E4%B9%A6.pdf) | 43 | 35.95 | 55.9 | 57.9 |
 | [Baolian Hall 43 clear lit (board connector)](https://www.bao-lian.com/wp-content/uploads/2026/05/%E9%9C%8D%E5%B0%94%E6%84%9F%E5%BA%94%E4%B8%87%E5%90%91%E6%B8%B8%E6%88%8F%E6%91%87%E6%9D%86-%E8%A7%84%E6%A0%BC%E4%B9%A6.pdf) | 43 | 35.95 | 57.7 | 59.7 |
+
+</div>
 
 For the Hall 10111200 lit connector configuration, the drawing labels 57.7 mm from the plate underside, and the 2 mm plate gives 59.7 mm from the top to the same bottom line. The no-connector drawings give 55.9 mm and 57.9 mm respectively. These are not depths beneath the finished panel or wired clearances. The 35 mm with-connector drawing on PDF p. 9 has no matching ordering code and is excluded. The Hall drawings call out a 65 mm housing in two elevations and partial 5.5 mm round holes; no complete slot or shaft-opening pattern is established. The BL iron-base 56 ± 5 mm operating diameter is motion, and its illustrated 86.5 mm underside span includes protrusions; neither is a shaft opening or a complete installation envelope.
 

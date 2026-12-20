@@ -1443,6 +1443,43 @@ void test('combined Pages build has working handbook navigation, local assets an
       const region = document.querySelector('.hardware-dimension-table');
       return region !== null && region.scrollLeft > 0;
     });
+    const baolianRegion = page.getByRole('region', {
+      name: 'Baolian joystick ordering and reference planes',
+    });
+    const baolianTable = baolianRegion.getByRole('table');
+    assert.equal(await baolianTable.count(), 1);
+    assert.deepEqual(await baolianTable.getByRole('columnheader').allTextContents(), [
+      'Model',
+      'Ball Ø (mm)',
+      'Plate top to ball underside (mm)',
+      'Plate underside to illustrated bottom (mm)',
+      'Plate top to same bottom (mm)',
+    ]);
+    const baolianLeverRows = baolianTable.locator('tbody tr');
+    const baolianLevers = baolian.filter((p) => p.kind === 'lever');
+    assert.equal(await baolianLeverRows.count(), baolianLevers.length);
+    for (const [index, p] of baolianLevers.entries()) {
+      assert.deepEqual(await baolianLeverRows.nth(index).getByRole('cell').allTextContents(), [
+        p.manufacturer + ' ' + p.model,
+        missing(p.ballDiameterMm),
+        missing(p.ballUndersideAbovePlateMm),
+        missing(p.plateUndersideToBottomMm),
+        missing(p.plateTopToBottomMm),
+      ]);
+      assert.equal(
+        await baolianLeverRows.nth(index).getByRole('link').getAttribute('href'),
+        p.source.url,
+      );
+    }
+    assert.ok(await baolianRegion.evaluate((r) => r.scrollWidth > r.clientWidth));
+    await baolianRegion.focus();
+    for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight', { delay: 150 });
+    await page.waitForFunction(() => {
+      const region = document.querySelector(
+        '[aria-labelledby="baolian-joystick-ordering-and-reference-planes"]',
+      );
+      return region !== null && region.scrollLeft > 0;
+    });
     await checkAccessibility(page, 'manufacturer hardware profiles mobile');
     await page.goto(origin + docs + 'build/panel-and-mounting/');
     await waitForHandbookSearchReady(page);

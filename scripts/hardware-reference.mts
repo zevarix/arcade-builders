@@ -360,6 +360,10 @@ export function renderHardwareReference(): string {
     '',
     ...levers.flatMap(orderingNote),
     '',
+    'Scroll horizontally to see all columns, or focus the table region and use the arrow keys.',
+    '',
+    '<div class="hardware-dimension-table" role="region" aria-labelledby="baolian-joystick-ordering-and-reference-planes" tabindex="0">',
+    '',
     '| Model | Ball Ø (mm) | Plate top to ball underside (mm) | Plate underside to illustrated bottom (mm) | Plate top to same bottom (mm) |',
     '| --- | ---: | ---: | ---: | ---: |',
     ...levers
@@ -376,6 +380,8 @@ export function renderHardwareReference(): string {
           ].join(' | ') +
           ' |',
       ),
+    '',
+    '</div>',
     '',
     'For the Hall 10111200 lit connector configuration, the drawing labels 57.7 mm from the plate underside, and the 2 mm plate gives 59.7 mm from the top to the same bottom line. The no-connector drawings give 55.9 mm and 57.9 mm respectively. These are not depths beneath the finished panel or wired clearances. The 35 mm with-connector drawing on PDF p. 9 has no matching ordering code and is excluded. The Hall drawings call out a 65 mm housing in two elevations and partial 5.5 mm round holes; no complete slot or shaft-opening pattern is established. The BL iron-base 56 ± 5 mm operating diameter is motion, and its illustrated 86.5 mm underside span includes protrusions; neither is a shaft opening or a complete installation envelope.',
     '',
