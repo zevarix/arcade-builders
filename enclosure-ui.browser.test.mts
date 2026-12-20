@@ -1471,12 +1471,40 @@ void test('Move in 3D preserves the grip offset and commits just one edit', asyn
     await stage.press('Shift+ArrowRight');
     const pose = await stage.getAttribute('aria-label');
     const pan = await stage.getAttribute('viewBox');
+    // Sample each status change, including a check that finishes before the next paint.
+    const rematch = await page.locator('#model-details').evaluateHandle((details) => {
+      const svg = document.querySelector<SVGSVGElement>('#model-stage');
+      if (!svg) throw Error('Missing 3D stage');
+      const measure = () => {
+        const { x, y, width, height } = svg.getBoundingClientRect();
+        return { x, y, width, height };
+      };
+      const before = measure();
+      const samples: { checking: boolean; bounds: typeof before }[] = [];
+      const observer = new MutationObserver(() => {
+        samples.push({
+          checking: details.textContent.startsWith('Checking saved enclosure'),
+          bounds: measure(),
+        });
+      });
+      observer.observe(details, { childList: true });
+      return { before, samples, observer };
+    });
     const originBox = await drag();
     await page.mouse.up();
     await page.waitForFunction(
       () => document.querySelector('#status')?.textContent === 'Component moved.',
     );
     const placed = await stickGripBox(page);
+    await page.waitForFunction(({ samples }) => samples.some((sample) => sample.checking), rematch);
+    await page.locator('#model-details').filter({ hasText: 'Panel only' }).waitFor();
+    const { before, samples } = await rematch.evaluate(({ observer, before, samples }) => {
+      observer.disconnect();
+      return { before, samples };
+    });
+    await rematch.dispose();
+    assert.equal(samples.at(-1)?.checking, false);
+    for (const sample of samples) assert.deepEqual(sample.bounds, before);
     assert.ok(Math.abs(placed.x - originBox.x - 34) < 5);
     assert.ok(Math.abs(placed.y - originBox.y - 12) < 5);
     const final = await position();
@@ -1538,6 +1566,10 @@ void test('Move in 3D previews clearance and cancels before splitting a selectio
     await page.locator('#underside-apply').click();
     await page.locator('#underside-dialog').waitFor({ state: 'hidden' });
     await page.locator('#model-details').filter({ hasText: 'Panel only' }).waitFor();
+    // The previous frame can already say "Panel only" before the new footprint is drawn.
+    await stage.locator('[data-lid-solid="@under-b1"][data-face="top"]').waitFor({
+      state: 'attached',
+    });
     // The viewport can refit when the browser settles font/notice layout.
     // Compare geometry in panel inches, not pixels from two fitted projections.
     // Top view projects the underside parallel to the panel, with no Z offset.
@@ -2041,10 +2073,23 @@ void test('the right view labels the actual sloping case top above its level bas
     near(required(base[5]) - required(top[5]), px * 1.469);
     await cameraChoice(page, 'Top');
     await page.locator('#model-move').click();
+    // Move adds the snap selector. Wait for the camera to fit the wrapped toolbar
+    // before pressing the grip, since a real resize cancels an active gesture.
+    await page.waitForFunction(() => {
+      const svg = document.querySelector<SVGSVGElement>('#model-stage');
+      return (
+        svg &&
+        svg.viewBox.baseVal.height === svg.clientHeight &&
+        svg.viewBox.baseVal.width === svg.clientWidth
+      );
+    });
     const box = await stickGripBox(page);
     const x = box.x + box.width / 2,
       y = box.y + box.height / 2;
     await page.mouse.click(x, y);
+    await page
+      .locator('#model-stage [data-control="stick"][data-picked]')
+      .waitFor({ state: 'attached' });
     await page.mouse.move(x, y);
     await page.mouse.down();
     await page.mouse.move(x + 30, y, { steps: 4 });
