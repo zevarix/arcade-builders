@@ -5,35 +5,37 @@ sidebar:
   order: 7
 ---
 
-These reference records describe exact named models and plate variants from manufacturer drawings or official specifications, not qualified drilling templates. Every model links to its evidence. The Seimitsu drawings (page 1) and Sanwa product listings were reviewed on December 12–13, 2026; neither establishes a production revision. The Industrias Lorenzo English drawings identify document revisions 2.0.0 or 3.0.0, not individual part revisions. The lever records include elevation and panel mounting page references.
+These reference records describe exact named models and plate variants from manufacturer drawings or official specifications, not qualified drilling templates. Every model links to its evidence. The Seimitsu drawings (page 1) and Sanwa product listings were reviewed on December 12–13, 2026; neither establishes a production revision. The Industrias Lorenzo English drawings identify document revisions 2.0.0 or 3.0.0, not individual part revisions. The Qanba KS BUTTON SIZE figure was reviewed December 19, 2026; the listed opening intervals and size-specific elevation callouts are distinct from the body diameter. The lever records include elevation and panel mounting page references.
 
 :::caution[Do not cut from this table alone]
-All profiles are physically untested. The editor uses circular planning geometry. For action and auxiliary buttons, explicitly applying a reference sets the documented nominal hole and any known flange diameter; saved geometry never changes automatically. Lever references remain documentation only. Trackball and spinner references support explicit configuration selection; mounting features remain unqualified. The editor does not verify underside collisions. Measure the actual hardware and mounting stack before machining.
+All profiles are physically untested. The editor uses circular planning geometry. For action and auxiliary buttons, explicitly applying a reference sets the documented nominal hole if available and any known flange diameter. If the manufacturer states only an interval or leaves the opening unspecified, the existing opening is retained; saved geometry never changes automatically. Lever references remain documentation only. Trackball and spinner references support explicit configuration selection; mounting features remain unqualified. The editor does not verify underside collisions. Measure the actual hardware and mounting stack before machining.
 :::
 
 ## Buttons
 
-All dimensions are in millimeters. Hole means nominal panel mounting hole; flange is the visible outer diameter where documented. A maximum-only specification is not a complete fit range. Unknown values are never assumed to be zero.
+All dimensions are in millimeters. Hole means a documented nominal opening or permitted opening interval; flange is the visible outer diameter where documented. One-sided thickness specifications are incomplete. An interval does not specify a drill size. Unknown values are never assumed to be zero.
 
 | Manufacturer / model | Fixing | Hole | Flange | Panel thickness | Evidence |
 | --- | --- | ---: | ---: | --- | --- |
-| [Seimitsu PS-14-D](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-D.pdf) | snap-in | 24 | 26.7 | 1.2–3 | Drawing p. 1 |
-| [Seimitsu PS-14-G](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-G.pdf) | snap-in | 30 | 34.5 | 1.2–3 | Drawing p. 1 |
-| [Seimitsu PS-14-DN](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-DN.pdf) | threaded | 24 | 26.7 | Unknown | Drawing p. 1 |
-| [Seimitsu PS-14-GN](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-GN.pdf) | threaded | 30 | 33 | Unknown | Drawing p. 1 |
-| [Sanwa Denshi OBSF-24](https://www.sanwa-d.shop/shopdetail/000000000110/) | snap-in | 24 ± 0.1 | Unknown | Max 3.9 (min unknown) | Official specification |
-| [Sanwa Denshi OBSF-30](https://www.sanwa-d.shop/shopdetail/000000000109/) | snap-in | 30 ± 0.1 | Unknown | Max 3.9 (min unknown) | Official specification |
-| [Sanwa Denshi OBSN-24](https://www.sanwa-d.shop/shopdetail/000000000179/) | threaded | 24 ± 0.1 | Unknown | Max 5 (min unknown) | Official specification |
-| [Sanwa Denshi OBSN-30](https://www.sanwa-d.shop/shopdetail/000000000178/) | threaded | 30 ± 0.1 | Unknown | Max 5 (min unknown) | Official specification |
-| [Sanwa Denshi OBSFE-24](https://www.sanwa-d.shop/shopdetail/000000000112/) | snap-in | 24 ± 0.1 | Unknown | Max 3.9 (min unknown) | Official specification |
-| [Sanwa Denshi OBSFE-30](https://www.sanwa-d.shop/shopdetail/000000000111/) | snap-in | 30 ± 0.1 | Unknown | Max 3.9 (min unknown) | Official specification |
-| [Sanwa Denshi OBSF-30RG](https://www.sanwa-d.shop/shopdetail/000000000180/) | snap-in | 30 ± 0.1 | Unknown | Max 3.7 (min unknown) | Official specification |
-| [Sanwa Denshi OBSC-30](https://www.sanwa-d.shop/shopdetail/000000000177/) | snap-in | 30 ± 0.1 | Unknown | Max 3.9 (min unknown) | Official specification |
-| [Sanwa Denshi OBSJ-30](https://www.sanwa-d.shop/shopdetail/000000000174/) | snap-in | 30 ± 0.1 | Unknown | Max 3.9 (min unknown) | Official specification |
-| [Industrias Lorenzo PSL (A0201)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=986) | threaded | 28.5 | 33.5 | 1–20 | Drawing p. 2, rev 2.0.0 |
-| [Industrias Lorenzo PSL-L (A0211)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=988) | threaded | 28.5 | 33.5 | 1–25 | Drawing p. 2, rev 2.0.0 |
-| [Industrias Lorenzo PSL-L/CV (A0213)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=992) | threaded | 28.5 | 33.5 | 1–25 | Drawing p. 2, rev 2.0.0 |
-| [Industrias Lorenzo PSL-MI (A0204)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=998) | threaded | 28.5 | 34 | 1–20 | Drawing p. 2, rev 3.0.0 |
+| [Seimitsu PS-14-D](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-D.pdf) | snap-in | 24 mm nominal hole | 26.7 | 1.2–3 | Drawing p. 1 |
+| [Seimitsu PS-14-G](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-G.pdf) | snap-in | 30 mm nominal hole | 34.5 | 1.2–3 | Drawing p. 1 |
+| [Seimitsu PS-14-DN](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-DN.pdf) | threaded | 24 mm nominal hole | 26.7 | Unknown | Drawing p. 1 |
+| [Seimitsu PS-14-GN](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-GN.pdf) | threaded | 30 mm nominal hole | 33 | Unknown | Drawing p. 1 |
+| [Sanwa Denshi OBSF-24](https://www.sanwa-d.shop/shopdetail/000000000110/) | snap-in | 24 ± 0.1 mm nominal hole | Unknown | Max 3.9 (min unknown) | Official specification |
+| [Sanwa Denshi OBSF-30](https://www.sanwa-d.shop/shopdetail/000000000109/) | snap-in | 30 ± 0.1 mm nominal hole | Unknown | Max 3.9 (min unknown) | Official specification |
+| [Sanwa Denshi OBSN-24](https://www.sanwa-d.shop/shopdetail/000000000179/) | threaded | 24 ± 0.1 mm nominal hole | Unknown | Max 5 (min unknown) | Official specification |
+| [Sanwa Denshi OBSN-30](https://www.sanwa-d.shop/shopdetail/000000000178/) | threaded | 30 ± 0.1 mm nominal hole | Unknown | Max 5 (min unknown) | Official specification |
+| [Sanwa Denshi OBSFE-24](https://www.sanwa-d.shop/shopdetail/000000000112/) | snap-in | 24 ± 0.1 mm nominal hole | Unknown | Max 3.9 (min unknown) | Official specification |
+| [Sanwa Denshi OBSFE-30](https://www.sanwa-d.shop/shopdetail/000000000111/) | snap-in | 30 ± 0.1 mm nominal hole | Unknown | Max 3.9 (min unknown) | Official specification |
+| [Sanwa Denshi OBSF-30RG](https://www.sanwa-d.shop/shopdetail/000000000180/) | snap-in | 30 ± 0.1 mm nominal hole | Unknown | Max 3.7 (min unknown) | Official specification |
+| [Sanwa Denshi OBSC-30](https://www.sanwa-d.shop/shopdetail/000000000177/) | snap-in | 30 ± 0.1 mm nominal hole | Unknown | Max 3.9 (min unknown) | Official specification |
+| [Sanwa Denshi OBSJ-30](https://www.sanwa-d.shop/shopdetail/000000000174/) | snap-in | 30 ± 0.1 mm nominal hole | Unknown | Max 3.9 (min unknown) | Official specification |
+| [Industrias Lorenzo PSL (A0201)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=986) | threaded | 28.5 mm nominal hole | 33.5 | 1–20 | Drawing p. 2, rev 2.0.0 |
+| [Industrias Lorenzo PSL-L (A0211)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=988) | threaded | 28.5 mm nominal hole | 33.5 | 1–25 | Drawing p. 2, rev 2.0.0 |
+| [Industrias Lorenzo PSL-L/CV (A0213)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=992) | threaded | 28.5 mm nominal hole | 33.5 | 1–25 | Drawing p. 2, rev 2.0.0 |
+| [Industrias Lorenzo PSL-MI (A0204)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=998) | threaded | 28.5 mm nominal hole | 34 | 1–20 | Drawing p. 2, rev 3.0.0 |
+| [Qanba Gravity KS 24 snap-in](https://www.qanba.com/products/qanba-gravity-30ks-button-clear-blue) | snap-in | 24–24.5 mm opening range | 27.2 | 1–5 | Official specification |
+| [Qanba Gravity KS 30 snap-in](https://www.qanba.com/products/qanba-gravity-30ks-button-clear-blue) | snap-in | 30–30.5 mm opening range | 33.6 | 1–5 | Official specification |
 
 ### Additional dimensional callouts
 
@@ -58,6 +60,8 @@ Body is the indicated diameter or nominal thread designation, not a maximum reta
 | [Industrias Lorenzo PSL-L (A0211)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=988) | 22.4 | M28 | 7.8 | Unknown | 35.7 | 70 | Unknown | Unknown |
 | [Industrias Lorenzo PSL-L/CV (A0213)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=992) | 22.3 | M28 | 6.5 | Unknown | 35.7 | 68 | Unknown | Unknown |
 | [Industrias Lorenzo PSL-MI (A0204)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=998) | 21.5 | 28 | 6.3 | Unknown | Unknown | 42.7 | Unknown | Unknown |
+| [Qanba Gravity KS 24 snap-in](https://www.qanba.com/products/qanba-gravity-30ks-button-clear-blue) | 20.7 | 23.7 | 5.6 | 26.5 | Unknown | Unknown | Unknown | Unknown |
+| [Qanba Gravity KS 30 snap-in](https://www.qanba.com/products/qanba-gravity-30ks-button-clear-blue) | 25.5 | 28.9 | 5.6 | 28.3 | Unknown | Unknown | Unknown | Unknown |
 
 The standard-model Sanwa official listings specify SW-68, nominal 24/30 mm holes with ±0.1 mm tolerance, and maximum thickness 3.9 mm (OBSF) or 5 mm (OBSN). They do not supply complete flange or retainer dimensions or a minimum thickness. The separately reviewed OBSFE-24/30 elastomer, OBSC-30 clear and OBSJ-30 metallic models specify 3.9 mm maximum. OBSF-30RG specifies 3.7 mm maximum and the RG-SG switch. Do not generalize these values. The official OBSC-24 listing identifies a 24 model but states a 30 mm mounting hole; it is excluded until this discrepancy is resolved.
 
@@ -161,6 +165,6 @@ Small and large flyweights are separate options with unknown dimensions. Attachm
 
 Record the exact SKU and revision of the physical part, instrument resolution, measured flange/retainer and plate pattern, effective panel thickness, connector and wiring space, and an actual sample fit. Keep independent measurements separate from manufacturer callouts. See [hardware selection](../../build/hardware/) and [mounting clearances](../../build/panel-and-mounting/).
 
-The public machine-readable catalog version 2 uses millimeters and explicit null values for unknown dimensions, including unknown lower thickness bounds and manufacturer specification page numbers. This is a separate catalog version; editable design format v1 remains unchanged and uses inches. The catalog is available at [hardware-catalog.json](../../../hardware-catalog.json). No manufacturer drawings or photographs are redistributed here.
+The public machine-readable catalog version 3 uses millimeters. Existing version 2 records retain their field names and values; version 3 permits a null nominal opening with an optional holeRangeMm interval, and either thickness bound may be null. The interval is independent of any body diameter. Explicit null values mark unavailable dimensions and manufacturer specification page numbers. This is a separate catalog version; editable design format v1 remains unchanged and uses inches. The catalog is available at [hardware-catalog.json](../../../hardware-catalog.json). No manufacturer drawings or photographs are redistributed here.
 
 Complete envelopes, current physical revisions, SUZOHAPP, Ultimarc and other variants remain research work. See the [source register](../sources/) and [issue #16](https://github.com/zevarix/arcade-builders/issues/16).

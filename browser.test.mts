@@ -859,6 +859,104 @@ void test('imported Unicode labels produce parseable SVG and preserve original J
   }
 });
 
+void test('documented opening intervals preserve the opening through preview, apply and history', async () => {
+  const { page, errors } = await open();
+  page.setDefaultTimeout(5000);
+  try {
+    await chooseControl(page, 'b1');
+    await tab(page, 'selected');
+    const dialog = page.locator('#hardware-dialog'),
+      choose = page.locator('#hardware-choose');
+    const select = page.locator('#hardware-profile');
+    await change(page, 'part-x', 9.5);
+    const before = await stored(page);
+    await choose.click();
+    await select.selectOption('qanba-gravity-ks-30');
+    assert.match(
+      await page.locator('#hardware-hole-preview').innerText(),
+      /1.125 in.*retained.*30–30.5 mm/,
+    );
+    assert.match(
+      await page.locator('#hardware-feedback').innerText(),
+      /outside the documented 30–30.5 mm opening range/,
+    );
+    assert.deepEqual(await stored(page), before);
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    assert.deepEqual(await stored(page), before);
+    await studioChoice(page, 'Millimeters');
+    await choose.click();
+    await select.selectOption('qanba-gravity-ks-30');
+    assert.match(await page.locator('#hardware-hole-preview').innerText(), /28.575 mm.*retained/);
+    await page.locator('#hardware-apply').click();
+    const applied = await stored(page);
+    assert.equal(component(applied, 'b1').hole, component(before, 'b1').hole);
+    assert.equal(component(applied, 'b1').diameter, 33.6 / 25.4);
+    assert.equal(component(applied, 'b1').hardwareProfileId, 'qanba-gravity-ks-30');
+    await page.locator('#undo').click();
+    assert.deepEqual(await stored(page), before);
+    await page.locator('#redo').click();
+    assert.deepEqual(await stored(page), applied);
+    await change(page, 'part-hole', 30);
+    assert.match(
+      await page.locator('#hardware-notes').innerText(),
+      /within the documented 30–30.5 mm opening range/,
+    );
+    await change(page, 'part-hole', 30.5);
+    assert.match(
+      await page.locator('#hardware-notes').innerText(),
+      /within the documented 30–30.5 mm opening range/,
+    );
+    const final = await stored(page);
+    await page.reload();
+    await chooseControl(page, 'b1');
+    assert.deepEqual(await stored(page), final);
+    assert.match(await page.locator('#hardware-current').innerText(), /Gravity KS 30/);
+    const pending = page.waitForEvent('download');
+    await menu(page, 'File', 'Save JSON');
+    assert.deepEqual(parseDesign(await readFile(await (await pending).path(), 'utf8')), final);
+    await tab(page, 'selected');
+    await choose.click();
+    await select.selectOption('qanba-gravity-ks-24');
+    assert.equal(await page.locator('#hardware-apply').isDisabled(), true);
+    assert.match(
+      await page.locator('#hardware-feedback').innerText(),
+      /saved hole is larger than the documented flange/i,
+    );
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    assert.deepEqual(await stored(page), final);
+    await studioChoice(page, 'Millimeters');
+    await change(page, 'part-hole', 24.25);
+    await choose.click();
+    await select.selectOption('qanba-gravity-ks-24');
+    assert.equal(
+      await page.locator('#hardware-apply').isDisabled(),
+      false,
+      await page.locator('#hardware-feedback').innerText(),
+    );
+    await page.locator('#hardware-apply').click();
+    const small = component(await stored(page), 'b1');
+    assert.equal(small.hole, 24.25 / 25.4);
+    assert.equal(small.diameter, 27.2 / 25.4);
+    assert.match(
+      await page.locator('#hardware-notes').innerText(),
+      /within the documented 24–24.5 mm opening range/,
+    );
+    await page.locator('#file').setInputFiles({
+      name: 'range.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(final)),
+    });
+    await page.getByText('Design imported.', { exact: true }).waitFor({ state: 'attached' });
+    assert.deepEqual(await stored(page), final);
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await page.close();
+  }
+});
+
 void test('documented button reference preview, cancel, apply, history, import and manual override', async () => {
   const { page, errors } = await open();
   const dialog = page.locator('#hardware-dialog');
@@ -874,8 +972,8 @@ void test('documented button reference preview, cancel, apply, history, import a
     await tab(page, 'selected');
     await choose.click();
     await page.locator('#hardware-dialog').waitFor();
-    assert.equal(await select.locator('optgroup').count(), 3);
-    assert.equal(await select.locator('option').count(), 18);
+    assert.equal(await select.locator('optgroup').count(), 4);
+    assert.equal(await select.locator('option').count(), 20);
     await select.selectOption('sanwa-obsf-30rg');
     assert.match(await page.locator('#hardware-thickness-preview').innerText(), /maximum 3.7 mm/);
     await select.selectOption('il-a0204');

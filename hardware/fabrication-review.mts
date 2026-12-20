@@ -15,7 +15,12 @@ export function fabricationReview(design: Design): string {
       const profile = getButtonProfile(part.hardwareProfileId);
       if (!profile) missing++;
       else if (!matchesButtonDimensions(part, profile)) modified++;
-      else if (profile.flangeDiameterMm === null) incomplete++;
+      else if (
+        profile.flangeDiameterMm === null ||
+        part.hole === null ||
+        (profile.holeDiameterMm === null && !profile.holeRangeMm)
+      )
+        incomplete++;
     } else if (part.deckReference) {
       const option = getDeckOption(part);
       if (!option) missing++;

@@ -172,16 +172,23 @@ for (const module of [
   'connect-pockets-dialog.mjs',
   'pocket-connection.mjs',
 ]) {
-  const source = resolve(root, '.build/editor/editor', module);
-  const target = resolve(output, 'editor', module);
-  // Compact the default 3D workspace without bundling or rewriting its module graph.
-  if (module === 'studio-model.mjs' || module === 'model-camera.mjs') {
+  await copyModule(
+    'editor',
+    module,
+    module === 'studio-model.mjs' || module === 'model-camera.mjs',
+  );
+}
+async function copyModule(folder: string, module: string, compact: boolean) {
+  const source = resolve(root, '.build/editor', folder, module);
+  const target = resolve(output, folder, module);
+  // Strip formatting without compression, name mangling, bundling or changing module paths.
+  if (compact) {
     const result = await minify(await readFile(source, 'utf8'), {
       module: true,
       compress: false,
       mangle: false,
     });
-    if (!result.code) throw Error('Empty 3D module: ' + module);
+    if (!result.code) throw Error('Empty assembled module: ' + module);
     await writeFile(target, result.code);
   } else await cp(source, target);
 }
@@ -196,7 +203,7 @@ for (const module of [
   'fabrication-review.mjs',
   'planning-clearances.mjs',
 ])
-  await cp(resolve(root, '.build/editor/hardware', module), resolve(output, 'hardware', module));
+  await copyModule('hardware', module, module === 'catalog.mjs');
 await cp(resolve(root, 'handbook/dist'), resolve(output, 'docs'), { recursive: true });
 await cp(resolve(root, 'public/design.schema.json'), resolve(output, 'design.schema.json'));
 await cp(resolve(root, 'public/design-v2.schema.json'), resolve(output, 'design-v2.schema.json'));

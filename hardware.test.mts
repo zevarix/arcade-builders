@@ -1,7 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { hardwareCatalog, validateCatalog, assessPanelThickness } from './hardware/catalog.mts';
+import {
+  hardwareCatalog,
+  validateCatalog,
+  assessPanelThickness,
+  assessButtonHole,
+} from './hardware/catalog.mts';
 import type { HardwareCatalog, ButtonProfile, LeverProfile } from './hardware/catalog.mts';
 import { renderHardwareReference } from './scripts/hardware-reference.mts';
 import { required } from './tests/tooling-helpers.mts';
@@ -28,7 +33,7 @@ const lever = (id: string): LeverProfile => {
 
 void test('manufacturer catalog retains source identity and explicit unknowns', () => {
   validateCatalog(hardwareCatalog);
-  assert.equal(hardwareCatalog.profiles.length, 31);
+  assert.equal(hardwareCatalog.profiles.length, 33);
   assert.ok(
     hardwareCatalog.profiles.every(
       (p) =>
@@ -59,6 +64,8 @@ void test('manufacturer catalog retains source identity and explicit unknowns', 
       'il-a0211',
       'il-a0213',
       'il-a0204',
+      'qanba-gravity-ks-24',
+      'qanba-gravity-ks-30',
       'seimitsu-ls-32-sc-se',
       'seimitsu-ls-40-se',
       'seimitsu-ls-56-vf',
@@ -136,6 +143,69 @@ void test('catalog validation rejects contradictory geometry and invalid provena
   );
   assert.throws(() => validateCatalog(withProfile({ ...p, source: { ...p.source, page: 0 } })));
 });
+void test('KS opening intervals are independent of the button body and flange', () => {
+  for (const size of [24, 30]) {
+    const p = button('qanba-gravity-ks-' + size);
+    assert.equal(p.holeDiameterMm, null);
+    assert.equal(p.holeToleranceMm, null);
+    assert.deepEqual(p.holeRangeMm, { min: size, max: size + 0.5 });
+    assert.equal(p.bodyCalloutDiameterMm, size === 24 ? 23.7 : 28.9);
+    assert.equal(p.flangeDiameterMm, size === 24 ? 27.2 : 33.6);
+    assert.equal(p.capDiameterMm, size === 24 ? 20.7 : 25.5);
+    assert.equal(p.aboveFlangeSeatMm, 5.6);
+    assert.equal(p.flangeSeatToTerminalTipMm, size === 24 ? 26.5 : 28.3);
+    for (const value of [size, size + 0.5])
+      assert.equal(assessButtonHole(p, (value / 25.4) * 25.4), 'within');
+    for (const value of [size - 0.01, size + 0.51])
+      assert.equal(assessButtonHole(p, value), 'outside');
+    assert.equal(assessButtonHole(p, null), 'not-measured');
+    for (const value of [1, 5])
+      assert.equal(assessPanelThickness(p, (value / 25.4) * 25.4), 'within-documented-range');
+    assert.equal(assessPanelThickness(p, 0.99), 'outside-documented-range');
+    assert.equal(assessPanelThickness(p, 5.01), 'outside-documented-range');
+  }
+});
+
+void test('catalog v3 validates intervals, unknown openings and one-sided limits while preserving v2', () => {
+  const ks = button('qanba-gravity-ks-30');
+  const one = (p: ButtonProfile, version: 2 | 3 = 3): HardwareCatalog => ({
+    version,
+    units: 'mm',
+    profiles: [p],
+  });
+  assert.throws(() => validateCatalog(one(ks, 2)));
+  const old = button('sanwa-obsf-30');
+  validateCatalog(one(old, 2));
+  validateCatalog(one(old));
+  assert.equal(assessButtonHole(old, 29.9), 'within');
+  assert.equal(assessButtonHole(old, 30.1), 'within');
+  assert.equal(assessButtonHole(old, 30.101), 'outside');
+  assert.equal(assessButtonHole(old, null), 'not-measured');
+  assert.throws(() => assessButtonHole(ks, NaN));
+  const partial: ButtonProfile = {
+    ...ks,
+    holeRangeMm: null,
+    flangeDiameterMm: null,
+    panelThicknessMm: { min: 1, max: null },
+  };
+  validateCatalog(one(partial));
+  assert.equal(assessButtonHole(partial, 30), 'not-documented');
+  assert.equal(assessPanelThickness(partial, 1), 'not-below-documented-minimum');
+  assert.equal(assessPanelThickness(partial, 0.99), 'outside-documented-range');
+  assert.equal(assessPanelThickness({ ...partial, panelThicknessMm: null }, 1), 'not-documented');
+  for (const p of [
+    { ...ks, holeRangeMm: { min: 30.5, max: 30 } },
+    { ...ks, holeRangeMm: { min: 30, max: 30 } },
+    { ...ks, holeRangeMm: { min: NaN, max: 30 } },
+    { ...ks, holeDiameterMm: 30 },
+    { ...ks, holeToleranceMm: 0.1 },
+    { ...ks, flangeDiameterMm: 30.1 },
+    { ...ks, panelThicknessMm: { min: null, max: null } },
+    { ...ks, panelThicknessMm: { min: 1, max: 0 } },
+  ])
+    assert.throws(() => validateCatalog(one(p)));
+});
+
 void test('handbook table is generated from the exact typed source catalog', async () => {
   assert.equal(
     await readFile(

@@ -426,6 +426,57 @@ void test('typed model boundary rejects invalid nested data and keeps v1 default
   assert.throws(() => layoutDefaultSpacing('constructor', 1.32), /Unknown layout preset/);
 });
 
+void test('opening intervals retain saved openings and compare effective local thickness', () => {
+  const initial = defaultDesign();
+  const id = 'b1';
+  const chosen = applyButtonProfile(initial, id, 'qanba-gravity-ks-30');
+  assert.deepEqual(component(chosen, id), {
+    ...component(initial, id),
+    diameter: 33.6 / 25.4,
+    hardwareProfileId: 'qanba-gravity-ks-30',
+  });
+  assert.match(exportSvg(chosen, 'drill'), /data-part="b1"[^]*?<circle[^>]*r="0.5625"/);
+  assert.match(
+    hardwareReferenceWarnings(chosen).join(' '),
+    /outside the documented 30–30.5 mm opening range/,
+  );
+  assert.match(hardwareReferenceWarnings(chosen).join(' '), /outside the documented 1 mm to 5 mm/);
+  for (const mm of [30, 30.5]) {
+    const design = normalizeDesign({
+      ...chosen,
+      parts: chosen.parts.map((p) => (p.id === id ? { ...p, hole: mm / 25.4 } : p)),
+    });
+    const notes = referenceNotes(component(design, id), design.panel.thickness, 5 / 25.4).join(' ');
+    assert.match(notes, /within the documented 30–30.5 mm opening range/);
+    assert.match(notes, /Planned local material thickness 5 mm is within/);
+    assert.doesNotMatch(notes, /Saved dimensions differ/);
+    assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(design)) as unknown), design);
+    assert.deepEqual(
+      component(applyButtonProfile(design, id, 'qanba-gravity-ks-30'), id),
+      component(design, id),
+    );
+  }
+  const local = setRecessPocket(chosen, id, {
+    diameter: 1.4,
+    depth: chosen.panel.thickness - 5 / 25.4,
+  });
+  assert.match(
+    hardwareReferenceWarnings(local).join(' '),
+    /Planned local material thickness 5 mm is within/,
+  );
+  assert.deepEqual(recessAdvisories(local), []);
+  const tooThin = setRecessPocket(chosen, id, {
+    diameter: 1.4,
+    depth: chosen.panel.thickness - 0.5 / 25.4,
+  });
+  assert.equal(required(recessAdvisories(tooThin)[0]).marker, '!');
+  const profile = required(getButtonProfile('qanba-gravity-ks-30'));
+  assert.match(
+    thicknessNote({ ...profile, panelThicknessMm: { min: 1, max: null } }, 1 / 25.4),
+    /maximum thickness is unknown/,
+  );
+});
+
 void test('documented button geometry is explicit, exact, isolated and backward-compatible', () => {
   const initial = createGroup(defaultDesign(), 'g', 'Grouped buttons', ['b1', 'b2']);
   const original = component(initial, 'b1');

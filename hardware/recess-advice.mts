@@ -1,6 +1,6 @@
 import type { Design, Component } from '../model.mjs';
 import { mountingThickness, machiningProjection } from '../model.mjs';
-import { getButtonProfile, profileName } from './button-profiles.mjs';
+import { getButtonProfile, profileName, matchesButtonDimensions } from './button-profiles.mjs';
 import { getDeckOption } from './deck-profiles.mjs';
 
 const MM = 25.4;
@@ -43,12 +43,8 @@ export function recessAdvisories(design: Design): RecessAdvice[] {
     const thickness = local * MM;
     const range = button?.panelThicknessMm;
     if (range) {
-      if (thickness > range.max + 1e-7) {
-        const changed =
-          p.hole === null ||
-          Math.abs(p.hole * MM - button.holeDiameterMm) > 0.0013 ||
-          (button.flangeDiameterMm !== null &&
-            Math.abs(p.diameter * MM - button.flangeDiameterMm) > 0.0013);
+      if (range.max !== null && thickness > range.max + 1e-7) {
+        const changed = !matchesButtonDimensions(p, button);
         add(
           p,
           'R ' + mm(thickness - range.max),
