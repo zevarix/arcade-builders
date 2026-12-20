@@ -1173,8 +1173,13 @@ void test('documented button reference preview, cancel, apply, history, import a
     await tab(page, 'selected');
     await choose.click();
     await page.locator('#hardware-dialog').waitFor();
-    assert.equal(await select.locator('optgroup').count(), 5);
-    assert.equal(await select.locator('option').count(), 27);
+    assert.deepEqual(
+      await select
+        .locator('optgroup')
+        .evaluateAll((groups) => groups.map((g) => g.getAttribute('label'))),
+      ['Seimitsu', 'Sanwa Denshi', 'Industrias Lorenzo', 'Qanba', 'GamerFinger', 'Ultimarc'],
+    );
+    assert.equal(await select.locator('option').count(), 30);
     await select.selectOption('sanwa-obsf-30rg');
     assert.match(await page.locator('#hardware-thickness-preview').innerText(), /maximum 3.7 mm/);
     await select.selectOption('il-a0204');
