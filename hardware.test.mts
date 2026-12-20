@@ -1,5 +1,8 @@
 import test from 'node:test';
-import { raisedButtonDimensions } from './.build/editor/hardware/button-profiles.mjs';
+import {
+  buttonProfiles,
+  raisedButtonDimensions,
+} from './.build/editor/hardware/button-profiles.mjs';
 import { createPart } from './.build/editor/model.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -9,7 +12,12 @@ import {
   assessPanelThickness,
   assessButtonHole,
 } from './hardware/catalog.mts';
-import type { HardwareCatalog, ButtonProfile, LeverProfile } from './hardware/catalog.mts';
+import type {
+  HardwareCatalog,
+  HardwareProfile,
+  ButtonProfile,
+  LeverProfile,
+} from './hardware/catalog.mts';
 import { renderHardwareReference } from './scripts/hardware-reference.mts';
 import { required } from './tests/tooling-helpers.mts';
 import { controlDeckCatalog, validateControlDeckCatalog } from './hardware/deck-catalog.mts';
@@ -19,7 +27,8 @@ import type {
   SpinnerProfile,
 } from './hardware/deck-catalog.mts';
 
-const get = (id: string) => required(hardwareCatalog.profiles.find((p) => p.id === id));
+const get = (id: string): HardwareProfile =>
+  required(hardwareCatalog.profiles.find((p) => p.id === id));
 const button = (id: string): ButtonProfile => {
   const p = get(id);
   assert.equal(p.kind, 'button');
@@ -35,7 +44,11 @@ const lever = (id: string): LeverProfile => {
 
 void test('manufacturer catalog retains source identity and explicit unknowns', () => {
   validateCatalog(hardwareCatalog);
-  assert.equal(hardwareCatalog.profiles.length, 48);
+  assert.equal(hardwareCatalog.profiles.length, 57);
+  assert.deepEqual(
+    buttonProfiles,
+    hardwareCatalog.profiles.filter((p) => p.kind === 'button'),
+  );
   assert.ok(
     hardwareCatalog.profiles.every(
       (p) =>
@@ -95,6 +108,15 @@ void test('manufacturer catalog retains source identity and explicit unknowns', 
       'ultimarc-ultrastik-360-flight',
       'ultimarc-servostik',
       'ultimarc-mag-stik-plus',
+      'baolian-round-locking-iii-click',
+      'baolian-round-locking-iii-no-click',
+      'baolian-round-locking-short-travel',
+      'baolian-strengthened-round-24-click',
+      'baolian-round-convexity-28-click',
+      'baolian-bl-iron-base',
+      'baolian-hall-35-unlit-no-connector',
+      'baolian-hall-43-unlit-no-connector',
+      'baolian-hall-43-lit-connector',
     ],
   );
 });
@@ -913,4 +935,229 @@ void test('deck validation rejects inconsistent geometry and unsupported provena
       one({ ...s, attachments: [{ id: 'invalid', kind: 'knob', diameterMm: 0 }] }),
     ),
   );
+});
+
+void test('Baolian profiles bind exact order groups to printed revisions and drawing pages', () => {
+  const cases = [
+    [
+      'round-locking-iii-click',
+      '1.1',
+      '2021-10-13',
+      4,
+      ['10113900', '10113901', '10113902', '10113903', '10113904', '10113905', '10113906'],
+    ],
+    [
+      'round-locking-iii-no-click',
+      '1.1',
+      '2021-10-13',
+      4,
+      ['10113907', '10113908', '10113909', '10113910', '10113911', '10113912', '10113913'],
+    ],
+    [
+      'round-locking-short-travel',
+      '1.1',
+      '2019-01-19',
+      4,
+      ['10123030', '10123031', '10123032', '10123033', '10123034', '10123035'],
+    ],
+    [
+      'strengthened-round-24-click',
+      '1.0',
+      '2018-08-28',
+      4,
+      ['10109006', '10109007', '10109008', '10109009'],
+    ],
+    [
+      'round-convexity-28-click',
+      '1.0',
+      '2018-08-28',
+      4,
+      ['10103010', '10103011', '10103012', '10103013'],
+    ],
+    ['bl-iron-base', '1.0', '2015-08-21', 3, ['10612010', '10612044']],
+    [
+      'hall-35-unlit-no-connector',
+      '1.0',
+      '2021-06-03',
+      7,
+      ['10111305', '10111302', '10111303', '10111304', '10111309', '10111301'],
+    ],
+    ['hall-43-unlit-no-connector', '1.0', '2021-06-03', 8, ['10111300']],
+    ['hall-43-lit-connector', '1.0', '2021-06-03', 10, ['10111200']],
+  ] as const;
+  const baolian = hardwareCatalog.profiles.filter((p) => p.manufacturer === 'Baolian');
+  assert.equal(baolian.length, cases.length);
+  const seen = new Set<string>();
+  for (const [id, rev, date, page, skus] of cases) {
+    const profile = get('baolian-' + id);
+    assert.equal(profile.source.revision, rev);
+    assert.equal(profile.source.documentDate, date);
+    assert.equal(profile.source.page, page);
+    assert.equal(profile.source.printedPage, page - 1);
+    const order = required(profile.ordering);
+    assert.equal(order.page, 2);
+    assert.equal(order.printedPage, 1);
+    assert.deepEqual(
+      order.variants.map((v) => v.sku),
+      skus,
+    );
+    for (const v of order.variants) {
+      assert.ok(v.color);
+      assert.ok(!seen.has(v.sku));
+      seen.add(v.sku);
+    }
+    assert.equal(profile.physicalFit, 'not-tested');
+  }
+  assert.equal(seen.size, 38);
+  assert.ok(!seen.has('10123036'));
+  assert.ok(!baolian.some((p) => /ac1/i.test(p.id) || p.id.includes('hall-35-lit')));
+  const p = button('baolian-round-locking-iii-click');
+  const order = required(p.ordering);
+  assert.throws(
+    () =>
+      validateCatalog({
+        ...hardwareCatalog,
+        profiles: [
+          {
+            ...p,
+            ordering: {
+              ...order,
+              variants: [required(order.variants[0]), required(order.variants[0])],
+            },
+          },
+        ],
+      }),
+    /duplicate Baolian order code/,
+  );
+  assert.throws(
+    () =>
+      validateCatalog({
+        ...hardwareCatalog,
+        profiles: [{ ...p, source: { ...p.source, printedPage: 2 } }],
+      }),
+    /revision and ordering/,
+  );
+  assert.throws(
+    () =>
+      validateCatalog({
+        ...hardwareCatalog,
+        profiles: [
+          {
+            ...p,
+            source: {
+              ...p.source,
+              url: 'https://www.bao-lian.com/wp-content/uploads/2026/06/unreviewed.pdf',
+            },
+          },
+        ],
+      }),
+    /Invalid hardware evidence/,
+  );
+});
+
+void test('Baolian body, thread, rim and terminal measurements never supply undocumented openings', () => {
+  const cases = [
+    ['round-locking-iii-click', 32.8, 24.9, 3.5, 7.42, 26.4, null, null, 33.82],
+    ['round-locking-iii-no-click', 32.8, 24.9, 3.5, 7.42, 26.4, null, null, 33.82],
+    ['round-locking-short-travel', 32.8, 24.7, 3.5, 7.2, null, null, 17, null],
+    ['strengthened-round-24-click', 27.6, 19.6, 3, null, null, 'M24 x 2', 26, null],
+    ['round-convexity-28-click', 34.2, 22.7, 4.7, null, null, 'M28 x 1.5', 33.3, null],
+  ] as const;
+  for (const [id, flange, cap, rim, rise, terminal, thread, end, overall] of cases) {
+    const p = button('baolian-' + id);
+    assert.deepEqual(
+      [
+        p.flangeDiameterMm,
+        p.capDiameterMm,
+        p.flangeSeatToRimTopMm,
+        p.aboveFlangeSeatMm,
+        p.flangeSeatToTerminalTipMm,
+        p.bodyThread,
+        p.flangeSeatToBodyEndMm,
+        p.overallLengthMm,
+      ],
+      [flange, cap, rim, rise, terminal, thread, end, overall],
+    );
+    assert.equal(p.holeDiameterMm, null);
+    assert.equal(p.holeRangeMm, null);
+    assert.equal(p.panelThicknessMm, null);
+    assert.equal(p.retainerOutsideRadiusMm, null);
+    assert.equal(p.retainerThicknessMm, null);
+    assert.equal(assessButtonHole(p, 29), 'not-documented');
+    assert.equal(assessPanelThickness(p, 19.05), 'not-documented');
+    assert.throws(
+      () => validateCatalog({ ...hardwareCatalog, profiles: [{ ...p, holeDiameterMm: 24 }] }),
+      /do not specify panel openings/,
+    );
+    const actual = raisedButtonDimensions({
+      ...createPart('button', 'b', 1, 2, 'B'),
+      diameter: flange / 25.4,
+      hardwareProfileId: p.id,
+    });
+    assert.equal(actual.cap, cap / (2 * 25.4));
+    assert.equal(actual.base, rim / 25.4);
+    if (rise === null) {
+      assert.equal(actual.evidence, 'partial');
+      assert.ok(actual.rise > actual.base);
+    } else {
+      assert.equal(actual.evidence, 'documented');
+      assert.equal(actual.rise, rise / 25.4);
+    }
+  }
+});
+
+void test('Baolian lever bottom spans preserve both top and underside reference planes', () => {
+  const iron = lever('baolian-bl-iron-base');
+  assert.deepEqual(
+    [
+      iron.plateWidthMm,
+      iron.plateDepthMm,
+      iron.plateThicknessMm,
+      iron.ballDiameterMm,
+      iron.ballUndersideAbovePlateMm,
+      iron.upperShaftReferenceHeightMm,
+      iron.plateTopToBottomMm,
+      iron.plateUndersideToBottomMm,
+    ],
+    [95, 66, null, 35, 44, 78.2, 40.7, undefined],
+  );
+  for (const [id, ball, top, underside, bottom] of [
+    ['hall-35-unlit-no-connector', 34.8, 69.74, 55.9, 57.9],
+    ['hall-43-unlit-no-connector', 43, 77.71, 55.9, 57.9],
+    ['hall-43-lit-connector', 43, 77.71, 57.7, 59.7],
+  ] as const) {
+    const p = lever('baolian-' + id);
+    assert.deepEqual(
+      [
+        p.plateWidthMm,
+        p.plateDepthMm,
+        p.plateThicknessMm,
+        p.ballDiameterMm,
+        p.ballUndersideAbovePlateMm,
+        p.upperShaftReferenceHeightMm,
+        p.plateUndersideToBottomMm,
+        p.plateTopToBottomMm,
+      ],
+      [78, 95, 2, ball, 35.95, top, underside, bottom],
+    );
+    assert.ok(
+      Math.abs(
+        required(p.plateUndersideToBottomMm) +
+          required(p.plateThicknessMm) -
+          required(p.plateTopToBottomMm),
+      ) < 1e-9,
+    );
+    assert.equal(p.shaftOpeningDiameterMm, null);
+    assert.equal(p.installedDepthMm, null);
+    assert.equal(p.completeMountPattern, null);
+    assert.equal(p.connectorEnvelopeMm, null);
+    assert.throws(
+      () =>
+        validateCatalog({
+          ...hardwareCatalog,
+          profiles: [{ ...p, plateTopToBottomMm: underside }],
+        }),
+      /underside reference planes/,
+    );
+  }
 });

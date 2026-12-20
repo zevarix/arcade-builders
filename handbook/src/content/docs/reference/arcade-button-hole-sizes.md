@@ -64,6 +64,6 @@ Both threaded models carry the “plug-in” name. PDF page 5 of each sheet show
 
 ## Check your layout
 
-Start with the [manufacturer profiles](../hardware-profiles/) to see which references the studio supports. The comparisons here are separate from that catalog. Check hole size, rim spacing and underside clearance independently, then try a [test piece with the same layers](../../build/panel-and-mounting/). For older American buttons, see the [Suzo-Happ identification guide](../suzo-happ/#competition-pushbutton).
+Start with the [manufacturer profiles](../hardware-profiles/) to see which references the studio supports. The Baolian records in the catalog preserve an unspecified opening and the matched ordering codes; guide comparisons remain partial references. Check hole size, rim spacing and underside clearance independently, then try a [test piece with the same layers](../../build/panel-and-mounting/). For older American buttons, see the [Suzo-Happ identification guide](../suzo-happ/#competition-pushbutton).
 
 [Sources and unresolved specifications](../sources/#button-and-joystick-fit) · Reviewed December 16, 2026 · Physical fit untested.

@@ -52,6 +52,6 @@ The listed 37 mm body height excludes the grip and neck. IST notes that the meas
 2. Check the opening through every layer at full throw. Make sure the dust washer still covers the opening throughout the movement.
 3. Fit the harness and move the lever through its full travel with the case in its working position. Check the [lid and service clearances](../../build/panel-and-mounting/#service-clearance) too.
 
-Compare the [manufacturer profiles](../hardware-profiles/) for more models. These examples explain how to read the [source drawings](../sources/#button-and-joystick-fit). They do not add studio presets or qualify a drilling template.
+Compare the [manufacturer profiles](../hardware-profiles/) for more models. These examples explain how to read the [source drawings](../sources/#button-and-joystick-fit). The catalog includes the matched Baolian reference records for documentation, but does not add studio lever presets or qualify a drilling template.
 
 Reviewed December 16, 2026 · Physical fit untested.

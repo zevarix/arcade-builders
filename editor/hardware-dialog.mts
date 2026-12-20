@@ -25,7 +25,7 @@ import {
 import type { DeckOption } from '../hardware/deck-profiles.mjs';
 import { showDialog, $, shown, units, errorMessage } from './dom.mjs';
 
-import { holeLabel } from '../hardware/catalog.mjs';
+import { holeLabel } from '../hardware/button-catalog.mjs';
 
 const optionKey = (option: DeckOption): string => option.profile.id + '/' + option.id;
 
@@ -123,7 +123,10 @@ export function initializeHardwareDialog({
       (profile.source.revision ? ', document revision ' + profile.source.revision : '') +
       ' · ' +
       profile.mounting +
-      ' · physical fit not tested.';
+      ' · physical fit not tested.' +
+      (profile.ordering
+        ? ' · Listed SKUs: ' + profile.ordering.variants.map((v) => v.sku).join(', ') + '.'
+        : '');
     $('hardware-dimensions').hidden = false;
     const opening = current.hole === null ? 'Unknown' : shown(current.hole) + ' ' + units();
     $('hardware-hole-preview').textContent =

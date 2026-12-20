@@ -14,7 +14,7 @@ import { checkAccessibility } from '../tests/accessibility.mts';
 import { captureFailure } from '../tests/browser-diagnostics.mts';
 import { checkAssetBudget } from './asset-budget.mts';
 import { hardwareCatalog } from '../hardware/catalog.mts';
-import type { ButtonProfile } from '../hardware/catalog.mts';
+import type { ButtonProfile, HardwareProfile } from '../hardware/catalog.mts';
 import { controlDeckCatalog } from '../hardware/deck-catalog.mts';
 import { inspectDesign, normalizeDesign } from '../.build/editor/model.mjs';
 import { svgDocument } from '../.build/editor/svg-model.mjs';
@@ -168,10 +168,13 @@ void test('combined Pages build has working handbook navigation, local assets an
 
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     const page = await context.newPage();
+    const hardwareRequests = new Set<string>();
     const errors: string[] = [],
       badAssets: string[] = [],
       unexpectedRequests: string[] = [];
     page.on('request', (r) => {
+      const pathname = new URL(r.url()).pathname;
+      if (pathname.includes('/hardware/')) hardwareRequests.add(pathname.split('/').pop() ?? '');
       if (/^https?:/.test(r.url()) && !r.url().startsWith(origin + '/'))
         unexpectedRequests.push(r.url());
     });
@@ -576,6 +579,10 @@ void test('combined Pages build has working handbook navigation, local assets an
     const catalog = await discovery('hardware-catalog.json');
     assert.equal(catalog.status(), 200);
     assert.deepEqual((await catalog.json()) as unknown, hardwareCatalog);
+    assert.ok(hardwareRequests.has('button-catalog.mjs'));
+    assert.ok(hardwareRequests.has('baolian-buttons.mjs'));
+    for (const name of ['catalog.mjs', 'ultimarc-profiles.mjs', 'baolian-levers.mjs'])
+      assert.ok(!hardwareRequests.has(name), name + ' must not be loaded by the editor');
     const runtimeCatalog = await page.evaluate(
       async (url) => {
         const module: unknown = await import(url);
@@ -586,6 +593,7 @@ void test('combined Pages build has working handbook navigation, local assets an
       origin + mount + '/hardware/catalog.mjs',
     );
     assert.deepEqual(runtimeCatalog, hardwareCatalog);
+    assert.ok(hardwareRequests.has('baolian-levers.mjs'));
     assert.ok((await llms.text()).includes(publicRoot + 'control-deck-catalog.json'));
     const deck = await discovery('control-deck-catalog.json');
     assert.equal(deck.status(), 200);
@@ -1376,6 +1384,14 @@ void test('combined Pages build has working handbook navigation, local assets an
     await page.goto(origin + docs + 'reference/hardware-profiles/');
     await waitForHandbookSearchReady(page);
     assert.equal(await page.locator('main h1').innerText(), 'Manufacturer hardware profiles');
+    const referenceText = await page.locator('main').innerText();
+    const baolian: readonly HardwareProfile[] = hardwareCatalog.profiles.filter(
+      (p) => p.manufacturer === 'Baolian',
+    );
+    for (const p of baolian) {
+      for (const variant of p.ordering?.variants ?? [])
+        assert.ok(referenceText.includes(variant.sku), variant.sku);
+    }
     const dimensionRegion = page.getByRole('region', { name: 'Additional dimensional callouts' });
     const dimensionTable = dimensionRegion.getByRole('table');
     assert.equal(await dimensionTable.count(), 1);
@@ -1425,6 +1441,43 @@ void test('combined Pages build has working handbook navigation, local assets an
     for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight', { delay: 150 });
     await page.waitForFunction(() => {
       const region = document.querySelector('.hardware-dimension-table');
+      return region !== null && region.scrollLeft > 0;
+    });
+    const baolianRegion = page.getByRole('region', {
+      name: 'Baolian joystick ordering and reference planes',
+    });
+    const baolianTable = baolianRegion.getByRole('table');
+    assert.equal(await baolianTable.count(), 1);
+    assert.deepEqual(await baolianTable.getByRole('columnheader').allTextContents(), [
+      'Model',
+      'Ball Ø (mm)',
+      'Plate top to ball underside (mm)',
+      'Plate underside to illustrated bottom (mm)',
+      'Plate top to same bottom (mm)',
+    ]);
+    const baolianLeverRows = baolianTable.locator('tbody tr');
+    const baolianLevers = baolian.filter((p) => p.kind === 'lever');
+    assert.equal(await baolianLeverRows.count(), baolianLevers.length);
+    for (const [index, p] of baolianLevers.entries()) {
+      assert.deepEqual(await baolianLeverRows.nth(index).getByRole('cell').allTextContents(), [
+        p.manufacturer + ' ' + p.model,
+        missing(p.ballDiameterMm),
+        missing(p.ballUndersideAbovePlateMm),
+        missing(p.plateUndersideToBottomMm),
+        missing(p.plateTopToBottomMm),
+      ]);
+      assert.equal(
+        await baolianLeverRows.nth(index).getByRole('link').getAttribute('href'),
+        p.source.url,
+      );
+    }
+    assert.ok(await baolianRegion.evaluate((r) => r.scrollWidth > r.clientWidth));
+    await baolianRegion.focus();
+    for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight', { delay: 150 });
+    await page.waitForFunction(() => {
+      const region = document.querySelector(
+        '[aria-labelledby="baolian-joystick-ordering-and-reference-planes"]',
+      );
       return region !== null && region.scrollLeft > 0;
     });
     await checkAccessibility(page, 'manufacturer hardware profiles mobile');

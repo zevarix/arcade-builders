@@ -1,4 +1,4 @@
-import { studioChoice, menu, tab, chooseControl, view } from './tests/workspace.mts';
+import { cameraChoice, studioChoice, menu, tab, chooseControl, view } from './tests/workspace.mts';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { browserEngine, touchContext } from './tests/browser-engine.mts';
@@ -1158,6 +1158,104 @@ void test('Ultimarc button selection retains unsized and interval openings', asy
   }
 });
 
+void test('Baolian order groups retain unknown openings, evidence and history', async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(url);
+  await view(page, '2d');
+  await page.locator('.component').first().waitFor();
+  const dialog = page.locator('#hardware-dialog');
+  const select = page.locator('#hardware-profile');
+  const choose = async () => {
+    await tab(page, 'selected');
+    await page.locator('#hardware-choose').click();
+    await dialog.waitFor();
+  };
+  try {
+    await studioChoice(page, 'Millimeters');
+    await chooseControl(page, 'b1');
+    await change(page, 'part-hole', 29);
+    const original = await stored(page);
+    await choose();
+    assert.equal(await select.locator('optgroup[label="Baolian"] option').count(), 5);
+    await select.selectOption('baolian-round-locking-iii-click');
+    assert.match(
+      await page.locator('#hardware-evidence-note').innerText(),
+      /document revision 1.1.*10113900.*10113906/,
+    );
+    assert.match(
+      await page.locator('#hardware-hole-preview').innerText(),
+      /29 mm.*retained.*Opening unknown/,
+    );
+    assert.match(
+      await page.locator('#hardware-thickness-preview').innerText(),
+      /allowable mounting thickness is not documented/,
+    );
+    assert.deepEqual(await stored(page), original);
+    await select.selectOption('baolian-strengthened-round-24-click');
+    assert.equal(await page.locator('#hardware-apply').isDisabled(), true);
+    await select.selectOption('baolian-round-locking-iii-no-click');
+    assert.match(await page.locator('#hardware-evidence-note').innerText(), /10113907.*10113913/);
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    assert.deepEqual(await stored(page), original);
+    await choose();
+    await select.selectOption('baolian-round-locking-short-travel');
+    assert.match(
+      await page.locator('#hardware-evidence-note').innerText(),
+      /Listed SKUs: 10123030,.*10123035\./,
+    );
+    await page.setViewportSize({ width: 390, height: 844 });
+    await assertDialogFits(dialog);
+    await checkAccessibility(page, 'Baolian button reference mobile');
+    await page.locator('#hardware-apply').click();
+    const applied = await stored(page);
+    assert.deepEqual(component(applied, 'b1'), {
+      ...component(original, 'b1'),
+      diameter: 32.8 / 25.4,
+      hardwareProfileId: 'baolian-round-locking-short-travel',
+    });
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.locator('#undo').click();
+    assert.deepEqual(await stored(page), original);
+    await page.locator('#redo').click();
+    assert.deepEqual(await stored(page), applied);
+    await page.reload();
+    await view(page, '2d');
+    await chooseControl(page, 'b1');
+    assert.match(
+      await page.locator('#hardware-current').innerText(),
+      /Round-Locking 30 \(short travel\)/,
+    );
+    assert.deepEqual(await stored(page), applied);
+    await view(page, '3d');
+    await cameraChoice(page, 'Front');
+    const geometry = await page.locator('#model-stage').evaluate((svg) => {
+      const rim = svg.querySelector<SVGGraphicsElement>('[data-rim="b1"]')?.getBBox();
+      const cap = svg.querySelector<SVGGraphicsElement>('[data-cap="b1"]')?.getBBox();
+      if (!rim || !cap) throw Error('Missing raised geometry');
+      const scale = rim.width / 32.8;
+      return {
+        evidence: svg.querySelector('[data-raised="b1"]')?.getAttribute('data-raised-evidence'),
+        rim: rim.height / scale,
+        cap: cap.width / scale,
+        rise: (rim.height + cap.height) / scale,
+      };
+    });
+    assert.equal(geometry.evidence, 'documented');
+    assert.ok(Math.abs(geometry.rim - 3.5) < 0.05);
+    assert.ok(Math.abs(geometry.cap - 24.7) < 0.05);
+    assert.ok(Math.abs(geometry.rise - 7.2) < 0.05);
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await context.close();
+  }
+});
+
 void test('documented button reference preview, cancel, apply, history, import and manual override', async () => {
   const { page, errors } = await open();
   const dialog = page.locator('#hardware-dialog');
@@ -1177,9 +1275,17 @@ void test('documented button reference preview, cancel, apply, history, import a
       await select
         .locator('optgroup')
         .evaluateAll((groups) => groups.map((g) => g.getAttribute('label'))),
-      ['Seimitsu', 'Sanwa Denshi', 'Industrias Lorenzo', 'Qanba', 'GamerFinger', 'Ultimarc'],
+      [
+        'Seimitsu',
+        'Sanwa Denshi',
+        'Industrias Lorenzo',
+        'Qanba',
+        'GamerFinger',
+        'Ultimarc',
+        'Baolian',
+      ],
     );
-    assert.equal(await select.locator('option').count(), 30);
+    assert.equal(await select.locator('option').count(), 35);
     await select.selectOption('sanwa-obsf-30rg');
     assert.match(await page.locator('#hardware-thickness-preview').innerText(), /maximum 3.7 mm/);
     await select.selectOption('il-a0204');
