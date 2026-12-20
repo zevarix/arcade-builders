@@ -1,10 +1,11 @@
-import {
-  sanwaButtonProfiles,
-  lorenzoButtonProfiles,
-  qanbaButtonProfiles,
-  gamerFingerButtonProfiles,
-} from './manufacturer-buttons.mts';
-import { ultimarcButtons, ultimarcLevers } from './ultimarc-profiles.mts';
+import { drawing, identity } from './seimitsu-evidence.mts';
+import { seimitsuButtons, additionalButtons, positive } from './button-catalog.mts';
+import { ultimarcButtons } from './ultimarc-buttons.mts';
+import { ultimarcLevers } from './ultimarc-profiles.mts';
+import { baolianButtons } from './baolian-buttons.mts';
+import { baolianLevers } from './baolian-levers.mts';
+export { assessPanelThickness, assessButtonHole, holeLabel } from './button-catalog.mts';
+export type { ThicknessAssessment } from './button-catalog.mts';
 
 // Manufacturer evidence, not a machining qualification.
 // Preserve the manufacturer's millimeters and named measurement reference planes.
@@ -14,6 +15,15 @@ export interface ManufacturerEvidence {
   readonly page: number | null;
   readonly reviewedOn: string;
   readonly revision: string | null;
+  readonly documentDate?: string;
+  // Printed page can differ from the PDF page index when a cover is present.
+  readonly printedPage?: number;
+}
+
+export interface ManufacturerOrdering {
+  readonly page: number;
+  readonly printedPage: number;
+  readonly variants: readonly { readonly sku: string; readonly color: string }[];
 }
 
 interface ProfileIdentity {
@@ -21,6 +31,7 @@ interface ProfileIdentity {
   readonly manufacturer: string;
   readonly model: string;
   readonly source: ManufacturerEvidence;
+  readonly ordering?: ManufacturerOrdering;
   readonly evidence: 'manufacturer-drawing' | 'manufacturer-specification';
   readonly physicalFit: 'not-tested';
   readonly unresolved: readonly string[];
@@ -79,6 +90,10 @@ export interface LeverProfile extends ProfileIdentity {
     'thread-tip' | 'shaft-shoulder' | 'ball-underside' | 'handle-top' | null;
   readonly upperShaftReferenceHeightMm: number | null;
   readonly plateTopToBottomMm: number | null;
+  // Independently dimensioned ball and underside references, not installed clearance.
+  readonly ballDiameterMm?: number;
+  readonly ballUndersideAbovePlateMm?: number;
+  readonly plateUndersideToBottomMm?: number;
   readonly shaftThread: 'M6 x 1.0' | null;
   // Partial drawing callouts only: absolute offsets of the indicated round
   // mounting hole from the shaft centerlines, not signed coordinates or slots.
@@ -135,32 +150,6 @@ export interface HardwareCatalog {
   readonly profiles: readonly HardwareProfile[];
 }
 
-const drawing = (model: string, title = model): ManufacturerEvidence => ({
-  url:
-    'https://seimitsu.co.jp/wp-content/uploads/2023/11/' +
-    encodeURIComponent('寸法図用_' + model) +
-    '.pdf',
-  title,
-  page: 1,
-  reviewedOn: '2026-12-12',
-  // The inspected drawings do not print a revision identifier. The URL's
-  // upload directory is not a manufacturing revision or issue date.
-  revision: null,
-});
-
-const identity = (id: string, model: string, source: ManufacturerEvidence) => ({
-  id,
-  manufacturer: 'Seimitsu',
-  model,
-  source,
-  evidence: 'manufacturer-drawing' as const,
-  physicalFit: 'not-tested' as const,
-});
-const buttonUnresolved = [
-  'Complete retaining-clip or nut and switch envelope, installation/removal clearance.',
-  'Mating connectors, wiring bend radius and actual panel fit.',
-  'Production revision, tolerances and physical qualification.',
-] as const;
 const leverUnresolved = [
   'Complete slot geometry and mounting pattern for the actual plate revision.',
   'Shaft opening, finished panel stack, shaft protrusion and orientation.',
@@ -412,146 +401,11 @@ const sanwaLevers: readonly LeverProfile[] = [
   sanwaLever('JLX2-TP-8YT-SK', '000000000105', true, true),
 ];
 
-const originalButtonUnknowns = {
-  holeToleranceMm: null,
-  overallLengthMm: null,
-  bodyThread: null,
-  flangeSeatToBodyEndMm: null,
-  switchDescription: null,
-} as const;
-
-// The product page's BUTTON SIZE elevation identifies both KS snap-in sizes
-// and the permitted round openings. Diameter callouts measure different features.
-function qanbaKS(size: 24 | 30): ButtonProfile {
-  return {
-    id: 'qanba-gravity-ks-' + size,
-    manufacturer: 'Qanba',
-    model: 'Gravity KS ' + size + ' snap-in',
-    source: {
-      url: 'https://www.qanba.com/products/qanba-gravity-30ks-button-clear-blue',
-      title: 'Gravity KS 30/24 mm · BUTTON SIZE figure',
-      page: null,
-      reviewedOn: '2026-12-19',
-      revision: null,
-    },
-    evidence: 'manufacturer-specification',
-    physicalFit: 'not-tested',
-    unresolved: [
-      'Complete clip envelope, connector and wire clearance, production revision and actual fit are unknown.',
-    ],
-    kind: 'button',
-    mounting: 'snap-in',
-    holeDiameterMm: null,
-    holeToleranceMm: null,
-    holeRangeMm: { min: size, max: size + 0.5 },
-    flangeDiameterMm: size === 30 ? 33.6 : 27.2,
-    capDiameterMm: size === 30 ? 25.5 : 20.7,
-    bodyCalloutDiameterMm: size === 30 ? 28.9 : 23.7,
-    flangeSeatToRimTopMm: 2.8,
-    aboveFlangeSeatMm: 5.6,
-    flangeSeatToTerminalTipMm: size === 30 ? 28.3 : 26.5,
-    retainerOutsideRadiusMm: null,
-    retainerThicknessMm: null,
-    panelThicknessMm: { min: 1, max: 5 },
-    overallLengthMm: null,
-    bodyThread: null,
-    flangeSeatToBodyEndMm: null,
-    switchDescription: 'Omron mechanical switch',
-    fullUnderPanelEnvelopeMm: null,
-    connectorEnvelopeMm: null,
-  };
-}
-
 export const hardwareCatalog = {
   version: 3,
   units: 'mm',
   profiles: [
-    {
-      ...identity('seimitsu-ps-14-d', 'PS-14-D', drawing('PS-14-D')),
-      ...originalButtonUnknowns,
-      kind: 'button',
-      mounting: 'snap-in',
-      holeDiameterMm: 24,
-      flangeDiameterMm: 26.7,
-      capDiameterMm: 20,
-      bodyCalloutDiameterMm: 23.6,
-      aboveFlangeSeatMm: 4.5,
-      flangeSeatToTerminalTipMm: 32.5,
-      retainerOutsideRadiusMm: null,
-      retainerThicknessMm: null,
-      panelThicknessMm: { min: 1.2, max: 3 },
-      fullUnderPanelEnvelopeMm: null,
-      connectorEnvelopeMm: null,
-      unresolved: buttonUnresolved,
-    },
-    {
-      ...identity('seimitsu-ps-14-g', 'PS-14-G', drawing('PS-14-G')),
-      ...originalButtonUnknowns,
-      kind: 'button',
-      mounting: 'snap-in',
-      holeDiameterMm: 30,
-      flangeDiameterMm: 34.5,
-      capDiameterMm: 26.2,
-      bodyCalloutDiameterMm: 29.8,
-      aboveFlangeSeatMm: 5.2,
-      flangeSeatToTerminalTipMm: 33.2,
-      retainerOutsideRadiusMm: null,
-      retainerThicknessMm: null,
-      panelThicknessMm: { min: 1.2, max: 3 },
-      fullUnderPanelEnvelopeMm: null,
-      connectorEnvelopeMm: null,
-      unresolved: buttonUnresolved,
-    },
-    {
-      ...identity(
-        'seimitsu-ps-14-dn',
-        'PS-14-DN',
-        drawing('PS-14-DN', 'PS-14-DN / PS-14-DN-C / PS-14-DN-K'),
-      ),
-      ...originalButtonUnknowns,
-      kind: 'button',
-      mounting: 'threaded',
-      holeDiameterMm: 24,
-      flangeDiameterMm: 26.7,
-      capDiameterMm: 19.8,
-      bodyCalloutDiameterMm: 22.4,
-      aboveFlangeSeatMm: 6.4,
-      flangeSeatToTerminalTipMm: 31.2,
-      retainerOutsideRadiusMm: 14.2,
-      retainerThicknessMm: 6,
-      panelThicknessMm: null,
-      fullUnderPanelEnvelopeMm: null,
-      connectorEnvelopeMm: null,
-      unresolved: [
-        ...buttonUnresolved,
-        'Allowed panel thickness and minimum thread engagement are not stated on this drawing.',
-      ],
-    },
-    {
-      ...identity(
-        'seimitsu-ps-14-gn',
-        'PS-14-GN',
-        drawing('PS-14-GN', 'PS-14-GN / PS-14-GN-C / PS-14-KN'),
-      ),
-      ...originalButtonUnknowns,
-      kind: 'button',
-      mounting: 'threaded',
-      holeDiameterMm: 30,
-      flangeDiameterMm: 33,
-      capDiameterMm: 24.4,
-      bodyCalloutDiameterMm: 28.2,
-      aboveFlangeSeatMm: 6.9,
-      flangeSeatToTerminalTipMm: 34.3,
-      retainerOutsideRadiusMm: 17.5,
-      retainerThicknessMm: 6,
-      panelThicknessMm: null,
-      fullUnderPanelEnvelopeMm: null,
-      connectorEnvelopeMm: null,
-      unresolved: [
-        ...buttonUnresolved,
-        'Allowed panel thickness and minimum thread engagement are not stated on this drawing.',
-      ],
-    },
+    ...seimitsuButtons,
     {
       ...identity('seimitsu-ls-32-se', 'LS-32', drawing('LS-32', 'LS-32 (SE base)')),
       kind: 'lever',
@@ -590,12 +444,7 @@ export const hardwareCatalog = {
       connectorEnvelopeMm: null,
       unresolved: leverUnresolved,
     },
-    ...sanwaButtonProfiles,
-    ...lorenzoButtonProfiles,
-    qanbaKS(24),
-    qanbaKS(30),
-    ...qanbaButtonProfiles,
-    ...gamerFingerButtonProfiles,
+    ...additionalButtons,
     additionalLever(
       'LS-32-SC',
       'SE',
@@ -674,12 +523,10 @@ export const hardwareCatalog = {
     ...sanwaLevers,
     ...ultimarcButtons,
     ...ultimarcLevers,
+    ...baolianButtons,
+    ...baolianLevers,
   ],
 } as const satisfies HardwareCatalog;
-
-function positive(value: number, name: string): void {
-  if (!Number.isFinite(value) || value <= 0) throw Error('Invalid ' + name);
-}
 
 // Trusted, typed source catalog only. Do not use this as a parser for imported
 // designs or external catalogs. The build checks it before publishing anything.
@@ -687,6 +534,7 @@ export function validateCatalog(catalog: HardwareCatalog): void {
   if (![2, 3].includes(catalog.version) || catalog.units !== 'mm' || !catalog.profiles.length)
     throw Error('Invalid hardware catalog');
   const ids = new Set<string>();
+  const orderCodes = new Set<string>();
   for (const p of catalog.profiles) {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(p.id) || ids.has(p.id))
       throw Error('Invalid or duplicate hardware ID');
@@ -744,10 +592,26 @@ export function validateCatalog(catalog: HardwareCatalog): void {
             '/images/1/tstik-diag.gif',
           ]
       ).includes(source.pathname);
+    const baolian =
+      p.manufacturer === 'Baolian' &&
+      source.origin === 'https://www.bao-lian.com' &&
+      !source.search &&
+      (p.kind === 'button'
+        ? [
+            '2026/06/30加强型卡式按钮Ⅲ-规格书.pdf',
+            '2016/05/30加强型卡式按钮-短行程-规格书.pdf',
+            '2016/05/24型加强圆按即插按钮-规格书.pdf',
+            '2016/05/新凸型豪华即插按钮-规格书.pdf',
+          ]
+        : ['2016/05/BL铁座摇杆红圆头铁锥体_规格书.pdf', '2026/05/霍尔感应万向游戏摇杆-规格书.pdf']
+      ).some(
+        (path) =>
+          new URL('/wp-content/uploads/' + path, source.origin).pathname === source.pathname,
+      );
     const raster = ultimarc && /\.(gif|jpg)$/.test(source.pathname);
     const listing = sanwa || qanba || gamerFinger || (ultimarc && source.pathname.endsWith('/'));
     if (
-      !(seimitsu || sanwa || lorenzo || qanba || gamerFinger || ultimarc) ||
+      !(seimitsu || sanwa || lorenzo || qanba || gamerFinger || ultimarc || baolian) ||
       source.username ||
       source.password ||
       source.hash ||
@@ -763,6 +627,34 @@ export function validateCatalog(catalog: HardwareCatalog): void {
       (lorenzo && !p.source.revision)
     )
       throw Error('Invalid hardware evidence: ' + p.id);
+    if (baolian) {
+      const order = p.ordering;
+      if (
+        catalog.version !== 3 ||
+        !p.source.revision ||
+        !p.source.documentDate ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(p.source.documentDate) ||
+        p.source.page === null ||
+        p.source.printedPage !== p.source.page - 1 ||
+        order?.page !== 2 ||
+        order.printedPage !== 1 ||
+        !order.variants.length
+      )
+        throw Error('Missing Baolian revision and ordering evidence');
+      for (const variant of order.variants) {
+        if (!/^\d{8}$/.test(variant.sku) || !variant.color || orderCodes.has(variant.sku))
+          throw Error('Invalid or duplicate Baolian order code');
+        orderCodes.add(variant.sku);
+      }
+      if (
+        p.kind === 'button' &&
+        (p.source.page !== 4 ||
+          p.holeDiameterMm !== null ||
+          p.holeRangeMm ||
+          p.panelThicknessMm !== null)
+      )
+        throw Error('Baolian body drawings do not specify panel openings or limits');
+    }
     if (
       p.physicalFit !== 'not-tested' ||
       !p.unresolved.length ||
@@ -805,7 +697,7 @@ export function validateCatalog(catalog: HardwareCatalog): void {
         throw Error('Inconsistent button geometry');
       if (p.flangeSeatToRimTopMm != null) {
         positive(p.flangeSeatToRimTopMm, 'rim height');
-        if (p.aboveFlangeSeatMm === null || p.flangeSeatToRimTopMm >= p.aboveFlangeSeatMm)
+        if (p.aboveFlangeSeatMm !== null && p.flangeSeatToRimTopMm >= p.aboveFlangeSeatMm)
           throw Error('Rim must be below the documented cap top');
       }
       if (
@@ -876,7 +768,9 @@ export function validateCatalog(catalog: HardwareCatalog): void {
       if (
         p.plateWidthMm === null ||
         p.plateDepthMm === null ||
-        (!ultimarc && p.plateThicknessMm === null) ||
+        (!ultimarc &&
+          !(baolian && p.id === 'baolian-bl-iron-base') &&
+          p.plateThicknessMm === null) ||
         p.mountingSpecification !== undefined
       )
         throw Error('Missing plate drawing dimensions');
@@ -901,6 +795,31 @@ export function validateCatalog(catalog: HardwareCatalog): void {
         throw Error('Missing Seimitsu drawing dimensions');
       if ((p.upperShaftReference === null) !== (p.upperShaftReferenceHeightMm === null))
         throw Error('Missing height reference or measurement');
+      if (baolian) {
+        if (
+          p.ballDiameterMm === undefined ||
+          p.ballUndersideAbovePlateMm === undefined ||
+          p.upperShaftReference !== 'handle-top' ||
+          p.upperShaftReferenceHeightMm === null ||
+          p.ballUndersideAbovePlateMm >= p.upperShaftReferenceHeightMm ||
+          p.plateTopToBottomMm === null ||
+          p.plate !== null ||
+          p.shaftThread !== null ||
+          p.shaftOpeningDiameterMm !== null
+        )
+          throw Error('Incomplete Baolian lever reference planes');
+        positive(p.ballDiameterMm, 'ball diameter');
+        positive(p.ballUndersideAbovePlateMm, 'ball underside height');
+        if (p.plateUndersideToBottomMm !== undefined) {
+          positive(p.plateUndersideToBottomMm, 'plate underside to bottom');
+          if (
+            p.plateThicknessMm === null ||
+            Math.abs(p.plateUndersideToBottomMm + p.plateThicknessMm - p.plateTopToBottomMm) > 1e-9
+          )
+            throw Error('Inconsistent Baolian underside reference planes');
+        } else if (p.id !== 'baolian-bl-iron-base')
+          throw Error('Missing printed Baolian plate underside measurement');
+      }
       const spacings = p.mountingSpacingsMm;
       if (spacings) {
         positive(spacings.x, 'plan spacing X');
@@ -1021,50 +940,4 @@ export function validateCatalog(catalog: HardwareCatalog): void {
         throw Error('Incomplete lever evidence must not become a drilling template');
     }
   }
-}
-
-export type ThicknessAssessment =
-  | 'within-documented-range'
-  | 'outside-documented-range'
-  | 'not-above-documented-maximum'
-  | 'not-below-documented-minimum'
-  | 'not-documented';
-
-// This evaluates only one documented dimension, never actual fit.
-export function assessPanelThickness(
-  profile: ButtonProfile,
-  thicknessMm: number,
-): ThicknessAssessment {
-  positive(thicknessMm, 'panel thickness');
-  const range = profile.panelThicknessMm;
-  if (range === null) return 'not-documented';
-  // Tolerate conversion noise only (inches are canonical in the saved design).
-  if (
-    (range.max !== null && thicknessMm - range.max > 1e-9) ||
-    (range.min !== null && range.min - thicknessMm > 1e-9)
-  )
-    return 'outside-documented-range';
-  if (range.min === null) return 'not-above-documented-maximum';
-  if (range.max === null) return 'not-below-documented-minimum';
-  return 'within-documented-range';
-}
-
-// Assess the stored opening against only documented dimensions. A nominal
-// without a tolerance permits four-decimal inch display rounding, not a cut tolerance.
-export function assessButtonHole(profile: ButtonProfile, holeMm: number | null) {
-  if (holeMm === null) return 'not-measured';
-  positive(holeMm, 'saved hole');
-  const { holeDiameterMm: nominal, holeToleranceMm: tolerance, holeRangeMm: range } = profile;
-  if (range) return holeMm >= range.min - 1e-9 && holeMm <= range.max + 1e-9 ? 'within' : 'outside';
-  if (nominal === null) return 'not-documented';
-  return Math.abs(holeMm - nominal) <= (tolerance ?? 0.000050001 * 25.4) + 1e-9
-    ? 'within'
-    : 'outside';
-}
-
-export function holeLabel(profile: ButtonProfile): string {
-  const { holeDiameterMm: nominal, holeToleranceMm: tolerance, holeRangeMm: range } = profile;
-  if (range) return range.min + '–' + range.max + ' mm opening range';
-  if (nominal === null) return 'Opening unknown';
-  return nominal + (tolerance === null ? '' : ' ± ' + tolerance) + ' mm nominal hole';
 }

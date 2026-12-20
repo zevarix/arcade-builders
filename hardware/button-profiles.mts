@@ -1,4 +1,9 @@
-import { hardwareCatalog, assessPanelThickness, assessButtonHole, holeLabel } from './catalog.mjs';
+import {
+  buttonCatalog,
+  assessPanelThickness,
+  assessButtonHole,
+  holeLabel,
+} from './button-catalog.mjs';
 import type { ButtonProfile } from './catalog.mjs';
 import {
   createPart,
@@ -15,9 +20,7 @@ import type { Component, Design } from '../model.mjs';
 const MM_PER_INCH = 25.4;
 const DISPLAY_ROUNDING_IN = 0.000050001;
 
-export const buttonProfiles: readonly ButtonProfile[] = hardwareCatalog.profiles.filter(
-  (profile): profile is ButtonProfile => profile.kind === 'button',
-);
+export const buttonProfiles: readonly ButtonProfile[] = buttonCatalog;
 
 export function getButtonProfile(id: string | undefined): ButtonProfile | undefined {
   return buttonProfiles.find((profile) => profile.id === id);
@@ -148,12 +151,14 @@ export function raisedButtonDimensions(part: Component) {
   const evidence =
     flange && measuredCap !== null && rise !== null && base !== null
       ? 'documented'
-      : flange || measuredCap !== null || rise !== null
+      : flange || measuredCap !== null || rise !== null || base !== null
         ? 'partial'
         : 'illustrative';
   return {
     cap: measuredCap ?? fallback.cap,
-    rise: rise ?? fallback.rise,
+    // A rim-only drawing does not establish the cap top. Keep the illustrative
+    // cap height above the documented rim rather than intersecting the two.
+    rise: rise ?? (base === null ? fallback.rise : base + fallback.rise - fallback.base),
     // When the total height is known but the rim height is not, use the
     // existing illustrative proportions within that height, not another model.
     base: base ?? (rise === null ? fallback.base : rise * (0.16 / 0.35)),

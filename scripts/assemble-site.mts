@@ -196,8 +196,14 @@ await mkdir(resolve(output, 'hardware'));
 for (const module of [
   'button-profiles.mjs',
   'catalog.mjs',
+  'button-catalog.mjs',
+  'seimitsu-evidence.mjs',
   'manufacturer-buttons.mjs',
+  'ultimarc-buttons.mjs',
   'ultimarc-profiles.mjs',
+  'baolian-evidence.mjs',
+  'baolian-buttons.mjs',
+  'baolian-levers.mjs',
   'deck-catalog.mjs',
   'deck-profiles.mjs',
   'recess-advice.mjs',
@@ -207,7 +213,17 @@ for (const module of [
   await copyModule(
     'hardware',
     module,
-    ['catalog.mjs', 'manufacturer-buttons.mjs', 'ultimarc-profiles.mjs'].includes(module),
+    [
+      'catalog.mjs',
+      'button-catalog.mjs',
+      'seimitsu-evidence.mjs',
+      'manufacturer-buttons.mjs',
+      'ultimarc-buttons.mjs',
+      'ultimarc-profiles.mjs',
+      'baolian-evidence.mjs',
+      'baolian-buttons.mjs',
+      'baolian-levers.mjs',
+    ].includes(module),
   );
 await cp(resolve(root, 'handbook/dist'), resolve(output, 'docs'), { recursive: true });
 await cp(resolve(root, 'public/design.schema.json'), resolve(output, 'design.schema.json'));

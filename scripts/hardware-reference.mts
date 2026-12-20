@@ -22,7 +22,32 @@ const label = (p: ButtonProfile | LeverProfile): string =>
   '](' +
   p.source.url +
   ')';
-const missing = (value: number | null): string => (value === null ? 'Unknown' : String(value));
+const missing = (value: number | null | undefined): string =>
+  value == null ? 'Unknown' : String(value);
+
+function orderingNote(p: ButtonProfile | LeverProfile): string[] {
+  if (!p.ordering) return [];
+  const source = p.source;
+  return [
+    '- **' +
+      label(p) +
+      ':** ' +
+      p.ordering.variants.map((v) => v.sku + ' (' + v.color + ')').join(', ') +
+      '. Rev. ' +
+      source.revision +
+      ' (' +
+      source.documentDate +
+      '); ordering PDF p. ' +
+      p.ordering.page +
+      ' (printed ' +
+      p.ordering.printedPage +
+      '), drawing PDF p. ' +
+      source.page +
+      ' (printed ' +
+      source.printedPage +
+      ').',
+  ];
+}
 
 function renderDeckReference(): string[] {
   validateControlDeckCatalog(controlDeckCatalog);
@@ -180,7 +205,7 @@ export function renderHardwareReference(): string {
     '  order: 7',
     '---',
     '',
-    'These reference records describe exact named models and plate variants from manufacturer drawings or official specifications, not qualified drilling templates. Every model links to its evidence. The Seimitsu drawings (page 1) and Sanwa product listings were reviewed on December 12–13, 2026; neither establishes a production revision. The Industrias Lorenzo English drawings identify document revisions 2.0.0 or 3.0.0, not individual part revisions. The Qanba KS, LX Clear, Clear and KT figures and the four GamerFinger Black G3 listings were reviewed December 19, 2026. None identifies a production revision; listed opening intervals and elevation callouts are distinct from the body diameter. The Ultimarc drawings and corresponding product listings were reviewed December 19, 2026; unpaginated drawings do not establish a page number or production revision.',
+    'These reference records describe exact named models and plate variants from manufacturer drawings or official specifications, not qualified drilling templates. Every model links to its evidence. The Seimitsu drawings (page 1) and Sanwa product listings were reviewed on December 12–13, 2026; neither establishes a production revision. The Industrias Lorenzo English drawings identify document revisions 2.0.0 or 3.0.0, not individual part revisions. The Qanba KS, LX Clear, Clear and KT figures and the four GamerFinger Black G3 listings were reviewed December 19, 2026. None identifies a production revision; listed opening intervals and elevation callouts are distinct from the body diameter. The Ultimarc drawings and corresponding product listings were reviewed December 19, 2026; unpaginated drawings do not establish a page number or production revision. Baolian document revisions and ordering pages were checked against the matching dimensioned variants on December 19–20, 2026; cover pages count in the PDF page index.',
     '',
     ':::caution[Do not cut from this table alone]',
     'All profiles are physically untested. The editor uses circular planning geometry. For action and auxiliary buttons, explicitly applying a reference sets the documented nominal hole if available and any known flange diameter. If the manufacturer states only an interval or leaves the opening unspecified, the existing opening is retained; saved geometry never changes automatically. Lever references remain documentation only. Trackball and spinner references support explicit configuration selection; mounting features remain unqualified. The editor does not verify underside collisions. Measure the actual hardware and mounting stack before machining.',
@@ -219,6 +244,14 @@ export function renderHardwareReference(): string {
     'Ultimarc Classic identifies a body thread, not a nominal opening; the current [Classic listing](https://www.ultimarc.com/arcade/buttons/classic-pushbuttons/) warns of changing thread lengths. The [chrome Ultralux](https://www.ultimarc.com/arcade/buttons/ultralux-chrome-illuminated-pushbuttons/) and [translucent Ultralux](https://www.ultimarc.com/arcade/buttons/ultralux-translucent-illuminated-pushbuttons/) each specify an opening interval of 28–30 mm and 3.8 mm rim height. The 28 mm drawing callout is the body, not a drill size. The standard LED configuration is not an RGB harness envelope. GoldLeaf specifies a maximum panel thickness of 19 mm and 10 mm depth for its moving part alone; flange, opening and complete depth are unknown.',
     '',
     'The Seimitsu threaded drawings call out the outer nut radius. A GN nut therefore occupies a nominal 35 mm diameter (2 × 17.5); it extends beyond the 33 mm visible flange. The DN nut occupies a nominal 28.4 mm diameter. That is not the total underside clearance: the switch, terminals, connectors, tool access and wiring remain to measure. Unknown is not zero.',
+    '',
+    '### Baolian button ordering references',
+    '',
+    'Each entry groups only order codes covered by the same revision, drawing and click configuration. Body diameters, clip spans, advertised nominal size and threaded body designations do **not** specify the opening. The picker preserves the existing hole and applies the documented flange; panel thickness and complete wired clearance remain unknown. Rim-only dimensions are retained, but the cap height is illustrative where the cap top is not dimensioned.',
+    '',
+    ...buttons.flatMap(orderingNote),
+    '',
+    'Round-Locking III shows a 38.3 mm free clip span and two body callouts (29.66 and 29.4 mm), not a cutout. Its 7.42 mm seat-to-cap height combines the 3.5 mm rim and 3.92 mm cap extension. The short-travel drawing combines 3.5 and 3.7 mm for 7.2 mm; the 24.2 mm length ends at the illustrated body, not at terminal tips. 10123036 is not in the ordering table. The 24 / 28 threaded drawings show M24 × 2 and M28 × 1.5; the 23 and 27.8 mm callouts end at different lower faces than the 26 and 33.3 mm body ends. Do not treat them as bare-terminal depths or connector clearance. The AC1 revision 1.0 (2019-06-24) sheet lacks an exact ordering code; it remains a family-level research lead.',
     '',
     '### Worked example: a 3/4-inch wood panel',
     '',
@@ -321,6 +354,31 @@ export function renderHardwareReference(): string {
     }),
     'The [UltraStik 360 product listing](https://www.ultimarc.com/arcade-controls/joysticks/ultrastik-360-oval-top-en-2/) describes longer shaft and restrictor options separately; flight versions are not compatible with the standard restrictors. A [front-mounted ball-top restrictor kit](https://www.ultimarc.com/arcade-controls/joystick-accessories/ultrastik-front-mounted-restrictor-kit-for-ball-top/) requires a 32 mm panel opening for that kit, not for the base lever. The Mag-Stik Plus drawing gives 54 mm from below the plate, not from the plate top; its alternate ball top is not the illustrated grip. Verify the actual accessory, finished panel stack and clearance.',
     '',
+    '### Baolian joystick ordering and reference planes',
+    '',
+    'Match the exact code to the drawing before selecting a plate or ball configuration. Joystick levers remain documentation-only. The table reports the actual drawing diameter, which can differ from the nominal ball advertised in the ordering table.',
+    '',
+    ...levers.flatMap(orderingNote),
+    '',
+    '| Model | Ball Ø (mm) | Plate top to ball underside (mm) | Plate underside to illustrated bottom (mm) | Plate top to same bottom (mm) |',
+    '| --- | ---: | ---: | ---: | ---: |',
+    ...levers
+      .filter((p) => p.ordering)
+      .map(
+        (p) =>
+          '| ' +
+          [
+            label(p),
+            missing(p.ballDiameterMm),
+            missing(p.ballUndersideAbovePlateMm),
+            missing(p.plateUndersideToBottomMm),
+            missing(p.plateTopToBottomMm),
+          ].join(' | ') +
+          ' |',
+      ),
+    '',
+    'For the Hall 10111200 lit connector configuration, the drawing labels 57.7 mm from the plate underside, and the 2 mm plate gives 59.7 mm from the top to the same bottom line. The no-connector drawings give 55.9 mm and 57.9 mm respectively. These are not depths beneath the finished panel or wired clearances. The 35 mm with-connector drawing on PDF p. 9 has no matching ordering code and is excluded. The Hall drawings call out a 65 mm housing in two elevations and partial 5.5 mm round holes; no complete slot or shaft-opening pattern is established. The BL iron-base 56 ± 5 mm operating diameter is motion, and its illustrated 86.5 mm underside span includes protrusions; neither is a shaft opening or a complete installation envelope.',
+    '',
     '### Sanwa official mounting-size specifications',
     '',
     'These listings state a mounting size, not the overall plate dimensions. The no-plate JLF models specify two-point mounting; the flat-plate models specify a rectangular mounting size. Hole sizes, slot geometry, shaft opening and installed clearance remain unknown. The listed tilt is not a measured in-use result. All five list selectable 4/8-way operation and a separately sold ball top.',
@@ -352,7 +410,7 @@ export function renderHardwareReference(): string {
     '',
     'Record the exact SKU and revision of the physical part, instrument resolution, measured flange/retainer and plate pattern, effective panel thickness, connector and wiring space, and an actual sample fit. Keep independent measurements separate from manufacturer callouts. See [hardware selection](../../build/hardware/) and [mounting clearances](../../build/panel-and-mounting/).',
     '',
-    'The public machine-readable catalog version 3 uses millimeters. Existing version 2 records retain their field names and values; version 3 permits a null nominal opening with an optional holeRangeMm interval, and either thickness bound may be null. The interval is independent of any body diameter. Explicit null values mark unavailable dimensions and unpaginated evidence. Partial named plan spacings and combined plan spans are not complete patterns. This is a separate catalog version; editable design format v1 remains unchanged and uses inches. The catalog is available at [hardware-catalog.json](../../../hardware-catalog.json). No manufacturer drawings or photographs are redistributed here.',
+    'The public machine-readable catalog version 3 uses millimeters. Existing version 2 records retain their field names and values; version 3 permits a null nominal opening with an optional holeRangeMm interval, and either thickness bound may be null. The interval is independent of any body diameter. Explicit null values mark unavailable dimensions and unpaginated evidence. Optional Baolian ordering variants associate exact product codes with the document revision, ordering and drawing pages. Ball and plate-underside callouts are independently referenced. Partial named plan spacings and combined plan spans are not complete patterns. This is a separate catalog version; editable design format v1 remains unchanged and uses inches. The catalog is available at [hardware-catalog.json](../../../hardware-catalog.json). No manufacturer drawings or photographs are redistributed here.',
     '',
     'Complete envelopes, current physical revisions, SUZOHAPP and additional manufacturer variants remain research work. See the [source register](../sources/) and [issue #16](https://github.com/zevarix/arcade-builders/issues/16).',
     '',

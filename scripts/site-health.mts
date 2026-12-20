@@ -298,7 +298,8 @@ export async function reviewedSourceUrls(): Promise<URL[]> {
       [...source.matchAll(/\]\((https?:\/\/[^)\s]+)\)/g)]
         .map((m) => required(m[1]))
         .concat(hardwareCatalog.profiles.map((p) => p.source.url))
-        .concat(controlDeckCatalog.profiles.flatMap((p) => [p.source.url, ...p.supportingSources])),
+        .concat(controlDeckCatalog.profiles.flatMap((p) => [p.source.url, ...p.supportingSources]))
+        .map((u) => new URL(u).href),
     ),
   ]
     .map((u) => new URL(u))
