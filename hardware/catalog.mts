@@ -4,6 +4,7 @@ import {
   qanbaButtonProfiles,
   gamerFingerButtonProfiles,
 } from './manufacturer-buttons.mts';
+import { ultimarcButtons, ultimarcLevers } from './ultimarc-profiles.mts';
 
 // Manufacturer evidence, not a machining qualification.
 // Preserve the manufacturer's millimeters and named measurement reference planes.
@@ -104,6 +105,17 @@ export interface LeverProfile extends ProfileIdentity {
     readonly tiltAngleDeg: number;
     readonly modes: readonly [4, 8];
     readonly ballIncluded: false;
+  };
+  // Named partial plan spacings, not a complete bolt/slot pattern or signed coordinates.
+  readonly mountingSpacingsMm?: {
+    readonly feature: 'round-holes' | 'slotted-features';
+    readonly x: number;
+    readonly y: number;
+  };
+  readonly illustratedPlanSpanMm?: {
+    readonly width: number;
+    readonly depth: number;
+    readonly includes: 'servo-motor';
   };
   readonly illustratedOverallLengthMm?: number;
   readonly handleHeightOptions?: readonly {
@@ -660,6 +672,8 @@ export const hardwareCatalog = {
     ),
     ...lorenzoLevers,
     ...sanwaLevers,
+    ...ultimarcButtons,
+    ...ultimarcLevers,
   ],
 } as const satisfies HardwareCatalog;
 
@@ -713,20 +727,39 @@ export function validateCatalog(catalog: HardwareCatalog): void {
       source.origin === 'https://shop.gamerfinger.com' &&
       /^\/product\/hbfs-(24|30)-g3-black(-screw)?\/$/.test(source.pathname) &&
       !source.search;
+    const ultimarc =
+      p.manufacturer === 'Ultimarc' &&
+      source.origin === 'https://www.ultimarc.com' &&
+      !source.search &&
+      (p.kind === 'button'
+        ? [
+            '/images/1/button-diag.gif',
+            '/images/1/ulux-diag.gif',
+            '/arcade/buttons/goldleaf-pushbuttons/',
+          ]
+        : [
+            '/images/1/ultrastik_diag.jpg',
+            '/images/1/u360f-diag3.jpg',
+            '/images/1/servostik_mounting.pdf',
+            '/images/1/tstik-diag.gif',
+          ]
+      ).includes(source.pathname);
+    const raster = ultimarc && /\.(gif|jpg)$/.test(source.pathname);
+    const listing = sanwa || qanba || gamerFinger || (ultimarc && source.pathname.endsWith('/'));
     if (
-      !(seimitsu || sanwa || lorenzo || qanba || gamerFinger) ||
+      !(seimitsu || sanwa || lorenzo || qanba || gamerFinger || ultimarc) ||
       source.username ||
       source.password ||
       source.hash ||
       !/^\d{4}-\d{2}-\d{2}$/.test(p.source.reviewedOn) ||
       !p.source.title ||
       !p.model ||
-      (sanwa || qanba || gamerFinger
+      (listing
         ? p.evidence !== 'manufacturer-specification' || p.source.page !== null
         : p.evidence !== 'manufacturer-drawing' ||
-          p.source.page === null ||
-          !Number.isInteger(p.source.page) ||
-          p.source.page < 1) ||
+          (raster
+            ? p.source.page !== null
+            : p.source.page === null || !Number.isInteger(p.source.page) || p.source.page < 1)) ||
       (lorenzo && !p.source.revision)
     )
       throw Error('Invalid hardware evidence: ' + p.id);
@@ -803,6 +836,8 @@ export function validateCatalog(catalog: HardwareCatalog): void {
           throw Error('Reversed panel thickness range');
       }
     } else {
+      if ((p.mountingSpacingsMm || p.illustratedPlanSpanMm) && !ultimarc)
+        throw Error('Unexpected partial plan reference');
       if (sanwa) {
         const spec = p.mountingSpecification;
         if (
@@ -841,7 +876,7 @@ export function validateCatalog(catalog: HardwareCatalog): void {
       if (
         p.plateWidthMm === null ||
         p.plateDepthMm === null ||
-        p.plateThicknessMm === null ||
+        (!ultimarc && p.plateThicknessMm === null) ||
         p.mountingSpecification !== undefined
       )
         throw Error('Missing plate drawing dimensions');
@@ -866,6 +901,32 @@ export function validateCatalog(catalog: HardwareCatalog): void {
         throw Error('Missing Seimitsu drawing dimensions');
       if ((p.upperShaftReference === null) !== (p.upperShaftReferenceHeightMm === null))
         throw Error('Missing height reference or measurement');
+      const spacings = p.mountingSpacingsMm;
+      if (spacings) {
+        positive(spacings.x, 'plan spacing X');
+        positive(spacings.y, 'plan spacing Y');
+        const hole = p.roundMountHoleDiameterMm ?? 0;
+        if (
+          (spacings.feature === 'round-holes'
+            ? !hole
+            : spacings.feature !== 'slotted-features' || hole) ||
+          spacings.x + hole > p.plateWidthMm ||
+          spacings.y + hole > p.plateDepthMm
+        )
+          throw Error('Inconsistent plan spacing');
+      }
+      const span = p.illustratedPlanSpanMm;
+      if (span) {
+        positive(span.width, 'combined plan width');
+        positive(span.depth, 'combined plan depth');
+        if (
+          source.pathname !== '/images/1/servostik_mounting.pdf' ||
+          span.includes !== 'servo-motor' ||
+          span.width < p.plateWidthMm ||
+          span.depth < p.plateDepthMm
+        )
+          throw Error('Inconsistent combined plan span');
+      }
       const callouts = p.mountingCallouts;
       if (callouts) {
         positive(callouts.roundHoleAbsXmm, 'round-hole horizontal offset');
@@ -936,7 +997,7 @@ export function validateCatalog(catalog: HardwareCatalog): void {
         positive(p.illustratedOverallLengthMm, 'illustrated overall length');
         if (
           p.upperShaftReferenceHeightMm !== null &&
-          p.illustratedOverallLengthMm <= p.upperShaftReferenceHeightMm + p.plateThicknessMm
+          p.illustratedOverallLengthMm <= p.upperShaftReferenceHeightMm + (p.plateThicknessMm ?? 0)
         )
           throw Error('Inconsistent lever overall length');
       }

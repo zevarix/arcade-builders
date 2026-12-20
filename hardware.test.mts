@@ -35,7 +35,7 @@ const lever = (id: string): LeverProfile => {
 
 void test('manufacturer catalog retains source identity and explicit unknowns', () => {
   validateCatalog(hardwareCatalog);
-  assert.equal(hardwareCatalog.profiles.length, 40);
+  assert.equal(hardwareCatalog.profiles.length, 48);
   assert.ok(
     hardwareCatalog.profiles.every(
       (p) =>
@@ -87,6 +87,14 @@ void test('manufacturer catalog retains source identity and explicit unknowns', 
       'sanwa-jlf-tp-8yt',
       'sanwa-jlf-tp-8yt-sk',
       'sanwa-jlx2-tp-8yt-sk',
+      'ultimarc-classic',
+      'ultimarc-ultralux',
+      'ultimarc-goldleaf',
+      'ultimarc-ultrastik-360-oval',
+      'ultimarc-ultrastik-360-ball',
+      'ultimarc-ultrastik-360-flight',
+      'ultimarc-servostik',
+      'ultimarc-mag-stik-plus',
     ],
   );
 });
@@ -358,6 +366,99 @@ void test('raised buttons use exact named visible endpoints, with conservative f
       }),
     );
   }
+});
+
+void test('Ultimarc buttons preserve distinct body, opening and moving-part evidence', () => {
+  const classic = button('ultimarc-classic');
+  assert.equal(classic.bodyThread, 'M28 x 2');
+  assert.equal(classic.holeDiameterMm, null);
+  assert.equal(classic.flangeDiameterMm, 33.5);
+  assert.equal(classic.overallLengthMm, 64.25);
+  assert.equal(classic.flangeSeatToTerminalTipMm, null);
+  assert.deepEqual(classic.panelThicknessMm, { min: 1, max: 20 });
+  const ultra = button('ultimarc-ultralux');
+  assert.deepEqual(ultra.holeRangeMm, { min: 28, max: 30 });
+  assert.equal(ultra.holeDiameterMm, null);
+  assert.equal(ultra.bodyCalloutDiameterMm, 28);
+  assert.equal(ultra.flangeSeatToRimTopMm, 3.8);
+  assert.equal(ultra.aboveFlangeSeatMm, 6.5);
+  assert.deepEqual(ultra.panelThicknessMm, { min: 1, max: 25 });
+  const gold = button('ultimarc-goldleaf');
+  assert.deepEqual(gold.panelThicknessMm, { min: null, max: 19 });
+  for (const p of [gold, classic]) assert.equal(p.holeDiameterMm, null);
+  for (const n of [
+    gold.flangeDiameterMm,
+    gold.aboveFlangeSeatMm,
+    gold.overallLengthMm,
+    gold.flangeSeatToBodyEndMm,
+    gold.flangeSeatToTerminalTipMm,
+  ])
+    assert.equal(n, null);
+  assert.equal(gold.source.page, null);
+  assert.equal(classic.source.page, null);
+  assert.equal(classic.evidence, 'manufacturer-drawing');
+  assert.throws(
+    () =>
+      validateCatalog({
+        version: 3,
+        units: 'mm',
+        profiles: [{ ...classic, source: { ...classic.source, page: 1 } }],
+      }),
+    /evidence/,
+  );
+  assert.throws(
+    () =>
+      validateCatalog({
+        version: 3,
+        units: 'mm',
+        profiles: [{ ...gold, evidence: 'manufacturer-drawing' }],
+      }),
+    /evidence/,
+  );
+});
+
+void test('Ultimarc lever models keep partial plan and accessory measurements separate', () => {
+  const oval = lever('ultimarc-ultrastik-360-oval');
+  const ball = lever('ultimarc-ultrastik-360-ball');
+  const flight = lever('ultimarc-ultrastik-360-flight');
+  const servo = lever('ultimarc-servostik');
+  const mag = lever('ultimarc-mag-stik-plus');
+  assert.deepEqual(
+    [
+      oval.upperShaftReferenceHeightMm,
+      ball.upperShaftReferenceHeightMm,
+      flight.upperShaftReferenceHeightMm,
+    ],
+    [78, 69, 130],
+  );
+  assert.deepEqual(
+    [oval.plateWidthMm, oval.plateDepthMm, flight.plateWidthMm, flight.plateDepthMm],
+    [91, 80, 97, 64],
+  );
+  assert.deepEqual(oval.mountingSpacingsMm, { feature: 'round-holes', x: 76, y: 66 });
+  assert.deepEqual(flight.mountingSpacingsMm, { feature: 'slotted-features', x: 81.6, y: 44 });
+  assert.equal(flight.roundMountHoleDiameterMm, null);
+  assert.deepEqual([servo.plateWidthMm, servo.plateDepthMm], [78, 95]);
+  assert.deepEqual(servo.illustratedPlanSpanMm, {
+    width: 105,
+    depth: 104,
+    includes: 'servo-motor',
+  });
+  assert.equal(mag.plateTopToBottomMm, null);
+  for (const p of [oval, ball, flight, servo, mag]) {
+    assert.equal(p.shaftOpeningDiameterMm, null);
+    assert.equal(p.installedDepthMm, null);
+    assert.equal(p.completeMountPattern, null);
+  }
+  for (const invalid of [
+    { ...oval, mountingSpacingsMm: { feature: 'round-holes' as const, x: 92, y: 66 } },
+    {
+      ...servo,
+      illustratedPlanSpanMm: { width: 77, depth: 104, includes: 'servo-motor' as const },
+    },
+    { ...flight, shaftOpeningDiameterMm: 32 },
+  ])
+    assert.throws(() => validateCatalog({ version: 3, units: 'mm', profiles: [invalid] }));
 });
 
 void test('handbook table is generated from the exact typed source catalog', async () => {

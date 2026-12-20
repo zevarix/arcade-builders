@@ -197,13 +197,18 @@ for (const module of [
   'button-profiles.mjs',
   'catalog.mjs',
   'manufacturer-buttons.mjs',
+  'ultimarc-profiles.mjs',
   'deck-catalog.mjs',
   'deck-profiles.mjs',
   'recess-advice.mjs',
   'fabrication-review.mjs',
   'planning-clearances.mjs',
 ])
-  await copyModule('hardware', module, module === 'catalog.mjs');
+  await copyModule(
+    'hardware',
+    module,
+    ['catalog.mjs', 'manufacturer-buttons.mjs', 'ultimarc-profiles.mjs'].includes(module),
+  );
 await cp(resolve(root, 'handbook/dist'), resolve(output, 'docs'), { recursive: true });
 await cp(resolve(root, 'public/design.schema.json'), resolve(output, 'design.schema.json'));
 await cp(resolve(root, 'public/design-v2.schema.json'), resolve(output, 'design-v2.schema.json'));

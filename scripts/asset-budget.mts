@@ -24,6 +24,7 @@ const initialAssets = [
   'hardware/recess-advice.mjs',
   'hardware/catalog.mjs',
   'hardware/manufacturer-buttons.mjs',
+  'hardware/ultimarc-profiles.mjs',
   'editor/storage.mjs',
   'editor/underside-dialog.mjs',
   'vendor/themes.css',
