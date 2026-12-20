@@ -1538,8 +1538,38 @@ void test('Move in 3D previews clearance and cancels before splitting a selectio
     await page.locator('#underside-apply').click();
     await page.locator('#underside-dialog').waitFor({ state: 'hidden' });
     await page.locator('#model-details').filter({ hasText: 'Panel only' }).waitFor();
-    const foot = () => projectedFace(page, '@under-b1');
+    // The viewport can refit when the browser settles font/notice layout.
+    // Compare geometry in panel inches, not pixels from two fitted projections.
+    // Top view projects the underside parallel to the panel, with no Z offset.
+    const foot = () =>
+      stage.evaluate((svg) => {
+        const plane = svg.querySelector('[data-surface="top"]');
+        const path = svg.querySelector('[data-lid-solid="@under-b1"][data-face="top"]');
+        if (!(plane instanceof SVGGraphicsElement) || !path)
+          throw Error('Missing projected footprint or panel');
+        const inverse = plane.transform.baseVal.getItem(0).matrix.inverse();
+        const points = (path.getAttribute('d') ?? '').match(/-?\d+\.\d+/g)?.map(Number);
+        if (points?.length !== 8) throw Error('Expected rectangular footprint');
+        return [0, 2, 4, 6].flatMap((i) => {
+          const px = points[i],
+            py = points[i + 1];
+          if (px === undefined || py === undefined) throw Error('Incomplete footprint vertex');
+          const { x, y } = new DOMPoint(px, py).matrixTransform(inverse);
+          if (!Number.isFinite(x) || !Number.isFinite(y)) throw Error('Invalid panel projection');
+          return [Number(x.toFixed(3)), Number(y.toFixed(3))];
+        });
+      });
+    const saved = () => page.evaluate(() => localStorage.getItem('arcade-planner/design-v7'));
+    const original = await saved();
+    const x = await page.locator('#part-x').inputValue();
+    const y = await page.locator('#part-y').inputValue();
     const before = await foot();
+    const xs = before.filter((_, i) => i % 2 === 0);
+    const ys = before.filter((_, i) => i % 2 === 1);
+    near(Math.min(...xs), Number(x) - 0.5);
+    near(Math.max(...xs), Number(x) + 0.5);
+    near(Math.min(...ys), Number(y) - 0.5);
+    near(Math.max(...ys), Number(y) + 0.5);
     const warnings = () => page.locator('#warnings').getAttribute('data-layout');
     const initial = await warnings();
     const drag = async () => {
@@ -1565,6 +1595,22 @@ void test('Move in 3D previews clearance and cancels before splitting a selectio
     await page.mouse.up();
     assert.deepEqual(await foot(), before);
     assert.equal(await warnings(), initial);
+    assert.equal(await saved(), original);
+    assert.equal(await page.locator('#part-x').inputValue(), x);
+    assert.equal(await page.locator('#part-y').inputValue(), y);
+    // Resize is a real gesture interruption. Wait for the refit to occur and
+    // prove the same geometry is restored even though screen pixels change.
+    await drag();
+    const fitted = await stage.getAttribute('viewBox');
+    await page.setViewportSize({ width: 1440, height: 830 });
+    await page.waitForFunction(
+      (previous) => document.querySelector('#model-stage')?.getAttribute('viewBox') !== previous,
+      fitted,
+    );
+    await page.mouse.up();
+    assert.deepEqual(await foot(), before);
+    assert.equal(await warnings(), initial);
+    assert.equal(await saved(), original);
     await second.click({ modifiers: ['Shift'] });
     const positions = () =>
       stage
@@ -1575,6 +1621,15 @@ void test('Move in 3D previews clearance and cancels before splitting a selectio
     await page.keyboard.press('v');
     await page.mouse.up();
     assert.deepEqual(await positions(), pair);
+    assert.deepEqual(await foot(), before);
+    assert.equal(await saved(), original);
+    // None of the cancelled previews records a separate undo entry.
+    await page.locator('#undo').click();
+    await stage.locator('[data-lid-solid="@under-b1"]').first().waitFor({ state: 'detached' });
+    await page.locator('#redo').click();
+    await stage.locator('[data-lid-solid="@under-b1"]').first().waitFor();
+    assert.deepEqual(await foot(), before);
+    assert.equal(await saved(), original);
   } finally {
     await context.close();
   }
