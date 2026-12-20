@@ -2073,10 +2073,23 @@ void test('the right view labels the actual sloping case top above its level bas
     near(required(base[5]) - required(top[5]), px * 1.469);
     await cameraChoice(page, 'Top');
     await page.locator('#model-move').click();
+    // Move adds the snap selector. Wait for the camera to fit the wrapped toolbar
+    // before pressing the grip, since a real resize cancels an active gesture.
+    await page.waitForFunction(() => {
+      const svg = document.querySelector<SVGSVGElement>('#model-stage');
+      return (
+        svg &&
+        svg.viewBox.baseVal.height === svg.clientHeight &&
+        svg.viewBox.baseVal.width === svg.clientWidth
+      );
+    });
     const box = await stickGripBox(page);
     const x = box.x + box.width / 2,
       y = box.y + box.height / 2;
     await page.mouse.click(x, y);
+    await page
+      .locator('#model-stage [data-control="stick"][data-picked]')
+      .waitFor({ state: 'attached' });
     await page.mouse.move(x, y);
     await page.mouse.down();
     await page.mouse.move(x + 30, y, { steps: 4 });
