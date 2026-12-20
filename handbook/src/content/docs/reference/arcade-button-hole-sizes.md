@@ -19,12 +19,13 @@ The [KS drawing](https://www.qanba.com/products/qanba-gravity-30ks-button-clear-
 | KS 24 | 24–24.5 | 1–5 |
 | KS 30 | 30–30.5 | 1–5 |
 | LX Clear 30 | 30–32 | 1–13 |
+| [Clear 30 screw-in](https://www.qanba.com/products/qanba-gravity-clear-30mm-mechanical-pushbutton) | 30–32 | 1–13 |
 
 The flange is the visible rim that sits on the panel. The **KS 24** has a 27.2 mm rim. The **KS 30** and **LX Clear 30** both have a 33.6 mm rim. Look underneath to tell them apart. The KS snaps in with flexible tabs. The LX has a threaded barrel and nut.
 
 **Will either fit ¾ in plywood?** A full ¾ in is 19.05 mm. That exceeds both published thickness ranges. Measure your actual stock and choose a compatible mounting arrangement before cutting. A wider opening cannot make the panel thinner.
 
-Keep the [Gravity KT](https://www.qanba.com/products/gravity-kt) separate. Its 30 mm drawing labels a 28.9 mm body and 33.6 mm rim. Neither number specifies the opening. Verify the KT mounting limits for your version.
+Keep the [Gravity KT](https://www.qanba.com/products/gravity-kt) separate. Its 30 mm drawing labels a 28.9 mm body and 33.6 mm rim. Neither number specifies the opening. Verify the KT mounting limits for your version. The KT 24 listing photos do not establish its mounting dimensions.
 
 ## GamerFinger HBFS G3
 
@@ -36,6 +37,8 @@ Check the fixing as well as the diameter. GamerFinger calls the snap-in version 
 | [24 Screw](https://shop.gamerfinger.com/product/hbfs-24-g3-black-screw/) | 24 | 1–10 |
 | [30 Buckle](https://shop.gamerfinger.com/product/hbfs-30-g3-black/) | 30 | 2–4 |
 | [30 Screw](https://shop.gamerfinger.com/product/hbfs-30-g3-black-screw/) | 30 | — |
+
+These exact named references are available in the Studio button-reference picker; see the [hardware profile reference](../hardware-profiles/) for the evidence and remaining dimensional gaps.
 
 For example, a 5 mm panel is too thick for the HBFS-30-G3-BUCKLE Black. The published 1–10 mm range belongs to the **24 mm screw-in**. Check the specific 30 mm screw-in before ordering it as a replacement.
 

@@ -5,7 +5,7 @@ sidebar:
   order: 7
 ---
 
-These reference records describe exact named models and plate variants from manufacturer drawings or official specifications, not qualified drilling templates. Every model links to its evidence. The Seimitsu drawings (page 1) and Sanwa product listings were reviewed on December 12–13, 2026; neither establishes a production revision. The Industrias Lorenzo English drawings identify document revisions 2.0.0 or 3.0.0, not individual part revisions. The Qanba KS BUTTON SIZE figure was reviewed December 19, 2026; the listed opening intervals and size-specific elevation callouts are distinct from the body diameter. The lever records include elevation and panel mounting page references.
+These reference records describe exact named models and plate variants from manufacturer drawings or official specifications, not qualified drilling templates. Every model links to its evidence. The Seimitsu drawings (page 1) and Sanwa product listings were reviewed on December 12–13, 2026; neither establishes a production revision. The Industrias Lorenzo English drawings identify document revisions 2.0.0 or 3.0.0, not individual part revisions. The Qanba KS, LX Clear, Clear and KT figures and the four GamerFinger Black G3 listings were reviewed December 19, 2026. None identifies a production revision; listed opening intervals and elevation callouts are distinct from the body diameter. The lever records include elevation and panel mounting page references.
 
 :::caution[Do not cut from this table alone]
 All profiles are physically untested. The editor uses circular planning geometry. For action and auxiliary buttons, explicitly applying a reference sets the documented nominal hole if available and any known flange diameter. If the manufacturer states only an interval or leaves the opening unspecified, the existing opening is retained; saved geometry never changes automatically. Lever references remain documentation only. Trackball and spinner references support explicit configuration selection; mounting features remain unqualified. The editor does not verify underside collisions. Measure the actual hardware and mounting stack before machining.
@@ -36,6 +36,13 @@ All dimensions are in millimeters. Hole means a documented nominal opening or pe
 | [Industrias Lorenzo PSL-MI (A0204)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=998) | threaded | 28.5 mm nominal hole | 34 | 1–20 | Drawing p. 2, rev 3.0.0 |
 | [Qanba Gravity KS 24 snap-in](https://www.qanba.com/products/qanba-gravity-30ks-button-clear-blue) | snap-in | 24–24.5 mm opening range | 27.2 | 1–5 | Official specification |
 | [Qanba Gravity KS 30 snap-in](https://www.qanba.com/products/qanba-gravity-30ks-button-clear-blue) | snap-in | 30–30.5 mm opening range | 33.6 | 1–5 | Official specification |
+| [Qanba Gravity LX Clear 30 screw-in](https://www.qanba.com/products/qanba-gravity-clear-30mm-mechanical-pushbutton-9) | threaded | 30–32 mm opening range | 33.6 | 1–13 | Official specification |
+| [Qanba Gravity Clear 30 screw-in](https://www.qanba.com/products/qanba-gravity-clear-30mm-mechanical-pushbutton) | threaded | 30–32 mm opening range | 33.6 | 1–13 | Official specification |
+| [Qanba Gravity KT 30 snap-in](https://www.qanba.com/products/gravity-kt) | snap-in | Opening unknown | 33.6 | Unknown | Official specification |
+| [GamerFinger HBFS-24-G3-BUCKLE Black](https://shop.gamerfinger.com/product/hbfs-24-g3-black/) | snap-in | 24 mm nominal hole | Unknown | Unknown | Official specification |
+| [GamerFinger HBFS-24-G3-SCREW Black](https://shop.gamerfinger.com/product/hbfs-24-g3-black-screw/) | threaded | 24 mm nominal hole | Unknown | 1–10 | Official specification |
+| [GamerFinger HBFS-30-G3-BUCKLE Black](https://shop.gamerfinger.com/product/hbfs-30-g3-black/) | snap-in | 30 mm nominal hole | Unknown | 2–4 | Official specification |
+| [GamerFinger HBFS-30-G3-SCREW Black](https://shop.gamerfinger.com/product/hbfs-30-g3-black-screw/) | threaded | 30 mm nominal hole | Unknown | Unknown | Official specification |
 
 ### Additional dimensional callouts
 
@@ -62,12 +69,23 @@ Body is the indicated diameter or nominal thread designation, not a maximum reta
 | [Industrias Lorenzo PSL-MI (A0204)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=998) | 21.5 | 28 | 6.3 | Unknown | Unknown | 42.7 | Unknown | Unknown |
 | [Qanba Gravity KS 24 snap-in](https://www.qanba.com/products/qanba-gravity-30ks-button-clear-blue) | 20.7 | 23.7 | 5.6 | 26.5 | Unknown | Unknown | Unknown | Unknown |
 | [Qanba Gravity KS 30 snap-in](https://www.qanba.com/products/qanba-gravity-30ks-button-clear-blue) | 25.5 | 28.9 | 5.6 | 28.3 | Unknown | Unknown | Unknown | Unknown |
+| [Qanba Gravity LX Clear 30 screw-in](https://www.qanba.com/products/qanba-gravity-clear-30mm-mechanical-pushbutton-9) | 24.48 | Unknown | 6.5 | Unknown | 19.7 | Unknown | Unknown | 5.97 |
+| [Qanba Gravity Clear 30 screw-in](https://www.qanba.com/products/qanba-gravity-clear-30mm-mechanical-pushbutton) | 24.48 | Unknown | 6.5 | Unknown | 19.7 | Unknown | Unknown | 5.97 |
+| [Qanba Gravity KT 30 snap-in](https://www.qanba.com/products/gravity-kt) | 25.51 | 28.9 | 6.14 | 28.25 | 19.7 | Unknown | Unknown | Unknown |
+| [GamerFinger HBFS-24-G3-BUCKLE Black](https://shop.gamerfinger.com/product/hbfs-24-g3-black/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [GamerFinger HBFS-24-G3-SCREW Black](https://shop.gamerfinger.com/product/hbfs-24-g3-black-screw/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [GamerFinger HBFS-30-G3-BUCKLE Black](https://shop.gamerfinger.com/product/hbfs-30-g3-black/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [GamerFinger HBFS-30-G3-SCREW Black](https://shop.gamerfinger.com/product/hbfs-30-g3-black-screw/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
 
 The standard-model Sanwa official listings specify SW-68, nominal 24/30 mm holes with ±0.1 mm tolerance, and maximum thickness 3.9 mm (OBSF) or 5 mm (OBSN). They do not supply complete flange or retainer dimensions or a minimum thickness. The separately reviewed OBSFE-24/30 elastomer, OBSC-30 clear and OBSJ-30 metallic models specify 3.9 mm maximum. OBSF-30RG specifies 3.7 mm maximum and the RG-SG switch. Do not generalize these values. The official OBSC-24 listing identifies a 24 model but states a 30 mm mounting hole; it is excluded until this discrepancy is resolved.
 
 The iL A0201, A0211 and A0213 technical drawings specify M28 body threads and a separate 28.5 mm panel opening, not 28 mm or an exact 1-1/8 inch hole. The standard PSL has a 20 mm upper thickness limit; the long concave and convex models specify 25 mm. Switch options include 6.35 mm and 4.75 mm terminals and mini-switch variants; measure the selected switch, mating connector and cable.
 
 The A0204 PSL-MI English revision 3.0.0 drawing specifies a 28.5 mm panel opening, 34 mm flange, 21.5 mm cap, 42.7 mm illustrated overall length and 1–20 mm panel range. Its 28 mm body diameter callout does not explicitly designate a thread. It uses an internal miniature switch; the related unthreaded A0203 is not the same configuration.
+
+The independently reviewed Qanba Gravity LX Clear 30 and Clear 30 screw-in figures both specify 30–32 mm openings and 1–13 mm panels. Their cap-to-seat heights sum to 6.5 mm (3.5 + 3 and 2.7 + 3.8 respectively). The 19.7 mm dimension ends at the barrel, the 5.97 mm dimension spans the nut thickness, and the 4.95 mm dimension spans the exposed terminals only. Seat-to-terminal depth, nut diameter and thread designation remain unknown. KT 30 measures 6.14 mm above the seat (3.26 + 2.88) and 28.25 mm from seat to bare tips. Its 28.9 mm body callout does not specify a mounting hole. Do not transfer the KS limits to KT; the KT 24 product photographs do not supply size-specific mounting dimensions.
+
+GamerFinger HBFS Black G3 listings identify four exact SKUs: HBFS-B24K, HBFS-S24K, HBFS-B30K and HBFS-S30K. Only 24 Screw and 30 Buckle specify panel thickness (1–10 and 2–4 mm respectively). The stated hole sizes are nominal, without a tolerance. The listed switch travel is not an installed button height. The flange, cap, mounting retainer, underside and connector geometry remain unknown for these listings.
 
 The Seimitsu threaded drawings call out the outer nut radius. A GN nut therefore occupies a nominal 35 mm diameter (2 × 17.5); it extends beyond the 33 mm visible flange. The DN nut occupies a nominal 28.4 mm diameter. That is not the total underside clearance: the switch, terminals, connectors, tool access and wiring remain to measure. Unknown is not zero.
 

@@ -33,7 +33,7 @@ const lever = (id: string): LeverProfile => {
 
 void test('manufacturer catalog retains source identity and explicit unknowns', () => {
   validateCatalog(hardwareCatalog);
-  assert.equal(hardwareCatalog.profiles.length, 33);
+  assert.equal(hardwareCatalog.profiles.length, 40);
   assert.ok(
     hardwareCatalog.profiles.every(
       (p) =>
@@ -66,6 +66,13 @@ void test('manufacturer catalog retains source identity and explicit unknowns', 
       'il-a0204',
       'qanba-gravity-ks-24',
       'qanba-gravity-ks-30',
+      'qanba-gravity-lx-clear-30',
+      'qanba-gravity-clear-30',
+      'qanba-gravity-kt-30',
+      'gamerfinger-hbfs-24-g3-buckle-black',
+      'gamerfinger-hbfs-24-g3-screw-black',
+      'gamerfinger-hbfs-30-g3-buckle-black',
+      'gamerfinger-hbfs-30-g3-screw-black',
       'seimitsu-ls-32-sc-se',
       'seimitsu-ls-40-se',
       'seimitsu-ls-56-vf',
@@ -163,6 +170,87 @@ void test('KS opening intervals are independent of the button body and flange', 
       assert.equal(assessPanelThickness(p, (value / 25.4) * 25.4), 'within-documented-range');
     assert.equal(assessPanelThickness(p, 0.99), 'outside-documented-range');
     assert.equal(assessPanelThickness(p, 5.01), 'outside-documented-range');
+  }
+});
+
+void test('Qanba threaded figures and KT callouts preserve separate mounting evidence', () => {
+  const lx = button('qanba-gravity-lx-clear-30');
+  const clear = button('qanba-gravity-clear-30');
+  assert.notEqual(lx.source.url, clear.source.url);
+  assert.match(lx.source.url, /pushbutton-9$/);
+  assert.match(clear.source.url, /pushbutton$/);
+  for (const p of [lx, clear]) {
+    assert.equal(p.mounting, 'threaded');
+    assert.equal(p.holeDiameterMm, null);
+    assert.deepEqual(p.holeRangeMm, { min: 30, max: 32 });
+    assert.deepEqual(p.panelThicknessMm, { min: 1, max: 13 });
+    assert.equal(p.flangeDiameterMm, 33.6);
+    assert.equal(p.capDiameterMm, 24.48);
+    assert.equal(p.aboveFlangeSeatMm, 6.5);
+    assert.equal(p.flangeSeatToBodyEndMm, 19.7);
+    assert.equal(p.flangeSeatToTerminalTipMm, null);
+    assert.equal(p.retainerThicknessMm, 5.97);
+    assert.equal(p.retainerOutsideRadiusMm, null);
+    assert.equal(p.bodyThread, null);
+    for (const hole of [30, 32]) assert.equal(assessButtonHole(p, hole), 'within');
+    for (const hole of [29.99, 32.01]) assert.equal(assessButtonHole(p, hole), 'outside');
+    for (const t of [1, 13]) assert.equal(assessPanelThickness(p, t), 'within-documented-range');
+    for (const t of [0.99, 13.01])
+      assert.equal(assessPanelThickness(p, t), 'outside-documented-range');
+  }
+  const kt = button('qanba-gravity-kt-30');
+  assert.equal(kt.mounting, 'snap-in');
+  assert.equal(kt.bodyCalloutDiameterMm, 28.9);
+  assert.equal(kt.flangeDiameterMm, 33.6);
+  assert.equal(kt.capDiameterMm, 25.51);
+  assert.equal(kt.aboveFlangeSeatMm, 6.14);
+  assert.equal(kt.flangeSeatToTerminalTipMm, 28.25);
+  assert.equal(kt.holeDiameterMm, null);
+  assert.equal(kt.holeRangeMm ?? null, null);
+  assert.equal(kt.panelThicknessMm, null);
+  for (const hole of [28.9, 30, 32]) assert.equal(assessButtonHole(kt, hole), 'not-documented');
+  assert.equal(assessPanelThickness(kt, 3), 'not-documented');
+});
+
+void test('GamerFinger Black G3 references do not inherit thickness or geometry from related models', () => {
+  for (const [size, fixing, range, sku] of [
+    [24, 'buckle', null, 'HBFS-B24K'],
+    [24, 'screw', { min: 1, max: 10 }, 'HBFS-S24K'],
+    [30, 'buckle', { min: 2, max: 4 }, 'HBFS-B30K'],
+    [30, 'screw', null, 'HBFS-S30K'],
+  ] as const) {
+    const p = button('gamerfinger-hbfs-' + size + '-g3-' + fixing + '-black');
+    assert.equal(p.mounting, fixing === 'screw' ? 'threaded' : 'snap-in');
+    assert.ok(p.source.title.includes(sku));
+    assert.equal(p.source.reviewedOn, '2026-12-19');
+    assert.equal(p.source.revision, null);
+    assert.equal(p.holeDiameterMm, size);
+    assert.equal(p.holeToleranceMm, null);
+    assert.equal(p.flangeDiameterMm, null);
+    assert.equal(p.capDiameterMm, null);
+    assert.equal(p.flangeSeatToTerminalTipMm, null);
+    assert.equal(p.retainerOutsideRadiusMm, null);
+    assert.deepEqual(p.panelThicknessMm, range);
+    assert.equal(assessButtonHole(p, size), 'within');
+    assert.equal(assessButtonHole(p, size + 0.1), 'outside');
+    if (range) {
+      for (const t of [range.min, range.max])
+        assert.equal(assessPanelThickness(p, t), 'within-documented-range');
+      for (const t of [range.min - 0.01, range.max + 0.01])
+        assert.equal(assessPanelThickness(p, t), 'outside-documented-range');
+    } else {
+      assert.equal(assessPanelThickness(p, 3), 'not-documented');
+      assert.equal(assessPanelThickness(p, 19.05), 'not-documented');
+    }
+    assert.throws(() =>
+      validateCatalog({
+        version: 3,
+        units: 'mm',
+        profiles: [
+          { ...p, source: { ...p.source, url: 'https://shop.gamerfinger.com/product/other/' } },
+        ],
+      }),
+    );
   }
 });
 

@@ -957,6 +957,123 @@ void test('documented opening intervals preserve the opening through preview, ap
   }
 });
 
+void test('Qanba and GamerFinger variants show independent evidence and preserve saved geometry', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(url);
+  await view(page, '2d');
+  await page.locator('.component').first().waitFor();
+  const dialog = page.locator('#hardware-dialog');
+  const select = page.locator('#hardware-profile');
+  const choose = async () => {
+    await tab(page, 'selected');
+    await page.locator('#hardware-choose').click();
+  };
+  const thickness = page.locator('#hardware-thickness-preview');
+  const hole = page.locator('#hardware-hole-preview');
+  const cancel = () => dialog.getByRole('button', { name: 'Cancel' }).click();
+  try {
+    await studioChoice(page, 'Millimeters');
+    await chooseControl(page, 'b1');
+    await change(page, 'thickness', 6);
+    await change(page, 'part-hole', 32);
+    const original = await stored(page);
+    await choose();
+    await select.selectOption('qanba-gravity-ks-30');
+    assert.match(await thickness.innerText(), /outside the documented 1 mm to 5 mm/);
+    assert.match(
+      await page.locator('#hardware-feedback').innerText(),
+      /outside the documented 30–30.5 mm opening range/,
+    );
+    for (const id of ['qanba-gravity-lx-clear-30', 'qanba-gravity-clear-30']) {
+      await select.selectOption(id);
+      assert.match(await thickness.innerText(), /within the documented range \(1 mm to 13 mm\)/);
+      assert.match(await hole.innerText(), /32 mm.*retained.*30–32 mm/);
+      assert.match(
+        await page.locator('#hardware-feedback').innerText(),
+        /within the documented 30–32 mm opening range/,
+      );
+    }
+    assert.match(
+      (await page.locator('#hardware-source').getAttribute('href')) ?? '',
+      /pushbutton$/,
+    );
+    await select.selectOption('qanba-gravity-kt-30');
+    assert.match(await hole.innerText(), /32 mm.*retained.*Opening unknown/);
+    assert.match(await thickness.innerText(), /allowable mounting thickness is not documented/);
+    assert.match(
+      await page.locator('#hardware-feedback').innerText(),
+      /no measured opening comparison available/,
+    );
+    assert.deepEqual(await stored(page), original);
+    await page.locator('#hardware-apply').click();
+    const kt = await stored(page);
+    assert.deepEqual(component(kt, 'b1'), {
+      ...component(original, 'b1'),
+      diameter: 33.6 / 25.4,
+      hardwareProfileId: 'qanba-gravity-kt-30',
+    });
+    await page.locator('#undo').click();
+    assert.deepEqual(await stored(page), original);
+    await page.locator('#redo').click();
+    assert.deepEqual(await stored(page), kt);
+    await change(page, 'thickness', 4);
+    await choose();
+    await select.selectOption('gamerfinger-hbfs-30-g3-buckle-black');
+    assert.match(await thickness.innerText(), /within the documented range \(2 mm to 4 mm\)/);
+    assert.match(await hole.innerText(), /30 mm nominal hole/);
+    assert.match(
+      await page.locator('#hardware-outer-preview').innerText(),
+      /retained; flange unknown/,
+    );
+    await select.selectOption('gamerfinger-hbfs-30-g3-screw-black');
+    assert.match(await thickness.innerText(), /allowable mounting thickness is not documented/);
+    await select.selectOption('gamerfinger-hbfs-24-g3-buckle-black');
+    assert.match(await hole.innerText(), /24 mm nominal hole/);
+    assert.match(await thickness.innerText(), /allowable mounting thickness is not documented/);
+    await select.selectOption('gamerfinger-hbfs-24-g3-screw-black');
+    assert.match(await thickness.innerText(), /within the documented range \(1 mm to 10 mm\)/);
+    await cancel();
+    await change(page, 'thickness', 4.1);
+    await choose();
+    await select.selectOption('gamerfinger-hbfs-30-g3-buckle-black');
+    assert.match(await thickness.innerText(), /outside the documented 2 mm to 4 mm/);
+    const before = await stored(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await assertDialogFits(dialog);
+    await checkAccessibility(page, 'GamerFinger button reference mobile');
+    await page.locator('#hardware-apply').click();
+    const applied = await stored(page);
+    assert.deepEqual(component(applied, 'b1'), {
+      ...component(before, 'b1'),
+      hole: 30 / 25.4,
+      hardwareProfileId: 'gamerfinger-hbfs-30-g3-buckle-black',
+    });
+    assert.deepEqual(
+      applied.parts.filter((p) => p.id !== 'b1'),
+      before.parts.filter((p) => p.id !== 'b1'),
+    );
+    await page.reload();
+    await chooseControl(page, 'b1');
+    assert.match(await page.locator('#hardware-current').innerText(), /HBFS-30-G3-BUCKLE Black/);
+    assert.deepEqual(await stored(page), applied);
+    const pending = page.waitForEvent('download');
+    await menu(page, 'File', 'Save JSON');
+    assert.deepEqual(parseDesign(await readFile(await (await pending).path(), 'utf8')), applied);
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await context.close();
+  }
+});
+
 void test('documented button reference preview, cancel, apply, history, import and manual override', async () => {
   const { page, errors } = await open();
   const dialog = page.locator('#hardware-dialog');
@@ -972,8 +1089,8 @@ void test('documented button reference preview, cancel, apply, history, import a
     await tab(page, 'selected');
     await choose.click();
     await page.locator('#hardware-dialog').waitFor();
-    assert.equal(await select.locator('optgroup').count(), 4);
-    assert.equal(await select.locator('option').count(), 20);
+    assert.equal(await select.locator('optgroup').count(), 5);
+    assert.equal(await select.locator('option').count(), 27);
     await select.selectOption('sanwa-obsf-30rg');
     assert.match(await page.locator('#hardware-thickness-preview').innerText(), /maximum 3.7 mm/);
     await select.selectOption('il-a0204');
