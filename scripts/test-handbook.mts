@@ -14,6 +14,7 @@ import { checkAccessibility } from '../tests/accessibility.mts';
 import { captureFailure } from '../tests/browser-diagnostics.mts';
 import { checkAssetBudget } from './asset-budget.mts';
 import { hardwareCatalog } from '../hardware/catalog.mts';
+import type { ButtonProfile } from '../hardware/catalog.mts';
 import { controlDeckCatalog } from '../hardware/deck-catalog.mts';
 import { inspectDesign, normalizeDesign } from '../.build/editor/model.mjs';
 import { svgDocument } from '../.build/editor/svg-model.mjs';
@@ -1391,7 +1392,9 @@ void test('combined Pages build has working handbook navigation, local assets an
       'Nut radius',
       'Nut thickness',
     ]);
-    const buttonProfiles = hardwareCatalog.profiles.filter((p) => p.kind === 'button');
+    const buttonProfiles: readonly ButtonProfile[] = hardwareCatalog.profiles.filter(
+      (p) => p.kind === 'button',
+    );
     const dimensionRows = dimensionTable.locator('tbody tr');
     assert.equal(await dimensionRows.count(), buttonProfiles.length);
     const missing = (value: number | null | undefined): string => String(value ?? 'Unknown');
