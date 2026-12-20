@@ -4,6 +4,7 @@ import {
   referenceName,
   referenceNotes,
   clearButtonReference,
+  raisedButtonDimensions,
 } from '../hardware/button-profiles.mjs';
 import {
   deckReferenceName,
@@ -34,6 +35,16 @@ export function renderHardwareReference(part: Component | undefined, design: Des
       ' ' +
       units() +
       '. Verify actual hardware and mounting thickness before cutting.';
+  if (isButtonControl(part.kind) && name) {
+    const { evidence } = raisedButtonDimensions(part);
+    const mode =
+      evidence === 'documented'
+        ? 'documented dimensions'
+        : evidence === 'partial'
+          ? 'documented where available; illustrative otherwise'
+          : 'illustrative';
+    $('hardware-notes').textContent += ' Raised 3D preview: ' + mode + '.';
+  }
   $('hardware-notes').hidden = false;
   $('hardware-clear').hidden = deck ? !part.deckReference : !part.hardwareProfileId;
 }

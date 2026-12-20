@@ -43,11 +43,13 @@ Choose **Navigate** to rotate again without losing your selection. Drag anywhere
 | Pan | Shift-drag or move two fingers together | Shift + arrow keys |
 | Refit | Choose a face or **Reset** | Home |
 
-![Front view with a joystick and two raised buttons above the measured panel thickness](../../../assets/diagrams/raised-controls.svg)
+![Front view with illustrative and referenced raised button dimensions above the panel](../../../assets/diagrams/raised-controls.svg)
 
 Try **Front**, then press **Down** once for a low view of the joystick shaft, grip, rims and button caps. **Raised controls** also shows a seated trackball and a spinner knob. Turn it off to see the flat layout at the same angle.
 
-The preview uses your control positions, diameters, colors and button legends. The shapes and heights above the surface are illustrations. Clearance checks ignore these heights. Measure your installed hardware and check the full lid swing with the actual controls in place.
+The preview uses your saved control positions, diameters, colors and legends. Choose an exact [button reference](../../reference/hardware-profiles/) to show documented cap diameter, rim height and height from the flange seat to the cap top where available. The Selected tab indicates whether the raised dimensions are documented, partial or illustrative. Missing measurements and custom or conflicting flange sizes use illustrative dimensions; a mounting hole or thickness conflict still appears in the fit advisory. Switch travel and total body depth do not establish the visible height.
+
+These are cylindrical illustrations, not exact manufacturer shapes. The enclosure and angled cabinet deck use the same raised dimensions. Clearance checks ignore all preview heights, even when documented. Measure your installed hardware and check the full lid swing with the actual controls in place.
 
 Change X and Y under **Selected** to position a control in 3D. You can also drag it in **2D**. **Measure** opens Appearance. If the 3D view fails to load, the editor returns to Appearance with your work intact. The display switch, camera changes and lid positions leave your saved design, selection and undo history alone. SVG and PNG use the appearance drawing while you are in 3D.
 

@@ -447,7 +447,7 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     node(
       'p',
       '',
-      'The preview keeps a snapshot. Use the button again after editing your controller. Keep a project archive for local controller artwork.',
+      'The preview keeps a snapshot. Use the button again after editing your controller. Raised dimensions use available references; others are illustrative and excluded from fit checks. Keep a project archive for local controller artwork.',
     ),
     action('back', 'Edit controller', leave),
   );

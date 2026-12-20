@@ -2,6 +2,7 @@ import { hardwareCatalog, assessPanelThickness, assessButtonHole, holeLabel } fr
 import type { ButtonProfile } from './catalog.mjs';
 import {
   createPart,
+  faceScale,
   isButtonControl,
   normalizeDesign,
   mountingThickness,
@@ -124,11 +125,46 @@ export function thicknessNote(
 // manual dimension edit can make the stored geometry differ; report it, do not
 // recalculate it. A half-unit of the editor's four-decimal inch display is
 // allowed for display rounding only, not as a machining tolerance.
+function matchesFlange(part: Component, profile: ButtonProfile): boolean {
+  return (
+    profile.flangeDiameterMm === null ||
+    Math.abs(part.diameter - profile.flangeDiameterMm / MM_PER_INCH) <= DISPLAY_ROUNDING_IN
+  );
+}
+
+// Above-panel illustration only. The stored visible diameter stays canonical.
+// A hole/thickness conflict does not change the reference's visible geometry;
+// a conflicting saved flange does, so use a custom illustration in that case.
+export function raisedButtonDimensions(part: Component) {
+  const r = part.diameter / 2;
+  const fallback = { cap: r * faceScale(part.kind), base: r * 0.16, rise: r * 0.35 };
+  const p = isButtonControl(part.kind) ? getButtonProfile(part.hardwareProfileId) : undefined;
+  if (!p || !matchesFlange(part, p)) return { ...fallback, evidence: 'illustrative' as const };
+  const cap = p.capDiameterMm === null ? null : p.capDiameterMm / (2 * MM_PER_INCH);
+  const measuredCap = cap !== null && cap <= r ? cap : null;
+  const rise = p.aboveFlangeSeatMm === null ? null : p.aboveFlangeSeatMm / MM_PER_INCH;
+  const base = p.flangeSeatToRimTopMm == null ? null : p.flangeSeatToRimTopMm / MM_PER_INCH;
+  const flange = p.flangeDiameterMm !== null;
+  const evidence =
+    flange && measuredCap !== null && rise !== null && base !== null
+      ? 'documented'
+      : flange || measuredCap !== null || rise !== null
+        ? 'partial'
+        : 'illustrative';
+  return {
+    cap: measuredCap ?? fallback.cap,
+    rise: rise ?? fallback.rise,
+    // When the total height is known but the rim height is not, use the
+    // existing illustrative proportions within that height, not another model.
+    base: base ?? (rise === null ? fallback.base : rise * (0.16 / 0.35)),
+    evidence,
+  };
+}
+
 export function matchesButtonDimensions(part: Component, profile: ButtonProfile): boolean {
   return (
     assessButtonHole(profile, part.hole === null ? null : part.hole * MM_PER_INCH) !== 'outside' &&
-    (profile.flangeDiameterMm === null ||
-      Math.abs(part.diameter - profile.flangeDiameterMm / MM_PER_INCH) <= DISPLAY_ROUNDING_IN)
+    matchesFlange(part, profile)
   );
 }
 

@@ -1,4 +1,5 @@
 import { faceScale } from '../model.mjs';
+import { raisedButtonDimensions } from '../hardware/button-profiles.mjs';
 import type { Component } from '../model.mjs';
 import type { Point3 } from './enclosure-geometry.mjs';
 import { el, legendElement } from './dom.mjs';
@@ -9,15 +10,16 @@ type Project = (x: number, y: number, height: number) => Point3;
 function profile(part: Component) {
   const r = part.diameter / 2;
   const cap = r * faceScale(part.kind);
+  const evidence = 'illustrative' as const;
   switch (part.kind) {
     case 'stick':
-      return { r, cap, base: r * 0.07, rise: r * 1.52, ball: true };
+      return { r, cap, base: r * 0.07, rise: r * 1.52, ball: true, evidence };
     case 'trackball':
-      return { r, cap: r * 0.87, base: r * 0.08, rise: r * 0.13, ball: true };
+      return { r, cap: r * 0.87, base: r * 0.08, rise: r * 0.13, ball: true, evidence };
     case 'spinner':
-      return { r, cap: r * 0.93, base: r * 0.11, rise: r * 0.86, ball: false };
+      return { r, cap: r * 0.93, base: r * 0.11, rise: r * 0.86, ball: false, evidence };
     default:
-      return { r, cap, base: r * 0.16, rise: r * 0.35, ball: false };
+      return { r, ...raisedButtonDimensions(part), ball: false };
   }
 }
 
@@ -65,8 +67,8 @@ function lighting(prefix: string) {
 export function raisedControls(parts: readonly Component[], finish: number, prefix = '') {
   const defs = lighting(prefix);
   const models = parts.map((part, index) => {
-    const { r, cap, base, rise, ball } = profile(part);
-    const root = el('g', { 'data-raised': part.id });
+    const { r, cap, base, rise, ball, evidence } = profile(part);
+    const root = el('g', { 'data-raised': part.id, 'data-raised-evidence': evidence });
 
     const legend = legendElement(part, cap / 12);
     return { part, r, cap, base, rise, ball, root, legend, index };
@@ -143,6 +145,7 @@ export function raisedControls(parts: readonly Component[], finish: number, pref
         return wall;
       }
       const washer = cylinder(0, base, r, part.rim);
+      washer.setAttribute('data-rim', part.id);
       if (ball) {
         const center = at(rise),
           rad = scale * cap;

@@ -1,5 +1,13 @@
 import { parseEnclosureFile } from './.build/editor/editor/enclosure-measurements.mjs';
-import { cameraChoice, studioChoice, chooseControl, tab } from './tests/workspace.mts';
+import {
+  cameraChoice,
+  studioChoice,
+  chooseControl,
+  chooseButtonReference,
+  menu,
+  tab,
+  view,
+} from './tests/workspace.mts';
 import assert from 'node:assert/strict';
 import { before, after, test } from 'node:test';
 import { readFile } from 'node:fs/promises';
@@ -1096,6 +1104,7 @@ void test('lid travel catches a mid-swing conflict, moves only assigned parts an
   try {
     await page.goto(origin);
     await page.locator('[data-view="2d"]').click();
+    await chooseButtonReference(page, 'b1', 'qanba-gravity-ks-30');
     await open(page);
     await f('access').selectOption('hinged-top');
     await dimensions(page);
@@ -1181,6 +1190,10 @@ void test('lid travel catches a mid-swing conflict, moves only assigned parts an
     await view3d(page);
     const modelView = page.locator(model);
     await modelView.getByRole('button', { name: 'Open lid' }).waitFor();
+    const referenced = page.locator('#model-stage [data-raised="b1"]');
+    assert.equal(await referenced.getAttribute('data-raised-evidence'), 'documented');
+    const capAtRest = await referenced.locator('[data-cap="b1"]').getAttribute('transform');
+
     assert.match(await modelView.innerText(), /Matching enclosure/);
     assert.match(await modelView.innerText(), /In motion.*Panel.*Cabinet lip/);
     const checkViewport = async () => {
@@ -1195,6 +1208,12 @@ void test('lid travel catches a mid-swing conflict, moves only assigned parts an
     assert.equal(await modelView.locator('[data-lid-highlight]').count(), 12);
     assert.ok(Math.abs(Number(await page.locator('#model-travel').inputValue()) - 50) < 15);
     await modelView.getByRole('button', { name: 'Open lid' }).click();
+    assert.equal(await referenced.getAttribute('data-raised-evidence'), 'documented');
+    assert.notEqual(
+      await referenced.locator('[data-cap="b1"]').getAttribute('transform'),
+      capAtRest,
+    );
+
     assert.equal(await points(fixed.id), stationary);
     assert.notEqual(await points(attached.id), moving);
     await modelView.getByRole('button', { name: 'Close lid' }).click();
@@ -1842,6 +1861,96 @@ void test('raised controls project above the panel in profile and stay out of th
     assert.ok(
       (await rect('[data-cap="' + spinner + '"]')).height > (await rect('[data-cap="b1"]')).height,
     );
+  } finally {
+    await context.close();
+  }
+});
+
+void test('referenced raised caps preserve measured ratios, selection and design exports across cameras', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    hasTouch: true,
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(6000);
+  try {
+    await page.goto(origin);
+    await chooseButtonReference(page, 'b1', 'qanba-gravity-ks-30');
+    await chooseButtonReference(page, 'b2', 'qanba-gravity-lx-clear-30');
+    await chooseButtonReference(page, 'b3', 'gamerfinger-hbfs-30-g3-buckle-black');
+    await chooseButtonReference(page, 'b4', 'seimitsu-ps-14-g');
+    const stage = page.locator('#model-stage');
+    const saved = () => page.evaluate(() => localStorage.getItem('arcade-planner/design-v7'));
+    const exportFile = async (section: string, name: string) => {
+      const pending = page.waitForEvent('download');
+      await menu(page, section, name);
+      return readFile(required(await (await pending).path()), 'utf8');
+    };
+    await view(page, 'drill');
+    const drill = await exportFile('Export', 'SVG');
+    const before = await saved();
+    await view3d(page);
+    const undo = await page.locator('#undo').isDisabled();
+    const redo = await page.locator('#redo').isDisabled();
+    await cameraChoice(page, 'Front');
+    const read = (id: string, field: 'cap' | 'rim') =>
+      stage.evaluate(
+        (svg, selector) => {
+          const shape = svg.querySelector(selector);
+          if (!(shape instanceof SVGGraphicsElement)) throw Error('Missing referenced geometry');
+          const { width, height } = shape.getBBox();
+          return { width, height };
+        },
+        '[data-' + field + '="' + id + '"]',
+      );
+    for (const [id, cap, rim, rise] of [
+      ['b1', 25.5, 2.8, 5.6],
+      ['b2', 24.48, 3, 6.5],
+    ] as const) {
+      const flange = await read(id, 'rim');
+      const face = await read(id, 'cap');
+      const scale = flange.width / 33.6;
+      near(face.width / scale, cap);
+      near(flange.height / scale, rim);
+      near((flange.height + face.height) / scale, rise);
+    }
+    for (const [id, evidence] of [
+      ['b1', 'documented'],
+      ['b2', 'documented'],
+      ['b3', 'illustrative'],
+      ['b4', 'partial'],
+    ] as const)
+      assert.equal(
+        await stage.locator('[data-raised="' + id + '"]').getAttribute('data-raised-evidence'),
+        evidence,
+      );
+    await cameraChoice(page, 'Top');
+    const button = stage.locator('[data-raised="b1"]');
+    assert.equal(await button.locator('[data-legend]').textContent(), 'LP');
+    const target = required(await button.locator('[data-cap] ellipse').first().boundingBox());
+    await page.touchscreen.tap(target.x + target.width / 2, target.y + target.height / 2);
+    assert.equal(await page.locator('#part-list').inputValue(), 'b1');
+    assert.match(
+      (await page.locator('#hardware-notes').textContent()) ?? '',
+      /documented dimensions/,
+    );
+    await cameraChoice(page, 'Bottom');
+    assert.equal(await stage.locator('[data-raised]').count(), 0);
+    assert.equal(await stage.locator('[data-under="b1"]').count(), 1);
+    await cameraChoice(page, 'Orbit');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await stage.locator('[data-raised="b1"]').waitFor();
+    assert.equal(
+      await stage.locator('[data-raised="b1"]').getAttribute('data-raised-evidence'),
+      'documented',
+    );
+    await page.setViewportSize({ width: 1440, height: 900 });
+    assert.equal(await saved(), before);
+    assert.equal(await page.locator('#undo').isDisabled(), undo);
+    assert.equal(await page.locator('#redo').isDisabled(), redo);
+    await view(page, 'drill');
+    assert.equal(await exportFile('Export', 'SVG'), drill);
   } finally {
     await context.close();
   }

@@ -97,7 +97,9 @@ function renderDeckReference(): string[] {
 
 export function renderHardwareReference(): string {
   validateCatalog(hardwareCatalog);
-  const buttons = hardwareCatalog.profiles.filter((p) => p.kind === 'button');
+  const buttons: readonly ButtonProfile[] = hardwareCatalog.profiles.filter(
+    (p) => p.kind === 'button',
+  );
   const levers: readonly LeverProfile[] = hardwareCatalog.profiles.filter(
     (p) => p.kind === 'lever',
   );
@@ -129,6 +131,7 @@ export function renderHardwareReference(): string {
       label(p),
       missing(p.capDiameterMm),
       p.bodyThread ?? missing(p.bodyCalloutDiameterMm),
+      missing(p.flangeSeatToRimTopMm ?? null),
       missing(p.aboveFlangeSeatMm),
       missing(p.flangeSeatToTerminalTipMm),
       missing(p.flangeSeatToBodyEndMm),
@@ -180,9 +183,9 @@ export function renderHardwareReference(): string {
     '',
     '### Additional dimensional callouts',
     '',
-    'Body is the indicated diameter or nominal thread designation, not a maximum retaining-hardware envelope. Above seat measures from the cap top to the flange seating plane. The Seimitsu seat-to-terminal dimension ends at the bare terminal tip; iL overall and seat-to-body-end dimensions refer to the illustrated assembly. None includes a qualified connector envelope.',
+    'Body is the indicated diameter or nominal thread designation, not a maximum retaining-hardware envelope. Rim above seat and cap above seat measure from the flange seating plane to the respective tops; the raised 3D preview uses the documented dimensions without qualifying fit. The Seimitsu seat-to-terminal dimension ends at the bare terminal tip; iL overall and seat-to-body-end dimensions refer to the illustrated assembly. None includes a qualified connector envelope.',
     '',
-    '| Model | Cap | Body / thread | Above seat | Seat to bare terminal | Seat to body end | Overall length | Nut radius | Nut thickness |',
+    '| Model | Cap | Body / thread | Rim above seat | Cap above seat | Seat to bare terminal | Seat to body end | Overall length | Nut radius | Nut thickness |',
     '| --- | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: |',
     ...dimensionRows.map((row) => '| ' + row + ' |'),
     '',
@@ -192,7 +195,7 @@ export function renderHardwareReference(): string {
     '',
     'The A0204 PSL-MI English revision 3.0.0 drawing specifies a 28.5 mm panel opening, 34 mm flange, 21.5 mm cap, 42.7 mm illustrated overall length and 1–20 mm panel range. Its 28 mm body diameter callout does not explicitly designate a thread. It uses an internal miniature switch; the related unthreaded A0203 is not the same configuration.',
     '',
-    'The independently reviewed Qanba Gravity LX Clear 30 and Clear 30 screw-in figures both specify 30–32 mm openings and 1–13 mm panels. Their cap-to-seat heights sum to 6.5 mm (3.5 + 3 and 2.7 + 3.8 respectively). The 19.7 mm dimension ends at the barrel, the 5.97 mm dimension spans the nut thickness, and the 4.95 mm dimension spans the exposed terminals only. Seat-to-terminal depth, nut diameter and thread designation remain unknown. KT 30 measures 6.14 mm above the seat (3.26 + 2.88) and 28.25 mm from seat to bare tips. Its 28.9 mm body callout does not specify a mounting hole. Do not transfer the KS limits to KT; the KT 24 product photographs do not supply size-specific mounting dimensions.',
+    'The independently reviewed Qanba Gravity LX Clear 30 and Clear 30 screw-in figures both specify 30–32 mm openings and 1–13 mm panels. Their cap-to-seat heights sum to 6.5 mm (3.5 + 3 and 2.7 + 3.8 respectively), with rim tops 3 and 3.8 mm above the seat. Both KS sizes have a 2.8 mm rim height and 5.6 mm seat-to-cap height. The 19.7 mm dimension ends at the barrel, the 5.97 mm dimension spans the nut thickness, and the 4.95 mm dimension spans the exposed terminals only. Seat-to-terminal depth, nut diameter and thread designation remain unknown. KT 30 measures 6.14 mm from seat to cap top (3.26 + 2.88), 2.88 mm from seat to rim top, and 28.25 mm from seat to bare terminal tips. Its 28.9 mm body callout does not specify a mounting hole. Do not transfer the KS limits to KT; the KT 24 product photographs do not supply size-specific mounting dimensions.',
     '',
     'GamerFinger HBFS Black G3 listings identify four exact SKUs: HBFS-B24K, HBFS-S24K, HBFS-B30K and HBFS-S30K. Only 24 Screw and 30 Buckle specify panel thickness (1–10 and 2–4 mm respectively). The stated hole sizes are nominal, without a tolerance. The listed switch travel is not an installed button height. The flange, cap, mounting retainer, underside and connector geometry remain unknown for these listings.',
     '',

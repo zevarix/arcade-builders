@@ -46,36 +46,36 @@ All dimensions are in millimeters. Hole means a documented nominal opening or pe
 
 ### Additional dimensional callouts
 
-Body is the indicated diameter or nominal thread designation, not a maximum retaining-hardware envelope. Above seat measures from the cap top to the flange seating plane. The Seimitsu seat-to-terminal dimension ends at the bare terminal tip; iL overall and seat-to-body-end dimensions refer to the illustrated assembly. None includes a qualified connector envelope.
+Body is the indicated diameter or nominal thread designation, not a maximum retaining-hardware envelope. Rim above seat and cap above seat measure from the flange seating plane to the respective tops; the raised 3D preview uses the documented dimensions without qualifying fit. The Seimitsu seat-to-terminal dimension ends at the bare terminal tip; iL overall and seat-to-body-end dimensions refer to the illustrated assembly. None includes a qualified connector envelope.
 
-| Model | Cap | Body / thread | Above seat | Seat to bare terminal | Seat to body end | Overall length | Nut radius | Nut thickness |
+| Model | Cap | Body / thread | Rim above seat | Cap above seat | Seat to bare terminal | Seat to body end | Overall length | Nut radius | Nut thickness |
 | --- | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: |
-| [Seimitsu PS-14-D](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-D.pdf) | 20 | 23.6 | 4.5 | 32.5 | Unknown | Unknown | Unknown | Unknown |
-| [Seimitsu PS-14-G](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-G.pdf) | 26.2 | 29.8 | 5.2 | 33.2 | Unknown | Unknown | Unknown | Unknown |
-| [Seimitsu PS-14-DN](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-DN.pdf) | 19.8 | 22.4 | 6.4 | 31.2 | Unknown | Unknown | R14.2 | 6 |
-| [Seimitsu PS-14-GN](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-GN.pdf) | 24.4 | 28.2 | 6.9 | 34.3 | Unknown | Unknown | R17.5 | 6 |
-| [Sanwa Denshi OBSF-24](https://www.sanwa-d.shop/shopdetail/000000000110/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
-| [Sanwa Denshi OBSF-30](https://www.sanwa-d.shop/shopdetail/000000000109/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
-| [Sanwa Denshi OBSN-24](https://www.sanwa-d.shop/shopdetail/000000000179/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
-| [Sanwa Denshi OBSN-30](https://www.sanwa-d.shop/shopdetail/000000000178/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
-| [Sanwa Denshi OBSFE-24](https://www.sanwa-d.shop/shopdetail/000000000112/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
-| [Sanwa Denshi OBSFE-30](https://www.sanwa-d.shop/shopdetail/000000000111/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
-| [Sanwa Denshi OBSF-30RG](https://www.sanwa-d.shop/shopdetail/000000000180/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
-| [Sanwa Denshi OBSC-30](https://www.sanwa-d.shop/shopdetail/000000000177/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
-| [Sanwa Denshi OBSJ-30](https://www.sanwa-d.shop/shopdetail/000000000174/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
-| [Industrias Lorenzo PSL (A0201)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=986) | 22 | M28 | 7.6 | Unknown | 31.2 | 65 | Unknown | Unknown |
-| [Industrias Lorenzo PSL-L (A0211)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=988) | 22.4 | M28 | 7.8 | Unknown | 35.7 | 70 | Unknown | Unknown |
-| [Industrias Lorenzo PSL-L/CV (A0213)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=992) | 22.3 | M28 | 6.5 | Unknown | 35.7 | 68 | Unknown | Unknown |
-| [Industrias Lorenzo PSL-MI (A0204)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=998) | 21.5 | 28 | 6.3 | Unknown | Unknown | 42.7 | Unknown | Unknown |
-| [Qanba Gravity KS 24 snap-in](https://www.qanba.com/products/qanba-gravity-30ks-button-clear-blue) | 20.7 | 23.7 | 5.6 | 26.5 | Unknown | Unknown | Unknown | Unknown |
-| [Qanba Gravity KS 30 snap-in](https://www.qanba.com/products/qanba-gravity-30ks-button-clear-blue) | 25.5 | 28.9 | 5.6 | 28.3 | Unknown | Unknown | Unknown | Unknown |
-| [Qanba Gravity LX Clear 30 screw-in](https://www.qanba.com/products/qanba-gravity-clear-30mm-mechanical-pushbutton-9) | 24.48 | Unknown | 6.5 | Unknown | 19.7 | Unknown | Unknown | 5.97 |
-| [Qanba Gravity Clear 30 screw-in](https://www.qanba.com/products/qanba-gravity-clear-30mm-mechanical-pushbutton) | 24.48 | Unknown | 6.5 | Unknown | 19.7 | Unknown | Unknown | 5.97 |
-| [Qanba Gravity KT 30 snap-in](https://www.qanba.com/products/gravity-kt) | 25.51 | 28.9 | 6.14 | 28.25 | 19.7 | Unknown | Unknown | Unknown |
-| [GamerFinger HBFS-24-G3-BUCKLE Black](https://shop.gamerfinger.com/product/hbfs-24-g3-black/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
-| [GamerFinger HBFS-24-G3-SCREW Black](https://shop.gamerfinger.com/product/hbfs-24-g3-black-screw/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
-| [GamerFinger HBFS-30-G3-BUCKLE Black](https://shop.gamerfinger.com/product/hbfs-30-g3-black/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
-| [GamerFinger HBFS-30-G3-SCREW Black](https://shop.gamerfinger.com/product/hbfs-30-g3-black-screw/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [Seimitsu PS-14-D](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-D.pdf) | 20 | 23.6 | Unknown | 4.5 | 32.5 | Unknown | Unknown | Unknown | Unknown |
+| [Seimitsu PS-14-G](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-G.pdf) | 26.2 | 29.8 | Unknown | 5.2 | 33.2 | Unknown | Unknown | Unknown | Unknown |
+| [Seimitsu PS-14-DN](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-DN.pdf) | 19.8 | 22.4 | Unknown | 6.4 | 31.2 | Unknown | Unknown | R14.2 | 6 |
+| [Seimitsu PS-14-GN](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-GN.pdf) | 24.4 | 28.2 | Unknown | 6.9 | 34.3 | Unknown | Unknown | R17.5 | 6 |
+| [Sanwa Denshi OBSF-24](https://www.sanwa-d.shop/shopdetail/000000000110/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [Sanwa Denshi OBSF-30](https://www.sanwa-d.shop/shopdetail/000000000109/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [Sanwa Denshi OBSN-24](https://www.sanwa-d.shop/shopdetail/000000000179/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [Sanwa Denshi OBSN-30](https://www.sanwa-d.shop/shopdetail/000000000178/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [Sanwa Denshi OBSFE-24](https://www.sanwa-d.shop/shopdetail/000000000112/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [Sanwa Denshi OBSFE-30](https://www.sanwa-d.shop/shopdetail/000000000111/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [Sanwa Denshi OBSF-30RG](https://www.sanwa-d.shop/shopdetail/000000000180/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [Sanwa Denshi OBSC-30](https://www.sanwa-d.shop/shopdetail/000000000177/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [Sanwa Denshi OBSJ-30](https://www.sanwa-d.shop/shopdetail/000000000174/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [Industrias Lorenzo PSL (A0201)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=986) | 22 | M28 | Unknown | 7.6 | Unknown | 31.2 | 65 | Unknown | Unknown |
+| [Industrias Lorenzo PSL-L (A0211)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=988) | 22.4 | M28 | Unknown | 7.8 | Unknown | 35.7 | 70 | Unknown | Unknown |
+| [Industrias Lorenzo PSL-L/CV (A0213)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=992) | 22.3 | M28 | Unknown | 6.5 | Unknown | 35.7 | 68 | Unknown | Unknown |
+| [Industrias Lorenzo PSL-MI (A0204)](https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=998) | 21.5 | 28 | Unknown | 6.3 | Unknown | Unknown | 42.7 | Unknown | Unknown |
+| [Qanba Gravity KS 24 snap-in](https://www.qanba.com/products/qanba-gravity-30ks-button-clear-blue) | 20.7 | 23.7 | 2.8 | 5.6 | 26.5 | Unknown | Unknown | Unknown | Unknown |
+| [Qanba Gravity KS 30 snap-in](https://www.qanba.com/products/qanba-gravity-30ks-button-clear-blue) | 25.5 | 28.9 | 2.8 | 5.6 | 28.3 | Unknown | Unknown | Unknown | Unknown |
+| [Qanba Gravity LX Clear 30 screw-in](https://www.qanba.com/products/qanba-gravity-clear-30mm-mechanical-pushbutton-9) | 24.48 | Unknown | 3 | 6.5 | Unknown | 19.7 | Unknown | Unknown | 5.97 |
+| [Qanba Gravity Clear 30 screw-in](https://www.qanba.com/products/qanba-gravity-clear-30mm-mechanical-pushbutton) | 24.48 | Unknown | 3.8 | 6.5 | Unknown | 19.7 | Unknown | Unknown | 5.97 |
+| [Qanba Gravity KT 30 snap-in](https://www.qanba.com/products/gravity-kt) | 25.51 | 28.9 | 2.88 | 6.14 | 28.25 | 19.7 | Unknown | Unknown | Unknown |
+| [GamerFinger HBFS-24-G3-BUCKLE Black](https://shop.gamerfinger.com/product/hbfs-24-g3-black/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [GamerFinger HBFS-24-G3-SCREW Black](https://shop.gamerfinger.com/product/hbfs-24-g3-black-screw/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [GamerFinger HBFS-30-G3-BUCKLE Black](https://shop.gamerfinger.com/product/hbfs-30-g3-black/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [GamerFinger HBFS-30-G3-SCREW Black](https://shop.gamerfinger.com/product/hbfs-30-g3-black-screw/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
 
 The standard-model Sanwa official listings specify SW-68, nominal 24/30 mm holes with ±0.1 mm tolerance, and maximum thickness 3.9 mm (OBSF) or 5 mm (OBSN). They do not supply complete flange or retainer dimensions or a minimum thickness. The separately reviewed OBSFE-24/30 elastomer, OBSC-30 clear and OBSJ-30 metallic models specify 3.9 mm maximum. OBSF-30RG specifies 3.7 mm maximum and the RG-SG switch. Do not generalize these values. The official OBSC-24 listing identifies a 24 model but states a 30 mm mounting hole; it is excluded until this discrepancy is resolved.
 
@@ -83,7 +83,7 @@ The iL A0201, A0211 and A0213 technical drawings specify M28 body threads and a 
 
 The A0204 PSL-MI English revision 3.0.0 drawing specifies a 28.5 mm panel opening, 34 mm flange, 21.5 mm cap, 42.7 mm illustrated overall length and 1–20 mm panel range. Its 28 mm body diameter callout does not explicitly designate a thread. It uses an internal miniature switch; the related unthreaded A0203 is not the same configuration.
 
-The independently reviewed Qanba Gravity LX Clear 30 and Clear 30 screw-in figures both specify 30–32 mm openings and 1–13 mm panels. Their cap-to-seat heights sum to 6.5 mm (3.5 + 3 and 2.7 + 3.8 respectively). The 19.7 mm dimension ends at the barrel, the 5.97 mm dimension spans the nut thickness, and the 4.95 mm dimension spans the exposed terminals only. Seat-to-terminal depth, nut diameter and thread designation remain unknown. KT 30 measures 6.14 mm above the seat (3.26 + 2.88) and 28.25 mm from seat to bare tips. Its 28.9 mm body callout does not specify a mounting hole. Do not transfer the KS limits to KT; the KT 24 product photographs do not supply size-specific mounting dimensions.
+The independently reviewed Qanba Gravity LX Clear 30 and Clear 30 screw-in figures both specify 30–32 mm openings and 1–13 mm panels. Their cap-to-seat heights sum to 6.5 mm (3.5 + 3 and 2.7 + 3.8 respectively), with rim tops 3 and 3.8 mm above the seat. Both KS sizes have a 2.8 mm rim height and 5.6 mm seat-to-cap height. The 19.7 mm dimension ends at the barrel, the 5.97 mm dimension spans the nut thickness, and the 4.95 mm dimension spans the exposed terminals only. Seat-to-terminal depth, nut diameter and thread designation remain unknown. KT 30 measures 6.14 mm from seat to cap top (3.26 + 2.88), 2.88 mm from seat to rim top, and 28.25 mm from seat to bare terminal tips. Its 28.9 mm body callout does not specify a mounting hole. Do not transfer the KS limits to KT; the KT 24 product photographs do not supply size-specific mounting dimensions.
 
 GamerFinger HBFS Black G3 listings identify four exact SKUs: HBFS-B24K, HBFS-S24K, HBFS-B30K and HBFS-S30K. Only 24 Screw and 30 Buckle specify panel thickness (1–10 and 2–4 mm respectively). The stated hole sizes are nominal, without a tolerance. The listed switch travel is not an installed button height. The flange, cap, mounting retainer, underside and connector geometry remain unknown for these listings.
 
