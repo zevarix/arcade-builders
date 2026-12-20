@@ -51,8 +51,12 @@ All dimensions are in millimeters. Hole means a documented nominal opening or pe
 
 Body is the indicated diameter or nominal thread designation, not a maximum retaining-hardware envelope. Rim above seat and cap above seat measure from the flange seating plane to the respective tops; the raised 3D preview uses the documented dimensions without qualifying fit. The Seimitsu seat-to-terminal dimension ends at the bare terminal tip; iL overall and seat-to-body-end dimensions refer to the illustrated assembly. None includes a qualified connector envelope.
 
+Scroll horizontally to see all columns, or focus the table region and use the arrow keys.
+
+<div class="hardware-dimension-table" role="region" aria-labelledby="additional-dimensional-callouts" tabindex="0">
+
 | Model | Cap | Body / thread | Rim above seat | Cap above seat | Seat to bare terminal | Seat to body end | Overall length | Nut radius | Nut thickness |
-| --- | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: |
 | [Seimitsu PS-14-D](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-D.pdf) | 20 | 23.6 | Unknown | 4.5 | 32.5 | Unknown | Unknown | Unknown | Unknown |
 | [Seimitsu PS-14-G](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-G.pdf) | 26.2 | 29.8 | Unknown | 5.2 | 33.2 | Unknown | Unknown | Unknown | Unknown |
 | [Seimitsu PS-14-DN](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-DN.pdf) | 19.8 | 22.4 | Unknown | 6.4 | 31.2 | Unknown | Unknown | R14.2 | 6 |
@@ -82,6 +86,8 @@ Body is the indicated diameter or nominal thread designation, not a maximum reta
 | [Ultimarc Classic pushbutton (illustrated switch)](https://www.ultimarc.com/images/1/button-diag.gif) | 22.3 | M28 x 2 | Unknown | 7.5 | Unknown | 31 | 64.25 | Unknown | Unknown |
 | [Ultimarc Ultralux standard LED (chrome/translucent)](https://www.ultimarc.com/images/1/ulux-diag.gif) | 23.8 | 28 | 3.8 | 6.5 | Unknown | 31 | 65 | Unknown | Unknown |
 | [Ultimarc GoldLeaf pushbutton](https://www.ultimarc.com/arcade/buttons/goldleaf-pushbuttons/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+
+</div>
 
 The standard-model Sanwa official listings specify SW-68, nominal 24/30 mm holes with ±0.1 mm tolerance, and maximum thickness 3.9 mm (OBSF) or 5 mm (OBSN). They do not supply complete flange or retainer dimensions or a minimum thickness. The separately reviewed OBSFE-24/30 elastomer, OBSC-30 clear and OBSJ-30 metallic models specify 3.9 mm maximum. OBSF-30RG specifies 3.7 mm maximum and the RG-SG switch. Do not generalize these values. The official OBSC-24 listing identifies a 24 model but states a 30 mm mounting hole; it is excluded until this discrepancy is resolved.
 

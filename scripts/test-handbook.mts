@@ -14,6 +14,7 @@ import { checkAccessibility } from '../tests/accessibility.mts';
 import { captureFailure } from '../tests/browser-diagnostics.mts';
 import { checkAssetBudget } from './asset-budget.mts';
 import { hardwareCatalog } from '../hardware/catalog.mts';
+import type { ButtonProfile } from '../hardware/catalog.mts';
 import { controlDeckCatalog } from '../hardware/deck-catalog.mts';
 import { inspectDesign, normalizeDesign } from '../.build/editor/model.mjs';
 import { svgDocument } from '../.build/editor/svg-model.mjs';
@@ -1375,10 +1376,57 @@ void test('combined Pages build has working handbook navigation, local assets an
     await page.goto(origin + docs + 'reference/hardware-profiles/');
     await waitForHandbookSearchReady(page);
     assert.equal(await page.locator('main h1').innerText(), 'Manufacturer hardware profiles');
+    const dimensionRegion = page.getByRole('region', { name: 'Additional dimensional callouts' });
+    const dimensionTable = dimensionRegion.getByRole('table');
+    assert.equal(await dimensionTable.count(), 1);
+    assert.deepEqual(await dimensionTable.getByRole('columnheader').allTextContents(), [
+      'Model',
+      'Cap',
+      'Body / thread',
+      'Rim above seat',
+      'Cap above seat',
+      'Seat to bare terminal',
+      'Seat to body end',
+      'Overall length',
+      'Nut radius',
+      'Nut thickness',
+    ]);
+    const buttonProfiles: readonly ButtonProfile[] = hardwareCatalog.profiles.filter(
+      (p) => p.kind === 'button',
+    );
+    const dimensionRows = dimensionTable.locator('tbody tr');
+    assert.equal(await dimensionRows.count(), buttonProfiles.length);
+    const missing = (value: number | null | undefined): string => String(value ?? 'Unknown');
+    for (const [index, p] of buttonProfiles.entries()) {
+      const row = dimensionRows.nth(index);
+      assert.deepEqual(await row.getByRole('cell').allTextContents(), [
+        p.manufacturer + ' ' + p.model,
+        missing(p.capDiameterMm),
+        p.bodyThread ?? missing(p.bodyCalloutDiameterMm),
+        missing(p.flangeSeatToRimTopMm),
+        missing(p.aboveFlangeSeatMm),
+        missing(p.flangeSeatToTerminalTipMm),
+        missing(p.flangeSeatToBodyEndMm),
+        missing(p.overallLengthMm),
+        p.retainerOutsideRadiusMm === null ? 'Unknown' : 'R' + p.retainerOutsideRadiusMm,
+        missing(p.retainerThicknessMm),
+      ]);
+      assert.equal(await row.getByRole('link').getAttribute('href'), p.source.url);
+    }
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       true,
     );
+    assert.equal(
+      await dimensionRegion.evaluate((region) => region.scrollWidth > region.clientWidth),
+      true,
+    );
+    await dimensionRegion.focus();
+    for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight', { delay: 150 });
+    await page.waitForFunction(() => {
+      const region = document.querySelector('.hardware-dimension-table');
+      return region !== null && region.scrollLeft > 0;
+    });
     await checkAccessibility(page, 'manufacturer hardware profiles mobile');
     await page.goto(origin + docs + 'build/panel-and-mounting/');
     await waitForHandbookSearchReady(page);
