@@ -1369,6 +1369,16 @@ async function projectedFace(page: Page, id: string, face = 'top') {
   );
 }
 const model = '#studio-model';
+// A redraw replaces the grip. Read its bounds in the same frame as the lookup.
+async function stickGripBox(page: Page) {
+  return page.locator('#model-stage').evaluate((stage) => {
+    const grip = stage.querySelector('[data-grip="stick"]');
+    if (!grip) throw Error('Missing projected grip');
+    const { x, y, width, height } = grip.getBoundingClientRect();
+    return { x, y, width, height };
+  });
+}
+
 void test('Move in 3D preserves the grip offset and commits just one edit', async () => {
   const viewport = { width: 1440, height: 900 };
   const context = await browser.newContext({ viewport, hasTouch: true });
@@ -1377,19 +1387,18 @@ void test('Move in 3D preserves the grip offset and commits just one edit', asyn
   try {
     await page.goto(origin);
     const stage = page.locator('#model-stage');
-    const grip = stage.locator('[data-grip="stick"]');
     const move = page.locator('#model-move');
     const position = () => stage.locator('[data-control="stick"]').getAttribute('transform');
     const saved = () => page.evaluate(() => localStorage.getItem('arcade-planner/design-v7'));
     await page.locator('#model-details').filter({ hasText: 'Panel only' }).waitFor();
-    const target = required(await grip.boundingBox());
+    const target = await stickGripBox(page);
     await page.touchscreen.tap(target.x + target.width / 2, target.y + target.height / 2);
     await move.press('Space');
     assert.equal(await move.getAttribute('aria-pressed'), 'true');
     const start = await position();
     const initial = await saved();
     const drag = async () => {
-      const box = required(await grip.boundingBox());
+      const box = await stickGripBox(page);
       const x = box.x + box.width * 0.6;
       const y = box.y + box.height / 2;
       await page.mouse.move(x, y);
@@ -1411,7 +1420,7 @@ void test('Move in 3D preserves the grip offset and commits just one edit', asyn
     for (const interrupt of ['Escape', 'pointercancel', 'lostpointercapture', 'blur']) {
       const pose = await stage.getAttribute('aria-label');
       const box = await drag();
-      const shifted = required(await grip.boundingBox());
+      const shifted = await stickGripBox(page);
       assert.ok(Math.abs(shifted.x - box.x - 34) < 5);
       assert.ok(Math.abs(shifted.y - box.y - 12) < 5);
       assert.notEqual(await position(), start);
@@ -1785,9 +1794,7 @@ void test('the right view labels the actual sloping case top above its level bas
     near(required(base[5]) - required(top[5]), px * 1.469);
     await cameraChoice(page, 'Top');
     await page.locator('#model-move').click();
-    const grip = page.locator('#model-stage [data-grip="stick"]');
-
-    const box = required(await grip.boundingBox());
+    const box = await stickGripBox(page);
     const x = box.x + box.width / 2,
       y = box.y + box.height / 2;
     await page.mouse.click(x, y);
