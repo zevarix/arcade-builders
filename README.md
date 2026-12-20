@@ -31,7 +31,7 @@ No accounts. No cloud design storage. No ads in the editor or exported plans.
 
 ### From idea to build plan
 
-1. **Open [the studio](https://arcade.builders/).** A fresh browser starts with the neon six-button fight stick (shown here with Qanba button references selected). Returning to the same browser restores your local draft. Set the units in the status bar and the dimensions in **Panel**.
+1. **Open [the studio](https://arcade.builders/).** A fresh browser starts with the neon six-button fight stick. Returning to the same browser restores your local draft. Set the units in the status bar and the dimensions in **Panel**.
 2. **Arrange the controls.** Add parts with **Insert**. Click a control to edit its position and colors in **Selected**. Open **Groups** to move several controls together or try a layout preset.
 3. **Keep a backup.** **File → Projects** saves local revisions. **File → Save JSON** downloads the design. Choose **Export → Project archive** to include local image artwork.
 
