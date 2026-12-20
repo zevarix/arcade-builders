@@ -1376,9 +1376,8 @@ void test('combined Pages build has working handbook navigation, local assets an
     await page.goto(origin + docs + 'reference/hardware-profiles/');
     await waitForHandbookSearchReady(page);
     assert.equal(await page.locator('main h1').innerText(), 'Manufacturer hardware profiles');
-    const dimensionTable = page.getByRole('table').filter({
-      has: page.getByRole('columnheader', { name: 'Rim above seat', exact: true }),
-    });
+    const dimensionRegion = page.getByRole('region', { name: 'Additional dimensional callouts' });
+    const dimensionTable = dimensionRegion.getByRole('table');
     assert.equal(await dimensionTable.count(), 1);
     assert.deepEqual(await dimensionTable.getByRole('columnheader').allTextContents(), [
       'Model',
@@ -1418,6 +1417,16 @@ void test('combined Pages build has working handbook navigation, local assets an
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       true,
     );
+    assert.equal(
+      await dimensionRegion.evaluate((region) => region.scrollWidth > region.clientWidth),
+      true,
+    );
+    await dimensionRegion.focus();
+    for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight', { delay: 150 });
+    await page.waitForFunction(() => {
+      const region = document.querySelector('.hardware-dimension-table');
+      return region !== null && region.scrollLeft > 0;
+    });
     await checkAccessibility(page, 'manufacturer hardware profiles mobile');
     await page.goto(origin + docs + 'build/panel-and-mounting/');
     await waitForHandbookSearchReady(page);
