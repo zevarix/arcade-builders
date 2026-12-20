@@ -1,4 +1,9 @@
-import { sanwaButtonProfiles, lorenzoButtonProfiles } from './manufacturer-buttons.mts';
+import {
+  sanwaButtonProfiles,
+  lorenzoButtonProfiles,
+  qanbaButtonProfiles,
+  gamerFingerButtonProfiles,
+} from './manufacturer-buttons.mts';
 
 // Manufacturer evidence, not a machining qualification.
 // Preserve the manufacturer's millimeters and named measurement reference planes.
@@ -574,6 +579,8 @@ export const hardwareCatalog = {
     ...lorenzoButtonProfiles,
     qanbaKS(24),
     qanbaKS(30),
+    ...qanbaButtonProfiles,
+    ...gamerFingerButtonProfiles,
     additionalLever(
       'LS-32-SC',
       'SE',
@@ -690,17 +697,28 @@ export function validateCatalog(catalog: HardwareCatalog): void {
       p.manufacturer === 'Qanba' &&
       p.kind === 'button' &&
       source.origin === 'https://www.qanba.com' &&
-      source.pathname === '/products/qanba-gravity-30ks-button-clear-blue' &&
+      [
+        '/products/qanba-gravity-30ks-button-clear-blue',
+        '/products/qanba-gravity-clear-30mm-mechanical-pushbutton-9',
+        '/products/qanba-gravity-clear-30mm-mechanical-pushbutton',
+        '/products/gravity-kt',
+      ].includes(source.pathname) &&
+      !source.search;
+    const gamerFinger =
+      p.manufacturer === 'GamerFinger' &&
+      p.kind === 'button' &&
+      source.origin === 'https://shop.gamerfinger.com' &&
+      /^\/product\/hbfs-(24|30)-g3-black(-screw)?\/$/.test(source.pathname) &&
       !source.search;
     if (
-      !(seimitsu || sanwa || lorenzo || qanba) ||
+      !(seimitsu || sanwa || lorenzo || qanba || gamerFinger) ||
       source.username ||
       source.password ||
       source.hash ||
       !/^\d{4}-\d{2}-\d{2}$/.test(p.source.reviewedOn) ||
       !p.source.title ||
       !p.model ||
-      (sanwa || qanba
+      (sanwa || qanba || gamerFinger
         ? p.evidence !== 'manufacturer-specification' || p.source.page !== null
         : p.evidence !== 'manufacturer-drawing' ||
           p.source.page === null ||

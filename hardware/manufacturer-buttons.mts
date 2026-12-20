@@ -203,3 +203,137 @@ export const lorenzoButtonProfiles: readonly ButtonProfile[] = [
     ],
   },
 ];
+
+// The two screw-in pages independently show a 30–32 mm opening and 1–13 mm
+// panel. Their drawings split the 6.5 mm cap-to-seat height differently.
+// The 19.7 mm callout stops at the barrel, not at the terminal tips.
+function qanbaClear(lx: boolean): ButtonProfile {
+  const model = lx ? 'Gravity LX Clear 30 screw-in' : 'Gravity Clear 30 screw-in';
+  return {
+    ...unknownEnvelope,
+    id: lx ? 'qanba-gravity-lx-clear-30' : 'qanba-gravity-clear-30',
+    manufacturer: 'Qanba',
+    model,
+    source: {
+      url:
+        'https://www.qanba.com/products/qanba-gravity-clear-30mm-mechanical-pushbutton' +
+        (lx ? '-9' : ''),
+      title: model + ' · BUTTONS SIZE figure and product specification',
+      page: null,
+      reviewedOn: '2026-12-19',
+      revision: null,
+    },
+    evidence: 'manufacturer-specification',
+    kind: 'button',
+    mounting: 'threaded',
+    holeDiameterMm: null,
+    holeRangeMm: { min: 30, max: 32 },
+    holeToleranceMm: null,
+    flangeDiameterMm: 33.6,
+    capDiameterMm: 24.48,
+    aboveFlangeSeatMm: 6.5,
+    flangeSeatToBodyEndMm: 19.7,
+    retainerThicknessMm: 5.97,
+    overallLengthMm: null,
+    bodyThread: null,
+    panelThicknessMm: { min: 1, max: 13 },
+    switchDescription: 'Omron mechanical switch',
+    unresolved: [
+      'Nut outside diameter and thread designation; seat to bare terminal tip is not dimensioned.',
+      'Complete underside, connector and wiring envelope, production revision and physical fit.',
+    ],
+  };
+}
+
+const qanbaKT30: ButtonProfile = {
+  ...unknownEnvelope,
+  id: 'qanba-gravity-kt-30',
+  manufacturer: 'Qanba',
+  model: 'Gravity KT 30 snap-in',
+  source: {
+    url: 'https://www.qanba.com/products/gravity-kt',
+    title: 'Gravity KT 30 mm · mm/inch figure',
+    page: null,
+    reviewedOn: '2026-12-19',
+    revision: null,
+  },
+  evidence: 'manufacturer-specification',
+  kind: 'button',
+  mounting: 'snap-in',
+  holeDiameterMm: null,
+  holeToleranceMm: null,
+  flangeDiameterMm: 33.6,
+  capDiameterMm: 25.51,
+  bodyCalloutDiameterMm: 28.9,
+  aboveFlangeSeatMm: 6.14,
+  flangeSeatToBodyEndMm: 19.7,
+  flangeSeatToTerminalTipMm: 28.25,
+  overallLengthMm: null,
+  bodyThread: null,
+  panelThicknessMm: null,
+  switchDescription: null,
+  unresolved: [
+    'Panel opening and thickness are not specified; body diameter is not a cutout.',
+    'Complete clip, switch, connector and wiring envelope, production revision and actual fit.',
+  ],
+};
+
+export const qanbaButtonProfiles: readonly ButtonProfile[] = [
+  qanbaClear(true),
+  qanbaClear(false),
+  qanbaKT30,
+];
+
+function gamerFinger(
+  size: 24 | 30,
+  fixing: 'buckle' | 'screw',
+  panelThicknessMm: ButtonProfile['panelThicknessMm'],
+): ButtonProfile {
+  const screw = fixing === 'screw';
+  const model = 'HBFS-' + size + '-G3-' + fixing.toUpperCase() + ' Black';
+  return {
+    ...unknownEnvelope,
+    id: 'gamerfinger-hbfs-' + size + '-g3-' + fixing + '-black',
+    manufacturer: 'GamerFinger',
+    model,
+    source: {
+      url:
+        'https://shop.gamerfinger.com/product/hbfs-' +
+        size +
+        '-g3-black' +
+        (screw ? '-screw' : '') +
+        '/',
+      title: model + ' · SKU HBFS-' + (screw ? 'S' : 'B') + size + 'K',
+      page: null,
+      reviewedOn: '2026-12-19',
+      revision: null,
+    },
+    evidence: 'manufacturer-specification',
+    kind: 'button',
+    mounting: screw ? 'threaded' : 'snap-in',
+    holeDiameterMm: size,
+    holeToleranceMm: null,
+    flangeDiameterMm: null,
+    capDiameterMm: null,
+    aboveFlangeSeatMm: null,
+    overallLengthMm: null,
+    bodyThread: null,
+    flangeSeatToBodyEndMm: null,
+    panelThicknessMm,
+    switchDescription: 'Cherry MX Speed Silver (listed switch)',
+    unresolved: [
+      ...(panelThicknessMm === null
+        ? ['Panel thickness limits are not published for this variant.']
+        : []),
+      'Opening tolerance, flange, cap, axial body and retainer dimensions.',
+      'Complete underside and mating connector/wiring envelope, production revision and physical fit.',
+    ],
+  };
+}
+
+export const gamerFingerButtonProfiles: readonly ButtonProfile[] = [
+  gamerFinger(24, 'buckle', null),
+  gamerFinger(24, 'screw', { min: 1, max: 10 }),
+  gamerFinger(30, 'buckle', { min: 2, max: 4 }),
+  gamerFinger(30, 'screw', null),
+];
