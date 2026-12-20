@@ -1448,8 +1448,14 @@ void test('Move in 3D preserves the grip offset and commits just one edit', asyn
     await stage.press('Shift+ArrowRight');
     const pose = await stage.getAttribute('aria-label');
     const pan = await stage.getAttribute('viewBox');
-    await drag();
+    const originBox = await drag();
     await page.mouse.up();
+    await page.waitForFunction(
+      () => document.querySelector('#status')?.textContent === 'Component moved.',
+    );
+    const placed = await stickGripBox(page);
+    assert.ok(Math.abs(placed.x - originBox.x - 34) < 5);
+    assert.ok(Math.abs(placed.y - originBox.y - 12) < 5);
     const final = await position();
     assert.notEqual(final, start);
     assert.equal(await stage.getAttribute('aria-label'), pose);
@@ -1457,7 +1463,10 @@ void test('Move in 3D preserves the grip offset and commits just one edit', asyn
     await page.locator('#model-navigate').click();
     await drag();
     await page.mouse.up();
-    assert.notEqual(await stage.getAttribute('aria-label'), pose);
+    await page.waitForFunction(
+      (before) => document.querySelector('#model-stage')?.getAttribute('aria-label') !== before,
+      pose,
+    );
     const expectPosition = async (expected: string | null) => {
       await page.waitForFunction(
         (value) =>
