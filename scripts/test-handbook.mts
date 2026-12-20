@@ -1375,6 +1375,42 @@ void test('combined Pages build has working handbook navigation, local assets an
     await page.goto(origin + docs + 'reference/hardware-profiles/');
     await waitForHandbookSearchReady(page);
     assert.equal(await page.locator('main h1').innerText(), 'Manufacturer hardware profiles');
+    const dimensionTable = page.getByRole('table').filter({
+      has: page.getByRole('columnheader', { name: 'Rim above seat', exact: true }),
+    });
+    assert.equal(await dimensionTable.count(), 1);
+    assert.deepEqual(await dimensionTable.getByRole('columnheader').allTextContents(), [
+      'Model',
+      'Cap',
+      'Body / thread',
+      'Rim above seat',
+      'Cap above seat',
+      'Seat to bare terminal',
+      'Seat to body end',
+      'Overall length',
+      'Nut radius',
+      'Nut thickness',
+    ]);
+    const buttons = hardwareCatalog.profiles.filter((p) => p.kind === 'button');
+    const dimensionRows = dimensionTable.locator('tbody tr');
+    assert.equal(await dimensionRows.count(), buttons.length);
+    const missing = (value: number | null | undefined): string => String(value ?? 'Unknown');
+    for (const [index, p] of buttons.entries()) {
+      const row = dimensionRows.nth(index);
+      assert.deepEqual(await row.getByRole('cell').allTextContents(), [
+        p.manufacturer + ' ' + p.model,
+        missing(p.capDiameterMm),
+        p.bodyThread ?? missing(p.bodyCalloutDiameterMm),
+        missing(p.flangeSeatToRimTopMm),
+        missing(p.aboveFlangeSeatMm),
+        missing(p.flangeSeatToTerminalTipMm),
+        missing(p.flangeSeatToBodyEndMm),
+        missing(p.overallLengthMm),
+        p.retainerOutsideRadiusMm === null ? 'Unknown' : 'R' + p.retainerOutsideRadiusMm,
+        missing(p.retainerThicknessMm),
+      ]);
+      assert.equal(await row.getByRole('link').getAttribute('href'), p.source.url);
+    }
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       true,

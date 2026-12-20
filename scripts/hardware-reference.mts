@@ -128,20 +128,31 @@ export function renderHardwareReference(): string {
       evidence(p),
     ].join(' | '),
   );
-  const dimensionRows = buttons.map((p) =>
+  const dimensionColumns: readonly (readonly [
+    heading: string,
+    separator: string,
+    cell: (p: ButtonProfile) => string,
+  ])[] = [
+    ['Model', '---', label],
+    ['Cap', '---:', (p) => missing(p.capDiameterMm)],
+    ['Body / thread', '---', (p) => p.bodyThread ?? missing(p.bodyCalloutDiameterMm)],
+    ['Rim above seat', '---:', (p) => missing(p.flangeSeatToRimTopMm ?? null)],
+    ['Cap above seat', '---:', (p) => missing(p.aboveFlangeSeatMm)],
+    ['Seat to bare terminal', '---:', (p) => missing(p.flangeSeatToTerminalTipMm)],
+    ['Seat to body end', '---:', (p) => missing(p.flangeSeatToBodyEndMm)],
+    ['Overall length', '---:', (p) => missing(p.overallLengthMm)],
     [
-      label(p),
-      missing(p.capDiameterMm),
-      p.bodyThread ?? missing(p.bodyCalloutDiameterMm),
-      missing(p.flangeSeatToRimTopMm ?? null),
-      missing(p.aboveFlangeSeatMm),
-      missing(p.flangeSeatToTerminalTipMm),
-      missing(p.flangeSeatToBodyEndMm),
-      missing(p.overallLengthMm),
-      p.retainerOutsideRadiusMm === null ? 'Unknown' : 'R' + p.retainerOutsideRadiusMm,
-      missing(p.retainerThicknessMm),
-    ].join(' | '),
-  );
+      'Nut radius',
+      '---',
+      (p) => (p.retainerOutsideRadiusMm === null ? 'Unknown' : 'R' + p.retainerOutsideRadiusMm),
+    ],
+    ['Nut thickness', '---:', (p) => missing(p.retainerThicknessMm)],
+  ];
+  const dimensionRows = [
+    dimensionColumns.map(([heading]) => heading),
+    dimensionColumns.map(([, separator]) => separator),
+    ...buttons.map((p) => dimensionColumns.map(([, , cell]) => cell(p))),
+  ];
   const leverRows = levers
     .filter((p) => p.evidence === 'manufacturer-drawing')
     .map((p) =>
@@ -187,9 +198,7 @@ export function renderHardwareReference(): string {
     '',
     'Body is the indicated diameter or nominal thread designation, not a maximum retaining-hardware envelope. Rim above seat and cap above seat measure from the flange seating plane to the respective tops; the raised 3D preview uses the documented dimensions without qualifying fit. The Seimitsu seat-to-terminal dimension ends at the bare terminal tip; iL overall and seat-to-body-end dimensions refer to the illustrated assembly. None includes a qualified connector envelope.',
     '',
-    '| Model | Cap | Body / thread | Rim above seat | Cap above seat | Seat to bare terminal | Seat to body end | Overall length | Nut radius | Nut thickness |',
-    '| --- | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: |',
-    ...dimensionRows.map((row) => '| ' + row + ' |'),
+    ...dimensionRows.map((row) => '| ' + row.join(' | ') + ' |'),
     '',
     'The standard-model Sanwa official listings specify SW-68, nominal 24/30 mm holes with ±0.1 mm tolerance, and maximum thickness 3.9 mm (OBSF) or 5 mm (OBSN). They do not supply complete flange or retainer dimensions or a minimum thickness. The separately reviewed OBSFE-24/30 elastomer, OBSC-30 clear and OBSJ-30 metallic models specify 3.9 mm maximum. OBSF-30RG specifies 3.7 mm maximum and the RG-SG switch. Do not generalize these values. The official OBSC-24 listing identifies a 24 model but states a 30 mm mounting hole; it is excluded until this discrepancy is resolved.',
     '',

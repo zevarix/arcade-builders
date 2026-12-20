@@ -52,7 +52,7 @@ All dimensions are in millimeters. Hole means a documented nominal opening or pe
 Body is the indicated diameter or nominal thread designation, not a maximum retaining-hardware envelope. Rim above seat and cap above seat measure from the flange seating plane to the respective tops; the raised 3D preview uses the documented dimensions without qualifying fit. The Seimitsu seat-to-terminal dimension ends at the bare terminal tip; iL overall and seat-to-body-end dimensions refer to the illustrated assembly. None includes a qualified connector envelope.
 
 | Model | Cap | Body / thread | Rim above seat | Cap above seat | Seat to bare terminal | Seat to body end | Overall length | Nut radius | Nut thickness |
-| --- | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: |
 | [Seimitsu PS-14-D](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-D.pdf) | 20 | 23.6 | Unknown | 4.5 | 32.5 | Unknown | Unknown | Unknown | Unknown |
 | [Seimitsu PS-14-G](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-G.pdf) | 26.2 | 29.8 | Unknown | 5.2 | 33.2 | Unknown | Unknown | Unknown | Unknown |
 | [Seimitsu PS-14-DN](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_PS-14-DN.pdf) | 19.8 | 22.4 | Unknown | 6.4 | 31.2 | Unknown | Unknown | R14.2 | 6 |
