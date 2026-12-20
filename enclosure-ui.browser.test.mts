@@ -1518,16 +1518,26 @@ void test('Move in 3D previews clearance and cancels before splitting a selectio
       await page.locator('#underside-' + key).fill(String(value));
     await page.locator('#underside-apply').click();
     await page.locator('#underside-dialog').waitFor({ state: 'hidden' });
+    await page.locator('#model-details').filter({ hasText: 'Panel only' }).waitFor();
     const foot = () => projectedFace(page, '@under-b1');
     const before = await foot();
     const warnings = () => page.locator('#warnings').getAttribute('data-layout');
     const initial = await warnings();
     const drag = async () => {
-      const a = required(await first.boundingBox()),
-        b = required(await second.boundingBox());
-      await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+      // Read both painted targets in a single frame: a redraw replaces the SVG nodes.
+      const [a, b] = await stage.evaluate((el) => {
+        const center = (id: string) => {
+          const target = el.querySelector('[data-raised="' + id + '"]');
+          if (!target) throw Error('Missing projected control ' + id);
+          const { x, y, width, height } = target.getBoundingClientRect();
+          if (width <= 0 || height <= 0) throw Error('Empty projected control ' + id);
+          return { x: x + width / 2, y: y + height / 2 };
+        };
+        return [center('b1'), center('b2')] as const;
+      });
+      await page.mouse.move(a.x, a.y);
       await page.mouse.down();
-      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 5 });
+      await page.mouse.move(b.x, b.y, { steps: 5 });
       assert.notDeepEqual(await foot(), before);
     };
     await drag();
