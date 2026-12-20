@@ -1391,11 +1391,11 @@ void test('combined Pages build has working handbook navigation, local assets an
       'Nut radius',
       'Nut thickness',
     ]);
-    const buttons = hardwareCatalog.profiles.filter((p) => p.kind === 'button');
+    const buttonProfiles = hardwareCatalog.profiles.filter((p) => p.kind === 'button');
     const dimensionRows = dimensionTable.locator('tbody tr');
-    assert.equal(await dimensionRows.count(), buttons.length);
+    assert.equal(await dimensionRows.count(), buttonProfiles.length);
     const missing = (value: number | null | undefined): string => String(value ?? 'Unknown');
-    for (const [index, p] of buttons.entries()) {
+    for (const [index, p] of buttonProfiles.entries()) {
       const row = dimensionRows.nth(index);
       assert.deepEqual(await row.getByRole('cell').allTextContents(), [
         p.manufacturer + ' ' + p.model,
