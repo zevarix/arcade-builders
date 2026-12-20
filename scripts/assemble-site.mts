@@ -1,6 +1,7 @@
 import { cp, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { minify } from 'terser';
 import { writeDiscovery } from './discovery.mts';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const output = resolve(process.argv[2] ?? '_site');
@@ -170,8 +171,20 @@ for (const module of [
   'panel-pocket-dialog.mjs',
   'connect-pockets-dialog.mjs',
   'pocket-connection.mjs',
-])
-  await cp(resolve(root, '.build/editor/editor', module), resolve(output, 'editor', module));
+]) {
+  const source = resolve(root, '.build/editor/editor', module);
+  const target = resolve(output, 'editor', module);
+  // Compact the default 3D workspace without bundling or rewriting its module graph.
+  if (module === 'studio-model.mjs' || module === 'model-camera.mjs') {
+    const result = await minify(await readFile(source, 'utf8'), {
+      module: true,
+      compress: false,
+      mangle: false,
+    });
+    if (!result.code) throw Error('Empty 3D module: ' + module);
+    await writeFile(target, result.code);
+  } else await cp(source, target);
+}
 await mkdir(resolve(output, 'hardware'));
 for (const module of [
   'button-profiles.mjs',
