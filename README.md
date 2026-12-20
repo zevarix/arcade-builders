@@ -48,7 +48,7 @@ Follow the [first project walkthrough](https://arcade.builders/docs/start/first-
 | Upright cabinet | Choose **File → New cabinet**. **Surfaces** adds panels, textures and artwork. **Use current controller** snaps the panel onto the angled ledge. **Equipment** plans the display, bezel, marquee and internal devices. **Mount** places a measured deck or dock for angle and travel checks. |
 | Groups and arcade layouts | Temporary multi-selection, named groups, measured presets including Noir-style, console and leverless starters, rotation, mirroring, alignment and distribution. |
 | Custom appearance | Panel, button and rim colors, decorative bands, text, shapes, emoji and local image artwork, independent of interface palettes. |
-| Documented button references | Preview and apply manufacturer-specified nominal holes and known flanges; keep editable dimensions and review thickness/fit limitations. |
+| Documented button references | Apply documented nominal holes and known flanges, compare opening ranges while retaining saved holes, and review thickness and fit limits. |
 | Geometry checks | Modeled visible/underside conflicts, measured mounting features and optional planning clearance allowances; no physical qualification. |
 | Local editing | One active autosaved draft, session undo/redo, separate named project revisions and recovery snapshots, no account required. |
 

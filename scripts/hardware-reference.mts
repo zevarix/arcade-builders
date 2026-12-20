@@ -1,6 +1,11 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { hardwareCatalog, validateCatalog, assessPanelThickness } from '../hardware/catalog.mts';
+import {
+  hardwareCatalog,
+  validateCatalog,
+  assessPanelThickness,
+  holeLabel,
+} from '../hardware/catalog.mts';
 import type { ButtonProfile, LeverProfile } from '../hardware/catalog.mts';
 import { controlDeckCatalog, validateControlDeckCatalog } from '../hardware/deck-catalog.mts';
 import type { PublishedPair } from '../hardware/deck-catalog.mts';
@@ -99,7 +104,11 @@ export function renderHardwareReference(): string {
   const thickness = (p: ButtonProfile): string => {
     const range = p.panelThicknessMm;
     if (!range) return 'Unknown';
-    return range.min === null ? 'Max ' + range.max + ' (min unknown)' : range.min + '–' + range.max;
+    return range.min === null
+      ? 'Max ' + range.max + ' (min unknown)'
+      : range.max === null
+        ? 'Min ' + range.min + ' (max unknown)'
+        : range.min + '–' + range.max;
   };
   const evidence = (p: ButtonProfile): string =>
     p.source.page === null
@@ -109,7 +118,7 @@ export function renderHardwareReference(): string {
     [
       label(p),
       p.mounting,
-      String(p.holeDiameterMm) + (p.holeToleranceMm === null ? '' : ' ± ' + p.holeToleranceMm),
+      holeLabel(p),
       missing(p.flangeDiameterMm),
       thickness(p),
       evidence(p),
@@ -155,15 +164,15 @@ export function renderHardwareReference(): string {
     '  order: 7',
     '---',
     '',
-    'These reference records describe exact named models and plate variants from manufacturer drawings or official specifications, not qualified drilling templates. Every model links to its evidence. The Seimitsu drawings (page 1) and Sanwa product listings were reviewed on December 12–13, 2026; neither establishes a production revision. The Industrias Lorenzo English drawings identify document revisions 2.0.0 or 3.0.0, not individual part revisions. The lever records include elevation and panel mounting page references.',
+    'These reference records describe exact named models and plate variants from manufacturer drawings or official specifications, not qualified drilling templates. Every model links to its evidence. The Seimitsu drawings (page 1) and Sanwa product listings were reviewed on December 12–13, 2026; neither establishes a production revision. The Industrias Lorenzo English drawings identify document revisions 2.0.0 or 3.0.0, not individual part revisions. The Qanba KS BUTTON SIZE figure was reviewed December 19, 2026; the listed opening intervals and size-specific elevation callouts are distinct from the body diameter. The lever records include elevation and panel mounting page references.',
     '',
     ':::caution[Do not cut from this table alone]',
-    'All profiles are physically untested. The editor uses circular planning geometry. For action and auxiliary buttons, explicitly applying a reference sets the documented nominal hole and any known flange diameter; saved geometry never changes automatically. Lever references remain documentation only. Trackball and spinner references support explicit configuration selection; mounting features remain unqualified. The editor does not verify underside collisions. Measure the actual hardware and mounting stack before machining.',
+    'All profiles are physically untested. The editor uses circular planning geometry. For action and auxiliary buttons, explicitly applying a reference sets the documented nominal hole if available and any known flange diameter. If the manufacturer states only an interval or leaves the opening unspecified, the existing opening is retained; saved geometry never changes automatically. Lever references remain documentation only. Trackball and spinner references support explicit configuration selection; mounting features remain unqualified. The editor does not verify underside collisions. Measure the actual hardware and mounting stack before machining.',
     ':::',
     '',
     '## Buttons',
     '',
-    'All dimensions are in millimeters. Hole means nominal panel mounting hole; flange is the visible outer diameter where documented. A maximum-only specification is not a complete fit range. Unknown values are never assumed to be zero.',
+    'All dimensions are in millimeters. Hole means a documented nominal opening or permitted opening interval; flange is the visible outer diameter where documented. One-sided thickness specifications are incomplete. An interval does not specify a drill size. Unknown values are never assumed to be zero.',
     '',
     '| Manufacturer / model | Fixing | Hole | Flange | Panel thickness | Evidence |',
     '| --- | --- | ---: | ---: | --- | --- |',
@@ -284,7 +293,7 @@ export function renderHardwareReference(): string {
     '',
     'Record the exact SKU and revision of the physical part, instrument resolution, measured flange/retainer and plate pattern, effective panel thickness, connector and wiring space, and an actual sample fit. Keep independent measurements separate from manufacturer callouts. See [hardware selection](../../build/hardware/) and [mounting clearances](../../build/panel-and-mounting/).',
     '',
-    'The public machine-readable catalog version 2 uses millimeters and explicit null values for unknown dimensions, including unknown lower thickness bounds and manufacturer specification page numbers. This is a separate catalog version; editable design format v1 remains unchanged and uses inches. The catalog is available at [hardware-catalog.json](../../../hardware-catalog.json). No manufacturer drawings or photographs are redistributed here.',
+    'The public machine-readable catalog version 3 uses millimeters. Existing version 2 records retain their field names and values; version 3 permits a null nominal opening with an optional holeRangeMm interval, and either thickness bound may be null. The interval is independent of any body diameter. Explicit null values mark unavailable dimensions and manufacturer specification page numbers. This is a separate catalog version; editable design format v1 remains unchanged and uses inches. The catalog is available at [hardware-catalog.json](../../../hardware-catalog.json). No manufacturer drawings or photographs are redistributed here.',
     '',
     'Complete envelopes, current physical revisions, SUZOHAPP, Ultimarc and other variants remain research work. See the [source register](../sources/) and [issue #16](https://github.com/zevarix/arcade-builders/issues/16).',
     '',

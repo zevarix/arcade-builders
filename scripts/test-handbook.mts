@@ -575,6 +575,16 @@ void test('combined Pages build has working handbook navigation, local assets an
     const catalog = await discovery('hardware-catalog.json');
     assert.equal(catalog.status(), 200);
     assert.deepEqual((await catalog.json()) as unknown, hardwareCatalog);
+    const runtimeCatalog = await page.evaluate(
+      async (url) => {
+        const module: unknown = await import(url);
+        if (typeof module !== 'object' || module === null || !('hardwareCatalog' in module))
+          throw Error('Missing assembled hardware catalog');
+        return module.hardwareCatalog;
+      },
+      origin + mount + '/hardware/catalog.mjs',
+    );
+    assert.deepEqual(runtimeCatalog, hardwareCatalog);
     assert.ok((await llms.text()).includes(publicRoot + 'control-deck-catalog.json'));
     const deck = await discovery('control-deck-catalog.json');
     assert.equal(deck.status(), 200);

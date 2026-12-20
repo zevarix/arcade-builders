@@ -25,6 +25,8 @@ import {
 import type { DeckOption } from '../hardware/deck-profiles.mjs';
 import { showDialog, $, shown, units, errorMessage } from './dom.mjs';
 
+import { holeLabel } from '../hardware/catalog.mjs';
+
 const optionKey = (option: DeckOption): string => option.profile.id + '/' + option.id;
 
 export interface ProfileActions {
@@ -121,17 +123,18 @@ export function initializeHardwareDialog({
       profile.mounting +
       ' · physical fit not tested.';
     $('hardware-dimensions').hidden = false;
+    const opening = current.hole === null ? 'Unknown' : shown(current.hole) + ' ' + units();
     $('hardware-hole-preview').textContent =
-      shown(current.hole) +
-      ' → ' +
-      shown(profile.holeDiameterMm / 25.4) +
-      ' ' +
-      units() +
-      ' (nominal ' +
-      profile.holeDiameterMm +
-      ' mm' +
-      (profile.holeToleranceMm === null ? '' : ' ± ' + profile.holeToleranceMm + ' mm') +
-      ')';
+      profile.holeDiameterMm === null
+        ? opening + ' (retained; ' + holeLabel(profile) + ')'
+        : opening +
+          ' → ' +
+          shown(profile.holeDiameterMm / 25.4) +
+          ' ' +
+          units() +
+          ' (' +
+          holeLabel(profile) +
+          ')';
     $('hardware-outer-preview').textContent =
       profile.flangeDiameterMm === null
         ? shown(current.diameter) + ' ' + units() + ' (retained; flange unknown)'
@@ -208,9 +211,7 @@ export function initializeHardwareDialog({
           group.label = profile.manufacturer;
           manufacturers.set(profile.manufacturer, group);
         }
-        group.append(
-          new Option(profile.model + ' · ' + profile.holeDiameterMm + ' mm hole', profile.id),
-        );
+        group.append(new Option(profile.model + ' · ' + holeLabel(profile), profile.id));
       }
       select.replaceChildren(
         new Option('Choose a button reference', ''),

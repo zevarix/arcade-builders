@@ -23,7 +23,9 @@ interface ProfileIdentity {
 export interface ButtonProfile extends ProfileIdentity {
   readonly kind: 'button';
   readonly mounting: 'snap-in' | 'threaded';
-  readonly holeDiameterMm: number;
+  // A nominal cutout is actionable; a compatibility interval is not a drill size.
+  readonly holeDiameterMm: number | null;
+  readonly holeRangeMm?: { readonly min: number; readonly max: number } | null;
   readonly holeToleranceMm: number | null;
   readonly flangeDiameterMm: number | null;
   readonly capDiameterMm: number | null;
@@ -34,7 +36,7 @@ export interface ButtonProfile extends ProfileIdentity {
   readonly flangeSeatToTerminalTipMm: number | null;
   readonly retainerOutsideRadiusMm: number | null;
   readonly retainerThicknessMm: number | null;
-  readonly panelThicknessMm: { readonly min: number | null; readonly max: number } | null;
+  readonly panelThicknessMm: { readonly min: number | null; readonly max: number | null } | null;
   readonly overallLengthMm: number | null;
   readonly bodyThread: string | null;
   readonly flangeSeatToBodyEndMm: number | null;
@@ -109,7 +111,7 @@ export interface LeverProfile extends ProfileIdentity {
 
 export type HardwareProfile = ButtonProfile | LeverProfile;
 export interface HardwareCatalog {
-  readonly version: 2;
+  readonly version: 2 | 3;
   readonly units: 'mm';
   readonly profiles: readonly HardwareProfile[];
 }
@@ -399,8 +401,49 @@ const originalButtonUnknowns = {
   switchDescription: null,
 } as const;
 
+// The product page's BUTTON SIZE elevation identifies both KS snap-in sizes
+// and the permitted round openings. Diameter callouts measure different features.
+function qanbaKS(size: 24 | 30): ButtonProfile {
+  return {
+    id: 'qanba-gravity-ks-' + size,
+    manufacturer: 'Qanba',
+    model: 'Gravity KS ' + size + ' snap-in',
+    source: {
+      url: 'https://www.qanba.com/products/qanba-gravity-30ks-button-clear-blue',
+      title: 'Gravity KS 30/24 mm · BUTTON SIZE figure',
+      page: null,
+      reviewedOn: '2026-12-19',
+      revision: null,
+    },
+    evidence: 'manufacturer-specification',
+    physicalFit: 'not-tested',
+    unresolved: [
+      'Complete clip envelope, connector and wire clearance, production revision and actual fit are unknown.',
+    ],
+    kind: 'button',
+    mounting: 'snap-in',
+    holeDiameterMm: null,
+    holeToleranceMm: null,
+    holeRangeMm: { min: size, max: size + 0.5 },
+    flangeDiameterMm: size === 30 ? 33.6 : 27.2,
+    capDiameterMm: size === 30 ? 25.5 : 20.7,
+    bodyCalloutDiameterMm: size === 30 ? 28.9 : 23.7,
+    aboveFlangeSeatMm: 5.6,
+    flangeSeatToTerminalTipMm: size === 30 ? 28.3 : 26.5,
+    retainerOutsideRadiusMm: null,
+    retainerThicknessMm: null,
+    panelThicknessMm: { min: 1, max: 5 },
+    overallLengthMm: null,
+    bodyThread: null,
+    flangeSeatToBodyEndMm: null,
+    switchDescription: 'Omron mechanical switch',
+    fullUnderPanelEnvelopeMm: null,
+    connectorEnvelopeMm: null,
+  };
+}
+
 export const hardwareCatalog = {
-  version: 2,
+  version: 3,
   units: 'mm',
   profiles: [
     {
@@ -529,6 +572,8 @@ export const hardwareCatalog = {
     },
     ...sanwaButtonProfiles,
     ...lorenzoButtonProfiles,
+    qanbaKS(24),
+    qanbaKS(30),
     additionalLever(
       'LS-32-SC',
       'SE',
@@ -615,7 +660,7 @@ function positive(value: number, name: string): void {
 // Trusted, typed source catalog only. Do not use this as a parser for imported
 // designs or external catalogs. The build checks it before publishing anything.
 export function validateCatalog(catalog: HardwareCatalog): void {
-  if (catalog.version !== 2 || catalog.units !== 'mm' || !catalog.profiles.length)
+  if (![2, 3].includes(catalog.version) || catalog.units !== 'mm' || !catalog.profiles.length)
     throw Error('Invalid hardware catalog');
   const ids = new Set<string>();
   for (const p of catalog.profiles) {
@@ -641,15 +686,21 @@ export function validateCatalog(catalog: HardwareCatalog): void {
       source.origin === 'https://www.industrias-lorenzo.com' &&
       source.pathname === '/en/index.php' &&
       /^\?controller=attachment&id_attachment=[0-9]+$/.test(source.search);
+    const qanba =
+      p.manufacturer === 'Qanba' &&
+      p.kind === 'button' &&
+      source.origin === 'https://www.qanba.com' &&
+      source.pathname === '/products/qanba-gravity-30ks-button-clear-blue' &&
+      !source.search;
     if (
-      !(seimitsu || sanwa || lorenzo) ||
+      !(seimitsu || sanwa || lorenzo || qanba) ||
       source.username ||
       source.password ||
       source.hash ||
       !/^\d{4}-\d{2}-\d{2}$/.test(p.source.reviewedOn) ||
       !p.source.title ||
       !p.model ||
-      (sanwa
+      (sanwa || qanba
         ? p.evidence !== 'manufacturer-specification' || p.source.page !== null
         : p.evidence !== 'manufacturer-drawing' ||
           p.source.page === null ||
@@ -666,7 +717,21 @@ export function validateCatalog(catalog: HardwareCatalog): void {
     )
       throw Error('Reference profile cannot claim physical qualification');
     if (p.kind === 'button') {
-      positive(p.holeDiameterMm, 'hole diameter');
+      const range = p.holeRangeMm;
+      const nominal = p.holeDiameterMm;
+      if (nominal !== null) positive(nominal, 'hole diameter');
+      if (catalog.version === 2 && (nominal === null || range || p.panelThicknessMm?.max === null))
+        throw Error('Opening intervals and missing bounds require catalog version 3');
+      if (range) {
+        positive(range.min, 'minimum opening');
+        positive(range.max, 'maximum opening');
+        if (range.min >= range.max || nominal !== null)
+          throw Error('Invalid or ambiguous mounting opening');
+      }
+      if (p.holeToleranceMm !== null && (nominal === null || p.holeToleranceMm >= nominal))
+        throw Error('Inconsistent hole tolerance');
+      const maxOpening =
+        range?.max ?? (nominal === null ? null : nominal + (p.holeToleranceMm ?? 0));
       for (const [name, value] of Object.entries({
         flange: p.flangeDiameterMm,
         cap: p.capDiameterMm,
@@ -680,7 +745,7 @@ export function validateCatalog(catalog: HardwareCatalog): void {
         if (value !== null) positive(value, name);
       if (
         p.flangeDiameterMm !== null &&
-        (p.flangeDiameterMm < p.holeDiameterMm ||
+        ((maxOpening !== null && p.flangeDiameterMm < maxOpening) ||
           (p.capDiameterMm !== null && p.capDiameterMm > p.flangeDiameterMm))
       )
         throw Error('Inconsistent button geometry');
@@ -690,8 +755,6 @@ export function validateCatalog(catalog: HardwareCatalog): void {
         p.overallLengthMm <= p.aboveFlangeSeatMm
       )
         throw Error('Inconsistent axial length');
-      if (p.holeToleranceMm !== null && p.holeToleranceMm >= p.holeDiameterMm)
-        throw Error('Inconsistent hole tolerance');
       // A threaded button may have no documented nut dimensions. Keep them
       // unknown instead of deriving them from the hole or flange.
       if (
@@ -701,17 +764,17 @@ export function validateCatalog(catalog: HardwareCatalog): void {
         throw Error('Snap-in clip envelope must not be invented from a nut dimension');
       if (p.retainerOutsideRadiusMm !== null) {
         positive(p.retainerOutsideRadiusMm, 'retainer radius');
-        if (2 * p.retainerOutsideRadiusMm < p.holeDiameterMm)
+        if (maxOpening !== null && 2 * p.retainerOutsideRadiusMm < maxOpening)
           throw Error('Inconsistent retainer geometry');
       }
       if (p.retainerThicknessMm !== null) positive(p.retainerThicknessMm, 'retainer thickness');
       if (p.panelThicknessMm !== null) {
-        positive(p.panelThicknessMm.max, 'maximum panel thickness');
-        if (p.panelThicknessMm.min !== null) {
-          positive(p.panelThicknessMm.min, 'minimum panel thickness');
-          if (p.panelThicknessMm.min > p.panelThicknessMm.max)
-            throw Error('Reversed panel thickness range');
-        }
+        const { min, max } = p.panelThicknessMm;
+        if (min === null && max === null) throw Error('Empty panel thickness limits');
+        if (max !== null) positive(max, 'maximum panel thickness');
+        if (min !== null) positive(min, 'minimum panel thickness');
+        if (min !== null && max !== null && min > max)
+          throw Error('Reversed panel thickness range');
       }
     } else {
       if (sanwa) {
@@ -877,6 +940,7 @@ export type ThicknessAssessment =
   | 'within-documented-range'
   | 'outside-documented-range'
   | 'not-above-documented-maximum'
+  | 'not-below-documented-minimum'
   | 'not-documented';
 
 // This evaluates only one documented dimension, never actual fit.
@@ -887,7 +951,33 @@ export function assessPanelThickness(
   positive(thicknessMm, 'panel thickness');
   const range = profile.panelThicknessMm;
   if (range === null) return 'not-documented';
-  if (thicknessMm > range.max || (range.min !== null && thicknessMm < range.min))
+  // Tolerate conversion noise only (inches are canonical in the saved design).
+  if (
+    (range.max !== null && thicknessMm - range.max > 1e-9) ||
+    (range.min !== null && range.min - thicknessMm > 1e-9)
+  )
     return 'outside-documented-range';
-  return range.min === null ? 'not-above-documented-maximum' : 'within-documented-range';
+  if (range.min === null) return 'not-above-documented-maximum';
+  if (range.max === null) return 'not-below-documented-minimum';
+  return 'within-documented-range';
+}
+
+// Assess the stored opening against only documented dimensions. A nominal
+// without a tolerance permits four-decimal inch display rounding, not a cut tolerance.
+export function assessButtonHole(profile: ButtonProfile, holeMm: number | null) {
+  if (holeMm === null) return 'not-measured';
+  positive(holeMm, 'saved hole');
+  const { holeDiameterMm: nominal, holeToleranceMm: tolerance, holeRangeMm: range } = profile;
+  if (range) return holeMm >= range.min - 1e-9 && holeMm <= range.max + 1e-9 ? 'within' : 'outside';
+  if (nominal === null) return 'not-documented';
+  return Math.abs(holeMm - nominal) <= (tolerance ?? 0.000050001 * 25.4) + 1e-9
+    ? 'within'
+    : 'outside';
+}
+
+export function holeLabel(profile: ButtonProfile): string {
+  const { holeDiameterMm: nominal, holeToleranceMm: tolerance, holeRangeMm: range } = profile;
+  if (range) return range.min + '–' + range.max + ' mm opening range';
+  if (nominal === null) return 'Opening unknown';
+  return nominal + (tolerance === null ? '' : ' ± ' + tolerance) + ' mm nominal hole';
 }
