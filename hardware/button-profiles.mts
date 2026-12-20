@@ -59,7 +59,7 @@ export function applyButtonProfile(design: Design, partId: string, profileId: st
     throw Error(
       profile.holeDiameterMm === null
         ? 'The saved hole is larger than the documented flange. Enter a measured opening before applying this reference.'
-        : 'The documented hole is larger than the selected outer diameter. Set a measured outer diameter before applying this reference.',
+        : 'The documented hole is larger than the current outer diameter. Set a measured outer diameter before applying this reference.',
     );
   return normalizeDesign({
     ...source,
