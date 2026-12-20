@@ -206,13 +206,12 @@ export function createStudioModel(selection: StudioSelection) {
     return screen && panelDelta(screen.multiply(plane));
   }
   function help() {
-    if (moving && view && !mapping()) {
-      hint.textContent = 'Panel nearly edge-on. Choose Top or turn the view before moving.';
-      return;
-    }
-    hint.textContent = moving
-      ? 'Tap to select · Drag selection · Esc cancels · Navigate to rotate'
-      : 'Tap to select · Move to reposition · Drag to rotate · Shift-drag to pan';
+    const message = !moving
+      ? 'Tap to select · Move to reposition · Drag to rotate · Shift-drag to pan'
+      : view && !mapping()
+        ? 'Panel nearly edge-on. Choose Top or turn the view before moving.'
+        : 'Tap to select · Drag selection · Esc cancels · Navigate to rotate';
+    if (hint.textContent !== message) hint.textContent = message;
   }
   function setMode(value: boolean) {
     sync.cancel();
@@ -415,7 +414,7 @@ export function createStudioModel(selection: StudioSelection) {
       next.hidden = warnings.length === 1 && !item.ids.length;
       if (advance) {
         position.value = String(item.at * 100);
-        draw();
+        interrupt();
         inspected = true;
       }
     }
@@ -427,7 +426,7 @@ export function createStudioModel(selection: StudioSelection) {
         inspected = false;
         next.textContent = 'Inspect';
       }
-      draw();
+      interrupt();
     };
     draw();
     help();
