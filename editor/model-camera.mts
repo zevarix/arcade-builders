@@ -16,6 +16,7 @@ export function modelCamera(
   bar: HTMLElement,
   draw: () => void,
   prefix = 'model-',
+  navigate = () => true,
 ) {
   const face = document.createElement('button');
   face.type = 'button';
@@ -156,6 +157,7 @@ export function modelCamera(
     const other = Array.from(points.values()).find((p) => p !== last);
     points.set(e.pointerId, next);
     if (!other) {
+      if (!navigate()) return;
       if (e.shiftKey) turn(dx, dy, true);
       else turn(dx * 0.6, dy * 0.55, false);
       return;

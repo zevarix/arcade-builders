@@ -415,18 +415,8 @@ export function drawCanvas(
     ),
   );
   svg.append(dim);
-  const issues = inspectDesign(design);
-  const underside = undersideProjection(design);
-  const recess = machiningProjection(design);
-  const advice = clearance ? recessAdvisories(design) : [];
-  const plateReport = plateProjection(design);
-  const showUndersideChecks =
-    clearance || underside.rectangles.length > 0 || plateReport.plates.length > 0;
-  const references = [
-    ...hardwareReferenceWarnings(design),
-    ...deckPlanningWarnings(design),
-    ...deckReferenceWarnings(design),
-  ];
+  const checks = planningChecks(design, clearance);
+  const { underside, recess, advice, plateReport } = checks;
   for (const b of design.parts) {
     const r = b.diameter / 2,
       hole = b.hole === null ? null : b.hole / 2;
@@ -680,6 +670,32 @@ export function drawCanvas(
     svg.append(mountLayer);
   }
   updateGroupOutlines(design, activeGroup);
+  renderWarnings(design, clearance, drill, checks);
+}
+
+function planningChecks(design: Design, clearance: boolean) {
+  const issues = inspectDesign(design);
+  const underside = undersideProjection(design);
+  const recess = machiningProjection(design);
+  const advice = clearance ? recessAdvisories(design) : [];
+  const plateReport = plateProjection(design);
+  const showUndersideChecks =
+    clearance || underside.rectangles.length > 0 || plateReport.plates.length > 0;
+  const references = [
+    ...hardwareReferenceWarnings(design),
+    ...deckPlanningWarnings(design),
+    ...deckReferenceWarnings(design),
+  ];
+  return { issues, underside, recess, advice, plateReport, showUndersideChecks, references };
+}
+export function renderWarnings(
+  design: Design,
+  clearance = false,
+  drill = false,
+  checks = planningChecks(design, clearance),
+) {
+  const { issues, underside, recess, advice, plateReport, showUndersideChecks, references } =
+    checks;
   const warnings = $('warnings');
   warnings.dataset['layout'] = String(issues.length);
   warnings.dataset['hardware'] = String(references.length);

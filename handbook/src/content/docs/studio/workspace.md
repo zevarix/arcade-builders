@@ -32,7 +32,9 @@ Use the **×** in the upper-right corner or press <kbd>Esc</kbd> to dismiss a di
 
 Use **Select** or <kbd>V</kbd> to stay in 3D after adding a control. Click or tap a raised grip, knob, button, flat face or underside opening. The control lights up and **Selected** shows its dimensions. Shift-click to adjust a temporary selection, or choose **Multi** and tap the controls. You can also choose by name under **Controls**. Picking a part keeps the camera and lid position.
 
-Drag anywhere on the model to rotate it. Try **Top** to check spacing, **Front** for panel thickness and **Bottom** to see known openings and measured underside bounds. Bottom looks up from below, so the player edge appears at the top. The [printed underside reference](../../build/assembly-plans/) keeps the top-view orientation.
+Choose **Move**, set **Snap** to the spacing you want or **Off**, then drag the highlighted control by its face or grip. Its panel X and Y follow the pointer with the current snap and panel limits. Named groups and temporary selections move together. Release to save one undo step. Press <kbd>Escape</kbd> to cancel. If the panel is nearly edge-on, choose **Top** before dragging. A saved enclosure stays linked during the preview. After a move, review the changed controller in **Plan enclosure**.
+
+Choose **Navigate** to rotate again without losing your selection. Drag anywhere on the model to rotate it. Try **Top** to check spacing, **Front** for panel thickness and **Bottom** to see known openings and measured underside bounds. Bottom looks up from below, so the player edge appears at the top. The [printed underside reference](../../build/assembly-plans/) keeps the top-view orientation.
 
 | Action | Mouse or touch | Keyboard with the model focused |
 | --- | --- | --- |
@@ -47,7 +49,7 @@ Try **Front**, then press **Down** once for a low view of the joystick shaft, gr
 
 The preview uses your control positions, diameters, colors and button legends. The shapes and heights above the surface are illustrations. Clearance checks ignore these heights. Measure your installed hardware and check the full lid swing with the actual controls in place.
 
-Change X and Y under **Selected** to position a control in 3D. Switch to **2D** to drag it on the drawing. **Measure** opens Appearance. If the 3D view fails to load, the editor returns to Appearance with your work intact. The display switch, camera changes and lid positions leave your saved design, selection and undo history alone. SVG and PNG use the appearance drawing while you are in 3D.
+Change X and Y under **Selected** to position a control in 3D. You can also drag it in **2D**. **Measure** opens Appearance. If the 3D view fails to load, the editor returns to Appearance with your work intact. The display switch, camera changes and lid positions leave your saved design, selection and undo history alone. SVG and PNG use the appearance drawing while you are in 3D.
 
 ### Add the controller box
 

@@ -36,6 +36,7 @@ import { DesignHistory } from './editor/history.mjs';
 import { initializeAppearance } from './editor/appearance.mjs';
 import {
   drawCanvas,
+  renderWarnings,
   updateGroupOutlines as renderGroupOutlines,
   updateRemoveButton as positionRemoveButton,
 } from './editor/canvas.mjs';
@@ -91,12 +92,12 @@ function save() {
     : 'Not saved - browser storage unavailable. Save JSON to keep your work.';
   $('save-state').classList.toggle('problem', !saved);
 }
-function commit(next: unknown, message?: string): void {
+function commit(next: unknown, message?: string, retainSelection = false): void {
   const validated = normalizeDesign(next);
   if (JSON.stringify(validated) !== JSON.stringify(design)) {
     history.remember(design);
     design = validated;
-    temporary = null;
+    if (!retainSelection) temporary = null;
     save();
   }
   render();
@@ -154,6 +155,39 @@ function updateModel() {
     .then(async ({ createStudioModel }) => {
       if (request !== modelRequest) return;
       model ??= createStudioModel({
+        move(before, id, dx, dy) {
+          const anchor = before.parts.find((p) => p.id === id);
+          if (!anchor || before !== design)
+            throw Error('Selection changed. Select the control again.');
+          const x = anchor.x + dx,
+            y = anchor.y + dy;
+          return temporary && temporary.length > 1 && temporary.includes(id)
+            ? moveSelection(before, temporary, id, x, y, snap())
+            : movePart(before, id, x, y, snap());
+        },
+        inspect(candidate = design) {
+          renderWarnings(candidate);
+          desktop.notices();
+          const b = candidate.parts.find((p) => p.id === selected);
+          if (b) {
+            $('part-x').value = shown(b.x);
+            $('part-y').value = shown(b.y);
+          }
+        },
+        apply(before, next) {
+          if (before === design && JSON.stringify(before) !== JSON.stringify(next))
+            safe(() =>
+              commit(
+                next,
+                temporary
+                  ? 'Selection moved.'
+                  : selectedGroup()
+                    ? 'Group moved.'
+                    : 'Component moved.',
+                true,
+              ),
+            );
+        },
         ids: () => temporary ?? (selected ? [selected] : []),
         pick(id, add) {
           if (!design.parts.some((p) => p.id === id)) return;
@@ -179,6 +213,7 @@ document.addEventListener(
   true,
 );
 function draw(): void {
+  model?.cancelPreview();
   drawPanel();
   updateModel();
   viewport.refresh();
@@ -395,6 +430,7 @@ function syncSelection(focus?: string): void {
   updateRemoveButton();
 }
 function select(id: string | null, focus = false, retain = false): void {
+  model?.cancelPreview();
   if (!retain) temporary = null;
   selected = id;
   activeGroup = selectedGroup()?.id ?? activeGroup;

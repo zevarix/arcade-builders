@@ -1369,6 +1369,188 @@ async function projectedFace(page: Page, id: string, face = 'top') {
   );
 }
 const model = '#studio-model';
+// A redraw replaces the grip. Read its bounds in the same frame as the lookup.
+async function stickGripBox(page: Page) {
+  return page.locator('#model-stage').evaluate((stage) => {
+    const grip = stage.querySelector('[data-grip="stick"]');
+    if (!grip) throw Error('Missing projected grip');
+    const { x, y, width, height } = grip.getBoundingClientRect();
+    return { x, y, width, height };
+  });
+}
+
+void test('Move in 3D preserves the grip offset and commits just one edit', async () => {
+  const viewport = { width: 1440, height: 900 };
+  const context = await browser.newContext({ viewport, hasTouch: true });
+  const page = await context.newPage();
+  page.setDefaultTimeout(6000);
+  try {
+    await page.goto(origin);
+    const stage = page.locator('#model-stage');
+    const move = page.locator('#model-move');
+    const position = () => stage.locator('[data-control="stick"]').getAttribute('transform');
+    const saved = () => page.evaluate(() => localStorage.getItem('arcade-planner/design-v7'));
+    await page.locator('#model-details').filter({ hasText: 'Panel only' }).waitFor();
+    const target = await stickGripBox(page);
+    await page.touchscreen.tap(target.x + target.width / 2, target.y + target.height / 2);
+    await move.press('Space');
+    assert.equal(await move.getAttribute('aria-pressed'), 'true');
+    assert.ok(await page.locator('#snap').isVisible());
+    assert.match((await stage.getAttribute('aria-describedby')) ?? '', /model-keys/);
+    assert.match(await page.locator('#model-keys').innerText(), /Arrow keys.*pan.*zoom/);
+    const start = await position();
+    const startX = await page.locator('#part-x').inputValue();
+    const initial = await saved();
+    const drag = async () => {
+      const box = await stickGripBox(page);
+      const x = box.x + box.width * 0.6;
+      const y = box.y + box.height / 2;
+      await page.mouse.move(x, y);
+      await stage.evaluate((el) =>
+        el.addEventListener(
+          'pointerdown',
+          (e) =>
+            el.setAttribute(
+              'data-test-pointer',
+              String(e instanceof PointerEvent ? e.pointerId : -1),
+            ),
+          { once: true },
+        ),
+      );
+      await page.mouse.down();
+      await page.mouse.move(x + 34, y + 12, { steps: 5 });
+      return box;
+    };
+    for (const interrupt of ['Escape', 'pointercancel', 'lostpointercapture', 'blur']) {
+      const pose = await stage.getAttribute('aria-label');
+      const box = await drag();
+      const shifted = await stickGripBox(page);
+      assert.ok(Math.abs(shifted.x - box.x - 34) < 5);
+      assert.ok(Math.abs(shifted.y - box.y - 12) < 5);
+      assert.notEqual(await position(), start);
+      assert.equal(await saved(), initial);
+      if (interrupt === 'Escape') await page.keyboard.press('Escape');
+      else if (interrupt === 'blur')
+        await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+      else
+        await stage.dispatchEvent(interrupt, {
+          pointerId: Number(await stage.getAttribute('data-test-pointer')),
+        });
+      await page.mouse.up();
+      assert.equal(await position(), start);
+      assert.equal(await saved(), initial);
+      assert.equal(await stage.getAttribute('aria-label'), pose);
+    }
+    await cameraChoice(page, 'Front');
+    await drag();
+    await page.mouse.up();
+    assert.match(await page.locator('#model-help').innerText(), /Top/);
+    assert.equal(await position(), start);
+    await cameraChoice(page, 'Top');
+    await stage.press('ArrowRight');
+    await stage.press('+');
+    await stage.press('Shift+ArrowRight');
+    const pose = await stage.getAttribute('aria-label');
+    const pan = await stage.getAttribute('viewBox');
+    const originBox = await drag();
+    await page.mouse.up();
+    await page.waitForFunction(
+      () => document.querySelector('#status')?.textContent === 'Component moved.',
+    );
+    const placed = await stickGripBox(page);
+    assert.ok(Math.abs(placed.x - originBox.x - 34) < 5);
+    assert.ok(Math.abs(placed.y - originBox.y - 12) < 5);
+    const final = await position();
+    assert.notEqual(final, start);
+    assert.equal(await stage.getAttribute('aria-label'), pose);
+    assert.equal(await stage.getAttribute('viewBox'), pan);
+    await page.locator('#model-navigate').click();
+    await drag();
+    await page.mouse.up();
+    await page.waitForFunction(
+      (before) => document.querySelector('#model-stage')?.getAttribute('aria-label') !== before,
+      pose,
+    );
+    const expectPosition = async (expected: string | null) => {
+      await page.waitForFunction(
+        (value) =>
+          document
+            .querySelector('#model-stage [data-control="stick"]')
+            ?.getAttribute('transform') === value,
+        expected,
+      );
+    };
+    await page.keyboard.press('Control+z');
+    await expectPosition(start);
+    await page.keyboard.press('Control+Shift+z');
+    await expectPosition(final);
+    await move.click();
+    await drag();
+    await page.keyboard.press('Control+z');
+    await page.mouse.up();
+    await expectPosition(start);
+    assert.equal(await page.locator('#part-x').inputValue(), startX);
+    await page.keyboard.press('Control+Shift+z');
+    await expectPosition(final);
+    await page.reload();
+    await expectPosition(final);
+  } finally {
+    await context.close();
+  }
+});
+
+void test('Move in 3D previews clearance and cancels before splitting a selection', async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  page.setDefaultTimeout(6000);
+  try {
+    await page.goto(origin);
+    await cameraChoice(page, 'Top');
+    await page.locator('#model-move').click();
+    await page.locator('#snap').selectOption('0');
+    const stage = page.locator('#model-stage');
+    const first = stage.locator('[data-raised="b1"]');
+    const second = stage.locator('[data-raised="b2"]');
+    await first.click();
+    await tab(page, 'selected');
+    await page.locator('#underside-edit').click();
+    for (const [key, value] of Object.entries({ width: 1, depth: 1, x: 0, y: 0, height: 2 }))
+      await page.locator('#underside-' + key).fill(String(value));
+    await page.locator('#underside-apply').click();
+    await page.locator('#underside-dialog').waitFor({ state: 'hidden' });
+    const foot = () => projectedFace(page, '@under-b1');
+    const before = await foot();
+    const warnings = () => page.locator('#warnings').getAttribute('data-layout');
+    const initial = await warnings();
+    const drag = async () => {
+      const a = required(await first.boundingBox()),
+        b = required(await second.boundingBox());
+      await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 5 });
+      assert.notDeepEqual(await foot(), before);
+    };
+    await drag();
+    assert.ok(Number(await warnings()) > Number(initial));
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    assert.deepEqual(await foot(), before);
+    assert.equal(await warnings(), initial);
+    await second.click({ modifiers: ['Shift'] });
+    const positions = () =>
+      stage
+        .locator('[data-control]')
+        .evaluateAll((nodes) => nodes.map((n) => n.getAttribute('transform')));
+    const pair = await positions();
+    await drag();
+    await page.keyboard.press('v');
+    await page.mouse.up();
+    assert.deepEqual(await positions(), pair);
+  } finally {
+    await context.close();
+  }
+});
+
 const view3d = (page: Page) => page.locator('[data-view="3d"]').click({ timeout: 3500 });
 void test('3D opens first, selects the visible controls and keeps rotation separate from picking', async () => {
   const context = await browser.newContext({
@@ -1683,6 +1865,23 @@ void test('the right view labels the actual sloping case top above its level bas
     near(required(base[1]), required(base[5]));
     near(required(base[1]) - required(top[1]), px * 3.219);
     near(required(base[5]) - required(top[5]), px * 1.469);
+    await cameraChoice(page, 'Top');
+    await page.locator('#model-move').click();
+    const box = await stickGripBox(page);
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2;
+    await page.mouse.click(x, y);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 30, y, { steps: 4 });
+    assert.match(await page.locator('#model-details').innerText(), /Matching enclosure/);
+    await page.mouse.up();
+    await page
+      .locator('#model-details')
+      .filter({ hasText: 'different controller revision' })
+      .waitFor();
+    await page.keyboard.press('Control+z');
+    await page.locator('#model-details').filter({ hasText: 'Matching enclosure' }).waitFor();
   } finally {
     await context.close();
   }

@@ -13,6 +13,7 @@ const faces = [
   [3, 0, 4, 7],
 ];
 interface Surface {
+  preview?: Design | undefined;
   top: SVGGElement;
   bottom: SVGGElement;
   decorate: (
@@ -111,7 +112,9 @@ export function scene(
       py = (p: Point3) => height / 2 + (p.y - top - h / 2) * scale;
     const path = (vertices: Point3[]) =>
       'M' + vertices.map((p) => px(p).toFixed(3) + ' ' + py(p).toFixed(3)).join(' L') + ' Z';
-    const layers = solids.flatMap((solid) => {
+    // Keep the original fitted corners while projecting the preview footprints.
+    const visible = surface?.preview ? assemblySolids(surface.preview, assembly).solids : solids;
+    const layers = visible.flatMap((solid) => {
       const vertices = solid.points.map((p) => project(p, solid.moving));
       return faces.map((indices, side) => {
         const pts = indices.map((i) => vertex(vertices, i));
