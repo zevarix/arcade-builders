@@ -115,9 +115,11 @@ export function initializeHardwareDialog({
     $('hardware-source').href = profile.source.url;
     $('hardware-source').textContent = profile.source.title;
     $('hardware-evidence-note').textContent =
-      (profile.source.page === null
+      (profile.evidence === 'manufacturer-specification'
         ? 'Official product specification'
-        : 'Manufacturer drawing, page ' + profile.source.page) +
+        : profile.source.page === null
+          ? 'Manufacturer drawing'
+          : 'Manufacturer drawing, page ' + profile.source.page) +
       (profile.source.revision ? ', document revision ' + profile.source.revision : '') +
       ' · ' +
       profile.mounting +

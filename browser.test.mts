@@ -1074,6 +1074,90 @@ void test('Qanba and GamerFinger variants show independent evidence and preserve
   }
 });
 
+void test('Ultimarc button selection retains unsized and interval openings', async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(url);
+  await view(page, '2d');
+  await page.locator('.component').first().waitFor();
+  const dialog = page.locator('#hardware-dialog');
+  const select = page.locator('#hardware-profile');
+  const hole = page.locator('#hardware-hole-preview');
+  const thickness = page.locator('#hardware-thickness-preview');
+  const choose = async () => {
+    await tab(page, 'selected');
+    await page.locator('#hardware-choose').click();
+  };
+  try {
+    await studioChoice(page, 'Millimeters');
+    await chooseControl(page, 'b1');
+    await change(page, 'part-hole', 29);
+    await change(page, 'thickness', 20);
+    const original = await stored(page);
+    await choose();
+    await select.selectOption('ultimarc-classic');
+    assert.match(await hole.innerText(), /29 mm.*retained.*Opening unknown/);
+    assert.match(await thickness.innerText(), /within the documented range/);
+    assert.deepEqual(await stored(page), original);
+    await select.selectOption('ultimarc-ultralux');
+    assert.match(
+      await page.locator('#hardware-evidence-note').innerText(),
+      /^Manufacturer drawing ·/,
+    );
+    assert.match(await hole.innerText(), /29 mm.*retained.*28–30 mm/);
+    assert.match(
+      await page.locator('#hardware-feedback').innerText(),
+      /within the documented 28–30 mm opening range/,
+    );
+    await page.setViewportSize({ width: 390, height: 844 });
+    await assertDialogFits(dialog);
+    await checkAccessibility(page, 'Ultimarc button reference mobile');
+    await page.locator('#hardware-apply').click();
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    const applied = await stored(page);
+    assert.deepEqual(component(applied, 'b1'), {
+      ...component(original, 'b1'),
+      diameter: 34 / 25.4,
+      hardwareProfileId: 'ultimarc-ultralux',
+    });
+    await page.locator('#undo').click();
+    assert.deepEqual(await stored(page), original);
+    await page.locator('#redo').click();
+    assert.deepEqual(await stored(page), applied);
+    await choose();
+    await select.selectOption('ultimarc-goldleaf');
+    assert.match(
+      await page.locator('#hardware-evidence-note').innerText(),
+      /^Official product specification ·/,
+    );
+    assert.match(await hole.innerText(), /29 mm.*retained.*Opening unknown/);
+    assert.match(await thickness.innerText(), /outside the documented maximum 19 mm/);
+    assert.match(
+      await page.locator('#hardware-outer-preview').innerText(),
+      /retained; flange unknown/,
+    );
+    await page.locator('#hardware-apply').click();
+    const goldleaf = await stored(page);
+    assert.deepEqual(component(goldleaf, 'b1'), {
+      ...component(applied, 'b1'),
+      hardwareProfileId: 'ultimarc-goldleaf',
+    });
+    await page.reload();
+    await view(page, '2d');
+    await chooseControl(page, 'b1');
+    assert.match(await page.locator('#hardware-current').innerText(), /GoldLeaf/);
+    assert.deepEqual(await stored(page), goldleaf);
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await context.close();
+  }
+});
+
 void test('documented button reference preview, cancel, apply, history, import and manual override', async () => {
   const { page, errors } = await open();
   const dialog = page.locator('#hardware-dialog');
@@ -1089,8 +1173,13 @@ void test('documented button reference preview, cancel, apply, history, import a
     await tab(page, 'selected');
     await choose.click();
     await page.locator('#hardware-dialog').waitFor();
-    assert.equal(await select.locator('optgroup').count(), 5);
-    assert.equal(await select.locator('option').count(), 27);
+    assert.deepEqual(
+      await select
+        .locator('optgroup')
+        .evaluateAll((groups) => groups.map((g) => g.getAttribute('label'))),
+      ['Seimitsu', 'Sanwa Denshi', 'Industrias Lorenzo', 'Qanba', 'GamerFinger', 'Ultimarc'],
+    );
+    assert.equal(await select.locator('option').count(), 30);
     await select.selectOption('sanwa-obsf-30rg');
     assert.match(await page.locator('#hardware-thickness-preview').innerText(), /maximum 3.7 mm/);
     await select.selectOption('il-a0204');
