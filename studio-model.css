@@ -3,7 +3,7 @@
 }
 #desk #stage:has(#studio-model) #feedback {
   z-index: 1;
-  top: 54px;
+  top: var(--model-feedback-top, 54px);
   bottom: auto;
 }
 #desk:has(#studio-model) :is(#zooms, #magnify, #snapbox, #d-grid, #d-guides, #d-pan) {

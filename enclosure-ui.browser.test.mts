@@ -1449,12 +1449,21 @@ void test('Move in 3D preserves the grip offset and commits just one edit', asyn
     await drag();
     await page.mouse.up();
     assert.notEqual(await stage.getAttribute('aria-label'), pose);
+    const expectPosition = async (expected: string | null) => {
+      await page.waitForFunction(
+        (value) =>
+          document
+            .querySelector('#model-stage [data-control="stick"]')
+            ?.getAttribute('transform') === value,
+        expected,
+      );
+    };
     await page.keyboard.press('Control+z');
-    assert.equal(await position(), start);
+    await expectPosition(start);
     await page.keyboard.press('Control+Shift+z');
-    assert.equal(await position(), final);
+    await expectPosition(final);
     await page.reload();
-    assert.equal(await position(), final);
+    await expectPosition(final);
   } finally {
     await context.close();
   }

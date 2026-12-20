@@ -198,7 +198,18 @@ export function createStudioModel(selection: StudioSelection) {
   hint.id = 'model-help';
   hint.setAttribute('role', 'status');
   let moving = false;
+  function mapping() {
+    // Some engines return an identity screen transform for a singular SVG group.
+    // Compose the actual panel basis with the viewport instead.
+    const screen = svg.getScreenCTM();
+    const plane = faces.top.transform.baseVal.getItem(0).matrix;
+    return screen && panelDelta(screen.multiply(plane));
+  }
   function help() {
+    if (moving && view && !mapping()) {
+      hint.textContent = 'Panel nearly edge-on. Choose Top or turn the view before moving.';
+      return;
+    }
     hint.textContent = moving
       ? 'Tap to select · Drag selection · Esc cancels · Navigate to rotate'
       : 'Tap to select · Move to reposition · Drag to rotate · Shift-drag to pan';
@@ -297,13 +308,8 @@ export function createStudioModel(selection: StudioSelection) {
     start(id) {
       // The painted plane already includes lid travel, fit, camera and CSS scale.
       // Invert only its linear part. Height and the grab offset cancel in a delta.
-      const matrix = faces.top.getScreenCTM();
-      const delta = matrix && panelDelta(matrix);
-      if (!delta) {
-        hint.textContent = 'Panel nearly edge-on. Choose Top or turn the view before moving.';
-        return;
-      }
-      help();
+      const delta = mapping();
+      if (!delta) return;
       original = faces;
       return (x, y) => {
         const { dx, dy } = delta(x, y);
@@ -323,20 +329,27 @@ export function createStudioModel(selection: StudioSelection) {
     finish(commit) {
       const next = candidate;
       candidate = undefined;
-      faces = original;
-      selection.inspect(snapshot);
-      draw();
-      if (commit && next) selection.apply(snapshot, next);
+      if (commit && next) {
+        selection.apply(snapshot, next);
+      } else {
+        faces = original;
+        selection.inspect(snapshot);
+        draw();
+      }
     },
   });
   setMode(false);
   const interrupt = () => {
     sync.cancel();
     draw();
+    help();
   };
   raised.onchange = inside.onchange = interrupt;
   const camera = modelCamera(svg, cameraBar, interrupt, 'model-', () => !moving);
-  const resize = new ResizeObserver(interrupt);
+  const resize = new ResizeObserver(() => {
+    element('stage').style.setProperty('--model-feedback-top', viewport.offsetTop + 6 + 'px');
+    interrupt();
+  });
   resize.observe(svg);
   const lifetime = new AbortController();
   const options = { signal: lifetime.signal };
@@ -417,6 +430,7 @@ export function createStudioModel(selection: StudioSelection) {
       draw();
     };
     draw();
+    help();
   }
   return {
     sync,
@@ -434,6 +448,7 @@ export function createStudioModel(selection: StudioSelection) {
       lifetime.abort();
       generation++;
       resize.disconnect();
+      element('stage').style.removeProperty('--model-feedback-top');
       if (canvas) canvas.inert = false;
       root.remove();
     },
