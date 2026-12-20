@@ -37,3 +37,12 @@ export async function cameraChoice(page: Page, name: string, cabinet = false) {
   await trigger.click();
   await page.locator('#flyout').getByRole('menuitemradio', { name, exact: true }).click();
 }
+
+// Use the actual inspector and reference chooser, retaining the saved opening.
+export async function chooseButtonReference(page: Page, id: string, profile: string) {
+  await chooseControl(page, id);
+  await tab(page, 'selected');
+  await page.locator('#hardware-choose').click();
+  await page.locator('#hardware-profile').selectOption(profile);
+  await page.locator('#hardware-apply').click();
+}

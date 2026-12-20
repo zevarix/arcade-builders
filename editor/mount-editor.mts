@@ -184,7 +184,7 @@ function diagnostics(
     );
   group.append(
     note(
-      'Conservative bounds can overlap before contact. Raised controls are illustrative. Check real grip travel, plugs, latch, support and cable slack on a prototype.',
+      'Conservative bounds can overlap before contact. Raised dimensions use available references; other dimensions are illustrative. Heights are excluded from fit checks. Check real grip travel, plugs, latch, support and cable slack on a prototype.',
     ),
   );
   return group;

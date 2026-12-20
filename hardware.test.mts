@@ -1,4 +1,6 @@
 import test from 'node:test';
+import { raisedButtonDimensions } from './.build/editor/hardware/button-profiles.mjs';
+import { createPart } from './.build/editor/model.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
@@ -292,6 +294,70 @@ void test('catalog v3 validates intervals, unknown openings and one-sided limits
     { ...ks, panelThicknessMm: { min: 1, max: 0 } },
   ])
     assert.throws(() => validateCatalog(one(p)));
+});
+
+void test('raised buttons use exact named visible endpoints, with conservative fallback', () => {
+  for (const [id, flange, cap, rim, rise] of [
+    ['qanba-gravity-ks-24', 27.2, 20.7, 2.8, 5.6],
+    ['qanba-gravity-ks-30', 33.6, 25.5, 2.8, 5.6],
+    ['qanba-gravity-lx-clear-30', 33.6, 24.48, 3, 6.5],
+    ['qanba-gravity-clear-30', 33.6, 24.48, 3.8, 6.5],
+    ['qanba-gravity-kt-30', 33.6, 25.51, 2.88, 6.14],
+  ] as const) {
+    const part = Object.freeze({
+      ...createPart('button', 'b', 1, 2, 'B'),
+      diameter: flange / 25.4,
+      hardwareProfileId: id,
+    });
+    assert.equal(button(id).flangeSeatToRimTopMm, rim);
+    const expected = {
+      cap: cap / 50.8,
+      base: rim / 25.4,
+      rise: rise / 25.4,
+      evidence: 'documented',
+    };
+    assert.deepEqual(raisedButtonDimensions(part), expected);
+    assert.deepEqual(
+      raisedButtonDimensions({ ...part, diameter: Number(part.diameter.toFixed(4)) }),
+      expected,
+    );
+    // The clearance warning and visible geometry are independent.
+    assert.deepEqual(raisedButtonDimensions({ ...part, hole: 0.5 }), expected);
+    const custom = { ...part, diameter: part.diameter + 0.1 };
+    assert.deepEqual(
+      raisedButtonDimensions(custom),
+      raisedButtonDimensions({ ...custom, hardwareProfileId: 'unknown' }),
+    );
+  }
+  const generic = createPart('button', 'b', 1, 2, 'B');
+  assert.deepEqual(
+    raisedButtonDimensions({
+      ...generic,
+      hardwareProfileId: 'gamerfinger-hbfs-30-g3-buckle-black',
+    }),
+    raisedButtonDimensions(generic),
+  );
+  const partial = raisedButtonDimensions({
+    ...generic,
+    diameter: 34.5 / 25.4,
+    hardwareProfileId: 'seimitsu-ps-14-g',
+  });
+  assert.deepEqual(partial, {
+    cap: 26.2 / 50.8,
+    rise: 5.2 / 25.4,
+    base: (5.2 / 25.4) * (0.16 / 0.35),
+    evidence: 'partial',
+  });
+  const ks = button('qanba-gravity-ks-30');
+  for (const invalid of [-1, 0, NaN, 5.6, 6]) {
+    assert.throws(() =>
+      validateCatalog({
+        version: 3,
+        units: 'mm',
+        profiles: [{ ...ks, flangeSeatToRimTopMm: invalid }],
+      }),
+    );
+  }
 });
 
 void test('handbook table is generated from the exact typed source catalog', async () => {

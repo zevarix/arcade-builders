@@ -390,7 +390,10 @@ export function createStudioModel(selection: StudioSelection) {
     const { panel } = design;
     const size = [panel.width, panel.depth, panel.thickness].map(shown).join(' × ') + ' ' + units();
     source.textContent = 'Panel · ' + size;
-    const details = [note, 'Raised shapes are illustrative. Heights excluded from checks.'];
+    const details = [
+      note,
+      'Raised dimensions use available references; other dimensions are illustrative. Heights excluded from checks.',
+    ];
     if (assembly) {
       if (!assembly.geometry.frame) details.push('Panel placement unknown.');
       else if (!assembly.geometry.bodyBounds) details.push('Case outline unknown.');

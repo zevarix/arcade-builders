@@ -114,7 +114,7 @@ Open **File → Plan enclosure** or **Panel → Plan enclosure**. The planner op
 ### Put a box under the panel
 
 1. Enter **Box height below panel** in the units shown. Measure from the outside bottom of the case to the underside of the panel. The preview uses the panel's width and depth. The total includes the panel thickness once.
-2. Rotate the model to inspect the edges. **Show internals** switches to control centers and recorded hardware bounds. **View controls** includes keyboard-accessible sliders. The raised controls are illustrations.
+2. Rotate the model to inspect the edges. **Show internals** switches to control centers and recorded hardware bounds. **View controls** includes keyboard-accessible sliders. Raised controls use [documented button dimensions](../../reference/hardware-profiles/) where available; missing dimensions remain illustrative. Preview heights are excluded from fit checks.
 3. Select **Mounting mode**. A new box starts as **Portable** in Controller and **Fixed cabinet deck** in Cabinet. The cabinet supplies the slope for a flat box. For a separate removable stick see [modular controls](../../cabinet/modular-controls/).
 4. Choose **Save enclosure**. Only the enclosure draft changes. Closing an unsaved preview leaves the previous save intact.
 

@@ -44,7 +44,8 @@ export function createLidView(unit: 'mm' | 'in') {
   bar.append(title, option);
   const qualification = document.createElement('span');
   qualification.className = 'box-notice';
-  qualification.textContent = 'Planning preview · Hardware fit unverified';
+  qualification.textContent =
+    'Planning preview · Referenced or illustrative dimensions · Fit unverified';
   const camera = document.createElement('details');
   const summary = document.createElement('summary');
   summary.textContent = 'View controls';

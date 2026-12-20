@@ -36,6 +36,8 @@ export interface ButtonProfile extends ProfileIdentity {
   readonly capDiameterMm: number | null;
   // Diameter indicated on the drawing, not a maximum envelope over clips/nut.
   readonly bodyCalloutDiameterMm: number | null;
+  // Rim top and cap top are independently dimensioned above the seating plane.
+  readonly flangeSeatToRimTopMm?: number | null;
   readonly aboveFlangeSeatMm: number | null;
   // Flange underside to bare terminal tip, not installed clearance below panel.
   readonly flangeSeatToTerminalTipMm: number | null;
@@ -433,6 +435,7 @@ function qanbaKS(size: 24 | 30): ButtonProfile {
     flangeDiameterMm: size === 30 ? 33.6 : 27.2,
     capDiameterMm: size === 30 ? 25.5 : 20.7,
     bodyCalloutDiameterMm: size === 30 ? 28.9 : 23.7,
+    flangeSeatToRimTopMm: 2.8,
     aboveFlangeSeatMm: 5.6,
     flangeSeatToTerminalTipMm: size === 30 ? 28.3 : 26.5,
     retainerOutsideRadiusMm: null,
@@ -767,6 +770,11 @@ export function validateCatalog(catalog: HardwareCatalog): void {
           (p.capDiameterMm !== null && p.capDiameterMm > p.flangeDiameterMm))
       )
         throw Error('Inconsistent button geometry');
+      if (p.flangeSeatToRimTopMm != null) {
+        positive(p.flangeSeatToRimTopMm, 'rim height');
+        if (p.aboveFlangeSeatMm === null || p.flangeSeatToRimTopMm >= p.aboveFlangeSeatMm)
+          throw Error('Rim must be below the documented cap top');
+      }
       if (
         p.overallLengthMm !== null &&
         p.aboveFlangeSeatMm !== null &&

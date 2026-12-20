@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { serve } from './scripts/serve.mts';
 import { browserEngine } from './tests/browser-engine.mts';
-import { cameraChoice, studioChoice, menu } from './tests/workspace.mts';
+import { cameraChoice, studioChoice, menu, chooseButtonReference } from './tests/workspace.mts';
 import { checkAccessibility } from './tests/accessibility.mts';
 import { cabinetCodec } from './.build/editor/editor/cabinet-model.mjs';
 import { required } from './tests/tooling-helpers.mts';
@@ -267,6 +267,7 @@ void test('cabinet surfaces, artwork and a snapped controller survive orbit, pit
     const surface = (id: string) => page.locator('#surface-' + id);
     const placed = page.locator('#cab-stage [data-preview-pitch]');
     await page.goto('http://127.0.0.1:' + address.port);
+    await chooseButtonReference(page, 'b1', 'qanba-gravity-ks-30');
     await studioChoice(page, 'Cabinet');
     await item('example').click();
     await item('tab-cab-source').click();
@@ -287,6 +288,18 @@ void test('cabinet surfaces, artwork and a snapped controller survive orbit, pit
     await item('pitch').fill('12');
     await item('pitch').press('Tab');
     assert.ok(Math.abs(Number(await placed.getAttribute('data-preview-pitch')) - 12) < 0.01);
+    const referenced = placed.locator('[data-raised="b1"]');
+    assert.equal(await referenced.getAttribute('data-raised-evidence'), 'documented');
+    const rx = async (type: string) =>
+      Number(
+        await referenced
+          .locator('[data-' + type + '] ellipse')
+          .first()
+          .getAttribute('rx'),
+      );
+    assert.ok(Math.abs((await rx('cap')) / (await rx('rim')) - 25.5 / 33.6) < 1e-6);
+    assert.equal(await referenced.locator('[data-legend]').textContent(), 'LP');
+
     await item('width').fill('17');
     await item('width').press('Tab');
     assert.match(await item('guide').innerText(), /Overhang/);

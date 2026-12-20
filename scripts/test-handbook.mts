@@ -841,7 +841,7 @@ void test('combined Pages build has working handbook navigation, local assets an
         docs + 'studio/workspace/',
         [
           [
-            'Front view with a joystick and two raised buttons above the measured panel thickness',
+            'Front view with illustrative and referenced raised button dimensions above the panel',
             'raised-controls',
           ],
           [
