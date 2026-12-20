@@ -1566,6 +1566,10 @@ void test('Move in 3D previews clearance and cancels before splitting a selectio
     await page.locator('#underside-apply').click();
     await page.locator('#underside-dialog').waitFor({ state: 'hidden' });
     await page.locator('#model-details').filter({ hasText: 'Panel only' }).waitFor();
+    // The previous frame can already say "Panel only" before the new footprint is drawn.
+    await stage.locator('[data-lid-solid="@under-b1"][data-face="top"]').waitFor({
+      state: 'attached',
+    });
     // The viewport can refit when the browser settles font/notice layout.
     // Compare geometry in panel inches, not pixels from two fitted projections.
     // Top view projects the underside parallel to the panel, with no Z offset.
