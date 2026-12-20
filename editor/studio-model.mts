@@ -142,8 +142,22 @@ function findings(a: Assembly | null, model: ReturnType<typeof scene>) {
   return list;
 }
 
+// Reject projections with more than roughly 8:1 foreshortening.
+export function panelDelta({ a, b, c, d }: Pick<DOMMatrix, 'a' | 'b' | 'c' | 'd'>) {
+  const det = a * d - b * c;
+  const norm = a * a + b * b + c * c + d * d;
+  if (!Number.isFinite(norm) || !norm || Math.abs(det) * 8 < norm) return;
+  return (x: number, y: number) => ({ dx: (d * x - c * y) / det, dy: (a * y - b * x) / det });
+}
+
 export type StudioModel = ReturnType<typeof createStudioModel>;
-export function createStudioModel(selection: Selection) {
+interface StudioSelection extends Selection {
+  move: (before: Design, id: string, dx: number, dy: number) => Design;
+  inspect: (candidate: Design) => void;
+  apply: (before: Design, next: Design) => void;
+}
+
+export function createStudioModel(selection: StudioSelection) {
   const root = document.createElement('section');
   root.id = 'studio-model';
   root.setAttribute('aria-label', '3D inspection');
@@ -153,7 +167,21 @@ export function createStudioModel(selection: Selection) {
   source.id = 'model-source';
   const cameraBar = document.createElement('div');
   cameraBar.className = 'model-camera';
-  bar.append(source);
+  const tools = document.createElement('div');
+  tools.className = 'model-tools';
+  tools.setAttribute('role', 'group');
+  tools.setAttribute('aria-label', '3D drag action');
+  function tool(id: string, label: string) {
+    const button = document.createElement('button');
+    button.id = id;
+    button.type = 'button';
+    button.textContent = label;
+    tools.append(button);
+    return button;
+  }
+  const navigate = tool('model-navigate', 'Navigate'),
+    move = tool('model-move', 'Move');
+  bar.append(source, tools);
   const raised = modelOption(bar, 'model-raised', 'Raised controls', true);
   const inside = modelOption(bar, 'model-internals', 'Show internals');
   bar.append(cameraBar);
@@ -163,13 +191,28 @@ export function createStudioModel(selection: Selection) {
     tabindex: 0,
     'aria-describedby': 'model-help',
   });
-  const sync = controlPicking(svg, selection);
+
   const notes = document.createElement('div');
   notes.className = 'model-notes';
   const hint = document.createElement('span');
   hint.id = 'model-help';
-  hint.textContent =
-    'Tap a control to select · Drag to rotate · Wheel or pinch to zoom · Arrow keys to turn';
+  hint.setAttribute('role', 'status');
+  let moving = false;
+  function help() {
+    hint.textContent = moving
+      ? 'Tap to select · Drag selection · Esc cancels · Navigate to rotate'
+      : 'Tap to select · Move to reposition · Drag to rotate · Shift-drag to pan';
+  }
+  function setMode(value: boolean) {
+    sync.cancel();
+    moving = value;
+    move.setAttribute('aria-pressed', String(value));
+    navigate.setAttribute('aria-pressed', String(!value));
+    svg.classList.toggle('moving', value);
+    help();
+  }
+  move.onclick = () => setMode(true);
+  navigate.onclick = () => setMode(false);
   const inspect = document.createElement('button');
   inspect.type = 'button';
   inspect.textContent = 'Plan enclosure';
@@ -245,11 +288,72 @@ export function createStudioModel(selection: Selection) {
     });
     sync();
   }
-  raised.onchange = inside.onchange = draw;
-  const camera = modelCamera(svg, cameraBar, draw);
-  const resize = new ResizeObserver(draw);
+  let snapshot: Design;
+  let enclosure: Assembly | null;
+  let candidate: Design | undefined;
+  let original: typeof faces;
+  const sync = controlPicking(svg, selection, {
+    enabled: () => moving,
+    start(id) {
+      // The painted plane already includes lid travel, fit, camera and CSS scale.
+      // Invert only its linear part. Height and the grab offset cancel in a delta.
+      const matrix = faces.top.getScreenCTM();
+      const delta = matrix && panelDelta(matrix);
+      if (!delta) {
+        hint.textContent = 'Panel nearly edge-on. Choose Top or turn the view before moving.';
+        return;
+      }
+      help();
+      original = faces;
+      return (x, y) => {
+        const { dx, dy } = delta(x, y);
+        try {
+          candidate = selection.move(snapshot, id, dx, dy);
+          selection.inspect(candidate);
+          // Keep the fitted scene and enclosure frozen until the edit commits.
+          faces = surfaces(candidate, enclosure, raised);
+          draw();
+        } catch (error) {
+          sync.cancel();
+          hint.textContent =
+            error instanceof Error ? error.message : 'Unable to move this selection.';
+        }
+      };
+    },
+    finish(commit) {
+      const next = candidate;
+      candidate = undefined;
+      faces = original;
+      selection.inspect(snapshot);
+      draw();
+      if (commit && next) selection.apply(snapshot, next);
+    },
+  });
+  setMode(false);
+  const interrupt = () => {
+    sync.cancel();
+    draw();
+  };
+  raised.onchange = inside.onchange = interrupt;
+  const camera = modelCamera(svg, cameraBar, interrupt, 'model-', () => !moving);
+  const resize = new ResizeObserver(interrupt);
   resize.observe(svg);
+  const lifetime = new AbortController();
+  const options = { signal: lifetime.signal };
+  window.addEventListener('blur', sync.cancel, options);
+  document.addEventListener('visibilitychange', sync.cancel, options);
+  svg.addEventListener('blur', sync.cancel);
+  svg.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && sync.pending()) {
+      e.preventDefault();
+      e.stopPropagation();
+      sync.cancel();
+    }
+  });
   function show(design: Design, assembly: Assembly | null, note: string) {
+    sync.cancel();
+    snapshot = design;
+    enclosure = assembly;
     if (inside.parentElement) inside.parentElement.hidden = !assembly?.geometry.bodyBounds;
     faces = surfaces(design, assembly, raised);
     view = scene(design, assembly, faces.bounds);
@@ -326,6 +430,8 @@ export function createStudioModel(selection: Selection) {
       if (id === generation) show(design, result.assembly, result.note);
     },
     dispose() {
+      sync.cancel();
+      lifetime.abort();
       generation++;
       resize.disconnect();
       if (canvas) canvas.inert = false;

@@ -10,38 +10,76 @@ const identity = (node: Element) =>
   node.getAttribute('data-control') ??
   node.getAttribute('data-under');
 
-export function controlPicking(svg: SVGSVGElement, selection: Selection) {
-  let tap: { pointer: number; id: string; x: number; y: number; add: boolean } | undefined;
+export interface Movement {
+  enabled: () => boolean;
+  start: (id: string) => ((dx: number, dy: number) => void) | undefined;
+  finish: (commit: boolean) => void;
+}
+
+export function controlPicking(svg: SVGSVGElement, selection: Selection, move?: Movement) {
+  let tap:
+    | { pointer: number; id: string; x: number; y: number; add: boolean; dragged: boolean }
+    | undefined;
+  let preview: ReturnType<Movement['start']>;
+  function end(commit = false) {
+    tap = undefined;
+    if (preview) {
+      preview = undefined;
+      move?.finish(commit);
+    }
+  }
   const down = new Set<number>();
   svg.addEventListener('pointerdown', (e) => {
-    tap = undefined;
+    end();
     if (e.button !== 0) return;
     down.add(e.pointerId);
     if (down.size !== 1 || !e.isPrimary || e.ctrlKey || e.metaKey || e.altKey) return;
     const shape = e.target instanceof Element ? e.target.closest(targets) : null;
     const id = shape && identity(shape);
-    if (id) tap = { pointer: e.pointerId, id, x: e.clientX, y: e.clientY, add: e.shiftKey };
+    if (id)
+      tap = {
+        pointer: e.pointerId,
+        id,
+        x: e.clientX,
+        y: e.clientY,
+        add: e.shiftKey,
+        dragged: false,
+      };
   });
   const moved = (e: PointerEvent) => !tap || Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 4;
   svg.addEventListener('pointermove', (e) => {
     if (tap?.pointer !== e.pointerId) return;
-    if (moved(e)) tap = undefined;
-    else e.stopImmediatePropagation();
+    if (!tap.dragged) {
+      if (!moved(e)) {
+        e.stopImmediatePropagation();
+        return;
+      }
+      tap.dragged = true;
+      if (!tap.add && move?.enabled() && selection.ids().includes(tap.id))
+        preview = move.start(tap.id);
+      if (!preview) {
+        end();
+        return;
+      }
+    }
+    preview?.(e.clientX - tap.x, e.clientY - tap.y);
   });
   for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
     svg.addEventListener(name, (e) => {
       down.delete(e.pointerId);
       if (tap?.pointer !== e.pointerId) return;
       const chosen = tap,
-        pick = name === 'pointerup' && !moved(e);
-      tap = undefined;
+        pick = name === 'pointerup' && !chosen.dragged && !moved(e);
+      if (name === 'pointerup') preview?.(e.clientX - chosen.x, e.clientY - chosen.y);
+      end(name === 'pointerup');
       if (pick) selection.pick(chosen.id, chosen.add);
     });
-  return () => {
+  function sync() {
     const ids = new Set(selection.ids());
     for (const shape of svg.querySelectorAll(targets))
       shape.toggleAttribute('data-picked', ids.has(identity(shape) ?? ''));
-  };
+  }
+  return Object.assign(sync, { cancel: () => end(), pending: () => !!tap });
 }
 
 export function modelOption(bar: HTMLElement, id: string, label: string, checked = false) {

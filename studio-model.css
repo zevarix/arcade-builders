@@ -176,6 +176,23 @@
   gap: 4px;
   font-variant-numeric: tabular-nums;
 }
+#studio-model .model-tools {
+  display: flex;
+  gap: 4px;
+  margin-inline: auto;
+}
+#studio-model .model-tools button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--on-ink);
+  border-color: var(--ink);
+}
+#model-stage.moving {
+  cursor: default;
+}
+#model-stage.moving [data-picked],
+#model-stage.moving:active {
+  cursor: move;
+}
 #model-zoom {
   min-width: 40px;
   text-align: center;
