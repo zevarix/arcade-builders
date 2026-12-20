@@ -120,7 +120,14 @@ export async function showcaseFiles(): Promise<{ files: Map<string, string>; rea
   let readme = '## Example designs\n\n';
   for (const { slug, title, description, design, featured } of showcases()) {
     assert.deepEqual(inspectDesign(design), [], slug + ': visible planning conflicts');
-    const token = await encodeShare(design);
+    const encoded = await encodeShare(design);
+    // Keep the generated site byte-identical across macOS and Linux.
+    // Normalize only the gzip OS header byte to the published Unix value.
+    assert.ok(encoded.startsWith('v1.'));
+    const bytes = Buffer.from(encoded.slice(3), 'base64url');
+    assert.equal(bytes.readUInt16BE(0), 0x1f8b);
+    bytes[9] = 3;
+    const token = 'v1.' + bytes.toString('base64url');
     assert.deepEqual(await decodeShare(token), design);
     const hash = '#design=' + token;
     files.set(slug + '.json', await formatFile(JSON.stringify(design), 'json'));
