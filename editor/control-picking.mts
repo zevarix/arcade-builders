@@ -14,6 +14,7 @@ export interface Movement {
   enabled: () => boolean;
   start: (id: string) => ((dx: number, dy: number) => void) | undefined;
   finish: (commit: boolean) => void;
+  settled: () => void;
 }
 
 export function controlPicking(svg: SVGSVGElement, selection: Selection, move?: Movement) {
@@ -22,11 +23,13 @@ export function controlPicking(svg: SVGSVGElement, selection: Selection, move?: 
     | undefined;
   let preview: ReturnType<Movement['start']>;
   function end(commit = false) {
+    const pending = !!tap;
     tap = undefined;
     if (preview) {
       preview = undefined;
       move?.finish(commit);
     }
+    if (pending) move?.settled();
   }
   const down = new Set<number>();
   svg.addEventListener('pointerdown', (e) => {

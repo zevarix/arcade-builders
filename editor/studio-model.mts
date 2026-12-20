@@ -153,7 +153,7 @@ export function panelDelta({ a, b, c, d }: Pick<DOMMatrix, 'a' | 'b' | 'c' | 'd'
 export type StudioModel = ReturnType<typeof createStudioModel>;
 interface StudioSelection extends Selection {
   move: (before: Design, id: string, dx: number, dy: number) => Design;
-  inspect: (candidate: Design) => void;
+  inspect: (candidate?: Design) => void;
   apply: (before: Design, next: Design) => void;
 }
 
@@ -185,11 +185,13 @@ export function createStudioModel(selection: StudioSelection) {
   const raised = modelOption(bar, 'model-raised', 'Raised controls', true);
   const inside = modelOption(bar, 'model-internals', 'Show internals');
   bar.append(cameraBar);
+  const snapBox = element('snapbox');
+  const snapLabel = $('snap').closest('label');
   const svg = el('svg', {
     id: 'model-stage',
     role: 'img',
     tabindex: 0,
-    'aria-describedby': 'model-help',
+    'aria-describedby': 'model-help model-keys',
   });
 
   const notes = document.createElement('div');
@@ -216,6 +218,7 @@ export function createStudioModel(selection: StudioSelection) {
   function setMode(value: boolean) {
     sync.cancel();
     moving = value;
+    if (snapLabel) (moving ? bar : snapBox).append(snapLabel);
     move.setAttribute('aria-pressed', String(value));
     navigate.setAttribute('aria-pressed', String(!value));
     svg.classList.toggle('moving', value);
@@ -263,7 +266,12 @@ export function createStudioModel(selection: StudioSelection) {
   const label = document.createElement('span');
   label.setAttribute('role', 'status');
   issues.append(label, next);
-  notes.append(hint, inspect, info);
+  const keys = document.createElement('span');
+  keys.id = 'model-keys';
+  keys.className = 'sr-only';
+  keys.textContent =
+    'Arrow keys turn the camera. Shift and arrows pan. Plus and minus zoom. Home resets the view.';
+  notes.append(hint, inspect, info, keys);
   // Isolate the SVG's intrinsic aspect ratio from the grid as the lid controls change.
   const viewport = document.createElement('div');
   viewport.className = 'model-viewport';
@@ -292,6 +300,7 @@ export function createStudioModel(selection: StudioSelection) {
     }
     view.draw(svg, camera.yaw, camera.pitch, t, highlight, {
       ...faces,
+      preview: candidate,
       width,
       height,
       zoom: camera.zoom,
@@ -302,8 +311,17 @@ export function createStudioModel(selection: StudioSelection) {
   let enclosure: Assembly | null;
   let candidate: Design | undefined;
   let original: typeof faces;
+  let deferred: (() => void) | undefined;
+  function cancelPreview() {
+    if (candidate) sync.cancel();
+  }
   const sync = controlPicking(svg, selection, {
     enabled: () => moving,
+    settled() {
+      const apply = deferred;
+      deferred = undefined;
+      apply?.();
+    },
     start(id) {
       // The painted plane already includes lid travel, fit, camera and CSS scale.
       // Invert only its linear part. Height and the grab offset cancel in a delta.
@@ -332,7 +350,7 @@ export function createStudioModel(selection: StudioSelection) {
         selection.apply(snapshot, next);
       } else {
         faces = original;
-        selection.inspect(snapshot);
+        selection.inspect();
         draw();
       }
     },
@@ -363,7 +381,6 @@ export function createStudioModel(selection: StudioSelection) {
     }
   });
   function show(design: Design, assembly: Assembly | null, note: string) {
-    sync.cancel();
     snapshot = design;
     enclosure = assembly;
     if (inside.parentElement) inside.parentElement.hidden = !assembly?.geometry.bodyBounds;
@@ -433,17 +450,25 @@ export function createStudioModel(selection: StudioSelection) {
   }
   return {
     sync,
+    cancelPreview,
     async render(design: Design) {
       const id = ++generation;
+      deferred = undefined;
+      cancelPreview();
       show(design, null, 'Checking saved enclosure…');
       const result = await matchPanel(design).catch(() => ({
         assembly: null,
         note: 'Panel only · Saved enclosure unavailable.',
       }));
-      if (id === generation) show(design, result.assembly, result.note);
+      if (id !== generation) return;
+      const apply = () => show(design, result.assembly, result.note);
+      if (sync.pending()) deferred = apply;
+      else apply();
     },
     dispose() {
+      deferred = undefined;
       sync.cancel();
+      if (snapLabel) snapBox.append(snapLabel);
       lifetime.abort();
       generation++;
       resize.disconnect();

@@ -36,6 +36,7 @@ import { DesignHistory } from './editor/history.mjs';
 import { initializeAppearance } from './editor/appearance.mjs';
 import {
   drawCanvas,
+  renderWarnings,
   updateGroupOutlines as renderGroupOutlines,
   updateRemoveButton as positionRemoveButton,
 } from './editor/canvas.mjs';
@@ -164,7 +165,9 @@ function updateModel() {
             ? moveSelection(before, temporary, id, x, y, snap())
             : movePart(before, id, x, y, snap());
         },
-        inspect(candidate) {
+        inspect(candidate = design) {
+          renderWarnings(candidate);
+          desktop.notices();
           const b = candidate.parts.find((p) => p.id === selected);
           if (b) {
             $('part-x').value = shown(b.x);
@@ -210,6 +213,7 @@ document.addEventListener(
   true,
 );
 function draw(): void {
+  model?.cancelPreview();
   drawPanel();
   updateModel();
   viewport.refresh();
@@ -426,6 +430,7 @@ function syncSelection(focus?: string): void {
   updateRemoveButton();
 }
 function select(id: string | null, focus = false, retain = false): void {
+  model?.cancelPreview();
   if (!retain) temporary = null;
   selected = id;
   activeGroup = selectedGroup()?.id ?? activeGroup;

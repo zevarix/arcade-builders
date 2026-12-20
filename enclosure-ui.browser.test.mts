@@ -1395,7 +1395,11 @@ void test('Move in 3D preserves the grip offset and commits just one edit', asyn
     await page.touchscreen.tap(target.x + target.width / 2, target.y + target.height / 2);
     await move.press('Space');
     assert.equal(await move.getAttribute('aria-pressed'), 'true');
+    assert.ok(await page.locator('#snap').isVisible());
+    assert.match((await stage.getAttribute('aria-describedby')) ?? '', /model-keys/);
+    assert.match(await page.locator('#model-keys').innerText(), /Arrow keys.*pan.*zoom/);
     const start = await position();
+    const startX = await page.locator('#part-x').inputValue();
     const initial = await saved();
     const drag = async () => {
       const box = await stickGripBox(page);
@@ -1480,8 +1484,68 @@ void test('Move in 3D preserves the grip offset and commits just one edit', asyn
     await expectPosition(start);
     await page.keyboard.press('Control+Shift+z');
     await expectPosition(final);
+    await move.click();
+    await drag();
+    await page.keyboard.press('Control+z');
+    await page.mouse.up();
+    await expectPosition(start);
+    assert.equal(await page.locator('#part-x').inputValue(), startX);
+    await page.keyboard.press('Control+Shift+z');
+    await expectPosition(final);
     await page.reload();
     await expectPosition(final);
+  } finally {
+    await context.close();
+  }
+});
+
+void test('Move in 3D previews clearance and cancels before splitting a selection', async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  page.setDefaultTimeout(6000);
+  try {
+    await page.goto(origin);
+    await cameraChoice(page, 'Top');
+    await page.locator('#model-move').click();
+    await page.locator('#snap').selectOption('0');
+    const stage = page.locator('#model-stage');
+    const first = stage.locator('[data-raised="b1"]');
+    const second = stage.locator('[data-raised="b2"]');
+    await first.click();
+    await tab(page, 'selected');
+    await page.locator('#underside-edit').click();
+    for (const [key, value] of Object.entries({ width: 1, depth: 1, x: 0, y: 0, height: 2 }))
+      await page.locator('#underside-' + key).fill(String(value));
+    await page.locator('#underside-apply').click();
+    await page.locator('#underside-dialog').waitFor({ state: 'hidden' });
+    const foot = () => projectedFace(page, '@under-b1');
+    const before = await foot();
+    const warnings = () => page.locator('#warnings').getAttribute('data-layout');
+    const initial = await warnings();
+    const drag = async () => {
+      const a = required(await first.boundingBox()),
+        b = required(await second.boundingBox());
+      await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 5 });
+      assert.notDeepEqual(await foot(), before);
+    };
+    await drag();
+    assert.ok(Number(await warnings()) > Number(initial));
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    assert.deepEqual(await foot(), before);
+    assert.equal(await warnings(), initial);
+    await second.click({ modifiers: ['Shift'] });
+    const positions = () =>
+      stage
+        .locator('[data-control]')
+        .evaluateAll((nodes) => nodes.map((n) => n.getAttribute('transform')));
+    const pair = await positions();
+    await drag();
+    await page.keyboard.press('v');
+    await page.mouse.up();
+    assert.deepEqual(await positions(), pair);
   } finally {
     await context.close();
   }

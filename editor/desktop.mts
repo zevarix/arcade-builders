@@ -418,6 +418,7 @@ export function initializeDesktop(
   refresh();
   return {
     refresh,
+    notices,
     viewChanged,
     selected: dock.selected,
     get multi() {

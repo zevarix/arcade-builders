@@ -176,6 +176,12 @@
   gap: 4px;
   font-variant-numeric: tabular-nums;
 }
+#studio-model .model-bar > label:has(#snap) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: auto;
+}
 #studio-model .model-tools {
   display: flex;
   gap: 4px;
