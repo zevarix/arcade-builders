@@ -1471,12 +1471,40 @@ void test('Move in 3D preserves the grip offset and commits just one edit', asyn
     await stage.press('Shift+ArrowRight');
     const pose = await stage.getAttribute('aria-label');
     const pan = await stage.getAttribute('viewBox');
+    // Sample each status change, including a check that finishes before the next paint.
+    const rematch = await page.locator('#model-details').evaluateHandle((details) => {
+      const svg = document.querySelector<SVGSVGElement>('#model-stage');
+      if (!svg) throw Error('Missing 3D stage');
+      const measure = () => {
+        const { x, y, width, height } = svg.getBoundingClientRect();
+        return { x, y, width, height };
+      };
+      const before = measure();
+      const samples: { checking: boolean; bounds: typeof before }[] = [];
+      const observer = new MutationObserver(() => {
+        samples.push({
+          checking: details.textContent.startsWith('Checking saved enclosure'),
+          bounds: measure(),
+        });
+      });
+      observer.observe(details, { childList: true });
+      return { before, samples, observer };
+    });
     const originBox = await drag();
     await page.mouse.up();
     await page.waitForFunction(
       () => document.querySelector('#status')?.textContent === 'Component moved.',
     );
     const placed = await stickGripBox(page);
+    await page.waitForFunction(({ samples }) => samples.some((sample) => sample.checking), rematch);
+    await page.locator('#model-details').filter({ hasText: 'Panel only' }).waitFor();
+    const { before, samples } = await rematch.evaluate(({ observer, before, samples }) => {
+      observer.disconnect();
+      return { before, samples };
+    });
+    await rematch.dispose();
+    assert.equal(samples.at(-1)?.checking, false);
+    for (const sample of samples) assert.deepEqual(sample.bounds, before);
     assert.ok(Math.abs(placed.x - originBox.x - 34) < 5);
     assert.ok(Math.abs(placed.y - originBox.y - 12) < 5);
     const final = await position();

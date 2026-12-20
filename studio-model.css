@@ -240,8 +240,16 @@
   gap: 4px;
 }
 #model-details {
+  /* Rematching changes the line count. Keep the camera's grid row stable. */
   width: 100%;
+  height: 2lh;
+  overflow: auto;
   color: var(--ink-3);
+}
+@container (max-width:850px) {
+  #model-details {
+    height: 3lh;
+  }
 }
 @container (max-width:510px) {
   #studio-model .model-camera {
@@ -254,10 +262,6 @@
   #model-help {
     max-width: 55%;
     font-size: 11px;
-  }
-  #model-details {
-    max-height: 4.4em;
-    overflow: auto;
   }
   #studio-model .model-travel {
     gap: 4px;
