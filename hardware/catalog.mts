@@ -638,7 +638,7 @@ export function validateCatalog(catalog: HardwareCatalog): void {
               item.id === p.id && item.model === p.model && item.source.title === p.source.title,
           )
         : undefined;
-    const raster = crown || (ultimarc && /\.(gif|jpg)$/.test(source.pathname));
+    const raster = crown !== undefined || (ultimarc && /\.(gif|jpg)$/.test(source.pathname));
     const listing =
       ist !== undefined ||
       sanwa ||
