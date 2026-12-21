@@ -614,3 +614,148 @@ void test('Escape cancels cabinet 3D orbit drag cleanly and subsequent drags sti
     server.close();
   }
 });
+
+void test('cabinet review lazy-loads, toggles overlays, inspects travel, tracks stale evidence and passes a11y', async () => {
+  const server = await serve(),
+    address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const browser = await browserEngine.launch();
+  try {
+    const context = await browser.newContext({
+      viewport: { width: 1360, height: 880 },
+      hasTouch: true,
+      reducedMotion: 'reduce',
+    });
+    const page = await context.newPage();
+    page.setDefaultTimeout(7000);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    const item = (id: string) => page.locator('#cab-' + id);
+    const panel = item('review');
+    const overlay = page.locator('#cab-viewport [data-review-overlay="true"]');
+    const act = (name: string) => panel.getByRole('button', { name, exact: true }).click();
+    await page.goto('http://127.0.0.1:' + address.port);
+    await page.locator('#studio-subject').waitFor();
+    // Review modules and styles must stay lazy on the default Controller workspace.
+    const lazyBefore = await page.evaluate(() =>
+      performance
+        .getEntriesByType('resource')
+        .some((o) => o.name.includes('/review-') || o.name.includes('/review.css')),
+    );
+    assert.equal(lazyBefore, false, 'Review bundle must not load in Controller workspace');
+
+    await studioChoice(page, 'Cabinet');
+    await item('example').click();
+    await page.locator('#cab-stage [data-ledge]').waitFor();
+    await item('tab-cab-review').click();
+    await panel.getByRole('button', { name: 'Try worked example', exact: true }).waitFor();
+    // Worked example is opt-in; empty review shows unknown/notice honestly.
+    assert.match(await panel.innerText(), /Never treat cleared items as structural, thermal/i);
+    await act('Try worked example');
+    await overlay.waitFor();
+    assert.equal(
+      await overlay.evaluate((el) => getComputedStyle(el).pointerEvents),
+      'none',
+      'Review SVG overlay must not intercept pointer gestures',
+    );
+    // Ventilation overlay toggle works independently.
+    const airCount = await overlay.locator('[data-rev-role="airpath"]').count();
+    assert.ok(airCount > 0, 'Expected airpath overlay in worked example');
+    await panel.getByLabel('Show vents & air paths').uncheck();
+    assert.equal(await overlay.locator('[data-rev-role="airpath"]').count(), 0);
+    await panel.getByLabel('Show vents & air paths').check();
+    assert.equal(await overlay.locator('[data-rev-role="airpath"]').count(), airCount);
+
+    // Clear a vent depth measurement -> stays unknown without hiding known items.
+    await panel.locator('details summary').first().click();
+    const depthInput = panel.locator('details input[type="number"]').nth(2);
+    await depthInput.fill('');
+    await depthInput.press('Tab');
+    await panel.locator('.rev-badge[data-status="unknown"]').first().waitFor();
+
+    // Access sub-tab: door travel slider moves door panel & draws swept arc.
+    await act('Access');
+    const slider = panel.locator('#rev-travel');
+    await slider.waitFor();
+    const doorPoly = overlay.locator('[data-rev-role="door"] polygon').first();
+    const closedPts = await doorPoly.getAttribute('points');
+    await slider.press('End');
+    assert.notEqual(await doorPoly.getAttribute('points'), closedPts);
+    assert.ok((await overlay.locator('[data-rev-arc]').count()) > 0, 'Expected door swing arc');
+    await panel.getByLabel('Show doors').uncheck();
+    assert.equal(await overlay.locator('[data-rev-role="door"]').count(), 0);
+    await panel.getByLabel('Show doors').check();
+
+    // Equipment removal path preview toggle.
+    const remPreview = panel.getByRole('button', { name: 'Preview motion', exact: true }).last();
+    if (await remPreview.isVisible()) {
+      await remPreview.click();
+      await panel.getByLabel('Show removals').uncheck();
+      assert.equal(await overlay.locator('[data-rev-role="removal"]').count(), 0);
+      await panel.getByLabel('Show removals').check();
+    }
+
+    // Support sub-tab: contact pads toggle & mass/overhang stats visible.
+    await act('Support');
+    assert.ok((await overlay.locator('[data-rev-role="contact"]').count()) > 0);
+    await panel.getByLabel('Show support pads').uncheck();
+    assert.equal(await overlay.locator('[data-rev-role="contact"]').count(), 0);
+    await panel.getByLabel('Show support pads').check();
+    assert.match(await panel.locator('.rev-stats').innerText(), /Measured mass/);
+
+    // Transport sub-tab: passage frame toggle & shared native select works.
+    await act('Transport');
+    const hasPassageFrame = (await overlay.locator('[data-rev-role="passage"]').count()) > 0;
+    if (hasPassageFrame) {
+      await panel.getByLabel('Show passage frame').uncheck();
+      assert.equal(await overlay.locator('[data-rev-role="passage"]').count(), 0);
+      await panel.getByLabel('Show passage frame').check();
+    }
+    const passageSummary = panel.locator('details summary').first();
+    await passageSummary.click();
+    const orientSelect = panel.locator('details select').first();
+    await orientSelect.selectOption('rotated');
+    assert.equal(await orientSelect.inputValue(), 'rotated');
+    await panel.getByLabel('Opening width').first().fill('20');
+    await panel.getByLabel('Opening width').first().press('Tab');
+    await panel.locator('.rev-badge[data-status="conflict"]').first().waitFor();
+
+    // Evidence sub-tab: record observation -> edit shell -> flagged stale -> Undo restores current.
+    await act('Evidence');
+    await panel.getByLabel('Observed finding').fill('Rear intake stayed clear in 45 min test');
+    await panel.getByLabel('Instrument / manual / date').fill('IR thermometer 2026-12-21');
+    await act('Record observation');
+    await panel.locator('.rev-evidence[data-current="true"]').waitFor();
+    await item('tab-cab-shape').click();
+    await item('width').fill('40');
+    await item('width').press('Tab');
+    await item('tab-cab-review').click();
+    await panel.locator('.rev-stale').waitFor();
+    assert.equal(await panel.locator('.rev-evidence[data-current="false"]').count(), 1);
+    await item('undo').click();
+    await panel.locator('.rev-evidence[data-current="true"]').waitFor();
+
+    // Accessibility on desktop & narrow 320/390 px viewports without horizontal overflow.
+    await checkAccessibility(page, 'Cabinet review desktop');
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 820 });
+      for (const id of ['pane', 'scene', 'inspector'])
+        assert.ok(await item(id).evaluate((el) => el.scrollWidth <= el.clientWidth + 1), id);
+    }
+    await checkAccessibility(page, 'Cabinet review 320px');
+
+    // JSON export/re-import round-trip preserves v5 review data & evidence.
+    await page.setViewportSize({ width: 1360, height: 880 });
+    const dl = page.waitForEvent('download');
+    await menu(page, 'File', 'Export cabinet JSON');
+    const exported = await readFile(required(await (await dl).path()), 'utf8');
+    const parsed = await cabinetCodec.parse(exported);
+    assert.equal(parsed.schemaVersion, 5);
+    assert.ok(parsed.review);
+    assert.equal(parsed.review.evidence.length, 1);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});

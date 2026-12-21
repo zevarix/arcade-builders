@@ -81,6 +81,20 @@ Select a station and choose where to open its lid. **While seated** needs a meas
 
 Use **Show spaces** to see recorded release, connector and service areas. Add measured brackets or other obstructions under **Fixed obstacles**, using the lowest X, Y and Z from the cabinet's rear-left floor corner. Select an intersection in **Inspection** to see the affected part of the path. The check covers the intervals between slider positions. Conservative boxes may overlap before parts touch. Measure real lever travel and cable slack separately. The raised buttons and joysticks illustrate the design and supply no clearance measurements.
 
+## Review ventilation, access, support and transport
+
+Open **Cabinet → Review** to inspect ventilation paths, service door travel, component removal, floor support, restraint records and straight doorway passages. Choose **Try worked example** inside **Review** to load an editable starter set matched to the worked upright shell, or add your own entries under each sub-tab.
+
+![Side section of an upright cabinet showing cool intake and warm exhaust airflow paths, a hinged rear service door swing arc, floor support contact pads and overhang, alongside a front view inside a dashed doorway passage frame](../../../assets/diagrams/cabinet-review.svg)
+
+- **Ventilation** checks intake, exhaust, fan, grille and airflow-exclusion envelopes. Missing intake or exhaust paths stay **unknown**; intersecting equipment, mounts or shell walls appear as **conflict** or **possible conflict** using twice the entered tolerance.
+- **Access** inspects hinged swing arcs, removable pull distances, sliding panels and equipment removal paths (`display`, `marquee` or devices). Use the interactive travel slider or click **Inspect** on a finding to view the exact position where a conflict occurs.
+- **Support** records contact points (feet, casters, base plinth, pads or anchors), restraint coverage across play, removal and service states, and measured masses in kilograms. Controller overhangs and unlocked casters without restraint are flagged for review.
+- **Transport** compares the assembled envelope—or a measured stripped envelope when parts are detached—against each passage width and height minus twice the per-side handling allowance. Select **Upright**, **Turned sideways**, **Tilted / pitched** or **Laid on back** to test orientation.
+- **Evidence** stores physical or prototype observations bound to the current cabinet revision digest. Editing the shell, mount, equipment or review dimensions marks older observations stale without deleting them so you know what needs rechecking.
+
+Digital review never certifies structural strength, tipping resistance, sustained closed-case cooling, electrical safety or route turns and stairs. Record measurements and physical tests separately.
+
 ## Keep your work
 
 Choose **Save cabinet** or **File → Save cabinet** to save on this device. Use **Revisions** to restore an earlier local save, then save again to make it current. **File → Export cabinet JSON** gives you a portable copy. To reopen it, switch to Cabinet and choose **File → Open cabinet JSON**. Keep a separate controller project archive for local image files.

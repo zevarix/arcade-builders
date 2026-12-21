@@ -1,4 +1,5 @@
 import { equipmentEditor } from './equipment-editor.mjs';
+import { reviewEditor } from './review-editor.mjs';
 import type { Design } from '../model.mjs';
 import { $, factor, shown, round, units, errorMessage, loadStyles, showDialog } from './dom.mjs';
 import { button, element, icon } from './desktop-dom.mjs';
@@ -27,6 +28,10 @@ function node<K extends keyof HTMLElementTagNameMap>(tag: K, id = '', text = '')
   if (text) e.textContent = text;
   return e;
 }
+const para = (text = '', id = '') => node('p', id, text);
+const heading = (text: string) => node('h2', '', text);
+const aria = (e: Element, label: string) => e.setAttribute('aria-label', label);
+const setPressed = (e: Element, on: boolean) => e.setAttribute('aria-pressed', String(on));
 function action(id: string, text: string, fn: () => void) {
   const b = node('button', id, text);
   b.type = 'button';
@@ -38,15 +43,14 @@ function size(n: number | null) {
 }
 const display = (n: number | null) => (n === null ? '' : shown(n));
 const formatPitch = (n: number | null) => (n === null ? '' : String(Number(n.toFixed(4))));
-function explain(err: unknown) {
-  return errorMessage(err).replaceAll('Enclosure', 'Cabinet').replaceAll('enclosure', 'cabinet');
-}
+const explain = (err: unknown) =>
+  errorMessage(err).replaceAll('Enclosure', 'Cabinet').replaceAll('enclosure', 'cabinet');
 function form(title: string, details: string) {
   const dialog = node('dialog');
   dialog.className = 'cab-dialog';
   const heading = node('h1', 'heading', title);
   dialog.setAttribute('aria-labelledby', heading.id);
-  dialog.append(heading, node('p', '', details));
+  dialog.append(heading, para(details));
   $('workspace').append(dialog);
   dialog.onclose = () => dialog.remove();
   return dialog;
@@ -68,12 +72,11 @@ function question(title: string, details: string, accept: string, apply: () => v
 }
 
 export async function installCabinet(controller: () => Design, subject: HTMLButtonElement) {
-  await Promise.all([
-    loadStyles('./cabinet.css'),
-    loadStyles('./mount.css'),
-    loadStyles('./surfaces.css'),
-    loadStyles('./equipment.css'),
-  ]);
+  await Promise.all(
+    ['cabinet', 'mount', 'surfaces', 'equipment', 'review'].map((n) =>
+      loadStyles('./' + n + '.css'),
+    ),
+  );
   const desk = element('desk'),
     stage = element('stage'),
     dock = element('dock');
@@ -87,47 +90,46 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
   const undo: Cabinet[] = [],
     redo: Cabinet[] = [];
   const active = () => desk.classList.contains('cabinet');
-  const toolbar = node('div', 'toolbar'),
-    views = node('div', 'views');
+  const div = (id: string, parent: Element) => {
+    const e = node('div', id);
+    parent.append(e);
+    return e;
+  };
+  const toolbar = div('toolbar', element('quick')),
+    views = div('views', toolbar);
   views.setAttribute('role', 'group');
-  views.setAttribute('aria-label', 'Cabinet view');
-  const undoButton = action('undo', '', () => travel(undo, redo)),
-    redoButton = action('redo', '', () => travel(redo, undo));
-  for (const [control, name] of [
-    [undoButton, 'undo'],
-    [redoButton, 'redo'],
-  ] as const) {
-    control.title = name === 'undo' ? 'Undo cabinet edit' : 'Redo cabinet edit';
-    control.setAttribute('aria-label', control.title);
-    control.append(icon(name));
-  }
+  aria(views, 'Cabinet view');
+  const hist = (id: 'undo' | 'redo', label: string, run: () => void) => {
+    const b = action(id, '', run);
+    b.title = label;
+    aria(b, label);
+    b.append(icon(id));
+    return b;
+  };
+  const undoButton = hist('undo', 'Undo cabinet edit', () => travel(undo, redo)),
+    redoButton = hist('redo', 'Redo cabinet edit', () => travel(redo, undo));
   const saveButton = action('save', 'Save cabinet', () => task(save));
-  toolbar.append(undoButton, redoButton, saveButton, views);
-  element('quick').append(toolbar);
-  const scene = node('div', 'scene'),
-    viewport = node('div', 'viewport'),
-    camera = node('div', 'camera');
-  const guide = node('div', 'guide'),
-    summary = node('div', 'summary'),
-    message = node('div', 'message');
+  toolbar.prepend(undoButton, redoButton, saveButton);
+  const scene = div('scene', stage),
+    summary = div('summary', scene),
+    camera = div('camera', scene),
+    viewport = div('viewport', scene),
+    guide = div('guide', scene),
+    message = div('message', scene);
   message.setAttribute('role', 'status');
   camera.hidden = true;
-  scene.append(summary, camera, viewport, guide, message);
-  stage.append(scene);
-  const inspector = node('div', 'inspector'),
-    sections = node('div', 'sections'),
-    pane = node('div', 'pane');
-  const sourceTab = node('div', 'source'),
-    shapeTab = node('div', 'shape'),
-    storageTab = node('div', 'revisions');
-  inspector.append(sections, pane);
-  const mountTab = node('div', 'mount');
-  const equipmentTab = node('div', 'equipment');
-  const surfaceTab = node('div', 'surfaces');
-  pane.append(shapeTab, surfaceTab, mountTab, equipmentTab, sourceTab, storageTab);
-  dock.append(inspector);
+  const inspector = div('inspector', dock),
+    sections = div('sections', inspector),
+    pane = div('pane', inspector);
+  const shapeTab = div('shape', pane),
+    surfaceTab = div('surfaces', pane),
+    mountTab = div('mount', pane),
+    equipmentTab = div('equipment', pane),
+    reviewTab = div('review', pane),
+    sourceTab = div('source', pane),
+    storageTab = div('revisions', pane);
   const title = node('input', 'name');
-  title.setAttribute('aria-label', 'Cabinet name');
+  aria(title, 'Cabinet name');
   title.maxLength = 80;
   element('namewrap').append(title);
   title.onchange = () => {
@@ -143,17 +145,19 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
   const status = node('span', 'status');
   element('statusbar').append(status);
 
-  const panels = [shapeTab, surfaceTab, mountTab, equipmentTab, sourceTab, storageTab];
-  const tabs = panels.map((panel, i) => {
-    const name = ['Shell', 'Surfaces', 'Mount', 'Equipment', 'Controller', 'Revisions'][i] ?? '';
-    const b = action('tab-' + panel.id, name, () => select(panel));
-    sections.append(b);
-    return b;
-  });
+  const panels = [shapeTab, surfaceTab, mountTab, equipmentTab, reviewTab, sourceTab, storageTab];
+  const tabs = ['Shell', 'Surfaces', 'Mount', 'Equipment', 'Review', 'Controller', 'Revisions'].map(
+    (name, i) => {
+      const p = panels[i] ?? shapeTab;
+      const b = action('tab-' + p.id, name, () => select(p));
+      sections.append(b);
+      return b;
+    },
+  );
   function select(tab: HTMLElement) {
     for (const [i, p] of panels.entries()) {
       p.hidden = p !== tab;
-      tabs[i]?.setAttribute('aria-pressed', String(p === tab));
+      if (tabs[i]) setPressed(tabs[i], p === tab);
     }
     if (tab === mountTab) void mounted.compare();
     pane.scrollTop = 0;
@@ -162,13 +166,14 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     message.textContent = text;
     message.classList.toggle('error', problem);
   }
+  const fail = (err: unknown) => say(explain(err), true);
   function task(fn: () => Promise<void>) {
     if (busy) return;
     busy = true;
     subject.disabled = true;
     inspector.inert = toolbar.inert = scene.inert = true;
     void fn()
-      .catch((err: unknown) => say(explain(err), true))
+      .catch(fail)
       .finally(() => {
         busy = false;
         subject.disabled = false;
@@ -180,14 +185,15 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
   function group(title: string, keys: (Field | 'pitch')[]) {
     const body = node('div');
     body.className = 'cab-fields';
-    shapeTab.append(node('h2', '', title), body);
+    shapeTab.append(heading(title), body);
     for (const k of keys) {
       const wrap = node('label', '', k === 'pitch' ? 'Pitch (°)' : fields[k]);
-      const input = node('input', k);
-      input.type = 'number';
-      input.step = 'any';
-      input.inputMode = 'decimal';
-      input.placeholder = 'Unknown';
+      const input = Object.assign(node('input', k), {
+        type: 'number',
+        step: 'any',
+        inputMode: 'decimal',
+        placeholder: 'Unknown',
+      });
       inputs.set(k, input);
       input.onchange = () => {
         if (!doc || busy) return;
@@ -201,7 +207,7 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
           commit({ ...doc, shell: next });
         } catch (err) {
           refresh();
-          say(explain(err), true);
+          fail(err);
         }
       };
       input.onkeydown = (e) => {
@@ -225,22 +231,23 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
       mounted.inspect(i, a, t);
     },
   });
+  const rev = reviewEditor(reviewTab, { commit, task, say, draw: drawScene });
   function drawScene() {
     if (doc) redraw(doc.shell, selected, section, mounted.view(doc.shell), doc);
   }
-  const unitNote = node('p', 'unit-note');
+  const unitNote = para('', 'unit-note');
   shapeTab.append(unitNote);
   group('Body and side sheets', ['width', 'base', 'left', 'right', 'height']);
   shapeTab.append(gear.stock);
   group('Control ledge', ['rearY', 'run', 'rear', 'front', 'pitch']);
-  const ledge = node('p', 'ledge-size');
+  const ledge = para('', 'ledge-size');
   shapeTab.append(ledge);
   group('Display and marquee', ['rakeY', 'rakeZ', 'crownY', 'crownZ']);
   const markerList = node('div', 'stations');
-  shapeTab.append(node('h2', '', 'Profile stations'), markerList);
+  shapeTab.append(heading('Profile stations'), markerList);
   for (const [index, name] of stationNames.entries()) {
     if (!index) continue;
-    const b = action('point-' + String(index), name, () => {
+    const b = action('point-' + index, name, () => {
       views.querySelector('button')?.click();
       choosePoint(index);
       inputs.get(stationField(index))?.focus();
@@ -249,34 +256,33 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     markers.set(index, b);
   }
   function stationField(i: number): Field {
-    const key: Field | undefined = (
-      ['base', 'base', 'front', 'rear', 'rakeZ', 'crownZ', 'crownY', 'height'] as const
-    )[i];
-    return key ?? 'height';
+    return (
+      (['base', 'base', 'front', 'rear', 'rakeZ', 'crownZ', 'crownY', 'height'] as const)[i] ??
+      'height'
+    );
   }
   function choosePoint(i: number) {
     selected = i;
     if (shapeTab.hidden) select(shapeTab);
-    for (const [n, b] of markers) b.setAttribute('aria-pressed', String(n === selected));
+    for (const [n, b] of markers) setPressed(b, n === selected);
     for (const [k, input] of inputs)
       input.classList.toggle('highlight', k === stationField(selected));
     if (doc) updateDrawing(doc.shell);
   }
-  const probe = node('input', 'probe');
-  probe.type = 'number';
-  probe.step = 'any';
-  probe.min = '0';
-  probe.placeholder = 'Height';
+  const probe = Object.assign(node('input', 'probe'), {
+    type: 'number',
+    step: 'any',
+    min: '0',
+    placeholder: 'Height',
+  });
   const probeLabel = node('label', '', 'Section height from floor');
   probeLabel.append(probe);
-  const spans = node('p', 'spans');
+  const spans = para('', 'spans');
   shapeTab.append(
-    node('h2', '', 'Depth at a height'),
+    heading('Depth at a height'),
     probeLabel,
     spans,
-    node(
-      'p',
-      '',
+    para(
       'The side outline excludes rails, hardware and clearances. Confirm support and fit separately.',
     ),
   );
@@ -304,6 +310,7 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     movePoint,
     editFace,
     gear.settings,
+    rev.settings,
   );
   function movePoint(i: number, p: Station, end: boolean) {
     if (!doc || busy) return;
@@ -311,42 +318,24 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     const { rearY, run } = shell;
     const y = round(p.y),
       z = round(p.z);
-    switch (i) {
-      case 1:
-        shell.base = y;
-        break;
-      case 2:
-        if (rearY !== null) shell.run = round(y - rearY);
-        shell.front = z;
-        break;
-      case 3:
-        if (rearY !== null && run !== null) shell.run = round(rearY + run - y);
-        shell.rearY = y;
-        shell.rear = z;
-        break;
-      case 4:
-        shell.rakeY = y;
-        shell.rakeZ = z;
-        break;
-      case 5:
-        shell.crownY = y;
-        shell.crownZ = z;
-        break;
-      case 6:
-        shell.crownY = y;
-        shell.height = z;
-        break;
-      case 7:
-        shell.height = z;
-        break;
-    }
+    if (i === 1) shell.base = y;
+    else if (i === 2) {
+      if (rearY !== null) shell.run = round(y - rearY);
+      shell.front = z;
+    } else if (i === 3) {
+      if (rearY !== null && run !== null) shell.run = round(rearY + run - y);
+      Object.assign(shell, { rearY: y, rear: z });
+    } else if (i === 4) Object.assign(shell, { rakeY: y, rakeZ: z });
+    else if (i === 5) Object.assign(shell, { crownY: y, crownZ: z });
+    else if (i === 6) Object.assign(shell, { crownY: y, height: z });
+    else if (i === 7) shell.height = z;
     try {
       inspectShell(shell);
       if (end) commit({ ...doc, shell });
       else updateDrawing(shell);
     } catch (err) {
       if (end) refresh();
-      say(explain(err), true);
+      fail(err);
     }
   }
   const mounted = mountEditor(mountTab, guide, {
@@ -374,9 +363,7 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     if (section !== null && m.profile.length) {
       const ranges = spansAt(m.profile, section);
       spans.textContent = ranges.length
-        ? ranges
-            .map(([lo, hi]) => size(lo) + ' – ' + size(hi) + ' (' + size(hi - lo) + ' deep)')
-            .join(' · ')
+        ? ranges.map(([lo, hi]) => `${size(lo)} – ${size(hi)} (${size(hi - lo)} deep)`).join(' · ')
         : 'Outside the outline';
     } else spans.textContent = 'Enter a height to measure from the rear.';
     guide.textContent = m.profile.length
@@ -393,8 +380,7 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
       canonicalJson(next, MAX_FILE - 1);
     } catch {
       say('Cabinet exceeds the 2 MiB limit. The previous revision is unchanged.', true);
-      refresh();
-      return;
+      return refresh();
     }
     if (
       doc?.mount &&
@@ -420,9 +406,9 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     refresh();
     say('');
   }
-  const sourceTitle = node('h2', '', 'Controller snapshot');
-  const sourceStatus = node('p', 'source-status');
-  const sourceInfo = node('p', 'source-info');
+  const sourceTitle = heading('Controller snapshot');
+  const sourceStatus = para('', 'source-status');
+  const sourceInfo = para('', 'source-info');
   function describe(d: Design) {
     return size(d.panel.width) + ' × ' + size(d.panel.depth) + ' · ' + d.parts.length + ' controls';
   }
@@ -436,7 +422,7 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     });
   }
   const bind = action('replace', 'Use current controller', useCurrent);
-  const placementInfo = node('p');
+  const placementInfo = para();
   sourceTab.append(
     sourceTitle,
     sourceStatus,
@@ -444,17 +430,16 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     placementInfo,
     bind,
     gear.center,
-    node(
-      'p',
-      '',
+    para(
       'The preview keeps a snapshot. Use the button again after editing your controller. Raised dimensions use available references; others are illustrative and excluded from fit checks. Keep a project archive for local controller artwork.',
     ),
     action('back', 'Edit controller', leave),
   );
-  const file = node('input', 'file');
-  file.type = 'file';
-  file.accept = '.json,application/json';
-  file.hidden = true;
+  const file = Object.assign(node('input', 'file'), {
+    type: 'file',
+    accept: '.json,application/json',
+    hidden: true,
+  });
   file.onchange = () => {
     const input = file.files?.[0];
     file.value = '';
@@ -500,12 +485,12 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
   };
   const revisions = node('div', 'history');
   storageTab.append(
-    node('h2', '', 'Local cabinet'),
-    node('p', '', 'Save stores this cabinet on this device. Export JSON to keep a portable copy.'),
+    heading('Local cabinet'),
+    para('Save stores this cabinet on this device. Export JSON to keep a portable copy.'),
     file,
     action('export', 'Export cabinet JSON', backup),
     action('import', 'Open cabinet JSON…', () => file.click()),
-    node('h2', '', 'Previous local revisions'),
+    heading('Previous local revisions'),
     revisions,
   );
   function history() {
@@ -517,12 +502,13 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     if (!saved.recovery.length)
       revisions.textContent = 'Saving a changed cabinet keeps the previous version here.';
     for (const item of [...saved.recovery].reverse()) {
-      const row = node('div');
-      row.append(
-        node('p', '', 'Revision ' + item.id + ' · ' + item.document.label),
+      const r = node('div'),
+        id = item.id;
+      r.append(
+        para('Revision ' + id + ' · ' + item.document.label),
         action('', 'Restore', () =>
           question(
-            'Restore revision ' + item.id + '?',
+            'Restore revision ' + id + '?',
             'Load this revision into the workspace. Save to make it current on this device.',
             'Restore',
             () => {
@@ -534,19 +520,19 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
         action('', 'JSON', () => download(item.document)),
         action('', 'Discard', () =>
           question(
-            'Discard revision ' + item.id + '?',
+            'Discard revision ' + id + '?',
             'This permanently removes this local backup. Export a copy first if you need it.',
             'Discard',
             () =>
               task(async () => {
-                if (saved) saved = await store.discard(saved.generation, item.id);
+                if (saved) saved = await store.discard(saved.generation, id);
                 refresh();
                 say('Revision discarded.');
               }),
           ),
         ),
       );
-      revisions.append(row);
+      revisions.append(r);
     }
   }
   function refresh() {
@@ -580,7 +566,9 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     if (tab) tab.textContent = changed ? 'Source changed' : 'Controller';
     history();
     mounted.render(doc);
-    gear.render(doc, mounted.view(doc.shell)?.fit ?? null);
+    const fit = mounted.view(doc.shell)?.fit ?? null;
+    gear.render(doc, fit);
+    rev.render(doc, fit);
     updateDrawing(doc.shell);
   }
   function show(next: Cabinet) {
@@ -589,8 +577,8 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
       if (previouslyClosed) button('d-inspector').click();
       desk.classList.add('cabinet');
       subject.textContent = 'Cabinet';
-      stage.setAttribute('aria-label', 'Cabinet workspace');
-      dock.setAttribute('aria-label', 'Cabinet inspector');
+      aria(stage, 'Cabinet workspace');
+      aria(dock, 'Cabinet inspector');
       element('quick').scrollLeft = 0;
     }
     select(shapeTab);
@@ -603,8 +591,8 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     if (busy) return;
     desk.classList.remove('cabinet');
     subject.textContent = 'Controller';
-    stage.setAttribute('aria-label', 'Panel workspace');
-    dock.setAttribute('aria-label', 'Design inspector');
+    aria(stage, 'Panel workspace');
+    aria(dock, 'Design inspector');
     if (previouslyClosed && !desk.classList.contains('closed')) button('d-inspector').click();
     subject.focus();
   }
@@ -618,12 +606,10 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     check.type = 'checkbox';
     const linked = node('label', '', 'Include current controller');
     linked.prepend(check);
-    const intro = node(
-      'p',
-      '',
+    const intro = para(
       describe(panel) + ' · Preview centered on the ledge once dimensions are complete.',
     );
-    const result = node('p');
+    const result = para();
     result.setAttribute('role', 'status');
     if (doc || saved?.active)
       result.textContent =
@@ -651,9 +637,7 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     d.append(
       linked,
       intro,
-      node(
-        'p',
-        '',
+      para(
         'Example in inches · 38.5 wide × 28 deep × 72 high. The ledge drops 1.5 over a 12-inch run toward the player.',
       ),
       result,
@@ -683,16 +667,16 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
       { label: 'Local revisions', run: () => select(storageTab) },
       { label: 'Return to controller', run: leave },
     ],
-    Edit: [
-      { label: 'Undo', run: () => undoButton.click(), enabled: () => !undoButton.disabled },
-      { label: 'Redo', run: () => redoButton.click(), enabled: () => !redoButton.disabled },
-    ],
+    Edit: (
+      [
+        ['Undo', undoButton],
+        ['Redo', redoButton],
+      ] as const
+    ).map(([label, b]) => ({ label, run: () => b.click(), enabled: () => !b.disabled })),
     Help: [
       {
         label: 'Cabinet guide',
-        run: () => {
-          window.open('./docs/cabinet/planning/', '_blank', 'noopener,noreferrer');
-        },
+        run: () => window.open('./docs/cabinet/planning/', '_blank', 'noopener,noreferrer'),
       },
     ],
   };

@@ -1,4 +1,5 @@
 import { equipmentView, type EquipmentView } from './equipment-view.mjs';
+import { reviewView, type ReviewView } from './review-view.mjs';
 import { sideEdges, paintSurfaces, facePicker, visualController } from './surface-view.mjs';
 import type { Face } from './surface-model.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
@@ -36,6 +37,7 @@ export function cabinetView(
   onMove: (i: number, p: Station, commit: boolean) => void,
   onFace: (key: Face) => void,
   settings: EquipmentView,
+  review: ReviewView,
 ) {
   const drawing = el('svg', { role: 'img', id: 'cab-drawing' });
   const orbit = el('svg', { role: 'img', id: 'cab-stage', tabindex: 0 });
@@ -97,13 +99,7 @@ export function cabinetView(
     if (three)
       orbit.setAttribute(
         'aria-label',
-        '3D cabinet · rotation ' +
-          Math.round(camera.yaw) +
-          '°, tilt ' +
-          Math.round(camera.pitch) +
-          '°, zoom ' +
-          Math.round(camera.zoom * 100) +
-          '%',
+        `3D cabinet · rotation ${Math.round(camera.yaw)}°, tilt ${Math.round(camera.pitch)}°, zoom ${Math.round(camera.zoom * 100)}%`,
       );
     const physicalWidth = width ?? 0;
     const a = three ? (camera.yaw * Math.PI) / 180 : view === 'Side' ? -Math.PI / 2 : 0;
@@ -122,9 +118,15 @@ export function cabinetView(
     const parts = (installed ?? bare)?.box.map((p) => project(p.x, p)) ?? [];
     const focus = preview?.focus && parts.length;
     const equipment = equipmentView(doc, settings);
+    const rev = reviewView(doc, preview?.fit ?? null, review);
     const world = focus
       ? parts
-      : [...body, ...parts, ...(equipment?.box.map((p) => project(p.x, p)) ?? [])];
+      : [
+          ...body,
+          ...parts,
+          ...(equipment?.box.map((p) => project(p.x, p)) ?? []),
+          ...(rev?.box.map((p) => project(p.x, p)) ?? []),
+        ];
     const xs = world.map((p) => p.x),
       ys = world.map((p) => p.y);
     const minX = Math.min(...xs),
@@ -172,10 +174,8 @@ export function cabinetView(
       endY = Math.max(...screen.map((p) => p.y));
     const left = profile.map((p) => pos(0, p)),
       right = profile.map((p) => pos(physicalWidth, p));
-    const p = left[2],
-      q = left[3],
-      u = right[2],
-      v = right[3];
+    const [p, q] = left.slice(2),
+      [u, v] = right.slice(2);
     if (!p || !q || !u || !v) return;
     if (view === 'Side') {
       const side = surfaces.sheet(0, true, 'sheet');
@@ -266,6 +266,7 @@ export function cabinetView(
       }
     }
     mounted(true);
+    if (rev) f.append(rev.draw(screenPoint));
     if (!three && focus) drawing.setAttribute('aria-label', view + ' of mounted controllers');
     if (!three && !focus) {
       const across = view === 'Side' ? depth : physicalWidth,
@@ -283,13 +284,7 @@ export function cabinetView(
       f.append(high, label({ x: (startX + endX) / 2, y: yy }, value(across)));
       drawing.setAttribute(
         'aria-label',
-        view +
-          ' of upright, ' +
-          value(across) +
-          ' by ' +
-          value(tall) +
-          ', deck pitch ' +
-          slope(pitch),
+        `${view} of upright, ${value(across)} by ${value(tall)}, deck pitch ${slope(pitch)}`,
       );
     }
     svg.replaceChildren(f);
@@ -324,11 +319,10 @@ export function cabinetView(
   drawing.onpointermove = (e) => move(e, false);
   drawing.onpointerup = (e) => move(e, true);
   drawing.onpointercancel = drawing.onlostpointercapture = () => {
-    if (drag) {
-      const { index } = drag;
-      drag = undefined;
-      onStation(index);
-    }
+    if (!drag) return;
+    const { index } = drag;
+    drag = undefined;
+    onStation(index);
   };
   return (
     next: Shell,
