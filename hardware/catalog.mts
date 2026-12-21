@@ -1,3 +1,4 @@
+import { crownLevers, crownLeverSourceNotes } from './crown-levers.mts';
 import { crownButtons, crownSourceNotes } from './crown-buttons.mts';
 import { istLevers } from './ist-levers.mts';
 import { drawing, identity } from './seimitsu-evidence.mts';
@@ -539,6 +540,7 @@ export const hardwareCatalog = {
     ...baolianLevers,
     ...istLevers,
     ...crownButtons,
+    ...crownLevers,
   ],
 } as const satisfies HardwareCatalog;
 
@@ -638,7 +640,20 @@ export function validateCatalog(catalog: HardwareCatalog): void {
               item.id === p.id && item.model === p.model && item.source.title === p.source.title,
           )
         : undefined;
-    const raster = crown !== undefined || (ultimarc && /\.(gif|jpg)$/.test(source.pathname));
+    const crownLever =
+      p.kind === 'lever' && p.source.url === crownLeverSourceNotes
+        ? crownLevers.find(
+            (item) =>
+              item.id === p.id &&
+              item.manufacturer === p.manufacturer &&
+              item.model === p.model &&
+              item.source.title === p.source.title,
+          )
+        : undefined;
+    const raster =
+      crownLever !== undefined ||
+      crown !== undefined ||
+      (ultimarc && /\.(gif|jpg)$/.test(source.pathname));
     const listing =
       ist !== undefined ||
       sanwa ||
@@ -646,10 +661,10 @@ export function validateCatalog(catalog: HardwareCatalog): void {
       gamerFinger ||
       (ultimarc && source.pathname.endsWith('/'));
     if (
-      !(listing || seimitsu || lorenzo || ultimarc || baolian || crown) ||
+      !(listing || seimitsu || lorenzo || ultimarc || baolian || crown || crownLever) ||
       source.username ||
       source.password ||
-      (source.hash && !crown) ||
+      (source.hash && !crown && !crownLever) ||
       !/^\d{4}-\d{2}-\d{2}$/.test(p.source.reviewedOn) ||
       !p.source.title ||
       !p.model ||
@@ -779,7 +794,30 @@ export function validateCatalog(catalog: HardwareCatalog): void {
           throw Error('Reversed panel thickness range');
       }
     } else {
-      if ((p.mountingSpacingsMm || p.illustratedPlanSpanMm) && !ultimarc)
+      if (
+        crownLever &&
+        (catalog.version !== 3 ||
+          p.source.revision !== null ||
+          p.plateWidthMm !== 97 ||
+          p.plateDepthMm !== 65 ||
+          p.plateTopToBottomMm !== 39.08 ||
+          p.mountingSpacingsMm?.feature !== 'slotted-features' ||
+          p.mountingSpacingsMm.x !== 85 ||
+          p.mountingSpacingsMm.y !== 40 ||
+          p.plate !== null ||
+          p.plateThicknessMm !== null ||
+          p.roundMountHoleDiameterMm !== null ||
+          p.upperShaftReference !== null ||
+          p.upperShaftReferenceHeightMm !== null ||
+          p.shaftThread !== null ||
+          p.handleHeightOptions !== undefined ||
+          p.plateUndersideToBottomMm !== undefined ||
+          p.illustratedOverallLengthMm !== undefined ||
+          p.ballDiameterMm !== undefined ||
+          p.ballUndersideAbovePlateMm !== undefined)
+      )
+        throw Error('Invalid Crown 309 drawing evidence');
+      if (((p.mountingSpacingsMm && !crownLever) || p.illustratedPlanSpanMm) && !ultimarc)
         throw Error('Unexpected partial plan reference');
       const alpha = p.alphaSpecification;
       if (ist) {
@@ -849,6 +887,7 @@ export function validateCatalog(catalog: HardwareCatalog): void {
         p.plateDepthMm === null ||
         (!ultimarc &&
           !ist &&
+          !crownLever &&
           !(baolian && p.id === 'baolian-bl-iron-base') &&
           p.plateThicknessMm === null) ||
         p.mountingSpecification !== undefined

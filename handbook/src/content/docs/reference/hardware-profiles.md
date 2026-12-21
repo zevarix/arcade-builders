@@ -165,6 +165,10 @@ The base plate designation is part of the profile. These are dimensions of the i
 | [Baolian Hall 35 unlit (no board connector)](https://www.bao-lian.com/wp-content/uploads/2026/05/%E9%9C%8D%E5%B0%94%E6%84%9F%E5%BA%94%E4%B8%87%E5%90%91%E6%B8%B8%E6%88%8F%E6%91%87%E6%9D%86-%E8%A7%84%E6%A0%BC%E4%B9%A6.pdf) | 78 × 95 | 2 | 5.5 | 69.74 (handle-top) | 57.9 | Unknown |
 | [Baolian Hall 43 clear unlit (no board connector)](https://www.bao-lian.com/wp-content/uploads/2026/05/%E9%9C%8D%E5%B0%94%E6%84%9F%E5%BA%94%E4%B8%87%E5%90%91%E6%B8%B8%E6%88%8F%E6%91%87%E6%9D%86-%E8%A7%84%E6%A0%BC%E4%B9%A6.pdf) | 78 × 95 | 2 | 5.5 | 77.71 (handle-top) | 57.9 | Unknown |
 | [Baolian Hall 43 clear lit (board connector)](https://www.bao-lian.com/wp-content/uploads/2026/05/%E9%9C%8D%E5%B0%94%E6%84%9F%E5%BA%94%E4%B8%87%E5%90%91%E6%B8%B8%E6%88%8F%E6%91%87%E6%9D%86-%E8%A7%84%E6%A0%BC%E4%B9%A6.pdf) | 78 × 95 | 2 | 5.5 | 77.71 (handle-top) | 59.7 | Unknown |
+| [Crown (Samducksa) CWL-309MJ](https://arcade.builders/docs/reference/sources/#crown-309-lever-drawings) | 97 × 65 | Unknown | Unknown | Unknown / variant-specific | 39.08 | Unknown |
+| [Crown (Samducksa) CWL-309FJ Ver. Helpme](https://arcade.builders/docs/reference/sources/#crown-309-lever-drawings) | 97 × 65 | Unknown | Unknown | Unknown / variant-specific | 39.08 | Unknown |
+| [Crown (Samducksa) CWL-309MJ-DX](https://arcade.builders/docs/reference/sources/#crown-309-lever-drawings) | 97 × 65 | Unknown | Unknown | Unknown / variant-specific | 39.08 | Unknown |
+| [Crown (Samducksa) CWL-309FJ-DX](https://arcade.builders/docs/reference/sources/#crown-309-lever-drawings) | 97 × 65 | Unknown | Unknown | Unknown / variant-specific | 39.08 | Unknown |
 
 The LS-32 SE drawing measures to the exposed thread tip; the LS-32-01 SS drawing uses the shaft shoulder. Do not subtract these values as though their upper reference were identical. A flat and stepped plate are different installation conditions. For those Seimitsu models, the shaft opening and complete slot geometry remain unknown. Mounted depth and cable envelope require verification for every model. Seimitsu also [announced an LS-32 family retaining-ring change on August 25, 2023](https://seimitsu.co.jp/post-2391/); confirm the actual unit revision.
 
@@ -197,15 +201,23 @@ For A03442, the illustrated standard assembly is 146.5 mm long with the handle t
 
 A03551 lists 70, 80 and 87 mm handle-top heights with 24, 34 and 41 mm dust covers respectively. Its illustrated 126 mm overall length is not a universal length for every shaft option. The 43.2 mm side-view dimension does not reach the lowest shaft tip; do not treat it as installed depth. Optional threaded shafts remain separate configurations.
 
-### Ultimarc plate and accessory boundaries
+### Ultimarc and Crown mounting references
 
 Standard UltraStik 360 oval and ball tops have separate heights. The [flight elevation](https://www.ultimarc.com/images/1/u360f_dims.jpg) pairs with a different flight mounting diagram. These dimensioned plan spacings do not identify all slots, shaft openings or drilling tolerances.
+
+The [Crown 309 drawings](../sources/#crown-309-lever-drawings) dimension the outer slot end centers horizontally and the slot rows vertically. Check the [plate and wired clearance](../joystick-mounting-plates/#crown-309-replacement) before reusing a panel. The drawings give no panel opening diameter.
 
 | Model | Feature | X spacing (mm) | Y spacing (mm) |
 | --- | --- | ---: | ---: |
 | [Ultimarc UltraStik 360 standard oval top](https://www.ultimarc.com/images/1/ultrastik_diag.jpg) | round-holes | 76 | 66 |
 | [Ultimarc UltraStik 360 standard ball top](https://www.ultimarc.com/images/1/ultrastik_diag.jpg) | round-holes | 76 | 66 |
 | [Ultimarc UltraStik 360 flight stick](https://www.ultimarc.com/images/1/u360f-diag3.jpg) | slotted-features | 81.6 | 44 |
+| [Crown (Samducksa) CWL-309MJ](https://arcade.builders/docs/reference/sources/#crown-309-lever-drawings) | slotted-features | 85 | 40 |
+| [Crown (Samducksa) CWL-309FJ Ver. Helpme](https://arcade.builders/docs/reference/sources/#crown-309-lever-drawings) | slotted-features | 85 | 40 |
+| [Crown (Samducksa) CWL-309MJ-DX](https://arcade.builders/docs/reference/sources/#crown-309-lever-drawings) | slotted-features | 85 | 40 |
+| [Crown (Samducksa) CWL-309FJ-DX](https://arcade.builders/docs/reference/sources/#crown-309-lever-drawings) | slotted-features | 85 | 40 |
+
+### Ultimarc plate and accessory boundaries
 
 [Ultimarc ServoStik (with servo motor)](https://www.ultimarc.com/images/1/servostik_mounting.pdf): plate 78 × 95 mm; illustrated plate-and-motor span 105 × 104 mm. Neither includes the separate control board or qualified wiring clearance.
 

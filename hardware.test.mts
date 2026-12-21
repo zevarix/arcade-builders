@@ -44,7 +44,7 @@ const lever = (id: string): LeverProfile => {
 
 void test('manufacturer catalog retains source identity and explicit unknowns', () => {
   validateCatalog(hardwareCatalog);
-  assert.equal(hardwareCatalog.profiles.length, 65);
+  assert.equal(hardwareCatalog.profiles.length, 69);
   assert.deepEqual(
     buttonProfiles,
     hardwareCatalog.profiles.filter((p) => p.kind === 'button'),
@@ -125,6 +125,10 @@ void test('manufacturer catalog retains source identity and explicit unknowns', 
       'crown-cwb-203-c',
       'crown-sdb-203-30',
       'crown-sdb-203c-30',
+      'crown-309mj',
+      'crown-309fj',
+      'crown-309mj-dx',
+      'crown-309fj-dx',
     ],
   );
 });
@@ -1254,6 +1258,40 @@ void test('Crown 203 profiles separate cutouts, retainers and conflicting thickn
     { ...c, holeDiameterMm: 30 },
     { ...cherry, panelThicknessMm: { min: null, max: 10 } },
     { ...cherry, source: { ...cherry.source, url: cherry.source.url + '-extra' } },
+  ])
+    assert.throws(() => validateCatalog({ ...hardwareCatalog, profiles: [invalid] }));
+});
+
+void test('Crown 309 drawings establish partial slot references and bare assembly depth', () => {
+  for (const [suffix, entry, sheet] of [
+    ['mj', 397, 485],
+    ['fj', 396, 484],
+    ['mj-dx', 386, 472],
+    ['fj-dx', 378, 487],
+  ] as const) {
+    const p = lever('crown-309' + suffix);
+    assert.ok(p.source.title.endsWith('entry ' + entry + ', PD_1_' + sheet + '.jpg'));
+    assert.deepEqual([p.plateWidthMm, p.plateDepthMm, p.plateTopToBottomMm], [97, 65, 39.08]);
+    assert.deepEqual(p.mountingSpacingsMm, { feature: 'slotted-features', x: 85, y: 40 });
+    assert.deepEqual(
+      [
+        p.shaftOpeningDiameterMm,
+        p.plateThicknessMm,
+        p.installedDepthMm,
+        p.completeMountPattern,
+        p.connectorEnvelopeMm,
+      ],
+      [null, null, null, null, null],
+    );
+    assert.equal(p.physicalFit, 'not-tested');
+  }
+  const p = lever('crown-309mj');
+  for (const invalid of [
+    { ...p, source: lever('crown-309fj').source },
+    { ...p, plateTopToBottomMm: 40 },
+    { ...p, shaftOpeningDiameterMm: 35 },
+    { ...p, mountingSpacingsMm: { feature: 'slotted-features', x: 85, y: 41 } as const },
+    { ...p, plateThicknessMm: 2 },
   ])
     assert.throws(() => validateCatalog({ ...hardwareCatalog, profiles: [invalid] }));
 });

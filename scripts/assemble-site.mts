@@ -205,6 +205,7 @@ for (const module of [
   'baolian-buttons.mjs',
   'crown-buttons.mjs',
   'baolian-levers.mjs',
+  'crown-levers.mjs',
   'ist-levers.mjs',
   'deck-catalog.mjs',
   'deck-profiles.mjs',
@@ -226,6 +227,7 @@ for (const module of [
       'baolian-buttons.mjs',
       'crown-buttons.mjs',
       'baolian-levers.mjs',
+      'crown-levers.mjs',
       'ist-levers.mjs',
     ].includes(module),
   );
