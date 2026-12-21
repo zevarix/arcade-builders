@@ -426,8 +426,55 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     const current = doc;
     task(async () => {
       const source = await snapshot(controller());
+      if (doc !== current) return;
       const next = seated({ ...current, source });
-      commit(next);
+      if (!current.source || current.source.sha256 === source.sha256) return commit(next);
+      const old = current.source.design;
+      const updated = source.design;
+      const prior = new Map(old.parts.map((part) => [part.id, part]));
+      let added = 0,
+        changed = 0;
+      for (const part of updated.parts) {
+        const original = prior.get(part.id);
+        if (!original) added++;
+        else if (canonicalJson(original) !== canonicalJson(part)) changed++;
+        prior.delete(part.id);
+      }
+      const fields: [keyof Design, string][] = [
+        ['title', 'title'],
+        ['panel', 'panel'],
+        ['groups', 'groups'],
+        ['panelImage', 'image'],
+        ['panelPattern', 'pattern'],
+        ['decals', 'decals'],
+        ['pockets', 'pockets'],
+        ['clearances', 'clearances'],
+        ['boardReference', 'board reference'],
+        ['version', 'format version'],
+      ];
+      const differences = fields
+        .filter(([key]) => canonicalJson(old[key] ?? null) !== canonicalJson(updated[key] ?? null))
+        .map(([, label]) => label);
+      question(
+        'Replace controller snapshot?',
+        'From ' +
+          describe(old) +
+          ' to ' +
+          describe(updated) +
+          '. ' +
+          changed +
+          ' changed, ' +
+          added +
+          ' added, ' +
+          prior.size +
+          ' removed. ' +
+          (differences.length ? 'Changed settings include ' + differences.join(', ') + '. ' : '') +
+          'This replaces the whole controller copy. ' +
+          placement(next) +
+          ' Undo restores the previous snapshot.',
+        'Replace snapshot',
+        () => commit(next),
+      );
     });
   }
   const bind = action('replace', 'Use current controller', useCurrent);

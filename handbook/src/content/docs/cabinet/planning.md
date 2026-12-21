@@ -127,7 +127,7 @@ Before you switch to a blank or worked upright, **File → New cabinet** lists w
 
 Choose **Save cabinet** or **File → Save cabinet** to save on this device. Use **Revisions** to restore an earlier local save, then save again to make it current. **File → Export cabinet JSON** gives you a portable copy. To reopen it, switch to Cabinet and choose **File → Open cabinet JSON**. Keep a separate controller project archive for local image files.
 
-Editing the controller keeps the original cabinet snapshot intact. **Source changed** lets you compare it with the current panel. Choose **Use current controller** to update the preview. Undo restores the prior snapshot.
+Editing the controller keeps the original cabinet snapshot intact. **Source changed** lets you compare it with the current panel. Choose **Use current controller** under **Controller** or **Surfaces**. When the snapshot differs, compare the panel dimensions, control changes and placement warnings. **Cancel** keeps your cabinet intact. **Replace snapshot** updates the entire copy, including groups and artwork references. Undo restores the prior snapshot without changing the controller workspace.
 
 The mount keeps the entire saved enclosure or dock. **Saved source changed or cabinet copy edited** means the saved and mounted revisions differ. Use **Use saved deck** or **Use saved dock** to review a replacement. Replacing resets placement, rail allowances, station settings and support evidence. Undo restores the prior revision. Cabinet JSON retains controller patterns and decals and embeds cabinet face artwork. Controller image layers still need the separate project archive.
 
