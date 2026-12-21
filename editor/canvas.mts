@@ -49,6 +49,8 @@ export function updateRemoveButton(
     clip = svg.getBoundingClientRect();
   if (
     !scale ||
+    !bounds.width ||
+    !bounds.height ||
     center.x < clip.left - bounds.left ||
     center.y < clip.top - bounds.top ||
     center.x > clip.right - bounds.left ||

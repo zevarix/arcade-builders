@@ -7001,7 +7001,6 @@ void test('the canonical address and previous workspace links all load the same 
     await page.close();
   }
 });
-
 void test('Crown 203 variants preserve unknown holes and warn before applying Cherry dimensions', async () => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   const page = await context.newPage();
@@ -7049,5 +7048,289 @@ void test('Crown 203 variants preserve unknown holes and warn before applying Ch
     assert.deepEqual(await stored(page), original);
   } finally {
     await context.close();
+  }
+});
+void test('2D drag interrupts roll back cleanly, recover from lost release, and ignore non-primary pointers', async () => {
+  const { page, errors } = await open();
+  try {
+    const svg = page.locator('#layout');
+    const saved = () =>
+      page.evaluate(
+        () =>
+          localStorage.getItem('arcade-planner/design-v7') ??
+          localStorage.getItem('arcade-planner/design-v1'),
+      );
+    const b2X = () =>
+      page.evaluate(() => {
+        const transform = document.querySelector('[data-id="b2"]')?.getAttribute('transform') ?? '';
+        return Number(/translate\(([\d.-]+)/.exec(transform)?.[1] ?? NaN);
+      });
+    const startX = await b2X();
+    assert.equal(await saved(), null);
+    const dragB2 = async () => {
+      const box = await page.locator('[data-id="b2"] circle').first().boundingBox();
+      assert.ok(box);
+      const x = box.x + box.width / 2,
+        y = box.y + box.height / 2;
+      await page.mouse.move(x, y);
+      await svg.evaluate((el) =>
+        el.addEventListener(
+          'pointerdown',
+          (e) =>
+            el.setAttribute(
+              'data-test-pointer',
+              String(e instanceof PointerEvent ? e.pointerId : -1),
+            ),
+          { once: true },
+        ),
+      );
+      await page.mouse.down();
+      await page.mouse.move(x + 48, y + 20, { steps: 5 });
+      return Number(await svg.getAttribute('data-test-pointer'));
+    };
+    for (const interrupt of ['Escape', 'pointercancel', 'blur'] as const) {
+      await dragB2();
+      assert.notEqual(await b2X(), startX);
+      assert.equal(await saved(), null);
+      if (interrupt === 'Escape') await page.keyboard.press('Escape');
+      else if (interrupt === 'blur')
+        await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+      else
+        await svg.dispatchEvent('pointercancel', {
+          pointerId: Number(await svg.getAttribute('data-test-pointer')),
+        });
+      await page.mouse.up();
+      assert.equal(await b2X(), startX, interrupt + ' should restore position');
+      assert.equal(await saved(), null, interrupt + ' should not save');
+      assert.equal(await page.locator('#undo').isDisabled(), true, interrupt + ' has no history');
+    }
+    // Lost mouseup: moving with buttons === 0 must end drag so the next click selects stick.
+    const lostId = await dragB2();
+    assert.notEqual(await b2X(), startX);
+    await svg.dispatchEvent('pointermove', {
+      pointerId: lostId,
+      pointerType: 'mouse',
+      buttons: 0,
+    });
+    await page.mouse.up();
+    await page.locator('[data-id="stick"]').click();
+    assert.equal(await page.locator('[data-id="stick"]').getAttribute('data-selected'), 'true');
+    await page.locator('#undo').click();
+    assert.equal(await b2X(), startX);
+    // Non-primary touch pointer must not start a 2D component drag.
+    const b2Box = await page.locator('[data-id="b2"] circle').first().boundingBox();
+    assert.ok(b2Box);
+    const nx = b2Box.x + b2Box.width / 2,
+      ny = b2Box.y + b2Box.height / 2;
+    await page.locator('[data-id="b2"] circle').first().dispatchEvent('pointerdown', {
+      pointerId: 99,
+      pointerType: 'touch',
+      isPrimary: false,
+      button: 0,
+      buttons: 1,
+      clientX: nx,
+      clientY: ny,
+    });
+    await svg.dispatchEvent('pointermove', {
+      pointerId: 99,
+      pointerType: 'touch',
+      isPrimary: false,
+      buttons: 1,
+      clientX: nx + 60,
+      clientY: ny + 20,
+    });
+    await svg.dispatchEvent('pointerup', {
+      pointerId: 99,
+      pointerType: 'touch',
+      isPrimary: false,
+      button: 0,
+      buttons: 0,
+      clientX: nx + 60,
+      clientY: ny + 20,
+    });
+    assert.equal(await b2X(), startX);
+    // Coalesced ResizeObserver sweep across responsive breakpoints with guides enabled.
+    await page.click('#d-guides');
+    for (const [width, height] of [
+      [850, 900],
+      [780, 900],
+      [500, 844],
+      [390, 844],
+      [1440, 1000],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(
+        () =>
+          new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+      );
+    }
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await page.close();
+  }
+});
+void test('viewport pan interrupts roll back and touch pan mode preserves native button activation', async () => {
+  const { page, errors } = await open();
+  try {
+    const svg = page.locator('#layout');
+    await page.locator('#zoom-in').click();
+    await page.locator('#d-pan').click();
+    const origin = await svg.getAttribute('viewBox');
+    const dragPan = async () => {
+      const box = await svg.boundingBox();
+      assert.ok(box);
+      const x = box.x + box.width / 2,
+        y = box.y + box.height / 2;
+      await page.mouse.move(x, y);
+      await svg.evaluate(() =>
+        document.addEventListener(
+          'pointerdown',
+          (e) =>
+            document
+              .getElementById('layout')
+              ?.setAttribute(
+                'data-test-pan-pointer',
+                String(e instanceof PointerEvent ? e.pointerId : -1),
+              ),
+          { once: true, capture: true },
+        ),
+      );
+      await page.mouse.down();
+      await page.mouse.move(x - 60, y - 30, { steps: 4 });
+      return Number(await svg.getAttribute('data-test-pan-pointer'));
+    };
+    for (const interrupt of ['Escape', 'pointercancel'] as const) {
+      await dragPan();
+      assert.notEqual(await svg.getAttribute('viewBox'), origin);
+      if (interrupt === 'Escape') await page.keyboard.press('Escape');
+      else
+        await svg.dispatchEvent('pointercancel', {
+          pointerId: Number(await svg.getAttribute('data-test-pan-pointer')),
+        });
+      await page.mouse.up();
+      assert.equal(await svg.getAttribute('viewBox'), origin, interrupt + ' restores pan viewBox');
+    }
+    // Lost mouseup during pan must end the gesture cleanly.
+    const lostId = await dragPan();
+    const panned = await svg.getAttribute('viewBox');
+    assert.notEqual(panned, origin);
+    await svg.dispatchEvent('pointermove', {
+      pointerId: lostId,
+      pointerType: 'mouse',
+      buttons: 0,
+    });
+    await page.mouse.up();
+    await page.mouse.move(400, 400);
+    assert.equal(await svg.getAttribute('viewBox'), panned);
+    await page.locator('#fit-view').click();
+    assert.equal(await page.locator('#d-pan').isDisabled(), true);
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await page.close();
+  }
+  // Touch context: verify existing direction-button path, native scrolling preservation,
+  // and repeated native button activation without reload.
+  const context = await browser.newContext(touchContext);
+  const touchPage = await context.newPage();
+  const touchErrors: string[] = [];
+  touchPage.on('pageerror', (e) => touchErrors.push(e.message));
+  try {
+    await touchPage.goto(url);
+    await view(touchPage, '2d');
+    await touchPage.locator('.component').first().waitFor();
+    const saved = () =>
+      touchPage.evaluate(
+        () =>
+          localStorage.getItem('arcade-planner/design-v7') ??
+          localStorage.getItem('arcade-planner/design-v1'),
+      );
+    for (let round = 0; round < 3; round++) {
+      await touchPage.locator('#zoom-in').tap();
+      await touchPage.locator('#d-pan').tap();
+      assert.equal(await touchPage.locator('#d-pan').getAttribute('aria-pressed'), 'true');
+      const zoomed = await touchPage.locator('#layout').getAttribute('viewBox');
+      const prevented = await touchPage.evaluate(() => {
+        const target = document.querySelector('[data-id="b2"] circle');
+        if (!target) return true;
+        const r = target.getBoundingClientRect();
+        const ev = new PointerEvent('pointerdown', {
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+          pointerId: 50,
+          pointerType: 'touch',
+          isPrimary: true,
+          button: 0,
+          buttons: 1,
+          clientX: r.left + r.width / 2,
+          clientY: r.top + r.height / 2,
+        });
+        target.dispatchEvent(ev);
+        return ev.defaultPrevented;
+      });
+      assert.equal(prevented, false, 'touch pan mode must preserve native scrolling');
+      await menu(touchPage, 'View', 'Pan right');
+      assert.notEqual(await touchPage.locator('#layout').getAttribute('viewBox'), zoomed);
+      await touchPage.locator('#fit-view').tap();
+      assert.equal(await touchPage.locator('#d-pan').isDisabled(), true);
+      assert.equal(await saved(), null, 'panning never mutates design storage');
+    }
+    assert.deepEqual(touchErrors, []);
+  } catch (error) {
+    await captureFailure([touchPage]);
+    throw error;
+  } finally {
+    await context.close();
+  }
+});
+void test('rapid consecutive 3D drags commit every step without losing updates', async () => {
+  const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  try {
+    await page.goto(url);
+    await page.locator('#model-stage').waitFor();
+    await page.locator('#model-move').click();
+    await page.locator('#snap').selectOption('0');
+    const control = page.locator('[data-control="b4"]');
+    const cap = page.locator('#model-stage [data-raised="b4"]');
+    await cap.click();
+    const start = await control.getAttribute('transform');
+    const drags = 12;
+    for (let i = 0; i < drags; i++) {
+      const box = await page.evaluate(() => {
+        const el = document.querySelector('#model-stage [data-raised="b4"]');
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { x: r.x, y: r.y, width: r.width, height: r.height };
+      });
+      assert.ok(box && box.width > 0 && box.height > 0, 'expected b4 cap box on drag ' + i);
+      const x = box.x + box.width / 2,
+        y = box.y + box.height / 2;
+      const dx = i % 2 === 0 ? 18 : -18;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + dx, y, { steps: 3 });
+      await page.mouse.up();
+    }
+    let undos = 0;
+    while (!(await page.locator('#undo').isDisabled()) && undos <= drags + 2) {
+      await page.locator('#undo').click();
+      undos++;
+    }
+    assert.equal(undos, drags, 'every rapid drag should commit one undoable edit');
+    assert.equal(await control.getAttribute('transform'), start);
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await page.close();
   }
 });

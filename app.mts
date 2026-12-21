@@ -897,7 +897,14 @@ function removeSelected(fromCanvas = false) {
 }
 $('remove').addEventListener('click', () => safe(() => removeSelected()));
 canvasRemove.addEventListener('click', () => safe(() => removeSelected(true)));
-new ResizeObserver(updateRemoveButton).observe(canvas);
+let removeFrame = 0;
+new ResizeObserver(() => {
+  if (removeFrame) return;
+  removeFrame = requestAnimationFrame(() => {
+    removeFrame = 0;
+    if (!canvas.inert) updateRemoveButton();
+  });
+}).observe(canvas);
 for (const id of ['view', 'grid'] as const) $(id).addEventListener('change', draw);
 $('units').addEventListener('change', render);
 $('reset').addEventListener('click', () => {
@@ -944,11 +951,12 @@ $('redo').addEventListener('click', () => {
 function pointerPoint(e: PointerEvent): DOMPoint | null {
   const matrix = svg.getScreenCTM();
   if (!matrix) return null;
-  return new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse());
+  const point = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse());
+  return Number.isFinite(point.x) && Number.isFinite(point.y) ? point : null;
 }
 svg.addEventListener('pointerdown', (e) => {
   const g = componentTarget(e);
-  if (!g || e.button !== 0 || drag || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!g || !e.isPrimary || e.button !== 0 || drag || e.ctrlKey || e.metaKey || e.altKey) return;
   const id = g.dataset['id'];
   if (!id) return;
   if (e.shiftKey || (temporary !== null && (e.pointerType === 'touch' || desktop.multi))) {
@@ -962,6 +970,7 @@ svg.addEventListener('pointerdown', (e) => {
   const b = design.parts.find((p) => p.id === id);
   if (!b) return;
   e.preventDefault();
+  svg.setPointerCapture(e.pointerId);
   drag = {
     id: b.id,
     pointer: e.pointerId,
@@ -973,12 +982,16 @@ svg.addEventListener('pointerdown', (e) => {
     moved: false,
     ...(together ? { together } : {}),
   };
-  select(id, true, Boolean(together));
   canvasRemove.hidden = true;
-  svg.setPointerCapture(e.pointerId);
+  select(id, true, Boolean(together));
 });
 svg.addEventListener('pointermove', (e) => {
   if (e.pointerId !== drag?.pointer) return;
+  // A lost release can leave capture active after the pointer leaves the window.
+  if (e.pointerType !== 'touch' && !(e.buttons & 1)) {
+    finishDrag(e.pointerId);
+    return;
+  }
   const point = pointerPoint(e);
   if (!point) return;
   if (!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 3) return;
@@ -1001,10 +1014,11 @@ svg.addEventListener('pointermove', (e) => {
   $('part-x').value = shown(b.x);
   $('part-y').value = shown(b.y);
 });
-function finishDrag(e: PointerEvent, cancel = false): void {
-  if (e.pointerId !== drag?.pointer) return;
+function finishDrag(pointer: number, cancel = false): void {
+  if (pointer !== drag?.pointer) return;
   const { before, id, together, moved, blocked } = drag;
   drag = null;
+  if (svg.hasPointerCapture(pointer)) svg.releasePointerCapture(pointer);
   if (cancel) design = before;
   else if (JSON.stringify(before) !== JSON.stringify(design)) {
     history.remember(before);
@@ -1021,9 +1035,15 @@ function finishDrag(e: PointerEvent, cancel = false): void {
   render();
   select(id, true, Boolean(together && moved));
 }
-svg.addEventListener('pointerup', (e) => finishDrag(e));
-svg.addEventListener('pointercancel', (e) => finishDrag(e, true));
-svg.addEventListener('lostpointercapture', (e) => finishDrag(e));
+svg.addEventListener('pointerup', (e) => finishDrag(e.pointerId));
+svg.addEventListener('pointercancel', (e) => finishDrag(e.pointerId, true));
+svg.addEventListener('lostpointercapture', (e) => finishDrag(e.pointerId));
+window.addEventListener('blur', () => {
+  if (drag) finishDrag(drag.pointer, true);
+});
+document.addEventListener('visibilitychange', () => {
+  if (drag) finishDrag(drag.pointer, true);
+});
 function nudge(id: string, dx: number, dy: number, coarse: boolean, focus = false): void {
   const b = design.parts.find((p) => p.id === id);
   if (!b) return;
@@ -1093,6 +1113,13 @@ svg.addEventListener('keydown', (e) => {
   safe(() => nudge(b.id, delta[0], delta[1], e.shiftKey, true));
 });
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && drag) {
+    e.preventDefault();
+    e.stopPropagation();
+    finishDrag(drag.pointer, true);
+    status('Move cancelled.');
+    return;
+  }
   const target = e.target;
   if (
     document.getElementById('desk')?.classList.contains('cabinet') ||
