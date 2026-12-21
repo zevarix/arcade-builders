@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 466" role="img" aria-labelledby="title desc">
+  <title id="title">Rectangular X with optional Run</title>
+  <desc id="desc">The upper-left button is the origin. Block is centered in a three by two and a half inch rectangle. Run is one and a half inches left and three and three quarters inches down.</desc>
+  <rect width="540" height="466" fill="#f5f3ee" rx="14"/>
+  <g text-anchor="middle" font-family="Arial,sans-serif" font-size="21" fill="#172435">
+    <path d="M175 68H415V268H175Z M175 68L415 268 M175 268L415 68" stroke="#66788a" stroke-width="2" fill="none"/>
+    <path d="M175 68H55V368" fill="none" stroke="#996012" stroke-width="3" stroke-dasharray="7 5"/>
+    <text x="295" y="32">Width 3 in</text>
+    <text transform="translate(474 168) rotate(90)">Height 2.5 in</text>
+    <g stroke="#172435" stroke-width="2">
+      <circle cx="175" cy="68" r="29" fill="#a63432"/>
+      <circle cx="175" cy="268" r="29" fill="#a63432"/>
+      <circle cx="415" cy="68" r="29" fill="#24669a"/>
+      <circle cx="415" cy="268" r="29" fill="#24669a"/>
+      <circle cx="295" cy="168" r="32" fill="#35475a"/>
+      <circle cx="55" cy="368" r="32" fill="#875109"/>
+    </g>
+    <g fill="white" font-weight="bold" font-size="19">
+      <text x="175" y="75">HP</text><text x="415" y="75">HK</text>
+      <text x="175" y="275">LP</text><text x="415" y="275">LK</text>
+      <text x="295" y="175">Block</text><text x="55" y="375">Run</text>
+    </g>
+    <text x="282" y="375">X −1.5 in · Y +3.75 in from HP</text>
+    <text x="270" y="438" font-size="19">Example positions only · Check before cutting</text>
+  </g>
+</svg>
