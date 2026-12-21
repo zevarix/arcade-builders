@@ -151,6 +151,11 @@ function updateModel() {
     draw();
     status('3D unavailable. Returned to Appearance with your edits intact.', true);
   };
+  if (model) {
+    // Update the studio snapshot synchronously so rapid drags/nudges never race import().
+    void model.render(snapshot).catch(failed);
+    return;
+  }
   void import('./editor/studio-model.mjs')
     .then(async ({ createStudioModel }) => {
       if (request !== modelRequest) return;
@@ -165,6 +170,7 @@ function updateModel() {
             ? moveSelection(before, temporary, id, x, y, snap())
             : movePart(before, id, x, y, snap());
         },
+        nudge: (id, dx, dy, coarse) => nudge(id, dx, dy, coarse),
         inspect(candidate = design) {
           renderWarnings(candidate);
           desktop.notices();
@@ -1018,6 +1024,30 @@ function finishDrag(e: PointerEvent, cancel = false): void {
 svg.addEventListener('pointerup', (e) => finishDrag(e));
 svg.addEventListener('pointercancel', (e) => finishDrag(e, true));
 svg.addEventListener('lostpointercapture', (e) => finishDrag(e));
+function nudge(id: string, dx: number, dy: number, coarse: boolean, focus = false): void {
+  const b = design.parts.find((p) => p.id === id);
+  if (!b) return;
+  const ids = temporary;
+  if (ids && !ids.includes(b.id)) {
+    status('Focus a selected control before moving the selection.', true);
+    return;
+  }
+  selected = b.id;
+  activeGroup = selectedGroup()?.id ?? activeGroup;
+  const step = (snap() || 0.05) * (coarse ? 4 : 1);
+  const x = b.x + dx * step,
+    y = b.y + dy * step;
+  if (ids) {
+    commit(moveSelection(design, ids, b.id, x, y), 'Selection moved.', true);
+    temporary = ids;
+  } else
+    commit(
+      movePart(design, b.id, x, y),
+      selectedGroup() ? 'Group moved.' : 'Component moved.',
+      !focus,
+    );
+  if (focus) select(b.id, true, ids !== null);
+}
 svg.addEventListener('keydown', (e) => {
   const g = componentTarget(e);
   if (
@@ -1060,25 +1090,7 @@ svg.addEventListener('keydown', (e) => {
   e.preventDefault();
   const b = design.parts.find((p) => p.id === g.dataset['id']);
   if (!b) return;
-  const ids = temporary;
-  if (ids && !ids.includes(b.id)) {
-    status('Focus a selected control before moving the selection.', true);
-    return;
-  }
-  selected = b.id;
-  activeGroup = selectedGroup()?.id ?? activeGroup;
-  const step = (snap() || 0.05) * (e.shiftKey ? 4 : 1);
-  safe(() => {
-    const x = b.x + delta[0] * step,
-      y = b.y + delta[1] * step;
-    if (ids) {
-      const next = moveSelection(design, ids, b.id, x, y);
-      commit(next, 'Selection moved.');
-      temporary = ids;
-    } else
-      commit(movePart(design, b.id, x, y), selectedGroup() ? 'Group moved.' : 'Component moved.');
-    select(b.id, true, ids !== null);
-  });
+  safe(() => nudge(b.id, delta[0], delta[1], e.shiftKey, true));
 });
 document.addEventListener('keydown', (e) => {
   const target = e.target;

@@ -153,6 +153,7 @@ export function panelDelta({ a, b, c, d }: Pick<DOMMatrix, 'a' | 'b' | 'c' | 'd'
 export type StudioModel = ReturnType<typeof createStudioModel>;
 interface StudioSelection extends Selection {
   move: (before: Design, id: string, dx: number, dy: number) => Design;
+  nudge: (id: string, dx: number, dy: number, coarse: boolean) => void;
   inspect: (candidate?: Design) => void;
   apply: (before: Design, next: Design) => void;
 }
@@ -212,7 +213,7 @@ export function createStudioModel(selection: StudioSelection) {
       ? 'Tap to select · Move to reposition · Drag to rotate · Shift-drag to pan'
       : view && !mapping()
         ? 'Panel nearly edge-on. Choose Top or turn the view before moving.'
-        : 'Tap to select · Drag selection · Esc cancels · Navigate to rotate';
+        : 'Select · Drag/arrows move · Esc cancels · Navigate rotates';
     if (hint.textContent !== message) hint.textContent = message;
   }
   function setMode(value: boolean) {
@@ -269,8 +270,7 @@ export function createStudioModel(selection: StudioSelection) {
   const keys = document.createElement('span');
   keys.id = 'model-keys';
   keys.className = 'sr-only';
-  keys.textContent =
-    'Arrow keys turn the camera. Shift and arrows pan. Plus and minus zoom. Home resets the view.';
+  keys.textContent = 'Arrow keys turn/nudge, Shift pans/4×, +/− zoom, Home resets.';
   notes.append(hint, inspect, info, keys);
   // Isolate the SVG's intrinsic aspect ratio from the grid as the lid controls change.
   const viewport = document.createElement('div');
@@ -315,6 +315,15 @@ export function createStudioModel(selection: StudioSelection) {
   function cancelPreview() {
     if (candidate) sync.cancel();
   }
+  function run(fn: () => void, fail?: () => void) {
+    try {
+      fn();
+      help();
+    } catch (err) {
+      fail?.();
+      hint.textContent = err instanceof Error ? err.message : 'Move failed.';
+    }
+  }
   const sync = controlPicking(svg, selection, {
     enabled: () => moving,
     settled() {
@@ -327,20 +336,17 @@ export function createStudioModel(selection: StudioSelection) {
       // Invert only its linear part. Height and the grab offset cancel in a delta.
       const delta = mapping();
       if (!delta) return;
+      if (!selection.ids().includes(id)) selection.pick(id, false);
       original = faces;
       return (x, y) => {
         const { dx, dy } = delta(x, y);
-        try {
+        run(() => {
           candidate = selection.move(snapshot, id, dx, dy);
           selection.inspect(candidate);
           // Keep the fitted scene and enclosure frozen until the edit commits.
           faces = surfaces(candidate, enclosure, raised);
           draw();
-        } catch (error) {
-          sync.cancel();
-          hint.textContent =
-            error instanceof Error ? error.message : 'Unable to move this selection.';
-        }
+        }, sync.cancel);
       };
     },
     finish(commit) {
@@ -362,6 +368,21 @@ export function createStudioModel(selection: StudioSelection) {
     help();
   };
   raised.onchange = inside.onchange = interrupt;
+  // Register before modelCamera so Move-mode arrows nudge instead of turning the camera.
+  svg.addEventListener('keydown', (e) => {
+    const esc = e.key === 'Escape' && sync.pending();
+    const i =
+      !esc && moving && !e.isComposing && !e.altKey && !e.ctrlKey && !e.metaKey
+        ? ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].indexOf(e.key)
+        : -1;
+    const id = i < 0 ? undefined : selection.ids()[0];
+    if (!esc && !id) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (esc) sync.cancel();
+    else if (id && !sync.pending())
+      run(() => selection.nudge(id, i < 2 ? i * 2 - 1 : 0, i > 1 ? i * 2 - 5 : 0, e.shiftKey));
+  });
   const camera = modelCamera(svg, cameraBar, interrupt, 'model-', () => !moving);
   const resize = new ResizeObserver(() => {
     element('stage').style.setProperty('--model-feedback-top', viewport.offsetTop + 6 + 'px');
@@ -373,13 +394,6 @@ export function createStudioModel(selection: StudioSelection) {
   window.addEventListener('blur', sync.cancel, options);
   document.addEventListener('visibilitychange', sync.cancel, options);
   svg.addEventListener('blur', sync.cancel);
-  svg.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && sync.pending()) {
-      e.preventDefault();
-      e.stopPropagation();
-      sync.cancel();
-    }
-  });
   function show(design: Design, assembly: Assembly | null, note: string) {
     snapshot = design;
     enclosure = assembly;
