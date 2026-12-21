@@ -17,6 +17,8 @@ jobs:
           node-version-file: '.nvmrc'
           cache: npm
       - run: npm ci
+      - name: Check TypeScript 7 parser compatibility
+        run: node scripts/typescript-reminder.mts
       - run: npm --prefix handbook ci
       - run: npm run build:editor
       - run: npm --prefix handbook run sync
