@@ -839,7 +839,9 @@ void test('cabinet keeps two independent artwork faces beyond the old shared 2 M
       ['left', 'brand/banner-original.png'],
     ] as const) {
       await face('face-' + side).click();
-      const buffer = await sharp(source).resize(680, 680).png().toBuffer();
+      // Leave headroom above 2 MiB even with the smaller PNGs produced by Linux WebKit.
+      const sideLength = side === 'right' ? 680 : 1024;
+      const buffer = await sharp(source).resize(sideLength, sideLength).png().toBuffer();
       await face('file').setInputFiles({ name: side + '.png', mimeType: 'image/png', buffer });
       await page.waitForFunction(
         () =>
@@ -849,7 +851,10 @@ void test('cabinet keeps two independent artwork faces beyond the old shared 2 M
       assert.equal(await face('remove').isEnabled(), true, await cab('message').innerText());
     }
     const json = await read();
-    assert.ok(Buffer.byteLength(json) > 2 * 1024 * 1024);
+    assert.ok(
+      Buffer.byteLength(json) > 2 * 1024 * 1024,
+      'Exported bytes ' + Buffer.byteLength(json),
+    );
     const parsed = await cabinetCodec.parse(json);
     assert.ok(parsed.review && parsed.equipment && parsed.schemaVersion === 5);
     assert.match(await face('usage').innerText(), /of 16 MiB used/);
