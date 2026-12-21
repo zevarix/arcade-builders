@@ -1620,8 +1620,8 @@ export function movePart(
         ry = Math.min(planningDiameter(p) / 2, design.panel.depth / 2);
       const position = (key: Axis, target: number, low: number, high: number) => {
         if (precise && target === p[key]) return p[key];
-        const bounded = clamp(snapTo(target), low, high);
-        return precise ? bounded : round(bounded);
+        const snapped = snapTo(target);
+        return clamp(precise ? snapped : round(snapped), low, high);
       };
       return {
         ...p,
@@ -1644,11 +1644,11 @@ export function inspectDesign(design: Design): string[] {
     const dx = Math.max(radius - p.x, p.x - (width - radius), 0);
     const dy = Math.max(radius - p.y, p.y - (depth - radius), 0);
     if (
-      p.x - r < 0 ||
-      p.x + r > width ||
-      p.y - r < 0 ||
-      p.y + r > depth ||
-      (radius > 0 && dx > 0 && dy > 0 && Math.hypot(dx, dy) + r > radius)
+      p.x - r < -1e-9 ||
+      p.x + r > width + 1e-9 ||
+      p.y - r < -1e-9 ||
+      p.y + r > depth + 1e-9 ||
+      (radius > 0 && dx > 0 && dy > 0 && Math.hypot(dx, dy) + r > radius + 1e-9)
     )
       warnings.push(p.label + ' extends beyond the panel edge.');
   }
