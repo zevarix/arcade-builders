@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 570 294" role="img" aria-labelledby="title description">
+  <title id="title">Four-button row with a lowered first button</title>
+  <desc id="description">The first center is one inch below the level trio. The horizontal gap from center one to two is 1.125 inches. Buttons two through four have a 1.5 inch pitch.</desc>
+  <rect width="570" height="294" rx="14" fill="#f5f3ee"/>
+  <g font-family="Arial,sans-serif" font-size="20" text-anchor="middle" fill="#172435">
+    <path d="M75 75V52H187.5V75 M187.5 52H487.5V75 M337.5 52V75" stroke="#465666" stroke-width="2" fill="none"/>
+    <text x="131" y="36">1.125 in</text>
+    <text x="262" y="36">1.5 in</text>
+    <text x="412" y="36">1.5 in</text>
+    <path d="M75 112H488 M75 112V212H187.5V112" stroke="#465666" stroke-width="2" stroke-dasharray="6 5" fill="none"/>
+    <path d="M58 112H30V212H41" stroke="#875109" stroke-width="3" fill="none"/>
+    <text x="113" y="169" fill="#714309" stroke="#f5f3ee" stroke-width="6" paint-order="stroke">1 in</text>
+    <g stroke="#172435" stroke-width="2">
+      <circle cx="75" cy="212" r="29" fill="#875109"/>
+      <circle cx="187.5" cy="112" r="29" fill="#24669a"/>
+      <circle cx="337.5" cy="112" r="29" fill="#24669a"/>
+      <circle cx="487.5" cy="112" r="29" fill="#24669a"/>
+    </g>
+    <g fill="#fff" font-weight="bold" font-size="24">
+      <text x="75" y="220">1</text><text x="187.5" y="120">2</text>
+      <text x="337.5" y="120">3</text><text x="487.5" y="120">4</text>
+    </g>
+    <text x="363" y="202">Pitch repeats from 2 to 4</text>
+    <text x="285" y="272" font-size="19">Example center positions · Check before cutting</text>
+  </g>
+</svg>

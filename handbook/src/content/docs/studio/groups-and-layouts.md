@@ -56,6 +56,7 @@ In **Groups**, select a group with two or more action buttons, then choose **Lay
 | Preset | Action buttons |
 | --- | --- |
 | Straight, Curved | 2–12 |
+| Four-button row | 4 |
 | Staggered, Capcom USA Street Fighter | 6 |
 | Sega P1, Sega P2, Hori transition, Noir-style (direct slant) | 6 or 8 |
 | Taito Vewlix | 6, 7 or 8 |
@@ -69,6 +70,12 @@ Only action buttons in the selected group are realigned. Joysticks and auxiliary
 Leverless starters use separate directional and action groups; choose the action group to adjust its layout. Slagcoin-derived presets expose reference pitches; altering either value scales that axis. See [layout geometry](../../reference/layouts/) for source links and limits. The classic Mortal Kombat X has a central Block and optionally Run below-left. The separate six-button rows preset places Block in the upper middle and Run (or a second Block in MK2) in the lower middle. The seven-button hybrid has two middle Block positions and adds offset Run. The row and hybrid presets have independent adjustable horizontal and vertical spacing; their positions are conceptual, not OEM dimensions. Preview labels suggest game roles but do not change component names, artwork or electrical mappings.
 
 Use **File → Save JSON** to preserve positions and group membership.
+
+## Four-button row
+
+Select a group with four action buttons and choose **Layout → Four-button row**. **Pitch** sets the horizontal distance from button 2 to 3 and from 3 to 4. **First gap** sets the horizontal distance from 1 to 2. **First drop** moves the first button down from the other three.
+
+Set the drop to zero for a level row. If the first two buttons overlap, increase the first gap or the drop. For two pairs instead, choose **Straight**. The preview leaves auxiliary controls such as Start and Select in place. Apply the layout to edit the individual buttons as usual, or undo it in one step. See the [dimensioned example](../../reference/layouts/#four-button-row).
 
 ## Rectangular X
 
