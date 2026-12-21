@@ -1,3 +1,4 @@
+import { initializeSelectMenus } from './select-menu.mjs';
 import { showDialog, $ } from './dom.mjs';
 import { button, element } from './desktop-dom.mjs';
 import type { Panel } from './desktop-inspector.mjs';
@@ -35,6 +36,7 @@ export function initializeMenus(
   switchWorkspace: (cabinet: boolean) => void,
   activeMenus: () => Record<string, Command[]> | undefined,
 ) {
+  initializeSelectMenus();
   const flyout = element('flyout');
   const zoom = (label: string, id: string, modelId: string): Command => {
     const target = () => document.getElementById('model-' + modelId) ?? button(id);

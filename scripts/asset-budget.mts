@@ -195,6 +195,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
           'desktop-inspector',
           'desktop-measure',
           'desktop-menu',
+          'select-menu',
           'desktop-dom',
         ].map((name) => 'editor/' + name + '.mjs'),
       ].map(async (path) => (await stat(join(output, path))).size),

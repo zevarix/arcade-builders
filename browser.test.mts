@@ -7334,3 +7334,85 @@ void test('rapid consecutive 3D drags commit every step without losing updates',
     await page.close();
   }
 });
+
+void test('studio dropdowns share Orbit styling across Snap, views and dialog choices', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.setDefaultTimeout(5000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  try {
+    await page.goto(url);
+    await page.locator('#model-move').click();
+    const snap = page.locator('#snap'),
+      list = page.locator('#studio-options');
+    const surface = (locator: Locator) =>
+      locator.evaluate((el) => {
+        const css = getComputedStyle(el);
+        return [css.backgroundColor, css.borderColor, css.borderRadius, css.padding, css.boxShadow];
+      });
+    await page.locator('#model-face').click();
+    const expected = await surface(page.locator('#flyout'));
+    await page.keyboard.press('Escape');
+    await snap.click();
+    assert.deepEqual(await surface(list), expected);
+    assert.equal(await list.getByRole('option').count(), 4);
+    assert.match(await list.locator('[aria-selected=true]').innerText(), /3.175/);
+    await page.keyboard.press('End');
+    await page.keyboard.press('Escape');
+    assert.equal(await snap.inputValue(), '.125');
+    assert.ok(await snap.evaluate((el) => el === document.activeElement));
+    await snap.press('Space');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    assert.equal(await snap.inputValue(), '.25');
+    await view(page, '2d');
+    await snap.click();
+    assert.match(await list.locator('[aria-selected=true]').innerText(), /6.35/);
+    await list.getByRole('option', { name: 'Off' }).click();
+    assert.equal(await snap.inputValue(), '0');
+    await chooseControl(page, 'b1');
+    await tab(page, 'selected');
+    await page.locator('#hardware-choose').click();
+    const select = page.locator('#hardware-profile');
+    await select.click();
+    assert.deepEqual(await surface(list), expected);
+    assert.ok((await list.getByRole('group').count()) > 1);
+    await page.keyboard.press('Escape');
+    assert.ok(await page.locator('#hardware-dialog').isVisible());
+    await select.click();
+    await list
+      .getByRole('option', { name: /OBSF-30 ·/ })
+      .first()
+      .click();
+    assert.equal(await select.inputValue(), 'sanwa-obsf-30');
+    assert.ok(await page.locator('#hardware-evidence').isVisible());
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+void test('studio dropdowns open within a narrow touch viewport and dismiss outside', async () => {
+  const page = await browser.newPage(touchContext);
+  page.setDefaultTimeout(5000);
+  try {
+    await page.goto(url);
+    await page.locator('#model-move').tap();
+    const snap = page.locator('#snap'),
+      list = page.locator('#studio-options');
+    await snap.tap();
+    await list.waitFor();
+    const box = await list.boundingBox();
+    assert.ok(
+      box && box.x >= 0 && box.x + box.width <= 390 && box.y >= 0 && box.y + box.height <= 844,
+    );
+    await list.getByRole('option', { name: 'Off' }).tap();
+    assert.equal(await snap.inputValue(), '0');
+    await snap.tap();
+    await list.waitFor();
+    await page.touchscreen.tap(3, 3);
+    assert.equal(await list.count(), 0);
+  } finally {
+    await page.close();
+  }
+});
