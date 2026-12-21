@@ -62,15 +62,17 @@ function generation(value: unknown): number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) return corrupt();
   return value;
 }
-function encode(wire: WireState): string {
+function encode(wire: WireState, limit: number): string {
   if (wire.recovery.length > ENCLOSURE_RECOVERY_LIMIT)
     throw Error(
       'Enclosure recovery is full. Export or explicitly discard a recovery snapshot before replacing the saved draft.',
     );
   const raw = JSON.stringify(wire);
-  if (raw.length > ENCLOSURE_STORAGE_LIMIT || encoder.encode(raw).length > ENCLOSURE_STORAGE_LIMIT)
+  if (raw.length > limit || encoder.encode(raw).length > limit)
     throw Error(
-      'Enclosure draft storage exceeds 8 MiB. Export or explicitly discard recovery snapshots before saving.',
+      'Enclosure draft storage exceeds ' +
+        limit / (1024 * 1024) +
+        ' MiB. Export or explicitly discard recovery snapshots before saving.',
     );
   return raw;
 }
@@ -79,10 +81,12 @@ function encode(wire: WireState): string {
 export function createDraftStore<Doc>(
   backend: DraftBackend,
   codec: {
+    storageLimit?: number;
     parse: (text: string) => Promise<Doc>;
     serialize: (doc: Doc) => Promise<string>;
   },
 ): EnclosureDraftStore<Doc> {
+  const limit = codec.storageLimit ?? ENCLOSURE_STORAGE_LIMIT;
   async function canonicalDocument(raw: string): Promise<Doc> {
     const document = await codec.parse(raw);
     if ((await codec.serialize(document)) !== raw) return corrupt();
@@ -102,11 +106,7 @@ export function createDraftStore<Doc>(
         }),
       };
     }
-    if (
-      typeof raw !== 'string' ||
-      raw.length > ENCLOSURE_STORAGE_LIMIT ||
-      encoder.encode(raw).length > ENCLOSURE_STORAGE_LIMIT
-    )
+    if (typeof raw !== 'string' || raw.length > limit || encoder.encode(raw).length > limit)
       return corrupt();
     const parsed: unknown = JSON.parse(raw);
     const r = record(parsed, ['version', 'generation', 'active', 'recovery']);
@@ -138,7 +138,7 @@ export function createDraftStore<Doc>(
     const wire: WireState = { version: 1, generation: g, active, recovery };
     // Internal storage is canonical, not a public import format. Exact comparison
     // also rejects duplicate object keys discarded by JSON.parse.
-    if (encode(wire) !== raw) return corrupt();
+    if (encode(wire, limit) !== raw) return corrupt();
     const state: EnclosureDraftState<Doc> = Object.freeze({
       version: 1,
       generation: g,
@@ -169,7 +169,7 @@ export function createDraftStore<Doc>(
     return saved.wire.generation + 1;
   }
   async function commit(saved: Current<Doc>, wire: WireState): Promise<EnclosureDraftState<Doc>> {
-    const next = encode(wire);
+    const next = encode(wire, limit);
     // Verify the complete next record before opening a write transaction.
     // No asynchronous digest or normalization is allowed inside IndexedDB.
     const validated = await decode(next);
@@ -181,7 +181,7 @@ export function createDraftStore<Doc>(
     if (old.active === document) {
       // Even a no-op must check the exact record, not falsely acknowledge a
       // stale save while another tab has changed the durable draft.
-      await backend.commit(saved.raw, encode(old));
+      await backend.commit(saved.raw, encode(old, limit));
       return saved.state;
     }
     const recovery = [...old.recovery];

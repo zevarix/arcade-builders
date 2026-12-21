@@ -197,6 +197,8 @@ async function copyModule(folder: string, module: string, compact: boolean) {
       'osc-layouts.mjs',
       'enclosure-dialog.mjs',
       'mount-editor.mjs',
+      'cabinet-model.mjs',
+      'cabinet-studio.mjs',
     ].includes(module)
   ) {
     const result = await minify(await readFile(source, 'utf8'), {

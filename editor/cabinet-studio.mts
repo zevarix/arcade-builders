@@ -4,11 +4,14 @@ import type { Design } from '../model.mjs';
 import { $, factor, shown, round, units, errorMessage, loadStyles, showDialog } from './dom.mjs';
 import { button, element, icon } from './desktop-dom.mjs';
 import type { Command } from './desktop-menu.mjs';
-import { canonicalJson, snapshot, MAX_FILE } from './enclosure-model.mjs';
+import { canonicalJson, snapshot } from './enclosure-model.mjs';
 import { createDraftStore, indexedDraftBackend } from './enclosure-storage.mjs';
 import type { EnclosureDraftState } from './enclosure-storage.mjs';
 import {
   cabinetCodec,
+  cabinetStructure,
+  sameCabinet,
+  CABINET_FILE_LIMIT,
   fields,
   inspectShell,
   newCabinet,
@@ -377,9 +380,15 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
   }
   function commit(next: Cabinet) {
     try {
-      canonicalJson(next, MAX_FILE - 1);
-    } catch {
-      say('Cabinet exceeds the 2 MiB limit. The previous revision is unchanged.', true);
+      cabinetStructure(next);
+    } catch (err) {
+      say(
+        (err instanceof Error && err.message.startsWith('Cabinet artwork')
+          ? err.message
+          : 'Check the cabinet data and its 2 MiB design limit.') +
+          ' The previous revision is unchanged.',
+        true,
+      );
       return refresh();
     }
     if (
@@ -388,7 +397,7 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
       canonicalJson(next.shell) !== canonicalJson(doc.shell)
     )
       next = { ...next, mount: { ...doc.mount, support: 'unknown', restraint: 'unknown' } };
-    if (doc && canonicalJson(doc) !== canonicalJson(next)) {
+    if (doc && !sameCabinet(doc, next)) {
       undo.push(doc);
       if (undo.length > 60) undo.shift();
       redo.length = 0;
@@ -445,7 +454,7 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     file.value = '';
     if (!input) return;
     task(async () => {
-      if (input.size > MAX_FILE) throw Error('Cabinet JSON exceeds 2 MiB.');
+      if (input.size > CABINET_FILE_LIMIT) throw Error('Cabinet JSON exceeds 18 MiB.');
       const next = await cabinetCodec.parse(await input.text());
       question(
         'Open cabinet?',
@@ -538,7 +547,7 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
   function refresh() {
     if (!doc || !active()) return;
     title.value = doc.label;
-    const clean = saved?.active && canonicalJson(saved.active) === canonicalJson(doc);
+    const clean = saved?.active && sameCabinet(saved.active, doc);
     status.textContent = clean && saved ? 'Local revision ' + saved.generation : 'Unsaved cabinet';
     saveButton.disabled = !saved;
     undoButton.disabled = !undo.length;
@@ -611,9 +620,31 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     );
     const result = para();
     result.setAttribute('role', 'status');
-    if (doc || saved?.active)
+    if (doc) {
+      const count = doc.surfaces
+        ? Object.values(doc.surfaces.faces).filter((f) => f.art).length
+        : 0;
+      const replaced = [
+        'shell measurements',
+        doc.surfaces ? 'finishes' : '',
+        count ? count + ' artwork ' + (count === 1 ? 'image' : 'images') : '',
+        doc.mount ? 'mount' : '',
+        doc.equipment ? 'equipment' : '',
+        doc.review ? 'review records' : '',
+        doc.source ? 'controller snapshot' : '',
+      ].filter(Boolean);
+      const dirty = !saved?.active || !sameCabinet(saved.active, doc);
       result.textContent =
-        'Creating a cabinet leaves the previous local save in place until you save again.';
+        (dirty ? 'Unsaved changes in ' : 'Replacing ') +
+        doc.label +
+        ' · ' +
+        size(doc.shell.width) +
+        ' wide × ' +
+        size(doc.shell.height) +
+        ' high. Both starters replace ' +
+        replaced.join(', ') +
+        '. Undo restores this cabinet. Local saves stay unchanged until you save.';
+    }
     const create = (worked: boolean) => {
       if (busy) return;
       const link = check.checked;
@@ -634,6 +665,7 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     const actions = node('div');
     actions.className = 'actions';
     actions.append(blank, example);
+    if (doc) actions.append(action('cancel', 'Cancel', () => d.close()));
     d.append(
       linked,
       intro,

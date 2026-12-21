@@ -179,7 +179,7 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
     function save(field = false) {
       try {
         const equipment = validateEquipment(e);
-        const next: Cabinet = { ...latest, schemaVersion: 4, equipment };
+        const next: Cabinet = { ...latest, schemaVersion: latest.review ? 5 : 4, equipment };
         editing = field ? next : undefined;
         actions.commit(next);
       } catch (err) {
