@@ -393,7 +393,7 @@
             "if": {
               "properties": {
                 "kind": {
-                  "enum": ["stick", "button", "auxiliary"]
+                  "enum": ["stick"]
                 }
               }
             },

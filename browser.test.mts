@@ -7733,6 +7733,64 @@ void test('OpenStickCommunity board layouts load lazily, preserve independent gr
       required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v12'))),
     );
     assert.equal(reloaded.boardReference?.id, 'open-core0-v2');
+
+    // AB-09: importing a v12 design with an unknown board revision preserves geometry and warns unverified.
+    await page.locator('#file').setInputFiles({
+      name: 'osc-unknown-rev.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(
+        JSON.stringify({
+          ...reloaded,
+          boardReference: { id: 'open-core0-v2', revision: 'v9.9-custom' },
+        }),
+      ),
+    });
+    await page
+      .locator('#warnings')
+      .filter({ hasText: /Unverified board revision \(v9\.9-custom\) for Open_Core0 v2\.0/ })
+      .waitFor({ state: 'attached' });
+    assert.equal(await page.locator('.component').count(), 20);
+
+    // AB-10: Open_Core0 WASD keeps 13 rectangular-window switches omitted (hole: null) while editable.
+    await menu(page, 'Arrange', 'Console presets');
+    await dialog.waitFor();
+    await page.locator('#console-mode').selectOption('osc');
+    await page.locator('#osc-board option[value="open-core0-wasd-v2"]').waitFor({
+      state: 'attached',
+    });
+    await page.locator('#osc-board').selectOption('open-core0-wasd-v2');
+    assert.match(
+      required(await dialog.locator('[data-console-mapping]').textContent()),
+      /opening omitted/,
+    );
+    await page.locator('#console-apply').click();
+    await dialog.waitFor({ state: 'detached' });
+    assert.match(await page.locator('#warnings').innerText(), /13 control opening\(s\) omitted/);
+    await chooseControl(page, 'left');
+    await tab(page, 'selected');
+    assert.equal(await page.locator('#part-hole').inputValue(), '');
+    assert.equal(await page.locator('#part-hole').getAttribute('placeholder'), 'Unknown');
+    await change(page, 'part-hole', '0.5');
+    assert.equal(
+      component(
+        parseDesign(
+          required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v12'))),
+        ),
+        'left',
+      ).hole,
+      0.5,
+    );
+    await page.locator('#part-hole').fill('');
+    await page.locator('#part-hole').press('Tab');
+    assert.equal(
+      component(
+        parseDesign(
+          required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v12'))),
+        ),
+        'left',
+      ).hole,
+      null,
+    );
     assert.deepEqual(errors, []);
   } catch (error) {
     await captureFailure([page]);

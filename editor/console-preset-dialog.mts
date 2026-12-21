@@ -383,7 +383,8 @@ export async function openConsolePresetDialog({ getDesign, commit, safe }: Actio
       if (osc && oscBoardInfo) {
         for (const c of oscBoardInfo.controls) {
           const li = document.createElement('li');
-          li.textContent = c.label + ' (' + c.role + ')';
+          li.textContent =
+            c.label + ' (' + c.role + (c.holeMm === null ? ' · opening omitted' : '') + ')';
           mapping.append(li);
         }
       } else if (leverless) {

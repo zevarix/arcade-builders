@@ -75,6 +75,14 @@ function bom(family: 'mx' | 'lp' | 'he' | 'sitong', thin: boolean): ButtonBom {
   };
 }
 
+const src = (path: string, name: string, revision: string) => ({
+  url: BASE + path,
+  title: 'OpenStickCommunity ' + name + ' (CC BY 4.0, TheTrain)',
+  page: null,
+  reviewedOn: '2026-12-21',
+  revision,
+});
+
 function osb(family: 'mx' | 'lp' | 'he', size: 24 | 30, thin: boolean): ButtonProfile {
   const tag = family === 'mx' ? 'OSBMX' : family === 'lp' ? 'OSBLP' : 'OSBHE';
   const he = family === 'he';
@@ -89,13 +97,7 @@ function osb(family: 'mx' | 'lp' | 'he', size: 24 | 30, thin: boolean): ButtonPr
     ...COMMON,
     id: 'osc-' + tag.toLowerCase() + '-v2-' + size + (thin ? '-thin' : ''),
     model: tag + ' v2 ' + size + ' mm · ' + (thin ? 'Thin Nut' : 'Standard Nut'),
-    source: {
-      url: BASE + tag + '%20v2/README.md',
-      title: 'OpenStickCommunity ' + tag + ' v2 (CC BY 4.0, TheTrain)',
-      page: null,
-      reviewedOn: '2026-12-21',
-      revision: 'v2 (99a8e6f)',
-    },
+    source: src(tag + '%20v2/README.md', tag + ' v2', 'v2 (99a8e6f)'),
     flangeDiameterMm: (sm ? 28 : 34) + (he ? 0.01 : 0),
     capDiameterMm: sm ? 19 : 25,
     flangeSeatToRimTopMm: 3,
@@ -129,13 +131,11 @@ function sitongLp(size: 24 | 30): ButtonProfile {
     ...osb('lp', size, false),
     id: 'osc-osblp-v2-sitong-' + size,
     model: 'OSBLP v2 SiTong ' + size + ' mm',
-    source: {
-      url: BASE + 'OSBLP%20v2/Community%20submissions/OSBLP%20v2%20-%20SiTong%20Edition/README.md',
-      title: 'OpenStickCommunity OSBLP v2 SiTong Edition (CC BY 4.0, TheTrain)',
-      page: null,
-      reviewedOn: '2026-12-21',
-      revision: 'v2 SiTong (99a8e6f)',
-    },
+    source: src(
+      'OSBLP%20v2/Community%20submissions/OSBLP%20v2%20-%20SiTong%20Edition/README.md',
+      'OSBLP v2 SiTong Edition',
+      'v2 SiTong (99a8e6f)',
+    ),
     capDiameterMm: null,
     flangeSeatToRimTopMm: 2.3,
     aboveFlangeSeatMm: null,

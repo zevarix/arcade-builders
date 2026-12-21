@@ -3,22 +3,31 @@ import type { ButtonLegend, Component, Design } from '../model.mjs';
 import {
   OSC_BOARD_ALIGNMENTS,
   boardAlignmentWarnings,
+  oscControlLabel,
   type OscControlPoint,
 } from '../hardware/osc-boards.mjs';
 
 export function boardReferenceStatus(design: Design): string | undefined {
   const ref = design.boardReference;
   if (!ref) return undefined;
-  const board = OSC_BOARD_ALIGNMENTS.find((b) => b.id === ref.id);
-  if (!board) return 'Unknown board reference (' + ref.id + '); saved geometry unchanged.';
-  return (
-    boardAlignmentWarnings(design)[0] ??
-    board.name +
-      ' (' +
+  const warning = boardAlignmentWarnings(design)[0];
+  if (warning) return warning;
+  const board = OSC_BOARD_ALIGNMENTS.find((b) => b.id === ref.id && b.revision === ref.revision);
+  if (!board)
+    return (
+      'Unverified board reference (' +
+      ref.id +
+      ' · ' +
       ref.revision +
-      '): all ' +
-      board.controls.length +
-      ' fixed-PCB switch centers match published CAD.'
+      '); saved geometry unchanged, PCB alignment unverified.'
+    );
+  return (
+    board.name +
+    ' (' +
+    ref.revision +
+    '): all ' +
+    board.controls.length +
+    ' fixed-PCB switch centers match published CAD.'
   );
 }
 
@@ -32,7 +41,7 @@ export interface OscBoardControl {
   xMm: number;
   yMm: number;
   diameterMm: number;
-  holeMm: number;
+  holeMm: number | null;
   rotationDeg: number;
 }
 
@@ -82,18 +91,25 @@ function legendFor(boardId: string, id: string): ButtonLegend {
 
 function enrichControl(boardId: string, point: OscControlPoint): OscBoardControl {
   const [id, xMm, yMm, rawLabel] = point;
-  const label = rawLabel ?? id.toUpperCase();
+  const label = oscControlLabel(id, rawLabel);
   const role: OscControlRole = DIRECTIONS.has(id)
     ? 'direction'
     : ACTIONS.has(id)
       ? 'action'
       : 'auxiliary';
   let diameterMm = 24;
-  let holeMm = 24;
+  let holeMm: number | null = 24;
   let rotationDeg = 0;
   if (role === 'auxiliary') {
     diameterMm = 6.5;
-    holeMm = boardId === 'open-core0-mixup' && id !== 'start' ? 5 : 4.5;
+    // Flatbox Rev 5 aux bores vary by case (Art Plexi 6.5 mm, Basic ~6.1 mm, Passthrough ~6.9 mm);
+    // omit from circular fabrication exports rather than emitting one case's proxy bore.
+    holeMm =
+      boardId === 'flatbox-rev5'
+        ? null
+        : boardId === 'open-core0-mixup' && id !== 'start'
+          ? 5
+          : 4.5;
     rotationDeg = id === 'fn' || id === 'fn2' ? 270 : 90;
   } else if (id === 'up' && (boardId === 'flatbox-rev5' || boardId === 'open-core0-v2')) {
     diameterMm = holeMm = 30;
@@ -101,15 +117,18 @@ function enrichControl(boardId: string, point: OscControlPoint): OscBoardControl
     if (boardId === 'open-core0-mixup') {
       diameterMm = holeMm = 30;
     } else {
+      // Open_Core0 WASD 2U Option uses a non-circular rectangular stabilizer window, not a round bore.
       diameterMm = 24;
-      holeMm = 14;
+      holeMm = null;
     }
   } else if (
     (boardId === 'open-core0-wasd-v2' && (role === 'direction' || role === 'action')) ||
     (boardId === 'open-core0-mixup' && role === 'direction')
   ) {
+    // Angled WASD (-20 deg) and WASD action (+20 deg) 1U switches sit inside rectangular cluster
+    // windows in the top plexi; omit circular fabrication openings and retain switch centers only.
     diameterMm = 17.5;
-    holeMm = 14;
+    holeMm = null;
     rotationDeg = role === 'direction' ? -20 : 20;
   }
   return {
@@ -126,7 +145,6 @@ function enrichControl(boardId: string, point: OscControlPoint): OscBoardControl
 }
 
 interface BoardMeta {
-  revision: string;
   radiusMm: number;
   sourceUrl: string;
   upstreamUrl?: string;
@@ -136,39 +154,35 @@ interface BoardMeta {
 
 const BOARD_META: Readonly<Record<string, BoardMeta>> = {
   'flatbox-rev5': {
-    revision: 'v2.0 99a8e6f',
     radiusMm: 5,
     sourceUrl: OSC + 'Flatbox%20Rev%205%20RGB',
     upstreamUrl: JFEDOR,
     licenseNote:
       'Upstream Jfedor Rev 5 PCB is CC BY-SA 4.0; OSC RGB/Passthrough READMEs declare CC BY 4.0 (ShareAlike discrepancy unresolved; caps MIT).',
     notes:
-      'RGB v2.0 and Passthrough share identical PCB centers (0.0000 mm delta): 12 Choc switches (24 mm-scaled Vewlix 0.805x) + 6 aux tact switches (10 mm pitch). Passthrough adds an optional +1.5 mm larger-holes plate.',
+      'RGB v2.0 and Passthrough share identical PCB centers (0.0000 mm delta): 12 circular Choc openings (11x 24 mm, 1x 30 mm; Passthrough also offers a +1.5 mm larger-holes plate) + 6 aux tact switch centers (aux openings omitted because bores vary across Art Plexi 6.5 mm, Basic and Passthrough cases).',
   },
   'open-core0-v2': {
-    revision: 'v2.0 99a8e6f',
     radiusMm: 10,
     sourceUrl: OSC + 'Open_Core0',
     licenseNote: 'CC BY 4.0 © 2023 TheTrain (vendor README also credits n-i-x).',
     notes:
-      '12 Choc switches (24 mm-scaled Sega P2 0.788x) + 8 aux tact switches. Upstream Top insert STL has a P2 cutout merge anomaly; K1-K4 have stacked 4.9+5.0 mm vias.',
+      '12 circular Choc openings (24 mm-scaled Sega P2 0.788x) + 8 circular 4.5 mm aux tact openings from Top Plexi DXF. Upstream Top insert STL has a P2 cutout merge anomaly; K1-K4 have stacked 4.9+5.0 mm vias.',
   },
   'open-core0-wasd-v2': {
-    revision: 'v2.0 99a8e6f',
     radiusMm: 10,
     sourceUrl: OSC + 'Open_Core0%20WASD',
     licenseNote: 'CC BY 4.0 © 2023 TheTrain.',
     notes:
-      '13 Choc switches (WASD -20 deg, 8x 1U actions +20 deg, 2U Option thumb) + 7 aux tact switches. Circular planning openings represent switch centers, not rectangular top-plexi cluster windows (58.56x47.20 mm & 82.91x59.86 mm).',
+      '13 Choc switch centers (WASD -20 deg, 8x 1U actions +20 deg, 2U Option thumb) + 7 circular 4.5 mm aux openings. All 13 main switch openings are omitted from circular drill/DXF/PDF cuts because the top plexi uses rectangular cluster windows (58.56x47.20 mm & 82.91x59.86 mm) and a 2U rectangular window.',
   },
   'open-core0-mixup': {
-    revision: 'v1.0 99a8e6f',
     radiusMm: 10,
     sourceUrl: OSC + 'Open_Core0%20MIXUP',
     licenseNote:
       'CC BY 4.0 © 2025 TheTrain (commercial listings must disclose open-source origin, repo link, copyright, and author X link).',
     notes:
-      '13 Choc switches (WASD -20 deg centers for rectangular window + 30 mm Option/Up + 8x 24 mm Open_Core0 actions) + 7 aux tact switches (SW1 4.5 mm, SW2-6/9 5.0 mm). Upstream Top Plexi DXF is X-mirrored.',
+      '4 WASD -20 deg switch centers (openings omitted from circular cuts; top plexi uses a 58.56x47.20 mm rectangular window) + 9 circular Choc openings (30 mm Option/Up + 8x 24 mm actions) + 7 circular aux openings (SW1 4.5 mm, SW2-6/9 5.0 mm). Upstream Top Plexi DXF is X-mirrored.',
   },
 };
 
@@ -179,6 +193,7 @@ export const OSC_BOARDS: readonly OscBoard[] = Object.freeze(
     return {
       id: a.id,
       name: a.name,
+      revision: a.revision,
       widthMm: a.widthMm,
       depthMm: a.depthMm,
       ...meta,
@@ -209,7 +224,7 @@ export function createOscStarter(boardId: string): Design {
     x: mm(c.xMm),
     y: mm(c.yMm),
     diameter: mm(c.diameterMm),
-    hole: mm(c.holeMm),
+    hole: c.holeMm === null ? null : mm(c.holeMm),
     color: controlColor(c),
     rim: '#17191c',
     legend: c.legend,

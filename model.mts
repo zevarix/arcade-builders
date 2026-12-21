@@ -1309,7 +1309,7 @@ export function normalizeDesign(raw: unknown): Design {
     )
       throw new Error('Invalid button hardware reference');
     const hole =
-      deck && p['hole'] === null
+      (deck || (version >= 12 && isButtonControl(p['kind']))) && p['hole'] === null
         ? null
         : number(p['hole'], 0.125, deck ? 8 : diameter, 'hole diameter');
     const mounts =
@@ -1695,7 +1695,7 @@ export function inspectDesign(design: Design): string[] {
 // Warnings are separate from the capped visible geometry checks. A missing
 // mounting opening is never converted to a hole or a positive fit claim.
 export function deckPlanningWarnings(design: Design): string[] {
-  return design.parts
+  const notes = design.parts
     .filter((p) => isDeckControl(p.kind))
     .map(
       (p) =>
@@ -1708,4 +1708,11 @@ export function deckPlanningWarnings(design: Design): string[] {
             : 'User-entered circular opening is provisional. ') +
         'Complete mounting fasteners, housing and connector clearances are not verified.',
     );
+  const omitted = design.parts.filter((p) => !isDeckControl(p.kind) && p.hole === null).length;
+  if (omitted)
+    notes.push(
+      omitted +
+        ' control opening(s) omitted (non-circular window or case-specific bore); centers retained, no circular cut exported.',
+    );
+  return notes;
 }

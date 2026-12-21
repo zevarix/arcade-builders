@@ -10,6 +10,7 @@ import {
   getOscBoard,
 } from './.build/editor/editor/osc-layouts.mjs';
 import {
+  deckPlanningWarnings,
   defaultDesign,
   deletePart,
   groupActionButtons,
@@ -20,6 +21,7 @@ import {
 } from './.build/editor/model.mjs';
 import { applyGroupLayout, layoutDefaultSpacing } from './.build/editor/layout-model.mjs';
 import { buildDxfPackage } from './.build/editor/editor/dxf-model.mjs';
+import { buildActualSizePdf } from './.build/editor/editor/print-pdf.mjs';
 import { buildPlan, exportSvg } from './.build/editor/exports.mjs';
 import { component, required } from './tests/tooling-helpers.mts';
 
@@ -199,6 +201,14 @@ void test('editing controls independently triggers fixed-PCB warnings and Undo r
   assert.equal(component(relaid, 'left').x, component(original, 'left').x);
   assert.match(inspectDesign(relaid).join(' '), /Fixed PCB alignment broken/);
 
+  // Resizing an individual control's outer diameter leaves the switch center intact
+  // and does not falsely trigger a fixed-PCB alignment warning.
+  const widerButton = normalizeDesign({
+    ...original,
+    parts: original.parts.map((p) => (p.id === 'p1' ? { ...p, diameter: p.diameter + 0.05 } : p)),
+  });
+  assert.deepEqual(boardAlignmentWarnings(widerButton), []);
+
   // Resize panel: triggers PCB warning.
   const resized = resizePanel(original, 11, 6);
   assert.match(boardAlignmentWarnings(resized).join(' '), /panel dimensions changed/);
@@ -206,15 +216,33 @@ void test('editing controls independently triggers fixed-PCB warnings and Undo r
   // Undo (restore snapshot): zero warnings again!
   assert.deepEqual(inspectDesign(snapshot), []);
 
-  // Unknown board reference emits safe advisory without modifying saved geometry.
-  const unknown = normalizeDesign({
+  // Unknown board reference ID emits safe unverified warning without modifying saved geometry.
+  const unknownId = normalizeDesign({
     ...original,
     boardReference: { id: 'future-board', revision: 'v9.0' },
   });
+  assert.deepEqual(unknownId.parts, original.parts);
   assert.match(
-    boardAlignmentWarnings(unknown).join(' '),
-    /Unknown board reference \(future-board\)/,
+    boardAlignmentWarnings(unknownId).join(' '),
+    /Unverified board reference \(future-board · v9\.0\)/,
   );
+  assert.doesNotMatch(required(boardReferenceStatus(unknownId)), /match published CAD/);
+
+  // Known board ID with unknown revision must preserve editable geometry, warn unverified,
+  // and NEVER claim published CAD alignment (AB-09).
+  const unknownRev = normalizeDesign({
+    ...original,
+    boardReference: { id: 'open-core0-v2', revision: 'v9.9-custom' },
+  });
+  const roundTrippedRev = normalizeDesign(JSON.parse(JSON.stringify(unknownRev)) as unknown);
+  assert.deepEqual(roundTrippedRev, unknownRev);
+  assert.deepEqual(roundTrippedRev.parts, original.parts);
+  assert.match(
+    boardAlignmentWarnings(roundTrippedRev).join(' '),
+    /Unverified board revision \(v9\.9-custom\) for Open_Core0 v2\.0/,
+  );
+  assert.match(inspectDesign(roundTrippedRev).join(' '), /Unverified board revision/);
+  assert.doesNotMatch(required(boardReferenceStatus(roundTrippedRev)), /match published CAD/);
 });
 
 void test('applyOscActionGroup applies qualified 8-button clusters independently without touching other groups', () => {
@@ -294,4 +322,121 @@ void test('JSON v12 round-trip, validation rejection, and DXF/SVG/PDF exports af
   assert.equal(Buffer.from(planBytes).subarray(0, 5).toString(), '%PDF-');
   const doc = await pdf.PDFDocument.load(planBytes);
   assert.ok(doc.getPageCount() >= 2);
+
+  // Unknown revision flows into DXF advisories and PDF plan without altering geometry (AB-09).
+  const unknownRev = normalizeDesign({
+    ...starter,
+    boardReference: { id: 'flatbox-rev5', revision: 'v9.9-unverified' },
+  });
+  const revDxf = buildDxfPackage(unknownRev, 'mm');
+  assert.match(
+    revDxf.schedule.advisories.join(' '),
+    /Unverified board revision \(v9\.9-unverified\)/,
+  );
+  const revPdf = await buildPlan(unknownRev, pdf, 'mm');
+  assert.equal(Buffer.from(revPdf).subarray(0, 5).toString(), '%PDF-');
+});
+
+void test('AB-10: non-circular cluster windows and case-varying aux bores stay omitted across fabrication exports', async () => {
+  const expectedOmitted: Record<string, readonly string[]> = {
+    'flatbox-rev5': ['start', 'select', 'home', 'capture', 'l3', 'r3'],
+    'open-core0-v2': [],
+    'open-core0-wasd-v2': [
+      'left',
+      'down',
+      'up',
+      'right',
+      'option',
+      'p1',
+      'p2',
+      'p3',
+      'p4',
+      'k1',
+      'k2',
+      'k3',
+      'k4',
+    ],
+    'open-core0-mixup': ['left', 'down', 'up', 'right'],
+  };
+
+  for (const board of OSC_BOARDS) {
+    const starter = createOscStarter(board.id);
+    const omittedIds = expectedOmitted[board.id] ?? [];
+    const actualNull = starter.parts.filter((p) => p.hole === null).map((p) => p.id);
+    assert.deepEqual(actualNull, omittedIds, board.id + ' null-hole controls');
+
+    // JSON v12 round-trips nullable button/aux openings cleanly without losing switch centers.
+    const roundTripped = normalizeDesign(JSON.parse(JSON.stringify(starter)) as unknown);
+    assert.deepEqual(roundTripped, starter);
+
+    // DXF omits non-circular/case-varying openings from PRIMARY_OPENINGS and logs them in omittedOpenings.
+    const dxf = buildDxfPackage(starter, 'mm');
+    const through = required(dxf.schedule.files[0]);
+    const primaryOps = through.operations.filter((op) => op.layer === 'PRIMARY_OPENINGS');
+    assert.equal(
+      primaryOps.length,
+      starter.parts.length - omittedIds.length,
+      board.id + ' DXF PRIMARY_OPENINGS count',
+    );
+    assert.deepEqual(
+      dxf.schedule.omittedOpenings.map((o) => o.partId),
+      omittedIds,
+      board.id + ' DXF omittedOpenings',
+    );
+    if (omittedIds.length) {
+      assert.match(
+        dxf.schedule.fabricationReview,
+        new RegExp('Unknown openings omitted: ' + omittedIds.length),
+      );
+      assert.match(
+        deckPlanningWarnings(starter).join(' '),
+        new RegExp(omittedIds.length + ' control opening\\(s\\) omitted'),
+      );
+    } else {
+      assert.match(dxf.schedule.fabricationReview, /Unknown openings: 0/);
+      assert.deepEqual(deckPlanningWarnings(starter), []);
+    }
+
+    // Drill SVG omits null openings while layout SVG preserves every switch center.
+    const drillSvg = exportSvg(starter, 'drill');
+    const layoutSvg = exportSvg(starter, 'layout');
+    for (const part of starter.parts) {
+      assert.ok(layoutSvg.includes('data-part="' + part.id + '"'), board.id + ' layout ' + part.id);
+      if (part.hole === null)
+        assert.ok(
+          !drillSvg.includes('data-part="' + part.id + '"'),
+          board.id + ' drill omits ' + part.id,
+        );
+      else
+        assert.ok(
+          drillSvg.includes('data-part="' + part.id + '"'),
+          board.id + ' drill keeps ' + part.id,
+        );
+    }
+    if (omittedIds.length)
+      assert.match(drillSvg, new RegExp('Unknown openings omitted: ' + omittedIds.length));
+    else assert.match(drillSvg, /Unknown openings: 0\./);
+
+    // Actual-size print PDF and build plan PDF succeed cleanly with omitted openings.
+    const printBytes = await buildActualSizePdf(starter, pdf, {
+      paper: 'letter',
+      orientation: 'landscape',
+      mode: 'tiled',
+      kind: 'drill',
+      margin: 0.5,
+      overlap: 0.5,
+      units: 'mm',
+    });
+    assert.equal(Buffer.from(printBytes).subarray(0, 5).toString(), '%PDF-');
+    const planBytes = await buildPlan(starter, pdf, 'mm');
+    assert.equal(Buffer.from(planBytes).subarray(0, 5).toString(), '%PDF-');
+  }
+
+  // Nullable button holes remain forbidden in v1..v11 (strict version boundary).
+  const v11 = {
+    ...defaultDesign(),
+    version: 11,
+    parts: defaultDesign().parts.map((p) => (p.id === 'b1' ? { ...p, hole: null } : p)),
+  };
+  assert.throws(() => normalizeDesign(v11), /hole diameter/);
 });
