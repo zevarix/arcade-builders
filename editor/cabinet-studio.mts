@@ -440,6 +440,21 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
         else if (canonicalJson(original) !== canonicalJson(part)) changed++;
         prior.delete(part.id);
       }
+      const fields: [keyof Design, string][] = [
+        ['title', 'title'],
+        ['panel', 'panel'],
+        ['groups', 'groups'],
+        ['panelImage', 'image'],
+        ['panelPattern', 'pattern'],
+        ['decals', 'decals'],
+        ['pockets', 'pockets'],
+        ['clearances', 'clearances'],
+        ['boardReference', 'board reference'],
+        ['version', 'format version'],
+      ];
+      const differences = fields
+        .filter(([key]) => canonicalJson(old[key] ?? null) !== canonicalJson(updated[key] ?? null))
+        .map(([, label]) => label);
       question(
         'Replace controller snapshot?',
         'From ' +
@@ -453,7 +468,8 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
           ' added, ' +
           prior.size +
           ' removed. ' +
-          'The entire controller copy, including groups and artwork references, will be replaced. ' +
+          (differences.length ? 'Changed settings include ' + differences.join(', ') + '. ' : '') +
+          'This replaces the whole controller copy. ' +
           placement(next) +
           ' Undo restores the previous snapshot.',
         'Replace snapshot',

@@ -157,6 +157,17 @@ void test('cabinet pitch, revisions and responsive 3D stay independent of contro
     await studioChoice(page, 'Controller');
     await page.locator('#undo').click();
     assert.equal(await part.getAttribute('transform'), before);
+    await page.locator('#design-title').fill('Alternate title');
+    await page.locator('#design-title').press('Enter');
+    await studioChoice(page, 'Cabinet');
+    await item('tab-cab-source').click();
+    await item('replace').click();
+    await replacement.waitFor();
+    assert.match(await replacement.innerText(), /0 changed, 0 added, 0 removed.*include title/s);
+    await replacement.press('Escape');
+    assert.equal(await download(), text);
+    await studioChoice(page, 'Controller');
+    await page.locator('#undo').click();
     await page.reload();
     await studioChoice(page, 'Cabinet');
     await page.locator('#cab-stage [data-ledge]').waitFor();
