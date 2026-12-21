@@ -11,6 +11,8 @@ Our first research pass accessed all 17 sections and located important sources b
 
 The [FightBox pattern register](../layouts/#fightbox-pattern-register) compares 54 manufacturer listings with studio presets, designer references and arcade manuals. It separates reusable button groups from complete panels and artwork masks.
 
+The [OpenStickCommunity hardware register](../openstick-community/) audits 26 open-source controller, enclosure, printable button, and RP2040 breakout designs pinned to `OpenStickCommunity/Hardware` commit `99a8e6f` (reviewed December 21, 2026), documenting provenance, per-asset licenses, revision mismatches, and CAD-verified geometry separately from MIT-licensed GP2040-CE firmware.
+
 ## How we choose evidence
 
 | Question | Preferred evidence |

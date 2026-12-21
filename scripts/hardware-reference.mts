@@ -139,11 +139,13 @@ export function renderHardwareReference(): string {
         : range.min + '–' + range.max;
   };
   const evidence = (p: ButtonProfile): string =>
-    p.source.page === null
-      ? p.evidence === 'manufacturer-drawing'
-        ? 'Unpaginated drawing'
-        : 'Official specification'
-      : 'Drawing p. ' + p.source.page + (p.source.revision ? ', rev ' + p.source.revision : '');
+    p.evidence === 'community-cad'
+      ? 'Community CAD (' + (p.source.revision ?? 'unversioned') + ')'
+      : p.source.page === null
+        ? p.evidence === 'manufacturer-drawing'
+          ? 'Unpaginated drawing'
+          : 'Official specification'
+        : 'Drawing p. ' + p.source.page + (p.source.revision ? ', rev ' + p.source.revision : '');
   const buttonRows = buttons.map((p) =>
     [
       label(p),
@@ -257,6 +259,21 @@ export function renderHardwareReference(): string {
     ...buttons.flatMap(orderingNote),
     '',
     'Round-Locking III shows a 38.3 mm free clip span and two body callouts (29.66 and 29.4 mm), not a cutout. Its 7.42 mm seat-to-cap height combines the 3.5 mm rim and 3.92 mm cap extension. The short-travel drawing combines 3.5 and 3.7 mm for 7.2 mm; the 24.2 mm length ends at the illustrated body, not at terminal tips. 10123036 is not in the ordering table. The 24 / 28 threaded drawings show M24 × 2 and M28 × 1.5; the 23 and 27.8 mm callouts end at different lower faces than the 26 and 33.3 mm body ends. Do not treat them as bare-terminal depths or connector clearance. The AC1 revision 1.0 (2019-06-24) sheet lacks an exact ordering code; it remains a family-level research lead.',
+    '',
+    '### OpenStickCommunity printable OSB buttons',
+    '',
+    'The OpenStickCommunity OSBMX v2, OSBLP v2, OSBHE v2 and OSBLP v2 SiTong Edition button profiles are CAD-derived from `OpenStickCommunity/Hardware` commit `99a8e6f` (CC BY 4.0, © 2025 TheTrain). Because upstream does not document panel cutout tolerances, FDM print shrinkage, or allowable panel thickness limits, the chooser preserves your existing hole and leaves panel thickness unknown (while warning when thickness exceeds the ~6 mm geometric thread-engagement ceiling). Standard Nut outside diameters (29.36–29.56 mm for 24 mm buttons; 34.68–34.76 mm for 30 mm buttons) can interfere on tight leverless pitches such as 28.5 mm; the Thin Nut variants (28.00 / 33.50 mm) provide tighter clearance but are undocumented in the upstream MX and LP READMEs. OSBHE v2 adds 4 mm of body depth (16.2 mm vs 12.2 mm) plus a bottom-mounted JST PH 3-pin header and requires GP2040-CE v0.7.12+ (with an external ADC mux board for more than 3–4 buttons). The OSBLP v2 SiTong Edition omits a printed plunger and relies on a purchased third-party non-art SiTong cap whose dimensions remain unknown. See the [OpenStickCommunity reference](../openstick-community/) for full provenance and attribution.',
+    '',
+    '#### Will two 24 mm OSBMX v2 buttons fit side by side?',
+    '',
+    '![Underside view with enlarged details showing standard nuts overlapping and thin nuts separated.](../../../assets/diagrams/osb-retainers.svg)',
+    '',
+    'At **28.5 mm center spacing**, the 28 mm flanges leave 0.50 mm between them above the panel. Check the underside separately. Subtract both nuts’ outside radii from the center spacing.',
+    '',
+    '- **Standard nuts** take up 2 × 14.78 mm = 29.56 mm. Their circular envelopes overlap by **1.06 mm**.',
+    '- **Thin nuts** take up 2 × 14 mm = 28 mm. The nominal gap is **0.50 mm**.',
+    '',
+    'These dimensions come from TheTrain’s [OpenStickCommunity CAD](../openstick-community/). Print and measure a pair before committing to the spacing. Check that you can turn each nut with the other button installed.',
     '',
     '### Worked example: a 3/4-inch wood panel',
     '',

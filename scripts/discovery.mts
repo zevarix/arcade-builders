@@ -151,7 +151,9 @@ export async function writeDiscovery(output: string): Promise<void> {
     new URL('design-v10.schema.json', siteRoot).href +
     '): Local raster artwork references; image bytes are in IndexedDB or a project archive.\n- [Version-eleven JSON schema](' +
     new URL('design-v11.schema.json', siteRoot).href +
-    '): Optional user-entered planning clearance checks, independent of cuts.\n- [Manufacturer hardware catalog](' +
+    '): Optional user-entered planning clearance checks, independent of cuts.\n- [Version-twelve JSON schema](' +
+    new URL('design-v12.schema.json', siteRoot).href +
+    '): Optional OpenStickCommunity fixed-PCB board alignment references.\n- [Manufacturer hardware catalog](' +
     new URL('hardware-catalog.json', siteRoot).href +
     '): Manufacturer-documented dimensions in millimeters, explicit unknowns, no physical fit qualification.\n- [Control-deck research catalog](' +
     new URL('control-deck-catalog.json', siteRoot).href +
