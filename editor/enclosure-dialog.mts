@@ -53,7 +53,7 @@ export async function openEnclosureDialog(
   download: Download,
   mount?: (deck: MeasuredEnclosure) => void,
   copy?: {
-    parent: HTMLDialogElement;
+    parent?: HTMLDialogElement;
     trigger: HTMLButtonElement;
     slot: string;
     initial: MeasuredEnclosure;
@@ -61,9 +61,10 @@ export async function openEnclosureDialog(
   },
 ): Promise<void> {
   const blocked = () =>
-    copy?.parent.open === false ||
+    copy?.parent?.open === false ||
     Array.from(document.querySelectorAll('dialog[open]')).some((d) => d !== copy?.parent);
   if (blocked()) return;
+  const mountedCopy = copy && !copy.parent;
   const cabinet = !!mount;
   const returnTo = copy?.trigger ?? document.activeElement;
   const source = getDesign(),
@@ -193,7 +194,7 @@ export async function openEnclosureDialog(
       display(reference(working));
       message(
         copy
-          ? 'Box preview ready. Apply to update this stick.'
+          ? 'Box preview ready. Apply to update this copy.'
           : 'Box preview ready. Save to keep it.',
       );
     } catch (error) {
@@ -352,7 +353,7 @@ export async function openEnclosureDialog(
           remember(await layers.preview(working));
           message(
             copy
-              ? 'Layer preview updated. Apply to update this stick.'
+              ? 'Layer preview updated. Apply to update this copy.'
               : 'Layer preview updated. Save enclosure to keep the stack.',
           );
           return;
@@ -368,7 +369,7 @@ export async function openEnclosureDialog(
         remember(next);
         message(
           copy
-            ? 'Review your copy, then apply to the selected stick.'
+            ? 'Review your changes before applying this copy.'
             : 'Measurement preview updated. Save enclosure to persist.',
         );
       }),
@@ -517,7 +518,7 @@ export async function openEnclosureDialog(
   const saveButton = button(
     finalActions,
     'save',
-    copy ? 'Apply to stick' : 'Save enclosure',
+    mountedCopy ? 'Apply to cabinet' : copy ? 'Apply to stick' : 'Save enclosure',
     () =>
       void run(async () => {
         if (copy) {
@@ -558,6 +559,7 @@ export async function openEnclosureDialog(
     () => {
       dialog.remove();
       if (returnTo instanceof HTMLElement && returnTo.isConnected) returnTo.focus();
+      else if (copy) document.getElementById(copy.trigger.id)?.focus();
       else $('plan-enclosure').focus();
       if (dialog.returnValue === 'mount') mount?.(working);
     },
@@ -631,7 +633,7 @@ export async function openEnclosureDialog(
     closeButton.disabled = busy;
     stateText.textContent =
       (copy
-        ? 'Private dock preview. The saved enclosure stays unchanged.'
+        ? 'Private preview. The saved enclosure stays unchanged.'
         : saved === null
           ? 'Local storage unavailable: ' + storageError + ' Export JSON to preserve edits.'
           : saved.active
@@ -656,9 +658,12 @@ export async function openEnclosureDialog(
     describeSource(working, fresh.source.sha256, cabinet, warning, intro, sourceText);
     if (copy) {
       intro.textContent =
-        copy.slot + ' · Changes apply only to this stick. Save the dock to keep them.';
+        copy.slot +
+        (mountedCopy
+          ? ' · Only this cabinet changes. Save the cabinet to keep edits.'
+          : ' · Changes apply only to this stick. Save the dock to keep them.');
       warning.textContent =
-        'This stick uses a different controller. Rebind only to replace its panel snapshot.';
+        'This copy uses a different controller. Rebind only to replace its panel snapshot.';
     }
     display(base);
     renderRecovery();
@@ -696,7 +701,7 @@ export async function openEnclosureDialog(
   render();
   message(
     copy
-      ? 'Preview your changes before applying to this stick.'
+      ? 'Preview your changes before applying the copy.'
       : storageError
         ? 'Storage unavailable. Preview and export are available; saved records will not be overwritten.'
         : !saved?.active && original?.active
