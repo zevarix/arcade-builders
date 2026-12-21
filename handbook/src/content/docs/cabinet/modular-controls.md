@@ -25,6 +25,18 @@ Measure between the inside faces of the finished opening. Measure depth to the f
 
 The dashed outline shows the space the moving case needs at every point along the way. The rail sits outside the shelf and still blocks the stick. An overlap between bounding boxes calls for a closer look at the actual shapes. A missing measurement stays unresolved even when the drawing looks clear.
 
+## Customize one stick
+
+Choose the **Selected stick**, then **Edit enclosure copy**. The editor opens the enclosure stored with that stick. Change its box or expand **Custom measurements** to adjust the case and panel placement. If your studio controller has changed, **Rebind to current controller** previews a new panel snapshot for this copy only.
+
+Choose **Preview measurements** when prompted, then **Apply to stick**. Compare the old and new sizes and check for seated conflicts. Cancel the replacement to keep editing, or close the copy and discard the edits to leave the dock alone.
+
+For example, place two 18-inch cases in a 38-inch opening with the right case starting 19.5 inches from the left. Widen just the right case to 20 inches. Its right edge moves to 39.5 inches, beyond the opening even before adding tolerances or handling gaps.
+
+![Two 18 inch cases fit a 38 inch opening. Widening the right copy to 20 inches at the same origin puts it 1.5 inches past the edge.](../../../assets/diagrams/dock-copy.svg)
+
+The slot keeps its name and origin. Recheck its tolerances, contacts, latch, cable, removal path and access space. Those measurements reset to unknown when you replace the enclosure. The other stick and the separately saved enclosure keep their original values. **Undo** restores the previous slot and its measurements. Choose **Save dock** to keep the new arrangement.
+
 ## Work through a width example
 
 Suppose two 18-inch cases can each extend another 1/16 inch to the right. Allow 1/8 inch at each end and 1/4 inch between the sticks. Assume the other side measurements are exact and include all projections.
