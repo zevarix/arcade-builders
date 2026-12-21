@@ -385,6 +385,32 @@ export function renderHardwareReference(): string {
     '',
     'For the Hall 10111200 lit connector configuration, the drawing labels 57.7 mm from the plate underside, and the 2 mm plate gives 59.7 mm from the top to the same bottom line. The no-connector drawings give 55.9 mm and 57.9 mm respectively. These are not depths beneath the finished panel or wired clearances. The 35 mm with-connector drawing on PDF p. 9 has no matching ordering code and is excluded. The Hall drawings call out a 65 mm housing in two elevations and partial 5.5 mm round holes; no complete slot or shaft-opening pattern is established. The BL iron-base 56 ± 5 mm operating diameter is motion, and its illustrated 86.5 mm underside span includes protrusions; neither is a shaft opening or a complete installation envelope.',
     '',
+    '### IST Alpha multi-mount levers',
+    '',
+    'Check the model code and switch before ordering a replacement. IST lists a flat collar, a bat top and a round gate for each of these assemblies. The four individual specifications and plate drawings were reviewed on December 20, 2026. No production revision is stated.',
+    '',
+    ...levers.flatMap((p) => {
+      const spec = p.alphaSpecification;
+      if (!spec) return [];
+      return [
+        '- **' +
+          label(p) +
+          '** — ' +
+          spec.switchDescription +
+          ', ' +
+          spec.connectorPins +
+          '-pin connection. The ' +
+          spec.bodyHeightMm +
+          ' mm body measurement excludes the ' +
+          spec.excludes +
+          '.',
+      ];
+    }),
+    '',
+    'Each drawing shows a 95 × 65 mm plate with a 35 mm center bore. IST separately calls for a panel opening of **at least 35 mm**. A 30 mm panel opening falls 5 mm short in diameter. Check the dust cover, fasteners and full stick travel before changing the panel.',
+    '',
+    'IST warns that the body measurement can vary by 2–3 mm with measuring method. Leave installed depth unknown until you can [measure the assembled lever](../joystick-mounting-plates/#ist-alpha-49s-shaft-opening) with its cable attached. Plate thickness and a complete fastener pattern remain unverified.',
+    '',
     '### Sanwa official mounting-size specifications',
     '',
     'These listings state a mounting size, not the overall plate dimensions. The no-plate JLF models specify two-point mounting; the flat-plate models specify a rectangular mounting size. Hole sizes, slot geometry, shaft opening and installed clearance remain unknown. The listed tilt is not a measured in-use result. All five list selectable 4/8-way operation and a separately sold ball top.',
@@ -416,7 +442,7 @@ export function renderHardwareReference(): string {
     '',
     'Record the exact SKU and revision of the physical part, instrument resolution, measured flange/retainer and plate pattern, effective panel thickness, connector and wiring space, and an actual sample fit. Keep independent measurements separate from manufacturer callouts. See [hardware selection](../../build/hardware/) and [mounting clearances](../../build/panel-and-mounting/).',
     '',
-    'The public machine-readable catalog version 3 uses millimeters. Existing version 2 records retain their field names and values; version 3 permits a null nominal opening with an optional holeRangeMm interval, and either thickness bound may be null. The interval is independent of any body diameter. Explicit null values mark unavailable dimensions and unpaginated evidence. Optional Baolian ordering variants associate exact product codes with the document revision, ordering and drawing pages. Ball and plate-underside callouts are independently referenced. Partial named plan spacings and combined plan spans are not complete patterns. This is a separate catalog version; editable design format v1 remains unchanged and uses inches. The catalog is available at [hardware-catalog.json](../../../hardware-catalog.json). No manufacturer drawings or photographs are redistributed here.',
+    'The public machine-readable catalog version 3 uses millimeters. Existing version 2 records retain their field names and values; version 3 permits a null nominal opening with an optional holeRangeMm interval, and either thickness bound may be null. The interval is independent of any body diameter. Explicit null values mark unavailable dimensions and unpaginated evidence. Optional alphaSpecification records separate the panel minimum, plate bore and body measurement from installed clearance. Optional Baolian ordering variants associate exact product codes with the document revision, ordering and drawing pages. Ball and plate-underside callouts are independently referenced. Partial named plan spacings and combined plan spans are not complete patterns. This is a separate catalog version; editable design format v1 remains unchanged and uses inches. The catalog is available at [hardware-catalog.json](../../../hardware-catalog.json). No manufacturer drawings or photographs are redistributed here.',
     '',
     'Complete envelopes, current physical revisions, SUZOHAPP and additional manufacturer variants remain research work. See the [source register](../sources/) and [issue #16](https://github.com/zevarix/arcade-builders/issues/16).',
     '',

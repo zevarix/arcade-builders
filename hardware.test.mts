@@ -44,7 +44,7 @@ const lever = (id: string): LeverProfile => {
 
 void test('manufacturer catalog retains source identity and explicit unknowns', () => {
   validateCatalog(hardwareCatalog);
-  assert.equal(hardwareCatalog.profiles.length, 57);
+  assert.equal(hardwareCatalog.profiles.length, 61);
   assert.deepEqual(
     buttonProfiles,
     hardwareCatalog.profiles.filter((p) => p.kind === 'button'),
@@ -117,6 +117,10 @@ void test('manufacturer catalog retains source identity and explicit unknowns', 
       'baolian-hall-35-unlit-no-connector',
       'baolian-hall-43-unlit-no-connector',
       'baolian-hall-43-lit-connector',
+      'ist-alpha-45r',
+      'ist-alpha-47c',
+      'ist-alpha-49s',
+      'ist-alpha-n',
     ],
   );
 });
@@ -1160,4 +1164,51 @@ void test('Baolian lever bottom spans preserve both top and underside reference 
       /underside reference planes/,
     );
   }
+});
+
+void test('IST Alpha specifications keep switch identity, panel minimum and body references separate', () => {
+  for (const [name, code, pid, switchDescription, excludes] of [
+    ['45R', 'ISL-45R Alpha', 478, 'Omron 3A5', 'grip, shaft and collar'],
+    ['47C', 'ISL-47C-B Alpha', 154, 'Geoseong GSM-V1623A3', 'grip, shaft and collar'],
+    ['49S', 'ISL-49S-CAlpha', 234, 'Kailh MI2715', 'grip and neck'],
+    ['N', 'ISL-N Alpha', 425, 'Kailh MI2715', 'grip and neck'],
+  ] as const) {
+    const p = lever('ist-alpha-' + name.toLowerCase());
+    assert.equal(p.model, 'Alpha ' + name + ' (' + code + ')');
+    assert.equal(
+      p.source.url,
+      'https://www.us.istmall.co.kr/Mobile/Product/Detail/view/pid/' + pid + '/cid/131',
+    );
+    assert.equal(p.source.revision, null);
+    assert.deepEqual(p.alphaSpecification, {
+      minimumPanelOpeningMm: 35,
+      plateBoreMm: 35,
+      bodyHeightMm: 37,
+      excludes,
+      switchDescription,
+      connectorPins: 8,
+    });
+    assert.deepEqual([p.plateWidthMm, p.plateDepthMm, p.plateThicknessMm], [95, 65, null]);
+    assert.deepEqual(
+      [p.shaftOpeningDiameterMm, p.plateTopToBottomMm, p.completeMountPattern, p.installedDepthMm],
+      [null, null, null, null],
+    );
+  }
+});
+
+void test('IST Alpha rejects mismatched product evidence and inferred installation dimensions', () => {
+  const p = lever('ist-alpha-49s');
+  const other = lever('ist-alpha-47c');
+  const spec = required(p.alphaSpecification);
+  for (const invalid of [
+    { ...p, source: other.source },
+    { ...p, source: { ...p.source, url: p.source.url + '?variant=47C' } },
+    { ...p, alphaSpecification: required(other.alphaSpecification) },
+    { ...p, alphaSpecification: { ...spec, minimumPanelOpeningMm: 30 } },
+    { ...p, shaftOpeningDiameterMm: 35 },
+    { ...p, plateTopToBottomMm: 37 },
+    { ...p, plateUndersideToBottomMm: 37 },
+    { ...lever('seimitsu-ls-32-se'), alphaSpecification: spec },
+  ])
+    assert.throws(() => validateCatalog({ ...hardwareCatalog, profiles: [invalid] }));
 });

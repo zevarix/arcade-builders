@@ -44,7 +44,9 @@ The [BL iron-base drawing](https://www.bao-lian.com/wp-content/uploads/2016/05/B
 
 [IST specifies](https://www.us.istmall.co.kr/Mobile/Product/Detail/view/pid/234/cid/131) a lever opening of **35 mm or more** for the ISL-49S-CAlpha. A 35 mm opening meets that single condition. Check the multi-mount plate against the actual case as well.
 
-The listed 37 mm body height excludes the grip and neck. IST notes that the measurement method can change the result by 2–3 mm. Allow for the actual switches and connector on your version when you measure the case.
+The listed 37 mm body height excludes the grip and neck. IST notes that the measurement method can change the result by 2–3 mm. The 49S table lists a Kailh MI2715 switch and an eight-pin connection. Compare the [45R, 47C, 49S and N specifications](../hardware-profiles/#ist-alpha-multi-mount-levers) before substituting a lever.
+
+For example, a case with a 35 mm opening and 38 mm of space below the panel passes the opening check. Subtracting 37 from 38 cannot establish 1 mm of free space. Measure from the mounting surface to the lowest point of the wired assembly at full travel.
 
 ## Check the whole assembly
 
