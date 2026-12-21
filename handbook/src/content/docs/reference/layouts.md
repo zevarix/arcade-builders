@@ -67,6 +67,10 @@ Four OpenStickCommunity PCB-mounted Choc controller families are verified from E
 | Open_Core0 WASD v2.0 | 250.00 × 131.00 | 13 (4 WASD + 8 action 1U + 1× 2U thumb) | 7 tact + 3 slide + 2 SMD | Bespoke angled 1U cluster (`-20°` WASD, `+20°` action, `0°` 2U thumb; no preset match, min scaled Δ `6.777 mm`) |
 | Open_Core0 MIXUP | 250.00 × 131.00 | 13 (4 WASD 1U + 8× Ø24 + 1× Ø30) | 7 tact + 3 slide + 2 SMD | 24 mm-scaled Sega P2 (`0.788×`, max Δ `0.251 mm`; matches Open_Core0 to `0.0000 mm`) |
 
+![Four controller boards at one scale. The lower pair puts Up in the directional cluster.](../../../assets/diagrams/osc-centers.svg)
+
+Compare the switch centers from above. Flatbox Rev 5 and Open_Core0 place Jump below the main rows. WASD and MIXUP move Up into the left cluster and put Option under the thumb. MIXUP keeps the same eight action centers as Open_Core0, while WASD angles the action keys. The symbols show positions only. Check the case drawing for window shapes and hole sizes.
+
 None of these compact Choc boards matches an unscaled 30 mm arcade preset (all raw deltas exceed `20.6 mm`). Because switch footprints are soldered or hot-swapped onto a fixed PCB, the studio records both board ID and revision (`boardReference`) and warns when moving or deleting a referenced control, resizing the panel, or loading an unverified board revision breaks alignment with the published CAD. Non-circular rectangular cluster windows (`Open_Core0 WASD` main controls and `Open_Core0 MIXUP` WASD keys) and case-varying `Flatbox Rev 5` auxiliary bores keep their exact switch centers while omitting circular openings (`hole: null`) from drilling SVG, PDF, and DXF exports.
 
 **Flatbox Rev 5 licensing notice:** Jfedor's upstream Rev 5 PCB (`jfedor2/flatbox@c940638`) is licensed **CC BY-SA 4.0**, whereas the OpenStickCommunity READMEs declare **CC BY 4.0** and bundle third-party case/button assets under MIT (`sgfdevices/Bridget`) or without a license (`pett-j/Flatbox-Remix`). See the [OpenStickCommunity hardware register](../openstick-community/) for full provenance, CAD discrepancies, and physical verification gaps.
