@@ -7336,7 +7336,8 @@ void test('rapid consecutive 3D drags commit every step without losing updates',
 });
 
 void test('studio dropdowns share Orbit styling across Snap, views and dialog choices', async () => {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
   page.setDefaultTimeout(5000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -7389,7 +7390,7 @@ void test('studio dropdowns share Orbit styling across Snap, views and dialog ch
     assert.ok(await page.locator('#hardware-evidence').isVisible());
     assert.deepEqual(errors, []);
   } finally {
-    await page.close();
+    await context.close();
   }
 });
 

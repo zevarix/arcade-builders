@@ -781,6 +781,7 @@ body[data-tool='measure'] #desk #layout .component {
   min-height: 24px !important;
 }
 #desk #flyout,
+#palette-list,
 #studio-options,
 #desk #notices {
   position: fixed;
@@ -816,7 +817,7 @@ body[data-tool='measure'] #desk #layout .component {
   min-width: min(184px, calc(100% - 12px));
 }
 #desk #flyout [aria-checked='true']::after,
-#studio-options [aria-selected='true']::after {
+:is(#studio-options, #palette-list) [aria-selected='true']::after {
   content: '';
   width: 10px;
   height: 6px;
@@ -1278,7 +1279,7 @@ html.desktop select[aria-expanded='true'],
   background-color: var(--panel);
   border-color: var(--line-2);
 }
-#studio-options {
+:is(#studio-options, #palette-list) {
   inset: auto;
   margin: 0;
   width: max-content;
@@ -1294,13 +1295,13 @@ html.desktop select[aria-expanded='true'],
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
-#studio-options strong {
+:is(#studio-options, #palette-list) strong {
   display: block;
   padding: 8px 10px 4px;
   color: var(--ink-2);
   font-size: 12px;
 }
-#studio-options [role='option'] {
+:is(#studio-options, #palette-list) [role='option'] {
   align-items: center;
   min-height: 32px;
   border: 1px solid transparent;
@@ -1312,17 +1313,22 @@ html.desktop select[aria-expanded='true'],
   color: var(--ink-3);
   cursor: default;
 }
-#studio-options [role='option']:not([aria-disabled]):is(:hover, :focus, [aria-selected='true']),
+:is(#studio-options, #palette-list)
+  [role='option']:not([aria-disabled]):is(:hover, :focus, [aria-selected='true']),
 #desk #flyout [aria-checked='true'] {
   background: var(--panel);
 }
+#studio-options:not(.from-keyboard) [role='option']:focus {
+  outline: none;
+}
+#palette-list [role='option']:focus-visible,
 #studio-options.from-keyboard [role='option']:focus {
   outline: 2px solid var(--detail);
   outline-offset: -2px;
 }
 @media (pointer: coarse) {
   #desk #flyout [role='menuitemradio'],
-  #studio-options [role='option'] {
+  :is(#studio-options, #palette-list) [role='option'] {
     min-height: 44px !important;
   }
 }
