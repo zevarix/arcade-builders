@@ -2083,6 +2083,62 @@ void test('measured underside dialog preserves geometry and exports a separate c
   }
 });
 
+void test('Four-button row uses metric pitch, first gap and drop with reversible edits', async () => {
+  const { page, errors } = await open();
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await chooseControl(page, 'b1');
+    await tab(page, 'groups');
+    await page.locator('#new-group').click();
+    for (const id of ['b2', 'b3', 'b4', 'stick', 'coin', 'start'])
+      await page.locator('#group-members input[data-part-id="' + id + '"]').check();
+    await studioChoice(page, 'Millimeters');
+    const before = await stored(page);
+    await tab(page, 'groups');
+    await page.locator('#group-layout').click();
+    await page.locator('#layout-dialog').waitFor();
+    const select = page.locator('#layout-preset');
+    await select.selectOption('four-row');
+    assert.match(await page.locator('#layout-feedback').innerText(), /Preview ready/);
+    const gap = page.locator('#layout-gap'),
+      drop = page.locator('#layout-vertical'),
+      apply = page.locator('#layout-apply');
+    await assertDialogFits(page.locator('#layout-dialog'));
+    assert.match(await page.locator('#layout-gap-caption').innerText(), /mm/);
+    await page.locator('#layout-horizontal').fill('38.1');
+    await gap.fill('38.1');
+    await drop.fill('0');
+    assert.equal(await apply.isEnabled(), true);
+    await gap.fill('28.575');
+    assert.equal(await apply.isDisabled(), true);
+    assert.match(await page.locator('#layout-feedback').innerText(), /overlap/);
+    await select.selectOption('straight');
+    assert.equal(await gap.isVisible(), false);
+    await select.selectOption('four-row');
+    await page.locator('#layout-horizontal').fill('38.1');
+    await gap.fill('28.575');
+    await drop.fill('25.4');
+    assert.deepEqual(await stored(page), before);
+    await apply.click();
+    const after = await stored(page),
+      first = component(after, 'b1'),
+      second = component(after, 'b2');
+    assert.ok(Math.abs(second.x - first.x - 1.125) < 1e-8);
+    assert.ok(Math.abs(first.y - second.y - 1) < 1e-8);
+    assert.ok(Math.abs(component(after, 'b4').x - second.x - 3) < 1e-8);
+    for (const id of ['coin', 'start', 'stick'])
+      assert.deepEqual(component(after, id), component(before, id));
+    await page.locator('#undo').click();
+    assert.deepEqual(await stored(page), before);
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await page.close();
+  }
+});
+
 void test('Rectangular X previews independent Run offsets and undoes the entire edit', async () => {
   const { page, errors } = await open();
   try {

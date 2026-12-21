@@ -41,6 +41,12 @@ export const GROUP_LAYOUTS: Readonly<Record<string, LayoutPreset>> = Object.free
     description: 'Six buttons in two gently staggered rows.',
     counts: [6],
   },
+  'four-row': {
+    label: 'Four-button row',
+    description:
+      'The last three buttons share a pitch. Set the first gap horizontally and drop the first button down. Use zero drop for a level row.',
+    counts: [4],
+  },
   'street-fighter': {
     label: 'Capcom USA Street Fighter',
     description:
@@ -224,6 +230,7 @@ export function layoutDefaultSpacing(preset: string, diameter: number): Point {
   if (!Object.hasOwn(GROUP_LAYOUTS, preset) || !entry) throw new Error('Unknown layout preset');
   if (entry.reference) return [entry.reference.pitchX / 25.4, entry.reference.pitchY / 25.4];
   if (preset === 'rectangular-x') return [Math.max(3, diameter * 2), Math.max(2.5, diameter * 1.6)];
+  if (preset === 'four-row') return [Math.max(1.5, diameter + 0.15), 1.25];
   const horizontal =
     preset === 'mortal-kombat'
       ? Math.max(2, diameter * Math.SQRT2 + 0.12)
@@ -239,11 +246,12 @@ export function groupLayoutSlots(
   horizontal: number,
   vertical: number,
   run?: Point,
+  firstGap = horizontal,
 ): Point[] {
   const entry = GROUP_LAYOUTS[preset];
   if (!Object.hasOwn(GROUP_LAYOUTS, preset) || !entry) throw new Error('Unknown layout preset');
   number(horizontal, 0.125, 12, 'horizontal spacing');
-  number(vertical, 0.125, 12, 'vertical spacing');
+  number(vertical, preset === 'four-row' ? 0 : 0.125, 12, 'vertical spacing');
   if (preset === 'mortal-kombat') {
     if (count !== 5 && count !== 6)
       throw new Error('Mortal Kombat needs five or six action buttons.');
@@ -268,6 +276,15 @@ export function groupLayoutSlots(
         ? 'This preset needs ' + counts.join(' or ') + ' action buttons.'
         : 'This preset needs two to twelve action buttons.',
     );
+  }
+  if (preset === 'four-row') {
+    number(firstGap, 0.125, 12, 'first gap');
+    return [
+      [0, vertical],
+      [firstGap, 0],
+      [firstGap + horizontal, 0],
+      [firstGap + 2 * horizontal, 0],
+    ];
   }
   if (preset === 'rectangular-x') {
     const slots: Point[] = [
@@ -331,10 +348,11 @@ export function applyGroupLayout(
   horizontal: number,
   vertical: number,
   run?: Point,
+  firstGap = horizontal,
 ): Design {
   const design = normalizeDesign(raw),
     buttons = groupActionButtons(design, groupId);
-  const slots = groupLayoutSlots(preset, buttons.length, horizontal, vertical, run).map(
+  const slots = groupLayoutSlots(preset, buttons.length, horizontal, vertical, run, firstGap).map(
     ([x, y]): Point => [round(x), round(y)],
   );
   const n = buttons.length,
