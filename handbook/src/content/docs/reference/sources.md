@@ -9,6 +9,8 @@ The Arcade Builders handbook is original work. It was informed by Slagcoin's [jo
 
 Our first research pass accessed all 17 sections and located important sources behind them. This is a topic and source survey, not an exhaustive audit of every statement, link, product, measurement or photograph.
 
+The [FightBox pattern register](../layouts/#fightbox-pattern-register) compares 54 manufacturer listings with studio presets, designer references and arcade manuals. It separates reusable button groups from complete panels and artwork masks.
+
 ## How we choose evidence
 
 | Question | Preferred evidence |
