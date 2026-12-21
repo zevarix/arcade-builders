@@ -75,3 +75,9 @@ Remove personal information, serial numbers, credentials, private file paths, an
 Link the owning issue, describe the behavior change and provide exact validation evidence. Keep patches focused and make reviewable commits. Include screenshots when useful for a visual change. Mention impact on saved designs, keyboard/touch interaction, documentation, licenses, or physical measurements.
 
 The maintainers use squash merges after review and successful checks. Passing CI does not by itself authorize integration, publishing or deployment. Be open to constructive review. Contributor attribution will be preserved.
+
+### Studio dropdowns
+
+Use a labeled single-select field for a new value choice. The studio supplies the same popup styling as the camera menu, including for fields created in dialogs. Keep the choices in the select and listen for its normal input or change events. Use optgroups for labeled sections. Multi-row lists and multiple selection keep their native behavior.
+
+For a button that switches modes or runs commands, use the existing menu helpers in `editor/desktop-menu.mts`. Check new dropdowns with a keyboard and pointer, in light and dark themes, and at a narrow viewport.

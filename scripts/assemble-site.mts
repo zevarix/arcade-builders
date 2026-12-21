@@ -92,6 +92,7 @@ for (const module of [
   'desktop.mjs',
   'desktop-layout.mjs',
   'desktop-menu.mjs',
+  'select-menu.mjs',
   'desktop-inspector.mjs',
   'desktop-measure.mjs',
   'desktop-dom.mjs',
