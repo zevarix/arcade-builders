@@ -1207,7 +1207,7 @@ void test('IST Alpha rejects mismatched product evidence and inferred installati
     { ...p, alphaSpecification: { ...spec, minimumPanelOpeningMm: 30 } },
     { ...p, shaftOpeningDiameterMm: 35 },
     { ...p, plateTopToBottomMm: 37 },
-    { ...p, installedDepthMm: 37 },
+    { ...p, plateUndersideToBottomMm: 37 },
     { ...lever('seimitsu-ls-32-se'), alphaSpecification: spec },
   ])
     assert.throws(() => validateCatalog({ ...hardwareCatalog, profiles: [invalid] }));

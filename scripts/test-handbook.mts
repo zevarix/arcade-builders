@@ -1390,15 +1390,14 @@ void test('combined Pages build has working handbook navigation, local assets an
     await waitForHandbookSearchReady(page);
     assert.equal(await page.locator('main h1').innerText(), 'Manufacturer hardware profiles');
     const referenceText = await page.locator('main').innerText();
-    for (const p of hardwareCatalog.profiles) {
+    const profiles: readonly HardwareProfile[] = hardwareCatalog.profiles;
+    for (const p of profiles) {
       if (p.kind !== 'lever' || !p.alphaSpecification) continue;
       const entry = page.locator('main li').filter({ hasText: p.model });
       assert.equal(await entry.locator('a').getAttribute('href'), p.source.url);
       assert.ok((await entry.innerText()).includes(p.alphaSpecification.switchDescription));
     }
-    const baolian: readonly HardwareProfile[] = hardwareCatalog.profiles.filter(
-      (p) => p.manufacturer === 'Baolian',
-    );
+    const baolian = profiles.filter((p) => p.manufacturer === 'Baolian');
     for (const p of baolian) {
       for (const variant of p.ordering?.variants ?? [])
         assert.ok(referenceText.includes(variant.sku), variant.sku);
