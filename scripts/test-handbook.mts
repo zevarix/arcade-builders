@@ -1392,14 +1392,16 @@ void test('combined Pages build has working handbook navigation, local assets an
     await waitForHandbookSearchReady(page);
     assert.equal(await page.locator('main h1').innerText(), 'Manufacturer hardware profiles');
     const referenceText = await page.locator('main').innerText();
-    assert.match(referenceText, /CWL-309FJ-DX/);
+    for (const model of ['CWL-309FJ-DX', 'CWL-303FJ', 'CWL-303FJ-DX', 'CWL-309FJ-Plus Ver. Helpme'])
+      assert.ok(referenceText.includes(model), model);
     assert.match(referenceText, /threaded or snap-in/);
     const notes = await page.request.get(origin + docs + 'reference/sources/');
     assert.equal(notes.status(), 200);
     const sourceText = await notes.text();
+    assert.match(sourceText, /id="crown-303-lever-drawings"/);
     assert.match(sourceText, /id="crown-309-lever-drawings"/);
     assert.match(sourceText, /id="crown-203-drawings"/);
-    for (const file of ['410', '409', '540', '541'])
+    for (const file of ['410', '409', '540', '541', '483', '477', '470'])
       assert.ok(sourceText.includes('PD_1_' + file + '.jpg'));
     const profiles: readonly HardwareProfile[] = hardwareCatalog.profiles;
     for (const p of profiles) {

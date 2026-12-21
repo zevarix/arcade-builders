@@ -3,21 +3,27 @@ import type { LeverProfile } from './catalog.mts';
 export const crownLeverSourceNotes =
   'https://arcade.builders/docs/reference/sources/#crown-309-lever-drawings';
 
-// Match the product heading and elevation. The MJ-Plus sheet disagrees with itself.
+export const crown303SourceNotes =
+  'https://arcade.builders/docs/reference/sources/#crown-303-lever-drawings';
+
+// Include only sheets with matching product headings and elevations.
 const variants = [
-  ['mj', 'CWL-309MJ', 397, 485],
-  ['fj', 'CWL-309FJ Ver. Helpme', 396, 484],
-  ['mj-dx', 'CWL-309MJ-DX', 386, 472],
-  ['fj-dx', 'CWL-309FJ-DX', 378, 487],
+  ['309mj', 'CWL-309MJ', 397, 485],
+  ['309fj', 'CWL-309FJ Ver. Helpme', 396, 484],
+  ['309mj-dx', 'CWL-309MJ-DX', 386, 472],
+  ['309fj-dx', 'CWL-309FJ-DX', 378, 487],
+  ['303fj', 'CWL-303FJ', 395, 483],
+  ['303fj-dx', 'CWL-303FJ-DX', 390, 477],
+  ['309fj-plus', 'CWL-309FJ-Plus Ver. Helpme', 384, 470],
 ] as const;
 
 export const crownLevers: readonly LeverProfile[] = variants.map(
   ([suffix, model, entry, sheet]): LeverProfile => ({
-    id: 'crown-309' + suffix,
+    id: 'crown-' + suffix,
     manufacturer: 'Crown (Samducksa)',
     model,
     source: {
-      url: crownLeverSourceNotes,
+      url: suffix.startsWith('303') ? crown303SourceNotes : crownLeverSourceNotes,
       title: 'Samducksa ' + model + ' entry ' + entry + ', PD_1_' + sheet + '.jpg',
       reviewedOn: '2026-12-20',
       page: null,

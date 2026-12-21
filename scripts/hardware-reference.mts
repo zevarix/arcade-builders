@@ -330,7 +330,7 @@ export function renderHardwareReference(): string {
     '',
     'Standard UltraStik 360 oval and ball tops have separate heights. The [flight elevation](https://www.ultimarc.com/images/1/u360f_dims.jpg) pairs with a different flight mounting diagram. These dimensioned plan spacings do not identify all slots, shaft openings or drilling tolerances.',
     '',
-    'The [Crown 309 drawings](../sources/#crown-309-lever-drawings) dimension the outer slot end centers horizontally and the slot rows vertically. Check the [plate and wired clearance](../joystick-mounting-plates/#crown-309-replacement) before reusing a panel. The drawings give no panel opening diameter.',
+    'The [Crown 303](../sources/#crown-303-lever-drawings) and [309](../sources/#crown-309-lever-drawings) drawings measure X between the centers of the outer slot ends and Y between the slot rows. Check the [plate and wired clearance](../joystick-mounting-plates/#crown-309-replacement) before reusing a panel. The drawings give no panel opening diameter.',
     '',
     '| Model | Feature | X spacing (mm) | Y spacing (mm) |',
     '| --- | --- | ---: | ---: |',

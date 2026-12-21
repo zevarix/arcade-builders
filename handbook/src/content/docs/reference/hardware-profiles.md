@@ -169,6 +169,9 @@ The base plate designation is part of the profile. These are dimensions of the i
 | [Crown (Samducksa) CWL-309FJ Ver. Helpme](https://arcade.builders/docs/reference/sources/#crown-309-lever-drawings) | 97 × 65 | Unknown | Unknown | Unknown / variant-specific | 39.08 | Unknown |
 | [Crown (Samducksa) CWL-309MJ-DX](https://arcade.builders/docs/reference/sources/#crown-309-lever-drawings) | 97 × 65 | Unknown | Unknown | Unknown / variant-specific | 39.08 | Unknown |
 | [Crown (Samducksa) CWL-309FJ-DX](https://arcade.builders/docs/reference/sources/#crown-309-lever-drawings) | 97 × 65 | Unknown | Unknown | Unknown / variant-specific | 39.08 | Unknown |
+| [Crown (Samducksa) CWL-303FJ](https://arcade.builders/docs/reference/sources/#crown-303-lever-drawings) | 97 × 65 | Unknown | Unknown | Unknown / variant-specific | 39.08 | Unknown |
+| [Crown (Samducksa) CWL-303FJ-DX](https://arcade.builders/docs/reference/sources/#crown-303-lever-drawings) | 97 × 65 | Unknown | Unknown | Unknown / variant-specific | 39.08 | Unknown |
+| [Crown (Samducksa) CWL-309FJ-Plus Ver. Helpme](https://arcade.builders/docs/reference/sources/#crown-309-lever-drawings) | 97 × 65 | Unknown | Unknown | Unknown / variant-specific | 39.08 | Unknown |
 
 The LS-32 SE drawing measures to the exposed thread tip; the LS-32-01 SS drawing uses the shaft shoulder. Do not subtract these values as though their upper reference were identical. A flat and stepped plate are different installation conditions. For those Seimitsu models, the shaft opening and complete slot geometry remain unknown. Mounted depth and cable envelope require verification for every model. Seimitsu also [announced an LS-32 family retaining-ring change on August 25, 2023](https://seimitsu.co.jp/post-2391/); confirm the actual unit revision.
 
@@ -205,7 +208,7 @@ A03551 lists 70, 80 and 87 mm handle-top heights with 24, 34 and 41 mm dust cove
 
 Standard UltraStik 360 oval and ball tops have separate heights. The [flight elevation](https://www.ultimarc.com/images/1/u360f_dims.jpg) pairs with a different flight mounting diagram. These dimensioned plan spacings do not identify all slots, shaft openings or drilling tolerances.
 
-The [Crown 309 drawings](../sources/#crown-309-lever-drawings) dimension the outer slot end centers horizontally and the slot rows vertically. Check the [plate and wired clearance](../joystick-mounting-plates/#crown-309-replacement) before reusing a panel. The drawings give no panel opening diameter.
+The [Crown 303](../sources/#crown-303-lever-drawings) and [309](../sources/#crown-309-lever-drawings) drawings measure X between the centers of the outer slot ends and Y between the slot rows. Check the [plate and wired clearance](../joystick-mounting-plates/#crown-309-replacement) before reusing a panel. The drawings give no panel opening diameter.
 
 | Model | Feature | X spacing (mm) | Y spacing (mm) |
 | --- | --- | ---: | ---: |
@@ -216,6 +219,9 @@ The [Crown 309 drawings](../sources/#crown-309-lever-drawings) dimension the out
 | [Crown (Samducksa) CWL-309FJ Ver. Helpme](https://arcade.builders/docs/reference/sources/#crown-309-lever-drawings) | slotted-features | 85 | 40 |
 | [Crown (Samducksa) CWL-309MJ-DX](https://arcade.builders/docs/reference/sources/#crown-309-lever-drawings) | slotted-features | 85 | 40 |
 | [Crown (Samducksa) CWL-309FJ-DX](https://arcade.builders/docs/reference/sources/#crown-309-lever-drawings) | slotted-features | 85 | 40 |
+| [Crown (Samducksa) CWL-303FJ](https://arcade.builders/docs/reference/sources/#crown-303-lever-drawings) | slotted-features | 85 | 40 |
+| [Crown (Samducksa) CWL-303FJ-DX](https://arcade.builders/docs/reference/sources/#crown-303-lever-drawings) | slotted-features | 85 | 40 |
+| [Crown (Samducksa) CWL-309FJ-Plus Ver. Helpme](https://arcade.builders/docs/reference/sources/#crown-309-lever-drawings) | slotted-features | 85 | 40 |
 
 ### Ultimarc plate and accessory boundaries
 
