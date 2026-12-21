@@ -367,8 +367,8 @@ html.desktop :is(body, .shell, #workspace) {
   #desk *,
   #desk *::before,
   #desk *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
     scroll-behavior: auto !important;
   }
 }

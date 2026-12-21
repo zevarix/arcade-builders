@@ -43,16 +43,20 @@ export function openShortcutHelp(): void {
   row('Remove a single control', 'remove');
 
   const viewHeading = document.createElement('h2');
+  viewHeading.id = 'shortcuts-3d-title';
   viewHeading.textContent = '3D view (with the model focused)';
-  const viewList = document.createElement('dl');
+  const viewList = document.createElement('ul');
+  viewList.className = 'shortcut-list';
+  viewList.setAttribute('aria-labelledby', 'shortcuts-3d-title');
   function viewRow(action: string, keys: string | HTMLElement) {
-    const pair = document.createElement('div');
-    const term = document.createElement('dt');
-    const description = document.createElement('dd');
+    const item = document.createElement('li');
+    const term = document.createElement('span');
+    const description = document.createElement('span');
+    description.className = 'shortcut-keys';
     term.textContent = action;
     description.append(keys);
-    pair.append(term, description);
-    viewList.append(pair);
+    item.append(term, description);
+    viewList.append(item);
   }
   const plusMinus = document.createElement('span');
   plusMinus.className = 'key-combo';
@@ -65,8 +69,8 @@ export function openShortcutHelp(): void {
   home.textContent = 'Home';
   viewRow('Rotate camera (Navigate)', shortcut('nudge'));
   viewRow('Pan camera (Navigate)', shortcut('larger'));
-  viewRow('Nudge selection (Move)', shortcut('nudge'));
-  viewRow('Nudge four steps (Move)', shortcut('larger'));
+  viewRow('Move selection (Move)', shortcut('nudge'));
+  viewRow('Move four steps (Move)', shortcut('larger'));
   viewRow('Zoom in or out', plusMinus);
   viewRow('Reset 3D view', home);
   viewRow('Cancel active drag', shortcut('escape'));
