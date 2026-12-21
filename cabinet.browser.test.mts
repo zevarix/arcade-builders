@@ -604,6 +604,13 @@ void test('cabinet equipment keeps dimensions, removable parts and review eviden
     assert.equal(await tilt.inputValue(), '11');
     assert.equal(await stage.locator('[data-role=screen]').count(), 1);
     assert.equal(await stage.locator('[data-mount-datum]').count(), 0);
+    await act('Remove display and bezel');
+    assert.deepEqual(await cabinetCodec.parse(await exportCabinet()), {
+      ...snapshot,
+      equipment: { ...snapshot.equipment, display: null },
+    });
+    await menu(page, 'Edit', 'Undo');
+    assert.equal(await exportCabinet(), original);
   } finally {
     await browser.close();
     server.close();
