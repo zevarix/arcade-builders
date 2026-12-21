@@ -1,3 +1,4 @@
+import { validateReview, type CabinetReview } from './review-model.mjs';
 import { validateSurfaces, type Surfaces } from './surface-model.mjs';
 import { validateEquipment, type Equipment } from './equipment-model.mjs';
 import { validateMount, type Mount } from './mount-model.mjs';
@@ -30,7 +31,8 @@ export type Field = keyof typeof fields;
 export type Shell = Record<Field, number | null>;
 export interface Cabinet {
   kind: 'arcade-builders-cabinet';
-  schemaVersion: 1 | 2 | 3 | 4;
+  schemaVersion: 1 | 2 | 3 | 4 | 5;
+  review?: CabinetReview;
   equipment?: Equipment;
   surfaces?: Surfaces;
   mount?: Mount;
@@ -223,9 +225,11 @@ function record(value: unknown, keys: string[]): Record<string, unknown> {
 }
 export async function validateCabinet(raw: unknown): Promise<Cabinet> {
   const copy: unknown = JSON.parse(canonicalJson(raw, MAX_FILE - 1));
+  const reviewed = !!copy && typeof copy === 'object' && Object.hasOwn(copy, 'review');
   const equipped = !!copy && typeof copy === 'object' && Object.hasOwn(copy, 'equipment');
   const surfaced = !!copy && typeof copy === 'object' && Object.hasOwn(copy, 'surfaces');
   const mounted = !!copy && typeof copy === 'object' && Object.hasOwn(copy, 'mount');
+  const v = reviewed ? 5 : equipped ? 4 : surfaced ? 3 : mounted ? 2 : 1;
   const row = record(copy, [
     'kind',
     'schemaVersion',
@@ -237,14 +241,15 @@ export async function validateCabinet(raw: unknown): Promise<Cabinet> {
     ...(mounted ? ['mount'] : []),
     ...(surfaced ? ['surfaces'] : []),
     ...(equipped ? ['equipment'] : []),
+    ...(reviewed ? ['review'] : []),
   ]);
   const { id, label } = row;
   if (
     row['kind'] !== 'arcade-builders-cabinet' ||
-    row['schemaVersion'] !== (equipped ? 4 : surfaced ? 3 : mounted ? 2 : 1) ||
+    row['schemaVersion'] !== v ||
     row['units'] !== 'in'
   )
-    throw Error('Choose a cabinet JSON file (versions 1–4).');
+    throw Error('Choose a cabinet JSON file (versions 1–5).');
   if (
     typeof id !== 'string' ||
     !/^[a-zA-Z0-9_-]{1,80}$/.test(id) ||
@@ -270,8 +275,9 @@ export async function validateCabinet(raw: unknown): Promise<Cabinet> {
     throw Error('Controller revision mismatch.');
   return freeze({
     kind: 'arcade-builders-cabinet',
+    ...(reviewed ? { review: validateReview(row['review']) } : {}),
     ...(equipped ? { equipment: validateEquipment(row['equipment']) } : {}),
-    schemaVersion: equipped ? 4 : surfaced ? 3 : mounted ? 2 : 1,
+    schemaVersion: v,
     ...(surfaced ? { surfaces: validateSurfaces(row['surfaces'], !!source && !mounted) } : {}),
     ...(mounted ? { mount: await validateMount(row['mount']) } : {}),
     units: 'in',
