@@ -3050,3 +3050,51 @@ void test('alignment and distribution translate complete groups as rigid units a
   });
   assert.throws(() => transformSelection(detached, ids, 'alignY'), /unowned pocket/);
 });
+
+void test('Rectangular X keeps independent spans, centered Block and an optional editable Run', () => {
+  const id = 'rectangular-x';
+  const corners = [
+    [0, 0],
+    [3, 0],
+    [1.5, 1.25],
+    [0, 2.5],
+    [3, 2.5],
+  ];
+  assert.deepEqual(layoutDefaultSpacing(id, 1.3), [3, 2.5]);
+  assert.deepEqual(groupLayoutSlots(id, 5, 3, 2.5), corners);
+  assert.deepEqual(groupLayoutSlots(id, 6, 3, 2.5), [...corners, [-1.5, 3.75]]);
+  assert.throws(() => groupLayoutSlots(id, 7, 3, 2.5), /5 or 6/);
+  const source = createGroup(defaultDesign(), 'x', 'X', [
+    'b1',
+    'b2',
+    'b3',
+    'b4',
+    'b5',
+    'b6',
+    'coin',
+    'stick',
+  ]);
+  const before = structuredClone(source);
+  const a = applyGroupLayout(source, 'x', id, 3, 2.5, [-2, 4]);
+  const b = applyGroupLayout(source, 'x', id, 3, 3, [-2, 4]);
+  assert.deepEqual(
+    a.parts.map((p) => p.x),
+    b.parts.map((p) => p.x),
+  );
+  for (const d of [a, b]) {
+    const first = component(d, 'b1'),
+      run = component(d, 'b6');
+    assert.ok(Math.abs(run.x - first.x + 2) < 1e-8);
+    assert.ok(Math.abs(run.y - first.y - 4) < 1e-8);
+    assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(d)) as unknown), d);
+    for (const p of d.parts) {
+      const old = component(source, p.id);
+      assert.deepEqual(p.kind === 'button' ? { ...p, x: old.x, y: old.y } : p, old);
+    }
+  }
+  assert.throws(() => applyGroupLayout(source, 'x', id, 3, 2.5, [0, 0]), /overlap/);
+  assert.throws(() => applyGroupLayout(source, 'x', id, 3, 2.5, [-24, 4]), /does not fit/);
+  assert.throws(() => applyGroupLayout(source, 'x', id, 3, 2.5, [NaN, 4]), /Run X/);
+  assert.throws(() => applyGroupLayout(source, 'x', id, 3, 2.5, [0, Infinity]), /Run Y/);
+  assert.deepEqual(source, before);
+});

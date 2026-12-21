@@ -2,6 +2,7 @@ import {
   GROUP_LAYOUTS,
   applyGroupLayout,
   layoutDefaultSpacing,
+  rectangularRun,
   supportsGroupLayout,
 } from '../layout-model.mjs';
 import {
@@ -101,7 +102,11 @@ export function initializeLayoutDialog({
   function previewGroupLayout() {
     if (!layoutDraft) return;
     const preset = $('layout-preset').value,
-      square = preset === 'mortal-kombat';
+      square = preset === 'mortal-kombat',
+      rectangular = preset === 'rectangular-x',
+      hasRun =
+        rectangular && groupActionButtons(layoutDraft.source, layoutDraft.groupId).length === 6;
+    $('layout-run').hidden = !hasRun;
     const horizontal = $('layout-horizontal'),
       vertical = $('layout-vertical');
     if (preset === 'current') {
@@ -138,6 +143,15 @@ export function initializeLayoutDialog({
       ' (' +
       $('units').value +
       ')';
+    if (rectangular) {
+      const unit = ' (' + $('units').value + ')';
+      $('layout-horizontal-caption').textContent = 'Width' + unit;
+      $('layout-vertical-caption').textContent = 'Height' + unit;
+      $('layout-run-x-caption').textContent = 'Run X' + unit;
+      $('layout-run-y-caption').textContent = 'Run Y' + unit;
+      if (!hasRun)
+        $('layout-description').textContent = 'Block sits at the center of the four corners.';
+    }
     const concept = entry.conceptSource;
     $('layout-reference').hidden = !ref && !concept;
     if (ref) {
@@ -165,7 +179,14 @@ export function initializeLayoutDialog({
           : round(input.valueAsNumber / factor());
       const h = parse(horizontal, ref?.pitchX),
         v = square ? h : parse(vertical, ref?.pitchY);
-      const candidate = applyGroupLayout(layoutDraft.source, layoutDraft.groupId, preset, h, v);
+      const candidate = applyGroupLayout(
+        layoutDraft.source,
+        layoutDraft.groupId,
+        preset,
+        h,
+        v,
+        hasRun ? [parse($('layout-run-x')), parse($('layout-run-y'))] : undefined,
+      );
       previewLayout(candidate, layoutDraft.groupId, preset);
       const geometryWarnings = (d: Design) => [
         ...inspectDesign(d),
@@ -197,6 +218,11 @@ export function initializeLayoutDialog({
     const [horizontal, vertical] = layoutDefaultSpacing(preset, diameter);
     $('layout-horizontal').value = shown(horizontal);
     $('layout-vertical').value = shown(vertical);
+    if (preset === 'rectangular-x') {
+      const [x, y] = rectangularRun(horizontal, vertical);
+      $('layout-run-x').value = shown(x);
+      $('layout-run-y').value = shown(y);
+    }
   }
   const open = () =>
     safe(() => {
@@ -235,7 +261,12 @@ export function initializeLayoutDialog({
       previewGroupLayout();
     }
   });
-  for (const id of ['layout-horizontal', 'layout-vertical'] as const)
+  for (const id of [
+    'layout-horizontal',
+    'layout-vertical',
+    'layout-run-x',
+    'layout-run-y',
+  ] as const)
     $(id).addEventListener('input', previewGroupLayout);
   $('layout-apply').addEventListener('click', () =>
     safe(() => {

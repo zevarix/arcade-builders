@@ -36,9 +36,15 @@ The new row presets use independent adjustable pitches. The hybrid's Run center 
 
 [Use layout presets](../../studio/groups-and-layouts/) to compare these in your own panel. Always verify actual visible and hidden component dimensions before choosing a final layout. For the historical control descriptions, see [Mortal Kombat gameplay](https://strategywiki.org/wiki/Mortal_Kombat/Gameplay).
 
+### Rectangular X
+
+![A 3 by 2.5 inch rectangle with Block centered and Run 1.5 inches left and 3.75 inches down from the upper-left button.](../../../assets/diagrams/rectangular-x.svg)
+
+The five-button version omits Run. With six buttons the initial Run offset is half the width to the left and one and a half heights down from the upper-left button. Both offsets can then be edited independently. These are planning proportions. Confirm all dimensions on your hardware before cutting.
+
 ## FightBox pattern register
 
-Which preset is a useful starting point? For R8-SF2, try Capcom USA. For R8 or R8-J, Classic X gets the center button right, but you will need to move the corners and sixth button. For R9 and R10, try the six-button Vewlix group before adding the other devices.
+Which preset is a useful starting point? For R8-SF2, try Capcom USA. For R8 or R8-J, start with Rectangular X and check the offsets against your own measurements. For R9 and R10, try the six-button Vewlix group before adding the other devices.
 
 This survey covers 54 [FightBox listings](https://fightboxarcade.com/blogs/panel-templates) through [page six](https://fightboxarcade.com/blogs/panel-templates?page=6), reviewed December 21, 2026. Each model links to its manufacturer's sheet. Use its name plus the terms in its entry to find related drawings. Suffixes identify listings. Hardware revisions and original designers remain unknown unless documented below.
 

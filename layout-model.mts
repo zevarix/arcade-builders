@@ -181,6 +181,13 @@ export const GROUP_LAYOUTS: Readonly<Record<string, LayoutPreset>> = Object.free
     counts: [5, 6],
     previewRoles: ['HP', 'HK', 'BL', 'LP', 'LK', 'RUN'],
   },
+  'rectangular-x': {
+    label: 'Rectangular X',
+    description:
+      'Block sits at the center. Measure Run from the upper-left button. Positive X moves right and positive Y moves down.',
+    counts: [5, 6],
+    previewRoles: ['HP', 'HK', 'BL', 'LP', 'LK', 'RUN'],
+  },
   'mortal-kombat-six-row': {
     label: 'Mortal Kombat six-button rows',
     description:
@@ -216,17 +223,22 @@ export function layoutDefaultSpacing(preset: string, diameter: number): Point {
   const entry = GROUP_LAYOUTS[preset];
   if (!Object.hasOwn(GROUP_LAYOUTS, preset) || !entry) throw new Error('Unknown layout preset');
   if (entry.reference) return [entry.reference.pitchX / 25.4, entry.reference.pitchY / 25.4];
+  if (preset === 'rectangular-x') return [Math.max(3, diameter * 2), Math.max(2.5, diameter * 1.6)];
   const horizontal =
     preset === 'mortal-kombat'
       ? Math.max(2, diameter * Math.SQRT2 + 0.12)
       : Math.max(1.7, diameter + 0.15);
   return [horizontal, preset === 'mortal-kombat' ? horizontal : Math.max(1.65, diameter + 0.12)];
 }
+export function rectangularRun(width: number, height: number): Point {
+  return [-width / 2, height * 1.5];
+}
 export function groupLayoutSlots(
   preset: string,
   count: number,
   horizontal: number,
   vertical: number,
+  run?: Point,
 ): Point[] {
   const entry = GROUP_LAYOUTS[preset];
   if (!Object.hasOwn(GROUP_LAYOUTS, preset) || !entry) throw new Error('Unknown layout preset');
@@ -256,6 +268,22 @@ export function groupLayoutSlots(
         ? 'This preset needs ' + counts.join(' or ') + ' action buttons.'
         : 'This preset needs two to twelve action buttons.',
     );
+  }
+  if (preset === 'rectangular-x') {
+    const slots: Point[] = [
+      [0, 0],
+      [horizontal, 0],
+      [horizontal / 2, vertical / 2],
+      [0, vertical],
+      [horizontal, vertical],
+    ];
+    if (count === 6) {
+      const [x, y] = run ?? rectangularRun(horizontal, vertical);
+      number(x, -60, 60, 'Run X');
+      number(y, -60, 60, 'Run Y');
+      slots.push([x, y]);
+    }
+    return slots;
   }
   if (preset === 'mortal-kombat-six-row' || preset === 'mortal-kombat-seven-hybrid') {
     const slots: Point[] = [
@@ -302,10 +330,11 @@ export function applyGroupLayout(
   preset: string,
   horizontal: number,
   vertical: number,
+  run?: Point,
 ): Design {
   const design = normalizeDesign(raw),
     buttons = groupActionButtons(design, groupId);
-  const slots = groupLayoutSlots(preset, buttons.length, horizontal, vertical).map(
+  const slots = groupLayoutSlots(preset, buttons.length, horizontal, vertical, run).map(
     ([x, y]): Point => [round(x), round(y)],
   );
   const n = buttons.length,
