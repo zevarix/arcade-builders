@@ -189,7 +189,7 @@ async function copyModule(folder: string, module: string, compact: boolean) {
   const source = resolve(root, '.build/editor', folder, module);
   const target = resolve(output, folder, module);
   // Strip formatting without compression, name mangling, bundling or changing module paths.
-  if (compact || module === 'console-preset-dialog.mjs') {
+  if (compact || module === 'console-preset-dialog.mjs' || module === 'enclosure-dialog.mjs') {
     const result = await minify(await readFile(source, 'utf8'), {
       module: true,
       compress: false,

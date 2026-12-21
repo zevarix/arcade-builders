@@ -1,4 +1,5 @@
-import { $, errorMessage, setDialogBusy, showDialog, units } from './dom.mjs';
+import type { Design } from '../model.mjs';
+import { $, errorMessage, setDialogBusy, showDialog, shown, units } from './dom.mjs';
 import { button, section, note, createDockFields } from './dock-fields.mjs';
 import {
   bindSlot,
@@ -25,7 +26,7 @@ interface Snapshot {
   doc: Dock;
   id: string;
 }
-export async function openDockDialog(download: Download) {
+export async function openDockDialog(download: Download, getDesign: () => Design) {
   if (document.querySelector('dialog[open]')) return;
   let saved: Awaited<ReturnType<typeof dockStore.read>> | null = null;
   function failure(e: unknown) {
@@ -137,6 +138,28 @@ export async function openDockDialog(download: Download) {
     message('Review this stick with its neighbors seated.');
   });
   const slotActions = actions(sources);
+  const edit = button(
+    slotActions,
+    'edit-copy',
+    'Edit enclosure copy',
+    () =>
+      void run(async () => {
+        const slot = doc.slots.find((s) => s.id === selected);
+        if (!slot) return;
+        const { openEnclosureDialog } = await import('./enclosure-dialog.mjs');
+        await openEnclosureDialog(getDesign, download, undefined, {
+          parent: dialog,
+          trigger: edit,
+          slot: slot.label,
+          initial: sourceOf(doc, slot),
+          apply: async (enclosure) => {
+            if (!dialog.open || selected !== slot.id || !doc.slots.includes(slot))
+              throw Error('The selected stick changed. Reopen the copy.');
+            return place(await pinEnclosure(enclosure), true);
+          },
+        });
+      }),
+  );
   const duplicate = button(
     slotActions,
     'duplicate',
@@ -332,7 +355,7 @@ export async function openDockDialog(download: Download) {
   function sync() {
     content.inert = busy;
     sources.disabled = files.disabled = busy || pending;
-    picker.disabled = duplicate.disabled = remove.disabled = !selected;
+    picker.disabled = edit.disabled = duplicate.disabled = remove.disabled = !selected;
     action.disabled = !selected;
     undo.disabled = busy || pending || !past.length;
     redo.disabled = busy || pending || !future.length;
@@ -393,33 +416,33 @@ export async function openDockDialog(download: Download) {
     render();
     message('Dock preview updated.');
   }
-  async function place(source: Source) {
-    const replace = action.value === 'replace';
+  async function place(source: Source, replace = action.value === 'replace') {
     const next = await bindSlot(doc, source, replace ? selected : undefined);
     if (replace) {
       const prior = doc.slots.find((s) => s.id === selected);
-      if (!prior) return;
+      if (!prior) return false;
       if (prior.digest === source.digest) {
         message('This slot already uses that revision.');
-        return;
+        return false;
       }
       const describe = (d: Dock) => {
         const s = d.slots.find((entry) => entry.id === selected);
         if (!s) return '';
-        const part = sourceOf(d, s),
-          box = inspectDock(d).slots.find((entry) => entry.id === selected)?.nominal;
-        return (
-          part.label +
-          ' · ' +
-          s.digest.slice(0, 12) +
-          (box
-            ? ' · ' +
-              [box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z]
-                .map((n) => Number(n.toPrecision(7)))
-                .join(' × ') +
-              ' in'
-            : '')
+        const report = inspectDock(d).slots.find((entry) => entry.id === selected);
+        if (!report) throw Error('Missing slot comparison.');
+        const { min, max } = report.nominal;
+        const dims = [max.x - min.x, max.y - min.y, max.z - min.z].map(shown).join(' × ');
+        const conflicts = [...Object.values(report.sides), ...report.seated].filter(
+          (c) => c.status === 'conflict',
         );
+        return [
+          report.source,
+          s.digest.slice(0, 12),
+          dims + ' ' + unit,
+          conflicts.length ? 'Seated conflict: ' + conflicts.map((c) => c.name).join(', ') : '',
+        ]
+          .filter(Boolean)
+          .join(' · ');
       };
       if (
         !confirm(
@@ -429,10 +452,10 @@ export async function openDockDialog(download: Download) {
             describe(doc) +
             '\nTo ' +
             describe(next) +
-            '\nKeep the slot name and origin. Reset its tolerances, contacts, path and access measurements. Other sticks stay unchanged.',
+            '\nKeep the slot name and origin. Reset its tolerances, contacts, latch, cable, path and access measurements to unknown. Other sticks stay unchanged.',
         )
       )
-        return;
+        return false;
     }
     remember(next, replace ? selected : (next.slots.at(-1)?.id ?? ''));
     message(
@@ -440,6 +463,7 @@ export async function openDockDialog(download: Download) {
         ? 'Replacement preview loaded. Review the slot before saving.'
         : 'Enclosure placed at the origin. Set its position and removal path.',
     );
+    return true;
   }
   dialog.addEventListener('cancel', (e) => {
     e.preventDefault();

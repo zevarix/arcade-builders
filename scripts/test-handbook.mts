@@ -942,6 +942,10 @@ void test('combined Pages build has working handbook navigation, local assets an
             'Two sticks clear each other when seated, but a front rail blocks straight removal of the left stick',
             'dock-path',
           ],
+          [
+            'Two 18 inch cases fit a 38 inch opening. Widening the right copy to 20 inches at the same origin puts it 1.5 inches past the edge.',
+            'dock-copy',
+          ],
         ],
       ],
       [

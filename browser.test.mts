@@ -4523,7 +4523,9 @@ void test('local artwork stays local, survives reload and supports complete port
       await other.locator('#panel-image').click();
       const relink = other.locator('#panel-image-dialog');
       await relink.waitFor();
-      await relink.getByRole('button', { name: 'Relink exact image', exact: true }).waitFor();
+      await relink
+        .getByRole('button', { name: 'Relink exact image', exact: true, disabled: false })
+        .waitFor();
       const wrong = await sharp({
         create: { width: 80, height: 40, channels: 4, background: '#990000' },
       })

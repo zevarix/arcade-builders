@@ -52,10 +52,20 @@ export async function openEnclosureDialog(
   getDesign: () => Design,
   download: Download,
   mount?: (deck: MeasuredEnclosure) => void,
+  copy?: {
+    parent: HTMLDialogElement;
+    trigger: HTMLButtonElement;
+    slot: string;
+    initial: MeasuredEnclosure;
+    apply: (next: MeasuredEnclosure) => Promise<boolean>;
+  },
 ): Promise<void> {
-  if (document.querySelector('dialog[open]')) return;
+  const blocked = () =>
+    copy?.parent.open === false ||
+    Array.from(document.querySelectorAll('dialog[open]')).some((d) => d !== copy?.parent);
+  if (blocked()) return;
   const cabinet = !!mount;
-  const returnTo = document.activeElement;
+  const returnTo = copy?.trigger ?? document.activeElement;
   const source = getDesign(),
     sourceDesign = normalizeDesign(source),
     unit = units();
@@ -63,18 +73,18 @@ export async function openEnclosureDialog(
     storageError = '';
   // The previous store is a read-only source. Every edit, save and export uses one format.
   const [draft, earlier] = await Promise.allSettled([
-    measuredDraftStore.read(),
-    enclosureDraftStore.read(),
+    copy ? null : measuredDraftStore.read(),
+    copy ? null : enclosureDraftStore.read(),
   ]);
   if (draft.status === 'fulfilled') saved = draft.value;
   else storageError = errorMessage(draft.reason);
   const original = earlier.status === 'fulfilled' ? earlier.value : null;
   const fresh = await newDraft(sourceDesign, cabinet);
-  let working = saved?.active ?? (await current(original?.active ?? fresh)),
+  let working = copy?.initial ?? saved?.active ?? (await current(original?.active ?? fresh)),
     baseline = working,
     busy = false;
   let pending: 'box' | 'case' | 'layers' | 'clamp' | 'installation' | 'service' | null = null;
-  if (document.querySelector('dialog[open]') || getDesign() !== source) return;
+  if (blocked() || getDesign() !== source) return;
   const past: MeasuredEnclosure[] = [],
     future: MeasuredEnclosure[] = [];
   const service = createServiceEditor(
@@ -130,7 +140,7 @@ export async function openEnclosureDialog(
   dialog.setAttribute('aria-labelledby', 'enclosure-heading');
   const heading = document.createElement('h1');
   heading.id = 'enclosure-heading';
-  heading.textContent = 'Enclosure planner';
+  heading.textContent = copy ? 'Edit enclosure copy' : 'Enclosure planner';
   heading.tabIndex = -1;
   const intro = document.createElement('p');
   intro.className = 'group-hint';
@@ -181,7 +191,11 @@ export async function openEnclosureDialog(
       pending = null;
       fields.geometry(reference(working));
       display(reference(working));
-      message('Box preview ready. Save to keep it.');
+      message(
+        copy
+          ? 'Box preview ready. Apply to update this stick.'
+          : 'Box preview ready. Save to keep it.',
+      );
     } catch (error) {
       if (ticket !== revision) return;
       box.invalid();
@@ -265,7 +279,7 @@ export async function openEnclosureDialog(
     working = next;
     pending = null;
     render();
-    message('Session history updated. Save to persist.');
+    message(copy ? 'Copy history updated.' : 'Session history updated. Save to persist.');
   }
   const sourceActions = actions();
   const freshButton = button(
@@ -336,7 +350,11 @@ export async function openEnclosureDialog(
         }
         if (pending === 'layers') {
           remember(await layers.preview(working));
-          message('Layer preview updated. Save enclosure to keep the stack.');
+          message(
+            copy
+              ? 'Layer preview updated. Apply to update this stick.'
+              : 'Layer preview updated. Save enclosure to keep the stack.',
+          );
           return;
         }
         const next = await reviewChange(
@@ -348,7 +366,11 @@ export async function openEnclosureDialog(
           return;
         }
         remember(next);
-        message('Measurement preview updated. Save enclosure to persist.');
+        message(
+          copy
+            ? 'Review your copy, then apply to the selected stick.'
+            : 'Measurement preview updated. Save enclosure to persist.',
+        );
       }),
     true,
   );
@@ -495,9 +517,14 @@ export async function openEnclosureDialog(
   const saveButton = button(
     finalActions,
     'save',
-    'Save enclosure',
+    copy ? 'Apply to stick' : 'Save enclosure',
     () =>
       void run(async () => {
+        if (copy) {
+          if (await copy.apply(working)) dialog.close('apply');
+          else message('Replacement cancelled. Your copy is still open.');
+          return;
+        }
         if (!saved) throw Error('Enclosure storage unavailable. Export JSON before closing.');
         saved = await measuredDraftStore.save(saved.generation, working);
         baseline = working;
@@ -582,7 +609,7 @@ export async function openEnclosureDialog(
     rebindButton.disabled = locked || working.source.sha256 === fresh.source.sha256;
     file.disabled = locked;
     planButton.disabled = exportButton.disabled = locked;
-    saveButton.disabled = locked || saved === null;
+    saveButton.disabled = locked || (copy ? !unsaved() : saved === null);
     useDeck.hidden =
       !cabinet ||
       !saved?.active ||
@@ -603,17 +630,19 @@ export async function openEnclosureDialog(
     setDialogBusy(dialog, busy);
     closeButton.disabled = busy;
     stateText.textContent =
-      (saved === null
-        ? 'Local storage unavailable: ' + storageError + ' Export JSON to preserve edits.'
-        : saved.active
-          ? 'Saved draft available · generation ' +
-            saved.generation +
-            ' · ' +
-            (recovery.options.length - 1) +
-            ' recovery snapshots.'
-          : original?.active
-            ? 'The original draft is preserved. Save to keep changes.'
-            : 'No saved enclosure yet.') +
+      (copy
+        ? 'Private dock preview. The saved enclosure stays unchanged.'
+        : saved === null
+          ? 'Local storage unavailable: ' + storageError + ' Export JSON to preserve edits.'
+          : saved.active
+            ? 'Saved draft available · generation ' +
+              saved.generation +
+              ' · ' +
+              (recovery.options.length - 1) +
+              ' recovery snapshots.'
+            : original?.active
+              ? 'The original draft is preserved. Save to keep changes.'
+              : 'No saved enclosure yet.') +
       (earlier.status === 'rejected' ? ' Earlier recovery records unavailable.' : '') +
       (pending ? ' Unpreviewed measurements.' : unsaved() ? ' Unsaved preview.' : '');
   }
@@ -625,6 +654,12 @@ export async function openEnclosureDialog(
     fields.render(base);
     box.render(working);
     describeSource(working, fresh.source.sha256, cabinet, warning, intro, sourceText);
+    if (copy) {
+      intro.textContent =
+        copy.slot + ' · Changes apply only to this stick. Save the dock to keep them.';
+      warning.textContent =
+        'This stick uses a different controller. Rebind only to replace its panel snapshot.';
+    }
     display(base);
     renderRecovery();
     sync();
@@ -637,6 +672,7 @@ export async function openEnclosureDialog(
     service.render(working, base, g);
     reviewGeometry(checks, working, g);
   }
+  if (copy) freshButton.remove();
   const content = inspector(service.view.root, heading, intro, [
     ['Box', warning, box.root, sourceActions],
     ['Custom measurements', fields.root],
@@ -645,14 +681,11 @@ export async function openEnclosureDialog(
     ['Hardware & clearances', installation.root],
     ['Review & drawings', summary, checks, preview.root, drawingKey()],
     [
-      'Files & recovery',
+      copy ? 'Files' : 'Files & recovery',
       sourceText,
       fileActions,
-      files,
-      recoveryHeading,
       stateText,
-      recoveryLabel,
-      recoveryActions,
+      ...(copy ? [] : [files, recoveryHeading, recoveryLabel, recoveryActions]),
     ],
   ]);
   const footer = document.createElement('div');
@@ -662,13 +695,15 @@ export async function openEnclosureDialog(
   $('workspace').append(dialog);
   render();
   message(
-    storageError
-      ? 'Storage unavailable. Preview and export are available; saved records will not be overwritten.'
-      : !saved?.active && original?.active
-        ? 'Opened your earlier case with the same panel and placement. Layers start unknown. Saving keeps the original in recovery.'
-        : saved?.active
-          ? 'Opened your saved enclosure.'
-          : 'Enter a height to see your box.',
+    copy
+      ? 'Preview your changes before applying to this stick.'
+      : storageError
+        ? 'Storage unavailable. Preview and export are available; saved records will not be overwritten.'
+        : !saved?.active && original?.active
+          ? 'Opened your earlier case with the same panel and placement. Layers start unknown. Saving keeps the original in recovery.'
+          : saved?.active
+            ? 'Opened your saved enclosure.'
+            : 'Enter a height to see your box.',
     Boolean(storageError),
   );
   showDialog(dialog);

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420" role="img" aria-labelledby="title desc">
+  <title id="title">One wider enclosure in a two-stick dock</title>
+  <desc id="desc">A 38 inch shelf initially holds two 18 inch cases. The right case starts 19.5 inches from the left edge. Widening just that case to 20 inches puts its right edge 1.5 inches outside the shelf.</desc>
+  <defs>
+    <pattern id="excess" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#ffded6"/>
+      <path d="M-2 2L2 -2M0 10L10 0M8 12L12 8" stroke="#a73521" stroke-width="3"/>
+    </pattern>
+    <g id="left">
+      <rect width="252" height="68" rx="7" fill="#dcecfb" stroke="#225783" stroke-width="2"/>
+      <text x="126" y="42">Left · 18 in</text>
+    </g>
+  </defs>
+  <rect width="640" height="420" rx="16" fill="#f3f6fa"/>
+  <g font-family="system-ui,sans-serif" font-size="23" font-weight="600" text-anchor="middle" fill="#142e44">
+    <!-- Horizontal scale 14 px/in. The clear opening runs from x=44 to x=576. -->
+    <path d="M44 62V32M576 62V32M44 44H200M420 44H576M56 37L44 44L56 51M564 37L576 44L564 51" fill="none" stroke="#304964" stroke-width="2.5"/>
+    <text x="310" y="51">38 in opening</text>
+    <path d="M44 72V330M576 72V330" stroke="#304964" stroke-width="2.5" stroke-dasharray="6 5"/>
+    <use href="#left" x="51" y="82"/>
+    <use href="#left" x="51" y="250"/>
+    <g fill="#ccefe4" stroke="#136655" stroke-width="2">
+      <rect x="317" y="82" width="252" height="68" rx="7"/>
+      <rect x="317" y="250" width="280" height="68" rx="7"/>
+    </g>
+    <text x="443" y="124">Right · 18 in</text>
+    <text x="445" y="292">Copy · 20 in</text>
+    <path d="M317 150V250" stroke="#136655" stroke-dasharray="5 4" stroke-width="2"/>
+    <path d="M317 164V183M317 231V249" stroke="#136655" stroke-width="3"/>
+    <rect x="128" y="181" width="378" height="50" rx="25" fill="#e2ebe9"/>
+    <text x="317" y="214" font-size="21" fill="#165545">Same origin · X = 19.5 in</text>
+    <rect x="576" y="250" width="21" height="68" fill="url(#excess)" stroke="#a73521" stroke-width="2"/>
+    <path d="M586.5 320V372H467" stroke="#a73521" stroke-width="3" fill="none"/>
+    <circle cx="586.5" cy="323" r="4" fill="#a73521"/>
+    <text x="445" y="380" text-anchor="end" fill="#942c1b">1.5 in beyond the opening</text>
+  </g>
+</svg>

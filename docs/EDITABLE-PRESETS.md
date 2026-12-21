@@ -22,7 +22,7 @@ This inventory tracks project data. Camera views, display units, snap intervals 
 
 | Entry point | Current behavior | Remaining acceptance |
 | --- | --- | --- |
-| Enclosure and dock | Portable or cabinet-mounted enclosure draft, blank receiver, measured sources and editable slots | Verify changing a linked design as a separate copy, replacing one slot, cancel, history and reopening without source mutation. |
+| Enclosure and dock | Portable or cabinet-mounted enclosure draft, blank receiver and editable slots. **Edit enclosure copy** branches one dock position from its pinned measurements. | The two-stick test covers cancellation, resizing, history, save, reload and JSON import. Verify independent editing of mounted cabinet sources as well. |
 | File → New cabinet | Blank shell or worked upright with optional controller snapshot | Check unsaved changes before replacement, independent editing of a linked controller, refreshed fit results and recovery across both workspaces. |
 | Cabinet finishes and equipment | Surface colors and images, worked display and marquee | Check individual removal and replacement, history and file round trips. Test edited geometry and stale evidence with the cabinet review workflow once integrated. |
 | Future cabinet forms, accessories and costs | No four-player cabinet, accessory bundle or cost template in the audited release | Require a four-to-two player edit, removal of a single bundled accessory and updated quantities and costs when those features ship. Keep these scenarios open until tested. |

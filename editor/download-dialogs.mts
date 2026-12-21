@@ -19,7 +19,7 @@ export async function openDownloadDialog(
     await openEnclosureDialog(getDesign, download);
   } else if (id === 'plan-dock') {
     const { openDockDialog } = await import('./dock-dialog.mjs');
-    await openDockDialog(download);
+    await openDockDialog(download, getDesign);
   } else if (id === 'print-actual') {
     const { openPrintDialog } = await import('./print-dialog.mjs');
     openPrintDialog(getDesign, download);

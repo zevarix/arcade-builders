@@ -197,7 +197,7 @@ The footprint and mounting-plane checks describe only nominal modeled conditions
 
 ## Dock planner
 
-Open **File → Plan dock** or **Panel → Plan dock**. Use a saved enclosure or load its JSON. Each position keeps a copy of the measured case and panel. **Duplicate stick** shares that revision with an independently positioned copy. To update one, select its slot, choose **Replace selected enclosure**, then load the new file or saved case. Review the two revisions before confirming. The origin stays in place. Recheck its tolerances, contacts, access and removal path.
+Open **File → Plan dock** or **Panel → Plan dock**. Use a saved enclosure or load its JSON. Each position keeps a copy of the measured case and panel. **Duplicate stick** shares that revision with an independently positioned copy. To [customize one stick](../../cabinet/modular-controls/#customize-one-stick), select **Edit enclosure copy** and choose **Apply to stick** after previewing the changes. To replace it from another source, select its slot, choose **Replace selected enclosure**, then load the new file or saved case. Review the two revisions before confirming. The origin stays in place. Recheck its tolerances, contacts, access and removal path.
 
 **Preview measurements** updates the [dock comparisons](../../cabinet/modular-controls/). **Revert fields** cancels unpreviewed edits. **Undo** and **Redo** step through previews. **Save dock** stores the arrangement separately in this browser. Under **Dock files and recovery**, choose a previous save and **Preview save**, then save to restore. **Reload dock** returns to the current saved arrangement.
 

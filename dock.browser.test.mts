@@ -480,3 +480,99 @@ void test('mounted dock keeps its revision, separates the two lift axes and move
     await context.close();
   }
 });
+
+void test('editing one dock enclosure copy preserves its sibling, source and undo history', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 920 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  const f = dock(page),
+    e = (id: string) => page.locator('#enclosure-' + id);
+  const errors: string[] = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  const prompts: string[] = [];
+  let accept = false;
+  page.on('dialog', async (d) => {
+    prompts.push(d.message());
+    if (accept) await d.accept();
+    else await d.dismiss();
+  });
+  try {
+    await page.goto(origin);
+    await page.locator('.component').first().waitFor();
+    const original = await savedStick(page);
+    await openDock(page);
+    await plan(page);
+    const before = await parseDock(await file(page, 'dock-export'));
+    assert.equal(await f('edit-copy').count(), 1);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await f('edit-copy').press('Enter');
+    await e('planner').waitFor();
+    assert.ok(await e('save').isDisabled());
+    assert.ok(await e('recovery').isHidden());
+    assert.ok(await e('new').isHidden());
+    await checkAccessibility(page, 'Edit a dock enclosure copy');
+    assert.ok(await e('planner').evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+    await page.keyboard.press('Escape');
+    await e('planner').waitFor({ state: 'detached' });
+    assert.ok(await f('edit-copy').evaluate((el) => document.activeElement === el));
+    await f('edit-copy').click();
+    await e('expand').click();
+    await e('width').fill('20');
+    assert.ok(await e('save').isDisabled());
+    await e('preview').click();
+    await e('save').click();
+    await page.waitForFunction(
+      () => !document.querySelector<HTMLButtonElement>('#enclosure-save')?.disabled,
+    );
+    assert.match(prompts.at(-1) ?? '', /18 .*20 .*Seated conflict.*Reset/s);
+    assert.ok(await e('planner').isVisible());
+    accept = true;
+    await e('save').click();
+    await e('planner').waitFor({ state: 'detached' });
+    await status(page, 'Replacement preview');
+    const edited = await parseDock(await file(page, 'dock-export'));
+    assert.equal(edited.sources.length, 2);
+    assert.match(await f('seated').innerText(), /Conflict/);
+    assert.deepEqual(edited.slots[0], before.slots[0]);
+    assert.deepEqual(edited.slots[1]?.at, before.slots[1]?.at);
+    assert.equal(edited.slots[1]?.path, null);
+    const custom = required(
+      edited.sources.find((s) => s.digest === edited.slots[1]?.digest),
+    ).enclosure;
+    assert.equal(custom.body.kind === 'rectangular' && custom.body.width, 20);
+    assert.deepEqual(custom.source, before.sources[0]?.enclosure.source);
+    assert.deepEqual(
+      edited.sources.find((s) => s.digest === before.slots[0]?.digest),
+      before.sources[0],
+    );
+    await f('undo').click();
+    assert.deepEqual(await parseDock(await file(page, 'dock-export')), before);
+    await f('redo').click();
+    await f('save').click();
+    await status(page, 'Saved dock');
+    await f('close').click();
+    await f('planner').waitFor({ state: 'detached' });
+    await page.reload();
+    await page.locator('.component').first().waitFor();
+    await openDock(page);
+    assert.deepEqual(await parseDock(await file(page, 'dock-export')), edited);
+    assert.ok(await f('undo').isDisabled());
+    await f('new').click();
+    await f('import').setInputFiles(jsonFile(JSON.stringify(edited)));
+    await status(page, 'Imported dock');
+    assert.deepEqual(await parseDock(await file(page, 'dock-export')), edited);
+    await f('close').click();
+    await f('planner').waitFor({ state: 'detached' });
+    await menu(page, 'File', 'Plan enclosure');
+    await e('expand').click();
+    assert.deepEqual(
+      await parseEnclosureFile(await file(page, 'enclosure-export')),
+      await parseEnclosureFile(original),
+    );
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
