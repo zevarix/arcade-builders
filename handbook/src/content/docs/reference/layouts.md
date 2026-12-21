@@ -36,6 +36,12 @@ The new row presets use independent adjustable pitches. The hybrid's Run center 
 
 [Use layout presets](../../studio/groups-and-layouts/) to compare these in your own panel. Always verify actual visible and hidden component dimensions before choosing a final layout. For the historical control descriptions, see [Mortal Kombat gameplay](https://strategywiki.org/wiki/Mortal_Kombat/Gameplay).
 
+### Six plus outer and thumb
+
+![Two rows of three action buttons at 1.5 inch spacing. The outer center is at 4.5, 0.75 inches and the thumb center at minus 0.5, 3 inches relative to button 1.](../../../assets/diagrams/six-plus-two.svg)
+
+In this example the top row starts at (0, 0) inches. Button 7 sits halfway down the right side. Button 8 sits left of the first column and below the lower row. These example positions illustrate a generic pattern. Choose diameters from your own hardware measurements. The numbers describe placement order only.
+
 ### Four-button row
 
 ![Four centers with the first 1 inch below the others. The first horizontal gap is 1.125 inches and the next two are 1.5 inches each.](../../../assets/diagrams/four-button-row.svg)
@@ -77,7 +83,7 @@ We compared the centers of openings in the published front previews against the 
 
 ### Designer names and additional directions
 
-- **New · [F1-6GAWD](https://fightboxarcade.com/blogs/panel-templates/fightbox-f1-6gawd-all-button-leverless-arcade-game-controller-panel-template) and [M9-6GAWD](https://fightboxarcade.com/blogs/panel-templates/fightbox-m9-6gawd-arcade-game-controller-panel-template)** — [JonyFraze's 4TW roster](https://www.jonyfraze.com/team-4tw) documents all-button, joystick and custom 6GAWD builds. The [F1 version](https://fightboxarcade.com/products/fightbox-f1-6gawd-arcade-game-controller-for-pc-ps-xbox-switch) has four directions and eight actions. The [M9 version](https://fightboxarcade.com/collections/pc-game-controller/products/fightbox-m9-6gawd-arcade-joystick-fightstick-game-controller-for-pc-ps-xbox-switch) uses a lever and eight actions. Look for three pairs plus a right outlier and low thumb position instead of two full rows of four. We could not trace either sheet to a particular 4TW revision or confirm who drew it.
+- **Variant · [F1-6GAWD](https://fightboxarcade.com/blogs/panel-templates/fightbox-f1-6gawd-all-button-leverless-arcade-game-controller-panel-template) and [M9-6GAWD](https://fightboxarcade.com/blogs/panel-templates/fightbox-m9-6gawd-arcade-game-controller-panel-template)** — [JonyFraze's 4TW roster](https://www.jonyfraze.com/team-4tw) documents all-button, joystick and custom 6GAWD builds. The [F1 version](https://fightboxarcade.com/products/fightbox-f1-6gawd-arcade-game-controller-for-pc-ps-xbox-switch) has four directions and eight actions. The [M9 version](https://fightboxarcade.com/collections/pc-game-controller/products/fightbox-m9-6gawd-arcade-joystick-fightstick-game-controller-for-pc-ps-xbox-switch) uses a lever and eight actions. Use Six + outer and thumb as a starting point for three pairs plus the outer and thumb controls. We could not trace either sheet to a particular 4TW revision or confirm who drew it.
 - **Variant · [M8](https://fightboxarcade.com/blogs/panel-templates/fightbox-m8-all-button-leverless-arcade-game-controller-panel-template)** — both CrossUp J and K sheets show a lever, three high positions, eight in two rows and one low. [FightBox M8](https://fightboxarcade.com/collections/m-game-controller/products/fightbox-m8-crossup-arcade-joystick-game-controller-for-pc-ps-switch) specifies four extra directions. [Hit Box's Cross|Up guide](https://www.hitboxarcade.com/blogs/cross-up/ggst-xu-charges) puts Left, Down and Right above and Up below. This supports a functional comparison. Confirm individual assignments on the controller.
 - **Variant · [F-CrossUP](https://fightboxarcade.com/blogs/panel-templates/fightbox-f-crossup-all-button-leverless-arcade-game-controller-panel-template)** — [leverless CrossUp](https://fightboxarcade.com/products/fightbox-f-crossup-all-button-leverless-arcade-game-controller-for-pc-ps-xbox-switch) retains eight main positions and adds three configurable upper buttons. The left cluster and lower thumb replace the lever. Do not preassign the extra three as directions.
 

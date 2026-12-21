@@ -3,6 +3,7 @@ import {
   applyGroupLayout,
   layoutDefaultSpacing,
   rectangularRun,
+  extraCenters,
   supportsGroupLayout,
 } from '../layout-model.mjs';
 import {
@@ -103,10 +104,12 @@ export function initializeLayoutDialog({
     if (!layoutDraft) return;
     const preset = $('layout-preset').value,
       square = preset === 'mortal-kombat',
+      extras = preset === 'six-plus-two',
       row = preset === 'four-row',
       rectangular = preset === 'rectangular-x',
       hasRun =
         rectangular && groupActionButtons(layoutDraft.source, layoutDraft.groupId).length === 6;
+    $('layout-extras').hidden = !extras;
     $('layout-gap-label').hidden = !row;
     $('layout-run').hidden = !hasRun;
     const horizontal = $('layout-horizontal'),
@@ -144,6 +147,9 @@ export function initializeLayoutDialog({
             : 'Horizontal' + pitch) + unit;
     $('layout-vertical-caption').textContent =
       (row ? 'First drop' : rectangular ? 'Height' : 'Vertical' + pitch) + unit;
+    if (extras)
+      for (const label of $('layout-extras').querySelectorAll('[data-offset-unit]'))
+        label.textContent = unit;
     if (row) $('layout-gap-caption').textContent = 'First gap' + unit;
     if (rectangular) {
       $('layout-run-x-caption').textContent = 'Run X' + unit;
@@ -184,8 +190,16 @@ export function initializeLayoutDialog({
         preset,
         h,
         v,
-        hasRun ? [parse($('layout-run-x')), parse($('layout-run-y'))] : undefined,
-        row ? parse($('layout-gap')) : undefined,
+        extras
+          ? {
+              outer: [parse($('layout-outer-x')), parse($('layout-outer-y'))],
+              thumb: [parse($('layout-thumb-x')), parse($('layout-thumb-y'))],
+            }
+          : hasRun
+            ? { run: [parse($('layout-run-x')), parse($('layout-run-y'))] }
+            : row
+              ? { firstGap: parse($('layout-gap')) }
+              : {},
       );
       previewLayout(candidate, layoutDraft.groupId, preset);
       const geometryWarnings = (d: Design) => [
@@ -218,6 +232,13 @@ export function initializeLayoutDialog({
     const [horizontal, vertical] = layoutDefaultSpacing(preset, diameter);
     $('layout-horizontal').value = shown(horizontal);
     $('layout-vertical').value = shown(vertical);
+    if (preset === 'six-plus-two') {
+      const { outer, thumb } = extraCenters(horizontal, vertical);
+      $('layout-outer-x').value = shown(outer[0]);
+      $('layout-outer-y').value = shown(outer[1]);
+      $('layout-thumb-x').value = shown(thumb[0]);
+      $('layout-thumb-y').value = shown(thumb[1]);
+    }
     if (preset === 'four-row') $('layout-gap').value = shown(horizontal);
     if (preset === 'rectangular-x') {
       const [x, y] = rectangularRun(horizontal, vertical);
@@ -266,6 +287,10 @@ export function initializeLayoutDialog({
     'layout-horizontal',
     'layout-vertical',
     'layout-gap',
+    'layout-outer-x',
+    'layout-outer-y',
+    'layout-thumb-x',
+    'layout-thumb-y',
     'layout-run-x',
     'layout-run-y',
   ] as const)

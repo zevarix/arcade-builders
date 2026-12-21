@@ -57,6 +57,7 @@ In **Groups**, select a group with two or more action buttons, then choose **Lay
 | --- | --- |
 | Straight, Curved | 2–12 |
 | Four-button row | 4 |
+| Six + outer and thumb | 8 |
 | Staggered, Capcom USA Street Fighter | 6 |
 | Sega P1, Sega P2, Hori transition, Noir-style (direct slant) | 6 or 8 |
 | Taito Vewlix | 6, 7 or 8 |
@@ -70,6 +71,14 @@ Only action buttons in the selected group are realigned. Joysticks and auxiliary
 Leverless starters use separate directional and action groups; choose the action group to adjust its layout. Slagcoin-derived presets expose reference pitches; altering either value scales that axis. See [layout geometry](../../reference/layouts/) for source links and limits. The classic Mortal Kombat X has a central Block and optionally Run below-left. The separate six-button rows preset places Block in the upper middle and Run (or a second Block in MK2) in the lower middle. The seven-button hybrid has two middle Block positions and adds offset Run. The row and hybrid presets have independent adjustable horizontal and vertical spacing; their positions are conceptual, not OEM dimensions. Preview labels suggest game roles but do not change component names, artwork or electrical mappings.
 
 Use **File → Save JSON** to preserve positions and group membership.
+
+## Six + outer and thumb
+
+Choose an eight-action group, then **Layout → Six + outer and thumb**. The first six buttons form two rows of three. Set their horizontal and vertical spacing. Button 7 sits on the outside and button 8 sits under your thumb.
+
+Measure **Outer X/Y** and **Thumb X/Y** from the upper-left action center. Positive X moves right and positive Y moves down. You can adjust either position without changing the other offset. The whole group may shift to keep the pattern centered or inside the panel.
+
+To use different sizes, select each button individually and edit its outer diameter or choose the matching hardware profile. Check the hole size and underside clearance separately. For a leverless build, leave the four directions in their own group. [See the example positions](../../reference/layouts/#six-plus-outer-and-thumb).
 
 ## Four-button row
 

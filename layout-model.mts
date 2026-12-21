@@ -41,6 +41,12 @@ export const GROUP_LAYOUTS: Readonly<Record<string, LayoutPreset>> = Object.free
     description: 'Six buttons in two gently staggered rows.',
     counts: [6],
   },
+  'six-plus-two': {
+    label: 'Six + outer and thumb',
+    description:
+      'Two rows of three. Measure both extra centers from the top left. Positive X goes right and positive Y goes down.',
+    counts: [8],
+  },
   'four-row': {
     label: 'Four-button row',
     description:
@@ -240,13 +246,21 @@ export function layoutDefaultSpacing(preset: string, diameter: number): Point {
 export function rectangularRun(width: number, height: number): Point {
   return [-width / 2, height * 1.5];
 }
+interface LayoutOffsets {
+  run?: Point;
+  firstGap?: number;
+  outer?: Point;
+  thumb?: Point;
+}
+export function extraCenters(h: number, v: number): { outer: Point; thumb: Point } {
+  return { outer: [3 * h, v / 2], thumb: [-h / 3, 2 * v] };
+}
 export function groupLayoutSlots(
   preset: string,
   count: number,
   horizontal: number,
   vertical: number,
-  run?: Point,
-  firstGap = horizontal,
+  offsets: LayoutOffsets = {},
 ): Point[] {
   const entry = GROUP_LAYOUTS[preset];
   if (!Object.hasOwn(GROUP_LAYOUTS, preset) || !entry) throw new Error('Unknown layout preset');
@@ -278,6 +292,7 @@ export function groupLayoutSlots(
     );
   }
   if (preset === 'four-row') {
+    const firstGap = offsets.firstGap ?? horizontal;
     number(firstGap, 0.125, 12, 'first gap');
     return [
       [0, vertical],
@@ -285,6 +300,16 @@ export function groupLayoutSlots(
       [firstGap + horizontal, 0],
       [firstGap + 2 * horizontal, 0],
     ];
+  }
+  if (preset === 'six-plus-two') {
+    const defaults = extraCenters(horizontal, vertical);
+    const outer = offsets.outer ?? defaults.outer,
+      thumb = offsets.thumb ?? defaults.thumb;
+    const slots = groupLayoutSlots('straight', 6, horizontal, vertical);
+    for (const [x, y] of [outer, thumb]) {
+      slots.push([number(x, -60, 60, 'extra X'), number(y, -60, 60, 'extra Y')]);
+    }
+    return slots;
   }
   if (preset === 'rectangular-x') {
     const slots: Point[] = [
@@ -295,7 +320,7 @@ export function groupLayoutSlots(
       [horizontal, vertical],
     ];
     if (count === 6) {
-      const [x, y] = run ?? rectangularRun(horizontal, vertical);
+      const [x, y] = offsets.run ?? rectangularRun(horizontal, vertical);
       number(x, -60, 60, 'Run X');
       number(y, -60, 60, 'Run Y');
       slots.push([x, y]);
@@ -347,12 +372,11 @@ export function applyGroupLayout(
   preset: string,
   horizontal: number,
   vertical: number,
-  run?: Point,
-  firstGap = horizontal,
+  offsets: LayoutOffsets = {},
 ): Design {
   const design = normalizeDesign(raw),
     buttons = groupActionButtons(design, groupId);
-  const slots = groupLayoutSlots(preset, buttons.length, horizontal, vertical, run, firstGap).map(
+  const slots = groupLayoutSlots(preset, buttons.length, horizontal, vertical, offsets).map(
     ([x, y]): Point => [round(x), round(y)],
   );
   const n = buttons.length,

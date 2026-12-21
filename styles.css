@@ -780,6 +780,9 @@ footer p {
   max-height: 220px;
   height: auto;
 }
+#layout-extras:not([hidden]) ~ .layout-preview svg {
+  max-height: clamp(126px, 16dvh, 220px);
+}
 .layout-feedback {
   font-size: 12px;
   line-height: 1.45;
