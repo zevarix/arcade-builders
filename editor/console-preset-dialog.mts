@@ -19,6 +19,14 @@ import { GROUP_LAYOUTS, groupImpact } from '../layout-model.mjs';
 import { svgDocument } from '../svg-model.mjs';
 import { showDialog, $, errorMessage, shown, units } from './dom.mjs';
 
+type OscModule = typeof import('./osc-layouts.mjs');
+const OSC_GROUP_CHOICES = [
+  ['osc:flatbox-rev5', 'OSC: Flatbox Rev 5 (24 mm Vewlix)'],
+  ['osc:open-core0-v2', 'OSC: Open_Core0 v2.0 (24 mm Sega P2)'],
+  ['osc:open-core0-wasd-v2', 'OSC: Open_Core0 WASD v2.0 (angled 1U)'],
+  ['osc:open-core0-mixup', 'OSC: Open_Core0 MIXUP (24 mm Sega P2)'],
+] as const;
+
 interface Actions {
   getDesign: () => Design;
   commit: (design: Design, replace: boolean) => void;
@@ -76,10 +84,12 @@ export async function openConsolePresetDialog({ getDesign, commit, safe }: Actio
   const mode = select('Apply to', 'console-mode', [
     ['starter', 'New console controller'],
     ['leverless', 'New leverless controller'],
+    ['osc', 'OpenStickCommunity board layout'],
     ['group', 'Existing eight-button group'],
   ]);
   const groupOption = Array.from(mode.control.options).find((option) => option.value === 'group');
   if (groupOption && !groups.length) groupOption.disabled = true;
+  const oscBoard = select('Board layout', 'osc-board', []);
   const platform = select(
     'Console',
     'console-platform',
@@ -147,7 +157,25 @@ export async function openConsolePresetDialog({ getDesign, commit, safe }: Actio
   copyNote.setAttribute('role', 'status');
   mappingDetails.append(mappingTitle, copyNote, mapping);
   mappingDetails.open = true;
-  let candidate: Design | undefined, previewUrl: string | undefined;
+  let candidate: Design | undefined,
+    previewUrl: string | undefined,
+    oscMod: OscModule | undefined,
+    oscLoading: Promise<void> | undefined;
+  function loadOsc(): void {
+    if (oscMod || oscLoading) return;
+    oscLoading = import('./osc-layouts.mjs')
+      .then((m) => {
+        oscMod = m;
+        oscBoard.control.replaceChildren(...m.OSC_BOARDS.map((b) => new Option(b.name, b.id)));
+        if (dialog.isConnected) refresh();
+      })
+      .catch((error: unknown) => {
+        oscLoading = undefined;
+        if (!dialog.isConnected) return;
+        feedback.classList.add('problem');
+        feedback.textContent = errorMessage(error);
+      });
+  }
   function release(): void {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = undefined;
@@ -202,6 +230,7 @@ export async function openConsolePresetDialog({ getDesign, commit, safe }: Actio
   apply.id = 'console-apply';
   apply.className = 'primary';
   const isLeverless = () => mode.control.value === 'leverless';
+  const isOsc = () => mode.control.value === 'osc';
   const leverlessCount = () => (actionCount.control.value === '6' ? (6 as const) : (8 as const));
   function updateArrangements(): void {
     const existing = mode.control.value === 'group',
@@ -216,20 +245,30 @@ export async function openConsolePresetDialog({ getDesign, commit, safe }: Actio
       ),
     );
     for (const choice of options) arrangement.control.add(new Option(choice.label, choice.id));
-    if (options.some((p) => p.id === previous)) arrangement.control.value = previous;
+    if (existing)
+      for (const [id, label] of OSC_GROUP_CHOICES) arrangement.control.add(new Option(label, id));
+    if (
+      options.some((p) => p.id === previous) ||
+      (existing && OSC_GROUP_CHOICES.some(([id]) => id === previous))
+    )
+      arrangement.control.value = previous;
   }
   function updateMode(): void {
     const existing = mode.control.value === 'group',
-      leverless = isLeverless();
-    player.wrap.hidden = existing;
-    artwork.wrap.hidden = existing || leverless;
-    platform.wrap.hidden = legends.wrap.hidden = colors.wrap.hidden = leverless;
+      leverless = isLeverless(),
+      osc = isOsc();
+    player.wrap.hidden = existing || osc;
+    artwork.wrap.hidden = existing || leverless || osc;
+    platform.wrap.hidden = legends.wrap.hidden = colors.wrap.hidden = leverless || osc;
     actionCount.wrap.hidden = !leverless;
     group.wrap.hidden = !existing;
+    oscBoard.wrap.hidden = !osc;
+    arrangement.wrap.hidden = osc;
     arrangement.control.value = '';
     updateArrangements();
     colors.control.checked = !existing;
     apply.textContent = existing ? 'Apply group preset' : 'Use starter design';
+    if (osc && !oscMod) loadOsc();
     refresh();
   }
   function refresh(): void {
@@ -241,44 +280,86 @@ export async function openConsolePresetDialog({ getDesign, commit, safe }: Actio
     copyNote.hidden = true;
     const consoleChoice = CONSOLES.find((c) => c.id === platform.control.value);
     const existing = mode.control.value === 'group',
-      leverless = isLeverless();
-    if (!consoleChoice) return;
-    mappingTitle.textContent = leverless
-      ? 'Review directional and action roles'
-      : colors.control.checked
-        ? 'Review action-button color assignments'
-        : 'Review action-button assignments';
-    reference.href = leverless ? LEVERLESS_SOURCE : consoleChoice.source;
+      leverless = isLeverless(),
+      osc = isOsc(),
+      oscGroup = existing && arrangement.control.value.startsWith('osc:');
+    if (!consoleChoice && !osc) return;
+    if ((osc || oscGroup) && !oscMod) {
+      feedback.classList.remove('problem');
+      feedback.textContent = 'Loading OpenStickCommunity board layouts...';
+      loadOsc();
+      return;
+    }
+    const oscBoardInfo = osc
+      ? oscMod?.getOscBoard(oscBoard.control.value)
+      : oscGroup
+        ? oscMod?.getOscBoard(arrangement.control.value.slice(4))
+        : undefined;
+    if (osc && !oscBoardInfo) return;
+    mappingTitle.textContent = osc
+      ? 'Review fixed-PCB switch centers'
+      : leverless
+        ? 'Review directional and action roles'
+        : colors.control.checked
+          ? 'Review action-button color assignments'
+          : 'Review action-button assignments';
+    reference.href = osc
+      ? (oscBoardInfo?.sourceUrl ?? '')
+      : leverless
+        ? LEVERLESS_SOURCE
+        : (consoleChoice?.source ?? '');
+    reference.textContent = osc
+      ? 'OpenStickCommunity Hardware (99a8e6f)'
+      : 'Controller convention reference';
     const physical = GROUP_LAYOUTS[arrangement.control.value];
-    sourceNote.textContent = leverless
-      ? 'Left, Down and Right sit above a larger Up / Jump thumb button. Original measured station, not manufacturer center dimensions. 24 mm small buttons and 30 mm thumb button use documented Seimitsu references. No SOCD or input wiring implementation. '
-      : consoleChoice.notes + ' ';
+    sourceNote.textContent = osc
+      ? (oscBoardInfo?.notes ?? '') +
+        ' ' +
+        (oscBoardInfo?.licenseNote ?? '') +
+        ' Fixed-PCB layout: moving or removing switches breaks PCB alignment. '
+      : leverless
+        ? 'Left, Down and Right sit above a larger Up / Jump thumb button. Original measured station, not manufacturer center dimensions. 24 mm small buttons and 30 mm thumb button use documented Seimitsu references. No SOCD or input wiring implementation. '
+        : (consoleChoice?.notes ?? '') + ' ';
     sourceNote.append(reference);
-    if (physical?.reference) {
+    const addLink = (href: string, label: string) => {
       const a = document.createElement('a');
-      a.href = physical.reference.url;
+      a.href = href;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
-      a.textContent = 'Measured arrangement reference';
+      a.textContent = label;
       sourceNote.append(' · ', a);
-    }
+    };
+    if (osc && oscBoardInfo?.upstreamUrl)
+      addLink(oscBoardInfo.upstreamUrl, 'Jfedor Flatbox Rev 5 (c940638)');
+    else if (oscGroup && oscBoardInfo)
+      addLink(oscBoardInfo.sourceUrl, oscBoardInfo.name + ' (99a8e6f)');
+    else if (physical?.reference) addLink(physical.reference.url, 'Measured arrangement reference');
     try {
       const options = {
-        platform: consoleChoice.id,
+        platform: consoleChoice?.id ?? 'xbox',
         arrangement: arrangement.control.value,
         legends: legends.control.checked,
         colors: colors.control.checked,
       };
       const players = player.control.value === '2' ? 2 : 1;
-      const next = leverless
-        ? createLeverlessStarter({
-            players,
-            count: leverlessCount(),
-            arrangement: options.arrangement,
-          })
-        : existing
-          ? applyConsoleGroup(source, group.control.value, options)
-          : createConsoleStarter({ ...options, players, artwork: artwork.control.checked });
+      const next =
+        osc && oscMod && oscBoardInfo
+          ? oscMod.createOscStarter(oscBoardInfo.id)
+          : leverless
+            ? createLeverlessStarter({
+                players,
+                count: leverlessCount(),
+                arrangement: options.arrangement,
+              })
+            : existing
+              ? oscGroup && oscMod && oscBoardInfo
+                ? applyConsoleGroup(
+                    oscMod.applyOscActionGroup(source, group.control.value, oscBoardInfo.id),
+                    group.control.value,
+                    { ...options, arrangement: 'current' },
+                  )
+                : applyConsoleGroup(source, group.control.value, options)
+              : createConsoleStarter({ ...options, players, artwork: artwork.control.checked });
       const unchanged = JSON.stringify(next) === JSON.stringify(source);
       if (existing) {
         const { positions, legends, colors } = groupImpact(source, next, group.control.value);
@@ -298,14 +379,20 @@ export async function openConsolePresetDialog({ getDesign, commit, safe }: Actio
           current +
           '. Undo works during this session. Save a copy to keep both designs. Local images stay on this device.';
       }
-      if (leverless) {
+      if (osc && oscBoardInfo) {
+        for (const c of oscBoardInfo.controls) {
+          const li = document.createElement('li');
+          li.textContent = c.label + ' (' + c.role + ')';
+          mapping.append(li);
+        }
+      } else if (leverless) {
         for (const p of next.parts.filter((p) => p.id.startsWith('p1-'))) {
           const li = document.createElement('li');
           li.textContent = p.label.replace(/^P1: /, '');
           mapping.append(li);
         }
       } else {
-        const roles = consoleActionRoles(consoleChoice.id);
+        const roles = consoleActionRoles(options.platform);
         const targets = existing
           ? groupActionButtons(source, group.control.value)
           : groupActionButtons(next, next.groups[0]?.id ?? '');

@@ -30,5 +30,5 @@ svgDocument(design, 'other');
 // @ts-expect-error Group membership uses component IDs, not component objects.
 createGroup(design, 'actions', 'Action buttons', [component]);
 // @ts-expect-error Unsupported future design version.
-const invalid: Design = { ...defaultDesign(), version: 12 };
+const invalid: Design = { ...defaultDesign(), version: 13 };
 void invalid;

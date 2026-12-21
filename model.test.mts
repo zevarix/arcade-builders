@@ -584,7 +584,7 @@ void test('extended controls preserve version-one designs and require explicit v
   assert.equal(deck.version, 2);
   assert.deepEqual(deck.parts.slice(0, legacy.parts.length), legacy.parts);
   assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(deck)) as unknown), deck);
-  assert.throws(() => normalizeDesign({ ...deck, version: 12 }));
+  assert.throws(() => normalizeDesign({ ...deck, version: 13 }));
   for (const invalid of [
     { ...ball, hole: 0 },
     { ...ball, hole: -1 },
