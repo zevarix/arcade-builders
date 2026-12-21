@@ -7688,6 +7688,7 @@ void test('OpenStickCommunity board layouts load lazily, preserve independent gr
     await page.locator('#console-mode').selectOption('osc');
     await page.locator('#osc-board option[value="open-core0-v2"]').waitFor({ state: 'attached' });
     await page.locator('#osc-board').selectOption('open-core0-v2');
+    assert.equal(await dialog.locator('details').getAttribute('open'), null);
     await checkAccessibility(page, 'OSC console preset dialog');
     await page.locator('#console-apply').click();
     await dialog.waitFor({ state: 'detached' });
@@ -7773,10 +7774,9 @@ void test('OpenStickCommunity OSB v2 printable buttons show BOM, flag retainer c
     };
 
     const firstDialog = await applyOsb('p2', 'osc-osbmx-v2-24', false);
-    assert.match(
-      await page.locator('#hardware-evidence').innerText(),
-      /4 printed \/ 6 purchased parts per button/,
-    );
+    const evidenceText = await page.locator('#hardware-evidence').innerText();
+    assert.match(evidenceText, /4 printed \/ 6 purchased parts per button/);
+    assert.doesNotMatch(evidenceText, /\.\s*·/);
     await checkAccessibility(page, 'OSB printable button hardware chooser mobile');
     await page.locator('#hardware-apply').click();
     await firstDialog.waitFor({ state: 'hidden' });

@@ -127,17 +127,18 @@ export function initializeHardwareDialog({
       (profile.source.revision ? ', document revision ' + profile.source.revision : '') +
       ' · ' +
       mountingLabel(profile) +
-      ' · physical fit not tested.' +
+      ' · physical fit not tested' +
       (bom
         ? ' · ' +
           bom.printedParts.reduce((s, i) => s + i.qty, 0) +
           ' printed / ' +
           bom.purchasedParts.reduce((s, i) => s + i.qty, 0) +
-          ' purchased parts per button.'
+          ' purchased parts per button'
         : '') +
       (profile.ordering
-        ? ' · Listed SKUs: ' + profile.ordering.variants.map((v) => v.sku).join(', ') + '.'
-        : '');
+        ? ' · Listed SKUs: ' + profile.ordering.variants.map((v) => v.sku).join(', ')
+        : '') +
+      '.';
     $('hardware-dimensions').hidden = false;
     const opening = current.hole === null ? 'Unknown' : shown(current.hole) + ' ' + units();
     $('hardware-hole-preview').textContent =

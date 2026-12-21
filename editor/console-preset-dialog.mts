@@ -84,7 +84,7 @@ export async function openConsolePresetDialog({ getDesign, commit, safe }: Actio
   const mode = select('Apply to', 'console-mode', [
     ['starter', 'New console controller'],
     ['leverless', 'New leverless controller'],
-    ['osc', 'OpenStickCommunity board layout'],
+    ['osc', 'OpenStickCommunity board'],
     ['group', 'Existing eight-button group'],
   ]);
   const groupOption = Array.from(mode.control.options).find((option) => option.value === 'group');
@@ -267,6 +267,7 @@ export async function openConsolePresetDialog({ getDesign, commit, safe }: Actio
     arrangement.control.value = '';
     updateArrangements();
     colors.control.checked = !existing;
+    mappingDetails.open = !osc;
     apply.textContent = existing ? 'Apply group preset' : 'Use starter design';
     if (osc && !oscMod) loadOsc();
     refresh();

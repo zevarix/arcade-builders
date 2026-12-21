@@ -96,7 +96,7 @@ The preset places ordinary editable controls. Reopening Layout starts on the cur
 
 ## OpenStickCommunity board layouts
 
-To plan a top panel, artwork, or clearance check around a fixed PCB controller, open **Arrange → Console presets** and choose **OpenStickCommunity board layout** (`Flatbox Rev 5 RGB / Passthrough`, `Open_Core0 v2.0`, `Open_Core0 WASD v2.0`, or `Open_Core0 MIXUP`).
+To plan a top panel, artwork, or clearance check around a fixed PCB controller, open **Arrange → Console presets** and choose **OpenStickCommunity board** (`Flatbox Rev 5 RGB / Passthrough`, `Open_Core0 v2.0`, `Open_Core0 WASD v2.0`, or `Open_Core0 MIXUP`).
 
 - Directions, Actions, and Auxiliary switches are created as **independent groups** so you can inspect or customize each cluster without disturbing the others.
 - Controls remain ordinary editable objects owned by your project, and the design records its `boardReference` for comparison.
