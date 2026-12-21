@@ -35,10 +35,10 @@ const registry = [
     HTMLParagraphElement,
     'share-info share-message save-state export-state image-state group-empty duplicate-group-context duplicate-group-label-summary duplicate-group-feedback group-layout-hint mount-summary mount-context mount-feedback connect-units connect-feedback panel-pocket-units panel-pocket-feedback plate-summary plate-context plate-feedback recess-summary recess-context recess-feedback underside-summary underside-context underside-feedback part-group deck-notice hardware-current hardware-notes hardware-context hardware-evidence-note hardware-unresolved hardware-feedback legend-caption layout-context layout-description layout-reference layout-feedback status',
   ],
-  [HTMLLabelElement, 'share-link-field legend-text-field'],
+  [HTMLLabelElement, 'share-link-field legend-text-field layout-gap-label'],
   [
     HTMLInputElement,
-    'share-link file design-title grid width depth thickness radius wood trim group-name duplicate-group-name duplicate-group-x duplicate-group-y duplicate-group-rename connect-radius panel-pocket-name panel-pocket-x panel-pocket-y panel-pocket-width panel-pocket-height panel-pocket-radius panel-pocket-depth plate-width plate-depth plate-offsetX plate-offsetY plate-angle plate-thickness recess-diameter recess-depth recess-x recess-y underside-width underside-depth underside-x underside-y underside-height part-name part-x part-y part-diameter part-hole part-color part-rim legend-text layout-horizontal layout-vertical layout-run-x layout-run-y',
+    'share-link file design-title grid width depth thickness radius wood trim group-name duplicate-group-name duplicate-group-x duplicate-group-y duplicate-group-rename connect-radius panel-pocket-name panel-pocket-x panel-pocket-y panel-pocket-width panel-pocket-height panel-pocket-radius panel-pocket-depth plate-width plate-depth plate-offsetX plate-offsetY plate-angle plate-thickness recess-diameter recess-depth recess-x recess-y underside-width underside-depth underside-x underside-y underside-height part-name part-x part-y part-diameter part-hole part-color part-rim legend-text layout-horizontal layout-vertical layout-run-x layout-run-y layout-gap',
   ],
   [
     SVGSVGElement,
@@ -46,7 +46,7 @@ const registry = [
   ],
   [
     HTMLSpanElement,
-    'member-count layout-reference-note layout-horizontal-caption layout-vertical-caption layout-run-x-caption layout-run-y-caption',
+    'member-count layout-reference-note layout-horizontal-caption layout-vertical-caption layout-run-x-caption layout-run-y-caption layout-gap-caption',
   ],
   [HTMLUListElement, 'duplicate-group-labels'],
   [HTMLAnchorElement, 'hardware-source layout-reference-link'],

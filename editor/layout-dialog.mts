@@ -103,9 +103,11 @@ export function initializeLayoutDialog({
     if (!layoutDraft) return;
     const preset = $('layout-preset').value,
       square = preset === 'mortal-kombat',
+      row = preset === 'four-row',
       rectangular = preset === 'rectangular-x',
       hasRun =
         rectangular && groupActionButtons(layoutDraft.source, layoutDraft.groupId).length === 6;
+    $('layout-gap-label').hidden = !row;
     $('layout-run').hidden = !hasRun;
     const horizontal = $('layout-horizontal'),
       vertical = $('layout-vertical');
@@ -129,24 +131,21 @@ export function initializeLayoutDialog({
     horizontal.disabled = false;
     const ref = entry.reference;
     $('layout-description').textContent = entry.description;
+    const unit = ' (' + $('units').value + ')';
+    const pitch = ref && preset !== 'street-fighter' ? ' reference pitch' : ' spacing';
+    vertical.min = row ? '0' : shown(0.125);
     $('layout-horizontal-caption').textContent =
-      (square
-        ? 'Square side'
-        : ref && preset !== 'street-fighter'
-          ? 'Horizontal reference pitch'
-          : 'Horizontal spacing') +
-      ' (' +
-      $('units').value +
-      ')';
+      (row
+        ? 'Pitch (buttons 2–4)'
+        : rectangular
+          ? 'Width'
+          : square
+            ? 'Square side'
+            : 'Horizontal' + pitch) + unit;
     $('layout-vertical-caption').textContent =
-      (ref && preset !== 'street-fighter' ? 'Vertical reference pitch' : 'Vertical spacing') +
-      ' (' +
-      $('units').value +
-      ')';
+      (row ? 'First drop' : rectangular ? 'Height' : 'Vertical' + pitch) + unit;
+    if (row) $('layout-gap-caption').textContent = 'First gap' + unit;
     if (rectangular) {
-      const unit = ' (' + $('units').value + ')';
-      $('layout-horizontal-caption').textContent = 'Width' + unit;
-      $('layout-vertical-caption').textContent = 'Height' + unit;
       $('layout-run-x-caption').textContent = 'Run X' + unit;
       $('layout-run-y-caption').textContent = 'Run Y' + unit;
       if (!hasRun)
@@ -186,6 +185,7 @@ export function initializeLayoutDialog({
         h,
         v,
         hasRun ? [parse($('layout-run-x')), parse($('layout-run-y'))] : undefined,
+        row ? parse($('layout-gap')) : undefined,
       );
       previewLayout(candidate, layoutDraft.groupId, preset);
       const geometryWarnings = (d: Design) => [
@@ -218,6 +218,7 @@ export function initializeLayoutDialog({
     const [horizontal, vertical] = layoutDefaultSpacing(preset, diameter);
     $('layout-horizontal').value = shown(horizontal);
     $('layout-vertical').value = shown(vertical);
+    if (preset === 'four-row') $('layout-gap').value = shown(horizontal);
     if (preset === 'rectangular-x') {
       const [x, y] = rectangularRun(horizontal, vertical);
       $('layout-run-x').value = shown(x);
@@ -244,7 +245,7 @@ export function initializeLayoutDialog({
         select.append(option);
       }
       select.value = 'current';
-      for (const id of ['layout-horizontal', 'layout-vertical'] as const) {
+      for (const id of ['layout-horizontal', 'layout-vertical', 'layout-gap'] as const) {
         const input = $(id);
         input.min = shown(0.125);
         input.max = shown(12);
@@ -264,6 +265,7 @@ export function initializeLayoutDialog({
   for (const id of [
     'layout-horizontal',
     'layout-vertical',
+    'layout-gap',
     'layout-run-x',
     'layout-run-y',
   ] as const)
