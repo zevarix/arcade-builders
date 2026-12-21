@@ -11,6 +11,8 @@ Select a display by its outside dimensions, mounting pattern, weight, inputs and
 
 In the [studio](../../../), open **Cabinet → Equipment**. Choose **Add display** for blank measurements. To see an example first, start with **File → New cabinet → Use worked example**, then choose **Equipment → Try worked example**. The sample fits the example shell and leaves hardware evidence unknown.
 
+If you already entered equipment settings, you can cancel before the example replaces the measurement source. Loading it keeps the required gap, tolerance and previous measurement record. Check the new dimensions before recording them again.
+
 ![A display tilted 10 degrees toward the rear with a mounting datum behind its face and an arrow showing the bezel pulling toward the player](../../../assets/diagrams/display-tilt.svg)
 
 1. Measure the housing width, height and depth. A screen diagonal alone gives none of these. Locate the center of its front face from the outside left, rear and floor. The example uses 19.25, 10 and 49 inches respectively.

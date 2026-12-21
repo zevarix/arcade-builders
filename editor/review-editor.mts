@@ -28,6 +28,7 @@ import { inspectReview, type ReviewFinding, type ReviewStatus } from './review-c
 import type { ReviewView } from './review-view.mjs';
 
 interface Actions {
+  example: (data: CabinetReview, apply: () => void) => void;
   commit: (doc: Cabinet) => void;
   task: (fn: () => Promise<void>) => void;
   draw: () => void;
@@ -449,14 +450,16 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
         ),
         ...(!hasEntries
           ? [
-              btn('Try worked example', () => {
-                const ex = reviewExample();
-                Object.assign(rev, ex);
-                settings.show = true;
-                settings.passage = ex.passages[0]?.id ?? null;
-                settings.activeDoor = ex.doors[0]?.id ?? null;
-                save();
-              }),
+              btn('Try worked example', () =>
+                actions.example(rev, () => {
+                  const ex = reviewExample();
+                  Object.assign(rev, ex, { evidence: rev.evidence });
+                  settings.show = true;
+                  settings.passage = ex.passages[0]?.id ?? null;
+                  settings.activeDoor = ex.doors[0]?.id ?? null;
+                  save();
+                }),
+              ),
             ]
           : []),
       ),

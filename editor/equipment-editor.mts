@@ -13,6 +13,7 @@ import {
   maxModules,
   reviewKey,
   validateEquipment,
+  type Equipment,
   type Size,
   type Body,
   type Rectangle,
@@ -24,6 +25,7 @@ import type { EquipmentView } from './equipment-view.mjs';
 import type { Fit } from './mount-fit.mjs';
 
 interface Actions {
+  example: (data: Equipment, apply: () => void) => void;
   commit: (doc: Cabinet) => void;
   task: (fn: () => Promise<void>) => void;
   draw: () => void;
@@ -372,16 +374,17 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
           'p',
           'Enter your own measurements or explore a 34 × 20 × 3 in display with a removable bezel and sign.',
         ),
-        button('Try worked example', () => {
-          const example = equipmentExample();
-          e.display = example.display;
-          e.marquee = example.marquee;
-          e.source = example.source;
-          e.review = null;
-          settings.hidden.clear();
-          current = 'Display';
-          save();
-        }),
+        button('Try worked example', () =>
+          actions.example(e, () => {
+            const example = equipmentExample();
+            e.display = example.display;
+            e.marquee = example.marquee;
+            e.source = example.source;
+            settings.hidden.clear();
+            current = 'Display';
+            save();
+          }),
+        ),
       );
     else
       tab.append(

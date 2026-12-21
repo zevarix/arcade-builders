@@ -93,6 +93,8 @@ Use **Show spaces** to see recorded release, connector and service areas. Add me
 
 Open **Cabinet → Review** to inspect ventilation paths, service door travel, component removal, floor support, restraint records and straight doorway passages. Choose **Try worked example** inside **Review** to load an editable starter set matched to the worked upright shell, or add your own entries under each sub-tab.
 
+If you already entered measurements or recorded observations, review the proposed replacement before loading the example. **Cancel** leaves your entries unchanged. **Load example** replaces the review settings, measurements and source. Earlier observations stay in **Evidence**. Recheck any marked as stale against the new dimensions. **Undo** restores the previous setup.
+
 ### Leave room for air and access
 
 - **Airflow.** In this upright, cool air enters low at the rear and warm air exits high at the rear. Keep the intake grille clear and leave room between the exhaust and the wall. Check that the computer, shelves and wiring leave a continuous path between the vents. Test cooling with the door closed.
