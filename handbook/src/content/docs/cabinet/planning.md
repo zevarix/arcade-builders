@@ -67,6 +67,14 @@ Each card shows the ledge angle plus the playing surface angle already present i
 
 Height comes from the top of a complete measured layer stack. **Slab** means the finish is unknown. Compare the length along the ledge with the actual base. **Match ledge** changes the shell run and player height at the current angle. It preserves the saved controller measurements. Check front and rear gaps after placement.
 
+### Edit one enclosure in this cabinet
+
+Under **Mount**, select the stick under **Inspect one at a time** if there are several. Choose **Edit enclosure copy** to start from the mounted measurements, even if the saved enclosure has changed. A fixed deck opens directly.
+
+Preview the edits, then choose **Apply to cabinet**. Compare the dimensions, fit warnings and possible contacts. Cancel to keep editing the copy, or confirm and choose **Save cabinet** to keep the change. The saved enclosure, saved dock and other stations stay untouched. **Undo** restores the previous mount and its measurements together.
+
+The mount keeps its position, rail allowances, target angle and obstacles. Check support and restraint again. For a docked stick, remeasure its tolerances, contacts, latch, cable, access and removal path. Set its service and lift options again.
+
 ### Check the opening
 
 For a 37-inch opening, 0.0625 inch of receiver loss on each side leaves 36.875 inches. Two cases at 18.0625 inches each, two end gaps of 0.125 inch and a middle gap of 0.25 inch need 36.625 inches. That leaves 0.25 inch to spare. A 0.5-inch right rail makes the pair 0.25 inch too wide. Enter only additional intrusions at this section. Leave unmeasured allowances blank. Check each actual gap before moving a case.
@@ -119,7 +127,7 @@ Choose **Save cabinet** or **File → Save cabinet** to save on this device. Use
 
 Editing the controller keeps the original cabinet snapshot intact. **Source changed** lets you compare it with the current panel. Choose **Use current controller** to update the preview. Undo restores the prior snapshot.
 
-The mount keeps the entire saved enclosure or dock. **Saved source changed** means the local revision differs. Use **Use saved deck** or **Use saved dock** to review a replacement. Replacing resets placement, rail allowances, station settings and support evidence. Undo restores the prior revision. Cabinet JSON retains controller patterns and decals and embeds cabinet face artwork. Controller image layers still need the separate project archive.
+The mount keeps the entire saved enclosure or dock. **Saved source changed or cabinet copy edited** means the saved and mounted revisions differ. Use **Use saved deck** or **Use saved dock** to review a replacement. Replacing resets placement, rail allowances, station settings and support evidence. Undo restores the prior revision. Cabinet JSON retains controller patterns and decals and embeds cabinet face artwork. Controller image layers still need the separate project archive.
 
 ## Set requirements
 

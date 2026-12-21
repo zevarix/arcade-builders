@@ -6,7 +6,7 @@ import { current, type MeasuredEnclosure } from './enclosure-measurements.mjs';
 import { measuredDraftStore } from './enclosure-measurement-storage.mjs';
 import { enclosureDraftStore } from './enclosure-storage.mjs';
 import { canonicalJson, enclosureDigest } from './enclosure-model.mjs';
-import { dockStore, type Box } from './dock-model.mjs';
+import { bindSlot, pinEnclosure, sourceOf, dockStore, type Box } from './dock-model.mjs';
 import { mountSource, type Mount } from './mount-model.mjs';
 import { fitMount, matchLedge, type Fit } from './mount-fit.mjs';
 import type { Preview } from './mount-view.mjs';
@@ -222,7 +222,7 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
           ? 'Matches saved revision'
           : !source
             ? 'Local source unavailable · snapshot retained'
-            : 'Saved source changed · snapshot retained';
+            : 'Saved source changed or cabinet copy edited · snapshot retained';
     } catch {
       if (token === request) status.textContent = 'Cannot read local source · snapshot retained';
     }
@@ -238,6 +238,88 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
     },
     true,
   );
+  let editing = false;
+  function editCopy(c: Cabinet, m: Mount, trigger: HTMLButtonElement) {
+    const i = index,
+      src = m.source;
+    const slot = src.kind === 'arcade-builders-dock' ? src.slots[i] : undefined;
+    const initial =
+      src.kind === 'arcade-builders-enclosure' ? src : slot ? sourceOf(src, slot) : null;
+    if (!initial) return;
+    const label = slot?.label ?? initial.label;
+    actions.task(async () => {
+      const { openEnclosureDialog } = await import('./enclosure-dialog.mjs');
+      await openEnclosureDialog(actions.controller, download, undefined, {
+        trigger,
+        initial,
+        slot: label,
+        apply: async (value) => {
+          const source =
+            src.kind === 'arcade-builders-dock' && slot
+              ? await bindSlot(src, await pinEnclosure(value), slot.id)
+              : value;
+          const fresh = await mountSource(source, c.shell);
+          const mount: Mount = {
+            ...fresh,
+            at: m.at,
+            target: m.target,
+            leftRail: m.leftRail,
+            rightRail: m.rightRail,
+            obstacles: m.obstacles,
+            slots: fresh.slots.map((v, j) => (i === j ? v : (m.slots[j] ?? v))),
+          };
+          const next = { ...c, mount };
+          await cabinetCodec.serialize(next);
+          const describe = (e: MeasuredEnclosure, a: Mount) => {
+            const item = fitMount(c.shell, a, c.equipment)?.items[i];
+            const warnings = item?.warnings ?? [];
+            const dims =
+              e.body.kind === 'rectangular'
+                ? [e.body.width, e.body.depth].map(size).join(' × ') +
+                  ' · rear ' +
+                  size(e.body.rearTop) +
+                  ' · front ' +
+                  size(e.body.frontTop)
+                : 'Panel ' + size(e.source.design.panel.width);
+            return [
+              dims,
+              a.digest.slice(0, 8),
+              item
+                ? item.hits.length + ' possible contacts · ' + item.unknown.length + ' unknowns'
+                : 'Fit unknown',
+              warnings.length ? 'Fit warnings: ' + warnings.join(', ') : '',
+            ]
+              .filter(Boolean)
+              .join(' · ');
+          };
+          if (doc !== c) throw Error('The cabinet changed. Reopen the copy.');
+          if (
+            !confirm(
+              'Edit ' +
+                label +
+                ' in this cabinet only?\nFrom ' +
+                describe(initial, m) +
+                '\nTo ' +
+                describe(value, mount) +
+                '\nKeep placement, rails, target and obstacles. Reset support and restraint checks.' +
+                (slot
+                  ? ' Reset this station’s service and lift settings, tolerances, contacts, latch, cable, access and removal path.'
+                  : '') +
+                ' Saved sources stay unchanged.',
+            )
+          )
+            return false;
+          editing = true;
+          try {
+            actions.commit(next);
+          } finally {
+            editing = false;
+          }
+          return true;
+        },
+      });
+    });
+  }
   function planDeck() {
     const cabinet = doc;
     if (!cabinet) return;
@@ -269,7 +351,7 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
       }
       const next: Cabinet = {
         ...c,
-        schemaVersion: c.equipment ? 4 : c.surfaces ? 3 : 2,
+        schemaVersion: c.review ? 5 : c.equipment ? 4 : c.surfaces ? 3 : 2,
         mount: mounted,
       };
       if (c.surfaces) next.surfaces = { ...c.surfaces, preview: false };
@@ -338,7 +420,7 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
     const last = tab.contains(document.activeElement) ? document.activeElement?.id : null;
     const m = c.mount,
       prior = doc?.mount;
-    if (prior?.digest !== m?.digest) {
+    if (prior?.digest !== m?.digest && !editing) {
       index = 0;
       if (!m) focus = false;
     }
@@ -358,6 +440,22 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
       );
       if (!fit)
         tab.append(note('Set rear offset, ledge heights and horizontal run in Shell.', true));
+      if (m.source.kind === 'arcade-builders-dock' && m.source.slots.length > 1)
+        tab.append(
+          options(
+            'station',
+            'Inspect one at a time',
+            m.source.slots.map((s, i) => [String(i), s.label] as const),
+            String(index),
+            (key) => {
+              index = Number(key);
+              render(c);
+              actions.draw();
+            },
+          ),
+        );
+      const edit = button('Edit enclosure copy', () => editCopy(c, m, edit), 'edit-copy');
+      tab.append(edit);
       if (fit) stationControls(c, m, fit);
       tab.append(node('h2', 'Placement · ' + units()));
       placement(c, m);
@@ -424,7 +522,10 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
               'Remove the mounted source and its checks from this cabinet. The saved original stays available. Undo restores the mount.',
               'Detach',
               () => {
-                const next: Cabinet = { ...c, schemaVersion: c.equipment ? 4 : c.surfaces ? 3 : 1 };
+                const next: Cabinet = {
+                  ...c,
+                  schemaVersion: c.review ? 5 : c.equipment ? 4 : c.surfaces ? 3 : 1,
+                };
                 delete next.mount;
                 focus = false;
                 actions.commit(next);
@@ -470,20 +571,6 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
     zones.setAttribute('aria-pressed', String(spaces));
     tools.append(zoom, zones);
     tab.append(tools);
-    if (fit.items.length > 1)
-      tab.append(
-        options(
-          'station',
-          'Inspect one at a time',
-          fit.items.map((s, i) => [String(i), s.label] as const),
-          String(index),
-          (key) => {
-            index = Number(key);
-            render(c);
-            actions.draw();
-          },
-        ),
-      );
     const angles = node('div', '', 'angles');
     for (const [j, t] of fit.items.entries()) {
       const conflict =
