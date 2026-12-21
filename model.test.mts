@@ -3098,3 +3098,57 @@ void test('Rectangular X keeps independent spans, centered Block and an optional
   assert.throws(() => applyGroupLayout(source, 'x', id, 3, 2.5, [0, Infinity]), /Run Y/);
   assert.deepEqual(source, before);
 });
+
+void test('Four-button row keeps the first gap and drop independent of the trailing pitch', () => {
+  const id = 'four-row';
+  assert.deepEqual(layoutDefaultSpacing(id, 1.32), [1.5, 1.25]);
+  const slots = [
+    [0, 1],
+    [1.125, 0],
+    [2.625, 0],
+    [4.125, 0],
+  ];
+  assert.deepEqual(groupLayoutSlots(id, 4, 1.5, 1, undefined, 1.125), slots);
+  assert.deepEqual(groupLayoutSlots(id, 4, 1.5, 0), [
+    [0, 0],
+    [1.5, 0],
+    [3, 0],
+    [4.5, 0],
+  ]);
+  assert.deepEqual(groupLayoutSlots('straight', 4, 1.5, 1), [
+    [0, 0],
+    [1.5, 0],
+    [0, 1],
+    [1.5, 1],
+  ]);
+  assert.throws(() => groupLayoutSlots('straight', 4, 1.5, 0), /vertical/);
+  assert.throws(() => groupLayoutSlots(id, 5, 1.5, 1), /4 action/);
+  assert.throws(() => groupLayoutSlots(id, 4, 1.5, -1), /vertical/);
+  assert.throws(() => groupLayoutSlots(id, 4, 1.5, 1, undefined, NaN), /first gap/);
+  const design = createGroup(defaultDesign(), 'row', 'Row', [
+    'b4',
+    'b2',
+    'b3',
+    'b1',
+    'stick',
+    'coin',
+    'start',
+  ]);
+  const before = structuredClone(design);
+  const result = applyGroupLayout(design, 'row', id, 1.5, 1, undefined, 1.125);
+  assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(result)) as unknown), result);
+  assert.deepEqual(result.groups, design.groups);
+  const first = component(result, 'b1'),
+    second = component(result, 'b2');
+  for (const [i, slot] of slots.entries()) {
+    const p = component(result, 'b' + (i + 1));
+    assert.ok(Math.abs(p.x - first.x - required(slot[0])) < 1e-8);
+    assert.ok(Math.abs(p.y - second.y - required(slot[1])) < 1e-8);
+    assert.deepEqual({ ...component(design, p.id), x: p.x, y: p.y }, p);
+  }
+  for (const other of ['stick', 'coin', 'start', 'b5', 'b6'])
+    assert.deepEqual(component(result, other), component(design, other));
+  assert.throws(() => applyGroupLayout(design, 'row', id, 1.5, 0, undefined, 1.125), /overlap/);
+  assert.throws(() => applyGroupLayout(design, 'row', id, 12, 1), /does not fit/);
+  assert.deepEqual(design, before);
+});

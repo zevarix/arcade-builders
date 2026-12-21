@@ -185,7 +185,9 @@ export const passageDimensions = (e: Envelope, o: Orientation): [number | null, 
     ? [e.width, e.height]
     : o === 'rotated'
       ? [e.depth, e.height]
-      : [e.width, e.depth];
+      : o === 'flat'
+        ? [e.width, e.depth]
+        : [null, null];
 
 export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
   const parts: ReviewPart[] = [],
@@ -196,7 +198,8 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
     maxCX = -Infinity,
     minCY = Infinity,
     maxCY = -Infinity,
-    lift = 0;
+    lift = 0,
+    liftUnknown = false;
 
   if (rv) {
     for (const v of rv.vents) {
@@ -279,6 +282,8 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
       });
     }
     for (const c of rv.contacts) {
+      if (c.height !== null) lift = Math.max(lift, c.height);
+      else liftUnknown = true;
       if (
         c.x === null ||
         c.y === null ||
@@ -297,7 +302,6 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
       maxCX = Math.max(maxCX, hiX);
       minCY = Math.min(minCY, loY);
       maxCY = Math.max(maxCY, hiY);
-      lift = Math.max(lift, c.height);
       parts.push({
         id: c.id,
         owner: c.id,
@@ -369,16 +373,17 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
           );
       }
     }
+    const minH = info.height + lift;
     assembled = {
       width: maxX - minX,
       depth: maxY - minY,
-      height: info.height + lift,
+      height: liftUnknown ? null : minH,
       minX,
       maxX,
       minY,
       maxY,
       minZ: 0,
-      maxZ: info.height + lift,
+      maxZ: liftUnknown ? null : minH,
       overhangLeft: Math.max(0, -minX),
       overhangRight: Math.max(0, maxX - info.width),
       overhangFront: Math.max(0, maxY - info.depth),

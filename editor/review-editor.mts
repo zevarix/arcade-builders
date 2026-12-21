@@ -306,6 +306,18 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
       wrap.append(box, h('span', label));
       return wrap;
     }
+    const toggle = (label: string, key: 'vent' | 'doors' | 'removals' | 'support' | 'transport') =>
+      check(label, settings[key], (v) => {
+        settings[key] = v;
+        actions.draw();
+      });
+    const same = <T extends string>(xs: readonly T[]) => xs.map((k) => [k, k] as const);
+    const del = <T,>(xs: T[], i: number, clean?: () => void) =>
+      btn('Remove', () => {
+        xs.splice(i, 1);
+        clean?.();
+        save();
+      });
 
     function section(id: string, title: string, ...items: HTMLElement[]) {
       const d = h('details');
@@ -434,12 +446,7 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
 
     if (current === 'ventilation') {
       tab.append(
-        row(
-          check('Show vents & air paths', settings.vent, (v) => {
-            settings.vent = v;
-            actions.draw();
-          }),
-        ),
+        row(toggle('Show vents & air paths', 'vent')),
         findingsBox,
         h('h2', 'Airflow settings'),
         grid(
@@ -461,9 +468,15 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
           ),
         ),
       );
-      const faceOpts = (
-        ['rear', 'front', 'left', 'right', 'top', 'bottom', 'interior'] as FaceSide[]
-      ).map((k) => [k, k] as const);
+      const faceOpts = same<FaceSide>([
+        'rear',
+        'front',
+        'left',
+        'right',
+        'top',
+        'bottom',
+        'interior',
+      ]);
       for (const [i, v] of rev.vents.entries()) {
         tab.append(
           section(
@@ -485,12 +498,7 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
               num('Air path depth', v.path, (n) => (v.path = n)),
             ),
             text('Manual / filter note', v.manual, (s) => (v.manual = s)),
-            row(
-              btn('Remove', () => {
-                rev.vents.splice(i, 1);
-                save();
-              }),
-            ),
+            row(del(rev.vents, i)),
           ),
         );
       }
@@ -521,16 +529,7 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
         tab.append(travelWrap);
       }
       tab.append(
-        row(
-          check('Show doors', settings.doors, (v) => {
-            settings.doors = v;
-            actions.draw();
-          }),
-          check('Show removals', settings.removals, (v) => {
-            settings.removals = v;
-            actions.draw();
-          }),
-        ),
+        row(toggle('Show doors', 'doors'), toggle('Show removals', 'removals')),
         findingsBox,
         h('h2', 'Service doors'),
         row(
@@ -547,12 +546,8 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
           }),
         ),
       );
-      const dFaces = (['rear', 'front', 'left', 'right', 'top'] as DoorFace[]).map(
-        (k) => [k, k] as const,
-      );
-      const hinges = (['left', 'right', 'top', 'bottom'] as HingeEdge[]).map(
-        (k) => [k, k] as const,
-      );
+      const dFaces = same<DoorFace>(['rear', 'front', 'left', 'right', 'top']);
+      const hinges = same<HingeEdge>(['left', 'right', 'top', 'bottom']);
       for (const [i, d] of rev.doors.entries()) {
         tab.append(
           section(
@@ -591,45 +586,30 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
                 },
                 settings.activeDoor === d.id,
               ),
-              btn('Remove', () => {
-                rev.doors.splice(i, 1);
+              del(rev.doors, i, () => {
                 if (settings.activeDoor === d.id) settings.activeDoor = null;
-                save();
               }),
             ),
           ),
         );
       }
+      const addRemoval = (target: string, label: string) =>
+        btn('Add ' + target + ' removal', () => {
+          if (rev.removals.length >= 16) return;
+          const r = newRemoval(target, label);
+          rev.removals.push(r);
+          settings.activeRemoval = r.id;
+          settings.activeDoor = null;
+          settings.show = true;
+          settings.removals = true;
+          open.add('rem-' + r.id);
+          save();
+        });
       tab.append(
         h('h2', 'Equipment removal paths'),
-        row(
-          btn('Add display removal', () => {
-            if (rev.removals.length >= 16) return;
-            const r = newRemoval('display', 'Display removal');
-            rev.removals.push(r);
-            settings.activeRemoval = r.id;
-            settings.activeDoor = null;
-            settings.show = true;
-            settings.removals = true;
-            open.add('rem-' + r.id);
-            save();
-          }),
-          btn('Add marquee removal', () => {
-            if (rev.removals.length >= 16) return;
-            const r = newRemoval('marquee', 'Marquee removal');
-            rev.removals.push(r);
-            settings.activeRemoval = r.id;
-            settings.activeDoor = null;
-            settings.show = true;
-            settings.removals = true;
-            open.add('rem-' + r.id);
-            save();
-          }),
-        ),
+        row(addRemoval('display', 'Display removal'), addRemoval('marquee', 'Marquee removal')),
       );
-      const dirs = (['front', 'rear', 'left', 'right', 'top'] as ExtractDir[]).map(
-        (k) => [k, k] as const,
-      );
+      const dirs = same<ExtractDir>(['front', 'rear', 'left', 'right', 'top']);
       for (const [i, r] of rev.removals.entries()) {
         tab.append(
           section(
@@ -654,10 +634,8 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
                 },
                 settings.activeRemoval === r.id,
               ),
-              btn('Remove', () => {
-                rev.removals.splice(i, 1);
+              del(rev.removals, i, () => {
                 if (settings.activeRemoval === r.id) settings.activeRemoval = null;
-                save();
               }),
             ),
           ),
@@ -680,12 +658,7 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
         stats.append(box);
       }
       tab.append(
-        row(
-          check('Show support pads', settings.support, (v) => {
-            settings.support = v;
-            actions.draw();
-          }),
-        ),
+        row(toggle('Show support pads', 'support')),
         stats,
         findingsBox,
         h('h2', 'Restraint & masses'),
@@ -756,12 +729,7 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
               c.locking = v;
               save();
             }),
-            row(
-              btn('Remove', () => {
-                rev.contacts.splice(i, 1);
-                save();
-              }),
-            ),
+            row(del(rev.contacts, i)),
           ),
         );
       }
@@ -769,12 +737,7 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
 
     if (current === 'transport') {
       tab.append(
-        row(
-          check('Show passage frame', settings.transport, (v) => {
-            settings.transport = v;
-            actions.draw();
-          }),
-        ),
+        row(toggle('Show passage frame', 'transport')),
         findingsBox,
         h('h2', 'Stripped envelope (optional)'),
         grid(
@@ -827,10 +790,8 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
                 },
                 settings.passage === p.id,
               ),
-              btn('Remove', () => {
-                rev.passages.splice(i, 1);
+              del(rev.passages, i, () => {
                 if (settings.passage === p.id) settings.passage = null;
-                save();
               }),
             ),
           ),

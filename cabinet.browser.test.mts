@@ -738,6 +738,9 @@ void test('cabinet review lazy-loads, toggles overlays, inspects travel, tracks 
     const passageSummary = panel.locator('details summary').first();
     await passageSummary.click();
     const orientSelect = panel.locator('details select').first();
+    await orientSelect.selectOption('tilted');
+    assert.equal(await orientSelect.inputValue(), 'tilted');
+    await panel.locator('.rev-badge[data-status="unknown"]').first().waitFor();
     await orientSelect.selectOption('rotated');
     assert.equal(await orientSelect.inputValue(), 'rotated');
     await panel.getByLabel('Opening width').first().fill('20');
