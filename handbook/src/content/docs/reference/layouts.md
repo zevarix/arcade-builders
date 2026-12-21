@@ -56,6 +56,21 @@ These are example settings for a generic arrangement. Confirm the size and clear
 
 The five-button version omits Run. With six buttons the initial Run offset is half the width to the left and one and a half heights down from the upper-left button. Both offsets can then be edited independently. These are planning proportions. Confirm all dimensions on your hardware before cutting.
 
+## OpenStickCommunity PCB controller layouts
+
+Four OpenStickCommunity PCB-mounted Choc controller families are verified from EasyEDA PCB JSON, Gerber/Excellon drill files, DXF, STL, and STEP exports pinned to `OpenStickCommunity/Hardware` commit `99a8e6f` (reviewed December 21, 2026). All coordinates use a top-view millimetre datum with origin `(0, 0)` at the top-left corner of the PCB outline bounding box, `+X` right and `+Y` down.
+
+| Board layout | PCB size (mm) | Main switches | Aux / system switches | Action-cluster comparison vs `GROUP_LAYOUTS` |
+| --- | --- | --- | --- | --- |
+| Flatbox Rev 5 RGB v2.0 / Passthrough | 210.00 × 120.00 | 12 (11× Ø24, 1× Ø30) | 6 tact (6×6 mm) | 24 mm-scaled Vewlix (`0.805×`, max Δ `0.356 mm`; RGB and Passthrough match to `0.0000 mm`) |
+| Open_Core0 v2.0 | 250.00 × 131.00 | 12 (11× Ø24, 1× Ø30) | 8 tact + 3 slide + 2 SMD | 24 mm-scaled Sega P2 (`0.788×`, max Δ `0.251 mm`) |
+| Open_Core0 WASD v2.0 | 250.00 × 131.00 | 13 (4 WASD + 8 action 1U + 1× 2U thumb) | 7 tact + 3 slide + 2 SMD | Bespoke angled 1U cluster (`-20°` WASD, `+20°` action, `0°` 2U thumb; no preset match, min scaled Δ `6.777 mm`) |
+| Open_Core0 MIXUP | 250.00 × 131.00 | 13 (4 WASD 1U + 8× Ø24 + 1× Ø30) | 7 tact + 3 slide + 2 SMD | 24 mm-scaled Sega P2 (`0.788×`, max Δ `0.251 mm`; matches Open_Core0 to `0.0000 mm`) |
+
+None of these compact Choc boards matches an unscaled 30 mm arcade preset (all raw deltas exceed `20.6 mm`). Because switch footprints are soldered or hot-swapped onto a fixed PCB, the studio preserves the board reference on starter designs and warns when moving, deleting, or resizing controls breaks alignment with the physical PCB.
+
+**Flatbox Rev 5 licensing notice:** Jfedor's upstream Rev 5 PCB (`jfedor2/flatbox@c940638`) is licensed **CC BY-SA 4.0**, whereas the OpenStickCommunity READMEs declare **CC BY 4.0** and bundle third-party case/button assets under MIT (`sgfdevices/Bridget`) or without a license (`pett-j/Flatbox-Remix`). See the [OpenStickCommunity hardware register](../openstick-community/) for full provenance, CAD discrepancies, and physical verification gaps.
+
 ## FightBox pattern register
 
 Which preset is a useful starting point? For R8-SF2, try Capcom USA. For R8 or R8-J, start with Rectangular X and check the offsets against your own measurements. For R9 and R10, try the six-button Vewlix group before adding the other devices.
