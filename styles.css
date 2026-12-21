@@ -745,6 +745,14 @@ footer p {
     width: 44px;
   }
 }
+#console-preset-dialog [data-preset-impact] {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 540px) {
+  #console-preset-dialog .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 #console-preset-dialog .fields select {
   width: 100%;
   min-width: 0;

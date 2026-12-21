@@ -15,7 +15,7 @@ import {
   plateProjection,
 } from '../model.mjs';
 import type { Design } from '../model.mjs';
-import { GROUP_LAYOUTS } from '../layout-model.mjs';
+import { GROUP_LAYOUTS, groupImpact } from '../layout-model.mjs';
 import { svgDocument } from '../svg-model.mjs';
 import { showDialog, $, errorMessage, shown, units } from './dom.mjs';
 
@@ -105,6 +105,22 @@ export async function openConsolePresetDialog({ getDesign, commit, safe }: Actio
   const artwork = check('Showcase artwork', 'console-artwork', true);
   const scope = document.createElement('p');
   scope.className = 'group-hint';
+  scope.dataset['presetImpact'] = 'true';
+  scope.setAttribute('role', 'status');
+  const current = [
+    source.title ?? 'Untitled layout',
+    shown(source.panel.width) + ' × ' + shown(source.panel.depth) + ' ' + units(),
+    source.parts.length + ' controls',
+    source.groups.length + (source.groups.length === 1 ? ' group' : ' groups'),
+    source.parts.some((p) => p.hardwareProfileId ?? p.deckReference) && 'hardware references',
+    source.panelPattern && 'band pattern',
+    source.panelImage && 'panel image',
+    source.decals?.length && 'decals',
+    source.pockets?.length && 'pockets',
+    source.clearances && 'custom clearances',
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const sourceNote = document.createElement('p'),
     reference = document.createElement('a');
   sourceNote.className = 'group-hint';
@@ -213,15 +229,13 @@ export async function openConsolePresetDialog({ getDesign, commit, safe }: Actio
     arrangement.control.value = '';
     updateArrangements();
     colors.control.checked = !existing;
-    scope.textContent = existing
-      ? 'Change only the eight action buttons in the chosen group. Names, IDs, auxiliary controls and measured hardware are preserved. Slot assignment follows saved component order; review each proposed assignment below.'
-      : 'This creates a new editable controller and replaces the active workspace only when you choose Use starter design. Save your current project first if needed. Undo is available; local image assets are not deleted.';
     apply.textContent = existing ? 'Apply group preset' : 'Use starter design';
     refresh();
   }
   function refresh(): void {
     release();
     candidate = undefined;
+    scope.textContent = '';
     apply.disabled = true;
     mapping.replaceChildren();
     copyNote.hidden = true;
@@ -265,6 +279,25 @@ export async function openConsolePresetDialog({ getDesign, commit, safe }: Actio
         : existing
           ? applyConsoleGroup(source, group.control.value, options)
           : createConsoleStarter({ ...options, players, artwork: artwork.control.checked });
+      const unchanged = JSON.stringify(next) === JSON.stringify(source);
+      if (existing) {
+        const { positions, legends, colors } = groupImpact(source, next, group.control.value);
+        scope.textContent =
+          'Changes · Positions ' +
+          positions +
+          ' · Legends ' +
+          legends +
+          ' · Colors ' +
+          colors +
+          '. Assignments follow saved button order. Names, hardware and other groups stay the same.';
+      } else if (unchanged) {
+        scope.textContent = 'This starter matches your current design.';
+      } else {
+        scope.textContent =
+          'Replaces ' +
+          current +
+          '. Undo works during this session. Save a copy to keep both designs. Local images stay on this device.';
+      }
       if (leverless) {
         for (const p of next.parts.filter((p) => p.id.startsWith('p1-'))) {
           const li = document.createElement('li');
@@ -317,7 +350,6 @@ export async function openConsolePresetDialog({ getDesign, commit, safe }: Actio
         ' controls · ' +
         next.groups.length +
         (next.groups.length === 1 ? ' group' : ' groups');
-      const unchanged = JSON.stringify(next) === JSON.stringify(source);
       const missing = existing && source.panelImage && !imageData;
       feedback.classList.toggle('problem', added.length > 0 || Boolean(missing));
       feedback.textContent = added.length

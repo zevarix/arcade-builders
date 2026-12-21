@@ -423,3 +423,20 @@ export function applyGroupLayout(
   }
   return normalizeDesign({ ...design, parts: design.parts.map((p) => mapped.get(p.id) ?? p) });
 }
+
+// Group presets preserve identity. Compare actual results, including any
+// panel-edge translation, instead of counting the enabled options.
+export function groupImpact(source: Design, next: Design, groupId: string) {
+  const proposed = new Map(next.parts.map((p) => [p.id, p]));
+  let positions = 0,
+    legends = 0,
+    colors = 0;
+  for (const part of groupActionButtons(source, groupId)) {
+    const after = proposed.get(part.id);
+    if (!after) throw Error('A group preset cannot remove a control.');
+    if (part.x !== after.x || part.y !== after.y) positions++;
+    if (JSON.stringify(part.legend) !== JSON.stringify(after.legend)) legends++;
+    if (part.color !== after.color) colors++;
+  }
+  return { positions, legends, colors };
+}
