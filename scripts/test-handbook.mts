@@ -930,8 +930,12 @@ void test('combined Pages build has working handbook navigation, local assets an
             'mount-lift',
           ],
           [
-            'Side section of an upright cabinet showing cool intake and warm exhaust airflow paths, a hinged rear service door swing arc, floor support contact pads and overhang, alongside a front view inside a dashed doorway passage frame',
-            'cabinet-review',
+            'A low rear intake and high exhaust flank a top-hinged door. Its 90-degree swing needs space behind the cabinet. The deck projects beyond the front foot.',
+            'cabinet-section',
+          ],
+          [
+            'A 32-inch deck in a 36-inch opening leaves 2 inches on each side when centered. Allowing 1 inch per side leaves 2 inches total.',
+            'cabinet-passage',
           ],
         ],
       ],

@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 740" width="960" height="740" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" stroke-linejoin="round" stroke-linecap="round">
+<title id="title">Leave room for air and access</title><desc id="desc">Upright side section. A low rear inlet feeds an open path beside the computer to a high outlet. A top-hinged door swings outward. The deck projects beyond the front foot.</desc>
+<defs>
+<pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="#dbe3e2"/></pattern>
+<pattern id="cut" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8L8 0" stroke="#7696a3" stroke-width="1.6"/></pattern>
+<linearGradient id="glass" x2="0.4" y2="1"><stop stop-color="#3c6078"/><stop offset="1" stop-color="#11293c"/></linearGradient>
+<linearGradient id="air" x1="0" x2="0" y1="1" y2="0"><stop stop-color="#007bc3"/><stop offset=".48" stop-color="#009eab"/><stop offset=".92" stop-color="#e57914"/></linearGradient></defs><rect x="0" y="0" width="960" height="740" rx="0" fill="#fcfbf6" stroke="none" stroke-width="2"/>
+<rect x="0" y="106" width="960" height="544" rx="0" fill="url(#grid)" stroke="none" stroke-width="2"/>
+<rect x="42" y="30" width="5" height="12" rx="1" fill="#007569" stroke="none" stroke-width="2"/>
+<rect x="50" y="22" width="5" height="20" rx="1" fill="#007569" stroke="none" stroke-width="2"/>
+<rect x="58" y="15" width="5" height="27" rx="1" fill="#007569" stroke="none" stroke-width="2"/>
+<text x="78" y="41" fill="#007569" font-size="15" font-weight="700" text-anchor="start" letter-spacing="1.7">ARCADE BUILDERS   /   CABINET REVIEW</text>
+<text x="918" y="41" fill="#435f70" font-size="15" font-weight="700" text-anchor="end" letter-spacing="1.5">SIDE SECTION    /    01</text>
+<text x="40" y="87" fill="#152e40" font-size="37" font-weight="700" text-anchor="start" letter-spacing="0">Leave room for air and access</text>
+<path d="M40 105H920 M40 650H920" fill="none" stroke="#bccdce" stroke-width="1.5" />
+<path d="M207 602H743" fill="none" stroke="#435f70" stroke-width="2.5" />
+<rect x="207" y="604" width="536" height="9" rx="0" fill="url(#cut)" stroke="none" stroke-width="2"/>
+<rect x="359" y="579" width="26" height="18" rx="3" fill="#435f70" stroke="#152e40" stroke-width="2"/>
+<rect x="353" y="594" width="38" height="8" rx="2" fill="#29c9ac" stroke="#152e40" stroke-width="2"/>
+<rect x="527" y="579" width="26" height="18" rx="3" fill="#435f70" stroke="#152e40" stroke-width="2"/>
+<rect x="521" y="594" width="38" height="8" rx="2" fill="#29c9ac" stroke="#152e40" stroke-width="2"/>
+<path d="M330 584V142H530L580 196V212H541L569 368L653 389V424L568 437V584Z" fill="#dbe7e8" stroke="#152e40" stroke-width="4" />
+<path d="M330 584V142H530L580 196V212H541L569 368L653 389V424L568 437V584Z" fill="url(#cut)" stroke="none" stroke-width="0" />
+<path d="M344 570V156H524L561 197H525L556 377L637 399V412L554 425V570Z" fill="#eef4f3" stroke="#152e40" stroke-width="2" />
+<path d="M474 157H526L561 197H474Z" fill="#152e40" stroke="#152e40" stroke-width="2" />
+<path d="M524 158L559 196" fill="none" stroke="#ffb849" stroke-width="7" />
+<path d="M485 169h37" fill="none" stroke="#96b3bb" stroke-width="2" />
+<path d="M485 175h37" fill="none" stroke="#96b3bb" stroke-width="2" />
+<path d="M485 181h37" fill="none" stroke="#96b3bb" stroke-width="2" />
+<path d="M485 187h37" fill="none" stroke="#96b3bb" stroke-width="2" />
+<g transform="translate(518 220) rotate(-10)">
+<rect x="-28" y="0" width="31" height="145" rx="5" fill="#435f70" stroke="#152e40" stroke-width="2"/>
+<rect x="-43" y="32" width="16" height="79" rx="4" fill="#152e40" stroke="none" stroke-width="2"/>
+<rect x="-4" y="5" width="7" height="135" rx="2" fill="#29c9ac" stroke="#152e40" stroke-width="2"/>
+<path d="M-21 12h9" fill="none" stroke="#ebf2f3" stroke-width="1" />
+<path d="M-21 17h9" fill="none" stroke="#ebf2f3" stroke-width="1" />
+<path d="M-21 22h9" fill="none" stroke="#ebf2f3" stroke-width="1" />
+<path d="M-21 27h9" fill="none" stroke="#ebf2f3" stroke-width="1" />
+</g>
+<path d="M550 367L657 386V419L555 404Z" fill="#152e40" stroke="#152e40" stroke-width="2" />
+<path d="M554 376L653 394" fill="none" stroke="#ffb849" stroke-width="6" />
+<rect x="588" y="352" width="8" height="23" rx="2" fill="#92abb9" stroke="#152e40" stroke-width="2"/>
+<circle cx="592" cy="351" r="11" fill="#29c9ac" stroke="#152e40" stroke-width="2.5"/>
+<circle cx="589" cy="347" r="3" fill="#c5fff5" stroke="none" stroke-width="2"/>
+<rect x="577" y="371" width="30" height="5" rx="2" fill="#152e40" stroke="none" stroke-width="2"/>
+<rect x="609" y="377" width="15" height="7" rx="3" fill="#ffb849" stroke="#152e40" stroke-width="2"/>
+<rect x="628" y="380" width="15" height="7" rx="3" fill="#ffb849" stroke="#152e40" stroke-width="2"/>
+<rect x="457" y="474" width="83" height="95" rx="5" fill="#527184" stroke="#152e40" stroke-width="2"/>
+<rect x="465" y="483" width="66" height="76" rx="3" fill="#152e40" stroke="none" stroke-width="2"/>
+<circle cx="498" cy="512" r="23" fill="#152e40" stroke="#435f70" stroke-width="2"/>
+<path d="M498 512q-14 -10 -4 -18q13 -4 7 16Z" fill="#92b9be" stroke="none" stroke-width="0" transform="rotate(0 498 512)"/>
+<path d="M498 512q-14 -10 -4 -18q13 -4 7 16Z" fill="#92b9be" stroke="none" stroke-width="0" transform="rotate(60 498 512)"/>
+<path d="M498 512q-14 -10 -4 -18q13 -4 7 16Z" fill="#92b9be" stroke="none" stroke-width="0" transform="rotate(120 498 512)"/>
+<path d="M498 512q-14 -10 -4 -18q13 -4 7 16Z" fill="#92b9be" stroke="none" stroke-width="0" transform="rotate(180 498 512)"/>
+<path d="M498 512q-14 -10 -4 -18q13 -4 7 16Z" fill="#92b9be" stroke="none" stroke-width="0" transform="rotate(240 498 512)"/>
+<path d="M498 512q-14 -10 -4 -18q13 -4 7 16Z" fill="#92b9be" stroke="none" stroke-width="0" transform="rotate(300 498 512)"/>
+<circle cx="498" cy="512" r="6" fill="#29c9ac" stroke="#152e40" stroke-width="2"/>
+<path d="M478 542h40" fill="none" stroke="#92b9be" stroke-width="2" />
+<path d="M478 547h40" fill="none" stroke="#92b9be" stroke-width="2" />
+<path d="M478 552h40" fill="none" stroke="#92b9be" stroke-width="2" />
+<path d="M330 285L330 445A160 160 0 0 1 170 285Z" fill="#dcf4ec" stroke="#007569" stroke-width="2" stroke-dasharray="5 6"/>
+<rect x="325" y="285" width="12" height="160" rx="2" fill="#007569" stroke="#152e40" stroke-width="2"/>
+<rect x="170" y="279" width="160" height="12" rx="2" fill="#29c9ac" stroke="#152e40" stroke-width="2"/>
+<circle cx="331" cy="285" r="9" fill="#ffffff" stroke="#152e40" stroke-width="3"/>
+<circle cx="331" cy="285" r="3" fill="#007569" stroke="none" stroke-width="2"/>
+<path d="M330 315H300V285" fill="none" stroke="#007569" stroke-width="2" />
+<rect x="322" y="171" width="31" height="54" rx="4" fill="#152e40" stroke="#152e40" stroke-width="2"/>
+<path d="M328 179h19" fill="none" stroke="#ffb849" stroke-width="3" />
+<path d="M328 187h19" fill="none" stroke="#ffb849" stroke-width="3" />
+<path d="M328 195h19" fill="none" stroke="#ffb849" stroke-width="3" />
+<path d="M328 203h19" fill="none" stroke="#ffb849" stroke-width="3" />
+<path d="M328 211h19" fill="none" stroke="#ffb849" stroke-width="3" />
+<rect x="322" y="496" width="31" height="54" rx="4" fill="#152e40" stroke="#152e40" stroke-width="2"/>
+<path d="M328 504h19" fill="none" stroke="#4bb9f2" stroke-width="3" />
+<path d="M328 512h19" fill="none" stroke="#4bb9f2" stroke-width="3" />
+<path d="M328 520h19" fill="none" stroke="#4bb9f2" stroke-width="3" />
+<path d="M328 528h19" fill="none" stroke="#4bb9f2" stroke-width="3" />
+<path d="M328 536h19" fill="none" stroke="#4bb9f2" stroke-width="3" />
+<path d="M212 511H370Q401 511 401 469V252Q401 210 366 210H200" fill="none" stroke="url(#air)" stroke-width="2.5" />
+<path d="M212 523H370Q413 523 413 469V252Q413 198 366 198H200" fill="none" stroke="url(#air)" stroke-width="4" />
+<path d="M212 535H370Q425 535 425 469V252Q425 186 366 186H200" fill="none" stroke="url(#air)" stroke-width="2.5" />
+<path d="M194 198l20 -11v22Z" fill="#e57914" stroke="none" stroke-width="2" />
+<path d="M265 523l-17 -10v20Z" fill="#006dba" stroke="none" stroke-width="2" />
+<path d="M413 349l-10 19h20Z" fill="#009eab" stroke="none" stroke-width="2" />
+<text x="40" y="157" fill="#9e480a" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">High exhaust</text>
+<text x="40" y="183" fill="#435f70" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Leave the outlet</text>
+<text x="40" y="206" fill="#435f70" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">clear of the wall.</text>
+<text x="40" y="346" fill="#007569" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">Rear door</text>
+<text x="40" y="372" fill="#435f70" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Check the full</text>
+<text x="40" y="395" fill="#435f70" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">90° swing.</text>
+<text x="40" y="501" fill="#006dba" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">Low intake</text>
+<text x="40" y="527" fill="#435f70" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Keep the grille</text>
+<text x="40" y="550" fill="#435f70" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">unobstructed.</text>
+<text x="673" y="170" fill="#152e40" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">Air path</text>
+<text x="673" y="196" fill="#435f70" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Check for shelves</text>
+<text x="673" y="219" fill="#435f70" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">or wiring that could</text>
+<text x="673" y="242" fill="#435f70" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">block the route.</text>
+<path d="M658 199H610L583 215H439L425 229" fill="none" stroke="#435f70" stroke-width="1.8" />
+<circle cx="425" cy="229" r="5" fill="#ffffff" stroke="#435f70" stroke-width="2.5"/>
+<text x="698" y="416" fill="#152e40" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">Overhang</text>
+<text x="698" y="442" fill="#435f70" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Measure from</text>
+<text x="698" y="465" fill="#435f70" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">the front edge</text>
+<text x="698" y="488" fill="#435f70" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">of the foot.</text>
+<path d="M559 596V462 M657 424V516" fill="none" stroke="#9e480a" stroke-width="1.5" stroke-dasharray="5 6"/>
+<path d="M559 503H657M559 494v18M657 494v18" fill="none" stroke="#9e480a" stroke-width="2" />
+<path d="M559 503l9 -4v8Z" fill="#9e480a" stroke="#9e480a" stroke-width="1" />
+<path d="M657 503l-9 -4v8Z" fill="#9e480a" stroke="#9e480a" stroke-width="1" />
+<path d="M684 461H673L615 503" fill="none" stroke="#9e480a" stroke-width="1.8" />
+<circle cx="615" cy="503" r="5" fill="#ffffff" stroke="#9e480a" stroke-width="2.5"/>
+<text x="454" y="636" fill="#007569" font-size="18" font-weight="700" text-anchor="middle" letter-spacing="0">Floor contacts</text>
+<path d="M375 629H360V609M532 629H546V609" fill="none" stroke="#007569" stroke-width="1.5" />
+<text x="40" y="688" fill="#152e40" font-size="20" font-weight="700" text-anchor="start" letter-spacing="0">Check the cabinet with the door closed and open.</text>
+<text x="40" y="717" fill="#435f70" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Verify cooling with the case closed. Test stability under load in both positions.</text>
+</svg>

@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 740" width="960" height="740" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" stroke-linejoin="round" stroke-linecap="round">
+<title id="title">Will the cabinet fit through?</title><desc id="desc">Worked width check. A 32-inch control deck is wider than the 26-inch body. A 36-inch opening leaves 2 inches per side when centered. Reserving 1 inch per side leaves 2 inches total.</desc>
+<defs>
+<pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="#dbe3e2"/></pattern>
+<pattern id="cut" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8L8 0" stroke="#7696a3" stroke-width="1.6"/></pattern>
+<linearGradient id="glass" x2="0.4" y2="1"><stop stop-color="#3c6078"/><stop offset="1" stop-color="#11293c"/></linearGradient>
+<linearGradient id="air" x1="0" x2="0" y1="1" y2="0"><stop stop-color="#007bc3"/><stop offset=".48" stop-color="#009eab"/><stop offset=".92" stop-color="#e57914"/></linearGradient></defs><rect x="0" y="0" width="960" height="740" rx="0" fill="#fcfbf6" stroke="none" stroke-width="2"/>
+<rect x="0" y="106" width="960" height="544" rx="0" fill="url(#grid)" stroke="none" stroke-width="2"/>
+<rect x="42" y="30" width="5" height="12" rx="1" fill="#007569" stroke="none" stroke-width="2"/>
+<rect x="50" y="22" width="5" height="20" rx="1" fill="#007569" stroke="none" stroke-width="2"/>
+<rect x="58" y="15" width="5" height="27" rx="1" fill="#007569" stroke="none" stroke-width="2"/>
+<text x="78" y="41" fill="#007569" font-size="15" font-weight="700" text-anchor="start" letter-spacing="1.7">ARCADE BUILDERS   /   CABINET REVIEW</text>
+<text x="918" y="41" fill="#435f70" font-size="15" font-weight="700" text-anchor="end" letter-spacing="1.5">FRONT VIEW    /    02</text>
+<text x="40" y="87" fill="#152e40" font-size="37" font-weight="700" text-anchor="start" letter-spacing="0">Will the cabinet fit through?</text>
+<path d="M40 105H920 M40 650H920" fill="none" stroke="#bccdce" stroke-width="1.5" />
+<rect x="143" y="184" width="270" height="422" rx="0" fill="#e9f4ef" stroke="none" stroke-width="2"/>
+<rect x="119" y="178" width="24" height="428" rx="0" fill="#dce6e6" stroke="#435f70" stroke-width="2"/>
+<rect x="119" y="178" width="24" height="428" rx="0" fill="url(#cut)" stroke="none" stroke-width="2"/>
+<rect x="413" y="178" width="24" height="428" rx="0" fill="#dce6e6" stroke="#435f70" stroke-width="2"/>
+<rect x="413" y="178" width="24" height="428" rx="0" fill="url(#cut)" stroke="none" stroke-width="2"/>
+<rect x="119" y="175" width="318" height="13" rx="0" fill="#c1d1d4" stroke="#435f70" stroke-width="2"/>
+<path d="M143 152V603M413 152V603" fill="none" stroke="#007569" stroke-width="2" stroke-dasharray="5 6"/>
+<path d="M143 154H413M143 145v18M413 145v18" fill="none" stroke="#007569" stroke-width="2" />
+<path d="M143 154l9 -4v8Z" fill="#007569" stroke="#007569" stroke-width="1" />
+<path d="M413 154l-9 -4v8Z" fill="#007569" stroke="#007569" stroke-width="1" />
+<text x="278" y="139" fill="#007569" font-size="20" font-weight="700" text-anchor="middle" letter-spacing="0">36 in clear opening</text>
+<path d="M76 606H474" fill="none" stroke="#152e40" stroke-width="2" />
+<rect x="76" y="608" width="398" height="8" rx="0" fill="url(#cut)" stroke="none" stroke-width="2"/>
+<rect x="191" y="593" width="26" height="12" rx="2" fill="#29c9ac" stroke="#152e40" stroke-width="2"/>
+<rect x="339" y="593" width="26" height="12" rx="2" fill="#29c9ac" stroke="#152e40" stroke-width="2"/>
+<rect x="180.5" y="216" width="195" height="379" rx="5" fill="#152e40" stroke="#152e40" stroke-width="3"/>
+<rect x="186" y="220" width="184" height="369" rx="3" fill="#27475b" stroke="none" stroke-width="2"/>
+<rect x="185" y="220" width="4" height="370" rx="1" fill="#29c9ac" stroke="none" stroke-width="2"/>
+<rect x="367" y="220" width="4" height="370" rx="1" fill="#29c9ac" stroke="none" stroke-width="2"/>
+<rect x="193" y="226" width="170" height="35" rx="3" fill="#ffb849" stroke="#152e40" stroke-width="2"/>
+<path d="M199 253l10 -19" fill="none" stroke="#9e480a" stroke-width="4" />
+<path d="M210 253l10 -19" fill="none" stroke="#9e480a" stroke-width="4" />
+<path d="M221 253l10 -19" fill="none" stroke="#9e480a" stroke-width="4" />
+<path d="M326 253l10 -19" fill="none" stroke="#9e480a" stroke-width="4" />
+<path d="M337 253l10 -19" fill="none" stroke="#9e480a" stroke-width="4" />
+<path d="M348 253l10 -19" fill="none" stroke="#9e480a" stroke-width="4" />
+<text x="278" y="251" fill="#152e40" font-size="20" font-weight="700" text-anchor="middle" letter-spacing="1.8">ARCADE</text>
+<rect x="193" y="267" width="170" height="119" rx="5" fill="#0b1d2b" stroke="none" stroke-width="2"/>
+<rect x="202" y="276" width="152" height="98" rx="7" fill="url(#glass)" stroke="#587483" stroke-width="1.3"/>
+<path d="M204 305L234 277H268L203 339Z M203 347L276 277H286L203 357Z" fill="#537589" stroke="none" stroke-width="0" opacity=".48"/>
+<circle cx="217.0" cy="269" r="1.1" fill="#91b5c6" stroke="none" stroke-width="2"/>
+<circle cx="221.5" cy="269" r="1.1" fill="#91b5c6" stroke="none" stroke-width="2"/>
+<circle cx="226.0" cy="269" r="1.1" fill="#91b5c6" stroke="none" stroke-width="2"/>
+<circle cx="230.5" cy="269" r="1.1" fill="#91b5c6" stroke="none" stroke-width="2"/>
+<circle cx="235.0" cy="269" r="1.1" fill="#91b5c6" stroke="none" stroke-width="2"/>
+<circle cx="239.5" cy="269" r="1.1" fill="#91b5c6" stroke="none" stroke-width="2"/>
+<circle cx="244.0" cy="269" r="1.1" fill="#91b5c6" stroke="none" stroke-width="2"/>
+<circle cx="248.5" cy="269" r="1.1" fill="#91b5c6" stroke="none" stroke-width="2"/>
+<circle cx="253.0" cy="269" r="1.1" fill="#91b5c6" stroke="none" stroke-width="2"/>
+<circle cx="304.0" cy="269" r="1.1" fill="#91b5c6" stroke="none" stroke-width="2"/>
+<circle cx="308.5" cy="269" r="1.1" fill="#91b5c6" stroke="none" stroke-width="2"/>
+<circle cx="313.0" cy="269" r="1.1" fill="#91b5c6" stroke="none" stroke-width="2"/>
+<circle cx="317.5" cy="269" r="1.1" fill="#91b5c6" stroke="none" stroke-width="2"/>
+<circle cx="322.0" cy="269" r="1.1" fill="#91b5c6" stroke="none" stroke-width="2"/>
+<circle cx="326.5" cy="269" r="1.1" fill="#91b5c6" stroke="none" stroke-width="2"/>
+<circle cx="331.0" cy="269" r="1.1" fill="#91b5c6" stroke="none" stroke-width="2"/>
+<circle cx="335.5" cy="269" r="1.1" fill="#91b5c6" stroke="none" stroke-width="2"/>
+<circle cx="340.0" cy="269" r="1.1" fill="#91b5c6" stroke="none" stroke-width="2"/>
+<rect x="182" y="385" width="8" height="23" rx="2" fill="#92abb9" stroke="#152e40" stroke-width="2"/>
+<circle cx="186" cy="384" r="11" fill="#29c9ac" stroke="#152e40" stroke-width="2.5"/>
+<circle cx="183" cy="380" r="3" fill="#c5fff5" stroke="none" stroke-width="2"/>
+<rect x="171" y="404" width="30" height="5" rx="2" fill="#152e40" stroke="none" stroke-width="2"/>
+<rect x="211" y="400" width="14" height="8" rx="3" fill="#ffb849" stroke="#152e40" stroke-width="2"/>
+<rect x="228" y="400" width="14" height="8" rx="3" fill="#ffb849" stroke="#152e40" stroke-width="2"/>
+<rect x="245" y="400" width="14" height="8" rx="3" fill="#ffb849" stroke="#152e40" stroke-width="2"/>
+<rect x="300" y="385" width="8" height="23" rx="2" fill="#92abb9" stroke="#152e40" stroke-width="2"/>
+<circle cx="304" cy="384" r="11" fill="#29c9ac" stroke="#152e40" stroke-width="2.5"/>
+<circle cx="301" cy="380" r="3" fill="#c5fff5" stroke="none" stroke-width="2"/>
+<rect x="289" y="404" width="30" height="5" rx="2" fill="#152e40" stroke="none" stroke-width="2"/>
+<rect x="329" y="400" width="14" height="8" rx="3" fill="#ffb849" stroke="#152e40" stroke-width="2"/>
+<rect x="346" y="400" width="14" height="8" rx="3" fill="#ffb849" stroke="#152e40" stroke-width="2"/>
+<rect x="363" y="400" width="14" height="8" rx="3" fill="#ffb849" stroke="#152e40" stroke-width="2"/>
+<rect x="158" y="407" width="240" height="42" rx="5" fill="#152e40" stroke="#152e40" stroke-width="2"/>
+<rect x="160" y="410" width="236" height="9" rx="2" fill="#ffb849" stroke="none" stroke-width="2"/>
+<rect x="161" y="424" width="234" height="18" rx="2" fill="#435f70" stroke="none" stroke-width="2"/>
+<circle cx="166" cy="433" r="2.5" fill="#fcfbf6" stroke="none" stroke-width="2"/>
+<circle cx="390" cy="433" r="2.5" fill="#fcfbf6" stroke="none" stroke-width="2"/>
+<rect x="197" y="454" width="162" height="127" rx="5" fill="#152e40" stroke="#435f70" stroke-width="2"/>
+<rect x="237" y="469" width="82" height="94" rx="6" fill="#345367" stroke="#0a1e2b" stroke-width="2"/>
+<rect x="244" y="476" width="68" height="50" rx="4" fill="#152e40" stroke="none" stroke-width="2"/>
+<rect x="252" y="482" width="20" height="23" rx="2" fill="#ffb849" stroke="none" stroke-width="2"/>
+<rect x="260" y="486" width="4" height="14" rx="1" fill="#152e40" stroke="none" stroke-width="2"/>
+<rect x="252" y="510" width="20" height="10" rx="1" fill="#020f19" stroke="#435f70" stroke-width="1"/>
+<rect x="283" y="482" width="20" height="23" rx="2" fill="#ffb849" stroke="none" stroke-width="2"/>
+<rect x="291" y="486" width="4" height="14" rx="1" fill="#152e40" stroke="none" stroke-width="2"/>
+<rect x="283" y="510" width="20" height="10" rx="1" fill="#020f19" stroke="#435f70" stroke-width="1"/>
+<rect x="244" y="531" width="68" height="25" rx="3" fill="#152e40" stroke="none" stroke-width="2"/>
+<circle cx="278" cy="541" r="4" fill="#a5c1ca" stroke="none" stroke-width="2"/>
+<path d="M158 450V631" fill="none" stroke="#9e480a" stroke-width="1.8" stroke-dasharray="5 6"/>
+<path d="M398 450V631" fill="none" stroke="#9e480a" stroke-width="1.8" stroke-dasharray="5 6"/>
+<path d="M158 628H398M158 619v18M398 619v18" fill="none" stroke="#9e480a" stroke-width="2" />
+<path d="M158 628l9 -4v8Z" fill="#9e480a" stroke="#9e480a" stroke-width="1" />
+<path d="M398 628l-9 -4v8Z" fill="#9e480a" stroke="#9e480a" stroke-width="1" />
+<rect x="180" y="616" width="196" height="24" rx="0" fill="#fcfbf6" stroke="none" stroke-width="2"/>
+<text x="278" y="635" fill="#9e480a" font-size="20" font-weight="700" text-anchor="middle" letter-spacing="0">32 in deck width</text>
+<rect x="143" y="404" width="15" height="48" rx="0" fill="#fadaac" stroke="none" stroke-width="2"/>
+<rect x="143" y="404" width="7.5" height="48" rx="0" fill="#e88436" stroke="none" stroke-width="2"/>
+<rect x="398" y="404" width="15" height="48" rx="0" fill="#fadaac" stroke="none" stroke-width="2"/>
+<rect x="405.5" y="404" width="7.5" height="48" rx="0" fill="#e88436" stroke="none" stroke-width="2"/>
+<path d="M90 428h44l-11.0 -6m11.0 6l-11.0 6" fill="none" stroke="#9e480a" stroke-width="2.5" />
+<path d="M466 428h-44l11.0 -6m-11.0 6l11.0 6" fill="none" stroke="#9e480a" stroke-width="2.5" />
+<text x="510" y="165" fill="#007569" font-size="15" font-weight="700" text-anchor="start" letter-spacing="2">WORKED EXAMPLE</text>
+<text x="510" y="207" fill="#152e40" font-size="28" font-weight="700" text-anchor="start" letter-spacing="0">Measure the widest part</text>
+<text x="510" y="240" fill="#435f70" font-size="20" font-weight="400" text-anchor="start" letter-spacing="0">The body is 26 in wide. The deck adds</text>
+<text x="510" y="268" fill="#435f70" font-size="20" font-weight="400" text-anchor="start" letter-spacing="0">3 in on each side, so use 32 in.</text>
+<text x="510" y="330" fill="#152e40" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0">Clear opening</text>
+<text x="909" y="330" fill="#152e40" font-size="22" font-weight="700" text-anchor="end" letter-spacing="0">36 in</text>
+<text x="510" y="378" fill="#152e40" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0">Assembled width</text>
+<text x="909" y="378" fill="#152e40" font-size="22" font-weight="700" text-anchor="end" letter-spacing="0">− 32 in</text>
+<text x="510" y="426" fill="#152e40" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0">Handling room · 1 in per side</text>
+<text x="909" y="426" fill="#152e40" font-size="22" font-weight="700" text-anchor="end" letter-spacing="0">− 2 in</text>
+<path d="M510 449H910" fill="none" stroke="#152e40" stroke-width="2" />
+<text x="510" y="492" fill="#007569" font-size="23" font-weight="700" text-anchor="start" letter-spacing="0">Width left over</text>
+<text x="909" y="493" fill="#007569" font-size="33" font-weight="700" text-anchor="end" letter-spacing="0">2 in</text>
+<rect x="510" y="528" width="400" height="85" rx="6" fill="#dfefe9" stroke="none" stroke-width="2"/>
+<rect x="510" y="528" width="5" height="85" rx="2" fill="#007569" stroke="none" stroke-width="2"/>
+<text x="530" y="562" fill="#152e40" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0">With the cabinet centered, that leaves</text>
+<text x="530" y="590" fill="#007569" font-size="20" font-weight="700" text-anchor="start" letter-spacing="0">1 in extra on each side.</text>
+<text x="40" y="688" fill="#152e40" font-size="20" font-weight="700" text-anchor="start" letter-spacing="0">This example checks straight passage width only.</text>
+<text x="40" y="717" fill="#435f70" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Measure clear height, door hardware, thresholds, turns and stairs separately.</text>
+</svg>
