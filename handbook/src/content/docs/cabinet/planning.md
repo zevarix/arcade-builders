@@ -32,7 +32,7 @@ Choose **Surfaces** above the drawing or in the inspector. **Add all panels** cl
 
 - Tap a face in **3D** or choose it in the list. A filled dot means the face is visible. Use **Add** or **Hide** for one panel. Both structural sides stay in place.
 - Leave **Plain** selected or pick **Walnut**, **Birch**, **Carbon fiber** or **Brushed steel**. Pick a color for paint or to tint the grain. Picking a finish also shows that panel. **Apply texture and color to all faces** keeps individual artwork and visibility.
-- **Add artwork** takes a PNG, JPEG or WebP from your device. The image fills the face and crops from the center. The cabinet embeds a PNG up to 1024 pixels on its longest side. Keep the original for print. If the entire file exceeds 2 MiB, use a smaller image. Choose **Remove artwork** and **Plain** to restore the original appearance.
+- **Add artwork** takes a PNG, JPEG or WebP from your device. The image fills the face and crops from the center. The cabinet embeds a PNG up to 1024 pixels on its longest side. Keep the original for print. The **Artwork** readout shows the selected face and total space used. All faces share 16 MiB for embedded artwork, separate from 2 MiB for the design. PNG conversion and text encoding can make embedded images larger than the files you selected. If space runs low, replace a large image with a smaller one or remove it. Hiding a panel keeps its image. Choose **Remove artwork** and **Plain** to restore the original appearance.
 
 These panels illustrate the outside of the cabinet. The display and marquee start as blank faces. [Place equipment](../display-and-ventilation/) to see the measured parts instead. Plan openings, stock, fasteners and clearances separately.
 
@@ -122,6 +122,8 @@ Measure between the nearest obstructions with the door open. Include anything th
 The handling allowance is your choice. Check the height, door hardware, thresholds, turns and stairs separately. Measure again if you remove the deck.
 
 ## Keep your work
+
+Before you switch to a blank or worked upright, **File → New cabinet** lists what will be replaced, including unsaved artwork. Cancel to continue editing, or use **Undo** to restore the previous cabinet after switching.
 
 Choose **Save cabinet** or **File → Save cabinet** to save on this device. Use **Revisions** to restore an earlier local save, then save again to make it current. **File → Export cabinet JSON** gives you a portable copy. To reopen it, switch to Cabinet and choose **File → Open cabinet JSON**. Keep a separate controller project archive for local image files.
 

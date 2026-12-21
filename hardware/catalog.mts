@@ -7,6 +7,7 @@ import { ultimarcButtons } from './ultimarc-buttons.mts';
 import { ultimarcLevers } from './ultimarc-profiles.mts';
 import { baolianButtons } from './baolian-buttons.mts';
 import { baolianLevers } from './baolian-levers.mts';
+import { oscButtons } from './osc-buttons.mts';
 export { assessPanelThickness, assessButtonHole, holeLabel } from './button-catalog.mts';
 export type { ThicknessAssessment } from './button-catalog.mts';
 
@@ -29,13 +30,24 @@ export interface ManufacturerOrdering {
   readonly variants: readonly { readonly sku: string; readonly color: string }[];
 }
 
+export interface ButtonBomItem {
+  readonly name: string;
+  readonly qty: number;
+  readonly optional?: true;
+}
+
+export interface ButtonBom {
+  readonly printedParts: readonly ButtonBomItem[];
+  readonly purchasedParts: readonly ButtonBomItem[];
+}
+
 interface ProfileIdentity {
   readonly id: string;
   readonly manufacturer: string;
   readonly model: string;
   readonly source: ManufacturerEvidence;
   readonly ordering?: ManufacturerOrdering;
-  readonly evidence: 'manufacturer-drawing' | 'manufacturer-specification';
+  readonly evidence: 'manufacturer-drawing' | 'manufacturer-specification' | 'community-cad';
   readonly physicalFit: 'not-tested';
   readonly unresolved: readonly string[];
 }
@@ -60,6 +72,8 @@ export interface ButtonProfile extends ProfileIdentity {
   readonly retainerOutsideRadiusMm: number | null;
   readonly retainerThicknessMm: number | null;
   readonly panelThicknessMm: { readonly min: number | null; readonly max: number | null } | null;
+  readonly geometricMaxPanelMm?: number | null;
+  readonly billOfMaterials?: ButtonBom;
   readonly overallLengthMm: number | null;
   readonly bodyThread: string | null;
   readonly flangeSeatToBodyEndMm: number | null;
@@ -541,6 +555,7 @@ export const hardwareCatalog = {
     ...istLevers,
     ...crownButtons,
     ...crownLevers,
+    ...oscButtons,
   ],
 } as const satisfies HardwareCatalog;
 
@@ -650,6 +665,14 @@ export function validateCatalog(catalog: HardwareCatalog): void {
               item.source.title === p.source.title,
           )
         : undefined;
+    const osc =
+      p.kind === 'button' &&
+      p.manufacturer === 'OpenStickCommunity' &&
+      p.source.url.startsWith(
+        'https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/',
+      ) &&
+      !source.search &&
+      !source.hash;
     const raster =
       crownLever !== undefined ||
       crown !== undefined ||
@@ -661,19 +684,21 @@ export function validateCatalog(catalog: HardwareCatalog): void {
       gamerFinger ||
       (ultimarc && source.pathname.endsWith('/'));
     if (
-      !(listing || seimitsu || lorenzo || ultimarc || baolian || crown || crownLever) ||
+      !(listing || seimitsu || lorenzo || ultimarc || baolian || crown || crownLever || osc) ||
       source.username ||
       source.password ||
       (source.hash && !crown && !crownLever) ||
       !/^\d{4}-\d{2}-\d{2}$/.test(p.source.reviewedOn) ||
       !p.source.title ||
       !p.model ||
-      (listing
-        ? p.evidence !== 'manufacturer-specification' || p.source.page !== null
-        : p.evidence !== 'manufacturer-drawing' ||
-          (raster
-            ? p.source.page !== null
-            : p.source.page === null || !Number.isInteger(p.source.page) || p.source.page < 1)) ||
+      (osc
+        ? p.evidence !== 'community-cad' || p.source.page !== null || !p.source.revision
+        : listing
+          ? p.evidence !== 'manufacturer-specification' || p.source.page !== null
+          : p.evidence !== 'manufacturer-drawing' ||
+            (raster
+              ? p.source.page !== null
+              : p.source.page === null || !Number.isInteger(p.source.page) || p.source.page < 1)) ||
       (lorenzo && !p.source.revision)
     )
       throw Error('Invalid hardware evidence: ' + p.id);
@@ -730,6 +755,27 @@ export function validateCatalog(catalog: HardwareCatalog): void {
         )
           throw Error('Invalid Crown 203 mounting evidence');
       } else if (p.alsoSnapIn !== undefined) throw Error('Unexpected dual mounting claim');
+      if (osc) {
+        const bom = p.billOfMaterials;
+        if (
+          catalog.version !== 3 ||
+          p.mounting !== 'threaded' ||
+          p.holeDiameterMm !== null ||
+          p.holeToleranceMm !== null ||
+          p.holeRangeMm ||
+          p.panelThicknessMm !== null ||
+          p.flangeSeatToTerminalTipMm !== null ||
+          !bom?.printedParts.length ||
+          !bom.purchasedParts.length
+        )
+          throw Error('Invalid OpenStickCommunity CAD button evidence');
+        for (const item of [...bom.printedParts, ...bom.purchasedParts]) {
+          if (!item.name || !Number.isInteger(item.qty) || item.qty < 1)
+            throw Error('Invalid button bill of materials');
+        }
+      }
+      if (p.geometricMaxPanelMm != null)
+        positive(p.geometricMaxPanelMm, 'geometric max panel thickness');
       const nominal = p.holeDiameterMm;
       if (nominal !== null) positive(nominal, 'hole diameter');
       if (catalog.version === 2 && (nominal === null || range || p.panelThicknessMm?.max === null))

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="326" viewBox="0 0 600 326" role="img" aria-labelledby="title desc">
+  <title id="title">OSBMX v2 retainer envelopes at 28.5 mm pitch</title>
+  <desc id="desc">Two standard nuts overlap at the center. Two thin nuts have a small gap. The detail below each pair enlarges the nearest edges.</desc>
+  <defs>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M0 20V0H20" fill="none" stroke="#30485b"/>
+    </pattern>
+    <g id="body">
+      <circle r="55.154" fill="#142639" stroke="#99afc1" stroke-width="1.5"/>
+      <circle r="48" fill="none" stroke="#56768d" stroke-dasharray="2 4" stroke-width="3"/>
+      <path d="M-10 0H10M0-10V10" stroke="#dcebf3" stroke-width="1.5"/>
+    </g>
+    <g id="pair">
+      <use href="#body" x="-65.55"/><use href="#body" x="65.55"/>
+      <path d="M-18 22L-66 87M18 22L66 87" fill="none" stroke="#a6bbcf" stroke-dasharray="4 4"/>
+      <rect x="-18" y="-22" width="36" height="44" rx="6" fill="none" stroke="#effaff" stroke-width="1.5"/>
+      <rect x="-99" y="87" width="198" height="58" rx="9" fill="#091722" stroke="#6c859b"/>
+    </g>
+    <clipPath id="left"><circle cx="-65.55" r="67.988"/></clipPath>
+  </defs>
+  <rect width="600" height="326" rx="16" fill="#091722"/>
+  <rect x="10" y="94" width="580" height="148" rx="10" fill="url(#grid)"/>
+  <path d="M300 54V311" stroke="#385065"/>
+  <g text-anchor="middle" font-family="system-ui,sans-serif" font-weight="600" font-size="20" fill="#f0f7ff">
+    <text x="150" y="35">Standard nut</text><text x="450" y="35">Thin nut</text>
+    <g transform="translate(150 172)">
+      <g fill="#ed876e" fill-opacity=".4" stroke="#ff987e">
+        <circle cx="-65.55" r="67.988"/><circle cx="65.55" r="67.988"/>
+      </g>
+      <circle cx="65.55" r="67.988" fill="#ffb496" clip-path="url(#left)"/>
+      <use href="#pair"/>
+      <path fill="#804940" d="M-94 93H-21V139H-94ZM21 93H94V139H21Z"/>
+      <path fill="#ff987e" d="M-21 93H21V139H-21Z"/>
+      <path d="M-64 116H-31L-40 108M-31 116L-40 124M64 116H31L40 108M31 116L40 124" stroke="#fff" stroke-width="2" fill="none"/>
+    </g>
+    <g transform="translate(450 172)">
+      <g fill="#55decc" fill-opacity=".4" stroke="#55decc">
+        <circle cx="-65.55" r="64.4"/><circle cx="65.55" r="64.4"/>
+      </g>
+      <use href="#pair"/>
+      <path fill="#28736e" d="M-94 93H-10V139H-94ZM10 93H94V139H10Z"/>
+      <path stroke="#55decc" stroke-width="2" d="M-10 93V139M10 93V139"/>
+      <path d="M-20 116H-55L-46 108M-55 116L-46 124M20 116H55L46 108M55 116L46 124" stroke="#fff" stroke-width="2" fill="none"/>
+    </g>
+    <g fill="#ffac96"><text x="150" y="70">1.06 mm overlap</text></g>
+    <g fill="#64e6d2"><text x="450" y="70">0.50 mm gap</text></g>
+  </g>
+</svg>

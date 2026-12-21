@@ -39,6 +39,14 @@ Select an action or auxiliary button and choose **Choose hardware reference** in
 
 You can edit the dimensions afterward. If they differ from the known reference, the inspector flags the difference. **Clear reference** removes the reference ID while keeping your dimensions. Saved dimensions are never silently recalculated, even if a catalog record changes. A reference with an unknown ID remains visible but inert. See the [hardware profile library](../../reference/hardware-profiles/) for sources and limits.
 
+### Printable OSB button profiles
+
+The hardware chooser includes CAD-derived profiles for OpenStickCommunity printable screw-in buttons: **OSBMX v2**, **OSBLP v2**, **OSBHE v2**, and **OSBLP v2 - SiTong Edition** (24 mm and 30 mm).
+
+- **CAD-derived vs unknown dimensions:** Flange/ring outer diameters (`28.00` / `34.00 mm`), rim heights (`3.00` / `2.30 mm`), cap heights (`6.50 mm`, unknown on SiTong), and body depths below the flange seat (`12.20 mm` for OSBMX/OSBLP, `16.20 mm` for OSBHE) come directly from pinned STEP/STL geometry. Recommended cutout tolerance, usable panel thickness range, FDM shrinkage, and wired connector depth remain **unknown** and are never guessed.
+- **Standard Nut vs Thin Nut clearance:** On compact 24 mm layouts (`28.0–29.0 mm` center pitch), the Standard Nut (`Ø29.56 mm`, or `Ø29.36 mm` on OSBHE) overlaps adjacent nuts. Use the Thin Nut (`Ø28.00 mm` for 24 mm; `Ø33.50 mm` for 30 mm) and verify physical print tolerance before committing to a tight pitch.
+- **Parts summary in PDF plans:** Designs using OSB button references include a printed-piece and purchased-hardware breakdown (Main Body, Ring, Nut, Plunger where applicable, switch, button PCB, hotswap socket, M2×5 mm screws, and connectors) in the exported PDF schedule. See the [OpenStickCommunity hardware register](../../reference/openstick-community/) for provenance and licensing.
+
 ## Button-face symbols and legends
 
 Select an action or auxiliary button. In **Button face**, choose a built-in symbol, such as Start, Coin, Player 1–4, Home, Guide, Share, View, Select, Pause, Menu, Exit, an arrow, volume or power. Console-style layouts can use Square, Triangle, Circle, Cross, Capture, Create, Touchpad click and Mute as original vector icons; alphabetic shoulder and system labels use Custom text. Player 1 through Player 4 show one to four equal-size full-person silhouettes in a single centered horizontal row; use **Custom text** for numeric labels or enter one to eight printable ASCII characters. The preview shows the selected button's actual face and rim colors. Auto contrast picks black or white against the face; you can override it with either color. Choose **None** to remove the legend.

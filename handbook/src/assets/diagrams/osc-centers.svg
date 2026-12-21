@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="408" viewBox="0 0 600 408" role="img" aria-labelledby="title desc">
+  <title id="title">OpenStickCommunity switch centers at a common scale</title>
+  <desc id="desc">Flatbox and Open_Core0 have a low jump button. WASD and MIXUP move Up into the left cluster. MIXUP retains the curved Open_Core0 action rows.</desc>
+  <defs>
+    <pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse">
+      <circle cx="5" cy="5" r=".7" fill="#446078"/>
+    </pattern>
+    <linearGradient id="plate" x2="0" y2="1">
+      <stop stop-color="#1c364b"/><stop offset="1" stop-color="#102334"/>
+    </linearGradient>
+    <g id="round"><circle r="10"/><circle r="7" fill="none" stroke="#102334" stroke-opacity=".38"/></g>
+    <g id="key"><rect x="-7.6" y="-7.6" width="15.2" height="15.2" rx="2.5"/><path d="M-5 4H5" stroke="#102334" stroke-opacity=".42"/></g>
+    <rect id="thumb" x="-16" y="-7" width="32" height="14" rx="3"/>
+    <circle id="aux" r="2.7"/>
+  </defs>
+  <rect width="600" height="408" rx="16" fill="#091722"/>
+  <path d="M300 18V390M20 204H580" stroke="#32495c"/>
+  <g font-family="system-ui,sans-serif" font-size="19" font-weight="600" fill="#f0f7ff" text-anchor="middle">
+    <g transform="translate(45 50)">
+      <text x="105" y="-14">Flatbox Rev 5</text>
+      <rect width="210" height="120" rx="10" fill="url(#plate)" stroke="#56768d"/>
+      <rect width="210" height="120" rx="10" fill="url(#grid)" stroke="#56768d"/>
+      <use href="#round" fill="#ffbd60" transform="translate(18.225 35.05)"/>
+      <use href="#round" fill="#ffbd60" transform="translate(47.3199 35.1699)"/>
+      <use href="#round" fill="#ffbd60" transform="translate(73.9198 46.5198)"/>
+      <use href="#round" fill="#ffbd60" transform="translate(91.4199 99.6198) scale(1.25)"/>
+      <use href="#round" fill="#55decc" transform="translate(108.8598 35.1099)"/>
+      <use href="#round" fill="#55decc" transform="translate(135.4198 23.5798)"/>
+      <use href="#round" fill="#55decc" transform="translate(164.3896 23.4599)"/>
+      <use href="#round" fill="#55decc" transform="translate(193.3595 23.7)"/>
+      <use href="#round" fill="#55decc" transform="translate(103.2497 66.15)"/>
+      <use href="#round" fill="#55decc" transform="translate(129.8598 55.0398)"/>
+      <use href="#round" fill="#55decc" transform="translate(158.7096 55.0398)"/>
+      <use href="#round" fill="#55decc" transform="translate(187.9196 55.0398)"/>
+      <use href="#aux" fill="#c2d3e4" transform="translate(17.8 9.75)"/>
+      <use href="#aux" fill="#c2d3e4" transform="translate(27.7999 9.75)"/>
+      <use href="#aux" fill="#c2d3e4" transform="translate(37.7999 9.75)"/>
+      <use href="#aux" fill="#c2d3e4" transform="translate(50.7999 9.75)"/>
+      <use href="#aux" fill="#c2d3e4" transform="translate(60.7999 9.75)"/>
+      <use href="#aux" fill="#c2d3e4" transform="translate(70.7999 9.75)"/>
+    </g>
+    <g transform="translate(325 50)">
+      <text x="125" y="-14">Open_Core0</text>
+      <rect width="250" height="131" rx="10" fill="url(#plate)" stroke="#56768d"/>
+      <rect width="250" height="131" rx="10" fill="url(#grid)" stroke="#56768d"/>
+      <use href="#round" fill="#ffbd60" transform="translate(42.2095 43.6631)"/>
+      <use href="#round" fill="#ffbd60" transform="translate(71.3105 43.77)"/>
+      <use href="#round" fill="#ffbd60" transform="translate(97.9104 55.1271)"/>
+      <use href="#round" fill="#ffbd60" transform="translate(115.4105 108.223) scale(1.25)"/>
+      <use href="#round" fill="#55decc" transform="translate(127.0902 44.1)"/>
+      <use href="#round" fill="#55decc" transform="translate(151.2903 28.2001)"/>
+      <use href="#round" fill="#55decc" transform="translate(179.69 28.2001)"/>
+      <use href="#round" fill="#55decc" transform="translate(207.5901 35.4)"/>
+      <use href="#round" fill="#55decc" transform="translate(127.2403 74.7502)"/>
+      <use href="#round" fill="#55decc" transform="translate(151.2903 58.9999)"/>
+      <use href="#round" fill="#55decc" transform="translate(179.5902 58.8)"/>
+      <use href="#round" fill="#55decc" transform="translate(207.79 66.0999)"/>
+      <use href="#aux" fill="#c2d3e4" transform="translate(21 12)"/>
+      <use href="#aux" fill="#c2d3e4" transform="translate(30.9999 12)"/>
+      <use href="#aux" fill="#c2d3e4" transform="translate(40.9999 12)"/>
+      <use href="#aux" fill="#c2d3e4" transform="translate(50.9999 12)"/>
+      <use href="#aux" fill="#c2d3e4" transform="translate(60.9999 12)"/>
+      <use href="#aux" fill="#c2d3e4" transform="translate(70.9999 12)"/>
+      <use href="#aux" fill="#c2d3e4" transform="translate(135.9997 12)"/>
+      <use href="#aux" fill="#c2d3e4" transform="translate(145.9997 12)"/>
+    </g>
+    <g transform="translate(25 246)">
+      <text x="125" y="-14">WASD</text>
+      <rect width="250" height="131" rx="10" fill="url(#plate)" stroke="#56768d"/>
+      <rect width="250" height="131" rx="10" fill="url(#grid)" stroke="#56768d"/>
+      <use href="#key" fill="#ffbd60" transform="translate(58.5912 55.1797) rotate(20)"/>
+      <use href="#key" fill="#ffbd60" transform="translate(75.5912 61.3796) rotate(20)"/>
+      <use href="#key" fill="#ffbd60" transform="translate(81.6912 44.4797) rotate(20)"/>
+      <use href="#key" fill="#ffbd60" transform="translate(92.5911 67.5797) rotate(20)"/>
+      <use href="#thumb" fill="#ffbd60" transform="translate(124.762 97.488)"/>
+      <use href="#key" fill="#55decc" transform="translate(151.162 50.7423) rotate(-20)"/>
+      <use href="#key" fill="#55decc" transform="translate(167.162 41.2422) rotate(-20)"/>
+      <use href="#key" fill="#55decc" transform="translate(184.262 35.0423) rotate(-20)"/>
+      <use href="#key" fill="#55decc" transform="translate(202.7618 32.4424) rotate(-20)"/>
+      <use href="#key" fill="#55decc" transform="translate(157.3619 67.6422) rotate(-20)"/>
+      <use href="#key" fill="#55decc" transform="translate(173.3619 58.1421) rotate(-20)"/>
+      <use href="#key" fill="#55decc" transform="translate(190.4619 51.9422) rotate(-20)"/>
+      <use href="#key" fill="#55decc" transform="translate(208.9617 49.3425) rotate(-20)"/>
+      <use href="#aux" fill="#c2d3e4" transform="translate(21 12)"/>
+      <use href="#aux" fill="#c2d3e4" transform="translate(30.9999 12)"/>
+      <use href="#aux" fill="#c2d3e4" transform="translate(40.9999 12)"/>
+      <use href="#aux" fill="#c2d3e4" transform="translate(50.9999 12)"/>
+      <use href="#aux" fill="#c2d3e4" transform="translate(60.9999 12)"/>
+      <use href="#aux" fill="#c2d3e4" transform="translate(70.9999 12)"/>
+      <use href="#aux" fill="#c2d3e4" transform="translate(139.9997 12)"/>
+    </g>
+    <g transform="translate(325 246)">
+      <text x="125" y="-14">MIXUP</text>
+      <rect width="250" height="131" rx="10" fill="url(#plate)" stroke="#56768d"/>
+      <rect width="250" height="131" rx="10" fill="url(#grid)" stroke="#56768d"/>
+      <use href="#key" fill="#ffbd60" transform="translate(47.1998 44.8998) rotate(20)"/>
+      <use href="#key" fill="#ffbd60" transform="translate(64.1998 51.0997) rotate(20)"/>
+      <use href="#key" fill="#ffbd60" transform="translate(70.2998 34.1998) rotate(20)"/>
+      <use href="#key" fill="#ffbd60" transform="translate(81.1997 57.2999) rotate(20)"/>
+      <use href="#round" fill="#ffbd60" transform="translate(115.4105 108.223) scale(1.25)"/>
+      <use href="#round" fill="#55decc" transform="translate(127.0902 44.1)"/>
+      <use href="#round" fill="#55decc" transform="translate(151.2903 28.2001)"/>
+      <use href="#round" fill="#55decc" transform="translate(179.69 28.2001)"/>
+      <use href="#round" fill="#55decc" transform="translate(207.5901 35.4)"/>
+      <use href="#round" fill="#55decc" transform="translate(127.2403 74.7502)"/>
+      <use href="#round" fill="#55decc" transform="translate(151.2903 58.9999)"/>
+      <use href="#round" fill="#55decc" transform="translate(179.5902 58.8)"/>
+      <use href="#round" fill="#55decc" transform="translate(207.79 66.0999)"/>
+      <use href="#aux" fill="#c2d3e4" transform="translate(21 12)"/>
+      <use href="#aux" fill="#c2d3e4" transform="translate(30.9999 12)"/>
+      <use href="#aux" fill="#c2d3e4" transform="translate(40.9999 12)"/>
+      <use href="#aux" fill="#c2d3e4" transform="translate(50.9999 12)"/>
+      <use href="#aux" fill="#c2d3e4" transform="translate(60.9999 12)"/>
+      <use href="#aux" fill="#c2d3e4" transform="translate(70.9999 12)"/>
+      <use href="#aux" fill="#c2d3e4" transform="translate(139.9997 12)"/>
+    </g>
+  </g>
+</svg>

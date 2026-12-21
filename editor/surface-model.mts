@@ -35,6 +35,12 @@ export interface Surfaces {
   preview: boolean;
   faces: Record<Face, Finish>;
 }
+// Normalized data URLs are ASCII. Count the encoded bytes embedded in the file.
+export const ART_LIMIT = 16 * 1024 * 1024;
+export function artworkBytes(s: Surfaces) {
+  return faces.reduce((total, k) => total + (s.faces[k].art?.length ?? 0), 0);
+}
+
 export function initialSurfaces(): Surfaces {
   const plain = (visible = false): Finish => ({
     visible,
@@ -95,9 +101,9 @@ export function validateSurfaces(raw: unknown, canPreview: boolean): Surfaces {
     )
       throw Error('Invalid finish on ' + names[key] + '.');
     if (art) {
-      const bytes = Uint8Array.from(atob(art.slice('data:image/png;base64,'.length)), (c) =>
-        c.charCodeAt(0),
-      );
+      const decoded = atob(art.slice('data:image/png;base64,'.length));
+      const bytes = new Uint8Array(decoded.length);
+      for (let i = 0; i < decoded.length; i++) bytes[i] = decoded.charCodeAt(i);
       const { width, height } = imageHeader(bytes, true);
       if (Math.max(width, height) > 1024) throw Error('Surface artwork exceeds 1024 pixels.');
     }

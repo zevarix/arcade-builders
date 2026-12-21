@@ -55,6 +55,20 @@ All dimensions are in millimeters. Hole means a documented nominal opening or pe
 | [Crown (Samducksa) CWB 203 C](https://arcade.builders/docs/reference/sources/#crown-203-drawings) | threaded | 27.5 mm nominal hole | 32 | Unknown | Unpaginated drawing |
 | [Crown (Samducksa) SDB-203-30mm Cherry](https://arcade.builders/docs/reference/sources/#crown-203-drawings) | threaded or snap-in | 30 mm nominal hole | 33 | Unknown | Unpaginated drawing |
 | [Crown (Samducksa) SDB-203C-30mm Cherry](https://arcade.builders/docs/reference/sources/#crown-203-drawings) | threaded or snap-in | 30 mm nominal hole | 33 | Unknown | Unpaginated drawing |
+| [OpenStickCommunity OSBMX v2 24 mm · Standard Nut](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/3D%20Prints/OSBMX%20v2/README.md) | threaded | Opening unknown | 28 | Unknown | Community CAD (v2 (99a8e6f)) |
+| [OpenStickCommunity OSBMX v2 24 mm · Thin Nut](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/3D%20Prints/OSBMX%20v2/README.md) | threaded | Opening unknown | 28 | Unknown | Community CAD (v2 (99a8e6f)) |
+| [OpenStickCommunity OSBMX v2 30 mm · Standard Nut](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/3D%20Prints/OSBMX%20v2/README.md) | threaded | Opening unknown | 34 | Unknown | Community CAD (v2 (99a8e6f)) |
+| [OpenStickCommunity OSBMX v2 30 mm · Thin Nut](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/3D%20Prints/OSBMX%20v2/README.md) | threaded | Opening unknown | 34 | Unknown | Community CAD (v2 (99a8e6f)) |
+| [OpenStickCommunity OSBLP v2 24 mm · Standard Nut](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/3D%20Prints/OSBLP%20v2/README.md) | threaded | Opening unknown | 28 | Unknown | Community CAD (v2 (99a8e6f)) |
+| [OpenStickCommunity OSBLP v2 24 mm · Thin Nut](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/3D%20Prints/OSBLP%20v2/README.md) | threaded | Opening unknown | 28 | Unknown | Community CAD (v2 (99a8e6f)) |
+| [OpenStickCommunity OSBLP v2 30 mm · Standard Nut](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/3D%20Prints/OSBLP%20v2/README.md) | threaded | Opening unknown | 34 | Unknown | Community CAD (v2 (99a8e6f)) |
+| [OpenStickCommunity OSBLP v2 30 mm · Thin Nut](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/3D%20Prints/OSBLP%20v2/README.md) | threaded | Opening unknown | 34 | Unknown | Community CAD (v2 (99a8e6f)) |
+| [OpenStickCommunity OSBHE v2 24 mm · Standard Nut](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/3D%20Prints/OSBHE%20v2/README.md) | threaded | Opening unknown | 28.01 | Unknown | Community CAD (v2 (99a8e6f)) |
+| [OpenStickCommunity OSBHE v2 24 mm · Thin Nut](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/3D%20Prints/OSBHE%20v2/README.md) | threaded | Opening unknown | 28.01 | Unknown | Community CAD (v2 (99a8e6f)) |
+| [OpenStickCommunity OSBHE v2 30 mm · Standard Nut](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/3D%20Prints/OSBHE%20v2/README.md) | threaded | Opening unknown | 34.01 | Unknown | Community CAD (v2 (99a8e6f)) |
+| [OpenStickCommunity OSBHE v2 30 mm · Thin Nut](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/3D%20Prints/OSBHE%20v2/README.md) | threaded | Opening unknown | 34.01 | Unknown | Community CAD (v2 (99a8e6f)) |
+| [OpenStickCommunity OSBLP v2 SiTong 24 mm](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/3D%20Prints/OSBLP%20v2/Community%20submissions/OSBLP%20v2%20-%20SiTong%20Edition/README.md) | threaded | Opening unknown | 28 | Unknown | Community CAD (v2 SiTong (99a8e6f)) |
+| [OpenStickCommunity OSBLP v2 SiTong 30 mm](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/3D%20Prints/OSBLP%20v2/Community%20submissions/OSBLP%20v2%20-%20SiTong%20Edition/README.md) | threaded | Opening unknown | 34 | Unknown | Community CAD (v2 SiTong (99a8e6f)) |
 
 ### Additional dimensional callouts
 
@@ -104,6 +118,20 @@ Scroll horizontally to see all columns, or focus the table region and use the ar
 | [Crown (Samducksa) CWB 203 C](https://arcade.builders/docs/reference/sources/#crown-203-drawings) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | 40 | Unknown | Unknown |
 | [Crown (Samducksa) SDB-203-30mm Cherry](https://arcade.builders/docs/reference/sources/#crown-203-drawings) | Unknown | Unknown | 3 | 7 | Unknown | 25 | Unknown | Unknown | Unknown |
 | [Crown (Samducksa) SDB-203C-30mm Cherry](https://arcade.builders/docs/reference/sources/#crown-203-drawings) | Unknown | Unknown | 3 | 7 | Unknown | 25 | Unknown | Unknown | Unknown |
+| [OpenStickCommunity OSBMX v2 24 mm · Standard Nut](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/3D%20Prints/OSBMX%20v2/README.md) | 19 | Ø23.98 × 1 mm printed thread | 3 | 6.5 | Unknown | 12.2 | Unknown | R14.78 | 10 |
+| [OpenStickCommunity OSBMX v2 24 mm · Thin Nut](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/3D%20Prints/OSBMX%20v2/README.md) | 19 | Ø23.98 × 1 mm printed thread | 3 | 6.5 | Unknown | 12.2 | Unknown | R14 | 10 |
+| [OpenStickCommunity OSBMX v2 30 mm · Standard Nut](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/3D%20Prints/OSBMX%20v2/README.md) | 25 | Ø30.00 × 1 mm printed thread | 3 | 6.5 | Unknown | 12.2 | Unknown | R17.38 | 10 |
+| [OpenStickCommunity OSBMX v2 30 mm · Thin Nut](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/3D%20Prints/OSBMX%20v2/README.md) | 25 | Ø30.00 × 1 mm printed thread | 3 | 6.5 | Unknown | 12.2 | Unknown | R16.75 | 10 |
+| [OpenStickCommunity OSBLP v2 24 mm · Standard Nut](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/3D%20Prints/OSBLP%20v2/README.md) | 19 | Ø23.98 × 1 mm printed thread | 3 | 6.5 | Unknown | 12.2 | Unknown | R14.78 | 10 |
+| [OpenStickCommunity OSBLP v2 24 mm · Thin Nut](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/3D%20Prints/OSBLP%20v2/README.md) | 19 | Ø23.98 × 1 mm printed thread | 3 | 6.5 | Unknown | 12.2 | Unknown | R14 | 10 |
+| [OpenStickCommunity OSBLP v2 30 mm · Standard Nut](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/3D%20Prints/OSBLP%20v2/README.md) | 25 | Ø30.00 × 1 mm printed thread | 3 | 6.5 | Unknown | 12.2 | Unknown | R17.38 | 10 |
+| [OpenStickCommunity OSBLP v2 30 mm · Thin Nut](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/3D%20Prints/OSBLP%20v2/README.md) | 25 | Ø30.00 × 1 mm printed thread | 3 | 6.5 | Unknown | 12.2 | Unknown | R16.75 | 10 |
+| [OpenStickCommunity OSBHE v2 24 mm · Standard Nut](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/3D%20Prints/OSBHE%20v2/README.md) | 19 | Ø23.98 × 1 mm printed thread | 3 | 6.5 | Unknown | 16.2 | Unknown | R14.68 | 10 |
+| [OpenStickCommunity OSBHE v2 24 mm · Thin Nut](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/3D%20Prints/OSBHE%20v2/README.md) | 19 | Ø23.98 × 1 mm printed thread | 3 | 6.5 | Unknown | 16.2 | Unknown | R14 | 10 |
+| [OpenStickCommunity OSBHE v2 30 mm · Standard Nut](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/3D%20Prints/OSBHE%20v2/README.md) | 25 | Ø30.00 × 1 mm printed thread | 3 | 6.5 | Unknown | 16.2 | Unknown | R17.34 | 10 |
+| [OpenStickCommunity OSBHE v2 30 mm · Thin Nut](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/3D%20Prints/OSBHE%20v2/README.md) | 25 | Ø30.00 × 1 mm printed thread | 3 | 6.5 | Unknown | 16.2 | Unknown | R16.75 | 10 |
+| [OpenStickCommunity OSBLP v2 SiTong 24 mm](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/3D%20Prints/OSBLP%20v2/Community%20submissions/OSBLP%20v2%20-%20SiTong%20Edition/README.md) | Unknown | Ø23.98 × 1 mm printed thread | 2.3 | Unknown | Unknown | 12.2 | Unknown | R14.78 | 10 |
+| [OpenStickCommunity OSBLP v2 SiTong 30 mm](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/3D%20Prints/OSBLP%20v2/Community%20submissions/OSBLP%20v2%20-%20SiTong%20Edition/README.md) | Unknown | Ø30.00 × 1 mm printed thread | 2.3 | Unknown | Unknown | 12.2 | Unknown | R17.38 | 10 |
 
 </div>
 
@@ -136,6 +164,21 @@ Each entry groups only order codes covered by the same revision, drawing and cli
 - **[Baolian Round Convexity 28 (with click)](https://www.bao-lian.com/wp-content/uploads/2016/05/%E6%96%B0%E5%87%B8%E5%9E%8B%E8%B1%AA%E5%8D%8E%E5%8D%B3%E6%8F%92%E6%8C%89%E9%92%AE-%E8%A7%84%E6%A0%BC%E4%B9%A6.pdf):** 10103010 (Red), 10103011 (Yellow), 10103012 (Blue), 10103013 (Green). Rev. 1.0 (2018-08-28); ordering PDF p. 2 (printed 1), drawing PDF p. 4 (printed 3).
 
 Round-Locking III shows a 38.3 mm free clip span and two body callouts (29.66 and 29.4 mm), not a cutout. Its 7.42 mm seat-to-cap height combines the 3.5 mm rim and 3.92 mm cap extension. The short-travel drawing combines 3.5 and 3.7 mm for 7.2 mm; the 24.2 mm length ends at the illustrated body, not at terminal tips. 10123036 is not in the ordering table. The 24 / 28 threaded drawings show M24 × 2 and M28 × 1.5; the 23 and 27.8 mm callouts end at different lower faces than the 26 and 33.3 mm body ends. Do not treat them as bare-terminal depths or connector clearance. The AC1 revision 1.0 (2019-06-24) sheet lacks an exact ordering code; it remains a family-level research lead.
+
+### OpenStickCommunity printable OSB buttons
+
+The OpenStickCommunity OSBMX v2, OSBLP v2, OSBHE v2 and OSBLP v2 SiTong Edition button profiles are CAD-derived from `OpenStickCommunity/Hardware` commit `99a8e6f` (CC BY 4.0, © 2025 TheTrain). Because upstream does not document panel cutout tolerances, FDM print shrinkage, or allowable panel thickness limits, the chooser preserves your existing hole and leaves panel thickness unknown (while warning when thickness exceeds the ~6 mm geometric thread-engagement ceiling). Standard Nut outside diameters (29.36–29.56 mm for 24 mm buttons; 34.68–34.76 mm for 30 mm buttons) can interfere on tight leverless pitches such as 28.5 mm; the Thin Nut variants (28.00 / 33.50 mm) provide tighter clearance but are undocumented in the upstream MX and LP READMEs. OSBHE v2 adds 4 mm of body depth (16.2 mm vs 12.2 mm) plus a bottom-mounted JST PH 3-pin header and requires GP2040-CE v0.7.12+ (with an external ADC mux board for more than 3–4 buttons). The OSBLP v2 SiTong Edition omits a printed plunger and relies on a purchased third-party non-art SiTong cap whose dimensions remain unknown. See the [OpenStickCommunity reference](../openstick-community/) for full provenance and attribution.
+
+#### Will two 24 mm OSBMX v2 buttons fit side by side?
+
+![Underside view with enlarged details showing standard nuts overlapping and thin nuts separated.](../../../assets/diagrams/osb-retainers.svg)
+
+At **28.5 mm center spacing**, the 28 mm flanges leave 0.50 mm between them above the panel. Check the underside separately. Subtract both nuts’ outside radii from the center spacing.
+
+- **Standard nuts** take up 2 × 14.78 mm = 29.56 mm. Their circular envelopes overlap by **1.06 mm**.
+- **Thin nuts** take up 2 × 14 mm = 28 mm. The nominal gap is **0.50 mm**.
+
+These dimensions come from TheTrain’s [OpenStickCommunity CAD](../openstick-community/). Print and measure a pair before committing to the spacing. Check that you can turn each nut with the other button installed.
 
 ### Worked example: a 3/4-inch wood panel
 

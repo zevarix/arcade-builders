@@ -11,6 +11,7 @@ import {
   getButtonProfile,
   referenceName,
   referenceNotes,
+  retainerConflictWarnings,
   thicknessNote,
   applyButtonProfile,
 } from '../hardware/button-profiles.mjs';
@@ -114,19 +115,30 @@ export function initializeHardwareDialog({
     $('hardware-evidence').hidden = false;
     $('hardware-source').href = profile.source.url;
     $('hardware-source').textContent = profile.source.title;
+    const bom = profile.billOfMaterials;
     $('hardware-evidence-note').textContent =
-      (profile.evidence === 'manufacturer-specification'
-        ? 'Official product specification'
-        : profile.source.page === null
-          ? 'Manufacturer drawing'
-          : 'Manufacturer drawing, page ' + profile.source.page) +
+      (profile.evidence === 'community-cad'
+        ? 'Community CAD extraction'
+        : profile.evidence === 'manufacturer-specification'
+          ? 'Official product specification'
+          : profile.source.page === null
+            ? 'Manufacturer drawing'
+            : 'Manufacturer drawing, page ' + profile.source.page) +
       (profile.source.revision ? ', document revision ' + profile.source.revision : '') +
       ' · ' +
       mountingLabel(profile) +
-      ' · physical fit not tested.' +
+      ' · physical fit not tested' +
+      (bom
+        ? ' · ' +
+          bom.printedParts.reduce((s, i) => s + i.qty, 0) +
+          ' printed / ' +
+          bom.purchasedParts.reduce((s, i) => s + i.qty, 0) +
+          ' purchased parts per button'
+        : '') +
       (profile.ordering
-        ? ' · Listed SKUs: ' + profile.ordering.variants.map((v) => v.sku).join(', ') + '.'
-        : '');
+        ? ' · Listed SKUs: ' + profile.ordering.variants.map((v) => v.sku).join(', ')
+        : '') +
+      '.';
     $('hardware-dimensions').hidden = false;
     const opening = current.hole === null ? 'Unknown' : shown(current.hole) + ' ' + units();
     $('hardware-hole-preview').textContent =
@@ -170,6 +182,7 @@ export function initializeHardwareDialog({
       const notes = [
         ...machiningProjection(next).warnings,
         ...referenceNotes(selected, next.panel.thickness, effective),
+        ...retainerConflictWarnings(next),
       ];
       // A warning never means a physical fit was established. Explicit Apply
       // permits provisional planning even when the full panel is too thick.

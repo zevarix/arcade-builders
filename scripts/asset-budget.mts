@@ -29,6 +29,8 @@ const initialAssets = [
   'hardware/baolian-evidence.mjs',
   'hardware/baolian-buttons.mjs',
   'hardware/crown-buttons.mjs',
+  'hardware/osc-buttons.mjs',
+  'hardware/osc-boards.mjs',
   'editor/storage.mjs',
   'editor/underside-dialog.mjs',
   'vendor/themes.css',
@@ -217,6 +219,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   const resetDialog = (await stat(join(output, 'editor/reset-dialog.mjs'))).size;
   const consolePresets = (await stat(join(output, 'editor/console-presets.mjs'))).size;
   const consoleDialog = (await stat(join(output, 'editor/console-preset-dialog.mjs'))).size;
+  const oscLayouts = (await stat(join(output, 'editor/osc-layouts.mjs'))).size;
   const archiveImport = (await stat(join(output, 'editor/archive-import.mjs'))).size;
   const emojiPicker = (await stat(join(output, 'editor/emoji-picker.mjs'))).size;
   const emojiCatalog = (await stat(join(output, 'vendor/emoji-17.0.json'))).size;
@@ -346,6 +349,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
         consolePresetsLimit: 16 * 1024,
         consoleDialogBytes: consoleDialog,
         consoleDialogLimit: 16 * 1024,
+        oscLayoutsBytes: oscLayouts,
+        oscLayoutsLimit: 12 * 1024,
         archiveImportBytes: archiveImport,
         archiveImportLimit: 12 * 1024,
         archiveBytes: archive,
@@ -436,6 +441,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(placement <= 8 * 1024, 'Component placement exceeds 8 KiB');
   assert.ok(consolePresets <= 16 * 1024, 'Lazy console presets exceed 16 KiB');
   assert.ok(consoleDialog <= 16 * 1024, 'Lazy console dialog exceeds 16 KiB');
+  assert.ok(oscLayouts <= 12 * 1024, 'Lazy OpenStickCommunity layouts exceed 12 KiB');
   assert.ok(archiveImport <= 12 * 1024, 'Lazy archive import exceeds 12 KiB');
   assert.ok(archive <= 32 * 1024, 'Lazy archive module exceeds 32 KiB uncompressed');
   assert.ok(shortcutHelp <= 8 * 1024, 'Lazy shortcut help exceeds 8 KiB');
