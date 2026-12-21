@@ -11,6 +11,10 @@ updates:
     labels:
       - dependencies
       - maintenance
+    # Remove when the parser admits TypeScript 7 and #116 qualifies the upgrade.
+    ignore:
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
     groups:
       compatible-editor:
         applies-to: version-updates
