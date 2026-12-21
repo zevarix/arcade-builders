@@ -169,12 +169,14 @@ void test('combined Pages build has working handbook navigation, local assets an
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     const page = await context.newPage();
     const hardwareRequests = new Set<string>();
+    const editorRequests = new Set<string>();
     const errors: string[] = [],
       badAssets: string[] = [],
       unexpectedRequests: string[] = [];
     page.on('request', (r) => {
       const pathname = new URL(r.url()).pathname;
       if (pathname.includes('/hardware/')) hardwareRequests.add(pathname.split('/').pop() ?? '');
+      if (pathname.includes('/editor/')) editorRequests.add(pathname.split('/').pop() ?? '');
       if (/^https?:/.test(r.url()) && !r.url().startsWith(origin + '/'))
         unexpectedRequests.push(r.url());
     });
@@ -556,8 +558,8 @@ void test('combined Pages build has working handbook navigation, local assets an
     const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) =>
       required(m[1]),
     );
-    assert.equal(urls.length, 34);
-    assert.equal(new Set(urls).size, 34);
+    assert.equal(urls.length, 35);
+    assert.equal(new Set(urls).size, 35);
     assert.ok(urls.includes(publicRoot + 'docs/start/share-your-build/'));
     assert.ok(urls.includes(publicRoot + 'docs/build/cnc-and-laser-preparation/'));
     assert.ok(urls.includes(publicRoot + 'docs/build/assembly-plans/'));
@@ -570,7 +572,12 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.ok((await llms.text()).includes(publicRoot + 'docs/start/share-your-build/'));
     assert.ok((await llms.text()).includes(publicRoot + 'docs/build/cnc-and-laser-preparation/'));
     const discoveryText = await llms.text();
-    for (const slug of ['suzo-happ', 'arcade-button-hole-sizes', 'joystick-mounting-plates']) {
+    for (const slug of [
+      'suzo-happ',
+      'arcade-button-hole-sizes',
+      'joystick-mounting-plates',
+      'openstick-community',
+    ]) {
       const url = publicRoot + 'docs/reference/' + slug + '/';
       assert.ok(urls.includes(url), url);
       assert.ok(discoveryText.includes(url), url);
@@ -582,6 +589,9 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.ok(hardwareRequests.has('button-catalog.mjs'));
     assert.ok(hardwareRequests.has('baolian-buttons.mjs'));
     assert.ok(hardwareRequests.has('crown-buttons.mjs'));
+    assert.ok(hardwareRequests.has('osc-buttons.mjs'));
+    assert.ok(hardwareRequests.has('osc-boards.mjs'));
+    assert.ok(!editorRequests.has('osc-layouts.mjs'), 'osc-layouts.mjs must stay lazy-loaded');
     for (const name of [
       'catalog.mjs',
       'ultimarc-profiles.mjs',
@@ -690,6 +700,15 @@ void test('combined Pages build has working handbook navigation, local assets an
       ],
       11,
     );
+    const boardSchema = await discovery('design-v12.schema.json');
+    assert.equal(boardSchema.status(), 200);
+    assert.equal(
+      record(record(record((await boardSchema.json()) as unknown)['properties'])['version'])[
+        'const'
+      ],
+      12,
+    );
+    assert.ok((await llms.text()).includes(publicRoot + 'design-v12.schema.json'));
     assert.ok((await llms.text()).includes(publicRoot + 'design-v11.schema.json'));
     assert.ok((await llms.text()).includes(publicRoot + 'design-v10.schema.json'));
     assert.ok((await llms.text()).includes(publicRoot + 'design-v9.schema.json'));
@@ -851,7 +870,7 @@ void test('combined Pages build has working handbook navigation, local assets an
             .split(sep)
             .join('/'),
       );
-    assert.equal(routes.length, 32);
+    assert.equal(routes.length, 33);
     const figuresByRoute = new Map<string, readonly (readonly [string, string])[]>([
       [
         docs + 'studio/workspace/',

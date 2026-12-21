@@ -1,5 +1,6 @@
 import { normalizeDecals } from './decal-model.mjs';
 import type { PanelDecal } from './decal-model.mjs';
+import { boardAlignmentWarnings } from './hardware/osc-boards.mjs';
 
 // Canonical design types. All geometry is measured in inches.
 export type ComponentKind = 'stick' | 'button' | 'auxiliary' | 'trackball' | 'spinner';
@@ -117,8 +118,13 @@ export type PlanningClearances = Record<
   'surfaceGap' | 'surfaceEdge' | 'undersideGap' | 'undersideEdge',
   number | null
 >;
+export interface BoardReference {
+  id: string;
+  revision: string;
+}
 export interface Design {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+  boardReference?: BoardReference;
   clearances?: PlanningClearances;
   panelImage?: PanelImage;
   decals?: PanelDecal[];
@@ -1237,7 +1243,7 @@ export function designFileStem(design: Design): string {
 }
 
 function supportedVersion(value: unknown): value is Design['version'] {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 11;
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 12;
 }
 
 export function normalizeDesign(raw: unknown): Design {
@@ -1303,7 +1309,7 @@ export function normalizeDesign(raw: unknown): Design {
     )
       throw new Error('Invalid button hardware reference');
     const hole =
-      deck && p['hole'] === null
+      (deck || (version >= 12 && isButtonControl(p['kind']))) && p['hole'] === null
         ? null
         : number(p['hole'], 0.125, deck ? 8 : diameter, 'hole diameter');
     const mounts =
@@ -1400,9 +1406,11 @@ export function normalizeDesign(raw: unknown): Design {
   const pattern =
     raw['panelPattern'] === undefined ? undefined : normalizePanelPattern(raw['panelPattern']);
   const clearances = normalizeClearances(raw['clearances'], version);
+  const boardReference = normalizeBoardReference(raw['boardReference'], version);
   return {
     version,
     ...(title === undefined ? {} : { title }),
+    ...(boardReference ? { boardReference } : {}),
     panel,
     parts,
     groups,
@@ -1412,6 +1420,29 @@ export function normalizeDesign(raw: unknown): Design {
     ...(panelImage ? { panelImage } : {}),
     ...(clearances ? { clearances } : {}),
   };
+}
+function normalizeBoardReference(raw: unknown, version: number): BoardReference | undefined {
+  if (raw === undefined) return undefined;
+  if (version < 12) throw Error('Board references require design version 12.');
+  if (
+    !isRecord(raw) ||
+    Object.keys(raw).length !== 2 ||
+    !Object.hasOwn(raw, 'id') ||
+    !Object.hasOwn(raw, 'revision')
+  )
+    throw Error('Invalid board reference.');
+  const boardId = raw['id'],
+    revision = raw['revision'];
+  if (
+    typeof boardId !== 'string' ||
+    boardId.length > 64 ||
+    !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(boardId) ||
+    typeof revision !== 'string' ||
+    !revision.trim() ||
+    !/^[A-Za-z0-9._ -]{1,64}$/.test(revision)
+  )
+    throw Error('Invalid board reference.');
+  return { id: boardId, revision };
 }
 function normalizeClearances(raw: unknown, version: number): PlanningClearances | undefined {
   if (raw === undefined) return undefined;
@@ -1659,12 +1690,12 @@ export function inspectDesign(design: Design): string[] {
       if (Math.hypot(a.x - b.x, a.y - b.y) < (planningDiameter(a) + planningDiameter(b)) / 2 - 1e-6)
         warnings.push(a.label + ' / ' + b.label + ' overlap.');
     }
-  return warnings;
+  return [...warnings, ...boardAlignmentWarnings(design)];
 }
 // Warnings are separate from the capped visible geometry checks. A missing
 // mounting opening is never converted to a hole or a positive fit claim.
 export function deckPlanningWarnings(design: Design): string[] {
-  return design.parts
+  const notes = design.parts
     .filter((p) => isDeckControl(p.kind))
     .map(
       (p) =>
@@ -1677,4 +1708,11 @@ export function deckPlanningWarnings(design: Design): string[] {
             : 'User-entered circular opening is provisional. ') +
         'Complete mounting fasteners, housing and connector clearances are not verified.',
     );
+  const omitted = design.parts.filter((p) => !isDeckControl(p.kind) && p.hole === null).length;
+  if (omitted)
+    notes.push(
+      omitted +
+        ' control opening(s) omitted (non-circular window or case-specific bore); centers retained, no circular cut exported.',
+    );
+  return notes;
 }

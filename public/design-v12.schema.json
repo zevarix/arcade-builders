@@ -1,0 +1,848 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Arcade Builders design v12",
+  "description": "Version twelve adds optional fixed-PCB boardReference metadata for OpenStickCommunity controller layouts; exact saved geometry remains authoritative.",
+  "type": "object",
+  "required": ["version", "panel", "parts"],
+  "properties": {
+    "version": {
+      "const": 12
+    },
+    "panel": {
+      "type": "object",
+      "required": ["width", "depth", "thickness", "radius", "color", "trim"],
+      "properties": {
+        "width": {
+          "type": "number",
+          "minimum": 4,
+          "maximum": 60
+        },
+        "depth": {
+          "type": "number",
+          "minimum": 4,
+          "maximum": 60
+        },
+        "thickness": {
+          "type": "number",
+          "minimum": 0.125,
+          "maximum": 2
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 30
+        },
+        "color": {
+          "$ref": "#/$defs/color"
+        },
+        "trim": {
+          "$ref": "#/$defs/color"
+        }
+      }
+    },
+    "parts": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "label", "x", "y", "diameter", "hole", "color", "rim"],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "kind": {
+            "enum": ["stick", "button", "auxiliary", "trackball", "spinner"]
+          },
+          "label": {
+            "$ref": "#/$defs/label"
+          },
+          "x": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 100
+          },
+          "y": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 100
+          },
+          "diameter": {
+            "type": "number",
+            "minimum": 0.25,
+            "maximum": 8
+          },
+          "hole": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.125,
+                "maximum": 8
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Circular panel opening in inches; null means unknown, not zero. Legacy components require a number."
+          },
+          "color": {
+            "$ref": "#/$defs/color"
+          },
+          "rim": {
+            "$ref": "#/$defs/color"
+          },
+          "hardwareProfileId": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "description": "Optional documented button reference; exact saved geometry is authoritative. Unknown safe IDs are retained, not resolved to external content."
+          },
+          "legend": {
+            "description": "Optional decorative button-face artwork only. Safe unknown icon IDs are preserved but not rendered.",
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["kind", "id", "ink"],
+                "properties": {
+                  "kind": {
+                    "const": "icon"
+                  },
+                  "id": {
+                    "type": "string",
+                    "maxLength": 40,
+                    "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                  },
+                  "ink": {
+                    "enum": ["auto", "black", "white"]
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["kind", "text", "ink"],
+                "properties": {
+                  "kind": {
+                    "const": "text"
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 8,
+                    "pattern": "^[ -~]+$"
+                  },
+                  "ink": {
+                    "enum": ["auto", "black", "white"]
+                  }
+                }
+              }
+            ]
+          },
+          "deckReference": {
+            "type": "object",
+            "required": ["profileId", "optionId"],
+            "properties": {
+              "profileId": {
+                "type": "string",
+                "maxLength": 64,
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              "optionId": {
+                "type": "string",
+                "maxLength": 64,
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              }
+            },
+            "description": "Optional reference to a manufacturer configuration. Exact saved geometry remains authoritative; unknown safe combinations are inactive."
+          },
+          "underside": {
+            "type": "object",
+            "required": ["width", "depth", "offsetX", "offsetY", "height"],
+            "description": "User-measured axis-aligned projected clearance envelope in inches, independent of cuts. Offsets are relative to component center; height is below panel underside, null if unknown. Omit object if footprint unknown.",
+            "properties": {
+              "width": {
+                "type": "number",
+                "minimum": 0.125,
+                "maximum": 60
+              },
+              "depth": {
+                "type": "number",
+                "minimum": 0.125,
+                "maximum": 60
+              },
+              "offsetX": {
+                "type": "number",
+                "minimum": -60,
+                "maximum": 60
+              },
+              "offsetY": {
+                "type": "number",
+                "minimum": -60,
+                "maximum": 60
+              },
+              "height": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0.01,
+                    "maximum": 60
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "recess": {
+            "type": "object",
+            "required": ["diameter", "depth"],
+            "description": "Measured circular blind pocket; optional offset from control center. Runtime validates containment and depth.",
+            "properties": {
+              "diameter": {
+                "type": "number",
+                "minimum": 0.125,
+                "maximum": 60
+              },
+              "depth": {
+                "type": "number",
+                "minimum": 0.001,
+                "maximum": 2
+              },
+              "offset": {
+                "type": "object",
+                "required": ["x", "y"],
+                "additionalProperties": false,
+                "properties": {
+                  "x": {
+                    "type": "number",
+                    "minimum": -60,
+                    "maximum": 60
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": -60,
+                    "maximum": 60
+                  }
+                },
+                "description": "Signed offsets from control center in inches. Entire primary opening must remain contained."
+              }
+            },
+            "additionalProperties": false
+          },
+          "mounts": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "required": ["kind", "diameter", "offsetX", "offsetY"],
+                  "properties": {
+                    "diameter": {
+                      "type": "number",
+                      "minimum": 0.02,
+                      "maximum": 8
+                    },
+                    "offsetX": {
+                      "type": "number",
+                      "minimum": -60,
+                      "maximum": 60
+                    },
+                    "offsetY": {
+                      "type": "number",
+                      "minimum": -60,
+                      "maximum": 60
+                    },
+                    "kind": {
+                      "const": "through"
+                    },
+                    "slot": {
+                      "type": "object",
+                      "required": ["length", "angle"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "length": {
+                          "type": "number",
+                          "minimum": 0.02,
+                          "maximum": 12
+                        },
+                        "angle": {
+                          "type": "number",
+                          "minimum": 0,
+                          "exclusiveMaximum": 180
+                        }
+                      },
+                      "description": "Round-ended slot: length is overall length, greater than diameter (width); angle clockwise from positive X in degrees."
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "required": ["kind", "diameter", "offsetX", "offsetY", "depth"],
+                  "properties": {
+                    "diameter": {
+                      "type": "number",
+                      "minimum": 0.02,
+                      "maximum": 8
+                    },
+                    "offsetX": {
+                      "type": "number",
+                      "minimum": -60,
+                      "maximum": 60
+                    },
+                    "offsetY": {
+                      "type": "number",
+                      "minimum": -60,
+                      "maximum": 60
+                    },
+                    "kind": {
+                      "const": "blind"
+                    },
+                    "depth": {
+                      "type": "number",
+                      "minimum": 0.001,
+                      "maximum": 2
+                    },
+                    "slot": {
+                      "type": "object",
+                      "required": ["length", "angle"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "length": {
+                          "type": "number",
+                          "minimum": 0.02,
+                          "maximum": 12
+                        },
+                        "angle": {
+                          "type": "number",
+                          "minimum": 0,
+                          "exclusiveMaximum": 180
+                        }
+                      },
+                      "description": "Round-ended slot: length is overall length, greater than diameter (width); angle clockwise from positive X in degrees."
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "description": "Measured local circular or round-ended slot operations; through or blind from original underside; up to 16 per component and 256 per design."
+          },
+          "plate": {
+            "type": "object",
+            "required": ["width", "depth", "offsetX", "offsetY", "angle", "thickness"],
+            "additionalProperties": false,
+            "properties": {
+              "width": {
+                "type": "number",
+                "minimum": 0.125,
+                "maximum": 60
+              },
+              "depth": {
+                "type": "number",
+                "minimum": 0.125,
+                "maximum": 60
+              },
+              "offsetX": {
+                "type": "number",
+                "minimum": -60,
+                "maximum": 60
+              },
+              "offsetY": {
+                "type": "number",
+                "minimum": -60,
+                "maximum": 60
+              },
+              "angle": {
+                "type": "number",
+                "minimum": 0,
+                "exclusiveMaximum": 180
+              },
+              "thickness": {
+                "oneOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0.001,
+                    "maximum": 2
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "description": "Measured oriented rectangular underside mounting plate, hardware only; unknown thickness is null."
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "enum": ["stick", "trackball", "spinner"]
+                }
+              }
+            },
+            "then": {
+              "not": {
+                "required": ["hardwareProfileId"]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "enum": ["stick"]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "hole": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "not": {
+                    "enum": ["button", "auxiliary"]
+                  }
+                }
+              }
+            },
+            "then": {
+              "not": {
+                "required": ["legend"]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "not": {
+                    "enum": ["trackball", "spinner"]
+                  }
+                }
+              }
+            },
+            "then": {
+              "not": {
+                "required": ["deckReference"]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "groups": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "members"],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "label": {
+            "$ref": "#/$defs/label"
+          },
+          "members": {
+            "type": "array",
+            "maxItems": 100,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        }
+      }
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "pattern": "^(?=.*\\S)[^\\u0000-\\u001F\\u007F]+$",
+      "description": "Optional display title; metadata only, omitted when untitled."
+    },
+    "pockets": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "x", "y", "width", "height", "radius", "depth"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "label": {
+            "$ref": "#/$defs/label"
+          },
+          "x": {
+            "type": "number",
+            "minimum": -200,
+            "maximum": 200
+          },
+          "y": {
+            "type": "number",
+            "minimum": -200,
+            "maximum": 200
+          },
+          "width": {
+            "type": "number",
+            "minimum": 0.125,
+            "maximum": 60
+          },
+          "height": {
+            "type": "number",
+            "minimum": 0.125,
+            "maximum": 60
+          },
+          "radius": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 30
+          },
+          "depth": {
+            "type": "number",
+            "minimum": 0.001,
+            "maximum": 2
+          },
+          "groupId": {
+            "$ref": "#/$defs/id"
+          }
+        }
+      },
+      "description": "Absolute panel-centered rounded rectangular blind pockets. Radius at most half the smaller dimension, depth strictly below panel thickness. One attached pocket per existing group."
+    },
+    "panelPattern": {
+      "type": "object",
+      "required": ["kind", "angle", "offset", "bands"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "bands"
+        },
+        "background": {
+          "$ref": "#/$defs/color"
+        },
+        "angle": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 180
+        },
+        "offset": {
+          "type": "number",
+          "minimum": -60,
+          "maximum": 60
+        },
+        "bands": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["color", "width", "gap", "opacity"],
+            "properties": {
+              "color": {
+                "$ref": "#/$defs/color"
+              },
+              "width": {
+                "type": "number",
+                "minimum": 0.125,
+                "maximum": 24
+              },
+              "gap": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 24
+              },
+              "opacity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "decals": {
+      "type": "array",
+      "maxItems": 12,
+      "description": "Ordered back to front. IDs unique within decals. Absolute placement in inches; size is the seven-pixel lettering height or nominal shape height. Clockwise rotation in degrees. Clipped to the panel, not machining geometry.",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "x",
+              "y",
+              "size",
+              "angle",
+              "color",
+              "opacity",
+              "kind",
+              "text",
+              "align"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "x": {
+                "type": "number",
+                "minimum": -100,
+                "maximum": 100
+              },
+              "y": {
+                "type": "number",
+                "minimum": -100,
+                "maximum": 100
+              },
+              "size": {
+                "type": "number",
+                "minimum": 0.125,
+                "maximum": 12
+              },
+              "angle": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              },
+              "color": {
+                "$ref": "#/$defs/color"
+              },
+              "opacity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "kind": {
+                "const": "text"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32,
+                "pattern": "^(?=.*[^ ])[A-Za-z0-9 .,!?&'+:_/()\\-]{1,32}(?![\\s\\S])"
+              },
+              "align": {
+                "enum": ["left", "center", "right"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["id", "x", "y", "size", "angle", "color", "opacity", "kind", "shape"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "x": {
+                "type": "number",
+                "minimum": -100,
+                "maximum": 100
+              },
+              "y": {
+                "type": "number",
+                "minimum": -100,
+                "maximum": 100
+              },
+              "size": {
+                "type": "number",
+                "minimum": 0.125,
+                "maximum": 12
+              },
+              "angle": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              },
+              "color": {
+                "$ref": "#/$defs/color"
+              },
+              "opacity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "kind": {
+                "const": "shape"
+              },
+              "shape": {
+                "enum": ["circle", "square", "heart", "star", "smile"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["id", "x", "y", "size", "angle", "opacity", "kind", "emoji"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "x": {
+                "type": "number",
+                "minimum": -100,
+                "maximum": 100
+              },
+              "y": {
+                "type": "number",
+                "minimum": -100,
+                "maximum": 100
+              },
+              "size": {
+                "type": "number",
+                "minimum": 0.125,
+                "maximum": 12
+              },
+              "angle": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              },
+              "opacity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "kind": {
+                "const": "emoji"
+              },
+              "emoji": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16,
+                "pattern": "^(?:\\p{Regional_Indicator}{2}|[#*0-9]\\uFE0F?\\u20E3|\\u{1F3F4}[\\u{E0061}-\\u{E007A}]{1,8}\\u{E007F}|\\p{Extended_Pictographic}\\uFE0F?\\p{Emoji_Modifier}?(?:\\u200D\\p{Extended_Pictographic}\\uFE0F?\\p{Emoji_Modifier}?)*)(?![\\s\\S])",
+                "description": "One bounded Unicode emoji sequence, retaining presentation selectors, joined pictographs, modifiers, keycaps or flags. Device supplies the glyph; native size/color/appearance may vary."
+              }
+            }
+          }
+        ]
+      }
+    },
+    "panelImage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "pixelWidth", "pixelHeight", "x", "y", "width", "angle", "opacity"],
+      "description": "SHA-256 of normalized PNG, exact decoded pixels, measured center and width in inches. Height derives from aspect ratio. Runtime limits total decoded pixels to 12 million and physical height to .01–120 inches.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "pixelWidth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "pixelHeight": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "x": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100
+        },
+        "y": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0.125,
+          "maximum": 120
+        },
+        "angle": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "clearances": {
+      "type": "object",
+      "required": ["surfaceGap", "surfaceEdge", "undersideGap", "undersideEdge"],
+      "additionalProperties": false,
+      "description": "All measurements are inches. Null disables the individual check. Zero warns on contact or overlap; positive values check a user-selected gap. No universal safe minimum is assumed.",
+      "properties": {
+        "surfaceGap": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 12
+        },
+        "surfaceEdge": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 12
+        },
+        "undersideGap": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 12
+        },
+        "undersideEdge": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 12
+        }
+      }
+    },
+    "boardReference": {
+      "type": "object",
+      "required": ["id", "revision"],
+      "additionalProperties": false,
+      "description": "Optional fixed-PCB controller reference (e.g. Flatbox Rev 5 or Open_Core0). Exact saved geometry remains authoritative; moving or removing controls triggers a PCB-alignment warning.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9._ -]{1,64}$"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "pattern": "^[^\\u0000-\\u001F\\u007F]+$"
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    }
+  }
+}

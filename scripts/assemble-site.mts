@@ -84,6 +84,7 @@ for (const module of [
   'panel-image-dialog.mjs',
   'console-presets.mjs',
   'console-preset-dialog.mjs',
+  'osc-layouts.mjs',
   'component-placement.mjs',
   'reset-dialog.mjs',
   'clearance-dialog.mjs',
@@ -193,6 +194,7 @@ async function copyModule(folder: string, module: string, compact: boolean) {
     compact ||
     [
       'console-preset-dialog.mjs',
+      'osc-layouts.mjs',
       'enclosure-dialog.mjs',
       'mount-editor.mjs',
       'cabinet-model.mjs',
@@ -220,6 +222,8 @@ for (const module of [
   'baolian-evidence.mjs',
   'baolian-buttons.mjs',
   'crown-buttons.mjs',
+  'osc-buttons.mjs',
+  'osc-boards.mjs',
   'baolian-levers.mjs',
   'crown-levers.mjs',
   'ist-levers.mjs',
@@ -242,6 +246,8 @@ for (const module of [
       'baolian-evidence.mjs',
       'baolian-buttons.mjs',
       'crown-buttons.mjs',
+      'osc-buttons.mjs',
+      'osc-boards.mjs',
       'baolian-levers.mjs',
       'crown-levers.mjs',
       'ist-levers.mjs',
@@ -259,5 +265,6 @@ await cp(resolve(root, 'public/design-v8.schema.json'), resolve(output, 'design-
 await cp(resolve(root, 'public/design-v9.schema.json'), resolve(output, 'design-v9.schema.json'));
 await cp(resolve(root, 'public/design-v10.schema.json'), resolve(output, 'design-v10.schema.json'));
 await cp(resolve(root, 'public/design-v11.schema.json'), resolve(output, 'design-v11.schema.json'));
+await cp(resolve(root, 'public/design-v12.schema.json'), resolve(output, 'design-v12.schema.json'));
 await writeDiscovery(output);
 console.log('Assembled editor and handbook: ' + output);

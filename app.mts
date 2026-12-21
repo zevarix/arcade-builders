@@ -396,8 +396,9 @@ function fields() {
     $('part-hole').min = String(0.125 * f);
     $('part-hole').max = shown(isDeckControl(b.kind) ? 8 : b.diameter);
     $('deck-notice').hidden = !isDeckControl(b.kind);
-    $('part-hole').placeholder = isDeckControl(b.kind) ? 'Unknown' : '';
-    $('part-hole').required = !isDeckControl(b.kind);
+    const nullableHole = isDeckControl(b.kind) || (design.version >= 12 && isButtonControl(b.kind));
+    $('part-hole').placeholder = nullableHole ? 'Unknown' : '';
+    $('part-hole').required = !nullableHole;
     $('part-color').value = b.color;
     $('part-rim').value = b.rim;
     for (const c of $('swatches').querySelectorAll('button'))
@@ -769,7 +770,8 @@ $('part-hole').addEventListener('change', () =>
     const b = part();
     if (!b) return;
     const input = $('part-hole');
-    if (isDeckControl(b.kind) && input.value === '' && !input.validity.badInput) {
+    const nullableHole = isDeckControl(b.kind) || (design.version >= 12 && isButtonControl(b.kind));
+    if (nullableHole && input.value === '' && !input.validity.badInput) {
       if (b.hole !== null) changePart({ hole: null }, 'Opening left unknown.');
       return;
     }

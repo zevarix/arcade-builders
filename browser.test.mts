@@ -1291,10 +1291,12 @@ void test('documented button reference preview, cancel, apply, history, import a
         'Ultimarc',
         'Baolian',
         'Crown (Samducksa)',
+        'OpenStickCommunity',
       ],
     );
-    assert.equal(await select.locator('option').count(), 39);
+    assert.equal(await select.locator('option').count(), 53);
     assert.equal(await select.locator('optgroup[label="Crown (Samducksa)"] option').count(), 4);
+    assert.equal(await select.locator('optgroup[label="OpenStickCommunity"] option').count(), 14);
     await select.selectOption('sanwa-obsf-30rg');
     assert.match(await page.locator('#hardware-thickness-preview').innerText(), /maximum 3.7 mm/);
     await select.selectOption('il-a0204');
@@ -7649,5 +7651,224 @@ void test('Six plus two supports metric offsets, mixed diameters, reversible edi
     assert.deepEqual(errors, []);
   } finally {
     await page.close();
+  }
+});
+
+void test('OpenStickCommunity board layouts load lazily, preserve independent groups, warn on PCB drift and survive reload', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  const requested: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('request', (r) => requested.push(new URL(r.url()).pathname));
+  try {
+    await page.goto(url);
+    await view(page, '2d');
+    await page.locator('.component').first().waitFor();
+    assert.ok(!requested.some((p) => p.endsWith('/editor/osc-layouts.mjs')));
+
+    await menu(page, 'Arrange', 'Console presets');
+    const dialog = page.locator('#console-preset-dialog');
+    await dialog.waitFor();
+    await page.locator('#console-mode').selectOption('osc');
+    await page.locator('#osc-board option[value="open-core0-v2"]').waitFor({ state: 'attached' });
+    assert.ok(requested.some((p) => p.endsWith('/editor/osc-layouts.mjs')));
+    assert.equal(await page.locator('#osc-board option').count(), 4);
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await dialog.waitFor({ state: 'detached' });
+    assert.equal(await page.locator('.component').count(), 9);
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem('arcade-planner/design-v12')),
+      null,
+    );
+
+    await menu(page, 'Arrange', 'Console presets');
+    await dialog.waitFor();
+    await page.locator('#console-mode').selectOption('osc');
+    await page.locator('#osc-board option[value="open-core0-v2"]').waitFor({ state: 'attached' });
+    await page.locator('#osc-board').selectOption('open-core0-v2');
+    assert.equal(await dialog.locator('details').getAttribute('open'), null);
+    await checkAccessibility(page, 'OSC console preset dialog');
+    await page.locator('#console-apply').click();
+    await dialog.waitFor({ state: 'detached' });
+    assert.equal(await page.locator('.component').count(), 20);
+    const savedV12 = parseDesign(
+      required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v12'))),
+    );
+    assert.equal(savedV12.version, 12);
+    assert.equal(savedV12.boardReference?.id, 'open-core0-v2');
+    assert.deepEqual(
+      savedV12.groups.map((g) => g.id),
+      ['osc-directions', 'osc-actions', 'osc-auxiliary'],
+    );
+    assert.doesNotMatch(await page.locator('#warnings').innerText(), /Fixed PCB alignment broken/);
+
+    await view(page, '3d');
+    await page.locator('#model-stage [data-control="p1"]').waitFor();
+    await view(page, '2d');
+
+    await chooseControl(page, 'p1');
+    const origX = component(savedV12, 'p1').x;
+    await change(page, 'part-x', (origX + 0.5).toFixed(3));
+    assert.match(
+      await page.locator('#warnings').innerText(),
+      /Fixed PCB alignment broken for Open_Core0 v2\.0/,
+    );
+    const drifted = parseDesign(
+      required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v12'))),
+    );
+    assert.equal(drifted.boardReference?.id, 'open-core0-v2');
+
+    await page.locator('#undo').click();
+    assert.doesNotMatch(await page.locator('#warnings').innerText(), /Fixed PCB alignment broken/);
+
+    await page.reload();
+    await page.locator('.component').first().waitFor();
+    await view(page, '2d');
+    assert.equal(await page.locator('.component').count(), 20);
+    const reloaded = parseDesign(
+      required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v12'))),
+    );
+    assert.equal(reloaded.boardReference?.id, 'open-core0-v2');
+
+    // AB-09: importing a v12 design with an unknown board revision preserves geometry and warns unverified.
+    await page.locator('#file').setInputFiles({
+      name: 'osc-unknown-rev.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(
+        JSON.stringify({
+          ...reloaded,
+          boardReference: { id: 'open-core0-v2', revision: 'v9.9-custom' },
+        }),
+      ),
+    });
+    await page
+      .locator('#warnings')
+      .filter({ hasText: /Unverified board revision \(v9\.9-custom\) for Open_Core0 v2\.0/ })
+      .waitFor({ state: 'attached' });
+    assert.equal(await page.locator('.component').count(), 20);
+
+    // AB-10: Open_Core0 WASD keeps 13 rectangular-window switches omitted (hole: null) while editable.
+    await menu(page, 'Arrange', 'Console presets');
+    await dialog.waitFor();
+    await page.locator('#console-mode').selectOption('osc');
+    await page.locator('#osc-board option[value="open-core0-wasd-v2"]').waitFor({
+      state: 'attached',
+    });
+    await page.locator('#osc-board').selectOption('open-core0-wasd-v2');
+    assert.match(
+      required(await dialog.locator('[data-console-mapping]').textContent()),
+      /opening omitted/,
+    );
+    await page.locator('#console-apply').click();
+    await dialog.waitFor({ state: 'detached' });
+    assert.match(await page.locator('#warnings').innerText(), /13 control opening\(s\) omitted/);
+    await chooseControl(page, 'left');
+    await tab(page, 'selected');
+    assert.equal(await page.locator('#part-hole').inputValue(), '');
+    assert.equal(await page.locator('#part-hole').getAttribute('placeholder'), 'Unknown');
+    await change(page, 'part-hole', '0.5');
+    assert.equal(
+      component(
+        parseDesign(
+          required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v12'))),
+        ),
+        'left',
+      ).hole,
+      0.5,
+    );
+    await page.locator('#part-hole').fill('');
+    await page.locator('#part-hole').press('Tab');
+    assert.equal(
+      component(
+        parseDesign(
+          required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v12'))),
+        ),
+        'left',
+      ).hole,
+      null,
+    );
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await context.close();
+  }
+});
+
+void test('OpenStickCommunity OSB v2 printable buttons show BOM, flag retainer conflicts and fit narrow screens', async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  try {
+    await page.goto(url);
+    await view(page, '2d');
+    await page.locator('.component').first().waitFor();
+    await menu(page, 'Arrange', 'Console presets');
+    const presetDialog = page.locator('#console-preset-dialog');
+    await presetDialog.waitFor();
+    await page.locator('#console-mode').selectOption('osc');
+    await page.locator('#osc-board option[value="flatbox-rev5"]').waitFor({ state: 'attached' });
+    await page.locator('#osc-board').selectOption('flatbox-rev5');
+    await assertDialogFits(presetDialog);
+    await page.locator('#console-apply').click();
+    await presetDialog.waitFor({ state: 'detached' });
+    assert.equal(await page.locator('.component').count(), 18);
+
+    const applyOsb = async (partId: string, profileId: string, expectConflict: boolean) => {
+      await chooseControl(page, partId);
+      await tab(page, 'selected');
+      await page.locator('#hardware-choose').click();
+      const dialog = page.locator('#hardware-dialog');
+      await dialog.waitFor();
+      await page.locator('#hardware-profile').selectOption(profileId);
+      await assertDialogFits(dialog);
+      if (expectConflict)
+        assert.match(await page.locator('#hardware-feedback').innerText(), /retainer nut conflict/);
+      return dialog;
+    };
+
+    const firstDialog = await applyOsb('p2', 'osc-osbmx-v2-24', false);
+    const evidenceText = await page.locator('#hardware-evidence').innerText();
+    assert.match(evidenceText, /4 printed \/ 6 purchased parts per button/);
+    assert.doesNotMatch(evidenceText, /\.\s*·/);
+    await checkAccessibility(page, 'OSB printable button hardware chooser mobile');
+    await page.locator('#hardware-apply').click();
+    await firstDialog.waitFor({ state: 'hidden' });
+
+    const secondDialog = await applyOsb('p3', 'osc-osbmx-v2-24', true);
+    await page.locator('#hardware-apply').click();
+    await secondDialog.waitFor({ state: 'hidden' });
+    assert.match(await page.locator('#warnings').innerText(), /retainer nut conflict/);
+    assert.match(await page.locator('#warnings').innerText(), /Thin Nut/);
+
+    for (const partId of ['p2', 'p3']) {
+      const thinDialog = await applyOsb(partId, 'osc-osbmx-v2-24-thin', false);
+      await page.locator('#hardware-apply').click();
+      await thinDialog.waitFor({ state: 'hidden' });
+    }
+    assert.doesNotMatch(await page.locator('#warnings').innerText(), /retainer nut conflict/);
+
+    const sitongDialog = await applyOsb('p4', 'osc-osblp-v2-sitong-24', false);
+    assert.match(await page.locator('#hardware-unresolved').innerText(), /SiTong non-art cap/);
+    await page.locator('#hardware-apply').click();
+    await sitongDialog.waitFor({ state: 'hidden' });
+    await change(page, 'part-diameter', 1.25);
+    assert.match(await page.locator('#hardware-notes').innerText(), /Saved dimensions differ/);
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      true,
+    );
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await context.close();
   }
 });

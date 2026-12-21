@@ -93,3 +93,13 @@ Select a group with five or six action buttons and choose **Layout → Rectangul
 With six actions, **Run X** and **Run Y** measure from the upper-left action center. Negative X moves left. Positive Y moves down. For example, try 3 inches wide and 2.5 inches high, with Run X at −1.5 and Run Y at 3.75 inches. Changing the spans keeps those offsets fixed. Check the preview for conflicts, then apply or cancel. Undo restores the whole group.
 
 The preset places ordinary editable controls. Reopening Layout starts on the current arrangement. Choosing the preset again starts a fresh proposal. See the [illustrated example](../../reference/layouts/#rectangular-x).
+
+## OpenStickCommunity board layouts
+
+To plan a top panel, artwork, or clearance check around a fixed PCB controller, open **Arrange → Console presets** and choose **OpenStickCommunity board** (`Flatbox Rev 5 RGB / Passthrough`, `Open_Core0 v2.0`, `Open_Core0 WASD v2.0`, or `Open_Core0 MIXUP`).
+
+- Directions, Actions, and Auxiliary switches are created as **independent groups** so you can inspect or customize each cluster without disturbing the others.
+- Controls remain ordinary editable objects owned by your project, and the design records its `boardReference` for comparison.
+- Because the physical switches are fixed to the PCB, moving or deleting a referenced control — or resizing the panel — triggers a **fixed-PCB alignment warning** rather than silently pretending the layout still fits the stock board. Editing an individual control's outer diameter or opening leaves the switch center intact, so verify cap and cutout clearances separately.
+- Non-circular rectangular cluster windows (`Open_Core0 WASD` main controls, `Open_Core0 MIXUP` WASD cluster) and case-dependent auxiliary openings (`Flatbox Rev 5` tact switches) keep their exact switch centers while leaving their circular opening unknown (`hole: null`) so drilling SVG, PDF, and DXF exports never emit schematic circles as verified cutouts.
+- Review [OpenStickCommunity PCB controller layouts](../../reference/layouts/#openstickcommunity-pcb-controller-layouts) and the [hardware register](../../reference/openstick-community/) for exact datum coordinates, CAD notes, and Flatbox CC BY-SA 4.0 / CC BY 4.0 attribution terms.
