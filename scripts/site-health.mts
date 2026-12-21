@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { inspectDesign, normalizeDesign } from '../.build/editor/model.mjs';
 import { svgDocument } from '../.build/editor/svg-model.mjs';
 import { required, record, array } from '../tests/tooling-helpers.mts';
-import { crownLeverSourceNotes } from '../hardware/crown-levers.mts';
+import { crown303SourceNotes, crownLeverSourceNotes } from '../hardware/crown-levers.mts';
 import { crownSourceNotes } from '../hardware/crown-buttons.mts';
 import { hardwareCatalog } from '../hardware/catalog.mts';
 import { controlDeckCatalog } from '../hardware/deck-catalog.mts';
@@ -259,7 +259,12 @@ const sourceHosts = new Set([
 
 export function approvedSource(url: URL): boolean {
   // Only the reviewed HTTPS notes, never the legacy HTTP drawing server.
-  if (url.href === crownSourceNotes || url.href === crownLeverSourceNotes) return true;
+  if (
+    url.href === crownSourceNotes ||
+    url.href === crownLeverSourceNotes ||
+    url.href === crown303SourceNotes
+  )
+    return true;
   // The Internet Archive hosts user submissions. Review individual items only.
   if (url.href === 'https://archive.org/details/suzo-happ-2007-2008-amusement-catalog') return true;
   return (

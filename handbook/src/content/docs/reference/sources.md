@@ -115,6 +115,15 @@ Samducksa lists four different **203** buttons. Check the prefix, suffix and ret
 
 Both SDB sheets show a threaded nut and push-in clips. Each sheet states **10 mm maximum in English and 16 mm in Korean** without assigning either limit to a retainer. Leave the supported thickness unknown until Samducksa clarifies it or you test the specific assembly. Do not transfer dimensions to a silent or other suffixed version. See [how to check a 12 mm panel](../arcade-button-hole-sizes/#crown-203-buttons).
 
+### Crown 303 lever drawings
+
+Match the product heading to the model printed above the side view. In the English joystick catalog at `samducksa.com`, use the number after `/new/eng/product/index_view.php?UidNum=`. These unpaginated sheets were checked over HTTP on December 20, 2026. No production revision was stated.
+
+- **CWL-303FJ** · entry 395 · `PD_1_483.jpg`
+- **CWL-303FJ-DX** · entry 390 · `PD_1_477.jpg`
+
+**Excluded pending confirmation** — entry 398 (`PD_1_486.jpg`) labels the product CWL303MJ but the elevation CWL309MJ. Entries 389 (`PD_1_476.jpg`) and 373 (`PD_1_474.jpg`) both show CWL303MJ-Plus above a CWL309FJ-Plus elevation. Ask Samducksa for a matching drawing before using any of these dimensions for an MJ build.
+
 ### Crown 309 lever drawings
 
 In the English joystick catalog at `samducksa.com`, use the entry number after `/new/eng/product/index_view.php?UidNum=`. The site served these unpaginated sheets over HTTP on December 20, 2026. Its HTTPS certificate failed validation. No production revision was stated.
@@ -123,6 +132,7 @@ In the English joystick catalog at `samducksa.com`, use the entry number after `
 - **CWL-309FJ Ver. Helpme** · entry 396 · `PD_1_484.jpg`
 - **CWL-309MJ-DX** · entry 386 · `PD_1_472.jpg`
 - **CWL-309FJ-DX** · entry 378 · `PD_1_487.jpg`
+- **CWL-309FJ-Plus Ver. Helpme** · entry 384 · `PD_1_470.jpg`
 
 The MJ and MJ-DX elevations show a 4.90 mm vertical dimension above the plate. It gives no diameter for the panel opening. The FJ sheets omit that dimension. See [how to check a 309 replacement](../joystick-mounting-plates/#crown-309-replacement).
 
@@ -155,6 +165,6 @@ Reviewed December 14, 2026. These sources support the [CNC and laser preparation
 
 ## Research still to do
 
-The 69 [manufacturer hardware profiles](../hardware-profiles/) include eleven Seimitsu drawings, fourteen official Sanwa product specifications, six Industrias Lorenzo drawing records, five Qanba size/fixing records, four GamerFinger Black G3 listings, eight Ultimarc configurations, nine revision-matched Baolian configurations, four IST Alpha lever specifications, four Crown button drawings and four Crown lever drawings, with explicit unknown dimensions and measurement reference planes. The [official OBSC-24 listing](https://www.sanwa-d.shop/shopdetail/000000000176/) conflicts with itself on the hole diameter and is excluded until confirmed. Physical fit, current production revisions, other manufacturers, exact mounting-plate templates, all historical layout variants, detailed cable/board profiles and cabinet cut-list qualification still require evidence. Further investigate the historic contributor and vendor links that have not been recovered. Record the exact revision and evidence for each proposed product specification; when a manufacturer drawing and a physical part differ, surface the discrepancy rather than guessing.
+The 72 [manufacturer hardware profiles](../hardware-profiles/) include eleven Seimitsu drawings, fourteen official Sanwa product specifications, six Industrias Lorenzo drawing records, five Qanba size/fixing records, four GamerFinger Black G3 listings, eight Ultimarc configurations, nine revision-matched Baolian configurations, four IST Alpha lever specifications, four Crown button drawings and seven Crown lever drawings, with explicit unknown dimensions and measurement reference planes. The [official OBSC-24 listing](https://www.sanwa-d.shop/shopdetail/000000000176/) conflicts with itself on the hole diameter and is excluded until confirmed. Physical fit, current production revisions, other manufacturers, exact mounting-plate templates, all historical layout variants, detailed cable/board profiles and cabinet cut-list qualification still require evidence. Further investigate the historic contributor and vendor links that have not been recovered. Record the exact revision and evidence for each proposed product specification; when a manufacturer drawing and a physical part differ, surface the discrepancy rather than guessing.
 
 Initial survey December 12, 2026. Button and joystick follow-up December 16, 2026. Report corrections or further sources in [GitHub Issues](https://github.com/zevarix/arcade-builders/issues).

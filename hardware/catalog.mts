@@ -1,4 +1,4 @@
-import { crownLevers, crownLeverSourceNotes } from './crown-levers.mts';
+import { crownLevers } from './crown-levers.mts';
 import { crownButtons, crownSourceNotes } from './crown-buttons.mts';
 import { istLevers } from './ist-levers.mts';
 import { drawing, identity } from './seimitsu-evidence.mts';
@@ -641,11 +641,11 @@ export function validateCatalog(catalog: HardwareCatalog): void {
           )
         : undefined;
     const crownLever =
-      p.kind === 'lever' && p.source.url === crownLeverSourceNotes
+      p.kind === 'lever' && p.manufacturer === 'Crown (Samducksa)'
         ? crownLevers.find(
             (item) =>
               item.id === p.id &&
-              item.manufacturer === p.manufacturer &&
+              item.source.url === p.source.url &&
               item.model === p.model &&
               item.source.title === p.source.title,
           )
@@ -816,7 +816,7 @@ export function validateCatalog(catalog: HardwareCatalog): void {
           p.ballDiameterMm !== undefined ||
           p.ballUndersideAbovePlateMm !== undefined)
       )
-        throw Error('Invalid Crown 309 drawing evidence');
+        throw Error('Invalid Crown lever drawing evidence');
       if (((p.mountingSpacingsMm && !crownLever) || p.illustratedPlanSpanMm) && !ultimarc)
         throw Error('Unexpected partial plan reference');
       const alpha = p.alphaSpecification;
