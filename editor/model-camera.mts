@@ -36,7 +36,8 @@ export function modelCamera(
   );
   const level = document.createElement('span');
   level.id = prefix + 'zoom';
-  const cw = () => svg.clientWidth,
+  const fin = Number.isFinite,
+    cw = () => svg.clientWidth,
     fit = (v: number, n: number) => {
       const l = n * 0.42 * state.zoom;
       return l > 0 ? clamp(v, -l, l) : v;
@@ -82,15 +83,17 @@ export function modelCamera(
     x = fit(state.x + dx, cw());
     y = fit(state.y + dy, svg.clientHeight);
   }
-  function zoom(factor: number, ax = 0, ay = 0) {
+  function zoom(factor: number, ax = 0, ay = 0, force = false) {
+    if (!fin(factor) || factor <= 0) return;
     const prev = state.zoom,
       next = clamp(prev * factor, 0.5, 5);
-    if (next === prev) return;
+    if (next === prev && !force) return;
     const d = next / prev - 1,
       ox = state.x,
       oy = state.y;
     state.zoom = next;
-    shift((ox - ax) * d, (oy - ay) * d);
+    x = fit(ox + (ox - ax) * d, cw());
+    y = fit(oy + (oy - ay) * d, svg.clientHeight);
     update();
   }
   function turn(dx: number, dy: number, pan: boolean) {
@@ -187,6 +190,7 @@ export function modelCamera(
     const next = point(e),
       dx = next.x - last.x,
       dy = next.y - last.y;
+    if (!fin(dx + dy)) return;
     const other = Array.from(points.values()).find((p) => p !== last);
     points.set(e.pointerId, next);
     if (!other) {
@@ -205,6 +209,7 @@ export function modelCamera(
       Math.max(1, distance(next)) / Math.max(1, distance(last)),
       ((next.x + other.x - r.width) / 2 - r.left) / k,
       ((next.y + other.y - r.height) / 2 - r.top) / k,
+      true,
     );
   });
   for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
