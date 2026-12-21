@@ -59,7 +59,7 @@ for (const module of [
   'decal-model.mjs',
   'svg-model.mjs',
 ])
-  await cp(resolve(root, '.build/editor', module), resolve(output, module));
+  await copyModule('', module, module === 'layout-model.mjs');
 await mkdir(resolve(output, 'editor'));
 for (const module of [
   'appearance.mjs',

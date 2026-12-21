@@ -7526,3 +7526,67 @@ void test('studio dropdowns open within a narrow touch viewport and dismiss outs
     await page.close();
   }
 });
+
+void test('Six plus two supports metric offsets, mixed diameters, reversible edits and a narrow preview', async () => {
+  const { page, errors } = await open({ width: 390, height: 844 });
+  try {
+    await menu(page, 'Arrange', 'Console presets');
+    await page.locator('#console-mode').selectOption('leverless');
+    await page.locator('#leverless-count').selectOption('8');
+    await page.locator('#console-arrangement').selectOption('six-plus-two');
+    await page.locator('#console-apply').click();
+    await page.locator('#console-preset-dialog').waitFor({ state: 'detached' });
+    for (const [n, size] of [
+      [7, 1.45],
+      [8, 1.55],
+    ] as const) {
+      await chooseControl(page, 'p1-action-' + n);
+      await change(page, 'part-diameter', size);
+    }
+    await studioChoice(page, 'Millimeters');
+    const before = await stored(page);
+    assert.equal(component(before, 'p1-action-7').diameter, 1.45);
+    assert.equal(component(before, 'p1-action-8').diameter, 1.55);
+    await tab(page, 'groups');
+    await page.locator('#group-list').selectOption('p1-actions');
+    await page.locator('#group-layout').click();
+    const dialog = page.locator('#layout-dialog'),
+      select = page.locator('#layout-preset');
+    await select.selectOption('six-plus-two');
+    await assertDialogFits(dialog);
+    await dialog.getByLabel('Outer X (mm)').fill('0');
+    await dialog.getByLabel('Outer Y (mm)').fill('0');
+    const apply = page.locator('#layout-apply');
+    assert.equal(await apply.isDisabled(), true);
+    await select.selectOption('straight');
+    assert.equal(await page.locator('#layout-extras').isVisible(), false);
+    await select.selectOption('six-plus-two');
+    for (const [key, value] of Object.entries({
+      horizontal: 38.1,
+      vertical: 38.1,
+      'outer-x': 114.3,
+      'outer-y': 19.05,
+      'thumb-x': -12.7,
+      'thumb-y': 76.2,
+    }))
+      await page.locator('#layout-' + key).fill(String(value));
+    assert.deepEqual(await stored(page), before);
+    await apply.click();
+    const d = await stored(page),
+      first = component(d, 'p1-action-1');
+    for (const [n, x, y] of [
+      [7, 4.5, 0.75],
+      [8, -0.5, 3],
+    ] as const) {
+      const b = component(d, 'p1-action-' + n);
+      assert.ok(Math.abs(b.x - first.x - x) < 1e-7 && Math.abs(b.y - first.y - y) < 1e-7);
+    }
+    for (const k of ['left', 'down', 'right', 'up'])
+      assert.deepEqual(component(d, 'p1-' + k), component(before, 'p1-' + k));
+    await page.locator('#undo').click();
+    assert.deepEqual(await stored(page), before);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+});
