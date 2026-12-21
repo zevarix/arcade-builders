@@ -220,3 +220,13 @@ void test('PS5 and Switch 2 examples carry complete matched digital control sets
   for (const id of ['capture', 'plus', 'minus', 'home'])
     assert.deepEqual(component(ns, 'p1-' + id).legend, { kind: 'icon', id, ink: 'auto' });
 });
+
+void test('Crown evidence permits only the specific HTTPS source notes', () => {
+  const notes = 'https://arcade.builders/docs/reference/sources/#crown-203-drawings';
+  assert.ok(approvedSource(new URL(notes)));
+  assert.equal(approvedSource(new URL(notes + '-other')), false);
+  assert.equal(
+    approvedSource(new URL('http://samducksa.com/new/eng/product/index_view.php?UidNum=115')),
+    false,
+  );
+});

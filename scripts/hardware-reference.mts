@@ -1,3 +1,4 @@
+import { mountingLabel } from '../hardware/button-catalog.mts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
@@ -146,7 +147,7 @@ export function renderHardwareReference(): string {
   const buttonRows = buttons.map((p) =>
     [
       label(p),
-      p.mounting,
+      mountingLabel(p),
       holeLabel(p),
       missing(p.flangeDiameterMm),
       thickness(p),
@@ -244,6 +245,10 @@ export function renderHardwareReference(): string {
     'Ultimarc Classic identifies a body thread, not a nominal opening; the current [Classic listing](https://www.ultimarc.com/arcade/buttons/classic-pushbuttons/) warns of changing thread lengths. The [chrome Ultralux](https://www.ultimarc.com/arcade/buttons/ultralux-chrome-illuminated-pushbuttons/) and [translucent Ultralux](https://www.ultimarc.com/arcade/buttons/ultralux-translucent-illuminated-pushbuttons/) each specify an opening interval of 28–30 mm and 3.8 mm rim height. The 28 mm drawing callout is the body, not a drill size. The standard LED configuration is not an RGB harness envelope. GoldLeaf specifies a maximum panel thickness of 19 mm and 10 mm depth for its moving part alone; flange, opening and complete depth are unknown.',
     '',
     'The Seimitsu threaded drawings call out the outer nut radius. A GN nut therefore occupies a nominal 35 mm diameter (2 × 17.5); it extends beyond the 33 mm visible flange. The DN nut occupies a nominal 28.4 mm diameter. That is not the total underside clearance: the switch, terminals, connectors, tool access and wiring remain to measure. Unknown is not zero.',
+    '',
+    '### Crown 203 button identification',
+    '',
+    'Match the prefix and suffix. The CWB 203 A keeps your existing hole. The threaded CWB 203 C drawing specifies a 27.5 mm opening. Both SDB Cherry models specify 30 mm and show a nut and clips. Their English and Korean thickness limits disagree, so the chooser leaves thickness unknown. [Compare the drawings and model numbers](../sources/#crown-203-drawings) before changing a panel.',
     '',
     '### Baolian button ordering references',
     '',
@@ -442,7 +447,7 @@ export function renderHardwareReference(): string {
     '',
     'Record the exact SKU and revision of the physical part, instrument resolution, measured flange/retainer and plate pattern, effective panel thickness, connector and wiring space, and an actual sample fit. Keep independent measurements separate from manufacturer callouts. See [hardware selection](../../build/hardware/) and [mounting clearances](../../build/panel-and-mounting/).',
     '',
-    'The public machine-readable catalog version 3 uses millimeters. Existing version 2 records retain their field names and values; version 3 permits a null nominal opening with an optional holeRangeMm interval, and either thickness bound may be null. The interval is independent of any body diameter. Explicit null values mark unavailable dimensions and unpaginated evidence. Optional alphaSpecification records separate the panel minimum, plate bore and body measurement from installed clearance. Optional Baolian ordering variants associate exact product codes with the document revision, ordering and drawing pages. Ball and plate-underside callouts are independently referenced. Partial named plan spacings and combined plan spans are not complete patterns. This is a separate catalog version; editable design format v1 remains unchanged and uses inches. The catalog is available at [hardware-catalog.json](../../../hardware-catalog.json). No manufacturer drawings or photographs are redistributed here.',
+    'The public machine-readable catalog version 3 uses millimeters. Existing version 2 records retain their field names and values; version 3 permits a null nominal opening with an optional holeRangeMm interval, and either thickness bound may be null. The interval is independent of any body diameter. Explicit null values mark unavailable dimensions and unpaginated evidence. For threaded buttons, alsoSnapIn indicates that the drawing also shows a clip fitting. Optional alphaSpecification records separate the panel minimum, plate bore and body measurement from installed clearance. Optional Baolian ordering variants associate exact product codes with the document revision, ordering and drawing pages. Ball and plate-underside callouts are independently referenced. Partial named plan spacings and combined plan spans are not complete patterns. This is a separate catalog version; editable design format v1 remains unchanged and uses inches. The catalog is available at [hardware-catalog.json](../../../hardware-catalog.json). No manufacturer drawings or photographs are redistributed here.',
     '',
     'Complete envelopes, current physical revisions, SUZOHAPP and additional manufacturer variants remain research work. See the [source register](../sources/) and [issue #16](https://github.com/zevarix/arcade-builders/issues/16).',
     '',

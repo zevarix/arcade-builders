@@ -581,6 +581,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.deepEqual((await catalog.json()) as unknown, hardwareCatalog);
     assert.ok(hardwareRequests.has('button-catalog.mjs'));
     assert.ok(hardwareRequests.has('baolian-buttons.mjs'));
+    assert.ok(hardwareRequests.has('crown-buttons.mjs'));
     for (const name of [
       'catalog.mjs',
       'ultimarc-profiles.mjs',
@@ -1390,6 +1391,13 @@ void test('combined Pages build has working handbook navigation, local assets an
     await waitForHandbookSearchReady(page);
     assert.equal(await page.locator('main h1').innerText(), 'Manufacturer hardware profiles');
     const referenceText = await page.locator('main').innerText();
+    assert.match(referenceText, /threaded or snap-in/);
+    const notes = await page.request.get(origin + docs + 'reference/sources/');
+    assert.equal(notes.status(), 200);
+    const sourceText = await notes.text();
+    assert.match(sourceText, /id="crown-203-drawings"/);
+    for (const file of ['410', '409', '540', '541'])
+      assert.ok(sourceText.includes('PD_1_' + file + '.jpg'));
     const profiles: readonly HardwareProfile[] = hardwareCatalog.profiles;
     for (const p of profiles) {
       if (p.kind !== 'lever' || !p.alphaSpecification) continue;

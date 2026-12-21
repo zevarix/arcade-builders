@@ -28,6 +28,7 @@ const initialAssets = [
   'hardware/ultimarc-buttons.mjs',
   'hardware/baolian-evidence.mjs',
   'hardware/baolian-buttons.mjs',
+  'hardware/crown-buttons.mjs',
   'editor/storage.mjs',
   'editor/underside-dialog.mjs',
   'vendor/themes.css',

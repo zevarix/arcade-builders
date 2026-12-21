@@ -44,7 +44,7 @@ const lever = (id: string): LeverProfile => {
 
 void test('manufacturer catalog retains source identity and explicit unknowns', () => {
   validateCatalog(hardwareCatalog);
-  assert.equal(hardwareCatalog.profiles.length, 61);
+  assert.equal(hardwareCatalog.profiles.length, 65);
   assert.deepEqual(
     buttonProfiles,
     hardwareCatalog.profiles.filter((p) => p.kind === 'button'),
@@ -121,6 +121,10 @@ void test('manufacturer catalog retains source identity and explicit unknowns', 
       'ist-alpha-47c',
       'ist-alpha-49s',
       'ist-alpha-n',
+      'crown-cwb-203-a',
+      'crown-cwb-203-c',
+      'crown-sdb-203-30',
+      'crown-sdb-203c-30',
     ],
   );
 });
@@ -1209,6 +1213,47 @@ void test('IST Alpha rejects mismatched product evidence and inferred installati
     { ...p, plateTopToBottomMm: 37 },
     { ...p, plateUndersideToBottomMm: 37 },
     { ...lever('seimitsu-ls-32-se'), alphaSpecification: spec },
+  ])
+    assert.throws(() => validateCatalog({ ...hardwareCatalog, profiles: [invalid] }));
+});
+
+void test('Crown 203 profiles separate cutouts, retainers and conflicting thickness limits', () => {
+  for (const [id, entry, sheet, hole, flange, mount] of [
+    ['cwb-203-a', 114, 410, null, 32, 'snap-in'],
+    ['cwb-203-c', 115, 409, 27.5, 32, 'threaded'],
+    ['sdb-203-30', 421, 540, 30, 33, 'threaded'],
+    ['sdb-203c-30', 422, 541, 30, 33, 'threaded'],
+  ] as const) {
+    const p = button('crown-' + id);
+    assert.equal(
+      p.source.title,
+      'Samducksa source notes · entry ' + entry + ' · PD_1_' + sheet + '.jpg',
+    );
+    assert.deepEqual([p.holeDiameterMm, p.flangeDiameterMm, p.mounting], [hole, flange, mount]);
+    assert.equal(
+      assessButtonHole(p, 27.5),
+      hole === null ? 'not-documented' : hole === 27.5 ? 'within' : 'outside',
+    );
+    for (const mm of [10, 12, 16]) assert.equal(assessPanelThickness(p, mm), 'not-documented');
+    assert.equal(p.flangeSeatToTerminalTipMm, null);
+    if (id.startsWith('sdb')) {
+      assert.equal(p.alsoSnapIn, true);
+      assert.deepEqual(
+        [p.flangeSeatToRimTopMm, p.aboveFlangeSeatMm, p.flangeSeatToBodyEndMm, p.overallLengthMm],
+        [3, 7, 25, null],
+      );
+      assert.match(p.unresolved.join(' '), /10 mm.*16 mm/);
+    } else assert.equal(p.overallLengthMm, 40);
+  }
+  const a = button('crown-cwb-203-a'),
+    c = button('crown-cwb-203-c'),
+    cherry = button('crown-sdb-203-30');
+  for (const invalid of [
+    { ...a, source: c.source },
+    { ...a, holeDiameterMm: 27.5 },
+    { ...c, holeDiameterMm: 30 },
+    { ...cherry, panelThicknessMm: { min: null, max: 10 } },
+    { ...cherry, source: { ...cherry.source, url: cherry.source.url + '-extra' } },
   ])
     assert.throws(() => validateCatalog({ ...hardwareCatalog, profiles: [invalid] }));
 });
