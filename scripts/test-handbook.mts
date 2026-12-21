@@ -929,6 +929,10 @@ void test('combined Pages build has working handbook navigation, local assets an
             'On a ledge that falls toward the player a normal lift moves forward while a vertical lift stays above the same floor point',
             'mount-lift',
           ],
+          [
+            'Side section of an upright cabinet showing cool intake and warm exhaust airflow paths, a hinged rear service door swing arc, floor support contact pads and overhang, alongside a front view inside a dashed doorway passage frame',
+            'cabinet-review',
+          ],
         ],
       ],
       [

@@ -38,7 +38,9 @@ A removable bezel can conceal the gap around the active image without blocking v
 
 Identify intake and exhaust paths for both the display and computer. Keep heat-producing equipment clear of blocked vents. Prefer a layout where cool air can enter and warm air exit without immediately recirculating. Filters, grilles and tight gaps can reduce airflow.
 
-Test temperatures under actual sustained gameplay with the case closed; compare results to the hardware's own specifications. Do not declare a cabinet thermally safe based only on fan count.
+Use **Cabinet → Review → Ventilation** to lay out intake, exhaust, fan, grille and exclusion envelopes with measured clearances and inward projection depths. The view draws distinct dashed intake and warm exhaust paths across Side, Front, Plan and 3D views and keeps known conflicts visible even when other measurements are blank. See [Review ventilation, access, support and transport](../planning/#review-ventilation-access-support-and-transport) for the full review workflow including service doors, support and passage checks.
+
+Test temperatures under actual sustained gameplay with the case closed; compare results to the hardware's own specifications. Do not declare a cabinet thermally safe based only on fan count or geometric clearance.
 
 ## Audio and power
 
