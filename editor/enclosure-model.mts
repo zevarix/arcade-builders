@@ -421,9 +421,9 @@ export async function validateEnclosure(raw: unknown): Promise<EnclosureDocument
     throw Error('Enclosure source version or digest mismatch.');
   return document(fieldsOf(r, source.design), source);
 }
-export function readEnclosureJson(text: string): unknown {
-  if (typeof text !== 'string' || text.length > MAX_FILE || encoder.encode(text).length > MAX_FILE)
-    throw Error('Enclosure JSON exceeds the 2 MiB file limit.');
+export function readEnclosureJson(text: string, limit = MAX_FILE): unknown {
+  if (typeof text !== 'string' || text.length > limit || encoder.encode(text).length > limit)
+    throw Error('JSON exceeds the ' + limit / (1024 * 1024) + ' MiB file limit.');
   const raw: unknown = JSON.parse(text);
   assertUniqueMembers(text);
   return raw;

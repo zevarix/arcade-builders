@@ -1,10 +1,17 @@
-import { initialSurfaces } from './.build/editor/editor/surface-model.mjs';
+import sharp from 'sharp';
+import {
+  initialSurfaces,
+  faces,
+  ART_LIMIT,
+  artworkBytes,
+} from './.build/editor/editor/surface-model.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { defaultDesign } from './.build/editor/model.mjs';
 import {
   newCabinet,
   cabinetCodec,
+  cabinetStructure,
   inspectShell,
   setPitch,
   spansAt,
@@ -140,4 +147,41 @@ void test('cabinet snapshots and revision recovery survive failures without muta
   await store.save(1, other);
   await assert.rejects(store.save(1, doc), /another tab/);
   assert.deepEqual((await store.restore(2, 1)).active, doc);
+});
+
+void test('large cabinet artwork remains portable and recoverable within its separate budget', async () => {
+  const original = await newCabinet(true);
+  const surfaces = initialSurfaces();
+  const doc = { ...original, schemaVersion: 3 as const, surfaces };
+  const png = await sharp('brand/banner-original.png')
+    .resize(1024, 1024)
+    .ensureAlpha()
+    .png()
+    .toBuffer();
+  const image = 'data:image/png;base64,' + png.toString('base64');
+  for (const key of faces.slice(0, 4)) surfaces.faces[key].art = image;
+  assert.ok(artworkBytes(surfaces) > 8 * 1024 * 1024);
+  const raw = await cabinetCodec.serialize(doc);
+  assert.ok((await cabinetCodec.parse(raw)).surfaces?.faces.left.art === image);
+  let wire: string | undefined;
+  const store = createDraftStore(
+    {
+      read: () => Promise.resolve(wire),
+      commit(expected, value) {
+        assert.equal(expected === wire, true);
+        wire = value;
+        return Promise.resolve();
+      },
+    },
+    cabinetCodec,
+  );
+  await store.save(0, doc);
+  await store.save(1, original);
+  const restored = await store.restore(2, 1);
+  assert.ok(restored.active?.surfaces?.faces.right.art === image);
+  for (const key of faces) surfaces.faces[key].art = image;
+  assert.ok(artworkBytes(surfaces) > ART_LIMIT);
+  assert.throws(() => cabinetStructure(doc), /artwork exceeds/);
+  await assert.rejects(cabinetCodec.serialize(doc));
+  assert.ok((await store.read()).active?.surfaces?.faces.left.art === image);
 });

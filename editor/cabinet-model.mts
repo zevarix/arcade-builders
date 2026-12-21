@@ -1,5 +1,11 @@
 import { validateReview, type CabinetReview } from './review-model.mjs';
-import { validateSurfaces, type Surfaces } from './surface-model.mjs';
+import {
+  faces,
+  ART_LIMIT,
+  artworkBytes,
+  validateSurfaces,
+  type Surfaces,
+} from './surface-model.mjs';
 import { validateEquipment, type Equipment } from './equipment-model.mjs';
 import { validateMount, type Mount } from './mount-model.mjs';
 import type { Design } from '../model.mjs';
@@ -223,8 +229,30 @@ function record(value: unknown, keys: string[]): Record<string, unknown> {
     throw Error('Unexpected cabinet fields.');
   return Object.fromEntries(Object.entries(value));
 }
+export const CABINET_FILE_LIMIT = MAX_FILE + ART_LIMIT;
+
+// Avoid serializing megabytes of image data while dragging or comparing revisions.
+// Only validated PNG strings get a separate allowance. Empty strings retain the JSON overhead.
+export function cabinetStructure(c: Cabinet) {
+  const s = c.surfaces;
+  if (!s) return canonicalJson(c, MAX_FILE - 1);
+  if (artworkBytes(s) > ART_LIMIT)
+    throw Error('Cabinet artwork exceeds 16 MiB. Remove artwork or choose a smaller image.');
+  const rows = faces.map(
+    (k) => [k, { ...s.faces[k], art: s.faces[k].art === null ? null : '' }] as const,
+  );
+  return canonicalJson({ ...c, surfaces: { ...s, faces: Object.fromEntries(rows) } }, MAX_FILE - 1);
+}
+export function sameCabinet(a: Cabinet, b: Cabinet) {
+  return (
+    a === b ||
+    (faces.every((k) => a.surfaces?.faces[k].art === b.surfaces?.faces[k].art) &&
+      cabinetStructure(a) === cabinetStructure(b))
+  );
+}
+
 export async function validateCabinet(raw: unknown): Promise<Cabinet> {
-  const copy: unknown = JSON.parse(canonicalJson(raw, MAX_FILE - 1));
+  const copy: unknown = JSON.parse(canonicalJson(raw, CABINET_FILE_LIMIT - 1));
   const reviewed = !!copy && typeof copy === 'object' && Object.hasOwn(copy, 'review');
   const equipped = !!copy && typeof copy === 'object' && Object.hasOwn(copy, 'equipment');
   const surfaced = !!copy && typeof copy === 'object' && Object.hasOwn(copy, 'surfaces');
@@ -273,7 +301,7 @@ export async function validateCabinet(raw: unknown): Promise<Cabinet> {
       : await snapshot(record(row['source'], ['sha256', 'version', 'design'])['design']);
   if (canonicalJson(source) !== canonicalJson(row['source']))
     throw Error('Controller revision mismatch.');
-  return freeze({
+  const result: Cabinet = {
     kind: 'arcade-builders-cabinet',
     ...(reviewed ? { review: validateReview(row['review']) } : {}),
     ...(equipped ? { equipment: validateEquipment(row['equipment']) } : {}),
@@ -285,7 +313,9 @@ export async function validateCabinet(raw: unknown): Promise<Cabinet> {
     label,
     shell,
     source,
-  });
+  };
+  cabinetStructure(result);
+  return freeze(result);
 }
 export async function newCabinet(worked: boolean, controller?: Design): Promise<Cabinet> {
   const shell = { ...example };
@@ -301,6 +331,8 @@ export async function newCabinet(worked: boolean, controller?: Design): Promise<
   });
 }
 export const cabinetCodec = {
-  parse: async (text: string) => validateCabinet(readEnclosureJson(text)),
-  serialize: async (doc: Cabinet) => canonicalJson(await validateCabinet(doc), MAX_FILE - 1) + '\n',
+  storageLimit: 64 * 1024 * 1024,
+  parse: async (text: string) => validateCabinet(readEnclosureJson(text, CABINET_FILE_LIMIT)),
+  serialize: async (doc: Cabinet) =>
+    canonicalJson(await validateCabinet(doc), CABINET_FILE_LIMIT - 1) + '\n',
 };
