@@ -159,21 +159,22 @@ interface StudioSelection extends Selection {
 }
 
 export function createStudioModel(selection: StudioSelection) {
-  const root = document.createElement('section');
+  const mk = <K extends keyof HTMLElementTagNameMap>(t: K) => document.createElement(t);
+  const root = mk('section');
   root.id = 'studio-model';
   root.setAttribute('aria-label', '3D inspection');
-  const bar = document.createElement('div');
+  const bar = mk('div');
   bar.className = 'model-bar';
-  const source = document.createElement('strong');
+  const source = mk('strong');
   source.id = 'model-source';
-  const cameraBar = document.createElement('div');
+  const cameraBar = mk('div');
   cameraBar.className = 'model-camera';
-  const tools = document.createElement('div');
+  const tools = mk('div');
   tools.className = 'model-tools';
   tools.setAttribute('role', 'group');
   tools.setAttribute('aria-label', '3D drag action');
   function tool(id: string, label: string) {
-    const button = document.createElement('button');
+    const button = mk('button');
     button.id = id;
     button.type = 'button';
     button.textContent = label;
@@ -195,9 +196,9 @@ export function createStudioModel(selection: StudioSelection) {
     'aria-describedby': 'model-help model-keys',
   });
 
-  const notes = document.createElement('div');
+  const notes = mk('div');
   notes.className = 'model-notes';
-  const hint = document.createElement('span');
+  const hint = mk('span');
   hint.id = 'model-help';
   hint.setAttribute('role', 'status');
   let moving = false;
@@ -227,17 +228,17 @@ export function createStudioModel(selection: StudioSelection) {
   }
   move.onclick = () => setMode(true);
   navigate.onclick = () => setMode(false);
-  const inspect = document.createElement('button');
+  const inspect = mk('button');
   inspect.type = 'button';
   inspect.textContent = 'Plan enclosure';
   inspect.onclick = () => $('plan-enclosure').click();
-  const info = document.createElement('span');
+  const info = mk('span');
   info.id = 'model-details';
   info.setAttribute('role', 'status');
   info.tabIndex = 0;
-  const travel = document.createElement('div');
+  const travel = mk('div');
   travel.className = 'model-travel';
-  const position = document.createElement('input');
+  const position = mk('input');
   position.type = 'range';
   position.min = '0';
   position.max = '100';
@@ -245,9 +246,9 @@ export function createStudioModel(selection: StudioSelection) {
   position.value = '0';
   position.id = 'model-travel';
   position.setAttribute('aria-label', 'Lid travel');
-  const readout = document.createElement('span');
+  const readout = mk('span');
   function endpoint(label: string, value: string) {
-    const b = document.createElement('button');
+    const b = mk('button');
     b.type = 'button';
     b.textContent = label;
     b.onclick = () => {
@@ -259,21 +260,21 @@ export function createStudioModel(selection: StudioSelection) {
   const close = endpoint('Close lid', '0'),
     open = endpoint('Open lid', '100');
   travel.append(close, position, open, readout);
-  const issues = document.createElement('div');
+  const issues = mk('div');
   issues.className = 'model-conflicts';
-  const next = document.createElement('button');
+  const next = mk('button');
   next.type = 'button';
   next.textContent = 'Inspect';
-  const label = document.createElement('span');
+  const label = mk('span');
   label.setAttribute('role', 'status');
   issues.append(label, next);
-  const keys = document.createElement('span');
+  const keys = mk('span');
   keys.id = 'model-keys';
   keys.className = 'sr-only';
   keys.textContent = 'Arrow keys turn/nudge, Shift pans/4×, +/− zoom, Home resets.';
   notes.append(hint, inspect, info, keys);
   // Isolate the SVG's intrinsic aspect ratio from the grid as the lid controls change.
-  const viewport = document.createElement('div');
+  const viewport = mk('div');
   viewport.className = 'model-viewport';
   viewport.append(svg);
   root.append(bar, viewport, issues, travel, notes);
@@ -368,20 +369,28 @@ export function createStudioModel(selection: StudioSelection) {
     help();
   };
   raised.onchange = inside.onchange = interrupt;
-  // Register before modelCamera so Move-mode arrows nudge instead of turning the camera.
+  // Register before modelCamera so Move-mode arrows never turn the camera (even with no selection).
   svg.addEventListener('keydown', (e) => {
     const esc = e.key === 'Escape' && sync.pending();
     const i =
       !esc && moving && !e.isComposing && !e.altKey && !e.ctrlKey && !e.metaKey
         ? ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].indexOf(e.key)
         : -1;
-    const id = i < 0 ? undefined : selection.ids()[0];
-    if (!esc && !id) return;
+    if (!esc && i < 0) return;
     e.preventDefault();
+    if (esc) {
+      e.stopPropagation();
+      sync.cancel();
+      return;
+    }
     e.stopImmediatePropagation();
-    if (esc) sync.cancel();
-    else if (id && !sync.pending())
-      run(() => selection.nudge(id, i < 2 ? i * 2 - 1 : 0, i > 1 ? i * 2 - 5 : 0, e.shiftKey));
+    if (sync.pending()) return;
+    const id = selection.ids()[0];
+    if (!id) {
+      hint.textContent = 'Select a control to move with arrow keys.';
+      return;
+    }
+    run(() => selection.nudge(id, i < 2 ? i * 2 - 1 : 0, i > 1 ? i * 2 - 5 : 0, e.shiftKey));
   });
   const camera = modelCamera(svg, cameraBar, interrupt, 'model-', () => !moving);
   const resize = new ResizeObserver(() => {

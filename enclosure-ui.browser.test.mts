@@ -1861,6 +1861,27 @@ void test('Move in 3D drags unselected controls, nudges with arrows, moves group
       undos++;
     }
     assert.equal(undos, 6, 'all 6 rapid consecutive 3D drags commit as 6 undoable edits');
+    // Move-mode arrows with no selection must not rotate/pan the camera (AB-01),
+    // while zoom (+) and reset (Home) remain available.
+    await cameraChoice(page, 'Orbit');
+    const b1Clear = await center('[data-raised="b1"]');
+    await page.mouse.click(b1Clear.x, b1Clear.y);
+    await page.keyboard.down('Shift');
+    await page.mouse.click(b1Clear.x, b1Clear.y);
+    await page.keyboard.up('Shift');
+    assert.equal(await selected(), '');
+    const savedNoSel = await saved();
+    const orbitPose = await stage.getAttribute('aria-label');
+    await stage.focus();
+    await stage.press('ArrowRight');
+    await stage.press('Shift+ArrowUp');
+    assert.equal(await stage.getAttribute('aria-label'), orbitPose);
+    assert.equal(await saved(), savedNoSel);
+    assert.match(await page.locator('#model-help').innerText(), /select a control/i);
+    await stage.press('+');
+    assert.notEqual(await stage.getAttribute('aria-label'), orbitPose);
+    await stage.press('Home');
+    assert.equal(await stage.getAttribute('aria-label'), orbitPose);
   } finally {
     await context.close();
   }
