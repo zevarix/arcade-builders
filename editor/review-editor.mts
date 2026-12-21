@@ -510,7 +510,8 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
         range.step = '1';
         range.id = 'rev-travel';
         range.value = String(Math.round(settings.travel * 100));
-        const readout = h('span', activeName + ' · ' + range.value + '%');
+        const readout = h('label', activeName + ' · ' + range.value + '%');
+        readout.htmlFor = range.id;
         range.oninput = () => {
           settings.travel = range.valueAsNumber / 100;
           readout.textContent = activeName + ' · ' + range.value + '%';

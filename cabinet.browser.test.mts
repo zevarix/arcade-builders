@@ -647,6 +647,10 @@ void test('cabinet review lazy-loads, toggles overlays, inspects travel, tracks 
     await studioChoice(page, 'Cabinet');
     await item('example').click();
     await page.locator('#cab-stage [data-ledge]').waitFor();
+    await item('tab-cab-equipment').click();
+    await item('equipment')
+      .getByRole('button', { name: 'Try worked example', exact: true })
+      .click();
     await item('tab-cab-review').click();
     await panel.getByRole('button', { name: 'Try worked example', exact: true }).waitFor();
     // Worked example is opt-in; empty review shows unknown/notice honestly.
@@ -673,10 +677,11 @@ void test('cabinet review lazy-loads, toggles overlays, inspects travel, tracks 
     await depthInput.press('Tab');
     await panel.locator('.rev-badge[data-status="unknown"]').first().waitFor();
 
-    // Access sub-tab: door travel slider moves door panel & draws swept arc.
+    // Access sub-tab: door travel slider moves door panel, draws swept arc, and passes a11y (F-001).
     await act('Access');
     const slider = panel.locator('#rev-travel');
     await slider.waitFor();
+    await checkAccessibility(page, 'Cabinet review Access');
     const doorPoly = overlay.locator('[data-rev-role="door"] polygon').first();
     const closedPts = await doorPoly.getAttribute('points');
     await slider.press('End');
@@ -686,14 +691,31 @@ void test('cabinet review lazy-loads, toggles overlays, inspects travel, tracks 
     assert.equal(await overlay.locator('[data-rev-role="door"]').count(), 0);
     await panel.getByLabel('Show doors').check();
 
-    // Equipment removal path preview toggle.
-    const remPreview = panel.getByRole('button', { name: 'Preview motion', exact: true }).last();
-    if (await remPreview.isVisible()) {
-      await remPreview.click();
-      await panel.getByLabel('Show removals').uncheck();
-      assert.equal(await overlay.locator('[data-rev-role="removal"]').count(), 0);
-      await panel.getByLabel('Show removals').check();
-    }
+    // Equipment removal path preview toggle & travel slider motion (F-003).
+    const remSummary = panel
+      .locator('details summary')
+      .filter({ hasText: /removal/i })
+      .first();
+    await remSummary.click();
+    await panel
+      .locator('details')
+      .filter({ hasText: /removal/i })
+      .first()
+      .getByRole('button', { name: 'Preview motion', exact: true })
+      .click();
+    const remPoly = overlay.locator('[data-rev-role="removal"] polygon').first();
+    await remPoly.waitFor();
+    await slider.press('Home');
+    const remStart = await remPoly.getAttribute('points');
+    await slider.press('End');
+    assert.notEqual(
+      await remPoly.getAttribute('points'),
+      remStart,
+      'Removal slider must move part',
+    );
+    await panel.getByLabel('Show removals').uncheck();
+    assert.equal(await overlay.locator('[data-rev-role="removal"]').count(), 0);
+    await panel.getByLabel('Show removals').check();
 
     // Support sub-tab: contact pads toggle & mass/overhang stats visible.
     await act('Support');
@@ -703,14 +725,16 @@ void test('cabinet review lazy-loads, toggles overlays, inspects travel, tracks 
     await panel.getByLabel('Show support pads').check();
     assert.match(await panel.locator('.rev-stats').innerText(), /Measured mass/);
 
-    // Transport sub-tab: passage frame toggle & shared native select works.
+    // Transport sub-tab: passage frame renders, toggles independently & shared native select works (F-002).
     await act('Transport');
-    const hasPassageFrame = (await overlay.locator('[data-rev-role="passage"]').count()) > 0;
-    if (hasPassageFrame) {
-      await panel.getByLabel('Show passage frame').uncheck();
-      assert.equal(await overlay.locator('[data-rev-role="passage"]').count(), 0);
-      await panel.getByLabel('Show passage frame').check();
-    }
+    assert.ok(
+      (await overlay.locator('[data-rev-role="passage"]').count()) > 0,
+      'Expected passage frame overlay',
+    );
+    await panel.getByLabel('Show passage frame').uncheck();
+    assert.equal(await overlay.locator('[data-rev-role="passage"]').count(), 0);
+    await panel.getByLabel('Show passage frame').check();
+    assert.ok((await overlay.locator('[data-rev-role="passage"]').count()) > 0);
     const passageSummary = panel.locator('details summary').first();
     await passageSummary.click();
     const orientSelect = panel.locator('details select').first();
