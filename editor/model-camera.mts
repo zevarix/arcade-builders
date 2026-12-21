@@ -18,9 +18,14 @@ export function modelCamera(
   prefix = 'model-',
   navigate = () => true,
 ) {
-  const face = document.createElement('button');
+  const make = <K extends keyof HTMLElementTagNameMap>(tag: K, id: string) => {
+    const node = document.createElement(tag);
+    node.id = prefix + id;
+    return node;
+  };
+  const on = svg.addEventListener.bind(svg);
+  const face = make('button', 'face');
   face.type = 'button';
-  face.id = prefix + 'face';
   face.title = 'Camera view';
   function current(name: string) {
     face.textContent = name;
@@ -34,15 +39,23 @@ export function modelCamera(
       run: () => look(label),
     })),
   );
-  const level = document.createElement('span');
-  level.id = prefix + 'zoom';
+  const level = make('span', 'zoom');
   const fin = Number.isFinite,
-    cw = () => svg.clientWidth,
     fit = (v: number, n: number) => {
       const l = n * 0.42 * state.zoom;
       return l > 0 ? clamp(v, -l, l) : v;
     },
-    ratio = (r = svg.getBoundingClientRect()) => (r.width && cw() ? r.width / cw() : 1);
+    set = (nx: number, ny: number) => {
+      x = fit(nx, svg.clientWidth);
+      y = fit(ny, svg.clientHeight);
+    },
+    ratio = () => {
+      const r = svg.getBoundingClientRect(),
+        w = svg.clientWidth;
+      return [r, w && r.width ? r.width / w : 1] as const;
+    },
+    at = (cx: number, cy: number, r: DOMRect, k: number) =>
+      [(cx - r.left - r.width / 2) / k, (cy - r.top - r.height / 2) / k] as const;
   let x = 0,
     y = 0;
   const state = {
@@ -50,7 +63,7 @@ export function modelCamera(
     pitch: 36,
     zoom: 1,
     get x() {
-      return (x = fit(x, cw()));
+      return (x = fit(x, svg.clientWidth));
     },
     get y() {
       return (y = fit(y, svg.clientHeight));
@@ -79,10 +92,7 @@ export function modelCamera(
     state.zoom = 1;
     update();
   }
-  function shift(dx: number, dy: number) {
-    x = fit(state.x + dx, cw());
-    y = fit(state.y + dy, svg.clientHeight);
-  }
+  const shift = (dx: number, dy: number) => set(state.x + dx, state.y + dy);
   function zoom(factor: number, ax = 0, ay = 0, force = false) {
     if (!fin(factor) || factor <= 0) return;
     const prev = state.zoom,
@@ -92,8 +102,7 @@ export function modelCamera(
       ox = state.x,
       oy = state.y;
     state.zoom = next;
-    x = fit(ox + (ox - ax) * d, cw());
-    y = fit(oy + (oy - ay) * d, svg.clientHeight);
+    set(ox + (ox - ax) * d, oy + (oy - ay) * d);
     update();
   }
   function turn(dx: number, dy: number, pan: boolean) {
@@ -105,8 +114,8 @@ export function modelCamera(
     }
     update();
   }
-  function button(label: string, caption: string, fn: () => void) {
-    const b = document.createElement('button');
+  function button(id: string, label: string, caption: string, fn: () => void) {
+    const b = make('button', id);
     b.type = 'button';
     b.title = label;
     b.setAttribute('aria-label', label);
@@ -114,54 +123,35 @@ export function modelCamera(
     b.onclick = fn;
     return b;
   }
-  const reset = button('Reset 3D view', 'Reset', () => look('Orbit'));
-  reset.id = prefix + 'reset';
-  const minus = button('Zoom out in 3D', '−', () => zoom(1 / 1.25)),
-    plus = button('Zoom in 3D', '+', () => zoom(1.25));
-  minus.id = prefix + 'out';
-  plus.id = prefix + 'in';
+  const reset = button('reset', 'Reset 3D view', 'Reset', () => look('Orbit'));
+  const minus = button('out', 'Zoom out in 3D', '−', () => zoom(1 / 1.25)),
+    plus = button('in', 'Zoom in 3D', '+', () => zoom(1.25));
   bar.append(face, minus, level, plus, reset);
-  svg.addEventListener('keydown', (e) => {
+  const dirs = new Map<string, [number, number]>([
+    ['ArrowLeft', [-10, 0]],
+    ['ArrowRight', [10, 0]],
+    ['ArrowUp', [0, -10]],
+    ['ArrowDown', [0, 10]],
+  ]);
+  on('keydown', (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
-    switch (e.key) {
-      case 'ArrowLeft':
-        turn(-10, 0, e.shiftKey);
-        break;
-      case 'ArrowRight':
-        turn(10, 0, e.shiftKey);
-        break;
-      case 'ArrowUp':
-        turn(0, -10, e.shiftKey);
-        break;
-      case 'ArrowDown':
-        turn(0, 10, e.shiftKey);
-        break;
-      case '+':
-      case '=':
-        zoom(1.25);
-        break;
-      case '-':
-        zoom(1 / 1.25);
-        break;
-      case 'Home':
-        look('Orbit');
-        break;
-      default:
-        return;
-    }
+    const d = dirs.get(e.key);
+    if (d) turn(d[0], d[1], e.shiftKey);
+    else if (e.key === '+' || e.key === '=') zoom(1.25);
+    else if (e.key === '-') zoom(1 / 1.25);
+    else if (e.key === 'Home') look('Orbit');
+    else return;
     e.preventDefault();
   });
-  svg.addEventListener(
+  on(
     'wheel',
     (e) => {
       if (!e.deltaY) return;
       e.preventDefault();
-      const r = svg.getBoundingClientRect(),
-        k = ratio(r);
+      const [r, k] = ratio();
       zoom(
         2 ** (-clamp(e.deltaY * (e.deltaMode === 0 ? 1 : 16), -160, 160) / 360),
-        (e.clientX - r.left - r.width / 2) / k,
-        (e.clientY - r.top - r.height / 2) / k,
+        ...at(e.clientX, e.clientY, r, k),
       );
     },
     { passive: false },
@@ -173,7 +163,7 @@ export function modelCamera(
     if (!points.size) multi = false;
   };
   const point = (e: PointerEvent) => ({ x: e.clientX, y: e.clientY });
-  svg.addEventListener('pointerdown', (e) => {
+  on('pointerdown', (e) => {
     if (e.button !== 0 || points.size >= 2) return;
     // Prevent WebKit from taking over drags on stages without control picking (e.g. cabinet).
     e.preventDefault();
@@ -182,7 +172,7 @@ export function modelCamera(
     if (points.size > 1) multi = true;
     svg.focus({ preventScroll: true });
   });
-  svg.addEventListener('pointermove', (e) => {
+  on('pointermove', (e) => {
     const last = points.get(e.pointerId);
     if (!last) return;
     // Drop stale mouse/pen capture if the browser lost the release event.
@@ -196,24 +186,22 @@ export function modelCamera(
     if (!other) {
       if (multi || !navigate()) return;
       if (e.shiftKey) {
-        const k = ratio();
+        const k = ratio()[1];
         turn(dx / k, dy / k, true);
       } else turn(dx * 0.6, dy * 0.55, false);
       return;
     }
     const distance = (p: typeof next) => Math.hypot(p.x - other.x, p.y - other.y);
-    const r = svg.getBoundingClientRect(),
-      k = ratio(r);
+    const [r, k] = ratio();
     shift(dx / 2 / k, dy / 2 / k);
     zoom(
       Math.max(1, distance(next)) / Math.max(1, distance(last)),
-      ((next.x + other.x - r.width) / 2 - r.left) / k,
-      ((next.y + other.y - r.height) / 2 - r.top) / k,
+      ...at((next.x + other.x) / 2, (next.y + other.y) / 2, r, k),
       true,
     );
   });
   for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
-    svg.addEventListener(name, (e) => drop(e.pointerId));
+    on(name, (e) => drop(e.pointerId));
   update();
   return state;
 }
