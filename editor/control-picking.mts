@@ -33,8 +33,8 @@ export function controlPicking(svg: SVGSVGElement, selection: Selection, move?: 
   }
   const down = new Set<number>();
   svg.addEventListener('pointerdown', (e) => {
-    end();
     if (e.button !== 0) return;
+    end();
     // WebKit can take over the drag after the first move. The controller
     // handles selection and focus explicitly, including in Navigate.
     if (move) e.preventDefault();
@@ -54,20 +54,20 @@ export function controlPicking(svg: SVGSVGElement, selection: Selection, move?: 
   });
   const moved = (e: PointerEvent) => !tap || Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 4;
   svg.addEventListener('pointermove', (e) => {
-    if (tap?.pointer !== e.pointerId) return;
-    // A lost release can leave capture active as the mouse or pen moves away.
-    if (move?.enabled() && e.pointerType !== 'touch' && !(e.buttons & 1)) {
-      end();
+    // A lost release can leave a pointer tracked after mouse or pen moves away.
+    if (e.pointerType !== 'touch' && !(e.buttons & 1)) {
+      down.delete(e.pointerId);
+      if (tap?.pointer === e.pointerId) end();
       return;
     }
+    if (tap?.pointer !== e.pointerId) return;
     if (!tap.dragged) {
       if (!moved(e)) {
         e.stopImmediatePropagation();
         return;
       }
       tap.dragged = true;
-      if (!tap.add && move?.enabled() && selection.ids().includes(tap.id))
-        preview = move.start(tap.id);
+      if (!tap.add && move?.enabled()) preview = move.start(tap.id);
       if (!preview) {
         end();
         return;
