@@ -206,7 +206,7 @@ void test('CAD refuses conflicting actual cuts instead of clipping or adding gue
       ),
     /precision/i,
   );
-  assert.throws(() => buildDxfPackage({ ...base, version: 12 }, 'in'));
+  assert.throws(() => buildDxfPackage({ ...base, version: 13 }, 'in'));
   // Visible flanges can overlap even when actual through contours don't.
   const advisory = buildDxfPackage(design([a, { ...b, x: 5.2 }]), 'in');
   assert.match(advisory.schedule.advisories.join(' '), /overlap/i);

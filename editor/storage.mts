@@ -14,6 +14,7 @@ const versions = [
   'nine',
   'ten',
   'eleven',
+  'twelve',
 ];
 const keys = versions.map((_, i) => 'arcade-planner/design-v' + (i + 1));
 export const THEME_KEY = 'arcade-planner/appearance-v1';
