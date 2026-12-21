@@ -930,8 +930,12 @@ void test('combined Pages build has working handbook navigation, local assets an
             'mount-lift',
           ],
           [
-            'Side section of an upright cabinet showing cool intake and warm exhaust airflow paths, a hinged rear service door swing arc, floor support contact pads and overhang, alongside a front view inside a dashed doorway passage frame',
-            'cabinet-review',
+            'Side view of an upright cabinet with the rear door open and the deck projecting beyond the front foot.',
+            'cabinet-section',
+          ],
+          [
+            'Front view of a cabinet centered in a doorway with the smallest gaps at the edges of the deck.',
+            'cabinet-passage',
           ],
         ],
       ],
@@ -1159,6 +1163,24 @@ void test('combined Pages build has working handbook navigation, local assets an
           await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
           true,
         );
+        if (route === docs + 'cabinet/planning/') {
+          const hidden = await page.addStyleTag({
+            content: 'main img { display: none !important }',
+          });
+          const text = await page.locator('main').innerText();
+          for (const detail of [
+            'Test cooling with the door closed',
+            'entire 90-degree swing',
+            'front edge of the front foot',
+            '32-inch deck from the 36-inch clear opening',
+            'Reserve 1 inch on each side',
+            '2 inches left in total',
+          ])
+            assert.ok(text.includes(detail), detail + ' should be readable without images');
+          await hidden.evaluate((style) => {
+            if (style instanceof HTMLElement) style.remove();
+          });
+        }
         await page.setViewportSize(viewport);
       }
     }

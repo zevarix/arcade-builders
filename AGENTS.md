@@ -20,7 +20,7 @@ Run npm test and npm run test:browser. Browser tests use Playwright; the runtime
 ## Handbook
 
 - Update relevant Starlight pages when user-facing behavior changes.
-- Introduce or update original, accessible SVG schematics alongside new physical geometry concepts. Keep measurements and evidence boundaries consistent with the implementation; distinguish conceptual figures from qualified fabrication drawings. Verify legibility in both reading modes and narrow layouts.
+- Introduce or update original, accessible SVG schematics alongside new physical geometry concepts. Keep measurements and evidence boundaries consistent with the implementation; distinguish conceptual figures from qualified fabrication drawings. Verify legibility in both reading modes and narrow layouts. Give each figure concise alt text and put all essential instructions, measurements and worked calculations in visible, reflowable page text. Check that the guide still works with images hidden.
 - Attribute research and prefer current model-specific documentation to historic advice. Do not copy third-party artwork or prose.
 - Run the handbook build and browser link/search tests for both deployment bases when changing the handbook or deployment. See handbook/README.md.
 

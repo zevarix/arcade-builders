@@ -85,7 +85,13 @@ Use **Show spaces** to see recorded release, connector and service areas. Add me
 
 Open **Cabinet → Review** to inspect ventilation paths, service door travel, component removal, floor support, restraint records and straight doorway passages. Choose **Try worked example** inside **Review** to load an editable starter set matched to the worked upright shell, or add your own entries under each sub-tab.
 
-![Side section of an upright cabinet showing cool intake and warm exhaust airflow paths, a hinged rear service door swing arc, floor support contact pads and overhang, alongside a front view inside a dashed doorway passage frame](../../../assets/diagrams/cabinet-review.svg)
+### Leave room for air and access
+
+- **Airflow.** In this upright, cool air enters low at the rear and warm air exits high at the rear. Keep the intake grille clear and leave room between the exhaust and the wall. Check that the computer, shelves and wiring leave a continuous path between the vents. Test cooling with the door closed.
+- **Rear door.** The hinge is at the top. Leave space behind the cabinet for the entire 90-degree swing, including the arc traced by the lower edge.
+- **Support.** Locate the feet where they contact the floor. Measure the horizontal overhang from the front edge of the front foot to the end of the deck. Test stability under load with the door open and closed.
+
+![Side view of an upright cabinet with the rear door open and the deck projecting beyond the front foot.](../../../assets/diagrams/cabinet-section.svg)
 
 - **Ventilation** checks intake, exhaust, fan, grille and airflow-exclusion envelopes. Missing intake or exhaust paths stay **unknown**; intersecting equipment, mounts or shell walls appear as **conflict** or **possible conflict** using twice the entered tolerance.
 - **Access** inspects hinged swing arcs, removable pull distances, sliding panels and equipment removal paths (`display`, `marquee` or devices). Use the interactive travel slider or click **Inspect** on a finding to view the exact position where a conflict occurs.
@@ -94,6 +100,18 @@ Open **Cabinet → Review** to inspect ventilation paths, service door travel, c
 - **Evidence** stores physical or prototype observations bound to the current cabinet revision digest. Editing the shell, mount, equipment or review dimensions marks older observations stale without deleting them so you know what needs rechecking.
 
 Digital review never certifies structural strength, tipping resistance, sustained closed-case cooling, electrical safety or route turns and stairs. Record measurements and physical tests separately.
+
+### Check a doorway before moving the cabinet
+
+Measure between the nearest obstructions with the door open. Include anything that travels with the cabinet. In this example the 26-inch body fits easily, but the deck extends 3 inches beyond each side. Use the full 32 inches in the width check.
+
+1. Subtract the 32-inch deck from the 36-inch clear opening. The 4 inches left give you 2 inches on each side when centered.
+2. Reserve 1 inch on each side for handling. That uses 2 inches of the available space.
+3. You have **2 inches left in total**, or 1 extra inch on each side when centered.
+
+![Front view of a cabinet centered in a doorway with the smallest gaps at the edges of the deck.](../../../assets/diagrams/cabinet-passage.svg)
+
+The handling allowance is your choice. Check the height, door hardware, thresholds, turns and stairs separately. Measure again if you remove the deck.
 
 ## Keep your work
 
