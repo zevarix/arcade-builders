@@ -1,7 +1,7 @@
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import type { Bounds3, Point3 } from './enclosure-geometry.mjs';
 import { bounds } from './enclosure-installed.mjs';
-import { boxPoints } from './equipment-geometry.mjs';
+import { boxPoints, geometry as equipmentGeometry, physical } from './equipment-geometry.mjs';
 import { previewOffset } from './equipment-model.mjs';
 import type { Fit, Motion } from './mount-fit.mjs';
 import type { DoorFace, ExtractDir, FaceSide, Orientation, ServiceDoor } from './review-model.mjs';
@@ -31,6 +31,9 @@ export interface Envelope {
   width: number | null;
   depth: number | null;
   height: number | null;
+  minWidth?: number;
+  minDepth?: number;
+  minHeight?: number;
   minX: number | null;
   maxX: number | null;
   minY: number | null;
@@ -198,14 +201,23 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
     maxCX = -Infinity,
     minCY = Infinity,
     maxCY = -Infinity,
+    cMinX = Infinity,
+    cMaxX = -Infinity,
+    cMinY = Infinity,
+    cMaxY = -Infinity,
+    cMinW = 0,
+    cMinD = 0,
     lift = 0,
-    liftUnknown = false;
+    unkX = false,
+    unkY = false,
+    unkZ = false;
 
   if (rv) {
     for (const v of rv.vents) {
       const pts = boxPoints(v.body);
       if (!pts) {
         missing.push(v.label);
+        if (v.kind !== 'exclusion') unkX = unkY = unkZ = true;
         continue;
       }
       const out = outN[v.face],
@@ -243,6 +255,7 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
       const pts = boxPoints(d.body);
       if (!pts) {
         missing.push(d.label);
+        unkX = unkY = unkZ = true;
         continue;
       }
       parts.push({
@@ -283,21 +296,25 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
     }
     for (const c of rv.contacts) {
       if (c.height !== null) lift = Math.max(lift, c.height);
-      else liftUnknown = true;
-      if (
-        c.x === null ||
-        c.y === null ||
-        c.width === null ||
-        c.depth === null ||
-        c.height === null
-      ) {
+      else unkZ = true;
+      if (c.width !== null) cMinW = Math.max(cMinW, c.width);
+      if (c.depth !== null) cMinD = Math.max(cMinD, c.depth);
+      const loX = c.x !== null && c.width !== null ? c.x - c.width / 2 : null,
+        hiX = c.x !== null && c.width !== null ? c.x + c.width / 2 : null,
+        loY = c.y !== null && c.depth !== null ? c.y - c.depth / 2 : null,
+        hiY = c.y !== null && c.depth !== null ? c.y + c.depth / 2 : null;
+      if (loX !== null && hiX !== null) {
+        cMinX = Math.min(cMinX, loX);
+        cMaxX = Math.max(cMaxX, hiX);
+      } else unkX = true;
+      if (loY !== null && hiY !== null) {
+        cMinY = Math.min(cMinY, loY);
+        cMaxY = Math.max(cMaxY, hiY);
+      } else unkY = true;
+      if (loX === null || hiX === null || loY === null || hiY === null || c.height === null) {
         missing.push(c.label);
         continue;
       }
-      const loX = c.x - c.width / 2,
-        hiX = c.x + c.width / 2,
-        loY = c.y - c.depth / 2,
-        hiY = c.y + c.depth / 2;
       minCX = Math.min(minCX, loX);
       maxCX = Math.max(maxCX, hiX);
       minCY = Math.min(minCY, loY);
@@ -332,22 +349,27 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
     lift,
   };
   if (info.width !== null && info.height !== null && info.depth !== null) {
-    let minX = 0,
-      maxX = info.width,
-      minY = 0,
-      maxY = info.depth;
+    let loadMinX = 0,
+      loadMaxX = info.width,
+      loadMinY = 0,
+      loadMaxY = info.depth,
+      loadMinZ = 0,
+      loadMaxZ = info.height;
+    const expand = (b: Bounds3) => {
+      loadMinX = Math.min(loadMinX, b.min.x);
+      loadMaxX = Math.max(loadMaxX, b.max.x);
+      loadMinY = Math.min(loadMinY, b.min.y);
+      loadMaxY = Math.max(loadMaxY, b.max.y);
+      loadMinZ = Math.min(loadMinZ, b.min.z);
+      loadMaxZ = Math.max(loadMaxZ, b.max.z);
+    };
     if (fit) {
-      const pts = fit.items.flatMap((it) =>
-        it.solids
-          .filter((s) => s.kind !== 'footprint' && s.kind !== 'required-empty')
-          .flatMap((s) => s.points),
-      );
-      if (pts.length) {
-        const fb = bounds(pts);
-        minX = Math.min(minX, fb.min.x);
-        maxX = Math.max(maxX, fb.max.x);
-        minY = Math.min(minY, fb.min.y);
-        maxY = Math.max(maxY, fb.max.y);
+      for (const b of fit.blocks) if (b.points.length) expand(bounds(b.points));
+      for (const it of fit.items) {
+        if (it.envelope.length) expand(bounds(it.envelope));
+        for (const s of it.solids)
+          if (s.kind !== 'footprint' && s.kind !== 'required-empty' && s.points.length)
+            expand(bounds(s.points));
       }
     } else if (
       doc.surfaces?.preview &&
@@ -357,8 +379,8 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
     ) {
       const pw = doc.source.design.panel.width,
         ox = previewOffset(doc, info.width, doc.shell.left, doc.shell.right, pw);
-      minX = Math.min(minX, ox);
-      maxX = Math.max(maxX, ox + pw);
+      loadMinX = Math.min(loadMinX, ox);
+      loadMaxX = Math.max(loadMaxX, ox + pw);
       if (
         info.length !== null &&
         doc.shell.rearY !== null &&
@@ -367,26 +389,54 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
       ) {
         const extra = doc.source.design.panel.depth - info.length;
         if (extra > 0)
-          maxY = Math.max(
-            maxY,
+          loadMaxY = Math.max(
+            loadMaxY,
             doc.shell.rearY + doc.shell.run + extra * Math.cos((info.pitch * Math.PI) / 180),
           );
       }
     }
-    const minH = info.height + lift;
+    if (doc.equipment) {
+      const eq = doc.equipment,
+        eg = equipmentGeometry(eq);
+      for (const p of eg.parts) if (physical(p) && p.role !== 'space') expand(bounds(p.points));
+      if (
+        (eq.display &&
+          (!boxPoints(eq.display.body) ||
+            (eq.display.cover && eg.missing.includes('Bezel geometry')))) ||
+        (eq.marquee &&
+          (!boxPoints(eq.marquee.body) ||
+            eg.missing.includes(
+              eq.marquee.mode === 'printed' ? 'Printed insert' : 'Digital insert',
+            ))) ||
+        eq.modules.some((m) => !boxPoints(m.body))
+      )
+        unkX = unkY = unkZ = true;
+    }
+    const nonSolid = new Set<ReviewRole>(['exclusion', 'airpath', 'removal', 'contact', 'passage']);
+    for (const p of parts) if (!nonSolid.has(p.role)) expand(bounds(p.points));
+    const minX = Math.min(loadMinX, cMinX),
+      maxX = Math.max(loadMaxX, cMaxX),
+      minY = Math.min(loadMinY, cMinY),
+      maxY = Math.max(loadMaxY, cMaxY),
+      minW = Math.max(maxX - minX, cMinW),
+      minD = Math.max(maxY - minY, cMinD),
+      minH = loadMaxZ - Math.min(-lift, loadMinZ);
     assembled = {
-      width: maxX - minX,
-      depth: maxY - minY,
-      height: liftUnknown ? null : minH,
+      width: unkX ? null : minW,
+      depth: unkY ? null : minD,
+      height: unkZ ? null : minH,
+      minWidth: minW,
+      minDepth: minD,
+      minHeight: minH,
       minX,
       maxX,
       minY,
       maxY,
       minZ: 0,
-      maxZ: liftUnknown ? null : minH,
-      overhangLeft: Math.max(0, -minX),
-      overhangRight: Math.max(0, maxX - info.width),
-      overhangFront: Math.max(0, maxY - info.depth),
+      maxZ: unkZ ? null : minH,
+      overhangLeft: Math.max(0, -loadMinX),
+      overhangRight: Math.max(0, loadMaxX - info.width),
+      overhangFront: Math.max(0, loadMaxY - info.depth),
       lift,
     };
   }

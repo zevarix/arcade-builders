@@ -636,6 +636,125 @@ void test('transport checks assembled vs stripped envelopes, orientations, allow
     inspectReview({ ...doc, review: unkH }, null).findings.find((f) => f.area === 'transport'),
   );
   assert.equal(unkFind.status, 'unknown');
+
+  // AB-08: projecting supports and other physical components expand assembled transport bounds
+  // without breaking unknown propagation, overhang separation, or stripped envelopes.
+  const ab8 = reviewExample();
+  required(ab8.contacts[0]).width = 8; // Rear left foot: x=2.5, width=8 -> [-1.5, 6.5]
+  required(ab8.contacts[1]).width = 8; // Rear right foot: x=36, width=8 -> [32, 40]
+  const p8 = required(ab8.passages[0]);
+  p8.orientation = 'upright';
+  p8.width = 41;
+  p8.height = 80;
+  p8.allowance = 1;
+  p8.stripped = false;
+  const g8 = reviewGeometry({ ...doc, review: ab8 }, null);
+  assert.equal(g8.assembled.width, 41.5);
+  assert.equal(g8.assembled.overhangLeft, 0);
+  assert.equal(g8.assembled.overhangRight, 0);
+  const f8 = required(
+    inspectReview({ ...doc, review: ab8 }, null).findings.find((f) => f.area === 'transport'),
+  );
+  assert.equal(f8.status, 'conflict');
+  assert.equal(f8.gap, -2.5);
+
+  // Stripped passage stays independent of projecting assembled supports.
+  const ab8Strip = structuredClone(ab8);
+  required(ab8Strip.passages[0]).stripped = true;
+  const f8Strip = required(
+    inspectReview({ ...doc, review: ab8Strip }, null).findings.find((f) => f.area === 'transport'),
+  );
+  assert.equal(f8Strip.status, 'within entered limits');
+  assert.equal(f8Strip.gap, 0.5);
+
+  // Projecting support in Y affects rotated and flat orientations.
+  const ab8Y = reviewExample();
+  required(ab8Y.contacts[2]).y = 27;
+  required(ab8Y.contacts[2]).depth = 6; // [24, 30] -> assembled depth 30 in
+  const p8Rot = required(ab8Y.passages[0]);
+  p8Rot.orientation = 'rotated';
+  p8Rot.width = 31;
+  p8Rot.height = 80;
+  p8Rot.allowance = 1;
+  assert.equal(reviewGeometry({ ...doc, review: ab8Y }, null).assembled.depth, 30);
+  const f8Rot = required(
+    inspectReview({ ...doc, review: ab8Y }, null).findings.find((f) => f.area === 'transport'),
+  );
+  assert.equal(f8Rot.status, 'conflict');
+  assert.equal(f8Rot.gap, -1);
+  const ab8Flat = structuredClone(ab8Y);
+  required(ab8Flat.passages[0]).orientation = 'flat';
+  required(ab8Flat.passages[0]).width = 44;
+  required(ab8Flat.passages[0]).height = 31;
+  const f8Flat = required(
+    inspectReview({ ...doc, review: ab8Flat }, null).findings.find((f) => f.area === 'transport'),
+  );
+  assert.equal(f8Flat.status, 'conflict');
+  assert.equal(f8Flat.gap, -1);
+
+  // Projecting physical equipment, mounted hardware, and vents expand assembled bounds;
+  // non-physical exclusions do not.
+  const eqProj = equipmentExample();
+  const extMod = newModule('other');
+  extMod.label = 'Rear bracket';
+  extMod.body = { width: 4, height: 4, depth: 3, x: 19.25, y: 0.5, z: 40, tilt: 0 }; // y in [-2.5, 0.5]
+  eqProj.modules.push(extMod);
+  const revProj = reviewExample();
+  const topFan = newVent('fan');
+  topFan.face = 'top';
+  topFan.body = { width: 4, height: 4, depth: 2, x: 19.25, y: 10, z: 72, tilt: 0 }; // z in [70, 74]
+  const farExcl = newVent('exclusion');
+  farExcl.body = { width: 60, height: 90, depth: 40, x: 19.25, y: 20, z: 40, tilt: 0 };
+  revProj.vents.push(topFan, farExcl);
+  const gProj = reviewGeometry({ ...doc, equipment: eqProj, review: revProj }, null);
+  assert.equal(gProj.assembled.width, 38.5);
+  assert.equal(gProj.assembled.depth, 30.5);
+  assert.equal(gProj.assembled.height, 74.5);
+
+  // Missing support X propagates to unknown on a generous upright doorway, while rotated stays known.
+  const noXWide = structuredClone(noX);
+  required(noXWide.passages[0]).width = 80;
+  required(noXWide.passages[0]).height = 80;
+  assert.equal(reviewGeometry({ ...doc, review: noXWide }, null).assembled.width, null);
+  assert.equal(
+    required(
+      inspectReview({ ...doc, review: noXWide }, null).findings.find((f) => f.area === 'transport'),
+    ).status,
+    'unknown',
+  );
+  required(noXWide.passages[0]).orientation = 'rotated';
+  assert.equal(
+    required(
+      inspectReview({ ...doc, review: noXWide }, null).findings.find((f) => f.area === 'transport'),
+    ).status,
+    'within entered limits',
+  );
+
+  // Incomplete physical equipment body propagates to unknown on generous doorways but keeps known conflicts.
+  const eqInc = equipmentExample();
+  const incMod = newModule('computer');
+  incMod.body = { width: 8, height: 6, depth: null, x: 19.25, y: 10, z: 20, tilt: 0 };
+  eqInc.modules.push(incMod);
+  const wideRev = reviewExample();
+  required(wideRev.passages[0]).width = 60;
+  required(wideRev.passages[0]).height = 90;
+  assert.equal(
+    required(
+      inspectReview({ ...doc, equipment: eqInc, review: wideRev }, null).findings.find(
+        (f) => f.area === 'transport',
+      ),
+    ).status,
+    'unknown',
+  );
+  required(wideRev.passages[0]).width = 36;
+  assert.equal(
+    required(
+      inspectReview({ ...doc, equipment: eqInc, review: wideRev }, null).findings.find(
+        (f) => f.area === 'transport',
+      ),
+    ).status,
+    'conflict',
+  );
 });
 
 void test('property: doorSweepBounds encloses sampled arc points and stays finite', async () => {

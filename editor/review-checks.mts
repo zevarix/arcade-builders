@@ -426,11 +426,11 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
   }
   const fp = geom.footprint,
     env = geom.assembled;
-  if (fp && env.minX !== null && env.maxX !== null && env.maxY !== null) {
+  if (fp && info.width !== null && info.depth !== null) {
     const ov = Math.max(
-      fp.minX - env.minX,
-      env.maxX - fp.maxX,
-      env.maxY - fp.maxY,
+      fp.minX + env.overhangLeft,
+      info.width + env.overhangRight - fp.maxX,
+      info.depth + env.overhangFront - fp.maxY,
       env.overhangLeft,
       env.overhangRight,
       env.overhangFront,
@@ -510,6 +510,12 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
     depth: rv.strip.depth,
     height: rv.strip.height,
   };
+  const minEnv: Envelope = {
+    ...env,
+    width: env.minWidth ?? env.width,
+    depth: env.minDepth ?? env.depth,
+    height: env.minHeight ?? env.height,
+  };
   for (const p of rv.passages) {
     const ins = { kind: 'passage' as const, id: p.id };
     if (p.orientation === 'tilted') {
@@ -519,22 +525,22 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
       continue;
     }
     const [ew, eh] = passageDimensions(p.stripped ? stripEnv : env, p.orientation),
-      minH = !p.stripped && eh === null && info.height !== null ? info.height + env.lift : eh;
+      [mw, mh] = p.stripped ? [ew, eh] : passageDimensions(minEnv, p.orientation);
     if (
       p.width === null ||
       p.height === null ||
       p.allowance === null ||
-      ew === null ||
-      minH === null
+      mw === null ||
+      mh === null
     ) {
       add('tu-' + p.id, 'transport', p.label, 'unknown', 'Measure opening, supports, envelope.', {
         inspect: ins,
       });
       continue;
     }
-    const mg = Math.min(p.width - 2 * p.allowance - ew, p.height - 2 * p.allowance - minH);
-    if (eh === null && mg >= -eps) {
-      add('tu-' + p.id, 'transport', p.label, 'unknown', 'Measure support heights.', {
+    const mg = Math.min(p.width - 2 * p.allowance - mw, p.height - 2 * p.allowance - mh);
+    if ((ew === null || eh === null) && mg >= -eps) {
+      add('tu-' + p.id, 'transport', p.label, 'unknown', 'Measure supports and projecting parts.', {
         inspect: ins,
       });
       continue;

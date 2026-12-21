@@ -29,21 +29,28 @@ const faces = [
   [3, 7, 4, 0],
 ];
 
+const xy = (p: Point3) => p.x.toFixed(1) + ',' + p.y.toFixed(1);
+const shift = (c: Point3, d: Point3, s: number): Point3 => ({
+  x: c.x + d.x * s,
+  y: c.y + d.y * s,
+  z: c.z + d.z * s,
+});
+
 function arrow(a: Point3, b: Point3, cls: string): SVGPathElement {
   const dx = b.x - a.x,
-    dy = b.y - a.y;
-  const len = Math.hypot(dx, dy);
-  let d = `M${a.x.toFixed(1)},${a.y.toFixed(1)} L${b.x.toFixed(1)},${b.y.toFixed(1)}`;
+    dy = b.y - a.y,
+    len = Math.hypot(dx, dy);
+  let d = `M${xy(a)} L${xy(b)}`;
   if (len > 6) {
     const ux = dx / len,
-      uy = dy / len;
-    const head = Math.min(8, len * 0.45);
-    const wing = head * 0.55;
+      uy = dy / len,
+      head = Math.min(8, len * 0.45),
+      wing = head * 0.55;
     const lx = b.x - ux * head - uy * wing,
-      ly = b.y - uy * head + ux * wing;
-    const rx = b.x - ux * head + uy * wing,
+      ly = b.y - uy * head + ux * wing,
+      rx = b.x - ux * head + uy * wing,
       ry = b.y - uy * head - ux * wing;
-    d += ` M${lx.toFixed(1)},${ly.toFixed(1)} L${b.x.toFixed(1)},${b.y.toFixed(1)} L${rx.toFixed(1)},${ry.toFixed(1)}`;
+    d += ` M${lx.toFixed(1)},${ly.toFixed(1)} L${xy(b)} L${rx.toFixed(1)},${ry.toFixed(1)}`;
   }
   return el('path', { d, class: 'rev-arrow ' + cls });
 }
@@ -89,7 +96,7 @@ function drawPart(
     if (ps.length < 3) continue;
     g.append(
       el('polygon', {
-        points: ps.map((p) => p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' '),
+        points: ps.map(xy).join(' '),
         'stroke-linejoin': 'round',
       }),
     );
@@ -118,10 +125,7 @@ function doorArc(
     const base = part.points[ci];
     if (!base) continue;
     const pts: string[] = [];
-    for (let s = 0; s <= steps; s++) {
-      const p = project(doorPoint(base, door, s / steps));
-      pts.push(p.x.toFixed(1) + ',' + p.y.toFixed(1));
-    }
+    for (let s = 0; s <= steps; s++) pts.push(xy(project(doorPoint(base, door, s / steps))));
     g.append(
       el('polyline', {
         points: pts.join(' '),
@@ -176,26 +180,19 @@ export function reviewView(doc: Cabinet | undefined, fit: Fit | null, view: Revi
       g.append(drawPart(r.p, r.projected, kind, conflict));
       if (r.p.role === 'airpath' && r.p.direction) {
         const c = center(r.p.points);
-        const start = project({
-          x: c.x - r.p.direction.x * 2,
-          y: c.y - r.p.direction.y * 2,
-          z: c.z - r.p.direction.z * 2,
-        });
-        const end = project({
-          x: c.x + r.p.direction.x * 2,
-          y: c.y + r.p.direction.y * 2,
-          z: c.z + r.p.direction.z * 2,
-        });
-        g.append(arrow(start, end, conflict ? 'conflict' : (kind ?? 'intake')));
+        g.append(
+          arrow(
+            project(shift(c, r.p.direction, -2)),
+            project(shift(c, r.p.direction, 2)),
+            conflict ? 'conflict' : (kind ?? 'intake'),
+          ),
+        );
       }
       if (r.p.role === 'removal' && r.p.direction) {
         const c = center(r.worldPts);
-        const end = project({
-          x: c.x + r.p.direction.x * 4,
-          y: c.y + r.p.direction.y * 4,
-          z: c.z + r.p.direction.z * 4,
-        });
-        g.append(arrow(project(c), end, conflict ? 'conflict' : 'removal'));
+        g.append(
+          arrow(project(c), project(shift(c, r.p.direction, 4)), conflict ? 'conflict' : 'removal'),
+        );
       }
       if (r.d && r.p.role === 'door' && view.activeDoor === r.d.id) {
         g.append(doorArc(r.p, r.d, project, conflict));
@@ -214,7 +211,7 @@ export function reviewView(doc: Cabinet | undefined, fit: Fit | null, view: Revi
         ].map(project);
         g.append(
           el('polygon', {
-            points: oPts.map((pt) => pt.x.toFixed(1) + ',' + pt.y.toFixed(1)).join(' '),
+            points: oPts.map(xy).join(' '),
             class: 'rev-overhang',
             'data-rev-overhang': 'true',
           }),

@@ -18,15 +18,11 @@ import {
   validateReview,
   ventKinds,
   type CabinetReview,
-  type ContactKind,
   type DoorFace,
-  type DoorOpening,
   type EvidenceCategory,
   type ExtractDir,
   type FaceSide,
   type HingeEdge,
-  type Orientation,
-  type VentKind,
 } from './review-model.mjs';
 import { inspectReview, type ReviewFinding, type ReviewStatus } from './review-checks.mjs';
 import type { ReviewView } from './review-view.mjs';
@@ -130,11 +126,16 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
       if ((f.status === 'conflict' || f.status === 'possible conflict') && f.inspect)
         settings.conflicts.add(f.inspect.id);
     }
-    const count = (s: ReviewStatus) => res.findings.filter((f) => f.status === s).length;
-    const conflicts = count('conflict'),
-      possible = count('possible conflict'),
-      unknown = count('unknown'),
-      clear = count('within entered limits');
+    const counts: Record<ReviewStatus, number> = {
+      conflict: 0,
+      'possible conflict': 0,
+      unknown: 0,
+      'within entered limits': 0,
+      'not applicable': 0,
+    };
+    for (const f of res.findings) counts[f.status]++;
+    const { conflict: conflicts, 'possible conflict': possible, unknown } = counts;
+    const clear = counts['within entered limits'];
     summaryBox.textContent = `${conflicts} conflict${conflicts === 1 ? '' : 's'} · ${possible} possible · ${unknown} unknown · ${clear} within limits`;
     summaryBox.classList.toggle('rev-conflict', conflicts > 0);
     summaryBox.classList.toggle('rev-possible', !conflicts && possible > 0);
@@ -237,13 +238,14 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
     }
 
     function num(label: string, val: Measurement, set: (v: Measurement) => void, raw = false) {
-      const wrap = h('label', label);
-      const input = h('input');
-      input.type = 'number';
-      input.step = 'any';
-      input.inputMode = 'decimal';
-      input.placeholder = 'Unknown';
-      input.value = val === null ? '' : raw ? String(val) : shown(val);
+      const wrap = h('label', label),
+        input = Object.assign(h('input'), {
+          type: 'number',
+          step: 'any',
+          inputMode: 'decimal',
+          placeholder: 'Unknown',
+          value: val === null ? '' : raw ? String(val) : shown(val),
+        });
       input.onchange = () => {
         if (input.validity.badInput) {
           if (latest) render(latest, latestFit);
@@ -261,11 +263,12 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
     }
 
     function text(label: string, val: string, set: (v: string) => void, max = 120) {
-      const wrap = h('label', label);
-      const input = h('input');
-      input.maxLength = max;
-      input.value = val;
-      input.placeholder = 'Unspecified';
+      const wrap = h('label', label),
+        input = Object.assign(h('input'), {
+          maxLength: max,
+          value: val,
+          placeholder: 'Unspecified',
+        });
       input.onchange = () => {
         set(input.value.trim());
         save(true);
@@ -281,14 +284,9 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
       set: (v: T) => void,
       commitChange = true,
     ) {
-      const wrap = h('label', label);
-      const select = h('select');
-      for (const [k, name] of options) {
-        const opt = h('option', name);
-        opt.value = k;
-        opt.selected = k === val;
-        select.append(opt);
-      }
+      const wrap = h('label', label),
+        select = h('select');
+      select.append(...options.map(([k, name]) => new Option(name, k, false, k === val)));
       select.onchange = () => {
         set(select.value as T);
         if (commitChange) save();
@@ -306,12 +304,28 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
       wrap.append(box, h('span', label));
       return wrap;
     }
+    const numF = <K extends string>(o: Record<K, Measurement>, k: K, label: string, raw = false) =>
+      num(label, o[k], (n) => (o[k] = n), raw);
+    const txtF = <K extends string>(o: Record<K, string>, k: K, label: string, max = 120) =>
+      text(label, o[k], (s) => (o[k] = s), max);
+    const pickF = <K extends string, V extends string>(
+      o: Record<K, V>,
+      k: K,
+      label: string,
+      opts: readonly (readonly [V, string])[],
+    ) => pick(label, o[k], opts, (v) => (o[k] = v));
+    const checkF = <K extends string>(o: Record<K, boolean>, k: K, label: string) =>
+      check(label, o[k], (v) => {
+        o[k] = v;
+        save();
+      });
     const toggle = (label: string, key: 'vent' | 'doors' | 'removals' | 'support' | 'transport') =>
       check(label, settings[key], (v) => {
         settings[key] = v;
         actions.draw();
       });
     const same = <T extends string>(xs: readonly T[]) => xs.map((k) => [k, k] as const);
+    const entries = <T extends string>(o: Record<T, string>) => Object.entries(o) as [T, string][];
     const del = <T,>(xs: T[], i: number, clean?: () => void) =>
       btn('Remove', () => {
         xs.splice(i, 1);
@@ -321,13 +335,8 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
 
     function section(id: string, title: string, ...items: HTMLElement[]) {
       const d = h('details');
-      const sum = h('summary', title);
-      sum.onclick = () => {
-        if (d.open) open.delete(id);
-        else open.add(id);
-      };
       d.open = open.has(id);
-      d.append(sum, ...items);
+      d.append(h('summary', title), ...items);
       d.ontoggle = () => {
         if (!d.isConnected) return;
         if (d.open) open.add(id);
@@ -336,54 +345,71 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
       return d;
     }
 
+    function addEntry<T extends { id: string }>(
+      xs: T[],
+      max: number,
+      item: T,
+      prefix: string,
+      layer: 'vent' | 'doors' | 'removals' | 'support' | 'transport',
+      after?: () => void,
+    ) {
+      if (xs.length >= max) return;
+      xs.push(item);
+      open.add(prefix + item.id);
+      settings.show = true;
+      settings[layer] = true;
+      after?.();
+      save();
+    }
+
+    function previewBtn(kind: 'door' | 'removal', id: string) {
+      const active = (kind === 'door' ? settings.activeDoor : settings.activeRemoval) === id;
+      return btn(
+        'Preview motion',
+        () => {
+          settings.show = true;
+          settings[kind === 'door' ? 'doors' : 'removals'] = true;
+          settings.activeDoor = kind === 'door' ? id : null;
+          settings.activeRemoval = kind === 'removal' ? id : null;
+          redrawOnly();
+        },
+        active,
+      );
+    }
+
     function bodyFields(b: Body) {
       return [
         grid(
-          num('Width', b.width, (n) => (b.width = n)),
-          num('Height', b.height, (n) => (b.height = n)),
-          num('Depth', b.depth, (n) => (b.depth = n)),
-          num('Tilt (°)', b.tilt, (n) => (b.tilt = n), true),
+          numF(b, 'width', 'Width'),
+          numF(b, 'height', 'Height'),
+          numF(b, 'depth', 'Depth'),
+          numF(b, 'tilt', 'Tilt (°)', true),
         ),
-        grid(
-          num('From left', b.x, (n) => (b.x = n)),
-          num('From rear', b.y, (n) => (b.y = n)),
-          num('From floor', b.z, (n) => (b.z = n)),
-        ),
+        grid(numF(b, 'x', 'From left'), numF(b, 'y', 'From rear'), numF(b, 'z', 'From floor')),
       ];
     }
+
+    const inspectMap = {
+      vent: ['vent', 'ventilation', 'vent-'],
+      door: ['doors', 'access', 'door-'],
+      removal: ['removals', 'access', 'rem-'],
+      contact: ['support', 'support', 'cnt-'],
+      passage: ['transport', 'transport', 'pas-'],
+    } as const;
 
     onInspect = (f: ReviewFinding) => {
       const target = f.inspect;
       if (!target) return;
+      const [layer, sub, prefix] = inspectMap[target.kind];
       settings.show = true;
-      if (target.kind === 'vent') {
-        settings.vent = true;
-        current = 'ventilation';
-        open.add('vent-' + target.id);
-      } else if (target.kind === 'door') {
-        settings.doors = true;
-        settings.activeDoor = target.id;
-        settings.activeRemoval = null;
+      settings[layer] = true;
+      current = sub;
+      open.add(prefix + target.id);
+      if (target.kind === 'door' || target.kind === 'removal') {
+        settings.activeDoor = target.kind === 'door' ? target.id : null;
+        settings.activeRemoval = target.kind === 'removal' ? target.id : null;
         settings.travel = target.fraction ?? 0.5;
-        current = 'access';
-        open.add('door-' + target.id);
-      } else if (target.kind === 'removal') {
-        settings.removals = true;
-        settings.activeRemoval = target.id;
-        settings.activeDoor = null;
-        settings.travel = target.fraction ?? 0.5;
-        current = 'access';
-        open.add('rem-' + target.id);
-      } else if (target.kind === 'contact') {
-        settings.support = true;
-        current = 'support';
-        open.add('cnt-' + target.id);
-      } else if (target.kind === 'passage') {
-        settings.transport = true;
-        settings.passage = target.id;
-        current = 'transport';
-        open.add('pas-' + target.id);
-      }
+      } else if (target.kind === 'passage') settings.passage = target.id;
       redrawOnly();
     };
 
@@ -450,21 +476,13 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
         findingsBox,
         h('h2', 'Airflow settings'),
         grid(
-          num('Per-face tolerance', rev.tolerance, (n) => (rev.tolerance = n)),
-          text('Measurement source', rev.source, (v) => (rev.source = v)),
+          numF(rev, 'tolerance', 'Per-face tolerance'),
+          txtF(rev, 'source', 'Measurement source'),
         ),
         h('h2', 'Add opening or exclusion'),
         row(
-          ...(Object.entries(ventKinds) as [VentKind, string][]).map(([k, label]) =>
-            btn(label, () => {
-              if (rev.vents.length >= 12) return;
-              const v = newVent(k);
-              rev.vents.push(v);
-              open.add('vent-' + v.id);
-              settings.show = true;
-              settings.vent = true;
-              save();
-            }),
+          ...entries(ventKinds).map(([k, label]) =>
+            btn(label, () => addEntry(rev.vents, 12, newVent(k), 'vent-', 'vent')),
           ),
         ),
       );
@@ -482,22 +500,11 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
           section(
             'vent-' + v.id,
             v.label + ' · ' + ventKinds[v.kind],
-            text('Label', v.label, (s) => (v.label = s), 60),
-            grid(
-              pick(
-                'Kind',
-                v.kind,
-                Object.entries(ventKinds) as [VentKind, string][],
-                (k) => (v.kind = k),
-              ),
-              pick('Face', v.face, faceOpts, (f) => (v.face = f)),
-            ),
+            txtF(v, 'label', 'Label', 60),
+            grid(pickF(v, 'kind', 'Kind', entries(ventKinds)), pickF(v, 'face', 'Face', faceOpts)),
             ...bodyFields(v.body),
-            grid(
-              num('Clearance gap', v.clearance, (n) => (v.clearance = n)),
-              num('Air path depth', v.path, (n) => (v.path = n)),
-            ),
-            text('Manual / filter note', v.manual, (s) => (v.manual = s)),
+            grid(numF(v, 'clearance', 'Clearance gap'), numF(v, 'path', 'Air path depth')),
+            txtF(v, 'manual', 'Manual / filter note'),
             row(del(rev.vents, i)),
           ),
         );
@@ -511,13 +518,14 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
         rev.removals.find((r) => r.id === settings.activeRemoval)?.label ??
         '';
       if (activeName) {
-        const range = h('input');
-        range.type = 'range';
-        range.min = '0';
-        range.max = '100';
-        range.step = '1';
-        range.id = 'rev-travel';
-        range.value = String(Math.round(settings.travel * 100));
+        const range = Object.assign(h('input'), {
+          type: 'range',
+          min: '0',
+          max: '100',
+          step: '1',
+          id: 'rev-travel',
+          value: String(Math.round(settings.travel * 100)),
+        });
         const readout = h('label', activeName + ' · ' + range.value + '%');
         readout.htmlFor = range.id;
         range.oninput = () => {
@@ -534,15 +542,11 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
         h('h2', 'Service doors'),
         row(
           btn('Add service door', () => {
-            if (rev.doors.length >= 8) return;
             const d = newDoor();
-            rev.doors.push(d);
-            settings.activeDoor = d.id;
-            settings.activeRemoval = null;
-            settings.show = true;
-            settings.doors = true;
-            open.add('door-' + d.id);
-            save();
+            addEntry(rev.doors, 8, d, 'door-', 'doors', () => {
+              settings.activeDoor = d.id;
+              settings.activeRemoval = null;
+            });
           }),
         ),
       );
@@ -553,39 +557,19 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
           section(
             'door-' + d.id,
             d.label + ' · ' + doorOpenings[d.opening],
-            text('Label', d.label, (s) => (d.label = s), 60),
+            txtF(d, 'label', 'Label', 60),
             grid(
-              pick('Face', d.face, dFaces, (f) => (d.face = f)),
-              pick(
-                'Opening',
-                d.opening,
-                Object.entries(doorOpenings) as [DoorOpening, string][],
-                (o) => (d.opening = o),
-              ),
+              pickF(d, 'face', 'Face', dFaces),
+              pickF(d, 'opening', 'Opening', entries(doorOpenings)),
             ),
             ...(d.opening === 'hinged'
-              ? [
-                  grid(
-                    pick('Hinge edge', d.hinge, hinges, (e) => (d.hinge = e)),
-                    num('Swing (°)', d.swing, (n) => (d.swing = n), true),
-                  ),
-                ]
-              : [num('Pull / slide', d.pull, (n) => (d.pull = n))]),
+              ? [grid(pickF(d, 'hinge', 'Hinge edge', hinges), numF(d, 'swing', 'Swing (°)', true))]
+              : [numF(d, 'pull', 'Pull / slide')]),
             ...bodyFields(d.body),
-            num('Tool clearance', d.tool, (n) => (d.tool = n)),
-            text('Retention / stay note', d.support, (s) => (d.support = s)),
+            numF(d, 'tool', 'Tool clearance'),
+            txtF(d, 'support', 'Retention / stay note'),
             row(
-              btn(
-                'Preview motion',
-                () => {
-                  settings.show = true;
-                  settings.doors = true;
-                  settings.activeDoor = d.id;
-                  settings.activeRemoval = null;
-                  redrawOnly();
-                },
-                settings.activeDoor === d.id,
-              ),
+              previewBtn('door', d.id),
               del(rev.doors, i, () => {
                 if (settings.activeDoor === d.id) settings.activeDoor = null;
               }),
@@ -595,15 +579,11 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
       }
       const addRemoval = (target: string, label: string) =>
         btn('Add ' + target + ' removal', () => {
-          if (rev.removals.length >= 16) return;
           const r = newRemoval(target, label);
-          rev.removals.push(r);
-          settings.activeRemoval = r.id;
-          settings.activeDoor = null;
-          settings.show = true;
-          settings.removals = true;
-          open.add('rem-' + r.id);
-          save();
+          addEntry(rev.removals, 16, r, 'rem-', 'removals', () => {
+            settings.activeRemoval = r.id;
+            settings.activeDoor = null;
+          });
         });
       tab.append(
         h('h2', 'Equipment removal paths'),
@@ -615,25 +595,12 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
           section(
             'rem-' + r.id,
             r.label + ' · ' + r.direction,
-            text('Label', r.label, (s) => (r.label = s), 60),
-            grid(
-              text('Target ID', r.target, (s) => (r.target = s), 48),
-              pick('Direction', r.direction, dirs, (dir) => (r.direction = dir)),
-            ),
-            num('Travel distance', r.distance, (n) => (r.distance = n)),
-            text('Connector access note', r.connector, (s) => (r.connector = s)),
+            txtF(r, 'label', 'Label', 60),
+            grid(txtF(r, 'target', 'Target ID', 48), pickF(r, 'direction', 'Direction', dirs)),
+            numF(r, 'distance', 'Travel distance'),
+            txtF(r, 'connector', 'Connector access note'),
             row(
-              btn(
-                'Preview motion',
-                () => {
-                  settings.show = true;
-                  settings.removals = true;
-                  settings.activeRemoval = r.id;
-                  settings.activeDoor = null;
-                  redrawOnly();
-                },
-                settings.activeRemoval === r.id,
-              ),
+              previewBtn('removal', r.id),
               del(rev.removals, i, () => {
                 if (settings.activeRemoval === r.id) settings.activeRemoval = null;
               }),
@@ -663,46 +630,32 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
         findingsBox,
         h('h2', 'Restraint & masses'),
         grid(
-          text('Restraint method', rev.restraint.method, (s) => (rev.restraint.method = s)),
-          text('Anchor location', rev.restraint.location, (s) => (rev.restraint.location = s)),
+          txtF(rev.restraint, 'method', 'Restraint method'),
+          txtF(rev.restraint, 'location', 'Anchor location'),
         ),
-        num('Rated load (kg)', rev.restraint.ratedLoad, (n) => (rev.restraint.ratedLoad = n), true),
+        numF(rev.restraint, 'ratedLoad', 'Rated load (kg)', true),
         row(
-          check('Play', rev.restraint.play, (v) => {
-            rev.restraint.play = v;
-            save();
-          }),
-          check('Removal', rev.restraint.removal, (v) => {
-            rev.restraint.removal = v;
-            save();
-          }),
-          check('Service', rev.restraint.service, (v) => {
-            rev.restraint.service = v;
-            save();
-          }),
+          ...(
+            [
+              ['Play', 'play'],
+              ['Removal', 'removal'],
+              ['Service', 'service'],
+            ] as const
+          ).map(([l, k]) => checkF(rev.restraint, k, l)),
         ),
         grid(
-          num('Cabinet mass (kg)', rev.masses.cabinet, (n) => (rev.masses.cabinet = n), true),
-          num(
-            'Controller mass (kg)',
-            rev.masses.controller,
-            (n) => (rev.masses.controller = n),
-            true,
-          ),
-          num('Other mass (kg)', rev.masses.other, (n) => (rev.masses.other = n), true),
+          ...(
+            [
+              ['Cabinet', 'cabinet'],
+              ['Controller', 'controller'],
+              ['Other', 'other'],
+            ] as const
+          ).map(([l, k]) => numF(rev.masses, k, l + ' mass (kg)', true)),
         ),
         h('h2', 'Floor contact points'),
         row(
-          ...(Object.entries(contactKinds) as [ContactKind, string][]).map(([k, label]) =>
-            btn(label, () => {
-              if (rev.contacts.length >= 12) return;
-              const c = newContact(k);
-              rev.contacts.push(c);
-              open.add('cnt-' + c.id);
-              settings.show = true;
-              settings.support = true;
-              save();
-            }),
+          ...entries(contactKinds).map(([k, label]) =>
+            btn(label, () => addEntry(rev.contacts, 12, newContact(k), 'cnt-', 'support')),
           ),
         ),
       );
@@ -711,24 +664,16 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
           section(
             'cnt-' + c.id,
             c.label + ' · ' + contactKinds[c.kind],
-            text('Label', c.label, (s) => (c.label = s), 60),
-            pick(
-              'Kind',
-              c.kind,
-              Object.entries(contactKinds) as [ContactKind, string][],
-              (k) => (c.kind = k),
-            ),
+            txtF(c, 'label', 'Label', 60),
+            pickF(c, 'kind', 'Kind', entries(contactKinds)),
             grid(
-              num('Center X', c.x, (n) => (c.x = n)),
-              num('Center Y', c.y, (n) => (c.y = n)),
-              num('Width', c.width, (n) => (c.width = n)),
-              num('Depth', c.depth, (n) => (c.depth = n)),
-              num('Lift height', c.height, (n) => (c.height = n)),
+              numF(c, 'x', 'Center X'),
+              numF(c, 'y', 'Center Y'),
+              numF(c, 'width', 'Width'),
+              numF(c, 'depth', 'Depth'),
+              numF(c, 'height', 'Lift height'),
             ),
-            check('Locking / fixed restraint', c.locking, (v) => {
-              c.locking = v;
-              save();
-            }),
+            checkF(c, 'locking', 'Locking / fixed restraint'),
             row(del(rev.contacts, i)),
           ),
         );
@@ -741,21 +686,16 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
         findingsBox,
         h('h2', 'Stripped envelope (optional)'),
         grid(
-          num('Stripped width', rev.strip.width, (n) => (rev.strip.width = n)),
-          num('Stripped depth', rev.strip.depth, (n) => (rev.strip.depth = n)),
-          num('Stripped height', rev.strip.height, (n) => (rev.strip.height = n)),
+          ...(['width', 'depth', 'height'] as const).map((k) =>
+            numF(rev.strip, k, 'Stripped ' + k),
+          ),
         ),
-        text('Removed parts', rev.strip.removed, (s) => (rev.strip.removed = s)),
+        txtF(rev.strip, 'removed', 'Removed parts'),
         h('h2', 'Doorways & passages'),
         row(
           btn('Add passage', () => {
-            if (rev.passages.length >= 8) return;
             const p = newPassage();
-            rev.passages.push(p);
-            settings.show = true;
-            settings.passage = p.id;
-            open.add('pas-' + p.id);
-            save();
+            addEntry(rev.passages, 8, p, 'pas-', 'transport', () => (settings.passage = p.id));
           }),
         ),
       );
@@ -764,22 +704,14 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
           section(
             'pas-' + p.id,
             p.label + ' · ' + (p.stripped ? 'Stripped' : 'Assembled'),
-            text('Label', p.label, (s) => (p.label = s), 60),
+            txtF(p, 'label', 'Label', 60),
             grid(
-              num('Opening width', p.width, (n) => (p.width = n)),
-              num('Opening height', p.height, (n) => (p.height = n)),
-              num('Allowance / side', p.allowance, (n) => (p.allowance = n)),
+              numF(p, 'width', 'Opening width'),
+              numF(p, 'height', 'Opening height'),
+              numF(p, 'allowance', 'Allowance / side'),
             ),
-            pick(
-              'Orientation',
-              p.orientation,
-              Object.entries(orientations) as [Orientation, string][],
-              (o) => (p.orientation = o),
-            ),
-            check('Compare stripped envelope', p.stripped, (v) => {
-              p.stripped = v;
-              save();
-            }),
+            pickF(p, 'orientation', 'Orientation', entries(orientations)),
+            checkF(p, 'stripped', 'Compare stripped envelope'),
             row(
               btn(
                 settings.passage === p.id ? 'Hide frame' : 'Frame in view',
@@ -803,30 +735,40 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
       const catSel = pick(
         'Category',
         draftCat,
-        Object.entries(evidenceCategories) as [EvidenceCategory, string][],
+        entries(evidenceCategories),
         (c) => (draftCat = c),
         false,
       );
-      const sumWrap = h('label', 'Observed finding');
-      const sumIn = h('input');
-      sumIn.maxLength = 160;
-      sumIn.value = draftSum;
-      sumIn.placeholder = 'e.g. Rear intake stayed unobstructed during 60 min test';
-      sumIn.oninput = () => (draftSum = sumIn.value);
-      sumWrap.append(sumIn);
-      const srcWrap = h('label', 'Instrument / manual / date');
-      const srcIn = h('input');
-      srcIn.maxLength = 120;
-      srcIn.value = draftSrc;
-      srcIn.placeholder = 'e.g. IR thermometer, prototype run 2026-12-21';
-      srcIn.oninput = () => (draftSrc = srcIn.value);
-      srcWrap.append(srcIn);
-
+      const draft = (
+        label: string,
+        val: string,
+        max: number,
+        ph: string,
+        set: (s: string) => void,
+      ) => {
+        const w = h('label', label),
+          inp = Object.assign(h('input'), { maxLength: max, value: val, placeholder: ph });
+        inp.oninput = () => set(inp.value);
+        w.append(inp);
+        return w;
+      };
       tab.append(
         h('h2', 'Record physical observation'),
         catSel,
-        sumWrap,
-        srcWrap,
+        draft(
+          'Observed finding',
+          draftSum,
+          160,
+          'e.g. Rear intake stayed unobstructed during 60 min test',
+          (s) => (draftSum = s),
+        ),
+        draft(
+          'Instrument / manual / date',
+          draftSrc,
+          120,
+          'e.g. IR thermometer, prototype run 2026-12-21',
+          (s) => (draftSrc = s),
+        ),
         row(
           btn('Record observation', () => {
             const summary = draftSum.trim();
@@ -872,12 +814,7 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
             head,
             h('p', item.summary),
             h('p', item.source + ' · rev ' + item.revision.slice(0, 8), 'rev-meta'),
-            row(
-              btn('Remove', () => {
-                rev.evidence.splice(i, 1);
-                save();
-              }),
-            ),
+            row(del(rev.evidence, i)),
           );
           tab.append(card);
         }

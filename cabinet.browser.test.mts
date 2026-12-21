@@ -670,12 +670,14 @@ void test('cabinet review lazy-loads, toggles overlays, inspects travel, tracks 
     await panel.getByLabel('Show vents & air paths').check();
     assert.equal(await overlay.locator('[data-rev-role="airpath"]').count(), airCount);
 
-    // Clear a vent depth measurement -> stays unknown without hiding known items.
+    // Clear a vent depth measurement -> stays unknown without hiding known items, then restore.
     await panel.locator('details summary').first().click();
     const depthInput = panel.locator('details input[type="number"]').nth(2);
     await depthInput.fill('');
     await depthInput.press('Tab');
     await panel.locator('.rev-badge[data-status="unknown"]').first().waitFor();
+    await depthInput.fill('0.75');
+    await depthInput.press('Tab');
 
     // Access sub-tab: door travel slider moves door panel, draws swept arc, and passes a11y (F-001).
     await act('Access');
@@ -717,15 +719,23 @@ void test('cabinet review lazy-loads, toggles overlays, inspects travel, tracks 
     assert.equal(await overlay.locator('[data-rev-role="removal"]').count(), 0);
     await panel.getByLabel('Show removals').check();
 
-    // Support sub-tab: contact pads toggle & mass/overhang stats visible.
+    // Support sub-tab: contact pads toggle, mass/overhang stats, and AB-08 projecting rear feet.
     await act('Support');
     assert.ok((await overlay.locator('[data-rev-role="contact"]').count()) > 0);
     await panel.getByLabel('Show support pads').uncheck();
     assert.equal(await overlay.locator('[data-rev-role="contact"]').count(), 0);
     await panel.getByLabel('Show support pads').check();
     assert.match(await panel.locator('.rev-stats').innerText(), /Measured mass/);
+    for (const footName of ['Rear left foot', 'Rear right foot']) {
+      const foot = panel.locator('details').filter({ hasText: footName }).first();
+      await foot.locator('summary').click();
+      const widthInput = foot.getByLabel('Width');
+      await widthInput.fill('8');
+      await widthInput.press('Tab');
+    }
 
-    // Transport sub-tab: passage frame renders, toggles independently & shared native select works (F-002).
+    // Transport sub-tab: passage frame renders, toggles independently, AB-08 projecting feet conflict (-2.5 in),
+    // stripped envelope stays independent, and shared native select works (F-002).
     await act('Transport');
     assert.ok(
       (await overlay.locator('[data-rev-role="passage"]').count()) > 0,
@@ -737,6 +747,17 @@ void test('cabinet review lazy-loads, toggles overlays, inspects travel, tracks 
     assert.ok((await overlay.locator('[data-rev-role="passage"]').count()) > 0);
     const passageSummary = panel.locator('details summary').first();
     await passageSummary.click();
+    await panel.getByLabel('Opening width').first().fill('41');
+    await panel.getByLabel('Opening width').first().press('Tab');
+    const ab8Card = panel.locator('.rev-card[data-status="conflict"]').first();
+    await ab8Card.waitFor();
+    assert.match(await ab8Card.innerText(), /Gap -2\.5 in/);
+    const strippedBox = panel.getByLabel('Compare stripped envelope').first();
+    await strippedBox.check();
+    const stripCard = panel.locator('.rev-card[data-status="within entered limits"]').first();
+    await stripCard.waitFor();
+    assert.match(await stripCard.innerText(), /Gap 0\.5 in/);
+    await strippedBox.uncheck();
     const orientSelect = panel.locator('details select').first();
     await orientSelect.selectOption('tilted');
     assert.equal(await orientSelect.inputValue(), 'tilted');
