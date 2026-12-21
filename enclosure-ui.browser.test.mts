@@ -2564,3 +2564,69 @@ void test('the cabinet adds the box under its displayed panel and applies the le
     await context.close();
   }
 });
+
+void test('Escape cancels 3D orbit and pan drags cleanly without changing design or history', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: 'reduce',
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  try {
+    await page.goto(origin);
+    const stage = page.locator('#model-stage');
+    await stage.waitFor();
+    await page
+      .locator('#model-details')
+      .filter({ hasText: /Panel only|Matching/ })
+      .waitFor();
+    const box = required(await stage.boundingBox());
+    const cx = box.x + box.width / 2,
+      cy = box.y + box.height / 2;
+    const pose = () =>
+      stage.evaluate((el) => ({
+        label: el.getAttribute('aria-label'),
+        viewBox: el.getAttribute('viewBox'),
+        captured: el.hasPointerCapture(1),
+      }));
+    const start = await pose();
+    assert.equal(await page.locator('#undo').isDisabled(), true);
+    // Orbit drag cancelled by Escape restores pose, releases capture and ignores continued motion.
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + 80, cy + 30, { steps: 4 });
+    assert.notEqual((await pose()).label, start.label);
+    await page.keyboard.press('Escape');
+    const afterOrbitEsc = await pose();
+    assert.equal(afterOrbitEsc.label, start.label);
+    assert.equal(afterOrbitEsc.viewBox, start.viewBox);
+    assert.equal(afterOrbitEsc.captured, false);
+    await page.mouse.move(cx + 160, cy + 70, { steps: 4 });
+    assert.deepEqual(await pose(), afterOrbitEsc);
+    await page.mouse.up();
+    // Shift-pan drag cancelled by Escape restores viewBox and ignores continued motion.
+    await page.keyboard.down('Shift');
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + 80, cy + 40, { steps: 4 });
+    assert.notEqual((await pose()).viewBox, start.viewBox);
+    await page.keyboard.press('Escape');
+    const afterPanEsc = await pose();
+    assert.equal(afterPanEsc.label, start.label);
+    assert.equal(afterPanEsc.viewBox, start.viewBox);
+    assert.equal(afterPanEsc.captured, false);
+    await page.mouse.move(cx + 160, cy + 80, { steps: 4 });
+    assert.deepEqual(await pose(), afterPanEsc);
+    await page.mouse.up();
+    await page.keyboard.up('Shift');
+    // Subsequent drag works normally, and no history entry was created.
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + 50, cy + 20, { steps: 4 });
+    await page.mouse.up();
+    assert.notEqual((await pose()).label, start.label);
+    assert.equal(await page.locator('#undo').isDisabled(), true);
+  } finally {
+    await context.close();
+  }
+});

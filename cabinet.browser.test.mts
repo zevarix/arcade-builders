@@ -566,3 +566,51 @@ void test('cabinet equipment keeps dimensions, removable parts and review eviden
     server.close();
   }
 });
+
+void test('Escape cancels cabinet 3D orbit drag cleanly and subsequent drags still work', async () => {
+  const server = await serve(),
+    address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const browser = await browserEngine.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    page.setDefaultTimeout(7000);
+    await page.goto('http://127.0.0.1:' + address.port);
+    await studioChoice(page, 'Cabinet');
+    await page.locator('#cab-example').click();
+    const stage = page.locator('#cab-stage');
+    await stage.waitFor();
+    await stage.locator('polygon').first().waitFor();
+    const box = required(await stage.boundingBox());
+    const cx = box.x + box.width / 2,
+      cy = box.y + box.height / 2;
+    const pose = () =>
+      stage.evaluate((el) => ({
+        label: el.getAttribute('aria-label'),
+        viewBox: el.getAttribute('viewBox'),
+        captured: el.hasPointerCapture(1),
+      }));
+    const start = await pose();
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + 80, cy + 30, { steps: 4 });
+    assert.notEqual((await pose()).label, start.label);
+    await page.keyboard.press('Escape');
+    const afterEsc = await pose();
+    assert.equal(afterEsc.label, start.label);
+    assert.equal(afterEsc.viewBox, start.viewBox);
+    assert.equal(afterEsc.captured, false);
+    await page.mouse.move(cx + 160, cy + 70, { steps: 4 });
+    assert.deepEqual(await pose(), afterEsc);
+    await page.mouse.up();
+    // Subsequent drag works normally.
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + 50, cy + 20, { steps: 4 });
+    await page.mouse.up();
+    assert.notEqual((await pose()).label, start.label);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
