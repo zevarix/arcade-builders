@@ -689,6 +689,12 @@ void test('five-button Mortal Kombat preview has no Run; spacing uses millimeter
         .evaluate((option) => option instanceof HTMLOptionElement && option.disabled),
       true,
     );
+    await page.locator('#layout-preset').selectOption('rectangular-x');
+    assert.equal(await page.locator('#layout-run').isVisible(), false);
+    await page.locator('#layout-horizontal').fill('76.2');
+    await page.locator('#layout-vertical').fill('63.5');
+    assert.equal(await page.locator('#layout-apply').isEnabled(), true);
+    assert.match(await page.locator('#layout-vertical-caption').innerText(), /mm/);
     await page.locator('#layout-preset').selectOption('mortal-kombat');
     assert.equal(
       await page.locator('#layout-preview').getByText('RUN', { exact: true }).count(),
@@ -2074,6 +2080,52 @@ void test('measured underside dialog preserves geometry and exports a separate c
     throw error;
   } finally {
     await context.close();
+  }
+});
+
+void test('Rectangular X previews independent Run offsets and undoes the entire edit', async () => {
+  const { page, errors } = await open();
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await chooseControl(page, 'b1');
+    await tab(page, 'groups');
+    await page.locator('#new-group').click();
+    for (const id of ['b2', 'b3', 'b4', 'b5', 'b6', 'stick', 'coin'])
+      await page.locator('#group-members input[data-part-id="' + id + '"]').check();
+    const before = await stored(page);
+    await tab(page, 'groups');
+    await page.locator('#group-layout').click();
+    await page.locator('#layout-dialog').waitFor();
+    const select = page.locator('#layout-preset');
+    const run = page.locator('#layout-run'),
+      apply = page.locator('#layout-apply');
+    await select.selectOption('rectangular-x');
+    assert.equal(await run.isVisible(), true);
+    await page.locator('#layout-horizontal').fill('3');
+    await page.locator('#layout-vertical').fill('2.5');
+    await page.locator('#layout-run-x').fill('0');
+    await page.locator('#layout-run-y').fill('0');
+    assert.equal(await apply.isDisabled(), true);
+    assert.match(await page.locator('#layout-feedback').innerText(), /overlap/);
+    await select.selectOption('mortal-kombat');
+    assert.equal(await run.isVisible(), false);
+    await select.selectOption('rectangular-x');
+    await page.locator('#layout-run-x').fill('-2');
+    await page.locator('#layout-run-y').fill('4');
+    assert.deepEqual(await stored(page), before);
+    await apply.click();
+    const after = await stored(page),
+      first = component(after, 'b1');
+    assert.ok(Math.abs(component(after, 'b6').x - first.x + 2) < 1e-8);
+    assert.ok(Math.abs(component(after, 'b6').y - first.y - 4) < 1e-8);
+    await page.locator('#undo').click();
+    assert.deepEqual(await stored(page), before);
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await captureFailure([page]);
+    throw error;
+  } finally {
+    await page.close();
   }
 });
 

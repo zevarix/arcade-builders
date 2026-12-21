@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {
   createGroup,
   createPart,
@@ -407,7 +407,7 @@ void test('panelDelta ∘ project is identity across camera angles, raised heigh
   const assembly = await slopedHingedAssembly(design);
 
   // Flat panel property: both acceptance (identity within derived bound) and rejection (edge-on).
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.double({ min: -180, max: 180, noNaN: true }),
       fc.double({ min: -90, max: 90, noNaN: true }),
@@ -447,7 +447,7 @@ void test('panelDelta ∘ project is identity across camera angles, raised heigh
   );
 
   // Sloped + hinged lid property across lid travel t ∈ [0, 1] and arbitrary raised height h.
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.double({ min: -180, max: 180, noNaN: true }),
       fc.double({ min: -90, max: 90, noNaN: true }),
@@ -469,9 +469,9 @@ void test('panelDelta ∘ project is identity across camera angles, raised heigh
   );
 });
 
-void test('physical panel delta is independent of zoom, viewport size, pan, CSS scale, and DPR', () => {
+void test('physical panel delta is independent of zoom, viewport size, pan, CSS scale, and DPR', async () => {
   const design = defaultDesign();
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.double({ min: -180, max: 180, noNaN: true }),
       fc.oneof(
@@ -510,7 +510,7 @@ void test('physical panel delta is independent of zoom, viewport size, pan, CSS 
   );
 });
 
-void test('modelCamera preserves zoom anchor, bounds yaw/pitch/zoom, and never mutates design coordinates', () => {
+void test('modelCamera preserves zoom anchor, bounds yaw/pitch/zoom, and never mutates design coordinates', async () => {
   const design = defaultDesign();
   const snapshot = structuredClone(design);
   const svgBefore = svgDocument(design);
@@ -532,7 +532,7 @@ void test('modelCamera preserves zoom anchor, bounds yaw/pitch/zoom, and never m
   assert.ok(draws >= 1);
 
   // Verify unclamped pointer-anchored wheel zoom keeps the world point under cursor fixed.
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.double({ min: -120, max: 120, noNaN: true }),
       fc.double({ min: -90, max: 90, noNaN: true }),
@@ -622,7 +622,7 @@ void test('scene and raisedControls produce strictly finite SVG outputs at all c
   }
 
   // Randomized coverage across full camera and viewport space.
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.double({ min: -180, max: 180, noNaN: true }),
       fc.double({ min: -90, max: 90, noNaN: true }),
@@ -650,8 +650,8 @@ void test('scene and raisedControls produce strictly finite SVG outputs at all c
   );
 });
 
-void test('toAssembly ∘ toPanel and positioned lid motion are rigid isometries', () => {
-  fc.assert(
+void test('toAssembly ∘ toPanel and positioned lid motion are rigid isometries', async () => {
+  await fc.assert(
     fc.property(
       fc.double({ min: -40, max: 40, noNaN: true }),
       fc.double({ min: -40, max: 40, noNaN: true }),
@@ -691,7 +691,7 @@ void test('toAssembly ∘ toPanel and positioned lid motion are rigid isometries
   );
 
   // Hinge motion invertibility and segmentBounds containment.
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.double({ min: -30, max: 30, noNaN: true }),
       fc.double({ min: -30, max: 30, noNaN: true }),
@@ -832,8 +832,8 @@ void test('movePart and moveSelection clamp without edge-rounding overshoot or c
   );
 });
 
-void test('DesignHistory undo/redo is an exact bijection and mm/in round-trips are bounded', () => {
-  fc.assert(
+void test('DesignHistory undo/redo is an exact bijection and mm/in round-trips are bounded', async () => {
+  await fc.assert(
     fc.property(
       fc.array(
         fc.record({
@@ -882,7 +882,7 @@ void test('DesignHistory undo/redo is an exact bijection and mm/in round-trips a
   );
 
   // Unit conversion round-trips: 4-decimal mm -> in -> shown(mm) is exact.
-  fc.assert(
+  await fc.assert(
     fc.property(fc.integer({ min: -25400000, max: 25400000 }), (scaledMm) => {
       const mm = scaledMm / 10000;
       const inches = mm / 25.4;
