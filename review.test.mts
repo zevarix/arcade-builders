@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {
   newCabinet,
   cabinetCodec,
@@ -586,8 +586,8 @@ void test('transport checks assembled vs stripped envelopes, orientations, allow
   assert.deepEqual(passageDimensions(g.assembled, 'flat'), [g.assembled.width, g.assembled.depth]);
 });
 
-void test('property: doorSweepBounds encloses sampled arc points and stays finite', () => {
-  fc.assert(
+void test('property: doorSweepBounds encloses sampled arc points and stays finite', async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom<'rear' | 'front' | 'left' | 'right' | 'top'>(
         'rear',
