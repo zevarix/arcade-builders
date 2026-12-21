@@ -1177,7 +1177,9 @@ void test('combined Pages build has working handbook navigation, local assets an
             '2 inches left in total',
           ])
             assert.ok(text.includes(detail), detail + ' should be readable without images');
-          await hidden.evaluate((style) => style.remove());
+          await hidden.evaluate((style) => {
+            if (style instanceof HTMLElement) style.remove();
+          });
         }
         await page.setViewportSize(viewport);
       }
