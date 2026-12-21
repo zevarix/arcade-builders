@@ -32,15 +32,16 @@ Use the **×** in the upper-right corner or press <kbd>Esc</kbd> to dismiss a di
 
 Use **Select** or <kbd>V</kbd> to stay in 3D after adding a control. Click or tap a raised grip, knob, button, flat face or underside opening. The control lights up and **Selected** shows its dimensions. Shift-click to adjust a temporary selection, or choose **Multi** and tap the controls. You can also choose by name under **Controls**. Picking a part keeps the camera and lid position.
 
-Choose **Move**, set **Snap** to the spacing you want or **Off**, then drag the highlighted control by its face or grip. Its panel X and Y follow the pointer with the current snap and panel limits. Named groups and temporary selections move together. Release to save one undo step. Press <kbd>Escape</kbd> to cancel. If the panel is nearly edge-on, choose **Top** before dragging. A saved enclosure stays linked during the preview. After a move, review the changed controller in **Plan enclosure**.
+Choose **Move**, set **Snap** to the spacing you want or **Off**, then drag a control by its face or grip (or focus the model and press arrow keys; hold **Shift** for four steps). Its panel X and Y follow the pointer with the current snap and panel limits. Named groups and temporary selections move together. Release to save one undo step. Press <kbd>Escape</kbd> to cancel. If the panel is nearly edge-on, choose **Top** before dragging. A saved enclosure stays linked during the preview. After a move, review the changed controller in **Plan enclosure**.
 
 Choose **Navigate** to rotate again without losing your selection. Drag anywhere on the model to rotate it. Try **Top** to check spacing, **Front** for panel thickness and **Bottom** to see known openings and measured underside bounds. Bottom looks up from below, so the player edge appears at the top. The [printed underside reference](../../build/assembly-plans/) keeps the top-view orientation.
 
 | Action | Mouse or touch | Keyboard with the model focused |
 | --- | --- | --- |
-| Rotate | Drag with one finger or the mouse | Arrow keys |
+| Rotate (Navigate) | Drag with one finger or the mouse | Arrow keys |
 | Zoom | Wheel, pinch or use the plus and minus buttons | + or − |
-| Pan | Shift-drag or move two fingers together | Shift + arrow keys |
+| Pan (Navigate) | Shift-drag or move two fingers together | Shift + arrow keys |
+| Nudge (Move) | Drag a control | Arrow keys (Shift for four steps) |
 | Refit | Choose a face or **Reset** | Home |
 
 ![Front view with illustrative and referenced raised button dimensions above the panel](../../../assets/diagrams/raised-controls.svg)
