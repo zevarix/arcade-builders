@@ -58,6 +58,12 @@ When changing the handbook source register or a hardware catalog, run the [offli
 
 Do not claim a test passed unless you ran it. Explain any checks not run and why. Consult [TypeScript architecture](docs/TYPESCRIPT.md) and [AGENTS.md](AGENTS.md) for the source layout and engineering rules.
 
+## Editable presets
+
+Every starter, example and preset must produce an editable project. Add it to the [preset inventory](docs/EDITABLE-PRESETS.md) and exercise it in the relevant test matrix. Keep catalog evidence separate from project measurements. Preserve unknowns, show overrides and recalculate affected checks and output.
+
+Test a real edit after applying the preset, including removing or replacing an item and editing a former group member independently where applicable. Preview the effect of reapplying over that edit. Check cancellation, one-step undo and redo, reopening and editable export/import against the entire project. Exercise keyboard and pointer input and inspect a narrow layout. Include an unchanged sibling or original source in the assertions.
+
 ## Hardware and build contributions
 
 Use the exact manufacturer, model, revision and documented unit. Distinguish a published dimension, your own physical measurement, and an unverified estimate. Supply an authoritative source URL where available, measurement method, instrument resolution, and evidence of the actual mounting or clearance check. Include the relevant plate footprint and underside hardware if measured, not just the hole diameter.

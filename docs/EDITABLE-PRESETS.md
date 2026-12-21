@@ -1,0 +1,32 @@
+# Editable preset inventory
+
+A preset supplies starting values. After Apply the builder owns the project values. An edit must never change a catalog entry, another player's controls or a saved source snapshot. Reopening a project must read the saved values without running a starter again.
+
+This inventory tracks project data. Camera views, display units, snap intervals and print paper sizes are workspace or output settings. Track remaining acceptance work in [#278](https://github.com/zevarix/arcade-builders/issues/278).
+
+## Controller
+
+| Entry point | What it produces | Editing and replacement checks |
+| --- | --- | --- |
+| First launch and File → Reset design | Neon six-button fight stick or blank panel | Blank keeps panel dimensions and finishes. Restore replaces the design. Check the scope, cancel, then apply and undo. A saved empty panel must stay empty. |
+| File → Browse examples | Fight stick with action group, Xbox Series X\|S, PlayStation 5 and Switch 2 two-player JSON designs | See `scripts/showcase.mts`. Import a copy. Change one station and verify the other survives another export and import. |
+| Arrange → Console presets | Xbox Series X\|S, PlayStation 5 or Switch 2, one or two players, showcase or compatible eight-button layout | Review the old design summary and proposed drawing. Change arrangement, legends, colors and artwork independently. A new starter replaces the controller. |
+| New leverless controller | One or two stations, six or eight actions, compact or compatible layouts | Keep direction and action groups separate. Changing an action layout must leave directions and thumb jump in place. |
+| Existing eight-button group | Positions, legends and face colors in saved button order | Count actual differences by ID. Keep positions by default. Check that reapplying identical choices adds no new console edit. |
+| Groups → Layout | [All 15 layout families and supported counts](../handbook/src/content/docs/studio/groups-and-layouts.md#layout-presets) | `GROUP_LAYOUTS` in `layout-model.mts` drives the matrix in `model.test.mts`. Ungroup, move one button and reload JSON. Preserve the other centers. Detach a linked pocket before ungrouping. |
+| Groups → Duplicate | A copy with independent component IDs | Move or remove members of the copy. Verify source membership, pocket ownership and assignments. |
+| Hardware chooser and Aux 24 mm | Button and auxiliary profiles, trackball and spinner options | Keep source IDs for comparison. Flag dimensions outside known specifications as custom. Clearing the reference keeps the measurements. Missing evidence stays unknown. |
+| Panel artwork and starter finishes | Diagonal Bands, starter-specific bands, panel and trim colors | Change individual bands or remove the pattern. Check other decals and the panel image separately. Use a project archive for local image bytes. |
+
+## Cabinets and related projects
+
+| Entry point | Current behavior | Remaining acceptance |
+| --- | --- | --- |
+| Enclosure and dock | Portable or cabinet-mounted enclosure draft, blank receiver, measured sources and editable slots | Verify changing a linked design as a separate copy, replacing one slot, cancel, history and reopening without source mutation. |
+| File → New cabinet | Blank shell or worked upright with optional controller snapshot | Check unsaved changes before replacement, independent editing of a linked controller, refreshed fit results and recovery across both workspaces. |
+| Cabinet finishes and equipment | Surface colors and images, worked display and marquee | Check individual removal and replacement, history and file round trips. Test edited geometry and stale evidence with the cabinet review workflow once integrated. |
+| Future cabinet forms, accessories and costs | No four-player cabinet, accessory bundle or cost template in the audited release | Require a four-to-two player edit, removal of a single bundled accessory and updated quantities and costs when those features ship. Keep these scenarios open until tested. |
+
+## Adding a preset
+
+Register each new option in its owning list and extend the tests that enumerate that list. For a new entry point, add a row here and test its replacement boundary. Compare the complete saved project before and after cancellation and undo. Redo must reproduce the applied state. Edit a single value and reload the exported project. Verify warnings, measurements and dependent output against the edited values.

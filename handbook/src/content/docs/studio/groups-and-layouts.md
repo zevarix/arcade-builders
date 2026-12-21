@@ -51,7 +51,7 @@ A group may own one measured panel pocket via **Group pocket**. Moving or duplic
 
 ## Layout presets
 
-In **Groups**, select a group with two or more action buttons, then choose **Layout**. Preview a preset, adjust spacing if needed, and explicitly apply it. Cancel leaves the design unchanged.
+In **Groups**, select a group with two or more action buttons, then choose **Layout**. Preview a preset and adjust spacing. Check the number of buttons that move or review any new geometry warnings before applying. To move just one button later, remove it from the group or choose **Ungroup all**. Detach a linked pocket first to keep the cut in place. Cancel leaves the design unchanged.
 
 | Preset | Action buttons |
 | --- | --- |
