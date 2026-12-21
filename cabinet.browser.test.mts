@@ -132,6 +132,28 @@ void test('cabinet pitch, revisions and responsive 3D stay independent of contro
       .filter({ hasText: 'Source changed' })
       .waitFor({ state: 'attached' });
     assert.equal(await download(), text);
+    await item('tab-cab-source').click();
+    await page.setViewportSize({ width: 320, height: 820 });
+    await item('replace').press('Enter');
+    const replacement = page.getByRole('dialog', { name: 'Replace controller snapshot?' });
+    await replacement.waitFor();
+    assert.match(await replacement.innerText(), /1 changed, 0 added, 0 removed/);
+    assert.ok(await replacement.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+    await item('cancel').press('Enter');
+    assert.equal(await download(), text);
+    await item('edit-surfaces').click();
+    await page.locator('#surface-place').click();
+    await item('confirm').click();
+    const replaced = await download();
+    const updated = await cabinetCodec.parse(replaced);
+    assert.notEqual(updated.source?.sha256, doc.source.sha256);
+    assert.deepEqual(updated.shell, doc.shell);
+    await menu(page, 'Edit', 'Undo');
+    assert.equal(await download(), text);
+    await menu(page, 'Edit', 'Redo');
+    assert.equal(await download(), replaced);
+    await menu(page, 'Edit', 'Undo');
+    await page.setViewportSize({ width: 1360, height: 880 });
     await studioChoice(page, 'Controller');
     await page.locator('#undo').click();
     assert.equal(await part.getAttribute('transform'), before);

@@ -426,8 +426,39 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     const current = doc;
     task(async () => {
       const source = await snapshot(controller());
+      if (doc !== current) return;
       const next = seated({ ...current, source });
-      commit(next);
+      if (!current.source || current.source.sha256 === source.sha256) return commit(next);
+      const old = current.source.design;
+      const updated = source.design;
+      const prior = new Map(old.parts.map((part) => [part.id, part]));
+      let added = 0,
+        changed = 0;
+      for (const part of updated.parts) {
+        const original = prior.get(part.id);
+        if (!original) added++;
+        else if (canonicalJson(original) !== canonicalJson(part)) changed++;
+        prior.delete(part.id);
+      }
+      question(
+        'Replace controller snapshot?',
+        'From ' +
+          describe(old) +
+          ' to ' +
+          describe(updated) +
+          '. ' +
+          changed +
+          ' changed, ' +
+          added +
+          ' added, ' +
+          prior.size +
+          ' removed. ' +
+          'The entire controller copy, including groups and artwork references, will be replaced. ' +
+          placement(next) +
+          ' Undo restores the previous snapshot.',
+        'Replace snapshot',
+        () => commit(next),
+      );
     });
   }
   const bind = action('replace', 'Use current controller', useCurrent);
