@@ -83,14 +83,14 @@ export function modelCamera(
     );
     draw();
   }
+  function pose(yaw: number, pitch: number, zoom: number, px: number, py: number, name: string) {
+    [state.yaw, state.pitch, state.zoom, x, y] = [yaw, pitch, zoom, px, py];
+    current(name);
+    update();
+  }
   function look(name: string) {
     const pair = angles.get(name);
-    if (!pair) return;
-    current(name);
-    [state.yaw, state.pitch] = pair;
-    x = y = 0;
-    state.zoom = 1;
-    update();
+    if (pair) pose(pair[0], pair[1], 1, 0, 0, name);
   }
   const shift = (dx: number, dy: number) => set(state.x + dx, state.y + dy);
   function zoom(factor: number, ax = 0, ay = 0, force = false) {
@@ -135,12 +135,20 @@ export function modelCamera(
   ]);
   on('keydown', (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
-    const d = dirs.get(e.key);
-    if (d) turn(d[0], d[1], e.shiftKey);
-    else if (e.key === '+' || e.key === '=') zoom(1.25);
-    else if (e.key === '-') zoom(1 / 1.25);
-    else if (e.key === 'Home') look('Orbit');
-    else return;
+    const k = e.key,
+      d = dirs.get(k);
+    if (d) {
+      if (!navigate()) return;
+      turn(d[0], d[1], e.shiftKey);
+    } else if (k === '+' || k === '=') zoom(1.25);
+    else if (k === '-') zoom(1 / 1.25);
+    else if (k === 'Home') look('Orbit');
+    else if (k === 'Escape' && origin) {
+      const o = origin;
+      points.forEach((_, id) => drop(id));
+      pose(...o);
+      e.stopPropagation();
+    } else return;
     e.preventDefault();
   });
   on(
@@ -158,9 +166,13 @@ export function modelCamera(
   );
   const points = new Map<number, { x: number; y: number }>();
   let multi = false;
+  let origin: [number, number, number, number, number, string] | undefined;
   const drop = (id: number) => {
     points.delete(id);
-    if (!points.size) multi = false;
+    if (!points.size) {
+      multi = false;
+      origin = undefined;
+    }
     if (svg.hasPointerCapture?.(id)) svg.releasePointerCapture(id);
   };
   const point = (e: PointerEvent) => ({ x: e.clientX, y: e.clientY });
@@ -169,6 +181,8 @@ export function modelCamera(
     // Prevent WebKit from taking over drags on stages without control picking (e.g. cabinet).
     e.preventDefault();
     svg.setPointerCapture(e.pointerId);
+    if (!points.size)
+      origin = [state.yaw, state.pitch, state.zoom, state.x, state.y, face.textContent];
     points.set(e.pointerId, point(e));
     if (points.size > 1) multi = true;
     svg.focus({ preventScroll: true });
