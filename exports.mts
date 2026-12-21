@@ -15,7 +15,7 @@ import {
   plateProjection,
 } from './model.mjs';
 import { svgDocument, panelPatternDefinition, panelImageSvg } from './svg-model.mjs';
-import { hardwareReferenceWarnings } from './hardware/button-profiles.mjs';
+import { hardwareReferenceWarnings, hardwarePartsSummary } from './hardware/button-profiles.mjs';
 import { fabricationReview } from './hardware/fabrication-review.mjs';
 import { clearanceReport } from './hardware/planning-clearances.mjs';
 import { deckReferenceWarnings } from './hardware/deck-profiles.mjs';
@@ -453,6 +453,19 @@ export async function buildPlan(
     ...deckPlanningWarnings(d),
     ...deckReferenceWarnings(d),
   );
+  const bom = hardwarePartsSummary(d);
+  if (bom.buttons > 0)
+    messages.push(
+      'Printable button parts summary (planning counts for ' +
+        bom.buttons +
+        ' button(s)): Printed: ' +
+        bom.printed.map((item) => item.qty + 'x ' + item.name).join(', ') +
+        '. Purchased: ' +
+        bom.purchased
+          .map((item) => item.qty + 'x ' + item.name + (item.optional ? ' (optional)' : ''))
+          .join(', ') +
+        '.',
+    );
   messages.push(...recessAdvisories(d).map((a) => 'Recess advisory (not a cut): ' + a.message));
   const recess = machiningProjection(d);
   for (const b of d.parts)

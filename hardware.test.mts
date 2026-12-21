@@ -1,9 +1,17 @@
 import test from 'node:test';
 import {
+  applyButtonProfile,
   buttonProfiles,
+  hardwarePartsSummary,
+  hardwareReferenceWarnings,
   raisedButtonDimensions,
+  referenceNotes,
+  retainerConflictWarnings,
+  thicknessNote,
 } from './.build/editor/hardware/button-profiles.mjs';
-import { createPart } from './.build/editor/model.mjs';
+import { createPart, defaultDesign, setUndersideEnvelope } from './.build/editor/model.mjs';
+import { buildPlan } from './.build/editor/exports.mjs';
+import * as pdf from 'pdf-lib';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
@@ -44,7 +52,7 @@ const lever = (id: string): LeverProfile => {
 
 void test('manufacturer catalog retains source identity and explicit unknowns', () => {
   validateCatalog(hardwareCatalog);
-  assert.equal(hardwareCatalog.profiles.length, 72);
+  assert.equal(hardwareCatalog.profiles.length, 86);
   assert.deepEqual(
     buttonProfiles,
     hardwareCatalog.profiles.filter((p) => p.kind === 'button'),
@@ -132,6 +140,20 @@ void test('manufacturer catalog retains source identity and explicit unknowns', 
       'crown-303fj',
       'crown-303fj-dx',
       'crown-309fj-plus',
+      'osc-osbmx-v2-24',
+      'osc-osbmx-v2-24-thin',
+      'osc-osbmx-v2-30',
+      'osc-osbmx-v2-30-thin',
+      'osc-osblp-v2-24',
+      'osc-osblp-v2-24-thin',
+      'osc-osblp-v2-30',
+      'osc-osblp-v2-30-thin',
+      'osc-osbhe-v2-24',
+      'osc-osbhe-v2-24-thin',
+      'osc-osbhe-v2-30',
+      'osc-osbhe-v2-30-thin',
+      'osc-osblp-v2-sitong-24',
+      'osc-osblp-v2-sitong-30',
     ],
   );
 });
@@ -1316,4 +1338,206 @@ void test('Crown FJ profiles reject mismatched family links and cross-model shee
     { ...plus, model: 'CWL-309MJ-Plus' },
   ])
     assert.throws(() => validateCatalog({ ...hardwareCatalog, profiles: [invalid] }));
+});
+
+void test('OpenStickCommunity OSB v2 profiles enforce CAD provenance, unknowns and validation', () => {
+  const oscIds = hardwareCatalog.profiles
+    .filter((p) => p.manufacturer === 'OpenStickCommunity')
+    .map((p) => p.id);
+  assert.equal(oscIds.length, 14);
+  assert.ok(!oscIds.some((id) => id.includes('osbmx-v2-sitong') || id.includes('v1')));
+
+  const mx24 = button('osc-osbmx-v2-24');
+  const mx24Thin = button('osc-osbmx-v2-24-thin');
+  const he30 = button('osc-osbhe-v2-30');
+  const sitong24 = button('osc-osblp-v2-sitong-24');
+  assert.equal(mx24.evidence, 'community-cad');
+  assert.equal(mx24.holeDiameterMm, null);
+  assert.equal(mx24.panelThicknessMm, null);
+  assert.equal(mx24.geometricMaxPanelMm, 6);
+  assert.equal(mx24.flangeDiameterMm, 28);
+  assert.equal(mx24.capDiameterMm, 19);
+  assert.equal(mx24.flangeSeatToBodyEndMm, 12.2);
+  assert.equal(mx24.retainerOutsideRadiusMm, 14.78);
+  assert.equal(mx24Thin.retainerOutsideRadiusMm, 14);
+  assert.equal(he30.flangeDiameterMm, 34.01);
+  assert.equal(he30.flangeSeatToBodyEndMm, 16.2);
+  assert.equal(he30.retainerOutsideRadiusMm, 17.34);
+  assert.equal(sitong24.capDiameterMm, null);
+  assert.equal(sitong24.aboveFlangeSeatMm, null);
+  assert.equal(sitong24.flangeSeatToRimTopMm, 2.3);
+  assert.equal(
+    mx24.billOfMaterials?.printedParts.reduce((s, i) => s + i.qty, 0),
+    4,
+  );
+  assert.equal(
+    sitong24.billOfMaterials?.printedParts.reduce((s, i) => s + i.qty, 0),
+    3,
+  );
+
+  for (const invalid of [
+    { ...mx24, holeDiameterMm: 24 },
+    { ...mx24, panelThicknessMm: { min: 1, max: 6 } },
+    { ...mx24, flangeSeatToTerminalTipMm: 18 },
+    { ...mx24, evidence: 'manufacturer-drawing' as const },
+    {
+      ...mx24,
+      source: {
+        ...mx24.source,
+        url: 'https://github.com/OpenStickCommunity/Hardware/blob/main/3D%20Prints/OSBMX%20v2/README.md',
+      },
+    },
+    {
+      ...mx24,
+      billOfMaterials: {
+        printedParts: [{ name: 'Main Body', qty: 0 }],
+        purchasedParts: [{ name: 'Switch', qty: 1 }],
+      },
+    },
+  ])
+    assert.throws(() => validateCatalog({ version: 3, units: 'mm', profiles: [invalid] }));
+});
+
+void test('OSC retainer nut conflict detects 28.5 mm Standard Nut overlap and clears with Thin Nut', () => {
+  const base = {
+    ...defaultDesign(),
+    parts: [
+      { ...createPart('button', 'b1', 2, 2, 'B1'), hole: 24 / 25.4, diameter: 28 / 25.4 },
+      {
+        ...createPart('button', 'b2', 2 + 28.5 / 25.4, 2, 'B2'),
+        hole: 24 / 25.4,
+        diameter: 28 / 25.4,
+      },
+    ],
+  };
+  const std = applyButtonProfile(
+    applyButtonProfile(base, 'b1', 'osc-osbmx-v2-24'),
+    'b2',
+    'osc-osbmx-v2-24',
+  );
+  const stdConflicts = retainerConflictWarnings(std);
+  assert.equal(stdConflicts.length, 1);
+  assert.match(stdConflicts[0] ?? '', /retainer nut conflict.*28\.5 mm.*29\.56 mm/);
+  assert.match(stdConflicts[0] ?? '', /Thin Nut/);
+  assert.ok(hardwareReferenceWarnings(std).some((w) => w.includes('retainer nut conflict')));
+
+  const thin = applyButtonProfile(
+    applyButtonProfile(base, 'b1', 'osc-osbmx-v2-24-thin'),
+    'b2',
+    'osc-osbmx-v2-24-thin',
+  );
+  assert.deepEqual(retainerConflictWarnings(thin), []);
+});
+
+void test('OSC thickness ceiling, underside depth conflict, SiTong cap and custom dimensions', () => {
+  const mx24 = button('osc-osbmx-v2-24');
+  assert.match(thicknessNote(mx24, 5 / 25.4), /allowable mounting thickness is not documented\.$/);
+  assert.match(
+    thicknessNote(mx24, 8 / 25.4),
+    /allowable mounting thickness is not documented, and thickness exceeds the CAD thread-engagement ceiling \(~6 mm\)/,
+  );
+
+  const design0 = defaultDesign();
+  design0.parts = design0.parts.map((p) => (p.id === 'b1' ? { ...p, hole: 24 / 25.4 } : p));
+  const base = applyButtonProfile(
+    applyButtonProfile(design0, 'b1', 'osc-osbmx-v2-24'),
+    'b2',
+    'osc-osbhe-v2-30',
+  );
+  const shallow = setUndersideEnvelope(
+    setUndersideEnvelope(base, 'b1', {
+      width: 1.2,
+      depth: 1.2,
+      offsetX: 0,
+      offsetY: 0,
+      height: 10 / 25.4,
+    }),
+    'b2',
+    { width: 1.4, depth: 1.4, offsetX: 0, offsetY: 0, height: 14 / 25.4 },
+  );
+  const b1 = required(shallow.parts.find((p) => p.id === 'b1'));
+  const b2 = required(shallow.parts.find((p) => p.id === 'b2'));
+  assert.ok(
+    referenceNotes(b1, shallow.panel.thickness).some((n) =>
+      n.includes('shallower than the CAD body depth (12.2 mm)'),
+    ),
+  );
+  assert.ok(
+    referenceNotes(b2, shallow.panel.thickness).some((n) =>
+      n.includes('shallower than the CAD body depth (16.2 mm)'),
+    ),
+  );
+
+  // SiTong unknown cap keeps illustrative cap above documented 2.3 mm rim.
+  const sitongPart = {
+    ...createPart('button', 's1', 2, 2, 'S1'),
+    diameter: 28 / 25.4,
+    hardwareProfileId: 'osc-osblp-v2-sitong-24',
+  };
+  const raised = raisedButtonDimensions(sitongPart);
+  assert.equal(raised.evidence, 'partial');
+  assert.equal(raised.base, 2.3 / 25.4);
+  assert.ok(raised.rise > raised.base);
+
+  // Custom dimensions are flagged without mutating source profile.
+  const beforeFlange = mx24.flangeDiameterMm;
+  const modified = { ...b1, diameter: 1.5 };
+  assert.ok(
+    referenceNotes(modified, shallow.panel.thickness).some((n) =>
+      n.includes('Saved dimensions differ from the current reference'),
+    ),
+  );
+  assert.equal(button('osc-osbmx-v2-24').flangeDiameterMm, beforeFlange);
+});
+
+void test('hardwarePartsSummary and PDF buildPlan aggregate OSC printable button BOM counts', async () => {
+  const base = {
+    ...defaultDesign(),
+    parts: [
+      { ...createPart('button', 'b1', 2, 2, 'B1'), hole: 24 / 25.4, diameter: 28 / 25.4 },
+      { ...createPart('button', 'b2', 4, 2, 'B2'), hole: 24 / 25.4, diameter: 28 / 25.4 },
+      { ...createPart('button', 'b3', 6, 2, 'B3'), hole: 30 / 25.4, diameter: 34 / 25.4 },
+    ],
+  };
+  const design = applyButtonProfile(
+    applyButtonProfile(applyButtonProfile(base, 'b1', 'osc-osbmx-v2-24'), 'b2', 'osc-osbmx-v2-24'),
+    'b3',
+    'osc-osblp-v2-sitong-30',
+  );
+  const summary = hardwarePartsSummary(design);
+  assert.equal(summary.buttons, 3);
+  assert.deepEqual(Object.fromEntries(summary.printed.map((p) => [p.name, p.qty])), {
+    'Main Body': 3,
+    Plunger: 2,
+    Ring: 3,
+    Nut: 3,
+  });
+  assert.ok(summary.purchased.some((p) => p.name === 'SiTong non-art cap' && p.qty === 1));
+  assert.ok(
+    summary.purchased.some(
+      (p) => p.name === 'OSBMX v2 PCB (Ø22 mm)' && p.qty === 2 && p.optional === true,
+    ),
+  );
+
+  const doc = await pdf.PDFDocument.load(await buildPlan(design, pdf, 'mm'));
+  const contents: string[] = [];
+  for (const page of doc.getPages()) {
+    const streams = page.node.Contents();
+    const objects =
+      streams instanceof pdf.PDFArray
+        ? streams.asArray().map((entry) => doc.context.lookup(entry))
+        : [streams];
+    for (const stream of objects) {
+      if (stream instanceof pdf.PDFRawStream) {
+        const operators = Buffer.from(pdf.decodePDFRawStream(stream).decode()).toString('ascii');
+        for (const match of operators.matchAll(/<([a-f0-9]+)> Tj/gi))
+          contents.push(Buffer.from(match[1] ?? '', 'hex').toString('latin1'));
+      }
+    }
+  }
+  const text = contents.join(' ');
+  assert.match(text, /Printable button parts summary \(planning counts for 3 button\(s\)\)/);
+  assert.match(text, /3x Main Body/);
+  assert.match(text, /2x Plunger/);
+  assert.match(text, /1x SiTong non-art cap/);
 });

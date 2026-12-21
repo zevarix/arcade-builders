@@ -101,7 +101,13 @@ export function thicknessNote(
   const assessment = assessPanelThickness(profile, thickness);
   const panel =
     (local ? 'Planned local material thickness ' : 'Full panel thickness ') + mmText(thickness);
-  if (range === null) return panel + '; allowable mounting thickness is not documented.';
+  if (range === null)
+    return profile.geometricMaxPanelMm != null && thickness > profile.geometricMaxPanelMm + 1e-6
+      ? panel +
+          '; allowable mounting thickness is not documented, and thickness exceeds the CAD thread-engagement ceiling (~' +
+          mmText(profile.geometricMaxPanelMm) +
+          ').'
+      : panel + '; allowable mounting thickness is not documented.';
   const limit =
     range.max === null && range.min !== null
       ? 'minimum ' + mmText(range.min)
@@ -212,10 +218,105 @@ export function referenceNotes(
       part.recess !== undefined || (effective !== null && effective < thicknessInches),
     ),
   );
+  if (
+    part.underside?.height !== null &&
+    part.underside?.height !== undefined &&
+    profile.flangeSeatToBodyEndMm !== null &&
+    part.underside.height * MM_PER_INCH < profile.flangeSeatToBodyEndMm - 1e-6
+  ) {
+    notes.push(
+      'Entered underside height ' +
+        mmText(part.underside.height * MM_PER_INCH) +
+        ' is shallower than the CAD body depth (' +
+        mmText(profile.flangeSeatToBodyEndMm) +
+        ') before terminals or wiring.',
+    );
+  }
   notes.push(
     'Physical fit is not tested; hidden hardware, retention and connector clearances are not checked.',
   );
   return notes;
+}
+
+export function retainerConflictWarnings(design: Design): string[] {
+  const warnings: string[] = [];
+  const buttons = design.parts.filter((p) => isButtonControl(p.kind));
+  for (let i = 0; i < buttons.length; i++) {
+    const a = buttons[i];
+    if (!a) continue;
+    const profA = getButtonProfile(a.hardwareProfileId);
+    for (let j = i + 1; j < buttons.length; j++) {
+      const b = buttons[j];
+      if (!b) continue;
+      const profB = getButtonProfile(b.hardwareProfileId);
+      if (profA?.retainerOutsideRadiusMm == null && profB?.retainerOutsideRadiusMm == null)
+        continue;
+      const rA =
+        profA?.retainerOutsideRadiusMm ?? (a.hole !== null ? (a.hole * MM_PER_INCH) / 2 : null);
+      const rB =
+        profB?.retainerOutsideRadiusMm ?? (b.hole !== null ? (b.hole * MM_PER_INCH) / 2 : null);
+      if (rA === null || rB === null) continue;
+      const dist = Math.hypot(a.x - b.x, a.y - b.y) * MM_PER_INCH;
+      const need = rA + rB;
+      if (dist < need - 1e-6) {
+        const isStdOsc = (p: ButtonProfile | undefined): boolean =>
+          p !== undefined &&
+          p.id.startsWith('osc-') &&
+          !p.id.endsWith('-thin') &&
+          !p.id.includes('sitong');
+        const thinHint = isStdOsc(profA) || isStdOsc(profB);
+        warnings.push(
+          a.label +
+            ' / ' +
+            b.label +
+            ': retainer nut conflict — center spacing ' +
+            mmText(dist) +
+            ' is less than combined clearance ' +
+            mmText(need) +
+            ' (overlap ' +
+            mmText(need - dist) +
+            ').' +
+            (thinHint ? ' Consider the Thin Nut variant for tighter spacing.' : ''),
+        );
+      }
+    }
+  }
+  return warnings;
+}
+
+export interface HardwarePartsSummary {
+  readonly buttons: number;
+  readonly printed: readonly { readonly name: string; readonly qty: number }[];
+  readonly purchased: readonly {
+    readonly name: string;
+    readonly qty: number;
+    readonly optional: boolean;
+  }[];
+}
+
+export function hardwarePartsSummary(design: Design): HardwarePartsSummary {
+  let buttons = 0;
+  const printed = new Map<string, number>();
+  const purchased = new Map<string, { name: string; qty: number; optional: boolean }>();
+  for (const part of design.parts) {
+    const bom = getButtonProfile(part.hardwareProfileId)?.billOfMaterials;
+    if (!bom) continue;
+    buttons++;
+    for (const item of bom.printedParts)
+      printed.set(item.name, (printed.get(item.name) ?? 0) + item.qty);
+    for (const item of bom.purchasedParts) {
+      const optional = Boolean(item.optional);
+      const key = item.name + '\0' + String(optional);
+      const prev = purchased.get(key);
+      if (prev) prev.qty += item.qty;
+      else purchased.set(key, { name: item.name, qty: item.qty, optional });
+    }
+  }
+  return {
+    buttons,
+    printed: Array.from(printed, ([name, qty]) => ({ name, qty })),
+    purchased: Array.from(purchased.values()),
+  };
 }
 
 export function hardwareReferenceWarnings(design: Design): string[] {
@@ -236,5 +337,6 @@ export function hardwareReferenceWarnings(design: Design): string[] {
           ).join(' '),
       );
   }
+  warnings.push(...retainerConflictWarnings(design));
   return warnings;
 }

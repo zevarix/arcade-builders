@@ -9,6 +9,7 @@ import {
 import { ultimarcButtons } from './ultimarc-buttons.mts';
 import { crownButtons } from './crown-buttons.mts';
 import { baolianButtons } from './baolian-buttons.mts';
+import { oscButtons } from './osc-buttons.mts';
 
 const buttonUnresolved = [
   'Complete retaining-clip or nut and switch envelope, installation/removal clearance.',
@@ -170,6 +171,7 @@ export const buttonCatalog: readonly ButtonProfile[] = [
   ...ultimarcButtons,
   ...baolianButtons,
   ...crownButtons,
+  ...oscButtons,
 ];
 
 export function positive(value: number, name: string): void {
