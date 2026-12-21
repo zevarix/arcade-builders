@@ -165,8 +165,9 @@
   font-size: 12px;
   margin: 8px 0;
 }
-#cab-review .rev-travel span {
+#cab-review .rev-travel label {
   font-weight: 600;
+  margin: 0;
 }
 #cab-review .rev-card button {
   justify-self: start;
