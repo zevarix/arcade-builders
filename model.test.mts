@@ -2,6 +2,7 @@ import { duplicateGroup, playerNumber } from './.build/editor/group-copy-model.m
 import {
   applyGroupLayout,
   groupLayoutSlots,
+  groupImpact,
   layoutDefaultSpacing,
   supportsGroupLayout,
   GROUP_LAYOUTS,
@@ -2515,6 +2516,8 @@ void test('mapping console action legends and colors preserves existing custom d
     colors: false,
   } as const;
   const mapped = applyConsoleGroup(source, 'p1', options);
+  assert.deepEqual(groupImpact(source, mapped, 'p1'), { positions: 0, legends: 8, colors: 0 });
+  assert.deepEqual(groupImpact(source, mapped, 'p2'), { positions: 0, legends: 0, colors: 0 });
   assert.deepEqual(component(mapped, 'p1-y').legend, { kind: 'icon', id: 'square', ink: 'auto' });
   assert.equal(component(mapped, 'p1-y').label, 'P1: Y');
   for (const p of source.parts) {
@@ -3224,5 +3227,47 @@ void test('Six plus two reuses a straight core and places outer and thumb center
       /does not fit/,
     );
     assert.deepEqual(original, before);
+  }
+});
+
+void test('every group preset leaves independent, editable controls after ungroup and JSON reload', () => {
+  for (const id of Object.keys(GROUP_LAYOUTS)) {
+    const counts = Array.from({ length: 11 }, (_, i) => i + 2).filter((n) =>
+      supportsGroupLayout(id, n),
+    );
+    assert.ok(counts.length, id);
+    for (const count of counts) {
+      const base = defaultDesign();
+      base.panel.width = 36;
+      base.parts = Array.from({ length: count }, (_, i) =>
+        createPart('button', 'a' + i, 7 + i * 2, 6),
+      );
+      const source = createGroup(
+        base,
+        'actions',
+        'Actions',
+        base.parts.map((p) => p.id),
+      );
+      const design = applyGroupLayout(source, 'actions', id, ...layoutDefaultSpacing(id, 1.32));
+      const expected = design.parts.filter(
+        (p, i) => p.x !== source.parts[i]?.x || p.y !== source.parts[i]?.y,
+      ).length;
+      assert.deepEqual(
+        groupImpact(source, design, 'actions'),
+        { positions: expected, legends: 0, colors: 0 },
+        id,
+      );
+      const first = component(design, 'a0');
+      const custom = movePart(removeGroup(design, 'actions'), 'a0', first.x + 0.125, first.y);
+      const reopened = normalizeDesign(JSON.parse(JSON.stringify(custom)));
+      assert.deepEqual(reopened, custom, id);
+      assert.notEqual(component(reopened, 'a0').x, first.x, id);
+      assert.deepEqual(reopened.parts.slice(1), design.parts.slice(1), id);
+      assert.deepEqual(reopened.groups, [], id);
+      assert.throws(
+        () => groupImpact(source, deletePart(design, 'a0'), 'actions'),
+        /cannot remove/,
+      );
+    }
   }
 });

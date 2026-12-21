@@ -1,12 +1,16 @@
 import type { Component, Design } from '../model.mjs';
 import { isButtonControl, isDeckControl, mountingThickness } from '../model.mjs';
 import {
+  getButtonProfile,
+  matchesButtonDimensions,
   referenceName,
   referenceNotes,
   clearButtonReference,
   raisedButtonDimensions,
 } from '../hardware/button-profiles.mjs';
 import {
+  getDeckOption,
+  matchesDeckDimensions,
   deckReferenceName,
   deckReferenceNotes,
   clearDeckReference,
@@ -20,8 +24,13 @@ export function renderHardwareReference(part: Component | undefined, design: Des
   const deck = isDeckControl(part.kind);
   $('hardware-choose').hidden = !isButtonControl(part.kind) && !deck;
   const name = deck ? deckReferenceName(part) : referenceName(part);
+  const option = deck ? getDeckOption(part) : undefined;
+  const profile = getButtonProfile(part.hardwareProfileId);
+  const custom = option
+    ? !matchesDeckDimensions(part, option)
+    : profile && !matchesButtonDimensions(part, profile);
   $('hardware-current').textContent = name
-    ? 'Reference: ' + name
+    ? (custom ? 'Custom dimensions · Reference: ' : 'Reference: ') + name
     : 'Generic/custom dimensions - no documented reference';
   $('hardware-notes').textContent = name
     ? (deck

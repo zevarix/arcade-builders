@@ -9,6 +9,8 @@ Use **Insert** or the **Controls** tab to add a joystick, action button, auxilia
 
 When adding or duplicating a control, the editor suggests an available position near the panel center or original control. New default names are distinct. Existing controls, groups, hardware dimensions and artwork are not moved or changed. If no position is found, the design stays unchanged; move controls or enlarge the panel and try again. This bounded suggestion checks circular visible/opening envelopes and the rounded panel outline, not retainer, underside or three-dimensional fit. It is not an exhaustive packing solver.
 
+When a saved opening or outer diameter differs from a documented reference, **Custom dimensions** appears beside the reference name. Your measurements stay with the control. The catalog remains available for comparison. Clear the reference to keep the measurements alone. An undocumented measurement still needs physical verification.
+
 ## Add and edit
 
 Use the appropriate add button to insert a component. **+ Generic button** and **+ Generic aux** start with illustrative 1.125-inch (28.575 mm) openings and 1.32-inch (33.528 mm) outer diameters, not a manufacturer-specified 30 mm hole. Select the control in the list or on the canvas. The inspector exposes its name, X/Y center, outer diameter, hole diameter, face color and rim color, and identifies unreferenced dimensions separately from documented models. Use **Choose hardware reference** for a documented button or deck configuration, or keep the generic geometry and enter your own measured dimensions.

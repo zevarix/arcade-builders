@@ -598,6 +598,7 @@ void test('layout calculations load only when the group Layout dialog is opened'
     await page.locator('#layout-dialog').waitFor();
     assert.ok(requests.includes('/layout-model.mjs'), 'Explicit Layout loads the measured engine');
     await page.locator('#layout-preset').selectOption('straight');
+    assert.match(await page.locator('#layout-feedback').innerText(), /2 buttons move/);
     assert.ok(await page.locator('#layout-apply').isEnabled());
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();
     assert.deepEqual(await stored(page), before);
@@ -1340,6 +1341,14 @@ void test('documented button reference preview, cancel, apply, history, import a
     assert.match(await page.locator('#hardware-current').innerText(), /Industrias Lorenzo PSL/);
     await change(page, 'part-hole', 1);
     assert.match(await page.locator('#hardware-notes').innerText(), /Saved dimensions differ/);
+    assert.match(
+      await page.locator('#hardware-current').innerText(),
+      /Custom dimensions.*Industrias Lorenzo PSL/,
+    );
+    await page.locator('#undo').click();
+    assert.doesNotMatch(await page.locator('#hardware-current').innerText(), /Custom dimensions/);
+    await page.locator('#redo').click();
+    assert.match(await page.locator('#hardware-current').innerText(), /Custom dimensions/);
     const edited = await stored(page);
     await tab(page, 'selected');
     await page.locator('#hardware-clear').click();
@@ -1922,6 +1931,14 @@ void test('trackball and spinner reference picker previews variants and preserve
     await chooseControl(page, ball);
     await change(page, 'part-hole', 3.5);
     assert.match(await page.locator('#hardware-notes').innerText(), /Saved dimensions differ/);
+    assert.match(
+      await page.locator('#hardware-current').innerText(),
+      /Custom dimensions.*With trim/,
+    );
+    await page.locator('#undo').click();
+    assert.doesNotMatch(await page.locator('#hardware-current').innerText(), /Custom dimensions/);
+    await page.locator('#redo').click();
+    assert.match(await page.locator('#hardware-current').innerText(), /Custom dimensions/);
     await tab(page, 'selected');
     await page.locator('#hardware-clear').click();
     assert.equal(component(await v2(), ball).hole, 3.5);
@@ -4619,6 +4636,10 @@ void test('console preset preview offers independently editable arrangement, leg
     await dialog.locator('#console-platform').selectOption('ps5');
     await dialog.locator('#console-players').selectOption('2');
     assert.match(await dialog.locator('[data-console-summary]').innerText(), /32 controls/);
+    const impact = dialog.locator('[data-preset-impact]');
+    assert.match(await impact.innerText(), /Keep my design.*9 controls.*band pattern/);
+    await dialog.locator('#console-mode').selectOption('leverless');
+    assert.match(await impact.innerText(), /Keep my design.*9 controls.*band pattern/);
     assert.deepEqual(await stored(page), before);
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     await dialog.waitFor({ state: 'detached' });
@@ -4655,10 +4676,21 @@ void test('console preset preview offers independently editable arrangement, leg
     await menu(page, 'Arrange', 'Console presets');
     await dialog.waitFor();
     await dialog.locator('#console-mode').selectOption('group');
+    assert.ok(
+      await dialog
+        .locator('#console-mode')
+        .evaluate((el) => (el.parentElement?.clientWidth ?? 0) > 240),
+    );
     await dialog.locator('#console-platform').selectOption('ps5');
+    assert.match(await impact.innerText(), /Positions 0 · Legends 8 · Colors 0/);
+    await dialog.locator('#console-legends').uncheck();
+    assert.match(await impact.innerText(), /Positions 0 · Legends 0 · Colors 0/);
+    assert.equal(await dialog.locator('#console-apply').isDisabled(), true);
+    await dialog.locator('#console-legends').check();
     assert.equal(await dialog.locator('.copy-color').count(), 0);
     await dialog.locator('#console-colors').check();
     assert.equal(await dialog.locator('.copy-color').count(), 8);
+    assert.match(await impact.innerText(), /Colors [1-8]/);
     await dialog.locator('#console-colors').uncheck();
     assert.equal(await dialog.locator('#console-arrangement').inputValue(), 'current');
     assert.match(await dialog.locator('[data-console-mapping]').innerText(), /P1: Y.*Square/s);
@@ -4679,6 +4711,33 @@ void test('console preset preview offers independently editable arrangement, leg
     }
     await page.locator('#undo').click();
     assert.deepEqual(await stored(page), starter);
+
+    await page.locator('#redo').click();
+    assert.deepEqual(await stored(page), mapped);
+    await chooseControl(page, 'p1-y');
+    await page.getByRole('button', { name: 'Set face color Blue' }).click();
+    const custom = await stored(page);
+    assert.notEqual(component(custom, 'p1-y').color, component(mapped, 'p1-y').color);
+    await menu(page, 'Arrange', 'Console presets');
+    await dialog.waitFor();
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
+    await page.reload();
+    await page.locator('.component').first().waitFor();
+    assert.deepEqual(await stored(page), custom);
+    const download = page.waitForEvent('download');
+    await menu(page, 'File', 'Save JSON');
+    const bytes = await readFile(await (await download).path());
+    assert.deepEqual(parseDesign(bytes.toString()), custom);
+    await page.locator('#design-title').fill('Temporary edit');
+    await page.locator('#design-title').press('Tab');
+    await page
+      .locator('#file')
+      .setInputFiles({ name: 'custom.json', mimeType: 'application/json', buffer: bytes });
+    await page.waitForFunction(
+      () => document.getElementById('status')?.textContent === 'Design imported.',
+    );
+    assert.deepEqual(await stored(page), custom);
   } catch (error) {
     await captureFailure([page]);
     throw error;

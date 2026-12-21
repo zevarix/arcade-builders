@@ -1,5 +1,6 @@
 import {
   GROUP_LAYOUTS,
+  groupImpact,
   applyGroupLayout,
   layoutDefaultSpacing,
   rectangularRun,
@@ -209,6 +210,7 @@ export function initializeLayoutDialog({
       ];
       const before = new Set(geometryWarnings(layoutDraft.source)),
         newWarnings = geometryWarnings(candidate).filter((w) => !before.has(w));
+      const { positions } = groupImpact(layoutDraft.source, candidate, layoutDraft.groupId);
       layoutCandidate = candidate;
       apply.disabled = false;
       feedback.classList.toggle('problem', newWarnings.length > 0);
@@ -218,7 +220,11 @@ export function initializeLayoutDialog({
           ' new geometry warning(s), including ' +
           newWarnings[0] +
           ' Review the layout after applying.'
-        : 'Preview ready. Apply to update the group, or Cancel to keep your design.';
+        : 'Preview ready. ' +
+          (positions === 0
+            ? 'No positions change.'
+            : positions + (positions === 1 ? ' button moves.' : ' buttons move.')) +
+          ' Labels, colors and hardware stay the same.';
     } catch (e) {
       previewLayout(layoutDraft.source, layoutDraft.groupId, '');
       feedback.classList.add('problem');
