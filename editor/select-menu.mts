@@ -5,6 +5,7 @@ export function initializeSelectMenus(): void {
   const list = document.createElement('div');
   list.id = 'studio-options';
   list.role = 'listbox';
+  list.tabIndex = -1;
   list.popover = 'manual';
   let owner: HTMLSelectElement | undefined;
 
@@ -21,7 +22,7 @@ export function initializeSelectMenus(): void {
     if (restore && select.isConnected) select.focus({ preventScroll: true });
   }
 
-  function open(select: HTMLSelectElement) {
+  function open(select: HTMLSelectElement, keyboard: boolean) {
     if (select === owner) {
       close(true);
       return;
@@ -77,12 +78,16 @@ export function initializeSelectMenus(): void {
     }
     if (!list.childElementCount) return;
     owner = select;
+    list.classList.toggle('from-keyboard', keyboard);
     select.focus({ preventScroll: true });
-    list.ariaLabel =
-      select.ariaLabel ||
-      select.labels.item(0)?.firstChild?.textContent?.trim() ||
-      select.title ||
-      'Options';
+    const label = select.labels.item(0);
+    const name = [select.ariaLabel, label?.firstChild?.textContent, select.title].find((value) =>
+      value?.trim(),
+    );
+    const labelledBy = select.getAttribute('aria-labelledby');
+    if (labelledBy) list.setAttribute('aria-labelledby', labelledBy);
+    else list.removeAttribute('aria-labelledby');
+    list.ariaLabel = name?.trim() ?? 'Options';
     select.setAttribute('aria-controls', list.id);
     select.setAttribute('aria-expanded', 'true');
     (select.closest('dialog') ?? document.body).append(list);
@@ -98,7 +103,7 @@ export function initializeSelectMenus(): void {
     list.style.left = Math.max(8, Math.min(r.left, innerWidth - list.offsetWidth - 8)) + 'px';
     function focus() {
       const entry = entries[current];
-      entry?.focus({ preventScroll: true });
+      (entry ?? list).focus({ preventScroll: true });
       entry?.scrollIntoView({ block: 'nearest' });
     }
     focus();
@@ -106,6 +111,7 @@ export function initializeSelectMenus(): void {
       last = 0;
     list.onkeydown = (event) => {
       const key = event.key;
+      list.classList.add('from-keyboard');
       event.stopPropagation();
       if (key === 'Tab') {
         close(true);
@@ -122,7 +128,7 @@ export function initializeSelectMenus(): void {
       else if (key === 'PageDown' || key === 'PageUp') {
         current +=
           (key === 'PageDown' ? 1 : -1) *
-          Math.max(1, Math.floor(list.clientHeight / (entries[current]?.offsetHeight || 32)));
+          Math.max(1, Math.floor(list.clientHeight / (entries[current]?.offsetHeight ?? 32)));
       } else if (key.length === 1) {
         const now = performance.now();
         prefix = (now - last < 800 ? prefix : '') + key.toLowerCase();
@@ -152,7 +158,7 @@ export function initializeSelectMenus(): void {
     const target = field(event.target);
     if (!target || event.defaultPrevented) return;
     event.preventDefault();
-    open(target);
+    open(target, event.detail === 0);
   });
   document.addEventListener('keydown', (event) => {
     const target = field(event.target);
@@ -160,7 +166,7 @@ export function initializeSelectMenus(): void {
       return;
     if (['Enter', ' ', 'F4'].includes(event.key) || (event.altKey && event.key === 'ArrowDown')) {
       event.preventDefault();
-      open(target);
+      open(target, true);
     }
   });
   function outside(event: Event) {

@@ -1258,6 +1258,7 @@ html.desktop select:not([multiple]):is(:not([size]), [size='0'], [size='1']) {
   text-overflow: ellipsis;
 }
 #desk #studio-model #snap {
+  height: auto;
   min-height: 34px;
   border-color: var(--line-2);
   border-radius: 6px;
@@ -1266,6 +1267,11 @@ html.desktop select:not([multiple]):is(:not([size]), [size='0'], [size='1']) {
   font-weight: 550;
   background-color: var(--card);
   color: var(--ink);
+}
+@container (max-width:510px) {
+  #desk #studio-model #snap {
+    min-height: 38px;
+  }
 }
 html.desktop select[aria-expanded='true'],
 #desk #studio-model #snap:is(:hover, [aria-expanded='true']) {
@@ -1282,7 +1288,9 @@ html.desktop select[aria-expanded='true'],
     13px/1.3 -apple-system,
     BlinkMacSystemFont,
     'Segoe UI',
+    Arial,
     sans-serif;
+  font-variant-numeric: tabular-nums;
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
@@ -1295,6 +1303,7 @@ html.desktop select[aria-expanded='true'],
 #studio-options [role='option'] {
   align-items: center;
   min-height: 32px;
+  border: 1px solid transparent;
   border-radius: 5px;
   cursor: pointer;
   overflow-wrap: anywhere;
@@ -1303,16 +1312,17 @@ html.desktop select[aria-expanded='true'],
   color: var(--ink-3);
   cursor: default;
 }
-#studio-options [role='option']:not([aria-disabled]):is(:hover, :focus),
+#studio-options [role='option']:not([aria-disabled]):is(:hover, :focus, [aria-selected='true']),
 #desk #flyout [aria-checked='true'] {
   background: var(--panel);
 }
-#studio-options [role='option']:focus-visible {
+#studio-options.from-keyboard [role='option']:focus {
   outline: 2px solid var(--detail);
   outline-offset: -2px;
 }
 @media (pointer: coarse) {
+  #desk #flyout [role='menuitemradio'],
   #studio-options [role='option'] {
-    min-height: 44px;
+    min-height: 44px !important;
   }
 }

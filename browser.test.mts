@@ -7357,6 +7357,7 @@ void test('studio dropdowns share Orbit styling across Snap, views and dialog ch
     assert.deepEqual(await surface(list), expected);
     assert.equal(await list.getByRole('option').count(), 4);
     assert.match(await list.locator('[aria-selected=true]').innerText(), /3.175/);
+    await checkAccessibility(page, 'open Snap dropdown');
     await page.keyboard.press('End');
     await page.keyboard.press('Escape');
     assert.equal(await snap.inputValue(), '.125');
