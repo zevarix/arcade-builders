@@ -930,11 +930,11 @@ void test('combined Pages build has working handbook navigation, local assets an
             'mount-lift',
           ],
           [
-            'A low rear intake and high exhaust flank a top-hinged door. Its 90-degree swing needs space behind the cabinet. The deck projects beyond the front foot.',
+            'Side view of an upright cabinet with the rear door open and the deck projecting beyond the front foot.',
             'cabinet-section',
           ],
           [
-            'A 32-inch deck in a 36-inch opening leaves 2 inches on each side when centered. Allowing 1 inch per side leaves 2 inches total.',
+            'Front view of a cabinet centered in a doorway with the smallest gaps at the edges of the deck.',
             'cabinet-passage',
           ],
         ],
@@ -1163,6 +1163,22 @@ void test('combined Pages build has working handbook navigation, local assets an
           await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
           true,
         );
+        if (route === docs + 'cabinet/planning/') {
+          const hidden = await page.addStyleTag({
+            content: 'main img { display: none !important }',
+          });
+          const text = await page.locator('main').innerText();
+          for (const detail of [
+            'Test cooling with the door closed',
+            'entire 90-degree swing',
+            'front edge of the front foot',
+            '32-inch deck from the 36-inch clear opening',
+            'Reserve 1 inch on each side',
+            '2 inches left in total',
+          ])
+            assert.ok(text.includes(detail), detail + ' should be readable without images');
+          await hidden.evaluate((style) => style.remove());
+        }
         await page.setViewportSize(viewport);
       }
     }

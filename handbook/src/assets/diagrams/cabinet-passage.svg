@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 740" width="960" height="740" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" stroke-linejoin="round" stroke-linecap="round">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 106 960 554" width="960" height="554" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" stroke-linejoin="round" stroke-linecap="round">
 <title id="title">Will the cabinet fit through?</title><desc id="desc">Worked width check. A 32-inch control deck is wider than the 26-inch body. A 36-inch opening leaves 2 inches per side when centered. Reserving 1 inch per side leaves 2 inches total.</desc>
 <defs>
 <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="#dbe3e2"/></pattern>
@@ -6,13 +6,6 @@
 <linearGradient id="glass" x2="0.4" y2="1"><stop stop-color="#3c6078"/><stop offset="1" stop-color="#11293c"/></linearGradient>
 <linearGradient id="air" x1="0" x2="0" y1="1" y2="0"><stop stop-color="#007bc3"/><stop offset=".48" stop-color="#009eab"/><stop offset=".92" stop-color="#e57914"/></linearGradient></defs><rect x="0" y="0" width="960" height="740" rx="0" fill="#fcfbf6" stroke="none" stroke-width="2"/>
 <rect x="0" y="106" width="960" height="544" rx="0" fill="url(#grid)" stroke="none" stroke-width="2"/>
-<rect x="42" y="30" width="5" height="12" rx="1" fill="#007569" stroke="none" stroke-width="2"/>
-<rect x="50" y="22" width="5" height="20" rx="1" fill="#007569" stroke="none" stroke-width="2"/>
-<rect x="58" y="15" width="5" height="27" rx="1" fill="#007569" stroke="none" stroke-width="2"/>
-<text x="78" y="41" fill="#007569" font-size="15" font-weight="700" text-anchor="start" letter-spacing="1.7">ARCADE BUILDERS   /   CABINET REVIEW</text>
-<text x="918" y="41" fill="#435f70" font-size="15" font-weight="700" text-anchor="end" letter-spacing="1.5">FRONT VIEW    /    02</text>
-<text x="40" y="87" fill="#152e40" font-size="37" font-weight="700" text-anchor="start" letter-spacing="0">Will the cabinet fit through?</text>
-<path d="M40 105H920 M40 650H920" fill="none" stroke="#bccdce" stroke-width="1.5" />
 <rect x="143" y="184" width="270" height="422" rx="0" fill="#e9f4ef" stroke="none" stroke-width="2"/>
 <rect x="119" y="178" width="24" height="428" rx="0" fill="#dce6e6" stroke="#435f70" stroke-width="2"/>
 <rect x="119" y="178" width="24" height="428" rx="0" fill="url(#cut)" stroke="none" stroke-width="2"/>
@@ -103,24 +96,33 @@
 <rect x="398" y="404" width="15" height="48" rx="0" fill="#fadaac" stroke="none" stroke-width="2"/>
 <rect x="405.5" y="404" width="7.5" height="48" rx="0" fill="#e88436" stroke="none" stroke-width="2"/>
 <path d="M90 428h44l-11.0 -6m11.0 6l-11.0 6" fill="none" stroke="#9e480a" stroke-width="2.5" />
-<path d="M466 428h-44l11.0 -6m-11.0 6l11.0 6" fill="none" stroke="#9e480a" stroke-width="2.5" />
-<text x="510" y="165" fill="#007569" font-size="15" font-weight="700" text-anchor="start" letter-spacing="2">WORKED EXAMPLE</text>
-<text x="510" y="207" fill="#152e40" font-size="28" font-weight="700" text-anchor="start" letter-spacing="0">Measure the widest part</text>
-<text x="510" y="240" fill="#435f70" font-size="20" font-weight="400" text-anchor="start" letter-spacing="0">The body is 26 in wide. The deck adds</text>
-<text x="510" y="268" fill="#435f70" font-size="20" font-weight="400" text-anchor="start" letter-spacing="0">3 in on each side, so use 32 in.</text>
-<text x="510" y="330" fill="#152e40" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0">Clear opening</text>
-<text x="909" y="330" fill="#152e40" font-size="22" font-weight="700" text-anchor="end" letter-spacing="0">36 in</text>
-<text x="510" y="378" fill="#152e40" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0">Assembled width</text>
-<text x="909" y="378" fill="#152e40" font-size="22" font-weight="700" text-anchor="end" letter-spacing="0">− 32 in</text>
-<text x="510" y="426" fill="#152e40" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0">Handling room · 1 in per side</text>
-<text x="909" y="426" fill="#152e40" font-size="22" font-weight="700" text-anchor="end" letter-spacing="0">− 2 in</text>
-<path d="M510 449H910" fill="none" stroke="#152e40" stroke-width="2" />
-<text x="510" y="492" fill="#007569" font-size="23" font-weight="700" text-anchor="start" letter-spacing="0">Width left over</text>
-<text x="909" y="493" fill="#007569" font-size="33" font-weight="700" text-anchor="end" letter-spacing="0">2 in</text>
-<rect x="510" y="528" width="400" height="85" rx="6" fill="#dfefe9" stroke="none" stroke-width="2"/>
-<rect x="510" y="528" width="5" height="85" rx="2" fill="#007569" stroke="none" stroke-width="2"/>
-<text x="530" y="562" fill="#152e40" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0">With the cabinet centered, that leaves</text>
-<text x="530" y="590" fill="#007569" font-size="20" font-weight="700" text-anchor="start" letter-spacing="0">1 in extra on each side.</text>
-<text x="40" y="688" fill="#152e40" font-size="20" font-weight="700" text-anchor="start" letter-spacing="0">This example checks straight passage width only.</text>
-<text x="40" y="717" fill="#435f70" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Measure clear height, door hardware, thresholds, turns and stairs separately.</text>
+<circle cx="405.5" cy="428" r="39" fill="none" stroke="#9e480a" stroke-width="2.5"/>
+<path d="M438 406L494 332H534 M438 450L494 482H534" fill="none" stroke="#9e480a" stroke-width="1.8" stroke-dasharray="5 6"/>
+<rect x="526" y="188" width="394" height="391" rx="12" fill="#fcfbf6" stroke="#b8cccd" stroke-width="2"/>
+<text x="723" y="232" fill="#152e40" font-size="24" font-weight="700" text-anchor="middle" letter-spacing="0">Right side · enlarged</text>
+<rect x="550" y="332" width="74" height="150" rx="4" fill="#152e40" stroke="#152e40" stroke-width="2"/>
+<rect x="551" y="340" width="70" height="26" rx="2" fill="#ffb849" stroke="none" stroke-width="2"/>
+<rect x="551" y="379" width="70" height="90" rx="2" fill="#435f70" stroke="none" stroke-width="2"/>
+<circle cx="587" cy="425" r="9" fill="#fcfbf6" stroke="#152e40" stroke-width="2"/>
+<rect x="624" y="332" width="100" height="150" rx="0" fill="#fadaac" stroke="none" stroke-width="2"/>
+<rect x="724" y="332" width="100" height="150" rx="0" fill="#e88436" stroke="none" stroke-width="2"/>
+<rect x="824" y="307" width="72" height="202" rx="0" fill="#dce6e6" stroke="#435f70" stroke-width="2"/>
+<rect x="824" y="307" width="72" height="202" rx="0" fill="url(#cut)" stroke="none" stroke-width="2"/>
+<path d="M624 299V330 M824 299V330 M624 485V518 M724 332V518 M824 485V518" fill="none" stroke="#435f70" stroke-width="1.5" stroke-dasharray="5 6"/>
+<path d="M624 298H824M624 289v18M824 289v18" fill="none" stroke="#152e40" stroke-width="2" />
+<path d="M624 298l9 -4v8Z" fill="#152e40" stroke="#152e40" stroke-width="1" />
+<path d="M824 298l-9 -4v8Z" fill="#152e40" stroke="#152e40" stroke-width="1" />
+<text x="724" y="283" fill="#152e40" font-size="23" font-weight="700" text-anchor="middle" letter-spacing="0">2 in gap</text>
+<path d="M624 517H724M624 508v18M724 508v18" fill="none" stroke="#152e40" stroke-width="2" />
+<path d="M624 517l9 -4v8Z" fill="#152e40" stroke="#152e40" stroke-width="1" />
+<path d="M724 517l-9 -4v8Z" fill="#152e40" stroke="#152e40" stroke-width="1" />
+<text x="674" y="553" fill="#152e40" font-size="22" font-weight="700" text-anchor="middle" letter-spacing="0">1 in</text>
+<text x="674" y="414" fill="#152e40" font-size="19" font-weight="700" text-anchor="middle" letter-spacing="0">Extra</text>
+<path d="M724 517H824M724 508v18M824 508v18" fill="none" stroke="#152e40" stroke-width="2" />
+<path d="M724 517l9 -4v8Z" fill="#152e40" stroke="#152e40" stroke-width="1" />
+<path d="M824 517l-9 -4v8Z" fill="#152e40" stroke="#152e40" stroke-width="1" />
+<text x="774" y="553" fill="#152e40" font-size="22" font-weight="700" text-anchor="middle" letter-spacing="0">1 in</text>
+<text x="774" y="414" fill="#152e40" font-size="19" font-weight="700" text-anchor="middle" letter-spacing="0">Handling</text>
+<text x="586" y="310" fill="#152e40" font-size="18" font-weight="700" text-anchor="middle" letter-spacing="0">Deck</text>
+<text x="860" y="292" fill="#152e40" font-size="18" font-weight="700" text-anchor="middle" letter-spacing="0">Jamb</text>
 </svg>
