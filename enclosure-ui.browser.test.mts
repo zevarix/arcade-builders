@@ -1834,11 +1834,12 @@ void test('Move in 3D drags unselected controls, nudges with arrows, moves group
     await stage.press('ArrowRight');
     assert.match(await page.locator('#model-help').innerText(), /whole named group/i);
     assert.equal(await saved(), savedBeforeErr);
-    // Complete the group selection and confirm valid nudge clears the stale error hint.
+    // Complete the group selection: selecting preserves the error until a valid nudge clears it.
     const b2Pt = await center('[data-raised="b2"]');
     await page.keyboard.down('Shift');
     await page.mouse.click(b2Pt.x, b2Pt.y);
     await page.keyboard.up('Shift');
+    assert.match(await page.locator('#model-help').innerText(), /whole named group/i);
     await stage.focus();
     await stage.press('ArrowRight');
     await page.waitForFunction(
@@ -1862,7 +1863,7 @@ void test('Move in 3D drags unselected controls, nudges with arrows, moves group
     }
     assert.equal(undos, 6, 'all 6 rapid consecutive 3D drags commit as 6 undoable edits');
     // Move-mode arrows with no selection must not rotate/pan the camera (AB-01),
-    // while zoom (+) and reset (Home) remain available.
+    // while zoom (+) and reset (Home) remain available, and selecting clears the warning (AB-04).
     await cameraChoice(page, 'Orbit');
     const b1Clear = await center('[data-raised="b1"]');
     await page.mouse.click(b1Clear.x, b1Clear.y);
@@ -1872,16 +1873,28 @@ void test('Move in 3D drags unselected controls, nudges with arrows, moves group
     assert.equal(await selected(), '');
     const savedNoSel = await saved();
     const orbitPose = await stage.getAttribute('aria-label');
+    const orbitViewBox = await stage.getAttribute('viewBox');
     await stage.focus();
     await stage.press('ArrowRight');
     await stage.press('Shift+ArrowUp');
     assert.equal(await stage.getAttribute('aria-label'), orbitPose);
+    assert.equal(await stage.getAttribute('viewBox'), orbitViewBox);
     assert.equal(await saved(), savedNoSel);
     assert.match(await page.locator('#model-help').innerText(), /select a control/i);
     await stage.press('+');
     assert.notEqual(await stage.getAttribute('aria-label'), orbitPose);
     await stage.press('Home');
     assert.equal(await stage.getAttribute('aria-label'), orbitPose);
+    assert.equal(await stage.getAttribute('viewBox'), orbitViewBox);
+    // Re-trigger empty-selection warning, then select a control and confirm #model-help refreshes.
+    await stage.focus();
+    await stage.press('ArrowRight');
+    assert.match(await page.locator('#model-help').innerText(), /select a control/i);
+    const b1Pick = await center('[data-raised="b1"]');
+    await page.mouse.click(b1Pick.x, b1Pick.y);
+    assert.equal(await selected(), 'b1');
+    assert.doesNotMatch(await page.locator('#model-help').innerText(), /select a control/i);
+    assert.match(await page.locator('#model-help').innerText(), /drag\/arrows move/i);
   } finally {
     await context.close();
   }

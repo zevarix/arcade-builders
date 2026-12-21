@@ -159,25 +159,25 @@ interface StudioSelection extends Selection {
 }
 
 export function createStudioModel(selection: StudioSelection) {
-  const mk = <K extends keyof HTMLElementTagNameMap>(t: K) => document.createElement(t);
-  const root = mk('section');
-  root.id = 'studio-model';
-  root.setAttribute('aria-label', '3D inspection');
-  const bar = mk('div');
-  bar.className = 'model-bar';
-  const source = mk('strong');
-  source.id = 'model-source';
-  const cameraBar = mk('div');
-  cameraBar.className = 'model-camera';
-  const tools = mk('div');
-  tools.className = 'model-tools';
-  tools.setAttribute('role', 'group');
-  tools.setAttribute('aria-label', '3D drag action');
-  function tool(id: string, label: string) {
-    const button = mk('button');
-    button.id = id;
-    button.type = 'button';
-    button.textContent = label;
+  function mk<K extends keyof HTMLElementTagNameMap>(
+    t: K,
+    p?: Partial<HTMLElementTagNameMap[K]>,
+  ): HTMLElementTagNameMap[K] {
+    const n = document.createElement(t);
+    if (p) Object.assign(n, p);
+    return n;
+  }
+  const attr = (n: Element, k: string, v: string) => n.setAttribute(k, v);
+  const root = mk('section', { id: 'studio-model' });
+  attr(root, 'aria-label', '3D inspection');
+  const bar = mk('div', { className: 'model-bar' });
+  const source = mk('strong', { id: 'model-source' });
+  const cameraBar = mk('div', { className: 'model-camera' });
+  const tools = mk('div', { className: 'model-tools' });
+  attr(tools, 'role', 'group');
+  attr(tools, 'aria-label', '3D drag action');
+  function tool(id: string, textContent: string) {
+    const button = mk('button', { id, type: 'button', textContent });
     tools.append(button);
     return button;
   }
@@ -196,12 +196,11 @@ export function createStudioModel(selection: StudioSelection) {
     'aria-describedby': 'model-help model-keys',
   });
 
-  const notes = mk('div');
-  notes.className = 'model-notes';
-  const hint = mk('span');
-  hint.id = 'model-help';
-  hint.setAttribute('role', 'status');
+  const notes = mk('div', { className: 'model-notes' });
+  const hint = mk('span', { id: 'model-help' });
+  attr(hint, 'role', 'status');
   let moving = false;
+  let needPick = false;
   function mapping() {
     // Some engines return an identity screen transform for a singular SVG group.
     // Compose the actual panel basis with the viewport instead.
@@ -210,6 +209,7 @@ export function createStudioModel(selection: StudioSelection) {
     return screen && panelDelta(screen.multiply(plane));
   }
   function help() {
+    needPick = false;
     const message = !moving
       ? 'Tap to select · Move to reposition · Drag to rotate · Shift-drag to pan'
       : view && !mapping()
@@ -221,61 +221,57 @@ export function createStudioModel(selection: StudioSelection) {
     sync.cancel();
     moving = value;
     if (snapLabel) (moving ? bar : snapBox).append(snapLabel);
-    move.setAttribute('aria-pressed', String(value));
-    navigate.setAttribute('aria-pressed', String(!value));
+    attr(move, 'aria-pressed', String(value));
+    attr(navigate, 'aria-pressed', String(!value));
     svg.classList.toggle('moving', value);
     help();
   }
   move.onclick = () => setMode(true);
   navigate.onclick = () => setMode(false);
-  const inspect = mk('button');
-  inspect.type = 'button';
-  inspect.textContent = 'Plan enclosure';
-  inspect.onclick = () => $('plan-enclosure').click();
-  const info = mk('span');
-  info.id = 'model-details';
-  info.setAttribute('role', 'status');
-  info.tabIndex = 0;
-  const travel = mk('div');
-  travel.className = 'model-travel';
-  const position = mk('input');
-  position.type = 'range';
-  position.min = '0';
-  position.max = '100';
-  position.step = '0.1';
-  position.value = '0';
-  position.id = 'model-travel';
-  position.setAttribute('aria-label', 'Lid travel');
+  const inspect = mk('button', {
+    type: 'button',
+    textContent: 'Plan enclosure',
+    onclick: () => $('plan-enclosure').click(),
+  });
+  const info = mk('span', { id: 'model-details', tabIndex: 0 });
+  attr(info, 'role', 'status');
+  const travel = mk('div', { className: 'model-travel' });
+  const position = mk('input', {
+    type: 'range',
+    min: '0',
+    max: '100',
+    step: '0.1',
+    value: '0',
+    id: 'model-travel',
+  });
+  attr(position, 'aria-label', 'Lid travel');
   const readout = mk('span');
-  function endpoint(label: string, value: string) {
-    const b = mk('button');
-    b.type = 'button';
-    b.textContent = label;
-    b.onclick = () => {
-      position.value = value;
-      position.dispatchEvent(new Event('input'));
-    };
-    return b;
+  function endpoint(textContent: string, value: string) {
+    return mk('button', {
+      type: 'button',
+      textContent,
+      onclick: () => {
+        position.value = value;
+        position.dispatchEvent(new Event('input'));
+      },
+    });
   }
   const close = endpoint('Close lid', '0'),
     open = endpoint('Open lid', '100');
   travel.append(close, position, open, readout);
-  const issues = mk('div');
-  issues.className = 'model-conflicts';
-  const next = mk('button');
-  next.type = 'button';
-  next.textContent = 'Inspect';
+  const issues = mk('div', { className: 'model-conflicts' });
+  const next = mk('button', { type: 'button', textContent: 'Inspect' });
   const label = mk('span');
-  label.setAttribute('role', 'status');
+  attr(label, 'role', 'status');
   issues.append(label, next);
-  const keys = mk('span');
-  keys.id = 'model-keys';
-  keys.className = 'sr-only';
-  keys.textContent = 'Arrow keys turn/nudge, Shift pans/4×, +/− zoom, Home resets.';
+  const keys = mk('span', {
+    id: 'model-keys',
+    className: 'sr-only',
+    textContent: 'Arrow keys turn/nudge, Shift pans/4×, +/− zoom, Home resets.',
+  });
   notes.append(hint, inspect, info, keys);
   // Isolate the SVG's intrinsic aspect ratio from the grid as the lid controls change.
-  const viewport = mk('div');
-  viewport.className = 'model-viewport';
+  const viewport = mk('div', { className: 'model-viewport' });
   viewport.append(svg);
   root.append(bar, viewport, issues, travel, notes);
   element('stage').append(root);
@@ -289,7 +285,7 @@ export function createStudioModel(selection: StudioSelection) {
     if (!view) return;
     const width = Math.max(svg.clientWidth, 60),
       height = Math.max(svg.clientHeight, 60);
-    svg.setAttribute('viewBox', [-camera.x, -camera.y, width, height].join(' '));
+    attr(svg, 'viewBox', [-camera.x, -camera.y, width, height].join(' '));
     const t = position.valueAsNumber / 100,
       m = view.motion;
     if (m) {
@@ -297,7 +293,7 @@ export function createStudioModel(selection: StudioSelection) {
         m.kind === 'hinge'
           ? Number((t * m.openDegrees).toFixed(2)) + '°'
           : (100 * t).toFixed(0) + '%';
-      position.setAttribute('aria-valuetext', readout.textContent);
+      attr(position, 'aria-valuetext', readout.textContent);
     }
     view.draw(svg, camera.yaw, camera.pitch, t, highlight, {
       ...faces,
@@ -322,6 +318,7 @@ export function createStudioModel(selection: StudioSelection) {
       help();
     } catch (err) {
       fail?.();
+      needPick = false;
       hint.textContent = err instanceof Error ? err.message : 'Move failed.';
     }
   }
@@ -387,6 +384,7 @@ export function createStudioModel(selection: StudioSelection) {
     if (sync.pending()) return;
     const id = selection.ids()[0];
     if (!id) {
+      needPick = true;
       hint.textContent = 'Select a control to move with arrow keys.';
       return;
     }
@@ -403,7 +401,7 @@ export function createStudioModel(selection: StudioSelection) {
   window.addEventListener('blur', sync.cancel, options);
   document.addEventListener('visibilitychange', sync.cancel, options);
   svg.addEventListener('blur', sync.cancel);
-  function show(design: Design, assembly: Assembly | null, note: string) {
+  function show(design: Design, assembly: Assembly | null, note: string, reset = true) {
     snapshot = design;
     enclosure = assembly;
     if (inside.parentElement) inside.parentElement.hidden = !assembly?.geometry.bodyBounds;
@@ -472,10 +470,13 @@ export function createStudioModel(selection: StudioSelection) {
       interrupt();
     };
     draw();
-    help();
+    if (reset || (moving && !mapping())) help();
   }
   return {
-    sync,
+    sync() {
+      sync();
+      if (needPick && selection.ids().length) help();
+    },
     cancelPreview,
     async render(design: Design) {
       const id = ++generation;
@@ -487,7 +488,7 @@ export function createStudioModel(selection: StudioSelection) {
         note: 'Panel only · Saved enclosure unavailable.',
       }));
       if (id !== generation) return;
-      const apply = () => show(design, result.assembly, result.note);
+      const apply = () => show(design, result.assembly, result.note, false);
       if (sync.pending()) deferred = apply;
       else apply();
     },
