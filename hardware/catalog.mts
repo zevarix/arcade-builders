@@ -759,8 +759,7 @@ export function validateCatalog(catalog: HardwareCatalog): void {
         if (
           catalog.version !== 3 ||
           !alpha ||
-          !expected ||
-          alpha.switchDescription !== expected.switchDescription ||
+          alpha.switchDescription !== expected?.switchDescription ||
           alpha.excludes !== expected.excludes ||
           alpha.connectorPins !== 8 ||
           alpha.bodyHeightMm !== 37 ||
