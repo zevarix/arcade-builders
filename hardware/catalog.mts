@@ -1,3 +1,4 @@
+import { istLevers } from './ist-levers.mts';
 import { drawing, identity } from './seimitsu-evidence.mts';
 import { seimitsuButtons, additionalButtons, positive } from './button-catalog.mts';
 import { ultimarcButtons } from './ultimarc-buttons.mts';
@@ -106,6 +107,15 @@ export interface LeverProfile extends ProfileIdentity {
   // Manufacturer panel drawings can specify a central opening without
   // establishing installed shaft clearance or a qualified complete pattern.
   readonly shaftOpeningDiameterMm: number | null;
+  // The bracket bore and minimum case opening are independent specifications.
+  readonly alphaSpecification?: {
+    readonly minimumPanelOpeningMm: number;
+    readonly plateBoreMm: number;
+    readonly bodyHeightMm: number;
+    readonly excludes: string;
+    readonly switchDescription: string;
+    readonly connectorPins: number;
+  };
   readonly panelMountingCallouts?: {
     readonly page: number;
     readonly groups: readonly PanelMountingGroup[];
@@ -525,6 +535,7 @@ export const hardwareCatalog = {
     ...ultimarcLevers,
     ...baolianButtons,
     ...baolianLevers,
+    ...istLevers,
   ],
 } as const satisfies HardwareCatalog;
 
@@ -608,10 +619,22 @@ export function validateCatalog(catalog: HardwareCatalog): void {
         (path) =>
           new URL('/wp-content/uploads/' + path, source.origin).pathname === source.pathname,
       );
+    const ist =
+      p.manufacturer === 'IST Solution' && p.kind === 'lever'
+        ? istLevers.find(
+            (item) =>
+              item.id === p.id && item.model === p.model && item.source.url === p.source.url,
+          )
+        : undefined;
     const raster = ultimarc && /\.(gif|jpg)$/.test(source.pathname);
-    const listing = sanwa || qanba || gamerFinger || (ultimarc && source.pathname.endsWith('/'));
+    const listing =
+      ist !== undefined ||
+      sanwa ||
+      qanba ||
+      gamerFinger ||
+      (ultimarc && source.pathname.endsWith('/'));
     if (
-      !(seimitsu || sanwa || lorenzo || qanba || gamerFinger || ultimarc || baolian) ||
+      !(listing || seimitsu || lorenzo || ultimarc || baolian) ||
       source.username ||
       source.password ||
       source.hash ||
@@ -730,6 +753,35 @@ export function validateCatalog(catalog: HardwareCatalog): void {
     } else {
       if ((p.mountingSpacingsMm || p.illustratedPlanSpanMm) && !ultimarc)
         throw Error('Unexpected partial plan reference');
+      const alpha = p.alphaSpecification;
+      if (ist) {
+        const expected = ist.alphaSpecification;
+        if (
+          catalog.version !== 3 ||
+          !alpha ||
+          !expected ||
+          alpha.switchDescription !== expected.switchDescription ||
+          alpha.excludes !== expected.excludes ||
+          alpha.connectorPins !== 8 ||
+          alpha.bodyHeightMm !== 37 ||
+          alpha.minimumPanelOpeningMm !== 35 ||
+          alpha.plateBoreMm !== 35 ||
+          p.plateWidthMm !== 95 ||
+          p.plateDepthMm !== 65 ||
+          p.plate !== null ||
+          p.plateThicknessMm !== null ||
+          p.roundMountHoleDiameterMm !== null ||
+          p.plateTopToBottomMm !== null ||
+          p.upperShaftReference !== null ||
+          p.shaftThread !== null ||
+          p.handleHeightOptions !== undefined ||
+          p.plateUndersideToBottomMm !== undefined ||
+          p.illustratedOverallLengthMm !== undefined ||
+          p.ballDiameterMm !== undefined ||
+          p.ballUndersideAbovePlateMm !== undefined
+        )
+          throw Error('Invalid IST Alpha assembly evidence');
+      } else if (alpha) throw Error('Unexpected IST Alpha specification');
       if (sanwa) {
         const spec = p.mountingSpecification;
         if (
@@ -769,6 +821,7 @@ export function validateCatalog(catalog: HardwareCatalog): void {
         p.plateWidthMm === null ||
         p.plateDepthMm === null ||
         (!ultimarc &&
+          !ist &&
           !(baolian && p.id === 'baolian-bl-iron-base') &&
           p.plateThicknessMm === null) ||
         p.mountingSpecification !== undefined

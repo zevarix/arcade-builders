@@ -204,6 +204,7 @@ for (const module of [
   'baolian-evidence.mjs',
   'baolian-buttons.mjs',
   'baolian-levers.mjs',
+  'ist-levers.mjs',
   'deck-catalog.mjs',
   'deck-profiles.mjs',
   'recess-advice.mjs',
@@ -223,6 +224,7 @@ for (const module of [
       'baolian-evidence.mjs',
       'baolian-buttons.mjs',
       'baolian-levers.mjs',
+      'ist-levers.mjs',
     ].includes(module),
   );
 await cp(resolve(root, 'handbook/dist'), resolve(output, 'docs'), { recursive: true });

@@ -581,7 +581,12 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.deepEqual((await catalog.json()) as unknown, hardwareCatalog);
     assert.ok(hardwareRequests.has('button-catalog.mjs'));
     assert.ok(hardwareRequests.has('baolian-buttons.mjs'));
-    for (const name of ['catalog.mjs', 'ultimarc-profiles.mjs', 'baolian-levers.mjs'])
+    for (const name of [
+      'catalog.mjs',
+      'ultimarc-profiles.mjs',
+      'baolian-levers.mjs',
+      'ist-levers.mjs',
+    ])
       assert.ok(!hardwareRequests.has(name), name + ' must not be loaded by the editor');
     const runtimeCatalog = await page.evaluate(
       async (url) => {
@@ -1385,6 +1390,12 @@ void test('combined Pages build has working handbook navigation, local assets an
     await waitForHandbookSearchReady(page);
     assert.equal(await page.locator('main h1').innerText(), 'Manufacturer hardware profiles');
     const referenceText = await page.locator('main').innerText();
+    for (const p of hardwareCatalog.profiles) {
+      if (p.kind !== 'lever' || !p.alphaSpecification) continue;
+      const entry = page.locator('main li').filter({ hasText: p.model });
+      assert.equal(await entry.locator('a').getAttribute('href'), p.source.url);
+      assert.ok((await entry.innerText()).includes(p.alphaSpecification.switchDescription));
+    }
     const baolian: readonly HardwareProfile[] = hardwareCatalog.profiles.filter(
       (p) => p.manufacturer === 'Baolian',
     );
