@@ -1,3 +1,4 @@
+import { cabinetCodec } from './.build/editor/editor/cabinet-model.mjs';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { before, after, test } from 'node:test';
@@ -574,5 +575,97 @@ void test('editing one dock enclosure copy preserves its sibling, source and und
     assert.deepEqual(errors, []);
   } finally {
     await context.close();
+  }
+});
+
+void test('a cabinet can customize its second mounted stick independently of the saved dock', async () => {
+  const page = await browser.newPage({ viewport: { width: 1320, height: 880 } });
+  page.setDefaultTimeout(8000);
+  const cab = (id: string) => page.locator('#cab-' + id),
+    m = (id: string) => page.locator('#mount-' + id),
+    e = (id: string) => page.locator('#enclosure-' + id);
+  const read = async () => {
+    const dl = page.waitForEvent('download');
+    await menu(page, 'File', 'Export cabinet JSON');
+    return cabinetCodec.parse(await readFile(required(await (await dl).path()), 'utf8'));
+  };
+  const prompts: string[] = [];
+  let accept = false;
+  page.on('dialog', async (d) => {
+    prompts.push(d.message());
+    if (accept) await d.accept();
+    else await d.dismiss();
+  });
+  try {
+    await page.goto(origin);
+    await page.locator('.component').first().waitFor();
+    await savedStick(page);
+    await openDock(page);
+    await plan(page);
+    const saved = await parseDock(await file(page, 'dock-export'));
+    await dock(page)('close').click();
+    await studioChoice(page, 'Cabinet');
+    await cab('example').click();
+    await cab('tab-cab-review').click();
+    await cab('review').getByRole('button', { name: 'Try worked example', exact: true }).click();
+    await cab('tab-cab-mount').click();
+    await m('bind-dock').click();
+    await cab('confirm').click();
+    await m('rightRail').fill('0.5');
+    await m('rightRail').press('Tab');
+    await m('station').selectOption('1');
+    const before = await read();
+    assert.equal(before.schemaVersion, 5);
+    assert.deepEqual(before.mount?.source, saved);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await m('edit-copy').press('Enter');
+    await e('expand').click();
+    assert.equal(await e('width').inputValue(), '18');
+    await e('width').fill('20');
+    await e('preview').click();
+    await e('save').click();
+    await page.locator('#enclosure-save:enabled').waitFor();
+    assert.match(prompts.at(-1) ?? '', /18 .*20 .*Fit warnings: .*right/is);
+    assert.ok(await e('planner').isVisible());
+    accept = true;
+    await e('save').click();
+    await e('planner').waitFor({ state: 'detached' });
+    assert.equal(await m('station').inputValue(), '1');
+    await page.setViewportSize({ width: 1320, height: 880 });
+    const edited = await read();
+    const mount = required(edited.mount);
+    assert.deepEqual(edited.review, before.review);
+    assert.equal(mount.rightRail, 0.5);
+    assert.deepEqual(mount.at, before.mount?.at);
+    assert.equal(mount.source.kind, 'arcade-builders-dock');
+    assert.deepEqual(mount.source.slots[0], saved.slots[0]);
+    assert.notEqual(mount.source.slots[1]?.digest, saved.slots[1]?.digest);
+    assert.equal(mount.source.slots[1]?.path, null);
+    await cab('undo').click();
+    assert.deepEqual(await read(), before);
+    await cab('redo').click();
+    assert.deepEqual(await read(), edited);
+    await cab('save').click();
+    await cab('message').filter({ hasText: 'Saved cabinet' }).waitFor();
+    await page.reload();
+    await studioChoice(page, 'Cabinet');
+    await cab('tab-cab-mount').click();
+    await m('station').waitFor();
+    assert.deepEqual(await read(), edited);
+    await m('plan-dock').click();
+    assert.deepEqual(await parseDock(await file(page, 'dock-export')), saved);
+    await dock(page)('close').click();
+    await m('detach').click();
+    await cab('confirm').click();
+    assert.equal((await read()).schemaVersion, 5);
+    await cab('file').setInputFiles({
+      name: 'custom.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(await cabinetCodec.serialize(edited)),
+    });
+    await cab('confirm').click();
+    assert.deepEqual(await read(), edited);
+  } finally {
+    await page.context().close();
   }
 });
