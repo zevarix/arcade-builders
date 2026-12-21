@@ -21,6 +21,7 @@ export function modelCamera(
   const face = document.createElement('button');
   face.type = 'button';
   face.id = prefix + 'face';
+  face.title = 'Camera view';
   function current(name: string) {
     face.textContent = name;
     face.setAttribute('aria-label', 'Camera view · ' + name);
@@ -35,7 +36,25 @@ export function modelCamera(
   );
   const level = document.createElement('span');
   level.id = prefix + 'zoom';
-  const state = { yaw: 24, pitch: 36, zoom: 1, x: 0, y: 0 };
+  const cw = () => svg.clientWidth,
+    fit = (v: number, n: number) => {
+      const l = n * 0.42 * state.zoom;
+      return l > 0 ? clamp(v, -l, l) : v;
+    },
+    ratio = (r = svg.getBoundingClientRect()) => (r.width && cw() ? r.width / cw() : 1);
+  let x = 0,
+    y = 0;
+  const state = {
+    yaw: 24,
+    pitch: 36,
+    zoom: 1,
+    get x() {
+      return (x = fit(x, cw()));
+    },
+    get y() {
+      return (y = fit(y, svg.clientHeight));
+    },
+  };
   function update() {
     level.textContent = Math.round(state.zoom * 100) + '%';
     svg.setAttribute(
@@ -55,21 +74,23 @@ export function modelCamera(
     if (!pair) return;
     current(name);
     [state.yaw, state.pitch] = pair;
-    state.x = state.y = 0;
+    x = y = 0;
     state.zoom = 1;
     update();
   }
   function shift(dx: number, dy: number) {
-    const w = svg.clientWidth * 0.42 * state.zoom,
-      h = svg.clientHeight * 0.42 * state.zoom;
-    state.x = clamp(state.x + dx, -w, w);
-    state.y = clamp(state.y + dy, -h, h);
+    x = fit(state.x + dx, cw());
+    y = fit(state.y + dy, svg.clientHeight);
   }
-  function zoom(factor: number, x = 0, y = 0) {
-    const prev = state.zoom;
-    state.zoom = clamp(prev * factor, 0.5, 5);
-    const delta = state.zoom / prev - 1;
-    shift((state.x - x) * delta, (state.y - y) * delta);
+  function zoom(factor: number, ax = 0, ay = 0) {
+    const prev = state.zoom,
+      next = clamp(prev * factor, 0.5, 5);
+    if (next === prev) return;
+    const d = next / prev - 1,
+      ox = state.x,
+      oy = state.y;
+    state.zoom = next;
+    shift((ox - ax) * d, (oy - ay) * d);
     update();
   }
   function turn(dx: number, dy: number, pan: boolean) {
@@ -130,49 +151,64 @@ export function modelCamera(
   svg.addEventListener(
     'wheel',
     (e) => {
+      if (!e.deltaY) return;
       e.preventDefault();
-      const rect = svg.getBoundingClientRect();
+      const r = svg.getBoundingClientRect(),
+        k = ratio(r);
       zoom(
         2 ** (-clamp(e.deltaY * (e.deltaMode === 0 ? 1 : 16), -160, 160) / 360),
-        e.clientX - rect.left - rect.width / 2,
-        e.clientY - rect.top - rect.height / 2,
+        (e.clientX - r.left - r.width / 2) / k,
+        (e.clientY - r.top - r.height / 2) / k,
       );
     },
     { passive: false },
   );
   const points = new Map<number, { x: number; y: number }>();
+  let multi = false;
+  const drop = (id: number) => {
+    points.delete(id);
+    if (!points.size) multi = false;
+  };
   const point = (e: PointerEvent) => ({ x: e.clientX, y: e.clientY });
   svg.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || points.size >= 2) return;
+    // Prevent WebKit from taking over drags on stages without control picking (e.g. cabinet).
+    e.preventDefault();
     svg.setPointerCapture(e.pointerId);
     points.set(e.pointerId, point(e));
+    if (points.size > 1) multi = true;
     svg.focus({ preventScroll: true });
   });
   svg.addEventListener('pointermove', (e) => {
     const last = points.get(e.pointerId);
     if (!last) return;
+    // Drop stale mouse/pen capture if the browser lost the release event.
+    if (e.pointerType !== 'touch' && !(e.buttons & 1)) return drop(e.pointerId);
     const next = point(e),
       dx = next.x - last.x,
       dy = next.y - last.y;
     const other = Array.from(points.values()).find((p) => p !== last);
     points.set(e.pointerId, next);
     if (!other) {
-      if (!navigate()) return;
-      if (e.shiftKey) turn(dx, dy, true);
-      else turn(dx * 0.6, dy * 0.55, false);
+      if (multi || !navigate()) return;
+      if (e.shiftKey) {
+        const k = ratio();
+        turn(dx / k, dy / k, true);
+      } else turn(dx * 0.6, dy * 0.55, false);
       return;
     }
     const distance = (p: typeof next) => Math.hypot(p.x - other.x, p.y - other.y);
-    const rect = svg.getBoundingClientRect();
-    shift(dx / 2, dy / 2);
+    const r = svg.getBoundingClientRect(),
+      k = ratio(r);
+    shift(dx / 2 / k, dy / 2 / k);
     zoom(
       Math.max(1, distance(next)) / Math.max(1, distance(last)),
-      (next.x + other.x - rect.width) / 2 - rect.left,
-      (next.y + other.y - rect.height) / 2 - rect.top,
+      ((next.x + other.x - r.width) / 2 - r.left) / k,
+      ((next.y + other.y - r.height) / 2 - r.top) / k,
     );
   });
   for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
-    svg.addEventListener(name, (e) => points.delete(e.pointerId));
+    svg.addEventListener(name, (e) => drop(e.pointerId));
   update();
   return state;
 }
