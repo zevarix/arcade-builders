@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as pdf from 'pdf-lib';
+import { boardAlignmentWarnings } from './.build/editor/hardware/osc-boards.mjs';
 import {
   OSC_BOARDS,
-  boardAlignmentWarnings,
+  applyOscActionGroup,
   boardReferenceStatus,
+  createOscStarter,
   getOscBoard,
-} from './.build/editor/hardware/osc-boards.mjs';
-import { applyOscActionGroup, createOscStarter } from './.build/editor/editor/osc-layouts.mjs';
+} from './.build/editor/editor/osc-layouts.mjs';
 import {
   defaultDesign,
   deletePart,

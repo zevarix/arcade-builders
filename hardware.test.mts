@@ -2,7 +2,6 @@ import test from 'node:test';
 import {
   applyButtonProfile,
   buttonProfiles,
-  hardwarePartsSummary,
   hardwareReferenceWarnings,
   raisedButtonDimensions,
   referenceNotes,
@@ -10,7 +9,7 @@ import {
   thicknessNote,
 } from './.build/editor/hardware/button-profiles.mjs';
 import { createPart, defaultDesign, setUndersideEnvelope } from './.build/editor/model.mjs';
-import { buildPlan } from './.build/editor/exports.mjs';
+import { buildPlan, hardwarePartsSummary } from './.build/editor/exports.mjs';
 import * as pdf from 'pdf-lib';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';

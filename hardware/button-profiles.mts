@@ -284,41 +284,6 @@ export function retainerConflictWarnings(design: Design): string[] {
   return warnings;
 }
 
-export interface HardwarePartsSummary {
-  readonly buttons: number;
-  readonly printed: readonly { readonly name: string; readonly qty: number }[];
-  readonly purchased: readonly {
-    readonly name: string;
-    readonly qty: number;
-    readonly optional: boolean;
-  }[];
-}
-
-export function hardwarePartsSummary(design: Design): HardwarePartsSummary {
-  let buttons = 0;
-  const printed = new Map<string, number>();
-  const purchased = new Map<string, { name: string; qty: number; optional: boolean }>();
-  for (const part of design.parts) {
-    const bom = getButtonProfile(part.hardwareProfileId)?.billOfMaterials;
-    if (!bom) continue;
-    buttons++;
-    for (const item of bom.printedParts)
-      printed.set(item.name, (printed.get(item.name) ?? 0) + item.qty);
-    for (const item of bom.purchasedParts) {
-      const optional = Boolean(item.optional);
-      const key = item.name + '\0' + String(optional);
-      const prev = purchased.get(key);
-      if (prev) prev.qty += item.qty;
-      else purchased.set(key, { name: item.name, qty: item.qty, optional });
-    }
-  }
-  return {
-    buttons,
-    printed: Array.from(printed, ([name, qty]) => ({ name, qty })),
-    purchased: Array.from(purchased.values()),
-  };
-}
-
 export function hardwareReferenceWarnings(design: Design): string[] {
   const warnings: string[] = [];
   const projection = machiningProjection(design);
