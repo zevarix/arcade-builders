@@ -124,7 +124,7 @@
   font: inherit;
   cursor: pointer;
   min-height: 28px;
-  margin: 0 0 0 auto;
+  margin: 0;
 }
 .model-option input {
   width: 24px;
@@ -143,7 +143,10 @@
     order: 1;
   }
   #studio-model .model-bar {
-    gap: 1px;
+    gap: 3px;
+  }
+  #studio-model .model-bar > label:has(#snap) {
+    order: 1;
   }
 }
 #studio-model :is(button, select) {
@@ -171,21 +174,31 @@
 #studio-model select:focus-visible,
 #model-stage:focus-visible {
   outline: 2px solid var(--detail);
+  outline-offset: 2px;
 }
 #studio-model .model-camera {
   gap: 4px;
   font-variant-numeric: tabular-nums;
+  margin-left: auto;
 }
 #studio-model .model-bar > label:has(#snap) {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: auto;
+  margin: 0;
 }
 #studio-model .model-tools {
   display: flex;
-  gap: 4px;
-  margin-inline: auto;
+  gap: 2px;
+  padding: 2px;
+  background: var(--ground);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+#studio-model .model-tools button {
+  border-color: transparent;
+  background: transparent;
+  min-height: 28px;
 }
 #studio-model .model-tools button[aria-pressed='true'] {
   background: var(--ink);
@@ -258,6 +271,9 @@
   #studio-model :is(button, select) {
     padding: 5px 7px;
     min-height: 38px;
+  }
+  #studio-model .model-tools button {
+    min-height: 32px;
   }
   #model-help {
     max-width: 55%;

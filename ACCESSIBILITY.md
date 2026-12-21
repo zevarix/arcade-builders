@@ -4,7 +4,7 @@ Arcade Builders aims to make controller planning and its handbook usable with ke
 
 ## Current approach
 
-The editor uses native HTML controls, a measured SVG canvas, keyboard-accessible component selection and movement, an inspector for exact dimensions, visible focus, and light/dark appearance options. Existing Playwright checks exercise keyboard and mobile interactions. These checks are useful evidence, not a claim of full accessibility compliance.
+The editor uses native HTML controls, a measured SVG canvas, keyboard-accessible component selection and movement, 3D camera keyboard controls (listed under **Help → Keyboard shortcuts**), an inspector for exact dimensions, visible focus, reduced-motion support, non-color dashed selection cues in 2D and flat/underside 3D views, and light/dark appearance options. Existing Playwright checks run axe-core WCAG 2.2 AA rules across desktop and narrow layouts and exercise keyboard and mobile interactions. These checks are useful evidence, not a claim of full accessibility compliance.
 
 When changing the interface, verify:
 

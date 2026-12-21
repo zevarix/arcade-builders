@@ -1234,6 +1234,12 @@ footer p {
   margin: 0 24px 14px;
   color: var(--ink-2);
 }
+#shortcuts-dialog h2 {
+  font-size: 13px;
+  font-weight: 650;
+  margin: 18px 24px 4px;
+  color: var(--ink);
+}
 #shortcuts-dialog dl {
   margin: 0 24px;
 }
@@ -1277,7 +1283,7 @@ footer p {
   #shortcuts-dialog .dialog-titlebar {
     padding-inline-start: 14px;
   }
-  #shortcuts-dialog :is(p, dl) {
+  #shortcuts-dialog :is(p, h2, dl) {
     margin-inline: 14px;
   }
   #shortcuts-dialog .shortcut-actions {

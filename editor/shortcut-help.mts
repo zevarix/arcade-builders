@@ -42,6 +42,33 @@ export function openShortcutHelp(): void {
   row('Duplicate a single control', 'duplicate');
   row('Remove a single control', 'remove');
 
+  const viewHeading = document.createElement('h2');
+  viewHeading.textContent = '3D view (with the model focused)';
+  const viewList = document.createElement('dl');
+  function viewRow(action: string, keys: string | HTMLElement) {
+    const pair = document.createElement('div');
+    const term = document.createElement('dt');
+    const description = document.createElement('dd');
+    term.textContent = action;
+    description.append(keys);
+    pair.append(term, description);
+    viewList.append(pair);
+  }
+  const plusMinus = document.createElement('span');
+  plusMinus.className = 'key-combo';
+  const plus = document.createElement('kbd');
+  plus.textContent = '+';
+  const minus = document.createElement('kbd');
+  minus.textContent = '−';
+  plusMinus.append(plus, ' / ', minus);
+  const home = document.createElement('kbd');
+  home.textContent = 'Home';
+  viewRow('Rotate camera', shortcut('nudge'));
+  viewRow('Pan camera', shortcut('larger'));
+  viewRow('Zoom in or out', plusMinus);
+  viewRow('Reset 3D view', home);
+  viewRow('Cancel active drag', shortcut('escape'));
+
   const guide = document.createElement('div');
   guide.className = 'shortcut-actions';
   const link = document.createElement('a');
@@ -62,7 +89,7 @@ export function openShortcutHelp(): void {
     { once: true },
   );
   guide.append(link, close);
-  dialog.append(title, intro, list, guide);
+  dialog.append(title, intro, list, viewHeading, viewList, guide);
   $('workspace').append(dialog);
   showDialog(dialog);
 }
