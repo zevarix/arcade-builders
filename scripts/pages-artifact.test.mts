@@ -168,3 +168,57 @@ void test('A different retry attempt has a distinct identity and cannot accept a
   assert.notEqual(later.artifactName, expected.artifactName);
   assert.throws(() => inspectPagesArtifact(listing(artifact), later));
 });
+
+void test('Pages waits for a consistent count and exact row before allowing deployment', async () => {
+  const partial = [
+    { total_count: 1, artifacts: [] },
+    { total_count: 0, artifacts: [artifact] },
+  ];
+  let calls = 0,
+    pauses = 0;
+  await waitForPagesArtifact(
+    expected,
+    () => Promise.resolve(partial[calls++] ?? listing(artifact)),
+    () => {
+      pauses++;
+      return Promise.resolve();
+    },
+    3,
+  );
+  assert.equal(calls, 3);
+  assert.equal(pauses, 2);
+  for (const pending of partial) {
+    await assert.rejects(
+      waitForPagesArtifact(
+        expected,
+        () => Promise.resolve(pending),
+        () => Promise.resolve(),
+        2,
+      ),
+      /not visible/,
+    );
+  }
+});
+void test('Pages never polls duplicate rows, contradictory identity or stale metadata', async () => {
+  for (const listing of [
+    { total_count: 2, artifacts: [artifact] },
+    { total_count: 1, artifacts: [artifact, artifact] },
+    { total_count: 0, artifacts: [{ ...artifact, id: 1 }] },
+    { total_count: 0, artifacts: [{ ...artifact, expired: true }] },
+  ]) {
+    let reads = 0;
+    await assert.rejects(
+      waitForPagesArtifact(
+        expected,
+        () => {
+          reads++;
+          return Promise.resolve(listing);
+        },
+        () => Promise.resolve(),
+        2,
+      ),
+      /Ambiguous|identity|expired/,
+    );
+    assert.equal(reads, 1);
+  }
+});

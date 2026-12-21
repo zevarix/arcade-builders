@@ -16,7 +16,7 @@ const registry = [
   ],
   [
     HTMLDivElement,
-    'enclosure-inspector components-inspector arrangement-inspector part-inspector theme-mode empty-workspace warnings group-editor group-members mount-rows connect-list underside-controls hardware-controls hardware-evidence legend-controls swatches layout-run',
+    'enclosure-inspector components-inspector arrangement-inspector part-inspector theme-mode empty-workspace warnings group-editor group-members mount-rows connect-list underside-controls hardware-controls hardware-evidence legend-controls swatches layout-run layout-extras',
   ],
   [
     HTMLElement,
@@ -38,7 +38,7 @@ const registry = [
   [HTMLLabelElement, 'share-link-field legend-text-field layout-gap-label'],
   [
     HTMLInputElement,
-    'share-link file design-title grid width depth thickness radius wood trim group-name duplicate-group-name duplicate-group-x duplicate-group-y duplicate-group-rename connect-radius panel-pocket-name panel-pocket-x panel-pocket-y panel-pocket-width panel-pocket-height panel-pocket-radius panel-pocket-depth plate-width plate-depth plate-offsetX plate-offsetY plate-angle plate-thickness recess-diameter recess-depth recess-x recess-y underside-width underside-depth underside-x underside-y underside-height part-name part-x part-y part-diameter part-hole part-color part-rim legend-text layout-horizontal layout-vertical layout-run-x layout-run-y layout-gap',
+    'share-link file design-title grid width depth thickness radius wood trim group-name duplicate-group-name duplicate-group-x duplicate-group-y duplicate-group-rename connect-radius panel-pocket-name panel-pocket-x panel-pocket-y panel-pocket-width panel-pocket-height panel-pocket-radius panel-pocket-depth plate-width plate-depth plate-offsetX plate-offsetY plate-angle plate-thickness recess-diameter recess-depth recess-x recess-y underside-width underside-depth underside-x underside-y underside-height part-name part-x part-y part-diameter part-hole part-color part-rim legend-text layout-horizontal layout-vertical layout-run-x layout-run-y layout-gap layout-outer-x layout-outer-y layout-thumb-x layout-thumb-y',
   ],
   [
     SVGSVGElement,
