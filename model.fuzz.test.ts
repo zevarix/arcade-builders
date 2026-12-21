@@ -6,7 +6,7 @@ import {
 } from './.build/editor/layout-model.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {
   normalizeDesign,
   defaultDesign,
@@ -88,8 +88,8 @@ const designs = fc
     return design;
   });
 
-void test('fuzz: valid designs survive JSON normalization without mutation', () => {
-  fc.assert(
+void test('fuzz: valid designs survive JSON normalization without mutation', async () => {
+  await fc.assert(
     fc.property(designs, (design) => {
       const original = structuredClone(design);
       const normalized = normalizeDesign(JSON.parse(JSON.stringify(design)) as unknown);
@@ -105,8 +105,8 @@ void test('fuzz: valid designs survive JSON normalization without mutation', () 
   );
 });
 
-void test('fuzz: arbitrary JSON is rejected or produces a canonical, round-trippable design', () => {
-  fc.assert(
+void test('fuzz: arbitrary JSON is rejected or produces a canonical, round-trippable design', async () => {
+  await fc.assert(
     fc.property(fc.jsonValue({ maxDepth: 4 }), (raw) => {
       let accepted: Design;
       try {
@@ -123,8 +123,8 @@ void test('fuzz: arbitrary JSON is rejected or produces a canonical, round-tripp
   );
 });
 
-void test('fuzz: malformed dimensions, IDs, memberships and colors fail closed', () => {
-  fc.assert(
+void test('fuzz: malformed dimensions, IDs, memberships and colors fail closed', async () => {
+  await fc.assert(
     fc.property(
       designs,
       fc.constantFrom(
@@ -183,8 +183,8 @@ void test('fuzz: malformed dimensions, IDs, memberships and colors fail closed',
   );
 });
 
-void test('fuzz: moving groups preserves rigid offsets and unrelated components', () => {
-  fc.assert(
+void test('fuzz: moving groups preserves rigid offsets and unrelated components', async () => {
+  await fc.assert(
     fc.property(
       numberOf(-10000, 10000),
       numberOf(-10000, 10000),
@@ -219,8 +219,8 @@ void test('fuzz: moving groups preserves rigid offsets and unrelated components'
   );
 });
 
-void test('fuzz: membership transfer and deletion leave no dangling group references', () => {
-  fc.assert(
+void test('fuzz: membership transfer and deletion leave no dangling group references', async () => {
+  await fc.assert(
     fc.property(fc.constantFrom('b1', 'b2', 'b3'), fc.boolean(), (id, remove) => {
       const initial = createGroup(
         createGroup(defaultDesign(), 'a', 'A', ['b1', 'b2', 'b3']),
@@ -245,8 +245,8 @@ void test('fuzz: membership transfer and deletion leave no dangling group refere
 });
 
 const presets = Object.keys(GROUP_LAYOUTS);
-void test('fuzz: supported layouts preserve identities, membership and physical spacing', () => {
-  fc.assert(
+void test('fuzz: supported layouts preserve identities, membership and physical spacing', async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(...presets),
       fc.integer({ min: 2, max: 12 }),
@@ -296,8 +296,8 @@ void test('fuzz: supported layouts preserve identities, membership and physical 
 
 // XML 1.0 excludes unpaired UTF-16 surrogates and U+FFFE/U+FFFF, even when
 // valid JSON can represent them. Escape markup and keep exported XML parseable.
-void test('fuzz: SVG labels are escaped and contain only legal XML characters', () => {
-  fc.assert(
+void test('fuzz: SVG labels are escaped and contain only legal XML characters', async () => {
+  await fc.assert(
     fc.property(
       fc.oneof(
         fc.string({ unit: 'binary', maxLength: 12 }),
