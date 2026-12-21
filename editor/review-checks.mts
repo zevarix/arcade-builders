@@ -39,7 +39,7 @@ export interface EvidenceStatus {
 
 const eps = 1e-6;
 const notice =
-  'Digital checks never certify structural, loaded tipping, thermal, electrical, or transport safety.';
+  'Digital checks never certify structural, tipping, thermal, electrical, or transport safety.';
 const sFace: Partial<Record<FaceSide, Face>> = {
   rear: 'back',
   front: 'front',
@@ -154,17 +154,11 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
 
   // 1. Ventilation
   if (!rv.vents.some((v) => v.kind === 'intake'))
-    add('v-in', 'ventilation', 'Intake opening', 'unknown', 'Add and measure an intake path.');
+    add('v-in', 'ventilation', 'Intake', 'unknown', 'Add an intake.');
   if (!rv.vents.some((v) => v.kind === 'exhaust'))
-    add('v-ex', 'ventilation', 'Exhaust opening', 'unknown', 'Add and measure an exhaust path.');
+    add('v-ex', 'ventilation', 'Exhaust', 'unknown', 'Add an exhaust.');
   if (tol === null || !rv.source)
-    add(
-      'v-meta',
-      'ventilation',
-      'Tolerance / source',
-      'unknown',
-      'Enter per-face tolerance and source.',
-    );
+    add('v-meta', 'ventilation', 'Tolerance / source', 'unknown', 'Enter tolerance and source.');
   const doorBoxes = rv.doors.flatMap((d) => {
     const p = boxPoints(d.body);
     return p ? [{ d, box: bounds(p) }] : [];
@@ -173,14 +167,7 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
     const pts = boxPoints(v.body),
       ins = { kind: 'vent' as const, id: v.id };
     if (!pts) {
-      add(
-        'v-' + v.id,
-        'ventilation',
-        v.label,
-        'unknown',
-        'Measure opening dimensions and position.',
-        { inspect: ins },
-      );
+      add('v-' + v.id, 'ventilation', v.label, 'unknown', 'Measure body.', { inspect: ins });
       continue;
     }
     if (v.kind === 'exclusion') continue;
@@ -211,7 +198,7 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
             'ventilation',
             `${v.label} air path / ${o.label}`,
             st,
-            `Clear ${o.label} from air path.`,
+            `Clear ${o.label}.`,
             gapExtra(g, 0, ins),
           );
         }
@@ -240,7 +227,7 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
           'ventilation',
           `${v.label} / ${d.label}`,
           'conflict',
-          'Covered by closed panel — add cutout or relocate.',
+          'Panel covers vent — cutout or move.',
           { gap: r2(gapOf(vBox, box)), limit: 0, inspect: ins },
         );
       }
@@ -252,7 +239,7 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
         'ventilation',
         `${v.label} / closed ${sf} surface`,
         'possible conflict',
-        'Face shown closed in surface preview; confirm cutout.',
+        'Face closed in preview; confirm cutout.',
         { inspect: ins },
       );
     }
@@ -275,7 +262,7 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
           'ventilation',
           `${v.label} air path / shell wall`,
           'conflict',
-          'Reposition vent or shorten path inside shell.',
+          'Move vent or shorten path inside shell.',
           { inspect: ins },
         );
       }
@@ -286,7 +273,7 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
         'ventilation',
         v.label + ' air path',
         'within entered limits',
-        'Run closed-case thermal test under load.',
+        'Run closed-case thermal test.',
         { limit: v.clearance, inspect: ins },
       );
   }
@@ -333,14 +320,9 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
         d.tool === null ||
         !d.support;
     if (miss)
-      add(
-        'dm-' + d.id,
-        'access',
-        d.label + ' access notes',
-        'unknown',
-        'Enter body, swing/pull, tool gap, and stay note.',
-        { inspect: { kind: 'door', id: d.id } },
-      );
+      add('dm-' + d.id, 'access', d.label, 'unknown', 'Enter body, travel, tool, stay.', {
+        inspect: { kind: 'door', id: d.id },
+      });
     if (pts && (d.opening === 'hinged' ? d.swing : d.pull) !== null)
       checkMotion(
         'door',
@@ -349,7 +331,7 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
         () => false,
         (fn) => sweepDoor(pts, d, fn),
         miss,
-        'Verify reach, pinch, latch, and stay physically.',
+        'Verify reach, pinch, latch, stay.',
       );
   }
   for (const rm of rv.removals) {
@@ -359,10 +341,12 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
       add(
         'rm-' + rm.id,
         'access',
-        rm.label + ' removal plan',
+        rm.label,
         'unknown',
         'Enter target body, travel, and connector access.',
-        { inspect: { kind: 'removal', id: rm.id } },
+        {
+          inspect: { kind: 'removal', id: rm.id },
+        },
       );
     const mv = p?.travel;
     if (p && mv)
@@ -376,14 +360,7 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
         'Verify cable slack, lift handling, and tool room.',
       );
   }
-  if (!fit)
-    add(
-      'mt-none',
-      'access',
-      'Controller mount travel',
-      'unknown',
-      'Load a measured mount to check travel.',
-    );
+  if (!fit) add('mt-none', 'access', 'Mount travel', 'unknown', 'Load a measured mount.');
   else
     for (const it of fit.items) {
       const h = it.hits.find((x) => x.action === 'lid' || x.action === 'remove');
@@ -411,13 +388,7 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
 
   // 3. Support & Stability
   if (!rv.contacts.length)
-    add(
-      's-none',
-      'support',
-      'Floor / base contacts',
-      'unknown',
-      'Add measured feet, casters, pads, plinth, or anchors.',
-    );
+    add('s-none', 'support', 'Contacts', 'unknown', 'Add feet, casters, pads, or anchors.');
   for (const c of rv.contacts) {
     const ins = { kind: 'contact' as const, id: c.id };
     if (c.x === null || c.y === null || c.width === null || c.depth === null || c.height === null) {
@@ -470,7 +441,7 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
         'support',
         'Projecting load / support footprint',
         'possible conflict',
-        `Overhang ${r2(ov)} in past support — run loaded stability trial.`,
+        `Overhang ${r2(ov)} in — run stability trial.`,
         { gap: r2(-ov), limit: 0 },
       );
   }
@@ -485,8 +456,8 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
       'Open-service configuration load',
       ok ? 'within entered limits' : 'possible conflict',
       ok
-        ? 'Confirm physical stability during open service.'
-        : 'Verify loaded tip resistance and restraint with door/drawer open.',
+        ? 'Confirm stability during open service.'
+        : 'Verify tip resistance with door/drawer open.',
     );
   }
   const rs = rv.restraint,
@@ -497,7 +468,7 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
       'support',
       'Restraint plan' + (missS.length ? ` (${missS.join(', ')})` : ''),
       'unknown',
-      'Record method, location, rated load (kg), and covered states.',
+      'Record method, location, load (kg), and states.',
     );
   else
     add(
@@ -505,7 +476,7 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
       'support',
       'Restraint plan',
       'within entered limits',
-      'Verify anchor substrate and loaded pull physically.',
+      'Verify anchor and pull physically.',
       { limit: rs.ratedLoad },
     );
   const dMass = doc.equipment?.display ? doc.equipment.display.mass : 0,
@@ -518,7 +489,7 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
       'support',
       'Mass record (kg)',
       'unknown',
-      'Weigh cabinet, controller, display, and other hardware in kg.',
+      'Weigh cabinet, controller, display, other (kg).',
     );
   else
     add(
@@ -526,19 +497,13 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
       'support',
       'Recorded total mass (kg)',
       'within entered limits',
-      'Mass and footprint cannot certify tipping resistance.',
+      'Mass/footprint cannot certify tipping resistance.',
       { gap: totalMassKg },
     );
 
   // 4. Transport
   if (!rv.passages.length)
-    add(
-      't-none',
-      'transport',
-      'Transport passages',
-      'unknown',
-      'Add doorways, hallways, or lift openings.',
-    );
+    add('t-none', 'transport', 'Transport passages', 'unknown', 'Add doorways or openings.');
   const stripEnv: Envelope = {
     ...env,
     width: rv.strip.width,
@@ -555,14 +520,9 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
       ew === null ||
       eh === null
     ) {
-      add(
-        'tu-' + p.id,
-        'transport',
-        p.label,
-        'unknown',
-        'Measure opening, allowance, and envelope.',
-        { inspect: ins },
-      );
+      add('tu-' + p.id, 'transport', p.label, 'unknown', 'Measure opening and envelope.', {
+        inspect: ins,
+      });
       continue;
     }
     const mg = Math.min(p.width - 2 * p.allowance - ew, p.height - 2 * p.allowance - eh),
@@ -573,10 +533,10 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
       `${p.label} (${p.orientation}${p.stripped ? ', stripped' : ''})`,
       st,
       st === 'conflict'
-        ? `Short by ${r2(-mg)} in — try rotated or stripped.`
+        ? `Short ${r2(-mg)} in — rotate or strip.`
         : st === 'possible conflict'
-          ? 'Within tolerance — measure trim directly.'
-          : 'Straight opening only; turns, stairs, thresholds, and handling remain unresolved.',
+          ? 'Within tolerance — measure trim.'
+          : 'Straight opening only; turns, stairs, thresholds unresolved.',
       gapExtra(mg, 0, ins),
     );
   }

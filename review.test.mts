@@ -555,6 +555,22 @@ void test('transport checks assembled vs stripped envelopes, orientations, allow
     ),
   );
   const g = reviewGeometry(doc, null);
+  const pp = required(g.parts.find((x) => x.role === 'passage'));
+  const p0 = required(rev.passages[0]);
+  assert.equal(pp.id, 'passage-' + p0.id);
+  assert.equal(pp.owner, p0.id);
+  const span = (pts: typeof pp.points, k: 'x' | 'y' | 'z') =>
+    Math.max(...pts.map((pt) => pt[k])) - Math.min(...pts.map((pt) => pt[k]));
+  assert.ok(Math.abs(span(pp.points, 'x') - required(p0.width)) < 1e-6);
+  assert.ok(Math.abs(span(pp.points, 'y') - 0.25) < 1e-6);
+  assert.ok(Math.abs(span(pp.points, 'z') - required(p0.height)) < 1e-6);
+  const gr = reviewGeometry({ ...doc, review: side }, null);
+  const ppr = required(gr.parts.find((x) => x.role === 'passage'));
+  assert.ok(Math.abs(span(ppr.points, 'y') - required(p0.width)) < 1e-6);
+  assert.ok(Math.abs(span(ppr.points, 'x') - 0.25) < 1e-6);
+  const rmPart = g.parts.find((x) => x.role === 'removal');
+  assert.ok(rmPart && rmPart.id === rmPart.owner && rmPart.id === required(rev.removals[0]).id);
+  assert.ok(!inspectReview(doc, null).findings.some((f) => /removal removal/i.test(f.pair)));
   assert.deepEqual(passageDimensions(g.assembled, 'upright'), [
     g.assembled.width,
     g.assembled.height,
