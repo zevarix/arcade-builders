@@ -209,28 +209,28 @@ export function desktopLayout() {
             aria-orientation="vertical"
             tabindex="0"
           ></div>
-          <div id="tabs" role="tablist" aria-label="Inspector">
-            <button id="tab-panel" role="tab" aria-controls="pane-panel">
+          <div id="tabs" class="studio-tabs" role="tablist" aria-label="Inspector">
+            <button id="tab-panel">
               <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
                 <path d="m3 7 9-4 9 4-9 5zM3 7v10l9 5 9-5V7M12 12v10" /></svg
               ><span>Panel</span></button
-            ><button id="tab-controls" role="tab" aria-controls="pane-controls">
+            ><button id="tab-controls">
               <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
                 <path
                   d="M7 3a4 4 0 1 0 .01 0M17 3a4 4 0 1 0 .01 0M7 13a4 4 0 1 0 .01 0M17 13a4 4 0 1 0 .01 0"
                 /></svg
               ><span>Controls</span></button
-            ><button id="tab-groups" role="tab" aria-controls="pane-groups">
+            ><button id="tab-groups">
               <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
                 <path d="M3 3h12v12H3z M15 9h6v12H9v-6" /></svg
               ><span>Groups</span></button
-            ><button id="tab-selected" role="tab" aria-controls="pane-selected">
+            ><button id="tab-selected">
               <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
                 <path
                   d="M3 6h6m4 0h8M3 12h11m4 0h3M3 18h4m4 0h10M9 4h4v4H9zM14 10h4v4h-4zM7 16h4v4H7z"
                 /></svg
               ><span>Selected</span></button
-            ><button id="tab-artwork" role="tab" aria-controls="pane-artwork">
+            ><button id="tab-artwork">
               <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
                 <path
                   d="M12 3a9 9 0 1 0 0 18c2 0 3-1 2-3-1-2 0-3 2-3 8 0 6-12-4-12z M7 11h.2M10 7.5h.2M15 8h.2M7.5 15h.2"
@@ -239,13 +239,7 @@ export function desktopLayout() {
             </button>
           </div>
           <div id="panes">
-            <div
-              id="pane-panel"
-              class="pane"
-              role="tabpanel"
-              aria-labelledby="tab-panel"
-              tabindex="0"
-            >
+            <div id="pane-panel" class="pane" tabindex="0">
               <div class="inspector-body">
                 <h2>Top panel</h2>
                 <p class="lead">Dimensions and material</p>
@@ -257,39 +251,21 @@ export function desktopLayout() {
                 <div id="panelExtra" class="toolgrid"><h3 class="sub">Workspace</h3></div>
               </div>
             </div>
-            <div
-              id="pane-controls"
-              class="pane"
-              role="tabpanel"
-              aria-labelledby="tab-controls"
-              tabindex="0"
-            >
+            <div id="pane-controls" class="pane" tabindex="0">
               <div class="inspector-body">
                 <h2>Controls</h2>
                 <p class="lead">Add a part or select one from the list.</p>
                 <div id="controls-slot"></div>
               </div>
             </div>
-            <div
-              id="pane-groups"
-              class="pane"
-              role="tabpanel"
-              aria-labelledby="tab-groups"
-              tabindex="0"
-            >
+            <div id="pane-groups" class="pane" tabindex="0">
               <div class="inspector-body">
                 <h2>Groups</h2>
                 <p class="lead">Move a station while keeping its spacing.</p>
                 <div id="groups-slot"></div>
               </div>
             </div>
-            <div
-              id="pane-selected"
-              class="pane"
-              role="tabpanel"
-              aria-labelledby="tab-selected"
-              tabindex="0"
-            >
+            <div id="pane-selected" class="pane" tabindex="0">
               <div class="inspector-body">
                 <div id="selhead">
                   <h2 id="selectionName"></h2>
@@ -309,13 +285,7 @@ export function desktopLayout() {
                 </div>
               </div>
             </div>
-            <div
-              id="pane-artwork"
-              class="pane"
-              role="tabpanel"
-              aria-labelledby="tab-artwork"
-              tabindex="0"
-            >
+            <div id="pane-artwork" class="pane" tabindex="0">
               <div class="inspector-body">
                 <h2>Panel artwork</h2>
                 <p class="lead">Preview changes on the panel.</p>

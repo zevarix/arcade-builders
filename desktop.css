@@ -80,7 +80,7 @@ html.desktop :is(body, .shell, #workspace) {
   outline: 2px solid var(--detail);
   outline-offset: -2px;
 }
-#desk :is(.topline, #quick, #rail, #tabs, #flyout, #statusbar, .notehead) button {
+#desk :is(.topline, #quick, #rail, .studio-tabs, #flyout, #statusbar, .notehead) button {
   background: transparent;
   border: 1px solid transparent;
   border-radius: 5px;
@@ -103,7 +103,7 @@ html.desktop :is(body, .shell, #workspace) {
   letter-spacing: normal;
 }
 #desk
-  :is(.topline, #quick, #rail, #tabs, #flyout, #statusbar, .notehead)
+  :is(.topline, #quick, #rail, .studio-tabs, #flyout, #statusbar, .notehead)
   button:hover:not(:disabled) {
   background: var(--panel);
   color: var(--ink);
@@ -553,13 +553,13 @@ body[data-tool='measure'] #desk #layout .component {
 #grip:active {
   background: linear-gradient(to right, transparent 3px, var(--detail) 3px 5px, transparent 5px);
 }
-#tabs {
+.studio-tabs {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   border-bottom: 1px solid var(--line);
   padding: 0 6px;
 }
-#desk #tabs button {
+#desk #dock .studio-tabs button {
   flex-direction: column;
   gap: 6px;
   border: 0;
@@ -569,7 +569,7 @@ body[data-tool='measure'] #desk #layout .component {
   padding: 4px 2px;
   color: var(--ink-3);
 }
-#desk #tabs button[aria-selected='true'] {
+#desk #dock .studio-tabs button[aria-selected='true'] {
   color: var(--active-ink, var(--detail));
   box-shadow: inset 0 -2px var(--detail);
 }
@@ -980,10 +980,10 @@ body[data-tool='measure'] #desk #layout .component {
     gap: 4px;
     height: 48px;
   }
-  #desk #tabs {
+  #desk #dock .studio-tabs {
     padding: 0;
   }
-  #desk #tabs button {
+  #desk #dock .studio-tabs button {
     font-size: 10px;
   }
   #desk #dock {

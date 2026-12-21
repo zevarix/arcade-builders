@@ -82,6 +82,8 @@ Enable **Rulers & center guides** for top and left coordinate scales in the curr
 
 ## Move focus between canvas and inspector
 
+In Controller and Cabinet, press <kbd>Tab</kbd> to reach the active inspector tab. Use <kbd>←</kbd> or <kbd>→</kbd> to switch sections, wrapping at either end. <kbd>Home</kbd> opens the first section and <kbd>End</kbd> opens the last. Press <kbd>Tab</kbd> again to move into the panel.
+
 Choose a control in **Controls**, then press <kbd>Tab</kbd> in the **Selected** tab until you reach **Focus on canvas** and activate it with <kbd>Enter</kbd> or <kbd>Space</kbd>. In 3D this focuses the model for camera controls. In 2D it focuses the selected control on the measured drawing. Use arrow keys <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> to nudge it; <kbd>Shift</kbd> increases the step.
 
 With a canvas component focused, press <kbd>F2</kbd> to select it, open **Selected**, and focus its Name field. **Edit → Edit selected** opens the same inspector. Edit X/Y or other fields normally. Tab to **Focus on canvas** and activate it to return to the selected drawing object. A dashed circle marks each selected control. Corner marks show keyboard focus. These navigation actions do not create design edits or history entries. <kbd>F2</kbd> is handled only on a focused canvas component, not in ordinary inputs.

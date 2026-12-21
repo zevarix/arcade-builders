@@ -1045,3 +1045,64 @@ for (const area of ['review', 'equipment'] as const) {
     },
   );
 }
+
+void test('shared inspector tabs keep focus, selection and visible panels together', async () => {
+  const server = await serve();
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const browser = await browserEngine.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1360, height: 880 } });
+    page.setDefaultTimeout(6000);
+    await page.goto('http://127.0.0.1:' + address.port);
+    async function verify(id: string, count: number) {
+      const list = page.locator(id);
+      const tabs = list.getByRole('tab');
+      await tabs.first().click();
+      assert.equal(await tabs.count(), count);
+      for (const [key, index] of [
+        ['End', count - 1],
+        ['ArrowRight', 0],
+        ['ArrowLeft', count - 1],
+        ['Home', 0],
+        ['ArrowRight', 1],
+      ] as const) {
+        await page.keyboard.press(key);
+        const active = tabs.nth(index);
+        assert.equal(await active.evaluate((t) => document.activeElement === t), true);
+        assert.equal(await list.locator('[aria-selected="true"]').count(), 1);
+        assert.equal(await list.locator('[tabindex="0"]').count(), 1);
+        assert.equal(await active.getAttribute('aria-selected'), 'true');
+        assert.equal(await active.getAttribute('tabindex'), '0');
+        const panel = page.locator('#' + required(await active.getAttribute('aria-controls')));
+        assert.equal(await panel.getAttribute('role'), 'tabpanel');
+        assert.equal(await panel.getAttribute('aria-labelledby'), await active.getAttribute('id'));
+        assert.ok(await panel.isVisible());
+        assert.equal(
+          await panel.locator('..').locator(':scope > [role="tabpanel"]:visible').count(),
+          1,
+        );
+      }
+      for (const width of [1360, 320]) {
+        await page.setViewportSize({ width, height: 840 });
+        assert.ok(
+          await list.evaluate(
+            (el) =>
+              el.scrollWidth <= el.clientWidth &&
+              [...el.children].every((tab) => tab.scrollWidth <= tab.clientWidth),
+          ),
+        );
+      }
+      await page.setViewportSize({ width: 1360, height: 880 });
+    }
+    await verify('#tabs', 5);
+    await studioChoice(page, 'Cabinet');
+    await page.locator('#cab-example').click();
+    await verify('#cab-sections', 7);
+    await studioChoice(page, 'Controller');
+    assert.equal(await page.locator('#tab-controls').getAttribute('aria-selected'), 'true');
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});

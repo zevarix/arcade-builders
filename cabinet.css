@@ -47,7 +47,6 @@
 #desk #cab-toolbar,
 #cab-views,
 #cab-camera,
-#cab-sections,
 #cab-summary {
   display: flex;
   align-items: center;
@@ -201,7 +200,7 @@
   min-width: 41px;
   text-align: center;
 }
-#desk :is(#cab-camera, #cab-inspector) :is(button, input, select) {
+#desk :is(#cab-camera, #cab-pane) :is(button, input, select) {
   border: 1px solid var(--line-2);
   border-radius: 6px;
   margin: 0;
@@ -243,17 +242,16 @@
   color: var(--ink-3);
   opacity: 1;
 }
-#desk #cab-sections {
-  padding: 9px;
-  border-bottom: 1px solid var(--line);
-  gap: 2px;
+#cab-sections {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
 }
 #desk #cab-sections button {
-  flex: 1 1 auto;
-  font-size: 12px;
-  font-weight: 550;
-  border-color: transparent;
-  padding: 5px 3px;
+  grid-column: span 3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#desk #cab-sections button:nth-child(n + 5) {
+  grid-column: span 4;
 }
 #desk #cab-inspector button[aria-pressed='true'] {
   color: var(--active-ink);
@@ -367,9 +365,6 @@
   #cab-guide,
   #cab-summary {
     font-size: 11px;
-  }
-  #desk #cab-sections {
-    padding: 5px;
   }
   #cab-pane {
     padding: 10px 12px 18px;
