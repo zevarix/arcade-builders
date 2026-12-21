@@ -90,12 +90,17 @@ jobs:
           HANDBOOK_BASE: ${{ steps.pages.outputs.base_path }}/docs
         run: npm --prefix handbook run build
       - name: Assemble static site
-        run: node scripts/assemble-site.mts
+        run: |
+          node scripts/assemble-site.mts
+          test -f _site/.nojekyll
+          extra=$(find _site -name '.*' ! -path '_site/.nojekyll' -print -quit)
+          test -z "$extra"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         id: pages-artifact
         with:
           name: ${{ env.PAGES_ARTIFACT_NAME }}
           path: _site
+          include-hidden-files: true
       - name: Verify current attempt's Pages artifact
         env:
           GH_TOKEN: ${{ github.token }}
