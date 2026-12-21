@@ -7,6 +7,7 @@ import {
   gamerFingerButtonProfiles,
 } from './manufacturer-buttons.mts';
 import { ultimarcButtons } from './ultimarc-buttons.mts';
+import { crownButtons } from './crown-buttons.mts';
 import { baolianButtons } from './baolian-buttons.mts';
 
 const buttonUnresolved = [
@@ -168,6 +169,7 @@ export const buttonCatalog: readonly ButtonProfile[] = [
   ...additionalButtons,
   ...ultimarcButtons,
   ...baolianButtons,
+  ...crownButtons,
 ];
 
 export function positive(value: number, name: string): void {
@@ -211,6 +213,10 @@ export function assessButtonHole(profile: ButtonProfile, holeMm: number | null) 
   return Math.abs(holeMm - nominal) <= (tolerance ?? 0.000050001 * 25.4) + 1e-9
     ? 'within'
     : 'outside';
+}
+
+export function mountingLabel(profile: ButtonProfile): string {
+  return profile.alsoSnapIn ? 'threaded or snap-in' : profile.mounting;
 }
 
 export function holeLabel(profile: ButtonProfile): string {

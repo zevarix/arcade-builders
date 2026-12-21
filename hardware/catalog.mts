@@ -1,3 +1,4 @@
+import { crownButtons, crownSourceNotes } from './crown-buttons.mts';
 import { istLevers } from './ist-levers.mts';
 import { drawing, identity } from './seimitsu-evidence.mts';
 import { seimitsuButtons, additionalButtons, positive } from './button-catalog.mts';
@@ -41,6 +42,7 @@ interface ProfileIdentity {
 export interface ButtonProfile extends ProfileIdentity {
   readonly kind: 'button';
   readonly mounting: 'snap-in' | 'threaded';
+  readonly alsoSnapIn?: true;
   // A nominal cutout is actionable; a compatibility interval is not a drill size.
   readonly holeDiameterMm: number | null;
   readonly holeRangeMm?: { readonly min: number; readonly max: number } | null;
@@ -536,6 +538,7 @@ export const hardwareCatalog = {
     ...baolianButtons,
     ...baolianLevers,
     ...istLevers,
+    ...crownButtons,
   ],
 } as const satisfies HardwareCatalog;
 
@@ -626,7 +629,16 @@ export function validateCatalog(catalog: HardwareCatalog): void {
               item.id === p.id && item.model === p.model && item.source.url === p.source.url,
           )
         : undefined;
-    const raster = ultimarc && /\.(gif|jpg)$/.test(source.pathname);
+    const crown =
+      p.kind === 'button' &&
+      p.manufacturer === 'Crown (Samducksa)' &&
+      p.source.url === crownSourceNotes
+        ? crownButtons.find(
+            (item) =>
+              item.id === p.id && item.model === p.model && item.source.title === p.source.title,
+          )
+        : undefined;
+    const raster = crown || (ultimarc && /\.(gif|jpg)$/.test(source.pathname));
     const listing =
       ist !== undefined ||
       sanwa ||
@@ -634,10 +646,10 @@ export function validateCatalog(catalog: HardwareCatalog): void {
       gamerFinger ||
       (ultimarc && source.pathname.endsWith('/'));
     if (
-      !(listing || seimitsu || lorenzo || ultimarc || baolian) ||
+      !(listing || seimitsu || lorenzo || ultimarc || baolian || crown) ||
       source.username ||
       source.password ||
-      source.hash ||
+      (source.hash && !crown) ||
       !/^\d{4}-\d{2}-\d{2}$/.test(p.source.reviewedOn) ||
       !p.source.title ||
       !p.model ||
@@ -687,6 +699,22 @@ export function validateCatalog(catalog: HardwareCatalog): void {
       throw Error('Reference profile cannot claim physical qualification');
     if (p.kind === 'button') {
       const range = p.holeRangeMm;
+      if (crown) {
+        if (
+          catalog.version !== 3 ||
+          p.source.revision !== null ||
+          p.mounting !== crown.mounting ||
+          p.alsoSnapIn !== crown.alsoSnapIn ||
+          p.holeDiameterMm !== crown.holeDiameterMm ||
+          p.flangeDiameterMm !== crown.flangeDiameterMm ||
+          p.holeRangeMm ||
+          p.holeToleranceMm !== null ||
+          p.panelThicknessMm !== null ||
+          p.switchDescription !== crown.switchDescription ||
+          p.flangeSeatToTerminalTipMm !== null
+        )
+          throw Error('Invalid Crown 203 mounting evidence');
+      } else if (p.alsoSnapIn !== undefined) throw Error('Unexpected dual mounting claim');
       const nominal = p.holeDiameterMm;
       if (nominal !== null) positive(nominal, 'hole diameter');
       if (catalog.version === 2 && (nominal === null || range || p.panelThicknessMm?.max === null))

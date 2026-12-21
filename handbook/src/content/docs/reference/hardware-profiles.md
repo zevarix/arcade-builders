@@ -51,6 +51,10 @@ All dimensions are in millimeters. Hole means a documented nominal opening or pe
 | [Baolian Round-Locking 30 (short travel)](https://www.bao-lian.com/wp-content/uploads/2016/05/30%E5%8A%A0%E5%BC%BA%E5%9E%8B%E5%8D%A1%E5%BC%8F%E6%8C%89%E9%92%AE-%E7%9F%AD%E8%A1%8C%E7%A8%8B-%E8%A7%84%E6%A0%BC%E4%B9%A6.pdf) | snap-in | Opening unknown | 32.8 | Unknown | Drawing p. 4, rev 1.1 |
 | [Baolian Strengthened Round 24 (with click)](https://www.bao-lian.com/wp-content/uploads/2016/05/24%E5%9E%8B%E5%8A%A0%E5%BC%BA%E5%9C%86%E6%8C%89%E5%8D%B3%E6%8F%92%E6%8C%89%E9%92%AE-%E8%A7%84%E6%A0%BC%E4%B9%A6.pdf) | threaded | Opening unknown | 27.6 | Unknown | Drawing p. 4, rev 1.0 |
 | [Baolian Round Convexity 28 (with click)](https://www.bao-lian.com/wp-content/uploads/2016/05/%E6%96%B0%E5%87%B8%E5%9E%8B%E8%B1%AA%E5%8D%8E%E5%8D%B3%E6%8F%92%E6%8C%89%E9%92%AE-%E8%A7%84%E6%A0%BC%E4%B9%A6.pdf) | threaded | Opening unknown | 34.2 | Unknown | Drawing p. 4, rev 1.0 |
+| [Crown (Samducksa) CWB 203 A](https://arcade.builders/docs/reference/sources/#crown-203-drawings) | snap-in | Opening unknown | 32 | Unknown | Unpaginated drawing |
+| [Crown (Samducksa) CWB 203 C](https://arcade.builders/docs/reference/sources/#crown-203-drawings) | threaded | 27.5 mm nominal hole | 32 | Unknown | Unpaginated drawing |
+| [Crown (Samducksa) SDB-203-30mm Cherry](https://arcade.builders/docs/reference/sources/#crown-203-drawings) | threaded or snap-in | 30 mm nominal hole | 33 | Unknown | Unpaginated drawing |
+| [Crown (Samducksa) SDB-203C-30mm Cherry](https://arcade.builders/docs/reference/sources/#crown-203-drawings) | threaded or snap-in | 30 mm nominal hole | 33 | Unknown | Unpaginated drawing |
 
 ### Additional dimensional callouts
 
@@ -96,6 +100,10 @@ Scroll horizontally to see all columns, or focus the table region and use the ar
 | [Baolian Round-Locking 30 (short travel)](https://www.bao-lian.com/wp-content/uploads/2016/05/30%E5%8A%A0%E5%BC%BA%E5%9E%8B%E5%8D%A1%E5%BC%8F%E6%8C%89%E9%92%AE-%E7%9F%AD%E8%A1%8C%E7%A8%8B-%E8%A7%84%E6%A0%BC%E4%B9%A6.pdf) | 24.7 | 29.7 | 3.5 | 7.2 | Unknown | 17 | Unknown | Unknown | Unknown |
 | [Baolian Strengthened Round 24 (with click)](https://www.bao-lian.com/wp-content/uploads/2016/05/24%E5%9E%8B%E5%8A%A0%E5%BC%BA%E5%9C%86%E6%8C%89%E5%8D%B3%E6%8F%92%E6%8C%89%E9%92%AE-%E8%A7%84%E6%A0%BC%E4%B9%A6.pdf) | 19.6 | M24 x 2 | 3 | Unknown | Unknown | 26 | Unknown | Unknown | Unknown |
 | [Baolian Round Convexity 28 (with click)](https://www.bao-lian.com/wp-content/uploads/2016/05/%E6%96%B0%E5%87%B8%E5%9E%8B%E8%B1%AA%E5%8D%8E%E5%8D%B3%E6%8F%92%E6%8C%89%E9%92%AE-%E8%A7%84%E6%A0%BC%E4%B9%A6.pdf) | 22.7 | M28 x 1.5 | 4.7 | Unknown | Unknown | 33.3 | Unknown | Unknown | Unknown |
+| [Crown (Samducksa) CWB 203 A](https://arcade.builders/docs/reference/sources/#crown-203-drawings) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | 40 | Unknown | Unknown |
+| [Crown (Samducksa) CWB 203 C](https://arcade.builders/docs/reference/sources/#crown-203-drawings) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | 40 | Unknown | Unknown |
+| [Crown (Samducksa) SDB-203-30mm Cherry](https://arcade.builders/docs/reference/sources/#crown-203-drawings) | Unknown | Unknown | 3 | 7 | Unknown | 25 | Unknown | Unknown | Unknown |
+| [Crown (Samducksa) SDB-203C-30mm Cherry](https://arcade.builders/docs/reference/sources/#crown-203-drawings) | Unknown | Unknown | 3 | 7 | Unknown | 25 | Unknown | Unknown | Unknown |
 
 </div>
 
@@ -112,6 +120,10 @@ GamerFinger HBFS Black G3 listings identify four exact SKUs: HBFS-B24K, HBFS-S24
 Ultimarc Classic identifies a body thread, not a nominal opening; the current [Classic listing](https://www.ultimarc.com/arcade/buttons/classic-pushbuttons/) warns of changing thread lengths. The [chrome Ultralux](https://www.ultimarc.com/arcade/buttons/ultralux-chrome-illuminated-pushbuttons/) and [translucent Ultralux](https://www.ultimarc.com/arcade/buttons/ultralux-translucent-illuminated-pushbuttons/) each specify an opening interval of 28–30 mm and 3.8 mm rim height. The 28 mm drawing callout is the body, not a drill size. The standard LED configuration is not an RGB harness envelope. GoldLeaf specifies a maximum panel thickness of 19 mm and 10 mm depth for its moving part alone; flange, opening and complete depth are unknown.
 
 The Seimitsu threaded drawings call out the outer nut radius. A GN nut therefore occupies a nominal 35 mm diameter (2 × 17.5); it extends beyond the 33 mm visible flange. The DN nut occupies a nominal 28.4 mm diameter. That is not the total underside clearance: the switch, terminals, connectors, tool access and wiring remain to measure. Unknown is not zero.
+
+### Crown 203 button identification
+
+Match the prefix and suffix. The CWB 203 A keeps your existing hole. The threaded CWB 203 C drawing specifies a 27.5 mm opening. Both SDB Cherry models specify 30 mm and show a nut and clips. Their English and Korean thickness limits disagree, so the chooser leaves thickness unknown. [Compare the drawings and model numbers](../sources/#crown-203-drawings) before changing a panel.
 
 ### Baolian button ordering references
 
@@ -279,6 +291,6 @@ Small and large flyweights are separate options with unknown dimensions. Attachm
 
 Record the exact SKU and revision of the physical part, instrument resolution, measured flange/retainer and plate pattern, effective panel thickness, connector and wiring space, and an actual sample fit. Keep independent measurements separate from manufacturer callouts. See [hardware selection](../../build/hardware/) and [mounting clearances](../../build/panel-and-mounting/).
 
-The public machine-readable catalog version 3 uses millimeters. Existing version 2 records retain their field names and values; version 3 permits a null nominal opening with an optional holeRangeMm interval, and either thickness bound may be null. The interval is independent of any body diameter. Explicit null values mark unavailable dimensions and unpaginated evidence. Optional alphaSpecification records separate the panel minimum, plate bore and body measurement from installed clearance. Optional Baolian ordering variants associate exact product codes with the document revision, ordering and drawing pages. Ball and plate-underside callouts are independently referenced. Partial named plan spacings and combined plan spans are not complete patterns. This is a separate catalog version; editable design format v1 remains unchanged and uses inches. The catalog is available at [hardware-catalog.json](../../../hardware-catalog.json). No manufacturer drawings or photographs are redistributed here.
+The public machine-readable catalog version 3 uses millimeters. Existing version 2 records retain their field names and values; version 3 permits a null nominal opening with an optional holeRangeMm interval, and either thickness bound may be null. The interval is independent of any body diameter. Explicit null values mark unavailable dimensions and unpaginated evidence. For threaded buttons, alsoSnapIn indicates that the drawing also shows a clip fitting. Optional alphaSpecification records separate the panel minimum, plate bore and body measurement from installed clearance. Optional Baolian ordering variants associate exact product codes with the document revision, ordering and drawing pages. Ball and plate-underside callouts are independently referenced. Partial named plan spacings and combined plan spans are not complete patterns. This is a separate catalog version; editable design format v1 remains unchanged and uses inches. The catalog is available at [hardware-catalog.json](../../../hardware-catalog.json). No manufacturer drawings or photographs are redistributed here.
 
 Complete envelopes, current physical revisions, SUZOHAPP and additional manufacturer variants remain research work. See the [source register](../sources/) and [issue #16](https://github.com/zevarix/arcade-builders/issues/16).

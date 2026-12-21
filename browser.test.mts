@@ -6999,3 +6999,53 @@ void test('the canonical address and previous workspace links all load the same 
     await page.close();
   }
 });
+
+void test('Crown 203 variants preserve unknown holes and warn before applying Cherry dimensions', async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const page = await context.newPage();
+  try {
+    await page.goto(url);
+    await view(page, '2d');
+    await page.locator('.component').first().waitFor();
+    await studioChoice(page, 'Millimeters');
+    await chooseControl(page, 'b1');
+    await change(page, 'part-hole', 29);
+    const original = await stored(page);
+    await tab(page, 'selected');
+    await page.locator('#hardware-choose').click();
+    const select = page.locator('#hardware-profile');
+    await select.selectOption('crown-cwb-203-a');
+    const hole = page.locator('#hardware-hole-preview');
+    assert.match(await hole.innerText(), /29 mm.*retained.*Opening unknown/);
+    await select.selectOption('crown-cwb-203-c');
+    assert.match(await hole.innerText(), /27\.5 mm nominal hole/);
+    for (const id of ['crown-sdb-203-30', 'crown-sdb-203c-30']) {
+      await select.selectOption(id);
+      assert.match(await hole.innerText(), /30 mm nominal hole/);
+      assert.match(
+        await page.locator('#hardware-evidence-note').innerText(),
+        /threaded or snap-in/,
+      );
+      assert.match(await page.locator('#hardware-unresolved').innerText(), /10 mm.*16 mm/);
+      assert.equal(
+        await page.locator('#hardware-source').getAttribute('href'),
+        'https://arcade.builders/docs/reference/sources/#crown-203-drawings',
+      );
+    }
+    assert.deepEqual(await stored(page), original);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await assertDialogFits(page.locator('#hardware-dialog'));
+    await page.locator('#hardware-apply').click();
+    assert.deepEqual(component(await stored(page), 'b1'), {
+      ...component(original, 'b1'),
+      hole: 30 / 25.4,
+      diameter: 33 / 25.4,
+      hardwareProfileId: 'crown-sdb-203c-30',
+    });
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.locator('#undo').click();
+    assert.deepEqual(await stored(page), original);
+  } finally {
+    await context.close();
+  }
+});

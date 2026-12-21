@@ -62,6 +62,12 @@ Find your part number in the sheet’s ordering table before using its drawing.
 
 Both threaded models carry the “plug-in” name. PDF page 5 of each sheet shows the retaining nut (rev. 1.0, 2018-08-28). Confirm the opening size from a mounting specification. A free clip span or thread designation alone cannot establish it.
 
+## Crown 203 buttons
+
+A **CWB 203 C** and an **SDB-203C** take different openings. The threaded CWB drawing shows 27.5 mm. The Cherry SDB drawing shows 30 mm. For the snap-in CWB 203 A, keep your measured opening until you can confirm a cutout.
+
+**Will an SDB-203 fit a 12 mm panel?** A 30 mm hole meets the stated opening size, but 12 mm falls between the two conflicting limits on the [manufacturer sheets](../sources/#crown-203-drawings). The same conflict applies to the SDB-203C. Try the exact button in scrap with your overlay and finish. Check that the clips spring fully open or the nut engages securely, then connect the wires and check clearance before cutting the deck.
+
 ## Check your layout
 
 Start with the [manufacturer profiles](../hardware-profiles/) to see which references the studio supports. The Baolian records in the catalog preserve an unspecified opening and the matched ordering codes; guide comparisons remain partial references. Check hole size, rim spacing and underside clearance independently, then try a [test piece with the same layers](../../build/panel-and-mounting/). For older American buttons, see the [Suzo-Happ identification guide](../suzo-happ/#competition-pushbutton).
