@@ -553,11 +553,53 @@ void test('cabinet equipment keeps dimensions, removable parts and review eviden
     for (const id of ['pane', 'scene', 'inspector'])
       assert.ok(await item(id).evaluate((el) => el.scrollWidth <= el.clientWidth + 1), id);
     await checkAccessibility(page, 'Equipment on a narrow screen');
+    const exportCabinet = async () => {
+      const download = page.waitForEvent('download');
+      await menu(page, 'File', 'Export cabinet JSON');
+      return readFile(required(await (await download).path()), 'utf8');
+    };
+    const original = await exportCabinet();
+    const snapshot = await cabinetCodec.parse(original);
+    assert.ok(snapshot.equipment?.review && snapshot.equipment.marquee);
+    await act('Marquee');
+    await panel.getByRole('button', { name: 'Remove marquee' }).press('Enter');
+    const removed = await exportCabinet();
+    assert.deepEqual(await cabinetCodec.parse(removed), {
+      ...snapshot,
+      equipment: { ...snapshot.equipment, marquee: null },
+    });
+    await menu(page, 'Edit', 'Undo');
+    assert.equal(await exportCabinet(), original);
+    await menu(page, 'Edit', 'Redo');
+    assert.equal(await exportCabinet(), removed);
     await menu(page, 'File', 'Save cabinet');
     await item('message').filter({ hasText: 'Saved' }).waitFor();
     await page.reload();
     await studioChoice(page, 'Cabinet');
     await item('tab-cab-equipment').click();
+    assert.equal(await exportCabinet(), removed);
+    await act('Marquee');
+    await act('Add marquee');
+    const replacement = await cabinetCodec.parse(await exportCabinet());
+    assert.ok(replacement.equipment?.marquee);
+    assert.notDeepEqual(replacement.equipment.marquee, snapshot.equipment.marquee);
+    assert.deepEqual(replacement.equipment.display, snapshot.equipment.display);
+    await item('file').setInputFiles({
+      name: 'display-only.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(removed),
+    });
+    await item('confirm').click();
+    assert.equal(await exportCabinet(), removed);
+    await item('file').setInputFiles({
+      name: 'with-marquee.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(original),
+    });
+    await item('confirm').click();
+    assert.equal(await exportCabinet(), original);
+    await item('tab-cab-equipment').click();
+    await act('Display');
     await panel.getByText(/Dimensions changed/).waitFor();
     assert.equal(await tilt.inputValue(), '11');
     assert.equal(await stage.locator('[data-role=screen]').count(), 1);
