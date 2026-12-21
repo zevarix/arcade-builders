@@ -1291,10 +1291,12 @@ void test('documented button reference preview, cancel, apply, history, import a
         'Ultimarc',
         'Baolian',
         'Crown (Samducksa)',
+        'OpenStickCommunity',
       ],
     );
-    assert.equal(await select.locator('option').count(), 39);
+    assert.equal(await select.locator('option').count(), 53);
     assert.equal(await select.locator('optgroup[label="Crown (Samducksa)"] option').count(), 4);
+    assert.equal(await select.locator('optgroup[label="OpenStickCommunity"] option').count(), 14);
     await select.selectOption('sanwa-obsf-30rg');
     assert.match(await page.locator('#hardware-thickness-preview').innerText(), /maximum 3.7 mm/);
     await select.selectOption('il-a0204');
