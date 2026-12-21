@@ -15,6 +15,7 @@ const assets = [
   'surfaces.css',
   'equipment.css',
   'mount.css',
+  'review.css',
   'palette-picker.css',
   '.nojekyll',
   'LICENSE',
@@ -143,6 +144,11 @@ for (const module of [
   'equipment-geometry.mjs',
   'equipment-view.mjs',
   'equipment-editor.mjs',
+  'review-model.mjs',
+  'review-geometry.mjs',
+  'review-checks.mjs',
+  'review-view.mjs',
+  'review-editor.mjs',
   'cabinet-model.mjs',
   'cabinet-view.mjs',
   'cabinet-studio.mjs',
@@ -176,7 +182,7 @@ for (const module of [
   await copyModule(
     'editor',
     module,
-    module === 'studio-model.mjs' || module === 'model-camera.mjs',
+    module === 'studio-model.mjs' || module === 'model-camera.mjs' || module.startsWith('review-'),
   );
 }
 async function copyModule(folder: string, module: string, compact: boolean) {

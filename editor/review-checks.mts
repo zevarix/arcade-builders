@@ -1,0 +1,563 @@
+import { inspectShell, type Cabinet } from './cabinet-model.mjs';
+import type { Bounds3, Point3 } from './enclosure-geometry.mjs';
+import { bounds } from './enclosure-installed.mjs';
+import { boxPoints, geometry, physical, profileContains, section } from './equipment-geometry.mjs';
+import { inspectPath, type Fit } from './mount-fit.mjs';
+import {
+  doorSegmentBounds,
+  passageDimensions,
+  reviewGeometry,
+  type Envelope,
+} from './review-geometry.mjs';
+import type { FaceSide, Observation, ServiceDoor } from './review-model.mjs';
+import type { Face } from './surface-model.mjs';
+
+export type ReviewArea = 'ventilation' | 'access' | 'support' | 'transport';
+export type ReviewStatus =
+  'within entered limits' | 'conflict' | 'possible conflict' | 'unknown' | 'not applicable';
+export interface ReviewFinding {
+  id: string;
+  area: ReviewArea;
+  pair: string;
+  status: ReviewStatus;
+  source: string;
+  gap?: number;
+  worst?: number;
+  limit?: number;
+  fraction?: number;
+  inspect?: {
+    kind: 'vent' | 'door' | 'removal' | 'contact' | 'passage';
+    id: string;
+    fraction?: number;
+  };
+  next: string;
+}
+export interface EvidenceStatus {
+  item: Observation;
+  current: boolean;
+}
+
+const eps = 1e-6;
+const notice =
+  'Digital checks never certify structural, tipping, thermal, electrical, or transport safety.';
+const sFace: Partial<Record<FaceSide, Face>> = {
+  rear: 'back',
+  front: 'front',
+  left: 'left',
+  right: 'right',
+  top: 'top',
+  bottom: 'base',
+};
+const r2 = (n: number) => Math.round(n * 100) / 100;
+const gapOf = (a: Bounds3, b: Bounds3) =>
+  Math.max(
+    a.min.x - b.max.x,
+    b.min.x - a.max.x,
+    a.min.y - b.max.y,
+    b.min.y - a.max.y,
+    a.min.z - b.max.z,
+    b.min.z - a.max.z,
+  );
+const hit = (a: Bounds3, b: Bounds3) => gapOf(a, b) < -eps;
+const pad = (b: Bounds3, d: number): Bounds3 => ({
+  min: { x: b.min.x - d, y: b.min.y - d, z: b.min.z - d },
+  max: { x: b.max.x + d, y: b.max.y + d, z: b.max.z + d },
+});
+const stat = (g: number, lim: number, tol: number | null): ReviewStatus =>
+  g < lim - eps
+    ? 'conflict'
+    : tol === null
+      ? 'unknown'
+      : g - 2 * tol < lim - eps
+        ? 'possible conflict'
+        : 'within entered limits';
+
+function sweepDoor(pts: Point3[], d: ServiceDoor, test: (b: Bounds3) => boolean): number | null {
+  if (test(bounds(pts))) return 0;
+  const go = (a: number, b: number, n: number): number | null => {
+    if (!test(doorSegmentBounds(pts, d, a, b))) return null;
+    const m = (a + b) / 2;
+    return n ? (go(a, m, n - 1) ?? go(m, b, n - 1)) : m;
+  };
+  return go(0, 1, 8);
+}
+
+export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: string) {
+  const findings: ReviewFinding[] = [],
+    rv = doc.review,
+    geom = reviewGeometry(doc, fit),
+    info = inspectShell(doc.shell),
+    tol = rv?.tolerance ?? null,
+    src = rv && rv.source !== '' ? rv.source : 'Unspecified';
+  const add = (
+    id: string,
+    area: ReviewArea,
+    pair: string,
+    status: ReviewStatus,
+    next: string,
+    extra: Partial<
+      Pick<ReviewFinding, 'gap' | 'worst' | 'limit' | 'fraction' | 'inspect' | 'source'>
+    > = {},
+  ) => findings.push({ id, area, pair, status, source: src, next, ...extra });
+  const gapExtra = (g: number, lim: number, ins?: ReviewFinding['inspect']) => ({
+    gap: r2(g),
+    ...(tol === null ? {} : { worst: r2(g - 2 * tol) }),
+    limit: lim,
+    ...(ins ? { inspect: ins } : {}),
+  });
+
+  if (!rv) {
+    add(
+      'no-rv',
+      'ventilation',
+      'Review plan',
+      'unknown',
+      'Add review measurements or load the editable worked example.',
+    );
+    return {
+      findings,
+      evidence: [] as EvidenceStatus[],
+      assembled: geom.assembled,
+      totalMassKg: null,
+      physicalNotice: notice,
+    };
+  }
+  const evidence: EvidenceStatus[] = rv.evidence.map((item) => ({
+    item,
+    current: currentRevision !== undefined && item.revision === currentRevision,
+  }));
+  const obs: { owner: string; label: string; box: Bounds3; excl: boolean }[] = [];
+  if (doc.equipment)
+    for (const p of geometry(doc.equipment).parts.filter(physical))
+      obs.push({ owner: p.owner, label: p.label, box: bounds(p.points), excl: false });
+  if (fit) {
+    for (const b of fit.blocks)
+      obs.push({ owner: '@mount', label: b.label, box: bounds(b.points), excl: false });
+    for (const it of fit.items) {
+      if (it.envelope.length)
+        obs.push({ owner: '@mount', label: it.label, box: bounds(it.envelope), excl: false });
+      for (const s of it.solids)
+        if (s.kind !== 'footprint')
+          obs.push({
+            owner: '@mount',
+            label: it.label + ' · ' + s.label,
+            box: bounds(s.points),
+            excl: false,
+          });
+      for (const z of it.zones)
+        obs.push({ owner: '@mount', label: z.label, box: bounds(z.points), excl: false });
+    }
+  }
+  for (const p of geom.parts)
+    if (p.role === 'exclusion')
+      obs.push({ owner: p.owner, label: p.label, box: bounds(p.points), excl: true });
+
+  // 1. Ventilation
+  if (!rv.vents.some((v) => v.kind === 'intake'))
+    add('v-in', 'ventilation', 'Intake', 'unknown', 'Add an intake.');
+  if (!rv.vents.some((v) => v.kind === 'exhaust'))
+    add('v-ex', 'ventilation', 'Exhaust', 'unknown', 'Add an exhaust.');
+  if (tol === null || !rv.source)
+    add('v-meta', 'ventilation', 'Tolerance / source', 'unknown', 'Enter tolerance and source.');
+  const doorBoxes = rv.doors.flatMap((d) => {
+    const p = boxPoints(d.body);
+    return p ? [{ d, box: bounds(p) }] : [];
+  });
+  for (const v of rv.vents) {
+    const pts = boxPoints(v.body),
+      ins = { kind: 'vent' as const, id: v.id };
+    if (!pts) {
+      add('v-' + v.id, 'ventilation', v.label, 'unknown', 'Measure body.', { inspect: ins });
+      continue;
+    }
+    if (v.kind === 'exclusion') continue;
+    let flag = false;
+    if (v.clearance === null || v.path === null) {
+      flag = true;
+      add(
+        'vg-' + v.id,
+        'ventilation',
+        v.label + ' clearance / path',
+        'unknown',
+        'Enter clearance and path depth.',
+        { inspect: ins },
+      );
+    }
+    const vBox = bounds(pts),
+      ap = geom.parts.find((p) => p.id === v.id + ':path'),
+      apBox = ap ? bounds(ap.points) : null;
+    for (const o of obs) {
+      if (o.owner === v.id) continue;
+      if (apBox) {
+        const g = gapOf(apBox, o.box),
+          st = stat(g, 0, tol);
+        if (st === 'conflict' || st === 'possible conflict') {
+          flag = true;
+          add(
+            `vb-${v.id}-${o.label}`,
+            'ventilation',
+            `${v.label} air path / ${o.label}`,
+            st,
+            `Clear ${o.label}.`,
+            gapExtra(g, 0, ins),
+          );
+        }
+      }
+      if (o.excl && v.clearance !== null) {
+        const g = gapOf(vBox, o.box),
+          st = stat(g, v.clearance, tol);
+        if (st === 'conflict' || st === 'possible conflict') {
+          flag = true;
+          add(
+            `ve-${v.id}-${o.label}`,
+            'ventilation',
+            `${v.label} / ${o.label}`,
+            st,
+            `Keep ${v.clearance} in from ${o.label}.`,
+            gapExtra(g, v.clearance, ins),
+          );
+        }
+      }
+    }
+    for (const { d, box } of doorBoxes)
+      if (d.face === v.face && hit(vBox, box)) {
+        flag = true;
+        add(
+          `vc-${v.id}-${d.id}`,
+          'ventilation',
+          `${v.label} / ${d.label}`,
+          'conflict',
+          'Panel covers vent — cutout or move.',
+          { gap: r2(gapOf(vBox, box)), limit: 0, inspect: ins },
+        );
+      }
+    const sf = sFace[v.face];
+    if (sf && doc.surfaces?.faces[sf].visible) {
+      flag = true;
+      add(
+        'vsf-' + v.id,
+        'ventilation',
+        `${v.label} / closed ${sf} surface`,
+        'possible conflict',
+        'Face closed in preview; confirm cutout.',
+        { inspect: ins },
+      );
+    }
+    if (
+      ap &&
+      info.profile.length &&
+      doc.shell.left !== null &&
+      doc.shell.right !== null &&
+      info.width !== null
+    ) {
+      const b = bounds(ap.points);
+      if (
+        b.min.x < doc.shell.left - eps ||
+        b.max.x > info.width - doc.shell.right + eps ||
+        !profileContains(info.profile, section(ap.points))
+      ) {
+        flag = true;
+        add(
+          'vw-' + v.id,
+          'ventilation',
+          `${v.label} air path / shell wall`,
+          'conflict',
+          'Move vent or shorten path inside shell.',
+          { inspect: ins },
+        );
+      }
+    }
+    if (!flag && v.clearance !== null && v.path !== null && tol !== null)
+      add(
+        'vo-' + v.id,
+        'ventilation',
+        v.label + ' air path',
+        'within entered limits',
+        'Run closed-case thermal test.',
+        { limit: v.clearance, inspect: ins },
+      );
+  }
+
+  // 2. Service & Access
+  const checkMotion = (
+    kind: 'door' | 'removal',
+    id: string,
+    label: string,
+    skip: (o: (typeof obs)[number]) => boolean,
+    probe: (fn: (b: Bounds3) => boolean) => number | null,
+    miss: boolean,
+    okNext: string,
+  ) => {
+    let found = false;
+    for (const o of obs) {
+      if (skip(o)) continue;
+      const f = probe((b) => hit(b, o.box)),
+        n = f === null && tol ? probe((b) => hit(b, pad(o.box, tol))) : null,
+        fr = f ?? n;
+      if (fr !== null) {
+        found = true;
+        add(
+          `${kind}-${id}-${o.label}`,
+          'access',
+          `${label} / ${o.label}`,
+          f !== null ? 'conflict' : 'possible conflict',
+          `Clear ${o.label} or adjust ${label}.`,
+          { fraction: r2(fr), inspect: { kind, id, fraction: fr } },
+        );
+      }
+    }
+    if (!found && !miss)
+      add(`${kind}-ok-${id}`, 'access', label, 'within entered limits', okNext, {
+        inspect: { kind, id },
+      });
+  };
+
+  for (const d of rv.doors) {
+    const pts = boxPoints(d.body),
+      miss =
+        !pts ||
+        (d.opening === 'hinged' ? d.swing : d.pull) === null ||
+        d.tool === null ||
+        !d.support;
+    if (miss)
+      add('dm-' + d.id, 'access', d.label, 'unknown', 'Enter body, travel, tool, stay.', {
+        inspect: { kind: 'door', id: d.id },
+      });
+    if (pts && (d.opening === 'hinged' ? d.swing : d.pull) !== null)
+      checkMotion(
+        'door',
+        d.id,
+        d.label + ' sweep',
+        () => false,
+        (fn) => sweepDoor(pts, d, fn),
+        miss,
+        'Verify reach, pinch, latch, stay.',
+      );
+  }
+  for (const rm of rv.removals) {
+    const p = geom.parts.find((x) => x.role === 'removal' && x.id === rm.id),
+      miss = !p?.travel || rm.distance === null || !rm.connector;
+    if (miss)
+      add(
+        'rm-' + rm.id,
+        'access',
+        rm.label,
+        'unknown',
+        'Enter target body, travel, and connector access.',
+        {
+          inspect: { kind: 'removal', id: rm.id },
+        },
+      );
+    const mv = p?.travel;
+    if (p && mv)
+      checkMotion(
+        'removal',
+        rm.id,
+        rm.label,
+        (o) => o.owner === rm.target || (rm.target === 'display' && o.owner === 'cover'),
+        (fn) => inspectPath(p.points, mv, fn),
+        miss,
+        'Verify cable slack, lift handling, and tool room.',
+      );
+  }
+  if (!fit) add('mt-none', 'access', 'Mount travel', 'unknown', 'Load a measured mount.');
+  else
+    for (const it of fit.items) {
+      const h = it.hits.find((x) => x.action === 'lid' || x.action === 'remove');
+      if (h)
+        add(
+          'mt-' + it.label,
+          'access',
+          `${it.label} (${h.action}) / ${h.target}`,
+          'conflict',
+          'Inspect controller travel in Mount tab.',
+          { source: 'Measured mount', fraction: r2(h.fraction) },
+        );
+      else
+        add(
+          'mt-' + it.label,
+          'access',
+          it.label + ' mount travel',
+          it.lid || it.remove ? 'within entered limits' : 'unknown',
+          it.lid || it.remove
+            ? 'Confirm cable slack and hold-open catch.'
+            : 'Define lid or extraction motion in Mount tab.',
+          { source: 'Measured mount' },
+        );
+    }
+
+  // 3. Support & Stability
+  if (!rv.contacts.length)
+    add('s-none', 'support', 'Contacts', 'unknown', 'Add feet, casters, pads, or anchors.');
+  for (const c of rv.contacts) {
+    const ins = { kind: 'contact' as const, id: c.id };
+    if (c.x === null || c.y === null || c.width === null || c.depth === null || c.height === null) {
+      add('sd-' + c.id, 'support', c.label, 'unknown', 'Enter contact center, size, and height.', {
+        inspect: ins,
+      });
+      continue;
+    }
+    if (info.width !== null && doc.shell.base !== null) {
+      const out = Math.max(
+        c.width / 2 - c.x,
+        c.x + c.width / 2 - info.width,
+        c.depth / 2 - c.y,
+        c.y + c.depth / 2 - doc.shell.base,
+      );
+      if (out > eps)
+        add(
+          'se-' + c.id,
+          'support',
+          `${c.label} / cabinet base`,
+          'conflict',
+          `Move inside [0..${info.width}] × [0..${doc.shell.base}] in.`,
+          { gap: r2(-out), limit: 0, inspect: ins },
+        );
+    }
+    if (c.kind === 'caster' && !c.locking)
+      add(
+        'sc-' + c.id,
+        'support',
+        `${c.label} / unlocked caster`,
+        !rv.restraint.method || !rv.restraint.play ? 'possible conflict' : 'unknown',
+        'Use locking casters or verify loaded restraint.',
+        { inspect: ins },
+      );
+  }
+  const fp = geom.footprint,
+    env = geom.assembled;
+  if (fp && info.width !== null && info.depth !== null) {
+    const ov = Math.max(
+      fp.minX + env.overhangLeft,
+      info.width + env.overhangRight - fp.maxX,
+      info.depth + env.overhangFront - fp.maxY,
+      env.overhangLeft,
+      env.overhangRight,
+      env.overhangFront,
+    );
+    if (ov > eps)
+      add(
+        's-ov',
+        'support',
+        'Projecting load / support footprint',
+        'possible conflict',
+        `Overhang ${r2(ov)} in — run stability trial.`,
+        { gap: r2(-ov), limit: 0 },
+      );
+  }
+  if (
+    rv.doors.some((d) => d.opening === 'hinged' && (d.swing ?? 0) > 0) ||
+    rv.removals.some((r) => (r.distance ?? 0) > 0 && r.direction === 'front')
+  ) {
+    const ok = rv.restraint.service && !!fp;
+    add(
+      's-open',
+      'support',
+      'Open-service configuration load',
+      ok ? 'within entered limits' : 'possible conflict',
+      ok
+        ? 'Confirm stability during open service.'
+        : 'Verify tip resistance with door/drawer open.',
+    );
+  }
+  const rs = rv.restraint,
+    missS = (['play', 'removal', 'service'] as const).filter((k) => !rs[k]);
+  if (!rs.method || !rs.location || rs.ratedLoad === null || missS.length)
+    add(
+      's-res',
+      'support',
+      'Restraint plan' + (missS.length ? ` (${missS.join(', ')})` : ''),
+      'unknown',
+      'Record method, location, load (kg), and states.',
+    );
+  else
+    add(
+      's-res',
+      'support',
+      'Restraint plan',
+      'within entered limits',
+      'Verify anchor and pull physically.',
+      { limit: rs.ratedLoad },
+    );
+  const dMass = doc.equipment?.display ? doc.equipment.display.mass : 0,
+    { cabinet: mc, controller: mp, other: mo } = rv.masses,
+    totalMassKg =
+      mc !== null && mp !== null && mo !== null && dMass !== null ? r2(mc + mp + mo + dMass) : null;
+  if (totalMassKg === null)
+    add(
+      's-mass',
+      'support',
+      'Mass record (kg)',
+      'unknown',
+      'Weigh cabinet, controller, display, other (kg).',
+    );
+  else
+    add(
+      's-mass',
+      'support',
+      'Recorded total mass (kg)',
+      'within entered limits',
+      'Mass/footprint cannot certify tipping resistance.',
+      { gap: totalMassKg },
+    );
+
+  // 4. Transport
+  if (!rv.passages.length)
+    add('t-none', 'transport', 'Transport passages', 'unknown', 'Add doorways or openings.');
+  const stripEnv: Envelope = {
+    ...env,
+    width: rv.strip.width,
+    depth: rv.strip.depth,
+    height: rv.strip.height,
+  };
+  const minEnv: Envelope = {
+    ...env,
+    width: env.minWidth ?? env.width,
+    depth: env.minDepth ?? env.depth,
+    height: env.minHeight ?? env.height,
+  };
+  for (const p of rv.passages) {
+    const ins = { kind: 'passage' as const, id: p.id };
+    if (p.orientation === 'tilted') {
+      add('tu-' + p.id, 'transport', `${p.label} (tilted)`, 'unknown', 'Tilt angle unmeasured.', {
+        inspect: ins,
+      });
+      continue;
+    }
+    const [ew, eh] = passageDimensions(p.stripped ? stripEnv : env, p.orientation),
+      [mw, mh] = p.stripped ? [ew, eh] : passageDimensions(minEnv, p.orientation);
+    if (
+      p.width === null ||
+      p.height === null ||
+      p.allowance === null ||
+      mw === null ||
+      mh === null
+    ) {
+      add('tu-' + p.id, 'transport', p.label, 'unknown', 'Measure opening, supports, envelope.', {
+        inspect: ins,
+      });
+      continue;
+    }
+    const mg = Math.min(p.width - 2 * p.allowance - mw, p.height - 2 * p.allowance - mh);
+    if ((ew === null || eh === null) && mg >= -eps) {
+      add('tu-' + p.id, 'transport', p.label, 'unknown', 'Measure supports and projecting parts.', {
+        inspect: ins,
+      });
+      continue;
+    }
+    const st = stat(mg, 0, tol);
+    add(
+      't-' + p.id,
+      'transport',
+      `${p.label} (${p.orientation}${p.stripped ? ', stripped' : ''})`,
+      st,
+      st === 'conflict'
+        ? `Short ${r2(-mg)} in — rotate or strip.`
+        : st === 'possible conflict'
+          ? 'Within tolerance — measure trim.'
+          : 'Straight opening only; turns, stairs, thresholds unresolved.',
+      gapExtra(mg, 0, ins),
+    );
+  }
+  return { findings, evidence, assembled: env, totalMassKg, physicalNotice: notice };
+}
