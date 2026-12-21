@@ -1234,10 +1234,20 @@ footer p {
   margin: 0 24px 14px;
   color: var(--ink-2);
 }
-#shortcuts-dialog dl {
-  margin: 0 24px;
+#shortcuts-dialog h2 {
+  font-size: 13px;
+  font-weight: 650;
+  margin: 18px 24px 4px;
+  color: var(--ink);
 }
-#shortcuts-dialog dl > div {
+#shortcuts-dialog dl,
+#shortcuts-dialog .shortcut-list {
+  margin: 0 24px;
+  padding: 0;
+  list-style: none;
+}
+#shortcuts-dialog dl > div,
+#shortcuts-dialog .shortcut-list > li {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1246,7 +1256,8 @@ footer p {
   border-top: 1px solid var(--line);
   padding: 7px 0;
 }
-#shortcuts-dialog dd {
+#shortcuts-dialog dd,
+#shortcuts-dialog .shortcut-keys {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1254,7 +1265,8 @@ footer p {
   margin: 0;
   color: var(--ink-2);
 }
-#shortcuts-dialog dd > span {
+#shortcuts-dialog dd > span,
+#shortcuts-dialog .shortcut-keys > span {
   white-space: nowrap;
 }
 #shortcuts-dialog .shortcut-actions {
@@ -1277,13 +1289,14 @@ footer p {
   #shortcuts-dialog .dialog-titlebar {
     padding-inline-start: 14px;
   }
-  #shortcuts-dialog :is(p, dl) {
+  #shortcuts-dialog :is(p, h2, dl, .shortcut-list) {
     margin-inline: 14px;
   }
   #shortcuts-dialog .shortcut-actions {
     padding: 10px 14px;
   }
-  #shortcuts-dialog dl > div {
+  #shortcuts-dialog dl > div,
+  #shortcuts-dialog .shortcut-list > li {
     align-items: flex-start;
     flex-direction: column;
     padding: 9px 0;

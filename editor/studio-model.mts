@@ -153,29 +153,31 @@ export function panelDelta({ a, b, c, d }: Pick<DOMMatrix, 'a' | 'b' | 'c' | 'd'
 export type StudioModel = ReturnType<typeof createStudioModel>;
 interface StudioSelection extends Selection {
   move: (before: Design, id: string, dx: number, dy: number) => Design;
+  nudge: (id: string, dx: number, dy: number, coarse: boolean) => void;
   inspect: (candidate?: Design) => void;
   apply: (before: Design, next: Design) => void;
 }
 
 export function createStudioModel(selection: StudioSelection) {
-  const root = document.createElement('section');
-  root.id = 'studio-model';
-  root.setAttribute('aria-label', '3D inspection');
-  const bar = document.createElement('div');
-  bar.className = 'model-bar';
-  const source = document.createElement('strong');
-  source.id = 'model-source';
-  const cameraBar = document.createElement('div');
-  cameraBar.className = 'model-camera';
-  const tools = document.createElement('div');
-  tools.className = 'model-tools';
-  tools.setAttribute('role', 'group');
-  tools.setAttribute('aria-label', '3D drag action');
-  function tool(id: string, label: string) {
-    const button = document.createElement('button');
-    button.id = id;
-    button.type = 'button';
-    button.textContent = label;
+  function mk<K extends keyof HTMLElementTagNameMap>(
+    t: K,
+    p?: Partial<HTMLElementTagNameMap[K]>,
+  ): HTMLElementTagNameMap[K] {
+    const n = document.createElement(t);
+    if (p) Object.assign(n, p);
+    return n;
+  }
+  const attr = (n: Element, k: string, v: string) => n.setAttribute(k, v);
+  const root = mk('section', { id: 'studio-model' });
+  attr(root, 'aria-label', '3D inspection');
+  const bar = mk('div', { className: 'model-bar' });
+  const source = mk('strong', { id: 'model-source' });
+  const cameraBar = mk('div', { className: 'model-camera' });
+  const tools = mk('div', { className: 'model-tools' });
+  attr(tools, 'role', 'group');
+  attr(tools, 'aria-label', '3D drag action');
+  function tool(id: string, textContent: string) {
+    const button = mk('button', { id, type: 'button', textContent });
     tools.append(button);
     return button;
   }
@@ -194,12 +196,11 @@ export function createStudioModel(selection: StudioSelection) {
     'aria-describedby': 'model-help model-keys',
   });
 
-  const notes = document.createElement('div');
-  notes.className = 'model-notes';
-  const hint = document.createElement('span');
-  hint.id = 'model-help';
-  hint.setAttribute('role', 'status');
+  const notes = mk('div', { className: 'model-notes' });
+  const hint = mk('span', { id: 'model-help' });
+  attr(hint, 'role', 'status');
   let moving = false;
+  let needPick = false;
   function mapping() {
     // Some engines return an identity screen transform for a singular SVG group.
     // Compose the actual panel basis with the viewport instead.
@@ -208,73 +209,69 @@ export function createStudioModel(selection: StudioSelection) {
     return screen && panelDelta(screen.multiply(plane));
   }
   function help() {
+    needPick = false;
     const message = !moving
       ? 'Tap to select · Move to reposition · Drag to rotate · Shift-drag to pan'
       : view && !mapping()
         ? 'Panel nearly edge-on. Choose Top or turn the view before moving.'
-        : 'Tap to select · Drag selection · Esc cancels · Navigate to rotate';
+        : 'Select · Drag/arrows move · Esc cancels · Navigate rotates';
     if (hint.textContent !== message) hint.textContent = message;
   }
   function setMode(value: boolean) {
     sync.cancel();
     moving = value;
     if (snapLabel) (moving ? bar : snapBox).append(snapLabel);
-    move.setAttribute('aria-pressed', String(value));
-    navigate.setAttribute('aria-pressed', String(!value));
+    attr(move, 'aria-pressed', String(value));
+    attr(navigate, 'aria-pressed', String(!value));
     svg.classList.toggle('moving', value);
     help();
   }
   move.onclick = () => setMode(true);
   navigate.onclick = () => setMode(false);
-  const inspect = document.createElement('button');
-  inspect.type = 'button';
-  inspect.textContent = 'Plan enclosure';
-  inspect.onclick = () => $('plan-enclosure').click();
-  const info = document.createElement('span');
-  info.id = 'model-details';
-  info.setAttribute('role', 'status');
-  info.tabIndex = 0;
-  const travel = document.createElement('div');
-  travel.className = 'model-travel';
-  const position = document.createElement('input');
-  position.type = 'range';
-  position.min = '0';
-  position.max = '100';
-  position.step = '0.1';
-  position.value = '0';
-  position.id = 'model-travel';
-  position.setAttribute('aria-label', 'Lid travel');
-  const readout = document.createElement('span');
-  function endpoint(label: string, value: string) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = label;
-    b.onclick = () => {
-      position.value = value;
-      position.dispatchEvent(new Event('input'));
-    };
-    return b;
+  const inspect = mk('button', {
+    type: 'button',
+    textContent: 'Plan enclosure',
+    onclick: () => $('plan-enclosure').click(),
+  });
+  const info = mk('span', { id: 'model-details', tabIndex: 0 });
+  attr(info, 'role', 'status');
+  const travel = mk('div', { className: 'model-travel' });
+  const position = mk('input', {
+    type: 'range',
+    min: '0',
+    max: '100',
+    step: '0.1',
+    value: '0',
+    id: 'model-travel',
+  });
+  attr(position, 'aria-label', 'Lid travel');
+  const readout = mk('span');
+  function endpoint(textContent: string, value: string) {
+    return mk('button', {
+      type: 'button',
+      textContent,
+      onclick: () => {
+        position.value = value;
+        position.dispatchEvent(new Event('input'));
+      },
+    });
   }
   const close = endpoint('Close lid', '0'),
     open = endpoint('Open lid', '100');
   travel.append(close, position, open, readout);
-  const issues = document.createElement('div');
-  issues.className = 'model-conflicts';
-  const next = document.createElement('button');
-  next.type = 'button';
-  next.textContent = 'Inspect';
-  const label = document.createElement('span');
-  label.setAttribute('role', 'status');
+  const issues = mk('div', { className: 'model-conflicts' });
+  const next = mk('button', { type: 'button', textContent: 'Inspect' });
+  const label = mk('span');
+  attr(label, 'role', 'status');
   issues.append(label, next);
-  const keys = document.createElement('span');
-  keys.id = 'model-keys';
-  keys.className = 'sr-only';
-  keys.textContent =
-    'Arrow keys turn the camera. Shift and arrows pan. Plus and minus zoom. Home resets the view.';
+  const keys = mk('span', {
+    id: 'model-keys',
+    className: 'sr-only',
+    textContent: 'Arrow keys turn/nudge, Shift pans/4×, +/− zoom, Home resets.',
+  });
   notes.append(hint, inspect, info, keys);
   // Isolate the SVG's intrinsic aspect ratio from the grid as the lid controls change.
-  const viewport = document.createElement('div');
-  viewport.className = 'model-viewport';
+  const viewport = mk('div', { className: 'model-viewport' });
   viewport.append(svg);
   root.append(bar, viewport, issues, travel, notes);
   element('stage').append(root);
@@ -288,7 +285,7 @@ export function createStudioModel(selection: StudioSelection) {
     if (!view) return;
     const width = Math.max(svg.clientWidth, 60),
       height = Math.max(svg.clientHeight, 60);
-    svg.setAttribute('viewBox', [-camera.x, -camera.y, width, height].join(' '));
+    attr(svg, 'viewBox', [-camera.x, -camera.y, width, height].join(' '));
     const t = position.valueAsNumber / 100,
       m = view.motion;
     if (m) {
@@ -296,7 +293,7 @@ export function createStudioModel(selection: StudioSelection) {
         m.kind === 'hinge'
           ? Number((t * m.openDegrees).toFixed(2)) + '°'
           : (100 * t).toFixed(0) + '%';
-      position.setAttribute('aria-valuetext', readout.textContent);
+      attr(position, 'aria-valuetext', readout.textContent);
     }
     view.draw(svg, camera.yaw, camera.pitch, t, highlight, {
       ...faces,
@@ -315,6 +312,16 @@ export function createStudioModel(selection: StudioSelection) {
   function cancelPreview() {
     if (candidate) sync.cancel();
   }
+  function run(fn: () => void, fail?: () => void) {
+    try {
+      fn();
+      help();
+    } catch (err) {
+      fail?.();
+      needPick = false;
+      hint.textContent = err instanceof Error ? err.message : 'Move failed.';
+    }
+  }
   const sync = controlPicking(svg, selection, {
     enabled: () => moving,
     settled() {
@@ -327,20 +334,17 @@ export function createStudioModel(selection: StudioSelection) {
       // Invert only its linear part. Height and the grab offset cancel in a delta.
       const delta = mapping();
       if (!delta) return;
+      if (!selection.ids().includes(id)) selection.pick(id, false);
       original = faces;
       return (x, y) => {
         const { dx, dy } = delta(x, y);
-        try {
+        run(() => {
           candidate = selection.move(snapshot, id, dx, dy);
           selection.inspect(candidate);
           // Keep the fitted scene and enclosure frozen until the edit commits.
           faces = surfaces(candidate, enclosure, raised);
           draw();
-        } catch (error) {
-          sync.cancel();
-          hint.textContent =
-            error instanceof Error ? error.message : 'Unable to move this selection.';
-        }
+        }, sync.cancel);
       };
     },
     finish(commit) {
@@ -362,6 +366,30 @@ export function createStudioModel(selection: StudioSelection) {
     help();
   };
   raised.onchange = inside.onchange = interrupt;
+  // Register before modelCamera so Move-mode arrows never turn the camera (even with no selection).
+  svg.addEventListener('keydown', (e) => {
+    const esc = e.key === 'Escape' && sync.pending();
+    const i =
+      !esc && moving && !e.isComposing && !e.altKey && !e.ctrlKey && !e.metaKey
+        ? ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].indexOf(e.key)
+        : -1;
+    if (!esc && i < 0) return;
+    e.preventDefault();
+    if (esc) {
+      e.stopPropagation();
+      sync.cancel();
+      return;
+    }
+    e.stopImmediatePropagation();
+    if (sync.pending()) return;
+    const id = selection.ids()[0];
+    if (!id) {
+      needPick = true;
+      hint.textContent = 'Select a control to move with arrow keys.';
+      return;
+    }
+    run(() => selection.nudge(id, i < 2 ? i * 2 - 1 : 0, i > 1 ? i * 2 - 5 : 0, e.shiftKey));
+  });
   const camera = modelCamera(svg, cameraBar, interrupt, 'model-', () => !moving);
   const resize = new ResizeObserver(() => {
     element('stage').style.setProperty('--model-feedback-top', viewport.offsetTop + 6 + 'px');
@@ -373,14 +401,7 @@ export function createStudioModel(selection: StudioSelection) {
   window.addEventListener('blur', sync.cancel, options);
   document.addEventListener('visibilitychange', sync.cancel, options);
   svg.addEventListener('blur', sync.cancel);
-  svg.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && sync.pending()) {
-      e.preventDefault();
-      e.stopPropagation();
-      sync.cancel();
-    }
-  });
-  function show(design: Design, assembly: Assembly | null, note: string) {
+  function show(design: Design, assembly: Assembly | null, note: string, reset = true) {
     snapshot = design;
     enclosure = assembly;
     if (inside.parentElement) inside.parentElement.hidden = !assembly?.geometry.bodyBounds;
@@ -449,10 +470,13 @@ export function createStudioModel(selection: StudioSelection) {
       interrupt();
     };
     draw();
-    help();
+    if (reset || (moving && !mapping())) help();
   }
   return {
-    sync,
+    sync() {
+      sync();
+      if (needPick && selection.ids().length) help();
+    },
     cancelPreview,
     async render(design: Design) {
       const id = ++generation;
@@ -464,7 +488,7 @@ export function createStudioModel(selection: StudioSelection) {
         note: 'Panel only · Saved enclosure unavailable.',
       }));
       if (id !== generation) return;
-      const apply = () => show(design, result.assembly, result.note);
+      const apply = () => show(design, result.assembly, result.note, false);
       if (sync.pending()) deferred = apply;
       else apply();
     },

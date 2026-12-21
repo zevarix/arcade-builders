@@ -89,6 +89,7 @@ export function initializeViewport(
       layer?.remove();
       return;
     }
+    if (svg.parentElement?.inert || !svg.clientWidth || !svg.clientHeight) return;
     // Panning translates the entire SVG. Only a redraw or scale change needs new ticks.
     const scale = svg.getScreenCTM()?.a ?? 1;
     if (layer && scale === guideScale) return;
@@ -166,7 +167,7 @@ export function initializeViewport(
         return;
       }
       const scale = svg.getScreenCTM()?.a;
-      if (!scale) return;
+      if (!scale || !Number.isFinite(scale)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       gesture = { id: e.pointerId, x: e.clientX, y: e.clientY, cx, cy, scale };
@@ -178,6 +179,10 @@ export function initializeViewport(
     'pointermove',
     (e) => {
       if (e.pointerId !== gesture?.id) return;
+      if (e.pointerType !== 'touch' && !(e.buttons & 1)) {
+        endGesture();
+        return;
+      }
       e.preventDefault();
       e.stopImmediatePropagation();
       cx = gesture.cx - (e.clientX - gesture.x) / gesture.scale;
@@ -186,21 +191,36 @@ export function initializeViewport(
     },
     true,
   );
+  function cancelGesture(): void {
+    if (!gesture) return;
+    cx = gesture.cx;
+    cy = gesture.cy;
+    endGesture();
+    render();
+  }
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
     svg.addEventListener(
       type,
       (e) => {
         if (e.pointerId !== gesture?.id) return;
-        if (type === 'pointercancel') {
-          cx = gesture.cx;
-          cy = gesture.cy;
-          render();
-        }
-        gesture = undefined;
+        if (type === 'pointercancel') cancelGesture();
+        else endGesture();
         e.stopImmediatePropagation();
       },
       true,
     );
+  window.addEventListener('blur', endGesture);
+  document.addEventListener('visibilitychange', endGesture);
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key !== 'Escape' || !gesture) return;
+      e.preventDefault();
+      e.stopPropagation();
+      cancelGesture();
+    },
+    true,
+  );
   // Keyboard navigation can tab to an off-screen component. Reveal it
   // without changing the selected control or its actual position.
   svg.addEventListener('focusin', (e) => {
@@ -216,15 +236,23 @@ export function initializeViewport(
       render();
     }
   });
-  new ResizeObserver(guides).observe(svg);
+  let guideFrame = 0;
+  new ResizeObserver(() => {
+    if (!showGuides || guideFrame || svg.parentElement?.inert) return;
+    guideFrame = requestAnimationFrame(() => {
+      guideFrame = 0;
+      guides();
+    });
+  }).observe(svg);
   svg.addEventListener(
     'wheel',
     (event) => {
       if (event.ctrlKey || event.metaKey || busy() || gesture || !event.deltaY) return;
       const matrix = svg.getScreenCTM();
       if (!matrix) return;
-      event.preventDefault();
       const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+      if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return;
+      event.preventDefault();
       const delta = event.deltaY * (event.deltaMode === 0 ? 1 : 30);
       const next = clamp(zoom * 2 ** (-clamp(delta, -150, 150) / 320), 1, 4);
       cx = point.x - ((point.x - cx) * zoom) / next;

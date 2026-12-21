@@ -1466,9 +1466,11 @@ void test('Move in 3D preserves the grip offset and commits just one edit', asyn
     assert.match(await page.locator('#model-help').innerText(), /Top/);
     assert.equal(await position(), start);
     await cameraChoice(page, 'Top');
+    await page.locator('#model-navigate').click();
     await stage.press('ArrowRight');
     await stage.press('+');
     await stage.press('Shift+ArrowRight');
+    await move.click();
     const pose = await stage.getAttribute('aria-label');
     const pan = await stage.getAttribute('viewBox');
     // Sample each status change, including a check that finishes before the next paint.
@@ -1662,6 +1664,237 @@ void test('Move in 3D previews clearance and cancels before splitting a selectio
     await stage.locator('[data-lid-solid="@under-b1"]').first().waitFor();
     assert.deepEqual(await foot(), before);
     assert.equal(await saved(), original);
+  } finally {
+    await context.close();
+  }
+});
+
+void test('Move in 3D drags unselected controls, nudges with arrows, moves groups and recovers from errors', async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  page.setDefaultTimeout(6000);
+  try {
+    await page.goto(origin);
+    const stage = page.locator('#model-stage');
+    const saved = () => page.evaluate(() => localStorage.getItem('arcade-planner/design-v7'));
+    const selected = () => page.locator('#part-list').inputValue();
+    const tx = (id: string) =>
+      stage.locator('[data-control="' + id + '"]').getAttribute('transform');
+    const center = (sel: string) =>
+      stage.evaluate((el, q) => {
+        const node = el.querySelector(q);
+        if (!node) throw Error('Missing 3D target ' + q);
+        const r = node.getBoundingClientRect();
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      }, sel);
+    await page.locator('#model-details').filter({ hasText: 'Panel only' }).waitFor();
+    const initialSaved = await saved();
+    // Selecting alone never changes geometry or storage.
+    const stick0 = await center('[data-grip="stick"]');
+    await page.mouse.click(stick0.x, stick0.y);
+    assert.equal(await selected(), 'stick');
+    assert.equal(await saved(), initialSaved);
+    // Edge-on drag on an unselected control leaves selection and geometry untouched.
+    await page.locator('#model-move').click();
+    await cameraChoice(page, 'Front');
+    const b1Start = await tx('b1');
+    const b1Front = await center('[data-raised="b1"]');
+    await page.mouse.move(b1Front.x, b1Front.y);
+    await page.mouse.down();
+    await page.mouse.move(b1Front.x + 24, b1Front.y + 8, { steps: 4 });
+    await page.mouse.up();
+    assert.equal(await selected(), 'stick');
+    assert.equal(await tx('b1'), b1Start);
+    assert.match(await page.locator('#model-help').innerText(), /Top/);
+    // Press-drag an unselected control in Top view selects and moves it in one undoable edit.
+    await cameraChoice(page, 'Top');
+    await page.locator('#snap').selectOption('0');
+    const b1 = await center('[data-raised="b1"]');
+    const poseTop = await stage.getAttribute('aria-label');
+    const vbTop = await stage.getAttribute('viewBox');
+    await page.mouse.move(b1.x, b1.y);
+    await page.mouse.down();
+    await page.mouse.move(b1.x + 30, b1.y + 15, { steps: 5 });
+    const b1Mid = await center('[data-raised="b1"]');
+    assert.ok(Math.abs(b1Mid.x - b1.x - 30) < 2, 'drag tracks pointer without initial jump');
+    assert.ok(Math.abs(b1Mid.y - b1.y - 15) < 2);
+    await page.mouse.up();
+    await page.waitForFunction(
+      () => document.querySelector('#status')?.textContent === 'Component moved.',
+    );
+    assert.equal(await selected(), 'b1');
+    assert.equal(await stage.getAttribute('aria-label'), poseTop);
+    assert.equal(await stage.getAttribute('viewBox'), vbTop);
+    assert.notEqual(await tx('b1'), b1Start);
+    await page.keyboard.press('Control+z');
+    await page.waitForFunction(
+      (expected) =>
+        document.querySelector('#model-stage [data-control="b1"]')?.getAttribute('transform') ===
+        expected,
+      b1Start,
+    );
+    // Arrow nudging in Move mode uses exact steps (snap || 0.05, Shift = 4x) without moving camera.
+    await page.locator('#snap').selectOption('.25');
+    await stage.focus();
+    await stage.press('ArrowRight');
+    await page.waitForFunction(
+      () => document.querySelector<HTMLInputElement>('#part-x')?.value === '9.65',
+    );
+    assert.equal(await stage.getAttribute('aria-label'), poseTop);
+    assert.equal(await stage.getAttribute('viewBox'), vbTop);
+    await stage.press('Shift+ArrowDown');
+    await page.waitForFunction(
+      () => document.querySelector<HTMLInputElement>('#part-y')?.value === '6.45',
+    );
+    assert.equal(await stage.getAttribute('aria-label'), poseTop);
+    await page.locator('#undo').click();
+    await page.waitForFunction(
+      () => document.querySelector<HTMLInputElement>('#part-y')?.value === '5.45',
+    );
+    await page.locator('#undo').click();
+    await page.waitForFunction(
+      () => document.querySelector<HTMLInputElement>('#part-x')?.value === '9.4',
+    );
+    await page.locator('#snap').selectOption('0');
+    await stage.focus();
+    await stage.press('ArrowLeft');
+    await page.waitForFunction(
+      () => document.querySelector<HTMLInputElement>('#part-x')?.value === '9.35',
+    );
+    await stage.press('Shift+ArrowUp');
+    await page.waitForFunction(
+      () => document.querySelector<HTMLInputElement>('#part-y')?.value === '5.25',
+    );
+    await page.locator('#undo').click();
+    await page.locator('#undo').click();
+    await page.waitForFunction(
+      (expected) =>
+        document.querySelector('#model-stage [data-control="b1"]')?.getAttribute('transform') ===
+        expected,
+      b1Start,
+    );
+    // Navigate mode restores arrow-key camera rotation without modifying the design.
+    const savedBeforeNav = await saved();
+    await page.locator('#model-navigate').click();
+    await stage.focus();
+    await stage.press('ArrowRight');
+    assert.notEqual(await stage.getAttribute('aria-label'), poseTop);
+    assert.equal(await tx('b1'), b1Start);
+    assert.equal(await saved(), savedBeforeNav);
+    // Dragging beyond the stage edge clamps cleanly and commits.
+    await cameraChoice(page, 'Top');
+    await page.locator('#model-move').click();
+    const b1Edge = await center('[data-raised="b1"]');
+    await page.mouse.move(b1Edge.x, b1Edge.y);
+    await page.mouse.down();
+    await page.mouse.move(1435, b1Edge.y, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForFunction(
+      () => document.querySelector('#status')?.textContent === 'Component moved.',
+    );
+    const clampedX = Number(await page.locator('#part-x').inputValue());
+    assert.ok(clampedX > 16 && clampedX <= 18, 'clamped inside panel right edge: ' + clampedX);
+    await page.locator('#undo').click();
+    await page.waitForFunction(
+      (expected) =>
+        document.querySelector('#model-stage [data-control="b1"]')?.getAttribute('transform') ===
+        expected,
+      b1Start,
+    );
+    // Named group drag moves members together as one undo step; partial-group selection reports error
+    // and clears the stale hint after a valid nudge.
+    await tab(page, 'groups');
+    await page.locator('#new-group').click();
+    await page.locator('#group-members input[data-part-id="b2"]').check();
+    const b2Start = await tx('b2');
+    const b1Grp = await center('[data-raised="b1"]');
+    await page.mouse.move(b1Grp.x, b1Grp.y);
+    await page.mouse.down();
+    await page.mouse.move(b1Grp.x + 28, b1Grp.y + 14, { steps: 4 });
+    await page.mouse.up();
+    await page.waitForFunction(
+      () => document.querySelector('#status')?.textContent === 'Group moved.',
+    );
+    assert.notEqual(await tx('b1'), b1Start);
+    assert.notEqual(await tx('b2'), b2Start);
+    await page.locator('#undo').click();
+    await page.waitForFunction(
+      ([a, b]) =>
+        document.querySelector('#model-stage [data-control="b1"]')?.getAttribute('transform') ===
+          a &&
+        document.querySelector('#model-stage [data-control="b2"]')?.getAttribute('transform') === b,
+      [b1Start, b2Start],
+    );
+    const b3 = await center('[data-raised="b3"]');
+    await page.keyboard.down('Shift');
+    await page.mouse.click(b3.x, b3.y);
+    await page.keyboard.up('Shift');
+    const savedBeforeErr = await saved();
+    await stage.focus();
+    await stage.press('ArrowRight');
+    assert.match(await page.locator('#model-help').innerText(), /whole named group/i);
+    assert.equal(await saved(), savedBeforeErr);
+    // Complete the group selection: selecting preserves the error until a valid nudge clears it.
+    const b2Pt = await center('[data-raised="b2"]');
+    await page.keyboard.down('Shift');
+    await page.mouse.click(b2Pt.x, b2Pt.y);
+    await page.keyboard.up('Shift');
+    assert.match(await page.locator('#model-help').innerText(), /whole named group/i);
+    await stage.focus();
+    await stage.press('ArrowRight');
+    await page.waitForFunction(
+      () => document.querySelector('#status')?.textContent === 'Selection moved.',
+    );
+    assert.doesNotMatch(await page.locator('#model-help').innerText(), /whole named group/i);
+    // Rapid consecutive 3D drags without waits all commit and undo one-for-one (F-001).
+    await page.locator('#snap').selectOption('0');
+    const rapidStart = await tx('b4');
+    for (let k = 0; k < 6; k++) {
+      const p = await center('[data-raised="b4"]');
+      await page.mouse.move(p.x, p.y);
+      await page.mouse.down();
+      await page.mouse.move(p.x + 12, p.y + (k % 2 ? -6 : 6), { steps: 3 });
+      await page.mouse.up();
+    }
+    let undos = 0;
+    while ((await tx('b4')) !== rapidStart && undos < 10) {
+      await page.keyboard.press('Control+z');
+      undos++;
+    }
+    assert.equal(undos, 6, 'all 6 rapid consecutive 3D drags commit as 6 undoable edits');
+    // Move-mode arrows with no selection must not rotate/pan the camera (AB-01),
+    // while zoom (+) and reset (Home) remain available, and selecting clears the warning (AB-04).
+    await cameraChoice(page, 'Orbit');
+    const b1Clear = await center('[data-raised="b1"]');
+    await page.mouse.click(b1Clear.x, b1Clear.y);
+    await page.keyboard.down('Shift');
+    await page.mouse.click(b1Clear.x, b1Clear.y);
+    await page.keyboard.up('Shift');
+    assert.equal(await selected(), '');
+    const savedNoSel = await saved();
+    const orbitPose = await stage.getAttribute('aria-label');
+    const orbitViewBox = await stage.getAttribute('viewBox');
+    await stage.focus();
+    await stage.press('ArrowRight');
+    await stage.press('Shift+ArrowUp');
+    assert.equal(await stage.getAttribute('aria-label'), orbitPose);
+    assert.equal(await stage.getAttribute('viewBox'), orbitViewBox);
+    assert.equal(await saved(), savedNoSel);
+    assert.match(await page.locator('#model-help').innerText(), /select a control/i);
+    await stage.press('+');
+    assert.notEqual(await stage.getAttribute('aria-label'), orbitPose);
+    await stage.press('Home');
+    assert.equal(await stage.getAttribute('aria-label'), orbitPose);
+    assert.equal(await stage.getAttribute('viewBox'), orbitViewBox);
+    // Re-trigger empty-selection warning, then select a control and confirm #model-help refreshes.
+    await stage.focus();
+    await stage.press('ArrowRight');
+    assert.match(await page.locator('#model-help').innerText(), /select a control/i);
+    const b1Pick = await center('[data-raised="b1"]');
+    await page.mouse.click(b1Pick.x, b1Pick.y);
+    assert.equal(await selected(), 'b1');
+    assert.doesNotMatch(await page.locator('#model-help').innerText(), /select a control/i);
+    assert.match(await page.locator('#model-help').innerText(), /drag\/arrows move/i);
   } finally {
     await context.close();
   }
@@ -2340,6 +2573,72 @@ void test('the cabinet adds the box under its displayed panel and applies the le
     assert.match(mount, /Outside overhang · left 5 in · right 5 in/);
     await studioChoice(page, 'Controller');
     assert.equal(await page.locator('#design-title').inputValue(), 'Separate controller edit');
+  } finally {
+    await context.close();
+  }
+});
+
+void test('Escape cancels 3D orbit and pan drags cleanly without changing design or history', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: 'reduce',
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  try {
+    await page.goto(origin);
+    const stage = page.locator('#model-stage');
+    await stage.waitFor();
+    await page
+      .locator('#model-details')
+      .filter({ hasText: /Panel only|Matching/ })
+      .waitFor();
+    const box = required(await stage.boundingBox());
+    const cx = box.x + box.width / 2,
+      cy = box.y + box.height / 2;
+    const pose = () =>
+      stage.evaluate((el) => ({
+        label: el.getAttribute('aria-label'),
+        viewBox: el.getAttribute('viewBox'),
+        captured: el.hasPointerCapture(1),
+      }));
+    const start = await pose();
+    assert.equal(await page.locator('#undo').isDisabled(), true);
+    // Orbit drag cancelled by Escape restores pose, releases capture and ignores continued motion.
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + 80, cy + 30, { steps: 4 });
+    assert.notEqual((await pose()).label, start.label);
+    await page.keyboard.press('Escape');
+    const afterOrbitEsc = await pose();
+    assert.equal(afterOrbitEsc.label, start.label);
+    assert.equal(afterOrbitEsc.viewBox, start.viewBox);
+    assert.equal(afterOrbitEsc.captured, false);
+    await page.mouse.move(cx + 160, cy + 70, { steps: 4 });
+    assert.deepEqual(await pose(), afterOrbitEsc);
+    await page.mouse.up();
+    // Shift-pan drag cancelled by Escape restores viewBox and ignores continued motion.
+    await page.keyboard.down('Shift');
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + 80, cy + 40, { steps: 4 });
+    assert.notEqual((await pose()).viewBox, start.viewBox);
+    await page.keyboard.press('Escape');
+    const afterPanEsc = await pose();
+    assert.equal(afterPanEsc.label, start.label);
+    assert.equal(afterPanEsc.viewBox, start.viewBox);
+    assert.equal(afterPanEsc.captured, false);
+    await page.mouse.move(cx + 160, cy + 80, { steps: 4 });
+    assert.deepEqual(await pose(), afterPanEsc);
+    await page.mouse.up();
+    await page.keyboard.up('Shift');
+    // Subsequent drag works normally, and no history entry was created.
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + 50, cy + 20, { steps: 4 });
+    await page.mouse.up();
+    assert.notEqual((await pose()).label, start.label);
+    assert.equal(await page.locator('#undo').isDisabled(), true);
   } finally {
     await context.close();
   }
