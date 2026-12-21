@@ -1,77 +1,82 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" width="720" height="420" role="img" aria-labelledby="title desc">
   <title id="title">Cabinet airflow, rear service door swing, support footprint, and passage width review</title>
-  <desc id="desc">Left: side section of an upright cabinet with cool air entering low at the rear through a dashed intake path, warm air leaving high through a solid exhaust path, a hinged rear service door swinging outward with a swept arc, and leveling feet under the base with a dashed overhang indicator under the front control ledge. Right: front elevation compared inside a dashed doorway passage frame showing per-side handling allowance.</desc>
+  <desc id="desc">Left: side section of an upright cabinet showing warm exhaust high at the rear, a hinged rear service door swinging outward above the lower intake opening with clear separation, cool air entering low through a dashed intake path, leveling feet under the base, and a dashed front control-ledge overhang indicator. Right: front elevation inside a dashed doorway passage frame showing per-side handling allowance measured from the widest projection including the control deck.</desc>
   <rect width="720" height="420" rx="16" fill="#f1f6fc"/>
   <g font-family="system-ui,-apple-system,sans-serif" fill="#143554">
     <!-- Section titles -->
-    <text x="200" y="34" text-anchor="middle" font-size="16" font-weight="700">Side section: airflow, door, support</text>
-    <text x="556" y="34" text-anchor="middle" font-size="16" font-weight="700">Front check: passage width</text>
+    <text x="206" y="32" text-anchor="middle" font-size="16" font-weight="700">Side section: airflow, door, support</text>
+    <text x="562" y="32" text-anchor="middle" font-size="16" font-weight="700">Front check: passage width</text>
     <!-- Divider -->
-    <line x1="418" y1="24" x2="418" y2="396" stroke="#b9cce0" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <line x1="424" y1="22" x2="424" y2="398" stroke="#b9cce0" stroke-width="1.5" stroke-dasharray="4 4"/>
 
     <!-- LEFT: Side section -->
     <!-- Floor line -->
-    <line x1="48" y1="340" x2="386" y2="340" stroke="#31526e" stroke-width="2"/>
-    <!-- Cabinet side outline -->
-    <path d="M180 76 L296 76 L316 106 L300 106 L300 198 L352 210 L352 232 L300 242 L300 326 L180 326 Z" fill="#dbe9f7" stroke="#183855" stroke-width="2.2" stroke-linejoin="round"/>
-    <!-- Internal display & PC silhouettes (geometric blocks) -->
-    <rect x="262" y="118" width="22" height="74" rx="2" fill="#8caac7" stroke="#183855" stroke-width="1.6"/>
-    <rect x="204" y="256" width="56" height="44" rx="2" fill="#8caac7" stroke="#183855" stroke-width="1.6"/>
+    <line x1="36" y1="340" x2="404" y2="340" stroke="#31526e" stroke-width="2"/>
+    <!-- Cabinet side outline (rear at x=176, lower front at x=288, control ledge projecting to x=352) -->
+    <path d="M176 74 L288 74 L308 104 L292 104 L292 198 L352 210 L352 232 L288 242 L288 326 L176 326 Z" fill="#dbe9f7" stroke="#183855" stroke-width="2.2" stroke-linejoin="round"/>
+    <!-- Internal display & PC silhouettes -->
+    <rect x="254" y="116" width="22" height="74" rx="2" fill="#8caac7" stroke="#183855" stroke-width="1.6"/>
+    <rect x="200" y="256" width="56" height="44" rx="2" fill="#8caac7" stroke="#183855" stroke-width="1.6"/>
     <!-- Support feet (contact pads) -->
-    <rect x="184" y="326" width="22" height="14" rx="2" fill="#1d7a38" stroke="#124f24" stroke-width="1.6"/>
-    <rect x="274" y="326" width="22" height="14" rx="2" fill="#1d7a38" stroke="#124f24" stroke-width="1.6"/>
-    <!-- Overhang callout under front ledge -->
-    <line x1="300" y1="242" x2="352" y2="242" stroke="#8a5f00" stroke-width="2.2" stroke-dasharray="4 3"/>
+    <rect x="180" y="326" width="22" height="14" rx="2" fill="#1d7a38" stroke="#124f24" stroke-width="1.6"/>
+    <rect x="262" y="326" width="22" height="14" rx="2" fill="#1d7a38" stroke="#124f24" stroke-width="1.6"/>
+    <!-- Overhang callout under front ledge (64 px clear span x=288..352) -->
+    <line x1="288" y1="242" x2="352" y2="242" stroke="#8a5f00" stroke-width="2.2" stroke-dasharray="4 3"/>
     <line x1="352" y1="236" x2="352" y2="340" stroke="#8a5f00" stroke-width="1.3" stroke-dasharray="3 3"/>
-    <path d="M302 308 H350 M308 303 L302 308 L308 313 M344 303 L350 308 L344 313" fill="none" stroke="#8a5f00" stroke-width="1.6"/>
-    <text x="326" y="300" text-anchor="middle" font-size="11.5" font-weight="600" fill="#704c00">Overhang</text>
-    <!-- Rear service door closed + open swing arc -->
-    <line x1="180" y1="156" x2="180" y2="312" stroke="#1d7a38" stroke-width="4.5"/>
-    <circle cx="180" cy="156" r="5" fill="#fff" stroke="#1d7a38" stroke-width="2"/>
-    <path d="M180 312 A156 156 0 0 1 70 266" fill="none" stroke="#1d7a38" stroke-width="1.8" stroke-dasharray="5 4"/>
-    <line x1="180" y1="156" x2="70" y2="266" stroke="#1d7a38" stroke-width="3" stroke-dasharray="6 3"/>
-    <!-- Door swing label -->
-    <text x="62" y="182" font-size="12" font-weight="700" fill="#155c2a">Rear door</text>
-    <text x="62" y="198" font-size="11.5" fill="#155c2a">hinged swing</text>
-    <!-- Cool intake opening & dashed airflow path -->
-    <rect x="174" y="274" width="10" height="32" rx="1.5" fill="#175cd3" stroke="#0d3b8c" stroke-width="1.4"/>
-    <path d="M126 290 H198 Q224 290 232 264 V212 Q232 150 232 110" fill="none" stroke="#175cd3" stroke-width="2.4" stroke-dasharray="7 4" stroke-linecap="round"/>
-    <path d="M134 285 L144 290 L134 295" fill="none" stroke="#175cd3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M227 216 L232 206 L237 216" fill="none" stroke="#175cd3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M292 310 H348 M298 305 L292 310 L298 315 M342 305 L348 310 L342 315" fill="none" stroke="#8a5f00" stroke-width="1.6"/>
+    <text x="320" y="294" text-anchor="middle" font-size="11" font-weight="700" fill="#704c00">Overhang</text>
+    <!-- Rear service door closed + open swing arc (y=138..242, clearly above y=280 intake) -->
+    <line x1="176" y1="138" x2="176" y2="242" stroke="#1d7a38" stroke-width="4.5"/>
+    <circle cx="176" cy="138" r="5" fill="#fff" stroke="#1d7a38" stroke-width="2"/>
+    <path d="M176 242 A104 104 0 0 1 102 212" fill="none" stroke="#1d7a38" stroke-width="1.8" stroke-dasharray="5 4"/>
+    <line x1="176" y1="138" x2="102" y2="212" stroke="#1d7a38" stroke-width="3" stroke-dasharray="6 3"/>
+    <!-- Door swing label (well clear of both exhaust and intake) -->
+    <text x="96" y="160" text-anchor="end" font-size="12" font-weight="700" fill="#155c2a">Rear door</text>
+    <text x="96" y="175" text-anchor="end" font-size="11" fill="#155c2a">hinged swing</text>
+    <!-- Cool intake opening & dashed airflow path (low at y=282..314, separated from door sweep) -->
+    <rect x="170" y="282" width="10" height="32" rx="1.5" fill="#175cd3" stroke="#0d3b8c" stroke-width="1.4"/>
+    <path d="M122 298 H194 Q222 298 228 270 V212 Q228 150 228 106" fill="none" stroke="#175cd3" stroke-width="2.4" stroke-dasharray="7 4" stroke-linecap="round"/>
+    <path d="M132 293 L142 298 L132 303" fill="none" stroke="#175cd3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M223 216 L228 206 L233 216" fill="none" stroke="#175cd3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
     <!-- Warm exhaust opening & solid airflow path -->
-    <rect x="174" y="92" width="10" height="30" rx="1.5" fill="#9a5200" stroke="#663600" stroke-width="1.4"/>
-    <path d="M232 110 Q232 106 196 106 H128" fill="none" stroke="#9a5200" stroke-width="2.5" stroke-linecap="round"/>
-    <path d="M138 100 L126 106 L138 112" fill="none" stroke="#9a5200" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="170" y="88" width="10" height="30" rx="1.5" fill="#9a5200" stroke="#663600" stroke-width="1.4"/>
+    <path d="M228 106 Q228 103 192 103 H124" fill="none" stroke="#9a5200" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M134 97 L122 103 L134 109" fill="none" stroke="#9a5200" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
     <!-- Airflow labels -->
-    <text x="118" y="102" text-anchor="end" font-size="12" font-weight="700" fill="#704c00">Exhaust</text>
-    <text x="118" y="117" text-anchor="end" font-size="11" fill="#704c00">warm out</text>
-    <text x="118" y="294" text-anchor="end" font-size="12" font-weight="700" fill="#12429c">Intake</text>
-    <text x="118" y="309" text-anchor="end" font-size="11" fill="#12429c">cool in</text>
+    <text x="114" y="99" text-anchor="end" font-size="12" font-weight="700" fill="#704c00">Exhaust</text>
+    <text x="114" y="114" text-anchor="end" font-size="11" fill="#704c00">warm out</text>
+    <text x="114" y="294" text-anchor="end" font-size="12" font-weight="700" fill="#12429c">Intake</text>
+    <text x="114" y="309" text-anchor="end" font-size="11" fill="#12429c">cool in</text>
     <!-- Support label -->
-    <text x="240" y="362" text-anchor="middle" font-size="12" font-weight="700" fill="#155c2a">Support contact pads</text>
-    <text x="240" y="378" text-anchor="middle" font-size="11" fill="#31526e">Test loaded tipping physically</text>
+    <text x="234" y="362" text-anchor="middle" font-size="12" font-weight="700" fill="#155c2a">Support contact pads</text>
+    <text x="234" y="378" text-anchor="middle" font-size="11" fill="#31526e">Test loaded tipping physically</text>
 
     <!-- RIGHT: Front passage check -->
     <!-- Floor -->
-    <line x1="452" y1="340" x2="664" y2="340" stroke="#31526e" stroke-width="2"/>
-    <!-- Doorway passage frame -->
-    <rect x="478" y="70" width="156" height="270" fill="#e6effc" stroke="#175cd3" stroke-width="2.4" stroke-dasharray="9 5"/>
-    <!-- Cabinet front silhouette inside frame -->
-    <rect x="502" y="100" width="108" height="226" rx="2" fill="#dbe9f7" stroke="#183855" stroke-width="2.2"/>
-    <rect x="514" y="112" width="84" height="24" rx="1.5" fill="#8caac7" stroke="#183855" stroke-width="1.5"/>
-    <rect x="514" y="144" width="84" height="62" rx="1.5" fill="#9bc2df" stroke="#183855" stroke-width="1.5"/>
-    <rect x="494" y="216" width="124" height="16" rx="2" fill="#ffc659" stroke="#86500a" stroke-width="1.6"/>
+    <line x1="452" y1="340" x2="672" y2="340" stroke="#31526e" stroke-width="2"/>
+    <!-- Doorway passage frame (x=472..652, width=180) -->
+    <rect x="472" y="70" width="180" height="270" fill="#e6effc" stroke="#175cd3" stroke-width="2.4" stroke-dasharray="9 5"/>
+    <!-- Cabinet front silhouette (body x=508..616) -->
+    <rect x="508" y="100" width="108" height="226" rx="2" fill="#dbe9f7" stroke="#183855" stroke-width="2.2"/>
+    <rect x="520" y="112" width="84" height="24" rx="1.5" fill="#8caac7" stroke="#183855" stroke-width="1.5"/>
+    <rect x="520" y="144" width="84" height="62" rx="1.5" fill="#9bc2df" stroke="#183855" stroke-width="1.5"/>
+    <!-- Projecting control deck (widest projection: x=494..630) -->
+    <rect x="494" y="216" width="136" height="16" rx="2" fill="#ffc659" stroke="#86500a" stroke-width="1.6"/>
+    <!-- Vertical projection guides from widest deck edges to allowance arrows -->
+    <line x1="494" y1="232" x2="494" y2="278" stroke="#86500a" stroke-width="1.4" stroke-dasharray="3 3"/>
+    <line x1="630" y1="232" x2="630" y2="278" stroke="#86500a" stroke-width="1.4" stroke-dasharray="3 3"/>
     <!-- Support pads -->
-    <rect x="508" y="326" width="16" height="14" rx="2" fill="#1d7a38" stroke="#124f24" stroke-width="1.5"/>
-    <rect x="588" y="326" width="16" height="14" rx="2" fill="#1d7a38" stroke="#124f24" stroke-width="1.5"/>
+    <rect x="514" y="326" width="16" height="14" rx="2" fill="#1d7a38" stroke="#124f24" stroke-width="1.5"/>
+    <rect x="594" y="326" width="16" height="14" rx="2" fill="#1d7a38" stroke="#124f24" stroke-width="1.5"/>
     <!-- Passage dimension arrows -->
-    <path d="M478 58 H634 M485 53 L478 58 L485 63 M627 53 L634 58 L627 63" fill="none" stroke="#175cd3" stroke-width="1.8"/>
-    <text x="556" y="52" text-anchor="middle" font-size="11.5" font-weight="700" fill="#12429c">Opening width</text>
-    <!-- Side allowance arrows -->
-    <path d="M478 264 H502 M610 264 H634" fill="none" stroke="#175cd3" stroke-width="1.8"/>
-    <circle cx="490" cy="264" r="2.2" fill="#175cd3"/>
-    <circle cx="622" cy="264" r="2.2" fill="#175cd3"/>
-    <text x="556" y="362" text-anchor="middle" font-size="12" font-weight="700" fill="#12429c">Allowance each side</text>
-    <text x="556" y="378" text-anchor="middle" font-size="11" fill="#31526e">Measure turns &amp; stairs separately</text>
+    <path d="M472 58 H652 M479 53 L472 58 L479 63 M645 53 L652 58 L645 63" fill="none" stroke="#175cd3" stroke-width="1.8"/>
+    <text x="562" y="52" text-anchor="middle" font-size="11.5" font-weight="700" fill="#12429c">Opening width</text>
+    <!-- Side allowance arrows measured strictly between frame (472/652) and widest deck edges (494/630) -->
+    <path d="M472 264 H494 M630 264 H652" fill="none" stroke="#175cd3" stroke-width="2"/>
+    <circle cx="483" cy="264" r="2.2" fill="#175cd3"/>
+    <circle cx="641" cy="264" r="2.2" fill="#175cd3"/>
+    <text x="562" y="294" text-anchor="middle" font-size="10.5" font-weight="600" fill="#704c00">Deck width (widest)</text>
+    <text x="562" y="362" text-anchor="middle" font-size="12" font-weight="700" fill="#12429c">Allowance each side</text>
+    <text x="562" y="378" text-anchor="middle" font-size="11" fill="#31526e">Measure turns &amp; stairs separately</text>
   </g>
 </svg>

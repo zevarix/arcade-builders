@@ -511,22 +511,35 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
     height: rv.strip.height,
   };
   for (const p of rv.passages) {
+    const ins = { kind: 'passage' as const, id: p.id };
+    if (p.orientation === 'tilted') {
+      add('tu-' + p.id, 'transport', `${p.label} (tilted)`, 'unknown', 'Tilt angle unmeasured.', {
+        inspect: ins,
+      });
+      continue;
+    }
     const [ew, eh] = passageDimensions(p.stripped ? stripEnv : env, p.orientation),
-      ins = { kind: 'passage' as const, id: p.id };
+      minH = !p.stripped && eh === null && info.height !== null ? info.height + env.lift : eh;
     if (
       p.width === null ||
       p.height === null ||
       p.allowance === null ||
       ew === null ||
-      eh === null
+      minH === null
     ) {
-      add('tu-' + p.id, 'transport', p.label, 'unknown', 'Measure opening and envelope.', {
+      add('tu-' + p.id, 'transport', p.label, 'unknown', 'Measure opening, supports, envelope.', {
         inspect: ins,
       });
       continue;
     }
-    const mg = Math.min(p.width - 2 * p.allowance - ew, p.height - 2 * p.allowance - eh),
-      st = stat(mg, 0, tol);
+    const mg = Math.min(p.width - 2 * p.allowance - ew, p.height - 2 * p.allowance - minH);
+    if (eh === null && mg >= -eps) {
+      add('tu-' + p.id, 'transport', p.label, 'unknown', 'Measure support heights.', {
+        inspect: ins,
+      });
+      continue;
+    }
+    const st = stat(mg, 0, tol);
     add(
       't-' + p.id,
       'transport',

@@ -36,7 +36,7 @@ export const contactKinds: Record<ContactKind, string> = {
 export const orientations: Record<Orientation, string> = {
   upright: 'Upright (width × height)',
   rotated: 'Turned sideways (depth × height)',
-  tilted: 'Tilted / pitched (width × depth)',
+  tilted: 'Tilted / pitched (angle unmeasured)',
   flat: 'Laid on back (width × depth)',
 };
 export const evidenceCategories: Record<EvidenceCategory, string> = {

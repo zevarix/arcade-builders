@@ -579,11 +579,63 @@ void test('transport checks assembled vs stripped envelopes, orientations, allow
     g.assembled.depth,
     g.assembled.height,
   ]);
-  assert.deepEqual(passageDimensions(g.assembled, 'tilted'), [
-    g.assembled.width,
-    g.assembled.depth,
-  ]);
+  assert.deepEqual(passageDimensions(g.assembled, 'tilted'), [null, null]);
   assert.deepEqual(passageDimensions(g.assembled, 'flat'), [g.assembled.width, g.assembled.depth]);
+
+  // AB-06: tilted orientation never implies clearance without a measured tilt angle.
+  const tiltedRev = reviewExample();
+  const tp = required(tiltedRev.passages[0]);
+  tp.orientation = 'tilted';
+  tp.width = 60;
+  tp.height = 60;
+  tp.allowance = 1;
+  const tiltedFind = required(
+    inspectReview({ ...doc, review: tiltedRev }, null).findings.find((f) => f.area === 'transport'),
+  );
+  assert.equal(tiltedFind.status, 'unknown');
+  assert.match(tiltedFind.next, /tilt angle/i);
+
+  // AB-05: clearing support X preserves known 4 in support height (72 + 4 vs 76 - 2 => -2 in deficit);
+  // unknown support height propagates to unknown (unless known minimum already conflicts).
+  const ab5 = reviewExample();
+  for (const c of ab5.contacts) c.height = 4;
+  const p5 = required(ab5.passages[0]);
+  p5.orientation = 'upright';
+  p5.width = 48;
+  p5.height = 76;
+  p5.allowance = 1;
+  const full5 = required(
+    inspectReview({ ...doc, review: ab5 }, null).findings.find((f) => f.area === 'transport'),
+  );
+  assert.equal(full5.status, 'conflict');
+  assert.equal(full5.gap, -2);
+  const noX = reviewExample();
+  for (const c of noX.contacts) {
+    c.x = null;
+    c.height = 4;
+  }
+  const pNoX = required(noX.passages[0]);
+  pNoX.orientation = 'upright';
+  pNoX.width = 48;
+  pNoX.height = 76;
+  pNoX.allowance = 1;
+  const noXFind = required(
+    inspectReview({ ...doc, review: noX }, null).findings.find((f) => f.area === 'transport'),
+  );
+  assert.equal(noXFind.status, 'conflict');
+  assert.equal(noXFind.gap, -2);
+  const unkH = reviewExample();
+  for (const c of unkH.contacts) c.height = null;
+  const pUnk = required(unkH.passages[0]);
+  pUnk.orientation = 'upright';
+  pUnk.width = 48;
+  pUnk.height = 80;
+  pUnk.allowance = 1;
+  assert.equal(reviewGeometry({ ...doc, review: unkH }, null).assembled.height, null);
+  const unkFind = required(
+    inspectReview({ ...doc, review: unkH }, null).findings.find((f) => f.area === 'transport'),
+  );
+  assert.equal(unkFind.status, 'unknown');
 });
 
 void test('property: doorSweepBounds encloses sampled arc points and stays finite', async () => {
