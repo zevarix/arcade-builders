@@ -1,4 +1,4 @@
-import { cameraChoice, studioChoice, menu, tab } from '../tests/workspace.mts';
+import { cameraChoice, chooseControl, studioChoice, menu, tab } from '../tests/workspace.mts';
 import { keyFile as indexNowKeyFile, validateKey } from './notify-indexnow.mts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -745,6 +745,41 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.ok(urls.includes(publicRoot + 'examples/'));
     const previous = await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7'));
     assert.ok(previous);
+    const verifyEditableCopy = async (source: typeof model) => {
+      const edited = structuredClone(source);
+      const control = required(edited.parts.find((part) => part.kind === 'button'));
+      control.label = 'Custom action';
+      await chooseControl(page, control.id);
+      await tab(page, 'selected');
+      const name = page.locator('#part-name');
+      await name.fill(control.label);
+      await name.press('Tab');
+      const download = page.waitForEvent('download');
+      await menu(page, 'File', 'Save JSON');
+      const buffer = await readFile(required(await (await download).path()));
+      const parse = (json: string) => normalizeDesign(JSON.parse(json) as unknown);
+      const current = async () =>
+        parse(
+          required(await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7'))),
+        );
+      assert.deepEqual(parse(buffer.toString()), edited);
+      await page.locator('#undo').click();
+      assert.deepEqual(await current(), source);
+      await page
+        .locator('#file')
+        .setInputFiles({ name: 'edited.json', mimeType: 'application/json', buffer });
+      await page.waitForFunction(
+        (label) => localStorage.getItem('arcade-planner/design-v7')?.includes(label),
+        control.label,
+      );
+      assert.deepEqual(await current(), edited);
+      await page.locator('#undo').click();
+      assert.deepEqual(await current(), source);
+      await page.locator('#redo').click();
+      assert.deepEqual(await current(), edited);
+      await page.locator('#undo').click();
+    };
+    await verifyEditableCopy(model);
     const openGallery = async (slug: string) => {
       await followMenuLink('File', 'Browse examples', origin + mount + '/examples/index.html');
       await page.waitForURL(origin + mount + '/examples/index.html');
@@ -808,6 +843,7 @@ void test('combined Pages build has working handbook navigation, local assets an
         showcase,
       );
       assert.equal(await page.locator('#layout [data-panel-artwork]').count(), 1);
+      await verifyEditableCopy(showcase);
       await page.locator('#undo').click();
       assert.equal(
         await page.evaluate(() => localStorage.getItem('arcade-planner/design-v7')),

@@ -980,3 +980,68 @@ void test('cabinet keeps two independent artwork faces beyond the old shared 2 M
     server.close();
   }
 });
+
+for (const area of ['review', 'equipment'] as const) {
+  void test(
+    'cabinet ' + area + ' example previews replacement and preserves recorded evidence',
+    async () => {
+      const server = await serve(),
+        address = server.address();
+      assert.ok(address && typeof address !== 'string');
+      const browser = await browserEngine.launch();
+      try {
+        const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+        page.setDefaultTimeout(5000);
+        const cab = (id: string) => page.locator('#cab-' + id);
+        const panel = cab(area);
+        const act = (name: string) => panel.getByRole('button', { name, exact: true }).click();
+        const read = async () => {
+          const dl = page.waitForEvent('download');
+          await menu(page, 'File', 'Export cabinet JSON');
+          return cabinetCodec.parse(await readFile(required(await (await dl).path()), 'utf8'));
+        };
+        await page.goto('http://127.0.0.1:' + address.port);
+        await studioChoice(page, 'Cabinet');
+        await cab('example').click();
+        await cab('tab-cab-' + area).click();
+        if (area === 'equipment') await act('Review');
+        const source = panel.getByLabel('Measurement source');
+        await source.fill('Measured on bench');
+        await source.press('Tab');
+        if (area === 'review') {
+          await act('Evidence');
+          await panel.getByLabel('Observed finding').fill('Rear clearance checked');
+          await act('Record observation');
+          await panel.locator('.rev-evidence[data-current="true"]').waitFor();
+        } else {
+          await act('Record dimensions');
+          await panel.getByText('Recorded dimensions are current.').waitFor();
+          await act('Display');
+        }
+        const before = await read();
+        assert.equal(before[area]?.source, 'Measured on bench');
+        await act('Try worked example');
+        await cab('cancel').press('Enter');
+        assert.deepEqual(await read(), before);
+        await act('Try worked example');
+        await cab('confirm').click();
+        const after = await read();
+        assert.notEqual(after[area]?.source, before[area]?.source);
+        if (area === 'review') {
+          assert.deepEqual(after.review?.evidence, before.review?.evidence);
+          await panel.locator('.rev-evidence[data-current="false"]').waitFor();
+        } else {
+          assert.equal(after.equipment?.review, before.equipment?.review);
+          await panel.getByText(/Dimensions changed/).waitFor();
+        }
+        await menu(page, 'Edit', 'Undo');
+        assert.deepEqual(await read(), before);
+        await menu(page, 'Edit', 'Redo');
+        assert.deepEqual(await read(), after);
+      } finally {
+        await browser.close();
+        server.close();
+      }
+    },
+  );
+}

@@ -1,3 +1,5 @@
+import { emptyEquipment } from './equipment-model.mjs';
+import { emptyReview } from './review-model.mjs';
 import { equipmentEditor } from './equipment-editor.mjs';
 import { reviewEditor } from './review-editor.mjs';
 import type { Design } from '../model.mjs';
@@ -224,7 +226,24 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     if (input.validity.badInput) throw Error('Enter a number or clear the field.');
     return input.value === '' ? null : input.valueAsNumber;
   }
+  function example(area: 'review' | 'equipment', data: unknown, apply: () => void) {
+    const review = area === 'review';
+    if (canonicalJson(data) === canonicalJson(review ? emptyReview() : emptyEquipment())) {
+      apply();
+      return;
+    }
+    question(
+      'Load worked example?',
+      (review
+        ? 'Replace the review settings, measurements and source with the upright example. Recorded observations stay for comparison. '
+        : 'Add the example display, bezel and sign and replace the measurement source. Your gap, tolerance and recorded dimensions stay for comparison. ') +
+        'Check earlier records against the new measurements. Undo restores the previous setup.',
+      'Load example',
+      apply,
+    );
+  }
   const gear = equipmentEditor(equipmentTab, {
+    example: (data, apply) => example('equipment', data, apply),
     commit,
     task,
     say,
@@ -234,7 +253,13 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
       mounted.inspect(i, a, t);
     },
   });
-  const rev = reviewEditor(reviewTab, { commit, task, say, draw: drawScene });
+  const rev = reviewEditor(reviewTab, {
+    commit,
+    task,
+    say,
+    draw: drawScene,
+    example: (data, apply) => example('review', data, apply),
+  });
   function drawScene() {
     if (doc) redraw(doc.shell, selected, section, mounted.view(doc.shell), doc);
   }
