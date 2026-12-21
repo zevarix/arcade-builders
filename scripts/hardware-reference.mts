@@ -326,9 +326,11 @@ export function renderHardwareReference(): string {
     '',
     'A03551 lists 70, 80 and 87 mm handle-top heights with 24, 34 and 41 mm dust covers respectively. Its illustrated 126 mm overall length is not a universal length for every shaft option. The 43.2 mm side-view dimension does not reach the lowest shaft tip; do not treat it as installed depth. Optional threaded shafts remain separate configurations.',
     '',
-    '### Ultimarc plate and accessory boundaries',
+    '### Ultimarc and Crown mounting references',
     '',
     'Standard UltraStik 360 oval and ball tops have separate heights. The [flight elevation](https://www.ultimarc.com/images/1/u360f_dims.jpg) pairs with a different flight mounting diagram. These dimensioned plan spacings do not identify all slots, shaft openings or drilling tolerances.',
+    '',
+    'The [Crown 309 drawings](../sources/#crown-309-lever-drawings) dimension the outer slot end centers horizontally and the slot rows vertically. Check the [plate and wired clearance](../joystick-mounting-plates/#crown-309-replacement) before reusing a panel. The drawings give no panel opening diameter.',
     '',
     '| Model | Feature | X spacing (mm) | Y spacing (mm) |',
     '| --- | --- | ---: | ---: |',
@@ -338,6 +340,8 @@ export function renderHardwareReference(): string {
         ? ['| ' + [label(p), spacing.feature, spacing.x, spacing.y].join(' | ') + ' |']
         : [];
     }),
+    '',
+    '### Ultimarc plate and accessory boundaries',
     '',
     ...levers.flatMap((p) => {
       const span = p.illustratedPlanSpanMm;

@@ -586,6 +586,7 @@ void test('combined Pages build has working handbook navigation, local assets an
       'catalog.mjs',
       'ultimarc-profiles.mjs',
       'baolian-levers.mjs',
+      'crown-levers.mjs',
       'ist-levers.mjs',
     ])
       assert.ok(!hardwareRequests.has(name), name + ' must not be loaded by the editor');
@@ -1391,10 +1392,12 @@ void test('combined Pages build has working handbook navigation, local assets an
     await waitForHandbookSearchReady(page);
     assert.equal(await page.locator('main h1').innerText(), 'Manufacturer hardware profiles');
     const referenceText = await page.locator('main').innerText();
+    assert.match(referenceText, /CWL-309FJ-DX/);
     assert.match(referenceText, /threaded or snap-in/);
     const notes = await page.request.get(origin + docs + 'reference/sources/');
     assert.equal(notes.status(), 200);
     const sourceText = await notes.text();
+    assert.match(sourceText, /id="crown-309-lever-drawings"/);
     assert.match(sourceText, /id="crown-203-drawings"/);
     for (const file of ['410', '409', '540', '541'])
       assert.ok(sourceText.includes('PD_1_' + file + '.jpg'));
