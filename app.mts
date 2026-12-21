@@ -1016,7 +1016,7 @@ function finishDrag(pointer: number, cancel = false): void {
   if (pointer !== drag?.pointer) return;
   const { before, id, together, moved, blocked } = drag;
   drag = null;
-  if (cancel && svg.hasPointerCapture(pointer)) svg.releasePointerCapture(pointer);
+  if (svg.hasPointerCapture(pointer)) svg.releasePointerCapture(pointer);
   if (cancel) design = before;
   else if (JSON.stringify(before) !== JSON.stringify(design)) {
     history.remember(before);
