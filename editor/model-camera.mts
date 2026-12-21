@@ -161,6 +161,7 @@ export function modelCamera(
   const drop = (id: number) => {
     points.delete(id);
     if (!points.size) multi = false;
+    if (svg.hasPointerCapture?.(id)) svg.releasePointerCapture(id);
   };
   const point = (e: PointerEvent) => ({ x: e.clientX, y: e.clientY });
   on('pointerdown', (e) => {
