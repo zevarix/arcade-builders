@@ -51,6 +51,10 @@ export function expectedPagesArtifact(env: NodeJS.ProcessEnv): PagesArtifactIden
   return { repository, repositoryId, runId, runAttempt, headSha, artifactName, artifactId };
 }
 
+// A partial index is never deployable. Only this specific inconsistency
+// can be polled again, within the original readiness deadline.
+class IncompleteListing extends Error {}
+
 export function inspectPagesArtifact(
   raw: unknown,
   expected: PagesArtifactIdentity,
@@ -66,8 +70,9 @@ export function inspectPagesArtifact(
   )
     throw Error('Invalid run-scoped artifact listing.');
   if (total === 0 && rows.length === 0) return 'missing';
-  if (total !== 1 || rows.length !== 1)
-    throw Error('Ambiguous or incomplete Pages artifact listing.');
+  const counts = 'total=' + total + ', rows=' + rows.length;
+  if (total > 1 || rows.length > 1) throw Error('Ambiguous Pages artifact listing: ' + counts);
+  if (rows.length === 0) throw new IncompleteListing(counts);
   const artifact = record(rows[0]);
   if (artifact['id'] !== expected.artifactId || artifact['name'] !== expected.artifactName)
     throw Error('Artifact does not match the expected upload identity.');
@@ -85,6 +90,8 @@ export function inspectPagesArtifact(
     run['head_sha'] !== expected.headSha
   )
     throw Error('Artifact run, repository or commit does not match accepted main.');
+  // A visible row must pass every identity check even if the count lags.
+  if (total === 0) throw new IncompleteListing(counts);
   return 'ready';
 }
 
@@ -97,7 +104,13 @@ export async function waitForPagesArtifact(
   if (!Number.isSafeInteger(attempts) || attempts < 1 || attempts > 10)
     throw Error('Invalid artifact readiness attempt count.');
   for (let i = 0; i < attempts; i++) {
-    if (inspectPagesArtifact(await read(), expected) === 'ready') return;
+    const response = await read();
+    try {
+      if (inspectPagesArtifact(response, expected) === 'ready') return;
+    } catch (error) {
+      if (!(error instanceof IncompleteListing)) throw error;
+      console.log('Incomplete Pages artifact listing on read ' + (i + 1) + ': ' + error.message);
+    }
     if (i + 1 < attempts) await pause();
   }
   throw Error(
