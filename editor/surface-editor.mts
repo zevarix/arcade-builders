@@ -2,6 +2,8 @@ import { previewOffset } from './equipment-model.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import {
   faces,
+  artworkBytes,
+  ART_LIMIT,
   isTexture,
   initialSurfaces,
   names,
@@ -40,7 +42,7 @@ export function seated(c: Cabinet): Cabinet {
   if (!c.source || c.mount) return c;
   return {
     ...c,
-    schemaVersion: c.equipment ? 4 : 3,
+    schemaVersion: c.review ? 5 : c.equipment ? 4 : 3,
     surfaces: { ...(c.surfaces ?? initialSurfaces()), preview: true },
   };
 }
@@ -89,9 +91,13 @@ export function surfaceEditor(
     doc: Cabinet | undefined;
   function update(change: (s: Surfaces) => void) {
     if (!doc) return;
-    const surfaces = doc.surfaces ? structuredClone(doc.surfaces) : initialSurfaces();
+    const surfaces = initialSurfaces();
+    if (doc.surfaces) {
+      surfaces.preview = doc.surfaces.preview;
+      for (const k of faces) surfaces.faces[k] = { ...doc.surfaces.faces[k] };
+    }
     change(surfaces);
-    commit({ ...doc, schemaVersion: doc.equipment ? 4 : 3, surfaces });
+    commit({ ...doc, schemaVersion: doc.review ? 5 : doc.equipment ? 4 : 3, surfaces });
   }
   const finish = (patch: Partial<Finish>) =>
     update((s) => Object.assign(s.faces[key], { visible: true }, patch));
@@ -144,6 +150,8 @@ export function surfaceEditor(
   file.accept = 'image/png,image/jpeg,image/webp';
   file.hidden = true;
   file.id = 'surface-file';
+  const usage = node('p');
+  usage.id = 'surface-usage';
   const upload = button('upload', 'Add artwork', () => file.click());
   const remove = button('remove', 'Remove artwork', () => finish({ art: null }));
   file.onchange = () => {
@@ -180,6 +188,7 @@ export function surfaceEditor(
     row(tint, clear),
     copy,
     row(upload, remove),
+    usage,
     file,
     node('p', 'Artwork fills the face with a centered crop. Cabinet JSON includes the image.'),
     node('h2', 'Controller'),
@@ -217,6 +226,14 @@ export function surfaceEditor(
     clear.disabled = f.color === null;
     upload.textContent = f.art ? 'Replace artwork' : 'Add artwork';
     remove.disabled = !f.art;
+    const mib = (n: number) => (n / (1024 * 1024)).toFixed(2);
+    usage.textContent =
+      'Artwork · ' +
+      mib(artworkBytes(s)) +
+      ' of ' +
+      ART_LIMIT / (1024 * 1024) +
+      ' MiB used' +
+      (f.art ? ' · This face ' + mib(f.art.length) + ' MiB' : '');
     use.disabled = !!c.mount;
     hide.hidden = !s.preview;
     enclosure.hidden = !!c.mount;

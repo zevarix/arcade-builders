@@ -191,7 +191,13 @@ async function copyModule(folder: string, module: string, compact: boolean) {
   // Strip formatting without compression, name mangling, bundling or changing module paths.
   if (
     compact ||
-    ['console-preset-dialog.mjs', 'enclosure-dialog.mjs', 'mount-editor.mjs'].includes(module)
+    [
+      'console-preset-dialog.mjs',
+      'enclosure-dialog.mjs',
+      'mount-editor.mjs',
+      'cabinet-model.mjs',
+      'cabinet-studio.mjs',
+    ].includes(module)
   ) {
     const result = await minify(await readFile(source, 'utf8'), {
       module: true,

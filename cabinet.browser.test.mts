@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -801,6 +802,91 @@ void test('cabinet review lazy-loads, toggles overlays, inspects travel, tracks 
     assert.equal(parsed.schemaVersion, 5);
     assert.ok(parsed.review);
     assert.equal(parsed.review.evidence.length, 1);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+void test('cabinet keeps two independent artwork faces beyond the old shared 2 MiB limit', async () => {
+  const server = await serve();
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const browser = await browserEngine.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1360, height: 880 } });
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.setDefaultTimeout(12000);
+    const cab = (id: string) => page.locator('#cab-' + id);
+    const face = (id: string) => page.locator('#surface-' + id);
+    const read = async () => {
+      const dl = page.waitForEvent('download');
+      await menu(page, 'File', 'Export cabinet JSON');
+      return readFile(required(await (await dl).path()), 'utf8');
+    };
+    await page.goto('http://127.0.0.1:' + address.port);
+    await studioChoice(page, 'Cabinet');
+    await cab('example').click();
+    await cab('tab-cab-review').click();
+    await cab('review').getByRole('button', { name: 'Try worked example', exact: true }).click();
+    await cab('tab-cab-equipment').click();
+    await cab('equipment').getByRole('button', { name: 'Try worked example', exact: true }).click();
+    await cab('edit-surfaces').click();
+    for (const [side, source] of [
+      ['right', 'brand/social-preview.jpg'],
+      ['left', 'brand/banner-original.png'],
+    ] as const) {
+      await face('face-' + side).click();
+      const buffer = await sharp(source).resize(680, 680).png().toBuffer();
+      await face('file').setInputFiles({ name: side + '.png', mimeType: 'image/png', buffer });
+      await page.waitForFunction(
+        () =>
+          document.querySelector('#surface-remove:not(:disabled)') ??
+          document.querySelector('#cab-message')?.textContent?.includes('MiB'),
+      );
+      assert.equal(await face('remove').isEnabled(), true, await cab('message').innerText());
+    }
+    const json = await read();
+    assert.ok(Buffer.byteLength(json) > 2 * 1024 * 1024);
+    const parsed = await cabinetCodec.parse(json);
+    assert.ok(parsed.review && parsed.equipment && parsed.schemaVersion === 5);
+    assert.match(await face('usage').innerText(), /of 16 MiB used/);
+    const images = required(parsed.surfaces).faces;
+    assert.ok(images.left.art && images.right.art && images.left.art !== images.right.art);
+    await cab('undo').click();
+    assert.ok(await face('remove').isDisabled());
+    await cab('redo').click();
+    assert.ok(await face('remove').isEnabled());
+    await menu(page, 'File', 'New cabinet');
+    const dialog = page.getByRole('dialog', { name: 'New cabinet' });
+    assert.match(await dialog.innerText(), /Unsaved changes.*2 artwork images.*review records/s);
+    await cab('cancel').click();
+    assert.ok((await read()) === json);
+    await menu(page, 'File', 'New cabinet');
+    await cab('blank').click();
+    await cab('run').waitFor();
+    await cab('undo').click();
+    assert.ok((await read()) === json);
+    await cab('redo').click();
+    assert.equal(await cab('run').inputValue(), '');
+    await cab('undo').click();
+    await cab('save').click();
+    await cab('message').filter({ hasText: 'Saved cabinet' }).waitFor();
+    await page.reload();
+    await studioChoice(page, 'Cabinet');
+    await cab('edit-surfaces').click();
+    assert.ok((await read()) === json);
+    await face('face-left').click();
+    await face('remove').click();
+    await cab('file').setInputFiles({
+      name: 'faces.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(json),
+    });
+    await cab('confirm').click();
+    assert.ok((await read()) === json);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
