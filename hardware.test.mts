@@ -44,7 +44,7 @@ const lever = (id: string): LeverProfile => {
 
 void test('manufacturer catalog retains source identity and explicit unknowns', () => {
   validateCatalog(hardwareCatalog);
-  assert.equal(hardwareCatalog.profiles.length, 69);
+  assert.equal(hardwareCatalog.profiles.length, 72);
   assert.deepEqual(
     buttonProfiles,
     hardwareCatalog.profiles.filter((p) => p.kind === 'button'),
@@ -129,6 +129,9 @@ void test('manufacturer catalog retains source identity and explicit unknowns', 
       'crown-309fj',
       'crown-309mj-dx',
       'crown-309fj-dx',
+      'crown-303fj',
+      'crown-303fj-dx',
+      'crown-309fj-plus',
     ],
   );
 });
@@ -1262,14 +1265,17 @@ void test('Crown 203 profiles separate cutouts, retainers and conflicting thickn
     assert.throws(() => validateCatalog({ ...hardwareCatalog, profiles: [invalid] }));
 });
 
-void test('Crown 309 drawings establish partial slot references and bare assembly depth', () => {
+void test('Crown 303 and 309 drawings establish partial slot references and bare assembly depth', () => {
   for (const [suffix, entry, sheet] of [
-    ['mj', 397, 485],
-    ['fj', 396, 484],
-    ['mj-dx', 386, 472],
-    ['fj-dx', 378, 487],
+    ['309mj', 397, 485],
+    ['309fj', 396, 484],
+    ['309mj-dx', 386, 472],
+    ['309fj-dx', 378, 487],
+    ['303fj', 395, 483],
+    ['303fj-dx', 390, 477],
+    ['309fj-plus', 384, 470],
   ] as const) {
-    const p = lever('crown-309' + suffix);
+    const p = lever('crown-' + suffix);
     assert.ok(p.source.title.endsWith('entry ' + entry + ', PD_1_' + sheet + '.jpg'));
     assert.deepEqual([p.plateWidthMm, p.plateDepthMm, p.plateTopToBottomMm], [97, 65, 39.08]);
     assert.deepEqual(p.mountingSpacingsMm, { feature: 'slotted-features', x: 85, y: 40 });
@@ -1292,6 +1298,22 @@ void test('Crown 309 drawings establish partial slot references and bare assembl
     { ...p, shaftOpeningDiameterMm: 35 },
     { ...p, mountingSpacingsMm: { feature: 'slotted-features', x: 85, y: 41 } as const },
     { ...p, plateThicknessMm: 2 },
+  ])
+    assert.throws(() => validateCatalog({ ...hardwareCatalog, profiles: [invalid] }));
+});
+
+void test('Crown FJ profiles reject mismatched family links and cross-model sheets', () => {
+  const fj = lever('crown-303fj');
+  const plus = lever('crown-309fj-plus');
+  assert.equal(fj.model, 'CWL-303FJ');
+  assert.equal(lever('crown-303fj-dx').model, 'CWL-303FJ-DX');
+  assert.equal(plus.model, 'CWL-309FJ-Plus Ver. Helpme');
+  assert.ok(fj.source.url.endsWith('#crown-303-lever-drawings'));
+  assert.ok(plus.source.url.endsWith('#crown-309-lever-drawings'));
+  for (const invalid of [
+    { ...fj, source: { ...fj.source, url: plus.source.url } },
+    { ...fj, source: lever('crown-303fj-dx').source },
+    { ...plus, model: 'CWL-309MJ-Plus' },
   ])
     assert.throws(() => validateCatalog({ ...hardwareCatalog, profiles: [invalid] }));
 });

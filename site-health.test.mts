@@ -224,6 +224,9 @@ void test('PS5 and Switch 2 examples carry complete matched digital control sets
 void test('Crown evidence permits only the specific HTTPS source notes', () => {
   const notes = 'https://arcade.builders/docs/reference/sources/#crown-203-drawings';
   const leverNotes = 'https://arcade.builders/docs/reference/sources/#crown-309-lever-drawings';
+  const notes303 = 'https://arcade.builders/docs/reference/sources/#crown-303-lever-drawings';
+  assert.ok(approvedSource(new URL(notes303)));
+  assert.equal(approvedSource(new URL(notes303 + '-other')), false);
   assert.ok(approvedSource(new URL(leverNotes)));
   assert.equal(approvedSource(new URL(leverNotes + '-other')), false);
   assert.ok(approvedSource(new URL(notes)));

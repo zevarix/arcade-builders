@@ -50,9 +50,13 @@ For example, a case with a 35 mm opening and 38 mm of space below the panel pass
 
 ## Crown 309 replacement
 
-Suppose your case has 40 mm of space below the top face of the mounting plate. The [four Crown 309 drawings](../sources/#crown-309-lever-drawings) show 39.08 mm from that face to the bottom of the bare assembly. That leaves **0.92 mm** before accounting for wiring, movement or manufacturing variation. Measure again with the terminals connected and the lid closed.
+Suppose your case has 40 mm of space below the top face of the mounting plate. The [five Crown 309 drawings](../sources/#crown-309-lever-drawings) show 39.08 mm from that face to the bottom of the bare assembly. That leaves **0.92 mm** before accounting for wiring, movement or manufacturing variation. Measure again with the terminals connected and the lid closed.
 
 Lay the 97 × 65 mm plate over the existing fasteners. Check each screw and washer against the slots. The 85 × 40 mm dimensions locate features on those slots, but the drawings omit the slot widths and usable travel. Check the collar and shaft through their full travel before drilling the panel.
+
+### Will a 303FJ fit a 309FJ panel?
+
+The [303FJ and 303FJ-DX drawings](../sources/#crown-303-lever-drawings) show the same plate size, slot references and bare depth as the 309FJ variants above. You can use the same 40 mm clearance calculation. Before swapping levers, measure the actual center opening, check that the fasteners seat in the slots and test the shaft at full throw. Matching plate dimensions alone cannot establish interchangeability.
 
 ## Check the whole assembly
 
