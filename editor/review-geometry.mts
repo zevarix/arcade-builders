@@ -269,7 +269,7 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
         v = sc(dir, r.distance);
       parts.push({
         id: r.id,
-        owner: r.target,
+        owner: r.id,
         label: r.label,
         role: 'removal',
         points: pts,
@@ -384,6 +384,27 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
       overhangFront: Math.max(0, maxY - info.depth),
       lift,
     };
+  }
+  const e = assembled;
+  for (const p of rv?.passages ?? []) {
+    if (p.width === null || p.height === null || p.width <= 0 || p.height <= 0) continue;
+    const cx =
+        e.minX !== null && e.maxX !== null ? (e.minX + e.maxX) / 2 : (info.width ?? p.width) / 2,
+      cy = e.minY !== null && e.maxY !== null ? (e.minY + e.maxY) / 2 : (doc.shell.base ?? 0) / 2,
+      hw = p.width / 2,
+      rot = p.orientation === 'rotated';
+    parts.push({
+      id: 'passage-' + p.id,
+      owner: p.id,
+      label: p.label,
+      role: 'passage',
+      points: boxCorners({
+        min: p3(rot ? cx - 0.125 : cx - hw, rot ? cy - hw : cy - 0.125, 0),
+        max: p3(rot ? cx + 0.125 : cx + hw, rot ? cy + hw : cy + 0.125, p.height),
+      }),
+      tilt: 0,
+      travel: null,
+    });
   }
   return { parts, missing, assembled, footprint };
 }
