@@ -63,8 +63,10 @@ export function openShortcutHelp(): void {
   plusMinus.append(plus, ' / ', minus);
   const home = document.createElement('kbd');
   home.textContent = 'Home';
-  viewRow('Rotate camera', shortcut('nudge'));
-  viewRow('Pan camera', shortcut('larger'));
+  viewRow('Rotate camera (Navigate)', shortcut('nudge'));
+  viewRow('Pan camera (Navigate)', shortcut('larger'));
+  viewRow('Nudge selection (Move)', shortcut('nudge'));
+  viewRow('Nudge four steps (Move)', shortcut('larger'));
   viewRow('Zoom in or out', plusMinus);
   viewRow('Reset 3D view', home);
   viewRow('Cancel active drag', shortcut('escape'));
