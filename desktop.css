@@ -349,14 +349,28 @@ html.desktop :is(body, .shell, #workspace) {
 #model-stage :is([data-raised], [data-control], [data-under]) {
   cursor: pointer;
 }
+#model-stage :is([data-raised], [data-control], [data-under]):hover:not([data-picked]) {
+  filter: brightness(1.12);
+}
 #model-stage [data-raised][data-picked] {
-  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 4px var(--detail));
+  filter: drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 2px #fff)
+    drop-shadow(0 0 4px var(--detail));
 }
 #model-stage [data-picked]:is([data-control], [data-under]) > circle:first-of-type,
 #model-stage [data-surface]:not(.raised) [data-control][data-picked] > .contact + circle {
   stroke: var(--detail);
   stroke-width: 2.5;
+  stroke-dasharray: 4 2;
   vector-effect: non-scaling-stroke;
+}
+@media (prefers-reduced-motion: reduce) {
+  #desk *,
+  #desk *::before,
+  #desk *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 #desk #views button[aria-pressed='true'] {
   background: var(--panel);
