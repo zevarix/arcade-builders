@@ -17,11 +17,13 @@ The [studio](../../../) opens in **3D**. Click or tap a control to inspect it. D
 - Press <kbd>M</kbd> or choose **Measure**, then choose two points. A control snaps the measurement to its center. A third point starts a new measurement. Press <kbd>V</kbd> or <kbd>Esc</kbd> to return to selection. Rulers and measurements stay out of saved designs and exports.
 - **File** contains projects, import, save, share and the enclosure planner. Use **Export** to download drawings or build plans. Open the planning notes in the status bar to read geometry warnings and hardware limitations before drilling.
 
-## Closing dialogs
+## History and saving
 
 **Edit → Undo** and **Edit → Redo** affect only the current workspace. Use this menu when the toolbar buttons are out of view. On a short screen, scroll the inspector to reach its tabs and fields.
 
 If Controller reports **Not saved**, choose **File → Save JSON** before leaving the page. For a project with local artwork, also save a ZIP archive to include its images. The warning stays until a later edit saves successfully. In Cabinet, if browser storage is unavailable, **Save cabinet** is disabled. Choose **File → Export cabinet JSON** to keep your changes.
+
+## Closing dialogs
 
 Use the **×** in the upper-right corner or press <kbd>Esc</kbd> to dismiss a dialog. The title and **×** stay in view while you scroll. You can still use the buttons at the bottom. Closing a dialog does not apply a pending edit. If the enclosure planner asks about unsaved changes, choose **Cancel** to keep editing.
 

@@ -267,6 +267,7 @@ html.desktop :is(body, .shell, #workspace) {
   white-space: normal;
   line-height: 1.15;
   max-width: 208px;
+  background: transparent;
   color: var(--red);
 }
 #compact-save > :not(.problem),

@@ -7981,7 +7981,17 @@ void test('shared status keeps a failed Controller autosave visible at 320px unt
     assert.ok(await state.isHidden());
     await studioChoice(page, 'Controller');
     await warning();
+    await page.setViewportSize({ width: 1360, height: 880 });
+    await page.locator('#saved #save-state').waitFor();
+    // The header has a fixed dark palette. The generic amber background
+    // fails contrast with its light red problem text in light mode.
+    assert.equal(
+      await state.evaluate((el) => getComputedStyle(el).backgroundColor),
+      'rgba(0, 0, 0, 0)',
+    );
+    await checkAccessibility(page, 'Controller save warning in dark header');
     await page.setViewportSize({ width: 568, height: 320 });
+    await page.locator('#compact-save #save-state').waitFor();
     for (const mode of ['2d', '3d']) {
       await view(page, mode);
       if (mode === '3d') await page.locator('#model-stage [data-raised]').first().waitFor();
