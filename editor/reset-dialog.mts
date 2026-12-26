@@ -46,6 +46,8 @@ export function openResetDialog({ getDesign, apply }: Actions): void {
   const scope = document.createElement('p');
   scope.className = 'layout-feedback';
   scope.setAttribute('role', 'status');
+  const prompt = 'Choose an option to review its scope. Nothing has changed.';
+  scope.textContent = prompt;
   dialog.append(heading, note, label, scope);
   $('workspace').append(dialog);
   const confirm = showConfirmation(dialog, {
@@ -75,7 +77,7 @@ export function openResetDialog({ getDesign, apply }: Actions): void {
         ? 'Keep current panel dimensions and wood/trim colors. Clear title, controls, groups, pockets and artwork.'
         : choice.value === 'default'
           ? 'Restore the 18 × 12-inch fight stick with nine controls and diagonal bands. This replaces the current title, groups, pockets and artwork.'
-          : 'Choose an option to review its scope. Nothing has changed.';
+          : prompt;
   }
   choice.addEventListener('change', refresh);
   refresh();
