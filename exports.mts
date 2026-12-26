@@ -99,7 +99,7 @@ export function artworkSvg(raw: unknown, imageData?: string, bleed = 0): string 
     '">\n' +
     '<title>Panel artwork (not a cutting template)</title>\n' +
     panelPatternDefinition(d) +
-    decalDefinition(d) +
+    decalDefinition(d, bleed) +
     '<rect ' +
     (bleed ? 'x="' + -bleed + '" y="' + -bleed + '" ' : '') +
     'width="' +

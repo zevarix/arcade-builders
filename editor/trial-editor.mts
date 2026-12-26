@@ -83,7 +83,7 @@ export function recordTrial(
         legend = document.createElement('legend'),
         result = document.createElement('label'),
         select = document.createElement('select');
-      legend.textContent = items(plan.kind)[i] ?? 'Inspection';
+      legend.textContent = items(plan.positions)[i] ?? 'Inspection';
       result.textContent = 'Result';
       select.id = 'trial-' + i + '-result';
       for (const option of results) select.add(new Option(option, option));
@@ -108,7 +108,10 @@ export function recordTrial(
     }
   });
   function replace() {
-    return !dirty || confirm('Discard trial edits that have not been downloaded?');
+    return (
+      !dirty ||
+      confirm('Leave these edits? Check that your trial JSON was saved before continuing.')
+    );
   }
   file.addEventListener('change', () => {
     const f = file.files?.[0];
@@ -149,7 +152,6 @@ export function recordTrial(
       if (html) download(trialPage(checked), 'text/html;charset=utf-8', base + '.html');
       else {
         download(JSON.stringify(checked), 'application/json', base + '.json');
-        dirty = false;
       }
       status.textContent =
         'Check the downloaded ' +

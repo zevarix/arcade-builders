@@ -11,7 +11,7 @@ import {
   trialPage,
   trialLimit,
 } from './.build/editor/editor/trial-model.mjs';
-import { setPanelPattern } from './.build/editor/edit-model.mjs';
+import { setPanelDecals, setPanelPattern } from './.build/editor/edit-model.mjs';
 import { newDock, newSlot, pinEnclosure } from './.build/editor/editor/dock-model.mjs';
 import { current } from './.build/editor/editor/enclosure-measurements.mjs';
 import { createEnclosure } from './.build/editor/editor/enclosure-model.mjs';
@@ -23,6 +23,24 @@ import { mountSource } from './.build/editor/editor/mount-model.mjs';
 
 void test('Bleed extends the decorative canvas without resizing the cut drawing', () => {
   const d = defaultDesign();
+  const edge = setPanelDecals(d, [
+    {
+      id: 'edge',
+      kind: 'shape',
+      shape: 'square',
+      x: 0,
+      y: 6,
+      size: 1,
+      angle: 0,
+      color: '#335577',
+      opacity: 1,
+    },
+  ]);
+  assert.match(
+    artworkSvg(edge, undefined, 0.25),
+    /panel-decal-clip"><rect x="-0.25" y="-0.25" width="18.5"/,
+  );
+  assert.match(artworkSvg(edge), /panel-decal-clip"><rect width="18"/);
   for (const sample of [pinstripe, brushed]) {
     const next = setPanelPattern(d, sample());
     assert.deepEqual(next.panelPattern, sample());
@@ -42,9 +60,14 @@ void test('Bleed extends the decorative canvas without resizing the cut drawing'
 });
 
 void test('Record binds to one plan and separates drafts, exclusions and unresolved failures', () => {
-  const p = { digest: '1'.repeat(64), kind: 'dock', unit: 'mm' as const };
+  const p = {
+    digest: '1'.repeat(64),
+    kind: 'dock',
+    unit: 'mm' as const,
+    positions: ['Left', 'Right', '<third>'],
+  };
   const draft = newTrial(p);
-  assert.equal(draft.checks.length, items('enclosure').length + 2);
+  assert.equal(draft.checks.length, items([]).length + 3);
   const load = () => readTrial(JSON.stringify(draft), p);
   assert.deepEqual(load(), draft);
   for (const change of [{ kind: 'enclosure' }, { digest: '0'.repeat(64) }, { unit: 'in' as const }])
@@ -72,8 +95,9 @@ void test('Record binds to one plan and separates drafts, exclusions and unresol
   row.retest = 'requires retest';
   const html = trialPage(load());
   assert.match(html, /&lt;script&gt;/);
-  assert.doesNotMatch(html, /<script>/);
+  assert.doesNotMatch(html, /<script\b/i);
   assert.match(html, /Fail/);
+  assert.match(html, /&lt;third&gt;/);
   assert.throws(() => readTrial(JSON.stringify(draft).replace('"Fail"', '"OK"'), p));
 });
 

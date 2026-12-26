@@ -33,14 +33,14 @@ import {
   type BoardProfile,
 } from './.build/editor/editor/pcb-profile.mjs';
 
-async function fixture() {
+async function fixture(accessStrategy: EnclosureDocument['accessStrategy'] = 'hinged-top') {
   const design = defaultDesign();
   return createEnclosure(
     {
       id: 'case',
       label: 'Measured case',
       mountingMode: 'portable',
-      accessStrategy: 'hinged-top',
+      accessStrategy,
       datumLabel: 'Rigid bottom',
       body: {
         kind: 'rectangular',
@@ -83,7 +83,7 @@ function plan(doc: EnclosureDocument, b: BoardPlacement, ...extra: Volume[]): In
     supports: [],
   };
 }
-function block(y: number, z: number): Volume {
+function block(y: number, z: number, x = 2.5): Volume {
   return {
     id: 'block',
     label: 'Retainer',
@@ -91,7 +91,7 @@ function block(y: number, z: number): Volume {
     purpose: 'occupied',
     role: 'fixed-obstruction',
     location: 'inside',
-    geometry: { kind: 'assembly-box', x: 2.5, y, z, width: 0.25, depth: 0.25, height: 0.25 },
+    geometry: { kind: 'assembly-box', x, y, z, width: 0.25, depth: 0.25, height: 0.25 },
   };
 }
 function close(actual: number | undefined, expected: number) {
@@ -212,6 +212,101 @@ void test('service path checks the open lid and obstruction without colliding wi
   );
   assert.equal(result.checks.cable, 'unknown');
 });
+
+void test('short posts flag the mounting plane in the shared report without rejecting normal contact', async () => {
+  const doc = await fixture();
+  const check = (postHeight: number | null, drop: number | null, postWidth: number | null = 0.2) =>
+    analyzeInstalledGeometry(doc, plan(doc, { ...board(), drop, postHeight, postWidth })).pairs;
+  const pairs = check(0.05, 0.1);
+  assert.deepEqual(
+    pairs.map((pair) => pair.secondId),
+    ['pcb-one-post0', 'pcb-one-post1', 'pcb-one-post2', 'pcb-one-post3'],
+  );
+  for (const pair of pairs) {
+    assert.equal(pair.status, 'conflict');
+    assert.equal(pair.firstId, 'pcb-one-body');
+    assert.equal(pair.separationAxis, 'z');
+    close(pair.axisGap ?? undefined, -0.05);
+  }
+  assert.equal(check(0.05, 0.1, null).length, 4);
+  assert.deepEqual(check(0.1, 0.1), []);
+  assert.deepEqual(check(0.2, 0.1), []);
+  assert.deepEqual(check(null, 0.1), []);
+  assert.deepEqual(check(0.1, null), []);
+});
+
+for (const hinge of [false, true])
+  void test(
+    'board removal follows its ' +
+      (hinge ? 'hinged' : 'translated') +
+      ' owner, manual service zones stay put',
+    async () => {
+      const doc = await fixture(hinge ? 'hinged-top' : 'removable-top');
+      const p = { ...board(), lift: 1, postHeight: 0.3, postWidth: 0.15 };
+      // At 90 degrees around (Y=1, Z=6), (4,1.75) moves to (5.25,9).
+      const obstacle = hinge ? block(5, 9) : block(4, 1.75, 7.5);
+      const manual: Volume = {
+        ...block(4, 1.75),
+        id: 'manual',
+        purpose: 'required-empty',
+        role: 'service',
+      };
+      const installation = plan(doc, p, obstacle, manual);
+      const motion: ServicePlan['motion'] = hinge
+        ? {
+            kind: 'hinge',
+            style: 'continuous',
+            axis: 'x',
+            pivotY: 1,
+            pivotZ: 6,
+            openDegrees: 90,
+            stopDegrees: 100,
+          }
+        : { kind: 'translation', dx: 5, dy: 0, dz: 0 };
+      const service: ServicePlan = {
+        installation,
+        closedSupportIds: [],
+        bindings: installation.volumes.map((v) => ({
+          id: v.id,
+          role:
+            v.role === 'service'
+              ? 'service'
+              : v.role === 'fixed-obstruction'
+                ? 'fixed'
+                : v.purpose === 'occupied'
+                  ? 'attached'
+                  : 'moving-clearance',
+        })),
+        motion,
+        latchEngaged: 'unknown',
+        holdOpen: 'unknown',
+        pinchReview: 'unknown',
+        cable: { state: 'unknown' },
+      };
+      const result = analyzeServiceAccess(doc, service);
+      assert.equal(result.checks.service, 'conflict');
+      assert.equal(
+        result.service.find((c) => c.firstId === 'pcb-one-lift' && c.secondId === 'block')?.status,
+        'conflict',
+      );
+      assert.equal(
+        result.service.find((c) => c.firstId === 'manual' && c.secondId === 'block')?.status,
+        'meets-modeled-condition',
+      );
+      assert.equal(
+        result.opened.find((c) => c.firstId === 'pcb-one-body' && c.secondId === 'block')?.status,
+        'meets-modeled-condition',
+      );
+      assert.ok(result.paths.find((path) => path.id === 'pcb-one-lift')?.opened);
+      assert.ok(!result.paths.some((path) => path.id === 'manual'));
+      assert.ok(!result.sweep.some((c) => c.firstId === 'pcb-one-lift'));
+      const unknown = analyzeServiceAccess(doc, { ...service, motion: null });
+      assert.equal(
+        unknown.service.find((c) => c.firstId === 'pcb-one-lift' && c.secondId === 'block')?.status,
+        'unknown',
+      );
+    },
+  );
 
 void test('replacement preserves placement, invalidates old boxes and round-trips through enclosure files', async () => {
   const base = await fixture(),

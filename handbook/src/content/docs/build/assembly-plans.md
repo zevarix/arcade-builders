@@ -30,7 +30,7 @@ On a [dock](../../cabinet/modular-controls/), trace each straight removal path w
 
 ## Record a physical trial
 
-Choose **Record trial** in the enclosure or dock plan. Record the operator, observation date, build, instrument resolution and test conditions. Give each sample a revision or date. Describe the measurement planes, local stock, retainer or plate, plug, bend and moving clearances. Record target limits, observations and evidence for each check. When testing a dock, include insertion, alignment, retention, release and withdrawal with the neighboring position occupied. Use separate records to identify any additional positions.
+Choose **Record trial** in the enclosure or dock plan. Record the operator, observation date, build, instrument resolution and test conditions. Give each sample a revision or date. Describe the measurement planes, local stock, retainer or plate, plug, bend and moving clearances. Record target limits, observations and evidence for each check. When testing a dock, include insertion, alignment, retention, release and withdrawal with the neighboring position occupied. Each position is listed by label and slot ID.
 
 Choose **Save trial JSON** to keep an unfinished record privately. **Open trial JSON** requires the same plan digest, assembly kind and units. **Print record** downloads offline HTML. Keep the files with your matching plan. These notes have no autosave. Keep private operator details and photos out of public issues.
 

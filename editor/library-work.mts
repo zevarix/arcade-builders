@@ -4,6 +4,11 @@ import { checkedDesign, validateLibrary } from './library-model.mjs';
 import { openDatabase, workKey } from './library-storage.mjs';
 import { draftSession, sessionKey } from './storage.mjs';
 
+export class DamagedDraft extends Error {
+  constructor(readonly original: string) {
+    super('The project autosave is damaged. Named revisions are independent.');
+  }
+}
 function workRecord(raw: unknown): Revision | undefined {
   if (raw === undefined) return;
   if (
@@ -31,11 +36,12 @@ function workRecord(raw: unknown): Revision | undefined {
 export async function workingCopy(
   id: string,
   change?: { expected: string; design: Design },
+  discard?: DamagedDraft,
 ): Promise<Revision | undefined> {
   const db = await openDatabase();
   try {
     return await new Promise((resolve, reject) => {
-      const tx = db.transaction('snapshots-v1', change ? 'readwrite' : 'readonly'),
+      const tx = db.transaction('snapshots-v1', change || discard ? 'readwrite' : 'readonly'),
         store = tx.objectStore('snapshots-v1');
       const key = workKey(id);
       let result: Revision | undefined, failure: unknown;
@@ -75,7 +81,21 @@ export async function workingCopy(
       const get = store.get(key);
       get.onsuccess = () => {
         try {
-          result = workRecord(get.result as unknown);
+          const raw: unknown = get.result;
+          try {
+            result = workRecord(raw);
+          } catch (error) {
+            if (change) throw error;
+            const observed = JSON.stringify(raw);
+            if (!discard) throw new DamagedDraft(observed);
+            if (observed !== discard.original)
+              throw Error('Draft changed in another tab. Refresh before discarding.', {
+                cause: error,
+              });
+            store.delete(key);
+            return;
+          }
+          if (discard) throw Error('Draft changed in another tab. Refresh before discarding.');
           if (!change) return;
           if (result) {
             if (result.id !== change.expected)

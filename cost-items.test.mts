@@ -26,6 +26,12 @@ import { mountSource } from './.build/editor/editor/mount-model.mjs';
 import { createOscStarter } from './.build/editor/editor/osc-layouts.mjs';
 import { gpEncoder, newLink, wirePanels } from './.build/editor/editor/wire-model.mjs';
 import { examplePart } from './.build/editor/editor/accessory-catalog.mjs';
+import {
+  boardDraft,
+  boardVolumes,
+  type BoardPlacement,
+  type BoardProfile,
+} from './.build/editor/editor/pcb-profile.mjs';
 import { required } from './tests/tooling-helpers.mts';
 
 const project = (): ArtProject => ({
@@ -331,6 +337,85 @@ void test('wiring replaces only mapped station allowances and keeps distinct phy
   assert.equal(shared.filter((r) => r.id.startsWith('wiring:board:')).length, 1);
   assert.ok(!shared.some((r) => r.id.startsWith('electronics:controller-')));
   assert.equal(row(shared, 'wiring:wire').quantity, 3);
+});
+
+void test('installed PCB instances keep distinct quotes across wiring and profile changes', async () => {
+  const p = project(),
+    c = await newCabinet(true);
+  const { enclosure } = await portable(p.design, 'installed');
+  const slot = newSlot('One', '');
+  const dock = newDock();
+  async function mount(profile: BoardProfile, label = 'Player') {
+    const boards: BoardPlacement[] = [
+      { id: 'first', label, profile, x: 2, y: 2, z: 1, turn: '0', ...boardDraft(profile) },
+      {
+        id: 'second',
+        label: 'Aux',
+        profile: 'basic-54',
+        x: 8,
+        y: 2,
+        z: 1,
+        turn: '0',
+        ...boardDraft('basic-54'),
+      },
+    ];
+    const source = await pinEnclosure({
+      ...enclosure,
+      measurements: {
+        ...enclosure.measurements,
+        installation: {
+          enclosureId: enclosure.id,
+          sourceSha256: enclosure.source.sha256,
+          datumLabel: enclosure.datumLabel,
+          allowance: null,
+          boards,
+          volumes: boards.flatMap(boardVolumes),
+          supports: [],
+        },
+      },
+    });
+    p.cabinet = {
+      ...c,
+      schemaVersion: 2,
+      mount: await mountSource(
+        { ...dock, sources: [source], slots: [{ ...slot, digest: source.digest }] },
+        c.shell,
+      ),
+    };
+  }
+  await mount('advanced-53-c');
+  const prefix = 'pcb:controller-' + slot.id + ':';
+  const initial = costItems(p, 'combined');
+  assert.ok(!initial.some((r) => r.id === 'electronics:controller-' + slot.id));
+  assert.equal(row(initial, prefix + 'first').quantity, 1);
+  const encoder = gpEncoder(),
+    target = required(wirePanels(p)[1]?.targets[0]);
+  p.wiring = {
+    boards: [encoder],
+    links: [{ ...newLink(target), board: encoder.id, pin: required(encoder.terminals[8]).id }],
+  };
+  const wired = costItems(p, 'combined');
+  assert.equal(row(wired, 'wiring:board:' + encoder.id).quantity, 1);
+  const first = row(wired, prefix + 'first');
+  assert.equal(first.quantity, 1);
+  assert.equal(row(wired, prefix + 'second').quantity, 1);
+  assert.match(first.source, /Player.*Advanced 5\.3E.*USB-C/);
+  assert.match(required(first.hint), /remove any duplicate/);
+  const budget = emptyBudget();
+  const quote = required(
+    estimate(budget, wired, costRevision(p)).lines.find((line) => line.id === first.id),
+  );
+  const priced = updateLine(budget, quote, { price: 12 });
+  await mount('advanced-53-b');
+  const swapped = costItems(p, 'combined');
+  assert.match(row(swapped, first.id).source, /Player.*USB-B/);
+  assert.notEqual(row(swapped, first.id).source, first.source);
+  assert.ok(
+    required(estimate(priced, swapped, costRevision(p)).lines.find((line) => line.id === first.id))
+      .stale,
+  );
+  await mount('advanced-53-c', 'Replacement');
+  assert.notEqual(row(costItems(p, 'combined'), first.id).source, first.source);
 });
 
 void test('cabinet accessory wiring keeps the loose controller allowance', async () => {

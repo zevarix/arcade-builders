@@ -47,7 +47,11 @@ Both lever sets specify Sanwa JLF. JLX fit is unverified. Both list four M3 × 8
 
 ## Check before printing
 
-Each 4.5 mm square gauge bounds one bore axis between the plates. Choose **Add M4 post** under **Hardware & clearances** to plan an extra position. Set **Evidence** to **Measured** and enter the actual limits. A new post counts in the budget immediately, but clearance stays unknown until you supply its geometry. The budget counts one post and two face bolts per active gauge. Removing a gauge or marking it absent removes that allowance. Other brackets, side fasteners, generic added volumes and filament need separate counts. Slice the exact parts to estimate material.
+Each 4.5 mm square gauge bounds one bore axis between the plates. Choose **Add M4 post** under **Hardware & clearances** to plan an extra position. Set **Evidence** to **Measured** and enter the actual limits. Clearance stays unknown until you supply its geometry. **Box** lists the planned post, bolt and installed PCB counts as you preview the standalone enclosure. Each active gauge adds one M4 post and two face bolts. Removing a gauge or marking it absent removes that allowance.
+
+To price those parts, mount the enclosure on a cabinet or put it in a dock and mount the dock. Choose **Combined** in the budget. Each installed PCB has its own row with the profile revision and placement label. Wiring assignments and panel references can describe the same board. Compare the rows and remove any duplicate before ordering.
+
+Other brackets, side fasteners, generic added volumes and filament need separate counts. Slice the exact parts to estimate material.
 
 The rear box bounds the opening. The plug body, cable bend, screw heads, usable cavity, local reliefs, actual wall thickness and lifting path still need measurements. Split seams and control holes from the upstream prints are omitted. Use **Custom measurements** to refine the [enclosure](../enclosure/). Confirm the actual stack, controls and clearances with a dry fit. Upstream print files describe the source design. A changed panel, connector or mounting pattern needs new CAD and physical checks.
 

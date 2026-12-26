@@ -1,6 +1,7 @@
 import { cabinetVersion, inspectShell, type Cabinet } from './cabinet-model.mjs';
 import type { FormKind } from './form-model.mjs';
 import { startCabinet } from './form-presets.mjs';
+import { studySourcePrefix } from './review-checks.mjs';
 import { emptyReview } from './review-model.mjs';
 
 interface RecordSource {
@@ -146,7 +147,7 @@ export function referenceName(r: RecordSource) {
 }
 export function sourceNote(r: RecordSource) {
   return (
-    'Custom study · ' +
+    studySourcePrefix +
     r.title +
     ' · ' +
     [r.width, r.depth, r.height].join(' × ') +

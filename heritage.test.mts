@@ -7,6 +7,7 @@ import {
   sourceNote,
   scaleReading,
 } from './.build/editor/editor/heritage-model.mjs';
+import { inspectReview } from './.build/editor/editor/review-checks.mjs';
 import { required } from './tests/tooling-helpers.mts';
 
 void test('shared drawings preserve independent source revisions, warnings and build reports', () => {
@@ -60,6 +61,25 @@ void test('editable cabinet copies keep source measurements apart from the unkno
   const first = required(references[0]);
   for (const bad of [0, -1, Infinity, NaN, 1001])
     await assert.rejects(referenceCopy(first, bad, first.height));
+});
+void test('published cabinet sizes remain unverified until the builder replaces the measurement source', async () => {
+  for (const r of references) {
+    const copy = await referenceCopy(r, r.width, r.height);
+    required(copy.review).tolerance = 0.125;
+    const saved = await cabinetCodec.parse(await cabinetCodec.serialize(copy));
+    const before = inspectReview(saved, null);
+    assert.ok(before.findings.some((f) => f.id === 'v-meta' && f.status === 'unknown'));
+    assert.ok(before.findings.every((f) => f.source === 'Unspecified'));
+    assert.equal(saved.review?.source, sourceNote(r));
+
+    const measured = 'Steel rule, finished panel';
+    const after = inspectReview(
+      { ...saved, review: { ...required(saved.review), source: measured } },
+      null,
+    );
+    assert.ok(!after.findings.some((f) => f.id === 'v-meta'));
+    assert.ok(after.findings.some((f) => f.source === measured));
+  }
 });
 void test('scale checks retain errors on either axis and reject missing readings', () => {
   assert.deepEqual(scaleReading(100, 98), { percent: 98, equal: false });

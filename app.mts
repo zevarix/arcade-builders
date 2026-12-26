@@ -71,7 +71,14 @@ if (!canvas) throw Error('Missing editor canvas');
 const resume = resumeKey();
 const loaded = resume
   ? await import('./editor/library-work.mjs')
-      .then((m) => m.restoreDraft(resume))
+      .then(async (m) => {
+        try {
+          return await m.restoreDraft(resume);
+        } catch (error) {
+          m.releaseDraft();
+          throw error;
+        }
+      })
       .catch(() => ({
         ...readDesign(),
         problem: true,
@@ -92,14 +99,22 @@ const status = (s: string | DocumentFragment, problem = false) => announce($('st
 const part = () => design.parts.find((p) => p.id === selected);
 const selectedGroup = () => groupForPart(design, selected);
 const currentGroup = () => design.groups.find((g) => g.id === activeGroup);
+let saveSequence = 0;
+const beforeLeaving = (e: BeforeUnloadEvent) => {
+  e.preventDefault();
+};
 function save() {
   const work = draftSession.active;
   if (work) {
-    const snapshot = design;
+    const snapshot = design,
+      sequence = ++saveSequence;
+    window.addEventListener('beforeunload', beforeLeaving);
     announce($('save-state'), 'Saving project · ' + work.name);
     const report = (message: string, problem = false) => {
-      if (draftSession.active === work && design === snapshot)
+      if (draftSession.active === work && sequence === saveSequence) {
+        if (!problem) window.removeEventListener('beforeunload', beforeLeaving);
         announce($('save-state'), message, problem);
+      }
     };
     void work.save(snapshot).then(
       () => report('Project draft · ' + work.name),
@@ -1206,15 +1221,13 @@ initializeDownloads(
   () => design,
   (next, switched) => {
     if (switched) {
+      window.removeEventListener('beforeunload', beforeLeaving);
       history = new DesignHistory();
       design = next;
       selectLoadedDesign(next);
       render();
       const work = draftSession.active;
-      announce(
-        $('save-state'),
-        work ? 'Project draft · ' + work.name : 'Regular draft · Saved on this device',
-      );
+      announce($('save-state'), work ? 'Project draft · ' + work.name : readDesign().message);
       status('Switched controller drafts. Undo starts here.');
       return;
     }

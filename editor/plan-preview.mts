@@ -51,7 +51,19 @@ export async function previewPlan(
     () =>
       void import('./trial-editor.mjs')
         .then(({ recordTrial }) =>
-          recordTrial({ digest: plan.digest, kind: plan.kind, unit }, record, download),
+          recordTrial(
+            {
+              digest: plan.digest,
+              kind: plan.kind,
+              unit,
+              positions:
+                source.kind === 'arcade-builders-dock'
+                  ? source.slots.map((s) => s.label + ' (' + s.id + ')')
+                  : [],
+            },
+            record,
+            download,
+          ),
         )
         .catch(() => {
           note.textContent = 'Could not load trial editor. Reconnect and reopen the plan.';

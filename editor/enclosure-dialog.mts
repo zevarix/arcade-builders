@@ -28,7 +28,7 @@ import type { EnclosureDraftState } from './enclosure-storage.mjs';
 import { createEnclosureFields } from './enclosure-fields.mjs';
 import { createEnclosurePreview, describeEnclosure } from './enclosure-preview.mjs';
 
-import { modularKey } from './modular-model.mjs';
+import { modularKey, modularMaterials } from './modular-model.mjs';
 
 const HISTORY_LIMIT = 12;
 const equal = (a: MeasuredEnclosure, b: MeasuredEnclosure): boolean =>
@@ -284,6 +284,9 @@ export async function openEnclosureDialog(
     render();
     message(copy ? 'Copy history updated.' : 'Session history updated. Save to persist.');
   }
+  const hardwareCounts = document.createElement('p');
+  hardwareCounts.id = 'enclosure-hardware-counts';
+  hardwareCounts.className = 'group-hint';
   const modularActions = actions();
   const modularButton = button(modularActions, 'modular', 'Modular case…', () => {
     void run(async () => {
@@ -701,6 +704,11 @@ export async function openEnclosureDialog(
     sync();
   }
   function display(base: EnclosureDocument) {
+    const counts = modularMaterials(working).map((part) => part.name + ' × ' + part.quantity);
+    const boards = working.measurements.installation?.boards?.length;
+    if (boards) counts.push('Installed PCBs × ' + boards);
+    hardwareCounts.hidden = !counts.length;
+    hardwareCounts.textContent = counts.join(' · ');
     clamps.render(working, layers.render(working, base));
     const g = deriveEnclosureGeometry(base);
     summary.textContent = describeEnclosure(base, g, unit);
@@ -710,7 +718,7 @@ export async function openEnclosureDialog(
   }
   if (copy) freshButton.remove();
   const content = inspector(service.view.root, heading, intro, [
-    ['Box', warning, box.root, modularActions, sourceActions],
+    ['Box', warning, box.root, hardwareCounts, modularActions, sourceActions],
     ['Custom measurements', fields.root],
     ['Lid & access', fields.lid, service.root, service.preview],
     ['Panel layers & mounting', layers.root, clamps.root],

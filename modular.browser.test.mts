@@ -71,10 +71,15 @@ for (const phone of [false, true]) {
         await port.first().waitFor({ state: 'attached' });
         await f('add-post').click();
         await waitFor('Added a post');
+        assert.match(
+          await f('hardware-counts').innerText(),
+          /M4 standoffs × 5.*M4 face bolts × 10/,
+        );
         assert.equal(await f('install-item').inputValue(), 'osm-mini-post-5');
         assert.equal(await f('install-state').inputValue(), 'unknown');
         await f('install-remove').click();
         await waitFor('Installation item removed');
+        assert.match(await f('hardware-counts').innerText(), /M4 standoffs × 4.*M4 face bolts × 8/);
         assert.equal(await f('install-item').locator('[value="osm-mini-post-5"]').count(), 0);
         const before = await port.first().getAttribute('d');
         assert.equal(await page.locator('[data-installed="required-empty"]').count(), 4);

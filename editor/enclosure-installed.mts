@@ -507,6 +507,23 @@ export function analyzeInstalledGeometry(doc: EnclosureDocument, raw: unknown): 
       .filter((b) => a.purpose === 'occupied' || b.purpose === 'occupied')
       .map((b) => comparePair(a, b, p.allowance)),
   );
+  // Intentional board-to-post contact is allowed. Check the mounting
+  // plane directly, even if post width or the rest of the box is unknown.
+  for (const { id, postHeight, drop } of p.boards ?? []) {
+    if (postHeight === null || drop === null || postHeight >= drop) continue;
+    const prefix = 'pcb-' + id + '-';
+    for (const [post, owner] of owners)
+      if (owner === id && post.startsWith(prefix + 'post')) {
+        pairs.push({
+          firstId: prefix + 'body',
+          secondId: post,
+          axisGap: postHeight - drop,
+          separationAxis: 'z',
+          status: 'conflict',
+          message: 'Board underside drop exceeds standoff height. Check the mounting surface.',
+        });
+      }
+  }
   const references = sourceReferences(doc, frame);
   for (const v of volumes)
     if (owners.has(v.id) && v.bounds)

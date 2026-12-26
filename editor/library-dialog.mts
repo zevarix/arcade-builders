@@ -4,7 +4,7 @@ import { showDialog, setDialogBusy, $, el, errorMessage, units, shown } from './
 import { readLibrary, writeLibrary } from './library-storage.mjs';
 import { findRevision } from './library-model.mjs';
 import type { Library, LibraryChange } from './library-model.mjs';
-import { workingCopy, bindDraft, releaseDraft } from './library-work.mjs';
+import { DamagedDraft, workingCopy, bindDraft, releaseDraft } from './library-work.mjs';
 import { readDesign, draftSession, legacySlots } from './storage.mjs';
 
 interface Actions {
@@ -327,17 +327,42 @@ export async function openLibraryDialog({ getDesign, open, download }: Actions):
     )
       change({ kind: 'deleteRevision', revisionId: r.id }, 'Revision deleted.');
   });
+  async function inspectCopy(id: string, name: string) {
+    try {
+      return await workingCopy(id);
+    } catch (error) {
+      if (!(error instanceof DamagedDraft)) throw error;
+      if (
+        !confirm(
+          'The autosave for ' +
+            name +
+            ' cannot be read. Permanently discard only the damaged autosave? Named revisions stay intact. Cancel to leave all data untouched.',
+        )
+      )
+        throw error;
+      return workingCopy(id, undefined, error);
+    }
+  }
   const work = button(revisionActions, 'library-work', 'Work on project', () => {
     const p = currentProject(),
       r = currentRevision();
     if (!p || !r || busy || stale) return;
     void task(async () => {
-      const saved = await workingCopy(p.id);
+      const saved = await inspectCopy(p.id, p.name);
       if (active?.id === p.id && saved && active.isCurrent(saved.id) && active.matches(source)) {
         dialog.close();
         return;
       }
-      if (!active) checkDraft();
+      if (!active) {
+        const persisted = readDesign();
+        if (
+          (persisted.problem || JSON.stringify(persisted.design) !== JSON.stringify(source)) &&
+          !confirm(
+            'The regular draft is unavailable or different from this canvas. Leave the canvas without saving it? Stored slots stay intact. Cancel to keep a ZIP or save a separate project.',
+          )
+        )
+          return;
+      }
       if (
         active &&
         !active.matches(source) &&
@@ -365,10 +390,13 @@ export async function openLibraryDialog({ getDesign, open, download }: Actions):
   const leave = button(revisionActions, 'library-leave', 'Return to regular draft', () => {
     if (!active || busy) return;
     const regular = readDesign();
-    if (regular.problem) {
-      setStatus('Regular draft unavailable. Keep a ZIP and check the saved slots.', true);
+    if (
+      regular.problem &&
+      !confirm(
+        'The regular draft cannot be read. Return to a starter controller? The saved slots stay intact until you edit.',
+      )
+    )
       return;
-    }
     if (
       !confirm(
         (active.matches(source)
@@ -431,7 +459,7 @@ export async function openLibraryDialog({ getDesign, open, download }: Actions):
     const p = currentProject();
     if (!p || busy || stale || active?.id === p.id) return;
     void task(async () => {
-      const live = await workingCopy(p.id);
+      const live = await inspectCopy(p.id, p.name);
       if (
         !confirm(
           'Delete project "' +

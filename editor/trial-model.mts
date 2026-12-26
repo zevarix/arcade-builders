@@ -3,6 +3,7 @@ export interface TrialPlan {
   digest: string;
   kind: string;
   unit: Unit;
+  positions: string[];
 }
 export const trialFields = {
   operator: 'Operator',
@@ -28,7 +29,7 @@ export interface Trial extends TrialPlan {
   checks: TrialRow[];
 }
 export const trialLimit = 128 * 1024;
-export function items(kind: string) {
+export function items(positions: readonly string[]) {
   return [
     'Stock, layers and envelope',
     'Installed projections, contacts and hardware stack',
@@ -37,19 +38,25 @@ export function items(kind: string) {
     'Closure and retention',
     'Controls, connectors and tool access',
     'Wire slack and strain relief',
-    ...(kind === 'dock'
-      ? ['First position with neighbor seated', 'Second position with neighbor seated']
-      : []),
+    ...positions.map(
+      (slot, i) =>
+        'Position ' +
+        (i + 1) +
+        ' · ' +
+        slot +
+        (positions.length > 1 ? ' with neighbors seated' : ''),
+    ),
   ];
 }
-export function newTrial({ digest, kind, unit }: TrialPlan): Trial {
+export function newTrial({ digest, kind, unit, positions }: TrialPlan): Trial {
   return {
     format: 'arcade-trial-v1',
     digest,
     kind,
     unit,
+    positions,
     details: { operator: '', date: '', build: '', instrument: '', conditions: '', approval: '' },
-    checks: items(kind).map(() => ({
+    checks: items(positions).map(() => ({
       limit: '',
       observed: '',
       evidence: '',
@@ -87,7 +94,8 @@ export function readTrial(json: string, plan: TrialPlan): Trial {
     raw['format'] !== t.format ||
     raw['digest'] !== plan.digest ||
     raw['kind'] !== plan.kind ||
-    raw['unit'] !== plan.unit
+    raw['unit'] !== plan.unit ||
+    JSON.stringify(raw['positions']) !== JSON.stringify(plan.positions)
   )
     throw Error('Open the matching plan revision and units before loading this trial.');
   t.details = values(raw['details'], t.details);
@@ -153,7 +161,7 @@ export function trialPage(t: Trial) {
       .map(
         (row, i) =>
           '<section><h2>' +
-          items(t.kind)[i] +
+          escapeText(items(t.positions)[i] ?? 'Inspection') +
           ' · ' +
           escapeText(row.result) +
           '</h2><dl>' +

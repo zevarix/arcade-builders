@@ -370,14 +370,19 @@ export function analyzeServiceAccess(doc: EnclosureDocument, raw: unknown) {
     closed: Pair[] = [],
     opened: Pair[] = [],
     sweep: SweepCheck[] = [];
-  const atOpen: Part[] = [];
-  for (const part of movingParts) {
+  function followLid(part: Part) {
     const { path, segments } = track(part, effective);
     paths.push(path);
-    atOpen.push({
+    const openedPart = {
       ...part,
       points: effective && part.points ? part.points.map((p) => positioned(p, effective, 1)) : null,
-    });
+    };
+    return { path, segments, openedPart };
+  }
+  const atOpen: Part[] = [];
+  for (const part of movingParts) {
+    const { path, segments, openedPart } = followLid(part);
+    atOpen.push(openedPart);
     for (const other of obstacles) {
       if (part.purpose === 'required-empty' && other.purpose === 'required-empty') continue;
       const target = stationary(other);
@@ -400,7 +405,17 @@ export function analyzeServiceAccess(doc: EnclosureDocument, raw: unknown) {
     owners,
   );
   const service = accessZones(
-    parts.filter((p) => p.role === 'service'),
+    parts
+      .filter((p) => p.role === 'service')
+      .map((zone) => {
+        // A generated lift starts in its board's frame. Show its motion, but
+        // only check the removal space at the open position. Manual zones
+        // are measured in the service position and stay in assembly axes.
+        const owner = owners.get(zone.id);
+        if (!owner) return zone;
+        const body = bindings.get('pcb-' + owner + '-body');
+        return moving.some((role) => role === body) ? followLid(zone).openedPart : zone;
+      }),
     occupied(atOpen),
     allowance,
     owners,

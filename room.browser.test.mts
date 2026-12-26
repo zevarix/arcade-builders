@@ -104,6 +104,67 @@ void test('Controller working copies protect named snapshots, competing writes a
     assert.equal(await p.locator('#width').inputValue(), '22');
   }));
 
+void test('An unreadable regular slot and a malformed project autosave can be recovered independently', () =>
+  run(async (p) => {
+    await change(p, 21);
+    await p.evaluate(() => localStorage.setItem('arcade-planner/design-v12', 'broken'));
+    await p.reload();
+    await projects(p);
+    await p.click('#project-library-dialog summary');
+    const accept = (d: import('playwright').Dialog) => void d.accept();
+    p.on('dialog', accept);
+    await p.click('#library-recover-slot');
+    await p.locator('#library-status').filter({ hasText: 'Saved slot copied' }).waitFor();
+    await p.click('#library-work');
+    await library(p).waitFor({ state: 'detached' });
+    assert.equal(await p.locator('#width').inputValue(), '21');
+    const id = await p.evaluate(() => sessionStorage.getItem('arcade-planner/project-tab-v1'));
+    assert.ok(id);
+    await projects(p);
+    await p.click('#library-leave');
+    await library(p).waitFor({ state: 'detached' });
+    p.off('dialog', accept);
+    const damage = () =>
+      p.evaluate(
+        async (key) =>
+          new Promise<void>((resolve, reject) => {
+            const request = indexedDB.open('arcade-planner-project-library');
+            request.onsuccess = () => {
+              const db = request.result,
+                tx = db.transaction('snapshots-v1', 'readwrite');
+              tx.objectStore('snapshots-v1').put({ id: 'damaged' }, 'draft:' + key);
+              tx.oncomplete = () => {
+                db.close();
+                resolve();
+              };
+              tx.onabort = () => reject(Error('write failed'));
+            };
+            request.onerror = () => reject(Error('open failed'));
+          }),
+        id,
+      );
+    await damage();
+    await projects(p);
+    p.once('dialog', (d) => void d.dismiss());
+    await p.click('#library-work');
+    await p.locator('#library-status').filter({ hasText: 'damaged' }).waitFor();
+    p.on('dialog', accept);
+    await p.click('#library-work');
+    await library(p).waitFor({ state: 'detached' });
+    assert.equal(await p.locator('#width').inputValue(), '21');
+    await projects(p);
+    await p.click('#library-leave');
+    await library(p).waitFor({ state: 'detached' });
+    await damage();
+    await projects(p);
+    await p.click('#library-delete-project');
+    await p.locator('#library-status').filter({ hasText: 'Project deleted' }).waitFor();
+    assert.equal(
+      await p.evaluate(() => localStorage.getItem('arcade-planner/design-v12')),
+      'broken',
+    );
+  }));
+
 async function download(p: Page, selector: string) {
   const ready = p.waitForEvent('download');
   await p.click(selector);
@@ -138,6 +199,7 @@ void test('Project eviction leaves the regular controller intact and warns on re
       .locator('#save-state')
       .filter({ hasText: 'Project not saved' })
       .waitFor({ state: 'attached' });
+    p.once('dialog', (d) => void d.accept());
     await p.reload();
     await p.locator('#studio-subject').waitFor();
     assert.equal(await p.locator('#width').inputValue(), '20');
@@ -233,6 +295,9 @@ void test('Private trial records reject mismatched plans and preserve unsaved wo
     await p.fill('#trial-0-observed', 'Observation');
     assert.equal(await p.locator('#trial-approval').inputValue(), '');
     const record = await download(p, '#trial-json');
+    p.once('dialog', (d) => void d.dismiss());
+    await p.click('#trial-close');
+    assert.ok(await p.locator('#trial-editor').isVisible());
     const print = await download(p, '#trial-html');
     assert.match(print, /&lt;manual&gt;/);
     const upload = (source: string) =>
