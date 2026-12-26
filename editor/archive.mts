@@ -6,12 +6,18 @@ import { recessAdvisories } from '../hardware/recess-advice.mjs';
 import { fabricationReview } from '../hardware/fabrication-review.mjs';
 import { clearanceReport } from '../hardware/planning-clearances.mjs';
 
-interface ZipEntry {
+export interface ZipEntry {
   name: string;
   data: Uint8Array<ArrayBuffer>;
 }
 const utf8 = new TextEncoder();
-const MAX_ARCHIVE_BYTES = 64 * 1024 * 1024;
+// Opt-in bounds for original artwork and tiled print runs. Legacy project
+// readers and writers continue to use their existing limits.
+export const zipLimits = {
+  design: { entries: 32, bytes: 64 * 1024 * 1024 },
+  artwork: { entries: 32, bytes: 128 * 1024 * 1024 },
+  print: { entries: 1024, bytes: 256 * 1024 * 1024 },
+} as const;
 const crcTable = Array.from({ length: 256 }, (_, n) => {
   let c = n;
   for (let bit = 0; bit < 8; bit++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
@@ -24,8 +30,13 @@ export function crc32(data: Uint8Array): number {
 }
 
 // Bounded ZIP32 writer for our own files. PNG and PDF are already compressed.
-export function storeZip(entries: readonly ZipEntry[]): Blob {
-  if (!entries.length || entries.length > 32) throw Error('Invalid archive entry count.');
+export function storeZip(
+  entries: readonly ZipEntry[],
+  kind: keyof typeof zipLimits = 'design',
+): Blob {
+  const limit = zipLimits[kind];
+  if (!entries.length || entries.length > limit.entries)
+    throw Error('Invalid archive entry count.');
   const parts: BlobPart[] = [];
   const directory: Uint8Array<ArrayBuffer>[] = [];
   const names = new Set<string>();
@@ -41,7 +52,7 @@ export function storeZip(entries: readonly ZipEntry[]): Blob {
     names.add(entry.name);
     const name = utf8.encode(entry.name);
     const size = entry.data.byteLength;
-    if (size > MAX_ARCHIVE_BYTES || offset + size + 30 + name.length > MAX_ARCHIVE_BYTES)
+    if (size > limit.bytes || offset + size + 30 + name.length > limit.bytes)
       throw Error('Design archive is too large.');
     const crc = crc32(entry.data);
     const local = new Uint8Array(30 + name.length);
@@ -73,7 +84,7 @@ export function storeZip(entries: readonly ZipEntry[]): Blob {
     offset += local.length + size;
     directorySize += central.length;
   }
-  if (offset + directorySize + 22 > MAX_ARCHIVE_BYTES) throw Error('Design archive is too large.');
+  if (offset + directorySize + 22 > limit.bytes) throw Error('Design archive is too large.');
   const end = new Uint8Array(22);
   const e = new DataView(end.buffer);
   e.setUint32(0, 0x06054b50, true);

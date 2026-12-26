@@ -1,0 +1,85 @@
+---
+title: "Artwork Studio"
+description: "Link artwork across cabinet faces, check the assembled design, move original images between devices and prepare full-size prints."
+sidebar:
+  order: 4
+---
+
+In the [studio](../../../), open the workspace selector above the drawing and choose **Artwork**. Start with your controller alone, or open a [cabinet](../../cabinet/planning/) first to include its measured faces. You can try images and lettering locally before saving.
+
+**Overview** lays out the graphics together. Choose **Face** to work on one panel, then **3D** to see how the edges meet on the assembled build. The **Faces** list gives each surface's orientation and finished size. On a phone, use the list below the drawing to select a small face.
+
+## Try a wraparound graphic
+
+1. In **Cabinet**, choose **Use worked example** if you need a starting point. Switch to **Artwork** and select **Left side** under **Faces**.
+2. Under **Layers**, choose **Image…** or drop a local PNG, JPEG or WebP onto the sheet. You can also start with **Pattern** and edit **Ink**, **Stripe** and **Stripe repeat**.
+3. Under **Span surfaces**, include the front and right side. Choose **Reset fit** to cover the combined area. Position a recognizable detail across a seam, such as the setting sun below. The linked faces share one origin. Moving the layer moves the whole scene.
+4. Choose **Marquee**, add a **Color** layer, then add **Text**. Edit **Lettering** and **Ink**. Adjust the title independently and leave room for the trim.
+5. In **3D**, drag or use the arrow keys to orbit. Check the seam from both sides. Press <kbd>Home</kbd> to reset the view.
+
+![One sunset spans the cabinet sides and front. The marquee detail shows bleed, trim and safe inset.](../../../assets/diagrams/artwork-sheet.svg)
+
+The example joins the left side, front and right side along two vertical edges. The sign sits above the screen. The solid green outline marks the measured opening and the dashed line marks the visible picture. On the enlarged sign, the color extends past the finished edge. The lettering stays inside the safe inset. This illustration exaggerates the allowances.
+
+For matching side graphics, use **Mirror sides · keep text readable**. To change just one side, select it, choose the linked layer and use **Unlink** for that face. The other side keeps its placement. To reuse one image with separate placements from the start, add the same file to each face. Identical files share a single original.
+
+## Position and revise layers
+
+Select the layer in the list to work behind another graphic. **Raise** and **Lower** change the stacking order. **Hide** leaves a layer in the project and excludes it from print. **Lock** protects it from edits. Unlock it to duplicate, replace or remove it.
+
+| Tool | How to use it |
+| --- | --- |
+| Pan | Zoom in and drag the sheet, or use the arrow keys. Press <kbd>Home</kbd> to fit the view. |
+| Move | Drag the layer. **Center X** and **Center Y** are offsets from the center of the selected face or linked group. Set both to zero to center it. |
+| Scale | Drag horizontally or enter **Width** or **Height**. Leave **Keep proportions** selected to preserve the aspect ratio. |
+| Rotate | Drag horizontally or enter the angle in degrees. |
+| Crop | Drag horizontally or enter the percentage to hide along each edge. The source pixels stay intact. |
+| Align | Tap a point for the layer center or choose an alignment button in the inspector. |
+
+With a tool selected, use the arrow keys on the canvas. **Move** steps by 1/16 inch. Hold <kbd>Shift</kbd> for ten times the step. Press <kbd>Esc</kbd> during a drag to cancel. With focus on an inspector tab, use the left and right arrows to change tabs. **Edit → Undo** and **Redo** use the history of the active workspace. Switch back to Artwork to undo an artwork edit.
+
+## Check the measurements
+
+Change dimensions in **Controller** or **Cabinet**. Return to Artwork to review the new crop and the position of each seam. A sloping deck uses its length along the surface. For example, a 12-inch run with a 1.5-inch drop gives about 12.0934 inches of printable depth. Artwork placement leaves the physical dimensions unchanged.
+
+- **Missing face.** Finish its measurements. Check [Equipment](../../cabinet/display-and-ventilation/) for a printed marquee insert or a measured bezel opening. A digital marquee has no printed insert.
+- **Openings.** Toggle **Show verified drawing cutouts** and **Show placement guides** under **Faces**. The cut file includes the outer trim and confirmed through openings from the drawing. A component's visible diameter or a speaker envelope alone cannot establish a cut. Check actual parts before trimming.
+- **Changed controller.** A cabinet can retain an earlier controller snapshot. Review the [controller placement](../../cabinet/planning/#snap-on-the-current-controller) before updating it. Check the new openings in Artwork.
+- **Unavailable surfaces.** With a cabinet open, **Project → Build** lets you switch to **Standalone controller**. Layers for unavailable faces stay in the project. Restore the build or measurements to see them again. To reassign a layer, select the destination surface, choose the retained layer and use **Move to**.
+
+## Save and move the project
+
+Use **Project → Save on device** to save the controller, optional cabinet, layers, print settings and source images in this browser. Each new save keeps one **Previous revision**. Choose **Open saved** to resume. Save a portable copy before switching projects. Opening one replaces the current artwork and its undo history, the controller design and any included cabinet.
+
+1. Choose **Project → Download project ZIP**. Keep the ZIP intact and retain your source files. Image metadata travels with the originals.
+2. On the other device, load the studio and open Artwork while connected. After the workspace loads, you can disconnect and work locally.
+3. Choose **Project → Open ZIP or JSON…** and open the project ZIP. Confirm the replacement, check **Sources** and inspect the faces. Save on the destination device.
+
+**Artwork JSON** keeps image references and any older embedded cabinet previews. If an image is missing, choose **Relink original…** in **Project** and select the exact file. For different artwork, use **Replace image…** on an unlocked layer. A legacy embedded preview can only provide its stored resolution. Supply the full-size original before printing.
+
+The working set holds up to 24 distinct originals, 96 MiB combined, with a maximum of 32 MiB and 48 million pixels per image. Keep each side within 32,768 pixels. Project ZIPs have a 128 MiB limit. The project data excluding images can use up to 4 MiB.
+
+The editor uses smaller previews while you work. Removed images can stay in memory for undo. To release unused images, download a complete project ZIP and reopen it. If browser storage fills up, download the ZIP before closing the page.
+
+## Prepare the print package
+
+In **Print**, choose **Roll**, **Sheets** or **Tiles**. Enter stock dimensions and the printer's required margin. Set spacing between pieces, or overlap for tiles. You can allow quarter turns globally and prevent them on individual faces when grain or print direction matters. The stock diagram and estimated waste use rectangular packing. The creative overview stays in place.
+
+Choose each face and set its allowances. **Bleed** extends the background beyond the final cut. **Wrap** adds material to fold over the edge. **Safe inset** reserves space inside the finished outline for lettering and other details.
+
+For the worked upright, the marquee measures 37 × 8 inches. Try ⅛ inch of bleed and ¼ inch of wrap on each edge. Adding ⅜ inch twice to each dimension gives a print file of **37.75 × 8.75 inches**. A ¼-inch safe inset leaves **36.5 × 7.5 inches** for the title. Use the print shop's requirements for your build.
+
+Review the warnings for clipped lettering, missing originals, uncovered edges and low resolution. A 6,040 × 1,400 pixel image at 37.75 × 8.75 inches gives 160 pixels per inch on both axes. Enlarging the image lowers its effective resolution. Ask the shop for its minimum ppi. Check transparent areas and confirm the typeface on the destination computer.
+
+Choose **Download print ZIP** and extract it to inspect the files.
+
+| File | Use |
+| --- | --- |
+| `proof.svg` | Scaled overview for visual review. |
+| `scale-check.svg` | Print at 100% with automatic fitting off. Measure the 1-inch and 100 mm marks before committing to a run. |
+| Each `-print.svg` | Full-size artwork with the requested edge allowances. |
+| Matching `-guides.svg` and optional `-cuts.svg` | Overlay the guides to check trim and safe areas. Use the cut paths for graphic trimming only. |
+| Numbered roll, sheet or tile SVGs | Print the arranged files once instead of printing each panel separately. Align overlapping tiles in page order. |
+| `print-plan.json` and `readme.txt` | Check face IDs, finished sizes, orientations, placements, quantities and omitted cuts. The plan records inches. |
+
+If a face cannot fit, increase the stock size, allow rotation or choose tiles. For a package above 256 MiB, try **Panel files only** to omit the extra copies on stock. For more than 256 tiles, use larger paper or reduce overlap. Keep the editable project ZIP for future changes.

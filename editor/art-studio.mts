@@ -1,0 +1,708 @@
+import type { Design } from '../model.mjs';
+import type { Cabinet } from './cabinet-model.mjs';
+import { button, element, announce, inspectorTabs, glyph, choiceField } from './desktop-dom.mjs';
+import { command, historyCommands, type Command } from './desktop-menu.mjs';
+import { $, loadStyles, errorMessage, shown } from './dom.mjs';
+import { showConfirmation } from './confirmation.mjs';
+import type { HistoryToolbar } from './desktop.mjs';
+import { download } from './downloads.mjs';
+import { artCanvas, sizeLabel } from './art-canvas.mjs';
+import { artWarnings, artFaces } from './art-masks.mjs';
+import { renderArtwork } from './art-render.mjs';
+import { action, node, facesPanel, layersPanel, group, type LayerActions } from './art-layers.mjs';
+import {
+  newLayer,
+  references,
+  validateProject,
+  type ArtProject,
+  type ArtLayer,
+} from './art-model.mjs';
+import { ArtState, fromController } from './art-state.mjs';
+import {
+  ArtSources,
+  distinctSources,
+  panelImages,
+  panelSource,
+  type ArtSource,
+} from './art-sources.mjs';
+import {
+  artDraftInfo,
+  saveArtDraft,
+  loadArtDraft,
+  buildArtArchive,
+  openArtArchive,
+} from './art-archive.mjs';
+import { printInspector } from './art-print-ui.mjs';
+import { canonicalJson, readEnclosureJson } from './enclosure-model.mjs';
+
+const tabs = ['Faces', 'Layers', 'Print', 'Project'] as const;
+type Tab = (typeof tabs)[number];
+type Operation = 'add' | 'replace' | 'relink' | 'open';
+// The design and the mounted controller can retain an image even after its
+// editable Artwork layer is removed. Both still need recoverable originals.
+function projectSources(project: ArtProject) {
+  const refs = new Map(references(project).map((ref) => [ref.id, ref]));
+  for (const { panel } of panelImages(project.design, project.cabinet)) {
+    if (!refs.has(panel.id)) refs.set(panel.id, panelSource(panel));
+  }
+  return [...refs.values()];
+}
+
+function slot(parent: HTMLElement, id: string, className = '') {
+  const e = node('div', '', className);
+  e.id = 'art-' + id;
+  parent.append(e);
+  return e;
+}
+function shell() {
+  const toolbar = slot(element('quick'), 'toolbar');
+  const history = slot(toolbar, 'history');
+  const tools = slot(toolbar, 'tools', 'cluster');
+  const zoom = slot(toolbar, 'zooms', 'cluster');
+  zoom.append(action('zoom-out', ''), node('span'), action('zoom-in', ''), action('fit', ''));
+  const level = zoom.querySelector('span');
+  if (level) level.id = 'art-zoom';
+  slot(toolbar, 'views');
+  const scene = slot(element('stage'), 'scene');
+  const caption = slot(scene, 'caption');
+  const canvas = slot(scene, 'canvas');
+  canvas.tabIndex = 0;
+  canvas.role = 'region';
+  canvas.ariaLabel = 'Artwork canvas';
+  canvas.setAttribute('aria-describedby', 'art-hint');
+  slot(canvas, 'page');
+  slot(scene, 'hint');
+  const feedback = slot(scene, 'message');
+  feedback.role = 'status';
+  const inspector = slot(element('dock'), 'inspector');
+  const nav = slot(inspector, 'tabs', 'studio-tabs');
+  nav.ariaLabel = 'Artwork inspector';
+  nav.role = 'tablist';
+  const panels = slot(inspector, 'panels');
+  const paths = [
+    'M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15M15 6v15',
+    'm2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5',
+    'M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6z',
+    'M2 6h8l2 3h10v11H2z',
+  ];
+  for (const [index, key] of tabs.entries()) {
+    const b = action('tab-' + key.toLowerCase(), '');
+    b.append(glyph(paths[index] ?? ''), node('span', key));
+    nav.append(b);
+    slot(panels, 'pane-' + key.toLowerCase(), 'pane inspector-body');
+  }
+  const status = slot(element('statusbar'), 'status');
+  status.role = 'status';
+  const title = slot(element('namewrap'), 'title');
+  const file = node('input');
+  file.type = 'file';
+  file.hidden = true;
+  file.id = 'art-file';
+  scene.append(file);
+  return {
+    toolbar,
+    history,
+    tools,
+    scene,
+    inspector,
+    caption,
+    canvas,
+    feedback,
+    status,
+    title,
+    file,
+  };
+}
+
+export async function installArtwork(
+  subject: HTMLButtonElement,
+  history: HistoryToolbar,
+  replace: (project: ArtProject) => void,
+) {
+  await loadStyles('./artwork.css');
+  const ui = shell(),
+    desk = element('desk');
+  const active = () => desk.classList.contains('artwork');
+  let state: ArtState;
+  let revision: { generation: number; previous: boolean } | undefined;
+  let tab: Tab = 'Layers',
+    busy = false,
+    closed = false,
+    operation: Operation = 'add';
+  let standalone = false;
+  let relinkTarget: ArtSource | undefined;
+  let available: Cabinet | undefined;
+  const pane = (key: Tab) => element('art-pane-' + key.toLowerCase());
+  const tabButton = (key: Tab) => button('art-tab-' + key.toLowerCase());
+  const message = (text: string, problem = false) => announce(ui.feedback, text, problem);
+  function guard(fn: () => void) {
+    if (busy) return;
+    try {
+      fn();
+    } catch (error) {
+      message(errorMessage(error), true);
+      refresh();
+    }
+  }
+  function working(value: boolean) {
+    busy = value;
+    subject.disabled = value;
+    for (const area of [ui.toolbar, ui.inspector, ui.canvas]) area.inert = value;
+    ui.scene.ariaBusy = String(value);
+  }
+  async function task(fn: () => Promise<void>) {
+    if (busy) return;
+    const trigger = document.activeElement;
+    working(true);
+    try {
+      await fn();
+    } catch (error) {
+      message(errorMessage(error), true);
+    } finally {
+      working(false);
+      if (document.activeElement === document.body) {
+        if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
+        else tabButton(tab).focus();
+      }
+    }
+  }
+  function question(title: string, detail: string, label: string, apply: () => void) {
+    if (busy) return;
+    const dialog = node('dialog');
+    const heading = node('h1', title);
+    heading.id = 'art-question';
+    dialog.setAttribute('aria-labelledby', heading.id);
+    dialog.append(heading, node('p', detail));
+    $('workspace').append(dialog);
+    showConfirmation(dialog, {
+      label,
+      confirmId: 'art-confirm',
+      cancelId: 'art-cancel',
+      fallback: () => tabButton(tab),
+      apply,
+    });
+  }
+  const show = inspectorTabs(tabs, tabButton, pane, (key, expand) => {
+    tab = key;
+    if (expand && desk.classList.contains('closed')) button('d-inspector').click();
+    ui.inspector.scrollTop = 0;
+    pane(key).scrollTop = 0;
+    renderTab();
+  });
+  const canvas = artCanvas(
+    () => state.frame(),
+    select,
+    (layer) =>
+      guard(() => {
+        state.edit(layer);
+        refresh();
+      }),
+    message,
+  );
+  function travel(back: boolean) {
+    if (busy) return;
+    canvas.cancel();
+    state.travel(back);
+    refresh();
+    message(back ? 'Undid artwork edit.' : 'Redid artwork edit.');
+  }
+  const undo = action('undo', '', () => travel(true)),
+    redo = action('redo', '', () => travel(false));
+  history(ui.history, undo, redo, 'Artwork');
+  const saveButton = action('save', 'Save artwork', save);
+  ui.toolbar.insertBefore(saveButton, ui.tools);
+
+  function select(face: string, id?: string) {
+    state.choose(face, id);
+    refresh();
+  }
+  function chooseFile(which: Operation, ref?: ArtSource) {
+    operation = which;
+    relinkTarget = which === 'relink' ? (ref ?? state.layer?.source) : undefined;
+    ui.file.value = '';
+    ui.file.accept = which === 'open' ? '.zip,.json' : 'image/png,image/jpeg,image/webp';
+    ui.file.multiple = which === 'add';
+    ui.file.click();
+  }
+  function addFiles(files: File[], which: Operation) {
+    const face = state.face,
+      layer = state.layer,
+      first = files[0],
+      target = relinkTarget;
+    if (!first) return;
+    void task(async () => {
+      // Keep partially decoded batches out of the working set if a later
+      // source fails validation or there is no room for the requested layers.
+      const staged = new ArtSources();
+      staged.adopt(state.sources);
+      if (which === 'relink') {
+        if (!target) throw Error('Choose a missing source in Project to relink it.');
+        await staged.relink(target, first);
+        state.sources.adopt(staged);
+        state.preview(target);
+        state.saved = undefined;
+        message('Original image restored. Save or download a new project ZIP.');
+      } else {
+        if (!face) throw Error('Select a measured surface before adding an image.');
+        const rows: ArtLayer[] = [];
+        for (const f of files) {
+          const source = await staged.add(f, f.name);
+          rows.push(newLayer('image', [face], source));
+        }
+        const added = rows[0];
+        if (which === 'replace' && layer && added?.source) {
+          state.edit({
+            ...layer,
+            source: added.source,
+            height: state.proportional
+              ? (layer.width * added.source.pixelHeight) / added.source.pixelWidth
+              : layer.height,
+          });
+        } else state.insert(rows);
+        state.sources.adopt(staged);
+        for (const { source } of rows) if (source) state.preview(source);
+        message('Original image data stays on this device. Save or download a project ZIP.');
+        show('Layers');
+      }
+      refresh();
+    });
+  }
+  ui.file.onchange = () => {
+    const files = Array.from(ui.file.files ?? []);
+    ui.file.value = '';
+    const first = files[0];
+    if (!first) return;
+    if (operation === 'open') openProject(first);
+    else addFiles(files, operation);
+  };
+  ui.canvas.ondragover = (e) => {
+    e.preventDefault();
+    ui.canvas.classList.add('drop');
+  };
+  ui.canvas.ondragleave = () => ui.canvas.classList.remove('drop');
+  ui.canvas.ondrop = (e) => {
+    e.preventDefault();
+    ui.canvas.classList.remove('drop');
+    if (e.dataTransfer) addFiles(Array.from(e.dataTransfer.files), 'add');
+  };
+
+  function save() {
+    if (!revision) {
+      message('Local storage unavailable. Download a project ZIP to keep your work.', true);
+      return;
+    }
+    const write = () => {
+      void task(async () => {
+        revision ??= await artDraftInfo();
+        if (revision.generation && !confirmed)
+          throw Error(
+            'Another Artwork project was saved. Reopen it or export this project as a ZIP.',
+          );
+        try {
+          revision = await saveArtDraft(
+            state.project,
+            references(state.project),
+            state.sources,
+            revision.generation,
+          );
+        } catch (error) {
+          // If another tab created the first revision, make Open saved
+          // reachable without reloading and losing the unsaved workspace.
+          if (!revision.generation) revision = await artDraftInfo().catch(() => undefined);
+          refresh();
+          throw error;
+        }
+        state.saved = state.project;
+        refresh();
+        message('Saved artwork revision ' + revision.generation + ' on this device.');
+      });
+    };
+    const confirmed = !!revision?.generation;
+    if (confirmed)
+      question(
+        'Save a new revision?',
+        'This saves the whole build. The current save becomes the previous revision. Download a ZIP first if you need an older revision.',
+        'Save revision',
+        write,
+      );
+    else write();
+  }
+  function projectZip() {
+    void task(async () => {
+      const blob = await buildArtArchive(state.project, references(state.project), state.sources);
+      download(blob, 'application/zip', 'arcade-artwork.zip');
+      message('Project ZIP prepared with original images. Files may include image metadata.');
+    });
+  }
+  function projectJson() {
+    download(JSON.stringify(state.project), 'application/json', 'arcade-artwork.json');
+    message('JSON keeps references. Use a project ZIP to include original files.');
+  }
+  function openProject(file?: File, previous = false) {
+    question(
+      'Open artwork project?',
+      'This replaces the open artwork, its undo history and the current Controller design. An included cabinet replaces the open cabinet. Save a project ZIP first to keep unsaved work.',
+      'Open project',
+      () => {
+        void task(async () => {
+          const sources = new ArtSources();
+          let project: ArtProject;
+          let opened = revision;
+          let complete = true;
+          if (file) {
+            if (/\.json$/i.test(file.name)) {
+              if (file.size > 24 * 1024 * 1024) throw Error('Artwork JSON exceeds 24 MiB.');
+              project = await validateProject(
+                readEnclosureJson(await file.text(), 24 * 1024 * 1024),
+              );
+              const refs = projectSources(project);
+              // Opening reference-only JSON in this tab can reuse unsaved exact originals.
+              sources.adopt(state.sources, refs);
+              await sources.load(refs);
+            } else
+              project = await openArtArchive(
+                file,
+                validateProject,
+                references,
+                sources,
+                fromController,
+              );
+          } else {
+            const loaded = await loadArtDraft(validateProject, references, sources, previous);
+            opened = { generation: loaded.generation, previous: loaded.previous };
+            project = loaded.project;
+            complete = loaded.missing.length === 0;
+          }
+          const staged = new ArtState(project, sources);
+          try {
+            await staged.migrate();
+            // Legacy migration may have added image references. Check the full
+            // set before committing either workspace or releasing undo history.
+            distinctSources(projectSources(staged.project));
+            replace(project);
+          } catch (e) {
+            staged.release();
+            throw e;
+          }
+          if (!file && !previous && complete) staged.saved = staged.project;
+          state.release();
+          state = staged;
+          revision = opened;
+          if (project.cabinet) available = project.cabinet;
+          standalone = !project.cabinet;
+          show('Layers');
+          canvas.fit();
+          refresh();
+          report();
+        });
+      },
+    );
+  }
+  function report() {
+    const missing = projectSources(state.project).filter((ref) => !state.sources.has(ref));
+    if (missing.length)
+      message(
+        'Missing ' +
+          missing[0]?.name +
+          (missing.length > 1 ? ' and ' + (missing.length - 1) + ' more' : '') +
+          '. Open Project to relink the original files.',
+        true,
+      );
+    else if (state.dormant.length)
+      message('Layers kept for unavailable faces. Restore geometry or reassign in Layers.', true);
+    else if (
+      state.project.cabinet?.source &&
+      canonicalJson(state.project.cabinet.source.design) !== canonicalJson(state.project.design)
+    )
+      message(
+        'Controller has changed. Cabinet keeps the earlier snapshot. Review its source before updating.',
+        true,
+      );
+    else if (!revision)
+      message('Local storage unavailable. Download a project ZIP to keep your work.', true);
+    else if (revision.generation && !state.saved && !state.art.layers.length)
+      message('A saved build is available in Project → Open saved.');
+    else message('');
+  }
+  function projectPanel(host: HTMLElement) {
+    host.replaceChildren(
+      node('h2', 'Artwork project'),
+      node(
+        'p',
+        'Save the controller, optional cabinet, layers and original images together. Each save keeps one previous revision.',
+        'lead',
+      ),
+    );
+    if (available) {
+      host.append(
+        choiceField(
+          'art-build',
+          'Build',
+          [
+            ['cabinet', 'Controller and cabinet'],
+            ['controller', 'Standalone controller'],
+          ] as const,
+          state.project.cabinet ? 'cabinet' : 'controller',
+          (v) => {
+            const update = () => {
+              void task(async () => {
+                // Changing the build can introduce embedded images. Roll back
+                // the choice if a source cannot fit in the working set.
+                const { project, faces, selected, selection, sources } = state;
+                state.sources = new ArtSources();
+                state.sources.adopt(sources);
+                try {
+                  state.geometry(project.design, v === 'controller' ? undefined : available);
+                  await state.migrate();
+                  standalone = v === 'controller';
+                } catch (error) {
+                  Object.assign(state, { project, faces, selected, selection, sources });
+                  refresh();
+                  throw error;
+                }
+                refresh();
+                canvas.fit();
+                report();
+              });
+            };
+            if (state.art.layers.length) {
+              renderTab();
+              question(
+                'Change printable surfaces?',
+                'Unavailable faces will be taken off the sheet. Their layers stay in the project for recovery.',
+                'Change build',
+                update,
+              );
+            } else update();
+          },
+        ),
+      );
+    }
+    host.append(
+      group(
+        action('local', 'Save on device', save, !revision),
+        action('load', 'Open saved', () => openProject(), !revision?.generation),
+        action(
+          'previous',
+          'Previous revision',
+          () => openProject(undefined, true),
+          !revision?.previous,
+        ),
+      ),
+      node('h3', 'Portable files', 'sub'),
+      group(
+        action('zip', 'Download project ZIP', projectZip),
+        action('open', 'Open ZIP or JSON…', () => chooseFile('open')),
+        action('json', 'Artwork JSON', projectJson),
+      ),
+      node(
+        'p',
+        'ZIP includes original files and their metadata. JSON keeps image references and any older embedded cabinet previews. Use ZIP when moving devices.',
+      ),
+    );
+    const refs = projectSources(state.project);
+    host.append(node('h3', 'Sources · ' + refs.length, 'sub'));
+    for (const ref of refs) {
+      const present = state.sources.has(ref);
+      host.append(
+        node(
+          'p',
+          ref.name +
+            ' · ' +
+            ref.pixelWidth +
+            ' × ' +
+            ref.pixelHeight +
+            ' px' +
+            (present ? '' : ' · Missing'),
+          present ? '' : 'art-warning',
+        ),
+      );
+      if (!present) {
+        const relink = action('relink-source-' + ref.id, 'Relink original…', () =>
+          chooseFile('relink', ref),
+        );
+        relink.ariaLabel = 'Relink original for ' + ref.name;
+        host.append(relink);
+      }
+    }
+    host.append(
+      node(
+        'p',
+        'Up to 24 distinct PNG, JPEG or WebP images, 32 MiB and 48 megapixels each, 96 MiB combined. Retain a separate backup of your sources.',
+      ),
+    );
+  }
+  const actions: LayerActions = {
+    run: guard,
+    refresh,
+    select,
+    chooseFile,
+    confirm: question,
+    warning: message,
+  };
+  function renderTab() {
+    const host = pane(tab);
+    const scroll = host.scrollTop;
+    const current = document.activeElement;
+    const id = current && host.contains(current) ? current.id : '';
+    if (tab === 'Faces') facesPanel(host, state, actions);
+    if (tab === 'Layers') layersPanel(host, state, actions);
+    if (tab === 'Project') projectPanel(host);
+    if (tab === 'Print') {
+      const { artwork, design, cabinet } = state.project;
+      printInspector(host, {
+        selected: state.selected,
+        faces: state.faces,
+        artwork,
+        sources: state.sources,
+        warnings: artWarnings(cabinet),
+        revision:
+          state.saved === state.project
+            ? 'Local ' + (revision?.generation ?? 0)
+            : 'Working ' + new Date().toISOString(),
+        render: renderArtwork(artwork, state.faces, design, cabinet),
+        change: (print) => {
+          state.change({ ...artwork, print });
+          refresh();
+        },
+        busy: working,
+        message,
+      });
+    }
+    if (id) (document.getElementById(id) ?? tabButton(tab)).focus({ preventScroll: true });
+    host.scrollTop = scroll;
+  }
+  function refresh(rebuild = true) {
+    saveButton.disabled = !revision;
+    if (
+      state.saved?.artwork === state.art &&
+      state.saved.design === state.project.design &&
+      state.saved.cabinet === state.project.cabinet
+    )
+      state.saved = state.project;
+    undo.disabled = !state.undo.length;
+    redo.disabled = !state.redo.length;
+    ui.title.textContent =
+      state.project.cabinet?.label ?? state.project.design.title ?? 'Controller artwork';
+    const f = state.face;
+    ui.caption.replaceChildren(
+      node('strong', f?.name ?? 'No measured faces'),
+      node('span', f ? sizeLabel(f) + ' · ' + f.orientation : 'Complete the build in Cabinet'),
+    );
+    const saved =
+      state.saved === state.project ? 'Saved · ' + (revision?.generation ?? 0) : 'Not saved';
+    announce(ui.status, saved + ' · ' + state.art.layers.length + ' layers');
+    if (rebuild) renderTab();
+    else if (state.layer) {
+      for (const key of ['width', 'height'] as const) {
+        const input = document.getElementById('art-' + key);
+        if (input instanceof HTMLInputElement) input.value = shown(state.layer[key]);
+      }
+    }
+    canvas.draw();
+  }
+
+  async function open(design: Design, cabinet?: Cabinet) {
+    if (cabinet && cabinet.id !== available?.id) standalone = false;
+    available = cabinet;
+    const activeCabinet = standalone ? undefined : cabinet;
+    if (!state)
+      state = new ArtState({
+        ...fromController(design),
+        ...(activeCabinet ? { cabinet: activeCabinet } : {}),
+      });
+    // Controller normalizes project imports into a new object. A mode switch
+    // alone should retain the already saved revision.
+    const unchanged =
+      state.saved === state.project &&
+      state.project.cabinet === activeCabinet &&
+      (design === state.project.design ||
+        JSON.stringify(design) === JSON.stringify(state.project.design));
+    state.geometry(design, activeCabinet);
+    if (unchanged) state.saved = state.project;
+    revision ??= await artDraftInfo().catch(() => undefined);
+    let failure = '';
+    try {
+      await state.migrate();
+    } catch (e) {
+      failure = errorMessage(e);
+    }
+    closed = desk.classList.contains('closed');
+    if (closed) button('d-inspector').click();
+    desk.classList.add('artwork');
+    subject.textContent = 'Artwork';
+    element('stage').ariaLabel = 'Artwork workspace';
+    element('dock').ariaLabel = 'Artwork inspector';
+    element('quick').scrollLeft = 0;
+    show(tab, false);
+    refresh();
+    canvas.fit();
+    if (failure) message(failure, true);
+    else report();
+    tabButton(tab).focus({ preventScroll: true });
+  }
+  function leave() {
+    canvas.cancel();
+    desk.classList.remove('artwork');
+    subject.textContent = 'Controller';
+    element('stage').ariaLabel = 'Panel workspace';
+    element('dock').ariaLabel = 'Design inspector';
+    if (closed && !desk.classList.contains('closed')) button('d-inspector').click();
+  }
+  $('units').addEventListener('change', () => {
+    if (active()) refresh();
+  });
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (!active() || document.querySelector('dialog[open]') || e.isComposing) return;
+      const key = e.key.toLowerCase();
+      if (e.ctrlKey === e.metaKey || !['s', 'y', 'z'].includes(key)) return;
+      if (key !== 's' && e.target instanceof HTMLInputElement) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (busy || e.repeat) return;
+      if (e.target instanceof HTMLInputElement) e.target.blur();
+      if (key === 's') save();
+      else travel(key === 'z' && !e.shiftKey);
+    },
+    true,
+  );
+  const menus: Record<string, Command[]> = {
+    File: [
+      command('Save artwork', saveButton),
+      { label: 'Open artwork project…', run: () => chooseFile('open') },
+      { label: 'Download project ZIP', run: projectZip },
+      { label: 'Artwork JSON', run: projectJson },
+      { label: 'Prepare print files', run: () => show('Print') },
+    ],
+    Edit: historyCommands(undo, redo),
+    Help: [
+      {
+        label: 'Artwork guide',
+        run: () => window.open('./docs/studio/artwork/', '_blank', 'noopener,noreferrer'),
+      },
+    ],
+  };
+  for (const items of Object.values(menus))
+    for (const item of items) {
+      const enabled = item.enabled;
+      item.enabled = () => !busy && (enabled?.() ?? true);
+    }
+  return {
+    get active() {
+      return active();
+    },
+    disappearing(before: Cabinet, next: Cabinet) {
+      if (!state || standalone || !state.art.layers.length || before === next) return [];
+      const decorated = new Set(state.art.layers.flatMap((l) => l.faces));
+      const remaining = new Set(artFaces(state.project.design, next).map((f) => f.id));
+      return artFaces(state.project.design, before)
+        .filter((f) => decorated.has(f.id) && !remaining.has(f.id))
+        .map((f) => f.name);
+    },
+    open,
+    leave,
+    menus,
+  };
+}

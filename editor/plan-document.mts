@@ -5,6 +5,7 @@ export type Unit = 'mm' | 'in';
 // Imported names are text. Only fixed markup and numeric geometry go into attributes.
 export function escapeText(text: string) {
   return text
+    .replace(/[\p{Cc}\ud800-\udfff\ufffe\uffff]/gu, '\ufffd')
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')

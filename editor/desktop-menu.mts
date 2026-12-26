@@ -36,7 +36,7 @@ export function initializeMenus(
   show: (panel: Panel) => void,
   panButtons: HTMLButtonElement[],
   cabinet: () => void,
-  switchWorkspace: (cabinet: boolean) => void,
+  switchWorkspace: (workspace: string) => void,
   activeMenus: () => Record<string, Command[]> | undefined,
 ) {
   initializeSelectMenus();
@@ -136,11 +136,11 @@ export function initializeMenus(
   bind(
     subject,
     () =>
-      ['Controller', 'Cabinet'].map((label) => ({
+      ['Controller', 'Cabinet', 'Artwork'].map((label) => ({
         label,
         checked: subject.textContent === label,
         run: () => {
-          if (subject.textContent !== label) switchWorkspace(label === 'Cabinet');
+          if (subject.textContent !== label) switchWorkspace(label);
         },
       })),
     true,

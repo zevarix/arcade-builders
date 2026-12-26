@@ -559,8 +559,9 @@ void test('combined Pages build has working handbook navigation, local assets an
     const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) =>
       required(m[1]),
     );
-    assert.equal(urls.length, 35);
-    assert.equal(new Set(urls).size, 35);
+    assert.equal(urls.length, 36);
+    assert.equal(new Set(urls).size, 36);
+    assert.ok(urls.includes(publicRoot + 'docs/studio/artwork/'));
     assert.ok(urls.includes(publicRoot + 'docs/start/share-your-build/'));
     assert.ok(urls.includes(publicRoot + 'docs/build/cnc-and-laser-preparation/'));
     assert.ok(urls.includes(publicRoot + 'docs/build/assembly-plans/'));
@@ -907,7 +908,9 @@ void test('combined Pages build has working handbook navigation, local assets an
             .split(sep)
             .join('/'),
       );
-    assert.equal(routes.length, 33);
+    assert.equal(routes.length, 34);
+    const artworkDiagram =
+      'One sunset spans the cabinet sides and front. The marquee detail shows bleed, trim and safe inset.';
     const figuresByRoute = new Map<string, readonly (readonly [string, string])[]>([
       [
         docs + 'studio/workspace/',
@@ -922,6 +925,7 @@ void test('combined Pages build has working handbook navigation, local assets an
           ],
         ],
       ],
+      [docs + 'studio/artwork/', [[artworkDiagram, 'artwork-sheet']]],
       [
         docs + 'studio/saving-and-exporting/',
         [
@@ -1219,19 +1223,30 @@ void test('combined Pages build has working handbook navigation, local assets an
           await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
           true,
         );
-        if (route === docs + 'cabinet/planning/') {
+        const artworkGuide = route === docs + 'studio/artwork/';
+        if (artworkGuide || route === docs + 'cabinet/planning/') {
           const hidden = await page.addStyleTag({
             content: 'main img { display: none !important }',
           });
           const text = await page.locator('main').innerText();
-          for (const detail of [
-            'Test cooling with the door closed',
-            'entire 90-degree swing',
-            'front edge of the front foot',
-            '32-inch deck from the 36-inch clear opening',
-            'Reserve 1 inch on each side',
-            '2 inches left in total',
-          ])
+          const details = artworkGuide
+            ? [
+                '37.75 × 8.75 inches',
+                '36.5 × 7.5 inches',
+                'Download print ZIP',
+                'Download project ZIP',
+                'safe inset',
+                'visible picture',
+              ]
+            : [
+                'Test cooling with the door closed',
+                'entire 90-degree swing',
+                'front edge of the front foot',
+                '32-inch deck from the 36-inch clear opening',
+                'Reserve 1 inch on each side',
+                '2 inches left in total',
+              ];
+          for (const detail of details)
             assert.ok(text.includes(detail), detail + ' should be readable without images');
           await hidden.evaluate((style) => {
             if (style instanceof HTMLElement) style.remove();
@@ -1405,8 +1420,16 @@ void test('combined Pages build has working handbook navigation, local assets an
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
     await assertTheme('dark');
     assert.equal((await indicator()).duration, '0s');
+    await page.goto(origin + docs + 'studio/artwork/');
+    await waitForHandbookSearchReady(page);
+    await assertTheme('dark');
+    assert.equal(await page.locator('main h1').innerText(), 'Artwork Studio');
+    const wraparound = page.getByRole('img', { name: artworkDiagram, exact: true });
+    await wraparound.scrollIntoViewIfNeeded();
+    assert.ok(await wraparound.isVisible());
     await choose('light').click();
     await assertTheme('light');
+    assert.ok(await wraparound.isVisible());
     await page.goto(origin + docs);
     await waitForHandbookSearchReady(page);
     await assertTheme('light');
@@ -1441,6 +1464,11 @@ void test('combined Pages build has working handbook navigation, local assets an
         .first()
         .waitFor({ timeout: 15000 });
     }
+    await box.fill('wraparound graphic');
+    await page
+      .locator('site-search dialog a[href*="studio/artwork/"]')
+      .first()
+      .waitFor({ timeout: 15000 });
     await box.fill('test-cut coupon');
     const workshopResult = page
       .locator('[data-pagefind-ui] a, .pagefind-ui__result-link, site-search dialog a')

@@ -142,6 +142,8 @@ These editable starting points are inspired by documented all-button control con
 
 ## Decorate the panel
 
+For a whole build, use the **Artwork** workspace in the selector above the drawing. [Artwork Studio](../artwork/) lets you span several panels, edit lettering and prepare print files. The **Artwork** tab inside Controller edits the current panel.
+
 Choose **File → Browse examples** to browse complete measured sample designs. Choose a preview to open its share link, then confirm or keep your current workspace. Each example also has editable JSON and an appearance SVG.
 
 Open **Artwork** to adjust the current angle and band colors directly. Choose **Panel artwork** in that tab to preview a preset or edit band widths, gaps and opacity. A plain panel opens without decoration; select **Choose Diagonal Bands** to preview the preset. Existing patterns open with their saved settings. Every band has a color, width, gap after the band, and opacity; add or remove up to six bands. The preset uses an independent green artwork background; edit that color or turn it off to reveal the panel color. The physical panel and trim colors are unchanged. Angle rotates the original vertical bands clockwise, and the signed offset shifts them perpendicular to their length. Width, gap and offset follow the displayed measurement units. Changes stay in the dialog preview until **Apply pattern**; Cancel leaves the design untouched. Remove band pattern clears only the bands, preserving text and shape decals, the physical panel and controls. Resize the panel to reveal more or less of the same physically measured repeat rather than stretching the pattern.

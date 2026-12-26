@@ -1,0 +1,426 @@
+/* Artwork shares the Studio header, adjustable dock, keyboard menus and footer. */
+#desk:not(.artwork) :is(#art-scene, #art-toolbar, #art-inspector, #art-title, #art-status),
+#desk.artwork #quick > :not(#studio-subject, #art-toolbar),
+#desk.artwork #dock > :not(#grip, #art-inspector),
+#desk.artwork #menus > :not(#menu-File, #menu-Edit, #menu-Help),
+#desk.artwork :is(#design-title, #saved, #rail, #notices, #compact-save > *),
+#desk.artwork #statusbar > :not(#art-status, #unitbox, #build-id),
+#art-inspector [hidden],
+#art-toolbar [hidden] {
+  display: none !important;
+}
+#desk.artwork #stage > :not(#art-scene) {
+  visibility: hidden;
+  pointer-events: none;
+}
+#desk.artwork #deskbody {
+  grid-template-columns: minmax(0, 1fr) var(--inspector, 348px);
+}
+#desk.artwork.closed #deskbody {
+  grid-template-columns: minmax(0, 1fr);
+}
+#desk.artwork #dock {
+  grid-template-rows: minmax(0, 1fr);
+}
+#art-title {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--ink-2);
+  text-align: center;
+}
+#art-status {
+  order: -1;
+  margin-right: auto;
+  color: var(--ink-2);
+}
+#desk #art-toolbar,
+#art-caption,
+#art-zooms {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+#desk #art-toolbar {
+  flex: 1;
+  min-width: max-content;
+}
+#desk #art-views {
+  margin-left: auto;
+}
+#desk #art-save {
+  border: 1px solid var(--line-2);
+  color: var(--ink);
+}
+#art-zoom {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  min-width: 36px;
+  text-align: center;
+}
+#art-scene {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  gap: 8px;
+  padding: 16px;
+  background: var(--ground);
+}
+#art-caption {
+  justify-content: space-between;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+#art-caption strong {
+  color: var(--ink);
+  font-size: 14px;
+}
+#art-caption span {
+  text-align: right;
+}
+#art-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  overflow: auto;
+  background:
+    radial-gradient(circle, var(--line-2) 0.75px, transparent 1px) 50% 50% / 18px 18px,
+    var(--card);
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+#art-canvas.drop,
+#art-canvas:focus-visible {
+  outline: 2px solid var(--detail);
+  outline-offset: 1px;
+}
+#art-page {
+  height: 100%;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  user-select: none;
+  min-height: 0;
+}
+#art-page > svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+#art-page [data-face] {
+  cursor: pointer;
+}
+#art-page [data-layer] {
+  cursor: grab;
+}
+#art-page [data-layer]:active {
+  cursor: grabbing;
+}
+#art-page .art-trim {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.25;
+  pointer-events: none;
+}
+#art-page .art-trim.current {
+  stroke: var(--detail);
+  stroke-width: 3;
+}
+#art-page .art-tag rect {
+  fill: var(--card);
+  fill-opacity: 0.94;
+}
+#art-page .art-tag text {
+  fill: var(--ink);
+  font-weight: 600;
+}
+#art-page .art-selection {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+  pointer-events: none;
+  filter: drop-shadow(0 0 1px #000);
+}
+#art-message,
+#art-hint {
+  line-height: 1.45;
+  color: var(--ink-2);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+#art-message:not(:empty) {
+  border-left: 3px solid var(--detail);
+  background: var(--panel);
+  padding: 7px 10px;
+  max-height: 24%;
+  overflow: auto;
+}
+#art-message:empty {
+  display: none;
+}
+#art-message.problem {
+  color: var(--red);
+  background: var(--red-soft);
+  border-color: var(--red);
+}
+#art-inspector {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  grid-template-rows: 62px minmax(0, 1fr);
+}
+#art-panels {
+  min-width: 0;
+  min-height: 0;
+}
+#art-tabs {
+  grid-template-columns: repeat(4, 1fr);
+}
+#art-inspector .pane {
+  overflow-wrap: anywhere;
+}
+#art-inspector p {
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 8px 0 12px;
+}
+#art-inspector .art-warning {
+  background: var(--amber-bg);
+  color: var(--ink);
+  padding: 9px 11px;
+  border-radius: 5px;
+}
+#art-inspector .art-check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 32px;
+  margin: 0;
+  cursor: pointer;
+}
+#art-inspector .art-check input {
+  height: 17px;
+  width: 17px;
+  min-width: 17px;
+  margin: 0;
+  accent-color: var(--detail);
+}
+#art-inspector :is(input, select) {
+  max-width: 100%;
+  min-width: 0;
+}
+#art-inspector input[type='color'] {
+  display: block;
+  height: 33px;
+  min-height: 33px;
+  width: 100%;
+  padding: 3px;
+  border-radius: 5px;
+  background: var(--ground);
+  border: 1px solid var(--line-2);
+}
+#art-inspector h2 + label,
+#art-inspector .pane > label:not(.art-check) {
+  display: grid;
+  gap: 5px;
+  margin: 12px 0;
+}
+#art-inspector .art-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+#art-inspector button {
+  font: inherit;
+  font-size: 12px;
+  min-height: 33px;
+  min-width: 0;
+  line-height: 1.4;
+  padding: 6px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--card);
+  margin: 0;
+}
+#desk #art-inspector .art-actions button {
+  width: auto;
+  flex: 1 0 auto;
+}
+#art-inspector .pane button:hover:enabled {
+  background: var(--panel);
+}
+#desk #art-inspector button[aria-pressed='true'] {
+  background: var(--soft);
+  border-color: var(--tint, var(--detail));
+  color: var(--active-ink, var(--detail));
+}
+#art-inspector :is(#art-print-export, #art-image, #art-zip) {
+  background: var(--ink);
+  color: var(--on-ink);
+  border-color: var(--ink);
+}
+#art-inspector .art-stack,
+#art-inspector .art-faces {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+}
+#art-inspector .art-stack {
+  max-height: 190px;
+  overflow: auto;
+  scroll-padding: 4px;
+}
+#art-inspector .art-stack:not(:empty) {
+  margin: 0 -3px;
+  padding: 3px;
+}
+#art-inspector :is(.art-faces, .art-stack) button {
+  text-align: left;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  padding: 9px 11px;
+}
+#desk #art-inspector .art-stack button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#art-inspector small {
+  display: block;
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 400;
+  margin-top: 3px;
+}
+.art-swatch {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  font-size: 18px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background-position: center;
+  background-size: cover;
+}
+#art-pane-print svg {
+  display: block;
+  width: 100%;
+  max-height: 210px;
+}
+#art-inspector button:focus-visible {
+  outline: 2px solid var(--detail);
+  outline-offset: -3px;
+}
+@media (max-width: 1090px) {
+  #desk.artwork #quick {
+    gap: 4px;
+    overflow-x: auto;
+  }
+  #desk #art-toolbar {
+    gap: 3px;
+  }
+  #desk #art-views {
+    order: -1;
+    margin: 0;
+  }
+}
+@media (max-width: 780px) {
+  #desk.artwork #deskbody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #desk.artwork #dock {
+    grid-column: 1;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  #art-inspector {
+    grid-template-rows: 51px minmax(0, 1fr);
+  }
+  #art-scene {
+    padding: 7px 10px;
+    gap: 5px;
+  }
+  #art-caption,
+  #art-hint,
+  #art-message {
+    font-size: 11px;
+  }
+  #art-caption strong {
+    font-size: 12px;
+  }
+  #desk #art-inspector .pane {
+    padding: 12px;
+  }
+  #desk #quick #art-views button {
+    padding: 4px 6px;
+  }
+  #art-inspector .art-check {
+    min-height: 36px;
+  }
+}
+@media (max-width: 580px) {
+  #desk.artwork #quick {
+    padding-inline: 5px;
+  }
+  #desk.artwork #quick #studio-subject {
+    width: 84px;
+    font-size: 12px;
+  }
+  #desk.artwork #statusbar {
+    display: flex;
+    gap: 5px;
+  }
+  #desk.artwork #unitbox {
+    order: 2;
+  }
+  #desk.artwork #menus {
+    gap: 14px;
+    justify-content: flex-start;
+  }
+  #desk.artwork .wordmark img {
+    width: 88px;
+  }
+  #desk.artwork .topline {
+    padding-inline: 4px;
+  }
+  #desk #quick #art-views button {
+    font-size: 11px;
+    padding: 4px;
+  }
+}
+@media (max-width: 780px) and (max-height: 500px) {
+  #desk.artwork #dock {
+    display: grid;
+    overflow: hidden;
+  }
+  #desk.artwork.closed #dock {
+    display: none;
+  }
+  #art-inspector {
+    display: block;
+    overflow: auto;
+  }
+  #art-inspector .pane {
+    overflow: visible;
+    height: auto;
+  }
+  #art-hint {
+    display: none;
+  }
+  #art-message:not(:empty) {
+    padding: 2px 4px;
+  }
+}

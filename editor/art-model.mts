@@ -1,0 +1,271 @@
+import { normalizeDesign, type Design } from '../model.mjs';
+import { validateCabinet, type Cabinet } from './cabinet-model.mjs';
+import type { ArtFace } from './art-masks.mjs';
+import { printSettings, type PrintSettings } from './art-print.mjs';
+import {
+  distinctSources,
+  panelImages,
+  panelSource,
+  validateArtSource,
+  type ArtSource,
+} from './art-sources.mjs';
+
+export interface ArtProject {
+  version: 1;
+  design: Design;
+  cabinet?: Cabinet;
+  artwork: ArtDocument;
+}
+export interface ArtDocument {
+  layers: ArtLayer[];
+  print: PrintSettings;
+  imported?: string[];
+}
+export type LayerKind = 'image' | 'text' | 'color' | 'pattern';
+export interface ArtLayer {
+  id: string;
+  kind: LayerKind;
+  faces: string[];
+  source?: ArtSource;
+  text: string;
+  color: string;
+  accent: string;
+  spacing: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  angle: number;
+  opacity: number;
+  crop: number;
+  mirror: boolean;
+  hidden: boolean;
+  locked: boolean;
+  flipped?: boolean;
+}
+export const layerLimit = 80;
+
+function record(raw: unknown): Record<string, unknown> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw))
+    throw Error('Expected an artwork record.');
+  return Object.fromEntries(Object.entries(raw));
+}
+function number(raw: unknown, min: number, max: number) {
+  if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < min || raw > max)
+    throw Error('Artwork value outside ' + min + ' to ' + max + '.');
+  return raw;
+}
+function flag(raw: unknown) {
+  if (typeof raw !== 'boolean') throw Error('Invalid layer setting.');
+  return raw;
+}
+function color(raw: unknown) {
+  if (typeof raw !== 'string' || !/^#[a-f0-9]{6}$/i.test(raw))
+    throw Error('Invalid artwork color.');
+  return raw;
+}
+function key(raw: unknown) {
+  if (typeof raw !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(raw))
+    throw Error('Invalid artwork ID.');
+  return raw;
+}
+export function validateLayer(raw: unknown): ArtLayer {
+  const r = record(raw),
+    kind = r['kind'],
+    text = r['text'],
+    faces: unknown = r['faces'];
+  if (kind !== 'image' && kind !== 'text' && kind !== 'color' && kind !== 'pattern')
+    throw Error('Unknown artwork layer.');
+  if (typeof text !== 'string' || text.length > 120 || text.includes(String.fromCharCode(0)))
+    throw Error('Keep lettering within 120 characters.');
+  if (
+    !Array.isArray(faces) ||
+    !faces.length ||
+    faces.length > 24 ||
+    new Set(faces).size !== faces.length
+  )
+    throw Error('Choose one or more distinct faces.');
+  return {
+    id: key(r['id']),
+    kind,
+    text,
+    faces: faces.map(key),
+    ...(kind === 'image' ? { source: validateArtSource(r['source']) } : {}),
+    color: color(r['color']),
+    accent: color(r['accent']),
+    spacing: number(r['spacing'], 0.05, 200),
+    x: number(r['x'], -10000, 10000),
+    y: number(r['y'], -10000, 10000),
+    width: number(r['width'], 0.001, 10000),
+    height: number(r['height'], 0.001, 10000),
+    angle: number(r['angle'], -360, 360),
+    opacity: number(r['opacity'], 0, 1),
+    crop: number(r['crop'], 0, 49),
+    mirror: flag(r['mirror']),
+    hidden: flag(r['hidden']),
+    locked: flag(r['locked']),
+    ...(r['flipped'] === undefined ? {} : { flipped: flag(r['flipped']) }),
+  };
+}
+export function emptyArtwork(): ArtDocument {
+  return { layers: [], print: printSettings() };
+}
+export function references(project: ArtProject) {
+  const unique = new Map<string, ArtSource>();
+  for (const { source } of project.artwork.layers)
+    if (source) {
+      const prev = unique.get(source.id);
+      if (
+        prev &&
+        (prev.pixelWidth !== source.pixelWidth ||
+          prev.pixelHeight !== source.pixelHeight ||
+          prev.type !== source.type)
+      )
+        throw Error('Conflicting dimensions for ' + source.name + '.');
+      unique.set(source.id, source);
+    }
+  return [...unique.values()];
+}
+export async function validateProject(raw: unknown): Promise<ArtProject> {
+  const r = record(raw),
+    a = record(r['artwork']),
+    layers: unknown = a['layers'],
+    imported: unknown = a['imported'] ?? [];
+  if (r['version'] !== 1 || !Array.isArray(layers) || layers.length > layerLimit)
+    throw Error('Unknown project version or too many artwork layers.');
+  if (
+    !Array.isArray(imported) ||
+    imported.length > 256 ||
+    !imported.every(
+      (v: unknown) => typeof v === 'string' && /^[a-zA-Z0-9_-]{1,80}:[a-f0-9]{64}$/.test(v),
+    )
+  )
+    throw Error('Invalid legacy image list.');
+  const artwork: ArtDocument = {
+    layers: layers.map(validateLayer),
+    print: printSettings(a['print']),
+    imported: imported.map((v: unknown) => String(v)),
+  };
+  if (new Set(artwork.layers.map((l) => l.id)).size !== layers.length)
+    throw Error('Duplicate layer ID.');
+  const project: ArtProject = {
+    version: 1,
+    design: normalizeDesign(r['design']),
+    artwork,
+    ...(r['cabinet'] !== undefined ? { cabinet: await validateCabinet(r['cabinet']) } : {}),
+  };
+  distinctSources([
+    ...references(project),
+    ...panelImages(project.design, project.cabinet).map(({ panel }) => panelSource(panel)),
+  ]);
+  return project;
+}
+
+export function bounds(faces: ArtFace[]) {
+  if (!faces.length) throw Error('Choose a measured surface.');
+  const x = Math.min(...faces.map((f) => f.x)),
+    y = Math.min(...faces.map((f) => f.y));
+  const width = Math.max(...faces.map((f) => f.x + f.width)) - x,
+    height = Math.max(...faces.map((f) => f.y + f.height)) - y;
+  return { x, y, width, height };
+}
+export function targets(layer: ArtLayer, faces: ArtFace[]) {
+  const linked = faces.filter((f) => layer.faces.includes(f.id));
+  return layer.mirror && linked.some((f) => f.id === 'left')
+    ? linked.filter((f) => f.id !== 'right')
+    : linked;
+}
+// Centers stay relative to the developed group when the cabinet is resized.
+// Mirrored sides share the left face as the anchor. Never reflect lettering.
+export function placement(layer: ArtLayer, face: ArtFace, faces: ArtFace[]) {
+  const left =
+    layer.mirror && face.id === 'right' && layer.faces.includes('left')
+      ? faces.find((f) => f.id === 'left')
+      : undefined;
+  const group = targets(layer, faces);
+  const box = bounds(group.length ? group : [face]);
+  const x = box.x + box.width / 2 + layer.x - (left ?? face).x;
+  const y = box.y + box.height / 2 + layer.y - (left ?? face).y;
+  return {
+    x: left ? face.width - x : x,
+    y,
+    flip: layer.kind !== 'text' && !!left !== !!layer.flipped,
+  };
+}
+export function newLayer(kind: LayerKind, faces: ArtFace[], source?: ArtSource): ArtLayer {
+  const box = bounds(faces);
+  let width = box.width,
+    height = box.height;
+  if (source) {
+    const scale = Math.max(width / source.pixelWidth, height / source.pixelHeight);
+    width = source.pixelWidth * scale;
+    height = source.pixelHeight * scale;
+  } else if (kind === 'text') {
+    width *= 0.84;
+    height = Math.min(width / 5, height * 0.7);
+  }
+  return validateLayer({
+    id: crypto.randomUUID(),
+    kind,
+    faces: faces.map((f) => f.id),
+    source,
+    text: 'ARCADE',
+    color: kind === 'text' ? '#ffce44' : '#233568',
+    accent: '#4b94c6',
+    spacing: 1.5,
+    x: 0,
+    y: 0,
+    width,
+    height,
+    angle: 0,
+    opacity: 1,
+    crop: 0,
+    mirror: false,
+    hidden: false,
+    locked: false,
+  });
+}
+export function unlink(layer: ArtLayer, face: ArtFace, faces: ArtFace[]) {
+  if (layer.locked || !layer.faces.includes(face.id) || layer.faces.length < 2)
+    throw Error('Select a linked, unlocked layer.');
+  function separate(f: ArtFace) {
+    const old = placement(layer, f, faces);
+    return validateLayer({
+      ...layer,
+      id: crypto.randomUUID(),
+      faces: [f.id],
+      x: old.x - f.width / 2,
+      y: old.y - f.height / 2,
+      mirror: false,
+      flipped: old.flip,
+    });
+  }
+  let remaining = layer.faces.filter((id) => id !== face.id);
+  const copies = [separate(face)];
+  // Without the left anchor, the reflected right side cannot share a single
+  // transform with a front panel or other unreflected faces.
+  if (layer.mirror && face.id === 'left' && remaining.includes('right') && remaining.length > 1) {
+    const right = faces.find((f) => f.id === 'right');
+    if (!right) throw Error('Restore the missing surfaces before unlinking.');
+    copies.push(separate(right));
+    remaining = remaining.filter((id) => id !== 'right');
+  }
+  const next = {
+    ...layer,
+    faces: remaining,
+    mirror: layer.mirror && remaining.includes('left') && remaining.includes('right'),
+  };
+  const first = targets(next, faces)[0];
+  if (!first) throw Error('Restore the missing surfaces before unlinking.');
+  const before = placement(layer, first, faces);
+  const after = placement(next, first, faces);
+  return [
+    validateLayer({
+      ...next,
+      x: layer.x + before.x - after.x,
+      y: layer.y + before.y - after.y,
+      flipped: before.flip,
+    }),
+    ...copies,
+  ];
+}
