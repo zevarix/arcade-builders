@@ -1,5 +1,5 @@
 import { $, units } from './dom.mjs';
-import { element, button, move } from './desktop-dom.mjs';
+import { element, button, move, inspectorTabs } from './desktop-dom.mjs';
 import { storage } from './storage.mjs';
 import { shortcut } from './keycaps.mjs';
 import type { Component, Design, PanelPattern } from '../model.mjs';
@@ -132,37 +132,17 @@ export function initializeDock(update: (pattern: PanelPattern) => void) {
     desk.classList.toggle('closed', !visible);
     button('d-inspector').setAttribute('aria-pressed', String(visible));
   }
-  function show(name: Panel, expand = true) {
-    if (expand) toggle(true);
-    for (const key of panels) {
-      const tab = button('tab-' + key);
-      tab.setAttribute('aria-selected', String(key === name));
-      tab.tabIndex = key === name ? 0 : -1;
-      element('pane-' + key).hidden = key !== name;
-    }
-  }
+  const show = inspectorTabs(
+    panels,
+    (key) => button('tab-' + key),
+    (key) => element('pane-' + key),
+    (_, expand) => {
+      if (expand) toggle(true);
+    },
+  );
   function selected(expand = true) {
     show('selected', expand);
     element('pane-selected').scrollTop = 0;
-  }
-  for (const [i, key] of panels.entries()) {
-    const tab = button('tab-' + key);
-    tab.onclick = () => show(key);
-    tab.onkeydown = (e) => {
-      const offset = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-      const target =
-        e.key === 'Home'
-          ? panels[0]
-          : e.key === 'End'
-            ? panels.at(-1)
-            : offset
-              ? panels.at((i + offset) % panels.length)
-              : undefined;
-      if (!target) return;
-      e.preventDefault();
-      show(target);
-      button('tab-' + target).focus();
-    };
   }
   button('d-inspector').onclick = () => toggle(desk.classList.contains('closed'));
   for (const [slot, section] of [

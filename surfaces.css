@@ -8,13 +8,6 @@
   font-weight: 600;
   min-height: 30px;
 }
-#desk #cab-sections {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-}
-#desk #cab-sections button {
-  grid-column: span 2;
-}
 #cab-stage [data-cab-face] {
   cursor: pointer;
 }

@@ -4,7 +4,7 @@ import { equipmentEditor } from './equipment-editor.mjs';
 import { reviewEditor } from './review-editor.mjs';
 import type { Design } from '../model.mjs';
 import { $, factor, shown, round, units, errorMessage, loadStyles, showDialog } from './dom.mjs';
-import { button, element, icon } from './desktop-dom.mjs';
+import { button, element, iconAction, glyph, inspectorTabs } from './desktop-dom.mjs';
 import type { Command } from './desktop-menu.mjs';
 import { canonicalJson, snapshot } from './enclosure-model.mjs';
 import { createDraftStore, indexedDraftBackend } from './enclosure-storage.mjs';
@@ -102,13 +102,9 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
   };
   const toolbar = div('toolbar', element('quick')),
     views = div('views', toolbar);
-  views.setAttribute('role', 'group');
-  aria(views, 'Cabinet view');
   const hist = (id: 'undo' | 'redo', label: string, run: () => void) => {
     const b = action(id, '', run);
-    b.title = label;
-    aria(b, label);
-    b.append(icon(id));
+    iconAction(b, id, label);
     return b;
   };
   const undoButton = hist('undo', 'Undo cabinet edit', () => travel(undo, redo)),
@@ -151,22 +147,38 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
   element('statusbar').append(status);
 
   const panels = [shapeTab, surfaceTab, mountTab, equipmentTab, reviewTab, sourceTab, storageTab];
-  const tabs = ['Shell', 'Surfaces', 'Mount', 'Equipment', 'Review', 'Controller', 'Revisions'].map(
-    (name, i) => {
-      const p = panels[i] ?? shapeTab;
-      const b = action('tab-' + p.id, name, () => select(p));
-      sections.append(b);
-      return b;
+  sections.className = 'studio-tabs';
+  sections.role = 'tablist';
+  aria(sections, 'Cabinet inspector');
+  function addTab(panel: HTMLElement, name: string, path: string) {
+    const tab = node('button', 'tab-' + panel.id);
+    tab.type = 'button';
+    const label = node('span', '', name);
+    tab.append(glyph(path), label);
+    sections.append(tab);
+    return label;
+  }
+  addTab(shapeTab, 'Shell', 'M5 21V3h12l2 4h-3v6l4 1v2h-3v5z');
+  addTab(surfaceTab, 'Surfaces', 'm3 7 9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4');
+  addTab(mountTab, 'Mount', 'M4 4v16h16M4 8h12L4 18M8 5h8');
+  addTab(equipmentTab, 'Equipment', 'M3 4h18v12H3zM12 16v4m-5 0h10');
+  addTab(reviewTab, 'Review', 'M9 5H5v16h14V5h-4M9 3h6v4H9zM8 13l3 3 5-5');
+  const sourceLabel = addTab(
+    sourceTab,
+    'Controller',
+    'M3 13h18v6H3zM8 13V8m0-5a2.5 2.5 0 1 0 .01 0M14 10h1m3 0h1',
+  );
+  addTab(storageTab, 'Revisions', 'M3 5v5h5M3 10a9 9 0 1 1 2 8M12 7v6l4 2');
+  const select = inspectorTabs(
+    panels,
+    (p) => button('cab-tab-' + p.id),
+    (p) => p,
+    (tab) => {
+      if (tab === mountTab) void mounted.compare();
+      inspector.scrollTop = 0;
+      pane.scrollTop = 0;
     },
   );
-  function select(tab: HTMLElement) {
-    for (const [i, p] of panels.entries()) {
-      p.hidden = p !== tab;
-      if (tabs[i]) setPressed(tabs[i], p === tab);
-    }
-    if (tab === mountTab) void mounted.compare();
-    pane.scrollTop = 0;
-  }
   function say(text: string, problem = false) {
     message.textContent = text;
     message.classList.toggle('error', problem);
@@ -643,8 +655,7 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     bind.disabled = !!doc.mount;
     placementInfo.textContent = placement(doc);
     surfaces.render(doc);
-    const tab = tabs[panels.indexOf(sourceTab)];
-    if (tab) tab.textContent = changed ? 'Source changed' : 'Controller';
+    sourceLabel.textContent = changed ? 'Source changed' : 'Controller';
     history();
     mounted.render(doc);
     const fit = mounted.view(doc.shell)?.fit ?? null;

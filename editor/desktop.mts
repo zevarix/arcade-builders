@@ -1,9 +1,9 @@
-import { $, componentTarget, shown, units } from './dom.mjs';
+import { $, componentTarget, drawingMode, shown, units } from './dom.mjs';
 import { initializeDock, type WorkspaceState } from './desktop-inspector.mjs';
 import { desktopLayout } from './desktop-layout.mjs';
 import { initializeMenus } from './desktop-menu.mjs';
 import { createMeasure } from './desktop-measure.mjs';
-import { button, element, icon, move } from './desktop-dom.mjs';
+import { button, element, icon, iconAction, move, viewSwitcher } from './desktop-dom.mjs';
 import { shortcut } from './keycaps.mjs';
 import type { initializeViewport } from './viewport.mjs';
 import type { PanelPattern } from '../model.mjs';
@@ -86,11 +86,8 @@ function mount(view: Viewport) {
     [view.plus, 'zoom', 'Zoom in'],
     [view.minus, 'minus', 'Zoom out'],
     [view.reset, 'fit', 'Fit panel'],
-  ] as const) {
-    control.replaceChildren(icon(glyph));
-    control.title = label;
-    control.setAttribute('aria-label', label);
-  }
+  ] as const)
+    iconAction(control, glyph, label);
   move('historyBtns', $('undo'), $('redo'));
   move('zooms', view.minus, view.level, view.plus, view.reset);
   shortcutTooltips();
@@ -203,9 +200,27 @@ export function initializeDesktop(
   }
   const pressed = (id: string, on: boolean) =>
     button('d-' + id).setAttribute('aria-pressed', String(on));
-  let planar = 'layout';
+  const syncViews = viewSwitcher(
+    element('views'),
+    'Panel view',
+    [
+      ['layout', 'Appearance'],
+      ['drill', 'Hole centers'],
+      ['clearance', 'Underside'],
+    ],
+    (target) => {
+      if (busy() || target === $('view').value) return;
+      if (target === '3d') {
+        measure.set(false);
+        if (view.panMode) view.panButton.click();
+      }
+      $('view').value = target;
+      $('view').dispatchEvent(new Event('change', { bubbles: true }));
+      viewChanged();
+    },
+  );
   function viewChanged() {
-    if ($('view').value !== '3d') planar = $('view').value;
+    syncViews($('view').value === '3d' ? '3d' : drawingMode());
     const temp = state().temporary !== null;
     if (!temp) multi = false;
     const tool = measure.active ? 'measure' : view.panMode ? 'pan' : temp ? 'multi' : 'select';
@@ -214,15 +229,6 @@ export function initializeDesktop(
     pressed('grid', $('grid').checked);
     pressed('guides', view.guidesVisible);
     button('d-pan').disabled = view.panButton.disabled;
-    for (const b of element('views').children)
-      b.setAttribute(
-        'aria-pressed',
-        String(
-          b.getAttribute('data-view') === '2d'
-            ? $('view').value !== '3d'
-            : b.getAttribute('data-view') === $('view').value,
-        ),
-      );
     element('toolnote').textContent = $('view').selectedOptions[0]?.textContent ?? '';
     element('magnify').textContent = view.level.textContent;
     updateHint();
@@ -306,20 +312,6 @@ export function initializeDesktop(
       .querySelector<HTMLButtonElement>('button[data-mode="' + target + '"]')
       ?.click();
   };
-  for (const b of element('views').querySelectorAll('button')) {
-    b.onclick = () => {
-      if (busy()) return;
-      const target = b.dataset['view'] === '2d' ? planar : (b.dataset['view'] ?? 'layout');
-      if (target === $('view').value) return;
-      if (target === '3d') {
-        measure.set(false);
-        if (view.panMode) view.panButton.click();
-      }
-      $('view').value = target;
-      $('view').dispatchEvent(new Event('change', { bubbles: true }));
-      viewChanged();
-    };
-  }
   canvas.addEventListener(
     'pointerdown',
     (e) => {

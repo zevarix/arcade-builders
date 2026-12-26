@@ -40,6 +40,8 @@ The site assembler produces a canonical sitemap, robots.txt, llms.txt, controlle
 
 ## Application language and architecture
 
+See [Extending the studio](STUDIO-COMPONENTS.md) for shared controls, workspace responsibilities and inspector checks.
+
 The owner selected TypeScript for all practical first-party code in Arcade Builders, including the editor, tests, build tools and handbook configuration. Use a modular, framework-independent typed geometry core shared by the browser editor, exports, design examples and future cabinet features. TypeScript compiles to ES modules; keep GitHub Pages, local saves and the existing HTML/SVG presentation. The handbook remains Astro Starlight. Prefer measured performance evidence before introducing WebAssembly or a native engine. See docs/TYPESCRIPT.md for the staged migration and compatibility contract.
 
 ## Hardware evidence boundary

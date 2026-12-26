@@ -28,6 +28,8 @@ Use the **×** in the upper-right corner or press <kbd>Esc</kbd> to dismiss a di
 - Choose inches or millimeters in the status bar. Open **Panel** to set the panel size and finish, **Groups** to organize controls, or **Artwork** to edit the surface design.
 - Choose **Help → Troubleshooting** for [recovery steps and touch controls](../troubleshooting/).
 
+Controller and Cabinet each remember their last 2D drawing while the studio stays open. For example, choose **Hole centers** in Controller and **Plan** in Cabinet. Switch each to **3D**, then choose **2D** in either workspace to return to its own drawing.
+
 ## Inspect in 3D
 
 Use **Select** or <kbd>V</kbd> to stay in 3D after adding a control. Click or tap a raised grip, knob, button, flat face or underside opening. The control lights up and **Selected** shows its dimensions. Shift-click to adjust a temporary selection, or choose **Multi** and tap the controls. You can also choose by name under **Controls**. Picking a part keeps the camera and lid position.
@@ -81,6 +83,8 @@ At higher zoom, **Pan** lets you drag the drawing with a mouse or pen without mo
 Enable **Rulers & center guides** for top and left coordinate scales in the current units and dashed lines at the physical panel center. Tick spacing adapts to available screen space. These are display-only guides, not automatic alignment or fabrication tolerances. Zoom, pan and guides do not change the saved design, the undo history, snapping, or exported geometry. Actual alignment and distribution commands are separate from view navigation: use **Transform** for a named group or temporary selection (see [groups and layouts](../groups-and-layouts/#rotate-mirror-align-and-distribute)).
 
 ## Move focus between canvas and inspector
+
+In Controller and Cabinet, press <kbd>Tab</kbd> to reach the active inspector tab. Use <kbd>←</kbd> or <kbd>→</kbd> to switch sections, wrapping at either end. <kbd>Home</kbd> opens the first section and <kbd>End</kbd> opens the last. Press <kbd>Tab</kbd> again to move into the panel.
 
 Choose a control in **Controls**, then press <kbd>Tab</kbd> in the **Selected** tab until you reach **Focus on canvas** and activate it with <kbd>Enter</kbd> or <kbd>Space</kbd>. In 3D this focuses the model for camera controls. In 2D it focuses the selected control on the measured drawing. Use arrow keys <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> to nudge it; <kbd>Shift</kbd> increases the step.
 

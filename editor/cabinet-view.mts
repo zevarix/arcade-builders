@@ -5,6 +5,7 @@ import type { Face } from './surface-model.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
 import type { Point3 } from './enclosure-geometry.mjs';
 import { el, shown, units } from './dom.mjs';
+import { viewSwitcher } from './desktop-dom.mjs';
 import { modelCamera } from './model-camera.mjs';
 import { inspectShell, spansAt, stationNames } from './cabinet-model.mjs';
 import type { Shell, Station } from './cabinet-model.mjs';
@@ -14,7 +15,7 @@ interface Point {
   x: number;
   y: number;
 }
-type View = 'Side' | 'Front' | 'Plan' | '3D';
+type View = 'Side' | 'Front' | 'Plan' | '3d';
 const path = (ps: Point[]) => ps.map((p) => p.x + ',' + p.y).join(' ');
 const value = (n: number) => shown(n) + ' ' + units();
 const slope = (n: number) => Number(n.toFixed(2)) + '°';
@@ -44,8 +45,7 @@ export function cabinetView(
   container.append(drawing, orbit);
   facePicker(orbit, onFace);
   let doc: Cabinet | undefined, controller: ReturnType<typeof visualController>;
-  let view: View = '3D',
-    planar: Exclude<View, '3D'> = 'Side',
+  let view: View = '3d',
     shell: Shell | undefined,
     selected = 2,
     probe: number | null = null;
@@ -53,24 +53,26 @@ export function cabinetView(
   let preview: Preview | null = null,
     installed: ReturnType<typeof mountView> | undefined;
   let displayScale = 1;
-  const controls = new Map<View | '2D', HTMLButtonElement>();
-  for (const name of ['Side', 'Front', 'Plan', '2D', '3D'] as const) {
-    const b = document.createElement('button');
-    b.textContent = name;
-    b.onclick = () => {
-      view = name === '2D' ? planar : name;
-      if (view !== '3D') planar = view;
+  const syncViews = viewSwitcher(
+    bar,
+    'Cabinet view',
+    [
+      ['Side', 'Side'],
+      ['Front', 'Front'],
+      ['Plan', 'Plan'],
+    ],
+    (target) => {
+      view = target;
       redraw();
-    };
-    controls.set(name, b);
-    bar.append(b);
-  }
+    },
+  );
   const camera = modelCamera(orbit, cameraBar, redraw, 'cab-camera-');
   const resize = new ResizeObserver(redraw);
   resize.observe(container);
   function redraw() {
     if (!shell) return;
-    const three = view === '3D';
+    const three = view === '3d';
+    syncViews(view);
     // The camera toolbar takes space from the viewport only in 3D.
     cameraBar.hidden = !three;
     const w = container.clientWidth,
@@ -78,8 +80,6 @@ export function cabinetView(
       small = w < 500 || h < 360;
     if (!w || !h) return;
     const { profile, depth, width, height, pitch } = inspectShell(shell);
-    for (const [name, button] of controls)
-      button.setAttribute('aria-pressed', String(name === '2D' ? !three : name === view));
     drawing.style.display = three ? 'none' : 'block';
     orbit.style.display = three ? 'block' : 'none';
     const svg = three ? orbit : drawing;
