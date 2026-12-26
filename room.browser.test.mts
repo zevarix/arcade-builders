@@ -326,5 +326,7 @@ void test('Private trial records reject mismatched plans and preserve unsaved wo
       await p.locator('#trial-editor').evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
     );
     await p.locator('#trial-close').press('Enter');
-    assert.ok(await p.locator('#plan-trial').evaluate((el) => el === document.activeElement));
+    // WebKit may focus the parent dialog until the queued close handler runs.
+    await p.locator('#trial-editor').waitFor({ state: 'detached' });
+    await p.locator('#plan-trial:focus').waitFor();
   }));
