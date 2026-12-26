@@ -109,8 +109,16 @@ export const dimensions = [
   'capacity',
 ] as const;
 export type AccessoryField = (typeof dimensions)[number];
+export const casterBrakes = {
+  unknown: 'Unknown',
+  none: 'No lock',
+  wheel: 'Wheel brake',
+  total: 'Wheel and swivel lock',
+} as const;
 export type Accessory = Record<AccessoryField, number | null> & {
   follow?: SupportFollow;
+  brake?: keyof typeof casterBrakes;
+  loadNote?: string;
   id: string;
   kind: AccessoryKind;
   label: string;
@@ -202,7 +210,13 @@ function key<T extends string>(value: unknown, table: Record<T, string>): value 
 export function validateAccessories(raw: unknown): Accessory[] {
   const ids = new Set<string>();
   return list(raw, 96).map((data) => {
-    const { row, follow } = supportRecord(data, Object.keys(defaults('coin')));
+    // Legacy casters have no recorded brake or load evidence. Keep their
+    // serialized representation unchanged until the first edit.
+    const keys = Object.keys(defaults('coin'));
+    for (const key of ['brake', 'loadNote']) {
+      if (data && typeof data === 'object' && Object.hasOwn(data, key)) keys.push(key);
+    }
+    const { row, follow } = supportRecord(data, keys);
     const { id, kind, face, mount, label, color, owned, reducedMotion } = row;
     if (
       !key(kind, accessoryLabels) ||
@@ -236,6 +250,22 @@ export function validateAccessories(raw: unknown): Accessory[] {
       lighting: choice(row['lighting'], ['off', 'solid', 'addressed']),
       removal: choice(row['removal'], ['out', 'in', 'left', 'right', 'up', 'down']),
     };
+    if (Object.hasOwn(row, 'brake')) {
+      const brake = row['brake'];
+      if (kind !== 'caster' || !key(brake, casterBrakes)) return invalid();
+      part.brake = brake;
+    }
+    if (Object.hasOwn(row, 'loadNote')) {
+      const note = row['loadNote'];
+      if (
+        kind !== 'caster' ||
+        typeof note !== 'string' ||
+        note.length > 160 ||
+        /\p{Cc}/u.test(note)
+      )
+        return invalid();
+      part.loadNote = note;
+    }
     for (const k of [
       'group',
       'connector',

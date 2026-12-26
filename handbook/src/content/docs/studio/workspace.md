@@ -144,6 +144,8 @@ These editable starting points are inspired by documented all-button control con
 
 For a whole build, use the **Artwork** workspace in the selector above the drawing. [Artwork Studio](../artwork/) lets you span several panels, edit lettering and prepare print files. The **Artwork** tab inside Controller edits the current panel.
 
+Choose [Wiring](../wiring/) to trace signals and ground returns from the underside of each panel. Use the worksheet for a list of connections.
+
 Choose [Budget](../budget/) in the same selector to see quantities, enter prices and check what you still need to buy.
 
 Choose **File → Browse examples** to browse complete measured sample designs. Choose a preview to open its share link, then confirm or keep your current workspace. Each example also has editable JSON and an appearance SVG.

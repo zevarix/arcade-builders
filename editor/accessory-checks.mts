@@ -64,7 +64,21 @@ function measurements(p: Accessory, g: AccessoryGeometry | null, add: Add) {
   if (p.projection === null) missing.push('projection');
   if (!virtualPart(kind)) {
     if (p.depth === null) missing.push('inside depth');
-    if (p.clearance === null) missing.push('edge and body clearance');
+    if (p.clearance === null)
+      missing.push(kind === 'caster' ? 'swivel clearance' : 'edge and body clearance');
+    if (kind === 'caster') {
+      if (!p.brake || p.brake === 'unknown') missing.push('brake type');
+      if (p.brake === 'none')
+        add(p, 'note', 'No lock recorded. Verify restraint for play and service.');
+      else if (p.lockSpace === null) missing.push('brake access');
+      if (!p.loadNote?.trim()) missing.push('load evidence');
+      if (p.mount === 'surface' && !p.fastener) missing.push('caster mounting pattern');
+      add(
+        p,
+        'note',
+        'Check actual swivel travel, brake access where fitted, loading, restraint and stability. Geometry alone cannot verify them.',
+      );
+    }
     if (!p.retention.trim() && p.face !== 'floor') missing.push('retention');
     if (electronic(p) || kind === 'holster') {
       if (p.cable === null) missing.push('cable space');

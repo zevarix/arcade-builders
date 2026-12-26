@@ -5,6 +5,7 @@ import {
   lorenzoButtonProfiles,
   qanbaButtonProfiles,
   gamerFingerButtonProfiles,
+  serviceButtonProfiles,
 } from './manufacturer-buttons.mts';
 import { ultimarcButtons } from './ultimarc-buttons.mts';
 import { crownButtons } from './crown-buttons.mts';
@@ -162,6 +163,7 @@ export const additionalButtons: readonly ButtonProfile[] = [
   qanbaKS(30),
   ...qanbaButtonProfiles,
   ...gamerFingerButtonProfiles,
+  ...serviceButtonProfiles,
 ];
 
 // Only button records participate in startup and the interactive chooser.

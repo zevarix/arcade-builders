@@ -8,7 +8,7 @@ sidebar:
 These reference records describe exact named models and plate variants from manufacturer drawings or official specifications, not qualified drilling templates. Every model links to its evidence. The Seimitsu drawings (page 1) and Sanwa product listings were reviewed on December 12–13, 2026; neither establishes a production revision. The Industrias Lorenzo English drawings identify document revisions 2.0.0 or 3.0.0, not individual part revisions. The Qanba KS, LX Clear, Clear and KT figures and the four GamerFinger Black G3 listings were reviewed December 19, 2026. None identifies a production revision; listed opening intervals and elevation callouts are distinct from the body diameter. The Ultimarc drawings and corresponding product listings were reviewed December 19, 2026; unpaginated drawings do not establish a page number or production revision. Baolian document revisions and ordering pages were checked against the matching dimensioned variants on December 19–20, 2026; cover pages count in the PDF page index.
 
 :::caution[Do not cut from this table alone]
-All profiles are physically untested. The editor uses circular planning geometry. For action and auxiliary buttons, explicitly applying a reference sets the documented nominal hole if available and any known flange diameter. If the manufacturer states only an interval or leaves the opening unspecified, the existing opening is retained; saved geometry never changes automatically. Lever references remain documentation only. Trackball and spinner references support explicit configuration selection; mounting features remain unqualified. The editor does not verify underside collisions. Measure the actual hardware and mounting stack before machining.
+All profiles are physically untested. The editor uses circular planning geometry. For action and auxiliary buttons, explicitly applying a reference sets the documented nominal hole if available and any known flange diameter. If the manufacturer leaves the opening unspecified, the existing opening is retained. For a documented interval the chooser also keeps it unless you enter a measured opening in millimeters. Preview the change before applying. Lever references remain documentation only. Trackball and spinner references support explicit configuration selection; mounting features remain unqualified. The editor does not verify underside collisions. Measure the actual hardware and mounting stack before machining.
 :::
 
 ## Buttons
@@ -43,6 +43,8 @@ All dimensions are in millimeters. Hole means a documented nominal opening or pe
 | [GamerFinger HBFS-24-G3-SCREW Black](https://shop.gamerfinger.com/product/hbfs-24-g3-black-screw/) | threaded | 24 mm nominal hole | Unknown | 1–10 | Official specification |
 | [GamerFinger HBFS-30-G3-BUCKLE Black](https://shop.gamerfinger.com/product/hbfs-30-g3-black/) | snap-in | 30 mm nominal hole | Unknown | 2–4 | Official specification |
 | [GamerFinger HBFS-30-G3-SCREW Black](https://shop.gamerfinger.com/product/hbfs-30-g3-black-screw/) | threaded | 30 mm nominal hole | Unknown | Unknown | Official specification |
+| [E-Switch PV0H240SS](https://configured-product-images.s3.amazonaws.com/2D/specs/PV0H240SS.pdf) | threaded | 12–12.2 mm opening range | 14 | 1–6 | Drawing p. 1, rev F |
+| [E-Switch PV2F240SS](https://configured-product-images.s3.amazonaws.com/Datasheets/PV2.pdf) | threaded | 16–16.2 mm opening range | 18 | 1–6 | Drawing p. 2 |
 | [Ultimarc Classic pushbutton (illustrated switch)](https://www.ultimarc.com/images/1/button-diag.gif) | threaded | Opening unknown | 33.5 | 1–20 | Unpaginated drawing |
 | [Ultimarc Ultralux standard LED (chrome/translucent)](https://www.ultimarc.com/images/1/ulux-diag.gif) | threaded | 28–30 mm opening range | 34 | 1–25 | Unpaginated drawing |
 | [Ultimarc GoldLeaf pushbutton](https://www.ultimarc.com/arcade/buttons/goldleaf-pushbuttons/) | threaded | Opening unknown | Unknown | Max 19 (min unknown) | Official specification |
@@ -106,6 +108,8 @@ Scroll horizontally to see all columns, or focus the table region and use the ar
 | [GamerFinger HBFS-24-G3-SCREW Black](https://shop.gamerfinger.com/product/hbfs-24-g3-black-screw/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
 | [GamerFinger HBFS-30-G3-BUCKLE Black](https://shop.gamerfinger.com/product/hbfs-30-g3-black/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
 | [GamerFinger HBFS-30-G3-SCREW Black](https://shop.gamerfinger.com/product/hbfs-30-g3-black-screw/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
+| [E-Switch PV0H240SS](https://configured-product-images.s3.amazonaws.com/2D/specs/PV0H240SS.pdf) | 9 | M12 × 0.75 | 1.5 | 3 | 18 | Unknown | Unknown | Unknown | Unknown |
+| [E-Switch PV2F240SS](https://configured-product-images.s3.amazonaws.com/Datasheets/PV2.pdf) | 12 | M16 × 1.0 | Unknown | 1.5 | 17 | 14 | Unknown | Unknown | Unknown |
 | [Ultimarc Classic pushbutton (illustrated switch)](https://www.ultimarc.com/images/1/button-diag.gif) | 22.3 | M28 x 2 | Unknown | 7.5 | Unknown | 31 | 64.25 | Unknown | Unknown |
 | [Ultimarc Ultralux standard LED (chrome/translucent)](https://www.ultimarc.com/images/1/ulux-diag.gif) | 23.8 | 28 | 3.8 | 6.5 | Unknown | 31 | 65 | Unknown | Unknown |
 | [Ultimarc GoldLeaf pushbutton](https://www.ultimarc.com/arcade/buttons/goldleaf-pushbuttons/) | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
@@ -142,6 +146,8 @@ The iL A0201, A0211 and A0213 technical drawings specify M28 body threads and a 
 The A0204 PSL-MI English revision 3.0.0 drawing specifies a 28.5 mm panel opening, 34 mm flange, 21.5 mm cap, 42.7 mm illustrated overall length and 1–20 mm panel range. Its 28 mm body diameter callout does not explicitly designate a thread. It uses an internal miniature switch; the related unthreaded A0203 is not the same configuration.
 
 The independently reviewed Qanba Gravity LX Clear 30 and Clear 30 screw-in figures both specify 30–32 mm openings and 1–13 mm panels. Their cap-to-seat heights sum to 6.5 mm (3.5 + 3 and 2.7 + 3.8 respectively), with rim tops 3 and 3.8 mm above the seat. Both KS sizes have a 2.8 mm rim height and 5.6 mm seat-to-cap height. The 19.7 mm dimension ends at the barrel, the 5.97 mm dimension spans the nut thickness, and the 4.95 mm dimension spans the exposed terminals only. Seat-to-terminal depth, nut diameter and thread designation remain unknown. KT 30 measures 6.14 mm from seat to cap top (3.26 + 2.88), 2.88 mm from seat to rim top, and 28.25 mm from seat to bare terminal tips. Its 28.9 mm body callout does not specify a mounting hole. Do not transfer the KS limits to KT; the KT 24 product photographs do not supply size-specific mounting dimensions.
+
+E-Switch compact momentary switches were reviewed on December 26, 2026. For PV0H240SS use drawing 52-PV0H240SS revision F. For PV2F240SS use the March 2026 PV2 series sheet, pages 1–3, flat actuator with solder terminals. Both specify a one-sided opening allowance of +0.20/−0.00 mm and a 1–6 mm panel. The [older PV2F240SS drawing](https://configured-product-images.s3.amazonaws.com/2D/specs/PV2F240SS.pdf) gives a 16 mm nominal opening, 6 mm maximum and 17 ± 0.5 mm terminal depth. The series sheet gives 17 ± 1 mm. Confirm the actual revision. Neither terminal depth includes wiring, and the thread designation cannot establish usable engagement or nut clearance.
 
 GamerFinger HBFS Black G3 listings identify four exact SKUs: HBFS-B24K, HBFS-S24K, HBFS-B30K and HBFS-S30K. Only 24 Screw and 30 Buckle specify panel thickness (1–10 and 2–4 mm respectively). The stated hole sizes are nominal, without a tolerance. The listed switch travel is not an installed button height. The flange, cap, mounting retainer, underside and connector geometry remain unknown for these listings.
 
@@ -332,7 +338,7 @@ Trackball and spinner references can be explicitly selected in the studio. Choos
 Nominal ball: 3 in. Maximum panel thickness as listed: 19 mm / 0.75 in (listed). The ball diameter is not the panel opening.
 
 - **Without trim:** 82 mm / 3.25 in (listed) panel opening.
-- **With trim:** Approx. 86 mm / 3.375 in (listed) panel opening. Alternate opening: 90 mm. Preferred thickness: 17 mm / 0.625 in (listed).
+- **With trim:** Approx. 86 mm / 3.375 in (listed) panel opening. Separate alternatives are 90 mm and 3.5 in. Preferred thickness: 17 mm / 0.625 in (listed).
 
 The manufacturer publishes rounded or inconsistent inch/mm pairs. Verify the selected trim and panel stack instead of assuming exact conversions or machining tolerances. The illustrated housing height is 53 mm / 2 in (listed); installed depth is unknown.
 
@@ -340,7 +346,9 @@ The top view shows 4 housing holes of diameter 5 mm and 81.32 by 81.32 mm spacin
 
 ### [Ultimarc SpinTrak](https://www.ultimarc.com/trackballs-and-spinners/spinners/spintrak/)
 
-Published resolution: 1200 pulses per revolution. Knobs and flyweights are selected separately. Mounting bore, thickness limit and installed envelope remain unknown; the dimensional illustration could not be reviewed.
+Published resolution: 1200 pulses per revolution. Knobs and flyweights are selected separately. Mounting bore, thickness limit and installed envelope remain unknown.
+
+The [SpinTrak dimensional illustration](https://www.ultimarc.com/images/1/spintrakdiag.gif) was reviewed on 2026-12-26. The undated drawing labels small and large knobs 34 and 44 without units. The accessory list specifies 38 mm sculptured and 42 mm large. Check the actual knob. The drawing does not label a panel bore. The MIN. 1 and MAX. 25 callouts lack explicit units and a confirmed mounting stack.
 
 - **medium-sculptured (knob):** 38 mm visible diameter.
 - **large (knob):** 42 mm visible diameter.

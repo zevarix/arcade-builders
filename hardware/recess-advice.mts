@@ -1,6 +1,11 @@
 import type { Design, Component } from '../model.mjs';
 import { mountingThickness, machiningProjection } from '../model.mjs';
-import { getButtonProfile, profileName, matchesButtonDimensions } from './button-profiles.mjs';
+import {
+  getButtonProfile,
+  profileName,
+  matchesButtonDimensions,
+  pocketRetainerConflict,
+} from './button-profiles.mjs';
 import { getDeckOption } from './deck-profiles.mjs';
 
 const MM = 25.4;
@@ -38,6 +43,11 @@ export function recessAdvisories(design: Design): RecessAdvice[] {
         name +
           ': planned mounting or recess operations conflict; local thickness comparison withheld. Resolve the interference before considering another reduction.',
       );
+      continue;
+    }
+    const seatWarning = pocketRetainerConflict(p, projection);
+    if (seatWarning) {
+      add(p, '!', name + ' · ' + seatWarning + ' Check seating before using local thickness.');
       continue;
     }
     const thickness = local * MM;

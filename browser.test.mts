@@ -1296,13 +1296,15 @@ void test('documented button reference preview, cancel, apply, history, import a
         'Industrias Lorenzo',
         'Qanba',
         'GamerFinger',
+        'E-Switch',
         'Ultimarc',
         'Baolian',
         'Crown (Samducksa)',
         'OpenStickCommunity',
       ],
     );
-    assert.equal(await select.locator('option').count(), 53);
+    assert.equal(await select.locator('option').count(), 55);
+    assert.equal(await select.locator('optgroup[label="E-Switch"] option').count(), 2);
     assert.equal(await select.locator('optgroup[label="Crown (Samducksa)"] option').count(), 4);
     assert.equal(await select.locator('optgroup[label="OpenStickCommunity"] option').count(), 14);
     await select.selectOption('sanwa-obsf-30rg');
@@ -1909,7 +1911,14 @@ void test('trackball and spinner reference picker previews variants and preserve
     const before = await v2();
     await choose.click();
     await page.locator('#hardware-dialog').waitFor();
-    assert.equal(await select.locator('option').count(), 6);
+    assert.equal(await select.locator('option').count(), 7);
+    await select.selectOption('ultimarc-u-trak/with-trim-alternate-in');
+    assert.match(await page.locator('#hardware-hole-preview').innerText(), /3.5 in/);
+    assert.match(
+      await page.locator('#hardware-feedback').innerText(),
+      /metric alternate is a different diameter/,
+    );
+    assert.deepEqual(await v2(), before);
     await select.selectOption('ultimarc-u-trak/without-trim-in');
     assert.match(await page.locator('#hardware-hole-preview').innerText(), /3.25 in/);
     assert.match(

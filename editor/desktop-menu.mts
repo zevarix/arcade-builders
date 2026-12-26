@@ -136,7 +136,7 @@ export function initializeMenus(
   bind(
     subject,
     () =>
-      ['Controller', 'Cabinet', 'Artwork', 'Budget'].map((label) => ({
+      ['Controller', 'Cabinet', 'Artwork', 'Budget', 'Wiring'].map((label) => ({
         label,
         checked: subject.textContent === label,
         run: () => {

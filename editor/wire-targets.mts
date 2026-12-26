@@ -1,0 +1,177 @@
+import type { Design } from '../model.mjs';
+import type { ArtProject } from './art-model.mjs';
+import { inspectShell, type Cabinet } from './cabinet-model.mjs';
+import { sourceOf } from './dock-model.mjs';
+import { accessoryFaces, type Accessory } from './accessory-model.mjs';
+import { accessoryGeometry } from './accessory-geometry.mjs';
+import type { WirePanel, WireTarget, WireKind } from './wire-model.mjs';
+
+type Contact = Pick<WireTarget, 'part' | 'name' | 'x' | 'y' | 'diameter'>;
+type Light = 'off' | 'addressed' | 'solid';
+function add(
+  panel: WirePanel,
+  control: Contact,
+  kind: string,
+  light: Light = 'off',
+  owner = panel.id,
+) {
+  const addTarget = (role: string, label: string, kind: WireKind, optional = false) => {
+    panel.targets.push({
+      ...control,
+      panel: panel.id,
+      id: [owner, control.part, role].join(':'),
+      kind,
+      label,
+      ...(optional ? { optional: true } : {}),
+    });
+  };
+  if (kind === 'stick' || kind === 'fourWay') {
+    for (const direction of ['Up', 'Down', 'Right', 'Left'])
+      addTarget(direction.toLowerCase(), direction, 'signal');
+  } else if (kind !== 'led' && kind !== 'strip') {
+    const label =
+      kind === 'trackball' || kind === 'spinner'
+        ? 'Interface'
+        : kind === 'coin'
+          ? 'Coin switch'
+          : 'Signal';
+    addTarget('input', label, 'signal');
+  }
+  addTarget('ground', 'Ground', 'ground');
+  addTarget('lighting', 'Lighting', 'lighting', light !== 'addressed');
+  addTarget('power', 'Power', 'power', light === 'off');
+}
+
+function controller(id: string, name: string, d: Design, lights?: Accessory[]): WirePanel {
+  const panel: WirePanel = { id, name, width: d.panel.width, depth: d.panel.depth, targets: [] };
+  for (const p of d.parts) {
+    const linked = lights?.filter(
+      (l) => l.kind === 'led' && l.face === 'deck' && l.control === p.id,
+    );
+    const light = linked?.some((l) => l.lighting === 'addressed')
+      ? 'addressed'
+      : linked?.some((l) => l.lighting === 'solid')
+        ? 'solid'
+        : 'off';
+    add(panel, { part: p.id, name: p.label, x: p.x, y: p.y, diameter: p.diameter }, p.kind, light);
+  }
+  return panel;
+}
+function playerPanel(c: Cabinet, layout: NonNullable<Cabinet['players']>): WirePanel {
+  const panel: WirePanel = {
+    id: 'players:' + c.id,
+    name: 'Cabinet · Player deck',
+    width: layout.width,
+    depth: layout.depth,
+    targets: [],
+  };
+  for (const p of layout.stations) {
+    for (const q of p.controls) {
+      let x = null,
+        y = null;
+      // Same clockwise station transforms as the measured surface. Stay in
+      // true panel inches, independent of the shell's viewing pitch.
+      if (p.x !== null && p.up !== null && p.angle !== null && q.x !== null && q.up !== null) {
+        const a = (p.angle * Math.PI) / 180;
+        x = p.x + Math.cos(a) * q.x - Math.sin(a) * q.up;
+        y = p.up + Math.sin(a) * q.x + Math.cos(a) * q.up;
+      }
+      add(
+        panel,
+        { part: q.id, name: p.label + ' · ' + q.label, x, y, diameter: q.diameter },
+        q.kind,
+      );
+    }
+  }
+  return panel;
+}
+
+function cabinetParts(c: Cabinet) {
+  const panels = new Map<string, WirePanel>();
+  const shell = inspectShell(c.shell);
+  // Accessory IDs are unique across the cabinet. A face change moves the
+  // terminals to a different drawing while the existing leads follow them.
+  const owner = 'parts:' + c.id;
+  for (const p of c.accessories ?? []) {
+    const lighting = p.kind === 'led' || p.kind === 'strip';
+    if (lighting) {
+      if (p.lighting === 'off') continue;
+      if (
+        p.kind === 'led' &&
+        p.face === 'deck' &&
+        !c.mount &&
+        c.source?.design.parts.some((q) => q.id === p.control)
+      )
+        continue;
+    } else if (
+      !['coin', 'flipper', 'nudge', 'launch', 'fourWay', 'aux', 'trackball', 'spinner'].includes(
+        p.kind,
+      )
+    )
+      continue;
+    const plane = p.face;
+    const side = plane === 'left' || plane === 'right';
+    const horizontal = plane === 'deck' || plane === 'base' || plane === 'top';
+    const width = side ? shell.depth : shell.width;
+    const span = side ? shell.height : (accessoryGeometry(c, p)?.span ?? null);
+    const id = owner + ':' + plane;
+    const panel: WirePanel = panels.get(id) ?? {
+      id,
+      name: 'Cabinet · ' + accessoryFaces[plane],
+      width,
+      depth: span,
+      targets: [],
+    };
+    panel.depth ??= span;
+    const y = horizontal ? p.up : p.up === null || span === null ? null : span - p.up;
+    add(
+      panel,
+      { part: p.id, name: p.label, x: p.x, y, diameter: p.diameter ?? p.width },
+      p.kind,
+      p.lighting,
+      owner,
+    );
+    panels.set(id, panel);
+  }
+  return [...panels.values()];
+}
+
+// Repeated drops of the same pinned design use the identity of the *slot*.
+// Names, order, panel coordinates and finish changes never choose a new input.
+export function wirePanels(project: ArtProject): WirePanel[] {
+  const panels = [controller('controller', 'Controller', project.design)];
+  const c = project.cabinet;
+  if (!c) return panels;
+  if (c.players) panels.push(playerPanel(c, c.players));
+  const source = c.mount?.source;
+  if (source?.kind === 'arcade-builders-dock') {
+    for (const slot of source.slots) {
+      const enclosure = sourceOf(source, slot);
+      const panel = controller(
+        ['dock', c.id, source.id, slot.id, enclosure.id].join(':'),
+        'Dock · ' + slot.label,
+        enclosure.source.design,
+      );
+      panel.removalCable = slot.cable;
+      panels.push(panel);
+    }
+  } else if (source)
+    panels.push(
+      controller(
+        ['mount', c.id, source.id].join(':'),
+        'Mount · ' + source.label,
+        source.source.design,
+      ),
+    );
+  else if (c.source)
+    panels.push(
+      controller(
+        'snapshot:' + c.id,
+        'Cabinet · Controller snapshot',
+        c.source.design,
+        c.accessories,
+      ),
+    );
+  panels.push(...cabinetParts(c));
+  return panels;
+}

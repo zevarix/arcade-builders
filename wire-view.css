@@ -1,0 +1,34 @@
+.wire-map {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+.wire-map [data-target],
+.wire-map [data-pin],
+.wire-map [data-wire-target] {
+  cursor: pointer;
+}
+.wire-map [role='button']:focus,
+.wire-map [role='button']:hover {
+  outline: none;
+}
+.wire-map [data-target]:is(:focus, :hover) > circle:first-of-type,
+.wire-map [data-pin]:is(:focus, :hover) > rect {
+  stroke: var(--detail);
+  stroke-width: 3;
+}
+.wire-map [data-target]:focus-visible > circle:first-of-type,
+.wire-map [data-pin]:focus-visible > rect {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+.wire-map [data-trace='true'] .wire-color {
+  filter: drop-shadow(0 0 4px var(--detail));
+}
+@media (forced-colors: active) {
+  .wire-map [role='button']:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

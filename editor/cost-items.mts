@@ -56,6 +56,12 @@ export function costRevision(project: ArtProject): string {
   const insert = marquee?.[marquee.mode];
   const shape = JSON.stringify([
     geometry(project.design),
+    ...(project.wiring
+      ? [
+          project.wiring.boards.map((b) => [b.id, b.name, b.revision]),
+          project.wiring.links.map((l) => [l.target, l.board, l.length, l.slack]),
+        ]
+      : []),
     c?.shell,
     ...(c?.form || c?.players || c?.motion
       ? [
@@ -159,6 +165,7 @@ export function costRevision(project: ArtProject): string {
 // Always follow its slots. A mounted build takes precedence over the draft.
 interface Station {
   id: string;
+  wireId: string;
   name: string;
   design: Design;
   enclosure?: MeasuredEnclosure;
@@ -170,6 +177,7 @@ function stations(design: Design, c?: Cabinet): Station[] {
       const enclosure = sourceOf(source, slot);
       return {
         id: 'controller-' + slot.id,
+        wireId: ['dock', c?.id, source.id, slot.id, enclosure.id].join(':'),
         name: 'Dock · ' + slot.label,
         design: enclosure.source.design,
         enclosure,
@@ -177,10 +185,26 @@ function stations(design: Design, c?: Cabinet): Station[] {
     });
   if (source)
     return [
-      { id: 'controller', name: 'Mounted deck', design: source.source.design, enclosure: source },
+      {
+        id: 'controller',
+        wireId: ['mount', c?.id, source.id].join(':'),
+        name: 'Mounted deck',
+        design: source.source.design,
+        enclosure: source,
+      },
     ];
-  if (c?.source) return [{ id: 'controller', name: 'Cabinet snapshot', design: c.source.design }];
-  return [{ id: 'controller', name: c ? 'Loose controller' : 'Controller', design }];
+  if (c?.source)
+    return [
+      {
+        id: 'controller',
+        wireId: 'snapshot:' + c.id,
+        name: 'Cabinet snapshot',
+        design: c.source.design,
+      },
+    ];
+  return [
+    { id: 'controller', wireId: 'controller', name: c ? 'Loose controller' : 'Controller', design },
+  ];
 }
 
 function controlIdentity(part: Component, design: Design) {
@@ -263,7 +287,7 @@ function controlItems(panels: Station[]): CostItem[] {
   return rows;
 }
 
-function panelItems(station: Station): CostItem[] {
+function panelItems(station: Station, assigned: boolean): CostItem[] {
   const { id, name, design, enclosure } = station;
   const { width, depth, thickness, radius } = design.panel;
   const panel = `${dimension(width)} × ${dimension(depth)} × ${dimension(thickness)} in`;
@@ -306,7 +330,7 @@ function panelItems(station: Station): CostItem[] {
     source: name + ' · ' + mounting + ' mounting holes',
     hint: 'Allowance of one per mounting hole. Verify inserts, mounting method and hardware supplied with each control.',
   });
-  if (!design.boardReference && design.parts.length)
+  if (!assigned && !design.boardReference && design.parts.length)
     rows.push({
       id: 'electronics:' + id,
       name: 'Encoder or controller board',
@@ -658,6 +682,54 @@ export function costItems(project: ArtProject, scope: Scope): CostItem[] {
   // is attached. Price the loose panel's standalone print job separately.
   const loose =
     scope === 'combined' && cabinet && !cabinet.mount && !cabinet.source && !cabinet.players;
+  // Cabinet covers the shell and player stations. A mounted, docked or
+  // snapshot controller contributes its harness only in Combined.
+  const harness: CostItem[] = [];
+  const assigned = new Set<Station>();
+  const w = project.wiring;
+  const leads = w?.links.filter(({ target }) => {
+    if (target.startsWith('controller:')) return !cabinet || loose;
+    return (
+      !!cabinet &&
+      (scope === 'combined' || target.startsWith('parts:') || target.startsWith('players:'))
+    );
+  });
+  if (w && leads?.length) {
+    // An encoder replaces only the allowances of its own stations. Count a
+    // shared encoder once, giving a physical reference on its map precedence.
+    const mapped = new Set<string>(),
+      referenced = new Set<string>();
+    for (const lead of leads) {
+      if (!w.boards.some((b) => b.id === lead.board)) continue;
+      mapped.add(lead.board);
+      const panel = panels.find((p) => lead.target.startsWith(p.wireId + ':'));
+      if (panel) {
+        assigned.add(panel);
+        if (panel.design.boardReference) referenced.add(lead.board);
+      }
+    }
+    const known = leads.every((l) => l.length !== null && l.slack !== null);
+    harness.push({
+      id: 'wiring:wire',
+      name: 'Hookup wire',
+      category: 'electronics',
+      unit: 'ft',
+      quantity: known ? leads.reduce((s, l) => s + (l.length ?? 0) + (l.slack ?? 0), 0) / 12 : null,
+      source: leads.length + ' leads · Wiring',
+      hint: 'Enter measured length and slack on every wire. Includes unresolved leads. Check gauges and separate colors before buying.',
+    });
+    for (const b of w.boards)
+      if (mapped.has(b.id) && !referenced.has(b.id))
+        harness.push({
+          id: 'wiring:board:' + b.id,
+          name: b.name || 'Encoder',
+          category: 'electronics',
+          unit: 'each',
+          quantity: 1,
+          source: 'Wiring · ' + (b.revision || 'Revision unknown'),
+          hint: 'One assigned encoder. Check against supplied hardware and kits.',
+        });
+  }
   const trim = cabinet ? trimSchedule(cabinet) : [];
   const replaced = new Set(
     trim.map(({ run }) => {
@@ -683,9 +755,10 @@ export function costItems(project: ArtProject, scope: Scope): CostItem[] {
       hint: 'Explicit edge paths replace full perimeter allowances. Includes entered waste and joins. Check shared offcuts before purchase.',
     }));
   return [
+    ...harness,
     ...measured,
     ...controlItems(panels),
-    ...panels.flatMap(panelItems).filter((row) => !replaced.has(row.id)),
+    ...panels.flatMap((p) => panelItems(p, assigned.has(p))).filter((row) => !replaced.has(row.id)),
     ...(cabinet ? cabinetItems(cabinet, faces).filter((row) => !replaced.has(row.id)) : []),
     ...printStock(
       project,

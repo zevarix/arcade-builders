@@ -31,6 +31,7 @@ export interface TrackballProfile extends Identity {
     readonly trim: boolean;
     readonly opening: PublishedPair;
     readonly alternateOpeningMm: number | null;
+    readonly alternateOpeningInches?: number | null;
     readonly preferredThickness: PublishedPair | null;
   }[];
   readonly mounting: {
@@ -58,7 +59,7 @@ export interface SpinnerProfile extends Identity {
     readonly diameterMm: number;
   }[];
   readonly flyweights: readonly { readonly size: 'small' | 'large'; readonly diameterMm: null }[];
-  readonly dimensionalIllustration: { readonly url: string; readonly reviewed: false };
+  readonly dimensionalIllustration: { readonly url: string; readonly reviewed: boolean };
 }
 
 export type DeckProfile = TrackballProfile | SpinnerProfile;
@@ -79,7 +80,7 @@ const evidence = (url: string, title: string): ManufacturerEvidence => ({
   url,
   title,
   page: null,
-  reviewedOn: '2026-12-13',
+  reviewedOn: '2026-12-26',
   revision: null,
 });
 const unqualified = {
@@ -111,6 +112,7 @@ export const controlDeckCatalog = {
           trim: false,
           opening: { mm: 82, inches: 3.25, approximate: false },
           alternateOpeningMm: null,
+          alternateOpeningInches: null,
           preferredThickness: null,
         },
         {
@@ -118,6 +120,7 @@ export const controlDeckCatalog = {
           trim: true,
           opening: { mm: 86, inches: 3.375, approximate: true },
           alternateOpeningMm: 90,
+          alternateOpeningInches: 3.5,
           preferredThickness: { mm: 17, inches: 0.625, approximate: false },
         },
       ],
@@ -159,9 +162,10 @@ export const controlDeckCatalog = {
         { size: 'small', diameterMm: null },
         { size: 'large', diameterMm: null },
       ],
-      dimensionalIllustration: { url: spinnerDrawing, reviewed: false },
+      dimensionalIllustration: { url: spinnerDrawing, reviewed: true },
       unresolved: [
-        'Dimensional illustration inaccessible; bore remains unknown.',
+        'The undated drawing labels small and large knobs 34 and 44 without units. The accessory list specifies 38 mm sculptured and 42 mm large. Check the actual knob.',
+        'The drawing does not label a panel bore. The MIN. 1 and MAX. 25 callouts lack explicit units and a confirmed mounting stack.',
         'Knob and flyweight are separately selected accessories.',
         'Panel thickness, shaft, body, moving and connector envelopes remain unknown.',
       ],
@@ -233,6 +237,11 @@ export function validateControlDeckCatalog(catalog: ControlDeckCatalog): void {
           if (!v.trim || v.alternateOpeningMm < v.opening.mm)
             throw Error('Invalid alternate opening');
         }
+        if (v.alternateOpeningInches != null) {
+          positive(v.alternateOpeningInches);
+          if (!v.trim || v.alternateOpeningInches < v.opening.inches)
+            throw Error('Invalid alternate inch opening');
+        }
         if (v.preferredThickness !== null) {
           pair(v.preferredThickness);
           if (
@@ -263,9 +272,9 @@ export function validateControlDeckCatalog(catalog: ControlDeckCatalog): void {
         p.openingDiameterMm !== null ||
         p.panelThicknessMm !== null ||
         p.dimensionalIllustration.url !== spinnerDrawing ||
-        p.dimensionalIllustration.reviewed !== false
+        !p.dimensionalIllustration.reviewed
       )
-        throw Error('Unreviewed spinner dimensions must remain unknown');
+        throw Error('Spinner illustration review does not establish mounting dimensions');
       uniqueIds(p.attachments);
       if (
         !p.attachments.length ||

@@ -126,6 +126,10 @@ export async function installArtwork(
   const active = () => desk.classList.contains('artwork');
   const budgeting = () => desk.classList.contains('budget');
   let cost: Awaited<ReturnType<typeof import('./cost-studio.mjs').installBudget>> | undefined;
+  const wiring = () => desk.classList.contains('wiring');
+  let wire: Awaited<ReturnType<typeof import('./wire-studio.mjs').installWiring>> | undefined;
+  const projectTool = () => budgeting() || wiring();
+  const activeTool = () => (wiring() ? wire : budgeting() ? cost : undefined);
   let includePrivate = false;
   let state: ArtState;
   let revision: { generation: number; previous: boolean } | undefined;
@@ -153,6 +157,7 @@ export async function installArtwork(
     subject.disabled = value;
     for (const area of [ui.toolbar, ui.inspector, ui.canvas]) area.inert = value;
     if (cost) cost.stage.inert = value;
+    if (wire) wire.stage.inert = value;
     ui.scene.ariaBusy = String(value);
   }
   async function task(fn: () => Promise<void>) {
@@ -183,7 +188,7 @@ export async function installArtwork(
       label,
       confirmId: 'art-confirm',
       cancelId: 'art-cancel',
-      fallback: () => (budgeting() && cost ? cost.tab() : tabButton(tab)),
+      fallback: () => activeTool()?.tab() ?? tabButton(tab),
       apply,
     });
   }
@@ -206,8 +211,8 @@ export async function installArtwork(
   );
   function travel(back: boolean) {
     if (busy) return;
-    if (budgeting()) {
-      cost?.travel(back);
+    if (projectTool()) {
+      activeTool()?.travel(back);
       return;
     }
     canvas.cancel();
@@ -324,7 +329,7 @@ export async function installArtwork(
         state.saved = state.project;
         refresh();
         message(
-          (budgeting() ? 'Saved project revision ' : 'Saved artwork revision ') +
+          (projectTool() ? 'Saved project revision ' : 'Saved artwork revision ') +
             revision.generation +
             ' on this device.',
         );
@@ -351,7 +356,7 @@ export async function installArtwork(
       download(
         blob,
         'application/zip',
-        state.project.budget ? 'arcade-project.zip' : 'arcade-artwork.zip',
+        state.project.budget || state.project.wiring ? 'arcade-project.zip' : 'arcade-artwork.zip',
       );
       message('ZIP includes original images and their metadata.' + privacy(full));
     });
@@ -367,14 +372,14 @@ export async function installArtwork(
     download(
       JSON.stringify(portable(full)),
       'application/json',
-      state.project.budget ? 'arcade-project.json' : 'arcade-artwork.json',
+      state.project.budget || state.project.wiring ? 'arcade-project.json' : 'arcade-artwork.json',
     );
     message('JSON keeps references. Use a project ZIP to include original files.' + privacy(full));
   }
   function openProject(file?: File, previous = false) {
     question(
       'Open project?',
-      'This replaces open artwork, budget, project history and the current Controller design. An included cabinet replaces the open cabinet. For a full backup, select Include prices and notes in Project before downloading a ZIP.',
+      'This replaces open artwork, wiring, budget, project history and the current Controller design. An included cabinet replaces the open cabinet. For a full backup, select Include prices and notes in Project before downloading a ZIP.',
       'Open project',
       () => {
         void task(async () => {
@@ -424,7 +429,7 @@ export async function installArtwork(
           if (project.cabinet) available = project.cabinet;
           standalone = !project.cabinet;
           includePrivate = false;
-          if (!budgeting()) {
+          if (!projectTool()) {
             show('Layers');
             canvas.fit();
           }
@@ -462,10 +467,10 @@ export async function installArtwork(
   }
   function projectPanel(host: HTMLElement) {
     host.replaceChildren(
-      node('h2', budgeting() ? 'Build project' : 'Artwork project'),
+      node('h2', projectTool() ? 'Build project' : 'Artwork project'),
       node(
         'p',
-        'Save the build, artwork, originals and budget together. On-device saves keep private details and one previous revision.',
+        'Save the build, artwork, originals, wiring and budget together. On-device saves keep private details and one previous revision.',
         'lead',
       ),
     );
@@ -545,12 +550,12 @@ export async function installArtwork(
         ),
       );
     }
-    if (budgeting()) cost?.outputs(host, () => includePrivate);
+    activeTool()?.outputs(host, () => includePrivate);
     host.append(
       group(
         action('zip', 'Download project ZIP', () => projectZip(includePrivate)),
         action('open', 'Open ZIP or JSON…', () => chooseFile('open')),
-        action('json', budgeting() ? 'Project JSON' : 'Artwork JSON', () =>
+        action('json', projectTool() ? 'Project JSON' : 'Artwork JSON', () =>
           projectJson(includePrivate),
         ),
       ),
@@ -636,6 +641,7 @@ export async function installArtwork(
     if (
       state.saved?.artwork === state.art &&
       state.saved.design === state.project.design &&
+      state.saved.wiring === state.project.wiring &&
       state.saved.budget === state.project.budget &&
       state.saved.cabinet === state.project.cabinet
     )
@@ -645,7 +651,7 @@ export async function installArtwork(
     ui.title.textContent =
       state.project.cabinet?.label ??
       state.project.design.title ??
-      (budgeting() ? 'Controller budget' : 'Controller artwork');
+      (wiring() ? 'Controller wiring' : budgeting() ? 'Controller budget' : 'Controller artwork');
     const f = state.face;
     ui.caption.replaceChildren(
       node('strong', f?.name ?? 'No measured faces'),
@@ -654,8 +660,8 @@ export async function installArtwork(
     const saved =
       state.saved === state.project ? 'Saved · ' + (revision?.generation ?? 0) : 'Not saved';
     announce(ui.status, saved + ' · ' + state.art.layers.length + ' layers');
-    if (budgeting() && cost) {
-      cost.refresh(state, saved);
+    if (projectTool()) {
+      activeTool()?.refresh(state, saved);
       return;
     }
     if (rebuild) renderTab();
@@ -669,24 +675,27 @@ export async function installArtwork(
   }
 
   function focusTab() {
-    (budgeting() && cost ? cost.tab() : tabButton(tab)).focus({ preventScroll: true });
+    (activeTool()?.tab() ?? tabButton(tab)).focus({ preventScroll: true });
   }
-  async function open(design: Design, cabinet: Cabinet | undefined, name: 'Artwork' | 'Budget') {
+  async function open(
+    design: Design,
+    cabinet: Cabinet | undefined,
+    name: 'Artwork' | 'Budget' | 'Wiring',
+  ) {
     const budget = name === 'Budget';
-    if (budget && !cost) {
-      cost = await (
-        await import('./cost-studio.mjs')
-      ).installBudget({
-        history,
-        projectPanel,
-        refresh,
-        save,
-        question,
-        message,
-        open: () => chooseFile('open'),
-        zip: () => projectZip(),
-      });
-    }
+    const host = {
+      history,
+      projectPanel,
+      refresh,
+      save,
+      question,
+      message,
+      open: () => chooseFile('open'),
+      zip: () => projectZip(),
+    };
+    if (budget && !cost) cost = await (await import('./cost-studio.mjs')).installBudget(host);
+    if (name === 'Wiring' && !wire)
+      wire = await (await import('./wire-studio.mjs')).installWiring(host);
     includePrivate = false;
     if (cabinet && cabinet.id !== available?.id) standalone = false;
     available = cabinet;
@@ -716,14 +725,15 @@ export async function installArtwork(
     if (closed) button('d-inspector').click();
     desk.classList.add('artwork');
     desk.classList.toggle('budget', budget);
+    desk.classList.toggle('wiring', name === 'Wiring');
     subject.textContent = name;
-    saveButton.textContent = budget ? 'Save project' : 'Save artwork';
+    saveButton.textContent = projectTool() ? 'Save project' : 'Save artwork';
     element('stage').ariaLabel = name + ' workspace';
     element('dock').ariaLabel = name + ' inspector';
     element('quick').scrollLeft = 0;
-    if (!budget) show(tab, false);
+    if (!projectTool()) show(tab, false);
     refresh();
-    if (!budget) canvas.fit();
+    if (!projectTool()) canvas.fit();
     if (failure) message(failure, true);
     else report();
     focusTab();
@@ -732,9 +742,10 @@ export async function installArtwork(
     // Only the active project pane may expose the shared storage actions.
     pane('Project').replaceChildren();
     if (cost) element('cost-pane-project').replaceChildren();
+    if (wire) element('wire-pane-project').replaceChildren();
     includePrivate = false;
     canvas.cancel();
-    desk.classList.remove('artwork', 'budget');
+    desk.classList.remove('artwork', 'budget', 'wiring');
     subject.textContent = 'Controller';
     element('stage').ariaLabel = 'Panel workspace';
     element('dock').ariaLabel = 'Design inspector';
@@ -795,7 +806,7 @@ export async function installArtwork(
     open,
     leave,
     get menus() {
-      return budgeting() && cost ? cost.menus : menus;
+      return activeTool()?.menus ?? menus;
     },
   };
 }

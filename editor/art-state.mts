@@ -41,6 +41,7 @@ export class ArtState {
         version: 1,
         design,
         ...(cabinet ? { cabinet } : {}),
+        ...(this.project.wiring ? { wiring: this.project.wiring } : {}),
         ...(this.project.budget ? { budget: this.project.budget } : {}),
         artwork: this.art,
       };

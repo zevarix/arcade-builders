@@ -559,10 +559,11 @@ void test('combined Pages build has working handbook navigation, local assets an
     const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) =>
       required(m[1]),
     );
-    assert.equal(urls.length, 42);
-    assert.equal(new Set(urls).size, 42);
+    assert.equal(urls.length, 43);
+    assert.equal(new Set(urls).size, urls.length);
     assert.ok(urls.includes(publicRoot + 'docs/cabinet/accessories/'));
     assert.ok(urls.includes(publicRoot + 'docs/studio/budget/'));
+    assert.ok(urls.includes(publicRoot + 'docs/studio/wiring/'));
     assert.ok(urls.includes(publicRoot + 'docs/studio/artwork/'));
     assert.ok(urls.includes(publicRoot + 'docs/start/share-your-build/'));
     assert.ok(urls.includes(publicRoot + 'docs/build/cnc-and-laser-preparation/'));
@@ -911,11 +912,15 @@ void test('combined Pages build has working handbook navigation, local assets an
             .split(sep)
             .join('/'),
       );
-    assert.equal(routes.length, 40);
+    assert.equal(routes.length, 41);
     const artworkDiagram =
       'One sunset spans the cabinet sides and front. The marquee detail shows bleed, trim and safe inset.';
     const accessoriesRoute = docs + 'cabinet/accessories/';
     const requiredText = new Map<string, string[]>([
+      [
+        docs + 'studio/wiring/',
+        ['Return via', '11.5 inches', 'same encoder', 'Printed wire numbers'],
+      ],
       [
         docs + 'cabinet/players/',
         ['28.75 inches', '37.75 inches', '56.5 inches', 'Knee depth', 'Artwork badge'],
@@ -939,6 +944,10 @@ void test('combined Pages build has working handbook navigation, local assets an
     ]);
     const accessoryFigures = [
       [
+        'Two front caster centers follow the moving base edge. The side view labels loaded height, inset and lift.',
+        'caster-height',
+      ],
+      [
         'Front and side views distinguish the coin door frame, opening, four hole centers, mechanism, cash box and cable space.',
         'coin-door-depth',
       ],
@@ -949,6 +958,15 @@ void test('combined Pages build has working handbook navigation, local assets an
     ] as const;
     const figuresByRoute = new Map<string, readonly (readonly [string, string])[]>([
       [accessoriesRoute, accessoryFigures],
+      [
+        docs + 'studio/wiring/',
+        [
+          [
+            'The player edge stays below the controls. A signal crosses the dashed return without a dot, while two ground leads meet at a dot.',
+            'wiring-bench',
+          ],
+        ],
+      ],
       [
         docs + 'cabinet/players/',
         [
@@ -1021,6 +1039,10 @@ void test('combined Pages build has working handbook navigation, local assets an
           [
             'A square contact area lies inside a round recess while a wider rectangle crosses its edge',
             'enclosure-clamp-area',
+          ],
+          [
+            'A centered retainer has room in a round pocket until the pocket shifts toward one side',
+            'recess-retainer-gap',
           ],
         ],
       ],
@@ -1345,6 +1367,10 @@ void test('combined Pages build has working handbook navigation, local assets an
                     'Request measured slot',
                     '0.34375 inch',
                     'cabinet-parts.html',
+                    'Locking casters',
+                    'Wheel and swivel lock',
+                    '15.8157 inches',
+                    '3.75 inches',
                   ]
                 : [
                     'Test cooling with the door closed',

@@ -7,11 +7,13 @@ import {
   type AccessoryExample,
 } from './accessory-catalog.mjs';
 import { accessoryChecks, type AccessoryCheck } from './accessory-checks.mjs';
-import { accessoryAnchor } from './accessory-geometry.mjs';
+import { copyCaster, exampleInset, lockingCasters, matchingCasters } from './caster-set.mjs';
+import { accessoryAnchor, floorLevel } from './accessory-geometry.mjs';
 import {
   accessoryCuts,
   accessoryFaces,
   accessoryLabels,
+  casterBrakes,
   isPC,
   mounting,
   validateAccessories,
@@ -252,7 +254,8 @@ function measurement(
   return labeledField(unit ? title + ' (' + unit + ')' : title, input);
 }
 
-type TextKey = 'label' | 'connector' | 'group' | 'profile' | 'route' | 'software' | 'retention';
+type TextKey =
+  'loadNote' | 'label' | 'connector' | 'group' | 'profile' | 'route' | 'software' | 'retention';
 
 function partFields(
   c: Cabinet,
@@ -305,7 +308,7 @@ function partFields(
     input.type = 'text';
     input.maxLength = key === 'label' ? 80 : 160;
     input.placeholder = placeholder;
-    let value = p[key];
+    let value = p[key] ?? '';
     input.value = value;
     input.onchange = () => {
       const next = input.value.trim();
@@ -382,7 +385,7 @@ function partFields(
     amount('depth', inside ? 'Toward front' : floor ? 'Below floor' : 'Inside depth'),
     amount('projection', projection),
     amount('inset', inside ? 'From rear' : 'Inset'),
-    amount('clearance', 'Clearance'),
+    amount('clearance', kind === 'caster' ? 'Swivel clearance' : 'Clearance'),
   );
   if (!reserved) {
     const ownership = toggle('owned', 'Already owned or donated', p.owned, (owned) =>
@@ -458,7 +461,23 @@ function partFields(
     specialty.append(amount('load', 'Applied load'), amount('rating', 'Load rating'));
     if (kind !== 'handle') specialty.append(amount('adjust', 'Adjustment'));
   }
-  if (specialty.childElementCount) section(accessoryLabels[kind], specialty);
+  if (kind === 'caster') {
+    const brake = choice('brake', 'Brake type', casterBrakes, p.brake ?? 'unknown', (brake) =>
+      change({ brake }),
+    );
+    const evidence = note('loadNote', 'Load evidence', 'Drawing, test or source');
+    evidence.className = 'wide';
+    specialty.prepend(brake, amount('lockSpace', 'Brake access'));
+    specialty.append(evidence);
+    section(
+      'Caster',
+      specialty,
+      node(
+        'p',
+        'Enter extra space on each side for swivel, then for reaching the brake. Check the full sweep, mounting, loads and access on the actual assembly.',
+      ),
+    );
+  } else if (specialty.childElementCount) section(accessoryLabels[kind], specialty);
 
   const travel = fields(
     choice('removal', 'Removal', removalLabels(p), p.removal, (removal) => change({ removal })),
@@ -467,7 +486,10 @@ function partFields(
     amount('cable', 'Cable space'),
     amount('vent', 'Vent space'),
   );
-  if (p.lockSpace !== null || ['coin', 'hatch', 'lock', 'panel', 'latch'].includes(kind))
+  if (
+    kind !== 'caster' &&
+    (p.lockSpace !== null || ['coin', 'hatch', 'lock', 'panel', 'latch'].includes(kind))
+  )
     travel.append(amount('lockSpace', 'Lock access'));
   if (p.swing !== null || ['coin', 'hatch', 'hinge', 'panel', 'latch'].includes(kind))
     travel.append(amount('swing', 'Left hinge swing'));
@@ -643,6 +665,9 @@ export function accessoryEditor(host: HTMLElement, h: Actions) {
   );
   const report = action('report', 'Export parts & trim', h.report);
   const apply = action('apply', 'Add set', applyExample);
+  const roll = action('casters', 'Locking casters', previewCasters);
+  const match = action('match', 'Copy to other casters', copyDimensions);
+  const lift = node('p', '', 'lift');
   const picker = kindPicker((value) => {
     kind = value;
     updatePreview();
@@ -656,12 +681,13 @@ export function accessoryEditor(host: HTMLElement, h: Actions) {
   });
   const selectedRow = row(title, duplicate, remove);
   title.tabIndex = -1;
-  inspector.append(selectedRow, cuts, results, body);
+  inspector.append(selectedRow, cuts, lift, match, results, body);
   host.append(
     row(picker, add, swap),
     preview,
     row(sets, apply),
     node('p', 'Example sizes are unverified. Check the drawing and sample before cutting.'),
+    row(roll),
     row(showSpaces, report),
     legend(),
     status,
@@ -681,11 +707,11 @@ export function accessoryEditor(host: HTMLElement, h: Actions) {
     preview.textContent = accessoryFaces[sample.face] + ' · ' + cutSummary(sample);
   }
 
-  function save(items: Accessory[], select: string, retain = false) {
+  function save(items: Accessory[], select: string, retain = false, base = latest) {
     try {
       const next: Cabinet = {
-        ...latest,
-        schemaVersion: latest.schemaVersion === 7 ? 7 : 6,
+        ...base,
+        schemaVersion: base.schemaVersion === 7 ? 7 : 6,
         accessories: validateAccessories(items),
       };
       active = select;
@@ -748,6 +774,57 @@ export function accessoryEditor(host: HTMLElement, h: Actions) {
   function append(items: Accessory[]) {
     const first = items[0];
     if (first && room(items.length) && save([...parts(), ...items], first.id)) reveal();
+  }
+
+  function previewCasters() {
+    const { added, next, replaced } = lockingCasters(latest);
+    const items = next.accessories ?? [];
+    if (!room(items.length - parts().length)) return;
+    const first = added[0];
+    if (!first) return;
+    h.question(
+      'Fit four locking casters?',
+      'Wheel and swivel lock at each corner. Example centers sit ' +
+        shown(exampleInset) +
+        ' ' +
+        units() +
+        ' from both edges and follow the base. Enter actual dimensions and load evidence after adding.' +
+        (replaced.length
+          ? '\n\nReplace these feet and casters\n' +
+            replaced.join('\n') +
+            '\n\nExisting Budget edits stay with the old parts.'
+          : '\n\nNo feet or casters to replace.') +
+        '\nOther hardware stays. Undo restores the previous supports.',
+      'Fit four casters',
+      () => {
+        if (save(items, first.id, false, next)) reveal();
+      },
+    );
+  }
+
+  function copyDimensions() {
+    const current = selectedPart();
+    if (!current) return;
+    const others = matchingCasters(latest, current);
+    if (!others.length) return;
+    h.question(
+      'Match three other casters?',
+      'Replace the brake type, mounting dimensions, height, inset, adjustment and clearances with those from ' +
+        current.label +
+        '. Blank measurements will clear old values.\n\n' +
+        others.map((p) => p.label).join('\n') +
+        '\n\nKeep each center, load, rating, evidence and Budget row. Undo restores all three.',
+      'Copy measurements',
+      () => {
+        if (
+          save(
+            parts().map((p) => (others.includes(p) ? copyCaster(current, p) : p)),
+            current.id,
+          )
+        )
+          reveal();
+      },
+    );
   }
 
   function applyExample() {
@@ -911,6 +988,22 @@ export function accessoryEditor(host: HTMLElement, h: Actions) {
     swap.hidden = list.hidden = inspector.hidden = !current;
     if (current) {
       title.textContent = accessoryLabels[current.kind];
+      match.hidden = !matchingCasters(c, current).length;
+      lift.hidden = !(baseSupport(current) && current.kind === 'caster');
+      if (!lift.hidden) {
+        const floor = floorLevel(c);
+        const stand = c.form ? c.form.supportHeight : 0;
+        const front = c.shell.front;
+        const height =
+          floor.incomplete || stand === null || front === null ? null : floor.lift + stand + front;
+        lift.textContent =
+          casterBrakes[current.brake ?? 'unknown'] +
+          ' · ' +
+          (height === null
+            ? 'Measure all support heights to check the front ledge.'
+            : 'Front ledge above floor ' + shown(height) + ' ' + units()) +
+          ' · Verify restraint and stability in person.';
+      }
       cuts.textContent = cutSummary(current);
       swap.title = 'Replace ' + current.label;
       refreshList(items, checks);

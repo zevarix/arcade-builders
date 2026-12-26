@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 320" role="img" aria-labelledby="title desc">
+  <title id="title">Retainer clearance at the nearest wall</title>
+  <desc id="desc">Two underside views with a one-inch pocket, a half-inch opening and a three-quarter-inch retainer. Moving only the pocket 0.15 inches right turns a 0.125 inch radial gap into a 0.025 inch overlap at the left wall.</desc>
+  <rect width="460" height="320" rx="12" fill="#f5f7fa"/>
+  <g font-family="Arial, sans-serif" text-anchor="middle" fill="#203044">
+    <text x="230" y="31" font-size="22" font-weight="bold">1 in pocket · underside</text>
+    <g stroke="#76532e" stroke-width="3" fill="#efdbb9">
+      <circle cx="112" cy="148" r="80"/>
+      <circle cx="359" cy="148" r="80"/>
+    </g>
+    <g fill="#badff0" stroke="#07557f" stroke-width="3">
+      <circle cx="112" cy="148" r="60"/>
+      <circle cx="335" cy="148" r="60"/>
+    </g>
+    <g fill="#fff" stroke="#203044" stroke-width="2">
+      <circle cx="112" cy="148" r="40"/>
+      <circle cx="335" cy="148" r="40"/>
+    </g>
+    <g stroke="#203044" stroke-width="2" fill="none">
+      <path d="M104 148h16m-8-8v16M327 148h16m-8-8v16"/>
+      <path d="M32 140v16m20-16v16m-20-8h20"/>
+      <path d="M335 84V53m24 10V53m-24 5h24m-6-5 6 5-6 5"/>
+    </g>
+    <path d="M286 115 Q272 148 286 181" fill="none" stroke="#a32231" stroke-width="4" stroke-dasharray="5 3"/>
+    <g font-size="19">
+      <text x="112" y="257">Aligned centers</text>
+      <text x="347" y="257">0.15 in shift</text>
+    </g>
+    <g font-size="20" font-weight="bold">
+      <text x="112" y="289" fill="#07557f">0.125 in gap</text>
+      <text x="347" y="289" fill="#a32231">0.025 in overlap</text>
+    </g>
+  </g>
+</svg>

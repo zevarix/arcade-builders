@@ -1,5 +1,11 @@
 import { accessoryChecks } from './accessory-checks.mjs';
-import { accessoryCuts, accessoryFaces, accessoryLabels, mounting } from './accessory-model.mjs';
+import {
+  casterBrakes,
+  accessoryCuts,
+  accessoryFaces,
+  accessoryLabels,
+  mounting,
+} from './accessory-model.mjs';
 import { accessoryAnchor, accessoryGeometry } from './accessory-geometry.mjs';
 import { bounds } from './enclosure-installed.mjs';
 import { cabinetCodec, type Cabinet } from './cabinet-model.mjs';
@@ -99,7 +105,7 @@ export function partsContent(c: Cabinet, unit: Unit) {
       [
         ['Mechanisms', value(p.mechanisms)],
         ['Cash box', m(p.boxDepth)],
-        ['Lock', m(p.lockSpace)],
+        ['Lock', m(p.kind === 'caster' ? null : p.lockSpace)],
         ['Active', size(p.activeWidth, p.activeHeight)],
         ['Bezel', m(p.bezel)],
         ['Border', m(p.border)],
@@ -115,6 +121,26 @@ export function partsContent(c: Cabinet, unit: Unit) {
         .join(' · ') || '—',
     ]),
   );
+  const casters = rows.filter((p) => p.kind === 'caster');
+  const rolling = casters.length
+    ? table(
+        'Casters · verify swivel, brake action, access and loads in person',
+        [
+          'Part',
+          'Brake type',
+          'Loaded height / inset',
+          'Swivel clearance / brake access',
+          'Load evidence',
+        ],
+        casters.map((p) => [
+          name(p.id),
+          casterBrakes[p.brake ?? 'unknown'],
+          m(p.projection) + ' / ' + m(p.inset),
+          m(p.clearance) + ' / ' + (p.brake === 'none' ? 'Not applicable' : m(p.lockSpace)),
+          p.loadNote?.trim() ? p.loadNote : 'Unknown',
+        ]),
+      )
+    : '';
   const lights = table(
     'Lighting',
     [
@@ -186,6 +212,7 @@ export function partsContent(c: Cabinet, unit: Unit) {
     section('Fit and service') +
     clear +
     details +
+    rolling +
     lights +
     edgeRows +
     grooves +

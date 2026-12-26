@@ -1,5 +1,6 @@
 import { setRecessPocket, machiningProjection, mountingThickness } from '../model.mjs';
 import type { Component, Design } from '../model.mjs';
+import { pocketSeatDiameter } from '../hardware/button-profiles.mjs';
 import { recessAdvisories } from '../hardware/recess-advice.mjs';
 import { showDialog, $, shown, units, factor, errorMessage, el } from './dom.mjs';
 
@@ -31,6 +32,26 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
   $('recess-y').value = shown(original?.offset?.y ?? 0);
   const controller = new AbortController();
   const options = { signal: controller.signal };
+  const bench = document.createElement('details');
+  const summary = document.createElement('summary');
+  summary.textContent = 'Check a retainer and cutter (optional, not saved)';
+  const fields = document.createElement('div');
+  fields.className = 'fields layout-spacing';
+  const measurement = (title: string) => {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.step = 'any';
+    input.inputMode = 'decimal';
+    input.addEventListener('input', preview, options);
+    label.append(title + ' (' + units() + ')', input);
+    fields.append(label);
+    return input;
+  };
+  const retainer = measurement('Retainer diameter');
+  const cutter = measurement('Cutter diameter');
+  bench.append(summary, fields);
+  $('recess-feedback').before(bench);
   let candidate: Design | null = null;
   function preview(): void {
     candidate = null;
@@ -126,6 +147,29 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
           'stroke-dasharray': '.04 .02',
         }),
       );
+      const seat = pocketSeatDiameter(chosen, result);
+      const readBench = (input: HTMLInputElement) => {
+        if (!input.value && !input.validity.badInput) return null;
+        const value = input.valueAsNumber / conversion;
+        if (!Number.isFinite(value) || value <= 0)
+          throw Error('Enter positive bench measurements or leave them blank.');
+        return value;
+      };
+      const nut = readBench(retainer),
+        tool = readBench(cutter);
+      const checks: string[] = [];
+      if (seat !== null && part.hole !== null) {
+        checks.push('Centered diameter to nearest wall ' + measure(seat) + '.');
+        if (nut !== null) {
+          if (nut <= part.hole + 1e-7) checks.push('Retainer does not span the opening.');
+          else if (nut >= seat - 1e-7) checks.push('Retainer touches or crosses the pocket wall.');
+          else checks.push('Nearest radial gap ' + measure((seat - nut) / 2) + '.');
+        }
+      } else checks.push('Retainer comparison withheld.');
+      if (tool !== null) {
+        if (tool > diameter + 1e-7) checks.push('Cutter exceeds the pocket diameter.');
+        else checks.push('Check pilot support, tool access and actual cutting depth.');
+      }
       feedback.textContent =
         'Remaining material by arithmetic: ' +
         measure(remaining) +
@@ -137,9 +181,17 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
         (result.warnings.length > 5
           ? ' Additional conflicts: ' + (result.warnings.length - 5) + '. '
           : ' ') +
+        checks.join(' ') +
+        ' ' +
         (advice?.message ?? '') +
-        ' Verify actual retainer seating and material strength.';
-      feedback.classList.toggle('problem', result.affected.has(part.id) || advice !== undefined);
+        ' Verify actual retainer seating, layers and material strength.';
+      feedback.classList.toggle(
+        'problem',
+        result.affected.has(part.id) ||
+          advice !== undefined ||
+          (nut !== null && (seat === null || nut <= knownHole + 1e-7 || nut >= seat - 1e-7)) ||
+          (tool !== null && tool > diameter + 1e-7),
+      );
       candidate = next;
       $('recess-apply').disabled = false;
     } catch (e) {
@@ -164,7 +216,14 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
       }),
     options,
   );
-  dialog.addEventListener('close', () => controller.abort(), { once: true });
+  dialog.addEventListener(
+    'close',
+    () => {
+      controller.abort();
+      bench.remove();
+    },
+    { once: true },
+  );
   preview();
   showDialog(dialog);
 }
