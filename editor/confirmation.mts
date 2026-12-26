@@ -20,7 +20,6 @@ export function showConfirmation(dialog: HTMLDialogElement, options: Confirmatio
   cancel.type = 'button';
   if (options.cancelId) cancel.id = options.cancelId;
   cancel.textContent = 'Cancel';
-  cancel.autofocus = true;
   cancel.onclick = () => dialog.close();
   const confirm = document.createElement('button');
   confirm.type = 'button';
@@ -43,5 +42,6 @@ export function showConfirmation(dialog: HTMLDialogElement, options: Confirmatio
     if (document.activeElement === document.body) options.fallback().focus();
   };
   showDialog(dialog);
+  cancel.focus();
   return confirm;
 }

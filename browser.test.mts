@@ -7899,7 +7899,7 @@ void test('shared confirmation returns Reset to File and preserves redo on dismi
       await assertDialogFits(dialog);
     };
     const dismissed = async () => {
-      await dialog.waitFor({ state: 'detached' });
+      await page.locator('#reset-dialog').waitFor({ state: 'detached' });
       assert.ok(await file.evaluate((el) => el === document.activeElement));
       assert.deepEqual(await stored(page), before);
       assert.ok(await page.locator('#redo').isEnabled());
@@ -7914,7 +7914,15 @@ void test('shared confirmation returns Reset to File and preserves redo on dismi
     await page.keyboard.press('Escape');
     await dismissed();
 
+    await page.setViewportSize({ width: 568, height: 320 });
     await openReset();
+    assert.ok(
+      await cancel.evaluate((el) => {
+        const bounds = el.getBoundingClientRect();
+        const body = el.closest('.dialog-body')?.getBoundingClientRect();
+        return body && bounds.top >= body.top - 1 && bounds.bottom <= body.bottom + 1;
+      }),
+    );
     await choice.selectOption('default');
     await cancel.press('Enter');
     await dismissed();

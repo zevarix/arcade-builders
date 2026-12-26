@@ -1368,13 +1368,13 @@ void test('shared confirmation restores Cabinet focus even when accepting remove
       if (close === 'Escape') await page.keyboard.press('Escape');
       else if (close === 'Cancel') await page.keyboard.press('Enter');
       else await dialog.getByRole('button', { name: close }).tap();
-      await dialog.waitFor({ state: 'detached' });
+      await page.locator('dialog.cab-dialog').waitFor({ state: 'detached' });
       assert.ok(await example.evaluate((el) => el === document.activeElement));
     }
 
     await example.tap();
     await dialog.getByRole('button', { name: 'Load example' }).tap();
-    await dialog.waitFor({ state: 'detached' });
+    await page.locator('dialog.cab-dialog').waitFor({ state: 'detached' });
     assert.equal(await example.count(), 0);
     assert.ok(await tab.evaluate((el) => el === document.activeElement));
     await menu(page, 'Edit', 'Undo');
