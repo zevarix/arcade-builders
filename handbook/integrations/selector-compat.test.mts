@@ -59,7 +59,7 @@ void test('SVGO resolves the qualified selector and patched DOM adapter without 
       Object.keys(lock['packages']).filter((k) => k.endsWith('/' + name)),
       [key],
     );
-    const entry = lock['packages'][key];
+    const entry: unknown = lock['packages'][key];
     const base = new URL('../' + key + '/', import.meta.url);
     assert.ok(consumer.resolve(name).startsWith(fileURLToPath(base)));
     const installed: unknown = JSON.parse(readFileSync(new URL('package.json', base), 'utf8'));
