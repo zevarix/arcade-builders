@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { satisfies } from 'semver';
 import { parse, stringify } from 'css-what';
 import { selectAll } from 'css-select';
-import { Element } from 'domhandler';
+import { Element, Text } from 'domhandler';
 import { optimize } from 'svgo';
 
 const require = createRequire(import.meta.url);
@@ -39,6 +41,46 @@ void test('both pinned SVGO consumers resolve the reviewed patched parser', () =
     assert.ok(record(entry));
     assert.equal(entry['version'], '8.1.0');
   }
+});
+
+void test('SVGO resolves the qualified selector and patched DOM adapter without a second copy', () => {
+  const svgo = createRequire(require.resolve('svgo'));
+  const selector = createRequire(svgo.resolve('css-select'));
+  const lock: unknown = JSON.parse(
+    readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'),
+  );
+  assert.ok(record(lock) && record(lock['packages']));
+  for (const [name, consumer, range] of [
+    ['css-select', svgo, '^7.0.0'],
+    ['domutils', selector, '^4.1.2'],
+  ] as const) {
+    const key = 'node_modules/' + name;
+    assert.deepEqual(
+      Object.keys(lock['packages']).filter((k) => k.endsWith('/' + name)),
+      [key],
+    );
+    const entry = lock['packages'][key];
+    const base = new URL('../' + key + '/', import.meta.url);
+    assert.ok(consumer.resolve(name).startsWith(fileURLToPath(base)));
+    const installed: unknown = JSON.parse(readFileSync(new URL('package.json', base), 'utf8'));
+    assert.ok(record(installed) && record(entry) && typeof entry['version'] === 'string');
+    assert.equal(installed['version'], entry['version']);
+    assert.ok(satisfies(entry['version'], range));
+  }
+});
+
+void test('nested roots, sibling traversal and label text use the default DOM adapter', () => {
+  const text = new Text('Panel');
+  const title = new Element('title', {}, [text]);
+  const shape = new Element('path', { 'data-part': 'button' });
+  const group = new Element('g', {}, [title, shape]);
+  title.parent = shape.parent = group;
+  text.parent = title;
+  title.next = shape;
+  shape.prev = title;
+  const selector = 'g > title:contains(Panel) + path[data-part=button]';
+  assert.deepEqual(selectAll(selector, [group, shape]), [shape]);
+  assert.deepEqual(call(require('css-select'), 'selectAll', [selector, [group, shape]]), [shape]);
 });
 
 void test('selector ASTs and matching remain compatible in ESM and CommonJS', () => {
