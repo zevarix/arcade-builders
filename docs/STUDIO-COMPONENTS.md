@@ -24,6 +24,15 @@ Use the Controller 2D editor as the visual and interaction reference. Switch vie
 
 Keep theme tokens separate from physical material colors. Scope feature styles to their content so loading a feature cannot restyle another feature's navigation.
 
+## Artwork workspace
+
+Choose **Artwork** in the same selector. `desktop.mts` loads `editor/art-studio.mts` on demand. That module supplies File, Edit and Help commands, the history toolbar, canvas, Faces, Layers, Print and Project tabs, and workspace-specific save status. Keep the controller and cabinet histories independent. An offline project import may stage its cabinet until the first visit to Cabinet.
+
+- Derive physical contours and opening evidence in `art-masks.mts`. Regenerate them from the latest design on entry. Changes to a crop or camera must leave build dimensions intact.
+- Share `art-render.mts` between the developed sheet, assembled preview and print output. Render preview blobs in the editor and full-resolution originals in the handoff. Keep camera state, guides and layer selection out of the printed ink.
+- Validate projects before replacing the live workspace. Preserve existing Controller and Cabinet save formats. Keep originals in the source store, separate from artwork undo history. Use the Artwork project ZIP to transfer them with the build.
+- Test both standalone and cabinet workflows, including unavailable faces and missing sources. Run the offline round trip in a fresh browser context. Check the separate on-demand budget in `scripts/asset-budget.mts`.
+
 ## Toolbar actions and drawing views
 
 Use `iconAction` from `editor/desktop-dom.mts` to label an existing icon button. Keep the action, disabled state and any shortcut tooltip with its owner. Name the affected document when the same action can apply to different histories.

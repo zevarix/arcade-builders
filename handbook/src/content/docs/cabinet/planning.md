@@ -36,6 +36,8 @@ Choose **Surfaces** above the drawing or in the inspector. **Add all panels** cl
 
 These panels illustrate the outside of the cabinet. The display and marquee start as blank faces. [Place equipment](../display-and-ventilation/) to see the measured parts instead. Plan openings, stock, fasteners and clearances separately.
 
+To span several panels with one image or prepare full-size prints, switch to [Artwork Studio](../../studio/artwork/). Add the original files there for print resolution. Recheck the crop and lettering after changing the cabinet dimensions.
+
 ## Snap on the current controller
 
 Choose **Controller → Use current controller** in the cabinet inspector, or use the same button under **Surfaces**. The panel snaps to the rear edge of the ledge, centered between the sides. It follows the pitch, keeps its own dimensions and shows any overhang. The example leaves 9.5 inches on either side of an 18-inch panel in a 37-inch opening.

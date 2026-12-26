@@ -1,14 +1,17 @@
-import { crc32 } from './archive.mjs';
+import { crc32, zipLimits } from './archive.mjs';
 import { normalizeDesign, designFileStem } from '../model.mjs';
 import type { Design } from '../model.mjs';
 import { verifyImage, storeImage } from './image-assets.mjs';
-const MAX_ARCHIVE = 64 * 1024 * 1024;
 const decoder = new TextDecoder('utf-8', { fatal: true });
-export function readStoredArchive(bytes: Uint8Array): Map<string, Uint8Array> {
+export function readStoredArchive(
+  bytes: Uint8Array,
+  kind: keyof typeof zipLimits = 'design',
+): Map<string, Uint8Array> {
+  const limit = zipLimits[kind];
   const fail = (): never => {
     throw Error('Invalid or unsupported project ZIP. Use an Arcade Builders stored archive.');
   };
-  if (bytes.length < 22 || bytes.length > MAX_ARCHIVE) return fail();
+  if (bytes.length < 22 || bytes.length > limit.bytes) return fail();
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength),
     end = bytes.length - 22;
   const u16 = (i: number) => view.getUint16(i, true),
@@ -16,7 +19,7 @@ export function readStoredArchive(bytes: Uint8Array): Map<string, Uint8Array> {
   if (u32(end) !== 0x06054b50 || u16(end + 4) || u16(end + 6) || u16(end + 20)) return fail();
   const count = u16(end + 10),
     start = u32(end + 16);
-  if (!count || count > 32 || u16(end + 8) !== count || start + u32(end + 12) !== end)
+  if (!count || count > limit.entries || u16(end + 8) !== count || start + u32(end + 12) !== end)
     return fail();
   let cursor = start,
     local = 0;
@@ -77,8 +80,15 @@ function object(raw: unknown): Record<string, unknown> {
   return raw as Record<string, unknown>;
 }
 export async function openProjectArchive(file: Blob): Promise<Design> {
-  if (file.size > MAX_ARCHIVE) throw Error('Project ZIP exceeds 64 MiB.');
-  const entries = readStoredArchive(new Uint8Array(await file.arrayBuffer()));
+  if (file.size > zipLimits.design.bytes) throw Error('Project ZIP exceeds 64 MiB.');
+  const { design, asset } = await readDesignArchive(
+    readStoredArchive(new Uint8Array(await file.arrayBuffer())),
+  );
+  if (asset) await storeImage(asset);
+  return design;
+}
+// The Artwork importer stages a complete legacy project before writing anything.
+export async function readDesignArchive(entries: Map<string, Uint8Array>) {
   const manifestBytes = entries.get('manifest.json');
   if (!manifestBytes || manifestBytes.length > 65536)
     throw Error('Missing or oversized archive manifest.');
@@ -132,8 +142,8 @@ export async function openProjectArchive(file: Blob): Promise<Design> {
       new Blob([new Uint8Array(data)], { type: 'image/png' }),
       true,
     );
-    await storeImage(asset);
+    return { design, asset };
   } else if (manifest['artworkAsset'] !== undefined)
     throw Error('Unexpected image asset manifest.');
-  return design;
+  return { design, asset: undefined };
 }

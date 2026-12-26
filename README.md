@@ -46,6 +46,7 @@ Follow the [first project walkthrough](https://arcade.builders/docs/start/first-
 | Enclosure planner | **File → Plan enclosure** previews a measured case or fixed deck around a controller snapshot. The assembly has a separate save and export. |
 | Dock planner | **File → Plan dock** compares measured cases, shelf gaps, straight removal paths and service access with the other sticks seated. [Check a two-stick layout](handbook/src/content/docs/cabinet/modular-controls.md). |
 | Upright cabinet | Choose **File → New cabinet**. **Surfaces** adds panels, textures and artwork. **Use current controller** snaps the panel onto the angled ledge. **Equipment** plans the display, bezel, marquee and internal devices. **Mount** places a measured deck or dock for angle and travel checks. |
+| [Artwork Studio](handbook/src/content/docs/studio/artwork.md) | Choose **Artwork** above the drawing. Span one image across the sides and front, keep marquee lettering independent and inspect the result in 3D. Use **Project** to save the complete build. |
 | Groups and arcade layouts | Temporary multi-selection, named groups, measured presets including Noir-style, console and leverless starters, rotation, mirroring, alignment and distribution. |
 | Custom appearance | Panel, button and rim colors, decorative bands, text, shapes, emoji and local image artwork, independent of interface palettes. |
 | Documented button references | Apply documented nominal holes and known flanges, compare opening ranges while retaining saved holes, and review thickness and fit limits. |
@@ -64,6 +65,8 @@ The layout presets are planning starting points, not input mappings or manufactu
 | PDF build plan | Scaled US Letter overview with measured positions, quantities and warnings. |
 | Actual-size PDF | Calibrated tiled home-printer or large-format single-sheet output, with separate decorative artwork PDF. |
 | Project archive (ZIP) | Controller snapshot with verified local artwork assets when present, drawings and a PDF plan. |
+| Artwork project (ZIP) | Controller, optional cabinet, editable layers, print settings and original image bytes. Artwork JSON keeps references. |
+| Artwork print (ZIP) | Scaled proof, full-size panel SVGs, separate guides and verified cut paths, material layout and quantity report. Check scale and finish allowances with your printer. |
 | CAD DXF (ZIP) | Through contours, separate blind depths and an operation schedule for CAD review. |
 | Inspection plan | Choose **Preview plan** in either planner. [Print the HTML and keep the matching JSON](handbook/src/content/docs/build/assembly-plans.md) for the same revision. |
 | Dock JSON | Receiver and slot measurements with frozen enclosure snapshots. Reopen through **File → Plan dock**. The separate report records the comparisons in inches. |

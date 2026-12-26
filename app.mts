@@ -1070,7 +1070,7 @@ svg.addEventListener('keydown', (e) => {
   const g = componentTarget(e);
   if (
     !g ||
-    document.getElementById('desk')?.classList.contains('cabinet') ||
+    document.querySelector('#desk:is(.cabinet,.artwork)') ||
     drag ||
     viewport.panning ||
     e.defaultPrevented ||
@@ -1120,7 +1120,7 @@ document.addEventListener('keydown', (e) => {
   }
   const target = e.target;
   if (
-    document.getElementById('desk')?.classList.contains('cabinet') ||
+    document.querySelector('#desk:is(.cabinet,.artwork)') ||
     drag ||
     viewport.panning ||
     e.defaultPrevented ||
@@ -1237,6 +1237,10 @@ const desktop = initializeDesktop(
   (panelPattern) => safe(() => commit({ ...design, panelPattern }, 'Artwork updated.')),
   () => drag !== null || viewport.panning,
   draw,
+  (next) => {
+    selectLoadedDesign(next);
+    commit(next);
+  },
 );
 $('view').value = '3d';
 updateModel();

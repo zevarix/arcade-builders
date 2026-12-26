@@ -2,7 +2,7 @@
 title: "Studio help and troubleshooting"
 description: "Recover saved designs, understand disabled controls, choose exports, and get help with keyboard and touch editing."
 sidebar:
-  order: 5
+  order: 6
 ---
 
 Use this page when the editor does not behave as you expected. For a complete walkthrough, start with [Workspace and canvas](../workspace/) or [Your first project](../../start/first-project/).
@@ -22,7 +22,9 @@ A project-library message about another tab means the library changed since it w
 | I want to… | Choose |
 | --- | --- |
 | Reopen editable geometry | JSON, or a saved library revision |
-| Move a design and local artwork to another browser | **Export → Project archive** |
+| Move a controller design and local panel image | **Export → Project archive** in Controller |
+| Move linked layers and the original image files | [Artwork → Project → Download project ZIP](../artwork/#save-and-move-the-project) |
+| Print graphics for a whole build | [Artwork → Print → Download print ZIP](../artwork/#prepare-the-print-package) |
 | Send a compact design link | **File → Share design** omits local image bytes |
 | Share a picture or drawing | Appearance SVG or PNG |
 | Review known openings | Hole centers SVG or PNG |

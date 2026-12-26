@@ -2,10 +2,12 @@
 title: "Saving and exporting"
 description: "Resume sessions and create useful workshop documents."
 sidebar:
-  order: 4
+  order: 5
 ---
 
-For a quick file-format choice or recovery problem, see [Studio help and troubleshooting](../troubleshooting/). The studio saves the current design automatically in browser storage. It reports whether the most recent committed edit was saved. That is convenient for daily work but is not a cloud backup.
+For a quick file-format choice or recovery problem, see [Studio help and troubleshooting](../troubleshooting/). Controller saves the current design automatically in browser storage. It reports whether the most recent committed edit was saved. That is convenient for daily work but is not a cloud backup.
+
+For linked graphics and original images across a controller and cabinet, use [Artwork Studio’s project ZIP](../artwork/#save-and-move-the-project). Choose **Project → Save on device** in Artwork to save local revisions. The controller archive below covers the controller design.
 
 ## Keep a portable project
 

@@ -6,7 +6,7 @@ import { createMeasure } from './desktop-measure.mjs';
 import { announce, button, element, icon, iconAction, move, viewSwitcher } from './desktop-dom.mjs';
 import { shortcut, type Shortcut } from './keycaps.mjs';
 import type { initializeViewport } from './viewport.mjs';
-import type { PanelPattern } from '../model.mjs';
+import type { Design, PanelPattern } from '../model.mjs';
 
 type Viewport = ReturnType<typeof initializeViewport>;
 
@@ -67,7 +67,8 @@ function shortcutTooltips() {
       [undo, 'undo', 'Undo'],
       [redo, 'redo', 'Redo'],
     ] as const) {
-      const label = workspace === 'Controller' ? name : name + ' cabinet edit';
+      const label =
+        workspace === 'Controller' ? name : name + ' ' + workspace.toLowerCase() + ' edit';
       iconAction(control, key, label);
       bind(control, label, key);
     }
@@ -179,6 +180,7 @@ export function initializeDesktop(
   updateArt: (pattern: PanelPattern) => void,
   busy: () => boolean,
   redraw: () => void,
+  load: (design: Design) => void,
 ) {
   const { canvas, historyToolbar } = mount(view);
   const dock = initializeDock(updateArt);
@@ -356,7 +358,7 @@ export function initializeDesktop(
     'keydown',
     (e) => {
       if (
-        element('desk').classList.contains('cabinet') ||
+        element('desk').matches('.cabinet,.artwork') ||
         document.querySelector('dialog[open]') ||
         e.defaultPrevented ||
         e.repeat ||
@@ -401,36 +403,66 @@ export function initializeDesktop(
   element('quick').prepend(subject);
   let cabinet:
     Awaited<ReturnType<typeof import('./cabinet-studio.mjs').installCabinet>> | undefined;
-  async function enter(fresh: boolean) {
+  let art: Awaited<ReturnType<typeof import('./art-studio.mjs').installArtwork>> | undefined;
+  let pendingCabinet: import('./cabinet-model.mjs').Cabinet | undefined;
+  async function cabinetEditor() {
+    return (cabinet ??= await (
+      await import('./cabinet-studio.mjs')
+    ).installCabinet(
+      () => state().design,
+      subject,
+      historyToolbar,
+      (a, b) => art?.disappearing(a, b) ?? [],
+    ));
+  }
+  async function enter(name: string, fresh = false) {
     if (busy() || subject.disabled) return;
     subject.disabled = true;
     try {
-      cabinet ??= await (
-        await import('./cabinet-studio.mjs')
-      ).installCabinet(() => state().design, subject, historyToolbar);
-      await cabinet.open(fresh);
+      if (art?.active) art.leave();
+      if (cabinet?.active) cabinet.leave();
+      if (name === 'Cabinet') {
+        const editor = await cabinetEditor();
+        if (pendingCabinet) {
+          editor.replace(pendingCabinet);
+          pendingCabinet = undefined;
+        }
+        await editor.open(fresh);
+      }
+      if (name === 'Artwork') {
+        art ??= await (
+          await import('./art-studio.mjs')
+        ).installArtwork(subject, historyToolbar, (project) => {
+          load(project.design);
+          // A portable archive can be opened offline before Cabinet is loaded.
+          if (project.cabinet) {
+            if (cabinet) cabinet.replace(project.cabinet);
+            else pendingCabinet = project.cabinet;
+          }
+        });
+        await art.open(state().design, pendingCabinet ?? cabinet?.current);
+      }
     } catch {
       announce(
         $('status'),
-        'Could not open the cabinet editor. Your controller is unchanged.',
+        'Could not open ' + name + '. Check your connection and try again.',
         true,
       );
     } finally {
       subject.disabled = false;
+      if (name === 'Controller') subject.focus();
     }
   }
-
   initializeMenus(
     dock.show,
     view.arrows,
     () => {
-      void enter(true);
+      void enter('Cabinet', true);
     },
-    (useCabinet) => {
-      if (useCabinet) void enter(false);
-      else cabinet?.leave();
+    (name) => {
+      void enter(name);
     },
-    () => (cabinet?.active ? cabinet.menus : undefined),
+    () => (art?.active ? art.menus : cabinet?.active ? cabinet.menus : undefined),
   );
   small.addEventListener('change', () => {
     // The model resizes itself. Rebuilding it would reset lid travel and conflict inspection.

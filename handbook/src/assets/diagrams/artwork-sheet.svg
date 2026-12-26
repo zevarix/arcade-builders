@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 872" width="640" height="872" role="img" aria-labelledby="title desc">
+  <title id="title">A linked cabinet graphic and the print edges of its marquee</title>
+  <desc id="desc">A sunset and mountains continue across the two vertical seams between the left side, front and right side. The screen opening is solid green. The dashed guide inside it is the visible picture, not a second cut. On the enlarged marquee, color continues through the bleed beyond trim. Keep letters inside the safe inset. The allowances are exaggerated for clarity.</desc>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#121d46"/>
+      <stop offset=".46" stop-color="#3e3988"/>
+      <stop offset=".78" stop-color="#b53583"/>
+      <stop offset="1" stop-color="#f5ae65"/>
+    </linearGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#ffe483"/>
+      <stop offset="1" stop-color="#ff7966"/>
+    </linearGradient>
+    <linearGradient id="sign">
+      <stop stop-color="#09658a"/>
+      <stop offset=".43" stop-color="#15355c"/>
+      <stop offset="1" stop-color="#663881"/>
+    </linearGradient>
+    <clipPath id="wrap">
+      <path d="M41 575V143H149V191L113 203L137 359L209 368H431L503 359L527 203L491 191V143H599V575Z"/>
+    </clipPath>
+    <clipPath id="detail"><rect x="41" y="677" width="354" height="158"/></clipPath>
+    <clipPath id="disc"><circle cx="209" cy="453" r="66"/></clipPath>
+  </defs>
+  <rect width="640" height="872" rx="16" fill="#f1f6fc"/>
+  <!-- The side stations and developed strips follow the worked upright.
+       Only the faces needed to illustrate the shared artwork are shown. -->
+  <g clip-path="url(#wrap)">
+    <rect x="41" y="143" width="558" height="432" fill="url(#sky)"/>
+    <path d="M80 184v22m-11-11h22M93 289v14m-7-7h14M559 221v18m-9-9h18M536 320v14m-7-7h14M373 399v18m-9-9h18M86 376v17m-8.5-8.5h17" stroke="#abf3ff" stroke-width="3"/>
+    <g fill="#ffe8b1">
+      <circle cx="109" cy="168" r="3"/><circle cx="68" cy="252" r="3"/>
+      <circle cx="97" cy="344" r="3"/><circle cx="534" cy="178" r="3"/>
+      <circle cx="550" cy="285" r="3"/><circle cx="575" cy="371" r="3"/>
+      <circle cx="465" cy="403" r="3"/><circle cx="297" cy="427" r="3"/>
+    </g>
+    <g clip-path="url(#disc)" fill="url(#sun)">
+      <path d="M141 386h136v58H141zM141 449h136v12H141zM141 467h136v9H141zM141 483h136v6H141z"/>
+    </g>
+    <path d="M31 462L98 423L161 474L221 459L259 477L344 413L426 480L532 392L609 456V590H31Z" fill="#453886"/>
+    <path d="M31 462L98 423L161 474L221 459L259 477L344 413L426 480L532 392L609 456" fill="none" stroke="#f9a9e0" stroke-width="4"/>
+    <path d="M36 480L87 469L122 488L192 471L246 499L327 464L369 477L405 454L464 484L539 431L603 469V583H36Z" fill="#142e56"/>
+    <path d="M36 480L87 469L122 488L192 471L246 499L327 464L369 477L405 454L464 484L539 431L603 469" fill="none" stroke="#41e7e1" stroke-width="5"/>
+    <path d="M41 518H599M41 538H599M41 565H599M158 518L59 575M240 518L188 575M320 518V575M400 518L452 575M482 518L581 575" stroke="#357d9c" stroke-width="2"/>
+  </g>
+  <g fill="none" stroke="#15314e" stroke-width="3" stroke-linejoin="round">
+    <path d="M41 575V143H149V191L113 203L137 359L209 368H431L503 359L527 203L491 191V143H599V575Z"/>
+    <path d="M209 368V575M431 368V575" stroke="#fff" stroke-width="3"/>
+    <path d="M95 109V143M545 109V143"/>
+    <rect x="209" y="28" width="222" height="48" fill="url(#sign)"/>
+    <path d="M222 36h27l-19 32h-9M418 36h-27l19 32h9" stroke="#4de1eb" stroke-width="5"/>
+    <rect x="209" y="82" width="222" height="38" fill="#54789d"/>
+    <rect x="209" y="126" width="222" height="158" fill="#83aac8"/>
+    <rect x="224" y="143" width="192" height="124" stroke="#006459" stroke-width="5" fill="#fff"/>
+    <rect x="234" y="153" width="172" height="104" stroke="#a04110" stroke-dasharray="9 6"/>
+    <rect x="209" y="290" width="222" height="72" fill="#ffd071"/>
+  </g>
+  <g font-family="system-ui,sans-serif" font-weight="700" font-size="26" fill="#15314e">
+    <g text-anchor="middle">
+      <text x="95" y="96">Left side</text>
+      <text x="545" y="96">Right side</text>
+      <text x="320" y="61" fill="#fff">ARCADE</text>
+      <text x="320" y="214">Screen</text>
+      <text x="320" y="335">Deck</text>
+      <rect x="262" y="513" width="116" height="46" rx="10" fill="#142e56"/>
+      <text x="320" y="545" fill="#fff">Front</text>
+    </g>
+    <path d="M41 606H599" stroke="#b1c8dc" stroke-width="2"/>
+    <text x="41" y="649" font-size="29">Marquee detail</text>
+    <rect x="41" y="677" width="354" height="158" fill="url(#sign)"/>
+    <path clip-path="url(#detail)" d="M41 681h53L41 772M395 831h-53l53-91" fill="none" stroke="#4de1eb" stroke-width="10"/>
+    <g fill="none">
+      <rect x="50" y="686" width="336" height="140" stroke="#ffbd42" stroke-width="18" opacity=".85"/>
+      <rect x="59" y="695" width="318" height="122" stroke="#081e51" stroke-width="5"/>
+      <rect x="70" y="706" width="296" height="100" stroke="#ff7996" stroke-width="18" opacity=".5"/>
+      <rect x="79" y="715" width="278" height="82" stroke="#ffc0d1" stroke-width="3" stroke-dasharray="9 6"/>
+    </g>
+    <text x="218" y="772" text-anchor="middle" font-size="46" letter-spacing="2" fill="#fff">ARCADE</text>
+    <g stroke="#15314e" stroke-width="3" fill="none">
+      <path d="M386 686H440M377 727H409L433 756H440M357 797H409L433 825H440"/>
+      <g stroke="white" stroke-width="2" fill="#15314e">
+        <circle cx="386" cy="686" r="6"/><circle cx="377" cy="727" r="6"/><circle cx="357" cy="797" r="6"/>
+      </g>
+    </g>
+    <text x="452" y="695">Bleed</text>
+    <text x="452" y="765">Trim</text>
+    <text x="452" y="834">Safe inset</text>
+  </g>
+</svg>

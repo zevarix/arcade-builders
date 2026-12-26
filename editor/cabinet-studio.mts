@@ -76,6 +76,7 @@ export async function installCabinet(
   controller: () => Design,
   subject: HTMLButtonElement,
   historyToolbar: HistoryToolbar,
+  disappearing: (before: Cabinet, next: Cabinet) => string[],
 ) {
   await Promise.all(
     ['cabinet', 'mount', 'surfaces', 'equipment', 'review'].map((n) =>
@@ -431,7 +432,21 @@ export async function installCabinet(
     if (doc?.surfaces?.preview) guide.textContent += ' · ' + placement({ ...doc, shell: s });
     redraw(s, selected, section, mounted.view(s), doc);
   }
-  function commit(next: Cabinet) {
+  function confirmRemoval(next: Cabinet, apply: () => void) {
+    if (!doc || !active()) return false;
+    const removed = disappearing(doc, next);
+    if (!removed.length) return false;
+    refresh();
+    question(
+      'Take decorated surfaces off the sheet?',
+      removed.join(', ') +
+        '. Artwork retains their layers. Restore these measurements or reassign their layers in Artwork.',
+      'Update cabinet',
+      apply,
+    );
+    return true;
+  }
+  function commit(next: Cabinet, confirmed = false) {
     try {
       cabinetStructure(next);
     } catch (err) {
@@ -450,6 +465,7 @@ export async function installCabinet(
       canonicalJson(next.shell) !== canonicalJson(doc.shell)
     )
       next = { ...next, mount: { ...doc.mount, support: 'unknown', restraint: 'unknown' } };
+    if (!confirmed && confirmRemoval(next, () => commit(next, true))) return;
     if (doc && !sameCabinet(doc, next)) {
       undo.push(doc);
       if (undo.length > 60) undo.shift();
@@ -459,10 +475,11 @@ export async function installCabinet(
     say('');
     refresh();
   }
-  function travel(from: Cabinet[], to: Cabinet[]) {
+  function travel(from: Cabinet[], to: Cabinet[], confirmed = false) {
     if (!doc || busy) return;
-    const next = from.pop();
-    if (!next) return;
+    const next = from.at(-1);
+    if (!next || (!confirmed && confirmRemoval(next, () => travel(from, to, true)))) return;
+    from.pop();
     to.push(doc);
     doc = next;
     refresh();
@@ -838,6 +855,10 @@ export async function installCabinet(
     get active() {
       return active();
     },
+    get current() {
+      return doc;
+    },
+    replace: commit,
     open,
     leave,
     menus,

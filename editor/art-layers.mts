@@ -1,0 +1,417 @@
+import { choiceField, decimalInput, fieldGrid, labeledField, readDecimal } from './desktop-dom.mjs';
+import { factor, shown, units } from './dom.mjs';
+import { bounds, newLayer, targets, unlink, type ArtLayer, type LayerKind } from './art-model.mjs';
+import { label } from './art-render.mjs';
+import { sizeLabel } from './art-canvas.mjs';
+import { artWarnings } from './art-masks.mjs';
+import { canonicalJson } from './enclosure-model.mjs';
+import type { ArtState } from './art-state.mjs';
+
+export function node<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = '') {
+  const item = document.createElement(tag);
+  if (text) item.textContent = text;
+  if (className) item.className = className;
+  return item;
+}
+export function action(id: string, text: string, run?: () => void, disabled = false) {
+  const button = node('button', text);
+  button.type = 'button';
+  button.id = 'art-' + id;
+  button.disabled = disabled;
+  if (run) button.onclick = run;
+  return button;
+}
+export function group(...children: HTMLElement[]) {
+  const g = node('div', '', 'art-actions');
+  g.append(...children);
+  return g;
+}
+function check(id: string, text: string, value: boolean, run: (state: boolean) => void) {
+  const box = node('input');
+  box.type = 'checkbox';
+  box.id = 'art-' + id;
+  box.checked = value;
+  box.onchange = () => run(box.checked);
+  const label = node('label', '', 'art-check');
+  label.append(box, text);
+  return label;
+}
+export interface LayerActions {
+  run: (fn: () => void) => void;
+  refresh: (rebuild?: boolean) => void;
+  select: (face: string, id?: string) => void;
+  chooseFile: (operation: 'add' | 'replace' | 'relink') => void;
+  confirm: (title: string, detail: string, label: string, apply: () => void) => void;
+  warning: (text: string, problem?: boolean) => void;
+}
+function notes(s: ArtState) {
+  const box = node('div', '', 'art-notes');
+  const { cabinet, design } = s.project;
+  if (cabinet?.source && canonicalJson(cabinet.source.design) !== canonicalJson(design))
+    box.append(
+      node(
+        'p',
+        'Controller changed. Preview retains the cabinet snapshot. Review the source in Cabinet before updating.',
+        'art-warning',
+      ),
+    );
+  if (s.dormant.length)
+    box.append(
+      node(
+        'p',
+        'Retained off sheet: ' +
+          s.dormant.join(', ') +
+          '. Restore those measurements or reassign their layers.',
+        'art-warning',
+      ),
+    );
+  for (const text of artWarnings(cabinet)) box.append(node('p', text, 'art-warning'));
+  return box;
+}
+export function facesPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
+  const face = s.face;
+  host.replaceChildren(
+    node('h2', 'Surfaces'),
+    node('p', 'Choose a face on the sheet or from the list. Sizes follow the build.', 'lead'),
+    notes(s),
+  );
+  const list = node('div', '', 'art-faces');
+  for (const f of s.faces) {
+    const control = action('face-' + f.id, f.name, () => h.select(f.id));
+    control.ariaPressed = String(f === face);
+    control.append(node('small', sizeLabel(f) + ' · ' + f.orientation));
+    list.append(control);
+  }
+  host.append(list);
+  if (!face) return;
+  host.append(
+    node('h3', 'Openings', 'sub'),
+    check('holes', 'Show verified drawing cutouts', s.openings, (on) => {
+      s.openings = on;
+      h.refresh(false);
+    }),
+    check('guides', 'Show placement guides', s.guides, (on) => {
+      s.guides = on;
+      h.refresh(false);
+    }),
+  );
+  for (const text of face.warnings) host.append(node('p', text, 'art-warning'));
+  for (const o of face.openings)
+    host.append(node('p', o.name + ' · ' + (o.verified ? 'Measured cut' : 'Guide only')));
+}
+export function layersPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
+  const face = s.face;
+  host.replaceChildren(node('h2', 'Layers'));
+  if (face)
+    host.append(
+      choiceField(
+        'art-face',
+        'Surface',
+        s.faces.map((f) => [f.id, f.name + ' · ' + sizeLabel(f)] as const),
+        face.id,
+        (id) => h.select(id),
+      ),
+    );
+  const add = (kind: LayerKind) => {
+    if (face)
+      h.run(() => {
+        s.insert([newLayer(kind, [face])]);
+        h.refresh();
+      });
+  };
+  host.append(
+    group(
+      action('image', 'Image…', () => h.chooseFile('add'), !face),
+      action('text', 'Text', () => add('text'), !face),
+      action('color', 'Color', () => add('color'), !face),
+      action('pattern', 'Pattern', () => add('pattern'), !face),
+    ),
+  );
+  const rows = s.art.layers;
+  if (!rows.length)
+    host.append(
+      node(
+        'p',
+        'Drop a local image on the sheet or start with a color, stripes or lettering.',
+        'lead',
+      ),
+    );
+  const list = node('div', '', 'art-stack');
+  const active = s.layer;
+  function updateRow(a: HTMLButtonElement, l: ArtLayer) {
+    const swatch = node('span', '', 'art-swatch');
+    if (l.source) {
+      const preview = s.urls.get(l.source.id);
+      if (preview) swatch.style.backgroundImage = 'url("' + preview + '")';
+      else swatch.textContent = '!';
+    } else if (l.kind === 'text') swatch.textContent = 'T';
+    else
+      swatch.style.background =
+        l.kind === 'pattern'
+          ? 'repeating-linear-gradient(125deg,' + l.color + ' 0px 5px,' + l.accent + ' 5px 8px)'
+          : l.color;
+    swatch.ariaHidden = 'true';
+    const info = node('span', label(l));
+    info.append(
+      node(
+        'small',
+        l.faces.join(' + ') + (l.hidden ? ' · Hidden' : '') + (l.locked ? ' · Locked' : ''),
+      ),
+    );
+    a.replaceChildren(swatch, info);
+  }
+  for (const l of [...rows].reverse()) {
+    const a = action('layer-' + l.id, '', () =>
+      h.select(
+        l.faces.includes(s.selected)
+          ? s.selected
+          : (l.faces.find((id) => s.faces.some((f) => f.id === id)) ?? s.selected),
+        l.id,
+      ),
+    );
+    updateRow(a, l);
+    a.ariaPressed = String(active === l);
+
+    list.append(a);
+  }
+  host.append(list);
+  if (!active) {
+    if (!face) host.append(notes(s));
+    return;
+  }
+  let l = active;
+  const index = rows.indexOf(l);
+  const resolution = node('p');
+  function updateResolution() {
+    const source = l.source;
+    if (source)
+      resolution.textContent =
+        source.pixelWidth +
+        ' × ' +
+        source.pixelHeight +
+        ' px · ' +
+        Math.floor(Math.min(source.pixelWidth / l.width, source.pixelHeight / l.height)) +
+        ' ppi';
+  }
+  updateResolution();
+  const change = (patch: Partial<ArtLayer>, rebuild = true) =>
+    h.run(() => {
+      if (s.layer?.id !== l.id) return;
+      s.edit({ ...s.layer, ...patch });
+      l = s.layer;
+      if (!rebuild) {
+        const row = document.getElementById('art-layer-' + l.id);
+        if (row instanceof HTMLButtonElement) updateRow(row, l);
+        updateResolution();
+      }
+      h.refresh(rebuild);
+    });
+  const reorder = (delta: number) =>
+    h.run(() => {
+      const layers = s.art.layers.filter((x) => x.id !== l.id);
+      layers.splice(index + delta, 0, l);
+      s.change({ ...s.art, layers });
+      h.refresh();
+    });
+  host.append(
+    group(
+      action('lock', l.locked ? 'Unlock' : 'Lock', () => change({ locked: !l.locked })),
+      action(
+        'visibility',
+        l.hidden ? 'Show' : 'Hide',
+        () => change({ hidden: !l.hidden }),
+        l.locked,
+      ),
+      action('up', 'Raise', () => reorder(1), l.locked || index === rows.length - 1),
+      action('down', 'Lower', () => reorder(-1), l.locked || index === 0),
+    ),
+  );
+  const missing = l.source && !s.sources.has(l.source);
+  if (missing && l.source)
+    host.append(
+      node('p', 'Missing ' + l.source.name + '. Choose the exact original file.', 'art-warning'),
+      action('relink', 'Relink original…', () => h.chooseFile('relink')),
+    );
+  if (l.locked) return;
+  host.append(
+    group(
+      action('duplicate', 'Duplicate', () =>
+        h.run(() => {
+          s.insert([{ ...l, id: crypto.randomUUID() }]);
+          h.refresh();
+        }),
+      ),
+      action('remove', 'Remove', () =>
+        h.confirm(
+          'Remove layer?',
+          label(l) + ' will be removed from ' + l.faces.join(', ') + '. Undo restores it.',
+          'Remove layer',
+          () =>
+            h.run(() => {
+              s.change({ ...s.art, layers: s.art.layers.filter((x) => x.id !== l.id) }, '');
+              h.refresh();
+            }),
+        ),
+      ),
+    ),
+  );
+  if (l.source)
+    host.append(
+      resolution,
+      action('replace', 'Replace image…', () => h.chooseFile('replace')),
+    );
+  if (l.kind === 'text') {
+    const input = node('input');
+    input.id = 'art-lettering';
+    input.type = 'text';
+    input.value = l.text;
+    input.maxLength = 120;
+    input.onchange = () => change({ text: input.value }, false);
+    input.onkeydown = (e) => {
+      if (e.key === 'Enter') input.blur();
+    };
+    host.append(labeledField('Lettering', input));
+  }
+  function paint(key: 'color' | 'accent', title: string) {
+    const input = node('input');
+    input.type = 'color';
+    input.value = l[key];
+    input.id = 'art-ink-' + key;
+    input.onchange = () => change({ [key]: input.value }, false);
+    return labeledField(title, input);
+  }
+  if (l.kind !== 'image')
+    host.append(
+      fieldGrid(
+        paint('color', 'Ink'),
+        ...(l.kind === 'pattern' ? [paint('accent', 'Stripe')] : []),
+      ),
+    );
+  function field(
+    key: 'x' | 'y' | 'width' | 'height' | 'angle' | 'opacity' | 'crop' | 'spacing',
+    title: string,
+    raw = false,
+  ) {
+    const input = decimalInput();
+    input.id = 'art-' + key;
+    const scale = raw ? 1 : factor();
+    const value = l[key];
+    input.value = raw ? String(value) : shown(value);
+    input.onchange = () => {
+      const layer = s.layer;
+      if (layer?.id !== l.id) return;
+      const n = readDecimal(input, layer[key], raw ? String(layer[key]) : shown(layer[key]), scale);
+      if (n === null || n === undefined) {
+        input.value = raw ? String(layer[key]) : shown(layer[key]);
+        h.warning('Enter a number for ' + title + '.', true);
+        return;
+      }
+      const patch: Partial<ArtLayer> = { [key]: n };
+      if (s.proportional && key === 'width') patch.height = (layer.height * n) / layer.width;
+      if (s.proportional && key === 'height') patch.width = (layer.width * n) / layer.height;
+      change(patch, false);
+    };
+    return labeledField(title, input);
+  }
+  host.append(
+    node('h3', 'Position · ' + units(), 'sub'),
+    fieldGrid(
+      field('x', 'Center X'),
+      field('y', 'Center Y'),
+      field('width', 'Width'),
+      field('height', 'Height'),
+      field('angle', 'Angle (°)', true),
+      field('crop', 'Crop per edge (%)', true),
+      field('opacity', 'Opacity (0–1)', true),
+      ...(l.kind === 'pattern' ? [field('spacing', 'Stripe repeat')] : []),
+    ),
+    check('ratio', 'Keep proportions', s.proportional, (on) => {
+      s.proportional = on;
+    }),
+  );
+  const linked = targets(l, s.faces);
+  if (linked.length) {
+    const box = bounds(linked);
+    const align = (key: 'x' | 'y', k: number) => {
+      const layer = s.layer;
+      if (!layer) return;
+      const dim = key === 'x' ? 'width' : 'height';
+      const radians = (layer.angle * Math.PI) / 180;
+      const across = key === 'x' ? layer.height : layer.width;
+      const extent =
+        (Math.abs(Math.cos(radians)) * layer[dim] + Math.abs(Math.sin(radians)) * across) *
+        (1 - layer.crop / 50);
+      change({ [key]: (k * (box[dim] - extent)) / 2 });
+    };
+    host.append(
+      group(
+        action('left', 'Left', () => align('x', -1)),
+        action('middle', 'Center', () => change({ x: 0, y: 0 })),
+        action('right', 'Right', () => align('x', 1)),
+        action('top', 'Top', () => align('y', -1)),
+        action('bottom', 'Bottom', () => align('y', 1)),
+        action('reset', 'Reset fit', () => {
+          const fresh = newLayer(l.kind, linked, l.source);
+          change({
+            x: 0,
+            y: 0,
+            width: fresh.width,
+            height: fresh.height,
+            angle: 0,
+            crop: 0,
+            flipped: false,
+          });
+        }),
+      ),
+    );
+  }
+  if (s.faces.length > 1 || s.dormant.length) {
+    host.append(
+      node('h3', 'Span surfaces', 'sub'),
+      node('p', 'Linked faces share a center. Reset fit covers the selection.'),
+    );
+    for (const f of s.faces) {
+      const chosen = l.faces.includes(f.id);
+      const box = check('link-' + f.id, f.name, chosen, (on) => {
+        const ids = on ? [...l.faces, f.id] : l.faces.filter((id) => id !== f.id);
+        if (!ids.length) {
+          h.refresh();
+          return;
+        }
+        change({ faces: ids, mirror: l.mirror && ids.includes('left') && ids.includes('right') });
+      });
+      const input = box.querySelector('input');
+      if (input) input.disabled = chosen && l.faces.length === 1;
+      host.append(box);
+    }
+    if (
+      s.faces.some((f) => f.id === 'right') &&
+      s.faces.some((f) => f.id === 'left') &&
+      (l.faces.includes('left') || l.faces.includes('right'))
+    ) {
+      host.append(
+        check('mirror', 'Mirror sides · keep text readable', l.mirror, (on) =>
+          change({ mirror: on, faces: on ? [...new Set([...l.faces, 'left', 'right'])] : l.faces }),
+        ),
+      );
+    }
+    if (face && l.faces.includes(face.id) && l.faces.length > 1)
+      host.append(
+        action('unlink', 'Unlink ' + face.name, () =>
+          h.run(() => {
+            const split = unlink(l, face, s.faces),
+              layers = [...s.art.layers];
+            layers.splice(index, 1, ...split);
+            s.change({ ...s.art, layers }, split[1]?.id);
+            h.refresh();
+          }),
+        ),
+      );
+    if (face && l.faces.some((id) => !s.faces.some((f) => f.id === id)))
+      host.append(
+        action('recover', 'Move to ' + face.name, () =>
+          change({ faces: [face.id], mirror: false }),
+        ),
+      );
+  }
+}

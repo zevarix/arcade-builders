@@ -134,7 +134,12 @@ export function decimalInput(input = document.createElement('input')) {
   input.step = 'any';
   input.inputMode = 'decimal';
   input.onkeydown = (event) => {
-    if (event.key === 'Enter' && !event.isComposing && !input.form) input.blur();
+    if (event.key === 'Enter' && !event.isComposing && !input.form) {
+      // A change handler may open a confirmation and focus its first button.
+      // Keep the Enter that committed the field from activating that button.
+      event.preventDefault();
+      input.blur();
+    }
   };
   return input;
 }

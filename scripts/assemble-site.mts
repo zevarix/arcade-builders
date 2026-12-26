@@ -12,6 +12,7 @@ const assets = [
   'studio-model.css',
   'enclosure.css',
   'cabinet.css',
+  'artwork.css',
   'surfaces.css',
   'equipment.css',
   'mount.css',
@@ -167,6 +168,20 @@ for (const module of [
   'dxf-dialog.mjs',
   'download-dialogs.mjs',
   'print-pdf.mjs',
+  'art-archive.mjs',
+  'art-canvas.mjs',
+  'art-layers.mjs',
+  'art-masks.mjs',
+  'art-model.mjs',
+  'art-preview.mjs',
+  'art-print-layout.mjs',
+  'art-print-package.mjs',
+  'art-print-ui.mjs',
+  'art-print.mjs',
+  'art-render.mjs',
+  'art-sources.mjs',
+  'art-state.mjs',
+  'art-studio.mjs',
   'artwork-colors.mjs',
   'panel-pattern-presets.mjs',
   'share-codec.mjs',
@@ -184,7 +199,10 @@ for (const module of [
   await copyModule(
     'editor',
     module,
-    module === 'studio-model.mjs' || module === 'model-camera.mjs' || module.startsWith('review-'),
+    module.startsWith('art-') ||
+      module === 'studio-model.mjs' ||
+      module === 'model-camera.mjs' ||
+      module.startsWith('review-'),
   );
 }
 async function copyModule(folder: string, module: string, compact: boolean) {

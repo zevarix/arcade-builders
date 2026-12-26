@@ -49,9 +49,12 @@ export async function view(page: Page, name: string) {
 
 export async function studioChoice(
   page: Page,
-  label: 'Controller' | 'Cabinet' | 'Inches' | 'Millimeters',
+  label: 'Controller' | 'Cabinet' | 'Artwork' | 'Inches' | 'Millimeters',
 ) {
-  const anchor = label === 'Controller' || label === 'Cabinet' ? '#studio-subject' : '#units';
+  const anchor =
+    label === 'Controller' || label === 'Cabinet' || label === 'Artwork'
+      ? '#studio-subject'
+      : '#units';
   await page.locator(anchor).click();
   await page.locator('#flyout').getByRole('menuitemradio', { name: label, exact: true }).click();
 }

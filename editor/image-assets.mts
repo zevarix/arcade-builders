@@ -16,8 +16,24 @@ interface Header {
   width: number;
   height: number;
 }
-function bounded(type: Header['type'], width: number, height: number): Header {
-  if (!validImageDimensions(width, height))
+// The legacy controller normalizer still uses the smaller panel image limits.
+// Print originals have a separate allowance and are decoded one at a time.
+export const MAX_ORIGINAL = 32 * 1024 * 1024;
+export function validPrintSize(width: number, height: number): boolean {
+  return (
+    Number.isInteger(width) &&
+    Number.isInteger(height) &&
+    width > 0 &&
+    height > 0 &&
+    width <= 32768 &&
+    height <= 32768 &&
+    width * height <= 48_000_000
+  );
+}
+function bounded(print: boolean, type: Header['type'], width: number, height: number): Header {
+  if (print && !validPrintSize(width, height))
+    throw Error('Choose an image within 32,768 pixels per side and 48 million decoded pixels.');
+  if (!print && !validImageDimensions(width, height))
     throw Error('Image exceeds 4096 pixels per side or 12 million decoded pixels.');
   return { type, width, height };
 }
@@ -37,16 +53,16 @@ const normalizedChunks = [
 function ascii(bytes: Uint8Array, offset: number, size: number): string {
   return String.fromCharCode(...bytes.subarray(offset, offset + size));
 }
-export function imageHeader(bytes: Uint8Array, normalized = false): Header {
+export function imageHeader(bytes: Uint8Array, normalized = false, print = false): Header {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const fail = () => {
     throw Error('Unsupported or malformed still image. Choose PNG, JPEG or WebP.');
   };
-  if (bytes.length < 12 || bytes.length > MAX_SOURCE) return fail();
+  if (bytes.length < 12 || bytes.length > (print ? MAX_ORIGINAL : MAX_SOURCE)) return fail();
   if (view.getUint32(0) === 0x89504e47 && view.getUint32(4) === 0x0d0a1a0a) {
     if (bytes.length < 33 || view.getUint32(8) !== 13 || ascii(bytes, 12, 4) !== 'IHDR')
       return fail();
-    const header = bounded('image/png', view.getUint32(16), view.getUint32(20));
+    const header = bounded(print, 'image/png', view.getUint32(16), view.getUint32(20));
     let offset = 8,
       data = false;
     while (offset + 12 <= bytes.length) {
@@ -82,7 +98,7 @@ export function imageHeader(bytes: Uint8Array, normalized = false): Header {
         )
       ) {
         if (len < 8) return fail();
-        return bounded('image/jpeg', view.getUint16(offset + 5), view.getUint16(offset + 3));
+        return bounded(print, 'image/jpeg', view.getUint16(offset + 5), view.getUint16(offset + 3));
       }
       offset += len;
     }
@@ -105,7 +121,7 @@ export function imageHeader(bytes: Uint8Array, normalized = false): Header {
       if (end > bytes.length || ['ANIM', 'ANMF'].includes(name)) return fail();
       if (name === 'VP8X') {
         if (length !== 10 || extended || (view.getUint8(p) & 2) !== 0) return fail();
-        extended = bounded('image/webp', u24(p + 4) + 1, u24(p + 7) + 1);
+        extended = bounded(print, 'image/webp', u24(p + 4) + 1, u24(p + 7) + 1);
       } else if (name === 'VP8 ') {
         if (
           frame ||
@@ -115,6 +131,7 @@ export function imageHeader(bytes: Uint8Array, normalized = false): Header {
         )
           return fail();
         frame = bounded(
+          print,
           'image/webp',
           view.getUint16(p + 6, true) & 0x3fff,
           view.getUint16(p + 8, true) & 0x3fff,
@@ -122,7 +139,7 @@ export function imageHeader(bytes: Uint8Array, normalized = false): Header {
       } else if (name === 'VP8L') {
         if (frame || length < 5 || view.getUint8(p) !== 0x2f) return fail();
         const bits = view.getUint32(p + 1, true);
-        frame = bounded('image/webp', (bits & 0x3fff) + 1, ((bits >>> 14) & 0x3fff) + 1);
+        frame = bounded(print, 'image/webp', (bits & 0x3fff) + 1, ((bits >>> 14) & 0x3fff) + 1);
       }
       offset = end + (length % 2);
     }
