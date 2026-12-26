@@ -1,5 +1,6 @@
 import { normalizeDesign, type Design } from '../model.mjs';
 import { validateCabinet, type Cabinet } from './cabinet-model.mjs';
+import { validateBudget, type Budget } from './cost-model.mjs';
 import type { ArtFace } from './art-masks.mjs';
 import { printSettings, type PrintSettings } from './art-print.mjs';
 import {
@@ -15,6 +16,7 @@ export interface ArtProject {
   design: Design;
   cabinet?: Cabinet;
   artwork: ArtDocument;
+  budget?: Budget;
 }
 export interface ArtDocument {
   layers: ArtLayer[];
@@ -151,6 +153,7 @@ export async function validateProject(raw: unknown): Promise<ArtProject> {
   const project: ArtProject = {
     version: 1,
     design: normalizeDesign(r['design']),
+    ...(r['budget'] === undefined ? {} : { budget: validateBudget(r['budget']) }),
     artwork,
     ...(r['cabinet'] !== undefined ? { cabinet: await validateCabinet(r['cabinet']) } : {}),
   };

@@ -1,0 +1,431 @@
+import { PART_TYPES, type Component, type Design } from '../model.mjs';
+import { referenceName } from '../hardware/button-profiles.mjs';
+import { deckReferenceName } from '../hardware/deck-profiles.mjs';
+import { artArea, artFaces, type ArtFace } from './art-masks.mjs';
+import type { ArtProject } from './art-model.mjs';
+import { printLayout } from './art-print-layout.mjs';
+import { inspectShell, type Cabinet } from './cabinet-model.mjs';
+import { costFingerprint, type Category, type CostItem, type Scope } from './cost-model.mjs';
+import { sourceOf } from './dock-model.mjs';
+import type { MeasuredEnclosure } from './enclosure-measurements.mjs';
+import { moduleKinds } from './equipment-model.mjs';
+import { faces as shellKeys, names } from './surface-model.mjs';
+
+const squareFeet = (area: number) => area / 144;
+const dimension = (value: number) => String(Number(value.toFixed(4)));
+
+// A local change detector for slicer estimates. Ignore UI labels, prices,
+// artwork bytes and print layout. No user data is needed in a revision label.
+export function costRevision(project: ArtProject): string {
+  function geometry({ panel, parts, pockets, boardReference }: Design) {
+    return [
+      [panel.width, panel.depth, panel.thickness, panel.radius],
+      parts.map((p) => [
+        p.id,
+        p.kind,
+        p.x,
+        p.y,
+        p.diameter,
+        p.hole,
+        p.plate,
+        p.mounts,
+        p.recess,
+        p.underside,
+        p.hardwareProfileId,
+        p.deckReference,
+      ]),
+      pockets?.map((p) => [p.id, p.width, p.depth, p.height, p.radius, p.x, p.y]),
+      boardReference,
+    ];
+  }
+  const c = project.cabinet;
+  const equipment = c?.equipment;
+  const marquee = equipment?.marquee;
+  const insert = marquee?.[marquee.mode];
+  const shape = JSON.stringify([
+    geometry(project.design),
+    c?.shell,
+    c?.source ? geometry(c.source.design) : null,
+    c?.mount?.digest,
+    c?.mount?.at,
+    equipment?.display?.body,
+    equipment?.display?.active,
+    equipment?.display?.cover?.size,
+    equipment?.display?.cover?.opening,
+    equipment?.display?.cover?.thickness,
+    marquee?.body,
+    marquee?.mode,
+    insert?.width,
+    insert?.height,
+    insert?.depth,
+    equipment?.modules.map(({ id, kind, body }) => [id, kind, body]),
+  ]);
+  return 'geom-' + costFingerprint(shape);
+}
+
+// A dock may pin a single enclosure once and physically seat it several times.
+// Always follow its slots. A mounted build takes precedence over the draft.
+interface Station {
+  id: string;
+  name: string;
+  design: Design;
+  enclosure?: MeasuredEnclosure;
+}
+function stations(design: Design, c?: Cabinet): Station[] {
+  const source = c?.mount?.source;
+  if (source?.kind === 'arcade-builders-dock')
+    return source.slots.map((slot) => {
+      const enclosure = sourceOf(source, slot);
+      return {
+        id: 'controller-' + slot.id,
+        name: 'Dock · ' + slot.label,
+        design: enclosure.source.design,
+        enclosure,
+      };
+    });
+  if (source)
+    return [
+      { id: 'controller', name: 'Mounted deck', design: source.source.design, enclosure: source },
+    ];
+  if (c?.source) return [{ id: 'controller', name: 'Cabinet snapshot', design: c.source.design }];
+  return [{ id: 'controller', name: c ? 'Loose controller' : 'Controller', design }];
+}
+
+function controlIdentity(part: Component, design: Design) {
+  const ref = part.deckReference;
+  const label = referenceName(part) ?? deckReferenceName(part);
+  const type = PART_TYPES[part.kind];
+  const key = ref ? ref.profileId + ':' + ref.optionId : part.hardwareProfileId;
+  const prefix = 'control:' + part.kind;
+  // A named product has its own identity. For generic controls the visible
+  // diameter alone cannot distinguish two different mounting requirements.
+  if (key && label) return { id: prefix + ':' + key, name: type.label + ' · ' + label };
+  const board = design.boardReference;
+  const pcb = board && (part.kind === 'button' || part.kind === 'auxiliary');
+  const boardKey = pcb ? ':pcb:' + board.id + ':' + board.revision : '';
+  const name = pcb
+    ? part.kind === 'button'
+      ? 'Board switch'
+      : 'Auxiliary board switch'
+    : type.label;
+  const bore = part.hole === null ? 'bore unspecified' : dimension(part.hole) + ' in bore';
+  const standard = part.diameter === type.diameter && part.hole === type.hole;
+  // Round only the label. Billing identity must survive display rounding and
+  // adding or removing a second size of the same part.
+  const size = standard ? '' : ':size:' + part.diameter + ':' + (part.hole ?? 'unknown');
+  return {
+    id: prefix + boardKey + size,
+    name: name + ' · Ø' + dimension(part.diameter) + ' in · ' + bore,
+  };
+}
+
+function controlItems(panels: Station[]): CostItem[] {
+  const groups = new Map<string, { name: string; parts: string[]; category: Category }>();
+  function count(id: string, name: string, location: string, category: Category) {
+    const row = groups.get(id) ?? { name, parts: [], category };
+    row.parts.push(location);
+    groups.set(id, row);
+  }
+  for (const { design, name } of panels) {
+    for (const part of design.parts) {
+      const identity = controlIdentity(part, design);
+      count(identity.id, identity.name, name + ' / ' + part.id, 'controls');
+    }
+    const board = design.boardReference;
+    if (board) {
+      count(
+        'board:' + board.id + ':' + board.revision,
+        board.id + ' · ' + board.revision,
+        name,
+        'electronics',
+      );
+    }
+  }
+  const rows: CostItem[] = [];
+  for (const [id, { name, parts, category }] of groups) {
+    const labels = parts.sort().join(', ');
+    // A replaced part beyond the visible source excerpt must still mark a
+    // saved quote stale, even when the count stays the same.
+    const source =
+      labels.length <= 2048
+        ? labels
+        : labels.slice(0, 1999) +
+          '… (' +
+          parts.length +
+          ' parts · ' +
+          costFingerprint(labels) +
+          ')';
+    rows.push({
+      id,
+      name,
+      category,
+      unit: 'each',
+      quantity: parts.length,
+      source,
+      hint:
+        category === 'controls'
+          ? 'One per position. Exclude any controls supplied with a board or kit. Count switches once.'
+          : 'One board per referenced panel. Exclude switch rows if bundled with the board.',
+    });
+  }
+  return rows;
+}
+
+function panelItems(station: Station): CostItem[] {
+  const { id, name, design, enclosure } = station;
+  const { width, depth, thickness, radius } = design.panel;
+  const panel = `${dimension(width)} × ${dimension(depth)} × ${dimension(thickness)} in`;
+  const rows: CostItem[] = [
+    {
+      id: 'stock:' + id,
+      name: 'Controller panel stock',
+      category: 'stock',
+      quantity: squareFeet(width * depth),
+      unit: 'ft²',
+      source: name + ' · ' + panel,
+      hint: 'Rectangular blank before cuts. Estimate only, not a nested sheet count.',
+    },
+    {
+      id: 'trim:' + id,
+      name: 'Controller edge trim',
+      category: 'trim',
+      unit: 'ft',
+      quantity: (2 * (width + depth) - (8 - 2 * Math.PI) * radius) / 12,
+      source: name + ' · full perimeter',
+      hint: 'All four edges including corner arcs. Adjust for exposed edges or remove if untrimmed.',
+    },
+    {
+      id: 'finish:' + id,
+      name: 'Controller finish',
+      category: 'finishes',
+      unit: 'ft²',
+      quantity: squareFeet(width * depth - (4 - Math.PI) * radius * radius),
+      source: name + ' · one face',
+      hint: 'Gross coverage before bores. Adjust for coat count or remove if included with stock.',
+    },
+  ];
+  const mounting = design.parts.reduce((count, part) => count + (part.mounts?.length ?? 0), 0);
+  rows.push({
+    id: 'mounts:' + id,
+    name: 'Control fasteners',
+    category: 'hardware',
+    unit: 'each',
+    quantity: mounting === 0 ? null : mounting,
+    source: name + ' · ' + mounting + ' mounting holes',
+    hint: 'Allowance of one per mounting hole. Verify inserts, mounting method and hardware supplied with each control.',
+  });
+  if (!design.boardReference && design.parts.length)
+    rows.push({
+      id: 'electronics:' + id,
+      name: 'Encoder or controller board',
+      category: 'electronics',
+      unit: 'each',
+      quantity: null,
+      source: name + ' · no board specified',
+      hint: 'Enter the number required. Remove if included in another assembly.',
+    });
+  const body = enclosure?.body;
+  if (body?.kind === 'rectangular') {
+    const area =
+      2 * body.depth * Math.max(body.frontTop, body.rearTop) +
+      body.width * (body.frontTop + body.rearTop);
+    rows.push(
+      {
+        id: 'walls:' + id,
+        name: 'Case wall stock',
+        category: 'stock',
+        unit: 'ft²',
+        quantity: squareFeet(area),
+        source: name + ' · rectangular case',
+        hint: 'Four outside blanks before joinery. Verify wall thickness and nesting.',
+      },
+      {
+        id: 'base:' + id,
+        name: 'Case bottom stock',
+        category: 'stock',
+        unit: 'ft²',
+        quantity: squareFeet(body.width * body.depth),
+        source: name + ' · case bottom',
+        hint: 'Outside footprint estimate before joinery. Verify base thickness.',
+      },
+    );
+  } else if (body?.kind === 'unknown') {
+    rows.push({
+      id: 'walls:' + id,
+      name: 'Case stock',
+      category: 'stock',
+      unit: 'ft²',
+      quantity: null,
+      source: name + ' · case dimensions missing',
+      hint: 'Enter the total measured blank area.',
+    });
+  }
+  return rows;
+}
+
+function cabinetItems(c: Cabinet, faces: ArtFace[]): CostItem[] {
+  const rows: CostItem[] = [];
+  const equipment = c.equipment;
+  let finish: number | null = 0;
+  for (const key of shellKeys) {
+    if (key === 'marquee' && equipment?.marquee?.mode === 'screen') continue;
+    const face = faces.find((f) => f.id === key);
+    const thickness = key === 'display' ? equipment?.display?.cover?.thickness : face?.stock;
+    const size = face
+      ? `${dimension(face.width)} × ${dimension(face.height)} in`
+      : 'Measurements missing';
+    const material = thickness ? ` · ${dimension(thickness)} in stock` : '';
+    const glazing =
+      (key === 'display' && !!equipment?.display?.cover) ||
+      (key === 'marquee' && !!equipment?.marquee);
+    rows.push({
+      id: 'stock:' + key,
+      name: (face?.name ?? names[key]) + ' stock',
+      category: 'stock',
+      unit: 'ft²',
+      quantity: face ? squareFeet(face.width * face.height) : null,
+      source: 'Cabinet · ' + size + material,
+      hint: glazing
+        ? 'Rectangular backing or cover before openings. Excludes ink and display hardware.'
+        : key === 'deck'
+          ? 'Full ledge blank along its slope. Remove if the controller replaces the ledge.'
+          : 'Rectangular blank before cutting. Confirm thickness and nesting to buy whole sheets.',
+    });
+    if (!glazing) finish = face && finish !== null ? finish + artArea(face) : null;
+  }
+  const { profile } = inspectShell(c.shell);
+  let perimeter = 0;
+  for (const [i, a] of profile.entries()) {
+    const b = profile[(i + 1) % profile.length];
+    if (b) perimeter += Math.hypot(b.y - a.y, b.z - a.z);
+  }
+  rows.push(
+    {
+      id: 'trim:sides',
+      name: 'Cabinet edge trim',
+      category: 'trim',
+      unit: 'ft',
+      quantity: perimeter ? (2 * perimeter) / 12 : null,
+      source: 'Cabinet · both side profiles',
+      hint: 'Full perimeter including the back and bottom. Adjust to the edges you plan to cover.',
+    },
+    {
+      id: 'finish:shell',
+      name: 'Cabinet finish',
+      category: 'finishes',
+      unit: 'ft²',
+      quantity: finish === null ? null : squareFeet(finish),
+      source: 'Cabinet · one coat on outside faces',
+      hint: 'Profile area including uncut panel faces. Excludes separate bezel covers and marquee inserts.',
+    },
+    {
+      id: 'hardware:shell',
+      name: 'Cabinet fasteners',
+      category: 'hardware',
+      unit: 'each',
+      quantity: null,
+      source: 'Cabinet · no joint schedule',
+      hint: 'Enter the planned count or remove if supplied with the cabinet.',
+    },
+  );
+  if (c.mount?.source.kind === 'arcade-builders-dock') {
+    rows.push({
+      id: 'dock:receiver',
+      name: 'Dock receiver',
+      category: 'accessories',
+      quantity: 1,
+      unit: 'each',
+      source: 'Cabinet · shared by ' + c.mount.source.slots.length + ' stations',
+      hint: 'Receiver assembly only. Docked controllers are separate in Combined.',
+    });
+  }
+  const display = equipment?.display;
+  if (display)
+    rows.push({
+      id: 'display:main',
+      name: 'Main display',
+      category: 'display',
+      unit: 'each',
+      quantity: 1,
+      source: display.model.trim() ? display.model : 'Cabinet · display',
+      hint: 'Add brackets separately if needed. Enter one owned to reuse a display.',
+    });
+  const marquee = equipment?.marquee;
+  if (marquee?.mode === 'screen') {
+    rows.push({
+      id: 'display:marquee',
+      name: 'Marquee screen',
+      category: 'display',
+      unit: 'each',
+      quantity: 1,
+      source: marquee.screen.label.trim() ? marquee.screen.label : 'Cabinet · digital marquee',
+    });
+  }
+  for (const module of equipment?.modules ?? []) {
+    const accessory = module.kind === 'other' || module.kind === 'filter';
+    rows.push({
+      id: 'module:' + module.id,
+      name: module.label,
+      category: accessory ? 'accessories' : 'electronics',
+      unit: 'each',
+      quantity: 1,
+      source: 'Cabinet · ' + moduleKinds[module.kind] + ' · ' + module.id,
+    });
+  }
+  return rows;
+}
+
+function printStock(project: ArtProject, faces: ArtFace[], standalone = false): CostItem[] {
+  const { layers, print } = project.artwork;
+  const hasInk = faces.some(
+    ({ id, controller }) =>
+      !!controller?.panelImage ||
+      !!controller?.panelPattern ||
+      !!controller?.decals?.length ||
+      layers.some((l) => !l.hidden && l.opacity > 0 && l.faces.includes(id)),
+  );
+  if (!hasInk) return [];
+  const roll = print.mode === 'roll';
+  const row: CostItem = {
+    id: (standalone ? 'artwork:controller:' : 'artwork:') + (roll ? 'roll' : 'sheets'),
+    name: (roll ? 'Artwork roll' : 'Artwork sheets') + (standalone ? ' · controller' : ''),
+    category: 'artwork',
+    unit: roll ? 'in' : 'sheets',
+    quantity: null,
+    source:
+      (standalone ? 'Standalone controller · ' : 'Cabinet artwork · ') +
+      (roll
+        ? dimension(print.width) + ' in wide'
+        : dimension(print.width) + ' × ' + dimension(print.height) + ' in'),
+  };
+  try {
+    // Match the complete print package, including blank faces in the layout.
+    const { quantities } = printLayout(faces, print);
+    row.quantity = quantities.rollLengthIn ?? quantities.sheetCount;
+    row.hint = `${faces.length} faces including blanks · ${dimension(squareFeet(quantities.purchasedSqIn))} ft². Layout waste and margins already included.`;
+  } catch (error) {
+    row.hint = error instanceof Error ? error.message : 'Check the Artwork print settings.';
+  }
+  return [row];
+}
+
+export function costItems(project: ArtProject, scope: Scope): CostItem[] {
+  const cabinet = scope === 'controller' ? undefined : project.cabinet;
+  if (scope === 'cabinet' && !cabinet) return [];
+  const faces = artFaces(project.design, cabinet);
+  const panels = scope === 'cabinet' ? [] : stations(project.design, cabinet);
+  // The shell's Artwork print layout has no controller surface until a panel
+  // is attached. Price the loose panel's standalone print job separately.
+  const loose = scope === 'combined' && cabinet && !cabinet.mount && !cabinet.source;
+  return [
+    ...controlItems(panels),
+    ...panels.flatMap(panelItems),
+    ...(cabinet ? cabinetItems(cabinet, faces) : []),
+    ...printStock(
+      project,
+      scope === 'cabinet' ? faces.filter((f) => !f.controller) : faces,
+      !cabinet,
+    ),
+    ...(loose ? printStock(project, artFaces(project.design), true) : []),
+  ];
+}

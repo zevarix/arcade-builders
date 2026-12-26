@@ -65,6 +65,8 @@ The editor uses smaller previews while you work. Removed images can stay in memo
 
 In **Print**, choose **Roll**, **Sheets** or **Tiles**. Enter stock dimensions and the printer's required margin. Set spacing between pieces, or overlap for tiles. You can allow quarter turns globally and prevent them on individual faces when grain or print direction matters. The stock diagram and estimated waste use rectangular packing. The creative overview stays in place.
 
+Choose [Budget](../budget/) above the drawing to price the roll length or sheet count from this layout. Include any separate setup or delivery fees just once.
+
 Choose each face and set its allowances. **Bleed** extends the background beyond the final cut. **Wrap** adds material to fold over the edge. **Safe inset** reserves space inside the finished outline for lettering and other details.
 
 For the worked upright, the marquee measures 37 × 8 inches. Try ⅛ inch of bleed and ¼ inch of wrap on each edge. Adding ⅜ inch twice to each dimension gives a print file of **37.75 × 8.75 inches**. A ¼-inch safe inset leaves **36.5 × 7.5 inches** for the title. Use the print shop's requirements for your build.

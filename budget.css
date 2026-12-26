@@ -1,0 +1,438 @@
+/* Share the project shell, save action and responsive inspector with Artwork. */
+#desk:not(.budget) :is(#cost-history, #cost-tools, #cost-tabs, #cost-panels, #cost-stage),
+#desk.budget
+  :is(
+    #art-tabs,
+    #art-panels,
+    #art-views,
+    #art-history,
+    #art-tools,
+    #art-zooms,
+    #art-caption,
+    #art-hint,
+    #art-canvas
+  ) {
+  display: none !important;
+}
+#desk.budget #quick {
+  overflow-x: auto;
+}
+#desk #cost-tools,
+#cost-tools label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+#cost-tools label {
+  padding-left: 10px;
+  border-left: 1px solid var(--line);
+  margin: 0;
+}
+#desk #cost-tools select {
+  font-size: 12px;
+  color: var(--ink);
+  background-color: var(--card);
+  border: 1px solid var(--line-2);
+  min-height: 32px;
+  min-width: 120px;
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+#desk #cost-tools button,
+#desk .cost-filters button {
+  color: var(--ink-2);
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  min-height: 32px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 500;
+}
+#desk #cost-tools button:hover,
+#desk .cost-filters button:hover {
+  background: var(--panel);
+}
+#desk #cost-tools #cost-add,
+#desk #art-inspector button.cost-primary {
+  color: var(--on-ink);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+#desk .cost-filters button[aria-pressed='true'] {
+  color: var(--active-ink, var(--detail));
+  background: var(--soft);
+  border-color: var(--tint, var(--detail));
+}
+#cost-tabs {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#cost-panels {
+  min-height: 0;
+  min-width: 0;
+}
+#cost-stage {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  overflow: auto;
+  font-size: 13px;
+  line-height: 1.4;
+  container-type: inline-size;
+}
+#cost-stage,
+#cost-panels {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.cost-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+#desk .cost-title h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 20px;
+  letter-spacing: -0.4px;
+  font-weight: 650;
+}
+.cost-overview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+}
+#cost-stage .cost-pair {
+  display: grid;
+  gap: 3px;
+  padding: 13px 18px;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+#cost-stage .cost-pair + .cost-pair {
+  border-left: 1px solid var(--line);
+}
+#cost-stage .cost-pair strong {
+  font-size: clamp(17px, 3cqi, 27px);
+  font-weight: 650;
+  letter-spacing: -0.5px;
+  color: var(--ink);
+}
+#cost-stage .cost-pair:last-of-type strong {
+  color: var(--active-ink, var(--detail));
+}
+#cost-stage .cost-warning,
+#desk #cost-panels .cost-warning,
+#cost-dialog .cost-warning {
+  color: var(--ink);
+  background: var(--amber-bg);
+  grid-column: 1/-1;
+  padding: 8px 12px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  border-radius: 6px;
+}
+#cost-stage .cost-warning {
+  border-radius: 0 0 8px 8px;
+}
+.cost-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.cost-list {
+  min-height: 120px;
+  flex: 1;
+  overflow: auto;
+  scroll-padding-top: 42px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.cost-list ul {
+  margin: 0;
+  list-style: none;
+  padding: 0;
+}
+.cost-grid {
+  display: grid;
+  grid-template-columns: minmax(136px, 2.3fr) repeat(5, minmax(0, 1fr));
+  text-align: right;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+}
+.cost-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--line);
+}
+.cost-head span:first-child,
+.cost-name {
+  text-align: left;
+}
+#desk button.cost-row {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.45;
+}
+#desk button.cost-row:hover {
+  background: var(--panel);
+}
+#desk button.cost-row[aria-pressed='true'] {
+  box-shadow: inset 3px 0 var(--detail);
+  background: var(--soft);
+}
+#desk button.cost-row:focus-visible {
+  outline: 2px solid var(--detail);
+  outline-offset: -3px;
+}
+.cost-name strong,
+.cost-name small {
+  display: block;
+}
+.cost-name strong {
+  font-weight: 600;
+}
+.cost-name small {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.cost-name em {
+  display: inline-block;
+  padding: 1px 6px;
+  margin-top: 3px;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 550;
+  color: var(--ink);
+  background: var(--amber-bg);
+  border-radius: 4px;
+}
+.cost-amount {
+  display: grid;
+  gap: 2px;
+}
+.cost-amount small {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.cost-empty {
+  padding: 16px;
+  margin: 0;
+  color: var(--ink-2);
+}
+#cost-panels .cost-pair {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: 12px;
+}
+#cost-panels .cost-pair strong {
+  color: var(--ink);
+  text-align: right;
+  font-weight: 600;
+}
+#cost-panels .sub {
+  margin: 17px 0 4px;
+}
+#workspace #cost-dialog {
+  width: min(36rem, calc(100% - 20px));
+}
+#cost-form,
+#cost-form .fields {
+  display: grid;
+  gap: 12px;
+}
+#cost-form .fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#cost-form fieldset {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+#cost-form [hidden] {
+  display: none;
+}
+#cost-form label {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+  margin: 0;
+  min-width: 0;
+}
+#cost-form .cost-check:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  cursor: pointer;
+}
+#cost-form input[type='checkbox'] {
+  accent-color: var(--detail);
+  width: 17px;
+  height: 17px;
+  margin: 0;
+}
+#cost-form :is(input:not([type='checkbox']), select, textarea) {
+  background-color: var(--ground);
+  color: var(--ink);
+  border: 1px solid var(--line-2);
+  border-radius: 5px;
+  font: inherit;
+  font-size: 14px;
+  padding: 7px 8px;
+  min-width: 0;
+  min-height: 36px;
+  width: 100%;
+  box-sizing: border-box;
+}
+#cost-form textarea {
+  resize: vertical;
+}
+#cost-form p {
+  font-size: 12px;
+  margin: 0;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+#cost-dialog .actions {
+  padding: 10px 16px;
+  margin: 0;
+  flex: none;
+  border-top: 1px solid var(--line);
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+#cost-dialog .cost-error {
+  color: var(--red);
+  background: var(--red-soft);
+  padding: 8px 16px;
+  font-size: 13px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#cost-dialog .cost-error:empty {
+  display: none;
+}
+@container (max-width:700px) {
+  .cost-head {
+    display: none;
+  }
+  .cost-list {
+    scroll-padding-top: 0;
+  }
+  #desk button.cost-row {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    text-align: left;
+    gap: 7px;
+    padding: 11px 12px;
+  }
+  #cost-stage .cost-name {
+    grid-column: 1/-1;
+  }
+  .cost-amount small {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    color: var(--ink-2);
+    font-size: 11px;
+  }
+  #cost-stage .cost-pair {
+    padding: 10px;
+  }
+}
+@container (max-width:470px) {
+  #desk .cost-title h2 {
+    font-size: 15px;
+  }
+  .cost-title {
+    font-size: 10px;
+  }
+  #cost-stage .cost-pair {
+    padding: 7px 6px;
+    font-size: 11px;
+  }
+  #cost-stage .cost-pair strong {
+    font-size: 15px;
+  }
+  #desk .cost-filters button {
+    font-size: 11px;
+    padding: 5px 6px;
+  }
+  .cost-filters {
+    gap: 4px;
+  }
+  #desk button.cost-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    font-size: 12px;
+  }
+  #cost-stage .cost-warning {
+    font-size: 11px;
+    padding: 5px 8px;
+  }
+}
+@media (max-width: 780px) {
+  #cost-stage {
+    gap: 6px;
+  }
+  #desk #cost-tools {
+    gap: 4px;
+  }
+  #desk #cost-tools button {
+    padding-inline: 6px;
+  }
+  #desk.budget #art-save {
+    order: 1;
+  }
+}
+@media (max-width: 780px) and (max-height: 500px) {
+  #cost-stage .cost-list {
+    flex: none;
+    overflow: visible;
+  }
+  #cost-stage .cost-head {
+    position: static;
+  }
+}
+@media (max-width: 430px) {
+  #cost-form .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

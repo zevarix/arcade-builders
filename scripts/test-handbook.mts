@@ -559,8 +559,9 @@ void test('combined Pages build has working handbook navigation, local assets an
     const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) =>
       required(m[1]),
     );
-    assert.equal(urls.length, 36);
-    assert.equal(new Set(urls).size, 36);
+    assert.equal(urls.length, 37);
+    assert.equal(new Set(urls).size, 37);
+    assert.ok(urls.includes(publicRoot + 'docs/studio/budget/'));
     assert.ok(urls.includes(publicRoot + 'docs/studio/artwork/'));
     assert.ok(urls.includes(publicRoot + 'docs/start/share-your-build/'));
     assert.ok(urls.includes(publicRoot + 'docs/build/cnc-and-laser-preparation/'));
@@ -908,7 +909,7 @@ void test('combined Pages build has working handbook navigation, local assets an
             .split(sep)
             .join('/'),
       );
-    assert.equal(routes.length, 34);
+    assert.equal(routes.length, 35);
     const artworkDiagram =
       'One sunset spans the cabinet sides and front. The marquee detail shows bleed, trim and safe inset.';
     const figuresByRoute = new Map<string, readonly (readonly [string, string])[]>([
@@ -1187,9 +1188,22 @@ void test('combined Pages build has working handbook navigation, local assets an
         'suzo-happ',
         'sources',
       ].some((slug) => route === docs + 'reference/' + slug + '/');
-      if (figures.length || fitGuide) {
+      const budgetGuide = route === docs + 'studio/budget/';
+      if (figures.length || fitGuide || budgetGuide) {
         const viewport = required(page.viewportSize());
         await page.setViewportSize({ width: 320, height: 844 });
+        if (budgetGuide) {
+          const guide = await page.locator('main').innerText();
+          for (const detail of [
+            '$36 build value',
+            '$24 to buy',
+            '$2 of filament',
+            'one $20 spool',
+            'Include prices and notes',
+          ])
+            assert.ok(guide.includes(detail), detail + ' missing from the budget guide');
+          await checkAccessibility(page, 'Build budget mobile');
+        }
         if (fitGuide) {
           const overflow = await page
             .locator('main table')
@@ -1464,6 +1478,11 @@ void test('combined Pages build has working handbook navigation, local assets an
         .first()
         .waitFor({ timeout: 15000 });
     }
+    await box.fill('filament purchases');
+    await page
+      .locator('site-search dialog a[href*="studio/budget/"]')
+      .first()
+      .waitFor({ timeout: 15000 });
     await box.fill('wraparound graphic');
     await page
       .locator('site-search dialog a[href*="studio/artwork/"]')

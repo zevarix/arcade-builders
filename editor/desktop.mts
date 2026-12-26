@@ -429,7 +429,7 @@ export function initializeDesktop(
         }
         await editor.open(fresh);
       }
-      if (name === 'Artwork') {
+      if (name === 'Artwork' || name === 'Budget') {
         art ??= await (
           await import('./art-studio.mjs')
         ).installArtwork(subject, historyToolbar, (project) => {
@@ -440,7 +440,7 @@ export function initializeDesktop(
             else pendingCabinet = project.cabinet;
           }
         });
-        await art.open(state().design, pendingCabinet ?? cabinet?.current);
+        await art.open(state().design, pendingCabinet ?? cabinet?.current, name);
       }
     } catch {
       announce(
