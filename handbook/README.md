@@ -62,6 +62,6 @@ synchronizes the native buttons and handles storage and media preferences.
 
 The [source register](src/content/docs/reference/sources.md) records remaining research under issue #16. For each new citation, verify the publisher and destination. Follow the [source check procedure](../docs/QUALITY.md) when adding a new host.
 
-The handbook uses the temporary parser override documented in [issue #17](https://github.com/zevarix/arcade-builders/issues/17). See the [maintenance guide](../docs/MAINTENANCE.md#temporary-handbook-parser-compatibility-override) for its compatibility checks and removal criterion. Only trusted repository Markdown and SVG assets are compiled;
+The handbook scopes temporary parser and selector overrides to SVGO 4.1.0. [Issue #117](https://github.com/zevarix/arcade-builders/issues/117) tracks upstream support and removal. See the [maintenance guide](../docs/MAINTENANCE.md#temporary-handbook-parser-compatibility-override) for its compatibility checks and removal criterion. Only trusted repository Markdown and SVG assets are compiled;
 the deployed site serves static files, without an Astro server or public
 SVG processing endpoint. Keep build dependencies locked and review updates.

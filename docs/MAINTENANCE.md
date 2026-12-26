@@ -16,7 +16,9 @@ The root Dependabot configuration temporarily ignores TypeScript major version u
 
 ### Temporary handbook parser compatibility override
 
-[Issue #17](https://github.com/zevarix/arcade-builders/issues/17) records the decision to use the patched `css-what` 8.1.0 dependency. SVGO 4.1.0 and css-select 6.0.0 still declare the older major. The handbook pins only these two dependency edges to 8.1.0. Upstream's v8 transition makes the package ESM-only; the pinned Node 26.15.0 has been requalified with both consumers. Qualification includes installed resolution checks, selector matching and parsing in ESM/CommonJS, SVG optimization equivalence, npm audit and both full assembled handbook configurations. The exact lockfile is reviewed; no advisory is dismissed. Remove the override and requalify when upstream publishes a compatible patched dependency graph. Do not generalize this exception to other dependencies or Node versions.
+SVGO 4.1.0 declares older major versions of both selector dependencies. Only its two edges are overridden. Keep `css-what` 8.1.0 for [#17](https://github.com/zevarix/arcade-builders/issues/17) and use [css-select 7.0.0](https://github.com/fb55/css-select/releases/tag/v7.0.0) with its matching DOM adapter. The old selector required domutils 3.x. The lockfile now resolves domutils 4.1.2 through the selector's supported range. See the [upstream fixes](https://github.com/fb55/domutils/releases/tag/v4.1.0).
+
+Use the pinned Node release, clean installs and `npm --prefix handbook audit`. Check installed resolution against the lockfile, selector matching in ESM and CommonJS, and actual SVG optimization with `node --test handbook/integrations/selector-compat.test.mts`. Run strict checks and both assembled handbook builds. [#117](https://github.com/zevarix/arcade-builders/issues/117) tracks removing the overrides when SVGO supports those ranges. Requalify the graph on removal.
 
 ### Vendored runtime assets
 
