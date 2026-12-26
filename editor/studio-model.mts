@@ -110,6 +110,8 @@ function findings(a: Assembly | null, model: ReturnType<typeof scene>) {
   if (!installation) return list;
   const names = new Map(installation.volumes.map((v) => [v.id, v.label]));
   names.set('@panel', 'Panel');
+  for (const u of underside.rectangles)
+    names.set('@under-' + u.partId, u.label + ' underside reference');
   function pair(stage: string, p: PairCheck, at: number) {
     if (p.status === 'conflict')
       add(

@@ -12,6 +12,7 @@ const assets = [
   'studio-model.css',
   'enclosure.css',
   'cabinet.css',
+  'heritage.css',
   'accessories.css',
   'accessory-view.css',
   'trim.css',
@@ -116,6 +117,16 @@ for (const module of [
   'library-dialog.mjs',
   'library-model.mjs',
   'library-storage.mjs',
+  'library-work.mjs',
+  'pcb-profile.mjs',
+  'pcb-editor.mjs',
+  'modular-model.mjs',
+  'modular-editor.mjs',
+  'modular-copy.mjs',
+  'heritage-model.mjs',
+  'heritage-editor.mjs',
+  'trial-model.mjs',
+  'trial-editor.mjs',
   'assembly-plan.mjs',
   'plan-document.mjs',
   'plan-views.mjs',
@@ -261,7 +272,9 @@ for (const module of [
     module,
     module === 'caster-set.mjs' ||
       module.startsWith('accessory-') ||
-      /^(?:wire|trim|form|motion|station|sheet)-/.test(module) ||
+      /^(?:library|wire|trim|form|motion|station|sheet|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan)-/.test(
+        module,
+      ) ||
       module === 'support-follow.mjs' ||
       module === 'cabinet-view.mjs' ||
       module.startsWith('art-') ||
@@ -292,10 +305,13 @@ async function copyModule(folder: string, module: string, compact: boolean) {
       compress: false,
       mangle:
         folder === 'hardware' ||
+        module === 'studio-model.mjs' ||
         module === 'cost-items.mjs' ||
         module === 'caster-set.mjs' ||
         module.startsWith('accessory-') ||
-        /^(?:wire|trim|form|motion|station|sheet)-/.test(module) ||
+        /^(?:library|wire|trim|form|motion|station|sheet|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan)-/.test(
+          module,
+        ) ||
         module.startsWith('cabinet-') ||
         module === 'support-follow.mjs' ||
         module === 'review-geometry.mjs',

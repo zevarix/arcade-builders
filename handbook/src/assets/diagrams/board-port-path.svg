@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 464" role="img" aria-labelledby="title desc">
+  <title id="title">Turn the board and reserve two spaces</title>
+  <desc id="desc">A board turns clockwise. Its right socket now faces the player. The plug and cable need two separate spaces.</desc>
+  <rect width="560" height="464" rx="14" fill="#f6f8fb"/>
+  <defs>
+    <g id="pcb" stroke="#124c4b" stroke-width="3">
+      <rect width="188" height="94" rx="10" fill="#ccece3"/>
+      <g fill="#f6f8fb">
+        <circle cx="16" cy="16" r="6"/><circle cx="172" cy="16" r="6"/>
+        <circle cx="16" cy="78" r="6"/><circle cx="172" cy="78" r="6"/>
+      </g>
+      <g fill="none" stroke-width="2">
+        <path d="M25 57H55L74 38H120M25 65H65L82 48H155M90 56H123L134 67H148"/>
+      </g>
+      <rect x="71" y="27" width="44" height="41" rx="4" fill="#155851"/>
+      <rect x="158" y="30" width="40" height="34" rx="4" fill="#fff"/>
+      <path d="M190 36V58" stroke-width="4"/>
+    </g>
+  </defs>
+  <g font-family="system-ui,sans-serif" font-weight="650" font-size="21" fill="#19344b">
+    <text x="30" y="48">Top view · 0°</text>
+    <use href="#pcb" x="30" y="84"/>
+    <path d="M207 131H267V199H182" stroke="#19344b" fill="none" stroke-width="2"/>
+    <text x="30" y="206">Right socket</text>
+    <text x="370" y="48">90° clockwise</text>
+    <path d="M255 64Q313 19 376 97" stroke="#284f83" fill="none" stroke-width="4" stroke-linecap="round"/>
+    <path d="M352 93L378 99L374 73" stroke="#284f83" fill="none" stroke-width="4" stroke-linejoin="round"/>
+    <use href="#pcb" transform="translate(504 70) rotate(90)"/>
+    <g stroke-width="3">
+      <rect x="410" y="268" width="94" height="73" fill="#ffdfb0" stroke="#8e4c12" stroke-dasharray="8 4"/>
+      <rect x="410" y="341" width="94" height="49" fill="#dae7fe" stroke="#284f83" stroke-dasharray="3 4"/>
+      <rect x="442" y="274" width="30" height="48" rx="4" fill="#fff" stroke="#8e4c12"/>
+      <path d="M457 322V343Q457 367 484 367H519" fill="none" stroke="#284f83" stroke-width="7" stroke-linecap="round"/>
+      <path d="M207 302H407" stroke="#8e4c12"/><path d="M228 365H407" stroke="#284f83"/>
+    </g>
+    <text x="30" y="309" fill="#783d0b">Plug · 22 mm</text>
+    <text x="30" y="372" fill="#214571">Bend · 14 mm</text>
+    <path d="M30 411H530" stroke="#758496" stroke-width="2"/>
+    <text x="30" y="444">Example · 36 mm total</text>
+    <text x="392" y="444">Player ↓</text>
+  </g>
+</svg>

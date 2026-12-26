@@ -7,6 +7,7 @@ import { printLayout } from './art-print-layout.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import { costFingerprint, type Category, type CostItem, type Scope } from './cost-model.mjs';
 import { sourceOf } from './dock-model.mjs';
+import { modularMaterials } from './modular-model.mjs';
 import type { MeasuredEnclosure } from './enclosure-measurements.mjs';
 import {
   accessoryFaces,
@@ -330,14 +331,27 @@ function panelItems(station: Station, assigned: boolean): CostItem[] {
     source: name + ' · ' + mounting + ' mounting holes',
     hint: 'Allowance of one per mounting hole. Verify inserts, mounting method and hardware supplied with each control.',
   });
-  if (!assigned && !design.boardReference && design.parts.length)
+  if (enclosure)
+    for (const part of modularMaterials(enclosure)) {
+      rows.push({
+        ...part,
+        id: 'modular:' + id + ':' + part.id,
+        unit: 'each',
+        category: 'hardware',
+        source: name + ' · ' + part.source,
+      });
+    }
+  const boards = enclosure?.measurements.installation?.boards ?? [];
+  if (!assigned && !design.boardReference && (design.parts.length || boards.length))
     rows.push({
       id: 'electronics:' + id,
       name: 'Encoder or controller board',
       category: 'electronics',
       unit: 'each',
-      quantity: null,
-      source: name + ' · no board specified',
+      quantity: boards.length || null,
+      source: boards.length
+        ? name + ' · ' + boards.map((b) => b.label).join(', ')
+        : name + ' · no board specified',
       hint: 'Enter the number required. Remove if included in another assembly.',
     });
   const body = enclosure?.body;

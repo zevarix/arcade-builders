@@ -355,7 +355,18 @@ export async function installCabinet(
     if (doc) redraw(doc.shell, selected, section, mounted.view(doc.shell), doc);
   }
   const unitNote = para('', 'unit-note');
-  shapeTab.append(unitNote);
+  shapeTab.append(
+    unitNote,
+    action('references', 'Cabinet references…', () =>
+      task(async () => {
+        const c = doc;
+        if (c)
+          await (
+            await import('./heritage-editor.mjs')
+          ).cabinetReferences(c, replacement(c, 'This custom shell replaces'), show);
+      }),
+    ),
+  );
   group('Body and side sheets', ['width', 'base', 'left', 'right', 'height']);
   const outline = frontEditor({
     current: () => doc,
@@ -836,6 +847,39 @@ export async function installCabinet(
     if (previouslyClosed && !desk.classList.contains('closed')) button('d-inspector').click();
     subject.focus();
   }
+  function replacement(active: Cabinet, action: string) {
+    const count = active.surfaces
+      ? Object.values(active.surfaces.faces).filter((f) => f.art).length
+      : 0;
+    const replaced = [
+      'shell measurements',
+      active.form ? 'support dimensions' : '',
+      active.motion ? 'display motion' : '',
+      active.players ? active.players.stations.length + ' player stations' : '',
+      active.surfaces ? 'finishes' : '',
+      count ? count + ' artwork ' + (count === 1 ? 'image' : 'images') : '',
+      active.mount ? 'mount' : '',
+      active.equipment ? 'equipment' : '',
+      active.accessories?.length ? active.accessories.length + ' parts' : '',
+      active.trim?.length ? active.trim.length + ' edges' : '',
+      active.review ? 'review records' : '',
+      active.source ? 'controller snapshot' : '',
+    ].filter(Boolean);
+    const dirty = !saved?.active || !sameCabinet(saved.active, active);
+    return (
+      (dirty ? 'Unsaved changes in ' : 'Replacing ') +
+      active.label +
+      ' · ' +
+      size(active.shell.width) +
+      ' wide × ' +
+      size(active.shell.height) +
+      ' high. ' +
+      action +
+      ' ' +
+      replaced.join(', ') +
+      '. Undo restores this cabinet. Local saves stay unchanged until you save.'
+    );
+  }
   function start() {
     const panel = controller();
     const d = form(
@@ -854,36 +898,7 @@ export async function installCabinet(
     );
     const result = para();
     result.setAttribute('role', 'status');
-    if (doc) {
-      const count = doc.surfaces
-        ? Object.values(doc.surfaces.faces).filter((f) => f.art).length
-        : 0;
-      const replaced = [
-        'shell measurements',
-        doc.form ? 'support dimensions' : '',
-        doc.motion ? 'display motion' : '',
-        doc.players ? doc.players.stations.length + ' player stations' : '',
-        doc.surfaces ? 'finishes' : '',
-        count ? count + ' artwork ' + (count === 1 ? 'image' : 'images') : '',
-        doc.mount ? 'mount' : '',
-        doc.equipment ? 'equipment' : '',
-        doc.accessories?.length ? doc.accessories.length + ' parts' : '',
-        doc.trim?.length ? doc.trim.length + ' edges' : '',
-        doc.review ? 'review records' : '',
-        doc.source ? 'controller snapshot' : '',
-      ].filter(Boolean);
-      const dirty = !saved?.active || !sameCabinet(saved.active, doc);
-      result.textContent =
-        (dirty ? 'Unsaved changes in ' : 'Replacing ') +
-        doc.label +
-        ' · ' +
-        size(doc.shell.width) +
-        ' wide × ' +
-        size(doc.shell.height) +
-        ' high. Both starters replace ' +
-        replaced.join(', ') +
-        '. Undo restores this cabinet. Local saves stay unchanged until you save.';
-    }
+    if (doc) result.textContent = replacement(doc, 'Both starters replace');
     const create = (worked: boolean) => {
       if (busy) return;
       const link = check.checked;

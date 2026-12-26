@@ -9,6 +9,8 @@ The Arcade Builders handbook is original work. It was informed by Slagcoin's [jo
 
 Our first research pass accessed all 17 sections and located important sources behind them. This is a topic and source survey, not an exhaustive audit of every statement, link, product, measurement or photograph.
 
+The [cabinet reference register](../../cabinet/references/) separates Arcade History listings, Classic Arcade Cabinets reconstructions and builder reports, and Monster Arcades specifications. It records the unresolved Asteroids front door warning, shared Lunar Lander drawing and Centipede cabaret filename discrepancy. Independent physical checks remain open.
+
 The [FightBox pattern register](../layouts/#fightbox-pattern-register) compares 54 manufacturer listings with studio presets, designer references and arcade manuals. It separates reusable button groups from complete panels and artwork masks.
 
 The [OpenStickCommunity hardware register](../openstick-community/) audits 26 open-source controller, enclosure, printable button, and RP2040 breakout designs pinned to `OpenStickCommunity/Hardware` commit `99a8e6f` (reviewed December 21, 2026), documenting provenance, per-asset licenses, revision mismatches, and CAD-verified geometry separately from MIT-licensed GP2040-CE firmware.

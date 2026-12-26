@@ -9,6 +9,12 @@ In the [studio](../../../), open the workspace selector above the drawing and ch
 
 **Overview** lays out the graphics together. Choose **Face** to work on one panel, then **3D** to see how the edges meet on the assembled build. The **Faces** list gives each surface's orientation and finished size. On a phone, use the list below the drawing to select a small face.
 
+## Crop a controller image
+
+For a single controller, choose Image artwork and a local still image. Drag the preview and release to crop, or enter the physical center coordinates. The image keeps its proportions. Try the editable Pinstripe and Brushed band patterns underneath. Cancel discards the preview.
+
+Enter print bleed per side to extend the artwork SVG around the panel. **Cover with bleed** also recenters the image, resets rotation and scales it to fill that area. Check the resulting print size and resolution. Uncovered edges show the underlying pattern or panel color. Download before closing. The bleed setting resets on reopen. Applying the image saves its placement, and the drill drawing keeps the original perimeter.
+
 ## Try a wraparound graphic
 
 1. In **Cabinet**, choose **Use worked example** if you need a starting point. Switch to **Artwork** and select **Left side** under **Faces**.

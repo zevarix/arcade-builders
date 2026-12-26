@@ -16,6 +16,24 @@ const versions = [
   'eleven',
   'twelve',
 ];
+export const sessionKey = 'arcade-planner/project-tab-v1';
+export const draftSession: {
+  active?: {
+    id: string;
+    name: string;
+    save: (design: Design) => Promise<void>;
+    settle: () => Promise<void>;
+    isCurrent: (id: string) => boolean;
+    matches: (design: Design) => boolean;
+  };
+} = {};
+export function resumeKey() {
+  try {
+    return sessionStorage.getItem(sessionKey);
+  } catch {
+    return null;
+  }
+}
 const keys = versions.map((_, i) => 'arcade-planner/design-v' + (i + 1));
 export const THEME_KEY = 'arcade-planner/appearance-v1';
 export const storage = {
@@ -46,6 +64,20 @@ export function saveDesign(design: Design): boolean {
   } catch {
     return false;
   }
+}
+export function legacySlots() {
+  const slots: { version: number; design: Design }[] = [];
+  for (const [index, key] of keys.entries()) {
+    const value = storage.get(key);
+    if (!value) continue;
+    try {
+      const design = normalizeDesign(value);
+      if (!index || design.version === index + 1) slots.push({ version: index + 1, design });
+    } catch {
+      /* Leave unreadable slots untouched. */
+    }
+  }
+  return slots.reverse();
 }
 export function readDesign(): { design: Design; message: string; problem?: boolean } {
   try {

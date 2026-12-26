@@ -7,6 +7,8 @@ sidebar:
 
 In the [studio](../../../), choose **File → New cabinet**. **Use worked example** opens an upright you can rotate. **Start blank** leaves the measurements unknown. Choose **Include current controller** to snap a copy of your panel onto the angled ledge as soon as the shell has dimensions. Switch between **Controller** and **Cabinet** in the toolbar to work on either one. Each has its own undo history.
 
+To compare an outside size against a historical cabinet or modern vendor listing, open [Cabinet references](../references/) under **Shell**. You can preview a custom shell and keep the original comparison in Review.
+
 ## Shape an upright
 
 The example is 38.5 inches wide, 28 deep and 72 high. Try these edits to see which dimensions depend on each other.

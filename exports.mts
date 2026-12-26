@@ -73,35 +73,45 @@ export function exportSvg(raw: unknown, mode: DrawingMode = 'layout', imageData?
 }
 
 // This output contains only the decorative surface at measured physical scale.
-export function artworkSvg(raw: unknown, imageData?: string): string {
+export function artworkSvg(raw: unknown, imageData?: string, bleed = 0): string {
   const d = normalizeDesign(raw);
   if (!hasPanelArtwork(d)) throw Error('No panel artwork to export.');
   if (d.panelImage && !imageData)
     throw Error('Local artwork image missing. Relink before exporting artwork.');
-  const p = d.panel;
+  if (!Number.isFinite(bleed) || bleed < 0 || bleed > 2)
+    throw Error('Bleed must be between 0 and 2 inches.');
+  const p = d.panel,
+    width = p.width + 2 * bleed,
+    depth = p.depth + 2 * bleed;
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="' +
-    p.width +
+    width +
     'in" height="' +
-    p.depth +
-    'in" viewBox="0 0 ' +
-    p.width +
+    depth +
+    'in" viewBox="' +
+    -bleed +
     ' ' +
-    p.depth +
+    -bleed +
+    ' ' +
+    width +
+    ' ' +
+    depth +
     '">\n' +
     '<title>Panel artwork (not a cutting template)</title>\n' +
     panelPatternDefinition(d) +
     decalDefinition(d) +
-    '<rect width="' +
-    p.width +
+    '<rect ' +
+    (bleed ? 'x="' + -bleed + '" y="' + -bleed + '" ' : '') +
+    'width="' +
+    width +
     '" height="' +
-    p.depth +
+    depth +
     '" rx="' +
-    p.radius +
+    (p.radius + bleed) +
     '" fill="' +
     (d.panelPattern ? 'url(#panel-art-pattern)' : p.color) +
     '"/>\n' +
-    panelImageSvg(d, imageData) +
+    panelImageSvg(d, imageData, bleed) +
     decalSvg(d) +
     '</svg>\n'
   );

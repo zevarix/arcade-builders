@@ -17,11 +17,17 @@ Give your layout a title to identify it when reopening or sharing files. The tit
 
 Choose **File → Save JSON** and store the file with your project. Open it later using **File → Open design**. The file contains panel geometry, controls, any optional button reference IDs, decorative face legends and groups. Older editors may discard legend metadata if they resave a newer file; keep the original JSON. Exact saved dimensions remain authoritative. Older version-one files without group metadata can still be opened.
 
-The studio restores one working draft in the same browser profile and on the same site. Two tabs share that draft. The last save wins, so keep one tab open for editing. Private browsing, clearing site data or changing sites can leave your saves unavailable.
+The regular controller draft belongs to this browser profile and site. Two tabs using the regular draft share it. The last save wins, so keep one tab open for editing. Private browsing, clearing site data or changing sites can leave your saves unavailable.
 
 The editor keeps separate storage slots for different design versions. Opening an older file can replace the active newer draft. Back up both designs before switching versions. Keep a project archive for any design that uses a local image.
 
 ## Local project library
+
+Open **File → Projects**, select a named project and revision, then choose **Work on project**. The first visit copies that revision. Later visits resume the last autosave for that project, even if another revision is selected. Save a named revision for a durable checkpoint in the library. Reloading the same tab normally resumes the active project. Use **Return to regular draft** to open a revision over the regular controller or go back to that controller. Switching starts a new Undo history.
+
+Only the controller changes with the draft. Cabinet, enclosure, wiring and other workspace files have their own save paths. Export a ZIP before switching devices. If another tab saves first, **Project not saved** means the edits are still on screen. Download a ZIP or save a separate project before reloading. Leaving a working copy does not erase it. Deleting its project removes its draft too.
+
+Expand the saved slots in Projects to copy a readable earlier controller into a new project. Check its image assets before deleting anything. The original storage slot stays in place.
 
 Open **File → Projects** to keep several controller designs on the same browser. The active canvas is a working draft with its existing autosave and session undo history. Saving a project creates a named snapshot; it does not bind future autosaves to that project.
 

@@ -1,3 +1,4 @@
+import { assemblyMap } from './pcb-profile.mjs';
 import { number } from '../model.mjs';
 import { choice, list, property, record } from './enclosure-input.mjs';
 import {
@@ -300,9 +301,16 @@ function summarize(results: Status[]): Status {
     return 'unknown';
   return 'meets-modeled-condition';
 }
-function accessZones(zones: Part[], occupied: Part[], allowance: number | null) {
+function accessZones(
+  zones: Part[],
+  occupied: Part[],
+  allowance: number | null,
+  owners: Map<string, string>,
+) {
   const pairs = zones.flatMap((zone) =>
-    occupied.map((part) => comparePair(stationary(zone), stationary(part), allowance)),
+    occupied
+      .filter((part) => !owners.has(zone.id) || owners.get(zone.id) !== owners.get(part.id))
+      .map((part) => comparePair(stationary(zone), stationary(part), allowance)),
   );
   return { pairs, status: summarize(pairs.map((p) => p.status)) };
 }
@@ -384,15 +392,18 @@ export function analyzeServiceAccess(doc: EnclosureDocument, raw: unknown) {
   }
   const occupied = (items: Part[]) =>
     [...items, ...obstacles].filter((p) => p.purpose === 'occupied');
+  const owners = assemblyMap(installation.boards);
   const release = accessZones(
     parts.filter((p) => p.role === 'release'),
     occupied(movingParts),
     allowance,
+    owners,
   );
   const service = accessZones(
     parts.filter((p) => p.role === 'service'),
     occupied(atOpen),
     allowance,
+    owners,
   );
   const checks: Record<
     | 'travel'

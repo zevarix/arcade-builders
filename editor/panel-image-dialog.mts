@@ -43,6 +43,74 @@ export function openPanelImageDialog({ getDesign, commit }: Actions): void {
   preview.className = 'layout-preview';
   img.alt = 'Controller artwork preview';
   preview.append(img);
+  img.draggable = false;
+  const margin = document.createElement('label'),
+    bleed = document.createElement('input');
+  bleed.id = 'image-bleed';
+  bleed.type = 'number';
+  bleed.min = '0';
+  bleed.max = String(2 * conversion);
+  bleed.step = 'any';
+  bleed.value = '0';
+  margin.append('Print bleed per side (' + unit + ')', bleed);
+  bleed.addEventListener('input', update);
+  const extra = () => bleed.valueAsNumber / conversion;
+  let drag: { id: number; x: number; y: number; scale: number; image: PanelImage } | undefined;
+  function delta(e: PointerEvent) {
+    if (drag?.id !== e.pointerId) return;
+    const { image, x, y, scale } = drag;
+    const bound = (v: number) => Math.max(-100, Math.min(100, v));
+    return {
+      ...image,
+      x: bound(image.x + (e.clientX - x) / scale),
+      y: bound(image.y + (e.clientY - y) / scale),
+    };
+  }
+  img.addEventListener('pointerdown', (e) => {
+    if (!e.isPrimary || e.button !== 0 || busy || !draft || !candidate || !data || drag) return;
+    const rect = img.getBoundingClientRect(),
+      scale = Math.min(rect.width / source.panel.width, rect.height / source.panel.depth);
+    if (!scale) return;
+    img.setPointerCapture(e.pointerId);
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, scale, image: draft };
+  });
+  img.addEventListener('pointermove', (e) => {
+    const point = delta(e);
+    if (point)
+      message(
+        'Center ' +
+          round(point.x * conversion) +
+          ', ' +
+          round(point.y * conversion) +
+          ' ' +
+          unit +
+          ' · Release to preview.',
+      );
+  });
+  function cancelMove() {
+    if (drag) {
+      drag = undefined;
+      update();
+    }
+  }
+  img.addEventListener('lostpointercapture', cancelMove);
+  img.addEventListener('pointercancel', cancelMove);
+  dialog.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && drag) {
+      e.preventDefault();
+      cancelMove();
+    }
+  });
+  img.addEventListener('pointerup', (e) => {
+    const point = delta(e);
+    if (!point || !drag) return;
+    const prior = drag.image;
+    drag = undefined;
+    if (draft === prior && !busy && data) {
+      draft = point;
+      renderFields();
+    }
+  });
   const status = document.createElement('p');
   status.className = 'layout-feedback';
   status.setAttribute('role', 'status');
@@ -93,7 +161,7 @@ export function openPanelImageDialog({ getDesign, commit }: Actions): void {
       img.hidden = false;
       if (draft && data) {
         printUrl = URL.createObjectURL(
-          new Blob([artworkSvg(candidate, data)], { type: 'image/svg+xml' }),
+          new Blob([artworkSvg(candidate, data, extra())], { type: 'image/svg+xml' }),
         );
         link.href = printUrl;
         link.hidden = false;
@@ -106,7 +174,13 @@ export function openPanelImageDialog({ getDesign, commit }: Actions): void {
             ppi +
             ' ppi. ' +
             (ppi < 150 ? 'Low effective resolution; review print quality. ' : '') +
-            'Aspect ratio locked. Verify print scale.',
+            'Aspect ratio locked. Drag to crop or edit the center. Print only · ' +
+            round((source.panel.width + 2 * extra()) * conversion) +
+            ' × ' +
+            round((source.panel.depth + 2 * extra()) * conversion) +
+            ' ' +
+            unit +
+            '. Check edge coverage and print scale.',
         );
       } else if (draft)
         message(
@@ -124,6 +198,11 @@ export function openPanelImageDialog({ getDesign, commit }: Actions): void {
     fit.disabled = cover.disabled = busy || !draft;
     relink.disabled = busy || !draft;
     file.disabled = busy;
+    margin.hidden = !draft;
+    bleed.disabled = busy || !draft;
+    extend.disabled = busy || !draft || !bleed.checkValidity() || !(extra() > 0);
+    img.style.touchAction = draft && data ? 'pinch-zoom' : 'auto';
+    img.style.cursor = draft && data ? 'move' : 'auto';
   }
   function numberField(
     label: string,
@@ -174,17 +253,17 @@ export function openPanelImageDialog({ getDesign, commit }: Actions): void {
     }
     update();
   }
-  function fitWidth(pixelWidth: number, pixelHeight: number, coverPanel: boolean): number {
+  function fitWidth(pixelWidth: number, pixelHeight: number, coverPanel: boolean, pad = 0): number {
     return (coverPanel ? Math.max : Math.min)(
-      source.panel.width,
-      (source.panel.depth * pixelWidth) / pixelHeight,
+      source.panel.width + 2 * pad,
+      ((source.panel.depth + 2 * pad) * pixelWidth) / pixelHeight,
     );
   }
-  function resize(coverPanel: boolean): void {
+  function resize(coverPanel: boolean, pad = 0): void {
     if (!draft) return;
     draft = {
       ...draft,
-      width: fitWidth(draft.pixelWidth, draft.pixelHeight, coverPanel),
+      width: fitWidth(draft.pixelWidth, draft.pixelHeight, coverPanel, pad),
       x: source.panel.width / 2,
       y: source.panel.depth / 2,
       angle: 0,
@@ -241,6 +320,7 @@ export function openPanelImageDialog({ getDesign, commit }: Actions): void {
   }
   const fit = button('Fit panel', () => resize(false)),
     cover = button('Cover panel', () => resize(true));
+  const extend = button('Cover with bleed', () => resize(true, extra()));
   const relink = button('Relink exact image', () => relinkFile.click());
   const remove = button('Remove image', () => {
     draft = undefined;
@@ -276,7 +356,7 @@ export function openPanelImageDialog({ getDesign, commit }: Actions): void {
     actions = document.createElement('div');
   tools.className = 'actions';
   actions.className = 'actions layout-dialog-actions';
-  tools.append(relink, fit, cover, remove);
+  tools.append(relink, fit, cover, extend, remove);
   actions.append(cancel, apply);
   file.addEventListener('change', () => void choose(file, false));
   relinkFile.addEventListener('change', () => void choose(relinkFile, true));
@@ -291,7 +371,18 @@ export function openPanelImageDialog({ getDesign, commit }: Actions): void {
     },
     { once: true },
   );
-  dialog.append(heading, preview, chooser, relinkFile, tools, fields, status, link, actions);
+  dialog.append(
+    heading,
+    preview,
+    chooser,
+    relinkFile,
+    tools,
+    fields,
+    margin,
+    status,
+    link,
+    actions,
+  );
   $('workspace').append(dialog);
   renderFields();
   showDialog(dialog);

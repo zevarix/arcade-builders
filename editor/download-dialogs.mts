@@ -2,7 +2,7 @@ import type { Design } from '../model.mjs';
 
 interface Actions {
   getDesign: () => Design;
-  open: (next: Design) => void;
+  open: (next: Design, switched?: boolean) => void;
   download: (content: Blob | BlobPart, type: string, name: string) => void;
 }
 

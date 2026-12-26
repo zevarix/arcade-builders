@@ -10,7 +10,7 @@ const statuses = {
 };
 
 export function installationOutlines(view: OrthographicView, volumes: Volumes) {
-  return volumes.flatMap(({ bounds, purpose, label }) => {
+  return volumes.flatMap(({ bounds, purpose, label, conflict }) => {
     if (!bounds) return [];
     const u = view.horizontalAxis === 'X' ? 'x' : 'y',
       v = view.verticalAxis === 'Y' ? 'y' : 'z';
@@ -22,6 +22,7 @@ export function installationOutlines(view: OrthographicView, volumes: Volumes) {
       {
         purpose,
         label,
+        conflict,
         points: [
           { x, y },
           { x: right, y },

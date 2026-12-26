@@ -24,7 +24,7 @@ export type LibraryChange =
   | { kind: 'duplicate'; revisionId: string; name: string }
   | { kind: 'recover'; revisionId: string; draft: Design }
   | { kind: 'deleteRevision'; revisionId: string }
-  | { kind: 'deleteProject'; projectId: string };
+  | { kind: 'deleteProject'; projectId: string; draftId?: string };
 const MAX_PROJECTS = 24,
   MAX_REVISIONS = 16,
   MAX_RECOVERY = 12;
@@ -49,7 +49,7 @@ function name(value: unknown): string {
     throw Error('Enter a name of 1 to 80 characters.');
   return value.trim();
 }
-function checkedDesign(raw: unknown): Design {
+export function checkedDesign(raw: unknown): Design {
   const design = normalizeDesign(raw);
   if (utf8.encode(JSON.stringify(design)).length > MAX_DESIGN)
     throw Error('Design exceeds the 1 MiB revision limit.');

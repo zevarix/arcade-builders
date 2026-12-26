@@ -4,16 +4,19 @@ import { showDialog, setDialogBusy, $, el, errorMessage, units, shown } from './
 import { readLibrary, writeLibrary } from './library-storage.mjs';
 import { findRevision } from './library-model.mjs';
 import type { Library, LibraryChange } from './library-model.mjs';
-import { readDesign } from './storage.mjs';
+import { workingCopy, bindDraft, releaseDraft } from './library-work.mjs';
+import { readDesign, draftSession, legacySlots } from './storage.mjs';
 
 interface Actions {
   getDesign: () => Design;
-  open: (next: Design) => void;
+  open: (next: Design, switched?: boolean) => void;
   download: (content: Blob | BlobPart, type: string, name: string) => void;
 }
 export async function openLibraryDialog({ getDesign, open, download }: Actions): Promise<void> {
   if (document.querySelector('dialog[open]')) return;
-  const source = getDesign();
+  const source = getDesign(),
+    active = draftSession.active;
+  await active?.settle();
   let library: Library = await readLibrary();
   if (document.querySelector('dialog[open]') || getDesign() !== source) return;
   const dialog = document.createElement('dialog');
@@ -25,7 +28,10 @@ export async function openLibraryDialog({ getDesign, open, download }: Actions):
   const note = document.createElement('p');
   note.className = 'group-hint';
   note.textContent =
-    'Saved projects contain named snapshots. Your working draft continues to autosave separately; save a new revision to keep changes. Everything stays in this browser. Use ZIP backups for artwork and recovery outside this device.';
+    (active
+      ? 'Editing the project draft for ' + active.name + '. '
+      : 'Editing the regular controller draft. ') +
+    'Work on project resumes its autosave or starts from the selected revision. Named revisions stay unchanged. Switching drafts clears Undo. Use ZIP for a backup with artwork.';
   const fields = document.createElement('div');
   fields.className = 'fields layout-spacing';
   function field<K extends 'input' | 'select'>(label: string, id: string, type: K) {
@@ -186,11 +192,15 @@ export async function openLibraryDialog({ getDesign, open, download }: Actions):
     create.disabled = busy || stale;
     append.disabled = busy || stale || !hasProject;
     duplicate.disabled = busy || stale || !hasRevision;
-    load.disabled = busy || stale || !hasRevision;
+    load.disabled = busy || stale || !hasRevision || !!active;
+    work.disabled = busy || stale || !hasProject || !hasRevision;
+    leave.disabled = busy;
+    recoverSlot.disabled = busy || stale || !slots.length;
+    slot.disabled = busy;
     json.disabled = zip.disabled = busy || !hasRevision;
     deleteRevision.disabled =
       busy || stale || !hasRevision || (hasProject && revisions().length <= 1);
-    deleteProject.disabled = busy || stale || !hasProject;
+    deleteProject.disabled = busy || stale || !hasProject || active?.id === project.value;
   }
   async function task(fn: () => Promise<void>): Promise<void> {
     if (busy) return;
@@ -317,21 +327,131 @@ export async function openLibraryDialog({ getDesign, open, download }: Actions):
     )
       change({ kind: 'deleteRevision', revisionId: r.id }, 'Revision deleted.');
   });
-  const deleteProject = button(deleteActions, 'library-delete-project', 'Delete project', () => {
-    const p = currentProject();
+  const work = button(revisionActions, 'library-work', 'Work on project', () => {
+    const p = currentProject(),
+      r = currentRevision();
+    if (!p || !r || busy || stale) return;
+    void task(async () => {
+      const saved = await workingCopy(p.id);
+      if (active?.id === p.id && saved && active.isCurrent(saved.id) && active.matches(source)) {
+        dialog.close();
+        return;
+      }
+      if (!active) checkDraft();
+      if (
+        active &&
+        !active.matches(source) &&
+        !confirm(
+          'This project has unsaved edits. Discard them and switch drafts? Cancel to download a ZIP or save a new project.',
+        )
+      )
+        return;
+      if (
+        !confirm(
+          (saved
+            ? 'Resume the last autosave for ' + p.name + '?'
+            : 'Start a project draft for ' + p.name + ' from ' + r.name + '?') +
+            ' The regular draft and named revisions stay unchanged. This starts a new Undo history.',
+        )
+      )
+        return;
+      const target = saved ?? (await workingCopy(p.id, { expected: r.id, design: r.design }));
+      if (!target || source !== getDesign()) throw Error('Draft changed. Reopen Projects.');
+      bindDraft(p.id, p.name, target);
+      open(target.design, true);
+      dialog.close();
+    });
+  });
+  const leave = button(revisionActions, 'library-leave', 'Return to regular draft', () => {
+    if (!active || busy) return;
+    const regular = readDesign();
+    if (regular.problem) {
+      setStatus('Regular draft unavailable. Keep a ZIP and check the saved slots.', true);
+      return;
+    }
     if (
-      p &&
-      !busy &&
-      !stale &&
-      confirm(
-        'Delete project "' +
-          p.name +
-          '" and all ' +
-          p.revisions.length +
-          ' saved revisions? This is not undoable. Artwork assets and working draft are retained.',
+      !confirm(
+        (active.matches(source)
+          ? 'Return to the regular draft?'
+          : 'Discard unsaved project edits and return to the regular draft? Cancel to keep a ZIP or save a new project.') +
+          ' This starts a new Undo history.',
       )
     )
-      change({ kind: 'deleteProject', projectId: p.id }, 'Project deleted.');
+      return;
+    releaseDraft();
+    open(regular.design, true);
+    dialog.close();
+  });
+  leave.hidden = !active;
+  load.hidden = !!active;
+  const legacy = document.createElement('details'),
+    summary = document.createElement('summary');
+  summary.textContent = 'Recover saved controller slots';
+  const slots = legacySlots(),
+    slot = document.createElement('select');
+  slot.id = 'library-slot';
+  slot.setAttribute('aria-label', 'Saved controller slot');
+  for (const s of slots)
+    slot.add(
+      new Option(
+        'v' +
+          s.version +
+          ' · ' +
+          (s.design.title ?? 'Untitled') +
+          ' · ' +
+          s.design.parts.length +
+          ' controls',
+        String(s.version),
+      ),
+    );
+  const hint = document.createElement('p');
+  hint.className = 'group-hint';
+  hint.textContent = slots.length
+    ? 'Copy a readable versioned slot into a new project. This leaves the original and the current draft untouched.'
+    : 'No readable versioned slots found.';
+  legacy.append(summary, hint, slot);
+  const recoverSlot = button(legacy, 'library-recover-slot', 'Copy slot to Projects', () => {
+    const s = slots[slot.selectedIndex];
+    if (!s || busy || stale) return;
+    const label = 'Recovered v' + s.version;
+    if (!confirm('Save a separate copy of ' + label + '? Image bytes stay in this browser.'))
+      return;
+    change(
+      {
+        kind: 'create',
+        name: (label + ' · ' + (s.design.title ?? 'Untitled')).slice(0, 80),
+        revision: 'Saved slot',
+        design: s.design,
+      },
+      'Saved slot copied. Download ZIP for a portable backup.',
+      true,
+    );
+  });
+  const deleteProject = button(deleteActions, 'library-delete-project', 'Delete project', () => {
+    const p = currentProject();
+    if (!p || busy || stale || active?.id === p.id) return;
+    void task(async () => {
+      const live = await workingCopy(p.id);
+      if (
+        !confirm(
+          'Delete project "' +
+            p.name +
+            '" and all ' +
+            p.revisions.length +
+            ' saved revisions' +
+            (live ? ' including its project autosave' : '') +
+            '? This is not undoable. Artwork assets and the regular draft are retained.',
+        )
+      )
+        return;
+      library = await writeLibrary(library.generation, {
+        kind: 'deleteProject',
+        projectId: p.id,
+        ...(live ? { draftId: live.id } : {}),
+      });
+      renderProjects();
+      setStatus('Project deleted.');
+    });
   });
   const refresh = button(
     closing,
@@ -373,10 +493,11 @@ export async function openLibraryDialog({ getDesign, open, download }: Actions):
     assets,
     revisionActions,
     deleteActions,
+    legacy,
     status,
     closing,
   );
   $('workspace').append(dialog);
-  renderProjects();
+  renderProjects(active?.id);
   showDialog(dialog);
 }

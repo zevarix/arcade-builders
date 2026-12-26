@@ -28,6 +28,8 @@ import type { EnclosureDraftState } from './enclosure-storage.mjs';
 import { createEnclosureFields } from './enclosure-fields.mjs';
 import { createEnclosurePreview, describeEnclosure } from './enclosure-preview.mjs';
 
+import { modularKey } from './modular-model.mjs';
+
 const HISTORY_LIMIT = 12;
 const equal = (a: MeasuredEnclosure, b: MeasuredEnclosure): boolean =>
   JSON.stringify(a) === JSON.stringify(b);
@@ -282,6 +284,32 @@ export async function openEnclosureDialog(
     render();
     message(copy ? 'Copy history updated.' : 'Session history updated. Save to persist.');
   }
+  const modularActions = actions();
+  const modularButton = button(modularActions, 'modular', 'Modular case…', () => {
+    void run(async () => {
+      const { chooseModular } = await import('./modular-editor.mjs');
+      const next = await chooseModular(working, unit);
+      if (!next) return;
+      remember(next);
+      message('Custom modular plan. Review panel fit, hardware and lid clearance before saving.');
+    }).finally(() => modularButton.focus());
+  });
+  const postActions = actions();
+  const addPost = button(postActions, 'add-post', 'Add M4 post', () => {
+    void run(async () => {
+      const { addModularPost } = await import('./modular-copy.mjs');
+      const { next, id } = await addModularPost(working);
+      remember(next);
+      const picker = installation.root.querySelector<HTMLSelectElement>('#enclosure-install-item');
+      if (picker) {
+        picker.value = id;
+        picker.dispatchEvent(new Event('change'));
+      }
+      message(
+        'Added a post and two face bolts. Enter the measured post bounds to check clearance.',
+      );
+    });
+  });
   const sourceActions = actions();
   const freshButton = button(
     sourceActions,
@@ -607,6 +635,9 @@ export async function openEnclosureDialog(
     revertButton.disabled = busy || !pending;
     undoButton.disabled = locked || past.length === 0;
     redoButton.disabled = locked || future.length === 0;
+    modularButton.disabled = locked;
+    postActions.hidden = !modularKey(working);
+    addPost.disabled = locked || !!working.measurements.service;
     freshButton.disabled = locked;
     rebindButton.disabled = locked || working.source.sha256 === fresh.source.sha256;
     file.disabled = locked;
@@ -679,11 +710,11 @@ export async function openEnclosureDialog(
   }
   if (copy) freshButton.remove();
   const content = inspector(service.view.root, heading, intro, [
-    ['Box', warning, box.root, sourceActions],
+    ['Box', warning, box.root, modularActions, sourceActions],
     ['Custom measurements', fields.root],
     ['Lid & access', fields.lid, service.root, service.preview],
     ['Panel layers & mounting', layers.root, clamps.root],
-    ['Hardware & clearances', installation.root],
+    ['Hardware & clearances', postActions, installation.root],
     ['Review & drawings', summary, checks, preview.root, drawingKey()],
     [
       copy ? 'Files' : 'Files & recovery',
