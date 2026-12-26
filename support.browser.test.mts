@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { serve } from './scripts/serve.mts';
 import { browserEngine } from './tests/browser-engine.mts';
 import { studioChoice } from './tests/workspace.mts';
-import { required } from './tests/tooling-helpers.mts';
 
 void test('dragging the upright base moves both front feet in the side preview, undo, and saved cabinet', async () => {
   const server = await serve();
@@ -32,28 +31,35 @@ void test('dragging the upright base moves both front feet in the side preview, 
     const grip = cab('drawing').locator('[data-station="1"]');
     await grip.waitFor();
     const geometry = async () => {
-      const edge = await cab('profile').evaluate((el) => {
-        if (!(el instanceof SVGPolygonElement)) throw Error('Missing profile');
-        return { rear: el.points.getItem(0).x, front: el.points.getItem(1).x };
+      // The resize observer replaces the children of the drawing together.
+      // Read every landmark from the same SVG frame, including the drag target.
+      const { edge, front, feet } = await cab('drawing').evaluate((drawing) => {
+        const outline = drawing.querySelector('#cab-profile');
+        if (!(outline instanceof SVGPolygonElement)) throw Error('Missing profile');
+        const grips = drawing.querySelectorAll('[data-station="1"]');
+        const handle = grips.item(0);
+        if (grips.length !== 1 || !(handle instanceof SVGGElement))
+          throw Error('Missing or duplicate grip');
+        const { x, y, width, height } = handle.getBoundingClientRect();
+        const feet = ['ex-fl', 'ex-fr', 'ex-rl', 'ex-rr'].map((id) => {
+          const contacts = drawing.querySelectorAll('[data-rev-owner="' + id + '"]');
+          const contact = contacts.item(0);
+          if (contacts.length !== 1 || !(contact instanceof SVGGElement))
+            throw Error('Missing or duplicate contact ' + id);
+          const b = contact.getBBox();
+          return { id, box: { x: b.x, width: b.width } };
+        });
+        return {
+          edge: { rear: outline.points.getItem(0).x, front: outline.points.getItem(1).x },
+          front: { x, y, width, height },
+          feet,
+        };
       });
-      const front = required(await grip.boundingBox());
+      assert.ok(front.width > 0 && front.height > 0, 'The drag handle must be visible');
       const x = front.x + front.width / 2;
-      const foot = async (id: string) =>
-        cab('drawing')
-          .locator('[data-rev-owner="' + id + '"]')
-          .evaluate((el) => {
-            if (!(el instanceof SVGGElement)) throw Error('Missing contact');
-            const b = el.getBBox();
-            return { x: b.x, width: b.width };
-          });
       const scale = (edge.front - edge.rear) / Number(await cab('base').inputValue());
-      for (const [id, end] of [
-        ['ex-fl', false],
-        ['ex-fr', false],
-        ['ex-rl', true],
-        ['ex-rr', true],
-      ] as const) {
-        const box = await foot(id);
+      for (const { id, box } of feet) {
+        const end = id === 'ex-rl' || id === 'ex-rr';
         const center = box.x + box.width / 2;
         // During preview the form may still hold the prior base, so measure
         // each contact's two-inch footprint independently in the live SVG.

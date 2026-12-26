@@ -50,6 +50,10 @@ Track these cases separately under [#278](https://github.com/zevarix/arcade-buil
 
 The imported cabinet keeps the surviving IDs, placements, badges and assignments. The Budget rows follow the changed counts and retain the deck area. Wiring signal targets drop from 45 to 24. The test compares each surviving terminal and checks that a lead to the removed button requires reassignment. Cabinet JSON carries geometry. A saved harness, private prices and bill edits have separate persistence paths.
 
+### Measurements that belong to one reference
+
+`reference-fit.browser.test.mts` checks separate scale, stock and opening readings for two titles that share a plan. Switching the reference keeps the readings with the correct entry. Import matches the source revision and unit, and the study does not change the editable cabinet. The board alignment tests in `service-board.test.mts` and `service-board.browser.test.mts` check rotation and replacement. Socket axes come from the selected revision. Switching profiles clears unsupported envelope measurements.
+
 ### Still to verify
 
 - For each measured or linked source, edit a copy and reopen it. Verify retained evidence, independent siblings, visible custom dimensions and current clearances in the editor and output. Record which preset variants have only model coverage.

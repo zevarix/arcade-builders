@@ -2,6 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { dxfExample } from '../tests/dxf-fixture.mts';
 import { defaultDesign, normalizeDesign } from '../.build/editor/model.mjs';
+import { panelSection } from '../.build/editor/editor/panel-section-model.mjs';
 import { inspectionRows } from '../.build/editor/editor/inspection-model.mjs';
 import { buildDxfPackage } from '../.build/editor/editor/dxf-model.mjs';
 
@@ -40,6 +41,20 @@ for (const [name, design] of cases) {
     const dest = join(folder, unit);
     await mkdir(dest);
     const result = buildDxfPackage(design, unit);
+    const sections = (['x', 'y'] as const).flatMap((axis) => {
+      const positions =
+        name === 'asymmetric'
+          ? axis === 'x'
+            ? [0.3, 4, 4.9, 5, 8, 9, 9.4325]
+            : [0.3, 3, 3.8, 6, 10, 11.5, 12]
+          : [0.3, 3.4];
+      return positions.map((pos) =>
+        panelSection(result.schedule, axis, pos * (unit === 'mm' ? 25.4 : 1)),
+      );
+    });
+    await writeFile(join(dest, 'sections.json'), JSON.stringify(sections, null, 2) + '\n', {
+      flag: 'wx',
+    });
     await writeFile(
       join(dest, 'inspection.json'),
       JSON.stringify(inspectionRows(result), null, 2) + '\n',

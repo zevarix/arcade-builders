@@ -927,7 +927,15 @@ void test('combined Pages build has working handbook navigation, local assets an
       ],
       [
         docs + 'build/cnc-and-laser-preparation/',
-        ['(3, 8)', '(76.2, 203.2)', 'front-left origin', '101.6 mm'],
+        [
+          '(3, 8)',
+          '(76.2, 203.2)',
+          'front-left origin',
+          '101.6 mm',
+          'View cross section',
+          '0.50 inches',
+          'Save section HTML',
+        ],
       ],
       [docs + 'cabinet/references/', ['100 mm', '98 mm', '3/4 inch', 'front door']],
       [docs + 'build/board-mounting/', ['96.30', '55 × 24', '30 mm', 'Revert', 'standoff']],
@@ -987,6 +995,10 @@ void test('combined Pages build has working handbook navigation, local assets an
           [
             'A hole three inches from the left and four from the rear is eight inches from the front datum.',
             'inspection-datum',
+          ],
+          [
+            'Through opening and underside recess in plan and section. The recess leaves 0.50 inches of material beside the hole.',
+            'panel-cut-section',
           ],
         ],
       ],

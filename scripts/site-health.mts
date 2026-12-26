@@ -257,7 +257,17 @@ const sourceHosts = new Set([
   'www.woodcraft.com',
 ]);
 
+// Keep the mirrored KT manual, supplier drawing, listing and two Happ
+// revisions scoped to the individual URLs checked for the hardware register.
+const reviewedPartPages = new Set([
+  'https://ae01.alicdn.com/kf/S7a1187bb8f0c4c7f99cc3d85d13f86f3u.pdf#page=1',
+  'https://www.ebay.com/itm/392436810423',
+  'https://i.ebayimg.com/images/g/VE4AAOSwSh1nqlNs/s-l1600.webp',
+  'https://na.suzohapp.com/products/pushbuttons/58-9610-L',
+  'https://na.suzohapp.com/products/pushbuttons/58-9616-L',
+]);
 export function approvedSource(url: URL): boolean {
+  if (reviewedPartPages.has(url.href)) return true;
   // Only the reviewed HTTPS notes, never the legacy HTTP drawing server.
   if (
     url.href === crownSourceNotes ||

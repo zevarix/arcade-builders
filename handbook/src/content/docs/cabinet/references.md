@@ -34,7 +34,14 @@ Plans, images and product designs remain with their respective rights holders. C
 
 ![Two independent scale marks flank the sheet. The door opening is measured inside its frame.](../../../assets/diagrams/references-check.svg)
 
-1. Select **Check print scale**. Print at actual size and measure a labeled distance along each axis in one unit. In this example **100 mm** on X prints at **98 mm**, so 98 ÷ 100 × 100 = **98%**. On Y, **100 mm** prints at **100 mm**. Stop and check the print settings. One correction factor cannot fix the two axes. Reprint and measure both again.
-2. Check sheet thickness including finishes and compare the support positions with the actual parts. Record the variant, drawing revision, measuring tool and its resolution.
-3. Measure the **front door** opening inside the frame. Record its width, height and corner radii separately from the outside flange. Check fastener centers, body depth, swing and service access on a sample assembly.
-4. Keep the results with your build records. The scale fields are temporary. They cannot confirm stock, hardware fit or drawing accuracy. None of these references has an independent physical trial here. Leave disputed dimensions blank until verified.
+Open **Check print scale, stock and door**. The check uses the studio unit shown beside each length. Enter the dimensions from your own drawing and parts. Leave a field blank if you lack a measurement. The examples below illustrate the arithmetic. They do not describe a particular cabinet.
+
+1. **Print scale.** Print at actual size and measure a labeled distance along each axis. If **100 mm** on X prints at **98 mm**, then 98 ÷ 100 × 100 = **98%**. On Y, **100 mm** might still print at **100 mm**. Stop and check the print settings. One correction factor cannot fix the two axes. Reprint and measure both again before tracing anything.
+2. **Sheet thickness.** Compare planned stock with your finished sheet, including laminates. A sheet measuring **18.2 mm** against an **18 mm** plan is **0.2 mm thicker**. Check the joints and support positions against that difference.
+3. **Front door.** Use the required cutout for your particular door. Measure the clear opening inside the frame. Exclude the outside flange. For a required **250 × 300 mm** cutout and a **251 × 299.5 mm** opening, the width has **1 mm total clearance**, but the height is **0.5 mm short**. The width difference spans both sides, so centering would leave **0.5 mm per side**. Zero clearance means the dimensions are equal. Verify corner radii, fastener centers, body depth, swing and service access on an actual sample. The check cannot establish physical fit.
+
+### Keep a private check
+
+Record the variant and drawing revision you used, your measuring tool and its resolution. **Download check JSON** saves the cabinet reference ID and revision, units, notes and readings. The check stays separate from the cabinet and never changes the source drawing or the shell.
+
+Switching between entries in the open dialog keeps each set of readings separate, even for a shared plan. Closing the dialog discards them. If any reference has unsaved readings, closing or applying a shell asks for confirmation. Cancel to return and download each check you need. To resume, select the same studio units, cabinet reference and revision, then choose **Open check JSON**. Review the recalculated differences. Keep the file private if your notes identify a build.

@@ -51,6 +51,16 @@ The fixture generator writes inspection.json alongside each test schedule. The i
 
 The studio records user-entered readings against the exact serialized DXF files and schedule. The digest includes the unit. Results are dimension comparisons only. They cannot verify an unseen import, structural fit, a machining setup or an actual cut. Solid interchange and physical qualification remain separate.
 
+## Panel sections and solid interchange evaluation
+
+Choose **Export → CAD DXF → View cross section** for a horizontal or vertical slice through the current schedule. The browser intersects analytic circles and bulge arcs with the line. Straight boundaries and single tangent contacts add no cut. Each underside operation starts from the same face. The deepest active operation sets the remaining material in each interval. A through opening removes it entirely. The printable HTML lists the intersected file and handle pairs and flags unknown openings. Geometry is nominal and the vertical scale is exaggerated.
+
+The optional CadQuery check uses the existing pinned test environment. It reads the actual DXF files, scales each input to millimeters once, extrudes the outline and subtracts through and blind operations from the underside. It writes a temporary STEP file and imports it again. The five fixtures in two units yield ten solids. Compare dimensions and volumes and check every occupied interval against intersections of the reloaded solids with 60 vertical planes. This includes a rotated slot near its end, an offset circular recess and a rounded pocket.
+
+For the hosted FreeCAD macro, start with a fresh fixture directory and add `--cadquery --step-fixtures` to the parser command. This preserves `qualification.step` in each fixture folder without overwriting an existing file. FreeCAD constructs a separate solid from its own native DXF imports and the independently derived depths. Compare occupied volume and common volume so an equal-volume shift cannot pass. Both programs use OpenCascade. This checks interchange across applications, with a shared geometric kernel.
+
+**Decision for #126.** Keep STEP in digital qualification for now. These tests demonstrate panel geometry only. They do not encode design history, hardware, surface artwork or omitted openings. The static editor continues to ship the small section reader and dedicated DXF ZIP. Neither a native Python process nor a WebAssembly kernel is added to the site. A production solid exporter would need a separate review of distribution terms, offline size, kernel precision, unsupported geometry and receiving applications. OpenSCAD source would require another construction model, and mesh formats would discard analytic curves. None is needed for the panel section workflow.
+
 ## Reference material
 
 - [Autodesk DXF lightweight polyline group codes](https://help.autodesk.com/cloudhelp/2024/ENU/AutoCAD-DXF/files/GUID-748FC305-F3F2-4F74-825A-61F04D757A50.htm): closed flag, vertices and bulges.

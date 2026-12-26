@@ -3,6 +3,8 @@ import {
   newTrial,
   readTrial,
   trialPage,
+  trialReview,
+  type TrialRow,
   trialFields,
   items,
   observations,
@@ -21,7 +23,6 @@ export function recordTrial(
     heading = document.createElement('h1'),
     body = document.createElement('div'),
     note = document.createElement('p'),
-    file = document.createElement('input'),
     fields = document.createElement('div'),
     status = document.createElement('p'),
     actions = document.createElement('div');
@@ -38,12 +39,53 @@ export function recordTrial(
     plan.digest +
     ' · Keep this record with the matching plan. Download JSON to resume. Nothing here is autosaved or uploaded. Approval acknowledges all recorded results, including failures and exclusions.';
   note.style.overflowWrap = 'anywhere';
-  const label = document.createElement('label');
-  label.textContent = 'Open trial JSON';
-  file.type = 'file';
-  file.accept = '.json,application/json';
+  const file = document.createElement('input'),
+    previous = document.createElement('input'),
+    clear = document.createElement('button'),
+    review = document.createElement('details'),
+    summary = document.createElement('summary'),
+    jumps = document.createElement('ol'),
+    about = document.createElement('p');
   file.id = 'trial-file';
-  label.append(file);
+  previous.id = 'trial-previous';
+  clear.id = 'trial-clear';
+  clear.type = 'button';
+  clear.textContent = 'Remove comparison';
+  review.id = 'trial-review';
+  summary.textContent = 'Review checks';
+  summary.style.cursor = 'pointer';
+  review.append(summary, jumps);
+  about.textContent =
+    'Compare checks on the same plan. The earlier record is read-only and stays out of downloads.';
+  about.className = 'group-hint';
+  const names = items(plan.positions);
+  let earlier: TrialRow[] | undefined;
+  function updateReview() {
+    const report = trialReview(trial.checks, earlier);
+    const count = 'Review checks · ' + report.summary;
+    if (summary.textContent !== count) summary.textContent = count;
+    clear.hidden = !earlier;
+    jumps.replaceChildren();
+    for (const [i, row] of report.rows.entries()) {
+      if (!row.review) continue;
+      const item = document.createElement('li'),
+        button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = names[i] ?? 'Inspection';
+      button.style.whiteSpace = 'normal';
+      button.style.textAlign = 'left';
+      button.addEventListener('click', () =>
+        document.getElementById('trial-' + i + '-result')?.focus(),
+      );
+      item.append(button, document.createElement('br'), row.text);
+      jumps.append(item);
+    }
+    if (!jumps.childElementCount) {
+      const item = document.createElement('li');
+      item.textContent = 'No open checks or changes to review.';
+      jumps.append(item);
+    }
+  }
   status.setAttribute('role', 'status');
   status.className = 'layout-feedback';
   actions.className = 'actions layout-dialog-actions';
@@ -83,7 +125,7 @@ export function recordTrial(
         legend = document.createElement('legend'),
         result = document.createElement('label'),
         select = document.createElement('select');
-      legend.textContent = items(plan.positions)[i] ?? 'Inspection';
+      legend.textContent = names[i] ?? 'Inspection';
       result.textContent = 'Result';
       select.id = 'trial-' + i + '-result';
       for (const option of results) select.add(new Option(option, option));
@@ -91,15 +133,18 @@ export function recordTrial(
       select.addEventListener('change', () => {
         row.result = results[select.selectedIndex] ?? 'Untested';
         dirty = true;
+        updateReview();
       });
       result.append(select);
       group.append(legend, result);
       inputs(group, observations, row, i + '-');
       fields.append(group);
     });
+    updateReview();
   }
   fields.addEventListener('input', (e) => {
     dirty = true;
+    if (e.target instanceof HTMLInputElement && e.target.closest('fieldset')) updateReview();
     status.textContent = '';
     if (e.target !== document.getElementById('trial-approval') && trial.details.approval) {
       trial.details.approval = '';
@@ -113,30 +158,53 @@ export function recordTrial(
       confirm('Leave these edits? Check that your trial JSON was saved before continuing.')
     );
   }
-  file.addEventListener('change', () => {
-    const f = file.files?.[0];
-    file.value = '';
-    if (!f || reading) return;
-    reading = file.disabled = true;
-    void (async () => {
-      if (f.size > trialLimit) throw Error('Trial file is too large.');
-      const next = readTrial(
-        new TextDecoder('utf-8', { fatal: true }).decode(await f.arrayBuffer()),
-        plan,
-      );
-      if (!dialog.open || !replace()) return;
-      trial = next;
-      dirty = false;
-      render();
-      status.textContent = 'Loaded matching trial record.';
-    })()
-      .catch((error: unknown) => {
-        status.textContent = errorMessage(error);
-      })
-      .finally(() => {
-        reading = file.disabled = false;
-      });
+  clear.addEventListener('click', () => {
+    earlier = undefined;
+    updateReview();
+    previous.focus();
+    status.textContent = 'Comparison removed. Current record unchanged.';
   });
+  function picker(input: HTMLInputElement, title: string) {
+    const label = document.createElement('label');
+    label.textContent = title;
+    input.type = 'file';
+    input.accept = '.json,application/json';
+    input.style.display = 'block';
+    input.style.maxWidth = '100%';
+    label.append(input);
+    input.addEventListener('change', () => {
+      const f = input.files?.[0];
+      input.value = '';
+      if (!f || reading) return;
+      reading = file.disabled = previous.disabled = clear.disabled = true;
+      void (async () => {
+        if (f.size > trialLimit) throw Error('Trial file is too large.');
+        const next = readTrial(
+          new TextDecoder('utf-8', { fatal: true }).decode(await f.arrayBuffer()),
+          plan,
+        );
+        if (!dialog.open) return;
+        if (input === previous) {
+          earlier = next.checks;
+          updateReview();
+          review.open = true;
+          status.textContent = 'Comparing checks. Current record unchanged.';
+        } else if (replace()) {
+          trial = next;
+          dirty = false;
+          render();
+          status.textContent = 'Loaded matching trial record.';
+        }
+      })()
+        .catch((error: unknown) => {
+          status.textContent = errorMessage(error);
+        })
+        .finally(() => {
+          reading = file.disabled = previous.disabled = clear.disabled = false;
+        });
+    });
+    return label;
+  }
   function action(id: string, title: string, click: () => void) {
     const b = document.createElement('button');
     b.id = 'trial-' + id;
@@ -176,7 +244,16 @@ export function recordTrial(
     },
     { once: true },
   );
-  body.append(note, label, fields);
+  body.style.overflowWrap = 'anywhere';
+  body.append(
+    note,
+    picker(file, 'Open trial JSON'),
+    about,
+    picker(previous, 'Compare with earlier trial JSON'),
+    clear,
+    review,
+    fields,
+  );
   dialog.append(heading, body, status, actions);
   $('workspace').append(dialog);
   render();

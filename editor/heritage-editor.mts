@@ -1,13 +1,8 @@
+import { referenceFit } from './reference-fit.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import { choiceField, decimalInput, fieldGrid, labeledField, readDecimal } from './desktop-dom.mjs';
 import { $, errorMessage, loadStyles, showDialog, shown, units } from './dom.mjs';
-import {
-  references,
-  referenceCopy,
-  referenceName,
-  scaleReading,
-  sourceNote,
-} from './heritage-model.mjs';
+import { references, referenceCopy, referenceName, sourceNote } from './heritage-model.mjs';
 
 function node<K extends keyof HTMLElementTagNameMap>(key: K, text = '', id = '') {
   const item = document.createElement(key);
@@ -33,46 +28,6 @@ function distance(key: string, n: number | null = null) {
   if (n !== null) el.value = shown(n);
   return el;
 }
-function gauge() {
-  const details = node('details'),
-    note = node('p', '', 'scale');
-  const marks = node('div');
-  const reads: (() => string)[] = [];
-  note.role = 'status';
-  function read() {
-    note.textContent = reads.map((get) => get()).join(' · ');
-  }
-  for (const axis of ['X', 'Y']) {
-    const planned = distance('expected-' + axis),
-      printed = distance('measured-' + axis);
-    planned.oninput = printed.oninput = read;
-    marks.append(
-      fieldGrid(labeledField('Known ' + axis, planned), labeledField('Printed ' + axis, printed)),
-    );
-    reads.push(() => {
-      const result = scaleReading(planned.valueAsNumber, printed.valueAsNumber);
-      if (!result) return axis + ' unchecked';
-      if (!result.equal && result.percent === 100)
-        return (
-          axis +
-          (printed.valueAsNumber < planned.valueAsNumber ? ' just under 100%' : ' just over 100%')
-        );
-      return axis + ' ' + result.percent + '% ' + (result.equal ? 'matches' : 'differs');
-    });
-  }
-  read();
-  details.append(
-    node('summary', 'Check print scale'),
-    node(
-      'p',
-      'Measure a known span on each axis. Use one unit throughout. These temporary readings cannot qualify a plan.',
-    ),
-    marks,
-    note,
-  );
-  return details;
-}
-
 let styled = false;
 export async function cabinetReferences(
   c: Cabinet,
@@ -93,8 +48,22 @@ export async function cabinetReferences(
     summary = node('div'),
     preview = node('div');
   body.className = 'dialog-body';
+  const checks = new Map<string, ReturnType<typeof referenceFit>>();
+  function discardAllowed() {
+    return (
+      !Array.from(checks.values()).some((check) => check.isDirty()) ||
+      confirm(
+        'Discard unsaved measurements for all cabinet references? Download a check for each reference you want to keep.',
+      )
+    );
+  }
+  dialog.addEventListener('cancel', (event) => {
+    if (!discardAllowed()) event.preventDefault();
+  });
   function cancel() {
+    if (!discardAllowed()) return false;
     dialog.close();
+    return true;
   }
   function draw(id: string) {
     const r = references.find((item) => item.id === id);
@@ -176,8 +145,8 @@ export async function cabinetReferences(
         void referenceCopy(r, w, h)
           .then((next) => {
             if (!dialog.open || preview.hidden || !create.isConnected) return;
-            cancel();
-            apply(next);
+            if (cancel()) apply(next);
+            else create.disabled = false;
           })
           .catch((err: unknown) => {
             create.disabled = false;
@@ -209,6 +178,8 @@ export async function cabinetReferences(
     });
     start.className = 'primary';
     row.append(button('close', 'Close', cancel), start);
+    const check = checks.get(id) ?? referenceFit(r);
+    checks.set(id, check);
     summary.replaceChildren(
       description,
       table,
@@ -219,7 +190,7 @@ export async function cabinetReferences(
       ),
       caution,
       notes,
-      gauge(),
+      check.details,
       row,
     );
   }

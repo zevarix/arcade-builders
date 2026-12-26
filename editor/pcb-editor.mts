@@ -5,12 +5,81 @@ import {
   boardKeys,
   profiles,
   boardVolumes,
+  boardSockets,
   mountingCenters,
   turns,
   portSide,
   type BoardPlacement,
 } from './pcb-profile.mjs';
 
+// Keep this top view at the same orientation as the displayed assembly
+// coordinates. The backing text identifies every socket without the drawing.
+function locator(profile: BoardPlacement['profile'], turn: BoardPlacement['turn']) {
+  const pose = { profile, turn, x: 0, y: 0 };
+  const spec = profiles[profile];
+  const across = turn === '0' || turn === '180';
+  const width = across ? spec.width : spec.depth;
+  const depth = across ? spec.depth : spec.width;
+  const scale = Math.min(180 / width, 100 / depth);
+  const ox = 112 - (scale * width) / 2,
+    oy = 78 - (scale * depth) / 2;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'wide');
+  svg.setAttribute('viewBox', '0 0 224 156');
+  svg.setAttribute('width', '100%');
+  svg.setAttribute('height', '156');
+  svg.setAttribute('aria-hidden', 'true');
+  function draw(name: string, attrs: Record<string, string | number>, text = '') {
+    const el = document.createElementNS(svg.namespaceURI, name);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+    el.textContent = text;
+    svg.append(el);
+  }
+  draw('rect', {
+    x: ox,
+    y: oy,
+    width: width * scale,
+    height: depth * scale,
+    rx: 5,
+    stroke: 'currentColor',
+    fill: 'none',
+  });
+  for (const hole of mountingCenters(pose))
+    draw('circle', {
+      cx: ox + hole.x * scale,
+      cy: oy + hole.y * scale,
+      r: (spec.bore * scale) / 2,
+      stroke: 'currentColor',
+      fill: 'none',
+    });
+  for (const { type, side, x, y } of boardSockets(pose)) {
+    const cx = ox + x * scale,
+      cy = oy + y * scale;
+    const dx = side === 'left' ? -1 : side === 'right' ? 1 : 0;
+    const dy = side === 'rear' ? -1 : side === 'front' ? 1 : 0;
+    draw('line', {
+      x1: cx - dx * 10,
+      y1: cy - dy * 10,
+      x2: cx + dx * 5,
+      y2: cy + dy * 5,
+      stroke: 'currentColor',
+      'stroke-width': 2,
+    });
+    draw(
+      'text',
+      {
+        x: cx + dx * 14,
+        y: cy + dy * 14 + 4,
+        fill: 'currentColor',
+        'font-size': 13,
+        'text-anchor': 'middle',
+        'font-weight': 700,
+      },
+      type,
+    );
+  }
+  return svg;
+}
 interface Measure {
   input: HTMLInputElement;
   set: (n?: number | null) => void;
@@ -68,6 +137,22 @@ export function boardEditor(unit: 'mm' | 'in', distance: Distance, changed: () =
     y = field('y', 'Rear Y'),
     z = field('z', 'Underside Z');
   const holes = paragraph();
+  const sockets = document.createElement('details');
+  sockets.className = 'wide';
+  sockets.id = 'enclosure-install-pcb-sockets';
+  const summary = document.createElement('summary');
+  summary.textContent = 'Locate USB sockets';
+  sockets.append(summary);
+  root.append(sockets);
+  const note = paragraph(
+    'Top view · rear up. Each mark shows where a socket axis meets the bare board edge. Measure the actual face, height and width before cutting.',
+  );
+  const diagram = document.createElement('div');
+  const stations = document.createElement('div');
+  stations.className = 'group-hint';
+  let drawing = '';
+  stations.setAttribute('aria-live', 'polite');
+  sockets.append(note, diagram, stations);
   paragraph(
     'Measure the fitted assembly. Rise includes the PCB. Enter overhangs using the unrotated source edges. Blank means unknown.',
   );
@@ -151,16 +236,31 @@ export function boardEditor(unit: 'mm' | 'in', distance: Distance, changed: () =
     const sx = x.input.valueAsNumber,
       sy = y.input.valueAsNumber,
       scale = unit === 'mm' ? 25.4 : 1;
-    holes.textContent =
-      Number.isFinite(sx) && Number.isFinite(sy)
-        ? 'Source holes · ' +
-          format(p.bore) +
-          ' nominal · centers (X, Y) ' +
-          mountingCenters({ profile: key, turn: angle, x: sx / scale, y: sy / scale })
-            .map((c) => '(' + format(c.x) + ', ' + format(c.y) + ')')
-            .join(', ') +
-          '. Verify before drilling.'
-        : 'Enter X and Y to locate source mounting centers.';
+    const known = Number.isFinite(sx) && Number.isFinite(sy);
+    const pose = { profile: key, turn: angle, x: sx / scale, y: sy / scale };
+    const points = boardSockets(known ? pose : { ...pose, x: 0, y: 0 });
+    stations.replaceChildren(
+      ...points.map(({ type, side, x, y }) => {
+        const line = document.createElement('div');
+        line.textContent =
+          'USB-' + type + ' · ' + side + (known ? ' · X ' + format(x) + ' · Y ' + format(y) : '');
+        return line;
+      }),
+    );
+    if (!known) stations.append('Enter X and Y to locate the axes.');
+    if (drawing !== key + angle) {
+      diagram.replaceChildren(locator(key, angle));
+      drawing = key + angle;
+    }
+    holes.textContent = known
+      ? 'Source holes · ' +
+        format(p.bore) +
+        ' nominal · centers (X, Y) ' +
+        mountingCenters(pose)
+          .map((c) => '(' + format(c.x) + ', ' + format(c.y) + ')')
+          .join(', ') +
+        '. Verify before drilling.'
+      : 'Enter X and Y to locate source mounting centers.';
   }
   function setEnvelope(values: ReturnType<typeof boardDraft>) {
     for (const key of [

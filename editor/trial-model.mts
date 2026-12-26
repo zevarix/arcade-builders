@@ -85,10 +85,24 @@ function values<T extends Record<string, string>>(value: unknown, template: T): 
     throw Error('Use single lines of up to 512 characters per trial field.');
   return Object.fromEntries(Object.keys(template).map((k) => [k, value[k]])) as T;
 }
+function missing(row: TrialRow) {
+  return (
+    !row.observed.trim() ||
+    !row.evidence.trim() ||
+    (row.result !== 'Excluded' && !row.limit.trim()) ||
+    (row.result === 'Fail' && !row.retest.trim())
+  );
+}
 export function readTrial(json: string, plan: TrialPlan): Trial {
   if (new TextEncoder().encode(json).length > trialLimit) throw Error('Trial file is too large.');
-  const raw: unknown = JSON.parse(json),
-    t = newTrial(plan);
+  let raw: unknown;
+  try {
+    raw = JSON.parse(json);
+  } catch {
+    // Browser parser exceptions can include a fragment of a private file.
+    throw Error('Invalid trial JSON.');
+  }
+  const t = newTrial(plan);
   if (
     !exact(raw, t) ||
     raw['format'] !== t.format ||
@@ -118,14 +132,7 @@ export function readTrial(json: string, plan: TrialPlan): Trial {
   if (d.approval.trim()) {
     if (
       !Object.values(d).every((v) => v.trim()) ||
-      t.checks.some(
-        (c) =>
-          c.result === 'Untested' ||
-          !c.observed.trim() ||
-          !c.evidence.trim() ||
-          (c.result !== 'Excluded' && !c.limit.trim()) ||
-          (c.result === 'Fail' && !c.retest.trim()),
-      )
+      t.checks.some((c) => c.result === 'Untested' || missing(c))
     )
       throw Error(
         'Complete identification, limits, observations, evidence and failure follow-up, or clear approval to save a draft.',
@@ -133,6 +140,34 @@ export function readTrial(json: string, plan: TrialPlan): Trial {
   }
   return t;
 }
+// Both checklists come from the same plan. Summaries never copy free text or operator details.
+export function trialReview(checks: readonly TrialRow[], earlier?: readonly TrialRow[]) {
+  const count = (value: TrialRow['result']) => checks.filter((row) => row.result === value).length;
+  const rows = checks.map((row, i) => {
+    const before = earlier?.[i];
+    const changes: string[] = [];
+    if (before)
+      for (const field of ['limit', 'observed', 'evidence', 'retest'] as const) {
+        if (before[field] !== row[field]) changes.push(observations[field].toLowerCase());
+      }
+    const changed = !!before && (before.result !== row.result || changes.length > 0);
+    const incomplete = row.result !== 'Untested' && missing(row);
+    let text =
+      before && before.result !== row.result ? before.result + ' → ' + row.result : row.result;
+    if (incomplete) text += ' · incomplete';
+    if (changes.length) text += ' · changed ' + changes.join(', ');
+    return { changed, incomplete, review: row.result !== 'Pass' || incomplete || changed, text };
+  });
+  const summary = [
+    count('Fail') + ' failed',
+    count('Untested') + ' untested',
+    count('Excluded') + ' excluded',
+    rows.filter((r) => r.incomplete).length + ' incomplete',
+  ];
+  if (earlier) summary.push(rows.filter((r) => r.changed).length + ' changed');
+  return { summary: summary.join(' · '), rows };
+}
+
 export function trialPage(t: Trial) {
   const fields = (labels: Record<string, string>, data: Record<string, string>) =>
     Object.entries(labels)

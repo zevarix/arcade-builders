@@ -18,6 +18,17 @@ export const turns = ['0', '90', '180', '270'] as const;
 export const sides = ['rear', 'right', 'front', 'left'] as const;
 type Side = (typeof sides)[number];
 type Edge = Exclude<Side, 'front'>;
+// Lateral axis on the bare edge, measured in mm from the rear (side
+// edges) or left (rear edge) to the midpoint of the shell retention pads.
+type Socket = readonly [type: 'A' | 'B' | 'C', edge: Edge, offsetMm: number];
+function usb(...sockets: Socket[]) {
+  const ports: Partial<Record<Edge, string>> = {};
+  for (const [type, edge] of sockets) {
+    const previous = ports[edge];
+    ports[edge] = previous ? previous + ' / ' + type : 'USB-' + type;
+  }
+  return { sockets, ports };
+}
 interface Profile {
   title: string;
   width: number;
@@ -25,6 +36,7 @@ interface Profile {
   holes: readonly (readonly [number, number])[];
   bore: number;
   ports: Partial<Record<Edge, string>>;
+  sockets: readonly Socket[];
   note: string;
   step?: Pick<BoardPlacement, 'left' | 'right' | 'rear' | 'front' | 'rise' | 'drop'>;
 }
@@ -43,32 +55,32 @@ export const profiles: Record<BoardProfile, Profile> = {
   'advanced-56-pt': {
     ...large,
     title: 'Advanced 5.6E · passthrough',
-    ports: { left: 'USB-A', right: 'USB-B / C' },
+    ...usb(['A', 'left', 16.356], ['B', 'right', 16.256], ['C', 'right', 30.256]),
     note: '5.6 PT model. Allow for every fitted socket on the right.',
     step: { left: mm(0.59), right: mm(2.77), rear: 0, front: 0, rise: mm(12.5), drop: mm(2.4) },
   },
   'advanced-53-c': {
     ...large,
     title: 'Advanced 5.3E · USB-C',
-    ports: { right: 'USB-C' },
+    ...usb(['C', 'right', 22.857]),
     note: 'USB-C source. Confirm the fitted socket and overhang.',
   },
   'advanced-53-b': {
     ...large,
     title: 'Advanced 5.3E · USB-B',
-    ports: { right: 'USB-B' },
+    ...usb(['B', 'right', 22.956]),
     note: 'USB-B source. Confirm the fitted socket and overhang.',
   },
   'basic-54-pt': {
     ...large,
     title: 'Basic 5.4E · passthrough',
-    ports: { left: 'USB-A', right: 'USB-C' },
+    ...usb(['A', 'left', 29.056], ['C', 'right', 22.857]),
     note: 'Board text says 5.4E Lite PT. Some ordering notes say 5.3E. Match the actual board.',
   },
   'basic-54': {
     ...large,
     title: 'Basic 5.4E · USB-C',
-    ports: { right: 'USB-C' },
+    ...usb(['C', 'right', 22.857]),
     note: 'Board text says 5.4E Lite, file name says 5.3E. Match the actual board.',
   },
   'mini-75-pt': {
@@ -82,7 +94,7 @@ export const profiles: Record<BoardProfile, Profile> = {
       [2, 22],
     ],
     bore: mm(2.05),
-    ports: { left: 'USB-A', rear: 'USB-C' },
+    ...usb(['A', 'left', 12], ['C', 'rear', 15.7]),
     note: '7.5E PT file, 7.0E PT board text. Treat as a reference until identified.',
     step: { left: mm(1.09), right: 0, rear: mm(4.82), front: 0, rise: mm(9.1), drop: mm(2.4) },
   },
@@ -211,6 +223,20 @@ function position(p: Pose, x: number, y: number) {
 }
 export function mountingCenters(p: Pose) {
   return profiles[p.profile].holes.map(([x, y]) => position(p, mm(x), mm(y)));
+}
+// Project the socket axes onto the bare outline. No plug face or fitted
+// component dimensions are inferred from the footprint.
+export function boardSockets(p: Pose) {
+  const profile = profiles[p.profile];
+  return profile.sockets.map(([type, edge, offset]) => ({
+    type,
+    side: portSide(p, edge),
+    ...position(
+      p,
+      edge === 'rear' ? mm(offset) : edge === 'left' ? 0 : profile.width,
+      edge === 'rear' ? 0 : mm(offset),
+    ),
+  }));
 }
 function populated(p: BoardPlacement): Box | null {
   const { width, depth } = profiles[p.profile];

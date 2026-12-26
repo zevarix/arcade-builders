@@ -36,6 +36,16 @@ Choose **Save trial JSON** to keep an unfinished record privately. **Open trial 
 
 Leave approval blank while checks are untested. Explain exclusions, link evidence and record corrections or a retest for failures. Enter approval last. Editing the record clears that entry. Approval acknowledges the report, including failures. It cannot certify fit or strength.
 
+### Compare a retest
+
+Open the same plan and choose **Record trial**. Enter a fresh retest or load the newer record with **Open trial JSON**. Then use **Compare with earlier trial JSON** to select the previous file. Both records must match the plan, assembly, units and dock positions. Keep distinct filenames with the observation dates so you can tell which is earlier.
+
+**Review checks** shows failed, untested, excluded, incomplete and changed checks. Select a check to jump to its result. A failure can also be incomplete if it lacks a correction. Changes include edits to limits, observations, evidence references and follow-up notes even when the result stays the same. For example, changing **Fail** to **Excluded** still leaves an exclusion to review. Compare the actual limits and conditions before drawing conclusions.
+
+The comparison shows result changes and the names of edited fields. It leaves the current operator, approval and observations alone. **Remove comparison** drops the earlier checklist. Both downloads contain only the current record.
+
+### What to inspect
+
 Use one sheet per actual arrangement. Record the prototype ID, full revision, date, inspector, units, instrument, intended limits and test conditions. For each check, write down the actual measurements, evidence reference, result and any correction or retest needed. Mark untested items explicitly. Keep private build details and photos with your own records.
 
 | Arrangement | What to observe |

@@ -168,6 +168,29 @@ export function openDxfDialog(
           u +
           ' nominal remaining material.');
   }
+  const section = document.createElement('button');
+  section.type = 'button';
+  section.id = 'dxf-section';
+  section.textContent = 'View cross section';
+  section.addEventListener('click', () => {
+    const pkg = candidate;
+    if (!pkg || busy) return;
+    if (getDesign() !== source) {
+      feedback.textContent = 'Design changed. Close and reopen before viewing a section.';
+      return;
+    }
+    busy = true;
+    controls();
+    void import('./panel-section-editor.mjs')
+      .then(({ openSection }) => openSection(pkg, section, contour, download))
+      .catch((e: unknown) => {
+        feedback.textContent = errorMessage(e);
+      })
+      .finally(() => {
+        busy = false;
+        controls();
+      });
+  });
   const inspect = document.createElement('button');
   inspect.id = 'dxf-inspect';
   inspect.type = 'button';
@@ -194,7 +217,7 @@ export function openDxfDialog(
   function controls(): void {
     setDialogBusy(dialog, busy);
     close.disabled = unit.disabled = busy;
-    inspect.disabled = file.disabled = busy || !candidate;
+    section.disabled = inspect.disabled = file.disabled = busy || !candidate;
     review.disabled = busy || !candidate;
     submit.disabled = busy || !candidate || !review.checked;
   }
@@ -316,6 +339,7 @@ export function openDxfDialog(
     intro,
     fields,
     summary,
+    section,
     preview,
     detail,
     operationList,

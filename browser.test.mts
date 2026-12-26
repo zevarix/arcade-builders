@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import { browserEngine, touchContext } from './tests/browser-engine.mts';
 import { checkAccessibility } from './tests/accessibility.mts';
 import { captureFailure } from './tests/browser-diagnostics.mts';
+import { traceLayout, captureLayoutFailure } from './tests/pointer-diagnostics.mts';
 import type { Browser, Locator, Page } from 'playwright';
 import type { Server } from 'node:http';
 import type { Design, Point } from './.build/editor/model.mjs';
@@ -64,10 +65,14 @@ async function assertDialogFits(dialog: Locator): Promise<void> {
   assert.equal(await dialog.getByRole('button', { name: 'Close dialog', exact: true }).count(), 1);
 }
 
-async function open(viewport = { width: 1440, height: 1000 }) {
+async function open(
+  viewport = { width: 1440, height: 1000 },
+  setup?: (page: Page) => Promise<void>,
+) {
   const page = await browser.newPage({ viewport, acceptDownloads: true });
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  if (setup) await setup(page);
   await page.goto(url);
   await view(page, '2d');
   await page.locator('.component').first().waitFor();
@@ -104,7 +109,7 @@ const stored = async (page: Page): Promise<Design> =>
     ),
   );
 void test('controller editor: color, dimensions, theme, units, keyboard, drag, undo and persistence', async () => {
-  const { page, errors } = await open();
+  const { page, errors } = await open(undefined, traceLayout);
   try {
     assert.equal(await page.locator('.component').count(), 9);
     assert.equal(await page.locator('#theme-palette option').count(), 128);
@@ -146,7 +151,7 @@ void test('controller editor: color, dimensions, theme, units, keyboard, drag, u
     assert.equal(await page.locator('html').getAttribute('data-palette'), 'cps2');
     assert.deepEqual(errors, []);
   } catch (error) {
-    await captureFailure([page]);
+    await captureLayoutFailure(page, 'controller-drag');
     throw error;
   } finally {
     await page.close();
@@ -3267,6 +3272,7 @@ void test('connect selected measured recesses only after preview and explicit ac
     errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   try {
+    await traceLayout(page, [4, 2]);
     await page.goto(url);
     await page.locator('.component').first().waitFor();
     const base = defaultDesign(),
@@ -3359,7 +3365,7 @@ void test('connect selected measured recesses only after preview and explicit ac
     assert.deepEqual(await v4(), saved);
     assert.deepEqual(errors, []);
   } catch (e) {
-    await captureFailure([page]);
+    await captureLayoutFailure(page, 'connect-recesses');
     throw e;
   } finally {
     await context.close();

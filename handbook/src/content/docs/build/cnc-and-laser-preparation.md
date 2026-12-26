@@ -65,6 +65,18 @@ Before the shop accepts the job:
 - Keep hardware plate outlines, clearance envelopes, labels, center marks, registration marks and artwork out of the cutting operations. Do not infer a bore for a control with an unknown opening.
 - Agree on measured stock, intended finished dimensions, fit allowances, cutter/kerf compensation responsibility, tolerance, fixture clearance and acceptance checks. Retain a copy of the approved revision and the shop's reviewed drawing.
 
+## See the material left around a hole
+
+Open **Export → CAD DXF → View cross section**. Pick a contour to pass through its center or type a line position. Read left to right at a Y distance from the **front**, or front to rear at an X distance from the **left**. On a panel 12 inches deep, an opening 4 inches from the rear is at Y = 8 inches. Select another contour to center the line again.
+
+![Through opening and underside recess in plan and section. The recess leaves 0.50 inches of material beside the hole.](../../../assets/diagrams/panel-cut-section.svg)
+
+For example, a recess 0.25 inches deep in 0.75 inch stock leaves **0.50 inches** beside the opening. The hole itself passes through. If two underside cuts overlap, the deeper cut sets the remaining thickness. Each starts at the same underside. A tangent that only touches a contour leaves the section unchanged.
+
+Read the intervals below the diagram for exact positions in the chosen units. The view exaggerates thickness. It shows only this line through the scheduled contours. An unknown bore is omitted, and a thin spot may lie elsewhere. Measure the actual stack and check the full schedule.
+
+**Save section HTML** keeps a private printable copy of that view. Once the view has loaded the copy works offline. The section is separate from the editable design and CAD ZIP.
+
 ## Compare your CAD import
 
 Open **Export → CAD DXF → Check measurements** and match the units you used to export. In the CAD program, measure a contour from the imported file. Choose the same filename and handle in the studio. Handles can repeat across different files. If the importer renumbers entities, use the layer and position to identify the right contour.

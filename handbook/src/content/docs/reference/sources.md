@@ -144,6 +144,15 @@ The MJ and MJ-DX elevations show a 4.90 mm vertical dimension above the plate. I
 
 **Excluded pending confirmation** — entry 385 (`PD_1_471.jpg`) says CWL309MJ-Plus in the heading and CWL309FJ-Plus above the elevation. Confirm the model with Samducksa before using that drawing.
 
+### Check a part against its drawing
+
+Reviewed December 26, 2026. These sources narrow four questions about control fit. Keep the revision and the two measurement endpoints with each reading.
+
+- **Qanba Gravity KT.** Page 1 of this [third-party copy of the Qanba instruction sheet](https://ae01.alicdn.com/kf/S7a1187bb8f0c4c7f99cc3d85d13f86f3u.pdf#page=1) specifies a 30.2–30.5 mm opening for KT-30 and 24–24.5 mm for KT-24. It lists 2.5–5 mm panels and 2.8 mm spade terminals. Compare the insert in your package with the [KT listing](https://www.qanba.com/products/gravity-kt). Confirm the revision before transferring those ranges. The LX screw-in drawing describes another assembly.
+- **Ultimarc GoldLeaf.** The [maker](https://www.ultimarc.com/arcade/buttons/goldleaf-pushbuttons/) links a [US supplier](https://www.ebay.com/itm/392436810423). Its [second drawing](https://i.ebayimg.com/images/g/VE4AAOSwSh1nqlNs/s-l1600.webp) shows 28.6 mm from the seating face to the threaded barrel end and another 5.5 mm to the bare projections. Their sum is 34.1 mm for the illustrated two-contact version. Check the version and add the actual terminal and wire bend when measuring installed depth. The thread label alone cannot specify the opening.
+- **Happ Competition.** The [58-9610-L red](https://na.suzohapp.com/products/pushbuttons/58-9610-L) and [58-9616-L black](https://na.suzohapp.com/products/pushbuttons/58-9616-L) listings describe a longer design and still specify a 1⅛ inch opening (28.575 mm). Neither gives the added length or the production change date. Measure the installed stack, switch and connectors on the actual revision.
+- **Crown CWB203C.** The [black listing](https://paradisearcadeshop.com/products/crown-cwb203c-black) says 24 mm and the [blue listing](https://paradisearcadeshop.com/products/crown-cwb203c-blue) says 30 mm. Neither title identifies the drawing revision. Use the [203 drawing notes](#crown-203-drawings) to distinguish the CWB and SDB families. Leave the sample opening unknown until the actual model is matched.
+
 ### When published numbers disagree
 
 Keep both sources and check which physical part each describes. Leave the disputed measurement open until the maker resolves it or you measure an identified sample.
