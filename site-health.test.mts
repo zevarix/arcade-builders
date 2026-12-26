@@ -75,6 +75,24 @@ void test('source checks require exact approved HTTPS hosts, including on redire
     assert.equal(approvedSource(new URL(url)), false);
 });
 
+void test('part citations allow only the individual drawings and listings reviewed for fit', () => {
+  for (const address of [
+    'https://ae01.alicdn.com/kf/S7a1187bb8f0c4c7f99cc3d85d13f86f3u.pdf#page=1',
+    'https://www.ebay.com/itm/392436810423',
+    'https://i.ebayimg.com/images/g/VE4AAOSwSh1nqlNs/s-l1600.webp',
+    'https://na.suzohapp.com/products/pushbuttons/58-9610-L',
+    'https://na.suzohapp.com/products/pushbuttons/58-9616-L',
+  ]) {
+    const url = new URL(address);
+    assert.equal(approvedSource(url), true);
+    for (const changed of [
+      new URL('/another-item', url),
+      new URL('?another=1', url),
+      new URL(address.replace('https:', 'http:')),
+    ])
+      assert.equal(approvedSource(changed), false);
+  }
+});
 void test('the historical parts catalog approves only the reviewed archive item', () => {
   for (const url of [
     'https://configured-product-images.s3.amazonaws.com/2D/specs/PV0H240SS.pdf',
