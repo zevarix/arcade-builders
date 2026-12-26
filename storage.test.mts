@@ -68,7 +68,9 @@ void test('versioned storage preserves snapshots, precedence and write-before-re
     assert.equal(saveDesign(v3), true);
     values.set(key(7), '{');
     const corrupt = new Map(values);
-    assert.match(readDesign().message, /Saved design unavailable/);
+    const unavailable = readDesign();
+    assert.equal(unavailable.problem, true);
+    assert.match(unavailable.message, /Saved design unavailable/);
     assert.deepEqual(values, corrupt);
     values.set(key(7), JSON.stringify(v3));
     assert.match(readDesign().message, /Saved design unavailable/);

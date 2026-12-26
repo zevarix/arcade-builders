@@ -3,8 +3,8 @@ import { initializeDock, type WorkspaceState } from './desktop-inspector.mjs';
 import { desktopLayout } from './desktop-layout.mjs';
 import { initializeMenus } from './desktop-menu.mjs';
 import { createMeasure } from './desktop-measure.mjs';
-import { button, element, icon, iconAction, move, viewSwitcher } from './desktop-dom.mjs';
-import { shortcut } from './keycaps.mjs';
+import { announce, button, element, icon, iconAction, move, viewSwitcher } from './desktop-dom.mjs';
+import { shortcut, type Shortcut } from './keycaps.mjs';
 import type { initializeViewport } from './viewport.mjs';
 import type { PanelPattern } from '../model.mjs';
 
@@ -22,14 +22,7 @@ function shortcutTooltips() {
     owner = undefined;
     tip.hidden = true;
   }
-  for (const [id, label, combo] of [
-    ['d-select', 'Select and move', 'select'],
-    ['d-multi', 'Temporary selection', 'shiftClick'],
-    ['d-measure', 'Measure between points', 'measure'],
-    ['undo', 'Undo', 'undo'],
-    ['redo', 'Redo', 'redo'],
-  ] as const) {
-    const control = button(id);
+  function bind(control: HTMLButtonElement, label: string, combo: Shortcut) {
     control.removeAttribute('title');
     function show() {
       hide();
@@ -53,12 +46,35 @@ function shortcutTooltips() {
     for (const event of ['pointerleave', 'pointerdown', 'blur'])
       control.addEventListener(event, hide);
   }
+  bind(button('d-select'), 'Select and move', 'select');
+  bind(button('d-multi'), 'Temporary selection', 'shiftClick');
+  bind(button('d-measure'), 'Measure between points', 'measure');
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') hide();
   });
   window.addEventListener('resize', hide);
   document.addEventListener('scroll', hide, true);
+  return (
+    group: HTMLElement,
+    undo: HTMLButtonElement,
+    redo: HTMLButtonElement,
+    workspace: string,
+  ) => {
+    group.classList.add('cluster');
+    group.role = 'group';
+    group.ariaLabel = workspace + ' history';
+    for (const [control, key, name] of [
+      [undo, 'undo', 'Undo'],
+      [redo, 'redo', 'Redo'],
+    ] as const) {
+      const label = workspace === 'Controller' ? name : name + ' cabinet edit';
+      iconAction(control, key, label);
+      bind(control, label, key);
+    }
+    group.append(undo, redo);
+  };
 }
+export type HistoryToolbar = ReturnType<typeof shortcutTooltips>;
 
 function mount(view: Viewport) {
   const template = desktopLayout();
@@ -72,7 +88,10 @@ function mount(view: Viewport) {
   move('statusbar', element('build-id'));
   move('namewrap', $('design-title'));
   $('design-title').setAttribute('aria-label', 'Design title');
-  move('saved', $('save-state'));
+  const compact = matchMedia('(max-width:1150px)');
+  const placeSave = () => move(compact.matches ? 'compact-save' : 'saved', $('save-state'));
+  placeSave();
+  compact.addEventListener('change', placeSave);
   move('unitbox', $('units'));
   $('units').title = 'Units';
   move('snapbox', snap);
@@ -81,25 +100,31 @@ function mount(view: Viewport) {
   move('details', $('warnings'));
   move('stage', $('empty-workspace'));
   for (const [control, glyph, label] of [
-    [$('undo'), 'undo', 'Undo'],
-    [$('redo'), 'redo', 'Redo'],
     [view.plus, 'zoom', 'Zoom in'],
     [view.minus, 'minus', 'Zoom out'],
     [view.reset, 'fit', 'Fit panel'],
   ] as const)
     iconAction(control, glyph, label);
-  move('historyBtns', $('undo'), $('redo'));
   move('zooms', view.minus, view.level, view.plus, view.reset);
-  shortcutTooltips();
-  return canvas;
+  const historyToolbar = shortcutTooltips();
+  historyToolbar(element('historyBtns'), $('undo'), $('redo'), 'Controller');
+  return { canvas, historyToolbar };
 }
 
 function messages() {
   const feedback = element('feedback');
   let timer: number | undefined;
   new MutationObserver((records) => {
-    const target = records.at(-1)?.target;
-    if (!(target instanceof Element) || !target.textContent) return;
+    const target = records
+      .reverse()
+      .find(
+        ({ target: item }) =>
+          item instanceof HTMLElement &&
+          item.parentElement === feedback &&
+          !item.hidden &&
+          item.textContent,
+      )?.target;
+    if (!(target instanceof HTMLElement)) return;
     for (const child of feedback.children) child.classList.toggle('older', child !== target);
     window.clearTimeout(timer);
     feedback.classList.add('visible');
@@ -155,7 +180,7 @@ export function initializeDesktop(
   busy: () => boolean,
   redraw: () => void,
 ) {
-  const canvas = mount(view);
+  const { canvas, historyToolbar } = mount(view);
   const dock = initializeDock(updateArt);
   const notices = messages();
   const measure = createMeasure(() => state().design);
@@ -382,11 +407,14 @@ export function initializeDesktop(
     try {
       cabinet ??= await (
         await import('./cabinet-studio.mjs')
-      ).installCabinet(() => state().design, subject);
+      ).installCabinet(() => state().design, subject, historyToolbar);
       await cabinet.open(fresh);
     } catch {
-      $('status').classList.add('problem');
-      $('status').textContent = 'Could not open the cabinet editor. Your controller is unchanged.';
+      announce(
+        $('status'),
+        'Could not open the cabinet editor. Your controller is unchanged.',
+        true,
+      );
     } finally {
       subject.disabled = false;
     }

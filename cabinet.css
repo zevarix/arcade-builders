@@ -186,7 +186,7 @@
 #cab-message {
   min-height: 18px;
 }
-#cab-message.error {
+#cab-message.problem {
   color: var(--red);
 }
 #cab-camera {
@@ -382,7 +382,8 @@
   }
 }
 @media (max-width: 520px) {
-  #desk #cab-toolbar > button {
+  #desk #cab-toolbar > button,
+  #desk #cab-actions {
     display: none;
   }
   #desk.cabinet #quick #studio-subject {

@@ -12,6 +12,11 @@ export function button(id: string): HTMLButtonElement {
 export function move(dest: string, ...items: HTMLElement[]) {
   element(dest).append(...items);
 }
+export function announce(target: HTMLElement, text: string | DocumentFragment, problem = false) {
+  target.replaceChildren(text);
+  target.classList.toggle('problem', problem);
+}
+
 const paths = {
   undo: 'M9 5 3 11l6 6 M4 11h10q7 0 7 8',
   redo: 'm15 5 6 6-6 6 M20 11H10q-7 0-7 8',

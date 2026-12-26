@@ -13,7 +13,7 @@ export interface Command {
   checked?: boolean;
 }
 
-const command = (
+export const command = (
   label: string,
   control: HTMLButtonElement,
   hint: string | HTMLElement = '',
@@ -23,6 +23,9 @@ const command = (
   enabled: () => !control.disabled,
   hint,
 });
+export function historyCommands(undo: HTMLButtonElement, redo: HTMLButtonElement) {
+  return [command('Undo', undo, shortcut('undo')), command('Redo', redo, shortcut('redo'))];
+}
 const tool = (label: string, id: string, hint: string | HTMLElement = '') =>
   command(label, button('d-' + id), hint);
 const external = (url: string) => () => {
@@ -38,6 +41,7 @@ export function initializeMenus(
 ) {
   initializeSelectMenus();
   const flyout = element('flyout');
+  flyout.tabIndex = -1;
   const zoom = (label: string, id: string, modelId: string): Command => {
     const target = () => document.getElementById('model-' + modelId) ?? button(id);
     return { label, run: () => target().click(), enabled: () => !target().matches(':disabled') };
@@ -56,8 +60,7 @@ export function initializeMenus(
       command('Reset design…', $('reset')),
     ],
     Edit: [
-      command('Undo', $('undo'), shortcut('undo')),
-      command('Redo', $('redo'), shortcut('redo')),
+      ...historyCommands($('undo'), $('redo')),
       null,
       command('Edit selected', $('edit-selected'), shortcut('edit')),
       command('Duplicate', $('duplicate'), shortcut('duplicate')),
@@ -195,11 +198,13 @@ export function initializeMenus(
   document.addEventListener('focusin', outside);
   window.addEventListener('resize', () => close());
   element('quick').addEventListener('scroll', () => {
-    if (active === subject) close();
+    // Revealing the workspace switch can queue a scroll before it opens.
+    if (active === subject && subject.getBoundingClientRect().left !== anchorLeft) close();
   });
 }
 
 let active: HTMLButtonElement | undefined;
+let anchorLeft = 0;
 function close(focus = false) {
   const flyout = element('flyout');
   const previous = active;
@@ -256,15 +261,17 @@ function bind(anchor: HTMLButtonElement, items: () => (Command | null)[], choice
       flyout.append(b);
     }
     const r = anchor.getBoundingClientRect();
+    anchorLeft = r.left;
     flyout.hidden = false;
     const above = anchor === $('units');
     flyout.style.maxHeight = Math.max(0, (above ? r.top : innerHeight - r.bottom) - 11) + 'px';
     flyout.style.top = (above ? r.top - flyout.offsetHeight - 3 : r.bottom + 3) + 'px';
     const left = above ? r.right - flyout.offsetWidth : r.left;
     flyout.style.left = Math.max(6, Math.min(left, innerWidth - flyout.offsetWidth - 8)) + 'px';
-    flyout
-      .querySelector<HTMLButtonElement>(choice ? '[aria-checked=true]' : 'button:enabled')
-      ?.focus();
+    const first = flyout.querySelector<HTMLButtonElement>(
+      choice ? '[aria-checked=true]' : 'button:enabled',
+    );
+    (first ?? flyout).focus();
   }
   anchor.onclick = open;
   anchor.onkeydown = (e) => {

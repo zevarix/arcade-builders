@@ -1,5 +1,14 @@
 // User-supplied values are assigned with textContent or native input properties after mounting.
 export function desktopLayout() {
+  // Use only static path data here. The browser parses the whole layout once.
+  const icon = (path: string) =>
+    `<svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><path d="${path}" /></svg>`;
+  const artwork = icon(
+    'M12 3a9 9 0 1 0 0 18c2 0 3-1 2-3-1-2 0-3 2-3 8 0 6-12-4-12z M7 11h.2M10 7.5h.2M15 8h.2M7.5 15h.2',
+  );
+  const controls = icon(
+    'M7 3a4 4 0 1 0 .01 0M17 3a4 4 0 1 0 .01 0M7 13a4 4 0 1 0 .01 0M17 13a4 4 0 1 0 .01 0',
+  );
   const template = document.createElement('template');
   template.innerHTML = /* HTML */ `
     <div id="desk">
@@ -35,20 +44,14 @@ export function desktopLayout() {
           aria-label="Switch light or dark mode"
           title="Switch light or dark mode"
         >
-          <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
-            <path
-              d="M12 7a5 5 0 1 0 .01 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"
-            />
-          </svg></button
+          ${icon('M12 7a5 5 0 1 0 .01 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1')}</button
         ><button
           type="button"
           id="d-inspector"
           aria-label="Toggle inspector"
           title="Toggle inspector"
         >
-          <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
-            <path d="M3 4h18v16H3zM15 4v16" />
-          </svg>
+          ${icon('M3 4h18v16H3zM15 4v16')}
         </button>
       </header>
       <div id="quick">
@@ -56,33 +59,23 @@ export function desktopLayout() {
         <i class="divider"></i>
         <div class="cluster">
           <button type="button" id="d-add" aria-label="Add a control" title="Add a control">
-            <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
-              <path d="M12 3a9 9 0 1 0 .01 0M7.5 12h9M12 7.5v9" />
-            </svg></button
+            ${icon('M12 3a9 9 0 1 0 .01 0M7.5 12h9M12 7.5v9')}</button
           ><button type="button" id="d-art" aria-label="Panel artwork" title="Panel artwork">
-            <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
-              <path
-                d="M12 3a9 9 0 1 0 0 18c2 0 3-1 2-3-1-2 0-3 2-3 8 0 6-12-4-12z M7 11h.2M10 7.5h.2M15 8h.2M7.5 15h.2"
-              />
-            </svg></button
+            ${artwork}</button
           ><button
             type="button"
             id="d-decals"
             aria-label="Text, shapes and emoji"
             title="Text, shapes and emoji"
           >
-            <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
-              <path d="M5 7V4h14v3M12 4v16M8 20h8" />
-            </svg></button
+            ${icon('M5 7V4h14v3M12 4v16M8 20h8')}</button
           ><button
             type="button"
             id="d-transform"
             aria-label="Transform selection"
             title="Transform selection"
           >
-            <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
-              <path d="M4 4h4v4H4zM16 16h4v4h-4zM8 6h10v6m-2 6H6v-6" />
-            </svg>
+            ${icon('M4 4h4v4H4zM16 16h4v4h-4zM8 6h10v6m-2 6H6v-6')}
           </button>
         </div>
         <i class="divider"></i>
@@ -90,33 +83,28 @@ export function desktopLayout() {
         <i class="divider"></i>
         <div class="cluster">
           <button type="button" id="d-grid" aria-label="Toggle grid" title="Toggle grid">
-            <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
-              <path d="M3 3h18v18H3z M9 3v18m6-18v18M3 9h18M3 15h18" />
-            </svg></button
+            ${icon('M3 3h18v18H3z M9 3v18m6-18v18M3 9h18M3 15h18')}</button
           ><button
             type="button"
             id="d-guides"
             aria-label="Toggle rulers and center guides"
             title="Toggle rulers and center guides"
           >
-            <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
-              <path d="M3 3h6v12h12v6H3z M6 7h3m-3 4h3m4 4v3m4-3v3" />
-            </svg></button
+            ${icon('M3 3h6v12h12v6H3z M6 7h3m-3 4h3m4 4v3m4-3v3')}</button
           ><button
             type="button"
             id="d-clearance"
             aria-label="Planning clearances"
             title="Planning clearances"
           >
-            <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
-              <path d="M3 12h4m10 0h4M12 3v4m0 10v4M12 5a7 7 0 1 0 .01 0M12 10a2 2 0 1 0 .01 0" />
-            </svg>
+            ${icon('M3 12h4m10 0h4M12 3v4m0 10v4M12 5a7 7 0 1 0 .01 0M12 10a2 2 0 1 0 .01 0')}
           </button>
         </div>
         <div class="push"></div>
         <div id="snapbox"></div>
         <div id="views"></div>
       </div>
+      <div id="compact-save"></div>
       <div id="deskbody">
         <nav id="rail" aria-label="Studio tools">
           <button
@@ -125,28 +113,20 @@ export function desktopLayout() {
             aria-label="Select and move (V)"
             aria-keyshortcuts="V"
           >
-            <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
-              <path d="M5 3l14 10-7 1-3 7z" /></svg
-            ><span>Select</span></button
+            ${icon('M5 3l14 10-7 1-3 7z')}<span>Select</span></button
           ><button type="button" id="d-multi" aria-label="Multi-select controls (Shift-click)">
-            <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
-              <path d="M3 8V3h5m5 0h5v4M3 13v5h4m3-8 11 5-5 1-2 5z" /></svg
-            ><span>Multi</span></button
+            ${icon('M3 8V3h5m5 0h5v4M3 13v5h4m3-8 11 5-5 1-2 5z')}<span>Multi</span></button
           ><button
             type="button"
             id="d-measure"
             aria-label="Measure between points (M)"
             aria-keyshortcuts="M"
           >
-            <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
-              <path d="M3 18 18 3l4 4L7 22zM15 6l2 2M11 10l2 2m-6 2 2 2" /></svg
-            ><span>Measure</span></button
+            ${icon('M3 18 18 3l4 4L7 22zM15 6l2 2M11 10l2 2m-6 2 2 2')}<span>Measure</span></button
           ><button type="button" id="d-pan" aria-label="Pan when zoomed" title="Pan when zoomed">
-            <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
-              <path
-                d="M6 12V6a1.6 1.6 0 0 1 3.2 0V4a1.6 1.6 0 0 1 3.2 0v1a1.6 1.6 0 0 1 3.2 0v2a1.7 1.7 0 0 1 3.4 0v8c0 8-10 9-14 3l-3-5q-1-3 2-2l2 2M9.2 6v5m3.2-6v6m3.2-4v4"
-              /></svg
-            ><span>Pan</span></button
+            ${icon('M6 12V6a1.6 1.6 0 0 1 3.2 0V4a1.6 1.6 0 0 1 3.2 0v1a1.6 1.6 0 0 1 3.2 0v2a1.7 1.7 0 0 1 3.4 0v8c0 8-10 9-14 3l-3-5q-1-3 2-2l2 2M9.2 6v5m3.2-6v6m3.2-4v4')}<span
+              >Pan</span
+            ></button
           ><i class="divider"></i>
           <button
             type="button"
@@ -154,17 +134,9 @@ export function desktopLayout() {
             aria-label="Controls – add or find"
             title="Add and find controls"
           >
-            <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
-              <path
-                d="M7 3a4 4 0 1 0 .01 0M17 3a4 4 0 1 0 .01 0M7 13a4 4 0 1 0 .01 0M17 13a4 4 0 1 0 .01 0"
-              /></svg
-            ><span>Controls</span></button
+            ${controls}<span>Controls</span></button
           ><button type="button" id="d-artwork" aria-label="Artwork settings" title="Edit artwork">
-            <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
-              <path
-                d="M12 3a9 9 0 1 0 0 18c2 0 3-1 2-3-1-2 0-3 2-3 8 0 6-12-4-12z M7 11h.2M10 7.5h.2M15 8h.2M7.5 15h.2"
-              /></svg
-            ><span>Artwork</span>
+            ${artwork}<span>Artwork</span>
           </button>
           <div class="push"></div>
           <button
@@ -173,18 +145,14 @@ export function desktopLayout() {
             aria-label="Guide – open handbook"
             title="Open handbook"
           >
-            <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
-              <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" /></svg
-            ><span>Guide</span></button
+            ${icon('M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14')}<span>Guide</span></button
           ><button
             type="button"
             id="d-help"
             aria-label="Help with keyboard shortcuts"
             title="Keyboard shortcuts"
           >
-            <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
-              <path d="M12 2a10 10 0 1 0 .01 0M9 9a3 3 0 1 1 5 2q-2 1-2 3m0 3h.1" /></svg
-            ><span>Help</span>
+            ${icon('M12 2a10 10 0 1 0 .01 0M9 9a3 3 0 1 1 5 2q-2 1-2 3m0 3h.1')}<span>Help</span>
           </button>
         </nav>
         <section id="stage" aria-label="Panel workspace">
@@ -206,32 +174,15 @@ export function desktopLayout() {
           ></div>
           <div id="tabs" class="studio-tabs" role="tablist" aria-label="Inspector">
             <button id="tab-panel">
-              <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
-                <path d="m3 7 9-4 9 4-9 5zM3 7v10l9 5 9-5V7M12 12v10" /></svg
-              ><span>Panel</span></button
-            ><button id="tab-controls">
-              <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
-                <path
-                  d="M7 3a4 4 0 1 0 .01 0M17 3a4 4 0 1 0 .01 0M7 13a4 4 0 1 0 .01 0M17 13a4 4 0 1 0 .01 0"
-                /></svg
-              ><span>Controls</span></button
+              ${icon('m3 7 9-4 9 4-9 5zM3 7v10l9 5 9-5V7M12 12v10')}<span>Panel</span></button
+            ><button id="tab-controls">${controls}<span>Controls</span></button
             ><button id="tab-groups">
-              <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
-                <path d="M3 3h12v12H3z M15 9h6v12H9v-6" /></svg
-              ><span>Groups</span></button
+              ${icon('M3 3h12v12H3z M15 9h6v12H9v-6')}<span>Groups</span></button
             ><button id="tab-selected">
-              <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
-                <path
-                  d="M3 6h6m4 0h8M3 12h11m4 0h3M3 18h4m4 0h10M9 4h4v4H9zM14 10h4v4h-4zM7 16h4v4H7z"
-                /></svg
-              ><span>Selected</span></button
-            ><button id="tab-artwork">
-              <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
-                <path
-                  d="M12 3a9 9 0 1 0 0 18c2 0 3-1 2-3-1-2 0-3 2-3 8 0 6-12-4-12z M7 11h.2M10 7.5h.2M15 8h.2M7.5 15h.2"
-                /></svg
-              ><span>Artwork</span>
-            </button>
+              ${icon('M3 6h6m4 0h8M3 12h11m4 0h3M3 18h4m4 0h10M9 4h4v4H9zM14 10h4v4h-4zM7 16h4v4H7z')}<span
+                >Selected</span
+              ></button
+            ><button id="tab-artwork">${artwork}<span>Artwork</span></button>
           </div>
           <div id="panes">
             <div id="pane-panel" class="pane" tabindex="0">
@@ -292,11 +243,7 @@ export function desktopLayout() {
         </section>
       </div>
       <div id="statusbar">
-        <span class="previewmark"
-          ><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
-            <path d="M3 4h18v13H3z M12 17v4M8 21h8" />
-          </svg>
-          Desktop workspace</span
+        <span class="previewmark">${icon('M3 4h18v13H3z M12 17v4M8 21h8')} Desktop workspace</span
         ><span id="dimensions"></span><span id="totals"></span><span class="push" id="picked"></span
         ><button id="d-notices" aria-expanded="false"></button><span id="unitbox"></span
         ><span aria-hidden="true" id="magnify"></span>
@@ -306,9 +253,7 @@ export function desktopLayout() {
         <div class="notehead">
           Planning notices
           <button type="button" id="d-closeNotes" aria-label="Close notices" title="Close notices">
-            <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24">
-              <path d="M6 6l12 12M6 18 18 6" />
-            </svg>
+            ${icon('M6 6l12 12M6 18 18 6')}
           </button>
         </div>
         <div id="details"></div>

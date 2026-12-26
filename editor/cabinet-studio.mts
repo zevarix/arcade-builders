@@ -8,7 +8,7 @@ import { $, shown, round, units, errorMessage, loadStyles, showDialog } from './
 import {
   button,
   element,
-  iconAction,
+  announce,
   glyph,
   inspectorTabs,
   decimalInput,
@@ -16,7 +16,9 @@ import {
   labeledField,
   readDecimal,
 } from './desktop-dom.mjs';
-import type { Command } from './desktop-menu.mjs';
+import { command, historyCommands, type Command } from './desktop-menu.mjs';
+import type { HistoryToolbar } from './desktop.mjs';
+import { shortcut } from './keycaps.mjs';
 import { canonicalJson, snapshot } from './enclosure-model.mjs';
 import { createDraftStore, indexedDraftBackend } from './enclosure-storage.mjs';
 import type { EnclosureDraftState } from './enclosure-storage.mjs';
@@ -70,7 +72,11 @@ function form(title: string, details: string) {
   $('workspace').append(dialog);
   return dialog;
 }
-export async function installCabinet(controller: () => Design, subject: HTMLButtonElement) {
+export async function installCabinet(
+  controller: () => Design,
+  subject: HTMLButtonElement,
+  historyToolbar: HistoryToolbar,
+) {
   await Promise.all(
     ['cabinet', 'mount', 'surfaces', 'equipment', 'review'].map((n) =>
       loadStyles('./' + n + '.css'),
@@ -96,15 +102,12 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
   };
   const toolbar = div('toolbar', element('quick')),
     views = div('views', toolbar);
-  const hist = (id: 'undo' | 'redo', label: string, run: () => void) => {
-    const b = action(id, '', run);
-    iconAction(b, id, label);
-    return b;
-  };
-  const undoButton = hist('undo', 'Undo cabinet edit', () => travel(undo, redo)),
-    redoButton = hist('redo', 'Redo cabinet edit', () => travel(redo, undo));
+  const undoButton = action('undo', '', () => travel(undo, redo)),
+    redoButton = action('redo', '', () => travel(redo, undo));
+  const controls = node('div', 'actions');
+  historyToolbar(controls, undoButton, redoButton, 'Cabinet');
   const saveButton = action('save', 'Save cabinet', () => task(save));
-  toolbar.prepend(undoButton, redoButton, saveButton);
+  toolbar.prepend(controls, saveButton);
   const scene = div('scene', stage),
     summary = div('summary', scene),
     camera = div('camera', scene),
@@ -138,6 +141,7 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     commit({ ...doc, label: name });
   };
   const status = node('span', 'status');
+  status.role = 'status';
   element('statusbar').append(status);
 
   // WebKit does not focus a button on tap. Give a confirmation opened
@@ -200,8 +204,7 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     },
   );
   function say(text: string, problem = false) {
-    message.textContent = text;
-    message.classList.toggle('error', problem);
+    announce(message, text, problem);
   }
   const fail = (err: unknown) => say(explain(err), true);
   function task(fn: () => Promise<void>) {
@@ -645,7 +648,8 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     if (!doc || !active()) return;
     title.value = doc.label;
     const clean = saved?.active && sameCabinet(saved.active, doc);
-    status.textContent = clean && saved ? 'Local revision ' + saved.generation : 'Unsaved cabinet';
+    const revision = clean && saved ? 'Local revision ' + saved.generation : 'Unsaved cabinet';
+    if (status.textContent !== revision) announce(status, revision);
     saveButton.disabled = !saved;
     undoButton.disabled = !undo.length;
     redoButton.disabled = !redo.length;
@@ -791,17 +795,12 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     File: [
       { label: 'New cabinet…', run: start },
       { label: 'Open cabinet JSON…', run: () => file.click() },
-      { label: 'Save cabinet', run: () => saveButton.click() },
+      command('Save cabinet', saveButton, shortcut('save')),
       { label: 'Export cabinet JSON', run: backup },
       { label: 'Local revisions', run: () => select(storageTab) },
       { label: 'Return to controller', run: leave },
     ],
-    Edit: (
-      [
-        ['Undo', undoButton],
-        ['Redo', redoButton],
-      ] as const
-    ).map(([label, b]) => ({ label, run: () => b.click(), enabled: () => !b.disabled })),
+    Edit: historyCommands(undoButton, redoButton),
     Help: [
       {
         label: 'Cabinet guide',

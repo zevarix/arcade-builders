@@ -7943,3 +7943,78 @@ void test('shared confirmation returns Reset to File and preserves redo on dismi
     await page.close();
   }
 });
+
+void test('shared status keeps a failed Controller autosave visible at 320px until recovery', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 320, height: 820 },
+    colorScheme: 'light',
+  });
+  const page = await context.newPage();
+  try {
+    page.setDefaultTimeout(6000);
+    await page.goto(url);
+    await view(page, '2d');
+    const state = page.locator('#save-state');
+    await change(page, 'width', 22);
+    await page.evaluate(() => {
+      const original = Object.getOwnPropertyDescriptor(Storage.prototype, 'setItem');
+      if (!original) throw Error('Storage API missing');
+      Storage.prototype.setItem = () => {
+        Object.defineProperty(Storage.prototype, 'setItem', original);
+        throw new DOMException('Storage blocked', 'QuotaExceededError');
+      };
+    });
+    await change(page, 'width', 23);
+    const warning = async () => {
+      assert.ok(await state.isVisible());
+      assert.match(await state.innerText(), /Not saved.*Save JSON/i);
+      const box = required(await state.boundingBox());
+      assert.ok(box.x >= 0 && box.x + box.width <= 321 && box.y >= 0 && box.y + box.height <= 821);
+      assert.equal((await stored(page)).panel.width, 22);
+      assert.equal(await page.locator('#width').inputValue(), '23');
+    };
+    await warning();
+    await checkAccessibility(page, 'Controller save warning at 320px');
+    await studioChoice(page, 'Cabinet');
+    await page.locator('#cab-example').click();
+    await page.locator('#cab-width').waitFor();
+    assert.ok(await state.isHidden());
+    await studioChoice(page, 'Controller');
+    await warning();
+    await page.setViewportSize({ width: 1360, height: 880 });
+    await page.locator('#saved #save-state').waitFor();
+    // The header has a fixed dark palette. The generic amber background
+    // fails contrast with its light red problem text in light mode.
+    assert.equal(
+      await state.evaluate((el) => getComputedStyle(el).backgroundColor),
+      'rgba(0, 0, 0, 0)',
+    );
+    await checkAccessibility(page, 'Controller save warning in dark header');
+    await page.setViewportSize({ width: 568, height: 320 });
+    await page.locator('#compact-save #save-state').waitFor();
+    for (const mode of ['2d', '3d']) {
+      await view(page, mode);
+      if (mode === '3d') await page.locator('#model-stage [data-raised]').first().waitFor();
+      await tab(page, 'panel');
+      const width = page.locator('#width');
+      await width.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      const field = required(await width.boundingBox());
+      const dock = required(await page.locator('#dock').boundingBox());
+      assert.ok(field.y >= dock.y - 1 && field.y + field.height <= dock.y + dock.height + 1);
+      await width.click();
+      assert.ok(await state.isVisible());
+    }
+    await change(page, 'width', 24);
+    assert.equal((await stored(page)).panel.width, 24);
+    assert.match((await state.textContent()) ?? '', /Saved locally/);
+    assert.equal(
+      await page
+        .getByText(/Not saved/i)
+        .filter({ visible: true })
+        .count(),
+      0,
+    );
+  } finally {
+    await context.close();
+  }
+});
