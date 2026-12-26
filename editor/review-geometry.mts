@@ -1,3 +1,4 @@
+import { attachedHardware } from './accessory-geometry.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import type { Bounds3, Point3 } from './enclosure-geometry.mjs';
 import { bounds } from './enclosure-installed.mjs';
@@ -196,7 +197,8 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
   const parts: ReviewPart[] = [],
     missing: string[] = [],
     rv = doc.review,
-    info = inspectShell(doc.shell);
+    info = inspectShell(doc.shell),
+    hardware = attachedHardware(doc);
   let minCX = Infinity,
     maxCX = -Infinity,
     minCY = Infinity,
@@ -207,7 +209,7 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
     cMaxY = -Infinity,
     cMinW = 0,
     cMinD = 0,
-    lift = 0,
+    lift = hardware.lift,
     unkX = false,
     unkY = false,
     unkZ = false;
@@ -412,6 +414,8 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
       )
         unkX = unkY = unkZ = true;
     }
+    for (const part of hardware.bodies) expand(part.box);
+    if (hardware.incomplete) unkX = unkY = unkZ = true;
     const nonSolid = new Set<ReviewRole>(['exclusion', 'airpath', 'removal', 'contact', 'passage']);
     for (const p of parts) if (!nonSolid.has(p.role)) expand(bounds(p.points));
     const minX = Math.min(loadMinX, cMinX),
@@ -461,5 +465,5 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
       travel: null,
     });
   }
-  return { parts, missing, assembled, footprint };
+  return { parts, missing, assembled, footprint, hardware };
 }

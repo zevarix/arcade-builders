@@ -16,6 +16,8 @@ The [3D studio view](../handbook/src/content/docs/studio/workspace.md#inspect-in
 
 The [upright editor](../handbook/src/content/docs/cabinet/planning.md) shares the studio. It projects the side profile, both side thicknesses and sloped control ledge from one inch-based document. Mount a fixed deck or a saved dock to combine the source slope with the ledge pitch. Inspect recorded service and removal travel in cabinet coordinates. Cabinet revisions and controller snapshots remain separate from the active panel. The Surfaces inspector projects optional visual faces, finishes and embedded artwork over the station profile. Use current controller seats a copy at the rear ledge, centered inside the side stock. Exterior centering is available for a wider controller. Measured mounts take priority and exclude the decorative panels from fit and motion checks. Equipment records locate the tilted housing, removable bezel, interchangeable marquee inserts and device volumes. Service sweeps include those volumes even when hidden.
 
+[Parts and edge trim](../handbook/src/content/docs/cabinet/accessories.md) add editable hardware, control lights, player space, PC components, audio and accessory layouts to the same cabinet. Compare outlines, explicit openings, measured holes and clearance envelopes in both views. The parts plan and Budget follow saved edits. Measurements and estimated quantities require verification against actual hardware.
+
 ## Remaining work
 
 1. Extend manufacturer profiles and verify actual mounting and print results.

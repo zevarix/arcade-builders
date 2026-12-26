@@ -12,6 +12,9 @@ const assets = [
   'studio-model.css',
   'enclosure.css',
   'cabinet.css',
+  'accessories.css',
+  'accessory-view.css',
+  'trim.css',
   'artwork.css',
   'budget.css',
   'surfaces.css',
@@ -155,6 +158,17 @@ for (const module of [
   'review-editor.mjs',
   'cabinet-model.mjs',
   'cabinet-view.mjs',
+  'accessory-model.mjs',
+  'accessory-geometry.mjs',
+  'accessory-checks.mjs',
+  'accessory-view.mjs',
+  'accessory-editor.mjs',
+  'accessory-catalog.mjs',
+  'accessory-plan.mjs',
+  'trim-model.mjs',
+  'trim-editor.mjs',
+  'trim-view.mjs',
+  'trim-geometry.mjs',
   'cabinet-studio.mjs',
   'raised-controls.mjs',
   'model-camera.mjs',
@@ -210,7 +224,10 @@ for (const module of [
   await copyModule(
     'editor',
     module,
-    module.startsWith('art-') ||
+    module.startsWith('accessory-') ||
+      module.startsWith('trim-') ||
+      module === 'cabinet-view.mjs' ||
+      module.startsWith('art-') ||
       module.startsWith('cost-') ||
       module.startsWith('kit-') ||
       module === 'studio-model.mjs' ||
@@ -221,7 +238,7 @@ for (const module of [
 async function copyModule(folder: string, module: string, compact: boolean) {
   const source = resolve(root, '.build/editor', folder, module);
   const target = resolve(output, folder, module);
-  // Strip formatting without compression, name mangling, bundling or changing module paths.
+  // Keep paths and public names intact. Shorten local names in parts modules only.
   if (
     compact ||
     [
@@ -236,7 +253,7 @@ async function copyModule(folder: string, module: string, compact: boolean) {
     const result = await minify(await readFile(source, 'utf8'), {
       module: true,
       compress: false,
-      mangle: false,
+      mangle: module.startsWith('accessory-') || module.startsWith('trim-'),
     });
     if (!result.code) throw Error('Empty assembled module: ' + module);
     await writeFile(target, result.code);

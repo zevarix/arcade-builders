@@ -1,3 +1,6 @@
+import { accessoryEditor } from './accessory-editor.mjs';
+import { trimEditor } from './trim-editor.mjs';
+
 import { showConfirmation } from './confirmation.mjs';
 import { emptyEquipment } from './equipment-model.mjs';
 import { emptyReview } from './review-model.mjs';
@@ -79,9 +82,16 @@ export async function installCabinet(
   disappearing: (before: Cabinet, next: Cabinet) => string[],
 ) {
   await Promise.all(
-    ['cabinet', 'mount', 'surfaces', 'equipment', 'review'].map((n) =>
-      loadStyles('./' + n + '.css'),
-    ),
+    [
+      'cabinet',
+      'mount',
+      'surfaces',
+      'equipment',
+      'review',
+      'accessories',
+      'accessory-view',
+      'trim',
+    ].map((n) => loadStyles('./' + n + '.css')),
   );
   const desk = element('desk'),
     stage = element('stage'),
@@ -124,6 +134,7 @@ export async function installCabinet(
     surfaceTab = div('surfaces', pane),
     mountTab = div('mount', pane),
     equipmentTab = div('equipment', pane),
+    partsTab = div('parts', pane),
     reviewTab = div('review', pane),
     sourceTab = div('source', pane),
     storageTab = div('revisions', pane);
@@ -171,7 +182,16 @@ export async function installCabinet(
     });
   }
 
-  const panels = [shapeTab, surfaceTab, mountTab, equipmentTab, reviewTab, sourceTab, storageTab];
+  const panels = [
+    shapeTab,
+    surfaceTab,
+    mountTab,
+    equipmentTab,
+    partsTab,
+    reviewTab,
+    sourceTab,
+    storageTab,
+  ];
   sections.className = 'studio-tabs';
   sections.role = 'tablist';
   aria(sections, 'Cabinet inspector');
@@ -187,6 +207,7 @@ export async function installCabinet(
   addTab(surfaceTab, 'Surfaces', 'm3 7 9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4');
   addTab(mountTab, 'Mount', 'M4 4v16h16M4 8h12L4 18M8 5h8');
   addTab(equipmentTab, 'Equipment', 'M3 4h18v12H3zM12 16v4m-5 0h10');
+  addTab(partsTab, 'Parts', 'M3 8h18v12H3zM8 8V4h8v4M3 13h18M10 12h4v3h-4z');
   addTab(reviewTab, 'Review', 'M9 5H5v16h14V5h-4M9 3h6v4H9zM8 13l3 3 5-5');
   const sourceLabel = addTab(
     sourceTab,
@@ -200,6 +221,7 @@ export async function installCabinet(
     (p) => p,
     (tab) => {
       if (tab === mountTab) void mounted.compare();
+      if (doc?.accessories?.length) drawScene();
       inspector.scrollTop = 0;
       pane.scrollTop = 0;
     },
@@ -286,6 +308,33 @@ export async function installCabinet(
       mounted.inspect(i, a, t);
     },
   });
+  const partSwitch = div('parts-switch', partsTab);
+  const hardware = div('hardware', partsTab),
+    edging = div('edging', partsTab);
+  const hardwareBtn = action('show-hardware', 'Hardware', () => showEdge(false));
+  const edgeBtn = action('show-edge', 'Edge trim', () => showEdge(true));
+  partSwitch.append(hardwareBtn, edgeBtn);
+  function showEdge(edge: boolean) {
+    hardware.hidden = edge;
+    edging.hidden = !edge;
+    setPressed(hardwareBtn, !edge);
+    setPressed(edgeBtn, edge);
+    if (doc) drawScene();
+  }
+  showEdge(false);
+  const report = () =>
+    task(async () => {
+      const c = doc;
+      if (c) await (await import('./accessory-plan.mjs')).downloadParts(c, units());
+    });
+  const parts = accessoryEditor(hardware, {
+    commit,
+    say,
+    draw: drawScene,
+    question: (...args) => task(() => Promise.resolve(question(...args))),
+    report,
+  });
+  const trim = trimEditor(edging, commit, say, report);
   const rev = reviewEditor(reviewTab, {
     commit,
     task,
@@ -368,6 +417,16 @@ export async function installCabinet(
     editFace,
     gear.settings,
     rev.settings,
+    {
+      selected: parts.selected,
+      spaces: parts.spaces,
+      pick: (id) => {
+        select(partsTab);
+        showEdge(false);
+        parts.choose(id);
+      },
+      active: () => !partsTab.hidden && !hardware.hidden,
+    },
   );
   function movePoint(i: number, p: Station, end: boolean) {
     if (!doc || busy) return;
@@ -430,7 +489,13 @@ export async function installCabinet(
         (s.left === null || s.right === null ? 'Stock unknown' : 'Finished stock')
       : 'Enter the remaining station dimensions or choose File → New cabinet for an example.';
     if (doc?.surfaces?.preview) guide.textContent += ' · ' + placement({ ...doc, shell: s });
-    redraw(s, selected, section, mounted.view(s), doc);
+    redraw(
+      s,
+      selected,
+      section,
+      mounted.view(s),
+      doc && s !== doc.shell ? { ...doc, shell: s } : doc,
+    );
   }
   function confirmRemoval(next: Cabinet, apply: () => void) {
     if (!doc || !active()) return false;
@@ -695,6 +760,8 @@ export async function installCabinet(
     const fit = mounted.view(doc.shell)?.fit ?? null;
     gear.render(doc, fit);
     rev.render(doc, fit);
+    parts.render(doc);
+    trim.render(doc);
     updateDrawing(doc.shell);
   }
   function show(next: Cabinet) {
@@ -748,6 +815,8 @@ export async function installCabinet(
         count ? count + ' artwork ' + (count === 1 ? 'image' : 'images') : '',
         doc.mount ? 'mount' : '',
         doc.equipment ? 'equipment' : '',
+        doc.accessories?.length ? doc.accessories.length + ' parts' : '',
+        doc.trim?.length ? doc.trim.length + ' edges' : '',
         doc.review ? 'review records' : '',
         doc.source ? 'controller snapshot' : '',
       ].filter(Boolean);

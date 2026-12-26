@@ -26,6 +26,7 @@ export function categoryLabel(category: Category) {
 }
 
 export interface CostItem {
+  have?: number;
   id: string;
   name: string;
   category: Category;
@@ -433,6 +434,7 @@ export function updateLine(budget: Budget, line: CostLine, patch: Partial<CostFi
   if (next.quantity === line.quantity) delete next.quantity;
   if (next.unit === line.unit) delete next.unit;
   if (next.name === line.name) delete next.name;
+  if (next.owned === line.owned && !('print' in next)) delete next.owned;
   if (next.category === line.category) delete next.category;
   Object.assign(changes, next);
   const group = groupOf(changes.print);
@@ -517,7 +519,7 @@ function buildLine(
     overflow: false,
     edited: !!edit,
     stale: !!edit && !orphan && (print ? edit.base !== base : !edit.base.startsWith(signature)),
-    owned: 0,
+    owned: item.have ?? 0,
     pack: filament ? 1000 : 1,
     price: null,
     waste: 0,

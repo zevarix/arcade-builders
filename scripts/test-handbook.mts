@@ -559,8 +559,9 @@ void test('combined Pages build has working handbook navigation, local assets an
     const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) =>
       required(m[1]),
     );
-    assert.equal(urls.length, 38);
-    assert.equal(new Set(urls).size, 38);
+    assert.equal(urls.length, 39);
+    assert.equal(new Set(urls).size, 39);
+    assert.ok(urls.includes(publicRoot + 'docs/cabinet/accessories/'));
     assert.ok(urls.includes(publicRoot + 'docs/studio/budget/'));
     assert.ok(urls.includes(publicRoot + 'docs/studio/artwork/'));
     assert.ok(urls.includes(publicRoot + 'docs/start/share-your-build/'));
@@ -910,10 +911,22 @@ void test('combined Pages build has working handbook navigation, local assets an
             .split(sep)
             .join('/'),
       );
-    assert.equal(routes.length, 36);
+    assert.equal(routes.length, 37);
     const artworkDiagram =
       'One sunset spans the cabinet sides and front. The marquee detail shows bleed, trim and safe inset.';
+    const accessoriesRoute = docs + 'cabinet/accessories/';
+    const accessoryFigures = [
+      [
+        'Front and side views distinguish the coin door frame, opening, four hole centers, mechanism, cash box and cable space.',
+        'coin-door-depth',
+      ],
+      [
+        'A rear edge follows a rounded corner after a two-inch gap. A separate section shows slot width, depth and center from the outside face.',
+        'trim-path-slot',
+      ],
+    ] as const;
     const figuresByRoute = new Map<string, readonly (readonly [string, string])[]>([
+      [accessoriesRoute, accessoryFigures],
       [
         docs + 'studio/workspace/',
         [
@@ -1241,7 +1254,7 @@ void test('combined Pages build has working handbook navigation, local assets an
           true,
         );
         const artworkGuide = route === docs + 'studio/artwork/';
-        if (artworkGuide || route === docs + 'cabinet/planning/') {
+        if (artworkGuide || route === docs + 'cabinet/planning/' || route === accessoriesRoute) {
           const hidden = await page.addStyleTag({
             content: 'main img { display: none !important }',
           });
@@ -1255,14 +1268,27 @@ void test('combined Pages build has working handbook navigation, local assets an
                 'safe inset',
                 'visible picture',
               ]
-            : [
-                'Test cooling with the door closed',
-                'entire 90-degree swing',
-                'front edge of the front foot',
-                '32-inch deck from the 36-inch clear opening',
-                'Reserve 1 inch on each side',
-                '2 inches left in total',
-              ];
+            : route === accessoriesRoute
+              ? [
+                  '12 × 15 inch faceplate',
+                  '10 × 13 inch opening',
+                  '12 inches inside',
+                  '2 inches for the cable',
+                  '16 inches straight',
+                  '1.5708 inches',
+                  'two 10 inch pieces',
+                  'Request measured slot',
+                  '0.34375 inch',
+                  'cabinet-parts.html',
+                ]
+              : [
+                  'Test cooling with the door closed',
+                  'entire 90-degree swing',
+                  'front edge of the front foot',
+                  '32-inch deck from the 36-inch clear opening',
+                  'Reserve 1 inch on each side',
+                  '2 inches left in total',
+                ];
           for (const detail of details)
             assert.ok(text.includes(detail), detail + ' should be readable without images');
           await hidden.evaluate((style) => {
@@ -1447,6 +1473,24 @@ void test('combined Pages build has working handbook navigation, local assets an
     await choose('light').click();
     await assertTheme('light');
     assert.ok(await wraparound.isVisible());
+    await page.goto(origin + accessoriesRoute);
+    await waitForHandbookSearchReady(page);
+    for (const mode of ['dark', 'light'] as const) {
+      await choose(mode).click();
+      await assertTheme(mode);
+      for (const width of [1440, 320]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const [name] of accessoryFigures) {
+          const image = page.getByRole('img', { name, exact: true });
+          await image.scrollIntoViewIfNeeded();
+          assert.ok(await image.isVisible());
+          const bounds = required(await image.boundingBox());
+          assert.ok(bounds.width > 240 && bounds.x >= 0 && bounds.x + bounds.width <= width + 1);
+        }
+        if (width === 320) await checkAccessibility(page, 'Cabinet accessories mobile ' + mode);
+      }
+      await page.setViewportSize({ width: 1440, height: 1000 });
+    }
     await page.goto(origin + docs);
     await waitForHandbookSearchReady(page);
     await assertTheme('light');
@@ -1494,6 +1538,11 @@ void test('combined Pages build has working handbook navigation, local assets an
     await box.fill('wraparound graphic');
     await page
       .locator('site-search dialog a[href*="studio/artwork/"]')
+      .first()
+      .waitFor({ timeout: 15000 });
+    await box.fill('coin doors');
+    await page
+      .locator('site-search dialog a[href*="cabinet/accessories/"]')
       .first()
       .waitFor({ timeout: 15000 });
     await box.fill('test-cut coupon');

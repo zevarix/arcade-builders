@@ -1,6 +1,6 @@
 import { choiceField, fieldGrid as grid, inspectorFields } from './desktop-dom.mjs';
 import { shown, units, errorMessage } from './dom.mjs';
-import type { Cabinet } from './cabinet-model.mjs';
+import { cabinetVersion, type Cabinet } from './cabinet-model.mjs';
 import type { Body, Measurement } from './equipment-model.mjs';
 import type { Fit } from './mount-fit.mjs';
 import {
@@ -218,7 +218,11 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
       if (!latest) return;
       try {
         const review = validateReview(rev);
-        const next: Cabinet = { ...latest, schemaVersion: 5, review };
+        const next: Cabinet = {
+          ...latest,
+          schemaVersion: cabinetVersion({ ...latest, review }),
+          review,
+        };
         editing = field ? next : undefined;
         actions.commit(next);
       } catch (err) {

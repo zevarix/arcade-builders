@@ -1,0 +1,102 @@
+/* Color on a physical part is its saved finish. Guides use Studio tokens. */
+#cab-viewport [data-accessories='view'],
+#cab-viewport [data-part-cut],
+#cab-viewport [data-part-space],
+#cab-viewport [data-part-role='selection'] {
+  pointer-events: none;
+}
+#cab-viewport [data-accessories='edit'] [data-accessory] {
+  cursor: pointer;
+}
+#cab-viewport [data-accessory] {
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#cab-viewport [data-accessory][data-reverse='true']:not([data-face='base']) {
+  opacity: 0.32;
+}
+#cab-viewport [data-accessories='edit'] [data-accessory]:is(:hover, [data-selected='true']) {
+  opacity: 1;
+}
+#cab-viewport :is([data-part-role='outside'], [data-part-role='chassis']) {
+  fill: color-mix(in srgb, currentColor 58%, #11141c);
+}
+#cab-viewport [data-part-role='chassis'] polygon {
+  stroke: #0f1c2c;
+  stroke-width: 0.7;
+}
+#cab-viewport [data-part-role='footprint'] {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 1.6;
+}
+#cab-viewport [data-accessories='edit'] [data-accessory]:hover [data-part-role='footprint'] {
+  stroke: var(--detail);
+}
+#cab-viewport [data-accessory][data-selected='true'] [data-part-role='footprint'] {
+  stroke: var(--ink);
+  stroke-width: 1.4;
+}
+#cab-viewport [data-part-role='selection'] {
+  stroke: var(--ground);
+  stroke-width: 1;
+}
+#cab-viewport [data-part-role='anchor'] {
+  fill: var(--ground);
+  stroke: var(--amber);
+  stroke-width: 1.6;
+}
+#cab-viewport [data-selected='true'] [data-part-role='anchor'] {
+  stroke: var(--ink);
+}
+#cab-viewport [data-part-space] {
+  fill: none;
+  stroke: var(--amber);
+  stroke-width: 1.3;
+  stroke-dasharray: 5 4;
+  opacity: 0.7;
+}
+#cab-viewport [data-selected='true'] [data-part-space] {
+  opacity: 1;
+}
+#cab-viewport [data-part-space='sightline'] circle {
+  fill: var(--ground);
+  stroke-dasharray: none;
+}
+#cab-viewport [data-part-role='inside'],
+#cab-viewport [data-part-space='box'] {
+  stroke: var(--detail);
+  stroke-width: 1.3;
+  stroke-dasharray: 1 3;
+  fill: color-mix(in srgb, var(--detail) 7%, transparent);
+}
+#cab-viewport [data-part-space='box'] {
+  fill: color-mix(in srgb, var(--detail) 18%, transparent);
+}
+#cab-viewport
+  :is([data-kind='player'], [data-kind='walkway'], [data-kind='approach'])
+  [data-part-role='outside']
+  > path {
+  fill: none;
+  stroke: currentColor;
+  stroke-dasharray: 6 5;
+  opacity: 0.68;
+  pointer-events: none;
+}
+#cab-viewport .part-aid rect {
+  opacity: 0.22;
+}
+#cab-viewport [data-part-cut] > * {
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 1.6;
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+}
+#cab-viewport [data-part-cut='fastener'] > * {
+  stroke-width: 1.2;
+  stroke-dasharray: none;
+}
+#cab-viewport [data-part-cut='fastener'] circle {
+  fill: var(--ground);
+}

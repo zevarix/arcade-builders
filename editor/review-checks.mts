@@ -126,7 +126,9 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
     item,
     current: currentRevision !== undefined && item.revision === currentRevision,
   }));
-  const obs: { owner: string; label: string; box: Bounds3; excl: boolean }[] = [];
+  const obs: { owner: string; label: string; box: Bounds3; excl: boolean }[] = [
+    ...geom.hardware.bodies,
+  ];
   if (doc.equipment)
     for (const p of geometry(doc.equipment).parts.filter(physical))
       obs.push({ owner: p.owner, label: p.label, box: bounds(p.points), excl: false });

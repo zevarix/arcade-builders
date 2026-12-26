@@ -1,4 +1,6 @@
 import { equipmentView, type EquipmentView } from './equipment-view.mjs';
+import { accessoryPicker, accessoryView, type AccessoryView } from './accessory-view.mjs';
+import { drawTrim } from './trim-view.mjs';
 import { reviewView, type ReviewView } from './review-view.mjs';
 import { sideEdges, paintSurfaces, facePicker, visualController } from './surface-view.mjs';
 import type { Face } from './surface-model.mjs';
@@ -39,11 +41,14 @@ export function cabinetView(
   onFace: (key: Face) => void,
   settings: EquipmentView,
   review: ReviewView,
+  parts: AccessoryView,
 ) {
   const drawing = el('svg', { role: 'img', id: 'cab-drawing' });
   const orbit = el('svg', { role: 'img', id: 'cab-stage', tabindex: 0 });
   container.append(drawing, orbit);
   facePicker(orbit, onFace);
+  accessoryPicker(orbit, parts);
+  accessoryPicker(drawing, parts);
   let doc: Cabinet | undefined, controller: ReturnType<typeof visualController>;
   let view: View = '3d',
     shell: Shell | undefined,
@@ -115,17 +120,19 @@ export function cabinetView(
     }
     const body = [0, physicalWidth].flatMap((x) => profile.map((p) => project(x, p)));
     const bare = controller?.(shell, pitch);
-    const parts = (installed ?? bare)?.box.map((p) => project(p.x, p)) ?? [];
-    const focus = preview?.focus && parts.length;
+    const controllers = (installed ?? bare)?.box.map((p) => project(p.x, p)) ?? [];
+    const focus = preview?.focus && controllers.length;
     const equipment = equipmentView(doc, settings);
     const rev = reviewView(doc, preview?.fit ?? null, review);
+    const accessories = accessoryView(doc, parts, !three, settings.inside);
     const world = focus
-      ? parts
+      ? controllers
       : [
           ...body,
-          ...parts,
+          ...controllers,
           ...(equipment?.box.map((p) => project(p.x, p)) ?? []),
           ...(rev?.box.map((p) => project(p.x, p)) ?? []),
+          ...(accessories?.box.map((p) => project(p.x, p)) ?? []),
         ];
     const xs = world.map((p) => p.x),
       ys = world.map((p) => p.y);
@@ -177,6 +184,7 @@ export function cabinetView(
     const [p, q] = left.slice(2),
       [u, v] = right.slice(2);
     if (!p || !q || !u || !v) return;
+    const grips = document.createDocumentFragment();
     if (view === 'Side') {
       const side = surfaces.sheet(0, true, 'sheet');
       side.querySelector('polygon')?.setAttribute('id', 'cab-profile');
@@ -211,7 +219,7 @@ export function cabinetView(
             class: i === selected ? 'knob selected' : 'knob',
           }),
         );
-        f.append(grip);
+        grips.append(grip);
       }
     } else {
       // Extrude each measured sheet inwards. Unknown thickness leaves an outline.
@@ -266,7 +274,10 @@ export function cabinetView(
       }
     }
     mounted(true);
+    if (doc?.trim) f.append(drawTrim(doc, screenPoint, scale));
+    if (accessories) f.append(accessories.draw(screenPoint));
     if (rev) f.append(rev.draw(screenPoint));
+    f.append(grips);
     if (!three && focus) drawing.setAttribute('aria-label', view + ' of mounted controllers');
     if (!three && !focus) {
       const across = view === 'Side' ? depth : physicalWidth,

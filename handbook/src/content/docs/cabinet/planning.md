@@ -1,6 +1,6 @@
 ---
-title: "Plan an arcade cabinet"
-description: "Define the enclosure, controls and service strategy before cutting."
+title: 'Plan an arcade cabinet'
+description: 'Define the enclosure, controls and service strategy before cutting.'
 sidebar:
   order: 1
 ---
@@ -35,6 +35,8 @@ Choose **Surfaces** above the drawing or in the inspector. **Add all panels** cl
 - **Add artwork** takes a PNG, JPEG or WebP from your device. The image fills the face and crops from the center. The cabinet embeds a PNG up to 1024 pixels on its longest side. Keep the original for print. The **Artwork** readout shows the selected face and total space used. All faces share 16 MiB for embedded artwork, separate from 2 MiB for the design. PNG conversion and text encoding can make embedded images larger than the files you selected. If space runs low, replace a large image with a smaller one or remove it. Hiding a panel keeps its image. Choose **Remove artwork** and **Plain** to restore the original appearance.
 
 These panels illustrate the outside of the cabinet. The display and marquee start as blank faces. [Place equipment](../display-and-ventilation/) to see the measured parts instead. Plan openings, stock, fasteners and clearances separately.
+
+Open **Parts** to [place cabinet accessories and estimate edge trim](../accessories/). Compare a working coin door with a decorative face, inspect the space behind it and print the measured requests before reviewing the build budget.
 
 To span several panels with one image or prepare full-size prints, switch to [Artwork Studio](../../studio/artwork/). Add the original files there for print resolution. Recheck the crop and lettering after changing the cabinet dimensions.
 

@@ -146,14 +146,14 @@ function worksheet(dock: boolean, fixed: boolean, revision: string) {
   );
 }
 export function documentHtml(
-  kind: 'enclosure' | 'dock',
+  kind: 'enclosure' | 'dock' | 'cabinet',
   label: string,
   digest: string,
   unit: Unit,
   content: string,
   fixed = false,
 ) {
-  const title = kind === 'dock' ? 'Dock' : 'Enclosure';
+  const title = kind === 'cabinet' ? 'Cabinet parts' : kind === 'dock' ? 'Dock' : 'Enclosure';
   const tag = title + ' plan · ' + digest.slice(0, 12);
   return (
     '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'"><title>' +
@@ -183,7 +183,7 @@ export function documentHtml(
     '<p><code>' +
     digest +
     '</code></p>' +
-    worksheet(kind === 'dock', fixed, tag) +
+    (kind === 'cabinet' ? '' : worksheet(kind === 'dock', fixed, tag)) +
     '</main><footer>Arcade Builders · ' +
     tag +
     ' · Inspection copy</footer></body></html>'
