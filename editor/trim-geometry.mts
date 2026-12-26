@@ -1,4 +1,4 @@
-import { inspectShell, stationNames, type Cabinet } from './cabinet-model.mjs';
+import { inspectShell, profileNames, type Cabinet } from './cabinet-model.mjs';
 import { previewOffset } from './equipment-model.mjs';
 import { fitMount, transform } from './mount-fit.mjs';
 import { sourceOf } from './dock-model.mjs';
@@ -15,21 +15,40 @@ export interface Edge {
   stock: number | null;
   point?: (distance: number) => Point3;
 }
+// Each return owns the segment from that point to the next station. When a
+// point is inserted, existing runs stay with their starts. Removing a point
+// also removes that segment. The caller updates the shell in the same edit.
+export function adjustReturnTrim(c: Cabinet, index: number, delta: 1 | -1): Cabinet {
+  if (!c.trim?.length) return c;
+  const trim = c.trim.flatMap((run) => {
+    const match = /^(left|right):return-(\d+)$/.exec(run.edge);
+    if (!match) return [run];
+    const start = Number(match[2]) - 1;
+    if (start < index) return [run];
+    if (start === index && delta === -1) return [];
+    return [{ ...run, edge: match[1] + ':return-' + (start + 1 + delta) }];
+  });
+  return { ...c, trim };
+}
+
 export function edges(c: Cabinet): Edge[] {
   const shell = c.shell;
   const { width, left, right, rearY, rear } = shell;
   const { profile, pitch, length, inside } = inspectShell(shell);
   const result: Edge[] = [];
+  const names = profileNames(shell),
+    count = shell.returns?.length ?? 0;
   for (const side of ['left', 'right'] as const) {
-    for (const [i, name] of stationNames.entries()) {
+    for (const [i, name] of names.entries()) {
+      const key = i < 2 ? i : i < 2 + count ? 'return-' + (i - 1) : i - count;
       const x = side === 'left' ? 0 : width;
       const a = profile[i],
-        j = (i + 1) % stationNames.length,
+        j = (i + 1) % names.length,
         b = profile[j];
       const straight = a && b ? Math.hypot(b.y - a.y, b.z - a.z) : null;
       result.push({
-        id: side + ':' + i,
-        name: (side === 'left' ? 'Left' : 'Right') + ' · ' + name + ' → ' + stationNames[j],
+        id: side + ':' + key,
+        name: (side === 'left' ? 'Left' : 'Right') + ' · ' + name + ' → ' + names[j],
         straight,
         radius: 0,
         stock: shell[side],

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="612" viewBox="0 0 660 612"
+  role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" font-size="25"
+  font-weight="bold" text-anchor="middle" fill="#152e40" stroke-linejoin="round">
+  <title id="title">Read a ledge height from the floor</title>
+  <desc id="desc">In side section a 22 inch counter and 2 inch loaded feet support the cabinet. Its base is 24 inches above the floor. The ledge is another 12 inches up at the rear and 10.5 inches up at the player edge. The horizontal run is 12 inches.</desc>
+  <defs>
+    <pattern id="surface" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M0 16L16 0" stroke="#9bbabc" stroke-width="3"/>
+    </pattern>
+  </defs>
+  <rect width="660" height="612" fill="#fcfbf6"/>
+  <text x="330" y="40" font-size="28">Ledge heights from the floor</text>
+  <g fill="none" stroke="#456773" stroke-width="2">
+    <path d="M258 120V77M402 137V77M258 91H402"/>
+    <path d="M258 91l11 -5v10zM402 91l-11 -5v10z" fill="#456773"/>
+  </g>
+  <text x="330" y="115" font-size="22">12 in run</text>
+  <path d="M258 140L402 158V284H258Z" fill="#c4e4de" stroke="#174f50" stroke-width="3"/>
+  <path d="M258 140L402 158" fill="none" stroke="#006659" stroke-width="9" stroke-linecap="round"/>
+  <path d="M258 140H402V158" fill="none" stroke="#9b4412" stroke-width="2" stroke-dasharray="5 4"/>
+  <text x="330" y="213" fill="#174f50">1.5 in</text>
+  <text x="330" y="241" fill="#174f50">drop</text>
+  <g stroke="#152e40" stroke-width="3">
+    <path d="M268 284h32v24h-32zM360 284h32v24h-32z" fill="#df9862"/>
+    <path d="M184 308H476V338H184Z" fill="url(#surface)"/>
+    <path d="M206 338H238V572H206ZM422 338H454V572H422Z" fill="#b8d2da"/>
+    <path d="M38 572H622" stroke-width="5"/>
+  </g>
+  <g fill="none" stroke="#476471" stroke-width="2.5">
+    <path d="M58 140H258M402 158H600M54 284H258M392 296H604"/>
+    <path d="M110 308V572M98 308H184M98 572H132M110 308l-6 13h12zM110 572l-6 -13h12z"/>
+  </g>
+  <g fill="#006659" stroke="#fcfbf6" stroke-width="3">
+    <circle cx="258" cy="140" r="7"/>
+    <circle cx="402" cy="158" r="7"/>
+  </g>
+  <text x="143" y="128">Rear · 36 in</text>
+  <text x="520" y="146">Player · 34.5 in</text>
+  <text x="140" y="270">Base · 24 in</text>
+  <text x="520" y="282">Feet · 2 in</text>
+  <text transform="translate(88 440) rotate(-90)">22 in support</text>
+  <text x="330" y="425">22 + 2</text>
+  <text x="330" y="464">= 24 in</text>
+  <text x="330" y="603">Floor · 0 in</text>
+</svg>

@@ -1,8 +1,14 @@
 import { accessoryEditor } from './accessory-editor.mjs';
 import { trimEditor } from './trim-editor.mjs';
 
+import { formEditor, starter } from './form-editor.mjs';
+import { forms } from './form-model.mjs';
+import { startCabinet } from './form-presets.mjs';
 import { showConfirmation } from './confirmation.mjs';
 import { emptyEquipment } from './equipment-model.mjs';
+import { followFront } from './form-points.mjs';
+import { frontEditor } from './form-outline.mjs';
+import { followSupports } from './support-follow.mjs';
 import { emptyReview } from './review-model.mjs';
 import { equipmentEditor } from './equipment-editor.mjs';
 import { reviewEditor } from './review-editor.mjs';
@@ -32,7 +38,6 @@ import {
   CABINET_FILE_LIMIT,
   fields,
   inspectShell,
-  newCabinet,
   setPitch,
   spansAt,
   stationNames,
@@ -91,6 +96,9 @@ export async function installCabinet(
       'accessories',
       'accessory-view',
       'trim',
+      'forms',
+      'stations',
+      'motion',
     ].map((n) => loadStyles('./' + n + '.css')),
   );
   const desk = element('desk'),
@@ -221,7 +229,7 @@ export async function installCabinet(
     (p) => p,
     (tab) => {
       if (tab === mountTab) void mounted.compare();
-      if (doc?.accessories?.length) drawScene();
+      if (doc?.accessories?.length || doc?.players || doc?.motion) drawScene();
       inspector.scrollTop = 0;
       pane.scrollTop = 0;
     },
@@ -271,8 +279,9 @@ export async function installCabinet(
           if (n === undefined) throw Error('Enter a number or clear the field.');
           if (n === before) return;
           const next = k === 'pitch' ? setPitch(doc.shell, n) : { ...doc.shell, [k]: n };
-          inspectShell(next);
-          commit({ ...doc, shell: next });
+          const adjusted = followFront(doc.shell, next);
+          inspectShell(adjusted);
+          commit(followSupports(doc, adjusted));
         } catch (err) {
           refresh();
           fail(err);
@@ -348,7 +357,21 @@ export async function installCabinet(
   const unitNote = para('', 'unit-note');
   shapeTab.append(unitNote);
   group('Body and side sheets', ['width', 'base', 'left', 'right', 'height']);
-  shapeTab.append(gear.stock);
+  const outline = frontEditor({
+    current: () => doc,
+    choose: (i) => {
+      views.querySelector('button')?.click();
+      choosePoint(i);
+    },
+    commit: (c, i) => {
+      selected = i;
+      commit(c);
+      views.querySelector('button')?.click();
+    },
+    error: (message) => say(message, true),
+    ask: (...args) => task(() => Promise.resolve(question(...args))),
+  });
+  shapeTab.append(outline.host, gear.stock);
   group('Control ledge', ['rearY', 'run', 'rear', 'front', 'pitch']);
   const ledge = para('', 'ledge-size');
   shapeTab.append(ledge);
@@ -374,9 +397,10 @@ export async function installCabinet(
   function choosePoint(i: number) {
     selected = i;
     if (shapeTab.hidden) select(shapeTab);
+    layout.reset();
     for (const [n, b] of markers) setPressed(b, n === selected);
     for (const [k, input] of inputs)
-      input.classList.toggle('highlight', k === stationField(selected));
+      input.classList.toggle('highlight', selected < 8 && k === stationField(selected));
     if (doc) updateDrawing(doc.shell);
   }
   const probe = decimalInput(node('input', 'probe'));
@@ -385,7 +409,7 @@ export async function installCabinet(
   const spans = para('', 'spans');
   shapeTab.append(
     heading('Depth at a height'),
-    labeledField('Section height from floor', probe),
+    labeledField('Section height from base', probe),
     spans,
     para(
       'The side outline excludes rails, hardware and clearances. Confirm support and fit separately.',
@@ -401,6 +425,19 @@ export async function installCabinet(
     section = next;
     refresh();
   };
+  const layout = formEditor(shapeTab, {
+    commit,
+    say,
+    draw: drawScene,
+    question: (...args) => task(() => Promise.resolve(question(...args))),
+    plan: () =>
+      task(async () => {
+        const c = doc;
+        if (!c) return;
+        await (await import('./form-plan.mjs')).exportPlan(c, units());
+        say('Cabinet plan exported. Open the HTML to print or save its matching cabinet JSON.');
+      }),
+  });
   const surfaces = surfaceEditor(surfaceTab, commit, task, useCurrent, () => select(mountTab));
   function editFace(key?: Face) {
     if (desk.classList.contains('closed')) button('d-inspector').click();
@@ -427,6 +464,7 @@ export async function installCabinet(
       },
       active: () => !partsTab.hidden && !hardware.hidden,
     },
+    layout.view,
   );
   function movePoint(i: number, p: Station, end: boolean) {
     if (!doc || busy) return;
@@ -434,7 +472,11 @@ export async function installCabinet(
     const { rearY, run } = shell;
     const y = round(p.y),
       z = round(p.z);
-    if (i === 1) shell.base = y;
+    if (i >= 8 && shell.returns?.[i - 8]) {
+      const points = [...shell.returns];
+      points[i - 8] = { y, z };
+      shell.returns = points;
+    } else if (i === 1) shell.base = y;
     else if (i === 2) {
       if (rearY !== null) shell.run = round(y - rearY);
       shell.front = z;
@@ -446,9 +488,10 @@ export async function installCabinet(
     else if (i === 6) Object.assign(shell, { crownY: y, height: z });
     else if (i === 7) shell.height = z;
     try {
-      inspectShell(shell);
-      if (end) commit({ ...doc, shell });
-      else updateDrawing(shell);
+      const adjusted = followFront(doc.shell, shell);
+      inspectShell(adjusted);
+      if (end) commit(followSupports(doc, adjusted));
+      else updateDrawing(adjusted);
     } catch (err) {
       if (end) refresh();
       fail(err);
@@ -464,11 +507,13 @@ export async function installCabinet(
   });
   function updateDrawing(s: Shell) {
     const m = inspectShell(s);
+    if (selected >= 8 && !s.returns?.[selected - 8]) selected = 1;
+    outline.render(s, selected);
     for (const [k, input] of inputs)
       input.value = k === 'pitch' ? formatPitch(m.pitch) : display(s[k]);
     const angle =
       m.pitch === null ? 'Pitch unknown' : Number(m.pitch.toFixed(doc?.mount ? 4 : 2)) + '°';
-    const heading = node('strong', '', 'Upright');
+    const heading = node('strong', '', doc?.form ? forms[doc.form.kind] : 'Upright');
     summary.replaceChildren(
       heading,
       editSurfaces,
@@ -494,7 +539,7 @@ export async function installCabinet(
       selected,
       section,
       mounted.view(s),
-      doc && s !== doc.shell ? { ...doc, shell: s } : doc,
+      doc && s !== doc.shell ? followSupports(doc, s) : doc,
     );
   }
   function confirmRemoval(next: Cabinet, apply: () => void) {
@@ -735,7 +780,8 @@ export async function installCabinet(
     saveButton.disabled = !saved;
     undoButton.disabled = !undo.length;
     redoButton.disabled = !redo.length;
-    unitNote.textContent = 'Dimensions in ' + units() + ' · Depths from rear, heights from floor';
+    unitNote.textContent =
+      'Dimensions in ' + units() + ' · Depths from rear, heights from shell base';
     probe.value = display(section);
     const current = controller(),
       source = doc.source;
@@ -762,6 +808,7 @@ export async function installCabinet(
     rev.render(doc, fit);
     parts.render(doc);
     trim.render(doc);
+    layout.render(doc);
     updateDrawing(doc.shell);
   }
   function show(next: Cabinet) {
@@ -793,15 +840,17 @@ export async function installCabinet(
     const panel = controller();
     const d = form(
       'New cabinet',
-      'Start an upright with blank measurements or explore the dimensioned example. Your controller stays open separately.',
+      'Choose a shell and start blank or use editable example dimensions. Your controller stays open separately.',
     );
     d.onclose = () => d.remove();
+    const model = starter();
     const check = node('input', 'bind');
     check.type = 'checkbox';
     const linked = node('label', '', 'Include current controller');
     linked.prepend(check);
     const intro = para(
-      describe(panel) + ' · Preview centered on the ledge once dimensions are complete.',
+      describe(panel) +
+        ' · Select to use this snapshot instead of example players. Centered on the measured ledge.',
     );
     const result = para();
     result.setAttribute('role', 'status');
@@ -811,6 +860,9 @@ export async function installCabinet(
         : 0;
       const replaced = [
         'shell measurements',
+        doc.form ? 'support dimensions' : '',
+        doc.motion ? 'display motion' : '',
+        doc.players ? doc.players.stations.length + ' player stations' : '',
         doc.surfaces ? 'finishes' : '',
         count ? count + ' artwork ' + (count === 1 ? 'image' : 'images') : '',
         doc.mount ? 'mount' : '',
@@ -837,7 +889,7 @@ export async function installCabinet(
       const link = check.checked;
       task(async () => {
         try {
-          const next = await newCabinet(worked, link ? panel : undefined);
+          const next = await startCabinet(model.kind(), worked, link ? panel : undefined);
           if (!d.open) return;
           d.close();
           show(link ? seated(next) : next);
@@ -853,15 +905,7 @@ export async function installCabinet(
     actions.className = 'actions';
     actions.append(blank, example);
     if (doc) actions.append(action('cancel', 'Cancel', () => d.close()));
-    d.append(
-      linked,
-      intro,
-      para(
-        'Example in inches · 38.5 wide × 28 deep × 72 high. The ledge drops 1.5 over a 12-inch run toward the player.',
-      ),
-      result,
-      actions,
-    );
+    d.append(model.label, model.note, linked, intro, result, actions);
     showDialog(d);
   }
   async function open(fresh: boolean) {

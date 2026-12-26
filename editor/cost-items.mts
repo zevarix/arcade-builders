@@ -18,6 +18,8 @@ import {
 } from './accessory-model.mjs';
 import { trimSchedule } from './trim-geometry.mjs';
 import { finishes } from './trim-model.mjs';
+import { motionKinds } from './motion-model.mjs';
+import { controlKinds } from './station-model.mjs';
 import { moduleKinds } from './equipment-model.mjs';
 import { faces as shellKeys, names } from './surface-model.mjs';
 
@@ -55,6 +57,7 @@ export function costRevision(project: ArtProject): string {
   const shape = JSON.stringify([
     geometry(project.design),
     c?.shell,
+    ...(c?.form || c?.players || c?.motion ? [c.form, c.players, c.motion] : []),
     c?.source ? geometry(c.source.design) : null,
     c?.mount?.digest,
     c?.mount?.at,
@@ -362,9 +365,71 @@ function partCategory(kind: AccessoryKind): Category {
 }
 function cabinetItems(c: Cabinet, faces: ArtFace[]): CostItem[] {
   const rows: CostItem[] = [];
+  const deck = c.players;
+  if (deck) {
+    const size =
+      [deck.width, deck.depth, deck.thickness]
+        .map((n) => (n === null ? '?' : dimension(n)))
+        .join(' × ') + ' in';
+    rows.push({
+      id: 'stock:station',
+      category: 'stock',
+      name: 'Shared player deck',
+      unit: 'ft²',
+      quantity: deck.width && deck.depth ? squareFeet(deck.width * deck.depth) : null,
+      source: deck.mode + ' · ' + size,
+      hint: 'Shared blank before openings. Allow for additional support or release hardware.',
+    });
+    for (const p of deck.stations)
+      for (const q of p.controls) {
+        rows.push({
+          id: 'station:' + q.id,
+          name: p.label + ' · ' + q.label,
+          unit: 'each',
+          quantity: 1,
+          category: 'controls',
+          source: [controlKinds[q.kind], q.assignment, (q.diameter ?? '?') + ' in'].join(' · '),
+          hint: 'One per position. Exclude controls supplied with a kit.',
+        });
+      }
+  }
+  const m = c.motion;
+  if (m) {
+    const spec =
+      [m.driveWidth, m.driveHeight, m.driveDepth]
+        .map((n) => (n === null ? '?' : dimension(n)))
+        .join(' × ') +
+      ' in · travel ' +
+      (m.travel ?? '?') +
+      (m.kind === 'lift' ? ' in' : '°');
+    rows.push({
+      id: 'motion:' + m.kind,
+      category: 'hardware',
+      name: motionKinds[m.kind] + ' mechanism',
+      unit: 'each',
+      quantity: 1,
+      source: spec,
+      hint: 'Frame, guides or hinge and stops. Check sizes and hardware separately.',
+    });
+    if (m.powered)
+      rows.push({
+        id: 'motion:motor',
+        category: 'electronics',
+        name: 'Display motor and drive',
+        quantity: 1,
+        unit: 'each',
+        source: motionKinds[m.kind] + ' · ' + spec,
+        hint: 'Omit if bundled. Verify load and power requirements separately.',
+      });
+  }
   const equipment = c.equipment;
   let finish: number | null = 0;
   for (const key of shellKeys) {
+    if (key === 'deck' && deck?.mode === 'integrated') {
+      finish =
+        finish !== null && deck.width && deck.depth ? finish + deck.width * deck.depth : null;
+      continue;
+    }
     if (key === 'marquee' && equipment?.marquee?.mode === 'screen') continue;
     const face = faces.find((f) => f.id === key);
     const thickness = key === 'display' ? equipment?.display?.cover?.thickness : face?.stock;
@@ -390,7 +455,21 @@ function cabinetItems(c: Cabinet, faces: ArtFace[]): CostItem[] {
     });
     if (!glazing) finish = face && finish !== null ? finish + artArea(face) : null;
   }
-  const { profile } = inspectShell(c.shell);
+  const { profile, inside } = inspectShell(c.shell);
+  for (const [i, a] of (c.shell.returns ?? []).entries()) {
+    const b = profile[3 + i];
+    const area = b && inside ? inside * Math.hypot(b.y - a.y, b.z - a.z) : null;
+    rows.push({
+      id: 'stock:return-' + (i + 1),
+      name: 'Front step ' + (i + 1) + ' stock',
+      unit: 'ft²',
+      category: 'stock',
+      quantity: area === null ? null : squareFeet(area),
+      source: 'Cabinet · extra front segment',
+      hint: 'Inside span along the finished slope. Confirm stock and joinery.',
+    });
+    finish = finish !== null && area !== null ? finish + area : null;
+  }
   let perimeter = 0;
   for (const [i, a] of profile.entries()) {
     const b = profile[(i + 1) % profile.length];
@@ -549,10 +628,14 @@ export function costItems(project: ArtProject, scope: Scope): CostItem[] {
   const cabinet = scope === 'controller' ? undefined : project.cabinet;
   if (scope === 'cabinet' && !cabinet) return [];
   const faces = artFaces(project.design, cabinet);
-  const panels = scope === 'cabinet' ? [] : stations(project.design, cabinet);
+  const panels =
+    scope === 'cabinet' || (cabinet?.players && !cabinet.mount && !cabinet.source)
+      ? []
+      : stations(project.design, cabinet);
   // The shell's Artwork print layout has no controller surface until a panel
   // is attached. Price the loose panel's standalone print job separately.
-  const loose = scope === 'combined' && cabinet && !cabinet.mount && !cabinet.source;
+  const loose =
+    scope === 'combined' && cabinet && !cabinet.mount && !cabinet.source && !cabinet.players;
   const trim = cabinet ? trimSchedule(cabinet) : [];
   const replaced = new Set(
     trim.map(({ run }) => {

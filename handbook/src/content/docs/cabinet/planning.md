@@ -12,9 +12,17 @@ In the [studio](../../../), choose **File → New cabinet**. **Use worked exampl
 The example is 38.5 inches wide, 28 deep and 72 high. Try these edits to see which dimensions depend on each other.
 
 1. Under **Shell**, change **Left stock** or **Right stock**. The example starts with ¾ inch on each side, leaving 37 inches inside. Leave a thickness blank to keep the inside width unknown.
-2. Choose **2D → Side**. Drag a point or choose its name under **Profile stations** and edit the highlighted field. Depths run forward from the rear and heights start at the floor. If the profile crosses itself, the studio keeps the previous outline.
-3. Enter **Section height from floor** to see where a horizontal line falls inside the side outline. The readout lists each span separately. Leave space for rails and hardware.
+2. Choose **2D → Side**. Drag a point or choose its name under **Profile stations** and edit the highlighted field. Depths run forward from the rear and heights start at the shell base. If the profile crosses itself, the studio keeps the previous outline.
+3. Enter **Section height from base** to see where a horizontal line falls inside the side outline. The readout lists each span separately. Leave space for rails and hardware.
 4. Use **Front** to check width and height, **Plan** to check footprint, and **3D** to orbit the two sides. The highlighted surface marks the control ledge. Open **Mount** to place the fixed deck or dock. Choose **Equipment** for the display and marquee. Plan cuts separately.
+
+### Recess a coin door under the controls
+
+Keep the example ledge at 28 inches from the rear. In **Shell → Size**, reduce **Base depth** to 18.8157 inches. The controller now projects 9.1843 inches beyond the base. Open **Front profile → Vertical front** to keep the door upright below a four-inch box. The two new points sit 30.5 inches above the base. Choose **Surfaces → Add all panels** to see the closed shell in 3D. Front artwork and parts follow the lower face. Measure and finish the extra faces separately.
+
+Choose an edge and **Add point** to split it. Drag the new grip in **Side** or select a point and enter its depth and height. Heights increase from the floor toward the ledge. Give two points the same height for a horizontal step. The first point stays flush with the base when their depths match. The last point can likewise follow the player edge. Move a point away to give it its own depth. **Remove point** joins the adjacent edges. Undo restores the outline and any removed edge trim.
+
+In **Review → Support** or **Parts → Hardware**, use **Position on resize** to choose a corner or **Fixed coordinates**. The example feet keep a 2.5-inch inset and the transport casters keep 3 inches. Editing a center sets a new inset. Manually added supports start fixed. Check the front contact, coin box, door swing and actual tipping risk on a physical mockup.
 
 ### Set the playing angle
 
@@ -128,6 +136,8 @@ Measure between the nearest obstructions with the door open. Include anything th
 The handling allowance is your choice. Check the height, door hardware, thresholds, turns and stairs separately. Measure again if you remove the deck.
 
 ## Keep your work
+
+Choose **Shell → Export plan** to [print cabinet reference views and recover the matching design](../plans/). The HTML contains an editable JSON download and a blank physical inspection record.
 
 Before you switch to a blank or worked upright, **File → New cabinet** lists what will be replaced, including unsaved artwork. Cancel to continue editing, or use **Undo** to restore the previous cabinet after switching.
 

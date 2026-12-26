@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="908" viewBox="0 0 640 908" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" font-size="26" fill="#143442" stroke-linejoin="round" stroke-linecap="round">
+  <title id="title">A lift and an offset display pivot</title>
+  <desc id="desc">The lift raises the frame center from 29 to 49 inches. In a separate rotating example the frame extends 12.5 inches left of its pivot while playing, 6.5 inches at the rotated stop and 14.09 inches during the turn.</desc>
+  <rect width="640" height="908" fill="#fcfbf6"/>
+  <text x="32" y="47" font-size="31" font-weight="bold">Lift · front view</text>
+  <g stroke-width="3">
+    <rect x="68" y="228" width="256" height="132" rx="5" fill="#d7e5e7" stroke="#143442"/>
+    <path d="M186 284V134H206V284" fill="#7fa0ab" stroke="#143442"/>
+    <rect x="96" y="72" width="200" height="120" fill="#c6e5ef" stroke="#156188"/>
+    <rect x="96" y="232" width="200" height="120" fill="#f2e5d6" stroke="#853c09" stroke-dasharray="9 7"/>
+    <path d="M196 132H385M196 292H385" stroke="#143442" stroke-dasharray="4 7"/>
+    <path d="M373 132V292M364 141L373 132L382 141M364 283L373 292L382 283" fill="none" stroke="#143442"/>
+  </g>
+  <circle cx="196" cy="132" r="6" fill="#156188"/>
+  <circle cx="196" cy="292" r="6" fill="#853c09"/>
+  <text x="401" y="141" fill="#156188">Play · 49 in</text>
+  <text x="401" y="221" font-weight="bold">20 in lift</text>
+  <text x="401" y="301" fill="#853c09">Stowed · 29 in</text>
+  <path d="M32 380H608" stroke="#aabfc6" stroke-width="2"/>
+  <text x="32" y="426" font-size="31" font-weight="bold">Offset pivot · front view</text>
+  <rect x="235.5" y="456.5" width="169" height="273" fill="#f7ede1" stroke="#853c09" stroke-dasharray="10 7" stroke-width="3"/>
+  <rect x="157.5" y="482.5" width="273" height="169" fill="#c6e5ef" fill-opacity="0.78" stroke="#156188" stroke-width="3"/>
+  <path d="M157.5 482.5A183.156 183.156 0 0 0 235.5 729.5" stroke="#853c09" stroke-width="5" fill="none"/>
+  <path d="M157.5 482.5L320 567L136.84 567M320 567V482.5" stroke="#143442" stroke-width="2" stroke-dasharray="6 4" fill="none"/>
+  <circle cx="320" cy="567" r="8" fill="#fcfbf6" stroke="#143442" stroke-width="4"/>
+  <circle cx="136.84" cy="567" r="7" fill="#853c09"/>
+  <path d="M127 567H68V668" fill="none" stroke="#853c09" stroke-width="2"/>
+  <text x="32" y="704" fill="#853c09" font-weight="bold">14.09 in</text>
+  <text x="32" y="739" fill="#853c09">peak</text>
+  <path d="M329 567H450" fill="none" stroke="#143442" stroke-width="2"/>
+  <text x="462" y="576" font-weight="bold">Pivot</text>
+  <text x="32" y="801">Play extends 12.5 in to the left.</text>
+  <text x="32" y="842">After turning 90° it extends 6.5 in.</text>
+  <text x="32" y="883" font-weight="bold">Allow for the whole arc.</text>
+</svg>

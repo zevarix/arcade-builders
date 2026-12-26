@@ -81,6 +81,10 @@ function plane(c: Cabinet, face: Accessory['face']): Plane | null {
   }
   switch (face) {
     case 'front':
+      if (c.shell.returns?.[0] && base !== null) {
+        const q = c.shell.returns[0];
+        return slope(base, 0, q.y - base, q.z);
+      }
       return base === null || rearY === null || run === null || front === null
         ? null
         : slope(base, 0, rearY + run - base, front);
@@ -118,7 +122,11 @@ function plane(c: Cabinet, face: Accessory['face']): Plane | null {
     case 'floor': {
       if (base === null) return null;
       const { lift } = floorLevel(c);
-      return { point: (x, u, z = 0) => ({ x, y: base + u, z: z - lift }), span: null, tilt: 0 };
+      return {
+        point: (x, u, z = 0) => ({ x, y: base + u, z: z - lift - (c.form?.supportHeight ?? 0) }),
+        span: null,
+        tilt: 0,
+      };
     }
   }
 }

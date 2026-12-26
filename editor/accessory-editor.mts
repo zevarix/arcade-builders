@@ -21,6 +21,7 @@ import {
   type AccessoryKind,
 } from './accessory-model.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
+import { anchor, baseSupport, partFollow, supportCorners } from './support-follow.mjs';
 import {
   choiceField,
   decimalInput,
@@ -326,6 +327,16 @@ function partFields(
     choice('face', 'Location', accessoryFaces, face, (next) => change({ face: next }, true)),
     labeledField('Color', color),
   );
+  if (baseSupport(p))
+    placement.append(
+      choice(
+        'corner',
+        'Position on resize',
+        supportCorners,
+        partFollow(c, p)?.corner ?? 'fixed',
+        (v) => change({ follow: anchor(v) }),
+      ),
+    );
   if (kind === 'led') {
     const controls: [string, string][] = [['', 'Manual placement']];
     for (const part of c.source?.design.parts ?? []) {
@@ -382,7 +393,12 @@ function partFields(
   }
   section(
     'Placement · ' + units(),
-    node('p', 'Locate the center on the face. Leave unknown measurements blank.'),
+    node(
+      'p',
+      baseSupport(p)
+        ? 'Measure centers from the rear left. Follow a corner to keep distances from its edges when resizing the base.'
+        : 'Locate the center on the face. Leave unknown measurements blank.',
+    ),
     placement,
   );
 
@@ -568,6 +584,8 @@ function replacement(c: Cabinet, current: Accessory, kind: AccessoryKind) {
   // A replacement keeps compatible coordinates but gets its own Budget identity.
   const { face, x, up, inset } = current;
   const part = { ...next, ...(keep ? { face, x, up, inset } : {}) };
+  const follow = partFollow(c, current);
+  if (keep && follow && baseSupport(part)) part.follow = follow;
   return { part, keep };
 }
 
@@ -667,7 +685,7 @@ export function accessoryEditor(host: HTMLElement, h: Actions) {
     try {
       const next: Cabinet = {
         ...latest,
-        schemaVersion: 6,
+        schemaVersion: latest.schemaVersion === 7 ? 7 : 6,
         accessories: validateAccessories(items),
       };
       active = select;
@@ -685,7 +703,20 @@ export function accessoryEditor(host: HTMLElement, h: Actions) {
   function update(change: Partial<Accessory>, rebuild = false) {
     const focus = document.activeElement;
     const accepted = save(
-      parts().map((p) => (p.id === active ? { ...p, ...change } : p)),
+      parts().map((p) => {
+        if (p.id !== active) return p;
+        const updated = { ...p, ...change };
+        if (!baseSupport(updated)) delete updated.follow;
+        else {
+          const mode = change.follow ?? partFollow(latest, p);
+          if (mode) {
+            updated.follow = { ...mode };
+            if (change.x !== undefined) updated.follow.pendingX = null;
+            if (change.up !== undefined) updated.follow.pendingY = null;
+          }
+        }
+        return updated;
+      }),
       active,
       !rebuild,
     );

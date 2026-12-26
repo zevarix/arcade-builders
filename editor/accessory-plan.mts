@@ -15,7 +15,7 @@ import {
 import { trimSchedule } from './trim-geometry.mjs';
 import { finishes } from './trim-model.mjs';
 
-export async function partsPlan(c: Cabinet, unit: Unit) {
+export function partsContent(c: Cabinet, unit: Unit) {
   const { length: m, box } = measurements(unit);
   const rows = c.accessories ?? [];
   const size = (a: number | null, b: number | null) => m(a) + ' × ' + m(b);
@@ -28,7 +28,7 @@ export async function partsPlan(c: Cabinet, unit: Unit) {
       'Editable examples and user measurements. Check against drawings and samples. Verify wiring, clearances and load ratings independently. The preview cannot qualify electrical safety or acoustic performance.',
     ) +
     paragraph(
-      'Centers are across / up / inset, relative to the chosen face. Side faces measure from the rear. Floor locations measure forward from the front of the base. Deck and top locations measure from the rear edge. Interior positions use left / shell base / rear. The floor sits below the base by the tallest known loaded support height. Openings and holes are listed separately from appearance.',
+      'Centers are across / up / inset, relative to the chosen face. Side faces measure from the rear. Floor locations measure forward from the front of the base. Deck and top locations measure from the rear edge. Interior positions use left / shell base / rear. The floor sits below the shell base by the surface height plus the tallest known loaded support height. Openings and holes are listed separately from appearance.',
     );
   const appearance = table(
     'Appearance and placement',
@@ -179,23 +179,22 @@ export async function partsPlan(c: Cabinet, unit: Unit) {
       ...edges.flatMap((t) => t.issues.map((issue) => [t.name, 'Review', issue])),
     ],
   );
-  const digest = await enclosureDigest((await cabinetCodec.serialize(c)).trimEnd());
-  return documentHtml(
-    'cabinet',
-    c.label,
-    digest,
-    unit,
+  return (
     intro +
-      appearance +
-      cuts +
-      section('Fit and service') +
-      clear +
-      details +
-      lights +
-      edgeRows +
-      grooves +
-      checks,
+    appearance +
+    cuts +
+    section('Fit and service') +
+    clear +
+    details +
+    lights +
+    edgeRows +
+    grooves +
+    checks
   );
+}
+export async function partsPlan(c: Cabinet, unit: Unit) {
+  const digest = await enclosureDigest((await cabinetCodec.serialize(c)).trimEnd());
+  return documentHtml('cabinet', c.label, digest, unit, partsContent(c, unit));
 }
 export async function downloadParts(c: Cabinet, unit: Unit) {
   const { download } = await import('./downloads.mjs');

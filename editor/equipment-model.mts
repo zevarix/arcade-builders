@@ -319,6 +319,9 @@ export async function reviewKey(c: Cabinet) {
   const m = c.mount;
   return enclosureDigest(
     canonicalJson({
+      ...(c.form ? { form: c.form } : {}),
+      ...(c.motion ? { motion: c.motion } : {}),
+      ...(c.players ? { players: c.players } : {}),
       ...(c.accessories ? { accessories: c.accessories } : {}),
       ...(c.trim ? { trim: c.trim } : {}),
       shell: c.shell,

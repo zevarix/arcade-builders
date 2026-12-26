@@ -1,4 +1,11 @@
-import type { Cabinet } from './cabinet-model.mjs';
+import type { Cabinet, Shell } from './cabinet-model.mjs';
+import {
+  cornerSupport,
+  supportRecord,
+  workedBase,
+  workedFeet,
+  type SupportFollow,
+} from './support-follow.mjs';
 import type { Body, Measurement } from './equipment-model.mjs';
 import { choice, list, record } from './enclosure-input.mjs';
 import { canonicalJson, enclosureDigest } from './enclosure-model.mjs';
@@ -79,6 +86,7 @@ export interface RemovalPlan {
   connector: string;
 }
 export interface ContactPoint {
+  follow?: SupportFollow;
   id: string;
   label: string;
   kind: ContactKind;
@@ -259,7 +267,7 @@ export const newPassage = (): Passage => ({
 });
 
 // Opt-in, editable planning starter for the worked 38.5×28×72 shell.
-export function reviewExample(): CabinetReview {
+export function reviewExample(shell: Pick<Shell, 'width' | 'base'> = workedBase): CabinetReview {
   const mkV = (
     id: string,
     label: string,
@@ -364,19 +372,11 @@ export function reviewExample(): CabinetReview {
         connector: 'Disconnect power & LED',
       },
     ],
-    contacts: (
-      [
-        ['ex-fl', 'Rear left foot', 2.5, 2.5],
-        ['ex-fr', 'Rear right foot', 36, 2.5],
-        ['ex-rl', 'Front left foot', 2.5, 25.5],
-        ['ex-rr', 'Front right foot', 36, 25.5],
-      ] as const
-    ).map(([id, label, x, y]) => ({
+    contacts: workedFeet.map(([id, label, corner]) => ({
       id,
       label,
       kind: 'foot' as const,
-      x,
-      y,
+      ...cornerSupport(shell, corner, 2.5),
       width: 2,
       depth: 2,
       height: 0.5,
@@ -502,8 +502,9 @@ export function validateReview(raw: unknown): CabinetReview {
       };
     }),
     contacts: list(r['contacts'], MAX.contacts).map((v) => {
-      const o = record(v, conK);
+      const { row: o, follow } = supportRecord(v, conK);
       return {
+        ...(follow ? { follow } : {}),
         id: uid(o['id'], seen),
         label: txt(o['label'], 80, true),
         kind: choice(o['kind'], keysOf(contactKinds)),
@@ -570,6 +571,9 @@ export function reviewRevision(doc: Cabinet): Promise<string> {
     canonicalJson({
       shell,
       mount: mount ? { ...mount, source: mount.digest } : null,
+      ...(doc.form ? { form: doc.form } : {}),
+      ...(doc.motion ? { motion: doc.motion } : {}),
+      ...(doc.players ? { players: doc.players } : {}),
       ...(doc.accessories ? { accessories: doc.accessories } : {}),
       ...(doc.trim ? { trim: doc.trim } : {}),
       equipment: equipment ? { ...equipment, review: null } : null,

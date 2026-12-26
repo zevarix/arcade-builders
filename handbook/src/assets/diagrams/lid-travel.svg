@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" font-size="26" fill="#143442" stroke-linejoin="round" stroke-linecap="round">
+  <title id="title">Portable case in side view</title>
+  <desc id="desc">The display closes face down around a hinge 8 inches above the base. The ledge stands 4.5 inches above the base. A 2.6 inch lever leaves a nominal gap of 0.9 inch with an integrated deck.</desc>
+  <defs>
+    <pattern id="stripe" width="12" height="12" patternUnits="userSpaceOnUse">
+      <path d="M0 12L12 0" stroke="#ab4f13" stroke-width="3"/>
+    </pattern>
+  </defs>
+  <rect width="640" height="640" fill="#fcfbf6"/>
+  <text x="32" y="48" font-weight="bold" font-size="31">Portable lid · side view</text>
+  <text x="32" y="84">Rear</text><text x="608" y="84" text-anchor="end">Player</text>
+  <path d="M95 494V399.5H122V404L138.2 408.5V413H383V494Z" fill="#d7e5e7" stroke="#143442" stroke-width="3"/>
+  <path d="M138.2 413H383" fill="none" stroke="#176355" stroke-width="6"/>
+  <text x="259" y="468" text-anchor="middle" font-weight="bold">Base</text>
+  <rect x="81.5" y="116" width="31.5" height="234" fill="#9cc9dc" stroke="#143442" stroke-width="3"/>
+  <path d="M113 126V340" stroke="#156188" stroke-width="7"/>
+  <rect x="113" y="318.5" width="234" height="31.5" fill="url(#stripe)" stroke="#853c09" stroke-width="3"/>
+  <path d="M113 116A234 234 0 0 1 347 350" stroke="#853c09" stroke-width="4" stroke-dasharray="10 9" fill="none"/>
+  <path d="M213 217H170L119 203" fill="none" stroke="#143442" stroke-width="2"/>
+  <text x="222" y="227" font-weight="bold">Play</text>
+  <path d="M267 412V377" stroke="#143442" stroke-width="7"/>
+  <circle cx="267" cy="377.2" r="11" fill="#176355"/>
+  <path d="M296 412V405H315V412" fill="#176355" stroke="#176355" stroke-width="2"/>
+  <circle cx="113" cy="350" r="8" fill="#fcfbf6" stroke="#853c09" stroke-width="5"/>
+  <g stroke="#143442" fill="none" stroke-width="2.5">
+    <path d="M38 350H100M38 494H91M49 350V494M42 357L49 350L56 357M42 487L49 494L56 487"/>
+    <path d="M357 350H420M392 413H420M408 350V413M401 357L408 350L415 357M401 406L408 413L415 406"/>
+    <path d="M389 494H420M408 421V494M401 487L408 494L415 487"/>
+    <path d="M353 325L410 277H429"/>
+  </g>
+  <g font-weight="bold">
+    <text x="30" y="453" transform="rotate(-90 30 453)">8 in</text>
+    <text x="446" y="286" fill="#853c09">Packed</text>
+    <text x="438" y="391">3.5 in</text>
+    <text x="438" y="463">4.5 in</text>
+  </g>
+  <path d="M32 525H608" stroke="#aabfc6" stroke-width="2"/>
+  <text x="32" y="569">3.5 in − 2.6 in lever = 0.9 in gap</text>
+  <text x="32" y="609">Check the plug, latch and cable too.</text>
+</svg>

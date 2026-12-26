@@ -153,6 +153,7 @@ export function sideEdges(
 ) {
   const path = (ps: Screen[]) => ps.map((p) => p.x + ',' + p.y).join(' ');
   // Side profile winds counterclockwise in Y,Z. Paint the edges facing the camera.
+  const keys = panelKeys(profile);
   const edges = profile.map((s, j) => {
     const t = profile.at(j - 1) ?? s;
     return {
@@ -170,14 +171,19 @@ export function sideEdges(
       f.append(
         el('polygon', {
           points: path([start, end, inside, tail]),
-          class: j === 3 ? 'edge hot' : 'edge',
+          class: keys[j] === 'deck' ? 'edge hot' : 'edge',
         }),
       );
   }
 }
 
 // Edges follow the same counterclockwise Y,Z perimeter as the station grips.
-const edges: Face[] = ['back', 'base', 'front', 'deck', 'display', 'underside', 'marquee', 'top'];
+function panelKeys(profile: Station[]): Face[] {
+  const keys: Face[] = ['back', 'base', 'front', 'deck', 'display', 'underside', 'marquee', 'top'];
+  const extra = profile.length - keys.length;
+  for (let i = 0; i < extra; i++) keys.splice(3, 0, 'front');
+  return keys;
+}
 export function paintSurfaces(
   s: Shell,
   profile: Station[],
@@ -194,6 +200,7 @@ export function paintSurfaces(
     down: Point3,
     width: number,
     height: number,
+    returnNumber = 0,
   ) {
     const finish = surfaces?.faces[key];
     const g = el('g', { 'data-cab-face': key });
@@ -202,7 +209,9 @@ export function paintSurfaces(
       points: points.map((p) => [p.x, p.y].join(',')).join(' '),
       class: cls,
     });
-    g.append(el('title', {}, names[key]), outline);
+    if (returnNumber) g.setAttribute('data-front-return', String(returnNumber));
+    const label = returnNumber ? 'Front return ' + returnNumber : names[key];
+    g.append(el('title', {}, label), outline);
     if (
       !finish ||
       (!finish.color && finish.texture === 'plain' && !finish.art) ||
@@ -216,7 +225,7 @@ export function paintSurfaces(
       d = (down.y - origin.y) / height;
     if (Math.abs(a * d - b * c) < 1e-8) return g;
     const matrix = 'matrix(' + [a, b, c, d, origin.x, origin.y].join(' ') + ')';
-    const id = 'cab-finish-' + key;
+    const id = 'cab-finish-' + key + (returnNumber ? '-return-' + returnNumber : '');
     if (finish.texture !== 'plain') {
       const size = finish.texture === 'carbon' ? 3 : 14;
       const pattern = el('pattern', {
@@ -241,7 +250,8 @@ export function paintSurfaces(
           }),
         );
     }
-    if (finish.art) {
+    // Lower front artwork occupies the panel from the floor to the first return only.
+    if (finish.art && !returnNumber) {
       const clip = el('clipPath', { id: id + '-mask' });
       clip.append(el('polygon', { points: outline.getAttribute('points') ?? '' }));
       const layer = el('g', { 'clip-path': 'url(#' + clip.id + ')' });
@@ -285,7 +295,7 @@ export function paintSurfaces(
     }
     const l = s.left,
       r = s.width - s.right;
-    const rows = edges.flatMap((key, j) => {
+    const rows = panelKeys(profile).flatMap((key, j) => {
       const top = profile[j],
         bottom = profile.at(j - 1);
       if ((key === 'display' && equipment?.display) || (key === 'marquee' && equipment?.marquee))
@@ -313,6 +323,7 @@ export function paintSurfaces(
               reverse ? b : d,
               r - l,
               Math.hypot(top.y - bottom.y, top.z - bottom.z),
+              key === 'front' ? j - 2 : 0,
             ),
           );
         }

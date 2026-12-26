@@ -1,4 +1,4 @@
-import { attachedHardware } from './accessory-geometry.mjs';
+import { installedHardware } from './form-transport.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import type { Bounds3, Point3 } from './enclosure-geometry.mjs';
 import { bounds } from './enclosure-installed.mjs';
@@ -198,7 +198,7 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
     missing: string[] = [],
     rv = doc.review,
     info = inspectShell(doc.shell),
-    hardware = attachedHardware(doc);
+    hardware = installedHardware(doc);
   let minCX = Infinity,
     maxCX = -Infinity,
     minCY = Infinity,

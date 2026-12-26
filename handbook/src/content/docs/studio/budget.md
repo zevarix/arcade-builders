@@ -12,8 +12,8 @@ In the [studio](../../../), choose **Budget** above the drawing. The bill of mat
 Choose the scope in the toolbar.
 
 - **Controller** uses the current panel and its controls.
-- **Cabinet** covers the shell, display and installed equipment. Open a cabinet first.
-- **Combined** includes the cabinet and its mounted deck, occupied dock positions or saved controller snapshot. If there is no attached controller, it uses the current panel. Two occupied positions count as two physical controllers, even if both use the same design.
+- **Cabinet** covers the shell, player stations, display mechanism and installed equipment. A removable deck adds a separate blank. An integrated deck replaces the ledge allowance. Exclude motors or controls already in a kit. Open a cabinet first.
+- **Combined** includes the cabinet and its mounted deck, occupied dock positions or saved controller snapshot. If there is no attached controller, it counts the player layout. With neither, it uses the current panel. Two occupied positions count as two physical controllers, even if both use the same design.
 
 Items you add manually stay in every scope. Check those rows when switching between builds.
 

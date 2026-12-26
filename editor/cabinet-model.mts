@@ -1,4 +1,7 @@
 import { validateAccessories, type Accessory } from './accessory-model.mjs';
+import { validateForm, type CabinetForm } from './form-model.mjs';
+import { validateMotion, type DisplayMotion } from './motion-model.mjs';
+import { validatePlayers, type PlayerLayout } from './station-model.mjs';
 import { validateTrim, type TrimRun } from './trim-model.mjs';
 import { validateReview, type CabinetReview } from './review-model.mjs';
 import {
@@ -36,10 +39,13 @@ export const fields = {
   crownZ: 'Marquee base',
 };
 export type Field = keyof typeof fields;
-export type Shell = Record<Field, number | null>;
+export type Shell = Record<Field, number | null> & { returns?: Station[] };
 export interface Cabinet {
   kind: 'arcade-builders-cabinet';
-  schemaVersion: 1 | 2 | 3 | 4 | 5 | 6;
+  schemaVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  form?: CabinetForm;
+  players?: PlayerLayout;
+  motion?: DisplayMotion;
   accessories?: Accessory[];
   trim?: TrimRun[];
   review?: CabinetReview;
@@ -81,6 +87,33 @@ export const stationNames = [
   'Front cap',
   'Rear cap',
 ];
+export const maxReturns = 12;
+export function profileNames(s: Shell) {
+  return [
+    ...stationNames.slice(0, 2),
+    ...(s.returns ?? []).map((_, i) => 'Front point ' + (i + 1)),
+    ...stationNames.slice(2),
+  ];
+}
+function readReturns(value: unknown): Station[] {
+  if (!Array.isArray(value) || value.length < 1 || value.length > maxReturns)
+    throw Error('Use one to twelve extra front points.');
+  return value.map((raw: unknown) => {
+    const { y, z } = record(raw, ['y', 'z']);
+    if (
+      typeof y !== 'number' ||
+      typeof z !== 'number' ||
+      !Number.isFinite(y) ||
+      !Number.isFinite(z) ||
+      y <= 0 ||
+      z <= 0 ||
+      y > 1000 ||
+      z > 1000
+    )
+      throw Error('Set each front point above the base and forward of the rear edge.');
+    return { y, z };
+  });
+}
 export const isField = (name: string): name is Field => Object.hasOwn(fields, name);
 const deg = 180 / Math.PI;
 export function pitchForLength(length: number, fall: number) {
@@ -132,10 +165,25 @@ function validatePerimeter(points: Station[]) {
   if (twiceArea <= 0) throw Error('The profile must enclose a positive area.');
 }
 export function inspectShell(s: Shell) {
+  if (Object.hasOwn(s, 'returns')) {
+    const points = readReturns(s.returns);
+    for (const [i, p] of points.entries()) {
+      if ((s.front !== null && p.z >= s.front) || (points[i - 1]?.z ?? 0) > p.z)
+        throw Error(
+          'Keep front points in order from the base to below the player edge. Equal heights make a horizontal step.',
+        );
+    }
+  }
   for (const [key, n] of Object.entries(s)) {
+    if (key === 'returns') continue;
     if (
       !isField(key) ||
-      (n !== null && (!Number.isFinite(n) || n > 1000 || n < 0 || (n === 0 && key !== 'rearY')))
+      (n !== null &&
+        (typeof n !== 'number' ||
+          !Number.isFinite(n) ||
+          n > 1000 ||
+          n < 0 ||
+          (n === 0 && key !== 'rearY')))
     )
       throw Error('Enter positive dimensions up to 1,000 in. Leave unknown values blank.');
   }
@@ -180,6 +228,7 @@ export function inspectShell(s: Shell) {
     profile.push(
       { y: 0, z: 0 },
       { y: base, z: 0 },
+      ...(s.returns ?? []),
       { y: rearY + run, z: front },
       { y: rearY, z: rear },
       { y: rakeY, z: rakeZ },
@@ -193,7 +242,10 @@ export function inspectShell(s: Shell) {
   const length = run !== null && drop !== null ? Math.hypot(run, drop) : null;
   const pitch = run !== null && drop !== null ? Math.atan2(drop, run) * deg : null;
   const depth = profile.length ? Math.max(...profile.map((p) => p.y)) : null;
-  return { profile, width, height, depth, inside, drop, run, length, pitch, front };
+  const anchors = s.returns
+    ? [...profile.slice(0, 2), ...profile.slice(2 + s.returns.length)]
+    : profile;
+  return { profile, anchors, width, height, depth, inside, drop, run, length, pitch, front };
 }
 
 // Half-open crossings avoid counting a vertex twice. Preserve separated spans
@@ -255,19 +307,24 @@ export function sameCabinet(a: Cabinet, b: Cabinet) {
   );
 }
 
-// Older versions remain byte-compatible until a part or edge is edited.
+// Only promote a document when it contains fields introduced in a later version.
 export function cabinetVersion(d: Partial<Cabinet>): Cabinet['schemaVersion'] {
-  return Object.hasOwn(d, 'trim') || Object.hasOwn(d, 'accessories')
-    ? 6
-    : Object.hasOwn(d, 'review')
-      ? 5
-      : Object.hasOwn(d, 'equipment')
-        ? 4
-        : Object.hasOwn(d, 'surfaces')
-          ? 3
-          : Object.hasOwn(d, 'mount')
-            ? 2
-            : 1;
+  return (d.shell && Object.hasOwn(d.shell, 'returns')) ||
+    Object.hasOwn(d, 'form') ||
+    Object.hasOwn(d, 'players') ||
+    Object.hasOwn(d, 'motion')
+    ? 7
+    : Object.hasOwn(d, 'trim') || Object.hasOwn(d, 'accessories')
+      ? 6
+      : Object.hasOwn(d, 'review')
+        ? 5
+        : Object.hasOwn(d, 'equipment')
+          ? 4
+          : Object.hasOwn(d, 'surfaces')
+            ? 3
+            : Object.hasOwn(d, 'mount')
+              ? 2
+              : 1;
 }
 export async function validateCabinet(raw: unknown): Promise<Cabinet> {
   const copy: unknown = JSON.parse(canonicalJson(raw, CABINET_FILE_LIMIT - 1));
@@ -278,6 +335,9 @@ export async function validateCabinet(raw: unknown): Promise<Cabinet> {
   if (!copy || typeof copy !== 'object') throw Error('Invalid cabinet.');
   const parts = Object.hasOwn(copy, 'accessories'),
     trim = Object.hasOwn(copy, 'trim');
+  const form = Object.hasOwn(copy, 'form'),
+    players = Object.hasOwn(copy, 'players'),
+    motion = Object.hasOwn(copy, 'motion');
   const v = cabinetVersion(copy);
   const row = record(copy, [
     'kind',
@@ -290,6 +350,9 @@ export async function validateCabinet(raw: unknown): Promise<Cabinet> {
     ...(mounted ? ['mount'] : []),
     ...(surfaced ? ['surfaces'] : []),
     ...(equipped ? ['equipment'] : []),
+    ...(form ? ['form'] : []),
+    ...(players ? ['players'] : []),
+    ...(motion ? ['motion'] : []),
     ...(parts ? ['accessories'] : []),
     ...(trim ? ['trim'] : []),
     ...(reviewed ? ['review'] : []),
@@ -300,7 +363,7 @@ export async function validateCabinet(raw: unknown): Promise<Cabinet> {
     row['schemaVersion'] !== v ||
     row['units'] !== 'in'
   )
-    throw Error('Choose a cabinet JSON file (versions 1–6).');
+    throw Error('Choose a cabinet JSON file (versions 1–7).');
   if (
     typeof id !== 'string' ||
     !/^[a-zA-Z0-9_-]{1,80}$/.test(id) ||
@@ -310,9 +373,17 @@ export async function validateCabinet(raw: unknown): Promise<Cabinet> {
     /[\p{Cc}]/u.test(label)
   )
     throw Error('Invalid cabinet name or ID.');
-  const values = record(row['shell'], Object.keys(fields));
+  const keys = Object.keys(fields);
+  const rawShell = row['shell'];
+  if (rawShell && typeof rawShell === 'object' && Object.hasOwn(rawShell, 'returns'))
+    keys.push('returns');
+  const values = record(rawShell, keys);
   const shell = { ...example };
   for (const [key, value] of Object.entries(values)) {
+    if (key === 'returns') {
+      shell.returns = readReturns(value);
+      continue;
+    }
     if (!isField(key) || (value !== null && typeof value !== 'number'))
       throw Error('Invalid station dimension.');
     shell[key] = value;
@@ -326,6 +397,9 @@ export async function validateCabinet(raw: unknown): Promise<Cabinet> {
     throw Error('Controller revision mismatch.');
   const result: Cabinet = {
     kind: 'arcade-builders-cabinet',
+    ...(form ? { form: validateForm(row['form']) } : {}),
+    ...(players ? { players: validatePlayers(row['players']) } : {}),
+    ...(motion ? { motion: validateMotion(row['motion']) } : {}),
     ...(parts ? { accessories: validateAccessories(row['accessories']) } : {}),
     ...(trim ? { trim: validateTrim(row['trim']) } : {}),
     ...(reviewed ? { review: validateReview(row['review']) } : {}),

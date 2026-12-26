@@ -559,8 +559,8 @@ void test('combined Pages build has working handbook navigation, local assets an
     const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) =>
       required(m[1]),
     );
-    assert.equal(urls.length, 39);
-    assert.equal(new Set(urls).size, 39);
+    assert.equal(urls.length, 42);
+    assert.equal(new Set(urls).size, 42);
     assert.ok(urls.includes(publicRoot + 'docs/cabinet/accessories/'));
     assert.ok(urls.includes(publicRoot + 'docs/studio/budget/'));
     assert.ok(urls.includes(publicRoot + 'docs/studio/artwork/'));
@@ -911,10 +911,32 @@ void test('combined Pages build has working handbook navigation, local assets an
             .split(sep)
             .join('/'),
       );
-    assert.equal(routes.length, 37);
+    assert.equal(routes.length, 40);
     const artworkDiagram =
       'One sunset spans the cabinet sides and front. The marquee detail shows bleed, trim and safe inset.';
     const accessoriesRoute = docs + 'cabinet/accessories/';
+    const requiredText = new Map<string, string[]>([
+      [
+        docs + 'cabinet/players/',
+        ['28.75 inches', '37.75 inches', '56.5 inches', 'Knee depth', 'Artwork badge'],
+      ],
+      [
+        docs + 'cabinet/motion/',
+        ['3.5 inches', '20 inches', '14.09 inches', 'Verify on a physical mock-up'],
+      ],
+      [
+        docs + 'cabinet/plans/',
+        [
+          'cabinet-plan.html',
+          'Save editable cabinet JSON',
+          '24 inches',
+          '12.0934 inches',
+          '7.125°',
+          'SHA-256',
+          'Physical inspection',
+        ],
+      ],
+    ]);
     const accessoryFigures = [
       [
         'Front and side views distinguish the coin door frame, opening, four hole centers, mechanism, cash box and cable space.',
@@ -927,6 +949,41 @@ void test('combined Pages build has working handbook navigation, local assets an
     ] as const;
     const figuresByRoute = new Map<string, readonly (readonly [string, string])[]>([
       [accessoriesRoute, accessoryFigures],
+      [
+        docs + 'cabinet/players/',
+        [
+          [
+            'A 19 inch bartop rests on a counter, with the playing edge measured from the floor.',
+            'bartop-datum',
+          ],
+          [
+            'Two independent player stations with shoulder positions, approach zones and control reach.',
+            'station-approach',
+          ],
+        ],
+      ],
+      [
+        docs + 'cabinet/motion/',
+        [
+          [
+            'A closed case has 3.5 inches from the ledge to the screen face before the deck and controls.',
+            'lid-travel',
+          ],
+          [
+            'A lift moves 20 inches. An offset screen corner swings farther left between stops than at either endpoint.',
+            'screen-travel',
+          ],
+        ],
+      ],
+      [
+        docs + 'cabinet/plans/',
+        [
+          [
+            'A 22 inch support and 2 inch feet raise the shell base to 24 inches. The ledge drops from 36 to 34.5 inches above the floor.',
+            'cabinet-plan-heights',
+          ],
+        ],
+      ],
       [
         docs + 'studio/workspace/',
         [
@@ -1254,41 +1311,49 @@ void test('combined Pages build has working handbook navigation, local assets an
           true,
         );
         const artworkGuide = route === docs + 'studio/artwork/';
-        if (artworkGuide || route === docs + 'cabinet/planning/' || route === accessoriesRoute) {
+        const guideNotes = requiredText.get(route);
+        if (
+          guideNotes ||
+          artworkGuide ||
+          route === docs + 'cabinet/planning/' ||
+          route === accessoriesRoute
+        ) {
           const hidden = await page.addStyleTag({
             content: 'main img { display: none !important }',
           });
           const text = await page.locator('main').innerText();
-          const details = artworkGuide
-            ? [
-                '37.75 × 8.75 inches',
-                '36.5 × 7.5 inches',
-                'Download print ZIP',
-                'Download project ZIP',
-                'safe inset',
-                'visible picture',
-              ]
-            : route === accessoriesRoute
+          const details =
+            guideNotes ??
+            (artworkGuide
               ? [
-                  '12 × 15 inch faceplate',
-                  '10 × 13 inch opening',
-                  '12 inches inside',
-                  '2 inches for the cable',
-                  '16 inches straight',
-                  '1.5708 inches',
-                  'two 10 inch pieces',
-                  'Request measured slot',
-                  '0.34375 inch',
-                  'cabinet-parts.html',
+                  '37.75 × 8.75 inches',
+                  '36.5 × 7.5 inches',
+                  'Download print ZIP',
+                  'Download project ZIP',
+                  'safe inset',
+                  'visible picture',
                 ]
-              : [
-                  'Test cooling with the door closed',
-                  'entire 90-degree swing',
-                  'front edge of the front foot',
-                  '32-inch deck from the 36-inch clear opening',
-                  'Reserve 1 inch on each side',
-                  '2 inches left in total',
-                ];
+              : route === accessoriesRoute
+                ? [
+                    '12 × 15 inch faceplate',
+                    '10 × 13 inch opening',
+                    '12 inches inside',
+                    '2 inches for the cable',
+                    '16 inches straight',
+                    '1.5708 inches',
+                    'two 10 inch pieces',
+                    'Request measured slot',
+                    '0.34375 inch',
+                    'cabinet-parts.html',
+                  ]
+                : [
+                    'Test cooling with the door closed',
+                    'entire 90-degree swing',
+                    'front edge of the front foot',
+                    '32-inch deck from the 36-inch clear opening',
+                    'Reserve 1 inch on each side',
+                    '2 inches left in total',
+                  ]);
           for (const detail of details)
             assert.ok(text.includes(detail), detail + ' should be readable without images');
           await hidden.evaluate((style) => {
