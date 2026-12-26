@@ -48,10 +48,23 @@ export async function cabinetReferences(
     summary = node('div'),
     preview = node('div');
   body.className = 'dialog-body';
-  function cancel() {
-    dialog.close();
+  const checks = new Map<string, ReturnType<typeof referenceFit>>();
+  function discardAllowed() {
+    return (
+      !Array.from(checks.values()).some((check) => check.isDirty()) ||
+      confirm(
+        'Discard unsaved measurements for all cabinet references? Download a check for each reference you want to keep.',
+      )
+    );
   }
-  const checks = new Map<string, HTMLDetailsElement>();
+  dialog.addEventListener('cancel', (event) => {
+    if (!discardAllowed()) event.preventDefault();
+  });
+  function cancel() {
+    if (!discardAllowed()) return false;
+    dialog.close();
+    return true;
+  }
   function draw(id: string) {
     const r = references.find((item) => item.id === id);
     if (!r) return;
@@ -132,8 +145,8 @@ export async function cabinetReferences(
         void referenceCopy(r, w, h)
           .then((next) => {
             if (!dialog.open || preview.hidden || !create.isConnected) return;
-            cancel();
-            apply(next);
+            if (cancel()) apply(next);
+            else create.disabled = false;
           })
           .catch((err: unknown) => {
             create.disabled = false;
@@ -177,7 +190,7 @@ export async function cabinetReferences(
       ),
       caution,
       notes,
-      check,
+      check.details,
       row,
     );
   }

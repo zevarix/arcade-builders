@@ -76,6 +76,12 @@ void test('Private cabinet reference checks keep entered units and separate shar
     await ref('choice').selectOption('lunar-lander');
     await ref('dialog').getByText('Check print scale, stock and door').press('Enter');
     assert.equal(await ref('measured-width').inputValue(), '');
+    page.once('dialog', (d) => void d.dismiss());
+    await page.keyboard.press('Escape');
+    assert.ok(await ref('dialog').isVisible());
+    page.once('dialog', (d) => void d.dismiss());
+    await ref('dialog').getByRole('button', { name: 'Close dialog' }).click();
+    assert.ok(await ref('dialog').isVisible());
     await ref('choice').selectOption('asteroids');
     assert.equal(await ref('measured-width').inputValue(), '251');
     await resizeBeforeMenu(page, 375, 812);
@@ -102,9 +108,15 @@ void test('Private cabinet reference checks keep entered units and separate shar
       true,
     );
     await ref('measured-height').fill('300');
+    await load(Buffer.from('private-caliper-notes'));
+    await status(/valid reference check JSON/);
+    assert.doesNotMatch(await ref('record-status').innerText(), /private/);
+    await load(Buffer.from([0xff, 0xde]));
+    await status(/UTF-8/);
     await load(Buffer.from('{}'));
     await status(/reference check JSON/);
     assert.equal(await ref('measured-height').inputValue(), '300');
+    page.once('dialog', (d) => void d.accept());
     await close();
     await resizeBeforeMenu(page, 1360, 880);
     await studioChoice(page, 'Inches');
@@ -114,6 +126,7 @@ void test('Private cabinet reference checks keep entered units and separate shar
     await ref('expected-stock').fill('0.75');
     await ref('measured-stock').fill('0.715');
     assert.equal(await ref('result-stock').innerText(), 'Stock 0.035 in thinner');
+    page.once('dialog', (d) => void d.accept());
     await close();
     assert.equal(await snapshot(), before);
     assert.deepEqual(errors, []);

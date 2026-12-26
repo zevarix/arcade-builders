@@ -62,6 +62,15 @@ void test('cabinet references retain distinct evidence and preview an undoable c
     await ref('preview').click();
     assert.match(await ref('impact').innerText(), /Unsaved changes/);
     await ref('width').fill('26');
+    const prompt = page.waitForEvent('dialog');
+    const applying = ref('apply').click();
+    const discard = await prompt;
+    assert.match(discard.message(), /unsaved measurements/);
+    await discard.dismiss();
+    await applying;
+    assert.equal(await ref('width').inputValue(), '26');
+    assert.equal(await ref('apply').isEnabled(), true);
+    page.once('dialog', (d) => void d.accept());
     await ref('cancel').click();
     assert.equal(await exportCopy(), before);
     await cab('references').click();

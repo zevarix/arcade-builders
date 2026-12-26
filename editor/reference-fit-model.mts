@@ -57,7 +57,12 @@ function fields(value: unknown, keys: string[]): value is Record<string, unknown
 export function readCheck(json: string, source: Source, unit: MeasurementUnits) {
   if (new TextEncoder().encode(json).length > recordLimit)
     throw Error('Check file exceeds 16 KiB.');
-  const data: unknown = JSON.parse(json);
+  let data: unknown;
+  try {
+    data = JSON.parse(json);
+  } catch {
+    throw Error('Choose valid reference check JSON.');
+  }
   const result = emptyCheck(source, unit);
   if (!fields(data, Object.keys(result)) || data['format'] !== result.format)
     throw Error('Choose a reference check JSON file.');

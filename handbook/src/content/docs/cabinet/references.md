@@ -44,4 +44,4 @@ Open **Check print scale, stock and door**. The check uses the studio unit shown
 
 Record the variant and drawing revision you used, your measuring tool and its resolution. **Download check JSON** saves the cabinet reference ID and revision, units, notes and readings. The check stays separate from the cabinet and never changes the source drawing or the shell.
 
-Switching between entries in the open dialog keeps each set of readings separate, even for a shared plan. Closing the dialog discards them. To resume, select the same studio units, cabinet reference and revision, then choose **Open check JSON**. Review the recalculated differences. Keep the file private if your notes identify a build.
+Switching between entries in the open dialog keeps each set of readings separate, even for a shared plan. Closing the dialog discards them. If any reference has unsaved readings, closing or applying a shell asks for confirmation. Cancel to return and download each check you need. To resume, select the same studio units, cabinet reference and revision, then choose **Open check JSON**. Review the recalculated differences. Keep the file private if your notes identify a build.

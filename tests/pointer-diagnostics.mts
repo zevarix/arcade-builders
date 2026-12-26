@@ -17,12 +17,12 @@ function snapshot(page: Page) {
   return page.evaluate(() => window.readLayoutTrace?.()).catch(() => null);
 }
 
-export async function traceLayout(page: Page) {
+export async function traceLayout(page: Page, versions: number[] = [7, 1]) {
   page.on('pageerror', (error) => {
     if (error.message.includes('ResizeObserver') && !observerFailures.has(page))
       observerFailures.set(page, snapshot(page));
   });
-  await page.addInitScript(() => {
+  await page.addInitScript((versions: number[]) => {
     document.addEventListener(
       'DOMContentLoaded',
       () => {
@@ -113,9 +113,9 @@ export async function traceLayout(page: Page) {
         });
         function savedX() {
           try {
-            const source =
-              localStorage.getItem('arcade-planner/design-v7') ??
-              localStorage.getItem('arcade-planner/design-v1');
+            const source = versions
+              .map((v) => localStorage.getItem('arcade-planner/design-v' + v))
+              .find((value) => value !== null);
             if (!source) return null;
             const d: unknown = JSON.parse(source);
             if (d && typeof d === 'object' && 'parts' in d && Array.isArray(d.parts)) {
@@ -148,7 +148,7 @@ export async function traceLayout(page: Page) {
       },
       { once: true },
     );
-  });
+  }, versions);
 }
 
 export async function captureLayoutFailure(

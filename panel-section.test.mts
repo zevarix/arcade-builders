@@ -19,6 +19,16 @@ for (const [unit, k] of [
     () => {
       const { schedule: s } = buildDxfPackage(dxfExample(), unit);
       const before = JSON.stringify(s);
+      for (const [distance, expected] of [
+        [5e-10, false],
+        [5e-8, true],
+      ] as const) {
+        const slice = panelSection(s, 'x', (3 + distance) * k);
+        assert.equal(
+          slice.cuts.some((c) => c.label === 'Blind group pocket'),
+          expected,
+        );
+      }
       const across = panelSection(s, 'x', 8 * k);
       assert.equal(across.cuts.length, 2);
       assert.deepEqual(

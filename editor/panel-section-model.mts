@@ -17,7 +17,7 @@ export interface SectionCut extends Span {
 export interface Band extends Span {
   remaining: number;
 }
-const epsilon = 1e-9;
+const inchTolerance = 1e-9;
 
 export function sectionCenter(g: Shape, axis: Axis) {
   const i = axis === 'x' ? 1 : 0;
@@ -29,7 +29,12 @@ export function sectionCenter(g: Shape, axis: Axis) {
 // The writer produces convex outlines in CAD coordinates, with positive
 // bulges no greater than one. Intersect analytic arcs, never preview pixels.
 // A line on an outer edge or tangent point does not enter the contour.
-export function intersect(g: Shape, axis: Axis, offset: number): Span | undefined {
+export function intersect(
+  g: Shape,
+  axis: Axis,
+  offset: number,
+  epsilon = inchTolerance,
+): Span | undefined {
   const u = axis === 'x' ? 0 : 1,
     v = axis === 'x' ? 1 : 0;
   if (g.kind === 'CIRCLE') {
@@ -80,13 +85,14 @@ export function intersect(g: Shape, axis: Axis, offset: number): Span | undefine
 export function panelSection(schedule: Schedule, axis: Axis, offset: number) {
   const p = schedule.panel,
     limit = axis === 'x' ? p.depth : p.width;
+  const epsilon = inchTolerance * (schedule.units === 'mm' ? 25.4 : 1);
   if (!Number.isFinite(offset) || offset <= 0 || offset >= limit)
     throw Error('Place the section strictly inside the panel.');
   let outline: Span | undefined;
   const cuts: SectionCut[] = [];
   for (const file of schedule.files) {
     for (const op of file.operations) {
-      const range = intersect(op.geometry, axis, offset);
+      const range = intersect(op.geometry, axis, offset, epsilon);
       if (!range) continue;
       if (op.source.kind === 'panel') outline = range;
       else

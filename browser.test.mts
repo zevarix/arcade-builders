@@ -3272,7 +3272,7 @@ void test('connect selected measured recesses only after preview and explicit ac
     errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   try {
-    await traceLayout(page);
+    await traceLayout(page, [4, 2]);
     await page.goto(url);
     await page.locator('.component').first().waitFor();
     const base = defaultDesign(),

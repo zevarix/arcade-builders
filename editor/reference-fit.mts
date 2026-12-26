@@ -146,7 +146,14 @@ export function referenceFit(source: Source) {
     load.disabled = true;
     try {
       if (selected.size > recordLimit) throw Error('Check file exceeds 16 KiB.');
-      const data = readCheck(await selected.text(), source, unit);
+      const buffer = await selected.arrayBuffer();
+      let raw: string;
+      try {
+        raw = new TextDecoder('utf-8', { fatal: true }).decode(buffer);
+      } catch {
+        throw Error('Choose a UTF-8 reference check JSON file.');
+      }
+      const data = readCheck(raw, source, unit);
       if (!details.isConnected || version !== edits) return;
       if (dirty && !confirm('Replace the readings for this reference?')) return;
       variant.value = data.variant;
@@ -213,5 +220,5 @@ export function referenceFit(source: Source) {
     status,
   );
   check();
-  return details;
+  return { details, isDirty: () => dirty };
 }
