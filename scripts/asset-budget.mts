@@ -266,6 +266,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(room <= 48 * 1024, 'Build Room dialogs exceed 48 KiB');
   const clampEditor = (await stat(join(output, 'editor/enclosure-clamps.mjs'))).size;
   const downloadDialogs = (await stat(join(output, 'editor/download-dialogs.mjs'))).size;
+  const inspection =
+    (await stat(join(output, 'editor/inspection-editor.mjs'))).size +
+    (await stat(join(output, 'editor/inspection-model.mjs'))).size;
+  assert.ok(inspection <= 16 * 1024, 'CAD measurement review exceeds 16 KiB');
   const dxfWorkflow =
     (await stat(join(output, 'editor/dxf-model.mjs'))).size +
     (await stat(join(output, 'editor/dxf-dialog.mjs'))).size;
@@ -323,14 +327,19 @@ export async function checkAssetBudget(output: string): Promise<void> {
   const groupCopyModel = (await stat(join(output, 'group-copy-model.mjs'))).size;
   const groupDuplicate = (await stat(join(output, 'editor/group-duplicate.mjs'))).size;
   const shortcutHelp = (await stat(join(output, 'editor/shortcut-help.mjs'))).size;
-  const recessDialog = (await stat(join(output, 'editor/recess-dialog.mjs'))).size;
+  const recessDialog =
+    (await stat(join(output, 'editor/retainer-model.mjs'))).size +
+    (await stat(join(output, 'editor/recess-dialog.mjs'))).size;
   const plateDialog = (await stat(join(output, 'editor/plate-dialog.mjs'))).size;
   const layoutDialog = (await stat(join(output, 'editor/layout-dialog.mjs'))).size;
   const layoutModel = (await stat(join(output, 'layout-model.mjs'))).size;
   const mountDialog = (await stat(join(output, 'editor/mount-dialog.mjs'))).size;
   const shareCodec = (await stat(join(output, 'editor/share-codec.mjs'))).size;
   const shareDialog = (await stat(join(output, 'editor/share-dialog.mjs'))).size;
-  const hardwareDialog = (await stat(join(output, 'editor/hardware-dialog.mjs'))).size;
+  const hardwareDialog =
+    (await stat(join(output, 'editor/deck-measurements.mjs'))).size +
+    (await stat(join(output, 'editor/deck-measurements-editor.mjs'))).size +
+    (await stat(join(output, 'editor/hardware-dialog.mjs'))).size;
   const panelPocketDialog = (await stat(join(output, 'editor/panel-pocket-dialog.mjs'))).size;
   const connection =
     (await stat(join(output, 'editor/pocket-connection.mjs'))).size +
@@ -426,6 +435,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
         downloadDialogsBytes: downloadDialogs,
         downloadDialogsLimit: 2 * 1024,
         dxfWorkflowBytes: dxfWorkflow,
+        inspectionBytes: inspection,
+        inspectionLimit: 16 * 1024,
         dxfWorkflowLimit: 24 * 1024,
         printWorkflowBytes: printWorkflow,
         printWorkflowLimit: 24 * 1024,

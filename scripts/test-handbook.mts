@@ -920,6 +920,15 @@ void test('combined Pages build has working handbook navigation, local assets an
       'One sunset spans the cabinet sides and front. The marquee detail shows bleed, trim and safe inset.';
     const accessoriesRoute = docs + 'cabinet/accessories/';
     const requiredText = new Map<string, string[]>([
+      [docs + 'build/hardware/', ['81.32 mm', '6.35 mm', '12 mm', 'blind depth']],
+      [
+        docs + 'build/panel-and-mounting/',
+        ['1.22 in square', '0.0475 in', '45 degrees', '3 to 32'],
+      ],
+      [
+        docs + 'build/cnc-and-laser-preparation/',
+        ['(3, 8)', '(76.2, 203.2)', 'front-left origin', '101.6 mm'],
+      ],
       [docs + 'cabinet/references/', ['100 mm', '98 mm', '3/4 inch', 'front door']],
       [docs + 'build/board-mounting/', ['96.30', '55 × 24', '30 mm', 'Revert', 'standoff']],
       [docs + 'build/modular/', ['Verify the posts before ordering', '112.987']],
@@ -963,6 +972,24 @@ void test('combined Pages build has working handbook navigation, local assets an
       ],
     ] as const;
     const figuresByRoute = new Map<string, readonly (readonly [string, string])[]>([
+      [
+        docs + 'build/hardware/',
+        [
+          [
+            'The rear insert is left of the center and above it. Its blind bore starts at the underside.',
+            'deck-inserts',
+          ],
+        ],
+      ],
+      [
+        docs + 'build/cnc-and-laser-preparation/',
+        [
+          [
+            'A hole three inches from the left and four from the rear is eight inches from the front datum.',
+            'inspection-datum',
+          ],
+        ],
+      ],
       [
         docs + 'cabinet/references/',
         [
@@ -1071,6 +1098,10 @@ void test('combined Pages build has working handbook navigation, local assets an
           [
             'A centered retainer has room in a round pocket until the pocket shifts toward one side',
             'recess-retainer-gap',
+          ],
+          [
+            'A square crosses the offset pocket at zero degrees. Turning it 45 degrees leaves a narrow gap.',
+            'retainer-outline',
           ],
         ],
       ],

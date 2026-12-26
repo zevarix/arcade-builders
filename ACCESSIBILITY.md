@@ -18,4 +18,6 @@ When changing the interface, verify:
 
 ## Reporting barriers
 
+Describe one interaction from start to finish. For example, if closing a dialog loses keyboard focus, name the button that opened it, how you closed it, where focus landed and where you expected it to return. For touch, say whether you used a device or browser emulation and whether the next tap worked. Include the editor **Build** number if available.
+
 Use the [accessibility issue form](https://github.com/zevarix/arcade-builders/issues/new?template=accessibility.yml) with the affected page or control, expected interaction, what actually happened, and browser/assistive technology where comfortable. Do not include disability or medical information; it is not necessary to reproduce a barrier.

@@ -109,6 +109,10 @@ Review the selected files, depths, omissions and warning details before acknowle
 
 The initial digital qualification uses independent ezdxf, LibreCAD, CadQuery and FreeCAD checks on asymmetric public fixtures in both units. This validates the tested geometric interchange, not every possible CAD/CAM consumer, toolpath, printer, material or actual hardware. Review native import dimensions, contour closure, intended operation and setup with your fabrication provider. Do not apply global scaling or automatic cutter compensation in the studio. Existing JSON, project ZIP, SVG, PNG and PDF downloads remain separate. See [CNC and laser preparation](../../build/cnc-and-laser-preparation/) for the workshop handoff.
 
+### Check the imported drawing
+
+Use **Check measurements** in the DXF preview to compare CAD coordinates, radii and blind depths. Choose a contour by file and handle. Save the separate inspection JSON to resume with the same export and units. See [the asymmetric opening example](../../build/cnc-and-laser-preparation/#compare-your-cad-import).
+
 ## Before printing or cutting
 
 Open the SVG in software that honors its physical dimensions. Disable fit-to-page scaling if printing at actual size, measure a known span with a ruler, and check both axes. For larger panels use Actual-size PDF with tiled sheets or a suitable large-format sheet. The separate PDF build plan overview is scaled to fit its page; use its numeric schedule.

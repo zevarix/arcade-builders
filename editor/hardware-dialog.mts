@@ -26,6 +26,8 @@ import {
 import type { DeckOption } from '../hardware/deck-profiles.mjs';
 import { showDialog, $, shown, units, errorMessage } from './dom.mjs';
 
+import { measureDeck, type SampleMm } from './deck-measurements.mjs';
+import { sampleFields } from './deck-measurements-editor.mjs';
 import { holeLabel, mountingLabel } from '../hardware/button-catalog.mjs';
 
 const optionKey = (option: DeckOption): string => option.profile.id + '/' + option.id;
@@ -56,7 +58,9 @@ export function initializeHardwareDialog({
   const field = document.createElement('label');
   field.className = 'layout-field';
   field.append('Measured opening (mm, optional)', measured);
-  $('hardware-dimensions').before(field);
+  const samples = document.createElement('div');
+  let readSample: (() => SampleMm) | undefined;
+  $('hardware-dimensions').before(field, samples);
   let draft: { source: Design; partId: string } | null = null;
   let candidate: Design | null = null;
 
@@ -78,11 +82,16 @@ export function initializeHardwareDialog({
       measure(current.diameter) + ' → ' + measure(option.diameter) + ' (visible size)';
     $('hardware-thickness-preview').textContent = deckThicknessNote(option, source.panel.thickness);
     try {
-      const next = applyDeckReference(source, current.id, option.profile.id, option.id);
+      const proposed = applyDeckReference(source, current.id, option.profile.id, option.id);
+      const sample = readSample?.() ?? {};
+      const { design: next, notes } = measureDeck(proposed, current.id, sample);
       const before = new Set(inspectDesign(source));
       const added = inspectDesign(next).filter((w) => !before.has(w));
       const selected = next.parts.find((p) => p.id === current.id);
       if (!selected) throw Error('Selected component unavailable.');
+      if (sample.opening !== undefined)
+        $('hardware-hole-preview').textContent =
+          measure(current.hole) + ' → ' + measure(selected.hole) + ' (measured)';
       const effective = mountingThickness(next, selected);
       $('hardware-thickness-preview').textContent = deckThicknessNote(
         option,
@@ -90,6 +99,7 @@ export function initializeHardwareDialog({
         selected.recess !== undefined || (effective !== null && effective < next.panel.thickness),
       );
       feedback.textContent = [
+        ...notes,
         ...added,
         ...machiningProjection(next).warnings,
         ...deckReferenceNotes(selected, source.panel.thickness, effective),
@@ -113,6 +123,7 @@ export function initializeHardwareDialog({
     feedback.classList.remove('problem');
     const profile = getButtonProfile(select.value);
     field.hidden = !profile?.holeRangeMm;
+    samples.hidden = !readSample || !select.value;
     const current = draft?.source.parts.find((p) => p.id === draft?.partId);
     if (draft && current && isDeckControl(current.kind)) {
       const option = deckOptions(current.kind).find((o) => optionKey(o) === select.value);
@@ -228,7 +239,10 @@ export function initializeHardwareDialog({
       draft = { source: getDesign(), partId: current.id };
       measured.value = '';
       $('hardware-context').textContent = current.label + ' · selected component only';
+      samples.replaceChildren();
+      readSample = undefined;
       if (isDeckControl(current.kind)) {
+        readSample = sampleFields(current, samples, preview);
         const options = deckOptions(current.kind);
         const group = document.createElement('optgroup');
         group.label = options[0]

@@ -63,7 +63,7 @@ export function initializeViewport(
     pan = !pan;
     render();
   });
-  panButton.title = 'Drag with a mouse or pen. On touch, use the Pan direction buttons.';
+  panButton.title = 'Drag or swipe the drawing, or use the pan directions in View.';
   const directions = [
     ['pan-left', 'Pan left', -1, 0],
     ['pan-right', 'Pan right', 1, 0],
@@ -109,7 +109,11 @@ export function initializeViewport(
     plus.disabled = zoom === 4;
     panButton.disabled = zoom === 1;
     if (zoom === 1) pan = false;
-    panButton.setAttribute('aria-pressed', String(pan));
+    if (panButton.getAttribute('aria-pressed') !== String(pan)) {
+      if (pan) svg.addEventListener('touchmove', consumeSwipe, { passive: false });
+      else svg.removeEventListener('touchmove', consumeSwipe);
+      panButton.setAttribute('aria-pressed', String(pan));
+    }
     panButton.style.boxShadow = pan ? 'inset 0 0 0 2px var(--ink)' : '';
     svg.style.cursor = pan ? 'grab' : '';
     for (const b of arrows) b.disabled = zoom === 1;
@@ -143,6 +147,12 @@ export function initializeViewport(
   svg.addEventListener(
     'pointerdown',
     (e) => {
+      // Hand a second contact back to the browser for native pinch zoom.
+      if (pan && e.pointerType === 'touch' && !e.isPrimary) {
+        cancelGesture();
+        e.stopImmediatePropagation();
+        return;
+      }
       if (gesture) {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -159,13 +169,6 @@ export function initializeViewport(
         e.altKey
       )
         return;
-      // Leave native touch scrolling alone. Direction buttons provide the
-      // qualified touch navigation path; prevent accidental component edits
-      // while the explicit mouse/pen pan mode is active.
-      if (e.pointerType === 'touch') {
-        e.stopImmediatePropagation();
-        return;
-      }
       const scale = svg.getScreenCTM()?.a;
       if (!scale || !Number.isFinite(scale)) return;
       e.preventDefault();
@@ -191,6 +194,12 @@ export function initializeViewport(
     },
     true,
   );
+  // In Chromium, a native swipe over an already panned view can swallow
+  // the next button tap. Consume only our active one-finger movement.
+  // Let the browser handle additional fingers and all non-pan gestures.
+  function consumeSwipe(e: TouchEvent): void {
+    if (gesture && e.touches.length === 1 && e.cancelable) e.preventDefault();
+  }
   function cancelGesture(): void {
     if (!gesture) return;
     cx = gesture.cx;
@@ -203,8 +212,8 @@ export function initializeViewport(
       type,
       (e) => {
         if (e.pointerId !== gesture?.id) return;
-        if (type === 'pointercancel') cancelGesture();
-        else endGesture();
+        if (type === 'pointerup') endGesture();
+        else cancelGesture();
         e.stopImmediatePropagation();
       },
       true,

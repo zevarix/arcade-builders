@@ -36,6 +36,6 @@ body:
     id: steps
     attributes:
       label: Steps or optional evidence
-      description: Reproduction and any sanitized screenshot or recording.
+      description: Include the starting control, action and result, such as where focus moved. Share only sanitized evidence.
     validations:
       required: false

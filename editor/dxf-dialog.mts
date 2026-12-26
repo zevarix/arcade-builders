@@ -168,10 +168,33 @@ export function openDxfDialog(
           u +
           ' nominal remaining material.');
   }
+  const inspect = document.createElement('button');
+  inspect.id = 'dxf-inspect';
+  inspect.type = 'button';
+  inspect.textContent = 'Check measurements';
+  inspect.addEventListener('click', () => {
+    const pkg = candidate;
+    if (!pkg || busy) return;
+    if (getDesign() !== source) {
+      feedback.textContent = 'Design changed. Close and reopen before checking measurements.';
+      return;
+    }
+    busy = true;
+    controls();
+    void import('./inspection-editor.mjs')
+      .then(({ openInspection }) => openInspection(pkg, inspect, download))
+      .catch((e: unknown) => {
+        feedback.textContent = errorMessage(e);
+      })
+      .finally(() => {
+        busy = false;
+        controls();
+      });
+  });
   function controls(): void {
     setDialogBusy(dialog, busy);
     close.disabled = unit.disabled = busy;
-    file.disabled = busy || !candidate;
+    inspect.disabled = file.disabled = busy || !candidate;
     review.disabled = busy || !candidate;
     submit.disabled = busy || !candidate || !review.checked;
   }
@@ -287,7 +310,7 @@ export function openDxfDialog(
     },
     { once: true },
   );
-  actions.append(close, submit);
+  actions.append(close, inspect, submit);
   dialog.append(
     title,
     intro,

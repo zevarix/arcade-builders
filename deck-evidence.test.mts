@@ -1,0 +1,100 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  createPart,
+  defaultDesign,
+  normalizeDesign,
+  projectedMounts,
+  undersideProjection,
+} from './.build/editor/model.mjs';
+import { svgDocument } from './.build/editor/svg-model.mjs';
+import {
+  applyDeckReference,
+  deckReferenceNotes,
+  clearDeckReference,
+} from './.build/editor/hardware/deck-profiles.mjs';
+import { measureDeck } from './.build/editor/editor/deck-measurements.mjs';
+import { required } from './tests/tooling-helpers.mts';
+
+function fixture() {
+  const design = defaultDesign();
+  return normalizeDesign({
+    ...design,
+    version: 2,
+    parts: [createPart('trackball', 'ball', 5, 6), createPart('spinner', 'dial', 13, 6)],
+    groups: [{ id: 'pair', label: 'Pair', members: ['ball', 'dial'] }],
+  });
+}
+const option = () => applyDeckReference(fixture(), 'ball', 'ultimarc-u-trak', 'without-trim-mm');
+// Independent test coordinates, deliberately offset from the control center.
+const inserts = {
+  diameter: 6.35,
+  depth: 8,
+  centers: [
+    { x: -2, y: -58 },
+    { x: 57, y: 1 },
+    { x: 1, y: 59 },
+    { x: -58, y: 2 },
+  ],
+};
+const envelope = { width: 141, depth: 139, height: 72, offsetX: -3, offsetY: 4 };
+
+void test('Measured inserts are four independent blind operations and never come from unsigned pitch', () => {
+  const original = option(),
+    snapshot = JSON.stringify(original);
+  assert.equal(projectedMounts(original).length, 0);
+  const { design, notes } = measureDeck(original, 'ball', { inserts, envelope });
+  assert.equal(design.version, 3);
+  assert.deepEqual(design.groups, original.groups);
+  const part = required(design.parts[0]);
+  assert.deepEqual(
+    projectedMounts(design).map((x) => x.hole.kind),
+    Array(4).fill('blind'),
+  );
+  assert.equal(required(part.mounts?.[0]).diameter, 0.25);
+  assert.equal(required(part.mounts?.[1]).offsetY, 1 / 25.4);
+  assert.equal(part.underside?.offsetX, -3 / 25.4);
+  assert.match(notes.join(' '), /81\.32 mm/);
+  assert.match(deckReferenceNotes(part, 0.75).join(' '), /4 planned mounts are custom/);
+  assert.equal(undersideProjection(design).unknownHeight, 0);
+  assert.deepEqual(normalizeDesign(JSON.parse(JSON.stringify(design)) as unknown), design);
+  assert.deepEqual(measureDeck(design, 'ball', {}).design, design);
+  assert.deepEqual(clearDeckReference(design, 'ball').parts[0]?.mounts, part.mounts);
+  assert.equal(JSON.stringify(original), snapshot);
+  const drill = svgDocument(design, 'drill');
+  assert.doesNotMatch(drill, /data-mount=/);
+  const underside = svgDocument(design, 'clearance');
+  assert.equal(underside.match(/data-mount=/g)?.length, 4);
+  assert.equal(underside.match(/Blind depth/g)?.length, 4);
+});
+void test('Measured deck patterns reject incomplete, conflicting or through-depth proposals without promotion', () => {
+  const original = option();
+  for (const fields of [
+    { depth: 0 },
+    { depth: 19.05 },
+    { diameter: NaN },
+    { centers: inserts.centers.slice(1) },
+    { centers: [...inserts.centers.slice(1), { x: 1, y: 59 }] },
+    { centers: [...inserts.centers.slice(1), { x: 0, y: 0 }] },
+    { centers: [...inserts.centers.slice(1), { x: 700, y: 0 }] },
+  ]) {
+    assert.throws(() => measureDeck(original, 'ball', { inserts: { ...inserts, ...fields } }));
+  }
+  assert.throws(() => measureDeck(original, 'ball', { opening: 28 }));
+  assert.throws(() => measureDeck(original, 'ball', { envelope: { ...envelope, height: NaN } }));
+  assert.equal(original.version, 2);
+  assert.equal(projectedMounts(original).length, 0);
+});
+void test('Measured spinner bore and cable space stay independent of the knob and reference choice', () => {
+  const dial = applyDeckReference(fixture(), 'dial', 'ultimarc-spintrak', 'large');
+  assert.equal(dial.parts[1]?.hole, null);
+  assert.throws(() => measureDeck(dial, 'dial', { inserts }));
+  const { design } = measureDeck(dial, 'dial', { opening: 28, envelope });
+  assert.equal(design.parts[1]?.hole, 28 / 25.4);
+  assert.equal(design.parts[1]?.diameter, 42 / 25.4);
+  assert.equal(design.version, 2);
+  const small = applyDeckReference(design, 'dial', 'ultimarc-spintrak', 'medium-sculptured');
+  assert.equal(small.parts[1]?.hole, 28 / 25.4);
+  assert.deepEqual(small.parts[1]?.underside, design.parts[1]?.underside);
+  assert.match(svgDocument(small, 'drill'), /data-part="dial"/);
+});

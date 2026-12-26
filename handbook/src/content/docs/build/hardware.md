@@ -20,6 +20,27 @@ A digital joystick activates discrete directional switches. Engage is the distan
 
 Japanese-style compact levers, American-style bat-top levers and Korean-style levers can feel very different. Choose a handle, resistance and return-to-neutral behavior you enjoy. Do not infer performance solely from a manufacturer or country.
 
+## Measure a trackball or spinner
+
+Choose the control, open **Choose hardware reference**, then select the opening or attachment that matches your part. The extra measurement fields use millimeters, even on an inch drawing. Keep a record of the part revision, instrument resolution, mounting face and cable route. Leave a section unchecked to keep its saved dimensions.
+
+![The rear insert is left of the center and above it. Its blind bore starts at the underside.](../../../assets/diagrams/deck-inserts.svg)
+
+### Transfer four insert centers
+
+The [U-Trak drawing and installation instructions](https://www.ultimarc.com/trackballs-and-spinners/trackballs/u-trak/) give **81.32 mm** between adjacent centers. Spacing alone cannot locate the holes relative to the ball.
+
+1. Orient the housing arrow toward the rear. Work from a top view. Mark the ball center as zero, with right and toward the player positive. For example, a point 12 mm left and 54 mm toward the rear has X = −12 and Y = −54. These example offsets are illustrative only.
+2. Check **Add four measured blind inserts**. When mounts already exist, this option replaces the entire set. Enter four measured pairs clockwise, starting at the rear. Compare the four preview distances with the drawing. Verify each sign separately because mirrored points can have identical spacing.
+3. Enter the bore for the actual brass insert. The housing holes are 5 mm. The panel instructions list 6 mm and ¼ inch, which converts to **6.35 mm**. Check the insert and a scrap sample before choosing. Measure blind depth upward from the underside and confirm screw engagement with the remaining stock.
+4. Review warnings and apply the reference or cancel. The clearance drawing shows dashed blind bores and depths. Through-hole drawings omit them. The first measured mounting pattern promotes a version-two design to version three. Individual mounts remain editable.
+
+### Keep the spinner opening separate
+
+For a [SpinTrak](https://www.ultimarc.com/trackballs-and-spinners/spinners/spintrak/), **Add a measured spinner opening** takes the measured panel bore. Selecting another wheel or knob keeps that bore. The [accessory list](https://www.ultimarc.com/trackballs-and-spinners/spinner-accessories/) identifies visible diameters. The older drawing labels do not establish a bore or a verified stack.
+
+For either control, measure a rectangle that includes housing, moving parts, plugs and cable bends. Enter its width and depth, the rectangle center relative to the control, and the height below the underside. Enter zero for a centered axis. Check the enclosure and travel separately. Applying a reference with these measurements is one undoable edit.
+
 ## A part's physical contract
 
 For each joystick, record the exact SKU, plate orientation, bolt positions, shaft opening, shaft height above the finished surface, deepest moving part and harness exit. For each button, record hole diameter, flange diameter, clip or nut dimensions, allowable panel thickness, total installed depth, terminal size and connector clearance.

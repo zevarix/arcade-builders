@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 310" role="img" aria-labelledby="title desc">
+  <title id="title">A rotated square inside an offset circular recess</title>
+  <desc id="desc">The two pockets are identical. Rotating the square around the opening moves the upper-left corner away from the wall, leaving a very small gap.</desc>
+  <rect width="460" height="310" rx="16" fill="#f6f8fa"/>
+  <g font-family="system-ui,sans-serif" font-weight="600" font-size="20" text-anchor="middle" fill="#132e48">
+    <text x="230" y="31">2 in pocket · 1.22 in square</text>
+    <g fill="#f4e7d0" stroke="#684d28" stroke-width="2.4" stroke-dasharray="6 3">
+      <circle cx="118" cy="141" r="84"/>
+      <circle cx="344" cy="141" r="84"/>
+    </g>
+    <g stroke-width="2.4">
+      <rect x="-51.24" y="-51.24" width="102.48" height="102.48" transform="translate(107.5 130.5)" fill="#ffd9ca" stroke="#9a3925"/>
+      <rect x="-51.24" y="-51.24" width="102.48" height="102.48" transform="translate(333.5 130.5) rotate(45)" fill="#bfe5df" stroke="#145b50"/>
+    </g>
+    <g fill="white" stroke="#132e48" stroke-width="1.8">
+      <circle cx="107.5" cy="130.5" r="47.25"/>
+      <circle cx="333.5" cy="130.5" r="47.25"/>
+      <path d="M99 130.5h17M107.5 122v17M325 130.5h17M333.5 122v17"/>
+    </g>
+    <circle cx="56.26" cy="79.26" r="9" fill="none" stroke="#9a3925" stroke-width="3"/>
+    <text x="118" y="255">0° · crosses</text>
+    <text x="344" y="255">45° · small gap</text>
+    <text x="230" y="289" font-weight="400">Top view · player below</text>
+  </g>
+</svg>

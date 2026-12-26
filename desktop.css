@@ -1096,7 +1096,9 @@ body[data-tool='measure'] #desk #layout .component {
 body[data-tool='measure'] #desk #feedback {
   display: none;
 }
+body[data-tool='pan'] #desk #layout,
 body[data-tool='pan'] #desk #layout .component {
+  touch-action: pinch-zoom;
   cursor: grab;
 }
 #desk .pane #part-group {

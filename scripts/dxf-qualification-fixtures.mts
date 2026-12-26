@@ -2,6 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { dxfExample } from '../tests/dxf-fixture.mts';
 import { defaultDesign, normalizeDesign } from '../.build/editor/model.mjs';
+import { inspectionRows } from '../.build/editor/editor/inspection-model.mjs';
 import { buildDxfPackage } from '../.build/editor/editor/dxf-model.mjs';
 
 const destination = process.argv[2];
@@ -39,6 +40,11 @@ for (const [name, design] of cases) {
     const dest = join(folder, unit);
     await mkdir(dest);
     const result = buildDxfPackage(design, unit);
+    await writeFile(
+      join(dest, 'inspection.json'),
+      JSON.stringify(inspectionRows(result), null, 2) + '\n',
+      { flag: 'wx' },
+    );
     for (const f of result.files) await writeFile(join(dest, f.name), f.content, { flag: 'wx' });
     await writeFile(
       join(dest, 'operations.json'),

@@ -44,8 +44,14 @@ This inventory tracks project data. Camera views, display units, snap intervals 
 
 Track these cases separately under [#278](https://github.com/zevarix/arcade-builders/issues/278). A catalog round trip exercises serialization. It cannot establish the behavior of each editor when replacing an existing project.
 
-- Start with an edited four-player cabinet. Remove the outside players, keep custom assignments on the middle pair, then import the editable export into a fresh profile. Compare station IDs, deck measurements and dependent costs.
-- Remove one item from a multi-part accessory example. Keep it removed through save and a fresh import. Compare remaining IDs, placement, wiring and quantity changes. Repeat after canceling a second application of the example.
+### Verified in a fresh browser profile
+
+`preset-proof.browser.test.mts` edits the wide example to a 58 × 14 inch removable deck, gives the middle pair distinct assignments and moves a side button. Removing the outer players reduces the station controls from 28 to 14. Removing the launch button leaves four of the five pinball controls. The test cancels a replacement layout and another set, reverses all three removals and redoes them, then checks the exact editable JSON after save, reload and import in a separate narrow browser context.
+
+The imported cabinet keeps the surviving IDs, placements, badges and assignments. The Budget rows follow the changed counts and retain the deck area. Wiring signal targets drop from 45 to 24. The test compares each surviving terminal and checks that a lead to the removed button requires reassignment. Cabinet JSON carries geometry. A saved harness, private prices and bill edits have separate persistence paths.
+
+### Still to verify
+
 - For each measured or linked source, edit a copy and reopen it. Verify retained evidence, independent siblings, visible custom dimensions and current clearances in the editor and output. Record which preset variants have only model coverage.
 
 ## Adding a preset

@@ -8,7 +8,7 @@ Read the [Code of Conduct](CODE_OF_CONDUCT.md) and [project scope](docs/PROJECT.
 
 - For questions, early ideas, or build showcases, start in [Discussions](https://github.com/zevarix/arcade-builders/discussions).
 - For reproducible bugs, agreed features, documentation corrections, and measured hardware profiles, use [the issue forms](https://github.com/zevarix/arcade-builders/issues/new/choose).
-- Look for [good first issues](https://github.com/zevarix/arcade-builders/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Check that someone else is not already working on the same surface before starting.
+- Look for [good first issues](https://github.com/zevarix/arcade-builders/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). If the list is empty, try reproducing a reported issue or checking one handbook example. Check for work in progress and agree on the scope in an issue before starting.
 - Report possible security vulnerabilities [privately](SECURITY.md), not in a public issue.
 
 A small, focused contribution with clear evidence is preferable to an unrelated rewrite.
@@ -68,7 +68,12 @@ The [cross-project checks](docs/EDITABLE-PRESETS.md#remaining-cross-project-chec
 
 ## Hardware and build contributions
 
-Use the exact manufacturer, model, revision and documented unit. Distinguish a published dimension, your own physical measurement, and an unverified estimate. Supply an authoritative source URL where available, measurement method, instrument resolution, and evidence of the actual mounting or clearance check. Include the relevant plate footprint and underside hardware if measured, not just the hole diameter.
+For a showcase, read [Share a design or build](https://arcade.builders/docs/start/share-your-build/). To contribute dimensions, open the [hardware form](https://github.com/zevarix/arcade-builders/issues/new?template=hardware.yml).
+
+1. Identify the manufacturer, model, revision and fitted variant. For example, name the connector option when comparing two boards.
+2. Give the units, viewing side, origin and measurement planes. For a panel opening, distinguish the through cut, underside recess and remaining stock. For a board, separate its outline, fitted components, plug insertion and cable bend.
+3. List published values and observations separately. Link the source and revision. For a physical sample, give the method and instrument resolution. Flag conflicting values and leave unmeasured dimensions unknown.
+4. Describe what was actually checked, the panel or mounting stack and any limits. Keep the [private trial record](https://arcade.builders/docs/build/assembly-plans/) with your build. Share only the authorized observations needed to reproduce the finding.
 
 A usable example can still be unqualified for machining. Label uncertainties and verify actual hardware before cutting. Do not claim safety, durability, electrical compliance or manufacturer approval that you have not established.
 

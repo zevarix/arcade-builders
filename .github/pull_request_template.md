@@ -13,7 +13,7 @@ Commands/results (or why a check does not apply):
 
 ## Review notes
 
-Describe any impact on existing design JSON/local saves, accessibility, touch/keyboard interaction, exports, privacy or dependencies. For UI changes include a useful screenshot if possible; for physical geometry include source/measurement evidence and limitations.
+Describe any impact on existing design JSON/local saves, accessibility, touch/keyboard interaction, exports, privacy or dependencies. For UI changes describe keyboard and narrow-screen checks and include a sanitized screenshot if helpful. For physical geometry identify the source revision, measured surfaces, units and remaining unknowns. Keep private trial records out of the PR.
 
 Documentation/attribution updated where needed. I have the right to contribute included materials.
 

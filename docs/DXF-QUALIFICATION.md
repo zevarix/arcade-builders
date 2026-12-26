@@ -45,6 +45,12 @@ The separate FreeCAD job downloads the pinned upstream FreeCAD 26.3 Linux AppIma
 
 Record exact commit, importer versions and actual observed results on #126. The hosted CAD qualification at writer commit 18940f1fdf1e5daa5647b014387c0662317050ec (run 49334867325) passed all 14 fixtures in ezdxf, LibreCAD, CadQuery and FreeCAD. FreeCAD uses analytic optimalBoundingBox without display triangulation and retains layer preservation. Public integration still requires the browser and deployment gates on its exact candidate. Additional consumer-specific and physical fabrication qualification remain separate.
 
+## Measurement review
+
+The fixture generator writes inspection.json alongside each test schedule. The independent ezdxf check compares every expected file, handle, layer, metric label and target against reader geometry. It uses analytic bounds and arc centers, including oblique slot ends, in both units. The depth check uses the separately verified schedule. No inspection file is added to the production CAD ZIP.
+
+The studio records user-entered readings against the exact serialized DXF files and schedule. The digest includes the unit. Results are dimension comparisons only. They cannot verify an unseen import, structural fit, a machining setup or an actual cut. Solid interchange and physical qualification remain separate.
+
 ## Reference material
 
 - [Autodesk DXF lightweight polyline group codes](https://help.autodesk.com/cloudhelp/2024/ENU/AutoCAD-DXF/files/GUID-748FC305-F3F2-4F74-825A-61F04D757A50.htm): closed flag, vertices and bulges.

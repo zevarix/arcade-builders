@@ -219,6 +219,11 @@ for (const module of [
   'print-model.mjs',
   'dxf-model.mjs',
   'dxf-dialog.mjs',
+  'inspection-model.mjs',
+  'inspection-editor.mjs',
+  'deck-measurements.mjs',
+  'deck-measurements-editor.mjs',
+  'retainer-model.mjs',
   'download-dialogs.mjs',
   'print-pdf.mjs',
   'kit-catalog.mjs',
@@ -272,7 +277,7 @@ for (const module of [
     module,
     module === 'caster-set.mjs' ||
       module.startsWith('accessory-') ||
-      /^(?:library|wire|trim|form|motion|station|sheet|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan)-/.test(
+      /^(?:library|wire|trim|form|motion|station|sheet|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|inspection|deck|dxf)-/.test(
         module,
       ) ||
       module === 'support-follow.mjs' ||
@@ -309,7 +314,7 @@ async function copyModule(folder: string, module: string, compact: boolean) {
         module === 'cost-items.mjs' ||
         module === 'caster-set.mjs' ||
         module.startsWith('accessory-') ||
-        /^(?:library|wire|trim|form|motion|station|sheet|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan)-/.test(
+        /^(?:library|wire|trim|form|motion|station|sheet|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|inspection|deck|dxf)-/.test(
           module,
         ) ||
         module.startsWith('cabinet-') ||
