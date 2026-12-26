@@ -7915,6 +7915,10 @@ void test('shared confirmation returns Reset to File and preserves redo on dismi
     await dismissed();
 
     await page.setViewportSize({ width: 568, height: 320 });
+    // The menu dismisses on viewport resize. Wait for the new layout before opening.
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+    );
     await openReset();
     assert.ok(
       await cancel.evaluate((el) => {
