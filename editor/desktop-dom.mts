@@ -1,4 +1,4 @@
-import { el } from './dom.mjs';
+import { el, factor, shown } from './dom.mjs';
 export function element(id: string): HTMLElement {
   const e = document.getElementById(id);
   if (!e) throw Error('Missing workspace element ' + id);
@@ -108,4 +108,106 @@ export function inspectorTabs<T>(
     };
   }
   return show;
+}
+
+export function fieldGrid(...items: HTMLElement[]) {
+  const grid = document.createElement('div');
+  grid.className = 'fields';
+  grid.append(...items);
+  return grid;
+}
+
+export function labeledField(title: string, control: HTMLInputElement | HTMLSelectElement) {
+  const label = document.createElement('label');
+  label.textContent = title;
+  label.append(control);
+  return label;
+}
+
+export function decimalInput(input = document.createElement('input')) {
+  input.type = 'number';
+  input.step = 'any';
+  input.inputMode = 'decimal';
+  input.onkeydown = (event) => {
+    if (event.key === 'Enter' && !event.isComposing && !input.form) input.blur();
+  };
+  return input;
+}
+
+// A blank is distinct from a partial number. Keep the model's full precision
+// when a builder retypes the rounded display, including trailing zeros.
+export function readDecimal(
+  input: HTMLInputElement,
+  current: number | null,
+  displayed = current === null ? '' : shown(current),
+  scale = factor(),
+) {
+  if (input.validity.badInput) return undefined;
+  if (input.value === '') return null;
+  return displayed !== '' && input.valueAsNumber === Number(displayed)
+    ? current
+    : input.valueAsNumber / scale;
+}
+
+export function inspectorFields(save: () => void, invalid: (title: string) => void) {
+  function amount(
+    title: string,
+    value: number | null,
+    change: (n: number | null) => void,
+    raw = false,
+  ) {
+    const input = decimalInput();
+    input.placeholder = 'Unknown';
+    input.value = value === null ? '' : raw ? String(value) : shown(value);
+    let displayed = input.value;
+    input.onchange = () => {
+      const next = readDecimal(input, value, displayed, raw ? 1 : factor());
+      if (next === undefined) return invalid(title);
+      if (next === value) return;
+      value = next;
+      displayed = input.value;
+      change(next);
+      save();
+    };
+    return labeledField(title, input);
+  }
+  function note(
+    title: string,
+    value: string,
+    change: (text: string) => void,
+    max = 120,
+    placeholder = 'Unknown',
+  ) {
+    const input = document.createElement('input');
+    input.maxLength = max;
+    input.value = value;
+    input.placeholder = placeholder;
+    input.onchange = () => {
+      const next = input.value.trim();
+      input.value = next;
+      if (next === value) return;
+      value = next;
+      change(next);
+      save();
+    };
+    return labeledField(title, input);
+  }
+  return { amount, note };
+}
+
+export function choiceField<T extends string>(
+  id: string,
+  title: string,
+  choices: readonly (readonly [T, string])[],
+  value: T,
+  change: (key: T) => void,
+) {
+  const select = document.createElement('select');
+  select.id = id;
+  for (const [key, text] of choices) select.add(new Option(text, key, false, key === value));
+  select.onchange = () => {
+    const choice = choices[select.selectedIndex];
+    if (choice?.[0] === select.value) change(choice[0]);
+  };
+  return labeledField(title, select);
 }

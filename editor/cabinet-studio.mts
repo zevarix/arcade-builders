@@ -3,8 +3,18 @@ import { emptyReview } from './review-model.mjs';
 import { equipmentEditor } from './equipment-editor.mjs';
 import { reviewEditor } from './review-editor.mjs';
 import type { Design } from '../model.mjs';
-import { $, factor, shown, round, units, errorMessage, loadStyles, showDialog } from './dom.mjs';
-import { button, element, iconAction, glyph, inspectorTabs } from './desktop-dom.mjs';
+import { $, shown, round, units, errorMessage, loadStyles, showDialog } from './dom.mjs';
+import {
+  button,
+  element,
+  iconAction,
+  glyph,
+  inspectorTabs,
+  decimalInput,
+  fieldGrid,
+  labeledField,
+  readDecimal,
+} from './desktop-dom.mjs';
 import type { Command } from './desktop-menu.mjs';
 import { canonicalJson, snapshot } from './enclosure-model.mjs';
 import { createDraftStore, indexedDraftBackend } from './enclosure-storage.mjs';
@@ -200,26 +210,23 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
   const inputs = new Map<Field | 'pitch', HTMLInputElement>();
   const markers = new Map<number, HTMLButtonElement>();
   function group(title: string, keys: (Field | 'pitch')[]) {
-    const body = node('div');
-    body.className = 'cab-fields';
+    const body = fieldGrid();
     shapeTab.append(heading(title), body);
     for (const k of keys) {
-      const wrap = node('label', '', k === 'pitch' ? 'Pitch (°)' : fields[k]);
-      const input = Object.assign(node('input', k), {
-        type: 'number',
-        step: 'any',
-        inputMode: 'decimal',
-        placeholder: 'Unknown',
-      });
+      const input = decimalInput(node('input', k));
+      input.placeholder = 'Unknown';
       inputs.set(k, input);
       input.onchange = () => {
         if (!doc || busy) return;
         try {
-          const n = number(input);
-          const next =
+          const before = k === 'pitch' ? inspectShell(doc.shell).pitch : doc.shell[k];
+          const n =
             k === 'pitch'
-              ? setPitch(doc.shell, n)
-              : { ...doc.shell, [k]: n === null ? null : n / factor() };
+              ? readDecimal(input, before, formatPitch(before), 1)
+              : readDecimal(input, before);
+          if (n === undefined) throw Error('Enter a number or clear the field.');
+          if (n === before) return;
+          const next = k === 'pitch' ? setPitch(doc.shell, n) : { ...doc.shell, [k]: n };
           inspectShell(next);
           commit({ ...doc, shell: next });
         } catch (err) {
@@ -227,16 +234,8 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
           fail(err);
         }
       };
-      input.onkeydown = (e) => {
-        if (e.key === 'Enter') input.blur();
-      };
-      wrap.append(input);
-      body.append(wrap);
+      body.append(labeledField(k === 'pitch' ? 'Pitch (°)' : fields[k], input));
     }
-  }
-  function number(input: HTMLInputElement) {
-    if (input.validity.badInput) throw Error('Enter a number or clear the field.');
-    return input.value === '' ? null : input.valueAsNumber;
   }
   function example(area: 'review' | 'equipment', data: unknown, apply: () => void) {
     const review = area === 'review';
@@ -309,30 +308,26 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
       input.classList.toggle('highlight', k === stationField(selected));
     if (doc) updateDrawing(doc.shell);
   }
-  const probe = Object.assign(node('input', 'probe'), {
-    type: 'number',
-    step: 'any',
-    min: '0',
-    placeholder: 'Height',
-  });
-  const probeLabel = node('label', '', 'Section height from floor');
-  probeLabel.append(probe);
+  const probe = decimalInput(node('input', 'probe'));
+  probe.min = '0';
+  probe.placeholder = 'Height';
   const spans = para('', 'spans');
   shapeTab.append(
     heading('Depth at a height'),
-    probeLabel,
+    labeledField('Section height from floor', probe),
     spans,
     para(
       'The side outline excludes rails, hardware and clearances. Confirm support and fit separately.',
     ),
   );
   probe.onchange = () => {
-    if (probe.value !== '' && (!probe.validity.valid || probe.valueAsNumber / factor() > 1000)) {
+    const next = readDecimal(probe, section);
+    if (next === undefined || !probe.validity.valid || (next !== null && next > 1000)) {
       probe.value = display(section);
       say('Check the section height.', true);
       return;
     }
-    section = probe.value === '' ? null : probe.valueAsNumber / factor();
+    section = next;
     refresh();
   };
   const surfaces = surfaceEditor(surfaceTab, commit, task, useCurrent, () => select(mountTab));

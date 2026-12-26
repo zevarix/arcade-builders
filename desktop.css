@@ -615,17 +615,20 @@ body[data-tool='measure'] #desk #layout .component {
   margin: 19px 0 12px;
   border-top: 1px solid var(--line);
 }
-#desk .pane .fields {
+#desk [role='tabpanel'] .fields {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px 12px;
   margin-bottom: 12px;
 }
-#desk .pane label {
+#desk [role='tabpanel'] label {
   font-size: 12px;
   font-weight: 500;
   color: var(--ink-2);
 }
-#desk .pane :is(input:not([type='checkbox']):not([type='radio']), select),
+#desk
+  [role='tabpanel']
+  :is(input[type='number'], input[type='text'], input[type='search'], input:not([type]), select),
+#desk .pane input[type='color'],
 #desk .pane button:not(.swatches button):not(.mode-control button) {
   display: block;
   width: 100%;
@@ -640,6 +643,13 @@ body[data-tool='measure'] #desk #layout .component {
   color: var(--ink);
   border-radius: 5px;
   box-shadow: none;
+}
+#desk [role='tabpanel'] input[type='number'] {
+  font-variant-numeric: tabular-nums;
+}
+#desk [role='tabpanel'] select:is(:hover, [aria-expanded='true']):enabled {
+  background-color: var(--panel);
+  border-color: var(--line-2);
 }
 #desk .pane #palette-button {
   background: var(--ground);

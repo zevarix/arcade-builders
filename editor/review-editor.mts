@@ -1,4 +1,5 @@
-import { factor, shown, units, errorMessage } from './dom.mjs';
+import { choiceField, fieldGrid as grid, inspectorFields } from './desktop-dom.mjs';
+import { shown, units, errorMessage } from './dom.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
 import type { Body, Measurement } from './equipment-model.mjs';
 import type { Fit } from './mount-fit.mjs';
@@ -77,12 +78,6 @@ function btn(label: string, run: () => void, pressed?: boolean) {
 
 function row(...items: HTMLElement[]) {
   const g = h('div', '', 'rev-row');
-  g.append(...items);
-  return g;
-}
-
-function grid(...items: HTMLElement[]) {
-  const g = h('div', '', 'cab-fields');
   g.append(...items);
   return g;
 }
@@ -213,6 +208,8 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
       return;
     }
 
+    const focused = document.activeElement;
+    const last = focused instanceof HTMLSelectElement && tab.contains(focused) ? focused.id : '';
     const scroll = tab.parentElement?.scrollTop ?? 0;
     const rev: CabinetReview = structuredClone(doc.review ?? emptyReview());
     const result = paintFindings(doc, fit);
@@ -238,63 +235,13 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
       actions.draw();
     }
 
-    function num(label: string, val: Measurement, set: (v: Measurement) => void, raw = false) {
-      const wrap = h('label', label),
-        input = Object.assign(h('input'), {
-          type: 'number',
-          step: 'any',
-          inputMode: 'decimal',
-          placeholder: 'Unknown',
-          value: val === null ? '' : raw ? String(val) : shown(val),
-        });
-      input.onchange = () => {
-        if (input.validity.badInput) {
-          if (latest) render(latest, latestFit);
-          actions.say('Check ' + label + '.', true);
-          return;
-        }
-        set(input.value === '' ? null : input.valueAsNumber / (raw ? 1 : factor()));
-        save(true);
-      };
-      input.onkeydown = (e) => {
-        if (e.key === 'Enter') input.blur();
-      };
-      wrap.append(input);
-      return wrap;
-    }
-
-    function text(label: string, val: string, set: (v: string) => void, max = 120) {
-      const wrap = h('label', label),
-        input = Object.assign(h('input'), {
-          maxLength: max,
-          value: val,
-          placeholder: 'Unspecified',
-        });
-      input.onchange = () => {
-        set(input.value.trim());
-        save(true);
-      };
-      wrap.append(input);
-      return wrap;
-    }
-
-    function pick<T extends string>(
-      label: string,
-      val: T,
-      options: readonly (readonly [T, string])[],
-      set: (v: T) => void,
-      commitChange = true,
-    ) {
-      const wrap = h('label', label),
-        select = h('select');
-      select.append(...options.map(([k, name]) => new Option(name, k, false, k === val)));
-      select.onchange = () => {
-        set(select.value as T);
-        if (commitChange) save();
-      };
-      wrap.append(select);
-      return wrap;
-    }
+    const { amount, note } = inspectorFields(
+      () => save(true),
+      (label) => {
+        if (latest) render(latest, latestFit);
+        actions.say('Check ' + label + '.', true);
+      },
+    );
 
     function check(label: string, val: boolean, set: (v: boolean) => void) {
       const wrap = h('label', '', 'rev-check');
@@ -306,15 +253,19 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
       return wrap;
     }
     const numF = <K extends string>(o: Record<K, Measurement>, k: K, label: string, raw = false) =>
-      num(label, o[k], (n) => (o[k] = n), raw);
+      amount(label, o[k], (n) => (o[k] = n), raw);
     const txtF = <K extends string>(o: Record<K, string>, k: K, label: string, max = 120) =>
-      text(label, o[k], (s) => (o[k] = s), max);
-    const pickF = <K extends string, V extends string>(
-      o: Record<K, V>,
+      note(label, o[k], (s) => (o[k] = s), max, 'Unspecified');
+    const pickF = <K extends string, T extends Record<K, string> & { id: string }>(
+      o: T,
       k: K,
       label: string,
-      opts: readonly (readonly [V, string])[],
-    ) => pick(label, o[k], opts, (v) => (o[k] = v));
+      opts: readonly (readonly [T[K], string])[],
+    ) =>
+      choiceField('rev-' + o.id + '-' + k, label, opts, o[k], (v) => {
+        o[k] = v;
+        save();
+      });
     const checkF = <K extends string>(o: Record<K, boolean>, k: K, label: string) =>
       check(label, o[k], (v) => {
         o[k] = v;
@@ -735,12 +686,12 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
     }
 
     if (current === 'evidence') {
-      const catSel = pick(
+      const catSel = choiceField(
+        'rev-category',
         'Category',
-        draftCat,
         entries(evidenceCategories),
+        draftCat,
         (c) => (draftCat = c),
-        false,
       );
       const draft = (
         label: string,
@@ -825,6 +776,7 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
     }
 
     if (tab.parentElement) tab.parentElement.scrollTop = scroll;
+    if (last) document.getElementById(last)?.focus({ preventScroll: true });
   }
 
   return { settings, render };

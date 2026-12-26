@@ -349,7 +349,9 @@ export function initializeDesktop(
         e.ctrlKey ||
         e.metaKey ||
         (e.target instanceof Element &&
-          e.target.closest('textarea,input,select,[contenteditable],#flyout,#palette-picker'))
+          e.target.closest(
+            'textarea,input,select,[contenteditable],#flyout,#palette-picker,#studio-options',
+          ))
       )
         return;
       if (measure.active && componentTarget(e) && ['Enter', ' '].includes(e.key)) {

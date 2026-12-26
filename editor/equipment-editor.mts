@@ -1,4 +1,5 @@
-import { factor, shown, units, errorMessage } from './dom.mjs';
+import { fieldGrid as fields, inspectorFields } from './desktop-dom.mjs';
+import { shown, units, errorMessage } from './dom.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
 import { inspectEquipment, stockConflicts, type Result } from './equipment-checks.mjs';
 import {
@@ -222,53 +223,13 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
           ),
         ),
       );
-    const amount = (
-      label: string,
-      n: Measurement,
-      change: (x: Measurement) => void,
-      raw = false,
-    ) => {
-      const wrap = node('label', label),
-        input = node('input');
-      input.type = 'number';
-      input.step = 'any';
-      input.inputMode = 'decimal';
-      input.placeholder = 'Unknown';
-      input.value = n === null ? '' : raw ? String(n) : shown(n);
-      input.onchange = () => {
-        if (input.validity.badInput) {
-          render(latest, latestFit);
-          actions.say('Check ' + label + '.', true);
-          return;
-        }
-        change(input.value === '' ? null : input.valueAsNumber / (raw ? 1 : factor()));
-        save(true);
-      };
-      input.onkeydown = (event) => {
-        if (event.key === 'Enter') input.blur();
-      };
-      wrap.append(input);
-      return wrap;
-    };
-    function note(label: string, value: string, change: (x: string) => void) {
-      const wrap = node('label', label),
-        input = node('input');
-      input.maxLength = 120;
-      input.value = value;
-      input.placeholder = 'Unknown';
-      input.onchange = () => {
-        change(input.value.trim());
-        save(true);
-      };
-      wrap.append(input);
-      return wrap;
-    }
-    function fields(...items: HTMLElement[]) {
-      const grid = node('div');
-      grid.className = 'cab-fields';
-      grid.append(...items);
-      return grid;
-    }
+    const { amount, note } = inspectorFields(
+      () => save(true),
+      (label) => {
+        render(latest, latestFit);
+        actions.say('Check ' + label + '.', true);
+      },
+    );
     function size(s: Size) {
       return fields(
         amount('Width', s.width, (n) => (s.width = n)),

@@ -1195,3 +1195,133 @@ void test('shared view switches remember each workspace drawing without adding u
     server.close();
   }
 });
+
+void test('shared fields preserve mount precision, support and undo on equivalent measurements', async () => {
+  const server = await serve();
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const browser = await browserEngine.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1360, height: 880 } });
+    page.setDefaultTimeout(6000);
+    await page.goto('http://127.0.0.1:' + address.port);
+    const cab = (id: string) => page.locator('#cab-' + id),
+      mount = (id: string) => page.locator('#mount-' + id);
+    const edit = async (id: string, value: string) => {
+      await mount(id).fill(value);
+      await mount(id).press('Tab');
+    };
+    await studioChoice(page, 'Cabinet');
+    await cab('example').click();
+    await cab('tab-cab-mount').click();
+    await mount('plan-deck').click();
+    await page.locator('#enclosure-box-height').fill('3');
+    await page.locator('#enclosure-status').filter({ hasText: 'Box preview ready' }).waitFor();
+    await page.locator('#enclosure-save').click();
+    await page.locator('#enclosure-use-deck').click();
+    await cab('confirm').click();
+
+    // Opening the menu commits X and replaces the select in the same click.
+    await mount('x').fill('9.12345678');
+    await mount('support').click();
+    await page.locator('#studio-options').getByRole('option', { name: 'Measured' }).click();
+    assert.ok(await mount('support').evaluate((el) => el === document.activeElement));
+    await studioChoice(page, 'Millimeters');
+    await edit('x', (await mount('x').inputValue()) + '0');
+    await edit('leftRail', '-1');
+    assert.equal(await mount('leftRail').inputValue(), '0');
+    assert.equal(await mount('support').inputValue(), 'measured');
+    const download = page.waitForEvent('download');
+    await menu(page, 'File', 'Export cabinet JSON');
+    const saved = await cabinetCodec.parse(
+      await readFile(required(await (await download).path()), 'utf8'),
+    );
+    assert.equal(saved.mount?.at.x, 9.12345678);
+
+    await edit('leftRail', '');
+    assert.equal(await mount('leftRail').inputValue(), '');
+    assert.equal(await mount('support').inputValue(), 'unknown');
+    await cab('undo').click();
+    assert.equal(await mount('leftRail').inputValue(), '0');
+    assert.equal(await mount('support').inputValue(), 'measured');
+    await cab('undo').click();
+    assert.equal(await mount('support').inputValue(), 'unknown');
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+void test('shared dropdown keeps keyboard focus across conditional fields and closes on undo', async () => {
+  const server = await serve();
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const browser = await browserEngine.launch();
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 1360, height: 880 },
+      hasTouch: true,
+      reducedMotion: 'reduce',
+    });
+    page.setDefaultTimeout(6000);
+    await page.goto('http://127.0.0.1:' + address.port);
+    await page.locator('#tab-panel').click();
+    const width = page.locator('#width');
+    await width.fill('18.1234567');
+    await width.press('Enter');
+    assert.equal(await width.inputValue(), '18.1235');
+    await width.fill('18.12350');
+    await width.press('Tab');
+    await page.locator('#undo').click();
+    assert.equal(await width.inputValue(), '18');
+    await studioChoice(page, 'Cabinet');
+    await page.locator('#cab-example').click();
+    await page.locator('#cab-tab-cab-review').click();
+    const panel = page.locator('#cab-review');
+    await panel.getByRole('button', { name: 'Try worked example' }).click();
+    await panel.getByRole('button', { name: 'Access', exact: true }).click();
+    await panel.locator('details summary').first().click();
+    const opening = panel.getByRole('combobox', { name: 'Opening', exact: true });
+    const hinge = panel.getByRole('combobox', { name: 'Hinge edge' });
+    const list = page.getByRole('listbox', { name: 'Opening' });
+    const focused = () => opening.evaluate((el) => el === document.activeElement);
+    await opening.scrollIntoViewIfNeeded();
+    await opening.press('Enter');
+    await list.waitFor();
+    // A delayed scroll event from revealing a field must not dismiss its menu.
+    await page.locator('#cab-pane').dispatchEvent('scroll');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    assert.equal(await opening.inputValue(), 'removable');
+    assert.equal(await focused(), true);
+    assert.equal(await hinge.count(), 0);
+    await page.keyboard.press('Space');
+    await list.waitFor();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Escape');
+    assert.equal(await focused(), true);
+    assert.equal(await opening.inputValue(), 'removable');
+    await page.keyboard.press('Enter');
+    await list.waitFor();
+    await page.keyboard.press('Control+z');
+    assert.equal(await list.count(), 0);
+    assert.equal(await opening.inputValue(), 'hinged');
+    assert.equal(await focused(), true);
+    await page.keyboard.press('Tab');
+    assert.ok(await hinge.evaluate((el) => el === document.activeElement));
+
+    await page.setViewportSize({ width: 320, height: 820 });
+    await page.locator('#d-mode').tap();
+    await opening.tap();
+    await list.getByRole('option', { name: 'Sliding panel' }).tap();
+    assert.equal(await opening.inputValue(), 'sliding');
+    assert.equal(await hinge.count(), 0);
+    assert.equal(
+      await page.locator('#cab-pane').evaluate((el) => el.scrollWidth <= el.clientWidth),
+      true,
+    );
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});

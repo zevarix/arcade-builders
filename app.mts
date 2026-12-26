@@ -47,6 +47,7 @@ import {
 import { createCompactAuxiliary } from './hardware/button-profiles.mjs';
 import { initializeDownloads } from './editor/downloads.mjs';
 import { suggestPlacement, uniqueLabel } from './editor/component-placement.mjs';
+import { decimalInput, readDecimal } from './editor/desktop-dom.mjs';
 import { initializeDesktop } from './editor/desktop.mjs';
 import { initializeViewport } from './editor/viewport.mjs';
 import { initializeUndersideDialog, renderUndersideControls } from './editor/underside-dialog.mjs';
@@ -352,7 +353,6 @@ function fields() {
     f = factor();
   for (const k of ['width', 'depth', 'thickness', 'radius'] as const) {
     $(k).value = shown(p[k]);
-    $(k).step = 'any';
   }
   for (const k of ['width', 'depth'] as const) {
     $(k).min = String(4 * f);
@@ -385,7 +385,6 @@ function fields() {
     for (const k of ['x', 'y', 'diameter', 'hole'] as const) {
       const value = b[k];
       $(`part-${k}`).value = value === null ? '' : shown(value);
-      $(`part-${k}`).step = 'any';
     }
     for (const k of ['x', 'y'] as const) {
       $(k === 'x' ? 'part-x' : 'part-y').min = String(-100 * f);
@@ -520,11 +519,10 @@ function changePart(changes: Partial<Component>, message?: string): void {
 }
 function measuredInput(id: InputId, current: number | null): number {
   const input = $(id);
-  if (current !== null && input.value !== '' && input.valueAsNumber === Number(shown(current)))
-    return current;
-  const value = input.valueAsNumber;
-  if (!Number.isFinite(value))
+  const value = readDecimal(input, current);
+  if (value === undefined || value === null)
     throw Error('Enter a valid measurement for ' + id.replace('part-', '') + '.');
+  if (value === current) return value;
   if (input.validity.rangeOverflow || input.validity.rangeUnderflow)
     throw Error(
       'Invalid ' +
@@ -537,11 +535,10 @@ function measuredInput(id: InputId, current: number | null): number {
         $('units').value +
         '.',
     );
-  // No arbitrary quantization. Convert the explicit decimal entry once.
-  return value / factor();
+  return value;
 }
 function setNumber(id: InputId, current: () => number | null, fn: (value: number) => void): void {
-  $(id).addEventListener('change', () =>
+  decimalInput($(id)).addEventListener('change', () =>
     safe(() => {
       const before = current(),
         value = measuredInput(id, before);
@@ -765,7 +762,7 @@ setNumber(
   () => part()?.diameter ?? null,
   (v) => changePart({ diameter: v }, 'Outer diameter updated.'),
 );
-$('part-hole').addEventListener('change', () =>
+decimalInput($('part-hole')).addEventListener('change', () =>
   safe(() => {
     const b = part();
     if (!b) return;

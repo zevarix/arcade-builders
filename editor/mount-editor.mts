@@ -1,3 +1,10 @@
+import {
+  choiceField,
+  decimalInput,
+  fieldGrid as grid,
+  labeledField,
+  readDecimal,
+} from './desktop-dom.mjs';
 import { $, shown, units, factor, errorMessage } from './dom.mjs';
 import { cabinetCodec, setPitch, type Cabinet, type Shell } from './cabinet-model.mjs';
 import type { Design } from '../model.mjs';
@@ -37,15 +44,7 @@ function options<T extends string>(
   value: T,
   change: (s: T) => void,
 ) {
-  const label = node('label', title);
-  const select = node('select', '', name);
-  for (const [key, text] of choices) select.add(new Option(text, key, false, key === value));
-  select.onchange = () => {
-    const pair = choices[select.selectedIndex];
-    if (pair) change(pair[0]);
-  };
-  label.append(select);
-  return label;
+  return choiceField('mount-' + name, title, choices, value, change);
 }
 function field(
   parent: HTMLElement,
@@ -57,12 +56,8 @@ function field(
   optional = true,
   min = -1000,
 ) {
-  const wrap = node('label', title);
-  const input = node('input', '', name);
+  const input = decimalInput(node('input', '', name));
   const multiplier = angle ? 1 : factor();
-  input.type = 'number';
-  input.step = 'any';
-  input.inputMode = 'decimal';
   input.required = !optional;
   input.min = String(min * multiplier);
   input.max = String((angle ? 89.9999 : 1000) * multiplier);
@@ -74,15 +69,10 @@ function field(
       input.value = original;
       return;
     }
-    change(input.value === '' ? null : input.valueAsNumber / multiplier);
+    const next = readDecimal(input, value, original, multiplier);
+    if (next !== undefined && next !== value) change(next);
   };
-  wrap.append(input);
-  parent.append(wrap);
-}
-function grid() {
-  const g = node('div');
-  g.className = 'cab-fields';
-  return g;
+  parent.append(labeledField(title, input));
 }
 function note(text: string, warn = false) {
   const p = node('p', text);

@@ -20,7 +20,9 @@
   padding: 5px 7px;
   min-height: 34px;
 }
-#cab-review :is(.cab-fields, label) {
+#cab-review .fields,
+#cab-review > label,
+#cab-review details > label {
   margin: 8px 0;
 }
 #cab-review summary {
@@ -33,15 +35,6 @@
 #cab-review details {
   border-top: 1px solid var(--line);
   padding-bottom: 6px;
-}
-#desk #cab-inspector #cab-review select {
-  display: block;
-  width: 100%;
-  min-height: 34px;
-  margin-top: 4px;
-  background: var(--ground);
-  color: var(--ink);
-  font-size: 13px;
 }
 #desk #cab-inspector #cab-review input[type='checkbox'] {
   display: inline-block;
@@ -279,7 +272,7 @@
   stroke: var(--red);
 }
 @media (max-width: 390px) {
-  #cab-review :is(.rev-stats, .cab-fields) {
+  #desk #cab-review :is(.rev-stats, .fields) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
