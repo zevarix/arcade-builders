@@ -248,9 +248,6 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
-#desk #cab-sections button:nth-child(n + 5) {
-  grid-column: span 4;
-}
 #desk #cab-inspector button[aria-pressed='true'] {
   color: var(--active-ink);
   background: var(--soft);

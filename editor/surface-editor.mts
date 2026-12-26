@@ -1,5 +1,5 @@
 import { previewOffset } from './equipment-model.mjs';
-import { inspectShell, type Cabinet } from './cabinet-model.mjs';
+import { cabinetVersion, inspectShell, type Cabinet } from './cabinet-model.mjs';
 import {
   faces,
   artworkBytes,
@@ -40,11 +40,8 @@ function pressed(b: HTMLButtonElement, active: boolean) {
 }
 export function seated(c: Cabinet): Cabinet {
   if (!c.source || c.mount) return c;
-  return {
-    ...c,
-    schemaVersion: c.review ? 5 : c.equipment ? 4 : 3,
-    surfaces: { ...(c.surfaces ?? initialSurfaces()), preview: true },
-  };
+  const surfaces = { ...(c.surfaces ?? initialSurfaces()), preview: true };
+  return { ...c, schemaVersion: cabinetVersion({ ...c, surfaces }), surfaces };
 }
 export function placement(c: Cabinet) {
   if (c.mount)
@@ -97,7 +94,11 @@ export function surfaceEditor(
       for (const k of faces) surfaces.faces[k] = { ...doc.surfaces.faces[k] };
     }
     change(surfaces);
-    commit({ ...doc, schemaVersion: doc.review ? 5 : doc.equipment ? 4 : 3, surfaces });
+    commit({
+      ...doc,
+      schemaVersion: cabinetVersion({ ...doc, surfaces }),
+      surfaces,
+    });
   }
   const finish = (patch: Partial<Finish>) =>
     update((s) => Object.assign(s.faces[key], { visible: true }, patch));

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="546" viewBox="0 0 680 546"
+  role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif"
+  font-size="24" font-weight="bold" text-anchor="middle" fill="#152e40" stroke-linejoin="round">
+  <title id="title">Coin door dimensions in two views</title>
+  <desc id="desc">A 12 by 15 inch frame surrounds a 10 by 13 inch opening. Four hole centers sit on the flange. Inside the cabinet the mechanism and cash box occupy 5 plus 7 inches. A cable needs another 2 inches.</desc>
+  <defs>
+    <pattern id="wire" width="10" height="10" patternUnits="userSpaceOnUse">
+      <path d="M0 10L10 0" stroke="#9e480a" stroke-width="2"/>
+    </pattern>
+    <g id="hole">
+      <circle r="5" fill="#fcfbf6" stroke="#152e40" stroke-width="2"/>
+      <path d="M-8 0H8M0-8V8" stroke="#152e40" stroke-width="1.8"/>
+    </g>
+  </defs>
+  <rect width="680" height="546" fill="#fcfbf6"/>
+  <path d="M336 22V524" stroke="#b9cccd" stroke-width="2"/>
+  <text x="168" y="41" font-size="28">Front panel</text>
+  <text x="510" y="41" font-size="28">Inside depth</text>
+  <g fill="none" stroke="#435f70" stroke-width="2">
+    <path d="M48 97H288M48 88V122M288 88V122"/>
+    <path d="M398 97H638M398 88V175M638 88V175"/>
+  </g>
+  <text x="168" y="83">12 in wide</text>
+  <text x="518" y="83">12 in total</text>
+  <rect x="48" y="122" width="240" height="300" rx="8" fill="#b8d2da" stroke="#152e40" stroke-width="3"/>
+  <rect x="68" y="142" width="200" height="260" fill="#fff2ea" stroke="#a53221" stroke-width="4" stroke-dasharray="10 6"/>
+  <use href="#hole" x="58" y="132"/>
+  <use href="#hole" x="278" y="132"/>
+  <use href="#hole" x="58" y="412"/>
+  <use href="#hole" x="278" y="412"/>
+  <path d="M168 182V362M91 272H245" stroke="#ac8474" stroke-width="2" stroke-dasharray="8 6"/>
+  <rect x="78" y="223" width="180" height="98" fill="#fff2ea"/>
+  <g fill="#a53221">
+    <text x="168" y="265">10 × 13 in</text>
+    <text x="168" y="296">opening</text>
+  </g>
+  <path d="M278 421V486H258" fill="none" stroke="#152e40" stroke-width="2"/>
+  <text x="168" y="460">15 in high</text>
+  <text x="168" y="495">4 hole centers</text>
+  <rect x="358" y="145" width="40" height="254" fill="#fadaac"/>
+  <rect x="358" y="145" width="40" height="254" fill="url(#wire)" stroke="#9e480a" stroke-width="2" stroke-dasharray="7 4"/>
+  <rect x="398" y="145" width="140" height="254" fill="#c3f0e5" stroke="#007569" stroke-width="3"/>
+  <rect x="538" y="145" width="100" height="254" fill="#27475b" stroke="#152e40" stroke-width="3"/>
+  <rect x="638" y="122" width="15" height="300" rx="2" fill="#b8d2da" stroke="#152e40" stroke-width="3"/>
+  <path d="M418 178H518M418 367H518" fill="none" stroke="#007569" stroke-width="4"/>
+  <path d="M557 178H619M557 367H619" fill="none" stroke="#aec4d0" stroke-width="4"/>
+  <text x="468" y="264">7 in</text>
+  <text x="468" y="296">Cash box</text>
+  <g fill="#fff">
+    <text x="588" y="264">5 in</text>
+    <text x="588" y="296">Door</text>
+  </g>
+  <path d="M378 399V450H414" fill="none" stroke="#9e480a" stroke-width="2.5"/>
+  <text x="534" y="458" fill="#9e480a">2 in for cable</text>
+  <text x="508" y="495">Player side →</text>
+</svg>

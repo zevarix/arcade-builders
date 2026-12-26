@@ -8,6 +8,16 @@ import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import { costFingerprint, type Category, type CostItem, type Scope } from './cost-model.mjs';
 import { sourceOf } from './dock-model.mjs';
 import type { MeasuredEnclosure } from './enclosure-measurements.mjs';
+import {
+  accessoryFaces,
+  accessoryLabels,
+  isPC,
+  virtualPart,
+  accessoryCuts,
+  type AccessoryKind,
+} from './accessory-model.mjs';
+import { trimSchedule } from './trim-geometry.mjs';
+import { finishes } from './trim-model.mjs';
 import { moduleKinds } from './equipment-model.mjs';
 import { faces as shellKeys, names } from './surface-model.mjs';
 
@@ -58,6 +68,64 @@ export function costRevision(project: ArtProject): string {
     insert?.width,
     insert?.height,
     insert?.depth,
+    ...(c?.accessories?.length
+      ? [
+          c.accessories.map(
+            ({
+              id,
+              kind,
+              face,
+              mount,
+              x,
+              up,
+              inset,
+              width,
+              height,
+              depth,
+              projection,
+              pitchX,
+              pitchY,
+              diameter,
+              openingWidth,
+              openingHeight,
+              fastener,
+            }) => [
+              id,
+              kind,
+              face,
+              mount,
+              x,
+              up,
+              inset,
+              width,
+              height,
+              depth,
+              projection,
+              pitchX,
+              pitchY,
+              diameter,
+              openingWidth,
+              openingHeight,
+              fastener,
+            ],
+          ),
+        ]
+      : []),
+    ...(c?.trim?.length
+      ? [
+          c.trim.map((r) => [
+            r.edge,
+            r.width,
+            r.stock,
+            r.gapStart,
+            r.gapLength,
+            r.groove,
+            r.slotWidth,
+            r.slotDepth,
+            r.offset,
+          ]),
+        ]
+      : []),
     equipment?.modules.map(({ id, kind, body }) => [id, kind, body]),
   ]);
   return 'geom-' + costFingerprint(shape);
@@ -263,6 +331,35 @@ function panelItems(station: Station): CostItem[] {
   return rows;
 }
 
+function partCategory(kind: AccessoryKind): Category {
+  if (
+    isPC(kind) ||
+    [
+      'led',
+      'strip',
+      'driver',
+      'supply',
+      'speaker',
+      'amp',
+      'volume',
+      'sub',
+      'usb',
+      'power',
+      'headphone',
+      'bar',
+      'sensor',
+    ].includes(kind)
+  )
+    return 'electronics';
+  if (
+    ['flipper', 'nudge', 'launch', 'aux', 'spinner', 'trackball', 'fourWay', 'pedal'].includes(kind)
+  )
+    return 'controls';
+  if (['caster', 'foot', 'hinge', 'lock', 'latch', 'handle', 'panel'].includes(kind))
+    return 'hardware';
+  if (['kick', 'lightbox'].includes(kind)) return 'display';
+  return kind === 'graphic' ? 'artwork' : 'accessories';
+}
 function cabinetItems(c: Cabinet, faces: ArtFace[]): CostItem[] {
   const rows: CostItem[] = [];
   const equipment = c.equipment;
@@ -361,7 +458,46 @@ function cabinetItems(c: Cabinet, faces: ArtFace[]): CostItem[] {
       source: marquee.screen.label.trim() ? marquee.screen.label : 'Cabinet · digital marquee',
     });
   }
+  const detailed = c.accessories?.some((p) => isPC(p.kind) && p.kind !== 'tray');
+  for (const p of c.accessories ?? []) {
+    if (virtualPart(p.kind)) continue;
+    const id = 'accessory:' + p.id;
+    const source =
+      accessoryFaces[p.face] +
+      ' · ' +
+      accessoryLabels[p.kind] +
+      ' · ' +
+      p.mount +
+      ' · ' +
+      p.color +
+      (p.owned ? ' · Owned' : '');
+    rows.push({
+      id,
+      name: p.label,
+      category: partCategory(p.kind),
+      unit: 'each',
+      quantity: 1,
+      source,
+      have: p.owned ? 1 : 0,
+      hint:
+        isPC(p.kind) && detailed
+          ? 'Individual components replace whole-computer budget rows. Verify supplied hardware.'
+          : 'Check supplied hardware and kit contents before ordering.',
+    });
+    const holes = accessoryCuts(p).filter((c) => c.kind === 'fastener').length;
+    if (holes)
+      rows.push({
+        id: 'fasteners:' + p.id,
+        name: p.label + ' fasteners',
+        category: 'hardware',
+        unit: 'each',
+        quantity: holes,
+        source,
+        hint: 'One per measured hole. Remove this allowance if supplied.',
+      });
+  }
   for (const module of equipment?.modules ?? []) {
+    if (detailed && module.kind === 'computer') continue;
     const accessory = module.kind === 'other' || module.kind === 'filter';
     rows.push({
       id: 'module:' + module.id,
@@ -417,10 +553,35 @@ export function costItems(project: ArtProject, scope: Scope): CostItem[] {
   // The shell's Artwork print layout has no controller surface until a panel
   // is attached. Price the loose panel's standalone print job separately.
   const loose = scope === 'combined' && cabinet && !cabinet.mount && !cabinet.source;
+  const trim = cabinet ? trimSchedule(cabinet) : [];
+  const replaced = new Set(
+    trim.map(({ run }) => {
+      const key = run.edge.split(':')[0];
+      return 'trim:' + (key === 'left' || key === 'right' ? 'sides' : key);
+    }),
+  );
+  const measured: CostItem[] = trim
+    .filter(({ run }) => run.finish !== 'bare')
+    .map((t) => ({
+      id: 'edge:' + t.run.edge,
+      name: t.name + ' · ' + finishes[t.run.finish],
+      category: 'trim',
+      unit: 'ft',
+      quantity: t.purchase === null ? null : t.purchase / 12,
+      source:
+        t.run.color +
+        ' · ' +
+        (t.run.width ? dimension(t.run.width) + ' in' : 'Width unknown') +
+        ' · ' +
+        (t.run.waste ?? 'Unknown') +
+        '% waste',
+      hint: 'Explicit edge paths replace full perimeter allowances. Includes entered waste and joins. Check shared offcuts before purchase.',
+    }));
   return [
+    ...measured,
     ...controlItems(panels),
-    ...panels.flatMap(panelItems),
-    ...(cabinet ? cabinetItems(cabinet, faces) : []),
+    ...panels.flatMap(panelItems).filter((row) => !replaced.has(row.id)),
+    ...(cabinet ? cabinetItems(cabinet, faces).filter((row) => !replaced.has(row.id)) : []),
     ...printStock(
       project,
       scope === 'cabinet' ? faces.filter((f) => !f.controller) : faces,

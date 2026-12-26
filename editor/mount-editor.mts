@@ -6,7 +6,13 @@ import {
   readDecimal,
 } from './desktop-dom.mjs';
 import { $, shown, units, factor, errorMessage } from './dom.mjs';
-import { cabinetCodec, setPitch, type Cabinet, type Shell } from './cabinet-model.mjs';
+import {
+  cabinetVersion,
+  cabinetCodec,
+  setPitch,
+  type Cabinet,
+  type Shell,
+} from './cabinet-model.mjs';
 import type { Design } from '../model.mjs';
 import { download } from './downloads.mjs';
 import { current, type MeasuredEnclosure } from './enclosure-measurements.mjs';
@@ -341,7 +347,7 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
       }
       const next: Cabinet = {
         ...c,
-        schemaVersion: c.review ? 5 : c.equipment ? 4 : c.surfaces ? 3 : 2,
+        schemaVersion: cabinetVersion({ ...c, mount: mounted }),
         mount: mounted,
       };
       if (c.surfaces) next.surfaces = { ...c.surfaces, preview: false };
@@ -512,11 +518,9 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
               'Remove the mounted source and its checks from this cabinet. The saved original stays available. Undo restores the mount.',
               'Detach',
               () => {
-                const next: Cabinet = {
-                  ...c,
-                  schemaVersion: c.review ? 5 : c.equipment ? 4 : c.surfaces ? 3 : 1,
-                };
+                const next: Cabinet = { ...c };
                 delete next.mount;
+                next.schemaVersion = cabinetVersion(next);
                 focus = false;
                 actions.commit(next);
               },

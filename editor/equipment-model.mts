@@ -319,6 +319,8 @@ export async function reviewKey(c: Cabinet) {
   const m = c.mount;
   return enclosureDigest(
     canonicalJson({
+      ...(c.accessories ? { accessories: c.accessories } : {}),
+      ...(c.trim ? { trim: c.trim } : {}),
       shell: c.shell,
       equipment: c.equipment ? { ...c.equipment, review: null } : null,
       mount: m ? { ...m, source: m.digest } : null,

@@ -1,0 +1,211 @@
+#cab-hardware {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.acc-row,
+#acc-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.acc-row {
+  margin-block: 10px;
+}
+#cab-hardware > .acc-row:first-child {
+  margin-top: 0;
+}
+#cab-hardware .acc-row > label,
+#acc-title {
+  flex: 1 1 110px;
+  min-width: 0;
+}
+#desk #cab-hardware button {
+  font-size: 12px;
+  font-weight: 550;
+  max-width: 100%;
+}
+#desk #cab-hardware .acc-row:has(select) {
+  align-items: end;
+}
+#desk #cab-hardware #acc-add {
+  background: var(--ink);
+  color: var(--on-ink);
+  border-color: transparent;
+}
+#desk #cab-hardware #acc-add:hover {
+  background: var(--ink-hover);
+}
+#desk #cab-hardware #acc-add:focus-visible {
+  outline-color: var(--on-ink);
+  outline-offset: -4px;
+}
+#cab-hardware .acc-toggle {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 34px;
+  cursor: pointer;
+  color: var(--ink);
+}
+#cab-hardware .acc-toggle input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--detail);
+}
+#cab-pane #acc-preview {
+  margin-top: -6px;
+  color: var(--ink-2);
+}
+#acc-key {
+  gap: 4px 12px;
+  color: var(--ink-2);
+  font-size: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+#acc-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+#acc-key span::before {
+  content: '';
+  width: 15px;
+  border-top: 2px dashed var(--red);
+}
+#acc-key .acc-fastener::before {
+  content: '+';
+  width: 10px;
+  height: 10px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  display: grid;
+  place-content: center;
+  font: 14px/1 monospace;
+  color: var(--red);
+}
+#acc-key .acc-inside::before {
+  border-top: 2px dotted var(--detail);
+}
+#acc-key .acc-space::before {
+  border-color: var(--amber);
+}
+#cab-pane #acc-status {
+  font-weight: 550;
+  margin-block: 10px 6px;
+  color: var(--ink);
+}
+#acc-list {
+  position: relative;
+  max-height: 164px;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+#desk #cab-hardware #acc-list button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 7px;
+  text-align: start;
+  font-weight: 500;
+}
+#desk #cab-hardware #acc-list button[aria-pressed='true'] {
+  box-shadow: inset 3px 0 var(--detail);
+}
+#acc-list span:first-child {
+  display: block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  border: 1px solid var(--line-2);
+}
+#acc-list small {
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 450;
+}
+#acc-list .acc-conflict small,
+#acc-checks .acc-conflict {
+  color: var(--amber);
+  font-weight: 600;
+}
+#acc-inspector {
+  margin-top: 14px;
+}
+#acc-title {
+  color: var(--ink);
+  font-weight: 650;
+}
+#desk #cab-hardware :is(#acc-remove, #acc-duplicate) {
+  display: grid;
+  min-width: 34px;
+  place-items: center;
+}
+#cab-pane #acc-cuts {
+  padding: 6px 9px;
+  border-inline-start: 3px solid var(--detail);
+  color: var(--ink);
+  background: var(--soft);
+}
+#cab-hardware details {
+  border-top: 1px solid var(--line);
+  padding-bottom: 2px;
+}
+#cab-hardware summary {
+  padding: 10px 0;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+#cab-hardware details > label {
+  margin-bottom: 10px;
+}
+#desk #cab-hardware .fields {
+  align-items: end;
+  gap: 8px 10px;
+  margin-bottom: 10px;
+}
+#cab-hardware .fields p {
+  margin: 0;
+}
+#desk #cab-hardware #acc-color {
+  padding: 3px;
+  margin: 0;
+}
+#acc-checks ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: inherit;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+#acc-checks li {
+  padding: 6px 0;
+}
+#acc-checks li + li {
+  border-top: 1px solid var(--line);
+}
+@container (max-width: 265px) {
+  #cab-hardware .acc-row > label:has(select) {
+    flex-basis: 100%;
+  }
+  #desk #cab-hardware #acc-list button {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 2px;
+  }
+  #acc-list small {
+    grid-column: 2;
+  }
+}
+@media (pointer: coarse) {
+  #desk #cab-hardware :is(button, summary, .acc-toggle) {
+    min-height: 42px;
+  }
+}

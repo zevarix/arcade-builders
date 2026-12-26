@@ -570,6 +570,8 @@ export function reviewRevision(doc: Cabinet): Promise<string> {
     canonicalJson({
       shell,
       mount: mount ? { ...mount, source: mount.digest } : null,
+      ...(doc.accessories ? { accessories: doc.accessories } : {}),
+      ...(doc.trim ? { trim: doc.trim } : {}),
       equipment: equipment ? { ...equipment, review: null } : null,
       preview: surfaces?.preview ? (source?.sha256 ?? null) : null,
       review: review ? { ...review, evidence: [] } : null,

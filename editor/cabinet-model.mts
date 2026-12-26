@@ -1,3 +1,5 @@
+import { validateAccessories, type Accessory } from './accessory-model.mjs';
+import { validateTrim, type TrimRun } from './trim-model.mjs';
 import { validateReview, type CabinetReview } from './review-model.mjs';
 import {
   faces,
@@ -37,7 +39,9 @@ export type Field = keyof typeof fields;
 export type Shell = Record<Field, number | null>;
 export interface Cabinet {
   kind: 'arcade-builders-cabinet';
-  schemaVersion: 1 | 2 | 3 | 4 | 5;
+  schemaVersion: 1 | 2 | 3 | 4 | 5 | 6;
+  accessories?: Accessory[];
+  trim?: TrimRun[];
   review?: CabinetReview;
   equipment?: Equipment;
   surfaces?: Surfaces;
@@ -251,13 +255,30 @@ export function sameCabinet(a: Cabinet, b: Cabinet) {
   );
 }
 
+// Older versions remain byte-compatible until a part or edge is edited.
+export function cabinetVersion(d: Partial<Cabinet>): Cabinet['schemaVersion'] {
+  return Object.hasOwn(d, 'trim') || Object.hasOwn(d, 'accessories')
+    ? 6
+    : Object.hasOwn(d, 'review')
+      ? 5
+      : Object.hasOwn(d, 'equipment')
+        ? 4
+        : Object.hasOwn(d, 'surfaces')
+          ? 3
+          : Object.hasOwn(d, 'mount')
+            ? 2
+            : 1;
+}
 export async function validateCabinet(raw: unknown): Promise<Cabinet> {
   const copy: unknown = JSON.parse(canonicalJson(raw, CABINET_FILE_LIMIT - 1));
   const reviewed = !!copy && typeof copy === 'object' && Object.hasOwn(copy, 'review');
   const equipped = !!copy && typeof copy === 'object' && Object.hasOwn(copy, 'equipment');
   const surfaced = !!copy && typeof copy === 'object' && Object.hasOwn(copy, 'surfaces');
   const mounted = !!copy && typeof copy === 'object' && Object.hasOwn(copy, 'mount');
-  const v = reviewed ? 5 : equipped ? 4 : surfaced ? 3 : mounted ? 2 : 1;
+  if (!copy || typeof copy !== 'object') throw Error('Invalid cabinet.');
+  const parts = Object.hasOwn(copy, 'accessories'),
+    trim = Object.hasOwn(copy, 'trim');
+  const v = cabinetVersion(copy);
   const row = record(copy, [
     'kind',
     'schemaVersion',
@@ -269,6 +290,8 @@ export async function validateCabinet(raw: unknown): Promise<Cabinet> {
     ...(mounted ? ['mount'] : []),
     ...(surfaced ? ['surfaces'] : []),
     ...(equipped ? ['equipment'] : []),
+    ...(parts ? ['accessories'] : []),
+    ...(trim ? ['trim'] : []),
     ...(reviewed ? ['review'] : []),
   ]);
   const { id, label } = row;
@@ -277,7 +300,7 @@ export async function validateCabinet(raw: unknown): Promise<Cabinet> {
     row['schemaVersion'] !== v ||
     row['units'] !== 'in'
   )
-    throw Error('Choose a cabinet JSON file (versions 1–5).');
+    throw Error('Choose a cabinet JSON file (versions 1–6).');
   if (
     typeof id !== 'string' ||
     !/^[a-zA-Z0-9_-]{1,80}$/.test(id) ||
@@ -303,6 +326,8 @@ export async function validateCabinet(raw: unknown): Promise<Cabinet> {
     throw Error('Controller revision mismatch.');
   const result: Cabinet = {
     kind: 'arcade-builders-cabinet',
+    ...(parts ? { accessories: validateAccessories(row['accessories']) } : {}),
+    ...(trim ? { trim: validateTrim(row['trim']) } : {}),
     ...(reviewed ? { review: validateReview(row['review']) } : {}),
     ...(equipped ? { equipment: validateEquipment(row['equipment']) } : {}),
     schemaVersion: v,

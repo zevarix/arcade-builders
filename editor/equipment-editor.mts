@@ -1,6 +1,6 @@
 import { fieldGrid as fields, inspectorFields } from './desktop-dom.mjs';
 import { shown, units, errorMessage } from './dom.mjs';
-import type { Cabinet } from './cabinet-model.mjs';
+import { cabinetVersion, type Cabinet } from './cabinet-model.mjs';
 import { inspectEquipment, stockConflicts, type Result } from './equipment-checks.mjs';
 import {
   emptyEquipment,
@@ -182,7 +182,11 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
     function save(field = false) {
       try {
         const equipment = validateEquipment(e);
-        const next: Cabinet = { ...latest, schemaVersion: latest.review ? 5 : 4, equipment };
+        const next: Cabinet = {
+          ...latest,
+          schemaVersion: cabinetVersion({ ...latest, equipment }),
+          equipment,
+        };
         editing = field ? next : undefined;
         actions.commit(next);
       } catch (err) {

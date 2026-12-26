@@ -1110,7 +1110,7 @@ void test('shared inspector tabs keep focus, selection and visible panels togeth
     await verify('#tabs', 5);
     await studioChoice(page, 'Cabinet');
     await page.locator('#cab-example').click();
-    await verify('#cab-sections', 7);
+    await verify('#cab-sections', 8);
     await page.setViewportSize({ width: 568, height: 320 });
     await page.locator('#cab-tab-cab-shape').click();
     const dock = required(await page.locator('#cab-inspector').boundingBox());
