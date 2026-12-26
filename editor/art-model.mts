@@ -17,6 +17,7 @@ export interface ArtProject {
   cabinet?: Cabinet;
   artwork: ArtDocument;
   budget?: Budget;
+  wiring?: import('./wire-model.mjs').Wiring;
 }
 export interface ArtDocument {
   layers: ArtLayer[];
@@ -153,6 +154,9 @@ export async function validateProject(raw: unknown): Promise<ArtProject> {
   const project: ArtProject = {
     version: 1,
     design: normalizeDesign(r['design']),
+    ...(r['wiring'] === undefined
+      ? {}
+      : { wiring: (await import('./wire-model.mjs')).validateWiring(r['wiring']) }),
     ...(r['budget'] === undefined ? {} : { budget: validateBudget(r['budget']) }),
     artwork,
     ...(r['cabinet'] !== undefined ? { cabinet: await validateCabinet(r['cabinet']) } : {}),

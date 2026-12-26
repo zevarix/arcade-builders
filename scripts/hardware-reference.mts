@@ -80,7 +80,11 @@ function renderDeckReference(): string[] {
         ' panel opening.' +
         (v.alternateOpeningMm === null
           ? ''
-          : ' Alternate opening: ' + v.alternateOpeningMm + ' mm.') +
+          : ' Separate alternatives are ' +
+            v.alternateOpeningMm +
+            ' mm and ' +
+            v.alternateOpeningInches +
+            ' in.') +
         (v.preferredThickness === null
           ? ''
           : ' Preferred thickness: ' + pair(v.preferredThickness) + '.'),
@@ -108,7 +112,14 @@ function renderDeckReference(): string[] {
     '',
     'Published resolution: ' +
       spinner.pulsesPerRevolution +
-      ' pulses per revolution. Knobs and flyweights are selected separately. Mounting bore, thickness limit and installed envelope remain unknown; the dimensional illustration could not be reviewed.',
+      ' pulses per revolution. Knobs and flyweights are selected separately. Mounting bore, thickness limit and installed envelope remain unknown.',
+    '',
+    'The [SpinTrak dimensional illustration](' +
+      spinner.dimensionalIllustration.url +
+      ') was reviewed on ' +
+      spinner.source.reviewedOn +
+      '. ' +
+      spinner.unresolved.slice(0, 2).join(' '),
     '',
     ...spinner.attachments.map(
       (a) => '- **' + a.id + ' (' + a.kind + '):** ' + a.diameterMm + ' mm visible diameter.',
@@ -211,7 +222,7 @@ export function renderHardwareReference(): string {
     'These reference records describe exact named models and plate variants from manufacturer drawings or official specifications, not qualified drilling templates. Every model links to its evidence. The Seimitsu drawings (page 1) and Sanwa product listings were reviewed on December 12–13, 2026; neither establishes a production revision. The Industrias Lorenzo English drawings identify document revisions 2.0.0 or 3.0.0, not individual part revisions. The Qanba KS, LX Clear, Clear and KT figures and the four GamerFinger Black G3 listings were reviewed December 19, 2026. None identifies a production revision; listed opening intervals and elevation callouts are distinct from the body diameter. The Ultimarc drawings and corresponding product listings were reviewed December 19, 2026; unpaginated drawings do not establish a page number or production revision. Baolian document revisions and ordering pages were checked against the matching dimensioned variants on December 19–20, 2026; cover pages count in the PDF page index.',
     '',
     ':::caution[Do not cut from this table alone]',
-    'All profiles are physically untested. The editor uses circular planning geometry. For action and auxiliary buttons, explicitly applying a reference sets the documented nominal hole if available and any known flange diameter. If the manufacturer states only an interval or leaves the opening unspecified, the existing opening is retained; saved geometry never changes automatically. Lever references remain documentation only. Trackball and spinner references support explicit configuration selection; mounting features remain unqualified. The editor does not verify underside collisions. Measure the actual hardware and mounting stack before machining.',
+    'All profiles are physically untested. The editor uses circular planning geometry. For action and auxiliary buttons, explicitly applying a reference sets the documented nominal hole if available and any known flange diameter. If the manufacturer leaves the opening unspecified, the existing opening is retained. For a documented interval the chooser also keeps it unless you enter a measured opening in millimeters. Preview the change before applying. Lever references remain documentation only. Trackball and spinner references support explicit configuration selection; mounting features remain unqualified. The editor does not verify underside collisions. Measure the actual hardware and mounting stack before machining.',
     ':::',
     '',
     '## Buttons',
@@ -241,6 +252,8 @@ export function renderHardwareReference(): string {
     'The A0204 PSL-MI English revision 3.0.0 drawing specifies a 28.5 mm panel opening, 34 mm flange, 21.5 mm cap, 42.7 mm illustrated overall length and 1–20 mm panel range. Its 28 mm body diameter callout does not explicitly designate a thread. It uses an internal miniature switch; the related unthreaded A0203 is not the same configuration.',
     '',
     'The independently reviewed Qanba Gravity LX Clear 30 and Clear 30 screw-in figures both specify 30–32 mm openings and 1–13 mm panels. Their cap-to-seat heights sum to 6.5 mm (3.5 + 3 and 2.7 + 3.8 respectively), with rim tops 3 and 3.8 mm above the seat. Both KS sizes have a 2.8 mm rim height and 5.6 mm seat-to-cap height. The 19.7 mm dimension ends at the barrel, the 5.97 mm dimension spans the nut thickness, and the 4.95 mm dimension spans the exposed terminals only. Seat-to-terminal depth, nut diameter and thread designation remain unknown. KT 30 measures 6.14 mm from seat to cap top (3.26 + 2.88), 2.88 mm from seat to rim top, and 28.25 mm from seat to bare terminal tips. Its 28.9 mm body callout does not specify a mounting hole. Do not transfer the KS limits to KT; the KT 24 product photographs do not supply size-specific mounting dimensions.',
+    '',
+    'E-Switch compact momentary switches were reviewed on December 26, 2026. For PV0H240SS use drawing 52-PV0H240SS revision F. For PV2F240SS use the March 2026 PV2 series sheet, pages 1–3, flat actuator with solder terminals. Both specify a one-sided opening allowance of +0.20/−0.00 mm and a 1–6 mm panel. The [older PV2F240SS drawing](https://configured-product-images.s3.amazonaws.com/2D/specs/PV2F240SS.pdf) gives a 16 mm nominal opening, 6 mm maximum and 17 ± 0.5 mm terminal depth. The series sheet gives 17 ± 1 mm. Confirm the actual revision. Neither terminal depth includes wiring, and the thread designation cannot establish usable engagement or nut clearance.',
     '',
     'GamerFinger HBFS Black G3 listings identify four exact SKUs: HBFS-B24K, HBFS-S24K, HBFS-B30K and HBFS-S30K. Only 24 Screw and 30 Buckle specify panel thickness (1–10 and 2–4 mm respectively). The stated hole sizes are nominal, without a tolerance. The listed switch travel is not an installed button height. The flange, cap, mounting retainer, underside and connector geometry remain unknown for these listings.',
     '',

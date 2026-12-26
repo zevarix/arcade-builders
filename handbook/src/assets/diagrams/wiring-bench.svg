@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 438" role="img" aria-labelledby="title desc">
+  <title id="title">Two buttons seen from underneath</title>
+  <desc id="desc">A solid signal leaves the left button and crosses a dashed return with a gap. The ground leads meet at a filled dot at the right button, then go to ground. The player edge is at the bottom.</desc>
+  <rect width="660" height="438" rx="14" fill="#f8f6ee"/>
+  <g font-family="system-ui, sans-serif" fill="#192f42" font-size="24" text-anchor="middle" font-weight="650">
+    <rect x="15" y="15" width="630" height="274" rx="15" fill="#fff" stroke="#8295a1" stroke-width="3"/>
+    <text x="330" y="54">Underside</text>
+    <g fill="#e7eff3" stroke="#395167" stroke-width="3">
+      <circle cx="133" cy="131" r="69"/>
+      <circle cx="527" cy="131" r="69"/>
+    </g>
+    <g fill="none" stroke-linejoin="round" stroke-width="6">
+      <path d="M156 155V216H279M305 216H550V155M550 155V342" stroke="#186051" stroke-dasharray="14 9"/>
+      <path d="M110 107H292V342" stroke="#48349a"/>
+    </g>
+    <g fill="#48349a">
+      <circle cx="110" cy="107" r="21"/>
+      <circle cx="504" cy="107" r="21" fill="#fff" stroke="#48349a" stroke-width="3"/>
+    </g>
+    <g fill="#186051">
+      <circle cx="156" cy="155" r="21"/>
+      <circle cx="550" cy="155" r="21"/>
+      <circle cx="550" cy="194" r="10"/>
+    </g>
+    <g fill="#fff">
+      <text x="110" y="115">S</text>
+      <text x="156" y="163">G</text>
+      <text x="550" y="163">G</text>
+    </g>
+    <text x="504" y="115" fill="#48349a">S</text>
+    <text x="417" y="181" fill="#186051">Joined</text>
+    <path d="M468 177L535 193" stroke="#186051" stroke-width="2"/>
+    <text x="141" y="270">Player edge</text>
+    <text x="409" y="264">Crossing</text>
+    <path d="M348 255L304 226" stroke="#192f42" stroke-width="2"/>
+    <rect x="15" y="342" width="630" height="79" rx="12" fill="#192f42"/>
+    <g fill="#fff">
+      <text x="99" y="390">Encoder</text>
+      <text x="292" y="390">Input</text>
+      <text x="550" y="390">Ground</text>
+      <circle cx="292" cy="342" r="11" stroke="#48349a" stroke-width="5"/>
+      <circle cx="550" cy="342" r="11" stroke="#186051" stroke-width="5"/>
+    </g>
+  </g>
+</svg>

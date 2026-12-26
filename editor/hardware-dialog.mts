@@ -45,6 +45,18 @@ export function initializeHardwareDialog({
 }: ProfileActions): () => void {
   const dialog = $('hardware-dialog');
   const select = $('hardware-profile');
+  // Range-only evidence cannot supply a unique drill size. Let the builder
+  // provide a measurement in the source units as part of the same preview.
+  const measured = document.createElement('input');
+  measured.type = 'number';
+  measured.inputMode = 'decimal';
+  measured.step = 'any';
+  measured.placeholder = 'Keep saved opening';
+  measured.setAttribute('aria-describedby', 'hardware-hole-preview');
+  const field = document.createElement('label');
+  field.className = 'layout-field';
+  field.append('Measured opening (mm, optional)', measured);
+  $('hardware-dimensions').before(field);
   let draft: { source: Design; partId: string } | null = null;
   let candidate: Design | null = null;
 
@@ -100,6 +112,7 @@ export function initializeHardwareDialog({
     const feedback = $('hardware-feedback');
     feedback.classList.remove('problem');
     const profile = getButtonProfile(select.value);
+    field.hidden = !profile?.holeRangeMm;
     const current = draft?.source.parts.find((p) => p.id === draft?.partId);
     if (draft && current && isDeckControl(current.kind)) {
       const option = deckOptions(current.kind).find((o) => optionKey(o) === select.value);
@@ -107,7 +120,7 @@ export function initializeHardwareDialog({
       else feedback.textContent = 'Choose a documented configuration to preview its dimensions.';
       return;
     }
-    if (!draft || !profile || current?.hole == null || !isButtonControl(current.kind)) {
+    if (!draft || !profile || !current || !isButtonControl(current.kind)) {
       feedback.textContent =
         'Choose a manufacturer and model to preview its documented dimensions.';
       return;
@@ -169,7 +182,15 @@ export function initializeHardwareDialog({
     );
     $('hardware-unresolved').textContent = profile.unresolved.join(' ');
     try {
-      const next = applyButtonProfile(draft.source, draft.partId, profile.id);
+      const override =
+        profile.holeRangeMm && (measured.value || measured.validity.badInput)
+          ? measured.valueAsNumber
+          : undefined;
+      const next = applyButtonProfile(draft.source, draft.partId, profile.id, override);
+      if (override !== undefined) {
+        $('hardware-hole-preview').textContent =
+          opening + ' → ' + override + ' mm (measured, ' + holeLabel(profile) + ')';
+      }
       const before = new Set(inspectDesign(draft.source));
       const added = inspectDesign(next).filter((warning) => !before.has(warning));
       const selected = next.parts.find((p) => p.id === current.id) ?? current;
@@ -205,6 +226,7 @@ export function initializeHardwareDialog({
       const current = getPart();
       if (!current || (!isButtonControl(current.kind) && !isDeckControl(current.kind))) return;
       draft = { source: getDesign(), partId: current.id };
+      measured.value = '';
       $('hardware-context').textContent = current.label + ' · selected component only';
       if (isDeckControl(current.kind)) {
         const options = deckOptions(current.kind);
@@ -240,7 +262,11 @@ export function initializeHardwareDialog({
       preview();
       showDialog(dialog);
     });
-  select.addEventListener('change', preview);
+  select.addEventListener('change', () => {
+    measured.value = '';
+    preview();
+  });
+  measured.addEventListener('input', preview);
   $('hardware-apply').addEventListener('click', () =>
     safe(() => {
       if (!draft || !candidate) return;

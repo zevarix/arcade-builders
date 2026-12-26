@@ -35,6 +35,16 @@ Both examples use the same 3 in circular recess and centered 1.125 in opening. A
 
 Check the shape and location on the actual part. A rectangular outline can extend beyond a round retainer. Keep the result unknown if you cannot confirm a uniform contact surface. The rectangle does not create a cut.
 
+## Check the nearest pocket wall
+
+![A centered retainer has room in a round pocket until the pocket shifts toward one side](../../../assets/diagrams/recess-retainer-gap.svg)
+
+Consider a 1 in round recess, a 0.50 in through-opening and a 0.75 in retainer. The retainer stays centered on the opening. With all three centers aligned, the nearest radial gap is (1 − 0.75) ÷ 2 = **0.125 in**.
+
+Move the pocket center 0.15 in to the right. The opening remains inside but the retainer crosses the left wall by **0.025 in**. The largest centered circle that reaches the wall is now 1 − 2 × 0.15 = **0.70 in** across. With offsets on both axes, use the straight-line distance between centers. In a shared pocket, the nearest wall may be a rounded corner.
+
+In [Edit recess](../../studio/components/#plan-a-measured-recess), compare a measured retainer and cutter before applying. A retainer that only touches the wall has no radial clearance. A cutter wider than the pocket cannot reproduce that diameter. Check inside corner radius, tool access, pilot support, actual contact surfaces and remaining material on a test piece. Neither calculation establishes a safe web thickness or creates a toolpath.
+
 ## Joystick installation
 
 A bottom-mounted lever may need a recess to achieve the desired height. Locate the plate holes from the actual drawing or physical plate; the circular shaft opening is not the bolt pattern. A top-mounted plate generally needs a flush recess or cover so its hardware does not interfere with the hand.

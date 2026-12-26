@@ -9,7 +9,7 @@ For a quick file-format choice or recovery problem, see [Studio help and trouble
 
 For linked graphics and original images across a controller and cabinet, use [Artwork Studio’s project ZIP](../artwork/#save-and-move-the-project). Choose **Project → Save on device** in Artwork to save local revisions. The controller archive below covers the controller design.
 
-[Budget](../budget/#review-changes-and-share) and Artwork share the same project. For a full backup, select **Include prices and notes** in **Project** before downloading the ZIP. Leave it off when sharing quantities alone.
+[Budget](../budget/#review-changes-and-share), [Wiring](../wiring/) and Artwork share the same project. For a full backup, select **Include prices and notes** in **Project** before downloading the ZIP. Leave it off when sharing quantities alone.
 
 ## Keep a portable project
 

@@ -67,6 +67,20 @@ The modeled floor sits below the shell base by the tallest known loaded support 
 
 Check the assembled size against passages entered in [Review](../planning/#check-a-doorway-before-moving-the-cabinet). Floor items and player spaces stay behind. Measure stripped configurations and tilted moves separately. Confirm load distribution, restraint and stability physically.
 
+### Fit four locking casters
+
+In **Parts → Hardware**, choose **Locking casters**. The preview lists every bottom foot or caster from Parts and each foot or caster contact from Review that would be replaced. **Cancel** keeps the current supports. **Fit four casters** replaces them together, leaving handles, pads, anchors and other hardware in place. Use **Undo** to restore the old supports or **Redo** to fit the set again.
+
+The new centers start 3 inches from both adjacent edges. Choose **Plan** to see the four locations. Each starts as a center mark until you supply a footprint. In **Placement**, adjust **From left** and **From rear**. **Position on resize** keeps the distances to the selected corner. For example, if the base depth changes from 28 to 18.8157 inches, the front centers move from 25 to **15.8157 inches** from the rear. The rear centers stay 3 inches from the rear.
+
+![Two front caster centers follow the moving base edge. The side view labels loaded height, inset and lift.](../../../assets/diagrams/caster-height.svg)
+
+1. Select one caster. The proposed **Brake type** is **Wheel and swivel lock**. Match the actual hardware using **Wheel brake**, **No lock** or **Unknown** as appropriate. Older casters without a recorded type show **Unknown**.
+2. Measure **Width**, **Along face**, **Inside depth**, **Loaded height** and **Inset**. Record the mounting method, hole spacing and retention separately. For example, a measured loaded height of 4 inches with a 0.25 inch inset adds **3.75 inches** of lift. With four matching supports on the worked upright, the front ledge rises from 34.5 to 38.25 inches and the 72 inch shell stands 75.75 inches tall before other projections.
+3. Enter **Swivel clearance** as extra room on each side of the footprint. Add **Brake access** for the space beyond that needed to reach the lock. Inspect the outlines with **Show spaces**. Check the full sweep, access with the cabinet in place and actual transport projections separately.
+4. If the four corners use matching hardware, choose **Copy to other casters**. Confirm which dimensions you want to replace. Blank values clear the corresponding measurements. Each caster keeps its own position, load, rating, evidence and ownership. Enter the applied load and rating per caster in pounds. Record the source and conditions in **Load evidence**.
+5. Check **Budget** for the four hardware entries and **Export parts & trim** for brake types and measurements. Recheck playing height and transport clearance after changing supports. Review the restraint plan and actual floor contacts with the loaded cabinet. The drawing cannot establish load capacity, braking performance or stability.
+
 ## Estimate an edge run
 
 Choose **Parts → Edge trim → Panel and edge**. Follow the arrow on a cabinet side. Ledge and controller edges run clockwise from rear left. A controller edge includes the next corner arc. Attach a controller to see its edges.

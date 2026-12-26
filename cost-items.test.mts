@@ -24,6 +24,8 @@ import { newDock, newSlot, pinEnclosure } from './.build/editor/editor/dock-mode
 import { equipmentExample, newModule } from './.build/editor/editor/equipment-model.mjs';
 import { mountSource } from './.build/editor/editor/mount-model.mjs';
 import { createOscStarter } from './.build/editor/editor/osc-layouts.mjs';
+import { gpEncoder, newLink, wirePanels } from './.build/editor/editor/wire-model.mjs';
+import { examplePart } from './.build/editor/editor/accessory-catalog.mjs';
 import { required } from './tests/tooling-helpers.mts';
 
 const project = (): ArtProject => ({
@@ -239,13 +241,11 @@ void test('a cabinet snapshot or fixed deck replaces the loose assembly in Combi
   );
 });
 
-void test('a two-slot dock using one pin counts two stations and only one receiver', async () => {
-  const p = project(),
-    c = await newCabinet(true);
+async function portable(design: ArtProject['design'], id: string) {
   const enclosure = await current(
     await createEnclosure(
       {
-        id: 'portable',
+        id,
         label: 'Stick',
         datumLabel: 'Rear corner',
         mountingMode: 'dockable',
@@ -262,10 +262,16 @@ void test('a two-slot dock using one pin counts two stations and only one receiv
         },
         pose: { x: 0, y: 0, zRear: 3.75, zFront: 3.75 },
       },
-      p.design,
+      design,
     ),
   );
-  const source = await pinEnclosure(enclosure);
+  return pinEnclosure(enclosure);
+}
+
+void test('a two-slot dock using one pin counts two stations and only one receiver', async () => {
+  const p = project(),
+    c = await newCabinet(true);
+  const source = await portable(p.design, 'portable');
   const a = newSlot('One', source.digest),
     b = newSlot('Two', source.digest);
   b.at.x = 18.5;
@@ -288,6 +294,60 @@ void test('a two-slot dock using one pin counts two stations and only one receiv
     false,
   );
   assert.equal(row(shell, 'dock:receiver').quantity, 1);
+});
+
+void test('wiring replaces only mapped station allowances and keeps distinct physical references', async () => {
+  const p = project(),
+    c = await newCabinet(true);
+  const source = await portable(p.design, 'portable'),
+    pcb = await portable(createOscStarter('flatbox-rev5'), 'board');
+  const a = newSlot('One', source.digest),
+    b = newSlot('Two', source.digest),
+    d = newSlot('Three', pcb.digest);
+  const dock = { ...newDock(), sources: [source, pcb], slots: [a, b, d] };
+  p.cabinet = { ...c, mount: await mountSource(dock, c.shell) };
+  const panels = wirePanels(p);
+  const board = gpEncoder(),
+    other = gpEncoder();
+  const lead = (index: number, encoder = board, pin = 8) => ({
+    ...newLink(required(panels[index]?.targets[0])),
+    board: encoder.id,
+    pin: required(encoder.terminals[pin]).id,
+    length: 12,
+    slack: 0,
+  });
+  p.wiring = { boards: [board, other], links: [lead(1), lead(3, other)] };
+  const first = costItems(p, 'combined');
+  assert.equal(row(first, 'wiring:wire').quantity, 2);
+  assert.equal(row(first, 'wiring:board:' + board.id).quantity, 1);
+  assert.ok(!first.some((r) => r.id === 'wiring:board:' + other.id));
+  assert.ok(!first.some((r) => r.id === 'electronics:controller-' + a.id));
+  assert.equal(row(first, 'electronics:controller-' + b.id).quantity, null);
+  assert.equal(required(first.find((r) => r.id.startsWith('board:'))).quantity, 1);
+  for (const scope of ['cabinet', 'controller'] as const)
+    assert.ok(!costItems(p, scope).some((r) => r.id.startsWith('wiring:')));
+  p.wiring.links.push(lead(2, board, 9));
+  const shared = costItems(p, 'combined');
+  assert.equal(shared.filter((r) => r.id.startsWith('wiring:board:')).length, 1);
+  assert.ok(!shared.some((r) => r.id.startsWith('electronics:controller-')));
+  assert.equal(row(shared, 'wiring:wire').quantity, 3);
+});
+
+void test('cabinet accessory wiring keeps the loose controller allowance', async () => {
+  const p = project(),
+    c = await newCabinet(true);
+  p.cabinet = { ...c, accessories: [examplePart(c, 'coin')] };
+  const target = required(wirePanels(p).find((panel) => panel.id.startsWith('parts:'))?.targets[0]);
+  const board = gpEncoder();
+  p.wiring = {
+    boards: [board],
+    links: [{ ...newLink(target), board: board.id, pin: required(board.terminals[8]).id }],
+  };
+  const combined = costItems(p, 'combined');
+  assert.equal(row(combined, 'electronics:controller').quantity, null);
+  assert.equal(row(combined, 'wiring:board:' + board.id).quantity, 1);
+  assert.equal(row(costItems(p, 'cabinet'), 'wiring:wire').quantity, null);
+  assert.ok(!costItems(p, 'controller').some((r) => r.id.startsWith('wiring:')));
 });
 
 void test('Combined keeps loose controller printing separate until the panel joins the cabinet', async () => {

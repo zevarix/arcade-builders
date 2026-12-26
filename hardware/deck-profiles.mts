@@ -62,6 +62,16 @@ export function deckOptions(kind: ComponentKind): DeckOption[] {
             basis:
               'Selected separate listed alternate opening; verify the actual trim and mounting stack.',
           });
+        if (v.alternateOpeningInches !== null)
+          options.push({
+            profile: p,
+            id: v.id + '-alternate-in',
+            label: trim + ' — ' + v.alternateOpeningInches + ' in alternate',
+            diameter: p.nominalBallDiameterIn,
+            hole: v.alternateOpeningInches,
+            basis:
+              'Selected listed inch alternate. The metric alternate is a different diameter. Verify the actual trim and mounting stack.',
+          });
       }
     } else {
       for (const a of p.attachments)
@@ -200,11 +210,22 @@ export function deckReferenceNotes(
         m.spacingMm.y +
         ' mm unsigned spacing, blind depth unknown. No fastener holes generated.',
     );
+    notes.push(
+      'Housing holes ' +
+        m.housingHoleDiameterMm +
+        ' mm. Listed blind insert bores ' +
+        pair(m.insertBore) +
+        '. Verify depth and engagement.',
+    );
     const variant = o.profile.variants.find((v) => o.id.startsWith(v.id + '-'));
     if (variant?.preferredThickness)
       notes.push(
         'Preferred trim thickness: ' + pair(variant.preferredThickness) + '. Confirm actual stack.',
       );
+  } else if (o.id !== 'mini-wheel') {
+    notes.push(
+      'Using the accessory listing. The drawing labels small and large knobs 34 and 44 without units. Measure your knob.',
+    );
   }
   notes.push(
     deckThicknessNote(

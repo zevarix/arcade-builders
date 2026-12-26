@@ -20,6 +20,8 @@ const assets = [
   'stations.css',
   'artwork.css',
   'budget.css',
+  'wiring.css',
+  'wire-view.css',
   'surfaces.css',
   'equipment.css',
   'mount.css',
@@ -166,6 +168,7 @@ for (const module of [
   'accessory-checks.mjs',
   'accessory-view.mjs',
   'accessory-editor.mjs',
+  'caster-set.mjs',
   'accessory-catalog.mjs',
   'accessory-plan.mjs',
   'form-outline.mjs',
@@ -216,6 +219,14 @@ for (const module of [
   'cost-model.mjs',
   'cost-output.mjs',
   'cost-studio.mjs',
+  'wire-model.mjs',
+  'wire-editor.mjs',
+  'wire-presets.mjs',
+  'wire-targets.mjs',
+  'wire-checks.mjs',
+  'wire-view.mjs',
+  'wire-output.mjs',
+  'wire-studio.mjs',
   'cost-view.mjs',
   'art-archive.mjs',
   'art-canvas.mjs',
@@ -248,8 +259,9 @@ for (const module of [
   await copyModule(
     'editor',
     module,
-    module.startsWith('accessory-') ||
-      /^(?:trim|form|motion|station|sheet)-/.test(module) ||
+    module === 'caster-set.mjs' ||
+      module.startsWith('accessory-') ||
+      /^(?:wire|trim|form|motion|station|sheet)-/.test(module) ||
       module === 'support-follow.mjs' ||
       module === 'cabinet-view.mjs' ||
       module.startsWith('art-') ||
@@ -279,8 +291,11 @@ async function copyModule(folder: string, module: string, compact: boolean) {
       module: true,
       compress: false,
       mangle:
+        folder === 'hardware' ||
+        module === 'cost-items.mjs' ||
+        module === 'caster-set.mjs' ||
         module.startsWith('accessory-') ||
-        /^(?:trim|form|motion|station|sheet)-/.test(module) ||
+        /^(?:wire|trim|form|motion|station|sheet)-/.test(module) ||
         module.startsWith('cabinet-') ||
         module === 'support-follow.mjs' ||
         module === 'review-geometry.mjs',
@@ -317,6 +332,10 @@ for (const module of [
     module,
     [
       'catalog.mjs',
+      'deck-catalog.mjs',
+      'deck-profiles.mjs',
+      'button-profiles.mjs',
+      'recess-advice.mjs',
       'button-catalog.mjs',
       'seimitsu-evidence.mjs',
       'manufacturer-buttons.mjs',

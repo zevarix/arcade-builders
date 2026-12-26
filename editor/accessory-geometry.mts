@@ -201,7 +201,18 @@ export function accessoryGeometry(c: Cabinet, p: Accessory): AccessoryGeometry |
   }
   if (projection !== null) {
     if (p.cable && p.face === 'floor') add('cable', box(projection, 0, -u, u, -v - p.cable, -v));
-    if (p.lockSpace) add('lock', box(projection + p.lockSpace, projection));
+    if (p.kind === 'caster') {
+      // A swivel and its brake need space around the body. Never extend
+      // these allowances below the floor or include them as solid hardware.
+      const margin = (role: 'lock' | 'clearance', gap: number, inner = 0) =>
+        add(role, box(projection, inner, -u - gap, u + gap, -v - gap, v + gap));
+      if (clearance) {
+        // Legacy casters used the same allowance around the inside body.
+        const inner = p.brake === undefined && rear !== null ? rear - clearance : 0;
+        margin('clearance', clearance, inner);
+      }
+      if (p.brake !== 'none' && p.lockSpace) margin('lock', (clearance ?? 0) + p.lockSpace);
+    } else if (p.lockSpace) add('lock', box(projection + p.lockSpace, projection));
     if (p.adjust) add('adjust', box(projection + p.adjust, projection));
     if (pull && removal === 'out') add('service', box(projection + pull, projection));
     if (swing) {
@@ -212,7 +223,7 @@ export function accessoryGeometry(c: Cabinet, p: Accessory): AccessoryGeometry |
       add('swing', box(projection + reach, projection, left));
     }
     if (rear !== null) {
-      if (clearance)
+      if (clearance && p.kind !== 'caster')
         add(
           'clearance',
           box(

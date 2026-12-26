@@ -1,10 +1,23 @@
-# Control-deck components: evidence and proposed geometry model
+# Control-deck components and evidence boundaries
 
-Design proposal for [issue #68](https://github.com/zevarix/arcade-builders/issues/68); manufacturer evidence tracked by #16. This is an original implementation proposal, not a shipping component format or an approved machining template. The existing button/lever catalog and editable design v1 remain compatible. The separately versioned typed evidence catalog remains independent. The generic placement phase uses design v2 for distinct trackball/spinner controls and independent nullable circular openings. Explicit reference application preserves the chosen mounting variant or visible accessory. User-entered axis-aligned rectangular underside envelopes are supported, with signed center offsets, optional height and conservative projected warnings. Explicit circular through and underside blind holes are represented in design v3 with signed center offsets and depth for blind operations. Older design versions remain supported. Round-ended slots use the same signed offsets and blind/through operation semantics, with measured width, overall length and angle. Measured rectangular mounting plates have independent signed offsets, orientation and nullable thickness in design v6. They are projected hardware outlines, not panel cuts; no manufacturer pattern is inferred. Other footprint shapes and full three-dimensional clearance remain follow-up work.
+The design work in [#68](https://github.com/zevarix/arcade-builders/issues/68) established a separate typed evidence catalog for trackballs and spinners. [#78](https://github.com/zevarix/arcade-builders/issues/78) followed with editable placement and explicit reference selection. This record distinguishes implemented features from future work. Physical qualification remains under [#16](https://github.com/zevarix/arcade-builders/issues/16).
+
+## Implemented design boundaries
+
+| First design version | What the user can save |
+| --- | --- |
+| v1 | Buttons, auxiliaries, sticks, groups and measured circular openings. Changing a reference or legend alone preserves this version. |
+| v2 | Trackballs and spinners with an independent, nullable opening and explicit configuration. Rectangular underside envelopes carry signed offsets and an optional height. Centered round recesses are blind operations. |
+| v3 | Circular mounting holes and round-ended slots, with independent blind or through operations. |
+| v4–v5 | Shared rounded pockets, then signed center offsets for individual recesses. |
+| v6 | Oriented rectangular mounting plates with independent offsets and optional thickness. |
+| v12 | Buttons and auxiliaries may also retain an unknown opening. The hardware chooser can preserve it or preview a measured opening where the model documents a range. |
+
+The design version and the two reference catalog versions evolve independently. Opening a source or preview keeps existing geometry and groups. A measured service-button opening changes only on Apply. Temporary retainer and cutter measurements help evaluate a planned recess and are excluded from the saved design.
 
 ## Manufacturer evidence
 
-Reviewed December 13, 2026. Record the particular product and mounting configuration; independently measured parts and installation qualification are still required. Retain unknowns as null or an explicitly absent value, never zero. Do not scale manufacturer pictures or substitute shipping dimensions for hardware dimensions.
+The initial review was December 13, 2026. Ultimarc listings and the SpinTrak illustration were checked again on December 26, 2026. Record the particular product and mounting configuration; independently measured parts and installation qualification are still required. Retain unknowns as null or an explicitly absent value, never zero. Do not scale manufacturer pictures or substitute shipping dimensions for hardware dimensions.
 
 ### Ultimarc U-Trak FlushMount Arcade Trackball
 
@@ -14,10 +27,10 @@ Sources: [official product and installation instructions](https://www.ultimarc.c
 | --- | --- |
 | Ball | 3 in nominal diameter (76.2 mm converted). This is not the panel opening. |
 | Installation without optional trim | 3-1/4 in / 82 mm opening per instructions; housing taper can require underside fitting. |
-| Installation with optional trim | Approximately 3-3/8 in / 86 mm opening per instructions; a different mounting configuration. |
+| Installation with optional trim | Approximately 3-3/8 in / 86 mm. The installation instructions also list 3-1/2 in and 90 mm as alternatives. The chooser keeps them separate because 3.5 in equals 88.9 mm. |
 | Panel thickness | Up to 3/4 in (listed as 19 mm). |
 | Preferred thickness with trim | Manufacturer lists 5/8 in (17 mm). These values are not exact conversions; verify the actual trim/stack rather than choose one as a machining tolerance. |
-| Fasteners | Four underside fasteners with expanding inserts in blind holes, not a through-panel bolt pattern. Verify screw length and blind depth. |
+| Fasteners | The four 5 mm housing holes differ from the listed 1/4 in / 6 mm blind panel bores for expanding inserts. Verify actual insert diameter, length, signed positions and blind depth. |
 | Mounting spacing | 81.32 mm in each of the two dimensioned directions on the top-view drawing (3.2 in listed). Do not infer signed coordinates or alignment to the enclosure axes. |
 | Housing height below panel | 53 mm in the pictured side section. Not a complete installed depth or cable/illumination clearance. |
 | Orientation | Manufacturer specifies the housing arrow toward the rear of the panel. |
@@ -29,7 +42,7 @@ The manufacturer uses rounded or inconsistent inch/metric pairs. Preserve the su
 
 Sources: [official product specification](https://www.ultimarc.com/trackballs-and-spinners/spinners/spintrak/) and [manufacturer accessory catalog](https://www.ultimarc.com/trackballs-and-spinners/spinner-accessories/). The listing states 1,200 pulses per revolution and separate knob and flyweight purchases. It offers USB and supported optical interface variants. The accessory catalog lists 38 mm and 42 mm knob choices and a 160 mm mini steering wheel. Treat those diameters as the selected attachment's visible size, not the bore or body footprint.
 
-The linked [dimensional illustration](https://www.ultimarc.com/images/1/spintrakdiag.gif) could not be retrieved for visual inspection in this pass. Mounting-hole diameter, shaft/body dimensions, panel thickness range, flyweight envelope and connector clearance remain unverified. Do not assume a generic pushbutton-sized bore is correct. Preserve the exact selected knob/flyweight configuration, and distinguish free rotation from physical mounting.
+The [dimensional illustration](https://www.ultimarc.com/images/1/spintrakdiag.gif) labels the small and large knobs 34 and 44 without explicit units, accessory IDs or a revision. The offset between the small and sculptured labels cannot be resolved by assuming they describe the same knob. The chooser uses the accessory listing and flags the ambiguity. The drawing also marks a minimum of 1 and a maximum of 25 without unambiguous units or a specified mounting stack. It does not identify a through-opening. Keep the panel limits, bore, flyweight and connector clearance unknown until confirmed for the assembly.
 
 ### SUZOHAPP trackball family
 
@@ -37,11 +50,11 @@ The [archived Suzo-Happ 2007–2008 amusement catalog](https://archive.org/detai
 
 Treat the assembly SKU, ball height, plate/adapter SKU and mounting configuration as separate identities. Shipping dimensions on the product pages are not usable plate outlines. Complete model-specific mounting drawings and actual installation stack remain research tasks. Do not transfer U-Trak geometry to SUZOHAPP assemblies.
 
-## Proposed component representation
+## Component model and future extensions
 
-Current v1 controls are circles with a visible diameter and a hole diameter. That is insufficient for a noncircular device with multiple mounting features. Do not disguise a trackball as a button or choose a bore from its ball diameter.
+The v1 circular control model cannot represent a noncircular device with several mounting features. Trackballs and spinners now have their own kinds and independent opening measurements.
 
-Keep the existing measured coordinate system, inches as canonical editable geometry, and millimeters as original manufacturer evidence. A proposed explicit component model separates:
+Keep the existing measured coordinate system, inches as canonical editable geometry, and millimeters as original manufacturer evidence. The following layers describe the model, including proposed extensions for noncircular footprints and service clearances.
 
 | Layer | Meaning |
 | --- | --- |
@@ -68,12 +81,9 @@ Design v1 remains readable and writable for existing designs. Before introducing
 
 Use typed bounded geometry, finite positive dimensions, safe IDs, validated enum/shape values, and explicit nulls. A profile preview lists the measurements that would change, source and unresolved fields. Applying one reference is an explicit undoable edit, not a silent resize. Support pointer and keyboard positioning, mobile inspector, group movement, duplicate/remove, undo/redo, portable JSON round-trip, and safe imports. Geometry transforms and export must use the same measured core, not screen pixels. Test overlap separately for top-view and known under-panel features; missing keep-outs prevent a positive clearance claim.
 
-## Implementation sequence
+## Delivery and remaining work
 
-1. Review the schema/compatibility decision and add typed, source-attributed research profiles for trackball and spinner, with explicit unknowns and configuration alternatives. Keep existing 31 catalog records unchanged; extend/version catalog consumers deliberately.
-2. Implement generic trackball and spinner placement, visible shape and measured panel features without qualified automatic patterns. Test legacy JSON, transforms, groups, bounds, warnings and actual browser rendering.
-3. Add explicit profile preview/apply, variant selection, measured underside/service overlays and provisional exports. Implement only features whose geometry is supported.
-4. Extend to rotary controls, wheels, flight sticks, indicators, jacks and other control-deck hardware using the same layer boundaries. Add cabinet/docking interfaces separately under #66.
-5. Physically qualify exact assemblies and selected panel stacks under #16 before publishing any qualified templates. Preserve separate work items for legends (#69) and unrelated appearance features.
-
-Review the proposal before broad model changes; create focused implementation issues and verify exact candidate heads through the existing Chromium/Firefox/WebKit, strict TypeScript and both Pages build gates. This document records evidence, not actual physical testing or compatibility of a specific build.
+1. **Evidence and geometry shipped.** The [design](https://github.com/zevarix/arcade-builders/pull/75) and [catalog](https://github.com/zevarix/arcade-builders/pull/77) separated source measurements from personal layouts. The [placement](https://github.com/zevarix/arcade-builders/pull/79), [reference chooser](https://github.com/zevarix/arcade-builders/pull/82) and [footprint](https://github.com/zevarix/arcade-builders/pull/83) changes followed. Regression tests exercise every listed configuration with grouped movement and round trips. An unknown opening remains absent from drilling output.
+2. **Measure the remaining hardware.** Verify particular signed fastener positions, engagement and installed cable, shaft and moving-part envelopes. Track catalog work in #16 and measured keep-outs in #149. A measured part remains editable without attaching a reference. Confirm each real panel stack and operation in a representative coupon before claiming physical fit.
+3. **Extend supported shapes deliberately.** The current pocket comparisons cover circular retainers in round or rounded pockets. General rotated or irregular pocket contours and material strength remain outside the model. Keep transformations coordinated with #153 and the enclosure with #66.
+4. **Review each additional control family separately.** Rotary encoders and paddles need travel and shaft data. Larger wheels and flight sticks need mounting, movement and hand-clearance data. Indicators, panel jacks and service controls need retention and connector access. Preserve the same preview, version, validation and export boundaries for each.

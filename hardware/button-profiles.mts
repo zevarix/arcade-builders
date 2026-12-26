@@ -12,6 +12,7 @@ import {
   normalizeDesign,
   mountingThickness,
   machiningProjection,
+  outlineDistance,
 } from '../model.mjs';
 import type { Component, Design } from '../model.mjs';
 
@@ -50,13 +51,27 @@ export function referenceName(part: Component): string | undefined {
   return profile ? profileName(profile) : 'Unknown reference (' + part.hardwareProfileId + ')';
 }
 
-export function applyButtonProfile(design: Design, partId: string, profileId: string): Design {
+export function applyButtonProfile(
+  design: Design,
+  partId: string,
+  profileId: string,
+  measuredMm?: number,
+): Design {
   const source = normalizeDesign(design);
   const part = source.parts.find((p) => p.id === partId);
   const profile = getButtonProfile(profileId);
   if (!part || !isButtonControl(part.kind) || !profile)
     throw Error('Choose a documented button reference for a button or auxiliary control.');
-  const hole = profile.holeDiameterMm === null ? part.hole : profile.holeDiameterMm / MM_PER_INCH;
+  if (
+    measuredMm !== undefined &&
+    (!profile.holeRangeMm ||
+      !Number.isFinite(measuredMm) ||
+      measuredMm <= 0 ||
+      assessButtonHole(profile, measuredMm) !== 'within')
+  )
+    throw Error('Enter a measured opening within the documented range or leave it blank.');
+  const opening = measuredMm ?? profile.holeDiameterMm;
+  const hole = opening === null ? part.hole : opening / MM_PER_INCH;
   const diameter =
     profile.flangeDiameterMm === null ? part.diameter : profile.flangeDiameterMm / MM_PER_INCH;
   if (hole !== null && hole > diameter)
@@ -238,13 +253,50 @@ export function referenceNotes(
   return notes;
 }
 
-export function retainerConflictWarnings(design: Design): string[] {
+// Diameter of the largest circle centered on the opening that reaches
+// the nearest wall. Equality leaves no radial clearance. All values in inches.
+export function pocketSeatDiameter(
+  part: Component,
+  projection: ReturnType<typeof machiningProjection>,
+): number | null {
+  if (part.hole === null || projection.affected.has(part.id)) return null;
+  if (part.recess) {
+    const { diameter, offset } = part.recess;
+    return diameter - 2 * Math.hypot(offset?.x ?? 0, offset?.y ?? 0);
+  }
+  const shared = projection.coverage.get(part.id);
+  return shared ? -2 * outlineDistance(shared, [part.x, part.y]) : null;
+}
+
+export function pocketRetainerConflict(
+  part: Component,
+  projection: ReturnType<typeof machiningProjection>,
+): string | null {
+  const radius = getButtonProfile(part.hardwareProfileId)?.retainerOutsideRadiusMm;
+  if (radius == null) return null;
+  const seat = pocketSeatDiameter(part, projection);
+  if (seat === null || seat * MM_PER_INCH > 2 * radius + 1e-6) return null;
+  return (
+    'Reference retainer diameter ' +
+    mmText(2 * radius) +
+    ' touches or crosses the nearest pocket wall (centered limit ' +
+    mmText(seat * MM_PER_INCH) +
+    '). Check the actual contact area.'
+  );
+}
+
+export function retainerConflictWarnings(
+  design: Design,
+  projection = machiningProjection(design),
+): string[] {
   const warnings: string[] = [];
   const buttons = design.parts.filter((p) => isButtonControl(p.kind));
   for (let i = 0; i < buttons.length; i++) {
     const a = buttons[i];
     if (!a) continue;
     const profA = getButtonProfile(a.hardwareProfileId);
+    const conflict = pocketRetainerConflict(a, projection);
+    if (conflict) warnings.push(a.label + ' · ' + conflict);
     for (let j = i + 1; j < buttons.length; j++) {
       const b = buttons[j];
       if (!b) continue;
@@ -302,6 +354,6 @@ export function hardwareReferenceWarnings(design: Design): string[] {
           ).join(' '),
       );
   }
-  warnings.push(...retainerConflictWarnings(design));
+  warnings.push(...retainerConflictWarnings(design, projection));
   return warnings;
 }

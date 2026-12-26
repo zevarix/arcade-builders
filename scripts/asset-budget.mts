@@ -48,12 +48,17 @@ export async function checkAssetBudget(output: string): Promise<void> {
   const footprintDialog = (await stat(join(output, 'editor/footprint-dialog.mjs'))).size;
   const artworkColors = (await stat(join(output, 'editor/artwork-colors.mjs'))).size;
   let kitBytes = 0;
+  let wiringStudio =
+    (await stat(join(output, 'wiring.css'))).size +
+    (await stat(join(output, 'wire-view.css'))).size;
   let budgetStudio = (await stat(join(output, 'budget.css'))).size;
   let artworkStudio = (await stat(join(output, 'artwork.css'))).size;
   for (const name of await readdir(join(output, 'editor'))) {
     if (/^art-.*\.mjs$/.test(name))
       artworkStudio += (await stat(join(output, 'editor', name))).size;
     if (/^kit-.*\.mjs$/.test(name)) kitBytes += (await stat(join(output, 'editor', name))).size;
+    if (/^wire-.*\.mjs$/.test(name))
+      wiringStudio += (await stat(join(output, 'editor', name))).size;
     if (/^cost-.*\.mjs$/.test(name))
       budgetStudio += (await stat(join(output, 'editor', name))).size;
   }
@@ -157,6 +162,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
       [
         'accessories.css',
         'accessory-view.css',
+        'editor/caster-set.mjs',
         'trim.css',
         ...['model', 'view', 'geometry', 'checks', 'catalog', 'editor', 'plan'].map(
           (s) => 'editor/accessory-' + s + '.mjs',
@@ -342,6 +348,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
         svgModelLimit: 24 * 1024,
         kitBytes,
         kitLimit: 24 * 1024,
+        wiringStudioBytes: wiringStudio,
+        wiringStudioLimit: 64 * 1024,
         budgetStudioBytes: budgetStudio,
         budgetStudioLimit: 80 * 1024,
         artworkStudioBytes: artworkStudio,
@@ -469,6 +477,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(exports <= 32 * 1024, 'Lazy export module exceeds 32 KiB uncompressed');
   assert.ok(svgModel <= 24 * 1024, 'Lazy SVG model exceeds 24 KiB');
   assert.ok(kitBytes <= 24 * 1024, 'Arcade kit modules exceed 24 KiB');
+  assert.ok(wiringStudio <= 64 * 1024, 'Lazy Wiring Studio exceeds 64 KiB');
   assert.ok(budgetStudio <= 80 * 1024, 'Lazy Budget Studio exceeds 80 KiB');
   assert.ok(artworkStudio <= 128 * 1024, 'Lazy Artwork Studio exceeds 128 KiB');
   assert.ok(imageAssets <= 16 * 1024, 'Lazy image assets exceed 16 KiB');

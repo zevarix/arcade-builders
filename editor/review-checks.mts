@@ -1,3 +1,4 @@
+import { baseSupport } from './support-follow.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import type { Bounds3, Point3 } from './enclosure-geometry.mjs';
 import { bounds } from './enclosure-installed.mjs';
@@ -389,7 +390,15 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
     }
 
   // 3. Support & Stability
-  if (!rv.contacts.length)
+  if (doc.accessories?.some(baseSupport))
+    add(
+      's-parts',
+      'support',
+      'Supports in Parts',
+      'unknown',
+      'Check the supports in Parts. Installed heights count toward transport. Verify actual floor contacts, restraint and stability in person.',
+    );
+  else if (!rv.contacts.length)
     add('s-none', 'support', 'Contacts', 'unknown', 'Add feet, casters, pads, or anchors.');
   for (const c of rv.contacts) {
     const ins = { kind: 'contact' as const, id: c.id };

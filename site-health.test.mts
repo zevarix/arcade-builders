@@ -76,6 +76,17 @@ void test('source checks require exact approved HTTPS hosts, including on redire
 });
 
 void test('the historical parts catalog approves only the reviewed archive item', () => {
+  for (const url of [
+    'https://configured-product-images.s3.amazonaws.com/2D/specs/PV0H240SS.pdf',
+    'https://configured-product-images.s3.amazonaws.com/Datasheets/PV2.pdf',
+  ])
+    assert.ok(approvedSource(new URL(url)));
+  assert.equal(
+    approvedSource(
+      new URL('https://configured-product-images.s3.amazonaws.com/Datasheets/other.pdf'),
+    ),
+    false,
+  );
   const catalog = 'https://archive.org/details/suzo-happ-2007-2008-amusement-catalog';
   assert.ok(approvedSource(new URL(catalog)));
   assert.equal(approvedSource(new URL(catalog + '?other=1')), false);

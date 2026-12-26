@@ -35,6 +35,12 @@ A project-library message about another tab means the library changed since it w
 
 Keep the original file unchanged if it does not open. **File → Open design** accepts supported design JSON or Arcade Builders project ZIP files, not arbitrary images, PDFs, SVGs or general ZIP archives. Unsupported versions, invalid measurements or damaged archive data are rejected rather than guessed. See [design format](../../reference/design-format/) and [saving and exporting](../saving-and-exporting/).
 
+## Why is a wiring connection missing?
+
+Open [Wiring](../wiring/) and choose **Worksheet**. Select the panel and control terminal. On a narrow screen, scroll the toolbar sideways to reach these controls. Use **Encoders** to add a board. Choose a terminal in **Connect**, enter the action and press **Connect**. **Checks** lists missing references and conflicting pins. If you replaced a board, assign the new pin explicitly. Undo can restore the previous map.
+
+A controller share link does not include the wiring. Use **Project → Download project ZIP** for the whole build. Check wire IDs, action and connector labels before distributing the ZIP, diagram or CSV.
+
 ## Why is a control or Apply disabled?
 
 The editor requires a valid selection or explicit proposal before certain operations. Check the explanatory text in the inspector or dialog instead of repeatedly clicking a disabled control.

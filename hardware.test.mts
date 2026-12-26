@@ -2,13 +2,30 @@ import test from 'node:test';
 import {
   applyButtonProfile,
   buttonProfiles,
+  pocketSeatDiameter,
   hardwareReferenceWarnings,
   raisedButtonDimensions,
   referenceNotes,
   retainerConflictWarnings,
   thicknessNote,
 } from './.build/editor/hardware/button-profiles.mjs';
-import { createPart, defaultDesign, setUndersideEnvelope } from './.build/editor/model.mjs';
+import {
+  applyDeckReference,
+  deckOptions,
+  deckReferenceNotes,
+} from './.build/editor/hardware/deck-profiles.mjs';
+import { recessAdvisories } from './.build/editor/hardware/recess-advice.mjs';
+import { svgDocument } from './.build/editor/svg-model.mjs';
+import {
+  createPart,
+  defaultDesign,
+  setUndersideEnvelope,
+  machiningProjection,
+  mountingThickness,
+  setRecessPocket,
+  normalizeDesign,
+  movePart,
+} from './.build/editor/model.mjs';
 import { buildPlan, hardwarePartsSummary } from './.build/editor/exports.mjs';
 import * as pdf from 'pdf-lib';
 import assert from 'node:assert/strict';
@@ -26,7 +43,7 @@ import type {
   LeverProfile,
 } from './hardware/catalog.mts';
 import { renderHardwareReference } from './scripts/hardware-reference.mts';
-import { required } from './tests/tooling-helpers.mts';
+import { component, parseDesign, required } from './tests/tooling-helpers.mts';
 import { controlDeckCatalog, validateControlDeckCatalog } from './hardware/deck-catalog.mts';
 import type {
   ControlDeckCatalog,
@@ -49,9 +66,184 @@ const lever = (id: string): LeverProfile => {
   return p;
 };
 
+void test('service switches keep one-sided openings, mounting limits and terminal depths separate', () => {
+  for (const [id, min, flange, cap, depth, thread] of [
+    ['e-switch-pv0h240ss', 12, 14, 9, 18, 'M12 × 0.75'],
+    ['e-switch-pv2f240ss', 16, 18, 12, 17, 'M16 × 1.0'],
+  ] as const) {
+    const p = button(id);
+    assert.equal(p.holeDiameterMm, null);
+    assert.equal(p.holeToleranceMm, null);
+    assert.deepEqual(p.holeRangeMm, { min, max: min + 0.2 });
+    assert.equal(p.flangeDiameterMm, flange);
+    assert.equal(p.capDiameterMm, cap);
+    assert.equal(p.flangeSeatToTerminalTipMm, depth);
+    assert.equal(p.bodyThread, thread);
+    assert.equal(p.retainerOutsideRadiusMm, null);
+    assert.equal(p.retainerThicknessMm, null);
+    assert.equal(assessButtonHole(p, min - 0.01), 'outside');
+    assert.equal(assessButtonHole(p, min), 'within');
+    assert.equal(assessButtonHole(p, min + 0.2), 'within');
+    assert.equal(assessButtonHole(p, min + 0.21), 'outside');
+    assert.equal(assessPanelThickness(p, 0.9), 'outside-documented-range');
+    assert.equal(assessPanelThickness(p, 1), 'within-documented-range');
+    assert.equal(assessPanelThickness(p, 6), 'within-documented-range');
+    assert.equal(assessPanelThickness(p, 19.05), 'outside-documented-range');
+    for (const bad of [
+      { source: { ...p.source, url: p.source.url + '?other' } },
+      { source: { ...p.source, page: 3 } },
+      { model: 'Different variant' },
+      { holeRangeMm: { min: min - 0.2, max: min + 0.2 } },
+      { retainerOutsideRadiusMm: flange },
+      { panelThicknessMm: { min: 1, max: 20 } },
+    ]) {
+      assert.throws(
+        () => validateCatalog({ ...hardwareCatalog, profiles: [{ ...p, ...bad }] }),
+        /evidence/,
+      );
+    }
+  }
+});
+
+void test('measured service openings preserve legend and layout and never invent a bore', () => {
+  const auxiliary = createPart('auxiliary', 'service', 5, 4);
+  const source = normalizeDesign({
+    ...defaultDesign(),
+    parts: [{ ...auxiliary, legend: { kind: 'icon', id: 'guide', ink: 'auto' } }],
+    groups: [],
+  });
+  const original = JSON.stringify(source);
+  for (const [id, min, flange] of [
+    ['e-switch-pv0h240ss', 12, 14],
+    ['e-switch-pv2f240ss', 16, 18],
+  ] as const) {
+    assert.throws(
+      () => applyButtonProfile(source, 'service', id),
+      /larger than the documented flange/,
+    );
+    for (const bad of [NaN, Infinity, -1, 0, min - 0.01, min + 0.21])
+      assert.throws(() => applyButtonProfile(source, 'service', id, bad), /documented range/);
+    const measured = applyButtonProfile(source, 'service', id, min + 0.1);
+    assert.deepEqual(component(measured, 'service'), {
+      ...component(source, 'service'),
+      hardwareProfileId: id,
+      hole: (min + 0.1) / 25.4,
+      diameter: flange / 25.4,
+    });
+    assert.equal(measured.version, source.version);
+    assert.deepEqual(applyButtonProfile(measured, 'service', id), measured);
+    assert.deepEqual(parseDesign(JSON.stringify(measured)), measured);
+    assert.match(svgDocument(measured), /data-legend="true"/);
+    assert.match(svgDocument(measured, 'drill'), /data-part="service"/);
+    const unknown = normalizeDesign({
+      ...source,
+      version: 12,
+      parts: [{ ...component(source, 'service'), hole: null }],
+    });
+    const retained = applyButtonProfile(unknown, 'service', id);
+    assert.equal(component(retained, 'service').hole, null);
+    assert.doesNotMatch(svgDocument(retained, 'drill'), /data-part="service"/);
+    const local = setRecessPocket(measured, 'service', { diameter: 1, depth: 0.625 });
+    assert.equal(local.panel.thickness, source.panel.thickness);
+    assert.match(
+      hardwareReferenceWarnings(local).join(' '),
+      /Planned local material thickness 3.175 mm/,
+    );
+  }
+  assert.throws(
+    () => applyButtonProfile(source, 'service', 'sanwa-obsf-24', 24),
+    /documented range/,
+  );
+  assert.equal(JSON.stringify(source), original);
+});
+
+void test('offset and rounded pocket walls constrain a centered retainer separately from web thickness', () => {
+  const knob = { ...createPart('auxiliary', 'aux', 5, 4), hole: 24 / 25.4 };
+  const base = normalizeDesign({ ...defaultDesign(), groups: [], parts: [knob] });
+  const source = applyButtonProfile(base, 'aux', 'osc-osbmx-v2-24');
+  const seat = (d: typeof source) =>
+    pocketSeatDiameter(component(d, 'aux'), machiningProjection(d));
+  assert.equal(seat(source), null);
+  const round = setRecessPocket(source, 'aux', { diameter: 1.5, depth: 0.5 });
+  assert.equal(seat(round), 1.5);
+  assert.deepEqual(retainerConflictWarnings(round), []);
+  for (const sign of [1, -1]) {
+    const shifted = setRecessPocket(source, 'aux', {
+      diameter: 1.5,
+      depth: 0.5,
+      offset: { x: 0.12 * sign, y: -0.16 * sign },
+    });
+    assert.ok(Math.abs(required(seat(shifted)) - 1.1) < 1e-8);
+    assert.match(retainerConflictWarnings(shifted).join(' '), /29.56 mm.*pocket wall/);
+    assert.match(
+      recessAdvisories(shifted)
+        .map((a) => a.message)
+        .join(' '),
+      /pocket wall/,
+    );
+    assert.equal(mountingThickness(shifted, component(shifted, 'aux')), 0.25);
+    assert.equal(component(shifted, 'aux').hole, knob.hole);
+  }
+  const pocket = {
+    id: 'p1',
+    label: 'Shared',
+    x: 4.35,
+    y: 3.35,
+    width: 2.5,
+    height: 2.5,
+    radius: 0.75,
+    depth: 0.5,
+  };
+  const shared = normalizeDesign({ ...source, version: 4, pockets: [pocket] });
+  assert.ok(Math.abs(required(seat(shared)) - (1.5 - 2 * Math.hypot(0.15, 0.15))) < 1e-8);
+  assert.match(hardwareReferenceWarnings(shared).join(' '), /pocket wall/);
+  const conflict = normalizeDesign({ ...shared, pockets: [{ ...pocket, x: 4 }] });
+  assert.equal(seat(conflict), null);
+  assert.equal(mountingThickness(conflict, component(conflict, 'aux')), null);
+  assert.deepEqual(retainerConflictWarnings(conflict), []);
+});
+
+void test('every deck configuration preserves independent underside and grouped geometry across export', () => {
+  for (const kind of ['trackball', 'spinner'] as const) {
+    const part = createPart(kind, 'deck', 5, 4);
+    const source = normalizeDesign({
+      ...defaultDesign(),
+      version: 2,
+      parts: [
+        { ...part, underside: { width: 4, depth: 3, offsetX: 0.125, offsetY: -0.25, height: 2 } },
+        createPart('auxiliary', 'aux', 12, 4),
+      ],
+      groups: [{ id: 'player', label: 'Player', members: ['deck', 'aux'] }],
+    });
+    assert.throws(() => normalizeDesign({ ...source, version: 1 }), /version 2/);
+    const options = deckOptions(kind);
+    assert.ok(options.length > 1);
+    for (const option of options) {
+      const chosen = applyDeckReference(source, part.id, option.profile.id, option.id);
+      const placed = component(chosen, part.id);
+      assert.equal(placed.hole, option.hole ?? null);
+      assert.equal(placed.diameter, option.diameter);
+      assert.equal(placed.mounts, undefined);
+      assert.equal(placed.plate, undefined);
+      assert.deepEqual(placed.underside, component(source, part.id).underside);
+      assert.deepEqual(parseDesign(JSON.stringify(chosen)), chosen);
+      const moved = movePart(chosen, part.id, 5.5, 4);
+      assert.equal(component(moved, 'aux').x, 12.5);
+      assert.deepEqual(moved.groups, source.groups);
+      assert.equal(svgDocument(moved, 'drill').includes('data-part="deck"'), kind === 'trackball');
+      assert.match(svgDocument(moved, 'clearance'), /data-underside="deck"/);
+      assert.match(
+        deckReferenceNotes(placed, source.panel.thickness).join(' '),
+        /Physical fit not tested/,
+      );
+    }
+    assert.equal(component(source, part.id).hole, null);
+  }
+});
+
 void test('manufacturer catalog retains source identity and explicit unknowns', () => {
   validateCatalog(hardwareCatalog);
-  assert.equal(hardwareCatalog.profiles.length, 86);
+  assert.equal(hardwareCatalog.profiles.length, 88);
   assert.deepEqual(
     buttonProfiles,
     hardwareCatalog.profiles.filter((p) => p.kind === 'button'),
@@ -95,6 +287,8 @@ void test('manufacturer catalog retains source identity and explicit unknowns', 
       'gamerfinger-hbfs-24-g3-screw-black',
       'gamerfinger-hbfs-30-g3-buckle-black',
       'gamerfinger-hbfs-30-g3-screw-black',
+      'e-switch-pv0h240ss',
+      'e-switch-pv2f240ss',
       'seimitsu-ls-32-sc-se',
       'seimitsu-ls-40-se',
       'seimitsu-ls-56-vf',
@@ -928,7 +1122,17 @@ void test('spinner accessory diameter does not establish bore or flyweight dimen
     [38, 42, 160],
   );
   assert.equal(p.openingDiameterMm, null);
-  assert.equal(p.dimensionalIllustration.reviewed, false);
+  assert.equal(p.dimensionalIllustration.reviewed, true);
+  assert.equal(p.panelThicknessMm, null);
+  assert.match(p.unresolved.join(' '), /34 and 44 without units/);
+  assert.throws(() =>
+    validateControlDeckCatalog({
+      version: 1,
+      profiles: [
+        { ...p, dimensionalIllustration: { ...p.dimensionalIllustration, reviewed: false } },
+      ],
+    }),
+  );
   assert.ok(p.flyweights.every((f) => f.diameterMm === null));
   for (const profile of controlDeckCatalog.profiles) {
     assert.equal(profile.completeMountPattern, null);
@@ -947,6 +1151,16 @@ void test('deck validation rejects inconsistent geometry and unsupported provena
     profiles: [profile],
   });
   const variant = required(p.variants[0]);
+  assert.throws(
+    () =>
+      validateControlDeckCatalog(
+        one({
+          ...p,
+          variants: [{ ...variant, alternateOpeningInches: 3.5 }, required(p.variants[1])],
+        }),
+      ),
+    /alternate inch/,
+  );
   assert.throws(() => validateControlDeckCatalog({ version: 1, profiles: [p, p] }), /duplicate/);
   assert.throws(() =>
     validateControlDeckCatalog(one({ ...p, source: { ...p.source, url: 'https://example.com/' } })),

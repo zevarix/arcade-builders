@@ -12,6 +12,73 @@ const unknownEnvelope = {
   physicalFit: 'not-tested',
 } as const;
 
+// Preserve +0.20 / -0.00 cutouts as closed intervals. Selecting a
+// reference alone never picks a drill diameter inside either interval.
+const serviceSwitch = {
+  ...unknownEnvelope,
+  manufacturer: 'E-Switch',
+  evidence: 'manufacturer-drawing',
+  kind: 'button',
+  mounting: 'threaded',
+  holeDiameterMm: null,
+  holeToleranceMm: null,
+  overallLengthMm: null,
+  panelThicknessMm: { min: 1, max: 6 },
+} as const;
+const serviceUnknowns =
+  'Measure usable thread, nut, seal, soldered leads and service clearance on the actual switch.';
+export const serviceButtonProfiles: readonly ButtonProfile[] = [
+  {
+    ...serviceSwitch,
+    id: 'e-switch-pv0h240ss',
+    model: 'PV0H240SS',
+    source: {
+      url: 'https://configured-product-images.s3.amazonaws.com/2D/specs/PV0H240SS.pdf',
+      title: 'E-Switch 52-PV0H240SS · high actuator',
+      page: 1,
+      revision: 'F',
+      documentDate: '2024-05-16',
+      reviewedOn: '2026-12-26',
+    },
+    holeRangeMm: { min: 12, max: 12.2 },
+    flangeDiameterMm: 14,
+    capDiameterMm: 9,
+    flangeSeatToRimTopMm: 1.5,
+    aboveFlangeSeatMm: 3,
+    bodyThread: 'M12 × 0.75',
+    flangeSeatToBodyEndMm: null,
+    flangeSeatToTerminalTipMm: 18,
+    switchDescription: 'Momentary SPST, high stainless actuator, unlit',
+    unresolved: ['Bare terminal depth is 18 ± 1 mm. ' + serviceUnknowns],
+  },
+  {
+    ...serviceSwitch,
+    id: 'e-switch-pv2f240ss',
+    model: 'PV2F240SS',
+    source: {
+      url: 'https://configured-product-images.s3.amazonaws.com/Datasheets/PV2.pdf',
+      title:
+        'E-Switch PV2 · p. 1 configuration and panel limits, p. 2 flat solder type, p. 3 actuator',
+      page: 2,
+      revision: null,
+      documentDate: '2026-03-18',
+      reviewedOn: '2026-12-26',
+    },
+    holeRangeMm: { min: 16, max: 16.2 },
+    flangeDiameterMm: 18,
+    capDiameterMm: 12,
+    aboveFlangeSeatMm: 1.5,
+    bodyThread: 'M16 × 1.0',
+    flangeSeatToBodyEndMm: 14,
+    flangeSeatToTerminalTipMm: 17,
+    switchDescription: 'Momentary SPST, flat stainless actuator, solder terminals',
+    unresolved: [
+      'Bare terminal depth is 17 ± 1 mm in the series drawing. Confirm part revision and tolerances. ' +
+        serviceUnknowns,
+    ],
+  },
+];
+
 function sanwa(
   model:
     | 'OBSF-24'

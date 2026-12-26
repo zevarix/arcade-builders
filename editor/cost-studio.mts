@@ -32,7 +32,7 @@ import {
   type Filter,
 } from './cost-view.mjs';
 
-interface Host {
+export interface Host {
   history: HistoryToolbar;
   projectPanel: (host: HTMLElement) => void;
   refresh: () => void;

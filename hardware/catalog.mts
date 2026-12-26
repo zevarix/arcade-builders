@@ -1,3 +1,4 @@
+import { serviceButtonProfiles } from './manufacturer-buttons.mts';
 import { crownLevers } from './crown-levers.mts';
 import { crownButtons, crownSourceNotes } from './crown-buttons.mts';
 import { istLevers } from './ist-levers.mts';
@@ -600,6 +601,18 @@ export function validateCatalog(catalog: HardwareCatalog): void {
         '/products/gravity-kt',
       ].includes(source.pathname) &&
       !source.search;
+    const service =
+      p.manufacturer === 'E-Switch' && p.kind === 'button'
+        ? serviceButtonProfiles.find(
+            (item) =>
+              item.id === p.id &&
+              item.model === p.model &&
+              item.source.url === p.source.url &&
+              item.source.page === p.source.page &&
+              item.source.revision === p.source.revision &&
+              item.source.documentDate === p.source.documentDate,
+          )
+        : undefined;
     const gamerFinger =
       p.manufacturer === 'GamerFinger' &&
       p.kind === 'button' &&
@@ -684,7 +697,17 @@ export function validateCatalog(catalog: HardwareCatalog): void {
       gamerFinger ||
       (ultimarc && source.pathname.endsWith('/'));
     if (
-      !(listing || seimitsu || lorenzo || ultimarc || baolian || crown || crownLever || osc) ||
+      !(
+        listing ||
+        service ||
+        seimitsu ||
+        lorenzo ||
+        ultimarc ||
+        baolian ||
+        crown ||
+        crownLever ||
+        osc
+      ) ||
       source.username ||
       source.password ||
       (source.hash && !crown && !crownLever) ||
@@ -739,6 +762,23 @@ export function validateCatalog(catalog: HardwareCatalog): void {
       throw Error('Reference profile cannot claim physical qualification');
     if (p.kind === 'button') {
       const range = p.holeRangeMm;
+      if (
+        service &&
+        (p.mounting !== 'threaded' ||
+          p.holeDiameterMm !== null ||
+          !range ||
+          range.min !== service.holeRangeMm?.min ||
+          range.max !== service.holeRangeMm?.max ||
+          p.flangeDiameterMm !== service.flangeDiameterMm ||
+          p.capDiameterMm !== service.capDiameterMm ||
+          p.bodyThread !== service.bodyThread ||
+          p.flangeSeatToTerminalTipMm !== service.flangeSeatToTerminalTipMm ||
+          p.panelThicknessMm?.min !== 1 ||
+          p.panelThicknessMm.max !== 6 ||
+          p.retainerOutsideRadiusMm !== null ||
+          p.retainerThicknessMm !== null)
+      )
+        throw Error('Invalid E-Switch mounting evidence');
       if (crown) {
         if (
           catalog.version !== 3 ||

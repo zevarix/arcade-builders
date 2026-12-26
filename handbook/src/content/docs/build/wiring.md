@@ -19,6 +19,33 @@ Not every salvaged controller PCB uses common ground. Do not join grounds or app
 
 [Ultimarc's I-PAC2 guide](https://www.ultimarc.com/control-interfaces/i-pacs/i-pac2/) covers its own interfaces and modes. [GP2040-CE wiring documentation](https://gp2040-ce.info/controller-build/wiring/) explains ground-referenced buttons and warns that pin assignments vary between boards. Use the exact board's pinout, firmware and connector guide. Read its [console compatibility FAQ](https://gp2040-ce.info/faq/faq-console-compatibility/) before purchase; support may depend on authentication hardware and mode.
 
+## Set up a wiring worksheet
+
+Open **Wiring** in the studio. Match the exact board name and revision printed on the PCB to the vendor's pinout. Check the installed firmware version, connector orientation, active profile and any custom GPIO assignments. Record those details and the source you used on each encoder. Use a manual board when the example differs from your hardware. Enter each terminal's physical label and its GPIO separately. Leave the GPIO blank on encoders that only identify screw terminals.
+
+### Read the Pico example
+
+The editable example pairs a **Raspberry Pi Pico R3 (RP2040)** with the **Pico** firmware configuration from [OpenStickCommunity's GP2040-CE source at 9b20e3059fbb](https://github.com/OpenStickCommunity/GP2040-CE/blob/9b20e3059fbb6e792ffac7ae1678c29fde9b32b7/configs/Pico/BoardConfig.h). The commit identifies an exact source revision. Compare it with your own build and [configured GPIO map](https://gp2040-ce.info/web-configurator/menu-pages/gpio-pin-mapping/). Breakout boards and Pico W boards need their own documentation.
+
+Use the [Raspberry Pi Pico R3 pinout (PDF)](https://datasheets.raspberrypi.com/pico/Pico-R3-A4-Pinout.pdf) with the component side facing you and USB at the top. Count positions 1–20 down the left edge and 21–40 up the right. Flipping the controller over keeps each terminal's number.
+
+| Physical position | GPIO or net | Example use |
+| --- | --- | --- |
+| 3 | GND | Switch return |
+| 4 | GP2 | Up |
+| 9 | GP6 | B1 |
+| 21 | GP16 | S1 (Coin in arcade mode) |
+| 22 | GP17 | S2 (Start in arcade mode) |
+| 34 | GP28 | LED data |
+
+Positions 1 and 2 are reserved for I²C in this configuration. Position 20 is dedicated to the turbo indicator. The worksheet keeps supply pins unavailable and tracks LED data and power separately. Verify the actual lighting hardware and its supply requirements before planning a power lead. The [OpenStickCommunity reference](../../reference/openstick-community/) records the upstream sources and their scope.
+
+### Check a connection
+
+Choose a physical control, then record the action you expect, the encoder and its terminal. A button printed **Jump** can use B1, B2 or another input. Match the host's mapping. Editing the worksheet leaves the firmware unchanged. Swapping encoders leaves previous leads marked for repair until you map or disconnect them.
+
+[Trace and print control wiring](../../studio/wiring/) covers separate player returns, detachable harnesses, measured lengths, diagrams and the CSV worksheet.
+
 ## Assemble and test
 
 Disconnect USB while wiring. Mount the encoder on suitable insulated supports. Match quick-disconnect terminals to the switch tabs; crimp with a suitable tool. Label both ends of each input wire. Provide strain relief and route wires clear of moving parts. Inspect the wiring and check for unintended continuity before applying power.

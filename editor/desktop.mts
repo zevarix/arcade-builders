@@ -429,7 +429,7 @@ export function initializeDesktop(
         }
         await editor.open(fresh);
       }
-      if (name === 'Artwork' || name === 'Budget') {
+      if (name === 'Artwork' || name === 'Budget' || name === 'Wiring') {
         art ??= await (
           await import('./art-studio.mjs')
         ).installArtwork(subject, historyToolbar, (project) => {

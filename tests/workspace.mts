@@ -49,10 +49,14 @@ export async function view(page: Page, name: string) {
 
 export async function studioChoice(
   page: Page,
-  label: 'Controller' | 'Cabinet' | 'Artwork' | 'Budget' | 'Inches' | 'Millimeters',
+  label: 'Controller' | 'Cabinet' | 'Artwork' | 'Budget' | 'Wiring' | 'Inches' | 'Millimeters',
 ) {
   const anchor =
-    label === 'Controller' || label === 'Cabinet' || label === 'Artwork' || label === 'Budget'
+    label === 'Controller' ||
+    label === 'Cabinet' ||
+    label === 'Artwork' ||
+    label === 'Budget' ||
+    label === 'Wiring'
       ? '#studio-subject'
       : '#units';
   await page.locator(anchor).click();

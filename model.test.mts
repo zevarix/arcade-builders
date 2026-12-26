@@ -747,7 +747,7 @@ void test('control-deck references apply explicit measurement bases and preserve
   const spinner = createPart('spinner', 'dial', 14, 9);
   const source = normalizeDesign({ ...base, version: 2, parts: [...base.parts, ball, spinner] });
   const grouped = createGroup(source, 'deck', 'Deck controls', ['ball', 'dial']);
-  assert.equal(deckOptions('trackball').length, 5);
+  assert.equal(deckOptions('trackball').length, 6);
   assert.equal(deckOptions('spinner').length, 3);
   assert.deepEqual(deckOptions('button'), []);
   const mm = applyDeckReference(grouped, 'ball', 'ultimarc-u-trak', 'without-trim-mm');
@@ -762,6 +762,10 @@ void test('control-deck references apply explicit measurement bases and preserve
   assert.equal(component(trimIn, 'ball').hole, 3.375);
   const alternate = applyDeckReference(trim, 'ball', 'ultimarc-u-trak', 'with-trim-alternate-mm');
   assert.equal(component(alternate, 'ball').hole, 90 / 25.4);
+  const alternateIn = applyDeckReference(trim, 'ball', 'ultimarc-u-trak', 'with-trim-alternate-in');
+  assert.equal(component(alternateIn, 'ball').hole, 3.5);
+  assert.notEqual(component(alternateIn, 'ball').hole, component(alternate, 'ball').hole);
+  assert.deepEqual(alternateIn.groups, grouped.groups);
   assert.deepEqual(alternate.groups, grouped.groups);
   assert.deepEqual(
     alternate.parts.filter((p) => p.id !== 'ball'),

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 409" role="img" aria-labelledby="title desc">
+  <title id="title">Corner offsets and installed lift</title>
+  <desc id="desc">In plan, the rear pair stays still and the front pair moves back with the front edge. A side detail shows 4 inches of loaded height less a quarter inch inset, giving 3.75 inches of lift.</desc>
+  <rect width="680" height="409" rx="14" fill="#f8f6ee"/>
+  <g fill="#192f42" font-family="system-ui,sans-serif" font-size="23" text-anchor="middle" font-weight="650">
+    <text x="166" y="38">Plan · rear</text>
+    <text x="514" y="38">Side · measured lift</text>
+    <path d="M335 17V393" stroke="#c0cbd2" stroke-width="2"/>
+    <path d="M29 240V346H303V240" fill="none" stroke="#65778a" stroke-width="3" stroke-dasharray="9 6"/>
+    <rect x="29" y="62" width="274" height="178" fill="#fff" stroke="#2f485c" stroke-width="3"/>
+    <g stroke="#65778a" fill="none" stroke-width="3" stroke-dasharray="5 4">
+      <circle cx="57" cy="318" r="12"/>
+      <circle cx="275" cy="318" r="12"/>
+    </g>
+    <path d="M57 296V239m-9 9 9-9 9 9M275 296V239m-9 9 9-9 9 9" fill="none" stroke="#186051" stroke-width="4"/>
+    <g fill="#186051">
+      <circle cx="57" cy="90" r="12"/>
+      <circle cx="275" cy="90" r="12"/>
+      <circle cx="57" cy="212" r="12"/>
+      <circle cx="275" cy="212" r="12"/>
+    </g>
+    <text x="166" y="154">Base</text>
+    <text x="166" y="219" fill="#186051">3 in inset</text>
+    <text x="166" y="279" fill="#186051">New front</text>
+    <text x="166" y="336">Old front</text>
+    <path d="M363 66H650V148H557V108H442V148H363Z" fill="#e9d8bc" stroke="#674f2e" stroke-width="3"/>
+    <path d="M362 148H651" fill="none" stroke="#674f2e" stroke-width="2" stroke-dasharray="7 5"/>
+    <text x="500" y="95">0.25 in inset</text>
+    <rect x="447" y="110" width="105" height="18" rx="3" fill="#364d60"/>
+    <path d="M487 128H513V270H487Z" fill="#8295a1" stroke="#364d60" stroke-width="3"/>
+    <circle cx="500" cy="272" r="62" fill="#25394a"/>
+    <circle cx="500" cy="272" r="28" fill="#a1b0be"/>
+    <circle cx="500" cy="272" r="10" fill="#25394a"/>
+    <path d="M366 334H650" stroke="#25394a" stroke-width="4"/>
+    <g stroke-width="3" fill="none">
+      <path d="M379 108H438M389 108V334M379 334H399" stroke="#48349a"/>
+      <path d="M596 148H630M620 148V334M610 334H630" stroke="#186051"/>
+    </g>
+    <text transform="translate(418 232) rotate(-90)" fill="#48349a">4 in loaded</text>
+    <text transform="translate(604 241) rotate(-90)" fill="#186051">3.75 in lift</text>
+    <text x="339" y="388">Example in inches · diagram enlarged for clarity</text>
+  </g>
+</svg>

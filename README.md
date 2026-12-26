@@ -49,6 +49,7 @@ Follow the [first project walkthrough](https://arcade.builders/docs/start/first-
 | [Player stations](handbook/src/content/docs/cabinet/players.md) | Compare counter height, shared deck layouts, reach and sightlines. Use **Mount** to inspect a measured fixed deck or dock on the pitched ledge. |
 | [Moving displays](handbook/src/content/docs/cabinet/motion.md) | Place the screen in **Equipment**, then compare the full lift, hinge, lid or rotation path in **Shell → Motion**. Review clearance for connectors and service. |
 | [Artwork Studio](handbook/src/content/docs/studio/artwork.md) | Choose **Artwork** above the drawing. Span one image across the sides and front, keep marquee lettering independent and inspect the result in 3D. Use **Project** to save the complete build. |
+| [Controller wiring](handbook/src/content/docs/studio/wiring.md) | Map an encoder, trace returns on a mirrored underside, and bring a numbered printout or CSV to the bench. |
 | [Build budget](handbook/src/content/docs/studio/budget.md) | Choose **Budget** for an itemized controller, cabinet or combined estimate. Track parts on hand, prices per pack, print material, shipping and taxes. A missing price or quantity stays visible. |
 | Groups and arcade layouts | Temporary multi-selection, named groups, measured presets including Noir-style, console and leverless starters, rotation, mirroring, alignment and distribution. |
 | Custom appearance | Panel, button and rim colors, decorative bands, text, shapes, emoji and local image artwork, independent of interface palettes. |
@@ -68,7 +69,7 @@ The layout presets are planning starting points, not input mappings or manufactu
 | PDF build plan | Scaled US Letter overview with measured positions, quantities and warnings. |
 | Actual-size PDF | Calibrated tiled home-printer or large-format single-sheet output, with separate decorative artwork PDF. |
 | Project archive (ZIP) | Controller snapshot with verified local artwork assets when present, drawings and a PDF plan. |
-| Project ZIP from Artwork or Budget | Controller, optional cabinet, editable layers, original images and budget. Use **Project → Include prices and notes** for a private backup. Project JSON keeps references to originals. |
+| Project ZIP from Artwork, Wiring or Budget | Controller, optional cabinet, editable layers, original images, wiring and budget. Use **Project → Include prices and notes** for a private backup. Project JSON keeps references to originals. |
 | Budget CSV and printable HTML | A shopping list or full estimate. The default copy omits private quotes and notes. |
 | Artwork print (ZIP) | Scaled proof, full-size panel SVGs, separate guides and verified cut paths, material layout and quantity report. Check scale and finish allowances with your printer. |
 | CAD DXF (ZIP) | Through contours, separate blind depths and an operation schedule for CAD review. |
