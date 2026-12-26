@@ -1,4 +1,6 @@
-import type { Accessory } from './accessory-model.mjs';
+import { virtualPart, type Accessory } from './accessory-model.mjs';
+import { bounds } from './enclosure-installed.mjs';
+import type { Bounds3 } from './enclosure-geometry.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
 import type { Point3 } from './enclosure-geometry.mjs';
 import { frame } from './equipment-geometry.mjs';
@@ -223,4 +225,31 @@ export function accessoryGeometry(c: Cabinet, p: Accessory): AccessoryGeometry |
     }
   }
   return result;
+}
+
+// Physical obstacles and transport bounds share measured bodies, including
+// the collection box. Clearance zones stay empty and floor items stay behind.
+export function attachedHardware(c: Cabinet) {
+  const bodies: { owner: string; label: string; box: Bounds3; excl: boolean }[] = [];
+  let incomplete = false;
+  for (const p of c.accessories ?? []) {
+    if (virtualPart(p.kind) || p.face === 'floor') continue;
+    const g = accessoryGeometry(c, p);
+    if (
+      !g?.footprint.length ||
+      p.projection === null ||
+      p.depth === null ||
+      (p.kind === 'coin' && p.boxDepth === null)
+    )
+      incomplete = true;
+    if (!g?.footprint.length) continue;
+    const points = [
+      ...g.footprint,
+      ...g.outside,
+      ...g.inside,
+      ...g.spaces.filter((s) => s.role === 'box').flatMap((s) => s.points),
+    ];
+    bodies.push({ owner: '@part:' + p.id, label: p.label, box: bounds(points), excl: false });
+  }
+  return { bodies, incomplete, lift: floorLevel(c).lift };
 }

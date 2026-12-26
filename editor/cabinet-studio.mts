@@ -489,7 +489,13 @@ export async function installCabinet(
         (s.left === null || s.right === null ? 'Stock unknown' : 'Finished stock')
       : 'Enter the remaining station dimensions or choose File → New cabinet for an example.';
     if (doc?.surfaces?.preview) guide.textContent += ' · ' + placement({ ...doc, shell: s });
-    redraw(s, selected, section, mounted.view(s), doc);
+    redraw(
+      s,
+      selected,
+      section,
+      mounted.view(s),
+      doc && s !== doc.shell ? { ...doc, shell: s } : doc,
+    );
   }
   function confirmRemoval(next: Cabinet, apply: () => void) {
     if (!doc || !active()) return false;

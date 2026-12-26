@@ -26,9 +26,9 @@ These example dimensions illustrate how the fields work. Check the supplier draw
 
 Select a part in the list or tap it in the drawing while **Hardware** is open. Drag in 3D to orbit. Change **Location** and the center coordinates under **Placement** to move the part. **Duplicate part** makes an independent copy. Check its position before adding another.
 
-- Across the front, back, deck, top or bottom, measure from the cabinet's outside left. On either side measure from the rear. Heights start at the floor for the sides and back. Follow the front face upward from the base, the display slope from the ledge and the marquee from its lower edge.
+- Across the front, back, deck, top or bottom, measure from the cabinet's outside left. On either side measure from the rear. Heights start at the underside of the shell base for the sides and back. Follow the front face upward from the base, the display slope from the ledge and the marquee from its lower edge.
 - On the deck measure along the slope from the rear ledge. On top and bottom measure forward from the rear edge. **Inset** moves a part inward. **Projection** extends out from that position, and **Inside depth** extends in.
-- For an interior part, locate the center from the left and the floor. Set **From rear** to its back surface and **Toward front** to its depth. For a floor item, measure from the left and forward from the front of the base.
+- For an interior part, locate the center from the left and the underside of the shell base. Set **From rear** to its back surface and **Toward front** to its depth. For a floor item, measure from the left and forward from the front of the base.
 
 Red dashes trace the requested opening or bore. Crosses mark fastener centers. A dotted outline shows internal space. **Show spaces** adds amber outlines for measured allowances such as service travel and cabling. Switch between **Front**, **Side** and **Plan** to separate overlapping outlines. Try the 3D camera's **Left**, **Right** and **Back** views for hardware on the far side.
 

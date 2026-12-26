@@ -1,3 +1,4 @@
+import { inspectReview } from './.build/editor/editor/review-checks.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { starterFightStick } from './.build/editor/model.mjs';
@@ -273,6 +274,12 @@ void test('upgrading a graphics card changes neighboring, ventilation and remova
   vent.path = 4;
   const review = { ...emptyReview(), vents: [vent] };
   assert.ok(find({ ...c, review }, [gpu], gpu, /air path/));
+  const report = inspectReview({ ...c, review, accessories: [gpu] }, null);
+  assert.ok(
+    report.findings.some(
+      (f) => f.area === 'ventilation' && f.status === 'conflict' && f.pair.includes(gpu.label),
+    ),
+  );
   const part = newModule('power');
   part.body = { width: 3, height: 3, x: 9, y: 8, z: 7, depth: 1, tilt: 0 };
   const equipment = { ...emptyEquipment(), modules: [part] };
@@ -289,6 +296,19 @@ void test('loaded supports and handles change the transport minimum and detect d
   const review = emptyReview();
   review.passages.push({ ...newPassage(), width: 40, height: 80, allowance: 0 });
   const doc = { ...c, review };
+  const rep = inspectReview({ ...doc, accessories: parts }, null);
+  assert.equal(rep.assembled.width, 42.5);
+  assert.equal(rep.assembled.height, 76);
+  assert.ok(rep.findings.some((f) => f.area === 'transport' && f.status === 'conflict'));
+  const partial = inspectReview({ ...doc, accessories: [{ ...handle, width: null }] }, null);
+  assert.equal(partial.assembled.width, null);
+  assert.ok(partial.findings.some((f) => f.area === 'transport' && f.status === 'unknown'));
+  const floor = inspectReview(
+    { ...doc, accessories: [examplePart(c, 'walkway'), examplePart(c, 'stand')] },
+    null,
+  );
+  assert.equal(floor.assembled.width, 38.5);
+  assert.equal(floor.assembled.height, 72);
   assert.ok(find(doc, parts, handle, /transport envelope/));
   assert.ok(find(doc, parts, handle, /42\.5 × 28 × 76/, 'note'));
   assert.ok(find(doc, [...parts, foot], foot, /rating/));

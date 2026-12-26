@@ -671,50 +671,21 @@ function transport(c: Cabinet, items: Located[], ctx: Context, add: Add) {
     (v) => supports(v.p) || ['handle', 'panel', 'latch', 'hinge', 'lock'].includes(v.p.kind),
   );
   const passages = c.review?.passages.filter((p) => !p.stripped) ?? [];
-  let minZ = -lift,
-    maxZ = c.shell.height ?? 0;
-  let { minX, maxX, minY, maxY } = env;
   for (const v of attached) {
-    for (const { box } of v.body) {
-      if (box.min.z < -lift - eps && !supports(v.p))
-        add(v.p, 'conflict', 'Projection extends below the modeled floor clearance.');
-      if (minX !== null && maxX !== null && minY !== null && maxY !== null) {
-        minX = Math.min(minX, box.min.x);
-        maxX = Math.max(maxX, box.max.x);
-        minY = Math.min(minY, box.min.y);
-        maxY = Math.max(maxY, box.max.y);
-      }
-      minZ = Math.min(minZ, box.min.z);
-      maxZ = Math.max(maxZ, box.max.z);
-    }
+    if (!supports(v.p) && v.body.some(({ box }) => box.min.z < -lift - eps))
+      add(v.p, 'conflict', 'Projection extends below the modeled floor clearance.');
   }
   if (!targets.length && !passages.length) return;
-  for (const v of ctx.fixed)
-    if (v.role !== 'space') {
-      minZ = Math.min(minZ, v.box.min.z);
-      maxZ = Math.max(maxZ, v.box.max.z);
-    }
+  // Review uses these same lower bounds for a definite conflict even when
+  // a different dimension remains unmeasured.
   const size = {
     ...env,
-    width: minX === null || maxX === null ? null : maxX - minX,
-    depth: minY === null || maxY === null ? null : maxY - minY,
-    height: c.shell.height === null ? null : Math.max(maxZ - minZ, env.minHeight ?? 0),
+    width: env.minWidth ?? env.width,
+    depth: env.minDepth ?? env.depth,
+    height: env.minHeight ?? env.height,
   };
   const incomplete =
-    unknownFloor ||
-    env.height === null ||
-    env.depth === null ||
-    env.width === null ||
-    c.accessories?.some(
-      (p) =>
-        !virtualPart(p.kind) &&
-        p.face !== 'floor' &&
-        (!p.width ||
-          !p.height ||
-          p.projection === null ||
-          p.depth === null ||
-          !items.some((i) => i.p === p)),
-    );
+    unknownFloor || env.height === null || env.depth === null || env.width === null;
   for (const { p } of targets.length ? targets : attached) {
     if (incomplete)
       add(p, 'unknown', 'Measure the shell and all attached projections for transport.');

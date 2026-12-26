@@ -174,7 +174,7 @@ function axes(face: Accessory['face']) {
     case 'front':
       return 'Up front face';
     default:
-      return 'From floor';
+      return 'From shell base';
   }
 }
 
