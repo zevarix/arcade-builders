@@ -1,6 +1,7 @@
 import { PART_TYPES } from '../model.mjs';
 import { newAccessory, type Accessory, type AccessoryKind } from './accessory-model.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
+import { cornerSupport } from './support-follow.mjs';
 
 export const accessoryGroups = {
   'Coin doors': ['coin', 'replica', 'hatch'],
@@ -485,7 +486,7 @@ function lightingGroup(c: Cabinet) {
 }
 
 export function exampleParts(c: Cabinet, id: AccessoryExample): Accessory[] {
-  const { width, base } = c.shell;
+  const { width } = c.shell;
   const part = (kind: AccessoryKind, values: Setup = {}): Accessory => ({
     ...examplePart(c, kind),
     ...values,
@@ -550,11 +551,17 @@ export function exampleParts(c: Cabinet, id: AccessoryExample): Accessory[] {
       const items = pair('handle');
       for (const front of [false, true]) {
         for (const right of [false, true]) {
+          const { x, y, follow } = cornerSupport(
+            c.shell,
+            front ? (right ? 'frontRight' : 'frontLeft') : right ? 'rearRight' : 'rearLeft',
+            3,
+          );
           items.push(
             part('caster', {
               label: (front ? 'Front' : 'Rear') + (right ? ' right caster' : ' left caster'),
-              x: right ? (width === null ? null : width - 3) : 3,
-              up: front ? (base === null ? null : base - 3) : 3,
+              x,
+              up: y,
+              follow,
             }),
           );
         }

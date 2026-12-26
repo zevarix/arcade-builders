@@ -152,8 +152,16 @@ export function documentHtml(
   unit: Unit,
   content: string,
   fixed = false,
+  referenceStyle = '',
 ) {
-  const title = kind === 'cabinet' ? 'Cabinet parts' : kind === 'dock' ? 'Dock' : 'Enclosure';
+  const title =
+    kind === 'cabinet'
+      ? referenceStyle
+        ? 'Cabinet'
+        : 'Cabinet parts'
+      : kind === 'dock'
+        ? 'Dock'
+        : 'Enclosure';
   const tag = title + ' plan · ' + digest.slice(0, 12);
   return (
     '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'"><title>' +
@@ -162,6 +170,7 @@ export function documentHtml(
     tag +
     '</title><style>' +
     style +
+    referenceStyle +
     '</style></head><body><main><header><strong>Arcade Builders · ' +
     tag +
     '</strong><h1>' +

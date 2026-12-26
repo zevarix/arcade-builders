@@ -1,4 +1,5 @@
-import { attachedHardware } from './accessory-geometry.mjs';
+import { knownDeckSides } from './station-geometry.mjs';
+import { installedHardware } from './form-transport.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import type { Bounds3, Point3 } from './enclosure-geometry.mjs';
 import { bounds } from './enclosure-installed.mjs';
@@ -198,7 +199,7 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
     missing: string[] = [],
     rv = doc.review,
     info = inspectShell(doc.shell),
-    hardware = attachedHardware(doc);
+    hardware = installedHardware(doc);
   let minCX = Infinity,
     maxCX = -Infinity,
     minCY = Infinity,
@@ -413,6 +414,10 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
         eq.modules.some((m) => !boxPoints(m.body))
       )
         unkX = unkY = unkZ = true;
+    }
+    for (const x of knownDeckSides(doc)) {
+      loadMinX = Math.min(loadMinX, x);
+      loadMaxX = Math.max(loadMaxX, x);
     }
     for (const part of hardware.bodies) expand(part.box);
     if (hardware.incomplete) unkX = unkY = unkZ = true;

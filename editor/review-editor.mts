@@ -1,6 +1,7 @@
 import { choiceField, fieldGrid as grid, inspectorFields } from './desktop-dom.mjs';
 import { shown, units, errorMessage } from './dom.mjs';
 import { cabinetVersion, type Cabinet } from './cabinet-model.mjs';
+import { anchor, contactFollow, supportCorners } from './support-follow.mjs';
 import type { Body, Measurement } from './equipment-model.mjs';
 import type { Fit } from './mount-fit.mjs';
 import {
@@ -407,7 +408,7 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
           ? [
               btn('Try worked example', () =>
                 actions.example(rev, () => {
-                  const ex = reviewExample();
+                  const ex = reviewExample(doc.shell);
                   Object.assign(rev, ex, { evidence: rev.evidence });
                   settings.show = true;
                   settings.passage = ex.passages[0]?.id ?? null;
@@ -611,6 +612,10 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
           ).map(([l, k]) => numF(rev.masses, k, l + ' mass (kg)', true)),
         ),
         h('h2', 'Floor contact points'),
+        h(
+          'p',
+          'Measure centers from the rear left. Following a corner keeps the current distances from its two edges when the base changes. Fixed coordinates stay in place.',
+        ),
         row(
           ...entries(contactKinds).map(([k, label]) =>
             btn(label, () => addEntry(rev.contacts, 12, newContact(k), 'cnt-', 'support')),
@@ -618,15 +623,35 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
         ),
       );
       for (const [i, c] of rev.contacts.entries()) {
+        const mode = contactFollow(c);
+        const position = choiceField(
+          'rev-' + c.id + '-corner',
+          'Position on resize',
+          entries(supportCorners),
+          mode?.corner ?? 'fixed',
+          (next) => {
+            c.follow = anchor(next);
+            save();
+          },
+        );
+        const center = (key: 'x' | 'y', label: string) =>
+          amount(label, c[key], (n) => {
+            if (mode) {
+              c.follow ??= { ...mode };
+              if (key === 'x') c.follow.pendingX = null;
+              else c.follow.pendingY = null;
+            }
+            c[key] = n;
+          });
         tab.append(
           section(
             'cnt-' + c.id,
             c.label + ' · ' + contactKinds[c.kind],
             txtF(c, 'label', 'Label', 60),
-            pickF(c, 'kind', 'Kind', entries(contactKinds)),
+            grid(pickF(c, 'kind', 'Kind', entries(contactKinds)), position),
             grid(
-              numF(c, 'x', 'Center X'),
-              numF(c, 'y', 'Center Y'),
+              center('x', 'Center X'),
+              center('y', 'Center Y'),
               numF(c, 'width', 'Width'),
               numF(c, 'depth', 'Depth'),
               numF(c, 'height', 'Lift height'),

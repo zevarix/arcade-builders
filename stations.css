@@ -1,0 +1,97 @@
+#cab-players {
+  min-width: 0;
+}
+#cab-players .st-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+}
+#cab-players details {
+  border-block-start: 1px solid var(--line);
+  padding-block: 6px;
+}
+#cab-players summary {
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 6px 0;
+  color: var(--ink);
+}
+#cab-players summary::marker {
+  color: var(--detail);
+}
+#cab-players label,
+#cab-players select,
+#cab-players input {
+  min-width: 0;
+  max-width: 100%;
+}
+#cab-players label {
+  display: grid;
+  gap: 5px;
+}
+#cab-players .fields {
+  align-items: end;
+  margin-block: 10px;
+}
+#desk #cab-players .fields:has(> #st-duplicate) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+#desk #cab-players button {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  padding-inline: 6px;
+}
+#cab-players #st-remove,
+#cab-players #st-control-remove,
+#cab-players #st-unload {
+  color: var(--red);
+}
+#cab-players #st-status {
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--tint);
+  border-inline-start: 3px solid var(--detail);
+  padding: 8px 10px;
+  margin-bottom: 6px;
+}
+#cab-players #st-checks details > div {
+  padding: 2px 7px 2px 3px;
+  max-height: min(14rem, 38vh);
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+#cab-players #st-checks details > div:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+#cab-players #st-checks p.st-conflict,
+#cab-players #st-checks p.st-unknown {
+  padding-inline-start: 9px;
+  border-inline-start: 3px solid var(--red);
+}
+#cab-players #st-checks p.st-unknown {
+  border-color: var(--amber);
+}
+#desk #cab-players input[type='color'] {
+  min-height: 33px;
+  padding: 2px;
+  width: 100%;
+}
+#cab-viewport .station-scene text[data-badge] {
+  stroke: none;
+  letter-spacing: 0;
+  font-weight: 700;
+  paint-order: normal;
+}
+#cab-viewport .station-scene [data-chosen='true'] polygon {
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+#cab-viewport .station-scene [data-player-zone] {
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}

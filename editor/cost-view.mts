@@ -283,7 +283,7 @@ export function chargeDetails(host: HTMLElement, b: Budget, r: Estimate, edit: (
     ),
     node(
       'p',
-      'The combined build uses mounted controllers or the saved cabinet snapshot first. Without either, it counts the current controller. Cabinet covers the shell and equipment only. Added items stay in every scope.',
+      'The combined build uses mounted controllers or the saved cabinet snapshot first. Without either, it counts player stations or the current controller. Cabinet includes the shell, stations, motion and equipment. Added items stay in every scope.',
     ),
   );
   if (r.incomplete)

@@ -44,12 +44,15 @@ export function isSize(k: string): k is Size {
 }
 export function validateTrim(raw: unknown): TrimRun[] {
   const seen = new Set<string>();
-  return list(raw, 52).map((data) => {
+  // Up to twelve additional runs per side, plus the original side and panel runs.
+  return list(raw, 52 + 2 * 12).map((data) => {
     const row = record(data, Object.keys(blankTrim('')));
     const { edge, color, groove } = row;
     if (
       typeof edge !== 'string' ||
-      !/^(?:(?:left|right):[0-7]|(?:deck|controller(?:-[\w-]{1,80})?):[0-3])$/.test(edge) ||
+      !/^(?:(?:left|right):(?:[0-7]|return-(?:[1-9]|1[0-2]))|(?:deck|controller(?:-[\w-]{1,80})?):[0-3])$/.test(
+        edge,
+      ) ||
       seen.has(edge) ||
       typeof color !== 'string' ||
       !/^#[a-f\d]{6}$/i.test(color) ||

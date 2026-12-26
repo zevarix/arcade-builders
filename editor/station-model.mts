@@ -1,0 +1,293 @@
+import { PART_TYPES } from '../model.mjs';
+import { choice, invalid, list, record } from './enclosure-input.mjs';
+import { inspectShell, type Cabinet } from './cabinet-model.mjs';
+
+type N = number | null;
+export type ControlKind = 'stick' | 'button' | 'aux' | 'trackball' | 'spinner';
+export const controlKinds = {
+  stick: 'Joystick',
+  button: 'Button',
+  aux: 'Auxiliary button',
+  trackball: 'Trackball',
+  spinner: 'Spinner',
+} as const;
+export interface StationControl {
+  id: string;
+  kind: ControlKind;
+  label: string;
+  assignment: string;
+  color: string;
+  x: N;
+  up: N;
+  diameter: N;
+  height: N;
+  depth: N;
+}
+export const postures = {
+  standing: 'Standing',
+  seated: 'Seated',
+  wheelchair: 'Wheelchair',
+} as const;
+export type Posture = keyof typeof postures;
+export interface PlayerMeasures {
+  offset: N;
+  distance: N;
+  eye: N;
+  shoulder: N;
+  span: N;
+  reach: N;
+  width: N;
+  approach: N;
+  kneeHeight: N;
+  kneeDepth: N;
+  toeHeight: N;
+  toeDepth: N;
+}
+export interface PlayerStation {
+  id: string;
+  label: string;
+  color: string;
+  artwork: string;
+  posture: Posture;
+  x: N;
+  up: N;
+  angle: N;
+  standing: PlayerMeasures;
+  seated: PlayerMeasures;
+  wheelchair: PlayerMeasures;
+  controls: StationControl[];
+}
+export interface PlayerLayout {
+  mode: 'integrated' | 'removable';
+  width: N;
+  depth: N;
+  thickness: N;
+  rise: N;
+  lift: N;
+  travel: N;
+  stations: PlayerStation[];
+}
+export const playerLimit = 8;
+export const controlLimit = 20;
+
+function amount(v: unknown, low = 0, high = 500): N {
+  if (v === null) return null;
+  if (typeof v !== 'number' || !Number.isFinite(v) || v < low || v > high)
+    throw Error('Enter a measurement between ' + low + ' and ' + high + ' or leave it blank.');
+  return v;
+}
+function text(v: unknown, optional = false) {
+  if (typeof v !== 'string' || v.length > 80 || (!optional && !v.trim()) || /\p{Cc}/u.test(v))
+    throw Error('Use a short, single-line label.');
+  return v;
+}
+function color(v: unknown) {
+  return typeof v === 'string' && /^#[\da-f]{6}$/i.test(v) ? v : invalid();
+}
+function measures(raw: unknown): PlayerMeasures {
+  const row = record(raw, [
+    'offset',
+    'distance',
+    'eye',
+    'shoulder',
+    'span',
+    'reach',
+    'width',
+    'approach',
+    'kneeHeight',
+    'kneeDepth',
+    'toeHeight',
+    'toeDepth',
+  ]);
+  return {
+    offset: amount(row['offset'], -500),
+    distance: amount(row['distance'], -500),
+    eye: amount(row['eye']),
+    shoulder: amount(row['shoulder']),
+    span: amount(row['span']),
+    reach: amount(row['reach']),
+    width: amount(row['width']),
+    approach: amount(row['approach']),
+    kneeHeight: amount(row['kneeHeight']),
+    kneeDepth: amount(row['kneeDepth']),
+    toeHeight: amount(row['toeHeight']),
+    toeDepth: amount(row['toeDepth']),
+  };
+}
+export function validatePlayers(raw: unknown): PlayerLayout {
+  const r = record(raw, [
+    'mode',
+    'width',
+    'depth',
+    'thickness',
+    'rise',
+    'lift',
+    'travel',
+    'stations',
+  ]);
+  const ids = new Set<string>();
+  function identity(v: unknown) {
+    if (typeof v !== 'string' || !/^[\w-]{1,80}$/.test(v) || ids.has(v)) return invalid();
+    ids.add(v);
+    return v;
+  }
+  const control = (data: unknown): StationControl => {
+    const p = record(data, [
+      'id',
+      'label',
+      'kind',
+      'color',
+      'assignment',
+      'x',
+      'up',
+      'diameter',
+      'height',
+      'depth',
+    ]);
+    return {
+      id: identity(p['id']),
+      label: text(p['label']),
+      kind: choice(p['kind'], ['stick', 'button', 'aux', 'trackball', 'spinner']),
+      color: color(p['color']),
+      assignment: text(p['assignment'], true),
+      x: amount(p['x'], -500),
+      up: amount(p['up'], -500),
+      diameter: amount(p['diameter'], 0.01),
+      height: amount(p['height']),
+      depth: amount(p['depth']),
+    };
+  };
+  const stations = list(r['stations'], playerLimit).map((entry): PlayerStation => {
+    const p = record(entry, [
+      'id',
+      'label',
+      'color',
+      'artwork',
+      'posture',
+      'x',
+      'up',
+      'angle',
+      'standing',
+      'seated',
+      'wheelchair',
+      'controls',
+    ]);
+    return {
+      id: identity(p['id']),
+      label: text(p['label']),
+      color: color(p['color']),
+      artwork: text(p['artwork'], true),
+      posture: choice(p['posture'], ['standing', 'seated', 'wheelchair']),
+      x: amount(p['x'], -500),
+      up: amount(p['up'], -500),
+      angle: amount(p['angle'], -180, 180),
+      standing: measures(p['standing']),
+      seated: measures(p['seated']),
+      wheelchair: measures(p['wheelchair']),
+      controls: list(p['controls'], controlLimit).map(control),
+    };
+  });
+  return {
+    mode: choice(r['mode'], ['integrated', 'removable']),
+    width: amount(r['width'], 0.01),
+    depth: amount(r['depth'], 0.01),
+    thickness: amount(r['thickness'], 0.01),
+    rise: amount(r['rise']),
+    lift: amount(r['lift']),
+    travel: amount(r['travel']),
+    stations,
+  };
+}
+
+export function newControl(kind: ControlKind): StationControl {
+  const type = PART_TYPES[kind === 'aux' ? 'auxiliary' : kind];
+  return {
+    id: crypto.randomUUID(),
+    kind,
+    label: type.label,
+    assignment: '',
+    color: type.color,
+    x: 0,
+    up: 0,
+    diameter: type.diameter,
+    height: null,
+    depth: null,
+  };
+}
+function exampleMeasures(mode: Posture): PlayerMeasures {
+  const tall = mode === 'standing',
+    wheel = mode === 'wheelchair';
+  return {
+    offset: 0,
+    distance: tall ? 8 : 11,
+    eye: tall ? 62 : wheel ? 45 : 46,
+    shoulder: tall ? 52 : 36,
+    span: 17,
+    reach: 26,
+    width: wheel ? 30 : 18,
+    approach: wheel ? 44 : 24,
+    kneeHeight: tall ? 0 : 26,
+    kneeDepth: tall ? 0 : 9,
+    toeHeight: wheel ? 9 : 5,
+    toeDepth: tall ? 3 : 15,
+  };
+}
+export function newStation(index: number, x: N, up: N, buttons = 6): PlayerStation {
+  const label = 'Player ' + index;
+  const color = ['#1d82c4', '#dc5a42', '#bf861b', '#1a9574'][(index - 1) % 4] ?? '#1d82c4';
+  const controls: StationControl[] = [
+    { ...newControl('stick'), x: -3.15, up: 0, assignment: 'Direction', height: 2.6, depth: 1.8 },
+  ];
+  const columns = buttons / 2;
+  for (let i = 0; i < buttons; i++) {
+    const col = i % columns;
+    controls.push({
+      ...newControl('button'),
+      label: 'Action ' + (i + 1),
+      assignment: 'B' + (i + 1),
+      x: 0.1 + col * 1.52,
+      up: (i < columns ? -0.78 : 0.78) + (col === 0 ? 0.28 : 0),
+      color,
+      height: 0.35,
+      depth: 1.6,
+    });
+  }
+  return {
+    id: crypto.randomUUID(),
+    label,
+    color,
+    artwork: 'P' + index,
+    posture: 'standing',
+    x,
+    up,
+    angle: 0,
+    standing: exampleMeasures('standing'),
+    seated: exampleMeasures('seated'),
+    wheelchair: exampleMeasures('wheelchair'),
+    controls,
+  };
+}
+export function examplePlayers(c: Cabinet, count: 1 | 2 | 4, accessible = false): PlayerLayout {
+  const { inside, length } = inspectShell(c.shell);
+  const stations = Array.from({ length: count }, (_, i) => {
+    const p = newStation(
+      i + 1,
+      inside === null ? null : (inside * (i + 0.5)) / count,
+      length === null ? null : length * 0.55,
+      c.form?.kind === 'case' ? 4 : count === 1 ? 8 : 6,
+    );
+    if (count === 4) p.angle = i === 0 ? 12 : i === 3 ? -12 : 0;
+    if (accessible) p.posture = i === 0 ? 'wheelchair' : 'standing';
+    return p;
+  });
+  return {
+    mode: 'integrated',
+    width: inside,
+    depth: length,
+    thickness: 0.75,
+    rise: 0,
+    lift: 0,
+    travel: accessible ? 8 : 0,
+    stations,
+  };
+}

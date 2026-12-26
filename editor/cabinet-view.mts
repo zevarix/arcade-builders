@@ -1,5 +1,6 @@
 import { equipmentView, type EquipmentView } from './equipment-view.mjs';
 import { accessoryPicker, accessoryView, type AccessoryView } from './accessory-view.mjs';
+import { formView, type WorkspaceView } from './form-view.mjs';
 import { drawTrim } from './trim-view.mjs';
 import { reviewView, type ReviewView } from './review-view.mjs';
 import { sideEdges, paintSurfaces, facePicker, visualController } from './surface-view.mjs';
@@ -42,6 +43,7 @@ export function cabinetView(
   settings: EquipmentView,
   review: ReviewView,
   parts: AccessoryView,
+  workspace: WorkspaceView,
 ) {
   const drawing = el('svg', { role: 'img', id: 'cab-drawing' });
   const orbit = el('svg', { role: 'img', id: 'cab-stage', tabindex: 0 });
@@ -84,7 +86,7 @@ export function cabinetView(
       h = container.clientHeight,
       small = w < 500 || h < 360;
     if (!w || !h) return;
-    const { profile, depth, width, height, pitch } = inspectShell(shell);
+    const { profile, anchors, depth, width, height, pitch } = inspectShell(shell);
     drawing.style.display = three ? 'none' : 'block';
     orbit.style.display = three ? 'block' : 'none';
     const svg = three ? orbit : drawing;
@@ -122,7 +124,14 @@ export function cabinetView(
     const bare = controller?.(shell, pitch);
     const controllers = (installed ?? bare)?.box.map((p) => project(p.x, p)) ?? [];
     const focus = preview?.focus && controllers.length;
-    const equipment = equipmentView(doc, settings);
+    const layout =
+      doc && (doc.form || doc.players || doc.motion)
+        ? formView(doc, workspace, settings.hidden.has('display'))
+        : null;
+    const equipment = equipmentView(
+      doc,
+      layout?.moving ? { ...settings, hidden: new Set([...settings.hidden, 'display']) } : settings,
+    );
     const rev = reviewView(doc, preview?.fit ?? null, review);
     const accessories = accessoryView(doc, parts, !three, settings.inside);
     const world = focus
@@ -130,6 +139,7 @@ export function cabinetView(
       : [
           ...body,
           ...controllers,
+          ...(layout?.box.map((p) => project(p.x, p)) ?? []),
           ...(equipment?.box.map((p) => project(p.x, p)) ?? []),
           ...(rev?.box.map((p) => project(p.x, p)) ?? []),
           ...(accessories?.box.map((p) => project(p.x, p)) ?? []),
@@ -155,7 +165,14 @@ export function cabinetView(
       return { x: x0 + scale * (r.x - minX), y: y0 + scale * (r.y - minY) };
     }
     const screenPoint = (p: Point3) => ({ ...pos(p.x, p), z: project(p.x, p).z * scale });
-    const surfaces = paintSurfaces(shell, profile, doc?.surfaces, screenPoint, equipment);
+    if (layout) f.append(layout.behind(screenPoint));
+    const surfaces = paintSurfaces(
+      shell,
+      profile,
+      doc?.surfaces,
+      screenPoint,
+      layout?.moving && equipment ? { ...equipment, display: true } : equipment,
+    );
     // A spanning slab sits above both ledge edges. Test the view direction
     // against the pitched support plane before drawing the nearer sheet.
     const slopeAngle = (pitch * Math.PI) / 180;
@@ -181,8 +198,9 @@ export function cabinetView(
       endY = Math.max(...screen.map((p) => p.y));
     const left = profile.map((p) => pos(0, p)),
       right = profile.map((p) => pos(physicalWidth, p));
-    const [p, q] = left.slice(2),
-      [u, v] = right.slice(2);
+    const ledgeIndex = 2 + (shell.returns?.length ?? 0);
+    const [p, q] = left.slice(ledgeIndex),
+      [u, v] = right.slice(ledgeIndex);
     if (!p || !q || !u || !v) return;
     const grips = document.createDocumentFragment();
     if (view === 'Side') {
@@ -206,11 +224,13 @@ export function cabinetView(
           label({ x: endX - 24, y: endY + 24 }, 'Player', 'caption'),
         );
       }
-      for (const [i, point] of left.entries()) {
+      const handles = [...anchors, ...(shell.returns ?? [])];
+      for (const [i, gripPoint] of handles.entries()) {
+        const point = pos(0, gripPoint);
         if (!i) continue;
         const grip = el('g', { 'data-station': i });
         grip.append(
-          el('title', {}, stationNames[i] ?? ''),
+          el('title', {}, stationNames[i] ?? 'Front point ' + (i - 7)),
           el('circle', { cx: point.x, cy: point.y, r: 13, fill: 'transparent' }),
           el('circle', {
             cx: point.x,
@@ -275,6 +295,7 @@ export function cabinetView(
     }
     mounted(true);
     if (doc?.trim) f.append(drawTrim(doc, screenPoint, scale));
+    if (layout) f.append(layout.draw(screenPoint, scale));
     if (accessories) f.append(accessories.draw(screenPoint));
     if (rev) f.append(rev.draw(screenPoint));
     f.append(grips);
@@ -295,7 +316,7 @@ export function cabinetView(
       f.append(high, label({ x: (startX + endX) / 2, y: yy }, value(across)));
       drawing.setAttribute(
         'aria-label',
-        `${view} of upright, ${value(across)} by ${value(tall)}, deck pitch ${slope(pitch)}`,
+        `${view} of cabinet, ${value(across)} by ${value(tall)}, deck pitch ${slope(pitch)}`,
       );
     }
     svg.replaceChildren(f);
@@ -303,7 +324,7 @@ export function cabinetView(
   drawing.onpointerdown = (e) => {
     if (!shell || drag || e.button !== 0 || !(e.target instanceof Element)) return;
     const index = Number(e.target.closest('[data-station]')?.getAttribute('data-station') ?? -1);
-    const station = inspectShell(shell).profile[index];
+    const station = index >= 8 ? shell.returns?.[index - 8] : inspectShell(shell).anchors[index];
     if (!station) return;
     drawing.setPointerCapture(e.pointerId);
     drag = {

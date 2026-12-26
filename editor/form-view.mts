@@ -1,0 +1,37 @@
+import { el } from './dom.mjs';
+import type { Cabinet } from './cabinet-model.mjs';
+import type { Point3 } from './enclosure-geometry.mjs';
+import { counter } from './form-geometry.mjs';
+import { motionView } from './motion-view.mjs';
+import { stationView } from './station-view.mjs';
+
+export interface WorkspaceView {
+  player: () => string;
+  players: () => boolean;
+  motion: () => boolean;
+  fraction: () => number;
+}
+export function formView(c: Cabinet, state: WorkspaceView, hidden: boolean) {
+  const stations = c.players ? stationView(c, state.player(), state.players()) : null;
+  const motion = c.motion && !hidden ? motionView(c, state.fraction(), state.motion()) : null;
+  const base = counter(c);
+  const box = [...base, ...(stations?.box ?? []), ...(motion?.box ?? [])];
+  function behind(project: (p: Point3) => Point3) {
+    const g = el('g', { 'pointer-events': 'none' });
+    if (base.length) {
+      const points = base
+        .map(project)
+        .map((p) => p.x + ',' + p.y)
+        .join(' ');
+      g.append(el('polygon', { points, 'data-support': 'true', class: 'cab-bearing' }));
+    }
+    return g;
+  }
+  function draw(project: (p: Point3) => Point3, scale: number) {
+    const g = el('g');
+    if (motion) g.append(motion.draw(project, scale));
+    if (stations) g.append(stations.draw(project, scale));
+    return g;
+  }
+  return { behind, draw, box, moving: !!motion?.box.length };
+}

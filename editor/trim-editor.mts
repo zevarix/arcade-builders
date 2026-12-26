@@ -21,7 +21,11 @@ export function trimEditor(
         i = next.findIndex((v) => v.edge === id);
       if (i >= 0) next.splice(i, 1);
       if (!remove) next.splice(i < 0 ? next.length : i, 0, run);
-      commit({ ...latest, schemaVersion: 6, trim: validateTrim(next) });
+      commit({
+        ...latest,
+        schemaVersion: latest.schemaVersion === 7 ? 7 : 6,
+        trim: validateTrim(next),
+      });
     } catch (err) {
       say(err instanceof Error ? err.message : 'Check the edge measurements.', true);
       render(latest);

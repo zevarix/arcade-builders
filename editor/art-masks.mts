@@ -359,6 +359,7 @@ function guide(f: ArtFace, box: Point3[], name: string, contact: boolean) {
   f.openings.push({ name, path: rectangle(w, h, 0, x, y), verified: false });
   return true;
 }
+import { movedImage } from './motion-path.mjs';
 function shellFaces(c: Cabinet) {
   const s = c.shell;
   const { profile, inside, depth, height } = inspectShell(s);
@@ -436,7 +437,22 @@ function shellFaces(c: Cabinet) {
     display.name = 'Display panel';
     display.warnings.push('No measured bezel aperture. Screen cut omitted.');
   }
-  const front = strip('front', player, floor);
+  if (display && c.motion?.kind === 'rotation') {
+    const rotated = movedImage(c, 0);
+    if (!rotated || !guide(display, rotated, 'Rotated active screen · guide only', false))
+      display.warnings.push(
+        'Rotated image missing or outside this face. Measure the aperture at both stops.',
+      );
+    else
+      display.warnings.push(
+        'Rotated outline is a projected bounding box clipped to the display. Verify exposure and intermediate travel.',
+      );
+  }
+  const front = strip('front', s.returns?.[0] ?? player, floor);
+  if (front && s.returns)
+    front.warnings.push(
+      'Front artwork ends at the first extra point. Measure the step and controller box faces separately.',
+    );
   if (front) {
     front.name = 'Front · kick panel';
     front.warnings.push('No measured coin-door opening. Front trim only.');

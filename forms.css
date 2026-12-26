@@ -1,0 +1,118 @@
+#desk #cab-shape [hidden] {
+  display: none;
+}
+.cab-starter {
+  display: grid;
+  gap: 6px;
+}
+.cab-starter select {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+#cab-plan-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+#cab-plan-bar #cab-form-summary {
+  color: var(--ink);
+  font-weight: 600;
+  margin: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+#cab-plan-bar button {
+  flex: none;
+}
+#cab-layout-sections {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  border: 1px solid var(--line-2);
+  border-radius: 9px;
+  padding: 3px;
+  margin: 10px 0;
+}
+#desk #cab-layout-sections button {
+  width: 100%;
+  min-width: 0;
+  white-space: normal;
+  border-color: transparent;
+}
+#desk #cab-layout-sections button[aria-pressed='true'] {
+  background: var(--tint);
+  border-color: var(--detail);
+  color: var(--ink);
+}
+#cab-step {
+  margin-block: 10px;
+  padding: 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+}
+#cab-step summary {
+  cursor: pointer;
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.5;
+}
+#cab-step p {
+  line-height: 1.5;
+}
+#cab-step .fields {
+  align-items: end;
+  margin-top: 10px;
+}
+#cab-step button,
+#cab-step select {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  white-space: normal;
+}
+#cab-support {
+  margin: 10px 0;
+  border-block: 1px solid var(--line-2);
+  padding-block: 9px;
+}
+#cab-support summary {
+  cursor: pointer;
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.55;
+}
+#cab-support[open] summary {
+  margin-bottom: 8px;
+}
+#cab-support p {
+  line-height: 1.48;
+}
+#cab-support .fields {
+  align-items: end;
+}
+#cab-form-checks {
+  padding: 0;
+  list-style: none;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+#cab-form-checks li {
+  border-inline-start: 2px solid var(--line-2);
+  padding-inline: 8px;
+  margin-block: 8px;
+  overflow-wrap: anywhere;
+}
+#cab-form-checks [data-level='conflict'] {
+  border-color: var(--detail);
+  font-weight: 600;
+}
+.cab-bearing {
+  stroke: var(--detail);
+  stroke-width: 1.5;
+  fill: var(--detail);
+  fill-opacity: 0.09;
+  stroke-dasharray: 7 3;
+}

@@ -15,6 +15,9 @@ const assets = [
   'accessories.css',
   'accessory-view.css',
   'trim.css',
+  'forms.css',
+  'motion.css',
+  'stations.css',
   'artwork.css',
   'budget.css',
   'surfaces.css',
@@ -165,6 +168,27 @@ for (const module of [
   'accessory-editor.mjs',
   'accessory-catalog.mjs',
   'accessory-plan.mjs',
+  'form-outline.mjs',
+  'form-points.mjs',
+  'support-follow.mjs',
+  'form-model.mjs',
+  'form-editor.mjs',
+  'form-geometry.mjs',
+  'form-presets.mjs',
+  'form-plan.mjs',
+  'form-transport.mjs',
+  'form-view.mjs',
+  'motion-model.mjs',
+  'motion-editor.mjs',
+  'motion-geometry.mjs',
+  'motion-path.mjs',
+  'motion-view.mjs',
+  'station-model.mjs',
+  'station-editor.mjs',
+  'station-geometry.mjs',
+  'station-view.mjs',
+  'sheet-views.mjs',
+  'sheet-plan.mjs',
   'trim-model.mjs',
   'trim-editor.mjs',
   'trim-view.mjs',
@@ -225,7 +249,8 @@ for (const module of [
     'editor',
     module,
     module.startsWith('accessory-') ||
-      module.startsWith('trim-') ||
+      /^(?:trim|form|motion|station|sheet)-/.test(module) ||
+      module === 'support-follow.mjs' ||
       module === 'cabinet-view.mjs' ||
       module.startsWith('art-') ||
       module.startsWith('cost-') ||
@@ -238,7 +263,7 @@ for (const module of [
 async function copyModule(folder: string, module: string, compact: boolean) {
   const source = resolve(root, '.build/editor', folder, module);
   const target = resolve(output, folder, module);
-  // Keep paths and public names intact. Shorten local names in parts modules only.
+  // Keep paths and public names intact. Shorten local identifiers in the cabinet and parts modules.
   if (
     compact ||
     [
@@ -253,7 +278,12 @@ async function copyModule(folder: string, module: string, compact: boolean) {
     const result = await minify(await readFile(source, 'utf8'), {
       module: true,
       compress: false,
-      mangle: module.startsWith('accessory-') || module.startsWith('trim-'),
+      mangle:
+        module.startsWith('accessory-') ||
+        /^(?:trim|form|motion|station|sheet)-/.test(module) ||
+        module.startsWith('cabinet-') ||
+        module === 'support-follow.mjs' ||
+        module === 'review-geometry.mjs',
     });
     if (!result.code) throw Error('Empty assembled module: ' + module);
     await writeFile(target, result.code);

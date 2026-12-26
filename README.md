@@ -45,7 +45,9 @@ Follow the [first project walkthrough](https://arcade.builders/docs/start/first-
 | 3D workspace | The editor opens in **3D**. Pick a control to edit it, drag to rotate, use **2D** to move controls on the drawing, or [open the lid on a matching enclosure](handbook/src/content/docs/studio/workspace.md#inspect-in-3d). |
 | Enclosure planner | **File → Plan enclosure** previews a measured case or fixed deck around a controller snapshot. The assembly has a separate save and export. |
 | Dock planner | **File → Plan dock** compares measured cases, shelf gaps, straight removal paths and service access with the other sticks seated. [Check a two-stick layout](handbook/src/content/docs/cabinet/modular-controls.md). |
-| Upright cabinet | Choose **File → New cabinet**. **Surfaces** adds panels, textures and artwork. **Use current controller** snaps the panel onto the angled ledge. **Equipment** plans the display, bezel, marquee and internal devices. **Mount** places a measured deck or dock for angle and travel checks. |
+| [Cabinet studio](handbook/src/content/docs/cabinet/planning.md) | Choose **File → New cabinet** for an editable upright, bartop, seated and standing layout, four-player widescreen, hideaway, portable case or rotating screen. Start blank or use a worked example. |
+| [Player stations](handbook/src/content/docs/cabinet/players.md) | Compare counter height, shared deck layouts, reach and sightlines. Use **Mount** to inspect a measured fixed deck or dock on the pitched ledge. |
+| [Moving displays](handbook/src/content/docs/cabinet/motion.md) | Place the screen in **Equipment**, then compare the full lift, hinge, lid or rotation path in **Shell → Motion**. Review clearance for connectors and service. |
 | [Artwork Studio](handbook/src/content/docs/studio/artwork.md) | Choose **Artwork** above the drawing. Span one image across the sides and front, keep marquee lettering independent and inspect the result in 3D. Use **Project** to save the complete build. |
 | [Build budget](handbook/src/content/docs/studio/budget.md) | Choose **Budget** for an itemized controller, cabinet or combined estimate. Track parts on hand, prices per pack, print material, shipping and taxes. A missing price or quantity stays visible. |
 | Groups and arcade layouts | Temporary multi-selection, named groups, measured presets including Noir-style, console and leverless starters, rotation, mirroring, alignment and distribution. |
@@ -71,6 +73,7 @@ The layout presets are planning starting points, not input mappings or manufactu
 | Artwork print (ZIP) | Scaled proof, full-size panel SVGs, separate guides and verified cut paths, material layout and quantity report. Check scale and finish allowances with your printer. |
 | CAD DXF (ZIP) | Through contours, separate blind depths and an operation schedule for CAD review. |
 | Inspection plan | Choose **Preview plan** in either planner. [Print the HTML and keep the matching JSON](handbook/src/content/docs/build/assembly-plans.md) for the same revision. |
+| [Cabinet plan and JSON](handbook/src/content/docs/cabinet/plans.md) | Choose **Shell → Export plan** for printable views, finished spans, revision checks and a blank inspection record. Open the HTML and choose **Save editable cabinet JSON** to recover the design. |
 | Dock JSON | Receiver and slot measurements with frozen enclosure snapshots. Reopen through **File → Plan dock**. The separate report records the comparisons in inches. |
 | Enclosure JSON | Assembly measurements and frozen controller snapshot. Reopen through **File → Plan enclosure**. |
 
@@ -133,7 +136,7 @@ The searchable Astro Starlight handbook connects the software to the workshop. L
 | [Hardware selection](handbook/src/content/docs/build/hardware.md) | Understand real joystick and button dimensions. |
 | [Manufacturer hardware profiles](handbook/src/content/docs/reference/hardware-profiles.md) | Thirty-one button/lever records plus two Ultimarc control-deck research records; physical fit remains untested. |
 | [Panel and mounting](handbook/src/content/docs/build/panel-and-mounting.md) | Check fit and mounting requirements. |
-| [Cabinet planning](handbook/src/content/docs/cabinet/planning.md) | Shape an upright with measured sides and a pitched control ledge. |
+| [Cabinet planning](handbook/src/content/docs/cabinet/planning.md) | Shape the sides and pitched ledge, mount a deck and review ventilation, support and transport. |
 | [CNC and laser preparation](handbook/src/content/docs/build/cnc-and-laser-preparation.md) | Prepare a measured fabrication handoff, not a machine program. |
 | [Design format for agents](handbook/src/content/docs/reference/design-format.md) | Exchange supported editable JSON versions 1–11. |
 
@@ -199,9 +202,9 @@ CI checks Chromium, Firefox and WebKit, accessibility, model/export coverage and
 | Printable plans | Calibrated full-size tiling and larger sheets are implemented; physical print qualification remains. |
 | CAD interchange | Precise 2D DXF packages with separate blind depths and tested CAD import; STEP and solid modeling remain planned. |
 | Enclosures and docking | Inspect seated, removal and lid clearance in printable plans. Physical prototype checks remain. |
-| Cabinet studio | Review ventilation, support, stability and transport before cut planning. |
+| Cabinet studio | Verify support, player access, display motion and service with measured prototypes. |
 
-The handbook covers full cabinet design. The studio currently models panels, enclosures, docks, mounted controls and equipment in upright shells. Track accepted work through [issues](https://github.com/zevarix/arcade-builders/issues) and [milestones](https://github.com/zevarix/arcade-builders/milestones).
+The [cabinet design](docs/CABINET-DESIGN.md) describes the editable forms, measurement limits and physical checks. Track accepted work through [issues](https://github.com/zevarix/arcade-builders/issues) and [milestones](https://github.com/zevarix/arcade-builders/milestones).
 
 ## Community
 

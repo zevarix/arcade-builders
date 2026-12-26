@@ -1,0 +1,105 @@
+#cab-motion {
+  min-width: 0;
+}
+#cab-motion [hidden] {
+  display: none;
+}
+#motion-stops {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin-block: 8px;
+}
+#motion-stops button {
+  min-width: 0;
+  padding-inline: 4px;
+  white-space: normal;
+}
+#motion-fraction,
+#motion-kind {
+  width: 100%;
+  min-width: 0;
+}
+#motion-fraction {
+  accent-color: var(--detail);
+  margin: 0;
+  height: 28px;
+}
+#motion-summary,
+#motion-pose {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  line-height: 1.5;
+}
+#motion-summary {
+  padding: 7px 9px;
+  background: var(--tint);
+  border-inline-start: 3px solid var(--detail);
+}
+#motion-settings details {
+  border-top: 1px solid var(--line-2);
+  padding-block: 6px;
+}
+#motion-settings summary {
+  cursor: pointer;
+  padding: 5px 0;
+  font-weight: 600;
+  color: var(--ink);
+}
+#motion-settings .fields {
+  align-items: end;
+}
+#motion-settings label {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+#motion-settings input {
+  min-width: 0;
+  width: 100%;
+}
+#motion-settings label:has(#motion-powered) {
+  display: flex;
+  align-items: center;
+  margin-block: 8px;
+}
+#motion-settings #motion-powered {
+  width: auto;
+  flex: none;
+}
+#motion-settings p {
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+#motion-checks p {
+  border-inline-start: 2px solid var(--line-2);
+  padding-inline-start: 7px;
+}
+#motion-checks [data-check='conflict'] {
+  border-color: var(--amber);
+}
+.screen-travel .motion-curve,
+.screen-travel .motion-limits,
+.screen-travel .motion-ghost,
+.screen-travel .motion-access {
+  fill: none;
+  stroke: var(--amber);
+  stroke-width: 1;
+}
+.screen-travel .motion-limits {
+  stroke-dasharray: 3 4;
+  opacity: 0.65;
+}
+.screen-travel .motion-ghost {
+  stroke: var(--detail);
+  stroke-dasharray: 6 3;
+  opacity: 0.7;
+}
+.screen-travel .motion-access {
+  stroke: #2489c8;
+  stroke-dasharray: 2 2;
+}
+.screen-travel .motion-curve {
+  stroke-width: 1.35;
+  opacity: 0.9;
+}

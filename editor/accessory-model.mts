@@ -1,4 +1,5 @@
-import { invalid, list, record, choice } from './enclosure-input.mjs';
+import { invalid, list, choice } from './enclosure-input.mjs';
+import { supportRecord, type SupportFollow } from './support-follow.mjs';
 export const accessoryLabels = {
   coin: 'Working coin door',
   replica: 'Decorative coin face',
@@ -109,6 +110,7 @@ export const dimensions = [
 ] as const;
 export type AccessoryField = (typeof dimensions)[number];
 export type Accessory = Record<AccessoryField, number | null> & {
+  follow?: SupportFollow;
   id: string;
   kind: AccessoryKind;
   label: string;
@@ -200,10 +202,11 @@ function key<T extends string>(value: unknown, table: Record<T, string>): value 
 export function validateAccessories(raw: unknown): Accessory[] {
   const ids = new Set<string>();
   return list(raw, 96).map((data) => {
-    const row = record(data, Object.keys(defaults('coin')));
+    const { row, follow } = supportRecord(data, Object.keys(defaults('coin')));
     const { id, kind, face, mount, label, color, owned, reducedMotion } = row;
     if (
       !key(kind, accessoryLabels) ||
+      (follow && (face !== 'base' || (kind !== 'caster' && kind !== 'foot'))) ||
       !key(face, accessoryFaces) ||
       !key(mount, mounting) ||
       typeof id !== 'string' ||
@@ -222,6 +225,7 @@ export function validateAccessories(raw: unknown): Accessory[] {
     ids.add(id);
     const part: Accessory = {
       ...defaults(kind),
+      ...(follow ? { follow } : {}),
       id,
       label,
       face,
