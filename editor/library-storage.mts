@@ -4,7 +4,8 @@ import type { Library, LibraryChange } from './library-model.mjs';
 const DB = 'arcade-planner-project-library',
   STORE = 'snapshots-v1',
   KEY = 'library';
-function openDatabase(): Promise<IDBDatabase> {
+export const workKey = (id: string) => 'draft:' + id;
+export function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB, 1);
     let blocked = false;
@@ -52,6 +53,26 @@ async function transaction(expected?: number, change?: LibraryChange): Promise<L
           if (current.generation !== expected)
             throw Error('Library changed in another tab. Refresh before applying.');
           const next = changeLibrary(current, change);
+          if (change.kind === 'deleteProject') {
+            const read = store.get(workKey(change.projectId));
+            read.onsuccess = () => {
+              const row: unknown = read.result;
+              if (
+                (row !== undefined &&
+                  (!row ||
+                    typeof row !== 'object' ||
+                    !('id' in row) ||
+                    typeof row.id !== 'string' ||
+                    row.id !== change.draftId)) ||
+                (row === undefined && change.draftId !== undefined)
+              ) {
+                failure = Error('Project draft changed in another tab. Refresh before deleting.');
+                tx.abort();
+                return;
+              }
+              store.delete(workKey(change.projectId));
+            };
+          }
           store.put(next, KEY);
           const verify = store.get(KEY);
           verify.onsuccess = () => {

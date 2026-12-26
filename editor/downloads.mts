@@ -16,7 +16,10 @@ export function download(content: Blob | BlobPart, type: string, name: string): 
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function initializeDownloads(getDesign: () => Design, open: (next: Design) => void): void {
+export function initializeDownloads(
+  getDesign: () => Design,
+  open: (next: Design, switched?: boolean) => void,
+): void {
   let exporting = false;
   async function exportFile(button: HTMLButtonElement, kind: ExportKind): Promise<void> {
     if (exporting) return;

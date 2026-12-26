@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 388" width="600" height="388" role="img" aria-labelledby="title desc">
+  <title id="title">Open Stick Modular case datum, viewed from above</title>
+  <desc id="desc">The rear-left corner is zero. X runs right along the rear and Y runs down toward the player. Two lid halves meet at a dashed center seam. The opening in the middle of the rear edge lies between two post positions. Four post positions appear near each long edge.</desc>
+  <rect width="600" height="388" rx="16" fill="#f6fafb"/>
+  <g fill="none" stroke="#234058" stroke-width="4" stroke-linejoin="round">
+    <path d="M74 92h244v222H74z" fill="#d8eeef"/>
+    <path d="M318 92h244v222H318" fill="#e4e9f6"/>
+    <path d="M318 94v218" stroke="#f6fafb" stroke-width="7"/>
+    <path d="M318 94v218" stroke-dasharray="10 8"/>
+    <path d="M74 92V54h100l-12 -8m12 8-12 8M74 92H36v100l-8 -12m8 12 8-12"/>
+    <circle cx="74" cy="92" r="8" fill="#234058"/>
+    <g fill="#fff" stroke="#006250">
+      <circle cx="96" cy="114" r="9"/><circle cx="284" cy="114" r="9"/>
+      <circle cx="352" cy="114" r="9"/><circle cx="540" cy="114" r="9"/>
+      <circle cx="96" cy="292" r="9"/><circle cx="284" cy="292" r="9"/>
+      <circle cx="352" cy="292" r="9"/><circle cx="540" cy="292" r="9"/>
+    </g>
+    <path d="M303 84h30v16h-30z" fill="#fae2cf" stroke="#994011"/>
+    <path d="M318 84V53h28" stroke="#994011"/>
+    <path d="M103 121l34 44h30" stroke="#006250"/>
+    <path d="M320 210h44"/>
+  </g>
+  <g font-family="system-ui, sans-serif" font-size="24" font-weight="600" fill="#173449">
+    <text x="21" y="78">0</text>
+    <text x="188" y="62">X</text>
+    <text x="28" y="222">Y</text>
+    <text x="356" y="61" fill="#81360d">Rear opening</text>
+    <text x="176" y="173" fill="#006250">Post</text>
+    <text x="376" y="218">Seam</text>
+    <text x="318" y="358" text-anchor="middle">Player</text>
+  </g>
+</svg>

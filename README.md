@@ -55,7 +55,7 @@ Follow the [first project walkthrough](https://arcade.builders/docs/start/first-
 | Custom appearance | Panel, button and rim colors, decorative bands, text, shapes, emoji and local image artwork, independent of interface palettes. |
 | Documented button references | Apply documented nominal holes and known flanges, compare opening ranges while retaining saved holes, and review thickness and fit limits. |
 | Geometry checks | Modeled visible/underside conflicts, measured mounting features and optional planning clearance allowances; no physical qualification. |
-| Local editing | One active autosaved draft, session undo/redo, separate named project revisions and recovery snapshots, no account required. |
+| Local editing | A regular controller draft and independent project drafts, session undo/redo, separate named project revisions and recovery snapshots, no account required. |
 
 The layout presets are planning starting points, not input mappings or manufacturer-qualified templates. See the [layout references](docs/LAYOUT-REFERENCES.md) for sources, measurements and limitations.
 
@@ -165,7 +165,7 @@ npm --prefix handbook run dev
 
 For a production-equivalent build, testing instructions and both deployment paths, see [handbook development](handbook/README.md) and [contributor setup](CONTRIBUTING.md).
 
-**Keep your work portable.** Save JSON or a complete artwork-inclusive ZIP before clearing browser data or changing devices, browsers or site origins. The editor retains one active autosaved draft and a separate local library of named revisions. Tabs share the working draft, so avoid concurrent editing. Local storage is not an off-device backup.
+**Keep your work portable.** Save JSON or a complete artwork-inclusive ZIP before clearing browser data or changing devices, browsers or site origins. The editor retains a regular draft, separate controller working copies in Projects and a separate local library of named revisions. Tabs share the working draft, so avoid concurrent editing. Local storage is not an off-device backup.
 
 ## Engineering
 

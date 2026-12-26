@@ -358,7 +358,7 @@ export function panelPatternDefinition(design: Design): string {
     .join('')}</pattern></defs>\n`;
 }
 
-export function panelImageSvg(d: Design, data?: string): string {
+export function panelImageSvg(d: Design, data?: string, bleed = 0): string {
   if (!d.panelImage) return '';
   if (!data)
     return '<desc data-panel-image-missing="true">Local artwork image missing. Relink the original image or open a complete archive.</desc>';
@@ -366,7 +366,7 @@ export function panelImageSvg(d: Design, data?: string): string {
     throw Error('Invalid image rendition.');
   const p = d.panel,
     g = panelImageGeometry(d.panelImage);
-  return `<defs><clipPath id="panel-image-clip"><rect width="${p.width}" height="${p.depth}" rx="${p.radius}"/></clipPath></defs><g data-panel-image="${d.panelImage.id}" clip-path="url(#panel-image-clip)"><image href="${data}" x="${g.x}" y="${g.y}" width="${g.width}" height="${g.height}" transform="${g.transform}" opacity="${g.opacity}"/></g>\n`;
+  return `<defs><clipPath id="panel-image-clip"><rect ${bleed ? `x="${-bleed}" y="${-bleed}" ` : ''}width="${p.width + bleed * 2}" height="${p.depth + bleed * 2}" rx="${p.radius + bleed}"/></clipPath></defs><g data-panel-image="${d.panelImage.id}" clip-path="url(#panel-image-clip)"><image href="${data}" x="${g.x}" y="${g.y}" width="${g.width}" height="${g.height}" transform="${g.transform}" opacity="${g.opacity}"/></g>\n`;
 }
 export function svgDocument(
   raw: unknown,

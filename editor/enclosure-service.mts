@@ -1,3 +1,4 @@
+import { assemblyMap } from './pcb-profile.mjs';
 import { number } from '../model.mjs';
 import { choice, list, property, record } from './enclosure-input.mjs';
 import {
@@ -300,9 +301,16 @@ function summarize(results: Status[]): Status {
     return 'unknown';
   return 'meets-modeled-condition';
 }
-function accessZones(zones: Part[], occupied: Part[], allowance: number | null) {
+function accessZones(
+  zones: Part[],
+  occupied: Part[],
+  allowance: number | null,
+  owners: Map<string, string>,
+) {
   const pairs = zones.flatMap((zone) =>
-    occupied.map((part) => comparePair(stationary(zone), stationary(part), allowance)),
+    occupied
+      .filter((part) => !owners.has(zone.id) || owners.get(zone.id) !== owners.get(part.id))
+      .map((part) => comparePair(stationary(zone), stationary(part), allowance)),
   );
   return { pairs, status: summarize(pairs.map((p) => p.status)) };
 }
@@ -362,14 +370,19 @@ export function analyzeServiceAccess(doc: EnclosureDocument, raw: unknown) {
     closed: Pair[] = [],
     opened: Pair[] = [],
     sweep: SweepCheck[] = [];
-  const atOpen: Part[] = [];
-  for (const part of movingParts) {
+  function followLid(part: Part) {
     const { path, segments } = track(part, effective);
     paths.push(path);
-    atOpen.push({
+    const openedPart = {
       ...part,
       points: effective && part.points ? part.points.map((p) => positioned(p, effective, 1)) : null,
-    });
+    };
+    return { path, segments, openedPart };
+  }
+  const atOpen: Part[] = [];
+  for (const part of movingParts) {
+    const { path, segments, openedPart } = followLid(part);
+    atOpen.push(openedPart);
     for (const other of obstacles) {
       if (part.purpose === 'required-empty' && other.purpose === 'required-empty') continue;
       const target = stationary(other);
@@ -384,15 +397,28 @@ export function analyzeServiceAccess(doc: EnclosureDocument, raw: unknown) {
   }
   const occupied = (items: Part[]) =>
     [...items, ...obstacles].filter((p) => p.purpose === 'occupied');
+  const owners = assemblyMap(installation.boards);
   const release = accessZones(
     parts.filter((p) => p.role === 'release'),
     occupied(movingParts),
     allowance,
+    owners,
   );
   const service = accessZones(
-    parts.filter((p) => p.role === 'service'),
+    parts
+      .filter((p) => p.role === 'service')
+      .map((zone) => {
+        // A generated lift starts in its board's frame. Show its motion, but
+        // only check the removal space at the open position. Manual zones
+        // are measured in the service position and stay in assembly axes.
+        const owner = owners.get(zone.id);
+        if (!owner) return zone;
+        const body = bindings.get('pcb-' + owner + '-body');
+        return moving.some((role) => role === body) ? followLid(zone).openedPart : zone;
+      }),
     occupied(atOpen),
     allowance,
+    owners,
   );
   const checks: Record<
     | 'travel'

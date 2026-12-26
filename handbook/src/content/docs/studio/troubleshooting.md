@@ -9,6 +9,8 @@ Use this page when the editor does not behave as you expected. For a complete wa
 
 ## My design did not return
 
+Check **File → Projects** for a separate project draft. **Work on project** resumes it. If browser storage is unavailable or the project was removed, a warning appears and the regular controller opens. Confirm the project name before editing. If you see unsaved edits, export them to ZIP before closing the tab. Recover a readable earlier slot from Projects or open your downloaded archive.
+
 If the save status says storage is unavailable, preserve your current work before reloading or clearing anything. Use **File → Save JSON** for geometry, or **Export → Project archive** for a complete snapshot with local artwork. If the original draft is unavailable, do not overwrite it with a new example until you have recovered the saved copy or deliberately decided to replace it.
 
 Browser saves belong to a particular browser profile and site origin. The GitHub Pages project address and arcade.builders have separate local storage. Clearing site data or using a different profile can remove access to both saved revisions and image assets. There is no account recovery service.

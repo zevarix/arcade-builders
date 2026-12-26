@@ -1,0 +1,311 @@
+import type { Volume } from './enclosure-installed.mjs';
+import { choice, invalid, list, record } from './enclosure-input.mjs';
+import { number } from '../model.mjs';
+
+// EasyEDA and STEP measurements are tied to OpenStickCommunity/Hardware
+// 99a8e6f, CC BY 4.0. See build/board-mounting for filenames and credits.
+const mm = (n: number) => n / 25.4;
+export const boardKeys = [
+  'advanced-56-pt',
+  'advanced-53-c',
+  'advanced-53-b',
+  'basic-54-pt',
+  'basic-54',
+  'mini-75-pt',
+] as const;
+export type BoardProfile = (typeof boardKeys)[number];
+export const turns = ['0', '90', '180', '270'] as const;
+export const sides = ['rear', 'right', 'front', 'left'] as const;
+type Side = (typeof sides)[number];
+type Edge = Exclude<Side, 'front'>;
+interface Profile {
+  title: string;
+  width: number;
+  depth: number;
+  holes: readonly (readonly [number, number])[];
+  bore: number;
+  ports: Partial<Record<Edge, string>>;
+  note: string;
+  step?: Pick<BoardPlacement, 'left' | 'right' | 'rear' | 'front' | 'rise' | 'drop'>;
+}
+const large = {
+  width: mm(96.3),
+  depth: mm(45.31),
+  bore: mm(3.602),
+  holes: [
+    [4.176, 4.182],
+    [92.138, 4.182],
+    [92.138, 41.13],
+    [4.176, 41.13],
+  ] as const,
+};
+export const profiles: Record<BoardProfile, Profile> = {
+  'advanced-56-pt': {
+    ...large,
+    title: 'Advanced 5.6E · passthrough',
+    ports: { left: 'USB-A', right: 'USB-B / C' },
+    note: '5.6 PT model. Allow for every fitted socket on the right.',
+    step: { left: mm(0.59), right: mm(2.77), rear: 0, front: 0, rise: mm(12.5), drop: mm(2.4) },
+  },
+  'advanced-53-c': {
+    ...large,
+    title: 'Advanced 5.3E · USB-C',
+    ports: { right: 'USB-C' },
+    note: 'USB-C source. Confirm the fitted socket and overhang.',
+  },
+  'advanced-53-b': {
+    ...large,
+    title: 'Advanced 5.3E · USB-B',
+    ports: { right: 'USB-B' },
+    note: 'USB-B source. Confirm the fitted socket and overhang.',
+  },
+  'basic-54-pt': {
+    ...large,
+    title: 'Basic 5.4E · passthrough',
+    ports: { left: 'USB-A', right: 'USB-C' },
+    note: 'Board text says 5.4E Lite PT. Some ordering notes say 5.3E. Match the actual board.',
+  },
+  'basic-54': {
+    ...large,
+    title: 'Basic 5.4E · USB-C',
+    ports: { right: 'USB-C' },
+    note: 'Board text says 5.4E Lite, file name says 5.3E. Match the actual board.',
+  },
+  'mini-75-pt': {
+    title: 'Mini 7.5E file · passthrough',
+    width: mm(55),
+    depth: mm(24),
+    holes: [
+      [2, 2],
+      [53, 2],
+      [53, 22],
+      [2, 22],
+    ],
+    bore: mm(2.05),
+    ports: { left: 'USB-A', rear: 'USB-C' },
+    note: '7.5E PT file, 7.0E PT board text. Treat as a reference until identified.',
+    step: { left: mm(1.09), right: 0, rear: mm(4.82), front: 0, rise: mm(9.1), drop: mm(2.4) },
+  },
+};
+export interface BoardPlacement {
+  id: string;
+  label: string;
+  profile: BoardProfile;
+  x: number;
+  y: number;
+  z: number;
+  turn: (typeof turns)[number];
+  // Both offsets use the PCB underside as datum, with the PCB itself in rise.
+  rise: number | null;
+  drop: number | null;
+  left: number | null;
+  right: number | null;
+  front: number | null;
+  rear: number | null;
+  postHeight: number | null;
+  postWidth: number | null;
+  lift: number | null;
+  plug: number | null;
+  bend: number | null;
+  passPlug: number | null;
+  passBend: number | null;
+}
+export function boardDraft(
+  profile: BoardProfile,
+): Omit<BoardPlacement, 'id' | 'profile' | 'label' | 'x' | 'y' | 'z' | 'turn'> {
+  return {
+    rise: null,
+    drop: null,
+    left: null,
+    right: null,
+    rear: null,
+    front: null,
+    ...profiles[profile].step,
+    postHeight: null,
+    postWidth: null,
+    lift: null,
+    plug: null,
+    bend: null,
+    passPlug: null,
+    passBend: null,
+  };
+}
+export function readBoards(value: unknown): BoardPlacement[] {
+  return list(value, 8).map((raw) => {
+    const r = record(raw, [
+      'id',
+      'label',
+      'profile',
+      'x',
+      'y',
+      'z',
+      'turn',
+      ...Object.keys(boardDraft('advanced-53-b')),
+    ]);
+    const id = r['id'],
+      label = r['label'];
+    if (
+      typeof id !== 'string' ||
+      !/^[a-zA-Z0-9_-]{1,40}$/.test(id) ||
+      typeof label !== 'string' ||
+      !label.trim() ||
+      label.trim() !== label ||
+      label.length > 32 ||
+      /[\p{Cc}\u2028\u2029]/u.test(label)
+    )
+      return invalid();
+    const optional = (key: string, min = 0) =>
+      r[key] === null ? null : number(r[key], min, 120, 'board measurement');
+    const profile = choice(r['profile'], boardKeys);
+    const passPlug = optional('passPlug', 0.0001),
+      passBend = optional('passBend', 0.0001);
+    if (!profiles[profile].ports.left && (passPlug !== null || passBend !== null)) return invalid();
+    return {
+      id,
+      label,
+      profile,
+      turn: choice(r['turn'], turns),
+      x: number(r['x'], -120, 120, 'board X'),
+      y: number(r['y'], -120, 120, 'board Y'),
+      z: number(r['z'], -120, 120, 'board Z'),
+      rise: optional('rise', 0.0001),
+      drop: optional('drop'),
+      left: optional('left'),
+      right: optional('right'),
+      front: optional('front'),
+      rear: optional('rear'),
+      postHeight: optional('postHeight', 0.0001),
+      postWidth: optional('postWidth', 0.0001),
+      lift: optional('lift', 0.0001),
+      plug: optional('plug', 0.0001),
+      bend: optional('bend', 0.0001),
+      passPlug,
+      passBend,
+    };
+  });
+}
+interface Box {
+  x: number;
+  y: number;
+  z: number;
+  width: number;
+  depth: number;
+  height: number;
+}
+type Pose = Pick<BoardPlacement, 'turn' | 'profile' | 'x' | 'y'>;
+export function portSide(p: Pick<Pose, 'turn'>, face: Side) {
+  return sides[(sides.indexOf(face) + turns.indexOf(p.turn)) % 4] ?? invalid();
+}
+function position(p: Pose, x: number, y: number) {
+  const { width, depth } = profiles[p.profile];
+  switch (p.turn) {
+    case '0':
+      return { x: p.x + x, y: p.y + y };
+    case '90':
+      return { x: p.x + depth - y, y: p.y + x };
+    case '180':
+      return { x: p.x + width - x, y: p.y + depth - y };
+    case '270':
+      return { x: p.x + y, y: p.y + width - x };
+  }
+}
+export function mountingCenters(p: Pose) {
+  return profiles[p.profile].holes.map(([x, y]) => position(p, mm(x), mm(y)));
+}
+function populated(p: BoardPlacement): Box | null {
+  const { width, depth } = profiles[p.profile];
+  const { left, right, rear, front, rise, drop } = p;
+  if (
+    left === null ||
+    right === null ||
+    rear === null ||
+    front === null ||
+    rise === null ||
+    drop === null
+  )
+    return null;
+  const a = position(p, -left, -rear),
+    b = position(p, width + right, depth + front);
+  return {
+    x: Math.min(a.x, b.x),
+    y: Math.min(a.y, b.y),
+    z: p.z - drop,
+    width: Math.abs(a.x - b.x),
+    depth: Math.abs(a.y - b.y),
+    height: rise + drop,
+  };
+}
+// Reserve full face bands rather than assume the builder's fitted plug footprint.
+function band(
+  box: Box | null,
+  face: Side,
+  offset: number | null,
+  length: number | null,
+): Box | null {
+  if (!box || offset === null || length === null) return null;
+  switch (face) {
+    case 'left':
+      return { ...box, x: box.x - offset - length, width: length };
+    case 'right':
+      return { ...box, x: box.x + box.width + offset, width: length };
+    case 'rear':
+      return { ...box, y: box.y - offset - length, depth: length };
+    case 'front':
+      return { ...box, y: box.y + box.depth + offset, depth: length };
+  }
+}
+export function boardVolumes(p: BoardPlacement): Volume[] {
+  const result: Volume[] = [];
+  function add(key: string, title: string, role: Volume['role'], box: Box | null) {
+    const id = 'pcb-' + p.id + '-' + key,
+      label = p.label + ' · ' + title;
+    const purpose: Volume['purpose'] = role === 'installed-part' ? 'occupied' : 'required-empty';
+    const base = { id, label, purpose, role } as const;
+    result.push(
+      box
+        ? {
+            ...base,
+            state: 'measured',
+            location: 'inside',
+            geometry: { kind: 'assembly-box', ...box },
+          }
+        : { ...base, state: 'unknown' },
+    );
+  }
+  const body = populated(p),
+    spec = profiles[p.profile];
+  add('body', spec.title, 'installed-part', body);
+  for (const [i, c] of mountingCenters(p).entries()) {
+    const d = p.postWidth,
+      h = p.postHeight;
+    add(
+      'post' + i,
+      'Standoff ' + (i + 1),
+      'installed-part',
+      d && h ? { x: c.x - d / 2, y: c.y - d / 2, z: p.z - h, width: d, depth: d, height: h } : null,
+    );
+  }
+  for (const edge of ['left', 'right', 'rear'] as const) {
+    const port = spec.ports[edge];
+    if (!port) continue;
+    const face = portSide(p, edge),
+      pass = edge === 'left',
+      plug = pass ? p.passPlug : p.plug,
+      bend = pass ? p.passBend : p.bend;
+    add(edge + 'plug', port + ' plug · ' + face, 'connector-access', band(body, face, 0, plug));
+    add(edge + 'bend', port + ' cable · ' + face, 'cable-bend', band(body, face, plug, bend));
+  }
+  add(
+    'lift',
+    'Vertical removal',
+    'service',
+    body && p.lift ? { ...body, z: body.z + body.height, height: p.lift } : null,
+  );
+  return result;
+}
+
+export function assemblyMap(boards: BoardPlacement[] | undefined) {
+  const owners = new Map<string, string>();
+  for (const p of boards ?? []) for (const v of boardVolumes(p)) owners.set(v.id, p.id);
+  return owners;
+}

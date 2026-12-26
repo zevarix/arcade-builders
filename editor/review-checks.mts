@@ -13,6 +13,9 @@ import {
 import type { FaceSide, Observation, ServiceDoor } from './review-model.mjs';
 import type { Face } from './surface-model.mjs';
 
+// Keep this marker stable for saved studies, even if a catalog entry is revised.
+export const studySourcePrefix = 'Custom study · ';
+
 export type ReviewArea = 'ventilation' | 'access' | 'support' | 'transport';
 export type ReviewStatus =
   'within entered limits' | 'conflict' | 'possible conflict' | 'unknown' | 'not applicable';
@@ -89,7 +92,9 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
     geom = reviewGeometry(doc, fit),
     info = inspectShell(doc.shell),
     tol = rv?.tolerance ?? null,
-    src = rv && rv.source !== '' ? rv.source : 'Unspecified';
+    note = rv?.source.trim() ?? '',
+    study = note.startsWith(studySourcePrefix),
+    src = study || !note ? 'Unspecified' : note;
   const add = (
     id: string,
     area: ReviewArea,
@@ -160,8 +165,16 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
     add('v-in', 'ventilation', 'Intake', 'unknown', 'Add an intake.');
   if (!rv.vents.some((v) => v.kind === 'exhaust'))
     add('v-ex', 'ventilation', 'Exhaust', 'unknown', 'Add an exhaust.');
-  if (tol === null || !rv.source)
-    add('v-meta', 'ventilation', 'Tolerance / source', 'unknown', 'Enter tolerance and source.');
+  if (tol === null || !note || study)
+    add(
+      'v-meta',
+      'ventilation',
+      'Tolerance / source',
+      'unknown',
+      study
+        ? 'Replace the published size with your measurement source and check the tolerance.'
+        : 'Enter tolerance and source.',
+    );
   const doorBoxes = rv.doors.flatMap((d) => {
     const p = boxPoints(d.body);
     return p ? [{ d, box: bounds(p) }] : [];

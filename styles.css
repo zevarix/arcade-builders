@@ -685,6 +685,12 @@ footer p {
 .layout-field select {
   width: 100%;
 }
+#project-library-dialog summary {
+  min-height: 44px;
+  padding-block: 10px;
+  cursor: pointer;
+  font-weight: 600;
+}
 #console-preset-dialog summary {
   cursor: pointer;
   font-size: 14px;

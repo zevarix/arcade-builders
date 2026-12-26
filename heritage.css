@@ -1,0 +1,63 @@
+#heritage-dialog .dialog-body {
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+#heritage-dialog [hidden] {
+  display: none;
+}
+#heritage-dialog :is(select, input) {
+  width: 100%;
+  min-width: 0;
+}
+#heritage-dialog label {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+#heritage-dialog .actions {
+  margin-top: 16px;
+}
+#heritage-dialog summary {
+  padding: 8px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+#heritage-dialog details {
+  border-top: 1px solid var(--line);
+  padding-bottom: 4px;
+}
+#heritage-dialog p {
+  margin: 10px 0;
+  white-space: pre-line;
+}
+#heritage-dialog a {
+  display: block;
+  color: var(--ink);
+  padding: 5px 0;
+  text-decoration: underline;
+}
+#heritage-dialog :is(#heritage-caution, #heritage-impact) {
+  background: var(--soft);
+  border-inline-start: 3px solid var(--ink-2);
+  padding: 10px;
+}
+#heritage-sizes {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+#heritage-sizes :is(td, th) {
+  border-bottom: 1px solid var(--line);
+  padding: 5px;
+  text-align: inherit;
+}
+#heritage-sizes th:first-child,
+#heritage-sizes caption {
+  text-align: left;
+}
+#heritage-sizes caption {
+  padding-top: 4px;
+  font-weight: 600;
+}

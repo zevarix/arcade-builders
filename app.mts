@@ -31,7 +31,7 @@ import {
   legendElement,
 } from './editor/dom.mjs';
 import type { InputId } from './editor/dom.mjs';
-import { readDesign, saveDesign } from './editor/storage.mjs';
+import { readDesign, saveDesign, draftSession, resumeKey } from './editor/storage.mjs';
 import { DesignHistory } from './editor/history.mjs';
 import { initializeAppearance } from './editor/appearance.mjs';
 import {
@@ -68,7 +68,24 @@ const svg = $('layout'),
   canvasRemove = $('canvas-remove');
 const canvas = svg.parentElement;
 if (!canvas) throw Error('Missing editor canvas');
-const loaded = readDesign();
+const resume = resumeKey();
+const loaded = resume
+  ? await import('./editor/library-work.mjs')
+      .then(async (m) => {
+        try {
+          return await m.restoreDraft(resume);
+        } catch (error) {
+          m.releaseDraft();
+          throw error;
+        }
+      })
+      .catch(() => ({
+        ...readDesign(),
+        problem: true,
+        message:
+          'Project draft unavailable. Showing regular draft. Check Projects or restore a ZIP.',
+      }))
+  : readDesign();
 let design = loaded.design;
 let selected: string | null = design.parts.some((p) => p.id === 'b1')
   ? 'b1'
@@ -76,13 +93,35 @@ let selected: string | null = design.parts.some((p) => p.id === 'b1')
 let activeGroup: string | null = groupForPart(design, selected)?.id ?? design.groups[0]?.id ?? null;
 let drag: DragState | null = null;
 let temporary: string[] | null = null;
-const history = new DesignHistory();
+let history = new DesignHistory();
 announce($('save-state'), loaded.message, loaded.problem);
 const status = (s: string | DocumentFragment, problem = false) => announce($('status'), s, problem);
 const part = () => design.parts.find((p) => p.id === selected);
 const selectedGroup = () => groupForPart(design, selected);
 const currentGroup = () => design.groups.find((g) => g.id === activeGroup);
+let saveSequence = 0;
+const beforeLeaving = (e: BeforeUnloadEvent) => {
+  e.preventDefault();
+};
 function save() {
+  const work = draftSession.active;
+  if (work) {
+    const snapshot = design,
+      sequence = ++saveSequence;
+    window.addEventListener('beforeunload', beforeLeaving);
+    announce($('save-state'), 'Saving project · ' + work.name);
+    const report = (message: string, problem = false) => {
+      if (draftSession.active === work && sequence === saveSequence) {
+        if (!problem) window.removeEventListener('beforeunload', beforeLeaving);
+        announce($('save-state'), message, problem);
+      }
+    };
+    void work.save(snapshot).then(
+      () => report('Project draft · ' + work.name),
+      () => report('Project not saved · Download a ZIP or save a new project.', true),
+    );
+    return;
+  }
   const saved = saveDesign(design);
   announce(
     $('save-state'),
@@ -1180,7 +1219,18 @@ function selectLoadedDesign(next: Design): void {
 }
 initializeDownloads(
   () => design,
-  (next) => {
+  (next, switched) => {
+    if (switched) {
+      window.removeEventListener('beforeunload', beforeLeaving);
+      history = new DesignHistory();
+      design = next;
+      selectLoadedDesign(next);
+      render();
+      const work = draftSession.active;
+      announce($('save-state'), work ? 'Project draft · ' + work.name : readDesign().message);
+      status('Switched controller drafts. Undo starts here.');
+      return;
+    }
     if (!saveDesign(next) || JSON.stringify(readDesign().design) !== JSON.stringify(next))
       throw Error(
         'Could not save the opened revision. Current draft and library recovery remain available.',

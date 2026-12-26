@@ -64,6 +64,8 @@ Every starter, example and preset must produce an editable project. Add it to th
 
 Test a real edit after applying the preset, including removing or replacing an item and editing a former group member independently where applicable. Preview the effect of reapplying over that edit. Check cancellation, one-step undo and redo, reopening and editable export/import against the entire project. Exercise keyboard and pointer input and inspect a narrow layout. Include an unchanged sibling or original source in the assertions.
 
+The [cross-project checks](docs/EDITABLE-PRESETS.md#remaining-cross-project-checks) distinguish station edits, accessory removal and kit quantities. Identify the cases your tests cover and leave any unverified workflow listed in the inventory.
+
 ## Hardware and build contributions
 
 Use the exact manufacturer, model, revision and documented unit. Distinguish a published dimension, your own physical measurement, and an unverified estimate. Supply an authoritative source URL where available, measurement method, instrument resolution, and evidence of the actual mounting or clearance check. Include the relevant plate footprint and underside hardware if measured, not just the hole diameter.

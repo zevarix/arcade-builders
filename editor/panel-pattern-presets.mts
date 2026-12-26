@@ -13,3 +13,29 @@ export function diagonalBands(): PanelPattern {
     ],
   };
 }
+
+export function pinstripe(): PanelPattern {
+  return {
+    kind: 'bands',
+    angle: 0,
+    offset: 0,
+    background: '#102c42',
+    bands: [
+      { color: '#f6cb73', width: 0.125, gap: 0.125, opacity: 1 },
+      { color: '#e7eff2', width: 0.125, gap: 1.25, opacity: 0.6 },
+    ],
+  };
+}
+export function brushed(): PanelPattern {
+  return {
+    kind: 'bands',
+    angle: 90,
+    offset: 0,
+    background: '#31434a',
+    bands: [
+      { color: '#b8d6db', width: 0.25, gap: 0, opacity: 0.2 },
+      { color: '#000000', width: 0.125, gap: 0.125, opacity: 0.15 },
+      { color: '#aecbd0', width: 0.125, gap: 0.25, opacity: 0.22 },
+    ],
+  };
+}

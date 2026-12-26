@@ -1,6 +1,6 @@
 import { artworkPopColors, artworkColorField } from './artwork-colors.mjs';
 import { artworkSvg } from '../exports.mjs';
-import { diagonalBands } from './panel-pattern-presets.mjs';
+import { diagonalBands, pinstripe, brushed } from './panel-pattern-presets.mjs';
 import { designFileStem } from '../model.mjs';
 import { setPanelPattern } from '../edit-model.mjs';
 import { svgDocument } from '../svg-model.mjs';
@@ -37,7 +37,7 @@ export async function openPanelPatternDialog({ getDesign, commit, safe }: Action
   const hint = document.createElement('p');
   hint.className = 'group-hint';
   const patternHint =
-    'Diagonal Bands · original editable pattern. Angles rotate clockwise from vertical; choose an artwork background or use the panel color. Measurements in ' +
+    'Editable bands · original pattern. Angles rotate clockwise from vertical; choose an artwork background or use the panel color. Measurements in ' +
     unit +
     '. Theme pop colors copy the current palette colors; changing the interface never recolors your design.';
   heading.append(title, hint);
@@ -289,7 +289,12 @@ export async function openPanelPatternDialog({ getDesign, commit, safe }: Action
   const cancel = button('Cancel', () => dialog.close());
   const tools = document.createElement('div');
   tools.className = 'actions';
-  tools.append(reset, add);
+  tools.append(
+    reset,
+    button('Pinstripe', () => renderFields(pinstripe())),
+    button('Brushed', () => renderFields(brushed())),
+    add,
+  );
   actions.append(clear, cancel, apply);
   dialog.append(heading, previewBox, controls, rows, tools, feedback, artworkLink, actions);
   dialog.addEventListener('input', preview);

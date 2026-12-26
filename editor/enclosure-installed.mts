@@ -1,3 +1,4 @@
+import { boardVolumes, readBoards, assemblyMap, type BoardPlacement } from './pcb-profile.mjs';
 import { choice, invalid, list, property, record } from './enclosure-input.mjs';
 import { number, undersideProjection } from '../model.mjs';
 import { createPanelFrame, deriveEnclosureGeometry, toAssembly } from './enclosure-geometry.mjs';
@@ -73,6 +74,7 @@ export interface InstalledPlan {
   // User-chosen separation/inset beyond the measured volume, not a safe default.
   allowance: number | null;
   volumes: Volume[];
+  boards?: BoardPlacement[];
   supports: Support[];
 }
 type Status = 'unknown' | 'not-applicable' | 'conflict' | 'meets-modeled-condition';
@@ -81,6 +83,7 @@ interface Check {
   message: string;
 }
 interface ProjectedVolume extends Named {
+  conflict?: boolean;
   purpose: Purpose;
   role: VolumeRole;
   state: Volume['state'];
@@ -240,6 +243,7 @@ export function validateInstalledPlan(doc: EnclosureDocument, raw: unknown): Ins
     'allowance',
     'volumes',
     'supports',
+    ...(raw && typeof raw === 'object' && Object.hasOwn(raw, 'boards') ? ['boards'] : []),
   ]);
   if (
     r['enclosureId'] !== doc.id ||
@@ -249,7 +253,15 @@ export function validateInstalledPlan(doc: EnclosureDocument, raw: unknown): Ins
     throw Error('Installed geometry plan does not match the enclosure and frozen source datum.');
   const volumes = list(r['volumes'], MAX_VOLUMES).map(volumeOf);
   const supports = list(r['supports'], MAX_SUPPORTS).map(supportOf);
-  const ids = [...volumes, ...supports].map((x) => x.id);
+  const boards = Object.hasOwn(r, 'boards') ? readBoards(r['boards']) : [];
+  // Recompute against the frozen variant. Never accept detached, stale board geometry.
+  for (const b of boards)
+    for (const v of boardVolumes(b)) {
+      const actual = volumes.find((item) => item.id === v.id);
+      if (JSON.stringify(actual) !== JSON.stringify(volumeOf(v)))
+        throw Error('Stale board geometry. Review the board revision and remeasure.');
+    }
+  const ids = [...volumes, ...supports, ...boards].map((x) => x.id);
   if (new Set(ids).size !== ids.length) throw Error('Duplicate installed geometry identity.');
   return {
     enclosureId: doc.id,
@@ -260,6 +272,7 @@ export function validateInstalledPlan(doc: EnclosureDocument, raw: unknown): Ins
         ? null
         : number(r['allowance'], 0, MAX_DIMENSION, 'modeled allowance'),
     volumes,
+    ...(boards.length ? { boards } : {}),
     supports,
   };
 }
@@ -485,12 +498,49 @@ export function analyzeInstalledGeometry(doc: EnclosureDocument, raw: unknown): 
       interior: interiorCheck(v, b, interior, p.allowance),
     };
   });
+  const owners = assemblyMap(p.boards);
   const pairs = volumes.flatMap((a, i) =>
     volumes
       .slice(i + 1)
+      // Each board and its mounting hardware are one assembly with intentional contact.
+      .filter((b) => !owners.has(a.id) || owners.get(a.id) !== owners.get(b.id))
       .filter((b) => a.purpose === 'occupied' || b.purpose === 'occupied')
       .map((b) => comparePair(a, b, p.allowance)),
   );
+  // Intentional board-to-post contact is allowed. Check the mounting
+  // plane directly, even if post width or the rest of the box is unknown.
+  for (const { id, postHeight, drop } of p.boards ?? []) {
+    if (postHeight === null || drop === null || postHeight >= drop) continue;
+    const prefix = 'pcb-' + id + '-';
+    for (const [post, owner] of owners)
+      if (owner === id && post.startsWith(prefix + 'post')) {
+        pairs.push({
+          firstId: prefix + 'body',
+          secondId: post,
+          axisGap: postHeight - drop,
+          separationAxis: 'z',
+          status: 'conflict',
+          message: 'Board underside drop exceeds standoff height. Check the mounting surface.',
+        });
+      }
+  }
+  const references = sourceReferences(doc, frame);
+  for (const v of volumes)
+    if (owners.has(v.id) && v.bounds)
+      for (const s of references)
+        if (s.bounds) {
+          const c = comparePair(
+            v,
+            { id: '@under-' + s.partId, state: 'measured', bounds: s.bounds },
+            p.allowance,
+          );
+          if (c.status === 'conflict')
+            pairs.push({
+              ...c,
+              message:
+                'Check the source control underside projection against the installed assembly.',
+            });
+        }
   return {
     enclosureId: doc.id,
     sourceSha256: doc.source.sha256,
@@ -499,7 +549,7 @@ export function analyzeInstalledGeometry(doc: EnclosureDocument, raw: unknown): 
     qualification: 'not-qualified',
     allowance: p.allowance,
     volumes,
-    sourceReferences: sourceReferences(doc, frame),
+    sourceReferences: references,
     pairs,
     supports: p.supports.map(contactCheck),
   };

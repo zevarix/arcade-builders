@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="420" viewBox="0 0 700 420" role="img" aria-labelledby="title desc">
+  <title id="title">Check print scale and the door opening separately</title>
+  <desc id="desc">Each paper span should be 100 mm. X prints at 98 mm and Y at 100 mm. At right, the clear opening sits inside the outer frame. This schematic is not a template.</desc>
+  <rect width="700" height="420" rx="18" fill="#f1f6fc"/>
+  <g fill="#15314e" font-family="system-ui,sans-serif" font-size="28">
+    <g font-weight="700" text-anchor="middle">
+      <text x="183" y="48">Print check</text>
+      <text x="530" y="48">Front door</text>
+    </g>
+    <rect x="97" y="127" width="217" height="221" fill="#fff" stroke="#324967" stroke-width="3"/>
+    <path d="M97 122V92m0 15h217m0-15v30" fill="none" stroke="#933d08" stroke-width="4"/>
+    <text x="205" y="91" text-anchor="middle" fill="#933d08">X 98 mm</text>
+    <path d="M89 127H61m14 0v221m-14 0h28" fill="none" stroke="#00665c" stroke-width="4"/>
+    <text transform="translate(55 237) rotate(-90)" text-anchor="middle" fill="#00665c">Y 100 mm</text>
+    <path d="M205 154v166M124 237h164" stroke="#8097aa" stroke-dasharray="8 6" stroke-width="3"/>
+    <text x="183" y="394" text-anchor="middle">Expect 100 mm</text>
+    <rect x="407" y="84" width="246" height="264" rx="8" fill="#ffdfae" stroke="#8e4911" stroke-width="4"/>
+    <rect x="443" y="120" width="174" height="192" rx="12" fill="#fff" stroke="#15314e" stroke-width="4"/>
+    <g fill="#8e4911">
+      <circle cx="425" cy="102" r="6"/><circle cx="635" cy="102" r="6"/>
+      <circle cx="425" cy="330" r="6"/><circle cx="635" cy="330" r="6"/>
+    </g>
+    <path d="M447 216h166m-18-11 18 11-18 11m-130-22-18 11 18 11M530 124v184m-11-18 11 18 11-18m-22-148 11-18 11 18" fill="none" stroke="#1752a0" stroke-width="4" stroke-linejoin="round"/>
+    <text x="530" y="394" text-anchor="middle">Clear opening</text>
+  </g>
+</svg>

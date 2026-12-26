@@ -559,7 +559,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) =>
       required(m[1]),
     );
-    assert.equal(urls.length, 43);
+    assert.equal(urls.length, 46);
     assert.equal(new Set(urls).size, urls.length);
     assert.ok(urls.includes(publicRoot + 'docs/cabinet/accessories/'));
     assert.ok(urls.includes(publicRoot + 'docs/studio/budget/'));
@@ -568,6 +568,9 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.ok(urls.includes(publicRoot + 'docs/start/share-your-build/'));
     assert.ok(urls.includes(publicRoot + 'docs/build/cnc-and-laser-preparation/'));
     assert.ok(urls.includes(publicRoot + 'docs/build/assembly-plans/'));
+    assert.ok(urls.includes(publicRoot + 'docs/cabinet/references/'));
+    assert.ok(urls.includes(publicRoot + 'docs/build/board-mounting/'));
+    assert.ok(urls.includes(publicRoot + 'docs/build/modular/'));
     assert.ok(urls.every((u) => u.startsWith(publicRoot)));
     for (const url of urls)
       assert.equal((await page.request.get(origin + new URL(url).pathname)).status(), 200, url);
@@ -912,11 +915,14 @@ void test('combined Pages build has working handbook navigation, local assets an
             .split(sep)
             .join('/'),
       );
-    assert.equal(routes.length, 41);
+    assert.equal(routes.length, 44);
     const artworkDiagram =
       'One sunset spans the cabinet sides and front. The marquee detail shows bleed, trim and safe inset.';
     const accessoriesRoute = docs + 'cabinet/accessories/';
     const requiredText = new Map<string, string[]>([
+      [docs + 'cabinet/references/', ['100 mm', '98 mm', '3/4 inch', 'front door']],
+      [docs + 'build/board-mounting/', ['96.30', '55 × 24', '30 mm', 'Revert', 'standoff']],
+      [docs + 'build/modular/', ['Verify the posts before ordering', '112.987']],
       [
         docs + 'studio/wiring/',
         ['Return via', '11.5 inches', 'same encoder', 'Printed wire numbers'],
@@ -957,6 +963,28 @@ void test('combined Pages build has working handbook navigation, local assets an
       ],
     ] as const;
     const figuresByRoute = new Map<string, readonly (readonly [string, string])[]>([
+      [
+        docs + 'cabinet/references/',
+        [
+          [
+            'Two independent scale marks flank the sheet. The door opening is measured inside its frame.',
+            'references-check',
+          ],
+        ],
+      ],
+      [
+        docs + 'build/board-mounting/',
+        [
+          [
+            'A board turns clockwise. Its right socket now faces the player. The plug and cable need two separate spaces.',
+            'board-port-path',
+          ],
+        ],
+      ],
+      [
+        docs + 'build/modular/',
+        [['Rear-left datum, split lid and connector on a modular case', 'modular-datum']],
+      ],
       [accessoriesRoute, accessoryFigures],
       [
         docs + 'studio/wiring/',

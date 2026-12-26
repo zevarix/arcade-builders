@@ -1,3 +1,5 @@
+import { boardEditor, boardChecks } from './pcb-editor.mjs';
+import { assemblyMap, boardVolumes } from './pcb-profile.mjs';
 import { analyzeInstalledGeometry, occupiedRoles, emptyRoles } from './enclosure-installed.mjs';
 import type { InstalledPlan, InstalledReport, Volume, Support } from './enclosure-installed.mjs';
 import type { EnclosureDocument } from './enclosure-model.mjs';
@@ -104,6 +106,11 @@ export function createInstallationEditor(
   detail.className = 'enclosure-checks';
   detail.id = prefix + 'detail';
   root.append(detail);
+  const pcb = boardEditor(unit, distance, () => {
+    stale();
+    changed();
+  });
+  root.append(pcb.root);
   const form = section(root);
   const name = field(form, 'name', 'Item name', 'input').input;
   name.maxLength = 80;
@@ -235,6 +242,18 @@ export function createInstallationEditor(
   }
 
   function choose() {
+    const board = plan?.boards?.find((b) => b.id === item.value);
+    pcb.root.hidden = true;
+    if (item.value === '+pcb' || board) {
+      form.hidden = true;
+      selectedId = board?.id ?? '';
+      remove.hidden = readOnly || !board;
+      remove.disabled = false;
+      pcb.show(board, readOnly);
+      detail.replaceChildren();
+      if (board && report) boardChecks(detail, report, board);
+      return;
+    }
     const v = plan?.volumes.find((entry) => entry.id === item.value);
     const s = plan?.supports.find((entry) => entry.id === item.value);
     const entry = v ?? s;
@@ -280,7 +299,7 @@ export function createInstallationEditor(
     summary.textContent = 'Preview changes to update installation checks.';
   }
   function change() {
-    update();
+    if (pcb.root.hidden) update();
     stale();
     changed();
   }
@@ -350,8 +369,16 @@ export function createInstallationEditor(
         item.append(
           new Option('Add part or clearance', '+volume'),
           new Option('Add support or pad', '+support'),
+          new Option('Add RP2040 board', '+pcb'),
         );
+      const owners = assemblyMap(plan?.boards);
+      for (const b of plan?.boards ?? []) {
+        const conflict = boardVolumes(b).some((v) => result.conflicts.has(v.id));
+        item.add(new Option((conflict ? 'Conflict · ' : '') + 'Board · ' + b.label, b.id));
+        if (selectedId === b.id) item.value = b.id;
+      }
       for (const entry of [...(plan?.volumes ?? []), ...(plan?.supports ?? [])]) {
+        if (owners.has(entry.id)) continue;
         const group =
           'purpose' in entry ? (entry.purpose === 'occupied' ? 'Part' : 'Clearance') : 'Support';
         item.add(
@@ -363,15 +390,28 @@ export function createInstallationEditor(
         if (entry.id === selectedId) item.value = entry.id;
       }
       choose();
-      return report?.volumes ?? [];
+      return report?.volumes.map((v) => ({ ...v, conflict: result.conflicts.has(v.id) })) ?? [];
     },
     async preview(doc: MeasuredEnclosure, discard = false) {
       if (readOnly) throw Error('Service measurements depend on this installation.');
       const gap = allowance.optional();
-      const volumes: unknown[] = [...(plan?.volumes ?? [])],
+      const owners = assemblyMap(plan?.boards);
+      const boards = [...(plan?.boards ?? [])];
+      const volumes: unknown[] = (plan?.volumes ?? []).filter(
+          (v) => pcb.root.hidden || owners.get(v.id) !== selectedId,
+        ),
         supports: unknown[] = [...(plan?.supports ?? [])];
       let id = selectedId;
-      if (item.value) {
+      if (!pcb.root.hidden) {
+        const old = boards.findIndex((b) => b.id === id);
+        if (old >= 0) boards.splice(old, 1);
+        if (!discard) {
+          id = id || crypto.randomUUID();
+          const board = pcb.read(id);
+          boards.splice(old < 0 ? boards.length : old, 0, board);
+          volumes.push(...boardVolumes(board));
+        } else id = '';
+      } else if (item.value) {
         const target = volume.hidden ? supports : volumes;
         const index =
           (volume.hidden ? plan?.supports : plan?.volumes)?.findIndex((entry) => entry.id === id) ??
@@ -396,6 +436,7 @@ export function createInstallationEditor(
               datumLabel: doc.datumLabel,
               allowance: gap,
               volumes,
+              ...(boards.length ? { boards } : {}),
               supports,
             };
       const next = await validateMeasuredEnclosure({

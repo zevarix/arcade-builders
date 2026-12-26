@@ -6268,6 +6268,8 @@ void test('local project library saves immutable revisions and recovers the outg
     await dialog.locator('#library-project').selectOption(copied);
     page.once('dialog', (d) => d.dismiss());
     await dialog.locator('#library-delete-project').click();
+    // Reading the autosave token before confirmation is asynchronous.
+    await dialog.locator('#library-delete-project:enabled').waitFor();
     assert.equal(
       await dialog.locator('#library-project option[value="' + copied + '"]').count(),
       1,

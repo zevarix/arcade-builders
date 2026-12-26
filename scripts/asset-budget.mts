@@ -51,7 +51,9 @@ export async function checkAssetBudget(output: string): Promise<void> {
   let wiringStudio =
     (await stat(join(output, 'wiring.css'))).size +
     (await stat(join(output, 'wire-view.css'))).size;
-  let budgetStudio = (await stat(join(output, 'budget.css'))).size;
+  let budgetStudio =
+    (await stat(join(output, 'editor/modular-model.mjs'))).size +
+    (await stat(join(output, 'budget.css'))).size;
   let artworkStudio = (await stat(join(output, 'artwork.css'))).size;
   for (const name of await readdir(join(output, 'editor'))) {
     if (/^art-.*\.mjs$/.test(name))
@@ -67,7 +69,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
   const libraryWorkflow =
     (await stat(join(output, 'editor/library-dialog.mjs'))).size +
     (await stat(join(output, 'editor/library-model.mjs'))).size +
-    (await stat(join(output, 'editor/library-storage.mjs'))).size;
+    (await stat(join(output, 'editor/library-storage.mjs'))).size +
+    (await stat(join(output, 'editor/library-work.mjs'))).size;
   const inspector =
     (await stat(join(output, 'editor/enclosure-inspector.mjs'))).size +
     (await stat(join(output, 'enclosure.css'))).size;
@@ -90,6 +93,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
         'enclosure-input',
         'enclosure-layers',
         'enclosure-installed',
+        'pcb-profile',
         'enclosure-service',
         'enclosure-measurements',
         'enclosure-measurement-storage',
@@ -233,6 +237,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
           'enclosure-measurements',
           'enclosure-model',
           'enclosure-installed',
+          'pcb-profile',
           'enclosure-geometry',
           'enclosure-input',
           'enclosure-layers',
@@ -241,8 +246,24 @@ export async function checkAssetBudget(output: string): Promise<void> {
       )
     ).reduce((total, n) => total + n, 0);
   const installationEditor =
+    (await stat(join(output, 'editor/pcb-editor.mjs'))).size +
     (await stat(join(output, 'editor/enclosure-installation-editor.mjs'))).size +
     (await stat(join(output, 'editor/enclosure-installation-report.mjs'))).size;
+  const room = (
+    await Promise.all(
+      [
+        'heritage.css',
+        'editor/heritage-editor.mjs',
+        'editor/heritage-model.mjs',
+        'editor/modular-copy.mjs',
+        'editor/modular-editor.mjs',
+        'editor/modular-model.mjs',
+        'editor/trial-model.mjs',
+        'editor/trial-editor.mjs',
+      ].map(async (file) => (await stat(join(output, file))).size),
+    )
+  ).reduce((a, b) => a + b, 0);
+  assert.ok(room <= 48 * 1024, 'Build Room dialogs exceed 48 KiB');
   const clampEditor = (await stat(join(output, 'editor/enclosure-clamps.mjs'))).size;
   const downloadDialogs = (await stat(join(output, 'editor/download-dialogs.mjs'))).size;
   const dxfWorkflow =
@@ -351,6 +372,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
         wiringStudioBytes: wiringStudio,
         wiringStudioLimit: 64 * 1024,
         budgetStudioBytes: budgetStudio,
+        buildRoomBytes: room,
+        buildRoomLimit: 48 * 1024,
         budgetStudioLimit: 80 * 1024,
         artworkStudioBytes: artworkStudio,
         artworkStudioLimit: 128 * 1024,

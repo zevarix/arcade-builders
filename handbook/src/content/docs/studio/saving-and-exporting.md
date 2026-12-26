@@ -17,11 +17,17 @@ Give your layout a title to identify it when reopening or sharing files. The tit
 
 Choose **File → Save JSON** and store the file with your project. Open it later using **File → Open design**. The file contains panel geometry, controls, any optional button reference IDs, decorative face legends and groups. Older editors may discard legend metadata if they resave a newer file; keep the original JSON. Exact saved dimensions remain authoritative. Older version-one files without group metadata can still be opened.
 
-The studio restores one working draft in the same browser profile and on the same site. Two tabs share that draft. The last save wins, so keep one tab open for editing. Private browsing, clearing site data or changing sites can leave your saves unavailable.
+The regular controller draft belongs to this browser profile and site. Two tabs using the regular draft share it. The last save wins, so keep one tab open for editing. Private browsing, clearing site data or changing sites can leave your saves unavailable.
 
 The editor keeps separate storage slots for different design versions. Opening an older file can replace the active newer draft. Back up both designs before switching versions. Keep a project archive for any design that uses a local image.
 
 ## Local project library
+
+Open **File → Projects**, select a named project and revision, then choose **Work on project**. The first visit copies that revision. Later visits resume the last autosave for that project, even if another revision is selected. Save a named revision for a durable checkpoint in the library. Reloading the same tab normally resumes the active project. Use **Return to regular draft** to open a revision over the regular controller or go back to that controller. Switching starts a new Undo history.
+
+Only the controller changes with the draft. Cabinet, enclosure, wiring and other workspace files have their own save paths. Export a ZIP before switching devices. If another tab saves first, **Project not saved** means the edits are still on screen. Download a ZIP or save a separate project before reloading. Leaving a working copy does not erase it. Deleting its project removes its draft too.
+
+Expand the saved slots in Projects to copy a readable earlier controller into a new project. Check its image assets before deleting anything. The original storage slot stays in place.
 
 Open **File → Projects** to keep several controller designs on the same browser. The active canvas is a working draft with its existing autosave and session undo history. Saving a project creates a named snapshot; it does not bind future autosaves to that project.
 
@@ -32,7 +38,7 @@ Open **File → Projects** to keep several controller designs on the same browse
 - **Duplicate to new project** copies the selected revision under a new project identity without editing its source. **Download JSON** or **Download ZIP** exports the selected revision, not the current canvas. ZIP includes verified local artwork bytes when present; missing assets block complete ZIP export rather than silently omit artwork.
 - Deleting a revision or project requires confirmation and is not undoable. It does not delete the active working draft or any artwork assets.
 
-The library uses local IndexedDB storage and atomic snapshot writes. A stale library mutation from another tab is refused; choose Refresh to load the newer library. Opening a revision also checks that the active draft still matches the saved canvas. Ordinary working-draft autosaves are not a multi-tab collaboration system. The separate library does not automatically import historical save slots, maintain per-project live drafts, or preserve session undo across reloads.
+The library uses local IndexedDB storage and atomic snapshot writes. A stale library mutation from another tab is refused; choose Refresh to load the newer library. Opening a revision also checks that the active draft still matches the saved canvas. Ordinary working-draft autosaves are not a multi-tab collaboration system. The separate library leaves historical slots in place. Session undo ends when you reload. Wait for the **Project draft** status before closing the tab. A browser crash or forced shutdown can interrupt pending writes. If an autosave is damaged, Projects asks before discarding it. Select a healthy revision to start again.
 
 There are at most 24 projects, 16 revisions per project and 12 recovery snapshots, with an 8 MiB serialized library limit and 1 MiB per design. No old revisions are automatically pruned. If a limit or browser quota is reached, export snapshots and explicitly remove entries you no longer need before retrying. Recovery can block a switch when full. Browser-local storage is not a durable off-device backup; clearing site data, eviction or changing browser profiles can lose the library and artwork. Keep complete ZIP backups outside the browser.
 

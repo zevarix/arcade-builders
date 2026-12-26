@@ -7,6 +7,8 @@ import { printLayout } from './art-print-layout.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import { costFingerprint, type Category, type CostItem, type Scope } from './cost-model.mjs';
 import { sourceOf } from './dock-model.mjs';
+import { profiles } from './pcb-profile.mjs';
+import { modularMaterials } from './modular-model.mjs';
 import type { MeasuredEnclosure } from './enclosure-measurements.mjs';
 import {
   accessoryFaces,
@@ -330,7 +332,34 @@ function panelItems(station: Station, assigned: boolean): CostItem[] {
     source: name + ' · ' + mounting + ' mounting holes',
     hint: 'Allowance of one per mounting hole. Verify inserts, mounting method and hardware supplied with each control.',
   });
-  if (!assigned && !design.boardReference && design.parts.length)
+  if (enclosure)
+    for (const part of modularMaterials(enclosure)) {
+      rows.push({
+        ...part,
+        id: 'modular:' + id + ':' + part.id,
+        unit: 'each',
+        category: 'hardware',
+        source: name + ' · ' + part.source,
+      });
+    }
+  const boards = enclosure?.measurements.installation?.boards ?? [];
+  // A wiring assignment or a panel reference does not identify a specific
+  // enclosure placement. Keep each instance visible for reconciliation.
+  for (const board of boards) {
+    const profile = profiles[board.profile];
+    rows.push({
+      id: 'pcb:' + id + ':' + board.id,
+      name: 'Installed PCB · ' + profile.title,
+      category: 'electronics',
+      unit: 'each',
+      quantity: 1,
+      source: name + ' · ' + board.label + ' · ' + profile.title,
+      hint:
+        profile.note +
+        ' No verified link to wiring or panel boards. Check for the same board in other rows and remove any duplicate.',
+    });
+  }
+  if (!boards.length && !assigned && !design.boardReference && design.parts.length)
     rows.push({
       id: 'electronics:' + id,
       name: 'Encoder or controller board',

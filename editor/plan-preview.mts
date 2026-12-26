@@ -45,6 +45,30 @@ export async function previewPlan(
     download(plan.html, 'text/html;charset=utf-8', base + '.html'),
   ).className = 'primary';
   action('json', 'Matching JSON', () => download(plan.json, 'application/json', base + '.json'));
+  const record = action(
+    'trial',
+    'Record trial',
+    () =>
+      void import('./trial-editor.mjs')
+        .then(({ recordTrial }) =>
+          recordTrial(
+            {
+              digest: plan.digest,
+              kind: plan.kind,
+              unit,
+              positions:
+                source.kind === 'arcade-builders-dock'
+                  ? source.slots.map((s) => s.label + ' (' + s.id + ')')
+                  : [],
+            },
+            record,
+            download,
+          ),
+        )
+        .catch(() => {
+          note.textContent = 'Could not load trial editor. Reconnect and reopen the plan.';
+        }),
+  );
   action('back', 'Back', () => dialog.close());
   footer.append(note, row);
   dialog.append(heading, frame, footer);

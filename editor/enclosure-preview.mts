@@ -88,7 +88,7 @@ export function createEnclosurePreview() {
     outline('interior', view.interiorOutline, 'none', '3 4');
     outline('panel', view.panelOutline, 'none', '7 3');
     outline('face', view.panelFaceOutline, 'none');
-    for (const { purpose, label, points } of boxes) {
+    for (const { purpose, label, points, conflict } of boxes) {
       const solid = purpose === 'occupied';
       const box = el('polygon', {
         'data-installed': purpose,
@@ -98,12 +98,19 @@ export function createEnclosurePreview() {
           .join(' '),
         fill: solid ? 'var(--ink)' : 'none',
         'fill-opacity': 0.2,
-        stroke: 'var(--ink)',
-        'stroke-width': 2,
+        'data-conflict': conflict ? 'true' : 'false',
+        stroke: conflict ? 'var(--amber)' : 'var(--ink)',
+        'stroke-width': conflict ? 4 : 2,
         'vector-effect': 'non-scaling-stroke',
         ...(solid ? {} : { 'stroke-dasharray': '1 3', 'stroke-linecap': 'round' }),
       });
-      box.append(el('title', {}, (solid ? 'Occupied · ' : 'Keep clear · ') + label));
+      box.append(
+        el(
+          'title',
+          {},
+          (conflict ? 'Conflict · ' : '') + (solid ? 'Occupied · ' : 'Keep clear · ') + label,
+        ),
+      );
       svg.append(box);
     }
     for (const c of view.controlCenters) {

@@ -154,10 +154,10 @@ export function decalPrimitive(decal: PanelDecal): DecalPrimitive {
     transform: `${prefix} scale(${decal.size / 7}) translate(${anchor} -3.5)`,
   };
 }
-export function decalDefinition(design: Design): string {
+export function decalDefinition(design: Design, bleed = 0): string {
   if (!design.decals?.length) return '';
   const { width, depth, radius } = design.panel;
-  return `<defs><clipPath id="panel-decal-clip"><rect width="${width}" height="${depth}" rx="${radius}"/></clipPath></defs>\n`;
+  return `<defs><clipPath id="panel-decal-clip"><rect ${bleed ? `x="${-bleed}" y="${-bleed}" ` : ''}width="${width + 2 * bleed}" height="${depth + 2 * bleed}" rx="${radius + bleed}"/></clipPath></defs>\n`;
 }
 export function decalSvg(design: Design): string {
   if (!design.decals?.length) return '';

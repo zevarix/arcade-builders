@@ -2,6 +2,8 @@
 
 ## Baseline and gates
 
+The Build Room dialogs for modular copies, cabinet references and trial records share a 48 KiB staged cap including the reference stylesheet. The budget and measured assembly paths also count any shared modules they load. Exercise print bleed separately from drilling geometry, project draft eviction and stale saves, and independent browser access to each dialog.
+
 Validate retains the required `test` check and runs Chromium on every PR with strict TypeScript, lint and formatting, model/export tests and both Pages base paths. Cross-browser quality adds Firefox and WebKit on standard GitHub-hosted runners. They exercise the existing editor and handbook suites, including narrow viewports and touch emulation; Firefox does not support the Playwright isMobile setting. These are engine tests, not physical-device Safari certification.
 
 The initial Chromium model/export unit coverage baseline is 97.14% lines, 86.57% branches and 98.73% functions. The coverage regression limits are 95%, 84% and 95% respectively. The remaining uncovered PNG rendering paths are exercised in browser tests; Node coverage is not whole-application browser coverage. Review missed paths before tightening limits.
