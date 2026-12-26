@@ -48,8 +48,14 @@ Start with the helpers in `editor/desktop-dom.mts`. Keep dimensions in inches an
 - Use `inspectorFields` for a set of optional measurements and notes backed by the same save and error handlers. Use raw values for degrees and kilograms. Pass the displayed text and scale to `readDecimal` for custom precision, including the six-place mount fields.
 - Use `choiceField` with a stable field ID and typed value/label pairs. Keep the native select and its label. The studio supplies the popup and keyboard handling through `editor/select-menu.mts`. When an edit rebuilds a panel, restore focus to the equivalent field only if it held focus before the rebuild. Use the command menu for actions.
 
+## Confirmation dialogs
+
+Use `showConfirmation` from `editor/confirmation.mts` for a one-time decision with Cancel and one primary action. Mount a named dialog with its own explanation and any fields first. The helper uses the existing `showDialog` frame, focuses Cancel, and removes the dialog on close. Keep validation and the single edit inside the owning workspace. Validation may return false and leave the dialog open. Use the returned button to update the action label or disabled state.
+
+Supply a visible fallback for keyboard focus when a change removes the original button. For asynchronous work, capture the initiating element before making its panel inert and pass it as `returnTo`. Leave focus alone when an action already moved it. Keep multi-action starters, editors with unsaved drafts and busy guards on their own workflow with the same dialog frame.
+
 ## Regression check
 
-Run `npm run build:editor` and then `node --test --test-name-pattern="shared inspector|shared view|shared fields|shared dropdown" cabinet.browser.test.mts`. Repeat with `TEST_BROWSER=firefox` and `TEST_BROWSER=webkit`. Extend these tests when adding another inspector or drawing group. Compare desktop and 320 px views in both themes, including return to Controller after loading Cabinet. At 568 × 320, scroll to a complete field and return to the tabs by keyboard. Run the full repository checks before delivery.
+Run `npm run build:editor` and then `node --test --test-name-pattern="shared inspector|shared view|shared fields|shared dropdown|shared confirmation" browser.test.mts cabinet.browser.test.mts`. Repeat with `TEST_BROWSER=firefox` and `TEST_BROWSER=webkit`. Extend these tests when adding another inspector or drawing group. Compare desktop and 320 px views in both themes, including return to Controller after loading Cabinet. At 568 × 320, scroll to a complete field and return to the tabs by keyboard. Run the full repository checks before delivery.
 
 Track further extraction and visual coverage in [#338](https://github.com/zevarix/arcade-builders/issues/338).

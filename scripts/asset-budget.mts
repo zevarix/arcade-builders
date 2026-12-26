@@ -149,6 +149,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
         'editor/cabinet-model.mjs',
         'editor/cabinet-view.mjs',
         'editor/cabinet-studio.mjs',
+        'editor/confirmation.mjs',
       ].map(async (file) => (await stat(join(output, file))).size),
     )
   ).reduce((total, n) => total + n, 0);
@@ -216,7 +217,9 @@ export async function checkAssetBudget(output: string): Promise<void> {
   const selectionGroup = (await stat(join(output, 'editor/selection-group-dialog.mjs'))).size;
   const editModel = (await stat(join(output, 'edit-model.mjs'))).size;
   const placement = (await stat(join(output, 'editor/component-placement.mjs'))).size;
-  const resetDialog = (await stat(join(output, 'editor/reset-dialog.mjs'))).size;
+  const resetDialog =
+    (await stat(join(output, 'editor/reset-dialog.mjs'))).size +
+    (await stat(join(output, 'editor/confirmation.mjs'))).size;
   const consolePresets = (await stat(join(output, 'editor/console-presets.mjs'))).size;
   const consoleDialog = (await stat(join(output, 'editor/console-preset-dialog.mjs'))).size;
   const oscLayouts = (await stat(join(output, 'editor/osc-layouts.mjs'))).size;

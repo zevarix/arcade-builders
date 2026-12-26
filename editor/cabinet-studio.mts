@@ -1,3 +1,4 @@
+import { showConfirmation } from './confirmation.mjs';
 import { emptyEquipment } from './equipment-model.mjs';
 import { emptyReview } from './review-model.mjs';
 import { equipmentEditor } from './equipment-editor.mjs';
@@ -67,25 +68,8 @@ function form(title: string, details: string) {
   dialog.setAttribute('aria-labelledby', heading.id);
   dialog.append(heading, para(details));
   $('workspace').append(dialog);
-  dialog.onclose = () => dialog.remove();
   return dialog;
 }
-function question(title: string, details: string, accept: string, apply: () => void) {
-  const d = form(title, details),
-    cancel = action('cancel', 'Cancel', () => d.close());
-  const ok = action('confirm', accept, () => {
-    d.close();
-    apply();
-  });
-  ok.className = 'primary';
-  const buttons = node('div');
-  buttons.className = 'actions';
-  buttons.append(cancel, ok);
-  d.append(buttons);
-  showDialog(d);
-  cancel.focus();
-}
-
 export async function installCabinet(controller: () => Design, subject: HTMLButtonElement) {
   await Promise.all(
     ['cabinet', 'mount', 'surfaces', 'equipment', 'review'].map((n) =>
@@ -156,6 +140,32 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
   const status = node('span', 'status');
   element('statusbar').append(status);
 
+  // WebKit does not focus a button on tap. Give a confirmation opened
+  // by a panel button the same return target as a keyboard activation.
+  pane.addEventListener(
+    'click',
+    (event) => {
+      if (event.target instanceof Element)
+        event.target.closest('button')?.focus({ preventScroll: true });
+    },
+    true,
+  );
+  let taskTrigger: Element | null = null;
+  function focusTarget() {
+    const tab = sections.querySelector<HTMLButtonElement>('[aria-selected="true"]');
+    return tab?.getClientRects().length ? tab : subject;
+  }
+  function question(title: string, details: string, accept: string, apply: () => void) {
+    showConfirmation(form(title, details), {
+      confirmId: 'cab-confirm',
+      cancelId: 'cab-cancel',
+      label: accept,
+      apply,
+      returnTo: taskTrigger,
+      fallback: focusTarget,
+    });
+  }
+
   const panels = [shapeTab, surfaceTab, mountTab, equipmentTab, reviewTab, sourceTab, storageTab];
   sections.className = 'studio-tabs';
   sections.role = 'tablist';
@@ -197,6 +207,8 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
   function task(fn: () => Promise<void>) {
     if (busy) return;
     busy = true;
+    taskTrigger = document.activeElement;
+    const fromPanel = pane.contains(taskTrigger);
     subject.disabled = true;
     inspector.inert = toolbar.inert = scene.inert = true;
     void fn()
@@ -205,6 +217,12 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
         busy = false;
         subject.disabled = false;
         inspector.inert = toolbar.inert = scene.inert = false;
+        const trigger = taskTrigger;
+        taskTrigger = null;
+        if (fromPanel && document.activeElement === document.body) {
+          if (trigger instanceof HTMLElement) trigger.focus();
+          if (document.activeElement === document.body) focusTarget().focus();
+        }
       });
   }
   const inputs = new Map<Field | 'pitch', HTMLInputElement>();
@@ -689,6 +707,7 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
       'New cabinet',
       'Start an upright with blank measurements or explore the dimensioned example. Your controller stays open separately.',
     );
+    d.onclose = () => d.remove();
     const check = node('input', 'bind');
     check.type = 'checkbox';
     const linked = node('label', '', 'Include current controller');

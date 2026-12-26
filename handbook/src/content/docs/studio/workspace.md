@@ -21,6 +21,8 @@ The [studio](../../../) opens in **3D**. Click or tap a control to inspect it. D
 
 Use the **×** in the upper-right corner or press <kbd>Esc</kbd> to dismiss a dialog. The title and **×** stay in view while you scroll. You can still use the buttons at the bottom. Closing a dialog does not apply a pending edit. If the enclosure planner asks about unsaved changes, choose **Cancel** to keep editing.
 
+When you reset a Controller design or confirm a Cabinet replacement, **Cancel** has focus first. Closing the prompt keeps your undo and redo history. If a dropdown is open, the first <kbd>Esc</kbd> closes the dropdown. After a confirmation removes the button you used, focus returns to the active inspector tab.
+
 ## The interface
 
 - **2D** returns to your last flat view, starting with **Appearance**. On a phone, tap **2D** to reveal the drawing choices. Choose **Hole centers** or **Underside** to check the drawing. Set snapping and toggle the reference grid in 2D. Choose **3D** to rotate the panel again.

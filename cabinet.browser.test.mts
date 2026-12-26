@@ -1325,3 +1325,66 @@ void test('shared dropdown keeps keyboard focus across conditional fields and cl
     server.close();
   }
 });
+
+void test('shared confirmation restores Cabinet focus even when accepting removes the trigger', async () => {
+  const server = await serve();
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const browser = await browserEngine.launch();
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 1360, height: 880 },
+      hasTouch: true,
+      reducedMotion: 'reduce',
+    });
+    page.setDefaultTimeout(6000);
+    const cab = (id: string) => page.locator('#cab-' + id);
+    const tab = cab('tab-cab-equipment');
+    const panel = cab('equipment');
+    const action = (name: string) => panel.getByRole('button', { name, exact: true });
+    const example = action('Try worked example');
+    const dialog = page.getByRole('dialog', { name: 'Load worked example?' });
+    const source = panel.getByLabel('Measurement source');
+    await page.goto('http://127.0.0.1:' + address.port);
+    await studioChoice(page, 'Cabinet');
+    await cab('example').click();
+    await tab.click();
+    await action('Review').click();
+    await source.fill('Measured on bench');
+    await source.press('Tab');
+    await action('Display').click();
+
+    for (const close of ['Escape', 'Cancel', 'Close dialog']) {
+      if (close === 'Close dialog') {
+        await page.setViewportSize({ width: 320, height: 820 });
+        await page.locator('#d-mode').tap();
+        await example.tap();
+      } else await example.press('Enter');
+      await dialog.waitFor();
+      assert.ok(await cab('cancel').evaluate((el) => el === document.activeElement));
+      assert.ok(
+        await dialog.locator('.dialog-body').evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      );
+      if (close === 'Escape') await page.keyboard.press('Escape');
+      else if (close === 'Cancel') await page.keyboard.press('Enter');
+      else await dialog.getByRole('button', { name: close }).tap();
+      await dialog.waitFor({ state: 'detached' });
+      assert.ok(await example.evaluate((el) => el === document.activeElement));
+    }
+
+    await example.tap();
+    await dialog.getByRole('button', { name: 'Load example' }).tap();
+    await dialog.waitFor({ state: 'detached' });
+    assert.equal(await example.count(), 0);
+    assert.ok(await tab.evaluate((el) => el === document.activeElement));
+    await menu(page, 'Edit', 'Undo');
+    await action('Review').click();
+    assert.equal(await source.inputValue(), 'Measured on bench');
+    // The next undo must remove our original source entry, skipping every dismissal.
+    await menu(page, 'Edit', 'Undo');
+    assert.equal(await source.inputValue(), '');
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
