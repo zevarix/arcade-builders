@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 464" role="img" aria-labelledby="title desc">
   <title id="title">Turn the board and reserve two spaces</title>
-  <desc id="desc">A board turns clockwise. Its right socket now faces the player. The plug and cable need two separate spaces.</desc>
+  <desc id="desc">A board turns clockwise. Its right socket now faces the player. The plug and cable need two separate spaces. A red dot marks the socket axis at the bare board edge before and after rotation.</desc>
   <rect width="560" height="464" rx="14" fill="#f6f8fb"/>
   <defs>
     <g id="pcb" stroke="#124c4b" stroke-width="3">
@@ -33,6 +33,15 @@
       <path d="M457 322V343Q457 367 484 367H519" fill="none" stroke="#284f83" stroke-width="7" stroke-linecap="round"/>
       <path d="M207 302H407" stroke="#8e4c12"/><path d="M228 365H407" stroke="#284f83"/>
     </g>
+    <g fill="none" stroke="#a02b3c" stroke-width="2.5">
+      <path d="M186 131H244M457 216V311" stroke-dasharray="5 4"/>
+      <path d="M237 252H320L358 226H398L447 254"/>
+      <g fill="#a02b3c" stroke="#fff" stroke-width="1.5">
+        <circle cx="218" cy="131" r="5.5"/>
+        <circle cx="457" cy="258" r="5.5"/>
+      </g>
+    </g>
+    <text x="30" y="259" fill="#8a2231">Axis at bare edge</text>
     <text x="30" y="309" fill="#783d0b">Plug · 22 mm</text>
     <text x="30" y="372" fill="#214571">Bend · 14 mm</text>
     <path d="M30 411H530" stroke="#758496" stroke-width="2"/>

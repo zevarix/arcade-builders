@@ -266,6 +266,14 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(room <= 48 * 1024, 'Build Room dialogs exceed 48 KiB');
   const clampEditor = (await stat(join(output, 'editor/enclosure-clamps.mjs'))).size;
   const downloadDialogs = (await stat(join(output, 'editor/download-dialogs.mjs'))).size;
+  const sections =
+    (await stat(join(output, 'editor/panel-section-model.mjs'))).size +
+    (await stat(join(output, 'editor/panel-section-editor.mjs'))).size;
+  const references =
+    (await stat(join(output, 'editor/reference-fit-model.mjs'))).size +
+    (await stat(join(output, 'editor/reference-fit.mjs'))).size;
+  assert.ok(sections <= 16 * 1024, 'Panel sections exceed 16 KiB');
+  assert.ok(references <= 16 * 1024, 'Cabinet reference checks exceed 16 KiB');
   const inspection =
     (await stat(join(output, 'editor/inspection-editor.mjs'))).size +
     (await stat(join(output, 'editor/inspection-model.mjs'))).size;
@@ -435,6 +443,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
         downloadDialogsBytes: downloadDialogs,
         downloadDialogsLimit: 2 * 1024,
         dxfWorkflowBytes: dxfWorkflow,
+        panelSectionBytes: sections,
+        panelSectionLimit: 16 * 1024,
+        referenceFitBytes: references,
+        referenceFitLimit: 16 * 1024,
         inspectionBytes: inspection,
         inspectionLimit: 16 * 1024,
         dxfWorkflowLimit: 24 * 1024,

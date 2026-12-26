@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { references } from './.build/editor/editor/heritage-model.mjs';
+import {
+  compareReading,
+  difference,
+  emptyCheck,
+  printCheck,
+  readCheck,
+  recordLimit,
+} from './.build/editor/editor/reference-fit-model.mjs';
+import { required } from './tests/tooling-helpers.mts';
+
+const source = required(references.find((r) => r.id === 'asteroids'));
+
+void test('Each print axis needs its own measured span, including a mismatch hidden at three decimal places', () => {
+  const { readings } = emptyCheck(source, 'mm');
+  assert.equal(printCheck(readings).summary, 'X unchecked · Y unchecked');
+  readings.X = { expected: 100, measured: 98 };
+  readings.Y = { expected: 100, measured: 100 };
+  assert.equal(printCheck(readings).summary, 'X 98% differs · Y 100% matches');
+  assert.match(printCheck(readings).advice, /Stop/);
+  readings.X.measured = 99.99999;
+  assert.match(printCheck(readings).summary, /just under/);
+  assert.match(printCheck(readings).advice, /Stop/);
+  readings.X.measured = 100;
+  assert.match(printCheck(readings).advice, /Both spans match/);
+  readings.Y.expected = null;
+  assert.match(printCheck(readings).advice, /Check both/);
+});
+void test('Stock thickness and total opening clearance retain shortfalls, exact contact and missing values', () => {
+  const compare = (expected: number, measured: number | null) =>
+    compareReading('width', { expected, measured }, 'mm');
+  assert.equal(
+    compareReading('stock', { expected: 0.75, measured: 0.715 }, 'in'),
+    'Stock 0.035 in thinner',
+  );
+  assert.equal(
+    compareReading('stock', { expected: 18, measured: 18.2 }, 'mm'),
+    'Stock 0.2 mm thicker',
+  );
+  assert.equal(compare(250, 251), 'Width 1 mm total clearance');
+  assert.equal(compare(250, 249.5), 'Width 0.5 mm short');
+  assert.equal(compare(250, 250), 'Zero width clearance');
+  assert.equal(compare(250, null), 'Width unknown');
+  assert.match(compare(250, 249.99999999999), /short/);
+  assert.equal(difference({ expected: null, measured: 15 }), null);
+});
+void test('A private check belongs to one reference, revision and unit, even with a shared plan', () => {
+  const data = emptyCheck(source, 'mm');
+  data.readings.X = { expected: 100, measured: 98 };
+  data.variant = 'Front plate A';
+  data.instrument = 'Caliper';
+  data.resolution = 0.1;
+  const json = JSON.stringify(data);
+  const read = (s: string) => readCheck(s, source, 'mm');
+  assert.deepEqual(read(json), data);
+  const other = required(references.find((r) => r.id === 'lunar-lander'));
+  assert.throws(() => readCheck(json, other, 'mm'), /matching/);
+  assert.throws(() => readCheck(json, source, 'in'), /units/);
+  for (const patch of [
+    { revision: 'other' },
+    { format: 'cabinet' },
+    { resolution: 0 },
+    { resolution: -2 },
+    { resolution: 0.0000001 },
+    { variant: 'a'.repeat(161) },
+    { instrument: 'two\nlines' },
+    { extra: 1 },
+    { readings: [] },
+    { readings: { ...data.readings, width: { expected: 1, measured: '2' } } },
+    { readings: { ...data.readings, height: { expected: 0, measured: 1 } } },
+    { readings: { ...data.readings, stock: { expected: 1, measured: 1000001 } } },
+    { readings: { ...data.readings, X: { expected: 1, measured: 1, ok: true } } },
+  ])
+    assert.throws(() => read(JSON.stringify({ ...data, ...patch })));
+  assert.throws(() => read(' '.repeat(recordLimit + 1)), /16 KiB/);
+  assert.throws(() => read(json.replace('"measured":98', '"measured":1e999')), /measurement/);
+  assert.throws(() => read('{"__proto__":{}}'));
+});

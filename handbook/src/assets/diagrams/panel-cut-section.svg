@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 316" role="img" aria-labelledby="title desc">
+  <title id="title">A section through an underside recess</title>
+  <desc id="desc">The section crosses a through opening and its wider recess. From 0.75 inches of stock a 0.25 inch deep recess leaves 0.50 inches on either side of the opening.</desc>
+  <defs>
+    <pattern id="floor" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+      <rect width="7" height="7" fill="#cbeee5"/>
+      <path d="M0 0V7" stroke="#488c7e" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <rect width="460" height="316" rx="14" fill="#f6f8fa"/>
+  <g font-family="system-ui, sans-serif" font-size="16" fill="#172e42">
+    <g stroke="#20425b" stroke-width="2">
+      <rect x="61" y="18" width="338" height="116" rx="8" fill="#e8d7b7"/>
+      <circle cx="230" cy="76" r="49" fill="none" stroke-dasharray="5 4"/>
+      <circle cx="230" cy="76" r="29" fill="#f6f8fa"/>
+      <path d="M28 76H432" stroke="#954216" stroke-dasharray="18 5 3 5"/>
+    </g>
+    <g font-weight="650">
+      <text x="13" y="82">A</text><text x="434" y="82">A</text>
+      <text x="75" y="46">Plan</text>
+      <text x="230" y="160" text-anchor="middle">Front</text>
+      <text x="34" y="188">Section A–A</text>
+    </g>
+    <g stroke="#20425b" stroke-width="1.8" fill="#e8d7b7">
+      <path d="M61 203H201V251H181V275H61Z M259 203H399V275H279V251H259Z"/>
+      <path d="M181 203H201V251H181Z M259 203H279V251H259Z" fill="url(#floor)"/>
+      <path d="M61 203H47M61 275H47M50 203V275 M279 251H303V203H279 M181 275H196" fill="none"/>
+    </g>
+    <text x="35" y="240" text-anchor="middle" transform="rotate(-90 35 240)">0.75 in</text>
+    <text x="311" y="232">0.50 in</text>
+    <text x="230" y="232" text-anchor="middle">Hole</text>
+    <path d="M190 254L216 291H242" fill="none" stroke="#954216" stroke-width="2"/>
+    <text x="250" y="298" fill="#83360f" font-weight="600">0.25 in recess</text>
+  </g>
+</svg>

@@ -1,0 +1,138 @@
+import { readFile } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { readTrial, type TrialPlan } from './.build/editor/editor/trial-model.mjs';
+import type { Page } from 'playwright';
+import { serve } from './scripts/serve.mts';
+import { browserEngine } from './tests/browser-engine.mts';
+import { tab } from './tests/workspace.mts';
+import { checkAccessibility } from './tests/accessibility.mts';
+
+async function run(check: (p: Page) => Promise<void>) {
+  const server = await serve(),
+    address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const browser = await browserEngine.launch();
+  try {
+    const context = await browser.newContext({
+      viewport: { width: 1360, height: 880 },
+      hasTouch: true,
+      acceptDownloads: true,
+      reducedMotion: 'reduce',
+    });
+    const p = await context.newPage(),
+      errors: string[] = [];
+    p.on('pageerror', (e) => errors.push(e.message));
+    context.setDefaultTimeout(15000);
+    await p.goto('http://127.0.0.1:' + address.port);
+    await p.locator('#studio-subject').waitFor();
+    await check(p);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+
+async function download(p: Page, selector: string) {
+  const ready = p.waitForEvent('download');
+  await p.click(selector);
+  const path = await (await ready).path();
+  assert.ok(path);
+  return readFile(path, 'utf8');
+}
+
+void test('Compare private trial checks offline without replacing a retest or copying previous operator data', () =>
+  run(async (p) => {
+    await tab(p, 'panel');
+    await p.locator('#plan-enclosure').click();
+    await p.locator('#enclosure-expand').click();
+    const f = (id: string) => p.locator('#enclosure-' + id);
+    await f('body-kind').selectOption('rectangular');
+    await f('pose-kind').selectOption('measured');
+    for (const [k, n] of Object.entries({
+      width: 18,
+      depth: 12,
+      rearTop: 3,
+      frontTop: 3,
+      wallThickness: 0.5,
+      baseThickness: 0.5,
+      x: 0,
+      y: 0,
+      zRear: 3.75,
+      zFront: 3.75,
+    }))
+      await f(k).fill(String(n));
+    await f('preview').click();
+    await f('save').click();
+    await p.waitForFunction(() =>
+      document.querySelector('#enclosure-status')?.textContent?.includes('Saved enclosure'),
+    );
+
+    await f('plan').click();
+    await p.click('#plan-trial');
+
+    await p.setViewportSize({ width: 375, height: 812 });
+    const context = p.context();
+    await p.locator('#trial-operator').waitFor();
+    await context.setOffline(true);
+    await p.fill('#trial-operator', 'Current operator');
+    await p.fill('#trial-0-observed', 'Current reading');
+    await p.selectOption('#trial-0-result', 'Pass');
+    const saved = await download(p, '#trial-json');
+    const plan: TrialPlan = await p.locator('#trial-editor').evaluate((el) => ({
+      digest: /[0-9a-f]{64}/.exec(el.textContent)?.[0] ?? '',
+      kind: 'enclosure',
+      unit: 'in' as const,
+      positions: [],
+    }));
+    const earlier = readTrial(saved, plan);
+    earlier.details.operator = 'old-private';
+    const row = earlier.checks.at(0);
+    assert.ok(row);
+    row.result = 'Fail';
+    row.observed = '<old-private>';
+    row.retest = 'old-private';
+    const previous = p.getByLabel('Compare with earlier trial JSON');
+    const upload = (source: string) =>
+      previous.setInputFiles({
+        name: 'prior.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(source),
+      });
+    const status = p.locator('#trial-editor [role="status"]');
+    const review = p.locator('#trial-review');
+    await p.fill('#trial-approval', 'Current draft approval');
+    await upload(JSON.stringify(earlier));
+    await status.filter({ hasText: 'Comparing checks' }).waitFor();
+    assert.equal(await p.locator('#trial-approval').inputValue(), 'Current draft approval');
+    assert.equal(await p.locator('#trial-operator').inputValue(), 'Current operator');
+    assert.equal(await p.locator('#trial-0-observed').inputValue(), 'Current reading');
+    assert.match(await review.innerText(), /Fail → Pass/);
+    assert.match(await review.innerText(), /1 changed/);
+    await upload(JSON.stringify({ ...earlier, digest: 'bad' }));
+    await status.filter({ hasText: 'matching plan' }).waitFor();
+    assert.match(await review.innerText(), /Fail → Pass/);
+    assert.doesNotMatch(await p.locator('#trial-editor').innerText(), /old-private/);
+    await checkAccessibility(p, 'Private retest comparison');
+    assert.ok(
+      await p
+        .locator('#trial-editor .dialog-body')
+        .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    );
+    await review.getByRole('button', { name: 'Stock, layers and envelope' }).press('Enter');
+    await p.locator('#trial-0-result:focus').waitFor();
+    await p.fill('#trial-approval', '');
+    assert.equal(await download(p, '#trial-json'), saved);
+    assert.doesNotMatch(await download(p, '#trial-html'), /old-private/);
+    await p.selectOption('#trial-1-result', 'Excluded');
+    assert.match(await review.innerText(), /2 changed/);
+    await p.getByRole('button', { name: 'Remove comparison' }).tap();
+    await status.filter({ hasText: 'Comparison removed' }).waitFor();
+    assert.doesNotMatch(await review.innerText(), /changed|Fail →/);
+    assert.equal(await p.locator('#trial-1-result').inputValue(), 'Excluded');
+    p.once('dialog', (d) => void d.dismiss());
+    await p.locator('#trial-close').press('Enter');
+    assert.ok(await p.locator('#trial-editor').isVisible());
+    assert.ok(await p.evaluate(() => !JSON.stringify(localStorage).includes('old-private')));
+  }));

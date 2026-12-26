@@ -1,13 +1,8 @@
+import { referenceFit } from './reference-fit.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import { choiceField, decimalInput, fieldGrid, labeledField, readDecimal } from './desktop-dom.mjs';
 import { $, errorMessage, loadStyles, showDialog, shown, units } from './dom.mjs';
-import {
-  references,
-  referenceCopy,
-  referenceName,
-  scaleReading,
-  sourceNote,
-} from './heritage-model.mjs';
+import { references, referenceCopy, referenceName, sourceNote } from './heritage-model.mjs';
 
 function node<K extends keyof HTMLElementTagNameMap>(key: K, text = '', id = '') {
   const item = document.createElement(key);
@@ -33,46 +28,6 @@ function distance(key: string, n: number | null = null) {
   if (n !== null) el.value = shown(n);
   return el;
 }
-function gauge() {
-  const details = node('details'),
-    note = node('p', '', 'scale');
-  const marks = node('div');
-  const reads: (() => string)[] = [];
-  note.role = 'status';
-  function read() {
-    note.textContent = reads.map((get) => get()).join(' · ');
-  }
-  for (const axis of ['X', 'Y']) {
-    const planned = distance('expected-' + axis),
-      printed = distance('measured-' + axis);
-    planned.oninput = printed.oninput = read;
-    marks.append(
-      fieldGrid(labeledField('Known ' + axis, planned), labeledField('Printed ' + axis, printed)),
-    );
-    reads.push(() => {
-      const result = scaleReading(planned.valueAsNumber, printed.valueAsNumber);
-      if (!result) return axis + ' unchecked';
-      if (!result.equal && result.percent === 100)
-        return (
-          axis +
-          (printed.valueAsNumber < planned.valueAsNumber ? ' just under 100%' : ' just over 100%')
-        );
-      return axis + ' ' + result.percent + '% ' + (result.equal ? 'matches' : 'differs');
-    });
-  }
-  read();
-  details.append(
-    node('summary', 'Check print scale'),
-    node(
-      'p',
-      'Measure a known span on each axis. Use one unit throughout. These temporary readings cannot qualify a plan.',
-    ),
-    marks,
-    note,
-  );
-  return details;
-}
-
 let styled = false;
 export async function cabinetReferences(
   c: Cabinet,
@@ -96,6 +51,7 @@ export async function cabinetReferences(
   function cancel() {
     dialog.close();
   }
+  const checks = new Map<string, HTMLDetailsElement>();
   function draw(id: string) {
     const r = references.find((item) => item.id === id);
     if (!r) return;
@@ -209,6 +165,8 @@ export async function cabinetReferences(
     });
     start.className = 'primary';
     row.append(button('close', 'Close', cancel), start);
+    const check = checks.get(id) ?? referenceFit(r);
+    checks.set(id, check);
     summary.replaceChildren(
       description,
       table,
@@ -219,7 +177,7 @@ export async function cabinetReferences(
       ),
       caution,
       notes,
-      gauge(),
+      check,
       row,
     );
   }

@@ -18,6 +18,12 @@ A board can clear the wall while the USB plug hits it. Start with the board in h
 
 ![A board turns clockwise. Its right socket now faces the player. The plug and cable need two separate spaces.](../../../assets/diagrams/board-port-path.svg)
 
+## Line up the sockets
+
+Open **Locate USB sockets** below the mounting centers. In this top view the rear is up and the letters show USB types. Each short line crosses the bare edge on the socket axis. The red dot in the illustration marks one such crossing. Enter **Left X** and **Rear Y** to get the crossing coordinates from the assembly datum. They update as you move or turn the board. A socket can project past that point. Measure its actual face, height and the plug body before making an opening.
+
+For example, place an Advanced 5.6E passthrough at **X 40 mm, Y 50 mm**. With no rotation, USB-B and USB-C both face right at X 136.30 mm. Their Y values are 66.256 and 80.256 mm. Turn the board 90° clockwise at the same anchor and both face the front at Y 146.30 mm. USB-C now comes first from the left at X 55.054 mm, followed by USB-B at X 69.054 mm. The axes remain **14 mm apart**. Check which sockets are actually fitted and whether adjacent plugs can seat together.
+
 ## Try a tight corner
 
 Suppose your rotated board has **30 mm** between the populated edge and the front wall. Your plug needs 22 mm to insert and withdraw. You measure another 14 mm for the cable bend. With zero extra inset, the path needs 36 mm, so it crosses the wall by **6 mm**. Preview a move toward the rear, then recheck the other socket and every post. These are example measurements.
@@ -51,5 +57,18 @@ PT means passthrough. Basic 5.4E has a file named 5.3E and the PT ordering notes
 
 - Advanced and Basic have a nominal **96.30 × 45.31 mm** outline. X centers are 4.176 and 92.138 mm, Y centers are 4.182 and 41.130 mm. Nominal bore is 3.602 mm.
 - Mini PT has a nominal **55 × 24 mm** outline. X centers are 2 and 53 mm, Y centers are 2 and 22 mm. Nominal bore is 2.05 mm.
+
+**Socket evidence.** In each linked source PCB, use the midpoints of the paired shell pads, 5 and 6 for USB-A and USB-B or 13 and 14 for USB-C. Project that axis onto the corresponding edge. The table uses the rear edge as zero for both sides, or the left edge as zero for a rear socket. Values are rounded to 0.001 mm for comparing files. A dash means no such footprint in that file.
+
+| Unrotated PCB | USB-A left (mm) | USB-B right (mm) | USB-C right (mm) | USB-C rear (mm) |
+| --- | ---: | ---: | ---: | ---: |
+| Advanced 5.6E PT | 16.356 | 16.256 | 30.256 | — |
+| Advanced 5.3E B | — | 22.956 | — | — |
+| Advanced 5.3E C | — | — | 22.857 | — |
+| Basic 5.4E PT | 29.056 | — | 22.857 | — |
+| Basic 5.4E | — | — | 22.857 | — |
+| Mini 7.5E PT file | 12.000 | — | — | 15.700 |
+
+The PCB files establish footprint axes. They leave socket mating heights, actual wall openings and fitted plug sizes to the builder. The planner still reserves full edge bands for clearance.
 
 **STEP defaults.** Compare the solid assembly extrema with the bare slab in the same file. Round outward to 0.01 mm. Advanced PT rises 12.50 mm, drops 2.40 mm and extends 0.59 mm left and 2.77 mm right. Mini PT rises 9.10 mm, drops 2.40 mm and extends 1.09 mm left and 4.82 mm rearward. Other edges are flush in those models. Check the populated sample and replace these values as needed. No manufacturing tolerances, physical trials, standoff dimensions or cable lengths are assumed.

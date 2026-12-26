@@ -283,6 +283,75 @@ def check_librecad(executable, path, expected):
             pixmap=page.get_pixmap(matrix=pymupdf.Matrix(4,4),clip=crop,colorspace=pymupdf.csGRAY)
             assert min(pixmap.samples)<230 and max(pixmap.samples)>200, "Blank CAD rendering"
 
+def check_sections(folder, expected, schedule, design, factor, keep_step):
+    """Rebuild the test panel in millimeters, read STEP back and slice the solid."""
+    import cadquery as cq
+
+    height = design["panel"]["thickness"] * 25.4
+    scale = 25.4 / factor
+    stock = None
+    cutters = []
+    for (depth, _), record in zip(expected, schedule["files"]):
+        path = str(folder / record["name"])
+        faces = cq.importers.importDXF(path, tol=1e-6).vals()
+        for face in faces:
+            wire = face.outerWire()
+            if scale != 1:
+                wire = wire.scale(scale)
+            prism = cq.Solid.extrudeLinear(wire, [], (0, 0, height if depth is None else depth * 25.4))
+            # Import order is not a contract. Only the panel spans the full stock.
+            is_panel = depth is None and math.isclose(
+                prism.BoundingBox().xlen, design["panel"]["width"] * 25.4, abs_tol=1e-6)
+            if is_panel:
+                assert stock is None
+                stock = prism
+            else:
+                cutters.append(prism)
+    assert stock is not None
+    for cutter in cutters:
+        stock = stock.cut(cutter)
+    assert stock.isValid() and len(stock.Solids()) == 1, folder
+    with tempfile.TemporaryDirectory() as tmp:
+        path = str(Path(tmp) / "qualification.step")
+        cq.exporters.export(stock, path)
+        part = cq.importers.importStep(path).val()
+        if keep_step:
+            with (folder/"qualification.step").open("xb") as target:
+                target.write(Path(path).read_bytes())
+    assert part.isValid() and len(part.Solids()) == 1, folder
+    assert math.isclose(stock.Volume(), part.Volume(), rel_tol=1e-8)
+    for key, actual in zip(("width", "depth", "thickness"), (
+            part.BoundingBox().xlen, part.BoundingBox().ylen, part.BoundingBox().zlen)):
+        assert math.isclose(actual, design["panel"][key]*25.4, abs_tol=1e-5), (key, actual)
+    sections = json.loads((folder/"sections.json").read_text())
+    for axis in ("x", "y"):
+        rows = [row for row in sections if row["axis"] == axis]
+        assert len(rows) == (7 if folder.parent.name == "asymmetric" else 2)
+        length = design["panel"]["width" if axis == "x" else "depth"] * 25.4
+        for row in rows:
+            offset = row["offset"] * scale
+
+            def rectangle(start, end, bottom, top):
+                corners = [(start, bottom), (end, bottom), (end, top), (start, top)]
+                vertices = [(x, offset, z) if axis == "x" else (offset, x, z) for x, z in corners]
+                return cq.Face.makeFromWires(cq.Wire.makePolygon(vertices, close=True))
+
+            section = part.intersect(rectangle(-1, length+1, -1, height+1))
+            assert section.Faces(), (folder, axis, offset)
+            covered = 0
+            for band in row["bands"]:
+                if band["remaining"] == 0:
+                    continue
+                region = rectangle(band["start"]*scale, band["end"]*scale,
+                                   height-band["remaining"]*scale, height)
+                area = region.intersect(section).Area()
+                assert math.isclose(area, region.Area(), abs_tol=1e-5), (folder, row, area, region.Area())
+                covered += area
+            assert math.isclose(covered, section.Area(), abs_tol=1e-5), (folder, row, covered, section.Area())
+    print(f"STEP check {folder.parent.name}/{folder.name}: {len(sections)} panel sections matched.")
+    return part.Volume()
+
+
 def main():
     import ezdxf
 
@@ -290,13 +359,18 @@ def main():
     parser.add_argument("root",type=Path)
     parser.add_argument("--cadquery",action="store_true")
     parser.add_argument("--librecad",help="Path to the LibreCAD executable (optional independent reader/print smoke check)")
+    parser.add_argument("--step-fixtures", action="store_true",
+                        help="Keep one test solid per public fixture for FreeCAD verification")
     args = parser.parse_args()
+    if args.step_fixtures and not args.cadquery:
+        parser.error("--step-fixtures requires --cadquery")
     cases = sorted(p for p in args.root.iterdir() if p.is_dir())
     assert len(cases) == 5, "Missing fixture cases"
     checked = 0
     for case in cases:
         design = json.loads((case/"design.json").read_text())
         expected = expected_files(design)
+        volumes = []
         for unit in ("in","mm"):
             folder = case/unit
             factor = 25.4 if unit=="mm" else 1
@@ -342,6 +416,10 @@ def main():
                 print(f"PASS {path.relative_to(args.root)}: {len(entities)} contours; no audit repairs"
                       + ("; valid closed CAD faces" if args.cadquery else "")
                       + ("; LibreCAD import/contour bounds passed" if args.librecad else ""))
+            if args.cadquery:
+                volumes.append(check_sections(folder, expected, schedule, design, factor, args.step_fixtures))
+        if args.cadquery:
+            assert math.isclose(*volumes, rel_tol=1e-8), (case, volumes)
     assert checked==14
     print(f"Qualified {checked} DXF files with ezdxf {ezdxf.__version__}.")
     if args.cadquery:

@@ -32,6 +32,8 @@ def main():
             folder = case / unit
             schedule = json.loads((folder / "operations.json").read_text())
             expected = expected_files(design)
+            panel = None
+            thickness = design["panel"]["thickness"] * 25.4
             assert len(expected) == len(schedule["files"])
             for (depth, operations), record in zip(expected, schedule["files"]):
                 path = folder / record["name"]
@@ -84,10 +86,24 @@ def main():
                         assert composed.isValid() and len(composed.Faces) == 1, path
                         assert math.isclose(composed.Area, target, rel_tol=1e-9, abs_tol=1e-6), (path, "panel area")
                         assert len(composed.Faces[0].Wires) == len(operations), (path, "panel wire count")
+                        panel = composed.extrude(App.Vector(0, 0, thickness))
+                    else:
+                        assert panel is not None
+                        for face in matched:
+                            panel = panel.cut(face.extrude(App.Vector(0, 0, depth * 25.4)))
                     count += 1
                     print(f"FREECAD PASS {path.relative_to(fixtures)}: {len(operations)} native closed analytic contours in mm", flush=True)
                 finally:
                     App.closeDocument(doc.Name)
+            # Compare native DXF reconstruction to the other application's
+            # STEP solid. Equal volumes alone would miss a mirrored pattern.
+            assert panel is not None and panel.isValid() and len(panel.Solids) == 1, folder
+            step = Part.read(str(folder / "qualification.step"))
+            assert step.isValid() and len(step.Solids) == 1, folder
+            assert math.isclose(step.Volume, panel.Volume, rel_tol=1e-8), folder
+            overlap = panel.common(step)
+            assert overlap.isValid() and math.isclose(overlap.Volume, panel.Volume, rel_tol=1e-8), folder
+            print(f"FREECAD STEP PASS {case.name}/{unit}: matching occupied volume in mm³", flush=True)
     assert count == 14, count
     print(f"FreeCAD {'.'.join(App.Version()[:3])}: {count} files passed native DXF import and contour measurements", flush=True)
     Path(os.environ["DXF_FREECAD_RESULT"]).write_text(f"PASS {count}\n")
