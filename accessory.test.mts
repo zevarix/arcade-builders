@@ -100,13 +100,13 @@ void test('appearance cannot request an opening, and only measured fasteners app
     {
       ...c,
       schemaVersion: 6,
-      accessories: [door, { ...replica, label: '<script>alert(1)</script>' }, hatch],
+      accessories: [door, { ...replica, label: '<ScRiPt data-part="a">alert(1)</ScRiPt>' }, hatch],
     },
     'mm',
   );
   assert.match(page, /No measured cuts/);
-  assert.match(page, /&lt;script&gt;/);
-  assert.doesNotMatch(page, /<script>/);
+  assert.match(page, /&lt;ScRiPt data-part=&quot;a&quot;&gt;alert\(1\)&lt;\/ScRiPt&gt;/);
+  assert.doesNotMatch(page, /<script\b/i);
   assert.match(page, /fastener/);
   assert.match(page, /mm/);
 });
