@@ -276,7 +276,13 @@ void test('workspace and units use the studio flyout with keyboard, touch and fo
     await flyout.getByText('Inches').tap();
     assert.equal(await page.locator('#cab-width').inputValue(), '38.5');
     await scope.tap();
-    await page.locator('#cab-stage').tap();
+    // The open menu can cover the center of the drawing on a narrow screen.
+    const stage = page.locator('#cab-stage');
+    const bounds = required(await stage.boundingBox());
+    const menu = required(await flyout.boundingBox());
+    const top = Math.max(0, menu.y + menu.height - bounds.y);
+    assert.ok(bounds.height > top);
+    await stage.tap({ position: { x: bounds.width / 2, y: (top + bounds.height) / 2 } });
     assert.ok(await flyout.isHidden());
     await studioChoice(page, 'Controller');
     await page.locator('#model-stage').waitFor();
