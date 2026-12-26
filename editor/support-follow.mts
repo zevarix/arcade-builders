@@ -117,7 +117,12 @@ function shift(center: N, oldSize: N, size: N, pending: N): [N, N] {
   if (oldSize === null && center !== null) return [center, null];
   const inset = oldSize === null ? pending : center === null ? null : oldSize - center;
   if (size === null || inset === null) return [null, inset];
-  return [size - inset, null];
+  const shifted = size - inset;
+  if (!Number.isFinite(shifted) || Math.abs(shifted) > 1000)
+    throw Error(
+      'Resizing would move a support center outside −1000 to 1000 inches. Adjust its inset or choose Fixed coordinates.',
+    );
+  return [shifted, null];
 }
 function relocate(x: N, y: N, a: SupportFollow, before: Footprint, after: Footprint) {
   const follow = { ...a };

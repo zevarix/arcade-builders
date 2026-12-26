@@ -413,6 +413,11 @@ export async function validateCabinet(raw: unknown): Promise<Cabinet> {
     shell,
     source,
   };
+  for (const run of result.trim ?? []) {
+    const m = /^(?:left|right):return-(\d+)$/.exec(run.edge);
+    if (m && Number(m[1]) > (shell.returns?.length ?? 0))
+      throw Error('Edge trim references a missing front point.');
+  }
   cabinetStructure(result);
   return freeze(result);
 }

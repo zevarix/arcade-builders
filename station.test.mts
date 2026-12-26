@@ -4,12 +4,23 @@ import { test } from 'node:test';
 import { newCabinet, cabinetCodec, type Cabinet } from './.build/editor/editor/cabinet-model.mjs';
 import { examplePlayers, validatePlayers } from './.build/editor/editor/station-model.mjs';
 import {
+  knownDeckSides,
   stationSolids,
   stationChecks,
   stationPlan,
 } from './.build/editor/editor/station-geometry.mjs';
 import { examplePart } from './.build/editor/editor/accessory-catalog.mjs';
 import { required } from './tests/tooling-helpers.mts';
+
+void test('deck sides remain measurable without pitch, lift or rise', async () => {
+  const c = await newCabinet(true);
+  const shell = { ...c.shell, width: 40, front: null };
+  const players = { ...examplePlayers(c, 2), width: 52, rise: null, lift: null };
+  assert.deepEqual(knownDeckSides({ ...c, shell, players }), [-6, 46]);
+  assert.deepEqual(knownDeckSides(c), []);
+  assert.deepEqual(knownDeckSides({ ...c, shell, players: { ...players, width: null } }), []);
+  assert.deepEqual(knownDeckSides({ ...c, shell: { ...shell, width: null }, players }), []);
+});
 
 void test('removing outside players retains custom artwork, assignments, angles and world positions', async () => {
   const base = await newCabinet(true);

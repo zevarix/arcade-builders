@@ -7,6 +7,7 @@ import {
 } from './desktop-dom.mjs';
 import { $, shown, units, factor, errorMessage } from './dom.mjs';
 import {
+  inspectShell,
   cabinetVersion,
   cabinetCodec,
   setPitch,
@@ -21,6 +22,7 @@ import { enclosureDraftStore } from './enclosure-storage.mjs';
 import { canonicalJson, enclosureDigest } from './enclosure-model.mjs';
 import { bindSlot, pinEnclosure, sourceOf, dockStore, type Box } from './dock-model.mjs';
 import { mountSource, type Mount } from './mount-model.mjs';
+import { followFront } from './form-points.mjs';
 import { fitMount, matchLedge, type Fit } from './mount-fit.mjs';
 import type { Preview } from './mount-view.mjs';
 
@@ -477,7 +479,9 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
               'Match ledge to ' + size(depth),
               () => {
                 try {
-                  actions.commit({ ...c, shell: matchLedge(c.shell, depth, fit.angle) });
+                  const shell = followFront(c.shell, matchLedge(c.shell, depth, fit.angle));
+                  inspectShell(shell);
+                  actions.commit({ ...c, shell });
                 } catch (err) {
                   actions.say(errorMessage(err), true);
                 }

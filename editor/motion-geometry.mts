@@ -1,4 +1,6 @@
-import type { Cabinet } from './cabinet-model.mjs';
+import { inspectShell, type Cabinet } from './cabinet-model.mjs';
+import { rectangle, toAssembly } from './enclosure-geometry.mjs';
+import { previewOffset } from './equipment-model.mjs';
 import type { Bounds3, Point3 } from './enclosure-geometry.mjs';
 import { bounds } from './enclosure-installed.mjs';
 import { segmentBounds } from './enclosure-service.mjs';
@@ -8,7 +10,7 @@ import { stationSolids } from './station-geometry.mjs';
 import { accessoryGeometry } from './accessory-geometry.mjs';
 import { virtualPart } from './accessory-model.mjs';
 import { boxCorners, doorSweepBounds, reviewGeometry } from './review-geometry.mjs';
-import { fitMount } from './mount-fit.mjs';
+import { fitMount, transform, type Fit } from './mount-fit.mjs';
 import { table, section, paragraph, measurements, type Unit } from './plan-document.mjs';
 
 import { motionLayout, type MotionLayout } from './motion-path.mjs';
@@ -85,11 +87,65 @@ interface Obstacle {
   label: string;
   points: Point3[];
   reserve: boolean;
+  selfRemoval: boolean;
 }
+
+// The bundle height is measured vertically above each installed playing
+// surface. Keep separate footprints for a shared deck and a dock's panels.
+function cableLayers(c: Cabinet, fit: Fit | null, deck: Point3[], height: number, add: Report) {
+  const tops: Point3[][] = [];
+  let unknown = false;
+  if (c.players) {
+    if (deck.length >= 4) tops.push(deck.slice(0, 4));
+    else unknown = true;
+  }
+  if (c.mount) {
+    if (!fit?.items.length) unknown = true;
+    if (fit)
+      for (const pack of fit.items) {
+        const frame = pack.assembly.geometry.frame;
+        if (!frame || !pack.finished) unknown = true;
+        if (!frame) continue;
+        const panel = pack.e.source.design.panel;
+        tops.push(
+          rectangle(panel.width, panel.depth).map((p) =>
+            transform(pack.origin, fit.angle, toAssembly(frame, { ...p, belowTop: -pack.finish })),
+          ),
+        );
+      }
+  } else if (c.source && c.surfaces?.preview) {
+    const { width, left, right, rearY, rear } = c.shell;
+    const { pitch } = inspectShell(c.shell);
+    const panel = c.source.design.panel;
+    if (
+      width !== null &&
+      left !== null &&
+      right !== null &&
+      rearY !== null &&
+      rear !== null &&
+      pitch !== null
+    ) {
+      const origin = { x: previewOffset(c, width, left, right, panel.width), y: rearY, z: rear };
+      tops.push(
+        rectangle(panel.width, panel.depth).map((p) =>
+          transform(origin, pitch, { ...p, z: panel.thickness }),
+        ),
+      );
+    }
+    unknown = true; // A visual snapshot has no measured mount.
+  }
+  if (unknown || !tops.length)
+    add(
+      'unknown',
+      'Stored cable clearance needs the installed deck position and finished top height.',
+    );
+  return tops.map((top) => [...top.map((p) => ({ ...p, z: p.z + height })), ...top]);
+}
+
 function obstacles(c: Cabinet, scene: MotionLayout, add: Report) {
   const out: Obstacle[] = [];
-  const item = (label: string, points: Point3[], reserve = false) => {
-    if (points.length) out.push({ label, points, reserve });
+  const item = (label: string, points: Point3[], reserve = false, selfRemoval = false) => {
+    if (points.length) out.push({ label, points, reserve, selfRemoval });
   };
   const { width, rearY, run, rear, front, left, right } = c.shell;
   const m = c.motion;
@@ -122,9 +178,17 @@ function obstacles(c: Cabinet, scene: MotionLayout, add: Report) {
       const door = c.review?.doors.find((d) => d.id === part.id);
       if (door) item(part.label + ' sweep', boxCorners(doorSweepBounds(part.points, door)), true);
     }
-    if (part.travel)
-      item(part.label + ' travel', boxCorners(segmentBounds(part.points, part.travel, 0, 1)), true);
-    else item(part.label, part.points, part.role === 'airpath' || part.role === 'exclusion');
+    if (part.travel) {
+      const selfRemoval =
+        part.role === 'removal' &&
+        c.review?.removals.some((r) => r.id === part.id && r.target === 'display');
+      item(
+        part.label + ' travel',
+        boxCorners(segmentBounds(part.points, part.travel, 0, 1)),
+        true,
+        selfRemoval,
+      );
+    } else item(part.label, part.points, part.role === 'airpath' || part.role === 'exclusion');
   }
   if (review.missing.length)
     add('unknown', 'Complete the measurements in Review for opening panels and service checks.');
@@ -139,7 +203,8 @@ function obstacles(c: Cabinet, scene: MotionLayout, add: Report) {
     for (const s of g.spaces)
       if (s.role !== 'border') item(p.label + ' ' + s.role, s.points, s.role !== 'box');
   }
-  for (const p of stationSolids(c)) {
+  const stations = stationSolids(c);
+  for (const p of stations) {
     if (p.unknown) add('unknown', 'Measure ' + p.label + ' before assessing closure.');
     item(p.label, p.points);
   }
@@ -171,7 +236,11 @@ function obstacles(c: Cabinet, scene: MotionLayout, add: Report) {
     ];
     // Thin reference surface. Do not assume a particular deck stock.
     item('Control ledge', [...deck(0), ...deck(-0.0001)]);
-    if (m?.bundle) item('Stored cable', [...deck(m.bundle), ...deck(0)], true);
+  }
+  if (m?.bundle) {
+    const panel = stations.find((p) => p.id === 'deck');
+    for (const layer of cableLayers(c, fit, panel?.points ?? [], m.bundle, add))
+      item('Stored cable', layer, true);
   }
   item('Fixed mechanism', scene.drive);
   return out;
@@ -184,6 +253,10 @@ function inspectSurroundings(c: Cabinet, scene: MotionLayout, add: Report) {
   ];
   const seen = new Set<string>();
   for (const ob of obstacles(c, scene, add)) {
+    if (scene.drive.length && ob.points !== scene.drive && !apart(scene.drive, ob.points))
+      add('conflict', 'Fixed mechanism / ' + ob.label + ' overlap.');
+    // The display's own extraction starts inside its frame. The fixed drive still matters.
+    if (ob.selfRemoval) continue;
     for (const [label, part] of moving) {
       const hit = encounter(scene, part, ob.points);
       if (!hit) continue;
@@ -204,8 +277,6 @@ function inspectSurroundings(c: Cabinet, scene: MotionLayout, add: Report) {
     }
     if (scene.service.length && !apart(scene.service, ob.points))
       add('conflict', 'Playing service access / ' + ob.label + ' overlap.');
-    if (scene.drive.length && ob.points !== scene.drive && !apart(scene.drive, ob.points))
-      add('conflict', 'Fixed mechanism / ' + ob.label + ' overlap.');
   }
 }
 function aperture(c: Cabinet, scene: MotionLayout, add: Report) {
@@ -267,6 +338,29 @@ export function motionChecks(c: Cabinet): MotionCheck[] {
   if (m.wall === null) add('unknown', 'Measure any rear wall gap from the back of the shell.');
   else if (full.min.y < -m.wall - eps)
     add('conflict', 'Rear wall clearance short by ' + near(-full.min.y - m.wall) + ' in.');
+  if (scene.service.length) {
+    const space = bounds(scene.service);
+    if (
+      left !== null &&
+      right !== null &&
+      width !== null &&
+      (space.min.x < left - eps || space.max.x > width - right + eps)
+    )
+      add('conflict', 'Playing service access exceeds the inside width between side walls.');
+    if (space.min.z < -eps) add('conflict', 'Playing service access extends below the shell base.');
+    if (m.shelf !== null && space.max.z > m.shelf + eps)
+      add(
+        'conflict',
+        'Playing service access / shelf clearance short by ' + near(space.max.z - m.shelf) + ' in.',
+      );
+    if (m.wall !== null && space.min.y < -m.wall - eps)
+      add(
+        'conflict',
+        'Playing service access / rear wall clearance short by ' +
+          near(-space.min.y - m.wall) +
+          ' in.',
+      );
+  }
   if (m.rim === null || m.backing === null)
     add('unknown', 'Measure the frame border and backing. Preview uses only known sizes.');
   if (!scene.image.length) add('unknown', 'Measure the active image in Equipment.');

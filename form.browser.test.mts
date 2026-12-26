@@ -78,7 +78,12 @@ void test('editable wide, bartop and seated cabinet layouts survive history and 
       await studioChoice(page, 'Cabinet');
       await cab('starter').selectOption(starter);
       await cab('example').press('Enter');
-      await cab('show-players').click();
+      await cab('show-size').press('ArrowRight');
+      assert.equal(await cab('show-players').getAttribute('aria-pressed'), 'true');
+      await cab('show-players').press('End');
+      assert.equal(await cab('show-motion').getAttribute('aria-pressed'), 'true');
+      await cab('show-motion').press('ArrowLeft');
+      assert.ok(await cab('show-players').evaluate((el) => el === document.activeElement));
       if (starter === 'wide') {
         assert.deepEqual(await labels(), ['Player 1', 'Player 2', 'Player 3', 'Player 4']);
         await player.selectOption({ label: 'Player 2' });

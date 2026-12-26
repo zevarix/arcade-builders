@@ -27,6 +27,22 @@ const resize = (c: Cabinet, base: number | null, width = c.shell.width) =>
 const feet = (c: Cabinet) => required(c.review).contacts;
 const casters = (c: Cabinet) => required(c.accessories).filter((p) => p.kind === 'caster');
 
+void test('resize rejects out-of-range centers before committing either support type', async () => {
+  const c = await worked();
+  const front = required(feet(c)[2]);
+  front.y = 40;
+  assert.throws(() => resize(c, 990), /support center/);
+  assert.equal(front.y, 40);
+  assert.equal(feet(resize(c, 988))[2]?.y, 1000);
+  front.y = -990;
+  assert.throws(() => resize(c, 17), /support center/);
+  assert.equal(feet(resize(c, 18))[2]?.y, -1000);
+  const right = required(casters(c)[1]);
+  right.x = 50;
+  assert.throws(() => resize(c, 28, 990), /support center/);
+  assert.equal(right.x, 50);
+});
+
 void test('front supports follow the dragged base. Fixed supports, custom insets and the old revision survive', async () => {
   const old = await worked();
   const manual = { ...newContact('foot'), x: 19, y: 25.5 };

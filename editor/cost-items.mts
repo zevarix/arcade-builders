@@ -57,7 +57,28 @@ export function costRevision(project: ArtProject): string {
   const shape = JSON.stringify([
     geometry(project.design),
     c?.shell,
-    ...(c?.form || c?.players || c?.motion ? [c.form, c.players, c.motion] : []),
+    ...(c?.form || c?.players || c?.motion
+      ? [
+          c.form,
+          c.players && [
+            c.players.mode,
+            c.players.width,
+            c.players.depth,
+            c.players.thickness,
+            c.players.rise,
+            c.players.lift,
+            c.players.travel,
+            c.players.stations.map((p) => [
+              p.id,
+              p.x,
+              p.up,
+              p.angle,
+              p.controls.map((q) => [q.id, q.kind, q.x, q.up, q.diameter, q.height, q.depth]),
+            ]),
+          ],
+          c.motion,
+        ]
+      : []),
     c?.source ? geometry(c.source.design) : null,
     c?.mount?.digest,
     c?.mount?.at,
@@ -423,7 +444,8 @@ function cabinetItems(c: Cabinet, faces: ArtFace[]): CostItem[] {
       });
   }
   const equipment = c.equipment;
-  let finish: number | null = 0;
+  let finish: number | null =
+    deck?.mode === 'removable' ? (deck.width && deck.depth ? deck.width * deck.depth : null) : 0;
   for (const key of shellKeys) {
     if (key === 'deck' && deck?.mode === 'integrated') {
       finish =

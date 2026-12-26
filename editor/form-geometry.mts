@@ -2,10 +2,10 @@ import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import type { Bounds3, Point3 } from './enclosure-geometry.mjs';
 import { bounds } from './enclosure-installed.mjs';
 import { floorLevel, attachedHardware } from './accessory-geometry.mjs';
-import { stationSolids } from './station-geometry.mjs';
+import { knownDeckSides, stationSolids } from './station-geometry.mjs';
 import { motionLayout } from './motion-path.mjs';
 import { fitMount, transform } from './mount-fit.mjs';
-import { geometry, physical } from './equipment-geometry.mjs';
+import { boxPoints, geometry, physical } from './equipment-geometry.mjs';
 import { previewOffset } from './equipment-model.mjs';
 import { measurements, type Unit } from './plan-document.mjs';
 
@@ -51,10 +51,32 @@ export function setupEnvelope(c: Cabinet) {
   else {
     incomplete.add('shell');
     const s = c.shell;
-    if (Object.values(s).some((x) => typeof x === 'number')) {
+    if (s.returns || Object.values(s).some((x) => typeof x === 'number')) {
+      for (const corner of s.returns ?? []) points.push({ x: 0, ...corner });
       const y = Math.max(s.base ?? 0, (s.rearY ?? 0) + (s.run ?? 0), s.crownY ?? 0, s.rakeY ?? 0);
       const z = Math.max(s.height ?? 0, s.crownZ ?? 0, s.rakeZ ?? 0, s.rear ?? 0, s.front ?? 0);
       points.push({ x: 0, y: 0, z: -floor.lift }, { x: s.width ?? 0, y, z });
+    }
+  }
+  for (const x of knownDeckSides(c)) points.push({ x, y: 0, z: 0 });
+  // Contacts project below the shell. Service paths and empty air are not transport solids.
+  if (c.review) {
+    for (const p of c.review.contacts) {
+      if ([p.x, p.y, p.width, p.depth, p.height].includes(null))
+        incomplete.add('support footprints');
+      for (const sign of [-1, 1]) {
+        const x = p.x === null ? 0 : p.x + (sign * (p.width ?? 0)) / 2;
+        const y = p.y === null ? 0 : p.y + (sign * (p.depth ?? 0)) / 2;
+        points.push({ x, y, z: -(p.height ?? 0) });
+      }
+    }
+    for (const piece of [
+      ...c.review.doors,
+      ...c.review.vents.filter((v) => v.kind !== 'exclusion'),
+    ]) {
+      const box = boxPoints(piece.body);
+      if (box) points.push(...box);
+      else incomplete.add('doors or vents');
     }
   }
   const path = c.motion ? motionLayout(c) : null;

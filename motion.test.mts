@@ -16,6 +16,12 @@ import {
   movedImage,
 } from './.build/editor/editor/motion-geometry.mjs';
 import { required } from './tests/tooling-helpers.mts';
+import { emptyReview, newRemoval } from './.build/editor/editor/review-model.mjs';
+import { initialSurfaces } from './.build/editor/editor/surface-model.mjs';
+import { createEnclosure } from './.build/editor/editor/enclosure-model.mjs';
+import { current } from './.build/editor/editor/enclosure-measurements.mjs';
+import { mountSource } from './.build/editor/editor/mount-model.mjs';
+import { defaultDesign } from './.build/editor/model.mjs';
 
 async function example(kind: MotionKind) {
   const c = await newCabinet(true);
@@ -130,4 +136,102 @@ void test('case lid and cable bundle react to lever height in both player layout
       motionChecks(draft).some((q) => q.level === 'unknown' && q.message.includes(control.label)),
     );
   }
+});
+
+const hasCableConflict = (doc: Cabinet) =>
+  motionChecks(doc).some((q) => q.level === 'conflict' && q.message.includes('Stored cable'));
+
+void test('a packed cable starts at the actual deck top, including removable stock, rise and lift', async () => {
+  const c = await startCabinet('case', true);
+  const players = examplePlayers(c, 1);
+  const draft = { ...c, players, motion: { ...required(c.motion), bundle: 3.2 } };
+  assert.ok(!hasCableConflict(draft));
+  players.mode = 'removable';
+  assert.ok(hasCableConflict(draft));
+  draft.motion.bundle = 2.75;
+  assert.ok(!hasCableConflict(draft));
+  players.rise = 0.25;
+  assert.ok(hasCableConflict(draft));
+  players.rise = 0;
+  players.travel = 1;
+  players.lift = 0.25;
+  assert.ok(hasCableConflict(draft));
+  players.thickness = null;
+  assert.ok(
+    motionChecks(draft).some((q) => q.level === 'unknown' && q.message.includes('Stored cable')),
+  );
+});
+
+void test('packed cable uses the controller snapshot and the installed mount instead of the bare ledge', async () => {
+  const design = defaultDesign();
+  const c = await startCabinet('case', true, design);
+  const preview = {
+    ...c,
+    surfaces: { ...initialSurfaces(), preview: true },
+    motion: { ...required(c.motion), bundle: 3.2 },
+  };
+  assert.ok(hasCableConflict(preview));
+  const panel = await createEnclosure(
+    {
+      id: 'raised',
+      label: 'Raised controls',
+      datumLabel: 'Rear left',
+      mountingMode: 'cabinet-mounted',
+      accessStrategy: 'hinged-top',
+      body: { kind: 'cabinet-provided' },
+      pose: { x: 0, y: 0, zRear: 1.25, zFront: 1.25 },
+    },
+    design,
+  );
+  const mount = await mountSource(await current(panel), c.shell);
+  const mounted = { ...c, mount, motion: { ...required(c.motion), bundle: 2.5 } };
+  assert.ok(hasCableConflict(mounted));
+  mounted.motion.bundle = 2;
+  assert.ok(!hasCableConflict(mounted));
+});
+
+void test('service access can reach a wall or shelf even when the moving assembly clears it', async () => {
+  const c = await startCabinet('case', true);
+  const doc = { ...c, motion: { ...required(c.motion), service: 12, wall: 2 } };
+  const conflicts = (d: Cabinet) =>
+    motionChecks(d)
+      .filter((q) => q.level === 'conflict')
+      .map((q) => q.message);
+  assert.deepEqual(
+    conflicts(doc).filter((q) => /rear wall/i.test(q)),
+    ['Playing service access / rear wall clearance short by 10.75 in.'],
+  );
+  doc.motion.wall = 12.75;
+  assert.ok(!conflicts(doc).some((q) => /rear wall/i.test(q)));
+  const lift = await example('lift');
+  lift.display.body.tilt = -30;
+  const tilted = { ...lift.doc, motion: { ...lift.m, service: 12, shelf: 57 } };
+  assert.ok(conflicts(tilted).some((q) => /service access .*shelf/i.test(q)));
+  assert.ok(!conflicts(tilted).some((q) => /^shelf/i.test(q)));
+  const narrow = { ...tilted, shell: { ...tilted.shell, width: 28 } };
+  assert.ok(conflicts(narrow).some((q) => /service access .*width/i.test(q)));
+});
+
+void test('only the display itself can share its removal path, with other paths and the fixed drive still checked', async () => {
+  const { doc, equipment, m } = await example('rotation');
+  const speaker = newModule('audio');
+  speaker.body = { x: 19.25, y: 6, z: 49, width: 1, height: 1, depth: 1, tilt: 0 };
+  equipment.modules.push(speaker);
+  const review = emptyReview();
+  review.removals.push(
+    { ...newRemoval('display', 'Display extraction'), distance: 5 },
+    { ...newRemoval(speaker.id, 'Speaker extraction'), distance: 8 },
+  );
+  const c = { ...doc, review };
+  const hits = motionChecks(c)
+    .filter((q) => q.level === 'conflict')
+    .map((q) => q.message);
+  assert.ok(!hits.some((q) => q.includes('Display extraction')));
+  assert.ok(hits.some((q) => q.includes('Frame / Speaker extraction')));
+  const drive = { ...m, driveBehind: -4, driveWidth: 2, driveHeight: 2, driveDepth: 1 };
+  assert.ok(
+    motionChecks({ ...c, motion: drive }).some(
+      (q) => q.level === 'conflict' && q.message.includes('Fixed mechanism / Display extraction'),
+    ),
+  );
 });

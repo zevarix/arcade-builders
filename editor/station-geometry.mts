@@ -42,15 +42,25 @@ const rad = Math.PI / 180;
 const eps = 1e-7;
 const rounded = (n: number) => Number(n.toFixed(2));
 
+// A centered panel has a known transport width even when its elevation is incomplete.
+export function knownDeckSides(c: Cabinet): number[] {
+  const panel = c.players?.width;
+  const shell = c.shell.width;
+  if (!panel || shell === null) return [];
+  const left = (shell - panel) / 2;
+  return [left, left + panel];
+}
+
 function stationFrame(c: Cabinet) {
   const l = c.players;
-  const { width, rearY, rear } = c.shell;
+  const { rearY, rear } = c.shell;
+  const [center] = knownDeckSides(c);
   const { pitch } = inspectShell(c.shell);
   if (
     !l?.width ||
     !l.depth ||
     pitch === null ||
-    width === null ||
+    center === undefined ||
     rearY === null ||
     rear === null ||
     l.lift === null ||
@@ -59,7 +69,6 @@ function stationFrame(c: Cabinet) {
     return null;
   const offset = l.mode === 'integrated' ? 0 : l.thickness;
   if (offset === null) return null;
-  const center = (width - l.width) / 2;
   const z0 = rear + l.lift + l.rise;
   const s = Math.sin(pitch * rad),
     v = Math.cos(pitch * rad);

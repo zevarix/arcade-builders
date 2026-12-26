@@ -8,6 +8,7 @@ import { formPlan } from './.build/editor/editor/form-plan.mjs';
 import { cabinetCodec } from './.build/editor/editor/cabinet-model.mjs';
 import { examplePart } from './.build/editor/editor/accessory-catalog.mjs';
 import { accessoryGeometry } from './.build/editor/editor/accessory-geometry.mjs';
+import { emptyReview, newContact } from './.build/editor/editor/review-model.mjs';
 import { reviewGeometry } from './.build/editor/editor/review-geometry.mjs';
 import { costItems, costRevision } from './.build/editor/editor/cost-items.mjs';
 import { artFaces } from './.build/editor/editor/art-masks.mjs';
@@ -115,9 +116,15 @@ void test('station controls and motors update the budget without counting a loos
   assert.equal(rows().filter((row) => row.id === 'stock:station').length, 1);
   assert.ok(!rows().some((row) => row.id === 'stock:deck'));
   const rev = costRevision(project);
+  required(layout.stations[0]).label = 'P1';
+  assert.equal(costRevision(project), rev);
   layout.mode = 'removable';
   assert.notEqual(costRevision(project), rev);
   assert.ok(rows().some((row) => row.id === 'stock:deck'));
+  const finish = () => required(rows().find((row) => row.id === 'finish:shell')?.quantity);
+  const before = finish();
+  layout.width = 80;
+  assert.ok(finish() > before);
   project.cabinet = await startCabinet('hideaway', true);
   assert.ok(rows().some((row) => row.id === 'motion:motor'));
   required(project.cabinet.motion).powered = false;
@@ -132,4 +139,23 @@ void test('rotated active area is a guide and never creates a verified manufactu
   assert.ok(active && !active.verified);
   delete c.motion;
   assert.ok(!screen().openings.some((o) => o.name.startsWith('Rotated')));
+});
+
+void test('operating bounds retain known contacts, deck and added points on partial designs', async () => {
+  const c = await startCabinet('bartop', true);
+  c.review = emptyReview();
+  c.review.contacts.push({ ...newContact('foot'), x: 15, y: -11, width: 4, depth: 4, height: 2 });
+  const { playing } = setupEnvelope(c);
+  assert.equal(playing?.min.y, -13);
+  assert.ok(formReview(c).checks.some((v) => v.message.includes('past the available tabletop')));
+  c.shell.height = null;
+  c.shell.returns = [{ y: 34, z: 4 }];
+  assert.equal(setupEnvelope(c).playing?.max.y, 34);
+  const wide = await startCabinet('wide', true);
+  const p = required(wide.players);
+  p.width = 80;
+  p.rise = null;
+  assert.equal(reviewGeometry(wide, null).assembled.minWidth, 80);
+  const box = required(setupEnvelope(wide).playing);
+  assert.equal(box.max.x - box.min.x, 80);
 });

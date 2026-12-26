@@ -61,6 +61,8 @@ export function formEditor(host: HTMLElement, h: Actions) {
   const players = node('div', '', 'players'),
     motion = node('div', '', 'motion');
   const section = node('div', '', 'layout-sections');
+  section.role = 'toolbar';
+  section.setAttribute('aria-label', 'Shell tools');
   const bar = node('div', '', 'plan-bar');
   const summary = node('p', '', 'form-summary');
   const sheet = button('sheet', 'Export plan', h.plan);
@@ -74,6 +76,7 @@ export function formEditor(host: HTMLElement, h: Actions) {
     for (const [tab, b] of tabs) {
       const on = tab === panel;
       tab.hidden = !on;
+      b.tabIndex = on ? 0 : -1;
       b.setAttribute('aria-pressed', String(on));
     }
     if (latest) h.draw();
@@ -86,6 +89,25 @@ export function formEditor(host: HTMLElement, h: Actions) {
   ] as const) {
     const b = button('show-' + key, name, () => show(panel));
     b.setAttribute('aria-controls', panel.id);
+    b.onkeydown = (e) => {
+      const rows = [...tabs.keys()];
+      const i = rows.indexOf(panel);
+      const at =
+        e.key === 'ArrowLeft'
+          ? (i + rows.length - 1) % rows.length
+          : e.key === 'ArrowRight'
+            ? (i + 1) % rows.length
+            : e.key === 'Home'
+              ? 0
+              : e.key === 'End'
+                ? rows.length - 1
+                : -1;
+      const next = rows[at];
+      if (!next) return;
+      e.preventDefault();
+      show(next);
+      tabs.get(next)?.focus();
+    };
     section.append(b);
     tabs.set(panel, b);
   }
