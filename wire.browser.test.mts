@@ -69,7 +69,10 @@ void test('Trace, route, repair and archive an underside connection offline', ()
     await w('action').fill('North');
     await w('connect').press('Enter');
     await field(p, 'tag', 'PLAYER-ONE');
+    await w('action').fill('Jump');
     await field(p, 'plug', 'J1');
+    assert.equal(await w('action').inputValue(), 'Jump');
+    await w('action').fill('North');
     await field(p, 'length', '10');
     await field(p, 'slack', '1.5');
     assert.match(await w('pane-connect').innerText(), /11.5 in/);
@@ -188,6 +191,11 @@ void test('Narrow touch and keyboard assignments, duplicate pin, shared returns 
     await w('target').selectOption(second);
     await w('via').selectOption({ index: 1 });
     await w('connect').tap();
+    await w('tab-encoders').tap();
+    await w('add-pin').tap();
+    await w('tab-connect').tap();
+    await w('connect').tap();
+    assert.equal(await p.locator('#art-confirm').isVisible(), false);
     await w('list').tap();
     assert.match(await w('stage').innerText(), /Via Return-A/);
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

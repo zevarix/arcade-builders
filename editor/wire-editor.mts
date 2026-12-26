@@ -340,7 +340,7 @@ export function connect(
         const entry = {
           ...(link ?? newLink(target)),
           board: sel.board,
-          pin: sel.pin,
+          pin: sel.via ? '' : sel.pin,
           via: sel.via,
           action: draft.action,
         };

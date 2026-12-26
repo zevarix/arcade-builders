@@ -207,8 +207,9 @@ export function accessoryGeometry(c: Cabinet, p: Accessory): AccessoryGeometry |
       const margin = (role: 'lock' | 'clearance', gap: number, inner = 0) =>
         add(role, box(projection, inner, -u - gap, u + gap, -v - gap, v + gap));
       if (clearance) {
-        // Legacy casters used the same allowance around the inside body.
-        const inner = p.brake === undefined && rear !== null ? rear - clearance : 0;
+        // Keep the allowance around a measured inner body even when the
+        // builder updates or copies the brake setting on a legacy caster.
+        const inner = rear !== null ? rear - clearance : 0;
         margin('clearance', clearance, inner);
       }
       if (p.brake !== 'none' && p.lockSpace) margin('lock', (clearance ?? 0) + p.lockSpace);

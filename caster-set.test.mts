@@ -183,6 +183,23 @@ void test('reopening a legacy caster preserves internal body clearance without e
   });
   const opened = await cabinetCodec.parse(saved);
   const part = required(opened.accessories?.[0]);
+  for (const brake of ['unknown', 'wheel', 'total', 'none'] as const) {
+    const accessories = required(opened.accessories).map((a) =>
+      a.id === part.id ? { ...a, brake } : a,
+    );
+    const edited = await cabinetCodec.parse(
+      await cabinetCodec.serialize({ ...opened, accessories }),
+    );
+    assert.ok(
+      accessoryChecks(edited).some(
+        (q) =>
+          q.id === part.id &&
+          q.level === 'conflict' &&
+          q.message.includes('clearance against Board'),
+      ),
+      brake,
+    );
+  }
   const space = required(
     accessoryGeometry(opened, part)?.spaces.find((s) => s.role === 'clearance'),
   );

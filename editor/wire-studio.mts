@@ -102,14 +102,15 @@ export async function installWiring(h: Host) {
     renderPane();
   });
   const remember = (): Snapshot => ({ wiring: state.project.wiring, sel });
-  function apply(s: Snapshot) {
+  function apply(s: Snapshot, keepDraft = false) {
     const next = { ...state.project };
     if (s.wiring) next.wiring = s.wiring;
     else delete next.wiring;
     state.project = next;
     sel = s.sel;
     bending = false;
-    draft = { action: next.wiring?.links.find((l) => l.target === sel.target)?.action ?? '' };
+    if (!keepDraft)
+      draft = { action: next.wiring?.links.find((l) => l.target === sel.target)?.action ?? '' };
     h.refresh();
   }
   function save(next: Wiring, selection = sel) {
@@ -120,7 +121,12 @@ export async function installWiring(h: Host) {
       if (back.length > 50) back.shift();
       forward.length = 0;
       h.message('');
-      apply({ wiring, sel: selection });
+      // Independent field commits must not erase an action still awaiting Update.
+      const previous = w.links.find((l) => l.target === sel.target);
+      const kept =
+        selection.target === sel.target &&
+        wiring.links.some((l) => l.id === previous?.id && l.action === previous.action);
+      apply({ wiring, sel: selection }, kept);
     } catch (e) {
       h.refresh();
       h.message(errorMessage(e), true);
