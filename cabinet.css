@@ -196,7 +196,9 @@
   min-width: 41px;
   text-align: center;
 }
-#desk :is(#cab-camera, #cab-pane) :is(button, input, select) {
+#desk #cab-camera :is(button, input, select),
+#desk #cab-pane button,
+#desk #cab-pane input:is([type='color'], [type='range']) {
   border: 1px solid var(--line-2);
   border-radius: 6px;
   margin: 0;
@@ -222,7 +224,7 @@
   min-width: 0;
   overflow: hidden;
 }
-#desk #cab-inspector input {
+#desk #cab-inspector input:is([type='color'], [type='range']) {
   display: block;
   width: 100%;
   height: 34px;
@@ -285,17 +287,14 @@
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-#cab-pane .cab-fields,
 #cab-stations {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
-#cab-inspector label {
-  display: block;
-  font: inherit;
-  color: var(--ink-2);
-  font-size: 12px;
+#cab-pane label:has(> select, > input:is([type='number'], [type='text'], :not([type]))) {
+  display: grid;
+  gap: 5px;
   min-width: 0;
 }
 #cab-pane #cab-ledge-size {

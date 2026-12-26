@@ -1,26 +1,18 @@
-#desk #cab-mount :is(select, button, input) {
+#desk #cab-mount button {
   width: 100%;
   height: auto;
   white-space: normal;
   overflow-wrap: anywhere;
   font-size: 12px;
   margin-block: 4px;
-}
-#desk #cab-mount button {
   min-height: 36px;
 }
 #cab-mount {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-#cab-mount label {
+#cab-mount > label {
   margin-top: 7px;
-}
-#cab-mount .cab-fields {
-  gap: 3px 8px;
-}
-#cab-mount .cab-fields label {
-  margin-top: 3px;
 }
 #cab-pane #mount-angles {
   display: grid;

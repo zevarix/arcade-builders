@@ -8,26 +8,53 @@ export function initializeSelectMenus(): void {
   list.tabIndex = -1;
   list.popover = 'manual';
   let owner: HTMLSelectElement | undefined;
+  let anchor: DOMRect;
+  const observer = new MutationObserver((records) => {
+    if (owner && stale(owner, records)) close(true);
+  });
+
+  function stale(select: HTMLSelectElement, records = observer.takeRecords()) {
+    return (
+      !field(select) ||
+      !list.isConnected ||
+      records.some(
+        ({ target, removedNodes }) =>
+          select.contains(target) || Array.from(removedNodes).some((node) => node.contains(select)),
+      )
+    );
+  }
 
   function close(restore = false) {
     if (!owner) return;
     const select = owner;
     owner = undefined;
+    observer.disconnect();
     select.removeAttribute('aria-controls');
     select.removeAttribute('aria-expanded');
-    list.hidePopover();
+    if (list.matches(':popover-open')) list.hidePopover();
     list.remove();
     list.replaceChildren();
     list.onkeydown = null;
-    if (restore && select.isConnected) select.focus({ preventScroll: true });
+    if (restore && field(select)) select.focus({ preventScroll: true });
   }
 
-  function open(select: HTMLSelectElement, keyboard: boolean) {
-    if (select === owner) {
+  function open(target: HTMLSelectElement, keyboard: boolean) {
+    if (target === owner) {
       close(true);
       return;
     }
     close();
+    // Blurring a pending edit can rebuild the panel during this very click.
+    // Resolve the replacement once, before taking the menu's option snapshot.
+    const panel = target.closest('[role="tabpanel"]');
+    target.focus({ preventScroll: true });
+    const select = field(target.isConnected ? target : document.getElementById(target.id));
+    if (!select) return;
+    if (select !== target) {
+      if (!panel?.contains(select)) return;
+      select.focus({ preventScroll: true });
+    }
+    const selected = select.selectedIndex;
     const entries: HTMLElement[] = [];
     let current = 0;
     let group: HTMLOptGroupElement | null = null;
@@ -63,12 +90,17 @@ export function initializeSelectMenus(): void {
       if (option.selected) current = entries.length;
       entries.push(row);
       row.onclick = () => {
+        if (owner !== select || !list.contains(row)) return;
+        const changed = stale(select);
         close(true);
         if (
+          changed ||
+          !field(select) ||
+          select.selectedIndex !== selected ||
           option.selected ||
-          option.matches(':disabled') ||
-          option.closest('select') !== select ||
-          select.matches(':disabled')
+          option.matches(':disabled, [hidden]') ||
+          option.parentElement?.hidden ||
+          option.closest('select') !== select
         )
           return;
         option.selected = true;
@@ -79,7 +111,6 @@ export function initializeSelectMenus(): void {
     if (!list.childElementCount) return;
     owner = select;
     list.classList.toggle('from-keyboard', keyboard);
-    select.focus({ preventScroll: true });
     const label = select.labels.item(0);
     const name = [select.ariaLabel, label?.firstChild?.textContent, select.title].find((value) =>
       value?.trim(),
@@ -92,6 +123,7 @@ export function initializeSelectMenus(): void {
     select.setAttribute('aria-expanded', 'true');
     (select.closest('dialog') ?? document.body).append(list);
     const r = select.getBoundingClientRect();
+    anchor = r;
     const below = innerHeight - r.bottom - 10;
     const above = r.top - 10;
     list.style.minWidth = Math.min(Math.max(184, r.width), innerWidth - 16) + 'px';
@@ -101,6 +133,18 @@ export function initializeSelectMenus(): void {
       (list.offsetHeight > below && above > below ? r.top - list.offsetHeight - 3 : r.bottom + 3) +
       'px';
     list.style.left = Math.max(8, Math.min(r.left, innerWidth - list.offsetWidth - 8)) + 'px';
+    // Watch only this field and its path to the document while the menu is open.
+    observer.observe(select, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+    });
+    for (let parent = select.parentElement; parent; parent = parent.parentElement)
+      observer.observe(parent, {
+        childList: true,
+        attributeFilter: ['disabled', 'hidden', 'inert', 'open', 'class', 'style'],
+      });
     function focus() {
       const entry = entries[current];
       (entry ?? list).focus({ preventScroll: true });
@@ -143,9 +187,12 @@ export function initializeSelectMenus(): void {
 
   function field(target: EventTarget | null) {
     return target instanceof HTMLSelectElement &&
+      target.isConnected &&
       !target.multiple &&
       target.size <= 1 &&
-      !target.matches(':disabled')
+      !target.matches(':disabled') &&
+      !target.closest('[hidden], [inert]') &&
+      target.getClientRects().length
       ? target
       : null;
   }
@@ -180,8 +227,34 @@ export function initializeSelectMenus(): void {
   }
   document.addEventListener('pointerdown', outside, true);
   document.addEventListener('focusin', outside, true);
-  document.addEventListener('scroll', outside, true);
+  // Scrolling a field into view can queue a scroll event until after it opens.
+  document.addEventListener(
+    'scroll',
+    (event) => {
+      if (!owner || (event.target instanceof Node && list.contains(event.target))) return;
+      const current = owner.getBoundingClientRect();
+      if (current.top !== anchor.top || current.left !== anchor.left) close();
+    },
+    true,
+  );
   document.addEventListener('close', outside, true);
+  document.addEventListener('change', (event) => {
+    if (event.target === owner) close(true);
+  });
+  // Cabinet handles save and history in capture, before the list sees the key.
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      if (
+        owner &&
+        !event.isComposing &&
+        event.ctrlKey !== event.metaKey &&
+        ['s', 'z', 'y'].includes(event.key.toLowerCase())
+      )
+        close(true);
+    },
+    true,
+  );
   window.addEventListener('blur', () => close());
   window.addEventListener('resize', () => close());
 }

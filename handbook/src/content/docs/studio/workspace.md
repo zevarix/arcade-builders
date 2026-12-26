@@ -90,6 +90,12 @@ Choose a control in **Controls**, then press <kbd>Tab</kbd> in the **Selected** 
 
 With a canvas component focused, press <kbd>F2</kbd> to select it, open **Selected**, and focus its Name field. **Edit → Edit selected** opens the same inspector. Edit X/Y or other fields normally. Tab to **Focus on canvas** and activate it to return to the selected drawing object. A dashed circle marks each selected control. Corner marks show keyboard focus. These navigation actions do not create design edits or history entries. <kbd>F2</kbd> is handled only on a focused canvas component, not in ordinary inputs.
 
+## Edit dimensions and choose options
+
+In the Controller and Cabinet inspectors, press <kbd>Enter</kbd> or leave a dimension field to apply your change. Clearing an optional measurement marks it **Unknown**. Enter **0** only when you mean zero. Retyping a displayed dimension keeps its full precision, even after switching units, and leaves your undo history intact.
+
+Focus a dropdown and press <kbd>Enter</kbd> or <kbd>Space</kbd> to open it. Use the arrow keys or type the start of an option. Press <kbd>Enter</kbd> to choose or <kbd>Esc</kbd> to cancel. For example, in **Cabinet → Review → Access**, choose **Hinged door** under **Opening** and press <kbd>Tab</kbd> to reach **Hinge edge**.
+
 ## Name the layout
 
 Enter a Layout title at the top of the studio. The name is saved with the design, can be undone, and is used in download filenames and the PDF plan. Leave it blank for an untitled design.

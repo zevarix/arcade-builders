@@ -13,7 +13,7 @@
 #cab-equipment {
   overflow-wrap: anywhere;
 }
-#cab-equipment .cab-fields,
+#cab-equipment .fields,
 #cab-equipment > label,
 #cab-equipment details > label {
   margin: 8px 0;

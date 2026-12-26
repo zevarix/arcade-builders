@@ -39,8 +39,17 @@ Keep busy checks, tool cleanup, redraw and camera state in the workspace. Scope 
 3. Keep effects such as opening the dock, scrolling to the top or comparing a mount in the callback. Programmatic activation leaves focus with the caller. Left and Right wrap in reading order. Home and End select the endpoints. Changing tabs must leave design history untouched.
 4. Set the grid arrangement in the owning workspace when its tab count differs. Keep type, focus, hover, selection and spacing in the shared rules. Check the longest dynamic label and the narrowest dock.
 
+## Inspector fields and dropdowns
+
+Start with the helpers in `editor/desktop-dom.mts`. Keep dimensions in inches and handle validation, history, and redraw in the owning workspace.
+
+- Use `fieldGrid` for a two-column group and `labeledField` for a native control. A narrow inspector may stack fields. Use the shared tab panel rules for typography, spacing, focus and colors. Limit local styles to special controls such as swatches and sliders.
+- Call `decimalInput` once for each measurement input. It configures decimal entry and commits on Enter by blurring outside forms. Use the native change event and `readDecimal`. A partial entry returns `undefined`, an empty field returns `null`, and a numeric match to the displayed value retains the full stored number. Skip equivalent edits before invalidating dependent checks. Keep required, range and model validation local.
+- Use `inspectorFields` for a set of optional measurements and notes backed by the same save and error handlers. Use raw values for degrees and kilograms. Pass the displayed text and scale to `readDecimal` for custom precision, including the six-place mount fields.
+- Use `choiceField` with a stable field ID and typed value/label pairs. Keep the native select and its label. The studio supplies the popup and keyboard handling through `editor/select-menu.mts`. When an edit rebuilds a panel, restore focus to the equivalent field only if it held focus before the rebuild. Use the command menu for actions.
+
 ## Regression check
 
-Run `npm run build:editor` and then `node --test --test-name-pattern="shared inspector|shared view" cabinet.browser.test.mts`. Repeat with `TEST_BROWSER=firefox` and `TEST_BROWSER=webkit`. Extend these tests when adding another inspector or drawing group. Compare desktop and 320 px views in both themes, including return to Controller after loading Cabinet. At 568 × 320, scroll to a complete field and return to the tabs by keyboard. Run the full repository checks before delivery.
+Run `npm run build:editor` and then `node --test --test-name-pattern="shared inspector|shared view|shared fields|shared dropdown" cabinet.browser.test.mts`. Repeat with `TEST_BROWSER=firefox` and `TEST_BROWSER=webkit`. Extend these tests when adding another inspector or drawing group. Compare desktop and 320 px views in both themes, including return to Controller after loading Cabinet. At 568 × 320, scroll to a complete field and return to the tabs by keyboard. Run the full repository checks before delivery.
 
 Track further extraction and visual coverage in [#338](https://github.com/zevarix/arcade-builders/issues/338).
