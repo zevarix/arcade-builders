@@ -1,5 +1,29 @@
 import type { Page } from 'playwright';
 
+// The shell closes its flyout on resize. WebKit can deliver this event after
+// setViewportSize resolves, even when the new dimensions are already visible.
+export async function resizeBeforeMenu(page: Page, width: number, height: number) {
+  const current = page.viewportSize();
+  if (current?.width === width && current.height === height) return;
+  const state = await page.evaluateHandle(() => {
+    const result = { resized: false };
+    window.addEventListener(
+      'resize',
+      () => {
+        result.resized = true;
+      },
+      { once: true },
+    );
+    return result;
+  });
+  try {
+    await page.setViewportSize({ width, height });
+    await page.waitForFunction((result) => result.resized, state);
+  } finally {
+    await state.dispose();
+  }
+}
+
 // Exercise the same menu and inspector paths as someone using the editor.
 export async function menu(page: Page, section: string, command: string) {
   await page.locator('#menus').getByRole('button', { name: section, exact: true }).click();

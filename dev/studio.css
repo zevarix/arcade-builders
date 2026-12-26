@@ -1,0 +1,78 @@
+/* The specimen sheet supplies layout only. Controls retain their studio rules. */
+html.desktop #workspace {
+  overflow: auto;
+}
+#desk.showcase {
+  display: block;
+  height: auto;
+  min-height: 100%;
+  background: var(--ground);
+}
+.showcase .topline {
+  min-height: 58px;
+}
+.examples {
+  width: min(860px, 100% - 24px);
+  margin: auto;
+  padding: clamp(20px, 4vw, 44px) 0;
+}
+.examples .intro,
+.showcase #quick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.examples h1 {
+  margin-top: 0;
+}
+.examples p {
+  margin: 0;
+  color: var(--ink-2);
+}
+#mode-slot {
+  width: 174px;
+}
+#desk.showcase .sub {
+  margin-top: 24px;
+  border: 0;
+  padding: 0;
+}
+#desk.showcase #quick,
+#desk.showcase #dock,
+.feedback-examples,
+#desk.showcase #statusbar {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+#desk.showcase #quick,
+#desk.showcase #statusbar {
+  padding-block: 10px;
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 0 20px;
+}
+#desk.showcase #dock {
+  grid-area: auto;
+}
+.showcase .studio-tabs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.feedback-examples {
+  display: grid;
+  gap: 16px;
+  padding: 18px;
+}
+.feedback-examples #cab-message {
+  padding: 12px 16px;
+}
+#desk.showcase #statusbar {
+  display: flex;
+  margin-top: 20px;
+  line-height: 1.5;
+  white-space: normal;
+}

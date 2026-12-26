@@ -45,6 +45,7 @@ const assembled = spawnSync(process.execPath, ['scripts/assemble-site.mts', outp
 });
 if (assembled.status !== 0) throw Error('Static site assembly failed');
 await checkAssetBudget(output);
+assert.ok(!(await readdir(output)).includes('dev'), 'Studio showcase must remain development-only');
 
 async function walk(dir: string): Promise<string[]> {
   const files: string[] = [];

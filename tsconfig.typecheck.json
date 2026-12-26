@@ -8,6 +8,7 @@
     "exports.mts",
     "tests/type-contract.test.mts",
     "app.mts",
-    "editor/**/*.mts"
+    "editor/**/*.mts",
+    "dev/studio.mts"
   ]
 }

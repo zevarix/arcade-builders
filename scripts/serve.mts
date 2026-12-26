@@ -25,6 +25,7 @@ export function serve(port = 0): Promise<Server> {
         const modulePath =
           [
             '/app.mjs',
+            '/dev/studio.mjs',
             '/model.mjs',
             '/exports.mjs',
             '/layout-model.mjs',

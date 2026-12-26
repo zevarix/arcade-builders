@@ -62,8 +62,28 @@ Use `showConfirmation` from `editor/confirmation.mts` for a one-time decision wi
 
 Supply a visible fallback for keyboard focus when a change removes the original button. For asynchronous work, capture the initiating element before making its panel inert and pass it as `returnTo`. Leave focus alone when an action already moved it. Keep multi-action starters, editors with unsaved drafts and busy guards on their own workflow with the same dialog frame.
 
-## Regression check
+## Development showcase
 
-Run `npm run build:editor` and then `node --test --test-name-pattern="shared inspector|shared view|shared fields|shared dropdown|shared confirmation|shared toolbar|shared status" browser.test.mts cabinet.browser.test.mts`. Repeat with `TEST_BROWSER=firefox` and `TEST_BROWSER=webkit`. Extend these tests when adding another inspector or drawing group. Compare desktop and 320 px views in both themes, including return to Controller after loading Cabinet. At 568 × 320, scroll to a complete field and return to the tabs by keyboard. Run the full repository checks before delivery.
+After `npm ci`, run `npm start` and open [Studio controls](http://127.0.0.1:8080/dev/studio.html). With a custom port, use the same path on that server. Restart after changing TypeScript so the server uses the new build.
 
-Track further extraction and visual coverage in [#338](https://github.com/zevarix/arcade-builders/issues/338).
+- Toggle Light and Dark. Compare the selected drawing, 2D and 3D buttons, then zoom and fit to check disabled icons.
+- On Panel, try **Focus width**, correct the out-of-range value and enter a positive depth. Clear depth to see an unknown measurement. Try the long layout option at 320 px.
+- Use the arrow keys between the inspector tabs. On Controls, edit the button label and check that the disabled diameter stays out of the tab order.
+- Open **Reset sample**. Cancel should receive focus. Escape preserves the fields and returns focus to the opener. Confirming restores the sample errors and defaults.
+
+The page reads the local editor markup for the checked DOM registry. It reuses the production controls and styles without starting the app or accessing browser storage. Add examples in `dev/studio.mts` with local state. Reserve `dev/studio.css` for arranging the examples. Keep the entire directory outside the publication list in `scripts/assemble-site.mts`. Both handbook builds check that boundary.
+
+## Regression checks
+
+Run `npm run build:editor` and then `node --test --test-name-pattern="shared inspector|shared view|shared fields|shared dropdown|shared confirmation|shared toolbar|shared status|studio showcase" browser.test.mts cabinet.browser.test.mts`. Repeat with `TEST_BROWSER=firefox` and `TEST_BROWSER=webkit`. Run the full repository checks before delivery.
+
+The visual test compares actual screenshots of the 3D button in Controller and Cabinet within each browser. It checks that the button is unobscured, its text is painted and its fill changes with selection. It compares a centered crop so different toolbar padding and small font rendering differences are harmless. Extend the comparison when another workspace adopts these switches.
+
+| Check | What to exercise |
+| --- | --- |
+| Wide and 320 px, both themes | Switch drawings, compare active and inactive controls and return to Controller after loading Cabinet. Check that selection and each workspace’s history survive. |
+| Short landscape at 568 × 320 | Scroll to a complete field, switch modes and verify Cancel is visible in Reset. Wait for the resize event before opening a keyboard menu. |
+| Keyboard and touch | Traverse tabs and long choices. Check hidden panels, disabled actions, nested Escape, confirmation focus and undo. |
+| Local data and loading | Block storage in a fresh browser context. Check recovery and JSON export. Run the existing offline and project round-trip tests, then inspect both deployment asset reports. |
+
+See [#338](https://github.com/zevarix/arcade-builders/issues/338) for the rollout and acceptance evidence.
