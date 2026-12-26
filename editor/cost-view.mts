@@ -1,4 +1,5 @@
 import { node, group } from './art-layers.mjs';
+import { glyph } from './desktop-dom.mjs';
 import { categoryLabel, money, type Budget, type CostLine, type Estimate } from './cost-model.mjs';
 
 export function control(id: string, title: string, run: () => void) {
@@ -18,9 +19,26 @@ function figure(n: number | null, unit = '') {
 function priced(n: number | null, currency: string) {
   return n === null ? 'Unknown' : money(n, currency);
 }
+function supply(l: CostLine) {
+  if (l.kit === 'unknown') return 'Supply unknown';
+  if (l.kit === 'bundle') return 'Bundle';
+  if (l.kit === 'owned') return 'Owned';
+  if (l.kit === 'separate') return 'Separate';
+  if (l.kit === 'included') return 'Included';
+  return '';
+}
+function coverage(l: CostLine) {
+  return l.covered && l.needed !== null && l.covered >= l.needed
+    ? l.kit
+      ? 'Included'
+      : 'Covered'
+    : '';
+}
 function reason(l: CostLine) {
   if (l.orphan) return 'Outside build';
   if (l.removed) return 'Removed';
+  if (l.kit === 'unknown') return 'Check supply';
+  if (l.coverageIssue) return 'Check match';
   if (l.overflow) return 'Check amounts';
   if (l.stale) return 'Review changes';
   if (l.quantity === null) return 'Set quantity';
@@ -36,17 +54,20 @@ function pair(label: string, amount: string, id = '') {
   box.append(node('span', label), value);
   return box;
 }
+export function knownAmount(result: Estimate, n: number, key: 'cash' | 'value' = 'cash') {
+  const active = result.lines.filter((l) => !l.removed && !l.orphan);
+  return n === 0 &&
+    active.length &&
+    !active.some((l) => l[key] !== null && !l.sharedWith && !coverage(l))
+    ? 'Unknown'
+    : money(n, result.currency);
+}
 export function overview(result: Estimate) {
   const bar = node('div', '', 'cost-overview');
-  const active = result.lines.filter((l) => !l.removed && !l.orphan);
-  const amount = (n: number, key: 'cash' | 'value' = 'cash') =>
-    n === 0 && active.length && !active.some((l) => l[key] !== null && !l.sharedWith)
-      ? 'Unknown'
-      : money(n, result.currency);
   bar.append(
-    pair('Build value', amount(result.value, 'value'), 'value'),
-    pair('Purchases', amount(result.cash), 'cash'),
-    pair('With extras', amount(result.total), 'total'),
+    pair('Build value', knownAmount(result, result.value, 'value'), 'value'),
+    pair('Purchases', knownAmount(result, result.cash), 'cash'),
+    pair('With extras', knownAmount(result, result.total), 'total'),
   );
   const missing = result.lines.filter((l) => !l.removed && !l.orphan && reason(l)).length;
   if (missing)
@@ -68,11 +89,21 @@ export function matches(line: CostLine, filter: Filter) {
   if (line.removed || line.orphan) return filter === 'Excluded';
   return filter === 'All items' || (filter === 'To review' && !!reason(line));
 }
+function rowAction(label: string, path: string, run: () => void) {
+  const button = node('button');
+  button.type = 'button';
+  button.ariaLabel = button.title = label;
+  button.append(glyph(path));
+  button.onclick = run;
+  return button;
+}
 export function itemList(
   result: Estimate,
   selected: string,
   filter: Filter,
   choose: (line: CostLine) => void,
+  edit: (line: CostLine) => void,
+  remove: (line: CostLine) => void,
 ) {
   const body = node('div', '', 'cost-list');
   const head = node('div', '', 'cost-grid cost-head');
@@ -93,7 +124,12 @@ export function itemList(
     const flag = reason(l);
     label.append(
       node('strong', l.name),
-      node('small', categoryLabel(l.category) + (l.edited && !l.custom ? ' · Edited' : '')),
+      node(
+        'small',
+        categoryLabel(l.category) +
+          (l.kit ? ' · ' + supply(l) : '') +
+          (l.edited && !l.custom ? ' · Edited' : ''),
+      ),
     );
     if (flag) label.append(node('em', flag, 'cost-flag'));
     row.append(label);
@@ -102,8 +138,8 @@ export function itemList(
       ['Needed', figure(l.needed, unit)],
       ['Owned', figure(l.owned, unit)],
       ['Buy', l.sharedWith ? 'Shared' : figure(l.buy, unit)],
-      ['Value', priced(l.value, c)],
-      ['To spend', l.sharedWith ? 'Shared' : priced(l.cash, c)],
+      ['Value', coverage(l) || priced(l.value, c)],
+      ['To spend', l.sharedWith ? 'Shared' : coverage(l) || priced(l.cash, c)],
     ] as const) {
       const cell = node('span', '', 'cost-amount');
       cell.append(node('small', title), node('span', value));
@@ -111,6 +147,16 @@ export function itemList(
     }
     row.onclick = () => choose(l);
     item.append(row);
+    if (!l.removed && !l.orphan) {
+      const actions = node('div', '', 'cost-actions');
+      actions.append(
+        rowAction('Edit ' + l.name, 'M3 21l1-5L17 3l4 4L8 20zM14 6l4 4', () => edit(l)),
+        rowAction('Remove ' + l.name, 'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7', () =>
+          remove(l),
+        ),
+      );
+      item.append(actions);
+    }
     list.append(item);
   }
   if (!list.children.length)
@@ -174,6 +220,8 @@ export function lineDetails(
   const controls = group(edit, control('remove', 'Remove', actions.remove));
   if (l.edited && !l.custom) controls.append(control('reset', 'Reset', actions.reset));
   host.append(controls);
+  if (l.kit) host.append(pair('Supply', supply(l)));
+  if (l.covered) host.append(pair(l.kit ? 'In bundle' : 'From kit', figure(l.covered, l.unit)));
   if (l.hint) host.append(node('p', l.hint));
   const spool = l.print?.mode === 'filament';
   const packed = spool ? 'Spools to buy' : 'Packs to buy';

@@ -242,3 +242,199 @@ void test('Budget privacy covers artwork and file menu exports, local recovery a
     assert.ok(!(await other.locator('#project-private').isChecked()));
     assert.doesNotMatch((await download(other, '#cost-csv')).toString(), /Private seller/);
   }));
+
+void test('Budget row shortcuts target the named item without a selection step', () =>
+  run(async (p) => {
+    const c = cost(p);
+    await enter(p);
+    await c('tab-costs').click();
+    const row = buttonRow(p);
+    const name = await row.locator('strong').innerText();
+    const edit = p.getByRole('button', { name: 'Edit ' + name, exact: true });
+    const remove = p.getByRole('button', { name: 'Remove ' + name, exact: true });
+    assert.equal(await row.getAttribute('aria-pressed'), 'false');
+    await edit.press('Enter');
+    assert.equal(await c('name').inputValue(), name);
+    await p.keyboard.press('Escape');
+    await c('dialog').waitFor({ state: 'detached' });
+    assert.ok(await edit.evaluate((el) => document.activeElement === el));
+    assert.equal(await c('tab-costs').getAttribute('aria-selected'), 'true');
+    await resizeBeforeMenu(p, 320, 820);
+    await edit.tap();
+    await revise(p, { quantity: '12', price: '3' });
+    assert.equal(await c('cash').innerText(), '$36.00');
+    assert.ok(await p.locator('.cost-list').evaluate((el) => el.scrollWidth <= el.clientWidth));
+    await remove.tap();
+    await p.locator('#art-cancel').tap();
+    assert.equal(await c('cash').innerText(), '$36.00');
+    await remove.tap();
+    await p.locator('#art-confirm').tap();
+    assert.equal(await row.count(), 0);
+    await c('undo').tap();
+    assert.equal(await c('cash').innerText(), '$36.00');
+    await c('redo').tap();
+    await c('filter-2').tap();
+    assert.ok(await row.isVisible());
+    assert.equal(await edit.count(), 0);
+    assert.equal(await remove.count(), 0);
+    await c('restore').tap();
+    assert.ok(await edit.isVisible());
+  }));
+
+const kitRow = (p: Page, id: string) => p.locator('[data-item="kit:' + id + '"]');
+async function kitEdit(p: Page, id: string) {
+  await kitRow(p, id)
+    .locator('..')
+    .getByRole('button', { name: /^Edit / })
+    .click();
+}
+void test('Arcade kits preview four to two players, named copies, optional parts and door replacements without losing quotes', () =>
+  run(async (p) => {
+    const c = cost(p);
+    await enter(p);
+    await c('kits').click();
+    await c('preset').selectOption('custom-four');
+    await checkAccessibility(p, 'Kit preview');
+    await revise(p, {});
+    assert.match(await kitRow(p, 'button').innerText(), /24 each/);
+    await kitEdit(p, 'button');
+    await revise(p, { price: '3', date: '2026-12-12' });
+    assert.equal(await c('cash').innerText(), '$72.00');
+    await c('kits').click();
+    await c('players').fill('2');
+    assert.match(await c('impact').innerText(), /72\.00.*36\.00/);
+    await c('cancel').click();
+    assert.equal(await c('cash').innerText(), '$72.00');
+    await c('kits').click();
+    await c('detach').check();
+    await revise(p, { players: '2', 'kit-name': 'Two player build' });
+    assert.match(await kitRow(p, 'button').innerText(), /12 each/);
+    assert.match(await kitRow(p, 'encoder').innerText(), /1 each/);
+    assert.equal(await c('cash').innerText(), '$36.00');
+    await kitEdit(p, 'button');
+    assert.equal(await c('date').inputValue(), '2026-12-12');
+    await c('cancel').click();
+    await kitRow(p, 'spare')
+      .locator('..')
+      .getByRole('button', { name: /^Remove / })
+      .click();
+    await p.locator('#art-confirm').click();
+    assert.equal(await kitRow(p, 'spare').count(), 0);
+    await kitRow(p, 'door').click();
+    await c('swap-door').click();
+    await p.locator('#art-cancel').click();
+    assert.match(await kitRow(p, 'door').innerText(), /working coin door/);
+    await c('swap-door').click();
+    await p.locator('#art-confirm').click();
+    assert.match(await kitRow(p, 'door').innerText(), /false coin door/);
+    assert.match(await c('pane-item').innerText(), /Decorative only/);
+    await c('undo').click();
+    assert.match(await kitRow(p, 'door').innerText(), /working coin door/);
+    await c('redo').click();
+    await c('kits').click();
+    assert.ok(!(await c('option-spare').isChecked()));
+    await c('preset').selectOption('happ');
+    assert.match(await c('impact').innerText(), /Two player build.*saved row edit/);
+    await c('apply').click();
+    assert.ok(await c('dialog').isVisible());
+    await c('replace-kit').check();
+    await revise(p, {});
+    assert.equal(await kitRow(p, 'bundle').count(), 1);
+    assert.equal(await c('cash').innerText(), 'Unknown');
+    await c('undo').click();
+    assert.equal(await c('cash').innerText(), '$36.00');
+    assert.match(await kitRow(p, 'door').innerText(), /false coin door/);
+    assert.equal(await kitRow(p, 'spare').count(), 0);
+    await c('tab-project').click();
+    const buffer = await download(p, '#art-json');
+    await c('kits').click();
+    await c('preset').selectOption('remove');
+    await c('replace-kit').check();
+    await revise(p, {});
+    assert.equal(await kitRow(p, 'door').count(), 0);
+    await c('tab-project').click();
+    const [chooser] = await Promise.all([
+      p.waitForEvent('filechooser'),
+      p.locator('#art-open').click(),
+    ]);
+    await chooser.setFiles({ name: 'kit.json', mimeType: 'application/json', buffer });
+    await p.locator('#art-confirm').click();
+    await kitRow(p, 'door').filter({ hasText: 'false coin door' }).waitFor();
+    assert.match(await kitRow(p, 'button').innerText(), /12 each/);
+    assert.equal(await kitRow(p, 'spare').count(), 0);
+    assert.equal(await c('cash').innerText(), 'Unknown');
+    await c('kits').click();
+    assert.equal(await c('kit-name').inputValue(), 'Two player build');
+    assert.equal(await c('players').inputValue(), '2');
+    await c('cancel').click();
+  }));
+
+void test('Arcade kits cap bundle credit, preserve private quotes and reopen a portable copy offline', () =>
+  run(async (p, browser) => {
+    const c = cost(p);
+    await enter(p);
+    await buttons(p);
+    await c('kits').click();
+    await c('match').uncheck();
+    assert.match(await c('impact').innerText(), /24\.00.*24\.00/);
+    await c('match').check();
+    await revise(p, {});
+    assert.match(await buttonRow(p).innerText(), /Covered/);
+    await kitEdit(p, 'bundle');
+    await revise(p, { price: '149', vendor: 'Private source', date: '2026-12-24' });
+    assert.equal(await c('cash').innerText(), '$149.00');
+    await kitEdit(p, 'button');
+    await revise(p, { quantity: '14', price: '3' });
+    assert.equal(await c('cash').innerText(), '$155.00');
+    await kitEdit(p, 'cord');
+    await revise(p, { price: '5', owned: '0' });
+    await kitEdit(p, 'cord');
+    await c('supply').selectOption('owned');
+    await revise(p, {});
+    assert.equal(await c('cash').innerText(), '$155.00');
+    await kitEdit(p, 'cord');
+    await c('supply').selectOption('separate');
+    assert.equal(await c('owned').inputValue(), '0');
+    await revise(p, {});
+    assert.equal(await c('cash').innerText(), '$160.00');
+    await c('add').click();
+    await c('add-part').check();
+    await revise(p, { name: 'Bracket', price: '2', quantity: '3' });
+    assert.equal(await c('cash').innerText(), '$166.00');
+    await c('tab-project').click();
+    const shared = (await download(p, '#art-json')).toString();
+    assert.doesNotMatch(shared, /Private source|Private seller|2026-12-24/);
+    assert.match(shared, /Bracket/);
+    for (const id of ['#cost-csv', '#cost-html']) {
+      const exportText = (await download(p, id)).toString();
+      assert.doesNotMatch(exportText, /Private source|Private seller/);
+      assert.match(exportText, /12 in bundle/);
+    }
+    await p.locator('#project-private').check();
+    const zip = await download(p, '#art-zip');
+    const other = await (await browser.newContext(options)).newPage();
+    other.setDefaultTimeout(10000);
+    await other.goto(p.url());
+    await enter(other);
+    await cost(other)('tab-project').click();
+    await other.context().setOffline(true);
+    const [chooser] = await Promise.all([
+      other.waitForEvent('filechooser'),
+      other.locator('#art-open').click(),
+    ]);
+    await chooser.setFiles({ name: 'kit.zip', buffer: zip, mimeType: 'application/zip' });
+    await other.locator('#art-confirm').click();
+    await cost(other)('cash').filter({ hasText: '$166.00' }).waitFor();
+    await kitEdit(other, 'bundle');
+    assert.equal(await cost(other)('vendor').inputValue(), 'Private source');
+    assert.equal(await cost(other)('date').inputValue(), '2026-12-24');
+    await cost(other)('cancel').click();
+    await resizeBeforeMenu(other, 320, 820);
+    await cost(other)('kits').tap();
+    await checkAccessibility(other, 'Offline kit on phone');
+    assert.ok(await cost(other)('form').evaluate((el) => el.scrollWidth <= el.clientWidth));
+    await cost(other)('option-door').uncheck();
+    await revise(other, {});
+    assert.equal(await kitRow(other, 'door').count(), 0);
+    assert.equal(await cost(other)('cash').innerText(), '$166.00');
+  }));

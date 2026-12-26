@@ -18,6 +18,7 @@ import {
   type Scope,
 } from './cost-model.mjs';
 import { costCsv, costHtml } from './cost-output.mjs';
+import { kitsDialog, kitDetails } from './kit-fields.mjs';
 import { costsDialog, itemDialog } from './cost-fields.mjs';
 import {
   categoryDetails,
@@ -119,8 +120,9 @@ export async function installBudget(h: Host) {
     filter = 'All items';
     h.refresh();
   }
-  function commit(next: Budget, id = selected) {
+  function commit(next: Budget, id = selected, after: Tab = current) {
     if (JSON.stringify(next) === JSON.stringify(budget)) return;
+    current = after;
     back.push(remember());
     if (back.length > 80) back.shift();
     forward.length = 0;
@@ -138,25 +140,51 @@ export async function installBudget(h: Host) {
     itemDialog(
       budget,
       result.revision,
+      costItems(state.project, scope(budget, state)),
       (next, id) => {
-        current = 'Item';
-        commit(next, id);
+        commit(next, id, 'Item');
         reveal();
       },
       line,
       printed,
     );
   }
-  function reveal() {
-    stage.querySelector('[aria-pressed="true"][data-item]')?.scrollIntoView({ block: 'nearest' });
+  function reveal(block: ScrollLogicalPosition = 'nearest') {
+    const row = stage.querySelector<HTMLButtonElement>('[aria-pressed="true"][data-item]');
+    row?.scrollIntoView({ block });
     queueMicrotask(() => {
-      if (!document.querySelector('dialog[open]')) tab().focus({ preventScroll: true });
+      if (document.querySelector('dialog[open]')) return;
+      if (desk.classList.contains('closed')) (row ?? button('cost-filter-0')).focus();
+      else tab().focus({ preventScroll: true });
     });
+  }
+  function remove(line: CostLine) {
+    h.question(
+      'Remove item from totals?',
+      line.name +
+        ' will move to Excluded. ' +
+        (line.kit === 'bundle'
+          ? 'Previously included components will need separate prices. '
+          : '') +
+        'Restore it there or use Undo.',
+      'Remove',
+      () => {
+        commit(removeLine(budget, line));
+        if (desk.classList.contains('closed')) reveal();
+      },
+    );
   }
   const add = control('add', 'Add item', () => edit()),
     print = control('print', '3D print', () => edit(undefined, true));
+  function applyKit(next: Budget, id: string) {
+    commit(next, id, 'Item');
+    reveal('start');
+  }
+  const kits = control('kits', 'Arcade kits', () =>
+    kitsDialog(budget, costItems(state.project, scope(budget, state)), result, applyKit),
+  );
   const scopes = node('div');
-  tools.append(add, print, scopes);
+  tools.append(add, kits, print, scopes);
   function choose(line: CostLine) {
     if (
       current === 'Item' &&
@@ -190,20 +218,17 @@ export async function installBudget(h: Host) {
         reset: () =>
           h.question(
             'Reset this item?',
-            'This clears its saved changes, price and notes. Undo restores them.',
+            line.kit
+              ? 'This clears row overrides, price and notes. Supply and optional status stay. Check the match if the part changes. Undo restores the edits.'
+              : 'This clears its saved changes, price and notes. Undo restores them.',
             'Reset',
             () => commit(resetLine(budget, line.id)),
           ),
         accept: () => commit(updateLine(budget, line, {})),
-        remove: () =>
-          h.question(
-            'Remove item from totals?',
-            line.name + ' will move to Excluded. Restore it there or use Undo.',
-            'Remove',
-            () => commit(removeLine(budget, line)),
-          ),
+        remove: () => remove(line),
         restore: () => commit(updateLine(budget, line, { removed: false })),
       });
+      if (line.kit) kitDetails(host, budget, line, h.question, applyKit);
     }
     if (current === 'Costs')
       chargeDetails(host, budget, result, () => costsDialog(budget, (b) => commit(b)));
@@ -214,7 +239,7 @@ export async function installBudget(h: Host) {
     const scroll = stage.querySelector('.cost-list')?.scrollTop ?? 0;
     const title = node('div', '', 'cost-title');
     title.append(
-      node('h2', 'Build budget'),
+      node('h2', budget.kit ? budget.kit.name + ' · ' + budget.kit.players + 'P' : 'Build budget'),
       node('span', result.currency + ' · ' + result.revision),
     );
     const options = node('div', '', 'cost-filters');
@@ -233,7 +258,7 @@ export async function installBudget(h: Host) {
       b.ariaPressed = String(key === filter);
       options.append(b);
     }
-    const rows = itemList(result, selected, filter, choose);
+    const rows = itemList(result, selected, filter, choose, edit, remove);
     stage.replaceChildren(title, overview(result), options, rows);
     rows.scrollTop = scroll;
   }
@@ -311,6 +336,7 @@ export async function installBudget(h: Host) {
     Edit: [
       ...historyCommands(undo, redo),
       command('Add item', add),
+      command('Arcade kits', kits),
       command('Add 3D print', print),
     ],
     Help: [

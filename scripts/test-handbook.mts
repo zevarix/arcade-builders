@@ -559,8 +559,8 @@ void test('combined Pages build has working handbook navigation, local assets an
     const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) =>
       required(m[1]),
     );
-    assert.equal(urls.length, 37);
-    assert.equal(new Set(urls).size, 37);
+    assert.equal(urls.length, 38);
+    assert.equal(new Set(urls).size, 38);
     assert.ok(urls.includes(publicRoot + 'docs/studio/budget/'));
     assert.ok(urls.includes(publicRoot + 'docs/studio/artwork/'));
     assert.ok(urls.includes(publicRoot + 'docs/start/share-your-build/'));
@@ -580,6 +580,7 @@ void test('combined Pages build has working handbook navigation, local assets an
       'arcade-button-hole-sizes',
       'joystick-mounting-plates',
       'openstick-community',
+      'arcade-kits',
     ]) {
       const url = publicRoot + 'docs/reference/' + slug + '/';
       assert.ok(urls.includes(url), url);
@@ -909,7 +910,7 @@ void test('combined Pages build has working handbook navigation, local assets an
             .split(sep)
             .join('/'),
       );
-    assert.equal(routes.length, 35);
+    assert.equal(routes.length, 36);
     const artworkDiagram =
       'One sunset spans the cabinet sides and front. The marquee detail shows bleed, trim and safe inset.';
     const figuresByRoute = new Map<string, readonly (readonly [string, string])[]>([
@@ -1185,6 +1186,7 @@ void test('combined Pages build has working handbook navigation, local assets an
       const fitGuide = [
         'arcade-button-hole-sizes',
         'joystick-mounting-plates',
+        'arcade-kits',
         'suzo-happ',
         'sources',
       ].some((slug) => route === docs + 'reference/' + slug + '/');
@@ -1200,6 +1202,7 @@ void test('combined Pages build has working handbook navigation, local assets an
             '$2 of filament',
             'one $20 spool',
             'Include prices and notes',
+            'Arcade kits',
           ])
             assert.ok(guide.includes(detail), detail + ' missing from the budget guide');
           await checkAccessibility(page, 'Build budget mobile');
@@ -1478,6 +1481,11 @@ void test('combined Pages build has working handbook navigation, local assets an
         .first()
         .waitFor({ timeout: 15000 });
     }
+    await box.fill('Arcade kit inventories');
+    await page
+      .locator('site-search dialog a[href*="reference/arcade-kits/"]')
+      .first()
+      .waitFor({ timeout: 15000 });
     await box.fill('filament purchases');
     await page
       .locator('site-search dialog a[href*="studio/budget/"]')
