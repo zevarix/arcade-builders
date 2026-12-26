@@ -17,9 +17,27 @@ Choose the scope in the toolbar.
 
 Items you add manually stay in every scope. Check those rows when switching between builds.
 
-Select a row to see its source in **Item**. Check which parts came with a kit. Count a complete kit once, or enter the prices of its pieces individually. Remove any included items you would otherwise buy twice. Add unlisted items such as switches, threaded inserts, fasteners or a board with **Add item**.
+Select a row to see its source in **Item**. Use the **pencil** to edit a row directly or the **trash can** to remove it from totals. Confirm removal, then use **Undo** or choose **Excluded → Restore item** to bring it back. Both shortcuts work with a keyboard or touch.
 
 The pricing units stay fixed when switching display units. Stock and finish use square feet, trim uses feet, and artwork uses roll inches or a sheet count. **Sheet stock** gives an area estimate. Lay out the blanks with the correct thickness and cutting allowances before buying sheets. If several blanks share a sheet, you can remove their individual stock rows and add a single row for the verified sheet count. For [artwork](../artwork/#prepare-the-print-package), check the roll or sheet layout. It already includes the planned margins and layout waste.
+
+## Arcade kits
+
+Choose **Arcade kits** in the Budget toolbar. Pick the **Happ 60-in-1** bundle or the **Four-player parts plan**. [Check the inventories and source links](../../reference/arcade-kits/) before ordering. The second plan uses individual quotes.
+
+1. Set **Players** and check the optional parts. Changing four players to two reduces the action buttons from 24 to 12 and the joysticks from four to two. The encoder stays at one.
+2. Review **Count matching controls toward the design**. When a generic control matches, the preview names the design row. Clear the option if you need extra stock. Specific profiles and different hole sizes require your own match. Changing a matched name, category or unit clears the match for review.
+3. Review the active rows and the change to purchases. **Apply kit** commits the whole change. **Cancel** leaves your budget untouched.
+4. Use the pencil on the bundle row to enter a single pack price and quote date. Included quantities appear on the component rows. Only units beyond the allowance need separate prices. Removing the bundle means you must check each component's supply again.
+
+On a component, set **Supply** to **Included**, **Buy separately**, **Owned** or **Unknown**. For **Included**, enter the number in one bundle. **Owned** covers the entire requirement. For partial stock, choose **Buy separately** and set **Already owned**. An unknown supply stays unresolved even if you record a tentative price.
+
+Use **Counts toward** to match a component to an existing design row. For example, a kit with 12 buttons covers 12 of 14 matching buttons. The design still calls for 14, and its price applies to the remaining two. Put prices and stock for the first 12 on the kit. A match changes the shopping list only. Confirm fit, mounting and wiring independently.
+
+- Change the name and supply to substitute a component. An edited quantity stays fixed as player counts change. Use **Reset** to resume automatic quantities. Supply and matching settings are separate. You can mark a component **Optional** to make it available as a checkbox when you reopen **Arcade kits**.
+- To add a component, choose **Add item** and check **Add to** with your kit name. Without that option, the item stays in the project when you replace the kit.
+- Select the coin door or mechanism and choose **Use decorative door** or **Use working door**. Review the change before replacing its quote. A decorative front cannot accept coins.
+- Reopen **Arcade kits** to change player count or **Detach as a custom copy** to name your version. Your edits stay in the project. The original preset remains available. Picking a fresh preset or removing a kit clears its row edits after confirmation. **Undo** restores the previous kit.
 
 ## Price a row
 
@@ -68,4 +86,4 @@ Under **Project**, leave **Include prices and notes** off for a shared copy. Tur
 - **Export CSV** gives a spreadsheet with the design revision and material quantities. The summary row keeps totals separate from individual costs.
 - **Print sheet** downloads an HTML document. Open it locally and use the browser's print command or save it as a PDF.
 
-Check names and descriptions before sharing. Item names, material and stock quantities stay visible. A project ZIP can also contain original image metadata.
+Check names and descriptions before sharing. Item names, material and stock quantities stay visible. Shared projects also retain the kit name, public inventory sources and component matches. Keep personal supplier information in the private quote fields. A project ZIP can also contain original image metadata.

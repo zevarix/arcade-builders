@@ -169,6 +169,10 @@ for (const module of [
   'dxf-dialog.mjs',
   'download-dialogs.mjs',
   'print-pdf.mjs',
+  'kit-catalog.mjs',
+  'kit-model.mjs',
+  'kit-fields.mjs',
+  'cost-dialog.mjs',
   'cost-fields.mjs',
   'cost-items.mjs',
   'cost-model.mjs',
@@ -208,6 +212,7 @@ for (const module of [
     module,
     module.startsWith('art-') ||
       module.startsWith('cost-') ||
+      module.startsWith('kit-') ||
       module === 'studio-model.mjs' ||
       module === 'model-camera.mjs' ||
       module.startsWith('review-'),

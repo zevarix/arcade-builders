@@ -7,6 +7,9 @@ function active(result: Estimate) {
 
 function status(line: CostLine, includePrivate: boolean) {
   const warnings: string[] = [];
+  if (line.kit) warnings.push('Kit · ' + line.kit);
+  if (line.covered) warnings.push(String(line.covered) + (line.kit ? ' in bundle' : ' from kit'));
+  if (line.coverageIssue) warnings.push('Check match');
   if (line.overflow) warnings.push('Amount too large');
   if (line.stale) warnings.push('Review after design change');
   if (line.quantity === null) warnings.push('Unknown quantity');
@@ -15,7 +18,7 @@ function status(line: CostLine, includePrivate: boolean) {
     if (line.sharedWith) warnings.push('Stock and purchases under ' + line.sharedWith);
     else if (line.print.group) warnings.push('Stock and purchases for the group');
   }
-  if (includePrivate && line.price === null) warnings.push('Unknown price');
+  if (includePrivate && line.price === null && line.value === null) warnings.push('Unknown price');
   return warnings.join(' · ');
 }
 

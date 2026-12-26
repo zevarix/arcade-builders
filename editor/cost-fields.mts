@@ -1,5 +1,6 @@
-import { $, errorMessage, showDialog } from './dom.mjs';
-import { choiceField, decimalInput, fieldGrid, labeledField } from './desktop-dom.mjs';
+import { input, amount, maybe, editor } from './cost-dialog.mjs';
+import { componentFields } from './kit-fields.mjs';
+import { choiceField, fieldGrid, labeledField } from './desktop-dom.mjs';
 import { node } from './art-layers.mjs';
 import {
   categories,
@@ -10,72 +11,12 @@ import {
   changeCurrency,
   validateBudget,
   type Budget,
+  type CostItem,
   type CostLine,
   type CostFields,
   type Category,
   type PrintCost,
 } from './cost-model.mjs';
-
-function input(id: string, value: string, type = 'text') {
-  const el = node('input');
-  el.id = 'cost-' + id;
-  el.type = type;
-  el.value = value;
-  el.maxLength = 2048;
-  return el;
-}
-function amount(id: string, value: number | null, optional = false) {
-  const el = decimalInput();
-  el.id = 'cost-' + id;
-  el.min = '0';
-  el.required = !optional;
-  el.value = value === null ? '' : String(value);
-  if (optional) el.placeholder = 'Unknown';
-  return el;
-}
-const maybe = (field: HTMLInputElement) => (field.value === '' ? null : field.valueAsNumber);
-
-function editor(title: string) {
-  const d = node('dialog');
-  d.id = 'cost-dialog';
-  const heading = node('h1', title);
-  heading.id = 'cost-heading';
-  d.setAttribute('aria-labelledby', heading.id);
-  const form = node('form');
-  const error = node('p', '', 'cost-error');
-  error.role = 'alert';
-  const actions = node('div', '', 'actions');
-  const cancel = node('button', 'Cancel'),
-    apply = node('button', 'Apply', 'primary');
-  cancel.type = 'button';
-  cancel.id = 'cost-cancel';
-  cancel.onclick = () => d.close();
-  apply.type = 'submit';
-  apply.id = 'cost-apply';
-  apply.setAttribute('form', 'cost-form');
-  form.id = 'cost-form';
-  actions.append(cancel, apply);
-  const body = node('div', '', 'dialog-body');
-  body.append(form);
-  d.append(heading, body, error, actions);
-  d.onclose = () => d.remove();
-  function present(first: HTMLInputElement, save: () => void) {
-    form.onsubmit = (e) => {
-      e.preventDefault();
-      try {
-        save();
-        d.close();
-      } catch (e) {
-        error.textContent = errorMessage(e);
-      }
-    };
-    $('workspace').append(d);
-    showDialog(d);
-    first.focus();
-    first.select();
-  }
-  return { form, present };
-}
 
 export function costsDialog(current: Budget, commit: (next: Budget) => void) {
   const { form, present } = editor('Edit costs');
@@ -201,6 +142,7 @@ type Apply = (next: Budget, id: string) => void;
 export function itemDialog(
   b: Budget,
   revision: string,
+  items: CostItem[],
   commit: Apply,
   line?: CostLine,
   printed = false,
@@ -243,6 +185,7 @@ export function itemDialog(
     fieldGrid(labeledField('Item name', name), choose),
     fieldGrid(labeledField(print ? 'Part count' : 'Quantity', qty), labeledField('Unit', unit)),
   );
+  const component = print ? undefined : componentFields(form, b, line, items, revision, owned);
   const purchase = node('div');
   function pricing(mode?: PrintCost['mode']) {
     const spool = mode === 'filament';
@@ -306,6 +249,7 @@ export function itemDialog(
       print: getPrint?.() ?? null,
     };
     if (!fields.name || !fields.unit) throw Error('Enter an item name and unit.');
+    const prepared = component?.(fields);
     if (line) {
       const changes: Partial<CostFields> = {};
       function compare<K extends keyof CostFields>(key: K) {
@@ -315,7 +259,18 @@ export function itemDialog(
       // A change of method changes the meaning of these three inputs too.
       if (fields.print?.mode !== line.print?.mode)
         Object.assign(changes, { price: fields.price, pack: fields.pack, owned: fields.owned });
-      commit(updateLine(b, line, changes), line.id);
+      if (line.kit === 'owned') {
+        const part = prepared?.budget.kit?.parts.find((p) => 'kit:' + p.id === line.id);
+        if (
+          part?.status !== 'owned' &&
+          fields.owned !== (b.edits.find((e) => e.id === line.id)?.changes.owned ?? 0)
+        )
+          changes.owned = fields.owned;
+        else delete changes.owned;
+      } else if (owned.disabled) delete changes.owned;
+      commit(updateLine(prepared?.budget ?? b, line, changes), line.id);
+    } else if (prepared) {
+      commit(prepared.budget, prepared.id);
     } else {
       const id = 'custom-' + crypto.randomUUID();
       const { name, unit, category, quantity, ...rest } = fields;
