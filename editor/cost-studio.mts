@@ -219,7 +219,7 @@ export async function installBudget(h: Host) {
           h.question(
             'Reset this item?',
             line.kit
-              ? 'This clears row overrides, price and notes. Kit supply, optional status and design matching stay. Undo restores the edits.'
+              ? 'This clears row overrides, price and notes. Supply and optional status stay. Check the match if the part changes. Undo restores the edits.'
               : 'This clears its saved changes, price and notes. Undo restores them.',
             'Reset',
             () => commit(resetLine(budget, line.id)),
