@@ -47,10 +47,13 @@ export async function checkAssetBudget(output: string): Promise<void> {
     (await stat(join(output, 'palette-picker.css'))).size;
   const footprintDialog = (await stat(join(output, 'editor/footprint-dialog.mjs'))).size;
   const artworkColors = (await stat(join(output, 'editor/artwork-colors.mjs'))).size;
+  let budgetStudio = (await stat(join(output, 'budget.css'))).size;
   let artworkStudio = (await stat(join(output, 'artwork.css'))).size;
   for (const name of await readdir(join(output, 'editor'))) {
     if (/^art-.*\.mjs$/.test(name))
       artworkStudio += (await stat(join(output, 'editor', name))).size;
+    if (/^cost-.*\.mjs$/.test(name))
+      budgetStudio += (await stat(join(output, 'editor', name))).size;
   }
   const imageAssets = (await stat(join(output, 'editor/image-assets.mjs'))).size;
   const imageDialog = (await stat(join(output, 'editor/panel-image-dialog.mjs'))).size;
@@ -292,6 +295,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
         exportWorkflowLimit: 8 * 1024,
         svgModelBytes: svgModel,
         svgModelLimit: 24 * 1024,
+        budgetStudioBytes: budgetStudio,
+        budgetStudioLimit: 80 * 1024,
         artworkStudioBytes: artworkStudio,
         artworkStudioLimit: 128 * 1024,
         imageAssetsBytes: imageAssets,
@@ -412,6 +417,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   );
   assert.ok(exports <= 32 * 1024, 'Lazy export module exceeds 32 KiB uncompressed');
   assert.ok(svgModel <= 24 * 1024, 'Lazy SVG model exceeds 24 KiB');
+  assert.ok(budgetStudio <= 80 * 1024, 'Lazy Budget Studio exceeds 80 KiB');
   assert.ok(artworkStudio <= 128 * 1024, 'Lazy Artwork Studio exceeds 128 KiB');
   assert.ok(imageAssets <= 16 * 1024, 'Lazy image assets exceed 16 KiB');
   assert.ok(imageDialog <= 16 * 1024, 'Lazy image dialog exceeds 16 KiB');

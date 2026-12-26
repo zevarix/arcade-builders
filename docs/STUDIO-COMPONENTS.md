@@ -33,13 +33,22 @@ Choose **Artwork** in the same selector. `desktop.mts` loads `editor/art-studio.
 - Validate projects before replacing the live workspace. Preserve existing Controller and Cabinet save formats. Keep originals in the source store, separate from artwork undo history. Use the Artwork project ZIP to transfer them with the build.
 - Test both standalone and cabinet workflows, including unavailable faces and missing sources. Run the offline round trip in a fresh browser context. Check the separate on-demand budget in `scripts/asset-budget.mts`.
 
+## Budget workspace
+
+**Budget** reuses the project storage, menus, adjustable inspector and history controls. Keep the estimate separate from fabrication data. A change to the budget must never move, remove or rename a physical component.
+
+- `cost-items.mts` derives quantities from the current scope, including the actual dock positions and measured Artwork layout. Give new sources stable IDs. Keep unknown quantities explicit.
+- `cost-model.mts` validates optional budget data at the project boundary. It combines generated rows and manual entries with saved changes and marks stale overrides. The estimation code is shared by the studio, CSV and printable HTML.
+- `cost-studio.mts` loads the budget views and editing dialogs on demand. The active budget has its own undo history. Reopening a project clears that history.
+- Keep local saves complete. Omit private budget fields by default from both workspace exports. Exercise both opt-in and shared project copies, including a fresh profile and offline recovery.
+
 ## Toolbar actions and drawing views
 
 Use `iconAction` from `editor/desktop-dom.mts` to label an existing icon button. Keep the action, disabled state and any shortcut tooltip with its owner. Name the affected document when the same action can apply to different histories.
 
 Mount `viewSwitcher` once per workspace with an empty container, accessible group name, ordered drawing keys and labels, and a callback. The first drawing is the initial **2D** destination. Reserve `2d` and `3d` for the dimension switches. Call the returned function with the accepted view during refresh, including after a fallback. A drawing and **2D** are pressed together. **3D** is pressed alone.
 
-Keep busy checks, tool cleanup, redraw and camera state in the workspace. Scope lookups to the active group because both groups stay mounted after the first switch. Use the same shell for [Artwork](https://github.com/zevarix/arcade-builders/issues/327) and [wiring](https://github.com/zevarix/arcade-builders/issues/335) as those workspaces are added.
+Keep busy checks, tool cleanup, redraw and camera state in the workspace. Scope lookups to the active group because both groups stay mounted after the first switch. Use the same shell for [wiring](https://github.com/zevarix/arcade-builders/issues/335) when that workspace is added.
 
 ### History and command menus
 

@@ -13,6 +13,7 @@ const assets = [
   'enclosure.css',
   'cabinet.css',
   'artwork.css',
+  'budget.css',
   'surfaces.css',
   'equipment.css',
   'mount.css',
@@ -168,6 +169,12 @@ for (const module of [
   'dxf-dialog.mjs',
   'download-dialogs.mjs',
   'print-pdf.mjs',
+  'cost-fields.mjs',
+  'cost-items.mjs',
+  'cost-model.mjs',
+  'cost-output.mjs',
+  'cost-studio.mjs',
+  'cost-view.mjs',
   'art-archive.mjs',
   'art-canvas.mjs',
   'art-layers.mjs',
@@ -200,6 +207,7 @@ for (const module of [
     'editor',
     module,
     module.startsWith('art-') ||
+      module.startsWith('cost-') ||
       module === 'studio-model.mjs' ||
       module === 'model-camera.mjs' ||
       module.startsWith('review-'),

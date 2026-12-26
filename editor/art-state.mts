@@ -37,7 +37,13 @@ export class ArtState {
   }
   geometry(design: Design, cabinet?: Cabinet) {
     if (this.project.design !== design || this.project.cabinet !== cabinet)
-      this.project = { version: 1, design, ...(cabinet ? { cabinet } : {}), artwork: this.art };
+      this.project = {
+        version: 1,
+        design,
+        ...(cabinet ? { cabinet } : {}),
+        ...(this.project.budget ? { budget: this.project.budget } : {}),
+        artwork: this.art,
+      };
     this.faces = artFaces(design, cabinet);
     this.selected =
       this.face?.id ?? this.faces.find((f) => f.id === 'marquee')?.id ?? this.faces[0]?.id ?? '';
