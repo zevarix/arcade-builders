@@ -138,6 +138,7 @@ export function initializeDock(update: (pattern: PanelPattern) => void) {
     (key) => element('pane-' + key),
     (_, expand) => {
       if (expand) toggle(true);
+      element('dock').scrollTop = 0;
     },
   );
   function selected(expand = true) {

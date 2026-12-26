@@ -47,7 +47,7 @@ import {
 import { createCompactAuxiliary } from './hardware/button-profiles.mjs';
 import { initializeDownloads } from './editor/downloads.mjs';
 import { suggestPlacement, uniqueLabel } from './editor/component-placement.mjs';
-import { decimalInput, readDecimal } from './editor/desktop-dom.mjs';
+import { announce, decimalInput, readDecimal } from './editor/desktop-dom.mjs';
 import { initializeDesktop } from './editor/desktop.mjs';
 import { initializeViewport } from './editor/viewport.mjs';
 import { initializeUndersideDialog, renderUndersideControls } from './editor/underside-dialog.mjs';
@@ -77,21 +77,20 @@ let activeGroup: string | null = groupForPart(design, selected)?.id ?? design.gr
 let drag: DragState | null = null;
 let temporary: string[] | null = null;
 const history = new DesignHistory();
-$('save-state').textContent = loaded.message;
-const status = (s: string | DocumentFragment, problem = false) => {
-  const feedback = $('status');
-  feedback.replaceChildren(s);
-  feedback.classList.toggle('problem', problem);
-};
+announce($('save-state'), loaded.message, loaded.problem);
+const status = (s: string | DocumentFragment, problem = false) => announce($('status'), s, problem);
 const part = () => design.parts.find((p) => p.id === selected);
 const selectedGroup = () => groupForPart(design, selected);
 const currentGroup = () => design.groups.find((g) => g.id === activeGroup);
 function save() {
   const saved = saveDesign(design);
-  $('save-state').textContent = saved
-    ? 'Saved locally on this device'
-    : 'Not saved - browser storage unavailable. Save JSON to keep your work.';
-  $('save-state').classList.toggle('problem', !saved);
+  announce(
+    $('save-state'),
+    saved
+      ? 'Saved locally on this device'
+      : 'Not saved - browser storage unavailable. Save JSON to keep your work.',
+    !saved,
+  );
 }
 function commit(next: unknown, message?: string, retainSelection = false): void {
   const validated = normalizeDesign(next);

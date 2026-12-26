@@ -47,7 +47,7 @@ export function saveDesign(design: Design): boolean {
     return false;
   }
 }
-export function readDesign(): { design: Design; message: string } {
+export function readDesign(): { design: Design; message: string; problem?: boolean } {
   try {
     for (const [index, key] of Array.from(keys.entries()).reverse()) {
       const saved = localStorage.getItem(key);
@@ -65,6 +65,7 @@ export function readDesign(): { design: Design; message: string } {
   } catch {
     return {
       design: starterFightStick(),
+      problem: true,
       message: 'Saved design unavailable - use Save JSON to keep a backup',
     };
   }

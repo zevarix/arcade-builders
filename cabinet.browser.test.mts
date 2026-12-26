@@ -1388,3 +1388,73 @@ void test('shared confirmation restores Cabinet focus even when accepting remove
     server.close();
   }
 });
+
+void test('shared toolbar and menus keep Cabinet history and storage availability in sync', async () => {
+  const server = await serve();
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const browser = await browserEngine.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1360, height: 880 } });
+    page.setDefaultTimeout(6000);
+    await page.goto('http://127.0.0.1:' + address.port);
+    await page.evaluate(() => {
+      IDBFactory.prototype.open = () => {
+        throw new DOMException('Storage blocked', 'SecurityError');
+      };
+    });
+    await studioChoice(page, 'Cabinet');
+    const cab = (id: string) => page.locator('#cab-' + id);
+    const item = (label: string) => page.locator('#flyout button').filter({ hasText: label });
+    await cab('example').click();
+    await cab('width').waitFor();
+    assert.ok(await cab('save').isVisible());
+    assert.ok(await cab('save').isDisabled());
+    // The fresh history has no enabled items. Navigation must still work.
+    await page.locator('#menu-File').press('Enter');
+    await page.keyboard.press('ArrowRight');
+    assert.ok(await item('Undo').isDisabled());
+    await page.keyboard.press('ArrowRight');
+    assert.ok(await item('Cabinet guide').isVisible());
+    await page.keyboard.press('Escape');
+    await cab('width').fill('41');
+    await cab('width').press('Tab');
+
+    for (const [name, width] of [
+      ['Undo', '38.5'],
+      ['Redo', '41'],
+    ] as const) {
+      // Only one of the two history commands is enabled at either end of this edit.
+      await page.locator('#studio-subject').press('Tab');
+      const button = cab(name.toLowerCase());
+      assert.ok(await button.evaluate((el) => el === document.activeElement));
+      const tip = page.locator('#tool-shortcut');
+      await tip.waitFor();
+      const keys = await tip.locator('kbd').allTextContents();
+      assert.deepEqual(
+        keys,
+        name === 'Undo' ? ['Ctrl', '⌘ Command', 'Z'] : ['Ctrl', '⌘ Command', 'Shift', 'Z'],
+      );
+      await page.locator('#menu-Edit').press('Enter');
+      assert.deepEqual(await item(name).locator('kbd').allTextContents(), keys);
+      await page.keyboard.press('ArrowRight');
+      assert.ok(await item('Cabinet guide').isVisible());
+      await page.keyboard.press('ArrowLeft');
+      assert.ok(await item(name).evaluate((el) => el === document.activeElement));
+      await page.keyboard.press('Enter');
+      assert.equal(await cab('width').inputValue(), width);
+    }
+
+    await page.setViewportSize({ width: 320, height: 820 });
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+    );
+    await page.locator('#menu-File').press('Enter');
+    assert.ok(await item('Save cabinet').isVisible());
+    assert.ok(await item('Save cabinet').isDisabled());
+    assert.ok(await item('Export cabinet JSON').isEnabled());
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});

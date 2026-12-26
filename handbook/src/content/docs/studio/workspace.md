@@ -19,6 +19,10 @@ The [studio](../../../) opens in **3D**. Click or tap a control to inspect it. D
 
 ## Closing dialogs
 
+**Edit → Undo** and **Edit → Redo** affect only the current workspace. Use this menu when the toolbar buttons are out of view. On a short screen, scroll the inspector to reach its tabs and fields.
+
+If Controller reports **Not saved**, choose **File → Save JSON** before leaving the page. For a project with local artwork, also save a ZIP archive to include its images. The warning stays until a later edit saves successfully. In Cabinet, if browser storage is unavailable, **Save cabinet** is disabled. Choose **File → Export cabinet JSON** to keep your changes.
+
 Use the **×** in the upper-right corner or press <kbd>Esc</kbd> to dismiss a dialog. The title and **×** stay in view while you scroll. You can still use the buttons at the bottom. Closing a dialog does not apply a pending edit. If the enclosure planner asks about unsaved changes, choose **Cancel** to keep editing.
 
 When you reset a Controller design or confirm a Cabinet replacement, **Cancel** has focus first. Closing the prompt keeps your undo and redo history. If a dropdown is open, the first <kbd>Esc</kbd> closes the dropdown. After a confirmation removes the button you used, focus returns to the active inspector tab.

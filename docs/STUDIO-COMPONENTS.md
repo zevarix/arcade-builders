@@ -32,6 +32,14 @@ Mount `viewSwitcher` once per workspace with an empty container, accessible grou
 
 Keep busy checks, tool cleanup, redraw and camera state in the workspace. Scope lookups to the active group because both groups stay mounted after the first switch. Use the same shell for [Artwork](https://github.com/zevarix/arcade-builders/issues/327) and [wiring](https://github.com/zevarix/arcade-builders/issues/335) as those workspaces are added.
 
+### History and command menus
+
+Pass the shell’s `historyToolbar` to a workspace when it mounts. Give it a group, the workspace’s existing Undo and Redo buttons and the workspace name. That keeps their icons, names and shortcut hints together. Set availability on the real buttons. Build Edit with `historyCommands` and use `command` for other menu entries that mirror a button, including Save. They consult the current disabled state each time the menu opens. Leave the menu focusable when every action is disabled so arrow keys and Escape still work.
+
+## Status and recovery
+
+Use `announce` with an existing status element, text or a document fragment, and the problem flag. Keep live regions mounted and name the affected workspace when the message could be ambiguous. Reserve the timed feedback area for brief action results. A storage failure needs a persistent message with a recovery action. The shell moves the same Controller save status below the toolbar on smaller screens and hides it in Cabinet. Clear the warning after a successful save. Space in short landscape layouts comes from scrolling the whole inspector, including the tabs.
+
 ## Inspector tabs
 
 1. Mount a named `role="tablist"` with class `studio-tabs`. Give each button and panel a stable, unique ID. Use a visible label with a decorative glyph. Keep the label in a separate span if it changes.
@@ -56,6 +64,6 @@ Supply a visible fallback for keyboard focus when a change removes the original 
 
 ## Regression check
 
-Run `npm run build:editor` and then `node --test --test-name-pattern="shared inspector|shared view|shared fields|shared dropdown|shared confirmation" browser.test.mts cabinet.browser.test.mts`. Repeat with `TEST_BROWSER=firefox` and `TEST_BROWSER=webkit`. Extend these tests when adding another inspector or drawing group. Compare desktop and 320 px views in both themes, including return to Controller after loading Cabinet. At 568 × 320, scroll to a complete field and return to the tabs by keyboard. Run the full repository checks before delivery.
+Run `npm run build:editor` and then `node --test --test-name-pattern="shared inspector|shared view|shared fields|shared dropdown|shared confirmation|shared toolbar|shared status" browser.test.mts cabinet.browser.test.mts`. Repeat with `TEST_BROWSER=firefox` and `TEST_BROWSER=webkit`. Extend these tests when adding another inspector or drawing group. Compare desktop and 320 px views in both themes, including return to Controller after loading Cabinet. At 568 × 320, scroll to a complete field and return to the tabs by keyboard. Run the full repository checks before delivery.
 
 Track further extraction and visual coverage in [#338](https://github.com/zevarix/arcade-builders/issues/338).
