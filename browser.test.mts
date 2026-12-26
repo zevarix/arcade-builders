@@ -7872,3 +7872,74 @@ void test('OpenStickCommunity OSB v2 printable buttons show BOM, flag retainer c
     await context.close();
   }
 });
+
+void test('shared confirmation returns Reset to File and preserves redo on dismissal', async () => {
+  const page = await browser.newPage({
+    viewport: { width: 1360, height: 880 },
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  });
+  try {
+    page.setDefaultTimeout(6000);
+    await page.goto(url);
+    await change(page, 'width', 22);
+    const before = await stored(page);
+    await change(page, 'depth', 13);
+    await page.locator('#undo').click();
+    const file = page.locator('#menu-File');
+    const dialog = page.getByRole('dialog', { name: 'Reset workspace' });
+    const choice = dialog.locator('#reset-kind');
+    const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true });
+    const openReset = async () => {
+      await file.press('Enter');
+      await page.locator('#flyout').getByText('Reset design').press('Enter');
+      await dialog.waitFor();
+      assert.ok(await cancel.evaluate((el) => el === document.activeElement));
+      assert.ok(await dialog.locator('#reset-apply').isDisabled());
+      await assertDialogFits(dialog);
+    };
+    const dismissed = async () => {
+      await page.locator('#reset-dialog').waitFor({ state: 'detached' });
+      assert.ok(await file.evaluate((el) => el === document.activeElement));
+      assert.deepEqual(await stored(page), before);
+      assert.ok(await page.locator('#redo').isEnabled());
+    };
+    await openReset();
+    await choice.press('Space');
+    await page.locator('#studio-options').waitFor();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Escape');
+    assert.ok(await dialog.isVisible());
+    assert.equal(await choice.inputValue(), '');
+    await page.keyboard.press('Escape');
+    await dismissed();
+
+    await page.setViewportSize({ width: 568, height: 320 });
+    // The menu dismisses on viewport resize. Wait for the new layout before opening.
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+    );
+    await openReset();
+    assert.ok(
+      await cancel.evaluate((el) => {
+        const bounds = el.getBoundingClientRect();
+        const body = el.closest('.dialog-body')?.getBoundingClientRect();
+        return body && bounds.top >= body.top - 1 && bounds.bottom <= body.bottom + 1;
+      }),
+    );
+    await choice.selectOption('default');
+    await cancel.press('Enter');
+    await dismissed();
+
+    await page.setViewportSize({ width: 320, height: 820 });
+    await page.locator('#d-mode').tap();
+    await openReset();
+    await choice.selectOption('blank');
+    await dialog.getByRole('button', { name: 'Close dialog' }).tap();
+    await dismissed();
+    await menu(page, 'Edit', 'Redo');
+    assert.equal((await stored(page)).panel.depth, 13);
+  } finally {
+    await page.close();
+  }
+});

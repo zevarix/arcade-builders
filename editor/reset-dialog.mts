@@ -1,6 +1,7 @@
 import { starterFightStick } from '../model.mjs';
 import type { Design } from '../model.mjs';
-import { showDialog, $, shown, units } from './dom.mjs';
+import { showConfirmation } from './confirmation.mjs';
+import { $, shown, units } from './dom.mjs';
 
 interface Actions {
   getDesign: () => Design;
@@ -45,14 +46,29 @@ export function openResetDialog({ getDesign, apply }: Actions): void {
   const scope = document.createElement('p');
   scope.className = 'layout-feedback';
   scope.setAttribute('role', 'status');
-  const actions = document.createElement('div');
-  actions.className = 'actions layout-dialog-actions';
-  const cancel = document.createElement('button'),
-    confirm = document.createElement('button');
-  cancel.type = confirm.type = 'button';
-  cancel.textContent = 'Cancel';
-  confirm.id = 'reset-apply';
-  confirm.className = 'primary';
+  const prompt = 'Choose an option to review its scope. Nothing has changed.';
+  scope.textContent = prompt;
+  dialog.append(heading, note, label, scope);
+  $('workspace').append(dialog);
+  const confirm = showConfirmation(dialog, {
+    confirmId: 'reset-apply',
+    label: 'Restore default layout',
+    fallback: () => document.getElementById('menu-File') ?? $('reset'),
+    validate() {
+      if (getDesign() === source) return true;
+      scope.textContent = 'The design changed. Close and reopen Reset.';
+      scope.classList.add('problem');
+      confirm.disabled = true;
+      return false;
+    },
+    apply() {
+      const blank = choice.value === 'blank';
+      const next: Design = blank
+        ? { version: 1, panel: { ...source.panel }, parts: [], groups: [] }
+        : starterFightStick();
+      apply(next, blank);
+    },
+  });
   function refresh(): void {
     confirm.disabled = choice.value === '';
     confirm.textContent = choice.value === 'blank' ? 'Start blank panel' : 'Restore default layout';
@@ -61,37 +77,8 @@ export function openResetDialog({ getDesign, apply }: Actions): void {
         ? 'Keep current panel dimensions and wood/trim colors. Clear title, controls, groups, pockets and artwork.'
         : choice.value === 'default'
           ? 'Restore the 18 × 12-inch fight stick with nine controls and diagonal bands. This replaces the current title, groups, pockets and artwork.'
-          : 'Choose an option to review its scope. Nothing has changed.';
+          : prompt;
   }
   choice.addEventListener('change', refresh);
-  cancel.addEventListener('click', () => dialog.close());
-  confirm.addEventListener('click', () => {
-    if (confirm.disabled) return;
-    if (getDesign() !== source) {
-      scope.textContent = 'The design changed. Close and reopen Reset.';
-      scope.classList.add('problem');
-      confirm.disabled = true;
-      return;
-    }
-    const blank = choice.value === 'blank';
-    const next: Design = blank
-      ? { version: 1, panel: { ...source.panel }, parts: [], groups: [] }
-      : starterFightStick();
-    dialog.close();
-    apply(next, blank);
-  });
-  actions.append(cancel, confirm);
-  dialog.append(heading, note, label, scope, actions);
-  dialog.addEventListener(
-    'close',
-    () => {
-      dialog.remove();
-      $('reset').focus();
-    },
-    { once: true },
-  );
-  $('workspace').append(dialog);
   refresh();
-  showDialog(dialog);
-  cancel.focus();
 }

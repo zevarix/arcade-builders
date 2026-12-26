@@ -87,6 +87,7 @@ for (const module of [
   'osc-layouts.mjs',
   'component-placement.mjs',
   'reset-dialog.mjs',
+  'confirmation.mjs',
   'clearance-dialog.mjs',
   'shortcut-help.mjs',
   'selection-group-dialog.mjs',
