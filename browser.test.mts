@@ -7442,11 +7442,11 @@ void test('viewport pan interrupts roll back and touch pan mode preserves native
       );
     for (let round = 0; round < 3; round++) {
       await touchPage.locator('#zoom-in').tap();
-      await touchPage.locator('#d-pan').tap();
-      assert.equal(await touchPage.locator('#d-pan').getAttribute('aria-pressed'), 'true');
-      const zoomed = await touchPage.locator('#layout').getAttribute('viewBox');
+      // Outside Pan, the canvas must still allow the browser to scroll.
+      // gesture.browser.test.mts exercises real touch capture in Pan.
+      assert.equal(await touchPage.locator('#d-pan').getAttribute('aria-pressed'), 'false');
       const prevented = await touchPage.evaluate(() => {
-        const target = document.querySelector('[data-id="b2"] circle');
+        const target = document.querySelector('#layout');
         if (!target) return true;
         const r = target.getBoundingClientRect();
         const ev = new PointerEvent('pointerdown', {
@@ -7464,7 +7464,10 @@ void test('viewport pan interrupts roll back and touch pan mode preserves native
         target.dispatchEvent(ev);
         return ev.defaultPrevented;
       });
-      assert.equal(prevented, false, 'touch pan mode must preserve native scrolling');
+      assert.equal(prevented, false, 'the canvas must allow native scrolling outside Pan');
+      await touchPage.locator('#d-pan').tap();
+      assert.equal(await touchPage.locator('#d-pan').getAttribute('aria-pressed'), 'true');
+      const zoomed = await touchPage.locator('#layout').getAttribute('viewBox');
       await menu(touchPage, 'View', 'Pan right');
       assert.notEqual(await touchPage.locator('#layout').getAttribute('viewBox'), zoomed);
       await touchPage.locator('#fit-view').tap();

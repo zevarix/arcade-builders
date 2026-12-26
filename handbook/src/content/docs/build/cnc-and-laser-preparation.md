@@ -73,7 +73,7 @@ Open **Export → CAD DXF → Check measurements** and match the units you used 
 
 Use an asymmetric opening to catch an upside-down import. On a panel **18 in wide** and **12 in deep**, the studio point **(3, 4)** is 3 in from the left and 4 in from the rear. In the DXF, X increases to the right and Y increases toward the rear from the front-left origin. Expect **(3, 8)** in inches or **(76.2, 203.2)** in millimeters. A Y measurement of **101.6 mm** instead of 203.2 mm suggests a reversed axis or a different datum.
 
-Enter your own absolute tolerance. A blank observation is unchecked. The signed difference is the observed value minus the target. For a slot, measure the centers of its two end arcs and the full width. For blind contours, compare the intended depth in the operation schedule with your CAM settings. A flat DXF alone cannot specify how far to cut.
+Enter your own absolute tolerance. Use up to 12 decimal places for readings and tolerance, matching the precision of the DXF writer. A blank observation is unchecked. The signed difference is the observed value minus the target. For a slot, measure the centers of its two end arcs and the full width. For blind contours, compare the intended depth in the operation schedule with your CAM settings. A flat DXF alone cannot specify how far to cut.
 
 **Save inspection JSON** preserves editable readings for the same export. **Printable report** downloads a separate HTML document for offline use. The inspection compares numbers you enter and does not read a CAD file or control a machine. It leaves the DXF ZIP unchanged. Load the tools before going offline. Check the downloaded file before leaving the dialog.
 

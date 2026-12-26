@@ -109,10 +109,12 @@ export function comparison(target: number, reading: number | null, tolerance: nu
           : 'Outside tolerance',
   };
 }
-function measured(value: unknown): number | null {
+export function inspectionValue(value: unknown): number | null {
   if (value === null) return null;
   if (typeof value !== 'number' || !Number.isFinite(value) || Math.abs(value) > 1e6)
     throw Error('Enter a finite reading within ±1,000,000 or leave it blank.');
+  if (precise(value) !== value)
+    throw Error('Use at most 12 decimal places for measurements and tolerance.');
   return value;
 }
 export function readInspection(input: string, reference: Inspection): Inspection {
@@ -146,14 +148,14 @@ export function readInspection(input: string, reference: Inspection): Inspection
     raw.readings.length !== reference.readings.length
   )
     throw Error('Invalid inspection fields.');
-  const tolerance = measured(raw.tolerance);
+  const tolerance = inspectionValue(raw.tolerance);
   if (tolerance !== null && tolerance < 0) throw Error('Enter zero or a positive tolerance.');
   const list: unknown[] = raw.readings;
   const readings = reference.readings.map((group, i) => {
     const row = list[i];
     if (!Array.isArray(row) || row.length !== group.length)
       throw Error('Wrong contour measurements.');
-    return row.map(measured);
+    return row.map(inspectionValue);
   });
   return { ...reference, consumer: raw.consumer, notes: raw.notes, tolerance, readings };
 }

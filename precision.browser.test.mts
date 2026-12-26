@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import type { Page } from 'playwright';
 import { serve } from './scripts/serve.mts';
 import { browserEngine } from './tests/browser-engine.mts';
-import { chooseControl, menu, tab } from './tests/workspace.mts';
+import { chooseControl, menu, tab, studioChoice, resizeBeforeMenu } from './tests/workspace.mts';
 import { checkAccessibility } from './tests/accessibility.mts';
 import { dxfExample } from './tests/dxf-fixture.mts';
 
@@ -55,6 +55,8 @@ void test('An offset pocket distinguishes flat and rotated outlines, rejects cro
     await p.click('#recess-dialog summary');
     const feedback = () => p.locator('#recess-feedback').innerText();
     await p.selectOption('#retainer-kind', 'rectangle');
+    const angle = p.getByRole('spinbutton', { name: 'Clockwise angle (°)', exact: true });
+    await angle.waitFor();
     await p.fill('#retainer-width', '1.22');
     await p.fill('#retainer-height', '1.22');
     assert.match(await feedback(), /crosses the pocket wall/);
@@ -72,6 +74,19 @@ void test('An offset pocket distinguishes flat and rotated outlines, rejects cro
     assert.ok(await p.locator('#recess-apply').isEnabled());
     await checkAccessibility(p, 'Measured contact on mobile');
     await p.locator('#recess-dialog').getByRole('button', { name: 'Cancel' }).tap();
+    await p.locator('#recess-dialog details').waitFor({ state: 'detached' });
+    await resizeBeforeMenu(p, 1360, 880);
+    await studioChoice(p, 'Millimeters');
+    await tab(p, 'selected');
+    await p.click('#recess-edit');
+    await p.click('#recess-dialog summary');
+    await p.selectOption('#retainer-kind', 'rectangle');
+    await angle.waitFor();
+    await p.getByRole('spinbutton', { name: 'Contact width (mm)', exact: true }).fill('30.988');
+    await p.fill('#retainer-height', '30.988');
+    await angle.fill('45');
+    assert.match(await feedback(), /Minimum wall gap/);
+    await p.keyboard.press('Escape');
     await p.locator('#recess-dialog details').waitFor({ state: 'detached' });
   }));
 
@@ -91,6 +106,11 @@ void test('Private CAD inspection compares actual coordinates, protects edits an
       status = rec.locator('[role="status"]');
     await rec.waitFor();
     await p.fill('#inspection-consumer', 'Workshop <sample>');
+    await p.fill('#inspection-tolerance', '0.1000000000001');
+    assert.match(
+      await rec.locator('.layout-feedback[role="status"]').innerText(),
+      /12 decimal places/,
+    );
     await p.fill('#inspection-tolerance', '0.1');
     await p.selectOption('#inspection-contour', '1');
     await p.fill('#inspection-value-0', '76.2');

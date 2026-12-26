@@ -98,3 +98,60 @@ void test('Measured spinner bore and cable space stay independent of the knob an
   assert.deepEqual(small.parts[1]?.underside, design.parts[1]?.underside);
   assert.match(svgDocument(small, 'drill'), /data-part="dial"/);
 });
+
+void test('Near-through insert depths cannot leave only floating-point residue', () => {
+  const original = option();
+  const panel = normalizeDesign({ ...original, panel: { ...original.panel, thickness: 0.68 } });
+  assert.throws(
+    () => measureDeck(panel, 'ball', { inserts: { ...inserts, depth: 17.272 } }),
+    /remaining material/i,
+  );
+  assert.doesNotThrow(() => measureDeck(panel, 'ball', { inserts: { ...inserts, depth: 17 } }));
+});
+
+void test('Measured spinner footprints show mounting plate conflicts in the reference preview', () => {
+  const original = normalizeDesign({
+    ...defaultDesign(),
+    version: 6,
+    groups: [],
+    parts: [
+      createPart('spinner', 'dial', 6, 6),
+      {
+        ...createPart('stick', 'stick', 9, 6),
+        plate: { width: 4, depth: 4, offsetX: 0, offsetY: 0, angle: 0, thickness: null },
+      },
+    ],
+  });
+  const dial = applyDeckReference(original, 'dial', 'ultimarc-spintrak', 'large');
+  const sample = { width: 60, depth: 60, height: 66, offsetX: 0, offsetY: 0 };
+  const proposed = measureDeck(dial, 'dial', { envelope: sample });
+  assert.deepEqual(undersideProjection(proposed.design).warnings, []);
+  assert.match(proposed.notes.join(' '), /mounting plate .* underside envelope overlap/);
+  assert.doesNotMatch(
+    measureDeck(dial, 'dial', { envelope: { ...sample, width: 48 } }).notes.join(' '),
+    /mounting plate/,
+  );
+});
+
+void test('Measured spinner openings must clear the rounded panel and every known opening', () => {
+  const dial = (x: number, y = 6) =>
+    applyDeckReference(
+      normalizeDesign({
+        ...defaultDesign(),
+        version: 2,
+        groups: [],
+        parts: [
+          createPart('spinner', 'dial', x, y),
+          { ...createPart('spinner', 'second', 8, 6), hole: 1 },
+        ],
+      }),
+      'dial',
+      'ultimarc-spintrak',
+      'medium-sculptured',
+    );
+  assert.throws(() => measureDeck(dial(0.75), 'dial', { opening: 38.1 }), /panel outline/);
+  assert.throws(() => measureDeck(dial(0.1, 0.1), 'dial', { opening: 4 }), /panel outline/);
+  assert.throws(() => measureDeck(dial(6.75), 'dial', { opening: 38.1 }), /overlap or touch/);
+  assert.doesNotThrow(() => measureDeck(dial(6.75), 'dial', { opening: 38 }));
+  assert.doesNotThrow(() => measureDeck(dial(0.75), 'dial', { opening: 38 }));
+});

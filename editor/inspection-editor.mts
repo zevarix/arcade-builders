@@ -5,6 +5,7 @@ import {
   blankInspection,
   comparison,
   inspectionRows,
+  inspectionValue,
   readInspection,
   recordLimit,
   inspectionHtml,
@@ -94,7 +95,7 @@ export async function openInspection(
   function numberValue(input: HTMLInputElement) {
     if (!input.validity.valid)
       throw Error('Review the highlighted numeric measurement or clear it.');
-    return input.value === '' ? null : input.valueAsNumber;
+    return input.value === '' ? null : inspectionValue(input.valueAsNumber);
   }
   function sync() {
     for (const { hint } of inputs) hint.textContent = '';

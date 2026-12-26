@@ -13,7 +13,8 @@ void test('Support routes every public report to an existing issue form and keep
     (name) => name.endsWith('.yml') && name !== 'config.yml',
   );
   const links = Array.from(support.matchAll(/\]\((https:\/\/[^)\s]+)\)/g), (match) => match[1]);
-  assert.ok(links.includes(repository + '/issues/new/choose'));
+  const destinations = new Set(links);
+  assert.ok(destinations.has(repository + '/issues/new/choose'));
   const routed = links.filter((url) => url?.startsWith(repository + '/issues/new?'));
   assert.deepEqual(
     routed.sort(),
@@ -23,7 +24,7 @@ void test('Support routes every public report to an existing issue form and keep
     const source = await readFile(new URL(file, directory), 'utf8');
     assert.ok(source.includes(privateReport), file + ' must offer private vulnerability reporting');
   }
-  assert.ok(links.includes(privateReport));
-  assert.ok(links.includes(repository + '/discussions/41'));
-  assert.ok(links.includes('https://arcade.builders/docs/start/share-your-build/'));
+  assert.ok(destinations.has(privateReport));
+  assert.ok(destinations.has(repository + '/discussions/41'));
+  assert.ok(destinations.has('https://arcade.builders/docs/start/share-your-build/'));
 });

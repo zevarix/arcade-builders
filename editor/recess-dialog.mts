@@ -38,14 +38,14 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
   summary.textContent = 'Check a retainer and cutter (optional, not saved)';
   const fields = document.createElement('div');
   fields.className = 'fields layout-spacing';
-  const measurement = (title: string) => {
+  const measurement = (title: string, unit: string = units()) => {
     const label = document.createElement('label');
     const input = document.createElement('input');
     input.type = 'number';
     input.step = 'any';
     input.inputMode = 'decimal';
     input.addEventListener('input', preview, options);
-    label.append(title + ' (' + units() + ')', input);
+    label.append(title + ' (' + unit + ')', input);
     fields.append(label);
     return input;
   };
@@ -65,7 +65,7 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
   const width = measurement('Contact width'),
     height = measurement('Contact depth'),
     flats = measurement('Across flats'),
-    rotation = measurement('Clockwise angle');
+    rotation = measurement('Clockwise angle', '°');
   width.id = 'retainer-width';
   height.id = 'retainer-height';
   flats.id = 'retainer-flats';

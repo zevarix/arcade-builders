@@ -99,6 +99,8 @@ void test('DXF inspection records distinguish missing observations, reject other
   }
   for (const edit of [
     { tolerance: -1 },
+    { tolerance: 0.0000000000001 },
+    { readings: r.readings.map((group) => group.map(() => 10.1000000000001)) },
     { tolerance: '0' },
     { notes: 'multi\nline' },
     { readings: [] },
