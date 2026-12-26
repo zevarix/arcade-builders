@@ -24,10 +24,53 @@ const paths = {
 export function icon(name: keyof typeof paths) {
   return glyph(paths[name]);
 }
+export function iconAction(control: HTMLButtonElement, name: keyof typeof paths, label: string) {
+  control.replaceChildren(icon(name));
+  control.title = label;
+  control.setAttribute('aria-label', label);
+}
 export function glyph(d: string) {
   const svg = el('svg', { class: 'glyph', 'aria-hidden': 'true', viewBox: '0 0 24 24' });
   svg.append(el('path', { d }));
   return svg;
+}
+
+type Plane<T> = readonly [value: T, label: string];
+export function viewSwitcher<T extends string>(
+  bar: HTMLElement,
+  label: string,
+  planes: readonly [Plane<T>, ...Plane<T>[]],
+  choose: (target: T | '3d') => void,
+) {
+  bar.classList.add('studio-views');
+  bar.role = 'group';
+  bar.setAttribute('aria-label', label);
+  let planar = planes[0][0];
+  function add(value: string, text: string, run: () => void) {
+    const control = document.createElement('button');
+    control.type = 'button';
+    control.dataset['view'] = value;
+    control.textContent = text;
+    control.onclick = run;
+    bar.append(control);
+    return control;
+  }
+  const drawings = planes.map(([value, text]) => ({
+    value,
+    control: add(value, text, () => choose(value)),
+  }));
+  const flat = add('2d', '2D', () => choose(planar));
+  const model = add('3d', '3D', () => choose('3d'));
+  let previous: T | '3d' | undefined;
+  // Only remember a drawing once the workspace has accepted the change.
+  return (active: T | '3d') => {
+    if (active === previous) return;
+    previous = active;
+    if (active !== '3d') planar = active;
+    for (const { value, control } of drawings) control.ariaPressed = String(active === value);
+    flat.ariaPressed = String(active !== '3d');
+    model.ariaPressed = String(active === '3d');
+  };
 }
 
 export function inspectorTabs<T>(

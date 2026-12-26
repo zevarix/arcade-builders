@@ -4,7 +4,7 @@ import { equipmentEditor } from './equipment-editor.mjs';
 import { reviewEditor } from './review-editor.mjs';
 import type { Design } from '../model.mjs';
 import { $, factor, shown, round, units, errorMessage, loadStyles, showDialog } from './dom.mjs';
-import { button, element, icon, glyph, inspectorTabs } from './desktop-dom.mjs';
+import { button, element, iconAction, glyph, inspectorTabs } from './desktop-dom.mjs';
 import type { Command } from './desktop-menu.mjs';
 import { canonicalJson, snapshot } from './enclosure-model.mjs';
 import { createDraftStore, indexedDraftBackend } from './enclosure-storage.mjs';
@@ -102,13 +102,9 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
   };
   const toolbar = div('toolbar', element('quick')),
     views = div('views', toolbar);
-  views.setAttribute('role', 'group');
-  aria(views, 'Cabinet view');
   const hist = (id: 'undo' | 'redo', label: string, run: () => void) => {
     const b = action(id, '', run);
-    b.title = label;
-    aria(b, label);
-    b.append(icon(id));
+    iconAction(b, id, label);
     return b;
   };
   const undoButton = hist('undo', 'Undo cabinet edit', () => travel(undo, redo)),
@@ -179,6 +175,7 @@ export async function installCabinet(controller: () => Design, subject: HTMLButt
     (p) => p,
     (tab) => {
       if (tab === mountTab) void mounted.compare();
+      inspector.scrollTop = 0;
       pane.scrollTop = 0;
     },
   );

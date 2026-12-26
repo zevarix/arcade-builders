@@ -28,6 +28,8 @@ Use the **×** in the upper-right corner or press <kbd>Esc</kbd> to dismiss a di
 - Choose inches or millimeters in the status bar. Open **Panel** to set the panel size and finish, **Groups** to organize controls, or **Artwork** to edit the surface design.
 - Choose **Help → Troubleshooting** for [recovery steps and touch controls](../troubleshooting/).
 
+Controller and Cabinet each remember their last 2D drawing while the studio stays open. For example, choose **Hole centers** in Controller and **Plan** in Cabinet. Switch each to **3D**, then choose **2D** in either workspace to return to its own drawing.
+
 ## Inspect in 3D
 
 Use **Select** or <kbd>V</kbd> to stay in 3D after adding a control. Click or tap a raised grip, knob, button, flat face or underside opening. The control lights up and **Selected** shows its dimensions. Shift-click to adjust a temporary selection, or choose **Multi** and tap the controls. You can also choose by name under **Controls**. Picking a part keeps the camera and lid position.

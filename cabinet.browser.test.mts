@@ -122,7 +122,7 @@ void test('cabinet pitch, revisions and responsive 3D stay independent of contro
     await page.locator('#model-stage').waitFor();
     assert.equal(await page.locator('#model-stage [data-raised][data-picked]').count(), 2);
     await page.locator('#d-select').click();
-    await page.locator('[data-view="2d"]').click();
+    await page.locator('#views [data-view="2d"]').click();
     const part = page.locator('#layout .component[data-id="b1"]');
     await part.focus();
     const before = await part.getAttribute('transform');
@@ -1099,8 +1099,97 @@ void test('shared inspector tabs keep focus, selection and visible panels togeth
     await studioChoice(page, 'Cabinet');
     await page.locator('#cab-example').click();
     await verify('#cab-sections', 7);
+    await page.setViewportSize({ width: 568, height: 320 });
+    await page.locator('#cab-tab-cab-shape').click();
+    const dock = required(await page.locator('#cab-inspector').boundingBox());
+    const tabs = required(await page.locator('#cab-sections').boundingBox());
+    assert.ok(tabs.height < dock.height);
+    const run = page.locator('#cab-run');
+    await run.scrollIntoViewIfNeeded();
+    const field = required(await run.boundingBox());
+    assert.ok(field.y >= dock.y && field.y + field.height <= dock.y + dock.height);
+    await run.click();
+    assert.ok(await run.evaluate((el) => el === document.activeElement));
+    const activeTab = page.locator('#cab-tab-cab-shape:focus');
+    for (let i = 0; i < 12 && !(await activeTab.count()); i++)
+      await page.keyboard.press('Shift+Tab');
+    assert.ok(await activeTab.isVisible());
+    await page.keyboard.press('End');
+    assert.ok(await page.locator('#cab-revisions').isVisible());
+    await page.setViewportSize({ width: 1360, height: 880 });
     await studioChoice(page, 'Controller');
     assert.equal(await page.locator('#tab-controls').getAttribute('aria-selected'), 'true');
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+void test('shared view switches remember each workspace drawing without adding undo steps', async () => {
+  const server = await serve();
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const browser = await browserEngine.launch();
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 1360, height: 880 },
+      hasTouch: true,
+      colorScheme: 'light',
+      reducedMotion: 'reduce',
+    });
+    page.setDefaultTimeout(6000);
+    await page.goto('http://127.0.0.1:' + address.port);
+    const group = page.locator('.studio-views:visible');
+    const choice = (name: string) => group.getByRole('button', { name, exact: true });
+    async function verify(name: string, ...pressed: string[]) {
+      assert.equal(await group.count(), 1);
+      assert.ok(await group.and(page.getByRole('group', { name, exact: true })).isVisible());
+      assert.deepEqual(
+        await group.getByRole('button', { pressed: true }).allTextContents(),
+        pressed,
+      );
+      assert.equal(await group.locator('button:not([aria-pressed])').count(), 0);
+      assert.ok(
+        await group.getByRole('button').evaluateAll((buttons) =>
+          buttons.every((button) => {
+            const { width, height } = button.getBoundingClientRect();
+            return width >= 24 && height >= 24;
+          }),
+        ),
+      );
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+
+    await page.locator('#model-stage [data-raised="b2"]').click();
+    await verify('Panel view', '3D');
+    await choice('Hole centers').press('Enter');
+    await verify('Panel view', 'Hole centers', '2D');
+    await choice('3D').press('Space');
+    await page.locator('#model-stage').waitFor();
+    await verify('Panel view', '3D');
+    await studioChoice(page, 'Cabinet');
+    await page.locator('#cab-example').click();
+    await page.locator('#cab-stage').waitFor();
+    await verify('Cabinet view', '3D');
+    await choice('Plan').press('Space');
+    await verify('Cabinet view', 'Plan', '2D');
+    await choice('3D').press('Enter');
+    await verify('Cabinet view', '3D');
+
+    await page.setViewportSize({ width: 320, height: 840 });
+    await page.locator('#d-mode').tap();
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+    await choice('2D').tap();
+    await verify('Cabinet view', 'Plan', '2D');
+    assert.match(required(await page.locator('#cab-drawing').getAttribute('aria-label')), /^Plan /);
+    await studioChoice(page, 'Controller');
+    await verify('Panel view', '3D');
+    await choice('2D').tap();
+    await verify('Panel view', 'Hole centers', '2D');
+    assert.equal(await page.locator('#view').inputValue(), 'drill');
+    assert.equal(await page.locator('#part-list').inputValue(), 'b2');
+    for (const id of ['undo', 'redo', 'cab-undo', 'cab-redo'])
+      assert.ok(await page.locator('#' + id).isDisabled(), id);
   } finally {
     await browser.close();
     server.close();

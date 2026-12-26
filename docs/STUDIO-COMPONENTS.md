@@ -11,7 +11,26 @@ Use the Controller 2D editor as the visual and interaction reference. Switch vie
 | Inspector | `editor/desktop-dom.mts`, `editor/desktop-inspector.mts` | Panel fields, validation and activation effects |
 | Canvas | `editor/viewport.mts`, `editor/studio-model.mts`, `editor/cabinet-studio.mts` | Projection, hit testing, geometry and domain edits |
 
-Controller 2D and 3D share the dock. Cabinet mounts inside that dock and has its own toolbar, camera and field styles. Inspect those differences against Controller when extending a surface. Keep theme tokens separate from physical material colors. Scope feature styles to their content so loading a feature cannot restyle another feature's navigation.
+## Workspace differences
+
+| Surface | Controller 2D and 3D | Cabinet |
+| --- | --- | --- |
+| Header and workspace selector | Shared title area, menus, theme and inspector controls. The selector opens the cabinet on demand. | The cabinet title and File, Edit and Help commands apply to the current upright. Returning restores the panel and its selection. |
+| Toolbar and rail | The rail offers selection and component tools. From 3D, Measure returns to Appearance. The toolbar also exposes drawing zoom and snapping in 2D. | The rail stays hidden. Cabinet history and save operate on the upright. On narrow screens, the File and Edit menus keep these actions available. |
+| Viewport | A fitted drawing with rulers in 2D. In 3D, Navigate and Move separate camera gestures from control edits. | Side, Front and Plan use the shell profile. The shared 3D camera sits above the drawing so the viewport must be measured after toggling it. |
+| Inspector and fields | Five tabs share one row. Selection and tool changes can open a specific panel. | Seven tabs normally use two rows. Short split layouts scroll the entire inspector. Measurements, missing values and validation belong to the cabinet. |
+| Choices and dialogs | Use the shared choice menu for commands, the select adapter for values and `showDialog` for the modal frame. | Reuse the same helpers. Cabinet confirmations own their copy, cancellation and commit behavior. |
+| Status and shortcuts | The footer shows selection, units and dimensions. Dialogs and text fields keep their own editing commands. | The same footer shows cabinet status and units. Save and history keys target the cabinet while this workspace is active. |
+
+Keep theme tokens separate from physical material colors. Scope feature styles to their content so loading a feature cannot restyle another feature's navigation.
+
+## Toolbar actions and drawing views
+
+Use `iconAction` from `editor/desktop-dom.mts` to label an existing icon button. Keep the action, disabled state and any shortcut tooltip with its owner. Name the affected document when the same action can apply to different histories.
+
+Mount `viewSwitcher` once per workspace with an empty container, accessible group name, ordered drawing keys and labels, and a callback. The first drawing is the initial **2D** destination. Reserve `2d` and `3d` for the dimension switches. Call the returned function with the accepted view during refresh, including after a fallback. A drawing and **2D** are pressed together. **3D** is pressed alone.
+
+Keep busy checks, tool cleanup, redraw and camera state in the workspace. Scope lookups to the active group because both groups stay mounted after the first switch. Use the same shell for [Artwork](https://github.com/zevarix/arcade-builders/issues/327) and [wiring](https://github.com/zevarix/arcade-builders/issues/335) as those workspaces are added.
 
 ## Inspector tabs
 
@@ -22,6 +41,6 @@ Controller 2D and 3D share the dock. Cabinet mounts inside that dock and has its
 
 ## Regression check
 
-Run `npm run build:editor` and then `node --test --test-name-pattern="shared inspector" cabinet.browser.test.mts`. Repeat with `TEST_BROWSER=firefox` and `TEST_BROWSER=webkit`. Extend that test when adding another inspector. Compare desktop and 320 px views in both themes, including return to Controller after loading Cabinet. Run the full repository checks before delivery.
+Run `npm run build:editor` and then `node --test --test-name-pattern="shared inspector|shared view" cabinet.browser.test.mts`. Repeat with `TEST_BROWSER=firefox` and `TEST_BROWSER=webkit`. Extend these tests when adding another inspector or drawing group. Compare desktop and 320 px views in both themes, including return to Controller after loading Cabinet. At 568 × 320, scroll to a complete field and return to the tabs by keyboard. Run the full repository checks before delivery.
 
 Track further extraction and visual coverage in [#338](https://github.com/zevarix/arcade-builders/issues/338).
