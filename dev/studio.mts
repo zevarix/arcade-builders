@@ -23,6 +23,7 @@ const {
   inspectorFields,
   inspectorTabs,
   labeledField,
+  readDecimal,
   viewSwitcher,
 } = await import('../editor/desktop-dom.mjs');
 const { showConfirmation } = await import('../editor/confirmation.mjs');
@@ -109,25 +110,33 @@ button('focus-width').onclick = () => {
   width.focus();
 };
 
-function depth(value: number | null) {
+const depth = decimalInput();
+depth.placeholder = 'Unknown';
+depth.setAttribute('aria-describedby', warning.id);
+function validateDepth() {
+  const value = readDecimal(depth, null);
+  const invalid = value === undefined || (value !== null && value <= 0);
+  depth.ariaInvalid = String(invalid);
   announce(
     warning,
     value === null
       ? 'Depth is unknown. Measure the panel before cutting.'
-      : value <= 0
+      : invalid
         ? 'Enter a positive depth.'
         : 'Depth entered.',
-    value === null || value <= 0,
+    value === null || invalid,
   );
 }
+depth.oninput = validateDepth;
 function examples() {
-  const { amount, note } = inspectorFields(
+  const { note } = inspectorFields(
     () => status('Sample updated.'),
     (title) => status('Check ' + title + '.'),
   );
   width.value = '64';
   validateWidth();
-  depth(null);
+  depth.value = '';
+  validateDepth();
   const layoutChoice = choiceField(
     'sample-layout',
     'Control layout for the second player station',
@@ -140,7 +149,7 @@ function examples() {
   );
   layoutChoice.className = 'wide';
   element('sample-panel').replaceChildren(
-    fieldGrid(labeledField('Width', width), amount('Depth', null, depth), layoutChoice),
+    fieldGrid(labeledField('Width', width), labeledField('Depth', depth), layoutChoice),
   );
   element('sample-name').textContent = 'Start';
   const diameter = decimalInput($('part-diameter'));

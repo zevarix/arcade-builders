@@ -1,4 +1,12 @@
-import { cameraChoice, studioChoice, menu, tab, chooseControl, view } from './tests/workspace.mts';
+import {
+  cameraChoice,
+  studioChoice,
+  menu,
+  resizeBeforeMenu,
+  tab,
+  chooseControl,
+  view,
+} from './tests/workspace.mts';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { browserEngine, touchContext } from './tests/browser-engine.mts';
@@ -7914,11 +7922,7 @@ void test('shared confirmation returns Reset to File and preserves redo on dismi
     await page.keyboard.press('Escape');
     await dismissed();
 
-    await page.setViewportSize({ width: 568, height: 320 });
-    // The menu dismisses on viewport resize. Wait for the new layout before opening.
-    await page.evaluate(
-      () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
-    );
+    await resizeBeforeMenu(page, 568, 320);
     await openReset();
     assert.ok(
       await cancel.evaluate((el) => {
@@ -8062,7 +8066,12 @@ void test('studio showcase exercises shared controls without starting the editor
     assert.equal(await width.getAttribute('aria-invalid'), 'true');
     assert.ok(await page.locator('#warnings.problem').isVisible());
     await width.fill('24');
+    assert.equal(await depth.getAttribute('aria-describedby'), 'warnings');
+    await depth.fill('0');
+    assert.equal(await depth.getAttribute('aria-invalid'), 'true');
+    assert.match(await page.locator('#warnings').innerText(), /positive depth/);
     await depth.fill('12');
+    assert.equal(await depth.getAttribute('aria-invalid'), 'false');
     await depth.press('Enter');
     assert.equal(await width.getAttribute('aria-invalid'), 'false');
     assert.equal(await page.locator('#warnings.problem').count(), 0);

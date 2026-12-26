@@ -4,7 +4,13 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { serve } from './scripts/serve.mts';
 import { browserEngine } from './tests/browser-engine.mts';
-import { cameraChoice, studioChoice, menu, chooseButtonReference } from './tests/workspace.mts';
+import {
+  cameraChoice,
+  studioChoice,
+  menu,
+  resizeBeforeMenu,
+  chooseButtonReference,
+} from './tests/workspace.mts';
 import { checkAccessibility } from './tests/accessibility.mts';
 import { cabinetCodec } from './.build/editor/editor/cabinet-model.mjs';
 import { required } from './tests/tooling-helpers.mts';
@@ -1445,10 +1451,7 @@ void test('shared toolbar and menus keep Cabinet history and storage availabilit
       assert.equal(await cab('width').inputValue(), width);
     }
 
-    await page.setViewportSize({ width: 320, height: 820 });
-    await page.evaluate(
-      () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
-    );
+    await resizeBeforeMenu(page, 320, 820);
     await page.locator('#menu-File').press('Enter');
     assert.ok(await item('Save cabinet').isVisible());
     assert.ok(await item('Save cabinet').isDisabled());
