@@ -1458,3 +1458,98 @@ void test('shared toolbar and menus keep Cabinet history and storage availabilit
     server.close();
   }
 });
+
+void test('shared view buttons paint the same active and inactive states in both studios', async () => {
+  const server = await serve();
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const browser = await browserEngine.launch();
+  try {
+    const page = await browser.newPage({
+      colorScheme: 'light',
+      reducedMotion: 'reduce',
+    });
+    page.setDefaultTimeout(6000);
+    await page.goto('http://127.0.0.1:' + address.port);
+    await page.locator('#model-stage [data-raised]').first().waitFor();
+
+    // Compare the center of the same label within one browser. Narrow toolbars
+    // have different padding, and rasterization can shift by a fraction of a pixel.
+    async function sample(bar: string, theme: string, width: number) {
+      const model = page.locator(bar + ' [data-view="3d"]');
+      const frames = [];
+      for (const mode of ['2d', '3d']) {
+        const label = [bar, theme, width, mode].join(' ');
+        await page.locator(bar + ' [data-view="' + mode + '"]').click();
+        if (bar === '#views' && mode === '3d')
+          await page.locator('#model-stage [data-raised]').first().waitFor();
+        await page.mouse.move(0, 0);
+        assert.equal(await model.getAttribute('aria-pressed'), String(mode === '3d'), label);
+        await model.scrollIntoViewIfNeeded();
+        assert.ok(
+          await model.evaluate((button) => {
+            const { left, right, top, bottom } = button.getBoundingClientRect();
+            return [left + 3, right - 3].every((x) =>
+              [top + 3, bottom - 3].every((y) => document.elementFromPoint(x, y) === button),
+            );
+          }),
+          label + ' clipped or obscured',
+        );
+        const image = sharp(
+          await model.screenshot({ animations: 'disabled', scale: 'css' }),
+        ).removeAlpha();
+        const size = await image.metadata();
+        const center = image.extract({
+          left: Math.floor((size.width - 22) / 2),
+          top: Math.floor((size.height - 18) / 2),
+          width: 22,
+          height: 18,
+        });
+        const tones = await center.clone().greyscale().raw().toBuffer();
+        const fill = required(tones.sort().at(tones.length / 2));
+        assert.equal(fill > 128, theme === 'light', label);
+        assert.ok(
+          tones.filter((v) => Math.abs(v - fill) > 70).length >= 12,
+          label + ' missing text',
+        );
+        const pixels = await center.resize(5, 4, { fit: 'fill' }).raw().toBuffer();
+        frames.push({ fill, pixels });
+      }
+      assert.ok(required(frames[1]).fill > required(frames[0]).fill, bar + ' missing active fill');
+      return frames;
+    }
+
+    let started = false;
+    for (const width of [1360, 320]) {
+      await page.setViewportSize({ width, height: 840 });
+      for (const theme of ['light', 'dark']) {
+        const root = page.locator('html');
+        if ((await root.getAttribute('data-theme')) !== theme)
+          await page.locator('#d-mode').click();
+        assert.equal(await root.getAttribute('data-theme'), theme);
+        const reference = await sample('#views', theme, width);
+        await studioChoice(page, 'Cabinet');
+        if (!started) {
+          await page.locator('#cab-example').click();
+          started = true;
+        }
+        await page.locator('#cab-stage').waitFor();
+        const cabinet = await sample('#cab-views', theme, width);
+        for (const [index, { pixels, fill }] of cabinet.entries()) {
+          const expected = required(reference[index]);
+          const label = [theme, width, index === 0 ? '2D' : '3D'].join(' ');
+          assert.equal(fill, expected.fill, label);
+          const error = pixels.reduce(
+            (sum, v, i) => sum + Math.abs(v - required(expected.pixels[i])),
+            0,
+          );
+          assert.ok(error / pixels.length < 20, label + ' mismatched view button');
+        }
+        await studioChoice(page, 'Controller');
+      }
+    }
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});

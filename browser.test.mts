@@ -8018,3 +8018,79 @@ void test('shared status keeps a failed Controller autosave visible at 320px unt
     await context.close();
   }
 });
+
+void test('studio showcase exercises shared controls without starting the editor or touching saved data', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1360, height: 880 },
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(6000);
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname.endsWith('/app.mjs')) errors.push(request.url());
+    });
+    // Record even transient storage access, including a write followed by a clear.
+    await page.addInitScript(() => {
+      for (const key of ['localStorage', 'sessionStorage', 'indexedDB'] as const) {
+        const storage = window[key];
+        Object.defineProperty(window, key, {
+          get() {
+            document.documentElement.dataset['storageAccess'] = key;
+            return storage;
+          },
+        });
+      }
+    });
+    await page.goto(url + '/dev/studio.html');
+    const root = page.locator('html');
+    const width = page.getByLabel('Width', { exact: true });
+    const depth = page.getByLabel('Depth', { exact: true });
+    const reset = page.locator('#reset-sample');
+    const dialog = page.locator('dialog');
+    await page.getByRole('tab', { name: 'Panel' }).waitFor();
+    await checkAccessibility(page, 'Studio showcase desktop');
+    await page.getByRole('tab', { name: 'Panel' }).press('ArrowRight');
+    assert.equal(await root.getAttribute('data-theme'), 'light');
+    assert.ok(await page.getByRole('tabpanel', { name: 'Controls' }).isVisible());
+    assert.ok(await page.locator('#part-diameter').isDisabled());
+    await page.locator('#focus-width').press('Enter');
+    assert.ok(await width.evaluate((el) => el === document.activeElement));
+    assert.equal(await width.getAttribute('aria-invalid'), 'true');
+    assert.ok(await page.locator('#warnings.problem').isVisible());
+    await width.fill('24');
+    await depth.fill('12');
+    await depth.press('Enter');
+    assert.equal(await width.getAttribute('aria-invalid'), 'false');
+    assert.equal(await page.locator('#warnings.problem').count(), 0);
+    await reset.press('Enter');
+    await assertDialogFits(dialog);
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
+    assert.ok(await reset.evaluate((el) => el === document.activeElement));
+    assert.equal(await width.inputValue(), '24');
+
+    await page.setViewportSize({ width: 320, height: 820 });
+    await page.locator('#theme-mode [data-mode="dark"]').tap();
+    assert.equal(await root.getAttribute('data-theme'), 'dark');
+    const layout = page.locator('#sample-layout');
+    await layout.tap();
+    await page.locator('#studio-options').getByRole('option', { name: 'Eight buttons' }).tap();
+    assert.equal(await layout.inputValue(), 'eight');
+    await reset.tap();
+    await assertDialogFits(dialog);
+    await dialog.getByRole('button', { name: 'Reset fields' }).tap();
+    await dialog.waitFor({ state: 'detached' });
+    assert.equal(await layout.inputValue(), 'six');
+    assert.equal(await width.getAttribute('aria-invalid'), 'true');
+    assert.equal(await depth.inputValue(), '');
+    assert.equal(await root.getAttribute('data-storage-access'), null);
+    assert.deepEqual(errors, []);
+    await checkAccessibility(page, 'Studio showcase at 320px');
+  } finally {
+    await context.close();
+  }
+});

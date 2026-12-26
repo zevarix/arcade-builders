@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" class="desktop" data-palette="studio-slate" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Studio controls · Arcade Builders development</title>
+    <link rel="icon" href="../brand/web/favicon.png" type="image/png" />
+    <link rel="stylesheet" href="../vendor/themes.css" />
+    <link rel="stylesheet" href="../vendor/mode-control.css" />
+    <link rel="stylesheet" href="../styles.css" />
+    <link rel="stylesheet" href="../desktop.css" />
+    <link rel="stylesheet" href="../cabinet.css" />
+    <link rel="stylesheet" href="./studio.css" />
+    <script type="module" src="./studio.mjs"></script>
+  </head>
+  <body>
+    <div id="desk" class="showcase">
+      <header class="topline">
+        <div class="wordmark">
+          <img src="../brand/web/logo-studio.webp" width="540" height="216" alt="Arcade Builders" />
+        </div>
+        Development preview
+      </header>
+      <div class="examples">
+        <div class="intro">
+          <div>
+            <h1>Studio controls</h1>
+            <p>Try the controls here without changing your design or preferences.</p>
+          </div>
+          <div id="mode-slot"></div>
+        </div>
+        <section aria-labelledby="toolbar-heading">
+          <h2 class="sub" id="toolbar-heading">Toolbar</h2>
+          <div id="quick">
+            <div id="views"></div>
+            <div class="cluster">
+              <button id="sample-out" type="button">Zoom out</button>
+              <span id="zoom-level">100%</span>
+              <button id="sample-in" type="button">Zoom in</button>
+              <button id="sample-fit" type="button">Fit</button>
+            </div>
+          </div>
+        </section>
+        <div class="columns">
+          <section aria-labelledby="inspector-heading">
+            <h2 class="sub" id="inspector-heading">Inspector</h2>
+            <div id="dock">
+              <div class="studio-tabs" id="tabs" role="tablist" aria-label="Inspector"></div>
+              <div id="panes">
+                <div id="pane-panel" class="pane inspector-body">
+                  <h2>Panel dimensions</h2>
+                  <p class="lead">Enter dimensions in inches.</p>
+                  <div id="sample-panel"></div>
+                </div>
+                <div id="pane-controls" class="pane inspector-body" hidden>
+                  <h2 id="sample-name">Start</h2>
+                  <p class="lead">The button diameter is locked for this sample.</p>
+                  <div id="sample-controls"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+          <section aria-labelledby="feedback-heading">
+            <h2 class="sub" id="feedback-heading">Feedback and dialogs</h2>
+            <div class="feedback-examples">
+              <p>Enter a depth and correct the width to clear the messages.</p>
+              <div id="warning-slot"></div>
+              <p id="cab-message" role="status"></p>
+              <div class="actions">
+                <button type="button" id="focus-width">Focus width</button>
+                <button type="button" id="reset-sample">Reset sample…</button>
+              </div>
+            </div>
+          </section>
+        </div>
+        <footer id="statusbar">
+          <span role="status" id="sample-status">Use the arrow keys to switch inspector tabs.</span>
+        </footer>
+      </div>
+    </div>
+  </body>
+</html>
