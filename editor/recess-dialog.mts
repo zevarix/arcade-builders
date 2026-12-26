@@ -1,5 +1,6 @@
 import { setRecessPocket, machiningProjection, mountingThickness } from '../model.mjs';
 import type { Component, Design } from '../model.mjs';
+import { checkContact, rectangularContact, hexContact, readOutline } from './retainer-model.mjs';
 import { pocketSeatDiameter } from '../hardware/button-profiles.mjs';
 import { recessAdvisories } from '../hardware/recess-advice.mjs';
 import { showDialog, $, shown, units, factor, errorMessage, el } from './dom.mjs';
@@ -37,20 +38,82 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
   summary.textContent = 'Check a retainer and cutter (optional, not saved)';
   const fields = document.createElement('div');
   fields.className = 'fields layout-spacing';
-  const measurement = (title: string) => {
+  const measurement = (title: string, unit: string = units()) => {
     const label = document.createElement('label');
     const input = document.createElement('input');
     input.type = 'number';
     input.step = 'any';
     input.inputMode = 'decimal';
     input.addEventListener('input', preview, options);
-    label.append(title + ' (' + units() + ')', input);
+    label.append(title + ' (' + unit + ')', input);
     fields.append(label);
     return input;
   };
+  const kindLabel = document.createElement('label'),
+    kind = document.createElement('select');
+  kind.id = 'retainer-kind';
+  kindLabel.append('Retainer outline', kind);
+  for (const [label, value] of [
+    ['Round', 'round'],
+    ['Rectangle', 'rectangle'],
+    ['Regular hexagon', 'hex'],
+    ['Measured corners', 'custom'],
+  ] as const)
+    kind.add(new Option(label, value));
+  fields.append(kindLabel);
   const retainer = measurement('Retainer diameter');
+  const width = measurement('Contact width'),
+    height = measurement('Contact depth'),
+    flats = measurement('Across flats'),
+    rotation = measurement('Clockwise angle', '°');
+  width.id = 'retainer-width';
+  height.id = 'retainer-height';
+  flats.id = 'retainer-flats';
+  rotation.id = 'retainer-angle';
+  rotation.value = '0';
+  const corners = document.createElement('textarea'),
+    manual = document.createElement('label'),
+    plan = document.createElement('div');
+  corners.id = 'retainer-corners';
+  corners.rows = 5;
+  corners.maxLength = 1536;
+  corners.spellcheck = false;
+  corners.style.cssText = 'box-sizing:border-box;width:100%;font:inherit';
+  manual.append(
+    'Outer corners (' +
+      units() +
+      ') · one X Y pair per line, in order from the control center. Right and toward the player are positive. Omit the closing point.',
+    corners,
+  );
+  manual.style.gridColumn = '1 / -1';
+  fields.append(manual);
+  plan.className = 'layout-preview';
+  plan.id = 'retainer-plan';
+  function visibility() {
+    for (const [field, show] of [
+      [retainer, 'round'],
+      [width, 'rectangle'],
+      [height, 'rectangle'],
+      [flats, 'hex'],
+      [corners, 'custom'],
+      [rotation, 'angle'],
+    ] as const) {
+      const wrap = field.parentElement;
+      if (wrap) wrap.hidden = show === 'angle' ? kind.value === 'round' : show !== kind.value;
+    }
+  }
+  kind.addEventListener(
+    'change',
+    () => {
+      visibility();
+      preview();
+    },
+    options,
+  );
+  corners.addEventListener('input', preview, options);
+  visibility();
   const cutter = measurement('Cutter diameter');
-  bench.append(summary, fields);
+  bench.append(summary, fields, plan);
   $('recess-feedback').before(bench);
   let candidate: Design | null = null;
   function preview(): void {
@@ -59,6 +122,8 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
     const feedback = $('recess-feedback'),
       drawing = $('recess-preview');
     drawing.replaceChildren();
+    plan.replaceChildren();
+    plan.hidden = true;
     feedback.classList.remove('problem');
     try {
       const read = (
@@ -155,7 +220,7 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
           throw Error('Enter positive bench measurements or leave them blank.');
         return value;
       };
-      const nut = readBench(retainer),
+      const nut = kind.value === 'round' ? readBench(retainer) : null,
         tool = readBench(cutter);
       const checks: string[] = [];
       if (seat !== null && part.hole !== null) {
@@ -166,6 +231,80 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
           else checks.push('Nearest radial gap ' + measure((seat - nut) / 2) + '.');
         }
       } else checks.push('Retainer comparison withheld.');
+      let shapeConflict = false;
+      if (kind.value !== 'round') {
+        const outline =
+          kind.value === 'custom'
+            ? readOutline(corners.value, conversion)
+            : kind.value === 'hex'
+              ? hexContact(flats.valueAsNumber / conversion)
+              : rectangularContact(
+                  width.valueAsNumber / conversion,
+                  height.valueAsNumber / conversion,
+                );
+        const r = checkContact(outline, rotation.valueAsNumber, { diameter, x, y }, part.hole);
+        shapeConflict = r.conflict || seat === null || local === null;
+        const size =
+          Math.max(shift + half, knownHole / 2, ...r.points.map(([a, b]) => Math.hypot(a, b))) *
+          1.1;
+        const top = el('svg', {
+          viewBox: [-size, -size, 2 * size, 2 * size].join(' '),
+          role: 'img',
+          'aria-label':
+            'Top view. Dashed pocket wall, solid retainer outline and circular opening when known.',
+        });
+        const stroke = size * 0.018;
+        top.append(
+          el('circle', {
+            cx: x,
+            cy: y,
+            r: half,
+            fill: 'none',
+            stroke: 'currentColor',
+            'stroke-width': stroke,
+            'stroke-dasharray': size * 0.08,
+          }),
+        );
+        top.append(
+          el('polygon', {
+            points: r.points.map((v) => v.join(',')).join(' '),
+            fill: shapeConflict ? '#de6736' : '#258c78',
+            'fill-opacity': 0.22,
+            stroke: 'currentColor',
+            'stroke-width': stroke,
+          }),
+        );
+        if (part.hole !== null)
+          top.append(
+            el('circle', {
+              cx: 0,
+              cy: 0,
+              r: knownHole / 2,
+              fill: 'none',
+              stroke: 'currentColor',
+              'stroke-width': stroke,
+            }),
+          );
+        plan.append(top);
+        plan.hidden = false;
+        if (seat === null || local === null)
+          checks.push('Outline comparison withheld until the opening and pocket are clear.');
+        else {
+          checks.push(
+            r.wall <= 1e-7
+              ? 'Retainer touches or crosses the pocket wall.'
+              : 'Minimum wall gap ' + measure(r.wall) + '.',
+          );
+          checks.push(
+            r.overlap === null || r.overlap <= 1e-7
+              ? 'Outline does not surround the opening with positive overlap.'
+              : 'Minimum overlap beyond opening ' + measure(r.overlap) + '.',
+          );
+        }
+        checks.push(
+          'Dashed circle shows the pocket. This checks the outer boundary only. Verify the actual bearing surface.',
+        );
+      }
       if (tool !== null) {
         if (tool > diameter + 1e-7) checks.push('Cutter exceeds the pocket diameter.');
         else checks.push('Check pilot support, tool access and actual cutting depth.');
@@ -187,7 +326,8 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
         ' Verify actual retainer seating, layers and material strength.';
       feedback.classList.toggle(
         'problem',
-        result.affected.has(part.id) ||
+        shapeConflict ||
+          result.affected.has(part.id) ||
           advice !== undefined ||
           (nut !== null && (seat === null || nut <= knownHole + 1e-7 || nut >= seat - 1e-7)) ||
           (tool !== null && tool > diameter + 1e-7),

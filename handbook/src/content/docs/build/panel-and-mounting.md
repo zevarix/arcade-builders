@@ -45,6 +45,18 @@ Move the pocket center 0.15 in to the right. The opening remains inside but the 
 
 In [Edit recess](../../studio/components/#plan-a-measured-recess), compare a measured retainer and cutter before applying. A retainer that only touches the wall has no radial clearance. A cutter wider than the pocket cannot reproduce that diameter. Check inside corner radius, tool access, pilot support, actual contact surfaces and remaining material on a test piece. Neither calculation establishes a safe web thickness or creates a toolpath.
 
+### Try a retainer at another angle
+
+In **Edit recess**, expand **Check a retainer and cutter**. Use a rectangle, a regular hexagon measured across its flats, or a custom outline. A dashed circle in the top view marks the pocket wall. The inner circle marks the panel opening. The cross-section still shows the pocket depth along the offset direction.
+
+![A square crosses the offset pocket at zero degrees. Turning it 45 degrees leaves a narrow gap.](../../../assets/diagrams/retainer-outline.svg)
+
+For a worked example, enter a **2 in pocket**, a **1.125 in opening** and offsets of **0.125 in** to the right and toward the player. A **1.22 in square** reaches past the wall at zero degrees. Rotate the square **45 degrees** about the opening center. The closest corner now clears the wall by about **0.004 in**. The shortest overlap beyond the opening is **0.0475 in**. Those are geometric distances. Neither establishes a usable tolerance.
+
+For measured corners, enter one X and Y pair per line in the displayed unit, separated by a space. Use signed distances from the opening center, with X to the right and Y toward the player. Follow the perimeter without crossing or duplicating the first corner. The editor closes the last edge. Use 3 to 32 straight sides. Rotating the outline leaves the opening and pocket in place.
+
+The check considers the outer outline only. It cannot see an internal void, a washer bevel or the actual load-bearing face. Measure the full stack and the bearing surface on a sample. Closing the dialog discards these comparison dimensions. Applying a recess saves only the pocket geometry.
+
 ## Joystick installation
 
 A bottom-mounted lever may need a recess to achieve the desired height. Locate the plate holes from the actual drawing or physical plate; the circular shaft opening is not the bolt pattern. A top-mounted plate generally needs a flush recess or cover so its hardware does not interfere with the hand.

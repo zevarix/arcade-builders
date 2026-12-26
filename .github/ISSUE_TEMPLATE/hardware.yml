@@ -14,15 +14,14 @@ body:
     id: model
     attributes:
       label: Manufacturer, model and revision
-      description: Identify the exact hardware. Do not include a personal serial number.
+      description: Include the fitted variant and connector option where relevant. Leave out serial numbers.
     validations:
       required: true
   - type: textarea
     id: dimensions
     attributes:
       label: Dimensions and units
-      description: Hole size, flange, depth, plate footprint and underside clearance
-        as applicable. State units for every measurement.
+      description: Include units, viewing side, origin and measured surfaces. Separate the opening, mounting pattern, underside envelope and connector clearance as applicable.
     validations:
       required: true
   - type: dropdown
@@ -41,15 +40,13 @@ body:
     id: source
     attributes:
       label: Source and measurement method
-      description: Provide the source URL, document revision or measurement method and
-        instrument resolution. Explain missing values.
+      description: Give the source URL and document revision or the instrument, resolution and method. List published and measured values separately. Identify conflicts and unknowns.
     validations:
       required: true
   - type: textarea
     id: fit
     attributes:
       label: Fit evidence and limitations
-      description: Tested panel/material/thickness and what remains unverified; attach
-        only authorized sanitized images.
+      description: Summarize tested material, thickness, mounting stack, fit and remaining uncertainties. Keep operator details and private trial JSON, HTML and photos off this public issue.
     validations:
       required: false

@@ -13,14 +13,14 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: Browser, OS, app/handbook URL and revision if known.
+      description: Browser, OS, page and editor Build number if known. Omit saved-design links.
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
       label: Steps to reproduce
-      description: A minimal sequence and a sanitized example if useful.
+      description: Give the shortest sequence that reproduces the issue. For gestures, name the tool, input device, start location and what happened on the next tap.
     validations:
       required: true
   - type: textarea
@@ -41,6 +41,6 @@ body:
     id: evidence
     attributes:
       label: Optional evidence
-      description: A sanitized screenshot or JSON design, logs, or related issue.
+      description: A minimal example, cropped screenshot or related issue. Remove private details and keep trial files private.
     validations:
       required: false

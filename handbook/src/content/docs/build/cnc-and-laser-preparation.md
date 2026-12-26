@@ -65,6 +65,18 @@ Before the shop accepts the job:
 - Keep hardware plate outlines, clearance envelopes, labels, center marks, registration marks and artwork out of the cutting operations. Do not infer a bore for a control with an unknown opening.
 - Agree on measured stock, intended finished dimensions, fit allowances, cutter/kerf compensation responsibility, tolerance, fixture clearance and acceptance checks. Retain a copy of the approved revision and the shop's reviewed drawing.
 
+## Compare your CAD import
+
+Open **Export → CAD DXF → Check measurements** and match the units you used to export. In the CAD program, measure a contour from the imported file. Choose the same filename and handle in the studio. Handles can repeat across different files. If the importer renumbers entities, use the layer and position to identify the right contour.
+
+![A hole three inches from the left and four from the rear is eight inches from the front datum.](../../../assets/diagrams/inspection-datum.svg)
+
+Use an asymmetric opening to catch an upside-down import. On a panel **18 in wide** and **12 in deep**, the studio point **(3, 4)** is 3 in from the left and 4 in from the rear. In the DXF, X increases to the right and Y increases toward the rear from the front-left origin. Expect **(3, 8)** in inches or **(76.2, 203.2)** in millimeters. A Y measurement of **101.6 mm** instead of 203.2 mm suggests a reversed axis or a different datum.
+
+Enter your own absolute tolerance. Use up to 12 decimal places for readings and tolerance, matching the precision of the DXF writer. A blank observation is unchecked. The signed difference is the observed value minus the target. For a slot, measure the centers of its two end arcs and the full width. For blind contours, compare the intended depth in the operation schedule with your CAM settings. A flat DXF alone cannot specify how far to cut.
+
+**Save inspection JSON** preserves editable readings for the same export. **Printable report** downloads a separate HTML document for offline use. The inspection compares numbers you enter and does not read a CAD file or control a machine. It leaves the DXF ZIP unchanged. Load the tools before going offline. Check the downloaded file before leaving the dialog.
+
 ## CNC router preparation
 
 A router removes material with a rotating cutter. Its reachable inside radius and cutting depth depend on the selected tool. A sharp inside corner in a drawing may be impossible with that cutter. Review the needed corner relief or other design change with the operator rather than silently rounding a mounting shape.

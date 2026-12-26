@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 350" role="img" aria-labelledby="title desc">
+  <title id="title">Measure the same opening from the front edge</title>
+  <desc id="desc">A point three inches from the left and four inches from the rear is eight inches from the front in a twelve-inch-deep panel. The CAD origin is at the front left.</desc>
+  <rect width="460" height="350" rx="16" fill="#f6f8fa"/>
+  <g font-family="system-ui,sans-serif" font-size="20" text-anchor="middle" fill="#132e48">
+    <text x="230" y="29" font-weight="600">Rear edge · 18 in wide</text>
+    <rect x="50" y="48" width="360" height="240" fill="#e1edf4" stroke="#234865" stroke-width="3"/>
+    <circle cx="110" cy="128" r="11.25" fill="white" stroke="#154765" stroke-width="3"/>
+    <path d="M50 128H308 M110 128V288" stroke="#426076" stroke-width="1.8" stroke-dasharray="5 4"/>
+    <path d="M204 48V128 M196 58l8 -10 8 10 M196 118l8 10 8 -10" stroke="#883e27" stroke-width="2.5" fill="none"/>
+    <text x="270" y="94" fill="#79331d">4 in down</text>
+    <path d="M204 128V288 M196 138l8 -10 8 10 M196 278l8 10 8 -10 M50 239H110 M60 231l-10 8 10 8 M100 231l10 8 -10 8" stroke="#106353" stroke-width="2.5" fill="none"/>
+    <g fill="#105649" font-weight="600">
+      <text x="80" y="220">3 in</text>
+      <text x="280" y="211">8 in up</text>
+    </g>
+    <circle cx="50" cy="288" r="6" fill="#132e48"/>
+    <text x="50" y="321">(0, 0)</text>
+    <text x="269" y="321" font-weight="600">Front · player edge</text>
+  </g>
+</svg>

@@ -123,6 +123,30 @@ def polyline_geometry(entity):
     return bounds,area,radii
 
 
+def check_measurements(entity, bounds, radii, depth, metrics):
+    """Verify the studio's prompts against ezdxf entities in the exported unit."""
+    left, bottom, right, top = bounds
+    if len(radii) == 2:
+        caps = [e.dxf.center for e in entity.virtual_entities() if e.dxftype() == "ARC"]
+        readings = [("End A center X", caps[0].x), ("End A center Y", caps[0].y),
+                    ("End B center X", caps[1].x), ("End B center Y", caps[1].y),
+                    ("Slot width", 2 * radii[0])]
+    else:
+        readings = [("Center X", (left + right) / 2), ("Center Y", (bottom + top) / 2)]
+        if entity.dxftype() == "CIRCLE":
+            readings.append(("Diameter", 2 * entity.dxf.radius))
+        else:
+            readings.extend([("Width", right - left), ("Depth in plane", top - bottom)])
+            if radii:
+                readings.append(("Corner radius", radii[0]))
+    if depth is not None:
+        readings.append(("Scheduled blind depth", depth))
+    assert len(metrics) == len(readings)
+    for (label, observed), prompt in zip(readings, metrics):
+        assert prompt["label"] == label
+        near(observed, prompt["target"], label)
+
+
 def check_entity(entity, expected, factor):
     assert entity.dxftype() == expected["kind"]
     if entity.dxftype() == "CIRCLE":
@@ -140,6 +164,7 @@ def check_entity(entity, expected, factor):
     near(area,expected["area"]*factor**2,"Analytic contour area")
     for r in radii:
         near(r,expected["radius"]*factor,"Analytic arc radius")
+    return bounds, radii
 
 
 def check_kernel(path, expected, factor, through):
@@ -276,6 +301,9 @@ def main():
             folder = case/unit
             factor = 25.4 if unit=="mm" else 1
             schedule = json.loads((folder/"operations.json").read_text())
+            rows = json.loads((folder/"inspection.json").read_text())
+            assert len(rows) == sum(len(f["operations"]) for f in schedule["files"])
+            prompts = iter(rows)
             assert schedule["units"] == unit
             assert len(schedule["files"]) == len(expected)
             assert schedule["omittedOpenings"] == [
@@ -301,7 +329,11 @@ def main():
                 for entity,(source,layer,geometry),op in zip(entities,expected_ops,record["operations"]):
                     assert op["source"]==source and op["handle"]==entity.dxf.handle
                     assert op["layer"]==layer==entity.dxf.layer
-                    check_entity(entity,geometry,factor)
+                    bounds, radii = check_entity(entity,geometry,factor)
+                    row = next(prompts)
+                    assert row["file"] == path.name and row["handle"] == entity.dxf.handle
+                    assert row["layer"] == layer and row["label"] == op["label"]
+                    check_measurements(entity, bounds, radii, record["depthFromUnderside"], row["metrics"])
                 if args.cadquery:
                     check_kernel(path,expected_ops,factor,depth is None)
                 if args.librecad:

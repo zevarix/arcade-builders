@@ -87,7 +87,7 @@ export function deckOptions(kind: ComponentKind): DeckOption[] {
           diameter: a.diameterMm / MM,
           hole: undefined,
           basis:
-            'Visible accessory diameter only; mounting bore is undocumented. Existing opening is retained. Flyweight, wheel shape and mounting clearances are not modeled.',
+            'Visible accessory diameter only; mounting bore is undocumented. Any panel bore comes from the design. Flyweight, wheel shape and mounting clearances are not modeled.',
         });
     }
   }
@@ -208,7 +208,12 @@ export function deckReferenceNotes(
         m.spacingMm.x +
         ' × ' +
         m.spacingMm.y +
-        ' mm unsigned spacing, blind depth unknown. No fastener holes generated.',
+        ' mm unsigned spacing, blind depth unknown.' +
+        (part.mounts?.length
+          ? ' The ' +
+            part.mounts.length +
+            ' planned mounts are custom dimensions. Verify them separately.'
+          : ' No fastener holes generated.'),
     );
     notes.push(
       'Housing holes ' +
@@ -227,6 +232,10 @@ export function deckReferenceNotes(
       'Using the accessory listing. The drawing labels small and large knobs 34 and 44 without units. Measure your knob.',
     );
   }
+  if (part.underside)
+    notes.push(
+      'Underside dimensions are custom. Check cable and moving clearances against your assembly.',
+    );
   notes.push(
     deckThicknessNote(
       o,

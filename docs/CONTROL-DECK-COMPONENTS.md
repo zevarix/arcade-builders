@@ -50,6 +50,24 @@ The [archived Suzo-Happ 2007–2008 amusement catalog](https://archive.org/detai
 
 Treat the assembly SKU, ball height, plate/adapter SKU and mounting configuration as separate identities. Shipping dimensions on the product pages are not usable plate outlines. Complete model-specific mounting drawings and actual installation stack remain research tasks. Do not transfer U-Trak geometry to SUZOHAPP assemblies.
 
+## Builder measurements
+
+The optional controls in the hardware chooser accept sample dimensions in millimeters. Rechecked the U-Trak instructions, top view and SpinTrak accessory list on December 26, 2026. The U-Trak gives adjacent spacing but no complete signed pattern or blind depth. The four independently entered centers use a top-down panel view. The preview compares adjacent distances in entry order and checks mounting conflicts. A checked insert section replaces the full selected mount set. Blank coordinates, missing depths and through-depth values are rejected. Version two promotes to three for the explicit blind operations. A later reference-only change retains existing mounts.
+
+The spinner bore and either control’s underside rectangle are separate measurements. The bore and height remain unknown until supplied. A custom footprint includes measured offsets and projected height. Independent installation checks still need the revision, instrument, actual fastener engagement, connector sweep and load observations. Changing a reference alone never fills a missing measurement. The [hardware guide](https://arcade.builders/docs/build/hardware/) shows the coordinate convention and disclosure of custom geometry.
+
+### Discrepancy decisions for related deck parts
+
+Rechecked December 26, 2026 for [#250](https://github.com/zevarix/arcade-builders/issues/250). The [hardware source register](../handbook/src/content/docs/reference/sources.md) identifies the conflicting claims. These decisions keep the three comparisons out of automatic cut and clearance defaults until a matching drawing or sample is available.
+
+| Evidence pair | Decision | Verification needed |
+| --- | --- | --- |
+| [Baolian short-travel listing](https://www.bao-lian.com/en/products/button-series/strengthened-locking-short-push-button/) and [January 19, 2019 specification, revision 1.1, page 2](https://www.bao-lian.com/wp-content/uploads/2016/05/30%E5%8A%A0%E5%BC%BA%E5%9E%8B%E5%8D%A1%E5%BC%8F%E6%8C%89%E9%92%AE-%E7%9F%AD%E8%A1%8C%E7%A8%8B-%E8%A7%84%E6%A0%BC%E4%B9%A6.pdf#page=2) | Defer 10123036. The ordering table identifies six colors from 10123030 through 10123035. The listing offers clicky and silent choices without mapping the extra code to that table. | Match the printed code, switch option and revision to the delivered unit. Measure the opening, clip engagement on the local stack and clearance to the wired terminals. |
+| [SparkFun COM-09182](https://www.sparkfun.com/arcade-joystick-short-handle.html) and [Zippyy short actuator, ID 6048, page 1](https://cdn.sparkfun.com/datasheets/Components/Switches/ZippyyStick.pdf) | Defer the installed depth. The listed 97 × 65 mm base is close to the drawing’s 97.01 × 64.89 mm, but the overall heights of 101 and 103.14 mm differ by 2.14 mm. Similar base dimensions cannot establish the same revision. | Identify the ball and shaft assembly. Measure overall height from the crown to the lowest point, then separately measure below the plate seat through full travel, including connections. |
+| [Paradise black-rim green 12 V LED button](https://paradisearcadeshop.com/products/paradise-led-button-black-and-green), product features versus dimensions | Defer the opening range. A 1⅛ inch opening equals 28.575 mm, within the stated 24–30 mm range but above the separate 24–28 mm range. The 65 mm length includes the exposed plunger. | Confirm the body, flange and retaining washer on the intended panel or a matching coupon. Measure from the flange seat to the connected switch and LED terminals. |
+
+File private measurements and exclusions with the [matching trial plan](https://arcade.builders/docs/build/assembly-plans/). Only publish authorized evidence. None of these source checks establishes physical fit.
+
 ## Component model and future extensions
 
 The v1 circular control model cannot represent a noncircular device with several mounting features. Trackballs and spinners now have their own kinds and independent opening measurements.
