@@ -150,6 +150,17 @@ void test('Edited rim size survives save and reload, with separate budget rows a
       const stage = page.locator(view === 'Plan' ? '#cab-drawing' : '#cab-stage');
       const rims = stage.locator('[data-control-kind="wheel"] [data-wheel-rim]');
       await rims.nth(2).waitFor();
+      if (view === 'Plan') {
+        const paintOrder = await stage.evaluate((svg) => {
+          const door = svg.querySelector('[data-accessory][data-kind="coin"]');
+          const plate = svg.querySelector('[data-station-deck]');
+          const rim = svg.querySelector('[data-wheel-rim]');
+          const earlier = (a: Element | null, b: Element | null) =>
+            !!(a && b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+          return earlier(door, plate) && earlier(plate, rim);
+        });
+        assert.ok(paintOrder, 'Paint the coin door below the station deck and its wheels');
+      }
       // Compare radii in one projection so zoom, camera angle and redraws cancel out.
       const sizes = await rims.evaluateAll((nodes) =>
         nodes.map((node) => {
