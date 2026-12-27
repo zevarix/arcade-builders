@@ -375,6 +375,24 @@ void test('Fit and fill restore the source ratio, keep crop, angle and flip, and
   assert.equal(state.art.print, print);
 });
 
+void test('Quarter turns keep exact image density at the print threshold without hiding real shortfalls', () => {
+  const faces = artFaces(defaultDesign());
+  const { print } = emptyArtwork();
+  for (const angle of [90, 180, 270, 360, -90]) {
+    const portrait = angle % 180 !== 0;
+    const pixels = {
+      ...source,
+      pixelWidth: portrait ? 1800 : 2700,
+      pixelHeight: portrait ? 2700 : 1800,
+    };
+    const layer = sizeImage({ ...newLayer('image', faces, pixels), angle }, faces, print, 'fill');
+    assert.equal(imagePpi(pixels, layer), 150);
+    const larger = { ...layer, width: layer.width + 1e-10 };
+    assert.equal(imagePpi(pixels, larger), pixels.pixelWidth / larger.width);
+    assert.ok(imagePpi(pixels, larger) < print.ppi);
+  }
+});
+
 void test('One rotated image fills linked and mirrored trim corners with independent bleed and wrap', async () => {
   const faces = artFaces(defaultDesign(), await newCabinet(true));
   const rows = ['left', 'front', 'right'].map((id) => face(faces, id));

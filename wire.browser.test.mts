@@ -533,7 +533,9 @@ void test('Wire cuts and paired end labels print offline with full IDs and unres
     await studioChoice(p, 'Millimeters');
     await w('tab-project').click();
     const html = (await download(p, '#wire-harness')).toString();
-    const proof = await browser.newPage({ viewport: { width: 320, height: 812 } });
+    const proof = await (
+      await browser.newContext({ viewport: { width: 320, height: 812 } })
+    ).newPage();
     proof.setDefaultTimeout(10000);
     await proof.context().setOffline(true);
     await proof.setContent(html);

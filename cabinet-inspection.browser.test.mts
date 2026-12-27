@@ -54,10 +54,12 @@ for (const small of [false, true])
       assert.ok(address && typeof address !== 'string');
       const browser = await browserEngine.launch();
       try {
-        const page = await browser.newPage({
-          ...(small ? touchContext : { viewport: { width: 1360, height: 880 } }),
-          reducedMotion: 'reduce',
-        });
+        const page = await (
+          await browser.newContext({
+            ...(small ? touchContext : { viewport: { width: 1360, height: 880 } }),
+            reducedMotion: 'reduce',
+          })
+        ).newPage();
         page.setDefaultTimeout(8000);
         const errors: string[] = [];
         page.on('pageerror', (error) => errors.push(error.message));

@@ -25,11 +25,13 @@ async function workshop(check: (p: Page) => Promise<void>) {
   assert.ok(address && typeof address !== 'string');
   const browser = await browserEngine.launch();
   try {
-    const p = await browser.newPage({
-      hasTouch: true,
-      viewport: { width: 1360, height: 880 },
-      reducedMotion: 'reduce',
-    });
+    const p = await (
+      await browser.newContext({
+        hasTouch: true,
+        viewport: { width: 1360, height: 880 },
+        reducedMotion: 'reduce',
+      })
+    ).newPage();
     p.setDefaultTimeout(10000);
     const errors: string[] = [];
     p.on('pageerror', (e) => errors.push(e.message));

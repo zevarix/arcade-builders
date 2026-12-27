@@ -311,8 +311,8 @@ export function approvedSource(url: URL): boolean {
     url.href === crown303SourceNotes
   )
     return true;
-  // The Internet Archive hosts user submissions. Review individual items only.
-  // Limit the E-Switch document bucket to the two reviewed drawings.
+  // Archive mirrors and document buckets are reviewed one document at a time.
+  if (url.href === 'https://rs2006.co.jp/e/sanwaseimitsu/Sanwa2020OCR.pdf#page=12') return true;
   if (
     url.href === 'https://configured-product-images.s3.amazonaws.com/2D/specs/PV0H240SS.pdf' ||
     url.href === 'https://configured-product-images.s3.amazonaws.com/2D/specs/PV4F2B0SS.pdf' ||

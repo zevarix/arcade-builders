@@ -139,6 +139,9 @@ void test('the historical parts catalog approves only the reviewed archive item'
     ),
     false,
   );
+  const sanwa = 'https://rs2006.co.jp/e/sanwaseimitsu/Sanwa2020OCR.pdf#page=12';
+  assert.ok(approvedSource(new URL(sanwa)));
+  assert.equal(approvedSource(new URL(sanwa.replace('OCR', 'another'))), false);
   const catalog = 'https://archive.org/details/suzo-happ-2007-2008-amusement-catalog';
   assert.ok(approvedSource(new URL(catalog)));
   assert.equal(approvedSource(new URL(catalog + '?other=1')), false);

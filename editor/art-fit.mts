@@ -6,7 +6,10 @@ import type { ArtSource } from './art-sources.mjs';
 // Use the original, uncropped dimensions. Rotation and clipping do not
 // change pixel density, and a stretched image is limited by its weaker axis.
 export function imagePpi(source: ArtSource, layer: ArtLayer) {
-  return Math.min(source.pixelWidth / layer.width, source.pixelHeight / layer.height);
+  const ppi = Math.min(source.pixelWidth / layer.width, source.pixelHeight / layer.height);
+  // Rotation and rescaling can leave an exact integer a few machine steps low.
+  const nearest = Math.round(ppi);
+  return Math.abs(ppi - nearest) <= 4 * Number.EPSILON * ppi ? nearest : ppi;
 }
 
 // Project each face onto the image axes, using exactly the same center and
