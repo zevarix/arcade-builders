@@ -74,7 +74,7 @@ A group moves as a unit. A temporary selection containing only part of a named g
 
 ### Keyboard and touch
 
-Open **Help → Keyboard shortcuts** for the verified key reference. Use **Focus on canvas** and <kbd>F2</kbd> (or **Edit selected**) to switch between the control and its inspector. The [keyboard-only walkthrough](../components/#keyboard-only-editing) explains the sequence, including movement and history shortcuts. Text fields and open dialogs retain their own native keyboard behavior.
+Open **Help → Keyboard shortcuts** for the verified key reference. In 2D, use **Focus on canvas** and <kbd>F2</kbd> (or **Edit selected**) to switch between the control and its inspector. The [keyboard-only walkthrough](../components/#keyboard-only-editing) explains movement and history shortcuts. If the arrow keys read the page or turn the camera, follow [Move a button with Orca](../workspace/#move-a-button-with-orca) to check reader focus, 3D mode and axis selection. Text fields and open dialogs retain their own native keyboard behavior.
 
 On a narrow screen the inspector is below the drawing. Use the **Controls** list, inspector tabs and exact numeric fields for precise changes. Use **Multi** to select by tapping, then **Arrange → Group selection** to make a named group. Zoom in on the 2D drawing and choose **Pan** to swipe with one finger. If a swipe is difficult on your device, use the four pan commands under **View**. Choose **Fit panel** to reset the view and leave Pan. Use the group controls for touch edits. A pointer or keyboard can move a complete temporary selection.
 

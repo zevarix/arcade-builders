@@ -16,6 +16,10 @@ When changing the interface, verify:
 
 [Issue #33](https://github.com/zevarix/arcade-builders/issues/33) records the expansion of automated browser checks. See [automated coverage and manual review](docs/QUALITY.md) for the checks that run today. Screen reader behavior, physical devices and contrast results marked incomplete still need manual review. We aim for WCAG 2.2 AA and have not completed a conformance audit.
 
+## Screen reader check
+
+The [Orca walkthrough](https://arcade.builders/docs/studio/workspace/#move-a-button-with-orca) covers 3D movement, an axis constraint, undo, drag cancellation, wiring terminal selection and return to Controller. Scripted keyboard and pointer input in an isolated Linux desktop exercised Orca 43.1 with Firefox ESR 153.9. The check used the reader’s speech output log and the focused accessible object. It does not cover speech intelligibility, physical touch hardware, other readers or a full manual audit.
+
 ## Reporting barriers
 
 Describe one interaction from start to finish. For example, if closing a dialog loses keyboard focus, name the button that opened it, how you closed it, where focus landed and where you expected it to return. For touch, say whether you used a device or browser emulation and whether the next tap worked. Include the editor **Build** number if available.

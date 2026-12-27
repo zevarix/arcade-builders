@@ -132,7 +132,7 @@ Single-key editing shortcuts apply only to a focused drawing component, not to a
 
 ## Keyboard-only editing
 
-To edit a controller without a pointer:
+For this walkthrough, choose **2D** in Controller. For 3D, follow [Move a button with Orca](../workspace/#move-a-button-with-orca).
 
 1. Press <kbd>Tab</kbd> to reach the active inspector tab. Press <kbd>Home</kbd>, then <kbd>→</kbd> to open **Controls**. Tab to **Find a control**, type a name such as **Button 1** and press <kbd>Enter</kbd>. The **Selected** tab opens with focus in **Name**.
 2. Press <kbd>Tab</kbd> until you reach **Focus on canvas**, then press <kbd>Enter</kbd> or <kbd>Space</kbd>. The selected drawing object receives focus. You can also press <kbd>Tab</kbd> to move between drawing objects.
