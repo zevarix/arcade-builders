@@ -4,7 +4,17 @@ import { download } from './downloads.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
 import { cabinetSnapshot, stockSchedule } from './sheet-plan.mjs';
 import type { Unit } from './plan-document.mjs';
-import { layOutBlanks, diagram, parts, heading, caution, layoutPage } from './blank-layout.mjs';
+import {
+  layOutBlanks,
+  diagram,
+  comparison,
+  yieldNote,
+  offcuts,
+  parts,
+  heading,
+  caution,
+  layoutPage,
+} from './blank-layout.mjs';
 export async function openBlanks(c: Cabinet, unit: Unit, trigger: HTMLButtonElement) {
   const { doc, digest } = await cabinetSnapshot(c);
   if (document.getElementById('blank-editor') || !trigger.isConnected) return;
@@ -52,7 +62,7 @@ export async function openBlanks(c: Cabinet, unit: Unit, trigger: HTMLButtonElem
   note.textContent =
     'Enter stock dimensions in ' +
     (unit === 'mm' ? 'millimetres' : 'inches') +
-    '. Leave cross-panel thickness blank to plan just the sides. Settings last until you close this window.';
+    '. Cross-panel thickness fills missing cross-panel stock only. Values from Joinery & cuts take priority. Settings last until you close this window.';
   tips.textContent = 'Read width × length, then distances from the left and top edges. ' + caution;
   print.textContent = 'Save printable layout';
   print.id = 'blank-print';
@@ -100,7 +110,8 @@ export async function openBlanks(c: Cabinet, unit: Unit, trigger: HTMLButtonElem
         (rows.length - layout.excluded.length) +
         (rows.length - layout.excluded.length === 1 ? ' blank · ' : ' blanks · ') +
         layout.excluded.length +
-        ' excluded';
+        ' excluded. ' +
+        comparison(layout);
       for (const [i, sheet] of layout.sheets.entries()) {
         const h = document.createElement('h2');
         h.textContent = heading(sheet, unit, i);
@@ -115,7 +126,22 @@ export async function openBlanks(c: Cabinet, unit: Unit, trigger: HTMLButtonElem
           item.textContent = info.join(' · ');
           list.append(item);
         }
-        results.append(h, svg, list);
+        const yieldLine = document.createElement('p');
+        yieldLine.textContent = yieldNote(sheet, layout.stock, unit);
+        results.append(h, yieldLine, svg, list);
+        if (sheet.free.length) {
+          const details = document.createElement('details'),
+            summary = document.createElement('summary'),
+            remaining = document.createElement('ul');
+          summary.textContent = 'Possible offcuts · ' + sheet.free.length;
+          for (const info of offcuts(sheet, unit)) {
+            const li = document.createElement('li');
+            li.textContent = info.join(' · ');
+            remaining.append(li);
+          }
+          details.append(summary, remaining);
+          results.append(details);
+        }
       }
       if (layout.excluded.length) {
         const h = document.createElement('h2');

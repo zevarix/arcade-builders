@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" viewBox="0 0 600 420" width="600" height="420" font-family="Arial,Helvetica,sans-serif" fill="#17364a" font-size="23">
+<title id="title">Locate a stopped dado and check the remaining thickness</title>
+<desc id="desc">Plan detail of an eight inch horizontal cut one inch in from the rear. The enlarged section shows a quarter inch cut with half an inch remaining.</desc>
+<rect width="600" height="420" fill="#f7fafb"/>
+<text x="28" y="35" font-weight="bold">Inside face · inches</text>
+<path fill="#cde6e3" stroke="#1c5262" stroke-width="3" d="M30 54h535v151H30Z"/>
+<path fill="#ffc772" stroke="#88460b" stroke-width="3" d="M80 119h400v37.5H80Z"/>
+<g stroke="#163948" fill="none" stroke-width="2">
+<path d="M80 109V72m400 37V72M80 85h175m50 0h175m-450 90h50m0-13v28m-50-28v28"/>
+<path d="m73 92 14-14m386 14 14-14M30 182l14-14m22 14 14-14"/>
+</g>
+<text x="280" y="93" text-anchor="middle">8</text>
+<text x="93" y="187">1 from rear</text>
+<text x="280" y="146" text-anchor="middle">Dado</text>
+<text x="28" y="245" font-weight="bold">Section · inside face up</text>
+<path d="M30 266h340v126H30Z" fill="#ffc772"/>
+<path d="M30 266h96v42h144v-42h100v126H30Z" fill="#cde6e3" stroke="#1c5262" stroke-width="3"/>
+<path d="M280 308h175m-72-42h72m-72 126h72m-50-126v126m-8-118 16-16m-16 58 16-16m-16 100 16-16" stroke="#163948" stroke-width="2" fill="none"/>
+<text x="421" y="295">0.25 cut</text>
+<text x="421" y="359">0.50 left</text>
+</svg>

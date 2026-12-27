@@ -23,7 +23,7 @@ export function trimEditor(
       if (!remove) next.splice(i < 0 ? next.length : i, 0, run);
       commit({
         ...latest,
-        schemaVersion: latest.schemaVersion === 7 ? 7 : 6,
+        schemaVersion: latest.schemaVersion >= 7 ? latest.schemaVersion : 6,
         trim: validateTrim(next),
       });
     } catch (err) {

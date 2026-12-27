@@ -118,7 +118,8 @@ export function stationEditor(host: HTMLElement, h: Hooks) {
   );
   function save(next: PlayerLayout, retain = false) {
     try {
-      const doc: Cabinet = { ...latest, schemaVersion: 7, players: validatePlayers(next) };
+      const doc: Cabinet = { ...latest, players: validatePlayers(next) };
+      doc.schemaVersion = cabinetVersion(doc);
       editing = retain ? doc : undefined;
       h.commit(doc);
       return latest === doc;

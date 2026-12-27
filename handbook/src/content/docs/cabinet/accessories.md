@@ -81,6 +81,30 @@ The new centers start 3 inches from both adjacent edges. Choose **Plan** to see 
 4. If the four corners use matching hardware, choose **Copy to other casters**. Confirm which dimensions you want to replace. Blank values clear the corresponding measurements. Each caster keeps its own position, load, rating, evidence and ownership. Enter the applied load and rating per caster in pounds. Record the source and conditions in **Load evidence**.
 5. Check **Budget** for the four hardware entries and **Export parts & trim** for brake types and measurements. Recheck playing height and transport clearance after changing supports. Review the restraint plan and actual floor contacts with the loaded cabinet. The drawing cannot establish load capacity, braking performance or stability.
 
+### Check wheel and pedal sweep
+
+Select a caster on the **Bottom** face. In **Wheel and pedal**, measure **Pivot across** and **Pivot forward** from the mounting center. Positive offsets move the pivot to the right and toward the player. Enter zero for a centered pivot. **Axle trail** is the horizontal distance from the swivel axis to the axle center.
+
+![Top view of a caster showing the pivot, axle, wheel sweep, pedal and extra space to reach the brake.](../../../assets/diagrams/wheel-sweep.svg)
+
+1. Try a 3 inch wheel, a 1 inch tread and 0.5 inch of trail. The far tread corner sits 2 inches along the wheel and 0.5 inch across from the pivot. Its sweep radius is about **2.062 inches**.
+2. Measure **Pedal tip** from the pivot to the outer end. With 3 inches to the tip and **Pedal width** of 0.75 inch, the pedal sweeps about **3.023 inches**. Add 0.6 inch of **Brake access** for a working radius of about **3.623 inches**. **No lock** disables the pedal and brake access checks but keeps their dimensions.
+3. Drag **Turn preview** or use its arrow keys. The tread and tip rotate together in the illustration. The cabinet stays unchanged. **Show spaces** adds circles to the cabinet view. The entered **Swivel clearance** around the mount remains a separate allowance. **Copy to other casters** also copies the signed offsets, wheel and pedal measurements. Check the offset signs at each corner if you turn a mounting plate.
+4. Open **Checks** for conflicts against other caster sweeps and neighboring bodies. The circles reserve their full interiors over the loaded height. Sloping obstacles use their outer bounds. An overlap prompts inspection. The check can include space the wheel never touches and does not model the fork, the operator’s shoe or the actual pedal angle. Trace the complete sweep on your model and try the brake on the installed hardware.
+
+### Check a removable access cover
+
+Choose **Single part → Access cover → Add**. The example starts on the back. Under **Mounting**, keep **Rectangular opening** and describe the fasteners or catches in **Retention**. The opening is centered on the cover.
+
+![A center strip through an access cover shows one inch of overlap on each side. Below, a side section shows outward travel to the face.](../../../assets/diagrams/access-cover-fit.svg)
+
+- In **Cover fit**, compare the required **Min. overlap** with the width and height available per edge. An 18 × 20 inch cover over a 16 × 18 inch opening gives **1 inch** all around.
+- Try a **Fastener Ø** of 0.25 inch, **Across spacing** of 17 inches and no vertical spacing. Each hole center is 0.5 inch from the opening and the outer edge. Subtracting the 0.125 inch radius leaves **0.375 inch** of intact material. **Min. web** checks the smallest rim gap to the opening, perimeter or another fastener. Use your own hardware and material requirements for both limits.
+- Under **Access and wiring**, choose **Outward** and measure **Pull distance**. An **Inset** of 0.5 inch plus **Inside depth** of 0.75 inch needs **1.25 inches** just to bring the back of the part to the face. Allow more room for handling. Use **Withdrawal preview** to see the section move and **Show spaces** to inspect the straight path in the cabinet.
+- Check the release of every fastener, latch, inner lip and cable on the real assembly. The section compares the full depth envelope. Inward travel cannot pass an overlapping cover through the opening. Sliding a recessed cover calls for a separate withdrawal step. The preview models one straight move at a time.
+
+**Export parts & trim** records the cover and caster comparisons. The diagrams illustrate the entered dimensions. Use the opening and fastener schedule for separate layout checks. Verify the material, attachment and release on a sample before machining.
+
 ## Estimate an edge run
 
 Choose **Parts → Edge trim → Panel and edge**. Follow the arrow on a cabinet side. Ledge and controller edges run clockwise from rear left. A controller edge includes the next corner arc. Attach a controller to see its edges.

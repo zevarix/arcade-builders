@@ -33,6 +33,7 @@ import { createDraftStore, indexedDraftBackend } from './enclosure-storage.mjs';
 import type { EnclosureDraftState } from './enclosure-storage.mjs';
 import {
   cabinetCodec,
+  cabinetVersion,
   cabinetStructure,
   sameCabinet,
   CABINET_FILE_LIMIT,
@@ -441,6 +442,17 @@ export async function installCabinet(
     say,
     draw: drawScene,
     question: (...args) => task(() => Promise.resolve(question(...args))),
+    assembly: (trigger) =>
+      task(async () => {
+        const c = doc;
+        if (c) await (await import('./exploded-editor.mjs')).openExploded(c, units(), trigger);
+      }),
+    construction: (trigger) =>
+      task(async () => {
+        const c = doc;
+        if (c)
+          (await import('./construction-editor.mjs')).openConstruction(c, units(), trigger, commit);
+      }),
     blanks: (trigger) =>
       task(async () => {
         const c = doc;
@@ -589,6 +601,8 @@ export async function installCabinet(
     return true;
   }
   function commit(next: Cabinet, confirmed = false) {
+    if (next.construction && next.schemaVersion !== 8)
+      next = { ...next, schemaVersion: cabinetVersion(next) };
     try {
       cabinetStructure(next);
     } catch (err) {
@@ -691,7 +705,27 @@ export async function installCabinet(
   }
   const bind = action('replace', 'Use current controller', useCurrent);
   const placementInfo = para();
+  const editControls = action('back', 'Edit cabinet controls', () =>
+    task(async () => {
+      const c = doc;
+      if (!c) return;
+      const index = document.getElementById('mount-station');
+      const preferred =
+        c.mount && (!mountTab.hidden || !c.players)
+          ? 'mounted:' + (index instanceof HTMLSelectElement ? index.value : '0')
+          : layout.view.player();
+      const { openCabinetControls } = await import('./cabinet-controls-dialog.mjs');
+      openCabinetControls(c, preferred, taskTrigger, (next) => {
+        if (doc !== c) throw Error('The cabinet changed. Reopen its controls.');
+        commit(next);
+      });
+    }),
+  );
+  editControls.setAttribute('aria-haspopup', 'dialog');
   sourceTab.append(
+    heading('Cabinet controls'),
+    editControls,
+    para('Edit a player, mounted panel or snapshot here. Use Shell → Players to add stations.'),
     sourceTitle,
     sourceStatus,
     sourceInfo,
@@ -701,7 +735,7 @@ export async function installCabinet(
     para(
       'The preview keeps a snapshot. Use the button again after editing your controller. Raised dimensions use available references; others are illustrative and excluded from fit checks. Keep a project archive for local controller artwork.',
     ),
-    action('back', 'Edit controller', leave),
+    action('standalone', 'Open separate controller', leave),
   );
   const file = Object.assign(node('input', 'file'), {
     type: 'file',
@@ -822,14 +856,15 @@ export async function installCabinet(
       ? changed
         ? 'Source changed · saved snapshot retained'
         : 'Current controller matches'
-      : 'No controller linked';
+      : 'No separate controller snapshot';
     sourceInfo.textContent =
       (source
         ? 'Snapshot ' + source.sha256.slice(0, 8) + ' · ' + describe(source.design) + '\n'
         : '') +
-      'Current · ' +
+      'Separate controller · ' +
       describe(current);
     bind.disabled = !!doc.mount;
+    editControls.disabled = !source && !doc.mount && !doc.players?.stations.length;
     placementInfo.textContent = placement(doc);
     surfaces.render(doc);
     sourceLabel.textContent = changed ? 'Source changed' : 'Controller';
@@ -987,7 +1022,10 @@ export async function installCabinet(
       { label: 'Local revisions', run: () => select(storageTab) },
       { label: 'Return to controller', run: leave },
     ],
-    Edit: historyCommands(undoButton, redoButton),
+    Edit: [
+      ...historyCommands(undoButton, redoButton),
+      command('Edit cabinet controls', editControls),
+    ],
     Help: [
       {
         label: 'Cabinet guide',

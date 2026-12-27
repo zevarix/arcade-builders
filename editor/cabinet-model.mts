@@ -1,3 +1,4 @@
+import { validateConstruction, type Construction } from './construction-model.mjs';
 import { validateAccessories, type Accessory } from './accessory-model.mjs';
 import { validateForm, type CabinetForm } from './form-model.mjs';
 import { validateMotion, type DisplayMotion } from './motion-model.mjs';
@@ -42,7 +43,8 @@ export type Field = keyof typeof fields;
 export type Shell = Record<Field, number | null> & { returns?: Station[] };
 export interface Cabinet {
   kind: 'arcade-builders-cabinet';
-  schemaVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  schemaVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+  construction?: Construction;
   form?: CabinetForm;
   players?: PlayerLayout;
   motion?: DisplayMotion;
@@ -309,6 +311,7 @@ export function sameCabinet(a: Cabinet, b: Cabinet) {
 
 // Only promote a document when it contains fields introduced in a later version.
 export function cabinetVersion(d: Partial<Cabinet>): Cabinet['schemaVersion'] {
+  if (Object.hasOwn(d, 'construction')) return 8;
   return (d.shell && Object.hasOwn(d.shell, 'returns')) ||
     Object.hasOwn(d, 'form') ||
     Object.hasOwn(d, 'players') ||
@@ -333,6 +336,7 @@ export async function validateCabinet(raw: unknown): Promise<Cabinet> {
   const surfaced = !!copy && typeof copy === 'object' && Object.hasOwn(copy, 'surfaces');
   const mounted = !!copy && typeof copy === 'object' && Object.hasOwn(copy, 'mount');
   if (!copy || typeof copy !== 'object') throw Error('Invalid cabinet.');
+  const construction = Object.hasOwn(copy, 'construction');
   const parts = Object.hasOwn(copy, 'accessories'),
     trim = Object.hasOwn(copy, 'trim');
   const form = Object.hasOwn(copy, 'form'),
@@ -353,6 +357,7 @@ export async function validateCabinet(raw: unknown): Promise<Cabinet> {
     ...(form ? ['form'] : []),
     ...(players ? ['players'] : []),
     ...(motion ? ['motion'] : []),
+    ...(construction ? ['construction'] : []),
     ...(parts ? ['accessories'] : []),
     ...(trim ? ['trim'] : []),
     ...(reviewed ? ['review'] : []),
@@ -363,7 +368,7 @@ export async function validateCabinet(raw: unknown): Promise<Cabinet> {
     row['schemaVersion'] !== v ||
     row['units'] !== 'in'
   )
-    throw Error('Choose a cabinet JSON file (versions 1–7).');
+    throw Error('Choose a cabinet JSON file (versions 1–8).');
   if (
     typeof id !== 'string' ||
     !/^[a-zA-Z0-9_-]{1,80}$/.test(id) ||
@@ -400,6 +405,7 @@ export async function validateCabinet(raw: unknown): Promise<Cabinet> {
     ...(form ? { form: validateForm(row['form']) } : {}),
     ...(players ? { players: validatePlayers(row['players']) } : {}),
     ...(motion ? { motion: validateMotion(row['motion']) } : {}),
+    ...(construction ? { construction: validateConstruction(row['construction']) } : {}),
     ...(parts ? { accessories: validateAccessories(row['accessories']) } : {}),
     ...(trim ? { trim: validateTrim(row['trim']) } : {}),
     ...(reviewed ? { review: validateReview(row['review']) } : {}),

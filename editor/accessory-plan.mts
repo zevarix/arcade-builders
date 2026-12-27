@@ -1,3 +1,4 @@
+import { hardwareFigures } from './accessory-detail.mjs';
 import { accessoryChecks } from './accessory-checks.mjs';
 import {
   casterBrakes,
@@ -213,6 +214,7 @@ export function partsContent(c: Cabinet, unit: Unit) {
     clear +
     details +
     rolling +
+    hardwareFigures(rows, unit) +
     lights +
     edgeRows +
     grooves +

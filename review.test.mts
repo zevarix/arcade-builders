@@ -70,8 +70,8 @@ void test('v5 cabinet codec round-trips review and keeps v1-v4 compatible', asyn
   assert.deepEqual(parsed, doc);
   assert.ok(Object.isFrozen(parsed.review));
   assert.equal(await reviewRevision(parsed), rev);
-  await assert.rejects(validateCabinet({ ...doc, schemaVersion: 4 }), /versions 1–7/);
-  await assert.rejects(validateCabinet({ ...doc, schemaVersion: 1 }), /versions 1–7/);
+  await assert.rejects(validateCabinet({ ...doc, schemaVersion: 4 }), /versions 1–8/);
+  await assert.rejects(validateCabinet({ ...doc, schemaVersion: 1 }), /versions 1–8/);
 });
 
 void test('validateReview strictly rejects extra keys, bad bounds, duplicates, control chars, oversized arrays, bad hashes', () => {

@@ -1,4 +1,4 @@
-import { newAccessory, type Accessory } from './accessory-model.mjs';
+import { swivelFields, newAccessory, type Accessory } from './accessory-model.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
 import { baseSupport, cornerSupport, partFollow } from './support-follow.mjs';
 
@@ -40,7 +40,7 @@ export function lockingCasters(c: Cabinet) {
   });
   const next: Cabinet = {
     ...c,
-    schemaVersion: c.schemaVersion === 7 ? 7 : 6,
+    schemaVersion: c.construction ? 8 : c.schemaVersion === 7 ? 7 : 6,
     accessories: [...kept, ...added],
   };
   if (c.review && contacts) next.review = { ...c.review, contacts };
@@ -76,5 +76,10 @@ export function copyCaster(source: Accessory, to: Accessory): Accessory {
     'adjust',
   ] as const)
     result[key] = source[key];
+  for (const key of swivelFields) {
+    const v = source[key];
+    if (v === undefined) delete result[key];
+    else result[key] = v;
+  }
   return result;
 }

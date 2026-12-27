@@ -685,6 +685,9 @@ footer p {
 .layout-field select {
   width: 100%;
 }
+#cut-dialog summary,
+#assembly-guide summary,
+#blank-editor summary,
 #project-library-dialog summary {
   min-height: 44px;
   padding-block: 10px;

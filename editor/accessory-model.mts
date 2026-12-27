@@ -109,34 +109,46 @@ export const dimensions = [
   'capacity',
 ] as const;
 export type AccessoryField = (typeof dimensions)[number];
+export const swivelFields = [
+  'pivotX',
+  'pivotY',
+  'wheelDiameter',
+  'wheelWidth',
+  'trail',
+  'pedalTip',
+  'pedalWidth',
+] as const;
+const coverFields = ['seatMin', 'webMin'] as const;
+export type DetailField = (typeof swivelFields)[number] | (typeof coverFields)[number];
 export const casterBrakes = {
   unknown: 'Unknown',
   none: 'No lock',
   wheel: 'Wheel brake',
   total: 'Wheel and swivel lock',
 } as const;
-export type Accessory = Record<AccessoryField, number | null> & {
-  follow?: SupportFollow;
-  brake?: keyof typeof casterBrakes;
-  loadNote?: string;
-  id: string;
-  kind: AccessoryKind;
-  label: string;
-  face: AccessoryFace;
-  mount: keyof typeof mounting;
-  color: string;
-  group: string;
-  connector: string;
-  route: string;
-  retention: string;
-  control: string;
-  profile: string;
-  software: string;
-  lighting: 'off' | 'solid' | 'addressed';
-  removal: 'out' | 'in' | 'left' | 'right' | 'up' | 'down';
-  owned: boolean;
-  reducedMotion: boolean;
-};
+export type Accessory = Record<AccessoryField, number | null> &
+  Partial<Record<DetailField, number | null>> & {
+    follow?: SupportFollow;
+    brake?: keyof typeof casterBrakes;
+    loadNote?: string;
+    id: string;
+    kind: AccessoryKind;
+    label: string;
+    face: AccessoryFace;
+    mount: keyof typeof mounting;
+    color: string;
+    group: string;
+    connector: string;
+    route: string;
+    retention: string;
+    control: string;
+    profile: string;
+    software: string;
+    lighting: 'off' | 'solid' | 'addressed';
+    removal: 'out' | 'in' | 'left' | 'right' | 'up' | 'down';
+    owned: boolean;
+    reducedMotion: boolean;
+  };
 
 export function isPC(kind: AccessoryKind) {
   return ['tray', 'board', 'gpu', 'drive', 'cooler', 'psu'].includes(kind);
@@ -213,7 +225,7 @@ export function validateAccessories(raw: unknown): Accessory[] {
     // Legacy casters have no recorded brake or load evidence. Keep their
     // serialized representation unchanged until the first edit.
     const keys = Object.keys(defaults('coin'));
-    for (const key of ['brake', 'loadNote']) {
+    for (const key of ['brake', 'loadNote', ...swivelFields, ...coverFields]) {
       if (data && typeof data === 'object' && Object.hasOwn(data, key)) keys.push(key);
     }
     const { row, follow } = supportRecord(data, keys);
@@ -277,6 +289,24 @@ export function validateAccessories(raw: unknown): Accessory[] {
     ] as const) {
       const v = row[k];
       if (typeof v !== 'string' || v.length > 160 || /\p{Cc}/u.test(v)) return invalid();
+      part[k] = v;
+    }
+    // Older projects leave the new measurements absent. Preserve the representation
+    // through a round trip, including a real zero offset and an explicit unknown.
+    for (const k of [...swivelFields, ...coverFields]) {
+      if (!Object.hasOwn(row, k)) continue;
+      if (kind !== (k === 'webMin' || k === 'seatMin' ? 'panel' : 'caster')) return invalid();
+      const v = row[k];
+      const low = k === 'pivotX' || k === 'pivotY' ? -1000 : 0;
+      if (
+        v !== null &&
+        (typeof v !== 'number' ||
+          !Number.isFinite(v) ||
+          v < low ||
+          v > 1000 ||
+          (!v && ['wheelDiameter', 'wheelWidth', 'pedalTip', 'pedalWidth'].includes(k)))
+      )
+        return invalid();
       part[k] = v;
     }
     for (const field of dimensions) {

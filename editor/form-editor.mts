@@ -54,6 +54,8 @@ interface Actions {
   say: (m: string, problem?: boolean) => void;
   draw: () => void;
   question: (title: string, detail: string, label: string, apply: () => void) => void;
+  assembly: (trigger: HTMLButtonElement) => void;
+  construction: (trigger: HTMLButtonElement) => void;
   blanks: (trigger: HTMLButtonElement) => void;
   plan: (trigger?: HTMLButtonElement) => void;
 }
@@ -68,10 +70,12 @@ export function formEditor(host: HTMLElement, h: Actions) {
   const bar = node('div', '', 'plan-bar');
   const summary = node('p', '', 'form-summary');
   const sheet = button('sheet', 'Export plan', () => h.plan());
-  sheet.title = 'Print reference sheets and save the matching editable cabinet';
+  sheet.title = 'Print sheets and save editable cabinet';
   const trial = button('trial', 'Record trial', () => h.plan(trial));
   const blanks = button('blanks', 'Sheet layout', () => h.blanks(blanks));
-  bar.append(summary, sheet, blanks, trial);
+  const assembly = button('assembly', 'Assembly guide', () => h.assembly(assembly));
+  const construction = button('construction', 'Joinery & cuts', () => h.construction(construction));
+  bar.append(summary, sheet, construction, blanks, assembly, trial);
   host.append(bar, section, size, players, motion);
   let latest: Cabinet | undefined;
   const st = stationEditor(players, h),
@@ -118,15 +122,16 @@ export function formEditor(host: HTMLElement, h: Actions) {
   show(size);
   const data = node('details', '', 'support');
   const title = node('summary', 'Support and clearance');
-  const intro = node(
-    'p',
-    'The form label keeps your dimensions. Use File → New cabinet to load a different starting layout.',
-  );
+  const intro = node('p', 'Changing form keeps dimensions. File → New cabinet loads a starter.');
   const { label, select } = picker('form', 'Form');
   select.onchange = () => {
     const kind = select.value;
     if (!latest || !isForm(kind)) return;
-    h.commit({ ...latest, schemaVersion: 7, form: { ...(latest.form ?? blankForm(kind)), kind } });
+    h.commit({
+      ...latest,
+      schemaVersion: latest.construction ? 8 : 7,
+      form: { ...(latest.form ?? blankForm(kind)), kind },
+    });
   };
   const grid = fieldGrid();
   const fields = new Map<SupportKey, HTMLInputElement>();
@@ -141,7 +146,11 @@ export function formEditor(host: HTMLElement, h: Actions) {
       if (n === form[key]) return;
       try {
         if (n === undefined) throw Error('Enter a measurement or leave it blank.');
-        h.commit({ ...latest, schemaVersion: 7, form: validateForm({ ...form, [key]: n }) });
+        h.commit({
+          ...latest,
+          schemaVersion: latest.construction ? 8 : 7,
+          form: validateForm({ ...form, [key]: n }),
+        });
       } catch (e) {
         h.say(e instanceof Error ? e.message : 'Check dimensions.', true);
         render(latest);

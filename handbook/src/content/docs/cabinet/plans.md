@@ -7,6 +7,8 @@ sidebar:
 
 In the [studio](../../../), open **Cabinet → Shell** and choose **Export plan**. The downloaded `cabinet-plan.html` opens locally in a browser. It contains the current measurements and a copy of the editable cabinet, including unsaved edits. Choose **Save cabinet** separately to keep a revision on this device.
 
+For individual panel thicknesses, joint depths and cabinet DXF files see [Joinery & cuts](../construction/). Use the [illustrated assembly guide](../assembly/) to inspect the numbered parts and their installation order.
+
 ## Read the reference views
 
 Open the [worked upright](../planning/#shape-an-upright) for a quick cross-check. Set the studio to inches before exporting.
@@ -83,6 +85,14 @@ Open **Shell → Sheet layout**. Enter sheet width, length, the margin you need 
 
 Try two 10 inch blanks across a sheet. With a quarter inch margin on each edge and a ⅛ inch kerf between the blanks, you need 20⅝ inches. A wider blade can move the second blank to another sheet. Leave rotation off to keep the specified grain direction. A rotated blank carries a 90° mark in the list.
 
-Each side uses its own measured stock thickness. Enter **Cross-panel thickness** only if the nominal spans use the same stock. Otherwise leave it blank and review the exclusions. The layout groups by thickness. Check material and finish before combining pieces. Treat the face spans as estimates, especially around doors and removable panels.
+Each side uses its own measured stock thickness. A cross-panel keeps any measured thickness from **Joinery & cuts**. **Cross-panel thickness** in Sheet layout fills the missing cross-panel values for this preview. Leave it blank if those spans need different stock. Check the excluded blanks. The layout groups by thickness. Check material and finish before combining pieces. Treat the face spans as estimates, especially around doors and removable panels.
 
-**Save printable layout** keeps the numbered diagrams, positions measured from the full sheet’s upper left, exclusions and the cabinet revision together in an offline HTML file. Print that file at a readable size. Save it before closing the layout. The placement order is one possible arrangement. Review offcuts, grain, joints, rebates, trim allowances and actual fit before cutting.
+The first layout places the largest blanks by area. It then compares orders by long side, width and length, with different ways to split the remaining sheet. The count includes the same eligible blanks in every trial. When counts tie, the editor favors the largest individual offcut, then the greatest unallocated area. This search can save a sheet without guaranteeing the minimum possible count.
+
+### Read the offcuts and yield
+
+**Blank yield** divides the area of the rectangular blanks by the full sheet area. It includes material that may later become an opening or profile offcut. The margin and modeled saw loss are listed separately. Expand **Possible offcuts** for the size and position of each rectangle marked R1, R2 and so on. Numbers restart on each sheet. Check the actual grain, condition and size of a remnant before reusing it.
+
+For example, take a 12.5 × 10.5 inch sheet with a quarter inch margin on every edge. The usable rectangle measures 12 × 10 inches. A 10 × 10 inch blank uses **76.2%** of the full sheet. With a ⅛ inch kerf, the remaining strip is **1⅞ × 10 inches**. Its upper left corner is 10⅜ inches from the left and ¼ inch from the top of the full sheet.
+
+**Save printable layout** keeps the numbered diagrams, positions measured from the full sheet’s upper left, possible offcuts, yield, exclusions and the cabinet revision together in an offline HTML file. Match its blank numbers to the [assembly guide](../assembly/) for that revision. Print that file at a readable size. Save it before closing the layout. The placement order is one possible arrangement. Review offcuts, grain, joints, rebates, trim allowances and actual fit before cutting.

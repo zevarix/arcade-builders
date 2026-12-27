@@ -17,7 +17,17 @@ Choose **File → New cabinet → Cabinet Legends** for 42 editable designs. Try
 2. Choose a design. Drag the preview, adjust **View angle** with the arrow keys or use **Rotate left**, **Rotate right** and **Reset view**. Check the ledge projection and controls before replacing your cabinet.
 3. Leave **Include current controller** clear for the example stations or the two mounted sticks in **Twin dock**. Selecting it substitutes a snapshot of your open controller. The original controller stays separate.
 4. Choose **Use cabinet** to replace the open cabinet. **Undo** restores it. Save a revision or export the cabinet JSON before switching if you want to keep both projects. **Cancel** leaves the open cabinet untouched.
-5. Change a button under **Shell → Players** or edit an individual [docked stick](../modular-controls/) in **Mount**. Adjust the finishes under **Surfaces** and design graphics in [Artwork Studio](../../studio/artwork/). Review the panel in [Wiring](../../studio/wiring/) and the parts in [Budget](../../studio/budget/). Check the [plan](../plans/) against your measurements before cutting.
+5. Choose **Edit → Edit cabinet controls** to change a button on the loaded cabinet. Adjust the finishes under **Surfaces** and design graphics in [Artwork Studio](../../studio/artwork/). Review the panel in [Wiring](../../studio/wiring/) and the parts in [Budget](../../studio/budget/). Check the [plan](../plans/) against your measurements before cutting.
+
+### Edit cabinet controls
+
+Keep **Cabinet** selected in the toolbar. Open **Edit → Edit cabinet controls** or choose **Edit cabinet controls** in the cabinet inspector’s **Controller** tab. If that tab says **Source changed**, the command still edits the copy in the cabinet. The toolbar’s **Controller** workspace opens your separate design.
+
+Try **Midnight fighter**. Choose **Player 2** and **Block**. Drag the control in the top view, or enter **Right of anchor** and **Forward**. These offsets follow the player’s angle. The rear edge appears at the top. You can change the label, assignment, color and diameter. For control types, additional controls and station placement, use [Shell → Players](../players/).
+
+For a [docked stick](../modular-controls/), select the player first. For a fixed deck or controller snapshot, select the panel. The center coordinates start at its left and rear edges. Grouped controls move together. Check the measured opening independently of the visible diameter.
+
+**Apply to cabinet** keeps the changes as one undo step. **Cancel** discards all changes in the dialog. Changing a mounted panel creates a new cabinet copy. Review the reset notice before applying. The affected case loses layer, installation and lid measurements. An edited dock slot also needs fresh retention, access and removal checks. Recheck mount support and restraint, then choose **Save cabinet**. Your original controller, saved cases and saved dock stay separate.
 
 ### Compare a shortlist
 
@@ -228,7 +238,7 @@ Before you switch to a blank or worked upright, **File → New cabinet** lists w
 
 Choose **Save cabinet** or **File → Save cabinet** to save on this device. Use **Revisions** to restore an earlier local save, then save again to make it current. **File → Export cabinet JSON** gives you a portable copy. To reopen it, switch to Cabinet and choose **File → Open cabinet JSON**. Keep a separate controller project archive for local image files.
 
-Editing the controller keeps the original cabinet snapshot intact. **Source changed** lets you compare it with the current panel. Choose **Use current controller** under **Controller** or **Surfaces**. When the snapshot differs, compare the panel dimensions, control changes and placement warnings. **Cancel** keeps your cabinet intact. **Replace snapshot** updates the entire copy, including groups and artwork references. Undo restores the prior snapshot without changing the controller workspace.
+Editing the separate controller keeps the cabinet snapshot intact. **Source changed** indicates the two differ, including after you [edit the cabinet copy](#edit-cabinet-controls). To replace that copy, choose **Use current controller** under **Controller** or **Surfaces**. When the snapshot differs, compare the panel dimensions, control changes and placement warnings. **Cancel** keeps your cabinet intact. **Replace snapshot** updates the entire copy, including groups and artwork references. Undo restores the prior snapshot without changing the controller workspace.
 
 The mount keeps the entire saved enclosure or dock. **Saved source changed or cabinet copy edited** means the saved and mounted revisions differ. Use **Use saved deck** or **Use saved dock** to review a replacement. Replacing resets placement, rail allowances, station settings and support evidence. Undo restores the prior revision. Cabinet JSON retains controller patterns and decals and embeds cabinet face artwork. Controller image layers still need the separate project archive.
 

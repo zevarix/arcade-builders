@@ -67,11 +67,27 @@ void test('Workshop sheet preview, kerf changes, mobile print and specialty deck
     assert.ok(
       await dialog.locator('.dialog-body').evaluate((e) => e.scrollWidth <= e.clientWidth + 1),
     );
+    assert.match(await dialog.getByRole('status').innerText(), /Area-first layout/);
+    assert.ok(
+      await dialog
+        .getByText(/Blank yield/)
+        .first()
+        .isVisible(),
+    );
+    const saved = dialog.locator('details').filter({ hasText: 'Possible offcuts' }).first();
+    await saved.locator('summary').tap();
+    assert.match(
+      await saved.locator('li').first().innerText(),
+      /R1 · .* in × .* in · .* in \/ .* in/,
+    );
     await checkAccessibility(p, 'Sheet layout');
     const file = p.waitForEvent('download');
     await p.tap('#blank-print');
     const html = await readFile(required(await (await file).path()), 'utf8');
     assert.match(html, /Blank schedule/);
+    assert.match(html, /Possible offcuts/);
+    assert.match(html, /Blank yield/);
+    assert.match(html, /Area-first layout/);
     assert.match(html, /kerf 0.1 in/);
     assert.match(html, /90° turns allowed/);
     assert.doesNotMatch(html, /<script/);
