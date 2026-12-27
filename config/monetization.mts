@@ -43,7 +43,9 @@ export function validateMonetization(value: unknown): Monetization {
       throw Error('Invalid sponsor');
     const name = sponsorText(raw['name'], 'name', 80),
       description = sponsorText(raw['description'], 'description', 200);
-    if (typeof raw['url'] !== 'string') throw Error('Invalid sponsor URL');
+    // The URL parser silently strips tabs and newlines from the original link.
+    if (typeof raw['url'] !== 'string' || hasControlCharacters(raw['url']))
+      throw Error('Invalid sponsor URL');
     const url = new URL(raw['url']);
     if (url.protocol !== 'https:' || url.username || url.password)
       throw Error('Sponsor URL must be HTTPS');
