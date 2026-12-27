@@ -134,7 +134,7 @@ void test('each player deck serves the station positions, artwork, budget and wi
     const { stations } = required(c.players);
     assert.equal(stations.length, l.players);
     const targets = required(panels.find((q) => q.id === 'players:' + c.id)).targets;
-    // Door travel and approach overlap are real warnings. Check physical control
+    // Door travel and service overlap are real warnings. Check physical control
     // spacing and seated envelopes independently of those operating zones.
 
     const checks = stationChecks(c);
@@ -147,9 +147,21 @@ void test('each player deck serves the station positions, artwork, budget and wi
       (q) =>
         q.level === 'conflict' &&
         !/Working coin door (service|swing)/.test(q.message) &&
-        /panel edge|overlaps Player .* · |Knee room|Toe room|Sightline/.test(q.message),
+        /panel edge|overlaps Player .* · |Knee room|Toe room|Sightline|Shoulder spacing|Approach overlaps|farthest control/.test(
+          q.message,
+        ),
     );
     assert.deepEqual(blocked, [], l.id);
+    if (l.id === 'xmen') {
+      assert.deepEqual(
+        stations.map((s) => s.standing.width),
+        [18, 18, 18, 18, 18, 18],
+      );
+      const left = required(stations.at(0));
+      const right = required(stations.at(-1));
+      const position = (s: typeof left) => required(s.x) + required(s.standing.offset);
+      near(position(right) - position(left), 90);
+    }
     if (l.players >= 4) {
       assert.ok(required(stations.at(0)?.angle) > 0);
       assert.ok(required(stations.at(-1)?.angle) < 0);

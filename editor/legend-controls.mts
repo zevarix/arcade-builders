@@ -95,6 +95,13 @@ export function legendPlayers(l: Legend, c: Cabinet): PlayerLayout {
   const stations = Array.from({ length: l.players }, (_, i) => {
     const station = newStation(i + 1, (inside * (i + 0.5)) / l.players, length * 0.55, 0);
     if (l.style === 'seated' || l.style === 'table') station.posture = 'seated';
+    // Fan the example approaches out around the deck center. The controls
+    // stay at their physical anchors even when a player stands to one side.
+    const measures = station[station.posture];
+    const pitch = inside / l.players;
+    if (measures.width !== null && measures.width > pitch) {
+      measures.offset = (i - (l.players - 1) / 2) * (measures.width - pitch);
+    }
     if (l.players >= 4) station.angle = i === 0 ? 12 : i === l.players - 1 ? -12 : 0;
     if (l.players === 1) station.color = l.colors[2];
     station.controls = controls(l, i, station.color);

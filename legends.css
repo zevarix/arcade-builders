@@ -68,12 +68,15 @@
 }
 .lg-tally {
   justify-content: space-between;
+  flex-shrink: 0;
+  overflow-wrap: anywhere;
   font-size: 13px;
   font-weight: 550;
   color: var(--ink-2);
   min-height: 44px;
 }
 #legends .lg-clear {
+  flex: none;
   padding-inline: 6px;
   color: var(--ink);
   background: none;

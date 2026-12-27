@@ -29,6 +29,8 @@ Could the larger panel fit between the sides of **Rolling 32**? Start with **38.
 
 ### Check the installation
 
+The controls and each player's position move independently. **Six across** uses an 88-inch shell, but its six example approaches need **108 inches** of clear width (6 × 18 inches). The outer players stand to the sides of their controls. Under **Shell → Players**, adjust each person's offset and reach, then check the sightlines and shoulder spacing again. Clear the entire coin-door swing before opening the cabinet.
+
 - **Open pedestal** places the display above the body as a separate room target. Plan its support separately. **Wall bar** uses a supporting height. Verify the actual wall structure and attachments.
 - **Parlor table** places both players on one edge at an inclined screen. An opposing-seat cocktail layout would need separate controls, sightlines and knee space. Check [seated clearances](../players/) on a mockup.
 - **Twin dock** uses two independent cases. Verify both retention and removal paths with the actual hardware. For a single shared deck on locking casters, try **Rolling 32** or the worked example below.

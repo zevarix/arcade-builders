@@ -40,7 +40,7 @@ function turntable() {
   let current: Cabinet | undefined;
   function draw(yaw: number) {
     if (!current) return;
-    const degrees = ((((Math.round(yaw) + 540) % 360) + 360) % 360) - 180;
+    const degrees = ((((Math.round(yaw) + 180) % 360) + 360) % 360) - 180;
     const value = yaw === 180 ? 180 : degrees;
     angle.value = String(value);
     angle.setAttribute('aria-valuetext', value + ' degrees');
@@ -160,7 +160,10 @@ function filters(refresh: () => void) {
             [l.id, l.title, l.inspiration, l.maker, l.collection, l.description].join(' '),
           ).includes(query),
       );
-      count.textContent = matches.length + (matches.length === 1 ? ' cabinet' : ' cabinets');
+      count.textContent = [
+        matches.length + (matches.length === 1 ? ' cabinet' : ' cabinets'),
+        ...selected.map((o) => o.select.value),
+      ].join(' · ');
       return matches;
     },
     search,
@@ -197,7 +200,7 @@ export async function openLegends(
   const detail = node('div', 'lg-detail');
   const narrow = window.matchMedia('(max-width: 760px)');
   const back = button(
-    '← All cabinets',
+    '← Back to gallery',
     () => {
       dialog.classList.remove('lg-inspect');
       active?.tile.focus();
@@ -297,6 +300,7 @@ export async function openLegends(
   dialog.append(title, body);
   parent.after(dialog);
   function select(entry: Entry | undefined) {
+    if (entry !== active) detail.scrollTop = 0;
     active = entry;
     for (const e of entries) {
       e.tile.setAttribute('aria-pressed', String(entry === e));
