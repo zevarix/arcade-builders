@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="584" viewBox="0 0 800 584" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" fill="#152e40" stroke-linecap="round" stroke-linejoin="round">
+<title id="title">Rolling upright from the side</title>
+<desc id="desc">A 22 inch base sits on 4 inch casters. The deck projects 6 inches past the vertical door, putting the front edge 34.5 inches above the floor. The inset shows the lower front face, deck and working door.</desc>
+<defs>
+  <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="#d4e1e0"/></pattern>
+  <g id="caster" stroke="#153448" stroke-width="2.5">
+    <rect x="-14" width="28" height="4" fill="#536e7c"/>
+    <path d="M-7 4H7V17H-7Z" fill="#fff"/>
+    <circle cy="17.5" r="10.5" fill="#334b5e"/><circle cy="17.5" r="4.5" fill="#c8d8de"/>
+    <path d="M7 7L18 10 17 14 6 11Z" fill="#ef9d40"/>
+  </g>
+</defs>
+<rect width="800" height="584" fill="#fbfbf6"/><rect width="800" height="584" fill="url(#dots)"/>
+<path d="M48 528H390" stroke="#425d6c" stroke-width="3"/>
+<path d="M116 500V24H242V80L200 94 228 276 312 286.5V314.5H270V500Z" fill="#dce9eb" stroke="#153448" stroke-width="4"/>
+<path d="M195 42H231V69H195Z" fill="#fff" stroke="#557284" stroke-width="2"/>
+<path d="M182 130L198 128 214 239 198 241Z" fill="#375368"/>
+<path d="M200 125L217 241" stroke="#153448" stroke-width="4"/>
+<path d="M228 276L312 286.5V314.5H270L228 307Z" fill="#78d8c3" stroke="#153448" stroke-width="3"/>
+<path d="M255 278L257 262M279 279L290 280" stroke="#153448" stroke-width="6"/>
+<circle cx="258" cy="257" r="8" fill="#df6435" stroke="#153448" stroke-width="2"/>
+<path d="M270 350H235V454H270" fill="#94b0ba" stroke="#153448" stroke-width="2.5"/><path d="M271 350V454" stroke="#153448" stroke-width="7"/>
+<use href="#caster" x="137" y="500"/><use href="#caster" x="249" y="500"/>
+<g fill="none" stroke="#456272" stroke-width="2">
+  <path d="M103 24H65M103 500H65M75 24V500M75 500V528M65 528H85"/>
+  <path d="M116 538V558M270 538V558M116 548H270"/>
+  <path d="M321 286.5H371M358 286.5V528"/>
+  <path d="M312 256L421 177M312 333L421 402" stroke-dasharray="5 7" stroke="#668399"/>
+</g>
+<g font-size="22" font-weight="bold" text-anchor="middle">
+  <text x="46" y="265" transform="rotate(-90 46 265)">68 in shell</text>
+  <text x="37" y="521">4 in</text>
+  <text x="193" y="575">22 in base</text>
+  <text transform="translate(385 408) rotate(-90)">34.5 in</text>
+</g>
+<rect x="420" y="68" width="351" height="444" rx="14" fill="#fff" stroke="#a7c3c8" stroke-width="2"/>
+<text x="445" y="112" font-size="25" font-weight="bold">Under the deck</text>
+<path d="M446 177L704 209V279H554V463H446" fill="#dce9eb" stroke="#153448" stroke-width="4"/>
+<path d="M446 177L704 209V279H446" fill="#78d8c3" stroke="#153448" stroke-width="4"/>
+<path d="M554 288V330M704 288V330M554 316H591M668 316H704" stroke="#153448" stroke-width="2"/>
+<text x="629" y="324" font-weight="bold" font-size="24" text-anchor="middle">6 in</text>
+<path d="M456 363H554V463H456" fill="#94b0ba" stroke="#153448" stroke-width="3"/>
+<path d="M554 358V466" stroke="#153448" stroke-width="12"/>
+<path d="M560 385H589" stroke="#b24a20" stroke-width="3"/>
+<circle cx="560" cy="385" r="5" fill="#b24a20"/>
+<g font-size="22"><text x="600" y="392">Vertical</text><text x="600" y="420">coin door</text></g>
+</svg>

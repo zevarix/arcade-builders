@@ -1,7 +1,14 @@
 import { setRecessPocket, machiningProjection, mountingThickness } from '../model.mjs';
 import type { Component, Design } from '../model.mjs';
 import { checkContact, rectangularContact, hexContact, readOutline } from './retainer-model.mjs';
-import { pocketSeatDiameter } from '../hardware/button-profiles.mjs';
+import { assessPanelThickness } from '../hardware/button-catalog.mjs';
+import {
+  getButtonProfile,
+  matchesButtonDimensions,
+  pocketRetainerConflict,
+  pocketSeatDiameter,
+  thicknessNote,
+} from '../hardware/button-profiles.mjs';
 import { recessAdvisories } from '../hardware/recess-advice.mjs';
 import { showDialog, $, shown, units, factor, errorMessage, el } from './dom.mjs';
 
@@ -113,7 +120,18 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
   corners.addEventListener('input', preview, options);
   visibility();
   const cutter = measurement('Cutter diameter');
-  bench.append(summary, fields, plan);
+  const layers = measurement('Extra top layers combined');
+  layers.id = 'retainer-layers';
+  const confirm = document.createElement('input'),
+    confirmed = document.createElement('label');
+  confirm.id = 'retainer-span';
+  confirm.type = 'checkbox';
+  confirm.addEventListener('change', preview, options);
+  confirmed.append(
+    confirm,
+    ' The panel is bare stock. All added layers cover the contact area and the clamp spans them down to the pocket floor.',
+  );
+  bench.append(summary, fields, confirmed, plan);
   $('recess-feedback').before(bench);
   let candidate: Design | null = null;
   function preview(): void {
@@ -309,6 +327,41 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
         if (tool > diameter + 1e-7) checks.push('Cutter exceeds the pocket diameter.');
         else checks.push('Check pilot support, tool access and actual cutting depth.');
       }
+      const extra = readBench(layers);
+      let stackWarning = false;
+      if (extra !== null || confirm.checked) {
+        // This is a local comparison only. Never bake layers into stock or alter a cut.
+        const incomplete =
+          kind.value === 'round'
+            ? nut === null || nut <= knownHole + 1e-7 || seat === null || nut >= seat - 1e-7
+            : shapeConflict;
+        const profile = getButtonProfile(part.hardwareProfileId);
+        if (
+          !confirm.checked ||
+          extra === null ||
+          incomplete ||
+          local === null ||
+          part.hole === null ||
+          pocketRetainerConflict(chosen, result)
+        ) {
+          checks.push(
+            'Layer comparison withheld. Enter the extra thickness, confirm coverage and check the retainer and opening.',
+          );
+          stackWarning = true;
+        } else {
+          const total = local + extra;
+          if (!Number.isFinite(total)) throw Error('Check the measured layer thickness.');
+          checks.push('Local stack ' + measure(total) + ' including top layers.');
+          if (profile) {
+            checks.push(thicknessNote(profile, total, true));
+            if (!matchesButtonDimensions(part, profile))
+              checks.push('Dimensions differ from reference.');
+            stackWarning =
+              assessPanelThickness(profile, total * 25.4) === 'outside-documented-range';
+          } else checks.push('Allowable stack unverified.');
+        }
+        if (advice) checks.push('Separate check for bare stock follows.');
+      }
       feedback.textContent =
         'Remaining material by arithmetic: ' +
         measure(remaining) +
@@ -326,7 +379,8 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
         ' Verify actual retainer seating, layers and material strength.';
       feedback.classList.toggle(
         'problem',
-        shapeConflict ||
+        stackWarning ||
+          shapeConflict ||
           result.affected.has(part.id) ||
           advice !== undefined ||
           (nut !== null && (seat === null || nut <= knownHole + 1e-7 || nut >= seat - 1e-7)) ||

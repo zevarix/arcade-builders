@@ -11,7 +11,7 @@ import {
   type SupportKey,
   type FormKind,
 } from './form-model.mjs';
-import { descriptions } from './form-presets.mjs';
+import { descriptions, rollingLabel, type StarterKind } from './form-presets.mjs';
 import { formReview } from './form-geometry.mjs';
 import { stationEditor } from './station-editor.mjs';
 import { motionEditor } from './motion-editor.mjs';
@@ -38,12 +38,22 @@ function picker(id: string, title: string, change: (value: FormKind) => void) {
   return { select, label: labeledField(title, select) };
 }
 export function starter() {
-  let kind: FormKind = 'upright';
+  let kind: StarterKind = 'upright';
   const note = node('p', descriptions[kind], 'starter-note');
-  const { label, select } = picker('starter', 'Cabinet form', (k) => {
-    kind = k;
-    note.textContent = descriptions[k];
-  });
+  const select = node('select', '', 'starter');
+  for (const key of kinds) {
+    select.add(new Option(forms[key], key));
+    if (key === 'upright') select.add(new Option(rollingLabel, 'rolling'));
+  }
+  const label = labeledField('Cabinet form', select);
+  note.setAttribute('aria-live', 'polite');
+  select.onchange = () => {
+    const k = select.value;
+    if (k === 'rolling' || isForm(k)) {
+      kind = k;
+      note.textContent = descriptions[k];
+    }
+  };
   select.setAttribute('aria-describedby', note.id);
   label.className = 'cab-starter';
   return { label, note, kind: () => kind };

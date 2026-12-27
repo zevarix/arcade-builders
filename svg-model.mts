@@ -368,6 +368,30 @@ export function panelImageSvg(d: Design, data?: string, bleed = 0): string {
     g = panelImageGeometry(d.panelImage);
   return `<defs><clipPath id="panel-image-clip"><rect ${bleed ? `x="${-bleed}" y="${-bleed}" ` : ''}width="${p.width + bleed * 2}" height="${p.depth + bleed * 2}" rx="${p.radius + bleed}"/></clipPath></defs><g data-panel-image="${d.panelImage.id}" clip-path="url(#panel-image-clip)"><image href="${data}" x="${g.x}" y="${g.y}" width="${g.width}" height="${g.height}" transform="${g.transform}" opacity="${g.opacity}"/></g>\n`;
 }
+function drillCaption(d: Design) {
+  const unknown = d.parts.filter((p) => p.hole === null).length;
+  const blind =
+    (d.pockets?.length ?? 0) +
+    d.parts.filter((p) => p.recess).length +
+    projectedMounts(d).filter((m) => m.hole.kind === 'blind').length;
+  // Keep marks in the same inch coordinates, including on a four-inch panel.
+  const omitted =
+    'Omitted ' +
+    unknown +
+    ' unknown opening' +
+    (unknown === 1 ? '' : 's') +
+    ', ' +
+    blind +
+    ' blind cut' +
+    (blind === 1 ? '' : 's');
+  return (
+    '\n<text x=".1" y=".24" font-size=".14" fill="#000">PROVISIONAL - through cuts only</text>' +
+    '<text x=".1" y=".42" font-size=".12" fill="#000">' +
+    omitted +
+    '</text>'
+  );
+}
+
 export function svgDocument(
   raw: unknown,
   mode: DrawingMode = 'layout',
@@ -503,9 +527,7 @@ export function svgDocument(
         ) +
         '</desc>'
       : '') +
-    (drill && d.version !== 1
-      ? '\n<text x=".1" y=".24" font-size=".14" fill="#000">PROVISIONAL - openings only</text><text x=".1" y=".42" font-size=".14" fill="#000">Unknown openings omitted</text>'
-      : '') +
+    (drill && d.version !== 1 ? drillCaption(d) : '') +
     '\n</svg>\n'
   );
 }

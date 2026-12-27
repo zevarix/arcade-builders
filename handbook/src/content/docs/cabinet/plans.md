@@ -41,6 +41,23 @@ The stock schedule gives the bounding dimensions of each shaped side and the spa
 
 Read **Digital checks** before printing. Follow up on missing measurements and possible conflicts, including the space needed for access, vents and removal. In **Physical inspection**, record the project revision, prototype, actual measurements and corrections. A blank record means the physical check is still outstanding.
 
+### Work out blank quantities
+
+Find **Shop sequence → Blank groups**. On the worked upright, each side starts as a 28 × 72 inch rectangle. The two 0.75 inch sides share one row. Their total run is 72 + 72 = **144 inches**, and their gross area is 28 × 144 = **4,032 square inches**. If you change one side to 0.5 inch stock, the plan separates the two sides and updates the cross-panel width to **37.25 inches**.
+
+The strip row combines spans at the same inside width. Each step under a projecting ledge adds a separate span. Match each span to its face before deciding material, grain direction and thickness. Unknown spans leave the total unresolved. The area includes openings and side offcuts. Lay out the actual blanks on your stock and allow for joints, edge treatments, saw kerf and waste before buying sheets.
+
+Look for **Held faces** when fitting a controller, player deck, display or marquee. These faces still appear in the reference schedule. The group totals leave them out until you decide what the insert replaces. Add any backing, supports, cut panels and inserts to your own purchase list.
+
+### Rehearse assembly
+
+Use **Assembly checks** with the actual hardware and the revision printed on the plan.
+
+1. **Layout** — Mark the inside faces and rear datums. Compare any opening or bore with the part template and test on scrap. For a coin door, check the return under the ledge and the space needed to withdraw the mechanism.
+2. **Dry fit** — Compare diagonals and ledge angles with the shell clamped. Match the supports listed in Parts and Review by location. For each caster, check loaded lift, swivel clearance, brake type and reach. A wheel brake alone can still allow swivel.
+3. **Fit out** — With both players at a two-station deck, try the outer controls together and inspect the space below them. Check any removable mount, display and cable movement before fixing the panels.
+4. **Service** — Clear the player positions before opening a coin door. Check the listed swing, lock access, tool space and component removal paths. Enter missing doors and removal plans in Review. Record actual observations under **Physical inspection** and export a new plan after any design change.
+
 ## Restore a design from the plan
 
 1. Open the original HTML file in a browser and choose **Save editable cabinet JSON**. Keep both files. A printout or PDF loses the embedded download.

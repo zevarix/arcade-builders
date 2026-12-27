@@ -2,6 +2,7 @@ import { controlPicking, modelOption, type Selection } from './control-picking.m
 import type { Design } from '../model.mjs';
 import { $, el, loadStyles, shown, units } from './dom.mjs';
 import { element } from './desktop-dom.mjs';
+import { bindChoice } from './desktop-menu.mjs';
 import { drawControlFace } from './canvas.mjs';
 import { raisedControls } from './raised-controls.mjs';
 import { measuredDraftStore } from './enclosure-measurement-storage.mjs';
@@ -154,8 +155,8 @@ export function panelDelta({ a, b, c, d }: Pick<DOMMatrix, 'a' | 'b' | 'c' | 'd'
 
 export type StudioModel = ReturnType<typeof createStudioModel>;
 interface StudioSelection extends Selection {
-  move: (before: Design, id: string, dx: number, dy: number) => Design;
-  nudge: (id: string, dx: number, dy: number, coarse: boolean) => void;
+  move: (before: Design, id: string, dx: number, dy: number, constrained: boolean) => Design;
+  nudge: (id: string, dx: number, dy: number, coarse: boolean, constrained: boolean) => void;
   inspect: (candidate?: Design) => void;
   apply: (before: Design, next: Design) => void;
 }
@@ -188,7 +189,25 @@ export function createStudioModel(selection: StudioSelection) {
   bar.append(source, tools);
   const raised = modelOption(bar, 'model-raised', 'Raised controls', true);
   const inside = modelOption(bar, 'model-internals', 'Show internals');
-  bar.append(cameraBar);
+  let axis = 'Free';
+  const constraint = mk('button', {
+    id: 'model-axis',
+    type: 'button',
+    textContent: 'Axis · ' + axis,
+  });
+  bindChoice(constraint, () =>
+    ['Free', 'X only', 'Y only'].map((label) => ({
+      label,
+      checked: label === axis,
+      run: () => {
+        sync.cancel();
+        axis = label;
+        constraint.textContent = 'Axis · ' + axis;
+        help();
+      },
+    })),
+  );
+  bar.append(cameraBar, constraint);
   const snapBox = element('snapbox');
   const snapLabel = $('snap').closest('label');
   const svg = el('svg', {
@@ -201,6 +220,27 @@ export function createStudioModel(selection: StudioSelection) {
   const notes = mk('div', { className: 'model-notes' });
   const hint = mk('span', { id: 'model-help' });
   attr(hint, 'role', 'status');
+  const coordinates = mk('span', { id: 'model-position' });
+  attr(coordinates, 'role', 'status');
+  let anchor = '';
+  function positionFeedback() {
+    const ids = selection.ids();
+    const id = candidate ? anchor : ids[0];
+    const part = moving && (candidate ?? snapshot)?.parts.find((p) => p.id === id);
+    coordinates.hidden = !part;
+    if (!part) return;
+    const from = candidate && snapshot.parts.find((p) => p.id === id);
+    const value =
+      (ids.length > 1 ? part.label + ' · ' : '') +
+      'X ' +
+      shown(part.x) +
+      ' · Y ' +
+      shown(part.y) +
+      ' ' +
+      units() +
+      (from ? ' · ΔX ' + shown(part.x - from.x) + ' · ΔY ' + shown(part.y - from.y) : '');
+    if (coordinates.textContent !== value) coordinates.textContent = value;
+  }
   let moving = false;
   let needPick = false;
   function mapping() {
@@ -216,12 +256,15 @@ export function createStudioModel(selection: StudioSelection) {
       ? 'Tap to select · Move to reposition · Drag to rotate · Shift-drag to pan'
       : view && !mapping()
         ? 'Panel nearly edge-on. Choose Top or turn the view before moving.'
-        : 'Select · Drag/arrows move · Esc cancels · Navigate rotates';
+        : (axis === 'Free' ? 'Select' : axis) +
+          ' · Drag/arrows move · Esc cancels · Navigate rotates';
     if (hint.textContent !== message) hint.textContent = message;
   }
   function setMode(value: boolean) {
     sync.cancel();
     moving = value;
+    constraint.hidden = !moving;
+    positionFeedback();
     if (snapLabel) (moving ? bar : snapBox).append(snapLabel);
     attr(move, 'aria-pressed', String(value));
     attr(navigate, 'aria-pressed', String(!value));
@@ -274,7 +317,7 @@ export function createStudioModel(selection: StudioSelection) {
   notes.append(hint, inspect, info, keys);
   // Isolate the SVG's intrinsic aspect ratio from the grid as the lid controls change.
   const viewport = mk('div', { className: 'model-viewport' });
-  viewport.append(svg);
+  viewport.append(svg, coordinates);
   root.append(bar, viewport, issues, travel, notes);
   element('stage').append(root);
   const canvas = element('layout').parentElement;
@@ -305,6 +348,7 @@ export function createStudioModel(selection: StudioSelection) {
       zoom: camera.zoom,
     });
     sync();
+    positionFeedback();
   }
   let snapshot: Design;
   let enclosure: Assembly | null;
@@ -338,10 +382,18 @@ export function createStudioModel(selection: StudioSelection) {
       if (!delta) return;
       if (!selection.ids().includes(id)) selection.pick(id, false);
       original = faces;
+      anchor = id;
       return (x, y) => {
         const { dx, dy } = delta(x, y);
         run(() => {
-          candidate = selection.move(snapshot, id, dx, dy);
+          // Lock panel coordinates after undoing the camera projection, before snapping.
+          candidate = selection.move(
+            snapshot,
+            id,
+            axis === 'Y only' ? 0 : dx,
+            axis === 'X only' ? 0 : dy,
+            axis !== 'Free',
+          );
           selection.inspect(candidate);
           // Keep the fitted scene and enclosure frozen until the edit commits.
           faces = surfaces(candidate, enclosure, raised);
@@ -354,6 +406,7 @@ export function createStudioModel(selection: StudioSelection) {
       candidate = undefined;
       if (commit && next) {
         selection.apply(snapshot, next);
+        positionFeedback();
       } else {
         faces = original;
         selection.inspect();
@@ -390,7 +443,19 @@ export function createStudioModel(selection: StudioSelection) {
       hint.textContent = 'Select a control to move with arrow keys.';
       return;
     }
-    run(() => selection.nudge(id, i < 2 ? i * 2 - 1 : 0, i > 1 ? i * 2 - 5 : 0, e.shiftKey));
+    if (axis !== 'Free' && axis !== (i < 2 ? 'X only' : 'Y only')) {
+      hint.textContent = axis + ' · Choose Axis · Free to move in both directions.';
+      return;
+    }
+    run(() =>
+      selection.nudge(
+        id,
+        i < 2 ? i * 2 - 1 : 0,
+        i > 1 ? i * 2 - 5 : 0,
+        e.shiftKey,
+        axis !== 'Free',
+      ),
+    );
   });
   const camera = modelCamera(svg, cameraBar, interrupt, 'model-', () => !moving);
   const resize = new ResizeObserver(() => {
@@ -477,6 +542,7 @@ export function createStudioModel(selection: StudioSelection) {
   return {
     sync() {
       sync();
+      positionFeedback();
       if (needPick && selection.ids().length) help();
     },
     cancelPreview,

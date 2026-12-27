@@ -21,6 +21,7 @@ import { reviewRevision } from './review-model.mjs';
 import { inspectEquipment, stockConflicts } from './equipment-checks.mjs';
 import { reviewKey, type Body } from './equipment-model.mjs';
 import { names, textures, type Face } from './surface-model.mjs';
+import { buildSequence } from './sheet-build.mjs';
 import { baseHeight, degrees, shellViews, slopeViews } from './sheet-views.mjs';
 
 const style = `
@@ -123,8 +124,8 @@ export function stockSchedule(c: Cabinet) {
     }),
   ];
 }
-function stock(c: Cabinet, fit: Fit | null, m: Length) {
-  const rows = stockSchedule(c).map(({ key, label, width, span, thickness }) => {
+function stock(c: Cabinet, fit: Fit | null, m: Length, schedule: ReturnType<typeof stockSchedule>) {
+  const rows = schedule.map(({ key, label, width, span, thickness }) => {
     const face = c.surfaces?.faces[key];
     return [
       label,
@@ -435,6 +436,7 @@ export async function cabinetPlan(c: Cabinet, unit: Unit, extra = '') {
   const fit = doc.mount ? fitMount(doc.shell, doc.mount, doc.equipment) : null;
   const m = measurements(unit).length;
   const copy = `<a class="recovery" download="cabinet-${digest.slice(0, 12)}.json" href="data:application/json;charset=utf-8,${encodeURIComponent(json)}">Save editable cabinet JSON</a>`;
+  const schedule = stockSchedule(doc);
   const content =
     copy +
     paragraph(
@@ -445,7 +447,8 @@ export async function cabinetPlan(c: Cabinet, unit: Unit, extra = '') {
     ) +
     basis(doc, m) +
     shellViews(doc, unit) +
-    stock(doc, fit, m) +
+    stock(doc, fit, m, schedule) +
+    buildSequence(doc, schedule, unit) +
     equipment(doc, m) +
     controllers(doc, fit, m, unit) +
     extra +

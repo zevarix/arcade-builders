@@ -15,6 +15,12 @@ Open your controller or cabinet in the [studio](../../../), then choose **Wiring
 4. Select **G** on the same button and connect its return to the appropriate ground terminal. Keep P1 and P2 returns separate when using separate encoders. For a documented common ground, connect one return directly first. Use **Return via** to link another ground to that return on the same encoder.
 5. Select each joystick direction individually. The letters follow the player’s directions even when you turn the panel over. Record any lighting and power leads separately using the control terminal list. Leave unknown connections open for review in **Checks**.
 
+## Connect a coin door
+
+In **Cabinet**, open **Parts** and set **Mechanisms**. For two mechanisms, select the door’s panel in **Wiring** and assign **Coin switch 1** and **Coin switch 2** separately. Trace **S1** to **G1** and **S2** to **G2**. The symbols share the door’s center and show schematic positions. Check the actual terminal locations on your door.
+
+The original signal and return stay with the first mechanism. If you reduce the count, the old wires stay in **Checks** for review. A blank count leaves one provisional switch to verify. Zero creates no switch.
+
 ## Read the underside
 
 Keep the player edge at the bottom. Switch to **Underside** to turn the panel left to right. The control centers and route bends mirror together. The encoder rows stay in list order so you can read the same physical terminal numbers in either view. Check the board’s numbering direction before matching it to the diagram.

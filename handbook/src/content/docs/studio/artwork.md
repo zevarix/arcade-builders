@@ -27,7 +27,9 @@ Enter print bleed per side to extend the artwork SVG around the panel. **Cover w
 
 The example joins the left side, front and right side along two vertical edges. The sign sits above the screen. The solid green outline marks the measured opening and the dashed line marks the visible picture. On the enlarged sign, the color extends past the finished edge. The lettering stays inside the safe inset. This illustration exaggerates the allowances.
 
-For matching side graphics, use **Mirror sides · keep text readable**. To change just one side, select it, choose the linked layer and use **Unlink** for that face. The other side keeps its placement. To reuse one image with separate placements from the start, add the same file to each face. Identical files share a single original.
+For matching side graphics, use **Mirror sides · keep text readable**. To change just one side, select it, choose the linked layer and use **Unlink** for that face. The other side keeps its placement. For a wrap spanning three or more faces, choose **Separate all faces** and confirm **Separate all**. Each face gets its own layer at the same position and angle. **Undo** immediately after the split restores the wrap in one step.
+
+Select the right side and turn off **Flip horizontally** to reverse the reflection without resetting the crop or position. This control works on single-face images and patterns. **Replace image…** changes only the selected copy. The other copies still share the original file. Download a project ZIP to take both images to another device.
 
 ## Position and revise layers
 

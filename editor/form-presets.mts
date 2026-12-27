@@ -1,12 +1,18 @@
 import { emptyEquipment, newDisplay } from './equipment-model.mjs';
 import { newCabinet, type Cabinet, type Shell } from './cabinet-model.mjs';
 import { examplePart } from './accessory-catalog.mjs';
+import { lockingCasters } from './caster-set.mjs';
+import { squareFront } from './form-points.mjs';
 import { examplePlayers } from './station-model.mjs';
 import { exampleMotion } from './motion-model.mjs';
 import { forms, blankForm, type FormKind } from './form-model.mjs';
 import type { Design } from '../model.mjs';
 
-export const descriptions: Record<FormKind, string> = {
+export type StarterKind = FormKind | 'rolling';
+export const rollingLabel = 'Rolling two-player upright';
+export const descriptions: Record<StarterKind, string> = {
+  rolling:
+    '38.5 × 28 × 68 in shell plus 4 in of caster lift. Two sticks with six buttons each, an example display, a flat coin door under a 6 in overhang and four wheel and swivel locks. Clear both player positions before opening the door. Start blank gives you an empty upright.',
   upright: '38.5 × 28 × 72 in. A 12-inch run with 1.5 inches of fall.',
   bartop:
     '30 × 19 × 26 in on a 32-inch counter. A removable two-player deck and an editable display.',
@@ -126,12 +132,41 @@ function display(
   d.plug = { width: 2, height: 1, depth: 1, x: 0, up: 0, behind: depth };
   return d;
 }
+// Keep the finished front edge at 34.5 in with the example lift.
+// Only ordinary, editable upright measurements travel with the project.
+function rollingCabinet(legacy: Cabinet): Cabinet {
+  const c = squareFront({
+    ...legacy,
+    label: rollingLabel,
+    shell: { ...legacy.shell, base: 22, height: 68, rear: 32, front: 30.5, rakeZ: 58, crownZ: 60 },
+    form: blankForm('upright'),
+  });
+  const equipment = emptyEquipment();
+  equipment.display = display(28, 16, 2.25, 19.25, 11.5, 45, 8);
+  const casters = lockingCasters(c).added.map(({ id, label, x, up, follow }) => ({
+    ...examplePart(c, 'caster'),
+    id,
+    label,
+    x,
+    up,
+    ...(follow ? { follow } : {}),
+    brake: 'total' as const,
+    inset: 0,
+  }));
+  return {
+    ...c,
+    equipment,
+    accessories: [{ ...examplePart(c, 'coin'), up: 14 }, ...casters],
+    ...(!c.source ? { players: examplePlayers(c, 2) } : {}),
+  };
+}
 export async function startCabinet(
-  kind: FormKind,
+  kind: StarterKind,
   worked: boolean,
   controller?: Design,
 ): Promise<Cabinet> {
   const legacy = await newCabinet(worked, controller);
+  if (kind === 'rolling') return worked ? rollingCabinet(legacy) : legacy;
   if (kind === 'upright') return legacy;
   const form = blankForm(kind);
   const c: Cabinet = {
