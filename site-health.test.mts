@@ -84,6 +84,23 @@ void test('source checks require exact approved HTTPS hosts, including on redire
     assert.equal(approvedSource(new URL(url)), false);
 });
 
+void test('Cabinet Legends citations are limited to reviewed records and flyers', async () => {
+  const sources = new Set((await reviewedSourceUrls()).map((url) => url.href));
+  for (const address of [
+    'https://arcade1up.com/pages/series-deluxe',
+    'https://www.arcade-museum.com/Videogame/mortal-kombat-ii',
+    'https://www.arcade-museum.com/tech-center/machine/xmen6p',
+    'https://flyers.arcade-museum.com/videogames/show/5104',
+    'https://www.hard--candy.com/wiki/candy/New_Astro_City',
+    'https://www.neo-arcadia.com/materiel/bornes/neo-geo-mvs-4-25/',
+  ]) {
+    assert.ok(sources.has(address), address);
+    assert.equal(approvedSource(new URL('other', address)), false);
+    assert.equal(approvedSource(new URL('?unreviewed', address)), false);
+    assert.equal(approvedSource(new URL(address.replace('https:', 'http:'))), false);
+  }
+});
+
 void test('part citations allow only the individual references reviewed for fit', () => {
   for (const address of [
     'https://forum.arcadecontrols.com/index.php?topic=51235.0',

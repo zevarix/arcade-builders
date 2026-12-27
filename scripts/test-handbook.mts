@@ -929,6 +929,9 @@ void test('combined Pages build has working handbook navigation, local assets an
     const artworkDiagram =
       'One sunset spans the cabinet sides and front. The marquee detail shows bleed, trim and safe inset.';
     const accessoriesRoute = docs + 'cabinet/accessories/';
+    const planningRoute = docs + 'cabinet/planning/';
+    const legendScreen =
+      'At the same scale, the 32-inch display has a narrower active image than the 43-inch display. Both have a 16 to 9 aspect ratio.';
     const requiredText = new Map<string, string[]>([
       [docs + 'build/hardware/', ['81.32 mm', '6.35 mm', '12 mm', 'blind depth']],
       [
@@ -1154,8 +1157,9 @@ void test('combined Pages build has working handbook navigation, local assets an
         ],
       ],
       [
-        docs + 'cabinet/planning/',
+        planningRoute,
         [
+          [legendScreen, 'legend-screens'],
           [
             'A 22 inch base sits on 4 inch casters. The deck projects 6 inches past the vertical door, putting the front edge 34.5 inches above the floor.',
             'rolling-upright',
@@ -1419,12 +1423,7 @@ void test('combined Pages build has working handbook navigation, local assets an
         );
         const artworkGuide = route === docs + 'studio/artwork/';
         const guideNotes = requiredText.get(route);
-        if (
-          guideNotes ||
-          artworkGuide ||
-          route === docs + 'cabinet/planning/' ||
-          route === accessoriesRoute
-        ) {
+        if (guideNotes || artworkGuide || route === planningRoute || route === accessoriesRoute) {
           const hidden = await page.addStyleTag({
             content: 'main img { display: none !important }',
           });
@@ -1458,6 +1457,12 @@ void test('combined Pages build has working handbook navigation, local assets an
                     '3.75 inches',
                   ]
                 : [
+                    'Cabinet Legends',
+                    'Include current controller',
+                    'Twin dock',
+                    '27.89 inches',
+                    '37.48 inches',
+                    '0.48 inches',
                     'Test cooling with the door closed',
                     'entire 90-degree swing',
                     'front edge of the front foot',
@@ -1649,23 +1654,29 @@ void test('combined Pages build has working handbook navigation, local assets an
     await choose('light').click();
     await assertTheme('light');
     assert.ok(await wraparound.isVisible());
-    await page.goto(origin + accessoriesRoute);
-    await waitForHandbookSearchReady(page);
-    for (const mode of ['dark', 'light'] as const) {
-      await choose(mode).click();
-      await assertTheme(mode);
-      for (const width of [1440, 320]) {
-        await page.setViewportSize({ width, height: 900 });
-        for (const [name] of accessoryFigures) {
-          const image = page.getByRole('img', { name, exact: true });
-          await image.scrollIntoViewIfNeeded();
-          assert.ok(await image.isVisible());
-          const bounds = required(await image.boundingBox());
-          assert.ok(bounds.width > 240 && bounds.x >= 0 && bounds.x + bounds.width <= width + 1);
+    for (const [route, names] of [
+      [accessoriesRoute, accessoryFigures.map(([name]) => name)],
+      [planningRoute, [legendScreen]],
+    ] as const) {
+      await page.goto(origin + route);
+      await waitForHandbookSearchReady(page);
+      for (const mode of ['dark', 'light'] as const) {
+        await choose(mode).click();
+        await assertTheme(mode);
+        for (const width of [1440, 320]) {
+          await page.setViewportSize({ width, height: 900 });
+          for (const name of names) {
+            const image = page.getByRole('img', { name, exact: true });
+            await image.scrollIntoViewIfNeeded();
+            assert.ok(await image.isVisible());
+            const bounds = required(await image.boundingBox());
+            assert.ok(bounds.width > 240 && bounds.x >= 0 && bounds.x + bounds.width <= width + 1);
+          }
+          if (width === 320 && route === accessoriesRoute)
+            await checkAccessibility(page, 'Cabinet accessories mobile ' + mode);
         }
-        if (width === 320) await checkAccessibility(page, 'Cabinet accessories mobile ' + mode);
+        await page.setViewportSize({ width: 1440, height: 1000 });
       }
-      await page.setViewportSize({ width: 1440, height: 1000 });
     }
     await page.goto(origin + docs);
     await waitForHandbookSearchReady(page);

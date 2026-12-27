@@ -3,6 +3,7 @@ import {
   inspectShell,
   profileNames,
   fields,
+  isField,
   type Cabinet,
 } from './cabinet-model.mjs';
 import { enclosureDigest } from './enclosure-model.mjs';
@@ -16,7 +17,7 @@ import {
   type Unit,
 } from './plan-document.mjs';
 import { fitMount, transform, type Fit } from './mount-fit.mjs';
-import { inspectReview } from './review-checks.mjs';
+import { inspectReview, studySourcePrefix } from './review-checks.mjs';
 import { reviewRevision } from './review-model.mjs';
 import { inspectEquipment, stockConflicts } from './equipment-checks.mjs';
 import { reviewKey, type Body } from './equipment-model.mjs';
@@ -47,18 +48,18 @@ function basis(c: Cabinet, m: Length) {
     c.shell,
   );
   const labels = profileNames(c.shell);
+  const source = c.review?.source.trim();
   const baseFront = anchors[1],
     player = anchors[2];
   const floor = baseHeight(c);
   const missing = Object.entries(c.shell).flatMap(([key, v]) =>
-    v === null
-      ? Object.entries(fields)
-          .filter(([k]) => key === k)
-          .map(([, name]) => [name, 'Unknown'])
-      : [],
+    v === null && isField(key) ? [[fields[key], 'Unknown']] : [],
   );
   return (
     section('Shell and datums') +
+    (source?.startsWith(studySourcePrefix)
+      ? paragraph('Starting dimensions only. Measure before cutting. ' + source)
+      : '') +
     facts([
       ['Cabinet ID', c.id],
       ['Schema', 'Cabinet v' + c.schemaVersion],
@@ -71,7 +72,7 @@ function basis(c: Cabinet, m: Length) {
       ['Along the ledge', m(length)],
     ]) +
     paragraph(
-      'Origin at the rear left underside of the shell. Floor heights include the supporting surface and loaded lift. A positive pitch slopes down toward the player. A negative projection places the player edge behind the front of the base.',
+      'Origin at rear left under the shell. Floor heights include support and loaded lift. Positive pitch slopes down toward the player. Negative projection puts the player edge behind the base front.',
     ) +
     table('Missing shell dimensions', ['Field', 'Status'], missing) +
     table(
@@ -184,7 +185,7 @@ function stock(c: Cabinet, fit: Fit | null, m: Length, schedule: ReturnType<type
   return (
     section('Finished stock and opening references') +
     paragraph(
-      'Side dimensions bound the finished profile. Cross-panels span the inner width and follow each slope. These are reference spans, before joinery, edge treatment and losses. A cover, insert or controller may replace a face. Confirm actual slabs and quantities against the assembly.',
+      'Side dimensions bound the profile. Cross-panels span the inner width at each slope. Allow for joints, edging and losses. A cover, insert or controller may replace a face. Check slab sizes and counts against the assembly.',
     ) +
     table(
       'Shell and fitted components',

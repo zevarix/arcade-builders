@@ -9,6 +9,30 @@ In the [studio](../../../), choose **File → New cabinet**. **Use worked exampl
 
 To compare an outside size against a historical cabinet or modern vendor listing, open [Cabinet references](../references/) under **Shell**. You can preview a custom shell and keep the original comparison in Review.
 
+## Cabinet Legends
+
+Choose **File → New cabinet → Cabinet Legends** for 32 editable designs. Try **Midnight fighter** for a two-player deck with a central Block button at each station, or **Run circuit** to add Run. The [sources](../../reference/sources/#cabinet-legends-sources) explain the names. Dimensions are design examples. Use [Cabinet references](../references/) to compare a published outside size.
+
+1. Search by name or inspiration. Open **Filters** to combine collection, manufacturer, era, players and screen size. The player count refers to stations on the example, even when several people could take turns at one stick. Choose **Clear all** to start over.
+2. Choose a design. Drag the preview, adjust **View angle** with the arrow keys or use **Rotate left**, **Rotate right** and **Reset view**. Check the ledge projection and controls before replacing your cabinet.
+3. Leave **Include current controller** clear for the example stations or the two mounted sticks in **Twin dock**. Selecting it substitutes a snapshot of your open controller. The original controller stays separate.
+4. Choose **Use cabinet** to replace the open cabinet. **Undo** restores it. Save a revision or export the cabinet JSON before switching if you want to keep both projects. **Cancel** leaves the open cabinet untouched.
+5. Change a button under **Shell → Players** or edit an individual [docked stick](../modular-controls/) in **Mount**. Adjust the finishes under **Surfaces** and design graphics in [Artwork Studio](../../studio/artwork/). Review the panel in [Wiring](../../studio/wiring/) and the parts in [Budget](../../studio/budget/). Check the [plan](../plans/) against your measurements before cutting.
+
+### Compare two widescreens
+
+![At the same scale, the 32-inch display has a narrower active image than the 43-inch display. Both have a 16 to 9 aspect ratio.](../../../assets/diagrams/legend-screens.svg)
+
+**Rolling 32** has a 32-inch screen and two players on a rolling base. **Wide 43** has a 43-inch screen and four stations. Each screen size is the active diagonal. With a 16 to 9 image, multiply that diagonal by 16 and divide by √(16² + 9²). The image widths are **27.89 inches** and **37.48 inches** respectively, rounded to two decimals.
+
+Could the larger panel fit between the sides of **Rolling 32**? Start with **38.5 inches** outside and subtract two **0.75-inch** sides. That leaves **37 inches**. The wider image alone would exceed the opening by **0.48 inches**, even before adding the housing. Measure your own display and check [Equipment](../display-and-ventilation/#place-the-display) for its housing, plugs and service space.
+
+### Check the installation
+
+- **Open pedestal** places the display above the body as a separate room target. Plan its support separately. **Wall bar** uses a supporting height. Verify the actual wall structure and attachments.
+- **Parlor table** places both players on one edge at an inclined screen. An opposing-seat cocktail layout would need separate controls, sightlines and knee space. Check [seated clearances](../players/) on a mockup.
+- **Twin dock** uses two independent cases. Verify both retention and removal paths with the actual hardware. For a single shared deck on locking casters, try **Rolling 32** or the worked example below.
+
 ## Start with two players on casters
 
 In **File → New cabinet**, choose **Rolling two-player upright** and **Use worked example**. Leave **Include current controller** clear for two independent stations with a stick and six buttons each. Check it to substitute your own panel. **Start blank** always gives you an empty upright for this choice.

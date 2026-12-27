@@ -96,6 +96,19 @@ The [original credits](https://www.slagcoin.com/joystick/references.html) distin
 
 Slagcoin's [builder notes](https://www.slagcoin.com/joystick/brand_controllers.html) identify Byrdo and TMO Gaming as examples of custom case work. Credit the original builder and obtain permission before redistributing any artwork or plan.
 
+## Cabinet Legends sources
+
+Use these names to find a style in [Cabinet Legends](../../cabinet/planning/#cabinet-legends). The manufacturer and era filters describe the inspiration. Credits can vary by region and license. The gallery combines original cabinet proportions and finishes with editable [control layouts](../layouts/) and example displays. A title match supplies no cutting dimensions, endorsement or rights to artwork.
+
+The **Museum of the Game** records the games below. The **Arcade Flyer Archive** identifies specific manufacturers and markets. The other catalogs identify cabinet variants. We reviewed these records for attribution, independently of the [outside dimensions and drawing checks](../../cabinet/references/).
+
+- **Golden Age.** Namco’s [Pac-Man](https://www.arcade-museum.com/Videogame/pac-man) and [Galaga](https://www.arcade-museum.com/Videogame/galaga), Nintendo’s [Donkey Kong](https://www.arcade-museum.com/Videogame/donkey-kong) and Williams’ [Defender](https://www.arcade-museum.com/Videogame/defender--williams) and [Joust](https://www.arcade-museum.com/Videogame/joust).
+- **Fighting.** Midway’s [Mortal Kombat II](https://www.arcade-museum.com/Videogame/mortal-kombat-ii), [Ultimate Mortal Kombat 3](https://www.arcade-museum.com/Videogame/ultimate-mortal-kombat-3) and US [Killer Instinct flyer](https://flyers.arcade-museum.com/videogames/show/525), plus Capcom’s [Street Fighter II – The World Warrior](https://www.arcade-museum.com/Videogame/street-fighter-ii-the-world-warrior).
+- **Multiplayer.** Konami’s [Teenage Mutant Ninja Turtles](https://www.arcade-museum.com/Videogame/teenage-mutant-ninja-turtles), [The Simpsons](https://www.arcade-museum.com/Videogame/simpsons-the) and [six-player X-Men](https://www.arcade-museum.com/tech-center/machine/xmen6p), Midway’s [NBA Jam](https://www.arcade-museum.com/Videogame/nba-jam) and Atari Games’ [Gauntlet](https://www.arcade-museum.com/Videogame/gauntlet). The six-player record lists two screens. The gallery uses one wide display for its six stations.
+- **Japanese.** Sega’s [Astro City flyer](https://flyers.arcade-museum.com/videogames/show/2824), the Hard\*Candy entries for Sega’s [New Astro City](https://www.hard--candy.com/wiki/candy/New_Astro_City) and [Blast City](https://www.hard--candy.com/wiki/candy/Blast_City), and Taito’s [Vewlix flyer](https://flyers.arcade-museum.com/videogames/show/5104).
+- **Specialty.** Neo-Arcadia’s [SNK Neo Geo MVS-4-25](https://www.neo-arcadia.com/materiel/bornes/neo-geo-mvs-4-25/) documents the red four-slot upright. Compare Incredible Technologies’ [Golden Tee Golf ’97](https://www.arcade-museum.com/Videogame/golden-tee-golf-97) and Atari’s [Centipede](https://www.arcade-museum.com/Videogame/centipede) and [Tempest](https://www.arcade-museum.com/Videogame/tempest) for alternative controls.
+- **Home arcade and Modern custom.** The [Arcade1Up Deluxe series](https://arcade1up.com/pages/series-deluxe) illustrates a compact upright with a 17-inch screen. The other home layouts and modern builds are independent design examples.
+
 ## Current supplementary references
 
 - [GP2040-CE official wiring](https://gp2040-ce.info/controller-build/wiring/), [GPIO configuration](https://gp2040-ce.info/web-configurator/menu-pages/gpio-pin-mapping/), [console compatibility](https://gp2040-ce.info/faq/faq-console-compatibility/) and [troubleshooting](https://gp2040-ce.info/faq/faq-troubleshooting/): board-specific modern controller workflow.

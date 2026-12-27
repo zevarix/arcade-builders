@@ -267,8 +267,37 @@ const reviewedPartPages = new Set([
   'https://na.suzohapp.com/products/pushbuttons/58-9610-L',
   'https://na.suzohapp.com/products/pushbuttons/58-9616-L',
 ]);
+
+// Cabinet Legends uses these records for attribution. Review individual catalog
+// entries and flyers without approving the surrounding archives.
+const reviewedCabinetPages = new Set([
+  'https://arcade1up.com/pages/series-deluxe',
+  'https://flyers.arcade-museum.com/videogames/show/2824',
+  'https://flyers.arcade-museum.com/videogames/show/5104',
+  'https://flyers.arcade-museum.com/videogames/show/525',
+  'https://www.arcade-museum.com/Videogame/centipede',
+  'https://www.arcade-museum.com/Videogame/defender--williams',
+  'https://www.arcade-museum.com/Videogame/donkey-kong',
+  'https://www.arcade-museum.com/Videogame/galaga',
+  'https://www.arcade-museum.com/Videogame/gauntlet',
+  'https://www.arcade-museum.com/Videogame/golden-tee-golf-97',
+  'https://www.arcade-museum.com/Videogame/joust',
+  'https://www.arcade-museum.com/Videogame/mortal-kombat-ii',
+  'https://www.arcade-museum.com/Videogame/nba-jam',
+  'https://www.arcade-museum.com/Videogame/pac-man',
+  'https://www.arcade-museum.com/Videogame/simpsons-the',
+  'https://www.arcade-museum.com/Videogame/street-fighter-ii-the-world-warrior',
+  'https://www.arcade-museum.com/Videogame/teenage-mutant-ninja-turtles',
+  'https://www.arcade-museum.com/Videogame/tempest',
+  'https://www.arcade-museum.com/Videogame/ultimate-mortal-kombat-3',
+  'https://www.arcade-museum.com/tech-center/machine/xmen6p',
+  'https://www.hard--candy.com/wiki/candy/Blast_City',
+  'https://www.hard--candy.com/wiki/candy/New_Astro_City',
+  'https://www.neo-arcadia.com/materiel/bornes/neo-geo-mvs-4-25/',
+]);
+
 export function approvedSource(url: URL): boolean {
-  if (reviewedPartPages.has(url.href)) return true;
+  if (reviewedPartPages.has(url.href) || reviewedCabinetPages.has(url.href)) return true;
   // Only the reviewed HTTPS notes, never the legacy HTTP drawing server.
   if (
     url.href === crownSourceNotes ||

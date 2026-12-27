@@ -12,6 +12,7 @@ const assets = [
   'studio-model.css',
   'enclosure.css',
   'cabinet.css',
+  'legends.css',
   'heritage.css',
   'accessories.css',
   'accessory-view.css',
@@ -174,6 +175,11 @@ for (const module of [
   'review-editor.mjs',
   'cabinet-model.mjs',
   'cabinet-view.mjs',
+  'legend-builder.mjs',
+  'legend-controls.mjs',
+  'legend-catalog.mjs',
+  'legend-gallery.mjs',
+  'legend-preview.mjs',
   'accessory-model.mjs',
   'accessory-geometry.mjs',
   'accessory-checks.mjs',
@@ -283,7 +289,7 @@ for (const module of [
     module,
     module === 'caster-set.mjs' ||
       module.startsWith('accessory-') ||
-      /^(?:library|wire|trim|form|motion|station|sheet|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|panel-section|reference-fit|inspection|deck|dxf)-/.test(
+      /^(?:library|wire|trim|form|motion|station|sheet|legend|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|panel-section|reference-fit|inspection|deck|dxf)-/.test(
         module,
       ) ||
       module === 'pocket-tool.mjs' ||
@@ -322,7 +328,7 @@ async function copyModule(folder: string, module: string, compact: boolean) {
         module === 'cost-items.mjs' ||
         module === 'caster-set.mjs' ||
         module.startsWith('accessory-') ||
-        /^(?:library|wire|trim|form|motion|station|sheet|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|panel-section|reference-fit|inspection|deck|dxf)-/.test(
+        /^(?:library|wire|trim|form|motion|station|sheet|legend|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|panel-section|reference-fit|inspection|deck|dxf)-/.test(
           module,
         ) ||
         module.startsWith('cabinet-') ||

@@ -417,3 +417,25 @@
     padding: 4px 6px;
   }
 }
+#cab-legends {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 12px 20px;
+  padding: 12px;
+  text-align: left;
+}
+#cab-legends .glyph {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+}
+#cab-legends span {
+  margin-left: auto;
+  color: var(--ink-2);
+  font-weight: 450;
+}
