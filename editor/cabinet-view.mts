@@ -218,10 +218,12 @@ export function cabinetView(
       mounted();
       if (!small && !preview) {
         const cp = { x: (p.x + q.x) / 2, y: Math.min(p.y, q.y) - 30 };
+        // The shell datum stops at the base. Keep directions below all floor hardware.
+        const captionY = y0 + dy * scale + 24;
         f.append(
           label(cp, slope(pitch), 'callout'),
-          label({ x: x0 + 26, y: endY + 24 }, 'Rear', 'caption'),
-          label({ x: endX - 24, y: endY + 24 }, 'Player', 'caption'),
+          label({ x: x0 + 26, y: captionY }, 'Rear', 'caption'),
+          label({ x: endX - 24, y: captionY }, 'Player', 'caption'),
         );
       }
       const handles = [...anchors, ...(shell.returns ?? [])];
@@ -296,7 +298,13 @@ export function cabinetView(
     mounted(true);
     if (doc?.trim) f.append(drawTrim(doc, screenPoint, scale));
     if (layout) f.append(layout.draw(screenPoint, scale));
-    if (accessories) f.append(accessories.draw(screenPoint));
+    if (accessories)
+      f.append(
+        accessories.draw(
+          screenPoint,
+          three && b > 0 && doc?.surfaces?.faces.base.visible ? f : undefined,
+        ),
+      );
     if (rev) f.append(rev.draw(screenPoint));
     f.append(grips);
     if (!three && focus) drawing.setAttribute('aria-label', view + ' of mounted controllers');

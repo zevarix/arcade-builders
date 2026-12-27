@@ -9,7 +9,6 @@ import {
   supportFields,
   supportKeys,
   type SupportKey,
-  type FormKind,
 } from './form-model.mjs';
 import { descriptions, rollingLabel, type StarterKind } from './form-presets.mjs';
 import { formReview } from './form-geometry.mjs';
@@ -29,34 +28,26 @@ function button(id: string, text: string, fn: () => void) {
   b.onclick = fn;
   return b;
 }
-function picker(id: string, title: string, change: (value: FormKind) => void) {
+function picker(id: string, title: string) {
   const select = node('select', '', id);
   for (const kind of kinds) select.add(new Option(forms[kind], kind));
-  select.onchange = () => {
-    if (isForm(select.value)) change(select.value);
-  };
   return { select, label: labeledField(title, select) };
 }
 export function starter() {
-  let kind: StarterKind = 'upright';
-  const note = node('p', descriptions[kind], 'starter-note');
-  const select = node('select', '', 'starter');
-  for (const key of kinds) {
-    select.add(new Option(forms[key], key));
-    if (key === 'upright') select.add(new Option(rollingLabel, 'rolling'));
-  }
-  const label = labeledField('Cabinet form', select);
+  const { label, select } = picker('starter', 'Cabinet form');
+  select.add(new Option(rollingLabel, 'rolling'), 1);
+  const kind = (): StarterKind => {
+    const v = select.value;
+    return v === 'rolling' || isForm(v) ? v : 'upright';
+  };
+  const note = node('p', descriptions[kind()], 'starter-note');
   note.setAttribute('aria-live', 'polite');
   select.onchange = () => {
-    const k = select.value;
-    if (k === 'rolling' || isForm(k)) {
-      kind = k;
-      note.textContent = descriptions[k];
-    }
+    note.textContent = descriptions[kind()];
   };
   select.setAttribute('aria-describedby', note.id);
   label.className = 'cab-starter';
-  return { label, note, kind: () => kind };
+  return { label, note, kind };
 }
 interface Actions {
   commit: (c: Cabinet) => void;
@@ -128,10 +119,12 @@ export function formEditor(host: HTMLElement, h: Actions) {
     'p',
     'The form label keeps your dimensions. Use File → New cabinet to load a different starting layout.',
   );
-  const { label, select } = picker('form', 'Form', (kind) => {
-    if (!latest) return;
+  const { label, select } = picker('form', 'Form');
+  select.onchange = () => {
+    const kind = select.value;
+    if (!latest || !isForm(kind)) return;
     h.commit({ ...latest, schemaVersion: 7, form: { ...(latest.form ?? blankForm(kind)), kind } });
-  });
+  };
   const grid = fieldGrid();
   const fields = new Map<SupportKey, HTMLInputElement>();
   for (const key of supportKeys) {

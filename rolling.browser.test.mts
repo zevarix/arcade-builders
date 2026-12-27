@@ -50,6 +50,29 @@ void test('rolling cabinet from a phone through two views, linked edits, local s
       await cab('views').getByText(view, { exact: true }).click();
       const svg = cab(view === '3D' ? 'stage' : 'drawing');
       assert.equal(await svg.locator('[data-player-control]').count(), 14);
+      // Read the body and hardware from the same frame, as resizing redraws the SVG.
+      const result = await svg.evaluate((root, side) => {
+        const wheels = [...root.querySelectorAll('[data-kind="caster"][data-accessory]')];
+        if (wheels.length !== 4) throw Error('Expected four caster models');
+        if (side) {
+          const captions = [...root.querySelectorAll('text.caption')].filter((el) =>
+            ['Rear', 'Player'].includes(el.textContent ?? ''),
+          );
+          const floor = Math.max(...wheels.map((el) => el.getBoundingClientRect().bottom));
+          return (
+            captions.length === 2 && captions.every((el) => el.getBoundingClientRect().top > floor)
+          );
+        }
+        const base = root.querySelector('[data-cab-face="base"]'),
+          door = root.querySelector('[data-kind="coin"]');
+        if (!base || !door) return false;
+        return (
+          wheels.every(
+            (el) => el.compareDocumentPosition(base) & Node.DOCUMENT_POSITION_FOLLOWING,
+          ) && Boolean(base.compareDocumentPosition(door) & Node.DOCUMENT_POSITION_FOLLOWING)
+        );
+      }, view === 'Side');
+      assert.ok(result, view + ' supports must clear labels and sit behind the closed base');
     }
     await cab('base').fill('20');
     await cab('base').press('Tab');

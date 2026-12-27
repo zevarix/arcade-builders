@@ -15,7 +15,7 @@ In **File → New cabinet**, choose **Rolling two-player upright** and **Use wor
 
 ![A 22 inch base sits on 4 inch casters. The deck projects 6 inches past the vertical door, putting the front edge 34.5 inches above the floor.](../../../assets/diagrams/rolling-upright.svg)
 
-The example shell measures 38.5 inches wide, 28 deep at the ledge and 68 high. Four wheel-and-swivel locks add an illustrative 4 inches of lift. That puts the top at 72 inches and the 30.5 inch front edge at **34.5 inches above the floor**. Measure your actual loaded lift before choosing a playing height. The display and door dimensions are examples too.
+The example shell measures 38.5 inches wide, 28 deep at the ledge and 68 high. Four wheel-and-swivel locks add an illustrative 4 inches of lift. That puts the top at 72 inches and the 30.5 inch front edge at **34.5 inches above the floor**. Measure your actual loaded lift before choosing a playing height. The display and door dimensions are examples too. Use **Surfaces → Open shell** to see inside, or **Parts** to inspect the four casters through the panels.
 
 1. In **Shell → Size**, change **Base depth** from 22 to 20 inches. The vertical front moves back with the base and the overhang grows from 6 to 8 inches. The front caster centers stay 3 inches behind the new face. **Undo** restores the original footprint.
 2. In **Parts**, replace the [caster measurements](../accessories/) with your hardware. Check swivel clearance and reach to each brake. A brake type alone cannot establish stability or a load rating.

@@ -77,6 +77,14 @@ For Open Stick Modular cases, printed button parts or breakout boards, use the [
 
 Return to Budget after changing dimensions or controls. Rows follow the build and retain your overrides. Check flagged edits against the new design. Re-slice changed parts, then update the row or choose **Confirm estimate** if the numbers still apply. Choose **Reset** on an edited design row to use the original values again. You can restore a removed row or use **Undo** and **Redo** while editing.
 
+### Price custom hardware
+
+If Hardware shows **Custom dimensions**, Budget separates that control from matching catalog parts. For example, price two identical buttons at $4 each. Change one outer diameter beyond the listed size. The unchanged button keeps the $4 price, and the resized button gets a separate row for its reference, diameter and bore. Enter a quote for that size. Matching custom sizes share a row.
+
+Restore the reference dimensions to use the original quote again. When a quoted size disappears, its saved price moves to **Excluded** with the label **Outside build**. It stays out of totals until that size returns. Check **Review changes** for any quantity overrides when a group changes.
+
+### Save and share
+
 Use **Project → Save on device** to keep the build, artwork and private budget together. **Open saved** restores the latest local save. **Previous revision** retrieves the preceding save. Browser storage is local to this device.
 
 Under **Project**, leave **Include prices and notes** off for a shared copy. Turn it on for your own complete backup. File menu exports always omit private budget details.

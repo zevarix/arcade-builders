@@ -2,6 +2,7 @@ import { emptyEquipment, newDisplay } from './equipment-model.mjs';
 import { newCabinet, type Cabinet, type Shell } from './cabinet-model.mjs';
 import { examplePart } from './accessory-catalog.mjs';
 import { lockingCasters } from './caster-set.mjs';
+import { initialSurfaces } from './surface-model.mjs';
 import { squareFront } from './form-points.mjs';
 import { examplePlayers } from './station-model.mjs';
 import { exampleMotion } from './motion-model.mjs';
@@ -143,6 +144,8 @@ function rollingCabinet(legacy: Cabinet): Cabinet {
   });
   const equipment = emptyEquipment();
   equipment.display = display(28, 16, 2.25, 19.25, 11.5, 45, 8);
+  const surfaces = initialSurfaces();
+  for (const face of Object.values(surfaces.faces)) face.visible = true;
   const casters = lockingCasters(c).added.map(({ id, label, x, up, follow }) => ({
     ...examplePart(c, 'caster'),
     id,
@@ -156,6 +159,7 @@ function rollingCabinet(legacy: Cabinet): Cabinet {
   return {
     ...c,
     equipment,
+    surfaces,
     accessories: [{ ...examplePart(c, 'coin'), up: 14 }, ...casters],
     ...(!c.source ? { players: examplePlayers(c, 2) } : {}),
   };

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import type { Page, Browser } from 'playwright';
+import { validateProject } from './.build/editor/editor/art-model.mjs';
 import { serve } from './scripts/serve.mts';
 import { browserEngine } from './tests/browser-engine.mts';
 import { studioChoice } from './tests/workspace.mts';
@@ -192,6 +193,169 @@ void test('Two coin switch pairs remain distinct in diagram, worksheet, download
     assert.deepEqual(errors, []);
   }));
 
+async function openOffline(browser: Browser, url: string, zip: Buffer) {
+  const other = await (await browser.newContext(options)).newPage();
+  other.setDefaultTimeout(10000);
+  const errors: string[] = [];
+  other.on('pageerror', (e) => errors.push(e.message));
+  await other.goto(url);
+  await enter(other);
+  await wire(other)('tab-project').click();
+  await other.context().setOffline(true);
+  const [chooser] = await Promise.all([
+    other.waitForEvent('filechooser'),
+    other.locator('#art-open').click(),
+  ]);
+  await chooser.setFiles({ name: 'project.zip', mimeType: 'application/zip', buffer: zip });
+  await other.click('#art-confirm');
+  return { page: other, errors };
+}
+
+void test('Editing and replacing one Pico map preserves the other encoder and its routed leads across reload and ZIP', () =>
+  run(async (p, browser) => {
+    await studioChoice(p, 'Inches');
+    await enter(p);
+    const w = wire(p);
+    async function project(page: Page) {
+      await wire(page)('tab-project').click();
+      const file = await download(page, '#art-json');
+      const data = await validateProject(JSON.parse(file.toString()));
+      return { ...data, wiring: required(data.wiring) };
+    }
+    await w('setup').click();
+    await w('pico').click();
+    await field(p, 'name', 'West');
+    const west = await w('edit-board').inputValue();
+    await w('copy').click();
+    await field(p, 'name', 'East');
+    const east = await w('edit-board').inputValue();
+    assert.notEqual(west, east);
+    await w('tab-connect').click();
+    // Use the same numbered input and return on both independent maps.
+    for (const [part, board, tag, x] of [
+      ['b1', west, 'W', 4],
+      ['b2', east, 'E', 8],
+    ] as const) {
+      for (const [role, pin] of [
+        ['input', 9],
+        ['ground', 3],
+      ] as const) {
+        await w('target').selectOption('controller:' + part + ':' + role);
+        await w('board').selectOption(board);
+        await w('pin').selectOption({ index: pin });
+        if (role === 'input') await w('action').fill('Fire ' + tag);
+        await w('connect').click();
+        await field(p, 'tag', tag + '-' + role);
+        if (role === 'input') {
+          await field(p, 'length', String(10 + x));
+          await field(p, 'slack', '1');
+          await w('point').click();
+          await field(p, 'x0', String(x));
+          await field(p, 'y0', '2');
+        }
+      }
+    }
+    const original = await project(p);
+    const [first, second] = original.wiring.boards;
+    assert.ok(first && second);
+    assert.equal(first.id, west);
+    assert.equal(second.id, east);
+    const terminal = required(first.terminals[8]);
+    const sibling = required(second.terminals[8]);
+    assert.notEqual(terminal.id, sibling.id);
+    assert.equal(terminal.gpio, sibling.gpio);
+    assert.equal(original.wiring.links.length, 4);
+    for (const [board, pin, x] of [
+      [west, terminal.id, 4],
+      [east, sibling.id, 8],
+    ] as const) {
+      const signal = required(
+        original.wiring.links.find((l) => l.board === board && l.pin === pin),
+      );
+      assert.deepEqual(signal.route, [{ x, y: 2 }]);
+      assert.equal(signal.length, 10 + x);
+    }
+    await w('tab-encoders').click();
+    await w('edit-board').selectOption(west);
+    await w('edit-pin').selectOption(terminal.id);
+    await field(p, 'physical', 'West fire');
+    await w('status').selectOption('reserved');
+    const expected = structuredClone(original);
+    Object.assign(required(expected.wiring.boards[0]?.terminals[8]), {
+      label: 'West fire',
+      status: 'reserved',
+    });
+    assert.deepEqual(await project(p), expected);
+    await w('tab-checks').click();
+    const warnings = await w('pane-checks').innerText();
+    assert.match(warnings, /W-input · West fire is reserved/);
+    assert.doesNotMatch(warnings, /E-input ·|Duplicate pin/);
+    await w('tab-encoders').click();
+    await w('reset').click();
+    const impact = await p.locator('dialog[aria-labelledby="art-question"]').innerText();
+    assert.match(impact, /2 affected wire\(s\).*W-input, W-ground/);
+    assert.doesNotMatch(impact, /E-input|E-ground/);
+    await p.click('#art-cancel');
+    assert.deepEqual(await project(p), expected);
+    await w('tab-encoders').click();
+    await w('reset').click();
+    await p.click('#art-confirm');
+    const swapped = await project(p);
+    const replacement = required(swapped.wiring.boards[0]);
+    assert.equal(replacement.id, west);
+    assert.equal(replacement.name, 'Manual encoder');
+    assert.equal(replacement.terminals.length, 2);
+    assert.deepEqual(swapped, {
+      ...original,
+      wiring: { boards: [replacement, second], links: original.wiring.links },
+    });
+    await w('undo').click();
+    assert.deepEqual(await project(p), expected);
+    await w('redo').click();
+    assert.deepEqual(await project(p), swapped);
+
+    async function checkSwap(page: Page) {
+      const map = wire(page);
+      await map('stage').locator('[data-link]').first().waitFor({ state: 'attached' });
+      await map('tab-checks').click();
+      const issues = await map('pane-checks').innerText();
+      assert.match(issues, /W-input · Pin missing/);
+      assert.match(issues, /W-ground · Pin missing/);
+      assert.doesNotMatch(issues, /E-input ·|E-ground ·/);
+      await map('tab-connect').click();
+      await map('target').selectOption('controller:b2:input');
+      assert.equal(await map('board').inputValue(), east);
+      assert.equal(await map('pin').inputValue(), sibling.id);
+      assert.equal(await map('action').inputValue(), 'Fire E');
+      assert.equal(await map('tag').inputValue(), 'E-input');
+      assert.deepEqual(await project(page), swapped);
+    }
+    await checkSwap(p);
+    const archive = await download(p, '#art-zip');
+    await p.click('#art-local');
+    await p.locator('#art-message').filter({ hasText: 'Saved project revision 1' }).waitFor();
+    await p.reload();
+    await enter(p);
+    await w('tab-project').click();
+    await p.click('#art-load');
+    await p.click('#art-confirm');
+    await checkSwap(p);
+    const { page: fresh, errors } = await openOffline(browser, p.url(), archive);
+    await checkSwap(fresh);
+    const restored = wire(fresh);
+    await restored('tab-connect').click();
+    await restored('target').selectOption('controller:b1:input');
+    await restored('pin').selectOption({ index: 1 });
+    await restored('connect').click();
+    await fresh.click('#art-confirm');
+    const repaired = structuredClone(swapped);
+    const lead = required(repaired.wiring.links.find((l) => l.tag === 'W-input'));
+    lead.pin = required(replacement.terminals[0]).id;
+    lead.length = null;
+    assert.deepEqual(await project(fresh), repaired);
+    assert.deepEqual(errors, []);
+  }));
+
 void test('Trace, route, repair and archive an underside connection offline', () =>
   run(async (p, browser) => {
     await enter(p);
@@ -277,21 +441,11 @@ void test('Trace, route, repair and archive an underside connection offline', ()
     await w('tab-connect').click();
     await w('tag').waitFor();
     assert.equal(await w('tag').inputValue(), 'PLAYER-ONE');
-    const other = await (await browser.newContext(options)).newPage();
-    other.setDefaultTimeout(10000);
-    await other.goto(p.url());
-    await enter(other);
-    await wire(other)('tab-project').click();
-    await other.context().setOffline(true);
-    const [chooser] = await Promise.all([
-      other.waitForEvent('filechooser'),
-      other.locator('#art-open').click(),
-    ]);
-    await chooser.setFiles({ name: 'project.zip', mimeType: 'application/zip', buffer: zip });
-    await other.click('#art-confirm');
+    const { page: other, errors } = await openOffline(browser, p.url(), zip);
     await wire(other)('tab-connect').click();
     assert.equal(await wire(other)('tag').inputValue(), 'PLAYER-ONE');
     assert.equal(await wire(other)('y0').inputValue(), '3');
+    assert.deepEqual(errors, []);
   }));
 void test('Narrow touch and keyboard assignments, duplicate pin, shared returns and disconnect', () =>
   run(async (p) => {

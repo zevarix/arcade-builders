@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { defaultDesign } from './.build/editor/model.mjs';
+import { applyButtonProfile } from './.build/editor/hardware/button-profiles.mjs';
+import { applyDeckReference } from './.build/editor/hardware/deck-profiles.mjs';
+import { createPart, defaultDesign } from './.build/editor/model.mjs';
 import { costItems, costRevision } from './.build/editor/editor/cost-items.mjs';
 import {
   emptyBudget,
@@ -32,7 +34,7 @@ import {
   type BoardPlacement,
   type BoardProfile,
 } from './.build/editor/editor/pcb-profile.mjs';
-import { required } from './tests/tooling-helpers.mts';
+import { component, required } from './tests/tooling-helpers.mts';
 
 const project = (): ArtProject => ({
   version: 1,
@@ -111,6 +113,93 @@ void test('unprofiled controls group by both physical dimensions while preservin
   const separate = required(costItems(p, 'controller').find((item) => item.source.includes('b1')));
   assert.notEqual(separate.id, small.id);
   assert.match(separate.name, /bore unspecified/);
+});
+
+void test('custom profiled controls keep exact sizes and their own recoverable quotes', () => {
+  const p = project();
+  const id = 'control:button:il-a0201';
+  for (const key of ['b1', 'b2', 'b3']) p.design = applyButtonProfile(p.design, key, 'il-a0201');
+  const lines = (budget: ReturnType<typeof emptyBudget>) =>
+    estimate(budget, costItems(p, 'controller'), costRevision(p)).lines;
+  const budget = emptyBudget();
+  const original = required(lines(budget).find((l) => l.id === id));
+  assert.equal(original.quantity, 3);
+  const quoted = updateLine(budget, original, { price: 4 });
+  const first = component(p.design, 'b1');
+  const second = component(p.design, 'b2');
+  const stock = structuredClone(p.design);
+  const diameter = first.diameter;
+  first.diameter = Number(diameter.toFixed(4));
+  assert.equal(required(lines(quoted).find((l) => l.id === id)).stale, false);
+  first.diameter = second.diameter = 1.4;
+  const split = lines(quoted);
+  const standard = required(split.find((l) => l.id === id));
+  assert.deepEqual(
+    [standard.quantity, standard.price, standard.value, standard.stale],
+    [1, 4, 4, true],
+  );
+  const custom = required(
+    split.find((l) => l.category === 'controls' && l.source.includes('/ b1')),
+  );
+  assert.match(custom.name, /Custom dimensions.*Ø1\.4 in/);
+  assert.deepEqual([custom.quantity, custom.price, custom.value], [2, null, null]);
+  const priced = updateLine(quoted, custom, { price: 6 });
+  second.diameter = 1.400001;
+  const precise = lines(priced);
+  assert.equal(required(precise.find((l) => l.id === custom.id)).value, 6);
+  assert.equal(
+    required(precise.find((l) => l.category === 'controls' && l.source.includes('/ b2'))).price,
+    null,
+  );
+  second.diameter = first.diameter;
+  second.hole = 1;
+  const measured = lines(priced);
+  assert.match(
+    required(measured.find((l) => l.category === 'controls' && l.source.includes('/ b2'))).name,
+    /1 in bore/,
+  );
+  component(p.design, 'b3').diameter = 1.4;
+  assert.equal(required(lines(priced).find((l) => l.id === id)).orphan, true);
+  p.design = stock;
+  const reset = lines(priced);
+  const restored = required(reset.find((l) => l.id === id));
+  assert.deepEqual([restored.price, restored.value, restored.stale], [4, 12, false]);
+  assert.equal(required(reset.find((l) => l.id === custom.id)).orphan, true);
+});
+
+void test('deck options use documented dimensions while undocumented openings retain their profile', () => {
+  const p = project();
+  p.design = applyDeckReference(
+    {
+      ...p.design,
+      version: 2,
+      parts: [createPart('trackball', 'ball', 5, 6), createPart('spinner', 'dial', 13, 6)],
+    },
+    'ball',
+    'ultimarc-u-trak',
+    'without-trim-mm',
+  );
+  p.design = applyDeckReference(p.design, 'dial', 'ultimarc-spintrak', 'large');
+  const items = () => costItems(p, 'controller').filter((i) => i.category === 'controls');
+  const ball = 'control:trackball:ultimarc-u-trak:without-trim-mm';
+  const dial = 'control:spinner:ultimarc-spintrak:large';
+  assert.equal(row(items(), ball).quantity, 1);
+  component(p.design, 'ball').hole = 2;
+  assert.equal(
+    items().some((i) => i.id === ball),
+    false,
+  );
+  assert.match(
+    required(items().find((i) => i.source.includes('/ ball'))).name,
+    /Custom dimensions.*2 in bore/,
+  );
+  component(p.design, 'dial').hole = 0.35;
+  assert.equal(row(items(), dial).quantity, 1);
+  component(p.design, 'dial').diameter = 2;
+  assert.equal(
+    items().some((i) => i.id === dial),
+    false,
+  );
 });
 
 void test('substituting a part outside a long source excerpt marks a saved price stale', () => {
