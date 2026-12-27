@@ -19,6 +19,11 @@ jobs:
         engine: [firefox, webkit]
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    # Use the matching Playwright system libraries without a per-run apt download.
+    # Refresh this digest alongside the root Playwright version (docs/QUALITY.md).
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-resolute@sha256:07fc423d482c7c7f6d901f2f0ed3b1c8d091210f10d413a4ea03d8d3a24ec8d7
+      options: --shm-size=1g
     env:
       TEST_BROWSER: ${{ matrix.engine }}
       ASTRO_TELEMETRY_DISABLED: '1'
@@ -35,7 +40,7 @@ jobs:
             handbook/package-lock.json
       - run: npm ci
       - run: npm --prefix handbook ci
-      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: npx playwright install ${{ matrix.engine }}
       - run: npm run test:browser
       - run: npm --prefix handbook run build
       - run: npm run test:handbook
