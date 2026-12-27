@@ -13,6 +13,7 @@ import {
   wiringChecks,
   validateWiring,
 } from './.build/editor/editor/wire-model.mjs';
+import { wireDiagram } from './.build/editor/editor/wire-view.mjs';
 import { wireCsv, wireReport } from './.build/editor/editor/wire-output.mjs';
 import { wirePanels } from './.build/editor/editor/wire-targets.mjs';
 import { required } from './tests/tooling-helpers.mts';
@@ -201,4 +202,29 @@ void test('steering interfaces remain independent review items across exports, n
   assert.match(html, /External interface/);
   deck.width = null;
   assert.match(stationPlan(cabinet, 'in'), /10 in \(rim\)/);
+});
+
+void test('front and underside diagram captions identify the player and role on specialty decks', async () => {
+  for (const [id, labels] of [
+    ['smash-tv', ['P1 Move', 'P1 Fire', 'P2 Move', 'P2 Fire']],
+    ['super-sprint', ['P1 Wheel', 'P2 Wheel', 'P3 Wheel', 'P1 Gas', 'P3 Start']],
+    ['off-road', ['P1 Nitro', 'P3 Gas']],
+  ] as const) {
+    const cabinet = await example(id);
+    const panel = required(
+      wirePanels({ version: 1, design: defaultDesign(), cabinet, artwork: emptyArtwork() }).find(
+        (p) => p.id === 'players:' + cabinet.id,
+      ),
+    );
+    for (const bottom of [true, false]) {
+      const drawing = wireDiagram(panel, emptyWiring(), {
+        bottom,
+        selected: '',
+        board: '',
+        pin: '',
+      });
+      for (const label of labels)
+        assert.ok(drawing.includes('>' + label + '</text>'), id + ' ' + label);
+    }
+  }
 });

@@ -180,7 +180,7 @@ void test('each player deck serves the station positions, artwork, budget and wi
       );
       assert.equal(controls.filter((q) => q.kind === 'button').length, counts[l.controls], l.id);
       assert.equal(controls.filter((q) => q.assignment === 'Start').length, 1);
-      const kind =
+      const kind: 'stick' | 'trackball' | 'spinner' | 'wheel' =
         l.controls === 'ball'
           ? 'trackball'
           : l.controls === 'spin'

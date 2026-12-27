@@ -222,9 +222,43 @@ function contacts(panel: WirePanel, box: Frame, bottom: boolean, relevant: Set<s
       const socket = { x: at.x + (bottom ? -dx : dx), y: at.y + dy, symbol, size, target };
       sockets.set(target.id, socket);
     }
-    const space = directions || small ? radius + 14 : 4;
     artwork += '</g>';
+    // Name the player and the action on wide decks. The full control title
+    // remains on each terminal, the worksheet and the exported wire list.
     const label = t.name.replace(/^Button (\d+)$/i, 'B$1');
+    const station = panel.id.startsWith('players:') && /^Player (\d+) · (.+)$/u.exec(label);
+    if (station) {
+      const player = 'P' + station[1];
+      const action = (station[2] ?? '')
+        .replace(/^(Move|Fire) stick$/, '$1')
+        .replace(/^Steering wheel$/, 'Wheel')
+        .replace(/^Action (\d+)$/, 'A$1');
+      const distance = Math.max(radius, spacing + size);
+      const y =
+        t.kind === 'external'
+          ? at.y + 4
+          : at.y < box.top + box.height / 2
+            ? at.y - distance - 5
+            : at.y + distance + 12;
+      // Leave room between neighbors. On dense button rows fall back to
+      // the action itself instead of repeating a truncated player prefix.
+      let room = Math.min(at.x, maxWidth - at.x) * 2;
+      for (const group of parts.values()) {
+        const neighbor = group[0];
+        if (!neighbor || neighbor === t || neighbor.x === null || neighbor.y === null) continue;
+        const center = box.place(neighbor.x, neighbor.y);
+        if (
+          Math.abs(center.y - y) < ((neighbor.diameter ?? 0) * box.scale) / 2 + 18 ||
+          Math.abs(center.y - at.y) < 16
+        )
+          room = Math.min(room, Math.abs(center.x - at.x));
+      }
+      const count = Math.max(3, Math.floor((room - 4) / 6));
+      const name = player + ' ' + action;
+      names += caption(at.x, y, short(name.length <= count ? name : action, count), 10);
+      continue;
+    }
+    const space = directions || small ? radius + 14 : 4;
     names += caption(
       at.x,
       at.y + space,
