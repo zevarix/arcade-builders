@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     # Firefox runs directly on the host. Only WebKit needs the packaged libraries.
-    container: ${{ matrix.container }}
+    container: ${{ matrix.container || '' }}
     env:
       TEST_BROWSER: ${{ matrix.engine }}
       ASTRO_TELEMETRY_DISABLED: '1'
