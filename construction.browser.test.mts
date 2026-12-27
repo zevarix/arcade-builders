@@ -92,6 +92,17 @@ void test('Touch and keyboard panel setup previews a bracket and removes only th
     await p.selectOption('#cut-direction', 'along');
     assert.equal(await p.locator('#cut-preview circle').count(), 3);
     await checkAccessibility(p, 'Joinery · narrow bracket preview');
+    await p.locator('#cut-positions').scrollIntoViewIfNeeded();
+    await checkAccessibility(p, 'Joinery · positions and edge treatment');
+    for (const id of ['cut-positions', 'cut-trim']) {
+      const section = p.locator('#' + id);
+      const summary = section.locator('summary');
+      assert.ok((await summary.evaluate((node) => node.getBoundingClientRect().height)) >= 44);
+      await summary.tap();
+      assert.ok(await section.locator('p').first().isVisible());
+      await summary.tap();
+      assert.ok(await section.locator('p').first().isHidden());
+    }
     assert.ok(await p.locator('#cut-body').evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
     await p.tap('#cut-apply');
     await p.tap('#cut-new');
