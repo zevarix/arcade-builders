@@ -36,6 +36,45 @@ async function run(check: (page: Page) => Promise<void>) {
     server.close();
   }
 }
+void test('drill PNG keeps an edge mount clear of both caption lines', () =>
+  run(async (page) => {
+    const design = normalizeDesign({
+      ...defaultDesign(),
+      version: 3,
+      groups: [],
+      panel: { ...defaultDesign().panel, width: 4, depth: 4, radius: 0 },
+      parts: [
+        {
+          ...createPart('button', 'center', 2, 2, 'Center'),
+          mounts: [{ kind: 'through', diameter: 0.125, offsetX: 0.04, offsetY: -1.6 }],
+        },
+      ],
+    });
+    await page.locator('#file').setInputFiles({
+      name: 'edge.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(design)),
+    });
+    await page.locator('#status').filter({ hasText: 'Design imported.' }).waitFor();
+    await view(page, 'drill');
+    const [file] = await Promise.all([page.waitForEvent('download'), menu(page, 'Export', 'PNG')]);
+    const png = await readFile(required(await file.path()));
+    const { data, info } = await sharp(png).greyscale().raw().toBuffer({ resolveWithObject: true });
+    assert.equal(info.width, info.height);
+    const scale = info.width / 4;
+    let edge = 0,
+      interior = 0;
+    for (let row = Math.floor(0.32 * scale); row < 0.48 * scale; row++)
+      for (let col = Math.floor(1.96 * scale); col < 2.12 * scale; col++) {
+        if (required(data[row * info.width + col]) >= 128) continue;
+        const r = Math.hypot((col + 0.5) / scale - 2.04, (row + 0.5) / scale - 0.4);
+        if (r < 0.044) interior++;
+        if (Math.abs(r - 0.0625) < 0.01) edge++;
+      }
+    assert.ok(edge > 0, 'the mount outline must remain');
+    assert.equal(interior, 0, 'caption ink must stay out of the bore');
+  }));
+
 void test('Trackball insert preview and mobile spinner measurements require explicit signed inputs', () =>
   run(async (page) => {
     const legacy = normalizeDesign({ ...defaultDesign(), parts: [], groups: [] });

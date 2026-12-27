@@ -311,10 +311,12 @@ interface Cut {
   width: number;
   height: number;
 }
+export function panelMounted(p: Accessory) {
+  return !virtualPart(p.kind) && p.mount !== 'free' && p.face !== 'inside' && p.face !== 'floor';
+}
 export function accessoryCuts(p: Accessory): Cut[] {
   const cuts: Cut[] = [];
-  if (virtualPart(p.kind) || p.mount === 'free' || p.face === 'inside' || p.face === 'floor')
-    return cuts;
+  if (!panelMounted(p)) return cuts;
   if (p.mount === 'opening' && p.openingWidth && p.openingHeight)
     cuts.push({ kind: 'opening', x: 0, y: 0, width: p.openingWidth, height: p.openingHeight });
   if (p.mount === 'bore' && p.diameter)

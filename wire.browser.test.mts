@@ -54,7 +54,7 @@ async function field(p: Page, id: string, value: string) {
   await input.blur();
 }
 void test('Two coin switch pairs remain distinct in diagram, worksheet, downloads and cabinet changes', () =>
-  run(async (p) => {
+  run(async (p, browser) => {
     await studioChoice(p, 'Cabinet');
     await p.locator('#cab-example').click();
     await p.locator('#cab-tab-cab-parts').click();
@@ -80,6 +80,15 @@ void test('Two coin switch pairs remain distinct in diagram, worksheet, download
     await w('side').click();
     const front = await centers();
     assert.ok(required(bottom[0]) > required(bottom[1]) && required(front[0]) < required(front[1]));
+    const assignments: {
+      name: string;
+      target: string;
+      pin: string;
+      board: string;
+      link: string;
+      tag: string;
+      action: string;
+    }[] = [];
     for (const [name, pin, tag] of [
       ['Coin switch 1', 9, 'C1'],
       ['Ground 1', 3, 'R1'],
@@ -92,6 +101,19 @@ void test('Two coin switch pairs remain distinct in diagram, worksheet, download
       if (name.startsWith('Coin')) await w('action').fill('Credit ' + tag);
       await w('connect').click();
       await field(p, 'tag', tag);
+      const target = await w('target').inputValue();
+      const link = required(
+        await p.locator('[data-link][data-wire-target="' + target + '"]').getAttribute('data-link'),
+      );
+      assignments.push({
+        name,
+        target,
+        pin: await w('pin').inputValue(),
+        board: await w('board').inputValue(),
+        link,
+        tag,
+        action: name.startsWith('Coin') ? 'Credit ' + tag : '',
+      });
     }
     await socket('Coin switch 2').press('Enter');
     await checkAccessibility(p, 'Paired coin switches and returns');
@@ -116,27 +138,58 @@ void test('Two coin switch pairs remain distinct in diagram, worksheet, download
       ])
         assert.ok(output.includes(label), label);
     }
-    await studioChoice(p, 'Cabinet');
-    await p.locator('#cab-tab-cab-parts').click();
-    await p.locator('#acc-mechanisms').fill('1');
-    await p.locator('#acc-mechanisms').blur();
-    await enter(p);
-    await w('tab-checks').click();
-    const checks = await w('pane-checks').innerText();
+    const zip = await download(p, '#art-zip');
+    const fresh = await (await browser.newContext(options)).newPage();
+    fresh.setDefaultTimeout(10000);
+    const errors: string[] = [];
+    fresh.on('pageerror', (e) => errors.push(e.message));
+    const restored = wire(fresh);
+    await fresh.goto(p.url());
+    await enter(fresh);
+    await restored('tab-project').click();
+    const [chooser] = await Promise.all([
+      fresh.waitForEvent('filechooser'),
+      fresh.locator('#art-open').click(),
+    ]);
+    await chooser.setFiles({ name: 'two-switches.zip', mimeType: 'application/zip', buffer: zip });
+    await fresh.click('#art-confirm');
+    async function verifyPairs() {
+      await restored('tab-connect').click();
+      await restored('panel').selectOption(door);
+      for (const { name, target, pin, board, link, tag, action } of assignments) {
+        await restored('target').selectOption(target);
+        assert.ok((await restored('target').locator('option:checked').innerText()).includes(name));
+        assert.equal(await restored('board').inputValue(), board);
+        assert.equal(await restored('pin').inputValue(), pin);
+        assert.equal(await restored('tag').inputValue(), tag);
+        assert.equal(await restored('action').inputValue(), action);
+        assert.equal(
+          await fresh
+            .locator('[data-link][data-wire-target="' + target + '"]')
+            .getAttribute('data-link'),
+          link,
+        );
+      }
+    }
+    await verifyPairs();
+    await studioChoice(fresh, 'Cabinet');
+    await fresh.locator('#cab-tab-cab-parts').click();
+    await fresh.locator('#acc-mechanisms').fill('1');
+    await fresh.locator('#acc-mechanisms').blur();
+    await enter(fresh);
+    await restored('tab-checks').click();
+    const checks = await restored('pane-checks').innerText();
     assert.match(checks, /C2 · Control or panel removed/);
     assert.match(checks, /R2 · Control or panel removed/);
     assert.doesNotMatch(checks, /[CR]1 · Control or panel removed/);
-    await w('tab-connect').click();
-    await w('panel').selectOption(door);
-    assert.equal(await w('tag').inputValue(), 'C1');
-    await studioChoice(p, 'Cabinet');
-    await p.locator('#cab-undo').click();
-    await enter(p);
-    await w('tab-connect').click();
-    await w('panel').selectOption(door);
-    await w('target').selectOption({ index: 1 });
-    assert.equal(await w('tag').inputValue(), 'C2');
-    assert.equal(await w('action').inputValue(), 'Credit C2');
+    await restored('tab-connect').click();
+    await restored('panel').selectOption(door);
+    assert.equal(await restored('tag').inputValue(), 'C1');
+    await studioChoice(fresh, 'Cabinet');
+    await fresh.locator('#cab-undo').click();
+    await enter(fresh);
+    await verifyPairs();
+    assert.deepEqual(errors, []);
   }));
 
 void test('Trace, route, repair and archive an underside connection offline', () =>

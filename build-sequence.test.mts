@@ -132,6 +132,29 @@ void test('the assembly record distinguishes actual cut requests, support eviden
   assert.equal(await cabinetCodec.serialize(next), before);
 });
 
+void test('moving a door or jack off a panel retains dimensions but drops layout requests', async () => {
+  const c = await newCabinet(true);
+  const door = newAccessory('coin'),
+    jack = newAccessory('usb');
+  door.mount = 'opening';
+  door.openingWidth = 10;
+  door.openingHeight = 13;
+  jack.mount = 'bore';
+  jack.diameter = 1;
+  const model: Cabinet = { ...c, schemaVersion: 6, accessories: [door, jack] };
+  for (const location of ['inside', 'floor', 'front'] as const) {
+    door.face = jack.face = location;
+    const html = await cabinetPlan(model, 'in');
+    const checks = required(
+      html.split('<caption>Assembly checks</caption>')[1]?.split('</table>')[0],
+    );
+    if (location === 'front') {
+      assert.match(checks, /Opening 10 in × 13 in/);
+      assert.match(checks, /Bore Ø 1 in/);
+    } else assert.doesNotMatch(checks, /Opening |Bore Ø|Check template/);
+  }
+});
+
 void test('Review contacts retain their source and sliding doors use travel, not a stored opening angle', async () => {
   const c = await newCabinet(true);
   const review = reviewExample();

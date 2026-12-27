@@ -179,3 +179,30 @@ void test('drill captions count unknown primary openings separately from blind m
   assert.match(svgDocument(measured, 'drill'), /Omitted 0 unknown openings, 0 blind cuts<\/text>/);
   assert.doesNotMatch(svgDocument(defaultDesign(), 'drill'), /Omitted 0 unknown openings/);
 });
+
+void test('crowded drill views keep counts in SVG metadata without printing across a slot', () => {
+  const design = normalizeDesign({
+    ...defaultDesign(),
+    version: 3,
+    groups: [],
+    panel: { ...defaultDesign().panel, width: 4, depth: 4, radius: 0 },
+    parts: [
+      {
+        ...createPart('button', 'button', 1, 2, 'Button'),
+        mounts: [
+          {
+            kind: 'through',
+            diameter: 0.1,
+            offsetX: 1.8,
+            offsetY: 0,
+            slot: { length: 3.8, angle: 90 },
+          },
+        ],
+      },
+    ],
+  });
+  const svg = svgDocument(design, 'drill');
+  assert.doesNotMatch(svg, /<text /);
+  assert.match(svg, /data-mount="button:0"/);
+  assert.match(svg, /Omitted 0 unknown openings, 0 blind cuts<\/desc>/);
+});

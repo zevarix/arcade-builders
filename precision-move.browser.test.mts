@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { starterFightStick, normalizeDesign } from './.build/editor/model.mjs';
 import { serve } from './scripts/serve.mts';
 import { browserEngine } from './tests/browser-engine.mts';
-import { cameraChoice, resizeBeforeMenu, studioChoice } from './tests/workspace.mts';
+import { cameraChoice, menu, resizeBeforeMenu, studioChoice, view } from './tests/workspace.mts';
 import { checkAccessibility } from './tests/accessibility.mts';
 
 void test('3D Move locks panel axes during preview, snapping and keyboard nudges', async () => {
@@ -143,6 +143,45 @@ void test('3D Move locks panel axes during preview, snapping and keyboard nudges
     assert.equal(shifted.y, first.y);
     assert.equal(mate.y, second.y);
     assert.ok(Math.abs(shifted.x - first.x - (mate.x - second.x)) < 1e-9);
+    await menu(page, 'Arrange', 'Group selection');
+    await page.locator('#selection-group-name').fill('Action pair');
+    await page.locator('#selection-group-apply').click();
+    await page.locator('#selection-group-dialog').waitFor({ state: 'detached' });
+    const grouped = await saved();
+    assert.ok(grouped);
+    const group = normalizeDesign(JSON.parse(grouped)).groups[0];
+    assert.equal(group?.label, 'Action pair');
+    assert.deepEqual(group.members, ['b1', 'b2']);
+    // Drag the left button past the right edge. The right button sets the limit.
+    await drag(560, -40);
+    assert.equal(await saved(), grouped);
+    await page.mouse.up();
+    const left = await stored('b1');
+    const right = await stored('b2');
+    assert.equal(left.y, shifted.y);
+    assert.equal(right.y, mate.y);
+    assert.ok(Math.abs(left.x - shifted.x - (right.x - mate.x)) < 1e-9);
+    const rim = design.parts.find((p) => p.id === 'b2');
+    assert.ok(rim);
+    assert.ok(Math.abs(right.x + rim.diameter / 2 - design.panel.width) < 1e-9);
+    const clamped = await saved();
+    await stage.press('ArrowRight');
+    assert.equal(await saved(), clamped);
+    await view(page, '2d');
+    assert.ok(await axis.isHidden());
+    assert.equal(await page.locator('#snapbox #snap').inputValue(), '.25');
+    for (const [id, at] of [
+      ['b1', left],
+      ['b2', right],
+    ] as const)
+      assert.equal(
+        await page.locator('#layout .component[data-id="' + id + '"]').getAttribute('transform'),
+        'translate(' + at.x + ' ' + at.y + ')',
+      );
+    await undo.click();
+    assert.equal(await saved(), grouped);
+    await view(page, '3d');
+    await page.locator('#model-move').click();
     await studioChoice(page, 'Millimeters');
     await resizeBeforeMenu(page, 390, 844);
     await choose('Y only');

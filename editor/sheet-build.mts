@@ -1,5 +1,5 @@
 import { supportHeight } from './accessory-geometry.mjs';
-import { accessoryFaces, casterBrakes, virtualPart } from './accessory-model.mjs';
+import { accessoryFaces, casterBrakes, panelMounted } from './accessory-model.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
 import {
   measurements,
@@ -63,7 +63,7 @@ function assemblyChecks(c: Cabinet, m: Measures['length']) {
     ],
   ];
   for (const p of c.accessories ?? []) {
-    if (virtualPart(p.kind) || (p.mount !== 'opening' && p.mount !== 'bore')) continue;
+    if (!panelMounted(p) || (p.mount !== 'opening' && p.mount !== 'bore')) continue;
     const request =
       p.mount === 'opening'
         ? 'Opening ' + m(p.openingWidth) + ' × ' + m(p.openingHeight)

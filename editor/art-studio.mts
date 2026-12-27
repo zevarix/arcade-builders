@@ -760,11 +760,12 @@ export async function installArtwork(
       if (!active() || document.querySelector('dialog[open]') || e.isComposing) return;
       const key = e.key.toLowerCase();
       if (e.ctrlKey === e.metaKey || !['s', 'y', 'z'].includes(key)) return;
-      if (key !== 's' && e.target instanceof HTMLInputElement) return;
+      if (key !== 's' && e.target instanceof HTMLInputElement && e.target.type !== 'checkbox')
+        return;
       e.preventDefault();
       e.stopPropagation();
       if (busy || e.repeat) return;
-      if (e.target instanceof HTMLInputElement) e.target.blur();
+      if (key === 's' && e.target instanceof HTMLInputElement) e.target.blur();
       if (key === 's') save();
       else travel(key === 'z' && !e.shiftKey);
     },

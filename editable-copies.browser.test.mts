@@ -295,3 +295,64 @@ void test('independent board measurements and conflicts survive a sibling profil
     }
     assert.match(await restored.f('install-detail').innerText(), collision);
   }));
+
+void test('keyboard separation and flipping invalidate a held artwork drag before release', () =>
+  run(async (page) => {
+    await studioChoice(page, 'Cabinet');
+    await page.locator('#cab-example').click();
+    await page.locator('#cab-width').waitFor();
+    await studioChoice(page, 'Artwork');
+    const a = artwork(page);
+    await a('face').selectOption('left');
+    await a('pattern').click();
+    await a('link-front').check();
+    await a('mirror').check();
+    await a('reset').click();
+    const wrap = await project(page),
+      before = await transforms(page);
+    const start = async () => {
+      const box = required(await a('page').locator('[data-face="left"] .art-trim').boundingBox());
+      const x = box.x + box.width * 0.4,
+        y = box.y + box.height * 0.65;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + 27, y + 12, { steps: 3 });
+      assert.notEqual((await transforms(page))['left'], before['left']);
+    };
+    await start();
+    await a('separate').press('Enter');
+    await a('confirm').press('Enter');
+    const preview = await transforms(page);
+    await page.mouse.up();
+    const split = await project(page);
+    assert.deepEqual(preview, before);
+    assert.deepEqual(await transforms(page), before);
+    assert.deepEqual(
+      split.artwork.layers.map((l) => l.faces),
+      [['left'], ['front'], ['right']],
+    );
+    assert.equal(split.artwork.layers[0]?.id, wrap.artwork.layers[0]?.id);
+    await a('undo').click();
+    assert.deepEqual(await project(page), wrap);
+    await a('redo').click();
+    assert.deepEqual(await project(page), split);
+    await start();
+    await a('flip').press('Space');
+    await page.mouse.up();
+    assert.ok(await a('flip').isChecked());
+    assert.match(required((await transforms(page))['left']), /scale\(-1 1\)/);
+    assert.ok(await a('flip').evaluate((el) => el === document.activeElement));
+    await page.keyboard.press('ControlOrMeta+z');
+    assert.deepEqual(await transforms(page), before);
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    assert.ok(await a('flip').isChecked());
+    await a('text').click();
+    const input = a('lettering'),
+      original = await input.inputValue();
+    await input.press('End');
+    await input.press('a');
+    assert.notEqual(await input.inputValue(), original);
+    await page.keyboard.press('ControlOrMeta+z');
+    assert.equal(await input.inputValue(), original);
+    assert.ok(await input.evaluate((el) => el === document.activeElement));
+  }));
