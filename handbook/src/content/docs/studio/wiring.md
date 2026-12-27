@@ -15,6 +15,13 @@ Open your controller or cabinet in the [studio](../../../), then choose **Wiring
 4. Select **G** on the same button and connect its return to the appropriate ground terminal. Keep P1 and P2 returns separate when using separate encoders. For a documented common ground, connect one return directly first. Use **Return via** to link another ground to that return on the same encoder.
 5. Select each joystick direction individually. The letters follow the player’s directions even when you turn the panel over. Record any lighting and power leads separately using the control terminal list. Leave unknown connections open for review in **Checks**.
 
+## Trace twin sticks and wheels
+
+Open a [twin-stick or racing cabinet](../../cabinet/planning/#twin-sticks-and-steering-wheels), then select **Cabinet · Player deck** in **Wiring**.
+
+- **Arena duo** has four sticks. Under **Control terminal**, check the player and stick before selecting a direction. Player 1's Move Up and Fire Up need separate inputs. Trace all four directions per stick, giving 16 directional signals across the two players. Check the Start buttons and returns separately.
+- **Triple apex** has three independent steering wheels. Each **External interface** needs verification against its hardware documentation. The plan assumes no pinout, switch signal or power connection for a wheel. Map each driver's Gas and Start buttons separately. Check the extra Nitro buttons on **Dust rally** or Brake on **Solo racer**.
+
 ## Connect a coin door
 
 In **Cabinet**, open **Parts** and set **Mechanisms**. For two mechanisms, select the door’s panel in **Wiring** and assign **Coin switch 1** and **Coin switch 2** separately. Trace **S1** to **G1** and **S2** to **G2**. The symbols share the door’s center and show schematic positions. Check the actual terminal locations on your door.

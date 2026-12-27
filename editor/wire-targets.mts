@@ -4,7 +4,7 @@ import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import { sourceOf } from './dock-model.mjs';
 import { accessoryFaces, type Accessory } from './accessory-model.mjs';
 import { accessoryGeometry } from './accessory-geometry.mjs';
-import type { WirePanel, WireTarget, WireKind } from './wire-model.mjs';
+import type { WirePanel, WireTarget } from './wire-model.mjs';
 
 type Contact = Pick<WireTarget, 'part' | 'name' | 'x' | 'y' | 'diameter'>;
 type Light = 'off' | 'addressed' | 'solid';
@@ -18,7 +18,7 @@ function add(
 ) {
   const unknownMechanisms = kind === 'coin' && mechanisms === null;
   const pair = kind === 'coin' && mechanisms === 2;
-  const addTarget = (role: string, label: string, kind: WireKind, optional = false) => {
+  const addTarget = (role: string, label: string, kind: WireTarget['kind'], optional = false) => {
     panel.targets.push({
       ...control,
       panel: panel.id,
@@ -29,6 +29,10 @@ function add(
       ...(unknownMechanisms && kind === 'signal' ? { unknownMechanisms } : {}),
     });
   };
+  if (kind === 'wheel') {
+    addTarget('external', 'External interface', 'external');
+    return;
+  }
   if (kind === 'stick' || kind === 'fourWay') {
     for (const direction of ['Up', 'Down', 'Right', 'Left'])
       addTarget(direction.toLowerCase(), direction, 'signal');

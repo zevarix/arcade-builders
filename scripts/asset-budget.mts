@@ -106,7 +106,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   ).reduce((sum, bytes) => sum + bytes, 0);
   const planBytes = (
     await Promise.all(
-      ['assembly-plan', 'plan-document', 'plan-views', 'plan-preview'].map(
+      ['assembly-plan', 'plan-document', 'plan-layouts', 'plan-views', 'plan-preview'].map(
         async (name) => (await stat(join(output, 'editor', name + '.mjs'))).size,
       ),
     )
@@ -200,6 +200,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
         'editor/station-editor.mjs',
         'editor/station-geometry.mjs',
         'editor/station-view.mjs',
+        'editor/station-control-view.mjs',
         'editor/sheet-views.mjs',
         'editor/sheet-plan.mjs',
         'editor/sheet-build.mjs',

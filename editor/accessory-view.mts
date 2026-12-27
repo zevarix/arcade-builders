@@ -636,11 +636,15 @@ export function accessoryView(
     return [{ p, geo, anchor, cuts, zones, eye }];
   });
   if (!items.length) return;
-  function draw(project: Project, behindShell?: DocumentFragment) {
+  function draw(project: Project, behindShell?: DocumentFragment, behindDeck?: DocumentFragment) {
     const layer = el('g', { 'data-accessories': active ? 'edit' : 'view' });
     // From above, an installed bottom panel occludes the rear wheels.
     // Keep the inspection and Parts overlays available for selecting hardware.
     const under = behindShell && !inspect ? el('g', { 'data-accessories': 'view' }) : undefined;
+    // From above, the player deck overhangs the lower front panel.
+    // Keep Parts and interior inspection in the foreground.
+    const front =
+      behindDeck && !active && !inside ? el('g', { 'data-accessories': 'view' }) : undefined;
     layer.append(materials());
     const rows = items.map((row) => ({ ...row, origin: project(row.anchor) }));
     for (const { p, geo, origin, cuts, zones, eye } of rows.sort(
@@ -714,9 +718,11 @@ export function accessoryView(
           }),
         );
       if (under && p.face === 'base' && (p.kind === 'caster' || p.kind === 'foot')) under.append(g);
+      else if (front && p.face === 'front') front.append(g);
       else layer.append(g);
     }
     if (under?.childElementCount) behindShell?.prepend(under);
+    if (front?.childElementCount) behindDeck?.append(front);
     return layer;
   }
   return { box, draw };

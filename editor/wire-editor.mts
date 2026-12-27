@@ -278,7 +278,14 @@ export function connect(
   }
   const link = w.links.find((l) => l.target === target.id);
   host.append(
-    node('h2', link ? 'Edit connection' : 'New connection'),
+    node(
+      'h2',
+      target.kind === 'external'
+        ? 'Steering interface'
+        : link
+          ? 'Edit connection'
+          : 'New connection',
+    ),
     choiceField(
       'wire-target',
       'Control terminal',
@@ -287,6 +294,15 @@ export function connect(
       pick,
     ),
   );
+  if (target.kind === 'external') {
+    host.append(
+      node(
+        'p',
+        'Check the wheel sensor, interface and cable against the actual hardware. Plan this connection separately.',
+      ),
+    );
+    return;
+  }
   const board = w.boards.find((b) => b.id === sel.board);
   if (!board) {
     host.append(

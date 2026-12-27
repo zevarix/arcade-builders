@@ -2,8 +2,7 @@ import type { Cabinet } from './cabinet-model.mjs';
 import { forms, supportFields, supportKeys } from './form-model.mjs';
 import { measurements, section, table, paragraph, type Unit } from './plan-document.mjs';
 import { formReview } from './form-geometry.mjs';
-import { motionPlan } from './motion-geometry.mjs';
-import { stationPlan } from './station-geometry.mjs';
+import { motionPlan, stationPlan } from './plan-layouts.mjs';
 import { partsContent } from './accessory-plan.mjs';
 import { downloadCabinetPlan } from './sheet-plan.mjs';
 export function formPlan(c: Cabinet, unit: Unit) {

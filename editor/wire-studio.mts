@@ -276,7 +276,13 @@ export async function installWiring(h: Host) {
       const length = l ? wireLength(l) : null;
       for (const value of [
         l?.action ?? '—',
-        b ? boardName(b, w.boards.indexOf(b)) : l ? 'Missing' : 'Unconnected',
+        t.kind === 'external'
+          ? 'Verify separately'
+          : b
+            ? boardName(b, w.boards.indexOf(b))
+            : l
+              ? 'Missing'
+              : 'Unconnected',
         l?.via
           ? 'Via ' + (w.links.find((x) => x.id === l.via)?.tag ?? 'missing')
           : pin

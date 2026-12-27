@@ -133,6 +133,15 @@ export function wiringChecks(w: Wiring, panels: WirePanel[]): WiringCheck[] {
       }
     }
     for (const t of panel.targets) {
+      if (t.kind === 'external') {
+        result.push({
+          target: t.id,
+          level: 'unknown',
+          message:
+            panel.name + ' · ' + t.name + ' · Verify the external steering interface separately.',
+        });
+        continue;
+      }
       if (t.unknownMechanisms)
         result.push({
           target: t.id,
@@ -163,6 +172,10 @@ export function wiringChecks(w: Wiring, panels: WirePanel[]): WiringCheck[] {
     const existing = used.get(l.target);
     if (existing) add('conflict', 'Control terminal also assigned to ' + existing.tag + '.');
     used.set(l.target, l);
+    if (target?.kind === 'external') {
+      add('conflict', 'An external steering interface cannot connect to a switch terminal.');
+      continue;
+    }
     if (!target) add('conflict', 'Control or panel removed. Reassign or disconnect this wire.');
     else {
       const panel = surfaces.get(target.panel);

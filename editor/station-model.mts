@@ -3,13 +3,14 @@ import { choice, invalid, list, record } from './enclosure-input.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 
 type N = number | null;
-export type ControlKind = 'stick' | 'button' | 'aux' | 'trackball' | 'spinner';
+export type ControlKind = 'stick' | 'button' | 'aux' | 'trackball' | 'spinner' | 'wheel';
 export const controlKinds = {
   stick: 'Joystick',
   button: 'Button',
   aux: 'Auxiliary button',
   trackball: 'Trackball',
   spinner: 'Spinner',
+  wheel: 'Steering wheel',
 } as const;
 export interface StationControl {
   id: string;
@@ -147,7 +148,7 @@ export function validatePlayers(raw: unknown): PlayerLayout {
     return {
       id: identity(p['id']),
       label: text(p['label']),
-      kind: choice(p['kind'], ['stick', 'button', 'aux', 'trackball', 'spinner']),
+      kind: choice(p['kind'], ['stick', 'button', 'aux', 'trackball', 'spinner', 'wheel']),
       color: color(p['color']),
       assignment: text(p['assignment'], true),
       x: amount(p['x'], -500),
@@ -200,7 +201,11 @@ export function validatePlayers(raw: unknown): PlayerLayout {
 }
 
 export function newControl(kind: ControlKind): StationControl {
-  const type = PART_TYPES[kind === 'aux' ? 'auxiliary' : kind];
+  // Rim clearance is separate from the shaft opening. Only the former is modeled.
+  const type =
+    kind === 'wheel'
+      ? { label: controlKinds.wheel, color: '#454b57', diameter: 10 }
+      : PART_TYPES[kind === 'aux' ? 'auxiliary' : kind];
   return {
     id: crypto.randomUUID(),
     kind,
@@ -267,7 +272,7 @@ export function newStation(index: number, x: N, up: N, buttons = 6): PlayerStati
     controls,
   };
 }
-export function examplePlayers(c: Cabinet, count: 1 | 2 | 4, accessible = false): PlayerLayout {
+export function examplePlayers(c: Cabinet, count: 1 | 2 | 3 | 4, accessible = false): PlayerLayout {
   const { inside, length } = inspectShell(c.shell);
   const stations = Array.from({ length: count }, (_, i) => {
     const p = newStation(

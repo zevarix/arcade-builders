@@ -297,14 +297,13 @@ export function cabinetView(
     }
     mounted(true);
     if (doc?.trim) f.append(drawTrim(doc, screenPoint, scale));
+    const hardware = accessories?.draw(
+      screenPoint,
+      three && b > 0 && doc?.surfaces?.faces.base.visible ? f : undefined,
+      !three && view === 'Plan' && doc?.players ? f : undefined,
+    );
     if (layout) f.append(layout.draw(screenPoint, scale));
-    if (accessories)
-      f.append(
-        accessories.draw(
-          screenPoint,
-          three && b > 0 && doc?.surfaces?.faces.base.visible ? f : undefined,
-        ),
-      );
+    if (hardware) f.append(hardware);
     if (rev) f.append(rev.draw(screenPoint));
     f.append(grips);
     if (!three && focus) drawing.setAttribute('aria-label', view + ' of mounted controllers');

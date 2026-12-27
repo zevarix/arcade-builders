@@ -146,7 +146,7 @@ export function wireCsv(w: Wiring, panels: WirePanel[], unit: Unit = 'in') {
         '',
         '',
         '',
-        'Unconnected',
+        t.kind === 'external' ? 'Verify separately' : 'Unconnected',
         t.id,
       ]);
     }
@@ -297,7 +297,9 @@ export function wireReport(w: Wiring, panels: WirePanel[], unit: Unit = 'in') {
         )
       : paragraph('No wires assigned.')) +
     reportTable(
-      'Required terminals without a wire',
+      panels.some((p) => p.targets.some((t) => t.kind === 'external'))
+        ? 'Unconnected terminals and external interfaces'
+        : 'Required terminals without a wire',
       ['Panel', 'Control', 'Terminal'],
       panels.flatMap((p) =>
         p.targets

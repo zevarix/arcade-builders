@@ -1,3 +1,4 @@
+import { drawStationControls } from './station-control-view.mjs';
 import { accessoryGeometry, activeScreen, floorLevel } from './accessory-geometry.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import { el } from './dom.mjs';
@@ -142,7 +143,7 @@ function wheels(c: Cabinet, project: Project, svg: SVGSVGElement) {
   }
 }
 
-function stations(c: Cabinet, project: Project, layer: SVGGElement, compact: boolean) {
+function stations(c: Cabinet, project: Project, layer: SVGGElement) {
   const deck = stationScene(c);
   if (!deck) return;
   const finish = c.surfaces?.faces.deck.color ?? dark;
@@ -152,65 +153,7 @@ function stations(c: Cabinet, project: Project, layer: SVGGElement, compact: boo
     layer.append(prism([...top, ...base], 'Removable deck', 'deck', 'deck', finish).group);
   }
   layer.append(polygon(top, finish, '#ffffff42'));
-  const controls = deck.controls.map(({ control, at }) => ({
-    q: control,
-    p: project(at(0, 0)),
-    at,
-  }));
-  for (const { q, p, at } of controls.sort((a, b) => a.p.z - b.p.z)) {
-    if (!q.diameter) continue;
-    const g = el('g', { 'data-legend-control': q.kind });
-    const r = q.diameter * 0.5,
-      h = q.height ?? 0;
-    const angle = project(at(0, 0, 1)).z - p.z;
-    const base = { cx: p.x, cy: p.y, rx: r, ry: r * Math.abs(angle) };
-    g.append(el('ellipse', { ...base, fill: dark, stroke: '#ffffff66', 'stroke-width': 0.085 }));
-    if (q.kind === 'stick' || q.kind === 'trackball') {
-      const size = q.kind === 'stick' ? Math.min(r, 0.69) : r * 0.91;
-      const center = project(at(0, 0, Math.max(0, h - size)));
-      if (q.kind === 'stick')
-        g.append(
-          el('line', {
-            x1: p.x,
-            y1: p.y,
-            x2: center.x,
-            y2: center.y,
-            stroke: steel,
-            'stroke-width': 0.37,
-          }),
-        );
-      g.append(
-        el('circle', {
-          cx: center.x,
-          cy: center.y,
-          r: size,
-          fill: q.color,
-          stroke: dark,
-          'stroke-width': 0.1,
-        }),
-        el('circle', {
-          cx: center.x - size * 0.29,
-          cy: center.y - size * 0.39,
-          r: size * 0.23,
-          fill: '#ffffffb0',
-        }),
-      );
-    } else {
-      const cap = project(at(0, 0, h));
-      g.append(el('ellipse', { ...base, cx: cap.x, cy: cap.y, rx: r * 0.88, fill: q.color }));
-      if (!compact)
-        g.append(
-          el('ellipse', {
-            cx: cap.x,
-            cy: cap.y - r * 0.15,
-            rx: r * 0.64,
-            ry: 0.07,
-            fill: '#ffffff7a',
-          }),
-        );
-    }
-    layer.append(g);
-  }
+  drawStationControls(layer, deck.controls, project);
 }
 
 // Use the editor's panel, artwork and raised controls for a substituted controller or dock.
@@ -384,7 +327,7 @@ export function legendPreview(c: Cabinet, yaw: number, compact = false): SVGSVGE
     if (key === 'front' && j === 2) door(c, g, project, compact);
     if (key === 'display' && !detached) screen(c, g, project, wash.glass, true);
     if (key === 'deck') {
-      stations(c, project, g, compact);
+      stations(c, project, g);
       if (!spans) panels(c, project, g, prefix, pitch);
     }
     const matrix = faceMatrix(quad);

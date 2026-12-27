@@ -130,6 +130,7 @@ for (const module of [
   'trial-editor.mjs',
   'assembly-plan.mjs',
   'plan-document.mjs',
+  'plan-layouts.mjs',
   'plan-views.mjs',
   'plan-preview.mjs',
   'enclosure-model.mjs',
@@ -207,6 +208,7 @@ for (const module of [
   'station-editor.mjs',
   'station-geometry.mjs',
   'station-view.mjs',
+  'station-control-view.mjs',
   'sheet-views.mjs',
   'sheet-plan.mjs',
   'sheet-build.mjs',
@@ -320,8 +322,10 @@ async function copyModule(folder: string, module: string, compact: boolean) {
   ) {
     const result = await minify(await readFile(source, 'utf8'), {
       module: true,
-      // Keep the shop sequence inside the existing forms and plans budget.
-      compress: /^(?:form|station|sheet|motion)-/.test(module) ? { passes: 2 } : false,
+      // Compress the lazy galleries, workshop tools and their shared geometry.
+      compress: /^(?:form|station|sheet|motion|legend|wire|cost)-/.test(module)
+        ? { passes: 2 }
+        : false,
       mangle:
         folder === 'hardware' ||
         module === 'studio-model.mjs' ||

@@ -36,7 +36,7 @@ const project = (cabinet: Cabinet): ArtProject => ({
 const restore = async (c: Cabinet) => cabinetCodec.parse(await cabinetCodec.serialize(c));
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-8, a + ' vs ' + b);
 
-void test('seven collections supply distinct, complete shells and true active diagonals', async () => {
+void test('nine collections supply distinct, complete shells and true active diagonals', async () => {
   const minimum = new Map([
     ['Golden Age', 5],
     ['Specialty', 4],
@@ -45,6 +45,8 @@ void test('seven collections supply distinct, complete shells and true active di
     ['Multiplayer', 5],
     ['Home arcade', 5],
     ['Modern custom', 5],
+    ['Twin stick', 2],
+    ['Racing', 4],
   ] as const);
   for (const [collection, count] of minimum)
     assert.ok(legends.filter((l) => l.collection === collection).length >= count, collection);
@@ -118,6 +120,10 @@ void test('each player deck serves the station positions, artwork, budget and wi
     run: 6,
     ball: 2,
     spin: 2,
+    wheel: 1,
+    twin: 0,
+    nitro: 2,
+    brake: 2,
   };
   for (const l of legends) {
     const c = await restore(await buildLegend(l));
@@ -174,12 +180,19 @@ void test('each player deck serves the station positions, artwork, budget and wi
       );
       assert.equal(controls.filter((q) => q.kind === 'button').length, counts[l.controls], l.id);
       assert.equal(controls.filter((q) => q.assignment === 'Start').length, 1);
-      const kind: 'trackball' | 'spinner' | 'stick' =
-        l.controls === 'ball' ? 'trackball' : l.controls === 'spin' ? 'spinner' : 'stick';
-      assert.equal(controls.filter((q) => q.kind === kind).length, 1);
+      const kind: 'stick' | 'trackball' | 'spinner' | 'wheel' =
+        l.controls === 'ball'
+          ? 'trackball'
+          : l.controls === 'spin'
+            ? 'spinner'
+            : l.collection === 'Racing'
+              ? 'wheel'
+              : 'stick';
+      assert.equal(controls.filter((q) => q.kind === kind).length, l.controls === 'twin' ? 2 : 1);
       for (const control of controls) {
         assert.equal(costs.filter((r) => r.id === 'station:' + control.id).length, 1);
-        const wires = targets.filter((t) => t.part === control.id && t.kind === 'signal');
+        const expected = control.kind === 'wheel' ? 'external' : 'signal';
+        const wires = targets.filter((t) => t.part === control.id && t.kind === expected);
         assert.equal(wires.length, control.kind === 'stick' ? 4 : 1);
         assert.ok(wires.every((t) => t.x !== null && t.y !== null));
       }
