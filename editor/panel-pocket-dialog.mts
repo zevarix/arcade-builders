@@ -1,3 +1,4 @@
+import { pocketRecords } from './pocket-record.mjs';
 import { panelPocketProjection } from '../model.mjs';
 import { setPanelPockets } from '../edit-model.mjs';
 import { benchMeasure, compareCutter, cutterFields } from './pocket-tool.mjs';
@@ -24,12 +25,13 @@ export function openPanelPocketDialog({ getDesign, commit, safe, groupId }: Acti
   const bench = document.createElement('details'),
     summary = document.createElement('summary'),
     tool = cutterFields(units(), preview, controller.signal);
-  summary.textContent = 'Check a cutter (optional, not saved)';
+  summary.textContent = 'Check a cutter (optional)';
   bench.append(summary, tool.fields);
   $('panel-pocket-feedback').before(bench);
   let pocketId = '',
     original: PanelPocket | undefined,
-    candidate: Design | null = null;
+    candidate: Design | null = null,
+    geometry: Design | null = null;
   const fields = ['x', 'y', 'width', 'height', 'radius', 'depth'] as const;
   selector.replaceChildren(
     new Option('New pocket', ''),
@@ -93,7 +95,7 @@ export function openPanelPocketDialog({ getDesign, commit, safe, groupId }: Acti
       );
   }
   function preview(): void {
-    candidate = null;
+    candidate = geometry = null;
     $('panel-pocket-apply').disabled = true;
     const feedback = $('panel-pocket-feedback');
     feedback.classList.remove('problem');
@@ -129,6 +131,7 @@ export function openPanelPocketDialog({ getDesign, commit, safe, groupId }: Acti
         ...(owner.value ? { groupId: owner.value } : {}),
       };
       const next = setPanelPockets(source, [...existing.filter((p) => p.id !== pocketId), p]);
+      geometry = next;
       const report = panelPocketProjection(next);
       const covered = [...report.coverage].filter(([, p]) => p.id === pocketId).length;
       draw(next);
@@ -236,5 +239,12 @@ export function openPanelPocketDialog({ getDesign, commit, safe, groupId }: Acti
     { once: true },
   );
   load(groupId);
+  pocketRecords(
+    bench,
+    controller.signal,
+    preview,
+    () => ({ geometry, id: pocketId, applied: !!original }),
+    tool.inputs,
+  );
   showDialog(dialog);
 }

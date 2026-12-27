@@ -54,6 +54,7 @@ interface Actions {
   say: (m: string, problem?: boolean) => void;
   draw: () => void;
   question: (title: string, detail: string, label: string, apply: () => void) => void;
+  blanks: (trigger: HTMLButtonElement) => void;
   plan: (trigger?: HTMLButtonElement) => void;
 }
 export function formEditor(host: HTMLElement, h: Actions) {
@@ -69,7 +70,8 @@ export function formEditor(host: HTMLElement, h: Actions) {
   const sheet = button('sheet', 'Export plan', () => h.plan());
   sheet.title = 'Print reference sheets and save the matching editable cabinet';
   const trial = button('trial', 'Record trial', () => h.plan(trial));
-  bar.append(summary, sheet, trial);
+  const blanks = button('blanks', 'Sheet layout', () => h.blanks(blanks));
+  bar.append(summary, sheet, blanks, trial);
   host.append(bar, section, size, players, motion);
   let latest: Cabinet | undefined;
   const st = stationEditor(players, h),

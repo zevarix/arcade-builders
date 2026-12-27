@@ -125,6 +125,7 @@ export function cutterFields(unit: MeasurementUnits, preview: () => void, signal
       : null;
   return {
     fields,
+    inputs: { diameter, reach, tip },
     read: (): Cutter => ({ diameter: read(diameter), reach: read(reach), tip: read(tip) }),
     reset() {
       for (const input of [diameter, reach, tip]) input.value = '';

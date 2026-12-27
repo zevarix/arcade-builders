@@ -60,7 +60,17 @@ await writeFile(
 for (const asset of assets) {
   const destination = resolve(output, asset);
   await mkdir(dirname(destination), { recursive: true });
-  await cp(resolve(root, asset), destination);
+  if (['forms.css', 'stations.css', 'motion.css'].includes(asset)) {
+    // Strip formatting around complete declarations in the three cabinet stylesheets.
+    const css = await readFile(resolve(root, asset), 'utf8');
+    await writeFile(
+      destination,
+      css
+        .replace(/([;{}])\n[ \t]*/g, '$1')
+        .replaceAll(';}', '}')
+        .replaceAll(' {', '{'),
+    );
+  } else await cp(resolve(root, asset), destination);
 }
 for (const module of [
   'app.mjs',
@@ -121,6 +131,15 @@ for (const module of [
   'library-work.mjs',
   'pcb-profile.mjs',
   'pcb-editor.mjs',
+  'blank-editor.mjs',
+  'blank-layout.mjs',
+  'sample-check.mjs',
+  'sample-editor.mjs',
+  'cabinet-board-editor.mjs',
+  'pocket-record.mjs',
+  'pocket-record-model.mjs',
+  'wire-harness.mjs',
+  'art-fit.mjs',
   'modular-model.mjs',
   'modular-editor.mjs',
   'modular-copy.mjs',
@@ -179,6 +198,7 @@ for (const module of [
   'cabinet-view.mjs',
   'legend-builder.mjs',
   'legend-controls.mjs',
+  'legend-specialty.mjs',
   'legend-catalog.mjs',
   'legend-elements.mjs',
   'legend-shortlist.mjs',
@@ -295,7 +315,7 @@ for (const module of [
     module,
     module === 'caster-set.mjs' ||
       module.startsWith('accessory-') ||
-      /^(?:library|wire|trim|form|motion|station|sheet|legend|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|panel-section|reference-fit|inspection|deck|dxf)-/.test(
+      /^(?:library|art|wire|blank|sample|equipment|cabinet-board|cabinet-inspection|pocket|panel-pocket|trim|form|motion|station|sheet|legend|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|panel-section|reference-fit|inspection|deck|dxf)-/.test(
         module,
       ) ||
       module === 'pocket-tool.mjs' ||
@@ -327,16 +347,19 @@ async function copyModule(folder: string, module: string, compact: boolean) {
     const result = await minify(await readFile(source, 'utf8'), {
       module: true,
       // Compress the lazy galleries, workshop tools and their shared geometry.
-      compress: /^(?:form|station|sheet|motion|legend|wire|cost)-/.test(module)
-        ? { passes: 2 }
-        : false,
+      compress:
+        /^(?:form|station|sheet|motion|legend|wire|cost|art|blank|sample|cabinet|equipment|pcb|retainer|pocket|panel-pocket|recess|heritage|hardware)-/.test(
+          module,
+        )
+          ? { passes: 2 }
+          : false,
       mangle:
         folder === 'hardware' ||
         module === 'studio-model.mjs' ||
         module === 'cost-items.mjs' ||
         module === 'caster-set.mjs' ||
         module.startsWith('accessory-') ||
-        /^(?:library|wire|trim|form|motion|station|sheet|legend|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|panel-section|reference-fit|inspection|deck|dxf)-/.test(
+        /^(?:library|art|wire|blank|sample|equipment|cabinet-board|cabinet-inspection|pocket|panel-pocket|trim|form|motion|station|sheet|legend|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|panel-section|reference-fit|inspection|deck|dxf)-/.test(
           module,
         ) ||
         module.startsWith('cabinet-') ||

@@ -1,4 +1,4 @@
-import { boardEditor, boardChecks } from './pcb-editor.mjs';
+import { boardEditor, boardChecks, placementDistance } from './pcb-editor.mjs';
 import { assemblyMap, boardVolumes } from './pcb-profile.mjs';
 import { analyzeInstalledGeometry, occupiedRoles, emptyRoles } from './enclosure-installed.mjs';
 import type { InstalledPlan, InstalledReport, Volume, Support } from './enclosure-installed.mjs';
@@ -24,7 +24,6 @@ export function createInstallationEditor(
   changed: () => void,
   removeItem: () => void,
 ) {
-  const scale = unit === 'mm' ? 25.4 : 1;
   const root = document.createElement('fieldset');
   root.className = 'enclosure-fields enclosure-stack';
   const title = document.createElement('legend');
@@ -66,29 +65,7 @@ export function createInstallationEditor(
   }
   function distance(parent: HTMLElement, id: string, text: string) {
     const { input, caption } = field(parent, id, text, 'input');
-    input.type = 'number';
-    input.step = 'any';
-    let raw: number | null = null;
-    const display = (n: number) => String(Number((n * scale).toPrecision(12)));
-    function label(value: string) {
-      caption.data = value + ' (' + unit + ')';
-    }
-    label(text);
-    function read() {
-      if (!Number.isFinite(input.valueAsNumber))
-        throw Error('Enter a measurement for ' + caption.data + '.');
-      return raw !== null && input.value === display(raw) ? raw : input.valueAsNumber / scale;
-    }
-    return {
-      label,
-      input,
-      read,
-      set(n?: number | null) {
-        raw = n ?? null;
-        input.value = raw === null ? '' : display(raw);
-      },
-      optional: () => (input.value === '' && !input.validity.badInput ? null : read()),
-    };
+    return placementDistance(unit, input, caption, text);
   }
   const summary = document.createElement('strong');
   summary.id = prefix + 'summary';

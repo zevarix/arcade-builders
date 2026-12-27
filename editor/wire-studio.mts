@@ -29,6 +29,7 @@ import {
 } from './wire-editor.mjs';
 import { wireView, wirePoint } from './wire-view.mjs';
 import { wireCsv, wireReport } from './wire-output.mjs';
+import { wireHarness } from './wire-harness.mjs';
 const tabs = ['Connect', 'Encoders', 'Checks', 'Project'] as const;
 type Tab = (typeof tabs)[number];
 interface Snapshot {
@@ -466,12 +467,14 @@ export async function installWiring(h: Host) {
     );
     if (id && !focused?.isConnected) document.getElementById(id)?.focus({ preventScroll: true });
   }
-  function output(csv: boolean) {
+  function output(kind: 'csv' | 'html' | 'harness') {
     try {
+      const build = { csv: wireCsv, html: wireReport, harness: wireHarness }[kind];
+      const csv = kind === 'csv';
       download(
-        csv ? wireCsv(w, all, units()) : wireReport(w, all, units()),
+        build(w, all, units()),
         csv ? 'text/csv;charset=utf-8' : 'text/html;charset=utf-8',
-        'arcade-wiring.' + (csv ? 'csv' : 'html'),
+        kind === 'harness' ? 'arcade-wire-labels.html' : 'arcade-wiring.' + kind,
       );
       h.message(csv ? 'CSV ready.' : 'Open the downloaded wiring sheet to print.');
     } catch (e) {
@@ -481,8 +484,9 @@ export async function installWiring(h: Host) {
   function outputs(host: HTMLElement) {
     host.append(
       group(
-        control('csv', 'Export CSV', () => output(true)),
-        control('html', 'Print wiring', () => output(false)),
+        control('csv', 'Export CSV', () => output('csv')),
+        control('html', 'Print wiring', () => output('html')),
+        control('harness', 'Print cuts and labels', () => output('harness')),
       ),
     );
   }
@@ -491,8 +495,9 @@ export async function installWiring(h: Host) {
       command('Save project', button('art-save')),
       { label: 'Open ZIP or JSON…', run: h.open },
       { label: 'Download project ZIP', run: h.zip },
-      { label: 'Export CSV', run: () => output(true) },
-      { label: 'Print wiring', run: () => output(false) },
+      { label: 'Export CSV', run: () => output('csv') },
+      { label: 'Print wiring', run: () => output('html') },
+      { label: 'Print cuts and labels', run: () => output('harness') },
     ],
     Edit: historyCommands(undo, redo),
     Help: [

@@ -1,3 +1,4 @@
+import { pocketRecords } from './pocket-record.mjs';
 import { setRecessPocket, machiningProjection, mountingThickness } from '../model.mjs';
 import type { Component, Design } from '../model.mjs';
 import {
@@ -49,7 +50,7 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
   const options = { signal: controller.signal };
   const bench = document.createElement('details');
   const summary = document.createElement('summary');
-  summary.textContent = 'Check a retainer and cutter (optional, not saved)';
+  summary.textContent = 'Check a retainer and cutter (optional)';
   const fields = document.createElement('div');
   fields.className = 'fields layout-spacing';
   const measurement = (title: string, unit: string = units()) => {
@@ -148,9 +149,32 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
   );
   bench.append(summary, fields, confirmed, plan, cutter.fields);
   $('recess-feedback').before(bench);
-  let candidate: Design | null = null;
+  let candidate: Design | null = null,
+    geometry: Design | null = null;
+  pocketRecords(
+    bench,
+    controller.signal,
+    preview,
+    () => ({ geometry, id: part.id }),
+    cutter.inputs,
+    {
+      kind,
+      retainer,
+      inner,
+      outer,
+      width,
+      height,
+      flats,
+      relief,
+      rotation,
+      corners,
+      layers,
+      span: confirm,
+      visibility,
+    },
+  );
   function preview(): void {
-    candidate = null;
+    candidate = geometry = null;
     $('recess-apply').disabled = true;
     const feedback = $('recess-feedback'),
       drawing = $('recess-preview');
@@ -178,6 +202,7 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
         depth,
         ...(x || y ? { offset: { x, y } } : {}),
       });
+      geometry = next;
       const result = machiningProjection(next);
       const chosen = next.parts.find((p) => p.id === part.id);
       if (!chosen) throw Error('Selected control unavailable.');

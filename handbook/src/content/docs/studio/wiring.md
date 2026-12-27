@@ -46,6 +46,22 @@ Choose **Add bend**, then tap the panel to mark a turn. Repeat for each bend. Us
 
 Measure the actual run along the intended path. With **Measured length** of 10 inches and **Slack** of 1.5 inches, the total is **11.5 inches**. Enter zero in **Slack** for a measured run with no extra allowance. Leave either value blank to keep the total unknown.
 
+## Print cuts and labels
+
+Choose **Project → Print cuts and labels** to download a private HTML sheet for the whole project. Open it offline and print from the browser. The sheet uses the studio units selected at download. It leaves the editable wiring and budget unchanged.
+
+### Cut list
+
+Each wire contributes its measured run plus slack once. A return that joins another wire contributes only its own segment. Matching lengths share a row when the panel, encoder, plug, wire kind and color also match. For example, two matching ground segments of **11.5 inches** give a count of **2** and a subtotal of **23 inches**. The same leads on two removable controllers appear on separate rows. Check gauge and termination requirements for each group before ordering or cutting.
+
+**Unresolved** lists held wires and required terminals without wires. Holds include missing measurements, conflicting connections and repeated IDs. For a removable panel, specify the cable state and label the connector. A held wire may have a measured length, but the cut subtotal excludes it. Review the reason, correct the project and download a fresh sheet. An unconnected terminal or an external steering interface has no wire ID and gets no label.
+
+### Paired labels
+
+Check **Labels only** to omit the cut list. Each assigned lead has two dashed boxes with the same wire ID. Place **Control** at the switch end and **Connection** at the encoder or return junction. For a chain, follow the next wire number and ID to the junction, then check the final encoder terminal. Keep both **HOLD** labels aside until you resolve the issue.
+
+Use the printed panel and encoder numbers to distinguish repeated names within this copy. Match the actual connector and physical terminal as well as any GPIO. Labels expand to fit long text. Try a paper proof before trimming them. If the wiring changes, replace both ends together and compare them with the current [wiring worksheet](#take-a-copy-to-the-bench).
+
 ## Estimate wire stock
 
 [Budget](../budget/) totals measured wire in feet for the chosen scope. A single missing length or slack leaves that quantity unknown. Resolve disconnected leads first. Each connected encoder counts once unless a physical board reference is already in the panel estimate. Check the actual board count and split stock by gauge and color before ordering.

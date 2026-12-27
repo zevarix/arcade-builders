@@ -70,6 +70,7 @@ export function artCanvas(
   select: (face: string, id?: string) => void,
   commit: (layer: ArtLayer) => void,
   message: (s: string, problem?: boolean) => void,
+  preview: (layer: ArtLayer) => void,
 ) {
   const canvas = element('art-canvas'),
     stage = element('art-page'),
@@ -121,6 +122,7 @@ export function artCanvas(
         },
       };
     }
+    if (frame.layer?.source) preview(frame.layer);
     const {
       faces,
       project: { artwork, design, cabinet },

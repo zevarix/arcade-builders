@@ -21,11 +21,19 @@ If you already entered equipment settings, you can cancel before the example rep
 4. Expand **Mount datum** and measure right, up and behind the tilted face. Measure the bracket and the spaces for plugs, cables, buttons, vents and tools from that same reference. Use a negative **Behind face** for space toward the player. Record the model, mass in kilograms and mounting evidence separately. The editor does not infer a hole pattern.
 5. Use **Look inside** to see through the shell. **Show spaces** reveals the datum, service spaces and bay outline. Hiding a component only affects the view.
 
+## Inspect equipment in 3D
+
+Choose **Cutaway** beside the camera controls. The near side and closed panels move out of the way, and the control deck fades. This is the same temporary view as **Equipment → Look inside**. Select **Cutaway** again to restore the shell. The view leaves your saved surfaces, measurements and undo history unchanged.
+
+Click or tap a housing, screen, bezel, marquee, controller board or device to reach its fields. Use **Show spaces** under **Equipment** to inspect a measured service area. Dragging rotates the cabinet. If a part is hidden behind another, rotate to a clearer angle or choose **Hide in view** on the nearer device.
+
+For keyboard access, open **Equipment** and use **Display**, **Bezel**, **Marquee** or **Devices**. Under **Devices**, expand the numbered device or choose **Edit board**. Use the camera arrow keys to rotate with the 3D view focused.
+
 ## Check removal and exchange
 
 - **Bezel** follows the display tilt. Locate both the outside frame and the opening relative to the display center. Set the face gap, thickness, retention and removal distance. Drag **Removal** to pull the frame straight out.
 - **Marquee** keeps one bay and separate **Printed** and **Screen** inserts. Switching inserts retains the other measurements. Both start centered at the bay face. Power and air depths share the space behind the insert. Measure any additional separation your installation requires.
-- **Devices** adds a soundbar, computer, power supply, fan, filter or another component with its own name, housing and service space. These are rectangular planning volumes.
+- **Devices** adds a soundbar, computer, power supply, fan, filter or another component with its own name, housing and service space. These are rectangular planning volumes. Use **Add RP2040 board** for [a board fixed to the shell](../../build/board-mounting/#mount-a-board-directly-in-a-cabinet), including its standoffs, plug, cable bend and removal space.
 - **Review** lists interference and missing measurements. Enter a required gap and per-face tolerance. The displayed worst gap subtracts the tolerance twice. Motion checks use conservative bounds, so inspect possible conflicts at the indicated travel. A snapped controller has no measured travel. Use [a measured mount](../planning/#place-a-deck-or-a-dock) to check the lid or removal path.
 
 Enter a measurement source and choose **Record dimensions**, then **Save cabinet**. Changing the shell, linked assembly or equipment can mark the record for rechecking. The comparison tracks changes only. Verify the actual fit, attachment, loads, heat and access with the hardware.

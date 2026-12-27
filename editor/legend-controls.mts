@@ -1,3 +1,4 @@
+import { start, specialtyControls } from './legend-specialty.mjs';
 import { groupLayoutSlots, layoutDefaultSpacing } from '../layout-model.mjs';
 import { PART_TYPES, defaultDesign, starterFightStick } from '../model.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
@@ -37,18 +38,6 @@ function arrangement(l: Legend, index: number) {
 }
 const fighterRoles = ['High punch', 'High kick', 'Block', 'Low punch', 'Low kick', 'Run'];
 
-function start(x: number, up: number): StationControl {
-  return {
-    ...newControl('aux'),
-    label: 'Start',
-    assignment: 'Start',
-    x,
-    up,
-    height: 0.35,
-    depth: 1.6,
-  };
-}
-
 function controls(l: Legend, index: number, color: string) {
   const layout = l.controls;
   if (layout === 'dock') throw Error('A dock uses pinned controllers.');
@@ -65,33 +54,8 @@ function controls(l: Legend, index: number, color: string) {
       depth: 1.6,
     });
   }
-  if (layout === 'twin') {
-    for (const [assignment, x] of [
-      ['Move', -4],
-      ['Fire', 4],
-    ] as const) {
-      result.push({
-        ...newControl('stick'),
-        label: assignment + ' stick',
-        assignment,
-        x,
-        color,
-        height: 2.6,
-        depth: 1.8,
-      });
-    }
-    result.push(start(0, -2.45));
-    return result;
-  }
-  if (layout === 'wheel' || layout === 'nitro' || layout === 'brake') {
-    // Reserve the full rim around the station anchor. Keep buttons to either
-    // side and leave the shaft opening and installed depths for measurement.
-    result.push({ ...newControl('wheel'), assignment: 'Steer', color });
-    action('Gas', 7.25, layout === 'wheel' ? 0 : 1.25);
-    if (layout !== 'wheel') action(layout === 'nitro' ? 'Nitro' : 'Brake', 7.25, -1.25);
-    result.push(start(-7.25, 0));
-    return result;
-  }
+  if (layout === 'twin' || layout === 'wheel' || layout === 'nitro' || layout === 'brake')
+    return specialtyControls(layout, color);
   const kind = layout === 'ball' ? 'trackball' : layout === 'spin' ? 'spinner' : 'stick';
   const steering = newControl(kind);
   result.push({

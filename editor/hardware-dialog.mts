@@ -47,6 +47,18 @@ export function initializeHardwareDialog({
 }: ProfileActions): () => void {
   const dialog = $('hardware-dialog');
   const select = $('hardware-profile');
+  const compare = document.createElement('button');
+  compare.type = 'button';
+  compare.id = 'hardware-compare';
+  compare.textContent = 'Compare a sample';
+  compare.onclick = () => {
+    void import('./sample-editor.mjs')
+      .then(({ openSample }) => safe(() => openSample(compare)))
+      .catch(() => {
+        $('hardware-feedback').textContent = 'Unable to load the sample worksheet. Try again.';
+      });
+  };
+  $('hardware-feedback').before(compare);
   // Range-only evidence cannot supply a unique drill size. Let the builder
   // provide a measurement in the source units as part of the same preview.
   const measured = document.createElement('input');

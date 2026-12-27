@@ -46,6 +46,20 @@ Select the layer in the list to work behind another graphic. **Raise** and **Low
 
 With a tool selected, use the arrow keys on the canvas. **Move** steps by 1/16 inch. Hold <kbd>Shift</kbd> for ten times the step. Press <kbd>Esc</kbd> during a drag to cancel. With focus on an inspector tab, use the left and right arrows to change tabs. **Edit → Undo** and **Redo** use the history of the active workspace. Switch back to Artwork to undo an artwork edit.
 
+## Fit an image and check print coverage
+
+In **Layers**, choose a visible, unlocked image. Under **Image bounds**, each sizing action centers the image, restores its original proportions and keeps the angle, crop and horizontal reflection. **Undo** restores the previous placement in one step. The panel and cabinet dimensions stay fixed.
+
+- **Fit** keeps the rotated, cropped image inside the rectangle around the linked surfaces. Empty strips can remain. Shaped edges, gaps between faces and openings can still hide details.
+- **Fill** enlarges or reduces the image to span each linked trim rectangle. Check both ends for clipped artwork.
+- **Fill bleed** also spans the bleed and wrap set for each face under **Print**. Repeat this step after changing those margins.
+
+For an **1800 × 600 px** image on an **18 × 12 in** controller at zero crop and rotation, **Fit** places **18 × 6 in** at **100 ppi**. **Fill** places **36 × 12 in** at **50 ppi**. The sides extend beyond trim. At **150 ppi**, that file supplies at most **12 × 4 in** of full image. Use a larger original to cover more at the same resolution.
+
+The inspector checks the selected image as you edit or drag. Resolution uses the lower pixel density across both axes before crop. Compare it with **Minimum ppi** under **Print**. Review each linked surface for possible trim gaps or missing bleed. Mirrored sides share one placement. **Reset fit** also clears the angle, crop and single-face flip.
+
+The bounds check uses rectangles. Inspect transparency, opacity, lower layers and cutouts in the proof. Hidden and zero-opacity layers are excluded from print. Relink missing originals and restore unavailable surfaces before sizing.
+
 ## Check the measurements
 
 Change dimensions in **Controller** or **Cabinet**. Return to Artwork to review the new crop and the position of each seam. A sloping deck uses its length along the surface. For example, a 12-inch run with a 1.5-inch drop gives about 12.0934 inches of printable depth. Artwork placement leaves the physical dimensions unchanged.

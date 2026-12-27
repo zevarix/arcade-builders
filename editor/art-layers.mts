@@ -6,10 +6,12 @@ import {
   separateAll,
   targets,
   unlink,
+  validateLayer,
   type ArtLayer,
   type LayerKind,
 } from './art-model.mjs';
 import { label } from './art-render.mjs';
+import { imageCoverage, imagePpi, sizeImage, type ImageFit } from './art-fit.mjs';
 import { sizeLabel } from './art-canvas.mjs';
 import { artWarnings } from './art-masks.mjs';
 import { canonicalJson } from './enclosure-model.mjs';
@@ -107,6 +109,68 @@ export function facesPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
   for (const o of face.openings)
     host.append(node('p', o.name + ' · ' + (o.verified ? 'Measured cut' : 'Guide only')));
 }
+// Canvas gestures report the working transform here before it enters history.
+// Only update the live region when the displayed result actually changes.
+export function imageStatus(host: HTMLElement, state: ArtState, layer: ArtLayer) {
+  const source = layer.source;
+  if (!source) return;
+  const print = state.art.print,
+    ppi = imagePpi(source, layer);
+  const short = ppi < print.ppi;
+  const lines = [
+    source.pixelWidth +
+      ' × ' +
+      source.pixelHeight +
+      ' px · ' +
+      Math.floor(ppi) +
+      ' ppi' +
+      (short ? ' · below ' : ' · meets ') +
+      print.ppi +
+      ' ppi target',
+  ];
+  if (short)
+    lines.push(
+      'At target, size up to ' +
+        shown(source.pixelWidth / print.ppi) +
+        ' × ' +
+        shown(source.pixelHeight / print.ppi) +
+        ' ' +
+        units() +
+        ' before crop.',
+    );
+  const missing = !state.sources.has(source);
+  const hidden = layer.hidden || !layer.opacity;
+  if (missing) lines.push('Original missing. Resolution uses saved dimensions only.');
+  if (hidden) lines.push('Hidden or zero opacity. Excluded from print.');
+  const notes = {
+    outside: 'Outside trim',
+    partial: 'Trim gaps possible',
+    trim: 'Spans trim box',
+    extended: 'Spans trim, bleed and wrap',
+    short: 'Spans trim box only. Extend for bleed or wrap.',
+    unavailable: 'Surface unavailable',
+  };
+  let warn = missing || short;
+  for (const { name, state: result } of imageCoverage(layer, state.faces, print)) {
+    if ((hidden || missing) && result !== 'unavailable') continue;
+    if (
+      result === 'unavailable' ||
+      result === 'outside' ||
+      result === 'partial' ||
+      result === 'short'
+    )
+      warn = true;
+    lines.push(name + ' · ' + notes[result]);
+  }
+  if (!hidden && !missing) {
+    if (layer.opacity < 1) lines.push('Partial opacity lets lower layers show through.');
+    if (source.type !== 'image/jpeg') lines.push('Check for transparent pixels.');
+  }
+  const text = lines.join('\n');
+  if (host.textContent !== text) host.textContent = text;
+  host.classList.toggle('art-warning', warn);
+}
+
 export function layersPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
   const face = s.face;
   host.replaceChildren(node('h2', 'Layers'));
@@ -190,18 +254,8 @@ export function layersPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
   let l = active;
   const index = rows.indexOf(l);
   const resolution = node('p');
-  function updateResolution() {
-    const source = l.source;
-    if (source)
-      resolution.textContent =
-        source.pixelWidth +
-        ' × ' +
-        source.pixelHeight +
-        ' px · ' +
-        Math.floor(Math.min(source.pixelWidth / l.width, source.pixelHeight / l.height)) +
-        ' ppi';
-  }
-  updateResolution();
+  resolution.id = 'art-coverage';
+  resolution.role = 'status';
   const change = (patch: Partial<ArtLayer>, rebuild = true) =>
     h.run(() => {
       if (s.layer?.id !== l.id) return;
@@ -210,7 +264,7 @@ export function layersPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
       if (!rebuild) {
         const row = document.getElementById('art-layer-' + l.id);
         if (row instanceof HTMLButtonElement) updateRow(row, l);
-        updateResolution();
+        imageStatus(resolution, s, l);
       }
       h.refresh(rebuild);
     });
@@ -234,12 +288,40 @@ export function layersPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
       action('down', 'Lower', () => reorder(-1), l.locked || index === 0),
     ),
   );
-  const missing = l.source && !s.sources.has(l.source);
+  const missing = !!l.source && !s.sources.has(l.source);
   if (missing && l.source)
     host.append(
       node('p', 'Missing ' + l.source.name + '. Choose the exact original file.', 'art-warning'),
       action('relink', 'Relink original…', () => h.chooseFile('relink')),
     );
+  if (l.source) {
+    const unavailable = l.faces.some((id) => !s.faces.some((f) => f.id === id));
+    const disabled = l.locked || l.hidden || !l.opacity || missing || unavailable;
+    const size = (mode: ImageFit, title: string) =>
+      action(
+        'image-' + mode,
+        title,
+        () =>
+          h.run(() => {
+            if (s.layer?.id !== l.id) return;
+            s.edit(sizeImage(s.layer, s.faces, s.art.print, mode));
+            h.refresh();
+          }),
+        disabled,
+      );
+    imageStatus(resolution, s, l);
+    host.append(
+      node('h3', 'Image bounds', 'sub'),
+      group(size('fit', 'Fit'), size('fill', 'Fill'), size('bleed', 'Fill bleed')),
+      resolution,
+      node(
+        'p',
+        unavailable
+          ? 'Restore or unlink unavailable surfaces to size this image.'
+          : 'Fit centers the cropped image inside the selection. Fill spans each face. Fill bleed includes wrap. Outlines and openings can clip the image.',
+      ),
+    );
+  }
   if (l.locked) return;
   host.append(
     group(
@@ -263,11 +345,7 @@ export function layersPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
       ),
     ),
   );
-  if (l.source)
-    host.append(
-      resolution,
-      action('replace', 'Replace image…', () => h.chooseFile('replace')),
-    );
+  if (l.source) host.append(action('replace', 'Replace image…', () => h.chooseFile('replace')));
   if ((l.kind === 'image' || l.kind === 'pattern') && l.faces.length === 1)
     host.append(check('flip', 'Flip horizontally', !!l.flipped, (on) => change({ flipped: on })));
   if (l.kind === 'text') {
@@ -307,19 +385,41 @@ export function layersPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
     const scale = raw ? 1 : factor();
     const value = l[key];
     input.value = raw ? String(value) : shown(value);
-    input.onchange = () => {
-      const layer = s.layer;
-      if (layer?.id !== l.id) return;
+    function edit(layer: ArtLayer) {
       const n = readDecimal(input, layer[key], raw ? String(layer[key]) : shown(layer[key]), scale);
-      if (n === null || n === undefined) {
-        input.value = raw ? String(layer[key]) : shown(layer[key]);
-        h.warning('Enter a number for ' + title + '.', true);
-        return;
-      }
+      if (n === null || n === undefined) return;
       const patch: Partial<ArtLayer> = { [key]: n };
       if (s.proportional && key === 'width') patch.height = (layer.height * n) / layer.width;
       if (s.proportional && key === 'height') patch.width = (layer.width * n) / layer.height;
-      change(patch, false);
+      return patch;
+    }
+    if (l.source)
+      input.oninput = () => {
+        const layer = s.layer;
+        if (layer?.id !== l.id) return;
+        const patch = edit(layer);
+        if (patch) {
+          try {
+            imageStatus(resolution, s, validateLayer({ ...layer, ...patch }));
+            return;
+          } catch {
+            // Do not show stale print estimates for an unfinished edit.
+          }
+        }
+        resolution.textContent = 'Finish editing ' + title + ' to check the image.';
+      };
+    input.onchange = () => {
+      const layer = s.layer;
+      if (layer?.id !== l.id) return;
+      const patch = edit(layer);
+      if (!patch) {
+        input.value = raw ? String(layer[key]) : shown(layer[key]);
+        imageStatus(resolution, s, layer);
+        h.warning('Enter a number for ' + title + '.', true);
+        return;
+      }
+      // Crossing zero changes which image sizing commands are available.
+      change(patch, key === 'opacity' && !!layer.opacity !== !!patch.opacity);
     };
     return labeledField(title, input);
   }

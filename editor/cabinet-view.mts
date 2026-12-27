@@ -41,6 +41,8 @@ export function cabinetView(
   onMove: (i: number, p: Station, commit: boolean) => void,
   onFace: (key: Face) => void,
   settings: EquipmentView,
+  inspect: (owner: string, role: string, name: string) => void,
+  toggleInside: () => void,
   review: ReviewView,
   parts: AccessoryView,
   workspace: WorkspaceView,
@@ -48,7 +50,7 @@ export function cabinetView(
   const drawing = el('svg', { role: 'img', id: 'cab-drawing' });
   const orbit = el('svg', { role: 'img', id: 'cab-stage', tabindex: 0 });
   container.append(drawing, orbit);
-  facePicker(orbit, onFace);
+  facePicker(orbit, onFace, inspect);
   accessoryPicker(orbit, parts);
   accessoryPicker(drawing, parts);
   let doc: Cabinet | undefined, controller: ReturnType<typeof visualController>;
@@ -74,6 +76,14 @@ export function cabinetView(
     },
   );
   const camera = modelCamera(orbit, cameraBar, redraw, 'cab-camera-');
+  const cutaway = document.createElement('button');
+  cutaway.id = 'cab-cutaway';
+  cutaway.type = 'button';
+  cutaway.textContent = 'Cutaway';
+  cutaway.title = 'Temporarily open the shell to inspect equipment';
+  cutaway.setAttribute('aria-controls', orbit.id);
+  cutaway.onclick = toggleInside;
+  cameraBar.append(cutaway);
   const resize = new ResizeObserver(redraw);
   resize.observe(container);
   function redraw() {
@@ -82,6 +92,8 @@ export function cabinetView(
     syncViews(view);
     // The camera toolbar takes space from the viewport only in 3D.
     cameraBar.hidden = !three;
+    cutaway.setAttribute('aria-pressed', String(settings.inside));
+    orbit.toggleAttribute('data-cutaway', settings.inside);
     const w = container.clientWidth,
       h = container.clientHeight,
       small = w < 500 || h < 360;
@@ -172,6 +184,7 @@ export function cabinetView(
       doc?.surfaces,
       screenPoint,
       layout?.moving && equipment ? { ...equipment, display: true } : equipment,
+      settings.inside,
     );
     // A spanning slab sits above both ledge edges. Test the view direction
     // against the pitched support plane before drawing the nearer sheet.
@@ -277,6 +290,12 @@ export function cabinetView(
           });
         }
         const outer = profile.map((s) => pos(side.outer, s));
+        if (three && settings.inside && i === 1) {
+          f.append(
+            el('polygon', { points: path(outer), class: 'guide', 'pointer-events': 'none' }),
+          );
+          continue;
+        }
         if (side.stock === null) {
           f.append(el('polygon', { points: path(outer), class: 'guide' }));
           continue;

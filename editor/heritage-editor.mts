@@ -1,8 +1,15 @@
 import { referenceFit } from './reference-fit.mjs';
-import { inspectShell, type Cabinet } from './cabinet-model.mjs';
+import { fields, inspectShell, type Cabinet } from './cabinet-model.mjs';
 import { choiceField, decimalInput, fieldGrid, labeledField, readDecimal } from './desktop-dom.mjs';
 import { $, errorMessage, loadStyles, showDialog, shown, units } from './dom.mjs';
-import { references, referenceCopy, referenceName, sourceNote } from './heritage-model.mjs';
+import {
+  references,
+  referenceCopy,
+  referenceName,
+  referenceShell,
+  sourceNote,
+  type Measurements,
+} from './heritage-model.mjs';
 
 function node<K extends keyof HTMLElementTagNameMap>(key: K, text = '', id = '') {
   const item = document.createElement(key);
@@ -26,7 +33,112 @@ function link(title: string, url: string) {
 function distance(key: string, n: number | null = null) {
   const el = decimalInput(node('input', '', key));
   if (n !== null) el.value = shown(n);
+  else el.placeholder = 'Unknown';
   return el;
+}
+function outline(
+  profile: ReturnType<typeof inspectShell>['profile'],
+  depth: number,
+  height: number,
+) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  const pad = Math.max(depth, height) * 0.04;
+  svg.setAttribute('viewBox', [-pad, -pad, depth + 2 * pad, height + 2 * pad].join(' '));
+  svg.setAttribute('width', '100%');
+  svg.setAttribute('height', '150');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', 'Your measured side profile, rear at left and player at right');
+  const polygon = document.createElementNS(ns, 'polygon');
+  polygon.setAttribute('points', profile.map(({ y, z }) => y + ',' + (height - z)).join(' '));
+  polygon.setAttribute('fill', 'currentColor');
+  polygon.setAttribute('fill-opacity', '0.12');
+  polygon.setAttribute('stroke', 'currentColor');
+  polygon.setAttribute('vector-effect', 'non-scaling-stroke');
+  svg.append(polygon);
+  return svg;
+}
+function dimensions(r: (typeof references)[number]) {
+  const section = node('div');
+  const suffix = ' (' + units() + ')';
+  const width = distance('width', r.width),
+    height = distance('height', r.height);
+  const inputs = new Map<keyof Measurements, HTMLInputElement>();
+  function optional(key: keyof Measurements) {
+    const el = distance(key);
+    inputs.set(key, el);
+    return labeledField(fields[key] + suffix, el);
+  }
+  const body = fieldGrid(
+    labeledField('Width' + suffix, width),
+    labeledField('Height' + suffix, height),
+    optional('left'),
+    optional('right'),
+    optional('base'),
+  );
+  const side = node('details');
+  side.append(
+    node('summary', 'Measured side profile'),
+    node(
+      'p',
+      'Measure depths from the rear and heights from the floor. Enter the control ledge, display rake and marquee to see your outline.',
+    ),
+    fieldGrid(
+      optional('rearY'),
+      optional('run'),
+      optional('rear'),
+      optional('front'),
+      optional('rakeY'),
+      optional('rakeZ'),
+      optional('crownY'),
+      optional('crownZ'),
+    ),
+  );
+  const status = node('p', '', 'profile'),
+    drawing = node('div', '', 'outline'),
+    error = node('p', '', 'error');
+  status.role = 'status';
+  error.role = 'alert';
+  section.append(body, side, status, drawing, error);
+  function summary(value: number | null) {
+    return value === null ? 'Unknown' : shown(value) + ' ' + units();
+  }
+  function read(applying = false) {
+    drawing.replaceChildren();
+    status.textContent = '';
+    try {
+      const w = readDecimal(width, r.width),
+        h = readDecimal(height, r.height);
+      if (!w || !h || w < 0 || h < 0 || w > 1000 || h > 1000) {
+        if (applying) (!w || w < 0 || w > 1000 ? width : height).focus();
+        throw Error('Use positive width and height up to 1,000 inches.');
+      }
+      const measured: Measurements = {};
+      for (const [key, el] of inputs) {
+        const n = readDecimal(el, null);
+        if (n === undefined) throw Error('Complete or clear the value for ' + fields[key] + '.');
+        measured[key] = n;
+      }
+      const { depth, inside, profile } = inspectShell(referenceShell(w, h, measured));
+      status.textContent =
+        'Inside width ' +
+        summary(inside) +
+        ' · Profile depth ' +
+        summary(depth) +
+        '\nPublished outside depth ' +
+        summary(r.depth);
+      if (depth !== null) drawing.append(outline(profile, depth, h));
+      error.textContent = '';
+      return { w, h, measured };
+    } catch (err) {
+      error.textContent = errorMessage(err);
+      if (applying) error.scrollIntoView({ block: 'nearest' });
+      return null;
+    }
+  }
+  section.oninput = () => read();
+  read();
+  return { section, error, read };
 }
 let styled = false;
 export async function cabinetReferences(
@@ -87,7 +199,9 @@ export async function cabinetReferences(
     }
     const measurement = r.plan
       ? 'Arcade History lists the envelope. The reconstruction is a separate source.'
-      : 'Vendor dimensions may include protruding hardware.';
+      : r.manual
+        ? 'The manufacturer’s published size may include overhangs and hardware.'
+        : 'Vendor dimensions may include protruding hardware.';
     const caution = node('p', r.caution, 'caution');
     const notes = node('details');
     notes.append(
@@ -133,7 +247,14 @@ export async function cabinetReferences(
     notes.append(node('p', r.terms));
     const links = node('div');
     links.append(
-      link(r.plan ? 'Arcade History listing' : 'Vendor specifications', r.specification),
+      link(
+        r.plan
+          ? 'Arcade History listing'
+          : r.manual
+            ? r.manual + ' (PDF)'
+            : 'Vendor specifications',
+        r.specification,
+      ),
     );
     if (r.plan) links.append(link('Drawing notes', r.plan));
     links.append(link('How to check a reference', './docs/cabinet/references/'));
@@ -144,29 +265,17 @@ export async function cabinetReferences(
       comparison.hidden = true;
       preview.hidden = false;
       body.scrollTop = 0;
-      const width = distance('width', r.width),
-        height = distance('height', r.height);
-      const fields = fieldGrid(
-        labeledField('Width (' + units() + ')', width),
-        labeledField('Height (' + units() + ')', height),
-      );
+      const { section, error, read } = dimensions(r);
       const back = button('back', 'Back', () => {
         preview.hidden = true;
         comparison.hidden = false;
         start.focus();
       });
-      const error = node('p', '', 'error');
-      error.role = 'alert';
       const create = button('apply', 'Use custom shell', () => {
-        const w = readDecimal(width, r.width),
-          h = readDecimal(height, r.height);
-        if (!w || !h || w < 0 || h < 0 || w > 1000 || h > 1000) {
-          error.textContent = 'Use positive dimensions up to 1,000 inches.';
-          (!w || w < 0 || w > 1000 ? width : height).focus();
-          return;
-        }
+        const values = read(true);
+        if (!values) return;
         create.disabled = true;
-        void referenceCopy(r, w, h)
+        void referenceCopy(r, values.w, values.h, values.measured)
           .then((next) => {
             if (!dialog.open || preview.hidden || !create.isConnected) return;
             if (cancel()) apply(next);
@@ -186,16 +295,15 @@ export async function cabinetReferences(
         node('h2', r.title + ' · Custom'),
         node(
           'p',
-          'Adjust width and height for overhangs, feet and hardware. Other dimensions stay blank. Measure the base depth separately.',
+          'Adjust width and height for overhangs, feet and hardware. Measure base depth separately. Leave other unknowns blank. Back discards this preview.',
         ),
-        fields,
+        section,
         node('p', r.caution),
         node('p', impact, 'impact'),
         node(
           'p',
           'Review stores the published size as an unverified source. Replace it with your own measurements before checking tolerances. No cut or opening is verified.',
         ),
-        error,
         actions,
       );
       back.focus();

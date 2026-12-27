@@ -23,7 +23,7 @@ const boardName = (w: Wiring, id: string) => {
   const b = w.boards[i];
   return b ? 'E' + (i + 1) + ' · ' + missing(b.name) : id ? 'Missing encoder' : unknown;
 };
-function schedule(w: Wiring, panels: WirePanel[], unit: Unit) {
+export function wireSchedule(w: Wiring, panels: WirePanel[], unit: Unit) {
   const targets = new Map(
     panels.flatMap((p) => p.targets.map((t) => [t.id, { panel: p, target: t }] as const)),
   );
@@ -51,6 +51,7 @@ function schedule(w: Wiring, panels: WirePanel[], unit: Unit) {
     return {
       n: i + 1,
       link,
+      source,
       panel,
       control,
       kind,
@@ -99,7 +100,7 @@ export function wireCsv(w: Wiring, panels: WirePanel[], unit: Unit = 'in') {
     'Status',
     'Control ID',
   ];
-  const rows = schedule(w, panels, unit).map((r) => [
+  const rows = wireSchedule(w, panels, unit).map((r) => [
     String(r.n),
     r.link.tag,
     r.panel,
@@ -191,7 +192,7 @@ thead{background:#edf2f7}
  svg{max-height:152mm}
 }
 `;
-function reportTable(title: string, columns: string[], rows: string[][]) {
+export function reportTable(title: string, columns: string[], rows: string[][]) {
   // Retain native row and column headers for printing and expose each column
   // caption beside its own value on the narrow version of the same table.
   let index = 0;
@@ -244,8 +245,23 @@ function diagrams(w: Wiring, panels: WirePanel[]) {
     .join('');
 }
 
+export function wirePage(title: string, content: string, extraStyle = '') {
+  const heading = escapeText(title);
+  return (
+    '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\';style-src \'unsafe-inline\'"><title>' +
+    heading +
+    ' · Arcade Builders</title><style>' +
+    style +
+    extraStyle +
+    '</style></head><body><header><strong>Arcade Builders</strong><h1>' +
+    heading +
+    '</h1></header><main>' +
+    content +
+    '</main></body></html>'
+  );
+}
 export function wireReport(w: Wiring, panels: WirePanel[], unit: Unit = 'in') {
-  const rows = schedule(w, panels, unit);
+  const rows = wireSchedule(w, panels, unit);
   const issues = wiringChecks(w, panels);
   const measure = measurements(unit);
   const amount = (n: string) => (n === unknown ? unknown : n + ' ' + unit);
@@ -266,10 +282,7 @@ export function wireReport(w: Wiring, panels: WirePanel[], unit: Unit = 'in') {
     amount(r.total),
   ]);
   const bends = rows.filter((r) => r.bends).map((r) => ['#' + r.n + ' · ' + r.link.tag, r.bends]);
-  return (
-    '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\';style-src \'unsafe-inline\'"><title>Wiring worksheet · Arcade Builders</title><style>' +
-    style +
-    '</style></head><body><header><strong>Arcade Builders</strong><h1>Wiring worksheet</h1></header><main>' +
+  const content =
     '<aside>Planning reference only. Check each physical terminal, return, voltage and connector against the exact board and firmware before applying power. No mains wiring, flashing or live configuration.</aside>' +
     paragraph(
       'Underside view. Keep the player edge below you and turn the panel left to right. Encoder terminals remain in list order. See the numbered board reference for physical orientation.',
@@ -365,7 +378,6 @@ export function wireReport(w: Wiring, panels: WirePanel[], unit: Unit = 'in') {
         )
       : paragraph(
           'No conflicts reported by the recorded assignments. Physical checks remain outstanding.',
-        )) +
-    '</main></body></html>'
-  );
+        ));
+  return wirePage('Wiring worksheet', content);
 }

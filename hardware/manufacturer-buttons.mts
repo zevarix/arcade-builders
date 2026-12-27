@@ -51,29 +51,78 @@ export const serviceButtonProfiles: readonly ButtonProfile[] = [
     switchDescription: 'Momentary SPST, high stainless actuator, unlit',
     unresolved: ['Bare terminal depth is 18 ± 1 mm. ' + serviceUnknowns],
   },
+  ...(
+    [
+      ['F', 'flat', 1.5],
+      ['H', 'high', 3.1],
+      ['S', 'domed', 3],
+    ] as const
+  ).flatMap(([code, face, height]) =>
+    (
+      [
+        ['2', 'solder', 17],
+        ['6', 'screw', null],
+      ] as const
+    ).map(([end, termination, depth]): ButtonProfile => {
+      const model = 'PV2' + code + end + '40SS';
+      return {
+        ...serviceSwitch,
+        id: 'e-switch-' + model.toLowerCase(),
+        model,
+        source: {
+          url: 'https://configured-product-images.s3.amazonaws.com/Datasheets/PV2.pdf',
+          title:
+            'E-Switch PV2 · p. 1 configuration and panel limits, p. 2 ' +
+            termination +
+            ' type, p. 3 ' +
+            face +
+            ' actuator',
+          page: 2,
+          revision: null,
+          documentDate: '2026-03-18',
+          reviewedOn: '2026-12-27',
+        },
+        holeRangeMm: { min: 16, max: 16.2 },
+        flangeDiameterMm: 18,
+        capDiameterMm: 12,
+        aboveFlangeSeatMm: height,
+        bodyThread: 'M16 × 1.0',
+        flangeSeatToBodyEndMm: 14,
+        flangeSeatToTerminalTipMm: depth,
+        switchDescription:
+          'Momentary SPST, ' + face + ' stainless actuator, ' + termination + ' terminals',
+        unresolved: [
+          (end === '6'
+            ? 'The bore center is 15.9 ± 1 mm from the seat and the terminal block ends at 19 mm. Measure the projecting screw head separately. '
+            : 'Bare terminal depth is 17 ± 1 mm in the series drawing. Confirm part revision and tolerances. ') +
+            serviceUnknowns,
+        ],
+      };
+    }),
+  ),
   {
     ...serviceSwitch,
-    id: 'e-switch-pv2f240ss',
-    model: 'PV2F240SS',
+    id: 'e-switch-pv4f2b0ss',
+    model: 'PV4F2B0SS',
     source: {
-      url: 'https://configured-product-images.s3.amazonaws.com/Datasheets/PV2.pdf',
-      title:
-        'E-Switch PV2 · p. 1 configuration and panel limits, p. 2 flat solder type, p. 3 actuator',
-      page: 2,
-      revision: null,
-      documentDate: '2026-03-18',
-      reviewedOn: '2026-12-26',
+      url: 'https://configured-product-images.s3.amazonaws.com/2D/specs/PV4F2B0SS.pdf',
+      title: 'E-Switch 52-PV4F2B0SS · unlit flat actuator, ECO-104373',
+      page: 1,
+      revision: 'D',
+      documentDate: '2026-09-23',
+      reviewedOn: '2026-12-27',
     },
-    holeRangeMm: { min: 16, max: 16.2 },
-    flangeDiameterMm: 18,
-    capDiameterMm: 12,
-    aboveFlangeSeatMm: 1.5,
-    bodyThread: 'M16 × 1.0',
-    flangeSeatToBodyEndMm: 14,
-    flangeSeatToTerminalTipMm: 17,
-    switchDescription: 'Momentary SPST, flat stainless actuator, solder terminals',
+    holeRangeMm: { min: 19, max: 19.2 },
+    panelThicknessMm: { min: 1, max: 11 },
+    flangeDiameterMm: 22,
+    capDiameterMm: null,
+    aboveFlangeSeatMm: 1.8,
+    bodyThread: 'M19 × 1.0',
+    flangeSeatToBodyEndMm: 27.5,
+    flangeSeatToTerminalTipMm: 35,
+    switchDescription: 'SPDT ON-(ON), flat stainless actuator, solder terminals, unlit',
     unresolved: [
-      'Bare terminal depth is 17 ± 1 mm in the series drawing. Confirm part revision and tolerances. ' +
+      'Revision D shows 35 ± 1 mm to the bare terminals. The PV4 series drawing gives 36.9 ± 1 mm. Confirm the exact revision before sizing. ' +
         serviceUnknowns,
     ],
   },

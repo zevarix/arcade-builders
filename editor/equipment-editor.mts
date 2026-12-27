@@ -1,3 +1,5 @@
+import { editCabinetBoard } from './cabinet-board-editor.mjs';
+import { maxBoards, profiles, type BoardPlacement } from './pcb-profile.mjs';
 import { fieldGrid as fields, inspectorFields } from './desktop-dom.mjs';
 import { shown, units, errorMessage } from './dom.mjs';
 import { cabinetVersion, type Cabinet } from './cabinet-model.mjs';
@@ -58,6 +60,7 @@ const priority = { conflict: 0, 'possible conflict': 1, unknown: 2, 'within ente
 export function equipmentEditor(tab: HTMLElement, actions: Actions) {
   const settings: EquipmentView = {
     hidden: new Set(),
+    boardAlerts: new Set(),
     spaces: false,
     inside: false,
     move: null,
@@ -101,6 +104,9 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
     } else record.textContent = 'No dimensions recorded for comparison.';
     const results = inspectEquipment(doc.shell, e, fit).sort(
       (a, b) => priority[a.status] - priority[b.status],
+    );
+    settings.boardAlerts = new Set(
+      results.filter((r) => priority[r.status] < 2).flatMap((r) => r.boards ?? []),
     );
     const total = (p: number) => results.filter((r) => priority[r.status] === p).length;
     const summary = total(0) + ' conflicts · ' + total(1) + ' possible · ' + total(2) + ' unknown';
@@ -328,9 +334,8 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
     tab.replaceChildren(
       row(...titles.map((title) => button(title, () => navigate(title), current === title))),
     );
-    const hasGear = d ?? m ?? e.modules.length;
+    const hasGear = d ?? m ?? (e.modules.length || e.boards?.length);
     if (!hasGear) {
-      settings.inside = false;
       settings.move = null;
     }
     if (!hasGear && current !== 'Review')
@@ -354,14 +359,7 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
     else
       tab.append(
         row(
-          button(
-            'Look inside',
-            () => {
-              settings.inside = !settings.inside;
-              refresh();
-            },
-            settings.inside,
-          ),
+          button('Look inside', toggleInside, settings.inside),
           button(
             'Show spaces',
             () => {
@@ -458,6 +456,10 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
         );
       else {
         const i = m[m.mode];
+        const insert = note('Insert name', i.label, (n) => (i.label = n));
+        const power = amount('Power space', i.power, (n) => (i.power = n));
+        insert.dataset['insert'] = 'true';
+        power.dataset['power'] = 'true';
         tab.append(
           node('h2', 'Marquee bay'),
           ...body(m.body),
@@ -475,10 +477,10 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
               ),
             ),
           ),
-          note('Insert name', i.label, (n) => (i.label = n)),
+          insert,
           size(i),
           fields(
-            amount('Power space', i.power, (n) => (i.power = n)),
+            power,
             amount('Air space', i.air, (n) => (i.air = n)),
             pull(i, 'marquee'),
           ),
@@ -510,22 +512,70 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
             ),
           ),
         );
-      for (const [index, part] of e.modules.entries()) {
+      function edit(board?: BoardPlacement) {
+        const source = latest;
+        editCabinetBoard(source.shell, e, board, (boards, id) => {
+          if (source !== latest) {
+            actions.say('Cabinet changed. Reopen the board to edit it.', true);
+            return;
+          }
+          e.boards = boards;
+          settings.inside = true;
+          settings.hidden.delete(id);
+          save();
+          tab.querySelector<HTMLButtonElement>('[data-edit-board="' + id + '"]')?.focus();
+        });
+      }
+      tab.append(node('h2', 'Controller boards'));
+      if ((e.boards?.length ?? 0) < maxBoards) tab.append(button('Add RP2040 board', () => edit()));
+      if (e.boards?.length)
         tab.append(
-          details(
-            part.label + ' · ' + (index + 1),
-            note('Device name', part.label, (n) => (part.label = n)),
-            ...body(part.body),
-            zone('Service space', part.service),
-            row(
-              visibility(part.id),
-              button('Remove device', () => {
-                e.modules.splice(index, 1);
-                save();
-              }),
-            ),
+          node(
+            'p',
+            'Dashed bodies show minimum bounds. A heavy red edge flags a board for review. Use Show spaces for measured plugs, cable bends and removal.',
           ),
         );
+      for (const board of e.boards ?? []) {
+        const action = button('Edit board', () => edit(board));
+        action.dataset['editBoard'] = board.id;
+        tab.append(
+          node('h3', board.label),
+          node(
+            'p',
+            profiles[board.profile].title +
+              ' · ' +
+              board.turn +
+              '° · X / Y / Z ' +
+              [board.x, board.y, board.z].map(distance).join(' / '),
+          ),
+          row(
+            action,
+            visibility(board.id),
+            button('Remove board', () => {
+              e.boards = e.boards?.filter((b) => b.id !== board.id) ?? [];
+              if (!e.boards.length) delete e.boards;
+              settings.hidden.delete(board.id);
+              save();
+            }),
+          ),
+        );
+      }
+      for (const [index, part] of e.modules.entries()) {
+        const device = details(
+          part.label + ' · ' + (index + 1),
+          note('Device name', part.label, (n) => (part.label = n)),
+          ...body(part.body),
+          zone('Service space', part.service),
+          row(
+            visibility(part.id),
+            button('Remove device', () => {
+              e.modules.splice(index, 1);
+              save();
+            }),
+          ),
+        );
+        device.dataset['device'] = part.id;
+        tab.append(device);
       }
     }
     if (current === 'Review') {
@@ -552,5 +602,64 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
     results(c, fit);
     if (tab.parentElement) tab.parentElement.scrollTop = scroll;
   }
-  return { settings, stock, center, render };
+  function toggleInside() {
+    settings.inside = !settings.inside;
+    render(latest, latestFit);
+    actions.draw();
+  }
+
+  // Resolve a stable owner after redrawing, even if another item has the
+  // same visible name. The normal tabs and fields remain keyboard accessible.
+  function inspect(owner: string, role: string, name: string) {
+    current =
+      owner === 'display'
+        ? 'Display'
+        : owner === 'cover'
+          ? 'Bezel'
+          : owner === 'marquee'
+            ? 'Marquee'
+            : 'Devices';
+    render(latest, latestFit);
+    let group: HTMLElement = tab;
+    if (current === 'Devices') {
+      const board = tab.querySelector<HTMLButtonElement>('[data-edit-board="' + owner + '"]');
+      if (board) {
+        board.focus();
+        board.click();
+        return;
+      }
+      const device = tab.querySelector<HTMLDetailsElement>('[data-device="' + owner + '"]');
+      if (!device) return;
+      device.open = true;
+      group = device;
+      const service = device.querySelector('details');
+      if (role === 'space' && service) {
+        service.open = true;
+        group = service;
+      }
+    } else if (current === 'Display') {
+      const section = new Map([
+        ['Active image', 'Illuminated area'],
+        ['Bracket', 'Bracket'],
+        ['Connector', 'Plug and cable'],
+        ['Controls', 'Button access'],
+        ['Vent', 'Vent space'],
+        ['Tool', 'Tool access'],
+      ]).get(name);
+      const detail = Array.from(tab.querySelectorAll('details')).find(
+        (d) => d.querySelector('summary')?.textContent === section,
+      );
+      if (detail) {
+        detail.open = true;
+        group = detail;
+      }
+    } else if (current === 'Marquee' && role !== 'bay') {
+      group =
+        tab.querySelector<HTMLElement>(role === 'space' ? '[data-power]' : '[data-insert]') ?? tab;
+    }
+    const input = group.querySelector('input');
+    input?.focus({ preventScroll: true });
+    input?.scrollIntoView({ block: 'nearest' });
+  }
+  return { settings, stock, center, render, toggleInside, inspect };
 }

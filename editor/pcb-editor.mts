@@ -81,15 +81,51 @@ function locator(profile: BoardPlacement['profile'], turn: BoardPlacement['turn'
   }
   return svg;
 }
-interface Measure {
-  input: HTMLInputElement;
-  set: (n?: number | null) => void;
-  read: () => number;
-  optional: () => number | null;
-  label: (s: string) => void;
+// Preserve the exact stored measurement when the rounded text is unchanged.
+export function placementDistance(
+  unit: 'mm' | 'in',
+  input: HTMLInputElement,
+  caption: Text,
+  text: string,
+) {
+  const scale = unit === 'mm' ? 25.4 : 1;
+  input.type = 'number';
+  input.step = 'any';
+  let raw: number | null = null;
+  const display = (n: number) => String(Number((n * scale).toPrecision(12)));
+  function label(value: string) {
+    caption.data = value + ' (' + unit + ')';
+  }
+  label(text);
+  function read() {
+    if (!Number.isFinite(input.valueAsNumber))
+      throw Error('Enter a measurement for ' + caption.data + '.');
+    return raw !== null && input.value === display(raw) ? raw : input.valueAsNumber / scale;
+  }
+  return {
+    label,
+    input,
+    read,
+    set(n?: number | null) {
+      raw = n ?? null;
+      input.value = raw === null ? '' : display(raw);
+    },
+    optional: () => (input.value === '' && !input.validity.badInput ? null : read()),
+  };
 }
-type Distance = (parent: HTMLElement, id: string, title: string) => Measure;
-export function boardEditor(unit: 'mm' | 'in', distance: Distance, changed: () => void) {
+
+type Distance = (
+  parent: HTMLElement,
+  id: string,
+  title: string,
+) => ReturnType<typeof placementDistance>;
+export function boardEditor(
+  unit: 'mm' | 'in',
+  distance: Distance,
+  changed: () => void,
+  cabinet = false,
+) {
+  const prefix = cabinet ? 'cab-pcb-' : 'enclosure-install-pcb-';
   const root = document.createElement('div');
   root.className = 'fields wide';
   root.hidden = true;
@@ -103,7 +139,7 @@ export function boardEditor(unit: 'mm' | 'in', distance: Distance, changed: () =
   function row(title: string, input: HTMLSelectElement | HTMLInputElement, id: string) {
     const label = document.createElement('label');
     label.className = 'wide';
-    input.id = 'enclosure-install-pcb-' + id;
+    input.id = prefix + id;
     label.append(title, input);
     root.append(label);
   }
@@ -132,7 +168,9 @@ export function boardEditor(unit: 'mm' | 'in', distance: Distance, changed: () =
   const turn = choiceOf('Clockwise from source', 'turn', turns, (key) => key + '°');
   const field = (key: string, title: string) => distance(root, 'pcb-' + key, title);
   paragraph(
-    'Place the rotated bare board by its left and rear edges. Z is the PCB underside above the assembly datum.',
+    cabinet
+      ? 'Measure the rotated bare board from the outside left and rear of the shell. Z is the underside above the shell floor. All three coordinates are required.'
+      : 'Place the rotated bare board by its left and rear edges. Z is the PCB underside above the assembly datum.',
   );
   const x = field('x', 'Left X'),
     y = field('y', 'Rear Y'),
@@ -140,7 +178,7 @@ export function boardEditor(unit: 'mm' | 'in', distance: Distance, changed: () =
   const holes = paragraph();
   const sockets = document.createElement('details');
   sockets.className = 'wide';
-  sockets.id = 'enclosure-install-pcb-sockets';
+  sockets.id = prefix + 'sockets';
   const summary = document.createElement('summary');
   summary.textContent = 'Locate USB sockets';
   sockets.append(summary);
@@ -233,7 +271,9 @@ export function boardEditor(unit: 'mm' | 'in', distance: Distance, changed: () =
       ? ''
       : 'Replacing ' +
         (saved ? profiles[saved.profile].title : 'the board') +
-        ' keeps the anchor and rotation. Remeasure the posts, fitted assembly, cables and service path. Revert cancels the switch.';
+        ' keeps the anchor and rotation. Remeasure the posts, fitted assembly, cables and service path. ' +
+        (cabinet ? 'Cancel' : 'Revert') +
+        ' cancels the switch.';
     const sx = x.input.valueAsNumber,
       sy = y.input.valueAsNumber,
       scale = unit === 'mm' ? 25.4 : 1;
@@ -326,7 +366,7 @@ export function boardEditor(unit: 'mm' | 'in', distance: Distance, changed: () =
       lift: lift.optional(),
     };
   }
-  return { root, show, read };
+  return { root, show, read, label };
 }
 
 export function boardChecks(list: HTMLElement, report: InstalledReport, p: BoardPlacement) {

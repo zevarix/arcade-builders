@@ -46,6 +46,8 @@ Choose a physical control, then record the action you expect, the encoder and it
 
 [Trace and print control wiring](../../studio/wiring/) covers separate player returns, detachable harnesses, measured lengths, diagrams and the CSV worksheet.
 
+Use [Print cuts and labels](../../studio/wiring/#print-cuts-and-labels) to group measured leads by harness. Keep the two tags for each wire together. Check the plug, encoder number and physical terminal before you separate them. Resolve any **HOLD** entries before using those labels. The subtotal excludes held wires, even if their lengths are known.
+
 ## Assemble and test
 
 Disconnect USB while wiring. Mount the encoder on suitable insulated supports. Match quick-disconnect terminals to the switch tabs; crimp with a suitable tool. Label both ends of each input wire. Provide strain relief and route wires clear of moving parts. Inspect the wiring and check for unintended continuity before applying power.

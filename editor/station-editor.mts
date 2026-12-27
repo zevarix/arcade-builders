@@ -11,7 +11,6 @@ import {
   controlKinds,
   postures,
   validatePlayers,
-  examplePlayers,
   newStation,
   newControl,
   playerLimit,
@@ -50,15 +49,20 @@ function choice<T extends string>(
 ) {
   return choiceField('st-' + id, title, items, key, change);
 }
-const presets = {
-  solo: 'One player',
-  duo: 'Two players',
-  trio: 'Three players',
-  four: 'Four players',
-  access: 'Seated and standing',
-} as const;
+const presets = [
+  ['solo', 'One player'],
+  ['duo', 'Two players'],
+  ['trio', 'Three players'],
+  ['four', 'Four players'],
+  ['access', 'Seated and standing'],
+  ['twin1', 'Twin sticks · 1 player'],
+  ['twin2', 'Twin sticks · 2 players'],
+  ['race1', 'Steering · 1 player'],
+  ['race2', 'Steering · 2 players'],
+  ['race3', 'Steering · 3 players'],
+] as const;
 const marker = (v: number | null) => (v === null ? 'Unknown' : shown(v) + ' ' + units());
-type Preset = keyof typeof presets;
+type Preset = (typeof presets)[number][0];
 type Datum = number | null;
 export function stationEditor(host: HTMLElement, h: Hooks) {
   let latest: Cabinet;
@@ -69,27 +73,24 @@ export function stationEditor(host: HTMLElement, h: Hooks) {
   const closed = new Set<string>();
   const shell = node('div', '', 'layout');
   const checks = node('div', '', 'checks');
-  const select = choice<Preset>(
-    'preset',
-    'Station layout',
-    [
-      ['solo', presets.solo],
-      ['duo', presets.duo],
-      ['trio', presets.trio],
-      ['four', presets.four],
-      ['access', presets.access],
-    ],
-    preset,
-    (k) => {
-      preset = k;
-    },
-  );
+  const select = choice<Preset>('preset', 'Station layout', presets, preset, (k) => {
+    preset = k;
+  });
   const apply = action('apply', 'Use layout', () => {
-    const next = examplePlayers(
-      latest,
-      preset === 'solo' ? 1 : preset === 'four' ? 4 : preset === 'trio' ? 3 : 2,
-      preset === 'access',
-    );
+    const source = latest,
+      selected = preset;
+    apply.disabled = true;
+    void import('./legend-specialty.mjs')
+      .then(({ stationPreset }) => {
+        if (source === latest && selected === preset && apply.isConnected)
+          replace(stationPreset(source, selected));
+      })
+      .catch((err: unknown) => h.say(errorMessage(err), true))
+      .finally(() => {
+        apply.disabled = false;
+      });
+  });
+  function replace(next: PlayerLayout) {
     const previous = latest.players;
     const accept = () => {
       save(next);
@@ -101,7 +102,7 @@ export function stationEditor(host: HTMLElement, h: Hooks) {
       'Replace layout',
       accept,
     );
-  });
+  }
   const intro = node('div');
   intro.className = 'st-row';
   intro.append(select, apply);

@@ -315,6 +315,7 @@ export function approvedSource(url: URL): boolean {
   // Limit the E-Switch document bucket to the two reviewed drawings.
   if (
     url.href === 'https://configured-product-images.s3.amazonaws.com/2D/specs/PV0H240SS.pdf' ||
+    url.href === 'https://configured-product-images.s3.amazonaws.com/2D/specs/PV4F2B0SS.pdf' ||
     url.href === 'https://configured-product-images.s3.amazonaws.com/Datasheets/PV2.pdf'
   )
     return true;

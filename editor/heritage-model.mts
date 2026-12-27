@@ -1,4 +1,10 @@
-import { cabinetVersion, inspectShell, type Cabinet } from './cabinet-model.mjs';
+import {
+  cabinetVersion,
+  inspectShell,
+  type Cabinet,
+  type Field,
+  type Shell,
+} from './cabinet-model.mjs';
 import type { FormKind } from './form-model.mjs';
 import { startCabinet } from './form-presets.mjs';
 import { studySourcePrefix } from './review-checks.mjs';
@@ -22,6 +28,7 @@ interface RecordSource {
   readonly depth: number;
   readonly height: number;
   readonly specification: string;
+  readonly manual?: string;
   readonly plan: string | null;
   readonly estimate: number | null;
   readonly stock: string;
@@ -36,6 +43,7 @@ interface RecordSource {
 }
 const plans = 'https://www.classicarcadecabinets.com/';
 const index = 'https://www.arcade-history.com/';
+const archive = 'https://arcarc.xmission.com/PDF_Arcade_';
 const historical = {
   maker: 'Atari',
   form: 'upright',
@@ -79,6 +87,28 @@ const modern = {
   terms: 'Vendor listing for reference. No plan or artwork included.',
   stock: 'Vendor lists 3/4 inch laminated birch. Check finished thickness.',
   report: 'No independent build or stock measurements recorded.',
+} as const;
+const manual = {
+  form: 'upright',
+  unit: 'in',
+  region: 'Cabinet production region unknown',
+  format: 'Manufacturer literature · archived PDF',
+  plan: null,
+  estimate: null,
+  terms: 'Rights remain with the publisher. No drawing or artwork included.',
+  stock: 'Sheet material and thickness unconfirmed.',
+} as const;
+const midway = {
+  ...manual,
+  maker: 'Midway',
+  year: null,
+  family: 'Midway upright series',
+  manual: 'Midway 00238-8012',
+  contributor: 'Midway · Pac-Man logic board guide, part I',
+  revision: 'Form 00238-8012 · cover and PDF page 2',
+  specification: archive + 'Bally_Midway/Pacman_Troubleshooting_Logic_Board_Part_1.pdf#page=2',
+  report:
+    'The cover identifies three models. The sales sheet lists height first. This comparison uses its inch values.',
 } as const;
 
 // Published envelopes and reconstruction notes have different provenance.
@@ -133,6 +163,70 @@ export const references: readonly RecordSource[] = Object.freeze(
         'Centipede and Tempest link to the same DXF and CRV. Their side PDFs are identical. Verify the actual supports, front and door.',
     },
     {
+      ...midway,
+      id: 'pac-man-upright',
+      title: 'Pac-Man upright',
+      variant: 'Standard · model 932',
+      width: 26.5,
+      depth: 34,
+      height: 73,
+      caution:
+        'The printed inch and metric depths differ. Check the base, projecting controls and door on the full-size cabinet.',
+    },
+    {
+      ...midway,
+      id: 'pac-man-mini',
+      title: 'Pac-Man Mini',
+      variant: 'Mini-Mite · model 934',
+      width: 19.5,
+      depth: 24,
+      height: 58.5,
+      caution:
+        'Measure the compact cabinet separately. Scaling the standard upright would change the controls and door too.',
+    },
+    {
+      ...manual,
+      id: 'space-duel',
+      title: 'Space Duel',
+      maker: 'Atari',
+      year: 1982,
+      variant: 'Upright',
+      family: 'Atari vector upright',
+      width: 25.25,
+      depth: 31.5,
+      height: 71.75,
+      manual: 'Atari TM-181',
+      contributor: 'Atari · Space Duel service manual',
+      revision: 'TM-181 · second printing · page 1-4',
+      specification: archive + 'Atari_Kee/Space_Duel/Space_Duel_TM-181_2nd_Printing.pdf#page=12',
+      report:
+        'Installation space in inches, read as width by depth. The cocktail table has a separate listing.',
+      caution:
+        'The required floor space does not locate the front edge of the base. Measure the door and rear access separately.',
+    },
+    {
+      ...manual,
+      id: 'nba-jam',
+      title: 'NBA Jam',
+      maker: 'Midway',
+      year: 1993,
+      variant: 'Four-player upright',
+      family: 'Midway sports cabinet',
+      width: 37,
+      depth: 42,
+      height: 73,
+      manual: 'Midway 16-40023-101-B',
+      contributor: 'Midway · NBA Jam operations manual',
+      revision: '16-40023-101-B · January 1993 · page 1-3',
+      specification:
+        archive +
+        'Manuals_and_Schematics/NBA_Jam_Operations_Manual_%2816-40023-101-b%29_Jan_1993.pdf#page=7',
+      report:
+        'The setup page lists game dimensions and describes installing the control panel housing.',
+      caution:
+        'Measure the body separately from the four-player control box. Check the levelers before using the listed height.',
+    },
+    {
       ...modern,
       id: 'monster-four',
       title: 'Four-player upright',
@@ -172,7 +266,7 @@ export function sourceNote(r: RecordSource) {
     ' · ' +
     [r.width, r.depth, r.height].join(' × ') +
     ' in outside · ' +
-    (r.plan ? 'Arcade History' : 'Monster Arcades') +
+    (r.plan ? 'Arcade History' : (r.manual ?? r.maker)) +
     ' · unverified'
   );
 }
@@ -185,13 +279,35 @@ export function scaleReading(expected: number, measured: number) {
   return { percent: Number(ratio.toFixed(3)), equal: measured === expected };
 }
 
+export type Measurements = Partial<Record<Exclude<Field, 'width' | 'height'>, number | null>>;
+
+// Outside depth can include a projecting ledge. Only the builder's own
+// measurements locate the bottom edge and the stations of the side profile.
+export function referenceShell(width: number, height: number, measured: Measurements = {}): Shell {
+  return {
+    width,
+    height,
+    left: measured.left ?? null,
+    right: measured.right ?? null,
+    base: measured.base ?? null,
+    rearY: measured.rearY ?? null,
+    rear: measured.rear ?? null,
+    run: measured.run ?? null,
+    front: measured.front ?? null,
+    rakeY: measured.rakeY ?? null,
+    rakeZ: measured.rakeZ ?? null,
+    crownY: measured.crownY ?? null,
+    crownZ: measured.crownZ ?? null,
+  };
+}
 export async function referenceCopy(
   r: RecordSource,
   width: number,
   height: number,
+  measured?: Measurements,
 ): Promise<Cabinet> {
   const draft = await startCabinet(r.form, false);
-  const shell = { ...draft.shell, width, height };
+  const shell = referenceShell(width, height, measured);
   inspectShell(shell);
   const review = { ...emptyReview(), source: sourceNote(r) };
   return {

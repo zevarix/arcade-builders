@@ -291,6 +291,9 @@ void test('offline Artwork ZIP restores the whole build in a fresh profile, JSON
     await b('face').selectOption('left');
     await b('relink').waitFor();
     assert.match(await b('message').innerText(), /Missing copper.png/);
+    assert.match(await b('coverage').innerText(), /Original missing/);
+    assert.ok(await b('image-fit').isDisabled());
+    assert.doesNotMatch(await b('coverage').innerText(), /Spans trim/);
     await choose(fresh, 'relink', original);
     await b('message')
       .filter({ hasText: /match|different|original file/i })
@@ -307,6 +310,9 @@ void test('offline Artwork ZIP restores the whole build in a fresh profile, JSON
     await b('confirm').click();
     await b('tab-layers').click();
     assert.equal(await b('face').inputValue(), 'controller');
+    await fresh.locator('.art-stack button').first().click();
+    assert.match(await b('coverage').innerText(), /Surface unavailable/);
+    assert.ok(await b('image-fill').isDisabled());
     await b('tab-project').click();
     await choose(fresh, 'open', zip);
     await b('confirm').click();
@@ -322,4 +328,97 @@ void test('offline Artwork ZIP restores the whole build in a fresh profile, JSON
     await fresh.locator('#cab-width').waitFor();
     assert.equal(await fresh.locator('#cab-width').inputValue(), '38.5');
     assert.deepEqual(errors, []);
+  }));
+
+void test('Image fit, fill and bleed report live bounds and ppi, respect locks and undo without changing the panel', () =>
+  run(async (page) => {
+    const a = artwork(page);
+    await studioChoice(page, 'Artwork');
+    const before = await a('caption').textContent();
+    const [picker] = await Promise.all([page.waitForEvent('filechooser'), a('image').click()]);
+    await picker.setFiles({
+      name: 'sky.png',
+      mimeType: 'image/png',
+      buffer: await sharp({
+        create: {
+          width: 1800,
+          height: 600,
+          channels: 4,
+          background: { r: 55, g: 102, b: 157, alpha: 0.8 },
+        },
+      })
+        .png()
+        .toBuffer(),
+    });
+    const status = () => a('coverage').innerText();
+    await a('image-fit').click();
+    assert.equal(await a('width').inputValue(), '18');
+    assert.equal(await a('height').inputValue(), '6');
+    assert.match(await status(), /100 ppi · below 150 ppi target/);
+    assert.match(await status(), /Trim gaps possible/);
+    assert.match(await status(), /transparent pixels/);
+    await a('width').fill('12');
+    assert.match(await status(), /150 ppi · meets 150 ppi target/);
+    await a('width').press('Enter');
+    await a('x').fill('40');
+    assert.match(await status(), /Outside trim/);
+    await a('x').press('Enter');
+    await a('crop').fill('25');
+    await a('crop').press('Enter');
+    await a('angle').fill('90');
+    await a('angle').press('Enter');
+    await a('flip').check();
+    await a('image-fit').click();
+    assert.equal(await a('x').inputValue(), '0');
+    assert.equal(await a('width').inputValue(), '24');
+    assert.equal(await a('height').inputValue(), '8');
+    await a('image-fill').click();
+    assert.match(await status(), /Extend for bleed or wrap/);
+    assert.equal(await a('width').inputValue(), '108');
+    assert.equal(await a('crop').inputValue(), '25');
+    assert.equal(await a('angle').inputValue(), '90');
+    assert.ok(await a('flip').isChecked());
+    await a('image-bleed').click();
+    assert.equal(await a('width').inputValue(), '109.5');
+    assert.match(await status(), /Spans trim, bleed and wrap/);
+    await a('undo').click();
+    assert.equal(await a('width').inputValue(), '108');
+    await a('redo').click();
+    assert.equal(await a('width').inputValue(), '109.5');
+    const committed = await status();
+    await a('tools').getByRole('button', { name: 'Scale', exact: true }).click();
+    const box = required(await a('page').locator('[data-layer] image').boundingBox());
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 42, y, { steps: 4 });
+    assert.notEqual(await status(), committed);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    assert.equal(await status(), committed);
+    await a('opacity').fill('0');
+    await a('opacity').press('Tab');
+    assert.match(await status(), /Excluded from print/);
+    for (const mode of ['fit', 'fill', 'bleed']) assert.ok(await a('image-' + mode).isDisabled());
+    await a('tab-faces').click();
+    await a('tab-layers').click();
+    await a('opacity').fill('1');
+    await a('opacity').press('Tab');
+    assert.equal(await status(), committed);
+    for (const mode of ['fit', 'fill', 'bleed']) assert.ok(await a('image-' + mode).isEnabled());
+    await a('lock').click();
+    assert.ok(await a('image-fit').isDisabled());
+    assert.ok(await a('image-fill').isDisabled());
+    await a('lock').click();
+    await a('visibility').click();
+    assert.match(await status(), /Excluded from print/);
+    assert.doesNotMatch(await status(), /Spans trim/);
+    await a('visibility').click();
+    await resizeBeforeMenu(page, 360, 820);
+    await a('tab-layers').tap();
+    await a('image-fit').tap();
+    assert.equal(await a('caption').textContent(), before);
+    assert.ok(await a('pane-layers').evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+    await checkAccessibility(page, 'Image sizing on a phone');
   }));

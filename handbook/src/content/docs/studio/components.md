@@ -21,7 +21,7 @@ Duplicate creates a separate component that can be changed independently. It doe
 
 ### Compact auxiliary buttons
 
-Choose **+ Aux 24 mm** to add a compact auxiliary using the existing documented Seimitsu PS-14-DN reference (24 mm nominal mounting hole, 26.7 mm outer flange). The drawing does not establish allowable panel thickness or minimum thread engagement. Verify the actual part, nut and effective mounting stack; adding a compact control is not a fit approval. **+ Generic aux** retains its existing illustrative size. For another model, choose a documented reference or enter actual measured dimensions. For smaller controls, select **Choose hardware reference** and compare the two E-Switch models.
+Choose **+ Aux 24 mm** to add a compact auxiliary using the existing documented Seimitsu PS-14-DN reference (24 mm nominal mounting hole, 26.7 mm outer flange). The drawing does not establish allowable panel thickness or minimum thread engagement. Verify the actual part, nut and effective mounting stack; adding a compact control is not a fit approval. **+ Generic aux** retains its existing illustrative size. For another model, choose a documented reference or enter actual measured dimensions. For smaller controls, select **Choose hardware reference** and compare the E-Switch configurations. **Compare a sample** opens a [private worksheet for disputed hardware](../../reference/sources/#compare-a-sample).
 
 | Model | Panel opening | Outside flange | Cap | Thread |
 | --- | --- | --- | --- | --- |
@@ -82,7 +82,7 @@ Choose **Underside** on the toolbar, then open **Panel → Panel pockets**. Choo
 
 Individual component recesses remain available. A shared pocket never automatically connects or removes them. Group movement translates an attached pocket and group duplication copies it once; detached/manual pockets remain fixed. Clear or detach a group pocket before ungrouping.
 
-Expand **Check a cutter** to compare [corner radius, usable reach and tip projection](../../build/panel-and-mounting/#compare-a-cutter-with-the-pocket). These measurements clear on close or when you change pockets.
+Expand **Check a cutter** to compare [corner radius, usable reach and tip projection](../../build/panel-and-mounting/#compare-a-cutter-with-the-pocket). [Keep a pocket check](../../build/panel-and-mounting/#keep-a-pocket-check) before closing or switching pockets to use the measurements again.
 
 ## Connect measured pockets
 
@@ -92,7 +92,7 @@ After creating at least two individual recesses or panel pockets, choose **Under
 
 Select a control with a known through-opening, then **Edit recess** under Underside clearance. Enter the measured diameter and depth of a circular pocket from the bottom of the panel. X/Y offsets move the pocket relative to the control center without moving the opening; both zero retains a centered pocket. The entire known opening must remain inside the pocket with positive margin. The cross-section follows the offset direction and shows remaining material. No values are guessed from the manufacturer's maximum thickness. A pocket must be wider than the through-opening and shallower than the panel; changing the panel thickness or opening cannot silently invalidate these constraints. Cancel or **Clear recess** without changing the through-opening.
 
-Open **Check a retainer and cutter** to compare the measured outside diameter of a centered retainer with the nearest wall, and your cutter diameter with the pocket diameter. Include the widest points of the nut. The [offset example](../../build/panel-and-mounting/#check-the-nearest-pocket-wall) shows why a shift can remove clearance. These measurements are temporary and reset when you close the dialog. A known reference retainer can also trigger a warning at the edge of a shared rounded pocket.
+Open **Check a retainer and cutter** to compare the measured outside diameter of a centered retainer with the nearest wall, and your cutter diameter with the pocket diameter. Include the widest points of the nut. The [offset example](../../build/panel-and-mounting/#check-the-nearest-pocket-wall) shows why a shift can remove clearance. Use **Save on device** or **Download check JSON** to [keep the comparison](../../build/panel-and-mounting/#keep-a-pocket-check) separately from the cut. A known reference retainer can also trigger a warning at the edge of a shared rounded pocket.
 
 For a centered [flat contact ring](../../build/panel-and-mounting/#compare-a-flat-contact-ring), enter the inner and outer diameters of the bearing face. The editor separates the projected area on the pocket floor from any overhang into the opening. You can also [check the cutter](../../build/panel-and-mounting/#compare-a-cutter-with-the-pocket) against the radius, depth and opposite face.
 

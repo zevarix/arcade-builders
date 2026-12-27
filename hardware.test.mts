@@ -70,6 +70,12 @@ void test('service switches keep one-sided openings, mounting limits and termina
   for (const [id, min, flange, cap, depth, thread] of [
     ['e-switch-pv0h240ss', 12, 14, 9, 18, 'M12 × 0.75'],
     ['e-switch-pv2f240ss', 16, 18, 12, 17, 'M16 × 1.0'],
+    ['e-switch-pv2f640ss', 16, 18, 12, null, 'M16 × 1.0'],
+    ['e-switch-pv2h240ss', 16, 18, 12, 17, 'M16 × 1.0'],
+    ['e-switch-pv2h640ss', 16, 18, 12, null, 'M16 × 1.0'],
+    ['e-switch-pv2s240ss', 16, 18, 12, 17, 'M16 × 1.0'],
+    ['e-switch-pv2s640ss', 16, 18, 12, null, 'M16 × 1.0'],
+    ['e-switch-pv4f2b0ss', 19, 22, null, 35, 'M19 × 1.0'],
   ] as const) {
     const p = button(id);
     assert.equal(p.holeDiameterMm, null);
@@ -79,6 +85,11 @@ void test('service switches keep one-sided openings, mounting limits and termina
     assert.equal(p.capDiameterMm, cap);
     assert.equal(p.flangeSeatToTerminalTipMm, depth);
     assert.equal(p.bodyThread, thread);
+    const limit = min === 19 ? 11 : 6;
+    assert.equal(assessPanelThickness(p, limit), 'within-documented-range');
+    assert.equal(assessPanelThickness(p, limit + 0.01), 'outside-documented-range');
+    if (min === 16)
+      assert.equal(p.aboveFlangeSeatMm, id.includes('pv2h') ? 3.1 : id.includes('pv2s') ? 3 : 1.5);
     assert.equal(p.retainerOutsideRadiusMm, null);
     assert.equal(p.retainerThicknessMm, null);
     assert.equal(assessButtonHole(p, min - 0.01), 'outside');
@@ -93,6 +104,8 @@ void test('service switches keep one-sided openings, mounting limits and termina
       { source: { ...p.source, url: p.source.url + '?other' } },
       { source: { ...p.source, page: 3 } },
       { model: 'Different variant' },
+      { aboveFlangeSeatMm: 42 },
+      { flangeSeatToBodyEndMm: 48 },
       { holeRangeMm: { min: min - 0.2, max: min + 0.2 } },
       { retainerOutsideRadiusMm: flange },
       { panelThicknessMm: { min: 1, max: 20 } },
@@ -116,6 +129,12 @@ void test('measured service openings preserve legend and layout and never invent
   for (const [id, min, flange] of [
     ['e-switch-pv0h240ss', 12, 14],
     ['e-switch-pv2f240ss', 16, 18],
+    ['e-switch-pv2f640ss', 16, 18],
+    ['e-switch-pv2h240ss', 16, 18],
+    ['e-switch-pv2h640ss', 16, 18],
+    ['e-switch-pv2s240ss', 16, 18],
+    ['e-switch-pv2s640ss', 16, 18],
+    ['e-switch-pv4f2b0ss', 19, 22],
   ] as const) {
     assert.throws(
       () => applyButtonProfile(source, 'service', id),
@@ -243,7 +262,7 @@ void test('every deck configuration preserves independent underside and grouped 
 
 void test('manufacturer catalog retains source identity and explicit unknowns', () => {
   validateCatalog(hardwareCatalog);
-  assert.equal(hardwareCatalog.profiles.length, 88);
+  assert.equal(hardwareCatalog.profiles.length, 94);
   assert.deepEqual(
     buttonProfiles,
     hardwareCatalog.profiles.filter((p) => p.kind === 'button'),
@@ -289,6 +308,13 @@ void test('manufacturer catalog retains source identity and explicit unknowns', 
       'gamerfinger-hbfs-30-g3-screw-black',
       'e-switch-pv0h240ss',
       'e-switch-pv2f240ss',
+      'e-switch-pv2f640ss',
+      'e-switch-pv2h240ss',
+      'e-switch-pv2h640ss',
+      'e-switch-pv2s240ss',
+      'e-switch-pv2s640ss',
+      'e-switch-pv4f2b0ss',
+
       'seimitsu-ls-32-sc-se',
       'seimitsu-ls-40-se',
       'seimitsu-ls-56-vf',

@@ -1,3 +1,4 @@
+import { boardLimits, boardVolumes, type BoardProfile } from './pcb-profile.mjs';
 import type { Point3 } from './enclosure-geometry.mjs';
 import type { Station } from './cabinet-model.mjs';
 import type { Body, Equipment, Rectangle, Zone, Datum, Measurement } from './equipment-model.mjs';
@@ -15,6 +16,8 @@ export type Role =
   'body' | 'image' | 'bracket' | 'cover' | 'bay' | 'printed' | 'screen' | 'space' | 'module';
 export interface Part {
   owner: string;
+  board?: BoardProfile;
+  minimum?: boolean;
   label: string;
   role: Role;
   points: Point3[];
@@ -154,7 +157,67 @@ export function geometry(e: Equipment) {
     add(item.id, item.body, 'module', item.label, boxPoints(item.body));
     zone(item.id, item.body, item.label + ' service', item.service);
   }
-  return { parts, missing, datum };
+  let boardBodyUnknown = false,
+    boardIncomplete = false;
+  for (const board of e.boards ?? []) {
+    const limits = boardLimits(board);
+    for (const v of boardVolumes(board)) {
+      const minimum = v.state === 'unknown';
+      const solid = v.purpose === 'occupied';
+      if (minimum) {
+        boardIncomplete = true;
+        if (solid) boardBodyUnknown = true;
+        missing.push(v.label);
+      }
+      // A partial solid still has known lower bounds, possibly a plane or
+      // line. A partial cable has only a far edge, never a located box.
+      const limit = limits.get(v.id);
+      let box;
+      if (v.state === 'measured' && v.geometry.kind === 'assembly-box') box = v.geometry;
+      else if (solid && limit) {
+        const { left, right, front, rear, bottom, top } = limit;
+        if (
+          left !== undefined &&
+          right !== undefined &&
+          front !== undefined &&
+          rear !== undefined &&
+          bottom !== undefined &&
+          top !== undefined
+        )
+          box = {
+            x: left,
+            y: rear,
+            z: bottom,
+            width: right - left,
+            depth: front - rear,
+            height: top - bottom,
+          };
+      }
+      if (!box) continue;
+      const { x, y, z, width, height, depth } = box;
+      const points = boxPoints({
+        x: x + width / 2,
+        y: y + depth,
+        z: z + height / 2,
+        width,
+        height,
+        depth,
+        tilt: 0,
+      });
+      if (points)
+        parts.push({
+          owner: board.id,
+          label: v.label + (minimum ? ' · minimum' : ''),
+          role: solid ? 'module' : 'space',
+          board: board.profile,
+          minimum,
+          points,
+          tilt: 0,
+          travel: null,
+        });
+    }
+  }
+  return { parts, missing, datum, boardBodyUnknown, boardIncomplete };
 }
 export const physical = (p: Part) => p.role !== 'image' && p.role !== 'bay';
 

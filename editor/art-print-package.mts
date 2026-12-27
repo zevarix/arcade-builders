@@ -2,7 +2,8 @@ import { at, segmentDistance, type Point } from '../model.mjs';
 import { zipLimits, type ZipEntry } from './archive.mjs';
 import { storeArtZip } from './art-archive.mjs';
 import { artContains, type ArtFace } from './art-masks.mjs';
-import { bounds, placement, type ArtDocument, type ArtLayer } from './art-model.mjs';
+import { imagePpi, layerBounds } from './art-fit.mjs';
+import { bounds, type ArtDocument, type ArtLayer } from './art-model.mjs';
 import { printExtent, printLayout, type PrintPage } from './art-print-layout.mjs';
 import type { ArtSource, ArtSources } from './art-sources.mjs';
 import { escapeText } from './plan-document.mjs';
@@ -30,25 +31,7 @@ function visible(job: PrintJob, face: ArtFace) {
 }
 
 function checkLayer(job: PrintJob, face: ArtFace, layer: ArtLayer) {
-  const { x, y, flip } = placement(layer, face, job.faces);
-  const angle = ((flip ? -1 : 1) * layer.angle * Math.PI) / 180;
-  const c = Math.cos(angle),
-    s = Math.sin(angle);
-  const halfWidth = layer.width * (0.5 - layer.crop / 100),
-    halfHeight = layer.height * (0.5 - layer.crop / 100);
-  // Test the extended bounding rectangle conservatively. Partial layers or
-  // alpha images can still need inspection at the finished contour.
-  const covers = (extra: number) =>
-    [-extra, face.width + extra].every((px) =>
-      [-extra, face.height + extra].every((py) => {
-        const u = px - x,
-          v = py - y;
-        return (
-          Math.abs(c * u + s * v) <= halfWidth + 1e-8 &&
-          Math.abs(c * v - s * u) <= halfHeight + 1e-8
-        );
-      }),
-    );
+  const { x, y, c, s, covers } = layerBounds(layer, face, job.faces);
   const { edges, extra } = printExtent(face, job.artwork.print);
   const solid = layer.kind === 'color' || layer.kind === 'pattern';
   const extendsFill = solid && layer.angle === 0 && !layer.crop && covers(0);
@@ -125,7 +108,7 @@ export function preflight(job: PrintJob) {
       opaque ||= check.opaque;
       const image = layer.source;
       if (!image) continue;
-      const ppi = Math.min(image.pixelWidth / layer.width, image.pixelHeight / layer.height);
+      const ppi = imagePpi(image, layer);
       images.push({ id: image.id, name: image.name, ppi });
       if (ppi < print.ppi)
         issues.push(image.name + ' is ' + Math.floor(ppi) + ' ppi, below ' + print.ppi + ' ppi.');
