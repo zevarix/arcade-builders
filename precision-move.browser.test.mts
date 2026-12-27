@@ -53,11 +53,13 @@ void test('3D Move locks panel axes during preview, snapping and keyboard nudges
       assert.equal(await axis.innerText(), 'Axis · ' + label);
     }
     async function drag(dx: number, dy: number) {
-      const { x, y } = await cap.evaluate((el) => {
-        const r = el.getBoundingClientRect();
-        return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
-      });
-      await page.mouse.move(x, y);
+      // Firefox can expose the detached dialog's replacement scene before
+      // its SVG has a painted box. Require a stable, hit-testable cap first.
+      await cap.hover();
+      const box = await cap.boundingBox();
+      assert.ok(box && box.width > 0 && box.height > 0);
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
       await page.mouse.down();
       await page.mouse.move(x + dx, y + dy, { steps: 5 });
     }
