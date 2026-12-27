@@ -133,10 +133,14 @@ void test('controller editor: color, dimensions, theme, units, keyboard, drag, u
     await page.locator('[data-id="stick"]').focus();
     await page.keyboard.press('ArrowRight');
     assert.equal(component(await stored(page), 'stick').x, 4.375);
-    const b = await page.locator('[data-id="b2"] circle').first().boundingBox();
-    assert.ok(b, 'Expected visible bounding box');
-    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    // Focus can leave the SVG scrolled off screen. A bounding box alone can
+    // still yield a negative pointer position. Let Playwright hit-test b2 first.
+    const button = page.locator('#layout .component[data-id="b2"]');
+    await button.hover();
+    const b = await button.boundingBox();
+    assert.ok(b && b.width > 0 && b.height > 0);
     await page.mouse.down();
+    assert.equal(await button.getAttribute('aria-pressed'), 'true');
     await page.mouse.move(b.x + b.width / 2 + 32, b.y + b.height / 2 + 20, { steps: 5 });
     await page.mouse.up();
     d = await stored(page);

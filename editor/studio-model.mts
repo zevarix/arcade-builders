@@ -203,6 +203,7 @@ export function createStudioModel(selection: StudioSelection) {
         sync.cancel();
         axis = label;
         constraint.textContent = 'Axis · ' + axis;
+        positionFeedback();
         help();
       },
     })),
@@ -227,6 +228,17 @@ export function createStudioModel(selection: StudioSelection) {
     const ids = selection.ids();
     const id = candidate ? anchor : ids[0];
     const part = moving && (candidate ?? snapshot)?.parts.find((p) => p.id === id);
+    const instructions = moving
+      ? 'Move · ' +
+        axis +
+        ' · ' +
+        (part
+          ? (ids.length > 1 ? ids.length + ' selected, anchor ' : '') +
+            part.label +
+            '. Arrow keys nudge. Shift moves four steps.'
+          : 'Select a control to move with arrow keys.')
+      : 'Navigate. Arrow keys rotate, Shift pans, +/− zoom, Home resets.';
+    if (keys.textContent !== instructions) keys.textContent = instructions;
     coordinates.hidden = !part;
     if (!part) return;
     const from = candidate && snapshot.parts.find((p) => p.id === id);
@@ -279,7 +291,10 @@ export function createStudioModel(selection: StudioSelection) {
     onclick: () => $('plan-enclosure').click(),
   });
   const info = mk('span', { id: 'model-details', tabIndex: 0 });
-  attr(info, 'role', 'status');
+  // Render progress immediately. Speak only changes to the settled match so
+  // repeated enclosure reads do not drown out position and undo feedback.
+  const settled = mk('span', { id: 'model-match', className: 'sr-only' });
+  attr(settled, 'role', 'status');
   const travel = mk('div', { className: 'model-travel' });
   const position = mk('input', {
     type: 'range',
@@ -312,9 +327,8 @@ export function createStudioModel(selection: StudioSelection) {
   const keys = mk('span', {
     id: 'model-keys',
     className: 'sr-only',
-    textContent: 'Arrow keys turn/nudge, Shift pans/4×, +/− zoom, Home resets.',
   });
-  notes.append(hint, inspect, info, keys);
+  notes.append(hint, inspect, info, settled, keys);
   // Isolate the SVG's intrinsic aspect ratio from the grid as the lid controls change.
   const viewport = mk('div', { className: 'model-viewport' });
   viewport.append(svg, coordinates);
@@ -500,6 +514,7 @@ export function createStudioModel(selection: StudioSelection) {
       details.push(view.underside.unknownHeight + ' underside heights unknown.');
     details.push('Verify fit on a prototype.');
     info.textContent = details.join(' ');
+    if (!reset && settled.textContent !== info.textContent) settled.textContent = info.textContent;
     position.value = '0';
     travel.hidden = !view.motion;
     const lift = view.motion?.kind === 'translation';

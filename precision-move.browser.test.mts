@@ -77,6 +77,9 @@ void test('3D Move locks panel axes during preview, snapping and keyboard nudges
     await page.locator('#snap').selectOption('.25');
     await choose('X only');
     await cap.click();
+    const keys = page.locator('#model-keys');
+    assert.match((await stage.getAttribute('aria-describedby')) ?? '', /model-keys/);
+    assert.match((await keys.textContent()) ?? '', /Move · X only · Button 1\. Arrow keys nudge/);
     const initial = await point();
     const before = await saved();
     assert.equal(await readout.innerText(), 'X 9.4 · Y 5.45 in');
@@ -107,6 +110,7 @@ void test('3D Move locks panel axes during preview, snapping and keyboard nudges
     assert.equal(await readout.innerText(), 'X 8.4 · Y 5.45 in');
     assert.equal((await stored('b1')).y, measured.y);
     await choose('Y only');
+    assert.match((await keys.textContent()) ?? '', /Move · Y only · Button 1/);
     await cameraChoice(page, 'Orbit');
     const start = await point();
     await drag(25, -42);
@@ -120,6 +124,7 @@ void test('3D Move locks panel axes during preview, snapping and keyboard nudges
     const nudged = await point();
     assert.deepEqual(nudged, { x: end.x, y: end.y + 0.25 });
     await page.locator('#model-navigate').click();
+    assert.match((await keys.textContent()) ?? '', /Navigate\. Arrow keys rotate/);
     assert.ok((await axis.isHidden()) && (await readout.isHidden()));
     const camera = await stage.getAttribute('viewBox');
     await stage.press('Shift+ArrowLeft');
@@ -135,6 +140,7 @@ void test('3D Move locks panel axes during preview, snapping and keyboard nudges
     const second = await stored('b2');
     await stage.locator('[data-raised="b2"]').click();
     await cap.click({ modifiers: ['Shift'] });
+    assert.match((await keys.textContent()) ?? '', /2 selected, anchor Button 2/);
     assert.match(await readout.innerText(), /^Button 2 · X /);
     await drag(-27, 18);
     assert.match(await readout.innerText(), /^Button 1 · X .*ΔY 0$/);

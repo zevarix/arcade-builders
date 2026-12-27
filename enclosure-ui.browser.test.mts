@@ -1475,6 +1475,12 @@ void test('Move in 3D preserves the grip offset and commits just one edit', asyn
     const pan = await stage.getAttribute('viewBox');
     // Sample each status change, including a check that finishes before the next paint.
     const rematch = await page.locator('#model-details').evaluateHandle((details) => {
+      const match = document.querySelector('#model-match[role="status"]');
+      if (match?.textContent !== details.textContent || details.hasAttribute('role'))
+        throw Error('Expected separate live feedback for the completed enclosure check');
+      const announcements: string[] = [];
+      const listener = new MutationObserver(() => announcements.push(match.textContent));
+      listener.observe(match, { childList: true, characterData: true, subtree: true });
       const svg = document.querySelector<SVGSVGElement>('#model-stage');
       if (!svg) throw Error('Missing 3D stage');
       const measure = () => {
@@ -1490,7 +1496,7 @@ void test('Move in 3D preserves the grip offset and commits just one edit', asyn
         });
       });
       observer.observe(details, { childList: true });
-      return { before, samples, observer };
+      return { before, samples, observer, announcements, listener };
     });
     const originBox = await drag();
     await page.mouse.up();
@@ -1500,11 +1506,15 @@ void test('Move in 3D preserves the grip offset and commits just one edit', asyn
     const placed = await stickGripBox(page);
     await page.waitForFunction(({ samples }) => samples.some((sample) => sample.checking), rematch);
     await page.locator('#model-details').filter({ hasText: 'Panel only' }).waitFor();
-    const { before, samples } = await rematch.evaluate(({ observer, before, samples }) => {
-      observer.disconnect();
-      return { before, samples };
-    });
+    const { before, samples, announcements } = await rematch.evaluate(
+      ({ observer, before, samples, announcements, listener }) => {
+        observer.disconnect();
+        listener.disconnect();
+        return { before, samples, announcements };
+      },
+    );
     await rematch.dispose();
+    assert.deepEqual(announcements, [], 'unchanged match must not interrupt movement feedback');
     assert.equal(samples.at(-1)?.checking, false);
     for (const sample of samples) assert.deepEqual(sample.bounds, before);
     assert.ok(Math.abs(placed.x - originBox.x - 34) < 5);
@@ -2332,8 +2342,13 @@ void test('the right view labels the actual sloping case top above its level bas
       .locator('#model-details')
       .filter({ hasText: 'different controller revision' })
       .waitFor();
+    assert.match(
+      (await page.locator('#model-match').textContent()) ?? '',
+      /different controller revision/,
+    );
     await page.keyboard.press('Control+z');
     await page.locator('#model-details').filter({ hasText: 'Matching enclosure' }).waitFor();
+    assert.match((await page.locator('#model-match').textContent()) ?? '', /Matching enclosure/);
   } finally {
     await context.close();
   }
