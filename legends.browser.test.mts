@@ -196,3 +196,42 @@ void test('Cabinet Legends on a phone preserves edits through cancel, undo, redo
     assert.equal(await copy(page), edited);
   });
 });
+
+void test('A phone workspace menu stays aligned while the deferred 3D model loads', async () => {
+  const server = await serve();
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const browser = await browserEngine.launch();
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  try {
+    const page = await browser.newPage({ ...touchContext, viewport: { width: 320, height: 690 } });
+    page.setDefaultTimeout(12000);
+    await page.route('**/studio-model.mjs', async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto('http://127.0.0.1:' + address.port, { waitUntil: 'domcontentloaded' });
+    const anchor = page.locator('#studio-subject');
+    const flyout = page.locator('#flyout');
+    await anchor.tap();
+    const cabinet = flyout.getByRole('menuitemradio', { name: 'Cabinet', exact: true });
+    await cabinet.waitFor();
+    const start = required(await anchor.boundingBox());
+    const menuStart = required(await flyout.boundingBox());
+    assert.equal(await page.locator('#model-stage').count(), 0);
+    release();
+    await page.locator('#model-stage').waitFor();
+    assert.deepEqual(await anchor.boundingBox(), start);
+    assert.deepEqual(await flyout.boundingBox(), menuStart);
+    assert.ok(await cabinet.isVisible());
+    await cabinet.tap();
+    await page.locator('#cab-example').waitFor();
+  } finally {
+    release();
+    await browser.close();
+    server.close();
+  }
+});

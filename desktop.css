@@ -925,10 +925,15 @@ body[data-tool='measure'] #desk #layout .component {
   }
 }
 @media (max-width: 440px) {
-  #desk:has(#studio-model) #views button:not([data-view='2d'], [data-view='3d']) {
+  /* Reserve the compact toolbar when 3D is selected, before the model loads. */
+  #desk
+    #views:has([data-view='3d'][aria-pressed='true'])
+    button:not([data-view='2d'], [data-view='3d']) {
     display: none;
   }
-  #desk:has(#studio-model) #views button:is([data-view='2d'], [data-view='3d']) {
+  #desk
+    #views:has([data-view='3d'][aria-pressed='true'])
+    button:is([data-view='2d'], [data-view='3d']) {
     margin: 0;
     box-shadow: none;
     min-width: 40px;
