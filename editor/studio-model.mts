@@ -290,11 +290,14 @@ export function createStudioModel(selection: StudioSelection) {
     textContent: 'Plan enclosure',
     onclick: () => $('plan-enclosure').click(),
   });
-  const info = mk('span', { id: 'model-details', tabIndex: 0 });
+  const notice = mk('span', { id: 'model-notice', tabIndex: 0 });
+  const info = mk('span', { id: 'model-details' });
+  attr(info, 'aria-hidden', 'true');
   // Render progress immediately. Speak only changes to the settled match so
   // repeated enclosure reads do not drown out position and undo feedback.
   const settled = mk('span', { id: 'model-match', className: 'sr-only' });
   attr(settled, 'role', 'status');
+  notice.append(info, settled);
   const travel = mk('div', { className: 'model-travel' });
   const position = mk('input', {
     type: 'range',
@@ -328,7 +331,7 @@ export function createStudioModel(selection: StudioSelection) {
     id: 'model-keys',
     className: 'sr-only',
   });
-  notes.append(hint, inspect, info, settled, keys);
+  notes.append(hint, inspect, notice, keys);
   // Isolate the SVG's intrinsic aspect ratio from the grid as the lid controls change.
   const viewport = mk('div', { className: 'model-viewport' });
   viewport.append(svg, coordinates);

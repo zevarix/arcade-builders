@@ -258,14 +258,14 @@
   grid-row: 3;
 }
 .model-conflicts span,
-#model-details {
+#model-notice {
   overflow-wrap: anywhere;
 }
 #studio-model .model-notes {
   grid-row: 5;
   gap: 4px;
 }
-#model-details {
+#model-notice {
   /* Rematching changes the line count. Keep the camera's grid row stable. */
   width: 100%;
   height: 2lh;
@@ -273,7 +273,7 @@
   color: var(--ink-3);
 }
 @container (max-width:850px) {
-  #model-details {
+  #model-notice {
     height: 3lh;
   }
 }

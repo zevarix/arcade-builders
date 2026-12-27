@@ -1479,9 +1479,14 @@ void test('Move in 3D preserves the grip offset and commits just one edit', asyn
     const pan = await stage.getAttribute('viewBox');
     // Sample each status change, including a check that finishes before the next paint.
     const rematch = await page.locator('#model-details').evaluateHandle((details) => {
-      const match = document.querySelector('#model-match[role="status"]');
-      if (match?.textContent !== details.textContent || details.hasAttribute('role'))
-        throw Error('Expected separate live feedback for the completed enclosure check');
+      const notice = details.parentElement;
+      const match = notice?.querySelector('#model-match[role="status"]');
+      if (
+        notice?.tabIndex !== 0 ||
+        details.getAttribute('aria-hidden') !== 'true' ||
+        match?.textContent !== details.textContent
+      )
+        throw Error('Expected one accessible copy of the completed enclosure check');
       const announcements: string[] = [];
       const listener = new MutationObserver(() => announcements.push(match.textContent));
       listener.observe(match, { childList: true, characterData: true, subtree: true });
