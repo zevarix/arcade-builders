@@ -340,6 +340,7 @@ export async function reviewKey(c: Cabinet) {
       ...(c.players ? { players: c.players } : {}),
       ...(c.accessories ? { accessories: c.accessories } : {}),
       ...(c.trim ? { trim: c.trim } : {}),
+      ...(c.electronics ? { electronics: c.electronics } : {}),
       shell: c.shell,
       equipment: c.equipment ? { ...c.equipment, review: null } : null,
       mount: m ? { ...m, source: m.digest } : null,

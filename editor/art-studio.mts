@@ -694,6 +694,7 @@ export async function installArtwork(
     design: Design,
     cabinet: Cabinet | undefined,
     name: 'Artwork' | 'Budget' | 'Wiring',
+    trace?: import('./electronics-project.mjs').Trace,
   ) {
     const budget = name === 'Budget';
     const host = {
@@ -710,7 +711,7 @@ export async function installArtwork(
     if (name === 'Wiring' && !wire)
       wire = await (await import('./wire-studio.mjs')).installWiring(host);
     includePrivate = false;
-    if (cabinet && cabinet.id !== available?.id) standalone = false;
+    if (!trace && cabinet && cabinet.id !== available?.id) standalone = false;
     available = cabinet;
     const activeCabinet = standalone ? undefined : cabinet;
     if (!state)
@@ -750,6 +751,7 @@ export async function installArtwork(
     if (failure) message(failure, true);
     else report();
     focusTab();
+    if (trace && name === 'Wiring' && !failure) wire?.showInWiring(trace);
   }
   function leave() {
     // Only the active project pane may expose the shared storage actions.
@@ -808,6 +810,9 @@ export async function installArtwork(
   return {
     get active() {
       return active();
+    },
+    get wiring() {
+      return standalone ? undefined : state?.project.wiring;
     },
     disappearing(before: Cabinet, next: Cabinet) {
       if (!state || standalone || !state.art.layers.length || before === next) return [];

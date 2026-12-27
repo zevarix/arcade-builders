@@ -32,6 +32,7 @@ import { motionKinds } from './motion-model.mjs';
 import { controlKinds } from './station-model.mjs';
 import { moduleKinds } from './equipment-model.mjs';
 import { faces as shellKeys, names } from './surface-model.mjs';
+import { includeElectronics } from './electronics-budget.mjs';
 
 const squareFeet = (area: number) => area / 144;
 const dimension = (value: number) => String(Number(value.toFixed(4)));
@@ -762,6 +763,7 @@ export function costItems(project: ArtProject, scope: Scope): CostItem[] {
   // snapshot controller contributes its harness only in Combined.
   const harness: CostItem[] = [];
   const assigned = new Set<Station>();
+  const referenced = new Set<string>();
   const w = project.wiring;
   const leads = w?.links.filter(({ target }) => {
     if (target.startsWith('controller:')) return !cabinet || loose;
@@ -773,8 +775,7 @@ export function costItems(project: ArtProject, scope: Scope): CostItem[] {
   if (w && leads?.length) {
     // An encoder replaces only the allowances of its own stations. Count a
     // shared encoder once, giving a physical reference on its map precedence.
-    const mapped = new Set<string>(),
-      referenced = new Set<string>();
+    const mapped = new Set<string>();
     for (const lead of leads) {
       if (!w.boards.some((b) => b.id === lead.board)) continue;
       mapped.add(lead.board);
@@ -830,7 +831,7 @@ export function costItems(project: ArtProject, scope: Scope): CostItem[] {
         '% waste',
       hint: 'Explicit edge paths replace full perimeter allowances. Includes entered waste and joins. Check shared offcuts before purchase.',
     }));
-  return [
+  const rows = [
     ...harness,
     ...measured,
     ...controlItems(panels),
@@ -843,4 +844,6 @@ export function costItems(project: ArtProject, scope: Scope): CostItem[] {
     ),
     ...(loose ? printStock(project, artFaces(project.design), true) : []),
   ];
+  if (cabinet?.electronics) includeElectronics(rows, cabinet, w, leads ?? [], referenced);
+  return rows;
 }

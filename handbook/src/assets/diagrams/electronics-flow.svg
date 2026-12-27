@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" viewBox="0 0 544 452" width="544" height="452" font-family="Arial, Helvetica, sans-serif" font-size="26" font-weight="bold" text-anchor="middle" fill="#153446">
+  <title id="title">Trace a removable controller through a shared USB hub</title>
+  <desc id="desc">The host connects to one hub. The solid path follows its first port to the Player 1 plug and Encoder A. The dashed path follows the second port to the Player 2 plug and Encoder B. Each player has a separate plug and board.</desc>
+  <rect width="544" height="452" rx="14" fill="#f4f7fa"/>
+  <g stroke="#194559" stroke-width="4" fill="#fff">
+    <rect x="148" y="18" width="248" height="61" rx="10"/>
+    <path d="M272 79v50"/>
+    <rect x="58" y="129" width="428" height="66" rx="10"/>
+  </g>
+  <text x="272" y="58">USB host</text>
+  <text x="272" y="171">Hub</text>
+  <text x="139" y="171">1</text>
+  <text x="405" y="171">2</text>
+  <g stroke="#00695d" stroke-width="5" fill="#ceeee5">
+    <path d="M139 195v50m0 57v66"/>
+    <circle cx="139" cy="195" r="7"/>
+    <rect x="24" y="245" width="230" height="60" rx="12"/>
+    <rect x="24" y="368" width="230" height="62" rx="4"/>
+  </g>
+  <g stroke="#4b5291" stroke-width="4" fill="#e2e7fb">
+    <path d="M405 195v50m0 60v63" stroke-dasharray="9 6"/>
+    <rect x="399" y="189" width="12" height="12"/>
+    <rect x="290" y="245" width="230" height="60" rx="12"/>
+    <rect x="290" y="368" width="230" height="62" rx="4"/>
+  </g>
+  <text x="139" y="284">Player 1 plug</text>
+  <text x="405" y="284">Player 2 plug</text>
+  <text x="139" y="408">Encoder A</text>
+  <text x="405" y="408">Encoder B</text>
+</svg>

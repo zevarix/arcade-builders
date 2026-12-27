@@ -40,7 +40,7 @@ export function lockingCasters(c: Cabinet) {
   });
   const next: Cabinet = {
     ...c,
-    schemaVersion: c.construction ? 8 : c.schemaVersion === 7 ? 7 : 6,
+    schemaVersion: c.schemaVersion >= 7 ? c.schemaVersion : 6,
     accessories: [...kept, ...added],
   };
   if (c.review && contacts) next.review = { ...c.review, contacts };

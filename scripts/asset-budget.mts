@@ -52,6 +52,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   let wiringStudio =
     (await stat(join(output, 'wiring.css'))).size +
     (await stat(join(output, 'wire-view.css'))).size;
+  let electronicsStudio = (await stat(join(output, 'electronics.css'))).size;
   let budgetStudio =
     (await stat(join(output, 'editor/modular-model.mjs'))).size +
     (await stat(join(output, 'budget.css'))).size;
@@ -62,6 +63,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
     if (/^art-.*\.mjs$/.test(name))
       artworkStudio += (await stat(join(output, 'editor', name))).size;
     if (/^kit-.*\.mjs$/.test(name)) kitBytes += (await stat(join(output, 'editor', name))).size;
+    if (/^electronics-.*\.mjs$/.test(name))
+      electronicsStudio += (await stat(join(output, 'editor', name))).size;
     if (/^wire-.*\.mjs$/.test(name))
       wiringStudio += (await stat(join(output, 'editor', name))).size;
     if (/^cost-.*\.mjs$/.test(name))
@@ -415,6 +418,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
         svgModelLimit: 24 * 1024,
         kitBytes,
         kitLimit: 24 * 1024,
+        electronicsStudioBytes: electronicsStudio,
+        electronicsStudioLimit: 64 * 1024,
         wiringStudioBytes: wiringStudio,
         wiringStudioLimit: 64 * 1024,
         budgetStudioBytes: budgetStudio,
@@ -564,6 +569,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(exports <= 32 * 1024, 'Lazy export module exceeds 32 KiB uncompressed');
   assert.ok(svgModel <= 24 * 1024, 'Lazy SVG model exceeds 24 KiB');
   assert.ok(kitBytes <= 24 * 1024, 'Arcade kit modules exceed 24 KiB');
+  assert.ok(electronicsStudio <= 64 * 1024, 'Electronics Studio exceeds 64 KiB');
   assert.ok(wiringStudio <= 64 * 1024, 'Lazy Wiring Studio exceeds 64 KiB');
   assert.ok(budgetStudio <= 80 * 1024, 'Lazy Budget Studio exceeds 80 KiB');
   assert.ok(artworkStudio <= 128 * 1024, 'Lazy Artwork Studio exceeds 128 KiB');

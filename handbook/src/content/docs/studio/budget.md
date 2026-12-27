@@ -21,6 +21,14 @@ Select a row to see its source in **Item**. Use the **pencil** to edit a row dir
 
 The pricing units stay fixed when switching display units. Stock and finish use square feet, trim uses feet, and artwork uses roll inches or a sheet count. **Sheet stock** gives an area estimate. Lay out the blanks with the correct thickness and cutting allowances before buying sheets. If several blanks share a sheet, you can remove their individual stock rows and add a single row for the verified sheet count. For [artwork](../artwork/#prepare-the-print-package), check the roll or sheet layout. It already includes the planned margins and layout waste.
 
+## Price the cabinet electronics
+
+In **Cabinet** or **Combined**, compare the rows with [Electronics Studio](../../cabinet/electronics/). Attach a device to an existing part to keep its original row, price and stock. One supply with two output rails still counts as one supply. Check separately listed encoders, audio hardware and lighting against the assemblies you own.
+
+A separate LED strip with two 12-inch segments calls for 2 feet. Matching connector names count once per named harness, otherwise once per lead. Use distinct harness names for the two detachable sticks. Check whether the quoted connector includes both halves.
+
+For a linked Wiring lead, a measured cabinet cut takes priority over the Wiring length plus slack. The route estimate fills a missing length only when the endpoints, turns and service loop are complete. Check unknown quantities and actual cuts before buying cable.
+
 ## Arcade kits
 
 Choose **Arcade kits** in the Budget toolbar. Pick the **Happ 60-in-1** bundle or the **Four-player parts plan**. [Check the inventories and source links](../../reference/arcade-kits/) before ordering. The second plan uses individual quotes.

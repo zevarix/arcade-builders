@@ -751,7 +751,7 @@ export function accessoryEditor(host: HTMLElement, h: Actions) {
     try {
       const next: Cabinet = {
         ...base,
-        schemaVersion: base.construction ? 8 : base.schemaVersion === 7 ? 7 : 6,
+        schemaVersion: base.schemaVersion >= 7 ? base.schemaVersion : 6,
         accessories: validateAccessories(items),
       };
       active = select;
