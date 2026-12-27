@@ -61,7 +61,7 @@ function decimal(value: number): number {
   if (!Number.isFinite(value)) throw Error('Non-finite DXF coordinate.');
   return Number(value.toFixed(12));
 }
-function mapGeometry(g: Geometry, factor: number): Geometry {
+export function mapGeometry(g: Geometry, factor: number): Geometry {
   const coordinate = (n: number) => decimal(n * factor);
   if (g.kind === 'CIRCLE')
     return {
@@ -138,10 +138,9 @@ function capsule(a: Point, b: Point, r: number, isSlot: boolean): Geometry {
   };
 }
 
-function writeDxf(
-  operations: Operation[],
-  units: MeasurementUnits,
-): { content: string; operations: FileRecord['operations'] } {
+export function writeDxf<
+  T extends { layer: Layer | `BLIND_${number}_${string}`; geometry: Geometry },
+>(operations: T[], units: MeasurementUnits) {
   const tags: (number | string)[] = [];
   const add = (...values: (number | string)[]) => {
     tags.push(...values);

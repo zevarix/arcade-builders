@@ -129,3 +129,68 @@ void test('sample comparisons retain separate claims, bounds and missing endpoin
     assert.throws(() => parseSample(JSON.stringify({ ...record, ...patch })));
   assert.throws(() => parseSample(' '.repeat(9000)));
 });
+
+void test('sheet search can recover a long strip without changing the grain or losing a blank', () => {
+  const pieces = [
+    [8, 6],
+    [8, 4],
+    [2, 10],
+  ] as const;
+  const rows = pieces.map(([width, span]) => ({ ...blank, width, span }));
+  const s = { ...stock, width: 10, length: 10, edge: 0, kerf: 0 };
+  const plan = layOutBlanks(rows, s);
+  assert.equal(plan.baseline, 2);
+  assert.equal(plan.sheets.length, 1);
+  assert.equal(plan.excluded.length, 0);
+  assert.equal(plan.sheets[0]?.remaining, 0);
+  assert.deepEqual(
+    plan.sheets.flatMap((v) => v.parts.map((p) => p.index)).sort((a, b) => a - b),
+    [1, 2, 3],
+  );
+  assert.equal(
+    plan.sheets.flatMap((v) => v.parts).some((p) => p.turned),
+    false,
+  );
+  assert.match(layoutPage(plan, 'in', 'Packing', 'a'.repeat(64)), /1 sheet saved/);
+  // Each pair needs the full ten inches on one axis before the saw gap.
+  assert.equal(layOutBlanks(rows, { ...s, kerf: 0.01 }).sheets.length, 3);
+  assert.equal(layOutBlanks([...rows, { ...blank, thickness: 0.5 }], s).sheets.length, 2);
+});
+void test('remainders preserve dimensions and origins after kerf with gross yield and separate allowances', () => {
+  const plan = layOutBlanks([blank], { ...stock, width: 12.5 });
+  const sheet = required(plan.sheets[0]);
+  assert.deepEqual(sheet.free, [{ x: 10.375, y: 0.25, w: 1.875, h: 10 }]);
+  const html = layoutPage(plan, 'in', 'Offcuts', 'b'.repeat(64));
+  assert.match(html, /76.2%/);
+  assert.match(html, /11.25 in²/);
+  assert.match(html, /1.25 in²/);
+  assert.match(html, /1.875 in × 10 in/);
+  assert.match(html, /10.375 in \/ 0.25 in/);
+  assert.match(layoutPage(plan, 'mm', 'Offcuts', 'b'.repeat(64)), /47.625 mm × 254 mm/);
+});
+void test('the comparison preserves exclusions, thickness groups and kerf between all saved offcuts and blanks', async () => {
+  const c = await newCabinet(true);
+  const rows = stockSchedule(c);
+  for (const rotate of [true, false]) {
+    const s = { ...stock, width: 48, length: 96, kerf: 0.125, cross: 0.625, rotate };
+    const result = layOutBlanks([...rows, { ...blank, width: 100 }, { ...blank, width: null }], s);
+    assert.equal(result.excluded.length, 2);
+    assert.ok(result.sheets.length <= result.baseline);
+    assert.equal(result.sheets.flatMap((v) => v.parts).length, rows.length);
+    for (const sheet of result.sheets) {
+      for (const part of sheet.parts)
+        assert.equal(sheet.thickness, required(rows[part.index - 1]).thickness ?? s.cross);
+      for (const [i, r] of sheet.free.entries()) {
+        assert.ok(r.w > 0 && r.h > 0 && r.x >= s.edge && r.y >= s.edge);
+        assert.ok(r.x + r.w <= s.width - s.edge + 1e-9 && r.y + r.h <= s.length - s.edge + 1e-9);
+        for (const a of [...sheet.free.slice(i + 1), ...sheet.parts])
+          assert.ok(
+            r.x + r.w + s.kerf <= a.x + 1e-9 ||
+              a.x + a.w + s.kerf <= r.x + 1e-9 ||
+              r.y + r.h + s.kerf <= a.y + 1e-9 ||
+              a.y + a.h + s.kerf <= r.y + 1e-9,
+          );
+      }
+    }
+  }
+});

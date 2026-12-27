@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 450" role="img" aria-labelledby="title desc">
+  <title id="title">Caster sweep from above</title>
+  <desc id="desc">A three inch wheel with a one inch tread sits half an inch off the pivot. The far corner sweeps a radius of 2.062 inches. A three inch pedal with a three quarter inch tip width sweeps a larger circle. An outer ring includes 0.6 inch of brake access.</desc>
+  <rect width="480" height="450" fill="#f8f6ee" rx="12"/>
+  <g stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <circle cx="190" cy="218" r="159.43" stroke="#604187" stroke-dasharray="3 5"/>
+    <circle cx="190" cy="218" r="133.03" stroke="#864513" stroke-dasharray="10 6"/>
+    <circle cx="190" cy="218" r="90.71" stroke="#186051"/>
+    <rect x="146" y="196" width="132" height="44" fill="#c0e7d8" stroke="#186051" rx="2"/>
+    <path d="M212 196v44" stroke="#186051"/>
+    <path d="M190 218H322m0-16.5v33" stroke="#864513" stroke-width="4"/>
+    <path d="M190 218L278 196" stroke="#186051"/>
+    <path d="M190 212V180H157" stroke="#192f42"/>
+    <circle cx="190" cy="218" r="5" fill="#192f42"/>
+    <path d="M212 244v17h-9" stroke="#192f42"/>
+    <path d="M291 95h44M310 158h25M343 258h56" stroke="#604187"/>
+    <path d="M310 158h25" stroke="#864513"/>
+  </g>
+  <g fill="#192f42" font-family="system-ui,sans-serif" font-size="21" font-weight="650">
+    <text x="24" y="34">3 in wheel · top view</text>
+    <text x="134" y="168">Pivot</text>
+    <text x="148" y="268">Axle</text>
+    <text x="344" y="101" fill="#604187">Access</text>
+    <text x="344" y="164" fill="#864513">Pedal</text>
+    <text x="350" y="284" fill="#604187">+ 0.6 in</text>
+    <text x="24" y="421">Wheel sweep radius · 2.062 in</text>
+  </g>
+</svg>

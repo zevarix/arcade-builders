@@ -1126,7 +1126,14 @@ void test('shared inspector tabs keep focus, selection and visible panels togeth
     for (let i = 0; i < 10 && !(await size.count()); i++) await page.keyboard.press('Shift+Tab');
     assert.ok(await size.isVisible());
     // The plan bar is between the selected shell tool and the inspector tabs.
-    for (const stop of ['cab-trial', 'cab-blanks', 'cab-sheet', 'cab-tab-cab-shape']) {
+    for (const stop of [
+      'cab-trial',
+      'cab-assembly',
+      'cab-blanks',
+      'cab-construction',
+      'cab-sheet',
+      'cab-tab-cab-shape',
+    ]) {
       await page.keyboard.press('Shift+Tab');
       assert.ok(await page.locator('#' + stop + ':focus').isVisible(), stop);
     }

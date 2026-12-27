@@ -569,7 +569,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) =>
       required(m[1]),
     );
-    assert.equal(urls.length, 46);
+    assert.equal(urls.length, 48);
     assert.equal(new Set(urls).size, urls.length);
     assert.ok(urls.includes(publicRoot + 'docs/cabinet/accessories/'));
     assert.ok(urls.includes(publicRoot + 'docs/studio/budget/'));
@@ -925,7 +925,7 @@ void test('combined Pages build has working handbook navigation, local assets an
             .split(sep)
             .join('/'),
       );
-    assert.equal(routes.length, 44);
+    assert.equal(routes.length, 46);
     const artworkDiagram =
       'One sunset spans the cabinet sides and front. The marquee detail shows bleed, trim and safe inset.';
     const accessoriesRoute = docs + 'cabinet/accessories/';
@@ -936,7 +936,15 @@ void test('combined Pages build has working handbook navigation, local assets an
       'One player uses two sticks 8 inches apart. Two neighboring drivers each have a 10-inch wheel with 8.5 inches between rims.';
     const legendScreen =
       'At the same scale, the 32-inch display has a narrower active image than the 43-inch display. Both have a 16 to 9 aspect ratio.';
+    const assemblyRoute = docs + 'cabinet/assembly/';
+    const constructionRoute = docs + 'cabinet/construction/';
+    const guideImage =
+      'The left and right sides flank the base. Dashes indicate where the separated parts meet.';
+    const panelImage =
+      'A horizontal dado starts one inch from the rear. A quarter inch recess leaves half an inch of stock.';
     const requiredText = new Map<string, string[]>([
+      [constructionRoute, ['0.50 inches', 'Panel DXF ZIP', 'BLIND_6_35', 'Set stock']],
+      [assemblyRoute, ['Inspect part', 'Save printable guide', 'Service and reassembly']],
       [docs + 'build/hardware/', ['81.32 mm', '6.35 mm', '12 mm', 'blind depth']],
       [
         docs + 'build/panel-and-mounting/',
@@ -1027,6 +1035,14 @@ void test('combined Pages build has working handbook navigation, local assets an
     ]);
     const accessoryFigures = [
       [
+        'Top view of a caster showing the pivot, axle, wheel sweep, pedal and extra space to reach the brake.',
+        'wheel-sweep',
+      ],
+      [
+        'A center strip through an access cover shows one inch of overlap on each side. Below, a side section shows outward travel to the face.',
+        'access-cover-fit',
+      ],
+      [
         'Two front caster centers follow the moving base edge. The side view labels loaded height, inset and lift.',
         'caster-height',
       ],
@@ -1084,6 +1100,8 @@ void test('combined Pages build has working handbook navigation, local assets an
         docs + 'build/modular/',
         [['Rear-left datum, split lid and connector on a modular case', 'modular-datum']],
       ],
+      [assemblyRoute, [[guideImage, 'assembly-guide']]],
+      [constructionRoute, [[panelImage, 'cabinet-dado']]],
       [accessoriesRoute, accessoryFigures],
       [
         docs + 'studio/wiring/',
@@ -1520,6 +1538,10 @@ void test('combined Pages build has working handbook navigation, local assets an
                     'Wheel and swivel lock',
                     '15.8157 inches',
                     '3.75 inches',
+                    '2.062 inches',
+                    '3.623 inches',
+                    '0.375 inch',
+                    '1.25 inches',
                   ]
                 : [
                     'Cabinet Legends',
@@ -1735,6 +1757,8 @@ void test('combined Pages build has working handbook navigation, local assets an
     await assertTheme('light');
     assert.ok(await wraparound.isVisible());
     for (const [route, names] of [
+      [assemblyRoute, [guideImage]],
+      [constructionRoute, [panelImage]],
       [accessoriesRoute, accessoryFigures.map(([name]) => name)],
       [planningRoute, [legendDoorway, legendControls, legendScreen]],
     ] as const) {

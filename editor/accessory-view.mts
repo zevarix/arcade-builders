@@ -2,7 +2,12 @@ import { el, shown, units } from './dom.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
 import type { Point3 } from './enclosure-geometry.mjs';
 import { accessoryCuts, accessoryFaces, virtualPart, type Accessory } from './accessory-model.mjs';
-import { accessoryGeometry, activeScreen, type AccessoryGeometry } from './accessory-geometry.mjs';
+import {
+  casterSweep,
+  accessoryGeometry,
+  activeScreen,
+  type AccessoryGeometry,
+} from './accessory-geometry.mjs';
 
 export interface AccessoryView {
   selected: () => string;
@@ -633,7 +638,26 @@ export function accessoryView(
       box.push(eye);
       if (screen) box.push(screen);
     }
-    return [{ p, geo, anchor, cuts, zones, eye }];
+    const rings: { role: string; path: Point3[] }[] = [];
+    if (spaces && p.kind === 'caster' && p.face === 'base' && p.projection) {
+      const { pivot, wheel, pedal, access } = casterSweep(p);
+      const d = p.projection / 2;
+      if (pivot)
+        for (const [role, r] of [
+          ['wheel', wheel],
+          ['brake', pedal],
+          ['access', access],
+        ] as const) {
+          if (!r) continue;
+          const path = Array.from({ length: 48 }, (_, i) => {
+            const a = (i * Math.PI) / 24;
+            return geo.point(pivot.x + Math.cos(a) * r, pivot.y + Math.sin(a) * r, d);
+          });
+          box.push(...path);
+          rings.push({ role, path });
+        }
+    }
+    return [{ p, geo, anchor, cuts, zones, eye, rings }];
   });
   if (!items.length) return;
   function draw(project: Project, behindShell?: DocumentFragment, behindDeck?: DocumentFragment) {
@@ -647,7 +671,7 @@ export function accessoryView(
       behindDeck && !active && !inside ? el('g', { 'data-accessories': 'view' }) : undefined;
     layer.append(materials());
     const rows = items.map((row) => ({ ...row, origin: project(row.anchor) }));
-    for (const { p, geo, origin, cuts, zones, eye } of rows.sort(
+    for (const { p, geo, origin, cuts, zones, eye, rings } of rows.sort(
       (a, b) => a.origin.z - b.origin.z,
     )) {
       const chosen = p.id === selected;
@@ -706,6 +730,8 @@ export function accessoryView(
         anchor.append(el('path', { d: 'M0-6L6 0 0 6-6 0Z' }));
         g.append(anchor);
       }
+      for (const { role, path } of rings)
+        g.append(el('polygon', { 'data-part-space': role, points: points(path.map(project)) }));
       for (const { cut, corners } of cuts) g.append(machined(cut, corners.map(project)));
       if (active)
         g.append(

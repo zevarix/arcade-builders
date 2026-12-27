@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 468" role="img" aria-labelledby="title desc">
+  <title id="title">Overlay access cover and straight withdrawal</title>
+  <desc id="desc">Across the center of an eighteen inch cover, a sixteen inch opening leaves one inch per side. Each quarter inch hole has three eighths of an inch of material on each side of the rim. In section, a half inch inset plus three quarters of an inch inside depth calls for one and a quarter inches of outward travel.</desc>
+  <rect width="480" height="468" fill="#f8f6ee" rx="12"/>
+  <g stroke-width="2.5" stroke-linecap="round" fill="none">
+    <rect x="42" y="62" width="396" height="100" fill="#c0e7d8" stroke="#186051"/>
+    <path d="M64 62v100M416 62v100" stroke="#864513" stroke-dasharray="6 5"/>
+    <path d="M64 66H416V158H64Z" fill="#fff"/>
+    <path d="M64 112H416m-342-7-10 7 10 7m332-14 10 7-10 7" stroke="#864513"/>
+    <circle cx="53" cy="112" r="2.75" fill="#192f42" stroke="#192f42" stroke-width="1"/>
+    <circle cx="427" cy="112" r="2.75" fill="#192f42" stroke="#192f42" stroke-width="1"/>
+    <path d="M53 128v59h24" stroke="#192f42"/>
+    <path d="M22 219h436" stroke="#c0cbd2"/>
+    <path d="M41 288h112v56H41ZM328 288h112v56H328Z" fill="#ecdaba" stroke="#71491f"/>
+    <path d="M36 344h408" stroke="#71491f" stroke-dasharray="8 6"/>
+    <path d="M153 344v-60h175v60" fill="#c0e7d8" stroke="#186051" stroke-dasharray="5 5"/>
+    <path d="M153 356h175v48H153Z" fill="#c0e7d8" stroke="#186051"/>
+    <path d="M240 284v72m-8-10 8 10 8-10" stroke="#192f42" stroke-width="4"/>
+  </g>
+  <g fill="#192f42" font-family="system-ui,sans-serif" font-size="21" font-weight="650" text-anchor="middle">
+    <text x="240" y="37">18 in cover · center strip</text>
+    <text x="240" y="98" fill="#864513">16 in opening</text>
+    <text x="240" y="144" fill="#186051">1 in overlap per side</text>
+    <text x="237" y="194">¼ in hole · ⅜ in web each side</text>
+    <text x="240" y="256">Section · withdrawal depth</text>
+    <text x="97" y="324">Face</text>
+    <text x="383" y="324">Face</text>
+    <text x="240" y="438">0.5 + 0.75 = 1.25 in to clear</text>
+  </g>
+</svg>

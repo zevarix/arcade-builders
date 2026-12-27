@@ -1,4 +1,4 @@
-import { virtualPart, type Accessory } from './accessory-model.mjs';
+import { accessoryCuts, panelMounted, virtualPart, type Accessory } from './accessory-model.mjs';
 import { bounds } from './enclosure-installed.mjs';
 import type { Bounds3 } from './enclosure-geometry.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
@@ -272,4 +272,51 @@ export function attachedHardware(c: Cabinet) {
     bodies.push({ owner: '@part:' + p.id, label: p.label, box: bounds(points), excl: false });
   }
   return { bodies, incomplete, lift: floorLevel(c).lift };
+}
+
+// Top view. The axle trails the swivel axis. Rotating the far corner of
+// each rectangular envelope gives the outer radius for a complete turn.
+export function casterSweep(p: Accessory) {
+  const { trail, wheelDiameter, wheelWidth, pedalTip, pedalWidth, pivotX, pivotY } = p;
+  const wheel =
+    trail != null && wheelDiameter && wheelWidth
+      ? Math.hypot(trail + wheelDiameter / 2, wheelWidth / 2)
+      : null;
+  const pedal =
+    p.brake !== 'none' && pedalTip && pedalWidth ? Math.hypot(pedalTip, pedalWidth / 2) : null;
+  const access = pedal !== null && p.lockSpace !== null ? pedal + p.lockSpace : null;
+  const pivot = pivotX != null && pivotY != null ? { x: pivotX, y: pivotY } : null;
+  return { wheel, pedal, access, pivot };
+}
+
+export function coverFit(p: Accessory) {
+  const cut = p.mount === 'opening' && panelMounted(p);
+  const { width, height, openingWidth: w, openingHeight: h, depth, inset } = p;
+  const horizontal = cut && width && w ? (width - w) / 2 : null;
+  const vertical = cut && height && h ? (height - h) / 2 : null;
+  const holes = accessoryCuts(p).filter((q) => q.kind === 'fastener');
+  // Minimum intact web from a round hole rim to either the opening, cover
+  // perimeter, or an adjacent fastener. Overlap is separately reported.
+  let web: number | null = null;
+  if (cut && width && height && w && h && holes.length) {
+    web = Math.min(
+      ...holes.map((q) => {
+        const x = Math.abs(q.x),
+          y = Math.abs(q.y);
+        return (
+          Math.min(
+            width / 2 - x,
+            height / 2 - y,
+            Math.hypot(Math.max(0, x - w / 2), Math.max(0, y - h / 2)),
+            ...holes
+              .filter((o) => q !== o)
+              .map((o) => Math.hypot(o.x - q.x, o.y - q.y) - o.width / 2),
+          ) -
+          q.width / 2
+        );
+      }),
+    );
+  }
+  const travel = depth !== null && inset !== null ? depth + inset : null;
+  return { horizontal, vertical, web, travel };
 }

@@ -349,6 +349,15 @@ export async function checkAssetBudget(output: string): Promise<void> {
         names.map(async (n) => (await stat(join(output, 'editor/' + n + '.mjs'))).size),
       )
     ).reduce((a, b) => a + b, 0);
+  const construction = await workshopBytes(
+    'construction-model',
+    'construction-geometry',
+    'construction-editor',
+    'construction-output',
+  );
+  const exploded = await workshopBytes('exploded-editor', 'exploded-model', 'exploded-view');
+  const cabinetControls = await workshopBytes('cabinet-controls', 'cabinet-controls-dialog');
+  const detail = await workshopBytes('accessory-detail');
   const toolingRecords = await workshopBytes('pocket-record', 'pocket-record-model');
   const sheetLayout = await workshopBytes('blank-editor', 'blank-layout');
   const sampleCheck = await workshopBytes('sample-check', 'sample-editor');
@@ -452,6 +461,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
         surfaceLimit: 36 * 1024,
         formsBytes: forms,
         formsLimit: 96 * 1024,
+        construction,
+        exploded,
+        cabinetControls,
+        detail,
         partsBytes: parts,
         partsLimit: 96 * 1024,
         legendsBytes,
@@ -565,6 +578,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(picking <= 4 * 1024, '3D selection exceeds 4 KiB');
   assert.ok(mount <= 56 * 1024, 'Mount editor exceeds 56 KiB');
   assert.ok(sharedSolids <= 6 * 1024, 'Shared assembly solids exceed 6 KiB');
+  assert.ok(construction <= 32 * 1024, 'Joinery and cuts exceed 32 KiB');
+  assert.ok(exploded <= 32 * 1024, 'Assembly guide exceeds 32 KiB');
+  assert.ok(cabinetControls <= 24 * 1024, 'Cabinet controls exceed 24 KiB');
+  assert.ok(detail <= 10 * 1024, 'Caster and panel details exceed 10 KiB');
   assert.ok(toolingRecords <= 16 * 1024, 'Saved tooling records exceed 16 KiB');
   assert.ok(sheetLayout <= 16 * 1024, 'Sheet layout exceeds 16 KiB');
   assert.ok(sampleCheck <= 16 * 1024, 'Sample comparison exceeds 16 KiB');

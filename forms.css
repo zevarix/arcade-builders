@@ -1,6 +1,3 @@
-#desk #cab-shape [hidden] {
-  display: none;
-}
 .cab-starter {
   display: grid;
   gap: 6px;
@@ -11,14 +8,12 @@
   width: 100%;
 }
 #cab-plan-bar {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
   align-items: center;
-  gap: 8px;
-  justify-content: space-between;
 }
 #cab-plan-bar #cab-form-summary {
-  flex: 1 1 8rem;
   color: var(--ink);
   font-weight: 600;
   margin: 0;
@@ -27,7 +22,8 @@
   font-variant-numeric: tabular-nums;
 }
 #cab-plan-bar button {
-  flex: none;
+  white-space: normal;
+  min-width: 0;
 }
 #cab-layout-sections {
   display: grid;
@@ -55,12 +51,14 @@
   border: 1px solid var(--line-2);
   border-radius: 8px;
 }
+#cab-support summary,
 #cab-step summary {
   cursor: pointer;
   color: var(--ink);
   font-weight: 600;
   line-height: 1.5;
 }
+#cab-support p,
 #cab-step p {
   line-height: 1.5;
 }
@@ -80,17 +78,8 @@
   border-block: 1px solid var(--line-2);
   padding-block: 9px;
 }
-#cab-support summary {
-  cursor: pointer;
-  color: var(--ink);
-  font-weight: 600;
-  line-height: 1.55;
-}
 #cab-support[open] summary {
   margin-bottom: 8px;
-}
-#cab-support p {
-  line-height: 1.48;
 }
 #cab-support .fields {
   align-items: end;

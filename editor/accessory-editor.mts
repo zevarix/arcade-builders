@@ -21,6 +21,7 @@ import {
   panelMounted,
   type Accessory,
   type AccessoryField,
+  type DetailField,
   type AccessoryKind,
 } from './accessory-model.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
@@ -182,7 +183,7 @@ function axes(face: Accessory['face']) {
 }
 
 type Edit = (change: Partial<Accessory>, rebuild?: boolean) => boolean;
-const rawUnits: Partial<Record<AccessoryField, string>> = {
+const rawUnits: Partial<Record<AccessoryField | DetailField, string>> = {
   mechanisms: '',
   swing: '°',
   channel: '',
@@ -194,7 +195,7 @@ const rawUnits: Partial<Record<AccessoryField, string>> = {
 };
 
 function measurement(
-  key: AccessoryField,
+  key: AccessoryField | DetailField,
   title: string,
   value: number | null,
   change: Edit,
@@ -212,7 +213,13 @@ function measurement(
         : ['channel', 'channels', 'load', 'rating'].includes(key)
           ? 10000
           : 1000;
-  input.min = String((key === 'x' || key === 'up' ? -1000 : key === 'channel' ? 1 : 0) * scale);
+  input.min = String(
+    (key === 'x' || key === 'up' || key === 'pivotX' || key === 'pivotY'
+      ? -1000
+      : key === 'channel'
+        ? 1
+        : 0) * scale,
+  );
   input.max = String(max * scale);
   if (integer) {
     input.inputMode = 'numeric';
@@ -240,6 +247,11 @@ function measurement(
   input.onchange = () => {
     const next = readDecimal(input, value, displayed, scale);
     if (next === undefined || !input.validity.valid) return invalid();
+    if (next === 0 && ['wheelDiameter', 'wheelWidth', 'pedalTip', 'pedalWidth'].includes(key)) {
+      input.value = displayed;
+      say('Enter a positive measurement or leave it blank.', true);
+      return;
+    }
     if (next !== value && !change({ [key]: next })) {
       input.value = displayed;
       return;
@@ -300,8 +312,8 @@ function partFields(
     };
     root.append(details);
   }
-  function amount(key: AccessoryField, title: string) {
-    return measurement(key, title, p[key], change, say);
+  function amount(key: AccessoryField | DetailField, title: string) {
+    return measurement(key, title, p[key] ?? null, change, say);
   }
   function note(key: TextKey, title: string, placeholder = 'Unknown') {
     const input = node('input', '', key);
@@ -478,6 +490,34 @@ function partFields(
       ),
     );
   } else if (specialty.childElementCount) section(accessoryLabels[kind], specialty);
+
+  if (
+    (kind === 'caster' && face === 'base') ||
+    (kind === 'panel' && panelMounted(p) && p.mount === 'opening')
+  ) {
+    const caster = kind === 'caster';
+    section(
+      caster ? 'Wheel and pedal' : 'Cover fit',
+      node(
+        'p',
+        caster
+          ? 'Pivot offsets start at the mounting center. Positive is right or toward the player. Measure trail from pivot to axle, pedal tip from pivot to outer edge.'
+          : 'Opening and cover share a center. Enter the overlap required per edge and the intact web needed around each hole.',
+      ),
+      caster
+        ? fields(
+            amount('pivotX', 'Pivot across'),
+            amount('pivotY', 'Pivot forward'),
+            amount('trail', 'Axle trail'),
+            amount('wheelDiameter', 'Wheel Ø'),
+            amount('wheelWidth', 'Tread width'),
+            amount('pedalTip', 'Pedal tip'),
+            amount('pedalWidth', 'Pedal width'),
+          )
+        : fields(amount('seatMin', 'Min. overlap'), amount('webMin', 'Min. web')),
+      node('div', '', 'detail'),
+    );
+  }
 
   const travel = fields(
     choice('removal', 'Removal', removalLabels(p), p.removal, (removal) => change({ removal })),
@@ -711,7 +751,7 @@ export function accessoryEditor(host: HTMLElement, h: Actions) {
     try {
       const next: Cabinet = {
         ...base,
-        schemaVersion: base.schemaVersion === 7 ? 7 : 6,
+        schemaVersion: base.construction ? 8 : base.schemaVersion === 7 ? 7 : 6,
         accessories: validateAccessories(items),
       };
       active = select;
@@ -809,7 +849,7 @@ export function accessoryEditor(host: HTMLElement, h: Actions) {
     if (!others.length) return;
     h.question(
       'Match three other casters?',
-      'Replace the brake type, mounting dimensions, height, inset, adjustment and clearances with those from ' +
+      'Replace the brake type, pivot offsets, wheel and pedal measurements, mounting dimensions, height, inset, adjustment and clearances with those from ' +
         current.label +
         '. Blank measurements will clear old values.\n\n' +
         others.map((p) => p.label).join('\n') +
@@ -1004,6 +1044,14 @@ export function accessoryEditor(host: HTMLElement, h: Actions) {
             : 'Front ledge above floor ' + shown(height) + ' ' + units()) +
           ' · Verify restraint and stability in person.';
       }
+      const detail = body.querySelector('#acc-detail');
+      if (detail instanceof HTMLElement)
+        void import('./accessory-detail.mjs')
+          .then(({ previewHardware }) => {
+            if (selectedPart() === current && detail.isConnected)
+              previewHardware(detail, current, units());
+          })
+          .catch((e) => h.say(errorMessage(e), true));
       cuts.textContent = cutSummary(current);
       swap.title = 'Replace ' + current.label;
       refreshList(items, checks);

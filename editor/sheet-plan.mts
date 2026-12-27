@@ -121,7 +121,7 @@ export function stockSchedule(c: Cabinet) {
         label: key === 'front' && i > 1 ? 'Front return ' + (i - 1) : names[key],
         width: inside,
         span: a && b ? Math.hypot(a.y - b.y, a.z - b.z) : null,
-        thickness: null,
+        thickness: key === 'front' && i > 1 ? null : (c.construction?.stock[key] ?? null),
       };
     }),
   ];

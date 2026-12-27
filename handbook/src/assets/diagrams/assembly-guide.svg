@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" viewBox="0 0 640 410" width="640" height="410" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="bold" text-anchor="middle" fill="#193847">
+  <title id="title">Match the side sheets and base</title>
+  <desc id="desc">The left side is number 1 and the right side is number 2. The highlighted base is number 3. It spans the inside width. Dashed lines lead from its edges toward the sides.</desc>
+  <rect width="640" height="410" fill="#f6f8f8"/>
+  <g stroke="#244858" stroke-width="2.5" stroke-linejoin="round">
+    <g id="side">
+      <path fill="#83b5b4" d="M163 80l9 -3v206l-108 45 -9 -3z"/>
+      <path fill="#d4e7e3" d="M163 80v206L55 325V204l42 -15 16 -59 -28 9V108Z"/>
+      <path fill="#f7fbfb" d="M163 80l9 -3 -77 28 -10 3zM55 204l10 -7 32 -12v4z"/>
+    </g>
+    <use href="#side" x="407"/>
+    <path fill="#f7cb8d" stroke="#834311" d="M293 284h154l-101 34H192z"/>
+    <path fill="#d79146" stroke="#834311" d="M447 284l-101 34H192v8h154l101 -34z"/>
+  </g>
+  <path stroke="#65451e" stroke-width="3" stroke-dasharray="6 5" fill="none" d="M166 284h127m154 0h125M55 323h137m154 0h116"/>
+  <g fill="none" stroke="#244858" stroke-width="3">
+    <path d="M111 52v17l21 38M519 52v17l21 38M320 242v59"/>
+  </g>
+  <circle cx="132" cy="107" r="5"/><circle cx="540" cy="107" r="5"/><circle cx="320" cy="301" r="5"/>
+  <text x="111" y="42">1 · Left side</text>
+  <text x="519" y="42">2 · Right side</text>
+  <text x="320" y="230">3 · Base</text>
+  <text x="320" y="383" font-size="23">Check the space between the sides</text>
+</svg>

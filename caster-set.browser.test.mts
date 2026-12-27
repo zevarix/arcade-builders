@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { serve } from './scripts/serve.mts';
 import { browserEngine } from './tests/browser-engine.mts';
-import { studioChoice } from './tests/workspace.mts';
+import { readFile } from 'node:fs/promises';
+import { required } from './tests/tooling-helpers.mts';
+import { studioChoice, menu } from './tests/workspace.mts';
 import { checkAccessibility } from './tests/accessibility.mts';
 
 void test('locking casters preview, cancel, fit, copy and reopen on a narrow cabinet', async () => {
@@ -78,6 +80,95 @@ void test('locking casters preview, cancel, fit, copy and reopen on a narrow cab
     assert.equal(await at('acc-brake').inputValue(), 'none');
     assert.equal(await at('acc-corner').inputValue(), 'frontRight');
     assert.equal(await at('acc-inset').inputValue(), '0.25');
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+void test('measured caster turn and cover withdrawal have temporary previews and saved plan dimensions', async () => {
+  const server = await serve();
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const browser = await browserEngine.launch();
+  try {
+    const context = await browser.newContext({
+      viewport: { width: 320, height: 800 },
+      hasTouch: true,
+      reducedMotion: 'reduce',
+    });
+    const page = await context.newPage();
+    page.setDefaultTimeout(9000);
+    const at = (id: string) => page.locator('#acc-' + id);
+    const set = async (id: string, value: string) => {
+      await at(id).fill(value);
+      await at(id).press('Tab');
+    };
+    const read = async (plan = false) => {
+      const save = page.waitForEvent('download');
+      if (plan) await at('report').tap();
+      else await menu(page, 'File', 'Export cabinet JSON');
+      return readFile(required(await (await save).path()), 'utf8');
+    };
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('http://127.0.0.1:' + address.port);
+    await studioChoice(page, 'Cabinet');
+    await page.locator('#cab-example').tap();
+    await page.locator('#cab-tab-cab-parts').tap();
+    await at('kind').selectOption('caster');
+    await at('add').tap();
+    await at('brake').selectOption('total');
+    await set('pivotX', '-0.25');
+    await set('pivotY', '0');
+    await set('wheelDiameter', '3');
+    await set('wheelWidth', '1');
+    await set('trail', '0.5');
+    await set('pedalTip', '3');
+    await set('pedalWidth', '0.75');
+    await set('lockSpace', '0.6');
+    const graph = at('detail').locator('svg');
+    await graph.waitFor();
+    const json = await read();
+    await at('motion').press('End');
+    await graph.locator('[transform="rotate(360)"]').waitFor({ state: 'attached' });
+    const ring = page.locator('#cab-viewport [data-kind="caster"] [data-part-space="brake"]');
+    assert.equal(await ring.count(), 1);
+    assert.equal(await read(), json);
+    await checkAccessibility(page, 'Caster wheel and pedal sweep');
+    await at('brake').selectOption('none');
+    assert.equal(await ring.count(), 0);
+    await at('kind').selectOption('panel');
+    await at('add').tap();
+    await set('seatMin', '0.75');
+    await set('webMin', '0.4');
+    await set('fastener', '0.25');
+    await set('pitchX', '17');
+    await at('detail').filter({ hasText: '0.375 in' }).waitFor();
+    assert.match((await at('checks').textContent()) ?? '', /Insufficient fastener web/);
+    await set('webMin', '0.25');
+    await set('pull', '0.5');
+    assert.match((await at('checks').textContent()) ?? '', /withdrawal/);
+    await set('pull', '3');
+    assert.doesNotMatch(
+      (await at('checks').textContent()) ?? '',
+      /withdrawal|Insufficient fastener web/,
+    );
+    await graph.waitFor();
+    const before = await read();
+    const initial = await graph.innerHTML();
+    await at('motion').press('End');
+    assert.notEqual(await graph.innerHTML(), initial);
+    assert.equal(await read(), before);
+    const plan = await read(true);
+    assert.match(plan, /Access covers · centered openings/);
+    assert.match(plan, /Wheel sweep radius/);
+    assert.match(plan, /Cover, opening, fasteners and side section/);
+    assert.ok(
+      await page.locator('#cab-inspector').evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    );
+    await checkAccessibility(page, 'Cover withdrawal on a phone');
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

@@ -1,0 +1,422 @@
+import type { Design } from '../model.mjs';
+import { accessoryGeometry, supportHeight } from './accessory-geometry.mjs';
+import { accessoryFaces, casterBrakes, virtualPart } from './accessory-model.mjs';
+import { inspectShell, type Cabinet } from './cabinet-model.mjs';
+import { rectangle, toAssembly, type Point3 } from './enclosure-geometry.mjs';
+import { boxPoints, geometry } from './equipment-geometry.mjs';
+import { previewOffset } from './equipment-model.mjs';
+import { fitMount, transform } from './mount-fit.mjs';
+import { measurements, type Unit } from './plan-document.mjs';
+import { stockSchedule } from './sheet-plan.mjs';
+import { stationSolids } from './station-geometry.mjs';
+import { names, side } from './surface-model.mjs';
+
+type Direction = [number, number, number];
+export interface Piece {
+  code: string;
+  name: string;
+  detail: string;
+  // One displacement vector per rigid part. Only the projection uses it.
+  direction: Direction;
+  faces: Point3[][];
+  reference: boolean;
+}
+interface Step {
+  title: string;
+  action: string;
+  checks: string[];
+  parts: Piece[];
+}
+function step(title: string, action: string): Step {
+  return { title, action, checks: [], parts: [] };
+}
+// A flat face stays flat if the corresponding thickness is unknown.
+function prism(points: Point3[], count = 4): Point3[][] {
+  if (!count || !points.length) return [];
+  if (points.length === count) return [points];
+  const front = points.slice(0, count),
+    back = points.slice(count);
+  const faces = [front, back];
+  for (const [i, p] of front.entries()) {
+    const q = front.at(i - 1),
+      r = back.at(i - 1),
+      s = back[i];
+    if (q && r && s) faces.push([p, q, r, s]);
+  }
+  return faces;
+}
+function piece(
+  s: Step,
+  code: string,
+  name: string,
+  detail: string,
+  direction: Direction,
+  faces: Point3[][],
+  reference = false,
+) {
+  s.parts.push({
+    code,
+    name,
+    detail: faces.length ? detail : 'Not drawn · ' + detail,
+    direction,
+    faces,
+    reference,
+  });
+}
+function shellParts(c: Cabinet, unit: Unit) {
+  const sides = step(
+    'Mark the sides',
+    'Pair the side sheets. Mark the inside faces, rear datum, base and each front return. Check both outlines against the same profile.',
+  );
+  const base = step(
+    'Locate the base',
+    'Check the width between the sides at both ends. Mark support positions and confirm access to their fasteners before closing the shell.',
+  );
+  const frame = step(
+    'Dry-fit the shell',
+    'Clamp the face spans between the sides. Compare both diagonals, the control slope and the display opening. Keep removable faces and the back loose.',
+  );
+  const equipment = step(
+    'Fit equipment',
+    'Confirm attachment points, ventilation and tool access. Check plugs and cable bends with the display and sign in place.',
+  );
+  const controls = step(
+    'Seat the controls',
+    'Check the ledge against the playing surface. Verify bearing, reach, wiring slack and release clearance for each player.',
+  );
+  const close = step(
+    'Check access and close',
+    'Label removable connections. Rehearse opening and removal before fitting the back. Check retention and restraint with all panels in place.',
+  );
+  const { profile, width, height, depth } = inspectShell(c.shell);
+  const { left, right } = c.shell;
+  const m = measurements(unit).length;
+  const outside = [width, depth, height].map(m).join(' × ');
+  const sidesAt = (x: number) => profile.map((p) => ({ x, ...p }));
+  for (const [i, row] of stockSchedule(c).entries()) {
+    const { key, label, span, thickness } = row;
+    const code = String(i + 1);
+    const detail = m(row.width) + ' × ' + m(span);
+    if (side(key)) {
+      const dir = key === 'left' ? -1 : 1;
+      const x = dir < 0 ? 0 : width;
+      const points =
+        x === null ? [] : sidesAt(x).concat(thickness === null ? [] : sidesAt(x - dir * thickness));
+      piece(
+        sides,
+        code,
+        label,
+        detail + ' · stock ' + m(thickness),
+        [dir * 1.65, 0, 0],
+        prism(points, profile.length),
+      );
+      continue;
+    }
+    const a = profile[i - 2],
+      b = profile[(i - 1) % profile.length];
+    const points =
+      a && b && width !== null && left !== null && right !== null
+        ? [
+            { x: left, ...a },
+            { x: width - right, ...a },
+            { x: width - right, ...b },
+            { x: left, ...b },
+          ]
+        : [];
+    // Outward normal of the actual perimeter segment, including horizontal returns.
+    const d: Direction = a && b && span ? [0, (b.z - a.z) / span, (a.y - b.y) / span] : [0, 0, 0];
+    const held =
+      (key === 'deck' && !!(c.mount ?? c.players)) ||
+      (key === 'display' && !!c.equipment?.display) ||
+      (key === 'marquee' && !!c.equipment?.marquee);
+    const stage = key === 'base' ? base : key === 'back' ? close : frame;
+    if (thickness !== null)
+      points.push(
+        ...points.map((p) => ({ x: p.x, y: p.y - d[1] * thickness, z: p.z - d[2] * thickness })),
+      );
+    piece(
+      stage,
+      code,
+      label,
+      detail +
+        ' · stock ' +
+        m(thickness) +
+        (held ? ' · check whether the fitted part replaces this face' : ' · nominal span'),
+      d,
+      prism(points),
+      held,
+    );
+  }
+  for (const op of c.construction?.operations ?? []) {
+    const stage = side(op.panel)
+      ? sides
+      : op.panel === 'base'
+        ? base
+        : op.panel === 'back'
+          ? close
+          : frame;
+    stage.checks.push(
+      names[op.panel] +
+        ' · ' +
+        op.label +
+        (op.count ? ' · ' + op.count + ' pilots' : '') +
+        '. Check the position in Joinery & cuts.',
+    );
+  }
+  if (c.trim?.length)
+    sides.checks.push(
+      'Check ' + c.trim.length + ' trim runs against the edge schedule before making slots.',
+    );
+  return { sides, base, frame, equipment, controls, close, outside };
+}
+function controlRings(d: Design, point: (x: number, y: number) => Point3) {
+  return d.parts.map((p) =>
+    Array.from({ length: 16 }, (_, i) => {
+      const a = (i * Math.PI) / 8;
+      return point(p.x + (Math.cos(a) * p.diameter) / 2, p.y + (Math.sin(a) * p.diameter) / 2);
+    }),
+  );
+}
+function playerParts(c: Cabinet, s: Step, unit: Unit) {
+  const m = measurements(unit).length;
+  const { width, left, right, rearY, rear } = c.shell;
+  const { pitch } = inspectShell(c.shell);
+  const groups = stationSolids(c);
+  for (const [i, p] of groups.entries()) {
+    piece(
+      s,
+      'P' + (i + 1),
+      p.label,
+      (i === 0 ? 'Player deck' : 'Control envelope') +
+        (p.unknown ? ' · incomplete measurements' : ''),
+      [0, 1.6, i ? 1.2 : 0.8],
+      prism(p.points),
+    );
+  }
+  const mount = c.mount;
+  if (mount) {
+    const fit = fitMount(c.shell, mount, c.equipment);
+    if (!fit) {
+      s.checks.push('Mount not drawn. Complete the ledge position and slope.');
+      return;
+    }
+    if (mount.source.kind === 'arcade-builders-dock') {
+      const r = mount.source.receiver;
+      piece(
+        s,
+        'D',
+        'Dock receiver',
+        m(r.width) + ' × ' + m(r.depth) + ' · seating plane only',
+        [0, 1.35, 0.55],
+        r.width && r.depth
+          ? [
+              rectangle(r.width, r.depth).map((p) =>
+                transform(fit.origin, fit.angle, { ...p, z: 0 }),
+              ),
+            ]
+          : [],
+        true,
+      );
+    }
+    let seq = 0;
+    for (const [i, item] of fit.items.entries()) {
+      const frame = item.assembly.geometry.frame;
+      const offset = (i - (fit.items.length - 1) / 2) * 0.75;
+      const design = item.e.source.design;
+      for (const solid of item.solids) {
+        if (solid.kind === 'footprint' || solid.kind === 'required-empty') continue;
+        const panel = solid.kind === 'panel';
+        const faces = prism(solid.points);
+        if (panel && frame)
+          faces.push(
+            ...controlRings(design, (x, y) =>
+              transform(
+                item.origin,
+                fit.angle,
+                toAssembly(frame, { x, y, belowTop: -item.finish }),
+              ),
+            ),
+          );
+        piece(
+          s,
+          'M' + ++seq,
+          item.label + ' · ' + solid.label,
+          panel
+            ? design.parts.length +
+                ' controls · ' +
+                m(design.panel.width) +
+                ' × ' +
+                m(design.panel.depth)
+            : 'Mounted ' + solid.kind,
+          [offset, 2, solid.moving ? 1.48 : 0.75],
+          faces,
+        );
+      }
+      const slot = mount.slots[i];
+      if (item.slot && slot)
+        s.checks.push(
+          item.label +
+            ' · service ' +
+            slot.service +
+            ' · ' +
+            (item.remove?.kind === 'translation'
+              ? 'removal travel ' + m(Math.hypot(item.remove.dx, item.remove.dy, item.remove.dz))
+              : 'removal travel unknown') +
+            '.',
+        );
+      if (!frame) s.checks.push(item.label + ' · panel not drawn. Check its measured pose.');
+      if (item.hits.length || item.warnings.length || item.unknown.length)
+        s.checks.push(
+          item.label +
+            ' · review Mount for ' +
+            item.hits.length +
+            ' possible collisions, ' +
+            item.warnings.length +
+            ' warnings and ' +
+            item.unknown.length +
+            ' unknowns.',
+        );
+    }
+  } else if (c.source && c.surfaces?.preview) {
+    const d = c.source.design,
+      panel = d.panel;
+    const faces: Point3[][] = [];
+    if (
+      width !== null &&
+      left !== null &&
+      right !== null &&
+      rearY !== null &&
+      rear !== null &&
+      pitch !== null
+    ) {
+      const origin = { x: previewOffset(c, width, left, right, panel.width), y: rearY, z: rear };
+      const at = (x: number, y: number, z: number) => transform(origin, pitch, { x, y, z });
+      faces.push(
+        ...prism(
+          [panel.thickness, 0].flatMap((z) =>
+            rectangle(panel.width, panel.depth).map((p) => at(p.x, p.y, z)),
+          ),
+        ),
+        ...controlRings(d, (x, y) => at(x, y, panel.thickness)),
+      );
+    }
+    piece(
+      s,
+      'C',
+      'Controller preview',
+      m(panel.width) + ' × ' + m(panel.depth) + ' · ' + d.parts.length + ' controls',
+      [0, 1.7, 1],
+      faces,
+      true,
+    );
+  }
+}
+export function guide(c: Cabinet, unit: Unit) {
+  const { sides, base, frame, equipment, controls, close, outside } = shellParts(c, unit);
+  const m = measurements(unit).length;
+  for (const [i, p] of (c.accessories ?? []).entries()) {
+    if (virtualPart(p.kind) || p.face === 'floor') continue;
+    const g = accessoryGeometry(c, p);
+    const start = g?.point(0, 0),
+      end = g?.point(0, 0, 2);
+    const direction: Direction =
+      start && end ? [end.x - start.x, end.y - start.y, end.z - start.z] : [0, 0, 0];
+    const faces = g
+      ? [
+          ...prism(g.outside),
+          ...prism(g.inside),
+          ...g.spaces.filter((x) => x.role === 'box').flatMap((x) => prism(x.points)),
+        ]
+      : [];
+    if (!faces.length && g?.footprint.length) faces.push(g.footprint);
+    const onBase = p.kind === 'caster' || p.kind === 'foot';
+    const stage = onBase ? base : p.face === 'inside' ? equipment : close;
+    let detail = accessoryFaces[p.face] + ' · ' + m(p.width) + ' × ' + m(p.height);
+    if (p.depth === null || p.projection === null) detail += ' · incomplete depth';
+    if (onBase) detail += ' · lift ' + m(supportHeight(p));
+    if (p.kind === 'caster') detail += ' · ' + casterBrakes[p.brake ?? 'unknown'];
+    if (p.swing !== null) detail += ' · swing ' + p.swing + '°';
+    if (p.pull !== null || p.kind === 'panel' || p.kind === 'coin' || p.kind === 'hatch')
+      detail += ' · ' + p.removal + ' travel ' + m(p.pull);
+    piece(stage, 'A' + (i + 1), p.label, detail, direction, faces);
+  }
+  if (c.equipment) {
+    const { parts, missing } = geometry(c.equipment);
+    for (const [i, p] of parts.entries()) {
+      if (p.role === 'space' || p.role === 'bay' || p.role === 'image') continue;
+      const dy =
+        p.role === 'cover' ? 1.95 : p.role === 'module' ? -1.65 : p.role === 'bracket' ? -0.8 : 0.5;
+      piece(
+        equipment,
+        'E' + (i + 1),
+        p.label,
+        p.minimum ? 'Minimum known bounds' : 'Equipment · ' + p.role,
+        [0, dy, 0],
+        prism(p.points),
+      );
+    }
+    const cover = c.equipment.display?.cover,
+      sign = c.equipment.marquee;
+    if (cover)
+      equipment.checks.push(
+        'Bezel withdrawal · ' + m(cover.pull) + '. Check retention and support.',
+      );
+    if (sign)
+      equipment.checks.push(
+        'Sign withdrawal · ' + m(sign[sign.mode].pull) + '. Check retention and cable release.',
+      );
+    if (missing.length)
+      equipment.checks.push('Check missing equipment measurements · ' + missing.join(', ') + '.');
+  }
+  playerParts(c, controls, unit);
+  for (const p of c.review?.contacts ?? [])
+    base.checks.push('Review contact · ' + p.label + ' · height ' + m(p.height) + '.');
+  for (const [i, d] of (c.review?.doors ?? []).entries())
+    piece(
+      close,
+      'S' + (i + 1),
+      d.label,
+      d.face +
+        ' · ' +
+        (d.opening === 'hinged'
+          ? d.hinge + ' hinge · ' + (d.swing === null ? 'unknown sweep' : d.swing + '°')
+          : d.opening + ' · ' + m(d.pull)) +
+        ' · tool space ' +
+        m(d.tool) +
+        ' · support ' +
+        (d.support || 'Unknown'),
+      [0, 0, 0],
+      prism(boxPoints(d.body) ?? []),
+      true,
+    );
+  const service = [
+    'Match the revision. Disconnect power and support each removable assembly before releasing it. Check the service opening, tool space and cable release in Review.',
+    ...(!c.review?.removals.length
+      ? [
+          'Removal paths unknown. Add the equipment, direction, distance and connector plan in Review.',
+        ]
+      : []),
+    ...(c.review?.removals ?? []).map(
+      (r) =>
+        r.label +
+        ' · ' +
+        r.direction +
+        ' removal ' +
+        m(r.distance) +
+        ' · connector plan ' +
+        (r.connector || 'Unknown') +
+        '.',
+    ),
+    ...(c.mount?.source.kind === 'arcade-builders-dock'
+      ? [
+          'Record each controller slot and plug label. Verify release and travel with neighbors in place. Refit each controller to its original slot.',
+        ]
+      : []),
+    'Restore fasteners and retention. Match wire IDs to both ends, restore cable slack and recheck panel travel, ventilation and loaded supports. Record the physical trial.',
+  ];
+  const steps = [sides, base, frame, equipment, controls, close].filter(
+    (x) => x.parts.length || x.checks.length,
+  );
+  return { unit, outside, service, steps, parts: steps.flatMap((x) => x.parts) };
+}
+export type Guide = ReturnType<typeof guide>;

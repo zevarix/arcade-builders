@@ -1,4 +1,6 @@
 import {
+  casterSweep,
+  coverFit,
   accessoryAnchor,
   accessoryGeometry,
   activeScreen,
@@ -66,7 +68,41 @@ function measurements(p: Accessory, g: AccessoryGeometry | null, add: Add) {
     if (p.depth === null) missing.push('inside depth');
     if (p.clearance === null)
       missing.push(kind === 'caster' ? 'swivel clearance' : 'edge and body clearance');
+    if (kind === 'panel' && p.mount === 'opening') {
+      const f = coverFit(p);
+      if (f.horizontal === null || f.vertical === null || p.seatMin == null)
+        missing.push('opening and required overlap');
+      if (p.removal === 'in' && Math.max(f.horizontal ?? 0, f.vertical ?? 0) > eps)
+        add(p, 'conflict', 'An overlapping cover cannot pass inward through the opening.');
+      if (f.web !== null && p.webMin == null) missing.push('minimum fastener web');
+      if (p.removal === 'out') {
+        if (f.travel === null) missing.push('withdrawal depth');
+        else if (p.pull !== null && (!p.pull || p.pull + eps < f.travel))
+          add(p, 'conflict', 'Cover withdrawal stops before the back clears the face.');
+      } else if (p.removal !== 'in') {
+        if (f.travel && f.travel > eps)
+          add(p, 'conflict', 'Withdraw the recessed portion before sliding the cover.');
+        const run = p.removal === 'up' || p.removal === 'down' ? height : p.width;
+        const opening =
+          p.removal === 'up' || p.removal === 'down' ? p.openingHeight : p.openingWidth;
+        if (run && opening && p.pull !== null && p.pull + eps < (run + opening) / 2)
+          add(p, 'conflict', 'Sliding cover still blocks the opening.');
+      }
+    }
     if (kind === 'caster') {
+      const sweep = casterSweep(p);
+      if (!sweep.pivot || !sweep.wheel || p.face !== 'base')
+        missing.push('bottom pivot and wheel sweep');
+      if (p.brake !== 'none' && !sweep.pedal) missing.push('pedal sweep');
+      if (p.wheelDiameter && p.projection !== null && p.wheelDiameter > p.projection + eps)
+        add(p, 'conflict', 'Wheel diameter exceeds the loaded caster height.');
+      if (
+        sweep.pivot &&
+        ((width && Math.abs(sweep.pivot.x) > width / 2 + eps) ||
+          (height && Math.abs(sweep.pivot.y) > height / 2 + eps))
+      )
+        add(p, 'note', 'Check the pivot location outside the mounting footprint.');
+
       if (!p.brake || p.brake === 'unknown') missing.push('brake type');
       if (p.brake === 'none')
         add(p, 'note', 'No lock recorded. Verify restraint for play and service.');
@@ -166,20 +202,34 @@ function machining(p: Accessory, add: Add) {
     return;
   }
   const cuts = accessoryCuts(p);
+  const holes = cuts.filter((t) => t.kind === 'fastener');
+  if (p.kind === 'panel' && p.mount === 'opening') {
+    const f = coverFit(p);
+    if (
+      [f.horizontal, f.vertical].some((v) => v !== null && (v <= 0 || v + eps < (p.seatMin ?? 0)))
+    )
+      add(p, 'conflict', 'Cover overlap is missing or below the required minimum.');
+    if (f.web !== null && (f.web <= eps || f.web + eps < (p.webMin ?? 0)))
+      add(p, 'conflict', 'Insufficient fastener web at an opening, outer edge or hole.');
+    if ((p.webMin != null || holes.length) && f.web === null)
+      add(p, 'unknown', 'Measure cover, fasteners and opening for web check.');
+    if ((p.seatMin != null || holes.length) && (f.horizontal === null || f.vertical === null))
+      add(p, 'unknown', 'Measure cover and opening for overlap check.');
+  }
   if ((p.mount === 'opening' || p.mount === 'bore') && !cuts.some((t) => t.kind === p.mount))
     add(p, 'unknown', 'Measure the selected opening or bore before cutting.');
-  if ((p.fastener || p.pitchX || p.pitchY) && !cuts.some((t) => t.kind === 'fastener'))
+  if ((p.fastener || p.pitchX || p.pitchY) && !holes.length)
     add(p, 'unknown', 'Measure fastener diameter and spacing.');
   for (const cut of cuts) {
+    const margin = cut.kind === 'fastener' ? eps : -eps;
     if (
-      (p.width && Math.abs(cut.x) + cut.width / 2 > p.width / 2 + eps) ||
-      (p.height && Math.abs(cut.y) + cut.height / 2 > p.height / 2 + eps)
+      (p.width && Math.abs(cut.x) + cut.width / 2 + margin >= p.width / 2) ||
+      (p.height && Math.abs(cut.y) + cut.height / 2 + margin >= p.height / 2)
     ) {
-      add(p, 'conflict', 'Opening, bore or fastener extends beyond the flange.');
+      add(p, 'conflict', 'Cut beyond flange or fastener too close to its edge.');
       break;
     }
   }
-  const holes = cuts.filter((t) => t.kind === 'fastener');
   if (
     holes.some((a) =>
       cuts.some((b) => {
@@ -187,13 +237,20 @@ function machining(p: Accessory, add: Add) {
         const x = Math.abs(a.x - b.x),
           y = Math.abs(a.y - b.y);
         return b.kind === 'opening'
-          ? Math.hypot(Math.max(0, x - b.width / 2), Math.max(0, y - b.height / 2)) <
-              a.width / 2 - eps
-          : Math.hypot(x, y) < (a.width + b.width) / 2 - eps;
+          ? Math.hypot(Math.max(0, x - b.width / 2), Math.max(0, y - b.height / 2)) <=
+              a.width / 2 + eps
+          : Math.hypot(x, y) <= (a.width + b.width) / 2 + eps;
       }),
     )
   )
-    add(p, 'conflict', 'Fastener holes overlap another cut.');
+    add(p, 'conflict', 'Fastener holes touch or overlap another cut.');
+}
+
+// Use the same check for the part inspector and the panel's DXF release.
+export function accessoryCutIssues(p: Accessory): string[] {
+  const issues: string[] = [];
+  machining(p, (_part, _level, message) => issues.push(message));
+  return issues;
 }
 
 const names: Record<AccessorySpace['role'], string> = {
@@ -400,7 +457,17 @@ function surroundings(c: Cabinet) {
     missing.add('air paths');
   for (const part of review.parts) {
     const { points, label, role, tilt } = part;
-    if (role === 'passage' || role === 'contact') continue;
+    if (role === 'passage') continue;
+    if (role === 'contact') {
+      // Review draws contacts upward from floor zero. Here zero is the underside of the base.
+      fixed.push(
+        volume(
+          label,
+          points.map(({ x, y, z }) => ({ x, y, z: -z })),
+        ),
+      );
+      continue;
+    }
     if (role === 'removal') {
       if (part.travel) travel.push({ label: label + ' removal', points, motion: part.travel });
       continue;
@@ -461,6 +528,58 @@ function conflicts(item: Located, ctx: Context, add: Add) {
   for (const issue of issues) add(p, 'conflict', issue);
   if (ctx.missing.size)
     add(p, 'unknown', 'Incomplete checks for ' + [...ctx.missing].join(', ') + '.');
+}
+
+// Rotation is a circular envelope in plan. Use the full loaded height as
+// a conservative bound because the exact pedal elevation may be unknown.
+function rotations(items: Located[], ctx: Context, add: Add) {
+  const disks = items.flatMap(({ p, g }) => {
+    if (p.kind !== 'caster' || p.face !== 'base' || !p.projection) return [];
+    const { pivot, wheel, pedal, access } = casterSweep(p);
+    if (!pivot || (!wheel && !pedal)) return [];
+    const center = g.point(pivot.x, pivot.y);
+    return [
+      {
+        p,
+        center,
+        bottom: center.z - p.projection,
+        wheel,
+        pedal,
+        access,
+        radius: Math.max(wheel ?? 0, pedal ?? 0),
+      },
+    ];
+  });
+  for (const { p, center, bottom, wheel, pedal, access } of disks) {
+    function compare(label: string, d: number, q?: Accessory) {
+      const zone =
+        wheel !== null && d + eps < wheel
+          ? 'Wheel sweep'
+          : pedal !== null && d + eps < pedal
+            ? 'Pedal sweep'
+            : access !== null && d + eps < access
+              ? 'Brake access'
+              : '';
+      if (!zone) return;
+      add(p, 'conflict', zone + ' envelope overlaps ' + label + '.');
+      if (q) add(q, 'conflict', 'Check ' + zone.toLowerCase() + ' of ' + p.label + '.');
+    }
+    function gap({ box: { min, max } }: Volume) {
+      if (min.z >= center.z - eps || max.z <= bottom + eps) return Infinity;
+      return Math.hypot(
+        Math.max(0, min.x - center.x, center.x - max.x),
+        Math.max(0, min.y - center.y, center.y - max.y),
+      );
+    }
+    for (const other of items)
+      if (other.p !== p) compare(other.p.label, Math.min(...other.body.map(gap)), other.p);
+    for (const other of ctx.fixed) if (other.role !== 'space') compare(other.label, gap(other));
+    for (const other of disks)
+      if (other.p !== p && bottom < other.center.z - eps && center.z > other.bottom + eps) {
+        const d = Math.hypot(center.x - other.center.x, center.y - other.center.y) - other.radius;
+        compare(other.p.label + ' sweep', d);
+      }
+  }
 }
 
 function proximity(item: Located, items: Located[], ctx: Context, add: Add) {
@@ -744,6 +863,7 @@ export function accessoryChecks(c: Cabinet): AccessoryCheck[] {
     items.push(item);
   }
   for (const item of items) if (item.p.kind === 'cup') proximity(item, items, ctx, add);
+  rotations(items, ctx, add);
   stations(c, items, ctx, add);
   transport(c, items, ctx, add);
   lighting(c, parts, add);
