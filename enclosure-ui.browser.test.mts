@@ -1412,11 +1412,15 @@ void test('Move in 3D preserves the grip offset and commits just one edit', asyn
     await page.locator('#model-details').filter({ hasText: 'Panel only' }).waitFor();
     const target = await stickGripBox(page);
     await page.touchscreen.tap(target.x + target.width / 2, target.y + target.height / 2);
+    assert.match(await page.locator('#model-keys').innerText(), /Arrow keys.*pan.*zoom/);
     await move.press('Space');
     assert.equal(await move.getAttribute('aria-pressed'), 'true');
     assert.ok(await page.locator('#snap').isVisible());
     assert.match((await stage.getAttribute('aria-describedby')) ?? '', /model-keys/);
-    assert.match(await page.locator('#model-keys').innerText(), /Arrow keys.*pan.*zoom/);
+    assert.match(
+      await page.locator('#model-keys').innerText(),
+      /Move · Free · Joystick\. Arrow keys nudge/,
+    );
     const start = await position();
     const startX = await page.locator('#part-x').inputValue();
     const initial = await saved();

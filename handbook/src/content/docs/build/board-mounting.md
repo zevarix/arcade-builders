@@ -28,6 +28,8 @@ For example, place an Advanced 5.6E passthrough at **X 40 mm, Y 50 mm**. With no
 
 Look for a USB-A socket on the left. **Mini 7.5E file · passthrough** has this footprint and a rear USB-C axis 15.7 mm from the left. **Mini 7.0E · USB-C** has only the rear USB-C footprint, 12.6 mm from the left. Check the footprint even if a socket is missing. The four mounting holes match, but swapping boards shifts the rear axis **3.1 mm**.
 
+**Check the H1 header height on the passthrough Mini.** The [component drawing and the assembly model](#check-the-header-height) give different pin positions. Replace the default rise and drop with measurements from the fitted board.
+
 For example, anchor either board at **X 40 mm, Y 50 mm** and turn it 90° clockwise. USB-C now faces right at X 64 mm. Its Y coordinate is 65.7 mm for the passthrough board or 62.6 mm for the other Mini. Check **Locate USB sockets** after the swap. Remeasure component heights and cable space before relying on the new fit.
 
 ## Try a tight corner
@@ -97,3 +99,11 @@ Use the matching bill of materials to identify what is actually installed. Check
 - **Basic 5.4E** — compare [without PT](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/Boards/GP2040-CE%20Official%20Boards/RP2040%20Basic%20Breakout%20Board/RP2040%20Basic%20Breakout%20Board/Hardware%20files/BOM%20-%20RP2040%20Baisc%20Breakout%20Board%20v5.4E.csv) and [with PT](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/Boards/GP2040-CE%20Official%20Boards/RP2040%20Basic%20Breakout%20Board/RP2040%20Basic%20Breakout%20Board%20-%20Passthrough/Hardware%20files/BOM%20-%20RP2040%20Basic%20Breakout%20Board%20-%20Passthrough%20v5.4E.csv). Check H1, CN12 and USB1 on both. The PT list adds USB-A at U9. Verify its left overhang separately.
 
 **STEP defaults.** Compare the solid assembly extrema with the bare slab in the same file. Round outward to 0.01 mm. Advanced PT rises 12.50 mm, drops 2.40 mm and extends 0.59 mm left and 2.77 mm right. Mini PT rises 9.10 mm, drops 2.40 mm and extends 1.09 mm left and 4.82 mm rearward. Other edges are flush in those models. Check the populated sample and replace these values as needed. No manufacturing tolerances, physical trials, standoff dimensions or cable lengths are assumed.
+
+### Check the header height
+
+All seven parts lists, including [Advanced 5.6E PT](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/Boards/GP2040-CE%20Official%20Boards/RP2040%20Advanced%20Breakout%20Board/RP2040%20Advanced%20Breakout%20Board%20-%20Passthrough/Hardware%20files/BOM%20-%20RP2040%20Advanced%20Breakout%20Board%20-%20Version%205.6%20-%20PT.csv), identify H1 as XFCN PZ254V-12-20P (C492427). Check what was fitted. Some builds omit this 20-pin header.
+
+1. In [XFCN drawing A1, June 4, 2024](https://www.xfconn.com/uploads/soft/20240711/4-240G115431Ea.pdf#page=1), the 2 × 10 header has a 2.50 mm insulator and a 6.1 ± 0.20 mm mating pin. That gives **8.60 mm nominal above the seat**. The [supplier listing](https://www.lcsc.com/product-detail/C492427.html) gives 6 mm for the pin. Keep the drawing and listing separate.
+2. In the Mini PT STEP above, the H1 placement uses point `#76` at Z 1.60 mm. A pin tip at `#63016` is 7.50 mm higher, placing it **9.10 mm above the PCB underside**. The model places the lower end at `#63248`, 4.00 mm below the placement plane. XFCN shows a 3.0 ± 0.20 mm tail below the seat.
+3. For a flush header on a 1.60 mm board, the nominal drawing gives **1.60 + 2.50 + 6.10 = 10.20 mm** from the underside to the pin tip. That is 1.10 mm above the model. This example covers one component. Measure both sides of the whole assembly and check the connected harness separately before accepting the clearances.

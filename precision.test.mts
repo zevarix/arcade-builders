@@ -84,6 +84,9 @@ void test('A concentric bearing ring counts only the annulus outside the opening
   assert.ok(Math.abs(partial.area - Math.PI * (0.75 ** 2 - 0.5625 ** 2)) < 1e-12);
   assert.equal(partial.width, 0.1875);
   assert.equal(partial.overhang, 0.0625);
+  assert.equal(ringSupport(1.5, 0.75, 1.125, 19.05 / 25.4, 1.6)?.overhang, 0);
+  assert.equal(ringSupport(1.5, 0.75, 1.33, 33.782 / 25.4, 1.6)?.area, 0);
+  assert.ok((ringSupport(1.5, 0.75, 1.125, 0.750000001, 1.6)?.overhang ?? 0) > 0);
   assert.equal(ringSupport(1.5, 1, 1.125, 1.125, 1.6)?.area, 0);
   assert.equal(ringSupport(1.5, 1, 1.1, 1.125, 1.6)?.width, 0);
   assert.equal(ringSupport(1.5, 1.2, 1.4, 1.125, 1.5), null);

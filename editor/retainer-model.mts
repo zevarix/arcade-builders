@@ -25,12 +25,17 @@ export function ringSupport(
       'The inner diameter must be smaller than the outer one. Keep both within the retainer.',
     );
   if (retainer >= seat - tolerance) return null;
-  const start = Math.max(hole, inner);
+  // Equal diameters entered in different units can differ by a few ULPs.
+  // Only snap machine roundoff, preserving even sub-display overhangs.
+  const matches = (edge: number) =>
+    Math.abs(hole - edge) <= 4 * Number.EPSILON * Math.max(hole, edge);
+  const bore = matches(inner) ? inner : matches(outer) ? outer : hole;
+  const start = Math.max(bore, inner);
   const width = Math.max(0, (outer - start) / 2);
   return {
     width,
     area: (Math.PI * width * (outer + start)) / 2,
-    overhang: Math.max(0, (Math.min(outer, hole) - inner) / 2),
+    overhang: Math.max(0, (Math.min(outer, bore) - inner) / 2),
   };
 }
 export function rectangularContact(width: number, height: number): Point[] {

@@ -72,6 +72,7 @@ Keep the installation questions under [#250](https://github.com/zevarix/arcade-b
 
 - **[OSM Slim](../handbook/src/content/docs/build/modular.md#osm-slim)** — defer the 12 versus 16 mm post order until the post and both face stacks are measured on the same revision.
 - **[Controller boards](../handbook/src/content/docs/build/board-mounting.md)** — the non-passthrough Mini 7.0E PCB, drill data and placement file agree on the bare geometry. Defer the 7.3E index label and unsupported populated envelopes. Match the actual port variant and board revision, including underside leads and connector overhang.
+- **[Mini passthrough H1](../handbook/src/content/docs/build/board-mounting.md#check-the-header-height)** — the STEP tip is 9.10 mm above the PCB underside. The specified XFCN header seated flush on 1.60 mm stock gives 10.20 mm nominal. Defer any change to the STEP reference. Verify the installed header, seating, trimmed leads and harness clearance.
 - **[Cabinet references](../handbook/src/content/docs/cabinet/references.md)** — defer the Asteroids opening until the door variant and cutout are independently checked. Verify Lunar Lander separately. For Centipede cabaret, confirm the identity of the Tempest-named files against the panels and supports.
 
 File private measurements and exclusions with the [matching trial plan](https://arcade.builders/docs/build/assembly-plans/). Only publish authorized evidence. None of these source checks establishes physical fit.
