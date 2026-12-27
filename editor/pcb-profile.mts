@@ -101,7 +101,7 @@ export const profiles: Record<BoardProfile, Profile> = {
     ...mini,
     title: 'Mini 7.5E file · passthrough',
     ...usb(['A', 'left', 12], ['C', 'rear', 15.7]),
-    note: '7.5E PT file, 7.0E PT board text. Treat as a reference until identified.',
+    note: '7.5E PT file, 7.0E PT board text. The H1 header drawing and STEP disagree. Measure rise and drop on your board.',
     step: { left: mm(1.09), right: 0, rear: mm(4.82), front: 0, rise: mm(9.1), drop: mm(2.4) },
   },
   'mini-70': {
@@ -250,28 +250,69 @@ export function boardSockets(p: Pose) {
     ),
   }));
 }
-function populated(p: BoardPlacement): Box | null {
+// Every entered dimension is non-negative. The bare outline and underside
+// are lower bounds even when one or more component measurements are missing.
+function extent(p: BoardPlacement): Box {
   const { width, depth } = profiles[p.profile];
-  const { left, right, rear, front, rise, drop } = p;
-  if (
-    left === null ||
-    right === null ||
-    rear === null ||
-    front === null ||
-    rise === null ||
-    drop === null
-  )
-    return null;
-  const a = position(p, -left, -rear),
-    b = position(p, width + right, depth + front);
+  const a = position(p, -(p.left ?? 0), -(p.rear ?? 0)),
+    b = position(p, width + (p.right ?? 0), depth + (p.front ?? 0));
+  const drop = p.drop ?? 0;
   return {
     x: Math.min(a.x, b.x),
     y: Math.min(a.y, b.y),
     z: p.z - drop,
     width: Math.abs(a.x - b.x),
     depth: Math.abs(a.y - b.y),
-    height: rise + drop,
+    height: (p.rise ?? 0) + drop,
   };
+}
+export function boardRoutes(p: BoardPlacement) {
+  return (['left', 'right', 'rear'] as const).flatMap((edge) => {
+    const port = profiles[p.profile].ports[edge];
+    if (!port) return [];
+    const pass = edge === 'left';
+    return [
+      {
+        edge,
+        port,
+        face: portSide(p, edge),
+        plug: pass ? p.passPlug : p.plug,
+        bend: pass ? p.passBend : p.bend,
+      },
+    ];
+  });
+}
+
+// A partial measurement can rule out containment, never establish it. For a
+// plug, bend or lift only the outward end is certain to reach at least this
+// far. The near end can move out as more dimensions become known.
+export function boardLimits(p: BoardPlacement) {
+  type Limit = Partial<Record<Side | 'bottom' | 'top', number>>;
+  const limits = new Map<string, Limit>();
+  const add = (key: string, limit: Limit) => limits.set('pcb-' + p.id + '-' + key, limit);
+  const { x, y, z, width, depth, height } = extent(p);
+  const body = { left: x, right: x + width, rear: y, front: y + depth, bottom: z, top: z + height };
+  add('body', body);
+  if (p.lift !== null) add('lift', { top: body.top + p.lift });
+  for (const { edge, face, plug, bend } of boardRoutes(p)) {
+    const sign = face === 'left' || face === 'rear' ? -1 : 1;
+    const end = body[face] + sign * (plug ?? 0);
+    if (plug !== null) add(edge + 'plug', { [face]: end });
+    if (bend !== null) add(edge + 'bend', { [face]: end + sign * bend });
+  }
+  if (p.postHeight !== null || p.postWidth !== null) {
+    const r = (p.postWidth ?? 0) / 2;
+    for (const [i, c] of mountingCenters(p).entries())
+      add('post' + i, {
+        left: c.x - r,
+        right: c.x + r,
+        rear: c.y - r,
+        front: c.y + r,
+        bottom: p.z - (p.postHeight ?? 0),
+        top: p.z,
+      });
+  }
+  return limits;
 }
 // Reserve full face bands rather than assume the builder's fitted plug footprint.
 function band(
@@ -310,7 +351,7 @@ export function boardVolumes(p: BoardPlacement): Volume[] {
         : { ...base, state: 'unknown' },
     );
   }
-  const body = populated(p),
+  const body = [p.left, p.right, p.rear, p.front, p.rise, p.drop].includes(null) ? null : extent(p),
     spec = profiles[p.profile];
   add('body', spec.title, 'installed-part', body);
   for (const [i, c] of mountingCenters(p).entries()) {
@@ -323,13 +364,7 @@ export function boardVolumes(p: BoardPlacement): Volume[] {
       d && h ? { x: c.x - d / 2, y: c.y - d / 2, z: p.z - h, width: d, depth: d, height: h } : null,
     );
   }
-  for (const edge of ['left', 'right', 'rear'] as const) {
-    const port = spec.ports[edge];
-    if (!port) continue;
-    const face = portSide(p, edge),
-      pass = edge === 'left',
-      plug = pass ? p.passPlug : p.plug,
-      bend = pass ? p.passBend : p.bend;
+  for (const { edge, port, face, plug, bend } of boardRoutes(p)) {
     add(edge + 'plug', port + ' plug · ' + face, 'connector-access', band(body, face, 0, plug));
     add(edge + 'bend', port + ' cable · ' + face, 'cable-bend', band(body, face, plug, bend));
   }

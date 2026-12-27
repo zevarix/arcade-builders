@@ -1,3 +1,4 @@
+import { facts, paragraph, section, escapeText } from './plan-document.mjs';
 import type { MeasurementUnits } from '../model.mjs';
 import { type references, scaleReading } from './heritage-model.mjs';
 
@@ -131,4 +132,89 @@ export function compareReading(
   if (d === 0) return stock ? 'Stock matches the plan' : 'Zero ' + key + ' clearance';
   const detail = stock ? (d > 0 ? 'thicker' : 'thinner') : d > 0 ? 'total clearance' : 'short';
   return label + ' ' + Math.abs(d) + ' ' + unit + ' ' + detail;
+}
+
+// The outline dimensions in the published PDF are independent of the DXF
+// and of the cabinet envelope. Preserve the entered unit for the entire check.
+export function pdfSpans(source: Source, unit: MeasurementUnits) {
+  if (!source.side) return null;
+  const convert = (inches: number) => Number((inches * (unit === 'mm' ? 25.4 : 1)).toFixed(6));
+  return { X: convert(source.side.pdfDepth), Y: convert(source.side.pdfHeight) };
+}
+
+const labels = {
+  X: 'Print X',
+  Y: 'Print Y',
+  stock: 'Stock',
+  width: 'Door width',
+  height: 'Door height',
+};
+export function resolutionNote(record: ReferenceCheck) {
+  const { resolution, readings } = record;
+  if (resolution === null) return 'Tool resolution unknown.';
+  const smaller = checks.filter((key) => {
+    const d = difference(readings[key]);
+    return d !== null && d !== 0 && Math.abs(d) < resolution;
+  });
+  return smaller.length
+    ? 'Difference below one tool increment · ' +
+        smaller.map((k) => labels[k]).join(', ') +
+        '. Remeasure with a finer tool.'
+    : 'Resolution describes the tool. Check tolerances separately.';
+}
+
+export function checkPage(record: ReferenceCheck, source: Source) {
+  const { readings, unit } = record;
+  const measure = (n: Reading) => (n === null ? 'Unknown' : n + ' ' + unit);
+  const scale = printCheck(readings);
+  return (
+    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Private reference check</title><style>body{font:100%/1.4 system-ui;max-width:46rem;margin:auto;padding:1rem;overflow-wrap:anywhere}section{break-inside:avoid}h2{font-size:1.15rem}dl{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem}dt{font-weight:600}dd{margin:0}p{margin:.5rem 0}</style><h1>Private reference check</h1>' +
+    paragraph(
+      source.maker +
+        ' · ' +
+        source.title +
+        ' · ' +
+        source.variant +
+        ' · ' +
+        record.reference +
+        ' · ' +
+        record.revision,
+    ) +
+    facts([
+      ['Your variant and drawing', record.variant.trim() || 'Unknown'],
+      ['Instrument', record.instrument.trim() || 'Unknown'],
+      ['Resolution', measure(record.resolution)],
+    ]) +
+    paragraph(resolutionNote(record)) +
+    '<section>' +
+    section('Printed spans') +
+    paragraph(scale.summary) +
+    paragraph(scale.advice) +
+    facts(
+      (['X', 'Y'] as const).map((k) => [
+        k,
+        measure(readings[k].expected) + ' known · ' + measure(readings[k].measured) + ' printed',
+      ]),
+    ) +
+    '</section>' +
+    (['stock', 'width', 'height'] as const)
+      .map(
+        (k) =>
+          '<section><h2>' +
+          escapeText(labels[k]) +
+          '</h2>' +
+          facts([
+            [k === 'stock' ? 'Planned' : 'Required', measure(readings[k].expected)],
+            [k === 'stock' ? 'Finished' : 'Opening', measure(readings[k].measured)],
+            ['Comparison', compareReading(k, readings[k], unit)],
+          ]) +
+          '</section>',
+      )
+      .join('') +
+    paragraph(source.caution) +
+    paragraph(
+      'Clearance spans both sides. Check fasteners, corner radii, depth and swing on the actual parts. These readings cannot establish fit.',
+    ) +
+    '</html>'
+  );
 }

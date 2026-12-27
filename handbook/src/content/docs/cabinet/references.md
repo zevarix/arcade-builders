@@ -47,6 +47,8 @@ Plans, images and product designs remain with their respective rights holders. C
 
 Open **Check print scale, stock and door**. The check uses the studio unit shown beside each length. Enter the dimensions from your own drawing and parts. Leave a field blank if you lack a measurement. The examples below illustrate the arithmetic. They do not describe a particular cabinet.
 
+On a full-size print of one of the three historical side PDFs, choose **Use PDF side spans** to fill the known X and Y fields. Orient the outline with depth along X and height along Y. Check the drawing revision first. Values use the PDF path in the selected unit, rounded to six decimal places. Those digits describe the drawing, independent of your tool precision. Replacing the spans clears both printed measurements after confirmation. Other checks stay in place.
+
 1. **Print scale.** Print at actual size and measure a labeled distance along each axis. If **100 mm** on X prints at **98 mm**, then 98 ÷ 100 × 100 = **98%**. On Y, **100 mm** might still print at **100 mm**. Stop and check the print settings. One correction factor cannot fix the two axes. Reprint and measure both again before tracing anything.
 2. **Sheet thickness.** Compare planned stock with your finished sheet, including laminates. A sheet measuring **18.2 mm** against an **18 mm** plan is **0.2 mm thicker**. Check the joints and support positions against that difference.
 3. **Front door.** Use the required cutout for your particular door. Measure the clear opening inside the frame. Exclude the outside flange. For a required **250 × 300 mm** cutout and a **251 × 299.5 mm** opening, the width has **1 mm total clearance**, but the height is **0.5 mm short**. The width difference spans both sides, so centering would leave **0.5 mm per side**. Zero clearance means the dimensions are equal. Verify corner radii, fastener centers, body depth, swing and service access on an actual sample. The check cannot establish physical fit.
@@ -54,5 +56,7 @@ Open **Check print scale, stock and door**. The check uses the studio unit shown
 ### Keep a private check
 
 Record the variant and drawing revision you used, your measuring tool and its resolution. **Download check JSON** saves the cabinet reference ID and revision, units, notes and readings. The check stays separate from the cabinet and never changes the source drawing or the shell.
+
+**Print check** downloads a private HTML sheet to print or read offline. It includes the source revision, your notes, readings and differences. A nonzero difference smaller than one tool increment is flagged for remeasurement. Resolution alone cannot establish a tolerance. Keep the JSON to resume editing.
 
 Switching between entries in the open dialog keeps each set of readings separate, even for a shared plan. Closing the dialog discards them. If any reference has unsaved readings, closing or applying a shell asks for confirmation. Cancel to return and download each check you need. To resume, select the same studio units, cabinet reference and revision, then choose **Open check JSON**. Review the recalculated differences. Keep the file private if your notes identify a build.

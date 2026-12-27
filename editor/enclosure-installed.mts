@@ -1,4 +1,10 @@
-import { boardVolumes, readBoards, assemblyMap, type BoardPlacement } from './pcb-profile.mjs';
+import {
+  boardLimits,
+  boardVolumes,
+  readBoards,
+  assemblyMap,
+  type BoardPlacement,
+} from './pcb-profile.mjs';
 import { choice, invalid, list, property, record } from './enclosure-input.mjs';
 import { number, undersideProjection } from '../model.mjs';
 import { createPanelFrame, deriveEnclosureGeometry, toAssembly } from './enclosure-geometry.mjs';
@@ -344,6 +350,35 @@ function interiorCheck(
     'Conservative bounds are contained with the specified inset only; internal obstructions and physical fit are not established.',
   );
 }
+// Never create projected geometry for a partially measured board. Only
+// override an unknown interior result when a known limit rules out a fit.
+function checkBoardLimits(
+  plan: InstalledPlan,
+  volumes: ProjectedVolume[],
+  interior: Bounds3 | null,
+) {
+  if (!interior || !plan.boards) return;
+  const { min, max } = interior;
+  const inset = (plan.allowance ?? 0) - EPSILON;
+  const unknown = new Map(volumes.filter((v) => v.state === 'unknown').map((v) => [v.id, v]));
+  for (const board of plan.boards)
+    for (const [id, limit] of boardLimits(board)) {
+      const volume = unknown.get(id);
+      if (!volume) continue;
+      const faces: string[] = [];
+      if (limit.left !== undefined && limit.left - min.x < inset) faces.push('left');
+      if (limit.right !== undefined && max.x - limit.right < inset) faces.push('right');
+      if (limit.rear !== undefined && limit.rear - min.y < inset) faces.push('rear');
+      if (limit.front !== undefined && max.y - limit.front < inset) faces.push('front');
+      if (limit.bottom !== undefined && limit.bottom - min.z < inset) faces.push('bottom');
+      if (limit.top !== undefined && max.z - limit.top < inset) faces.push('top');
+      if (faces.length)
+        volume.interior = check(
+          'conflict',
+          'Known dimensions already exceed the interior or inset at the ' + faces.join(', ') + '.',
+        );
+    }
+}
 type BoundVolume = Pick<ProjectedVolume, 'id' | 'state' | 'bounds'>;
 export function comparePair(a: BoundVolume, b: BoundVolume, allowance: number | null): PairCheck {
   const base = { firstId: a.id, secondId: b.id };
@@ -498,6 +533,7 @@ export function analyzeInstalledGeometry(doc: EnclosureDocument, raw: unknown): 
       interior: interiorCheck(v, b, interior, p.allowance),
     };
   });
+  checkBoardLimits(p, volumes, interior);
   const owners = assemblyMap(p.boards);
   const pairs = volumes.flatMap((a, i) =>
     volumes

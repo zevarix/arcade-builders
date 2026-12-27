@@ -83,6 +83,7 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
   const width = measurement('Contact width'),
     height = measurement('Contact depth'),
     flats = measurement('Across flats'),
+    relief = measurement('Flat face inner diameter'),
     rotation = measurement('Clockwise angle', '°');
   width.id = 'retainer-width';
   height.id = 'retainer-height';
@@ -120,6 +121,7 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
       if (wrap) wrap.hidden = show !== kind.value;
     }
     if (retainer.parentElement) retainer.parentElement.hidden = !circular();
+    if (relief.parentElement) relief.parentElement.hidden = circular();
     if (rotation.parentElement) rotation.parentElement.hidden = circular();
   }
   kind.addEventListener(
@@ -262,13 +264,34 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
         }
       } else checks.push('Retainer comparison withheld.');
       let shapeConflict = false;
+      const report = (support: NonNullable<ReturnType<typeof ringSupport>>, ring: boolean) => {
+        const area = round(support.area * conversion ** 2);
+        checks.push(
+          (ring ? 'Radial' : 'Minimum') +
+            ' bearing width ' +
+            measure(support.width) +
+            '. Projected area on the floor ' +
+            (area === 0 ? '<0.0001' : String(area)) +
+            ' ' +
+            units() +
+            '².',
+        );
+        if (support.overhang > 0)
+          checks.push(
+            (ring ? 'Ring' : 'Face') +
+              ' overhangs the opening by ' +
+              measure(support.overhang) +
+              '.',
+          );
+      };
+      const blocked = local === null || pocketRetainerConflict(chosen, result) !== null;
       if (kind.value === 'ring') {
         const support = ringSupport(
           nut,
           readBench(inner),
           readBench(outer),
           part.hole,
-          local === null || pocketRetainerConflict(chosen, result) ? null : seat,
+          blocked ? null : seat,
         );
         shapeConflict = !support || support.overhang > 0 || support.width <= 1e-7;
         if (!support)
@@ -277,20 +300,7 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
           );
         else if (support.width <= 1e-7)
           checks.push('The ring has no measurable overlap with the pocket floor.');
-        else {
-          const area = round(support.area * conversion ** 2);
-          checks.push(
-            'Radial bearing width ' +
-              measure(support.width) +
-              '. Projected area on the floor ' +
-              (area === 0 ? '<0.0001' : String(area)) +
-              ' ' +
-              units() +
-              '².',
-          );
-          if (support.overhang > 0)
-            checks.push('Ring overhangs the opening by ' + measure(support.overhang) + '.');
-        }
+        else report(support, true);
         checks.push(
           'Only for a continuous flat ring centered on the opening. Actual contact is unverified.',
         );
@@ -304,8 +314,24 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
                   width.valueAsNumber / conversion,
                   height.valueAsNumber / conversion,
                 );
-        const r = checkContact(outline, rotation.valueAsNumber, { diameter, x, y }, part.hole);
-        shapeConflict = r.conflict || seat === null || local === null;
+        const innerDiameter = readBench(relief);
+        const r = checkContact(
+          outline,
+          rotation.valueAsNumber,
+          { diameter, x, y },
+          part.hole,
+          innerDiameter,
+        );
+        shapeConflict = r.conflict || seat === null || blocked;
+        const support = shapeConflict ? null : r.support;
+        if (innerDiameter !== null) {
+          shapeConflict = !support || support.overhang > 0;
+          if (support) report(support, false);
+          else
+            checks.push(
+              'Face area withheld. Check pocket conflicts and that both circles fit inside the outline.',
+            );
+        }
         const size =
           Math.max(shift + half, knownHole / 2, ...r.points.map(([a, b]) => Math.hypot(a, b))) *
           1.1;
@@ -313,7 +339,8 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
           viewBox: [-size, -size, 2 * size, 2 * size].join(' '),
           role: 'img',
           'aria-label':
-            'Top view. Dashed pocket wall, solid retainer outline and circular opening when known.',
+            'Top view. Dashed pocket wall, solid retainer outline and opening when known.' +
+            (support ? ' Dotted inner edge of the face.' : ''),
         });
         const stroke = size * 0.018;
         top.append(
@@ -336,6 +363,18 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
             'stroke-width': stroke,
           }),
         );
+        if (support && innerDiameter !== null) {
+          top.append(
+            el('circle', { r: Math.max(knownHole, innerDiameter) / 2, fill: 'var(--panel)' }),
+            el('circle', {
+              r: innerDiameter / 2,
+              fill: 'none',
+              stroke: 'currentColor',
+              'stroke-width': stroke,
+              'stroke-dasharray': stroke,
+            }),
+          );
+        }
         if (part.hole !== null)
           top.append(
             el('circle', {
@@ -364,7 +403,13 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
           );
         }
         checks.push(
-          'Dashed circle shows the pocket. This checks the outer boundary only. Verify the actual bearing surface.',
+          'The dashed circle marks the pocket wall.' +
+            (support
+              ? ' The dotted edge marks the inner diameter unless it coincides with the solid opening.'
+              : ''),
+          innerDiameter === null
+            ? 'Outline only. For a continuous flat face, enter its centered inner diameter.'
+            : 'Only for a continuous flat face centered on the opening. Actual contact is unverified.',
         );
       }
       const tool = compareCutter(
@@ -384,14 +429,7 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
             ? nut === null || nut <= knownHole + 1e-7 || seat === null || nut >= seat - 1e-7
             : shapeConflict;
         const profile = getButtonProfile(part.hardwareProfileId);
-        if (
-          !confirm.checked ||
-          extra === null ||
-          incomplete ||
-          local === null ||
-          part.hole === null ||
-          pocketRetainerConflict(chosen, result)
-        ) {
+        if (!confirm.checked || extra === null || incomplete || blocked || part.hole === null) {
           checks.push(
             'Layer comparison withheld. Enter the extra thickness, confirm coverage and check the retainer and opening.',
           );

@@ -4,7 +4,8 @@ import {
   readTrial,
   trialPage,
   trialReview,
-  type TrialRow,
+  type Trial,
+  trialContext,
   trialFields,
   items,
   observations,
@@ -18,7 +19,12 @@ export function recordTrial(
   trigger: HTMLButtonElement,
   download: (content: string, type: string, name: string) => void,
 ) {
-  if (document.getElementById('trial-editor') || !trigger.closest('dialog')?.open) return;
+  if (
+    document.getElementById('trial-editor') ||
+    !trigger.isConnected ||
+    trigger.closest('dialog')?.open === false
+  )
+    return;
   const dialog = document.createElement('dialog'),
     heading = document.createElement('h1'),
     body = document.createElement('div'),
@@ -54,14 +60,17 @@ export function recordTrial(
   review.id = 'trial-review';
   summary.textContent = 'Review checks';
   summary.style.cursor = 'pointer';
-  review.append(summary, jumps);
+  const context = document.createElement('p');
+  review.append(summary, context, jumps);
   about.textContent =
     'Compare checks on the same plan. The earlier record is read-only and stays out of downloads.';
   about.className = 'group-hint';
-  const names = items(plan.positions);
-  let earlier: TrialRow[] | undefined;
+  const names = items(plan.positions, plan.kind);
+  let earlier: Trial | undefined;
   function updateReview() {
-    const report = trialReview(trial.checks, earlier);
+    const report = trialReview(trial.checks, earlier?.checks);
+    context.hidden = !earlier;
+    context.textContent = earlier ? trialContext(trial.details, earlier.details) : '';
     const count = 'Review checks · ' + report.summary;
     if (summary.textContent !== count) summary.textContent = count;
     clear.hidden = !earlier;
@@ -144,7 +153,7 @@ export function recordTrial(
   }
   fields.addEventListener('input', (e) => {
     dirty = true;
-    if (e.target instanceof HTMLInputElement && e.target.closest('fieldset')) updateReview();
+    if (e.target instanceof HTMLInputElement) updateReview();
     status.textContent = '';
     if (e.target !== document.getElementById('trial-approval') && trial.details.approval) {
       trial.details.approval = '';
@@ -185,7 +194,7 @@ export function recordTrial(
         );
         if (!dialog.open) return;
         if (input === previous) {
-          earlier = next.checks;
+          earlier = next;
           updateReview();
           review.open = true;
           status.textContent = 'Comparing checks. Current record unchanged.';
@@ -230,7 +239,7 @@ export function recordTrial(
   }
   action('json', 'Save trial JSON', () => write(false)).className = 'primary';
   action('html', 'Print record', () => write(true));
-  action('close', 'Back to plan', () => {
+  action('close', plan.kind === 'cabinet' ? 'Back to cabinet' : 'Back to plan', () => {
     if (replace()) dialog.close();
   });
   dialog.addEventListener('cancel', (e) => {

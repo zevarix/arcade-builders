@@ -56,6 +56,17 @@ void test('Private cabinet reference checks keep entered units and separate shar
     await studioChoice(page, 'Millimeters');
     await open();
     assert.equal(await ref('result-width').innerText(), 'Width unknown');
+    await ref('use-spans').press('Enter');
+    assert.equal(await ref('expected-X').inputValue(), '812.842333');
+    assert.equal(await ref('expected-Y').inputValue(), '1831.890333');
+    assert.equal(await ref('measured-X').inputValue(), '');
+    await ref('measured-Y').fill('200');
+    page.once('dialog', (d) => void d.dismiss());
+    await ref('use-spans').click();
+    assert.equal(await ref('measured-Y').inputValue(), '200');
+    page.once('dialog', (d) => void d.accept());
+    await ref('use-spans').click();
+    assert.equal(await ref('measured-Y').inputValue(), '');
     for (const axis of ['X', 'Y']) {
       await ref('expected-' + axis).fill('100');
       await ref('measured-' + axis).fill(axis === 'X' ? '98' : '100');
@@ -73,6 +84,14 @@ void test('Private cabinet reference checks keep entered units and separate shar
     await ref('variant').fill('Build A <sample>');
     await ref('instrument').fill('Caliper');
     await ref('resolution').fill('0.1');
+    const paper = page.waitForEvent('download');
+    await ref('print-check').click();
+    const sheet = await readFile(required(await (await paper).path()), 'utf8');
+    assert.match(sheet, /Build A &lt;sample&gt;/);
+    assert.match(sheet, /Height 0.5 mm short/);
+    assert.match(sheet, /X 98% differs · Y 100% matches/);
+    await ref('choice').selectOption('monster-four');
+    assert.equal(await ref('use-spans').count(), 0);
     await ref('choice').selectOption('lunar-lander');
     await ref('dialog').getByText('Check print scale, stock and door').press('Enter');
     assert.equal(await ref('measured-width').inputValue(), '');
@@ -123,9 +142,13 @@ void test('Private cabinet reference checks keep entered units and separate shar
     await open();
     await load(contents);
     await status(/same studio units/);
+    await ref('use-spans').click();
+    assert.equal(await ref('expected-X').inputValue(), '32.001667');
     await ref('expected-stock').fill('0.75');
     await ref('measured-stock').fill('0.715');
     assert.equal(await ref('result-stock').innerText(), 'Stock 0.035 in thinner');
+    await ref('resolution').fill('0.05');
+    assert.match(await ref('precision').innerText(), /below one tool increment · Stock/);
     page.once('dialog', (d) => void d.accept());
     await close();
     assert.equal(await snapshot(), before);

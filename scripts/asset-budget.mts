@@ -264,6 +264,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
         'editor/modular-editor.mjs',
         'editor/modular-model.mjs',
         'editor/trial-model.mjs',
+        'editor/trial-cabinet.mjs',
         'editor/trial-editor.mjs',
       ].map(async (file) => (await stat(join(output, file))).size),
     )

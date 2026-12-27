@@ -940,7 +940,14 @@ void test('combined Pages build has working handbook navigation, local assets an
       [docs + 'build/hardware/', ['81.32 mm', '6.35 mm', '12 mm', 'blind depth']],
       [
         docs + 'build/panel-and-mounting/',
-        ['1.22 in square', '0.0475 in', '45 degrees', '3 to 32'],
+        [
+          '1.22 in square',
+          '0.0475 in',
+          '45 degrees',
+          '3 to 32',
+          '0.4944 in²',
+          'Flat face inner diameter',
+        ],
       ],
       [
         docs + 'build/cnc-and-laser-preparation/',
@@ -954,7 +961,10 @@ void test('combined Pages build has working handbook navigation, local assets an
           'Save section HTML',
         ],
       ],
-      [docs + 'cabinet/references/', ['100 mm', '98 mm', '3/4 inch', 'front door']],
+      [
+        docs + 'cabinet/references/',
+        ['100 mm', '98 mm', '3/4 inch', 'front door', 'Use PDF side spans', 'Print check'],
+      ],
       [docs + 'build/board-mounting/', ['96.30', '55 × 24', '30 mm', 'Revert', 'standoff']],
       [docs + 'build/modular/', ['Verify the posts before ordering', '112.987']],
       [
@@ -980,6 +990,8 @@ void test('combined Pages build has working handbook navigation, local assets an
         docs + 'cabinet/plans/',
         [
           'cabinet-plan.html',
+          'Record trial',
+          'Save trial JSON',
           'Save editable cabinet JSON',
           '24 inches',
           '12.0934 inches',
@@ -1138,6 +1150,18 @@ void test('combined Pages build has working handbook navigation, local assets an
           [
             'A square crosses the offset pocket at zero degrees. Turning it 45 degrees leaves a narrow gap.',
             'retainer-outline',
+          ],
+          [
+            'A square face surrounds a round relief. The larger panel opening reduces the supported area.',
+            'pocket-face',
+          ],
+          [
+            'The bearing ring sits on the pocket floor. A larger opening removes the inner part of that contact area.',
+            'pocket-bearing',
+          ],
+          [
+            'A cutter clears the pocket width but misses the inside corner. A section shows depth and extra tip projection from the underside.',
+            'pocket-cutter',
           ],
         ],
       ],

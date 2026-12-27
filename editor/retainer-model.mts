@@ -8,6 +8,11 @@ function dimension(n: number) {
   return n;
 }
 
+// Snap only machine roundoff between units, preserving even sub-display overhangs.
+function matches(hole: number, edge: number) {
+  return Math.abs(hole - edge) <= 4 * Number.EPSILON * Math.max(hole, edge);
+}
+
 // Only the measured, continuous annulus can bear on the floor. The through
 // opening can remove part or all of it even when the outside spans the bore.
 export function ringSupport(
@@ -25,11 +30,7 @@ export function ringSupport(
       'The inner diameter must be smaller than the outer one. Keep both within the retainer.',
     );
   if (retainer >= seat - tolerance) return null;
-  // Equal diameters entered in different units can differ by a few ULPs.
-  // Only snap machine roundoff, preserving even sub-display overhangs.
-  const matches = (edge: number) =>
-    Math.abs(hole - edge) <= 4 * Number.EPSILON * Math.max(hole, edge);
-  const bore = matches(inner) ? inner : matches(outer) ? outer : hole;
+  const bore = matches(hole, inner) ? inner : matches(hole, outer) ? outer : hole;
   const start = Math.max(bore, inner);
   const width = Math.max(0, (outer - start) / 2);
   return {
@@ -75,7 +76,9 @@ export function checkContact(
   angle: number,
   pocket: { diameter: number; x: number; y: number },
   hole: number | null,
+  relief: number | null = null,
 ) {
+  if (relief !== null) dimension(relief);
   if (
     vertices.length < 3 ||
     vertices.length > 32 ||
@@ -91,6 +94,7 @@ export function checkContact(
   const edges = points.map((a, i) => ({ a, b: at(points, (i + 1) % points.length), radius: 0 }));
   let inside = false,
     nearest = Infinity,
+    twiceArea = 0,
     outer = 0;
   for (const [i, edge] of edges.entries()) {
     const { a, b } = edge,
@@ -109,15 +113,23 @@ export function checkContact(
     }
     if (a[1] > 0 !== b[1] > 0 && a[0] - ((b[0] - a[0]) * a[1]) / (b[1] - a[1]) > 0)
       inside = !inside;
+    twiceArea += a[0] * b[1] - a[1] * b[0];
     nearest = Math.min(nearest, segmentDistance(edge, { a: center, b: center, radius: 0 }));
     outer = Math.max(outer, Math.hypot(a[0] - pocket.x, a[1] - pocket.y));
   }
   const wall = pocket.diameter / 2 - outer;
   const overlap = hole === null ? null : (inside ? nearest : -nearest) - hole / 2;
-  return {
-    points,
-    wall,
-    overlap,
-    conflict: wall <= tolerance || overlap === null || overlap <= tolerance,
-  };
+  const conflict = wall <= tolerance || overlap === null || overlap <= tolerance;
+  // A continuous flat face must enclose both concentric circles. Their union
+  // removes one disk from the polygon, even for a concave outer perimeter.
+  let support = null;
+  if (!conflict && hole !== null && relief !== null && nearest - relief / 2 > tolerance) {
+    const radius = (matches(hole, relief) ? relief : Math.max(hole, relief)) / 2;
+    support = {
+      width: nearest - radius,
+      area: Math.abs(twiceArea) / 2 - Math.PI * radius ** 2,
+      overhang: radius - relief / 2,
+    };
+  }
+  return { points, wall, overlap, conflict, support };
 }

@@ -76,6 +76,36 @@ void test('An offset pocket distinguishes flat and rotated outlines, rejects cro
     await p.fill('#retainer-angle', '45');
     assert.match(await feedback(), /Local stack 0.6875 in/);
     assert.match(await feedback(), /Allowable stack unverified/);
+    assert.doesNotMatch(await feedback(), /Projected area/);
+    const face = p.locator('#recess-dialog').getByLabel('Flat face inner diameter');
+    await face.fill('1.15');
+    assert.match(
+      await feedback(),
+      /Minimum bearing width 0.035 in.*0.4497 in².*Actual contact is unverified.*Local stack/,
+    );
+    await p.locator('#retainer-plan circle[r="0.575"][stroke-dasharray]').waitFor();
+    await face.fill('1.12498');
+    assert.match(
+      await feedback(),
+      /Face overhangs the opening by <0.0001 in.*Layer comparison withheld/,
+    );
+    await face.fill('1');
+    assert.match(
+      await feedback(),
+      /bearing width 0.0475 in.*0.4944 in².*overhangs the opening by 0.0625 in.*Layer comparison withheld/,
+    );
+    await face.fill('1.22');
+    assert.match(await feedback(), /Face area withheld.*Layer comparison withheld/);
+    assert.doesNotMatch(await feedback(), /Projected area|Local stack/);
+    await face.fill('1.15');
+    await angle.fill('0');
+    assert.match(await feedback(), /Face area withheld.*Layer comparison withheld/);
+    await angle.fill('45');
+    await p.selectOption('#retainer-kind', 'round');
+    assert.ok(await face.isHidden());
+    assert.doesNotMatch(await feedback(), /Projected area/);
+    await p.selectOption('#retainer-kind', 'rectangle');
+    await face.fill('');
     await span.uncheck();
     assert.match(await feedback(), /Layer comparison withheld/);
     assert.doesNotMatch(await feedback(), /Local stack/);
@@ -91,6 +121,8 @@ void test('An offset pocket distinguishes flat and rotated outlines, rejects cro
     assert.match(await feedback(), /cross/);
     assert.ok(await p.locator('#recess-apply').isDisabled());
     await p.fill('#retainer-corners', '-.61 -.61\n.61 -.61\n.61 .61\n-.61 .61');
+    await face.fill('1.15');
+    assert.match(await feedback(), /0.4497 in²/);
     await p.locator('#retainer-plan polygon').waitFor();
     assert.ok(await p.locator('#recess-apply').isEnabled());
     await checkAccessibility(p, 'Measured contact on mobile');
@@ -106,6 +138,9 @@ void test('An offset pocket distinguishes flat and rotated outlines, rejects cro
     await p.getByRole('spinbutton', { name: 'Contact width (mm)', exact: true }).fill('30.988');
     await p.fill('#retainer-height', '30.988');
     await angle.fill('45');
+    assert.equal(await face.inputValue(), '');
+    await face.fill('29.21');
+    assert.match(await feedback(), /bearing width 0.889 mm.*290.1355 mm²/);
     assert.equal(await layers.inputValue(), '');
     assert.ok(!(await span.isChecked()));
     await layers.fill('4.7625');

@@ -54,7 +54,7 @@ interface Actions {
   say: (m: string, problem?: boolean) => void;
   draw: () => void;
   question: (title: string, detail: string, label: string, apply: () => void) => void;
-  plan: () => void;
+  plan: (trigger?: HTMLButtonElement) => void;
 }
 export function formEditor(host: HTMLElement, h: Actions) {
   const size = node('div', '', 'dimensions');
@@ -66,9 +66,10 @@ export function formEditor(host: HTMLElement, h: Actions) {
   section.setAttribute('aria-label', 'Shell tools');
   const bar = node('div', '', 'plan-bar');
   const summary = node('p', '', 'form-summary');
-  const sheet = button('sheet', 'Export plan', h.plan);
+  const sheet = button('sheet', 'Export plan', () => h.plan());
   sheet.title = 'Print reference sheets and save the matching editable cabinet';
-  bar.append(summary, sheet);
+  const trial = button('trial', 'Record trial', () => h.plan(trial));
+  bar.append(summary, sheet, trial);
   host.append(bar, section, size, players, motion);
   let latest: Cabinet | undefined;
   const st = stationEditor(players, h),

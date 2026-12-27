@@ -29,7 +29,19 @@ export interface Trial extends TrialPlan {
   checks: TrialRow[];
 }
 export const trialLimit = 128 * 1024;
-export function items(positions: readonly string[]) {
+export function items(positions: readonly string[], kind?: string) {
+  if (kind === 'cabinet')
+    return [
+      'Finished stock, layers, shell and openings',
+      'Fixed deck, attachment, pitch and playing height',
+      'Feet or casters, locks, restraint and loaded stability',
+      'Control retention, connectors and tool access',
+      'Screen mounting, ventilation and service access',
+      'Door, lid and panel travel, stops and releases',
+      'Cable slack, strain relief and clearance through travel',
+      'Transport path with all protruding parts',
+      ...positions,
+    ];
   return [
     'Stock, layers and envelope',
     'Installed projections, contacts and hardware stack',
@@ -56,7 +68,7 @@ export function newTrial({ digest, kind, unit, positions }: TrialPlan): Trial {
     unit,
     positions,
     details: { operator: '', date: '', build: '', instrument: '', conditions: '', approval: '' },
-    checks: items(positions).map(() => ({
+    checks: items(positions, kind).map(() => ({
       limit: '',
       observed: '',
       evidence: '',
@@ -168,6 +180,24 @@ export function trialReview(checks: readonly TrialRow[], earlier?: readonly Tria
   return { summary: summary.join(' · '), rows };
 }
 
+export function trialContext(current: Trial['details'], earlier: Trial['details']) {
+  const changed = (['operator', 'date', 'build', 'instrument', 'conditions'] as const)
+    .filter((key) => current[key] !== earlier[key])
+    .map((key) => trialFields[key].toLowerCase());
+  const dates =
+    !current.date || !earlier.date
+      ? 'Date missing. Check the order of the records.'
+      : current.date < earlier.date
+        ? 'The current observation predates the comparison.'
+        : '';
+  return [
+    changed.length ? 'Changed details · ' + changed.join(', ') + '.' : 'Same observation details.',
+    dates,
+  ]
+    .join(' ')
+    .trim();
+}
+
 export function trialPage(t: Trial) {
   const fields = (labels: Record<string, string>, data: Record<string, string>) =>
     Object.entries(labels)
@@ -196,7 +226,7 @@ export function trialPage(t: Trial) {
       .map(
         (row, i) =>
           '<section><h2>' +
-          escapeText(items(t.positions)[i] ?? 'Inspection') +
+          escapeText(items(t.positions, t.kind)[i] ?? 'Inspection') +
           ' · ' +
           escapeText(row.result) +
           '</h2><dl>' +

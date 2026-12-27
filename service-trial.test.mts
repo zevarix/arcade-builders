@@ -1,7 +1,15 @@
+import { cabinetTrial } from './.build/editor/editor/trial-cabinet.mjs';
+import { cabinetPlan } from './.build/editor/editor/sheet-plan.mjs';
+import { buildLegend } from './.build/editor/editor/legend-builder.mjs';
+import { legends } from './.build/editor/editor/legend-catalog.mjs';
+import { required } from './tests/tooling-helpers.mts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   newTrial,
+  trialContext,
+  trialPage,
+  items,
   readTrial,
   trialReview,
   type TrialPlan,
@@ -72,4 +80,63 @@ void test('An earlier record must match the ordered positions and malformed priv
   assert.throws(() => readTrial('{"operator":"private sample" broken', dock), {
     message: 'Invalid trial JSON.',
   });
+});
+
+void test('Cabinet trials follow the actual plan revision and distinguish players from occupied dock positions', async () => {
+  for (const id of ['home-42', 'dock-32']) {
+    const model = await buildLegend(required(legends.find((l) => l.id === id)));
+    const plan = await cabinetTrial(model, 'mm');
+    const record = newTrial(plan);
+    const html = await cabinetPlan(model, 'mm');
+    assert.ok(html.includes(plan.digest));
+    assert.equal(plan.kind, 'cabinet');
+    const labels = items(plan.positions, plan.kind);
+    assert.equal(record.checks.length, labels.length);
+    assert.ok(labels.some((s) => s.includes('casters')));
+    assert.equal(new Set(plan.positions).size, plan.positions.length);
+    if (id === 'home-42') {
+      assert.equal(labels.filter((s) => s.startsWith('Player reach')).length, 2);
+      assert.doesNotMatch(trialPage(record), /neighbors seated/);
+    } else {
+      assert.equal(labels.filter((s) => s.includes('neighbors seated')).length, 2);
+    }
+    const json = JSON.stringify(record);
+    assert.deepEqual(readTrial(json, plan), record);
+    const imperial = await cabinetTrial(model, 'in');
+    assert.equal(imperial.digest, plan.digest);
+    assert.throws(() => readTrial(json, imperial), /matching plan/);
+    const revised = await cabinetTrial({ ...model, label: 'Revised' }, 'mm');
+    assert.notEqual(revised.digest, plan.digest);
+    assert.throws(() => readTrial(json, revised), /matching plan/);
+    assert.throws(
+      () => readTrial(JSON.stringify({ ...record, checks: record.checks.slice(0, -1) }), plan),
+      /checklist/,
+    );
+    record.details.approval = 'reviewed';
+    assert.throws(() => readTrial(JSON.stringify(record), plan), /evidence/);
+  }
+});
+void test('A change of test setup and reversed dates are visible without copying private fields', () => {
+  const first = newTrial(dock).details;
+  const current = { ...first, approval: 'approval' };
+  assert.match(trialContext(current, first), /Date missing/);
+  first.date = '2026-05-02';
+  Object.assign(current, {
+    date: '2026-05-01',
+    operator: 'Private',
+    instrument: 'private',
+    conditions: 'hidden',
+    build: 'secret',
+  });
+  const summary = trialContext(current, first);
+  assert.match(
+    summary,
+    /operator, observation date, build or revision, instrument and resolution, conditions and setup/,
+  );
+  assert.match(summary, /predates/);
+  assert.doesNotMatch(summary, /private|approval|hidden|secret|2026/i);
+  assert.equal(
+    trialContext({ ...first, approval: 'confirmed' }, first),
+    'Same observation details.',
+  );
 });
