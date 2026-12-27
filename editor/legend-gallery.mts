@@ -6,18 +6,9 @@ import { legends, type Legend } from './legend-catalog.mjs';
 import { buildLegend } from './legend-builder.mjs';
 import { legendPreview } from './legend-preview.mjs';
 
-function node<K extends keyof HTMLElementTagNameMap>(tag: K, name = '', text = '') {
-  const e = document.createElement(tag);
-  if (name) e.className = name;
-  if (text) e.textContent = text;
-  return e;
-}
-function button(text: string, click: () => void, name = '') {
-  const b = node('button', name, text);
-  b.type = 'button';
-  b.onclick = click;
-  return b;
-}
+import { node, button } from './legend-elements.mjs';
+import { shortlist } from './legend-shortlist.mjs';
+
 function link(text: string, href: string) {
   const a = node('a', '', text);
   a.href = './docs/' + href;
@@ -239,13 +230,17 @@ export async function openLegends(
   const status = node('p', 'lg-status');
   status.setAttribute('role', 'status');
   const notice = node('p', 'lg-notice', replacement);
+  function finish(c: Cabinet) {
+    if (!parent.open || !dialog.open) return;
+    cabinetStructure(c);
+    dialog.close();
+    parent.close();
+    apply(c);
+  }
   const use = button(
     'Use cabinet',
     () => {
-      if (!candidate || !parent.open) return;
-      dialog.close();
-      parent.close();
-      apply(candidate);
+      if (candidate) finish(candidate);
     },
     'primary',
   );
@@ -291,6 +286,22 @@ export async function openLegends(
     }),
   );
   if (!parent.open) return;
+  const list = shortlist(entries, replacement, finish, (open) => {
+    dialog.classList.toggle('lg-comparing', open);
+    if (open) body.append(list.screen);
+    else {
+      list.screen.remove();
+      dialog.classList.remove('lg-inspect');
+      if (list.compare.disabled) filtersUi.search.focus();
+    }
+  });
+  dialog.onkeydown = (event) => {
+    if (event.key === 'Escape' && !event.isComposing && list.screen.isConnected) {
+      event.preventDefault();
+      list.close();
+    }
+  };
+  filtersUi.tally.append(list.compare);
   grid.append(...entries.map((e) => e.tile));
   browse.append(filtersUi.header, filtersUi.choices, filtersUi.tally, grid, empty);
   detail.append(
@@ -300,6 +311,8 @@ export async function openLegends(
     subject,
     stage.view,
     sizes,
+    list.tools,
+    list.info,
     description,
     note,
     linked,
@@ -314,6 +327,7 @@ export async function openLegends(
   function select(entry: Entry | undefined) {
     if (entry !== active) detail.scrollTop = 0;
     active = entry;
+    list.update(entry);
     for (const e of entries) {
       e.tile.setAttribute('aria-pressed', String(entry === e));
     }

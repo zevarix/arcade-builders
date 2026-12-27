@@ -10,7 +10,7 @@ import {
   reviewGeometry,
   type Envelope,
 } from './review-geometry.mjs';
-import type { FaceSide, Observation, ServiceDoor } from './review-model.mjs';
+import type { FaceSide, Observation, Passage, ServiceDoor } from './review-model.mjs';
 import type { Face } from './surface-model.mjs';
 
 // Keep this marker stable for saved studies, even if a catalog entry is revised.
@@ -67,7 +67,11 @@ const pad = (b: Bounds3, d: number): Bounds3 => ({
   min: { x: b.min.x - d, y: b.min.y - d, z: b.min.z - d },
   max: { x: b.max.x + d, y: b.max.y + d, z: b.max.z + d },
 });
-const stat = (g: number, lim: number, tol: number | null): ReviewStatus =>
+const stat = (
+  g: number,
+  lim: number,
+  tol: number | null,
+): Exclude<ReviewStatus, 'not applicable'> =>
   g < lim - eps
     ? 'conflict'
     : tol === null
@@ -75,6 +79,51 @@ const stat = (g: number, lim: number, tol: number | null): ReviewStatus =>
       : g - 2 * tol < lim - eps
         ? 'possible conflict'
         : 'within entered limits';
+
+// Report the total gap after handling allowances. A known minimum can
+// establish a shortage, but never spare room for an unmeasured projection.
+export function passageClearance(
+  env: Envelope,
+  p: Pick<Passage, 'width' | 'height' | 'allowance' | 'orientation' | 'stripped'>,
+  tol: number | null,
+) {
+  const [ew, eh] = passageDimensions(env, p.orientation);
+  const [mw, mh] = p.stripped
+    ? [ew, eh]
+    : passageDimensions(
+        {
+          ...env,
+          width: env.minWidth ?? env.width,
+          depth: env.minDepth ?? env.depth,
+          height: env.minHeight ?? env.height,
+        },
+        p.orientation,
+      );
+  if (p.width === null || p.height === null || p.allowance === null || mw === null || mh === null)
+    return {
+      across: null,
+      above: null,
+      gap: null,
+      status: 'unknown' as const,
+      missing: 'Measure opening, supports, envelope.',
+    };
+  const x = p.width - 2 * p.allowance - mw;
+  const y = p.height - 2 * p.allowance - mh;
+  const margin = (value: number, dimension: number | null) =>
+    dimension === null && value >= -eps ? null : Math.abs(value) <= eps ? 0 : value;
+  const across = margin(x, ew);
+  const above = margin(y, eh);
+  const gap = Math.min(x, y);
+  if ((ew === null || eh === null) && gap >= -eps)
+    return {
+      across,
+      above,
+      gap: null,
+      status: 'unknown' as const,
+      missing: 'Measure supports and projecting parts.',
+    };
+  return { across, above, gap, status: stat(gap, 0, tol) };
+}
 
 function sweepDoor(pts: Point3[], d: ServiceDoor, test: (b: Bounds3) => boolean): number | null {
   if (test(bounds(pts))) return 0;
@@ -534,12 +583,6 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
     depth: rv.strip.depth,
     height: rv.strip.height,
   };
-  const minEnv: Envelope = {
-    ...env,
-    width: env.minWidth ?? env.width,
-    depth: env.minDepth ?? env.depth,
-    height: env.minHeight ?? env.height,
-  };
   for (const p of rv.passages) {
     const ins = { kind: 'passage' as const, id: p.id };
     if (p.orientation === 'tilted') {
@@ -548,28 +591,11 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
       });
       continue;
     }
-    const [ew, eh] = passageDimensions(p.stripped ? stripEnv : env, p.orientation),
-      [mw, mh] = p.stripped ? [ew, eh] : passageDimensions(minEnv, p.orientation);
-    if (
-      p.width === null ||
-      p.height === null ||
-      p.allowance === null ||
-      mw === null ||
-      mh === null
-    ) {
-      add('tu-' + p.id, 'transport', p.label, 'unknown', 'Measure opening, supports, envelope.', {
-        inspect: ins,
-      });
+    const { gap: mg, status: st, missing } = passageClearance(p.stripped ? stripEnv : env, p, tol);
+    if (mg === null) {
+      add('tu-' + p.id, 'transport', p.label, 'unknown', missing, { inspect: ins });
       continue;
     }
-    const mg = Math.min(p.width - 2 * p.allowance - mw, p.height - 2 * p.allowance - mh);
-    if ((ew === null || eh === null) && mg >= -eps) {
-      add('tu-' + p.id, 'transport', p.label, 'unknown', 'Measure supports and projecting parts.', {
-        inspect: ins,
-      });
-      continue;
-    }
-    const st = stat(mg, 0, tol);
     add(
       't-' + p.id,
       'transport',

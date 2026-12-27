@@ -1,5 +1,5 @@
 import { groupLayoutSlots, layoutDefaultSpacing } from '../layout-model.mjs';
-import { PART_TYPES, defaultDesign } from '../model.mjs';
+import { PART_TYPES, defaultDesign, starterFightStick } from '../model.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import { newDock, newSlot, pinEnclosure } from './dock-model.mjs';
 import { createEnclosure } from './enclosure-model.mjs';
@@ -159,9 +159,19 @@ export async function legendDock(l: Legend) {
   dock.receiver = { ...dock.receiver, width: 38, depth: 14, height: 6, between: 0.25 };
   for (const [index, x] of [0.5, 19.5].entries()) {
     const label = 'Player ' + (index + 1);
-    const design = defaultDesign();
+    const home = l.collection === 'Home arcade';
+    const design = home ? starterFightStick() : defaultDesign();
     design.panel.color = index ? l.colors[2] : l.colors[0];
     design.panel.trim = l.colors[1];
+    if (home) {
+      for (const part of design.parts) {
+        // Keep the wiring labels in sync with the six button faces.
+        if (part.legend?.kind === 'text') part.label = part.legend.text;
+        if (index === 1 && part.id === 'start')
+          part.legend = { kind: 'icon', id: 'player-two', ink: 'auto' };
+        if (index === 1 && part.kind === 'stick') part.color = l.colors[2];
+      }
+    }
     const { width, depth, thickness } = design.panel;
     const top = 3 + thickness;
     const enclosure = await createEnclosure(
