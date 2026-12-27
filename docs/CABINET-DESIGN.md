@@ -14,6 +14,14 @@ Start with the controls, display and space the builder actually has. Changing a 
 
 ## Forms and worked examples
 
+### Cabinet Legends
+
+**File → New cabinet → [Cabinet Legends](../handbook/src/content/docs/cabinet/planning.md#cabinet-legends)** uses the existing cabinet workflow. The [catalog](../editor/legend-catalog.mts) describes the inspiration, original dimensions and finishes. The [builder](../editor/legend-builder.mts) makes an independent editable cabinet. Keep the project values on save, import, undo and redo. The gallery camera affects only the preview.
+
+The screen size refers to the active diagonal. The gallery supplies illustrative housing and position values. **Open pedestal** has an external display, **Wall bar** uses a separate support height and **Parlor table** seats two players along one edge. The support and sightline questions for other arrangements below remain open.
+
+The [historical credits](../handbook/src/content/docs/reference/sources.md#cabinet-legends-sources) support attribution. Keep the illustrative review note separate from measured evidence. A title match never extends the five outside-size comparisons in [#332](https://github.com/zevarix/arcade-builders/issues/332) into a qualified design. Physical inspections remain under [#224](https://github.com/zevarix/arcade-builders/issues/224).
+
 ### Support and player positions
 
 The [bartop and player guide](../handbook/src/content/docs/cabinet/players.md) covers three related examples.

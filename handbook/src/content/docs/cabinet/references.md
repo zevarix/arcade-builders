@@ -7,6 +7,8 @@ sidebar:
 
 In the [studio](../../../), open a cabinet and choose **Shell → Cabinet references…**. The table compares a published outside size with the current shell in your chosen units. A control box, feet or other hardware can extend past the shell. Depth uses the furthest point on a complete side profile. A blank profile has unknown depth.
 
+For a **complete editable example**, start in [Cabinet Legends](../planning/#cabinet-legends). For a **published size comparison**, stay in **Cabinet references**. For example, the Legends trackball layout and the Centipede cabaret study serve different purposes. The [gallery credits](../../reference/sources/#cabinet-legends-sources) identify the inspiration. The cabaret study below keeps the published measurements separate from your own.
+
 ## Try a custom shell
 
 1. Choose **Centipede**. Read the cabaret warning and expand **Sources and evidence**. This listing is **20.44 inches wide, 30.75 inches deep and 60 inches high**.

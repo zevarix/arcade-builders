@@ -1,0 +1,329 @@
+#workspace #legends {
+  width: min(72rem, calc(100% - 24px));
+  height: min(49rem, calc(100% - 24px));
+  font-size: 14px;
+  line-height: 1.4;
+}
+#legends [hidden] {
+  display: none;
+}
+#legends .dialog-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(340px, 1fr);
+  flex: 1;
+  overflow: hidden;
+  padding: 0;
+}
+#legends .glyph {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#legends :is(button, input, select, a):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+#legends a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+.lg-browse,
+.lg-detail {
+  min-height: 0;
+  min-width: 0;
+  padding: 18px 20px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.lg-browse {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--line);
+}
+.lg-search,
+.lg-tally,
+.lg-turn,
+.lg-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lg-search input {
+  flex: 1;
+  min-width: 0;
+}
+.lg-search button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.lg-search button[aria-expanded='true'] {
+  background: var(--panel);
+  border-color: var(--ink-2);
+}
+.lg-tally {
+  justify-content: space-between;
+  flex-shrink: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--ink-2);
+  min-height: 44px;
+}
+#legends .lg-clear {
+  flex: none;
+  padding-inline: 6px;
+  color: var(--ink);
+  background: none;
+  border: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lg-options {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  padding-block: 12px 2px;
+}
+.lg-options label {
+  display: grid;
+  grid-column: span 2;
+  gap: 4px;
+  font-weight: 550;
+  font-size: 13px;
+  min-width: 0;
+}
+.lg-options label:nth-child(-n + 2) {
+  grid-column: span 3;
+}
+.lg-options select {
+  width: 100%;
+  min-width: 0;
+}
+.lg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(148px, 100%), 1fr));
+  grid-auto-rows: max-content;
+  align-content: start;
+  min-height: 160px;
+  gap: 10px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+  margin: -5px;
+  scroll-padding: 5px;
+}
+#legends .lg-tile {
+  position: relative;
+  display: grid;
+  grid-template-rows: 116px auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  min-width: 0;
+  background: var(--ground);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  text-align: left;
+  padding: 10px 12px;
+  overflow-wrap: anywhere;
+  scroll-margin-block: 6px;
+}
+#legends .lg-tile:hover {
+  border-color: var(--ink-2);
+}
+#legends .lg-tile[aria-pressed='true'] {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+  background: color-mix(in srgb, var(--detail) 7%, var(--ground));
+}
+.lg-tile[aria-pressed='true']::after {
+  content: '✓';
+  position: absolute;
+  right: 7px;
+  top: 7px;
+  text-align: center;
+  width: 20px;
+  line-height: 20px;
+  background: var(--ink);
+  color: var(--on-ink);
+  border-radius: 50%;
+}
+.lg-tile span {
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--ink-2);
+}
+.lg-tile strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.lg-tile svg,
+.lg-object svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+#legends p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.lg-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lg-detail > * {
+  flex-shrink: 0;
+}
+#legends .lg-back,
+.lg-empty {
+  align-self: flex-start;
+}
+#legends .lg-back {
+  display: none;
+}
+.lg-category,
+.lg-sizes,
+.lg-subject,
+.lg-note,
+.lg-notice {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.lg-category {
+  font-weight: 600;
+}
+.lg-detail h2 {
+  font-size: 24px;
+  line-height: 1.1;
+  letter-spacing: -0.6px;
+  margin: -3px 0;
+}
+.lg-stage {
+  flex: 1 0 auto;
+  background-color: var(--ground);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--ink) 13%, transparent) 0.8px,
+    transparent 1px
+  );
+  background-size: 16px 16px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.lg-object {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1 0 auto;
+  height: clamp(170px, 25vh, 280px);
+  width: 100%;
+  user-select: none;
+  cursor: grab;
+  padding: 10px;
+  touch-action: pan-y;
+}
+.lg-object:active {
+  cursor: grabbing;
+}
+.lg-turn {
+  justify-content: center;
+  padding: 0 10px 10px;
+}
+.lg-turn input {
+  accent-color: var(--ink);
+  min-width: 0;
+  width: 40%;
+  padding: 0;
+}
+.lg-turn button {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  padding: 6px;
+}
+.lg-sizes {
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+}
+.lg-linked {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-weight: 550;
+  padding-block: 4px;
+  cursor: pointer;
+}
+.lg-linked input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+.lg-notice {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.lg-detail p:empty {
+  display: none;
+}
+.lg-actions {
+  justify-content: flex-end;
+}
+.lg-actions .primary {
+  flex: 1;
+}
+@media (max-width: 760px) {
+  #legends .dialog-body {
+    display: flex;
+    flex-direction: column;
+  }
+  #legends .lg-browse,
+  #legends .lg-detail {
+    border: 0;
+    padding: 12px;
+    flex: 1;
+  }
+  #legends .lg-back {
+    display: block;
+  }
+  #legends:not(.lg-inspect) .lg-detail,
+  #legends.lg-inspect .lg-browse {
+    display: none;
+  }
+  .lg-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(125px, 100%), 1fr));
+    gap: 8px;
+  }
+  #legends .lg-tile {
+    padding: 8px;
+    grid-template-rows: 100px auto 1fr auto;
+  }
+  #legends .lg-tile strong {
+    font-size: 13px;
+  }
+  #legends input[type='search'] {
+    font-size: 16px;
+  }
+}
+@media (pointer: coarse) {
+  #legends button {
+    min-height: 44px;
+  }
+  #legends select {
+    min-height: 44px;
+  }
+  #legends .lg-turn button {
+    min-width: 44px;
+  }
+  .lg-linked {
+    min-height: 44px;
+  }
+}

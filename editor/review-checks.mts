@@ -172,7 +172,7 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
       'Tolerance / source',
       'unknown',
       study
-        ? 'Replace the published size with your measurement source and check the tolerance.'
+        ? 'Replace the example or published size with your measurement source and check the tolerance.'
         : 'Enter tolerance and source.',
     );
   const doorBoxes = rv.doors.flatMap((d) => {

@@ -920,7 +920,28 @@ export async function installCabinet(
     actions.className = 'actions';
     actions.append(blank, example);
     if (doc) actions.append(action('cancel', 'Cancel', () => d.close()));
-    d.append(model.label, model.note, linked, intro, result, actions);
+    const gallery = action('legends', 'Cabinet Legends', () => {
+      if (busy) return;
+      task(async () => {
+        try {
+          const { openLegends } = await import('./legend-gallery.mjs');
+          await openLegends(
+            d,
+            panel,
+            check.checked,
+            describe(panel),
+            doc ? replacement(doc, 'This replaces') : '',
+            show,
+          );
+        } catch (e) {
+          result.textContent = explain(e);
+        }
+      });
+    });
+    gallery.setAttribute('aria-haspopup', 'dialog');
+    gallery.prepend(glyph('M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'));
+    gallery.append(node('span', '', 'Browse editable presets →'));
+    d.append(gallery, model.label, model.note, linked, intro, result, actions);
     showDialog(d);
   }
   async function open(fresh: boolean) {
