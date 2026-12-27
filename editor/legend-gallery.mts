@@ -288,13 +288,15 @@ export async function openLegends(
   if (!parent.open) return;
   const list = shortlist(entries, replacement, finish, (open) => {
     dialog.classList.toggle('lg-comparing', open);
-    if (!open) {
+    if (open) body.append(list.screen);
+    else {
+      list.screen.remove();
       dialog.classList.remove('lg-inspect');
       if (list.compare.disabled) filtersUi.search.focus();
     }
   });
-  dialog.oncancel = (event) => {
-    if (!list.screen.hidden) {
+  dialog.onkeydown = (event) => {
+    if (event.key === 'Escape' && !event.isComposing && list.screen.isConnected) {
       event.preventDefault();
       list.close();
     }
@@ -319,7 +321,7 @@ export async function openLegends(
     status,
     footer,
   );
-  body.append(browse, detail, list.screen);
+  body.append(browse, detail);
   dialog.append(title, body);
   parent.after(dialog);
   function select(entry: Entry | undefined) {

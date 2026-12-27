@@ -61,7 +61,7 @@ function opening(refresh: () => void) {
   const facing = node('label', '', 'Orientation');
   const orientation = node('select');
   orientation.add(new Option('Upright', 'upright'));
-  orientation.add(new Option('Turned sideways', 'rotated'));
+  orientation.add(new Option('Sideways', 'rotated'));
   orientation.onchange = refresh;
   facing.append(orientation);
   form.append(facing);
@@ -82,29 +82,46 @@ function cabinetSummary(entry: Entry) {
   name.id = 'compare-' + item.id;
   view.setAttribute('aria-labelledby', name.id);
   const preview = legendPreview(model, 32, true);
-  const controls = model.players?.stations[0]?.controls;
-  const type = model.mount
-    ? 'Portable sticks'
-    : controls?.some((c) => c.kind === 'wheel')
-      ? 'Steering wheels'
-      : controls?.filter((c) => c.kind === 'stick').length === 2
-        ? 'Twin sticks'
-        : model.players?.mode === 'removable'
-          ? 'Removable deck'
-          : 'Fixed deck';
+  function controlType() {
+    switch (item.controls) {
+      case 'ball':
+        return 'Trackball';
+      case 'spin':
+        return 'Spinner';
+      case 'dock':
+        return 'Portable sticks';
+      case 'wheel':
+      case 'brake':
+      case 'nitro':
+        return item.players === 1 ? 'Steering wheel' : 'Steering wheels';
+      case 'twin':
+        return 'Twin sticks';
+      default:
+        return model.players?.mode === 'removable' ? 'Removable deck' : 'Fixed deck';
+    }
+  }
   const facts = node('dl');
   const row = (label: string, value: string) =>
     facts.append(node('dt', '', label), node('dd', '', value));
   row('Display', item.screen + '″ · ' + item.aspect);
   row('Players', String(item.players));
-  row('Controls', type);
+  row('Controls', controlType());
   const gaps = node('div', 'lg-gaps');
   const apply = button('Use cabinet', null, 'lg-pick');
   const remove = button('Remove', null);
   for (const b of [remove, apply]) b.setAttribute('aria-describedby', name.id);
   const actions = node('div', 'lg-actions');
   actions.append(remove, apply);
-  view.append(preview, name, facts, gaps, actions);
+  view.append(preview, name, facts, gaps);
+  if (item.style === 'pedestal')
+    view.append(
+      node(
+        'p',
+        'lg-note',
+        'Includes the separate display in its playing position. Check the body alone in Review using measured stripped dimensions.',
+      ),
+    );
+  view.append(actions);
   const size = (exact: number | null, minimum: number | null) => {
     if (exact !== null) return shown(exact) + ' ' + units();
     return minimum === null ? 'Unknown' : '≥ ' + shown(minimum) + ' ' + units();
@@ -167,7 +184,6 @@ export function shortlist(
   info.setAttribute('role', 'status');
   const screen = node('section');
   screen.id = 'legend-compare';
-  screen.hidden = true;
   const toolbar = node('div', 'lg-tally');
   const back = button('← Back to gallery', close);
   const clear = button('Clear shortlist', () => {
@@ -177,7 +193,7 @@ export function shortlist(
   });
   const title = node('h2', '', 'Compare cabinets');
   title.tabIndex = -1;
-  toolbar.append(back, clear);
+  toolbar.append(back, title, clear);
   const door = opening(refresh);
   const carry = node('input');
   carry.type = 'checkbox';
@@ -220,7 +236,12 @@ export function shortlist(
       b.textContent = 'Compare (' + picked.length + ')';
       b.disabled = !picked.length;
     }
-    for (const e of entries) e.tile.classList.toggle('lg-saved', picked.includes(e));
+    for (const e of entries) {
+      const saved = picked.includes(e);
+      e.tile.classList.toggle('lg-saved', saved);
+      if (saved) e.tile.setAttribute('aria-description', 'On shortlist');
+      else e.tile.removeAttribute('aria-description');
+    }
   }
   function save() {
     try {
@@ -285,14 +306,10 @@ export function shortlist(
   function open() {
     render();
     show(true);
-    toolbar.after(title);
-    screen.hidden = false;
     screen.scrollTop = 0;
     title.focus();
   }
   function close() {
-    screen.hidden = true;
-    title.remove();
     show(false);
     if (!compare.disabled) compare.focus();
   }

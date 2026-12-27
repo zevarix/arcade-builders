@@ -30,9 +30,9 @@ Compare shows the assembled examples with their original controls. To include yo
 Try **Rolling 32** with a **36 × 80 inch** opening and **1 inch** of allowance per side. The allowance applies on both axes, leaving **34 × 78 inches**. The cabinet measures 38.5 × 28 × 72 inches with its casters.
 
 - **Upright** compares the 38.5-inch width. The opening is **4.5 inches short**.
-- **Turned sideways** compares the 28-inch depth. There are **6 inches left across** the whole opening and 6 inches above after allowances. The cabinet stays vertical.
+- **Sideways** compares the 28-inch depth. There are **6 inches left across** the whole opening and 6 inches above after allowances. The cabinet stays vertical.
 
-Select **Carry doorway to Review**, then **Use cabinet**. Find the opening in **Review → Transport**. Check the actual supports, projections and measurement tolerance. A minimum size can reveal a shortage even when some dimensions are unknown. Positive gaps alone cannot establish room for a turn, threshold or staircase.
+Select **Carry doorway to Review**, then **Use cabinet**. Find the opening in **Review → Transport**. Check the actual supports, projections and measurement tolerance. A minimum size can reveal a shortage even when some dimensions are unknown. Positive gaps alone cannot establish room for a turn, threshold or staircase. For **Open pedestal**, this comparison includes the separate display in its playing position. Enter the measured stripped dimensions in Review to check just the pedestal.
 
 ### Rolling home cabinets
 

@@ -360,6 +360,9 @@
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%);
   background: var(--ink);
 }
+#workspace #legends.lg-comparing {
+  height: min(56rem, calc(100% - 24px));
+}
 #legends.lg-comparing :is(.lg-browse, .lg-detail) {
   display: none;
 }
@@ -368,15 +371,18 @@
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 16px 22px 24px;
+  padding: 12px 22px 18px;
 }
 #legend-compare h2 {
   font-size: 23px;
   line-height: 1.2;
-  margin: 12px 0 5px;
+  margin: 0;
 }
 #legend-compare .lg-notice:empty {
   display: none;
+}
+#legend-compare .lg-tally {
+  margin-bottom: 10px;
 }
 .lg-opening {
   display: grid;
@@ -417,7 +423,7 @@
   background: var(--ground);
 }
 .lg-option svg {
-  height: 134px;
+  height: clamp(86px, 14vh, 134px);
   width: 100%;
   display: block;
 }
@@ -474,11 +480,17 @@
   }
   .lg-opening :is(input, select) {
     font-size: 16px;
+    padding-inline: 6px;
   }
   .lg-tally {
     flex-wrap: wrap;
     row-gap: 2px;
     padding-block: 4px;
+  }
+  #legend-compare h2 {
+    order: 1;
+    flex-basis: 100%;
+    margin-top: 10px;
   }
   .lg-options-grid {
     gap: 10px;

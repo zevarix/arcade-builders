@@ -13,13 +13,14 @@ export async function inStudio(size: 'desktop' | 'phone', check: (page: Page) =>
   assert.ok(address && typeof address !== 'string');
   const browser = await browserEngine.launch();
   try {
-    const page = await browser.newPage({
+    const context = await browser.newContext({
       ...(size === 'phone'
         ? { ...touchContext, viewport: { width: 320, height: 690 }, colorScheme: 'dark' as const }
         : { viewport: { width: 1360, height: 900 } }),
       reducedMotion: 'reduce',
       acceptDownloads: true,
     });
+    const page = await context.newPage();
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     page.setDefaultTimeout(12000);

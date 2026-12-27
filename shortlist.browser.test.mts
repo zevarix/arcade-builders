@@ -43,6 +43,9 @@ void test('Keyboard shortlist survives filters and reload without replacing a ca
     await checkAccessibility(page, 'Compare three shortlisted cabinets');
     await comparison.getByRole('button', { name: /Back to gallery/ }).press('Enter');
     assert.ok(await compare(gallery, 3).evaluate((e) => e === document.activeElement));
+    await compare(gallery, 3).press('Enter');
+    await page.keyboard.press('Escape');
+    assert.ok(await compare(gallery, 3).evaluate((e) => e === document.activeElement));
     await search.fill('dock-43');
     await gallery.getByRole('button', { name: 'Cancel', exact: true }).press('Enter');
     await page.locator('#cab-cancel').press('Enter');
@@ -151,4 +154,7 @@ void test('A shortlist ignores stale IDs and remains usable when browser storage
     }
     await compare(gallery, 2).click();
     assert.deepEqual(await ids(comparison), ['dock', 'mk2']);
+    await gallery.getByRole('button', { name: 'Close dialog' }).click();
+    await gallery.waitFor({ state: 'detached' });
+    assert.ok(await page.locator('#cab-legends').isVisible());
   }));
