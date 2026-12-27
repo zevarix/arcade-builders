@@ -11,13 +11,43 @@ To compare an outside size against a historical cabinet or modern vendor listing
 
 ## Cabinet Legends
 
-Choose **File → New cabinet → Cabinet Legends** for 38 editable designs. Try **Midnight fighter** for a two-player deck with a central Block button at each station, or **Run circuit** to add Run. The [sources](../../reference/sources/#cabinet-legends-sources) explain the names. Dimensions are design examples. Use [Cabinet references](../references/) to compare a published outside size.
+Choose **File → New cabinet → Cabinet Legends** for 42 editable designs. Try **Midnight fighter** for a two-player deck with a central Block button at each station, or **Run circuit** to add Run. The [sources](../../reference/sources/#cabinet-legends-sources) explain the names. Dimensions are design examples. Use [Cabinet references](../references/) to compare a published outside size.
 
 1. Search by name or inspiration. Open **Filters** to combine collection, manufacturer, era, players and screen size. The player count refers to stations on the example, even when several people could take turns at one stick. Choose **Clear all** to start over.
 2. Choose a design. Drag the preview, adjust **View angle** with the arrow keys or use **Rotate left**, **Rotate right** and **Reset view**. Check the ledge projection and controls before replacing your cabinet.
 3. Leave **Include current controller** clear for the example stations or the two mounted sticks in **Twin dock**. Selecting it substitutes a snapshot of your open controller. The original controller stays separate.
 4. Choose **Use cabinet** to replace the open cabinet. **Undo** restores it. Save a revision or export the cabinet JSON before switching if you want to keep both projects. **Cancel** leaves the open cabinet untouched.
 5. Change a button under **Shell → Players** or edit an individual [docked stick](../modular-controls/) in **Mount**. Adjust the finishes under **Surfaces** and design graphics in [Artwork Studio](../../studio/artwork/). Review the panel in [Wiring](../../studio/wiring/) and the parts in [Budget](../../studio/budget/). Check the [plan](../plans/) against your measurements before cutting.
+
+### Compare a shortlist
+
+Choose **Add to shortlist** in a preview. Pick up to three designs, then select **Compare**. Your browser remembers just the preset IDs. Filtering the gallery leaves the list intact. **Remove** drops one choice and **Clear shortlist** drops them all. If storage is blocked, compare during this visit. Closing the gallery discards the opening measurements unless you carry them into a cabinet.
+
+Compare shows the assembled examples with their original controls. To include your own controller, return to the gallery and select **Include current controller** instead. Check the resulting size again in [Review](#check-a-doorway-before-moving-the-cabinet).
+
+![Rolling 32 is 4.5 inches too wide for a 34-inch usable opening. Turned sideways, its 28-inch depth leaves 6 inches across.](../../../assets/diagrams/legend-doorway.svg)
+
+Try **Rolling 32** with a **36 × 80 inch** opening and **1 inch** of allowance per side. The allowance applies on both axes, leaving **34 × 78 inches**. The cabinet measures 38.5 × 28 × 72 inches with its casters.
+
+- **Upright** compares the 38.5-inch width. The opening is **4.5 inches short**.
+- **Turned sideways** compares the 28-inch depth. There are **6 inches left across** the whole opening and 6 inches above after allowances. The cabinet stays vertical.
+
+Select **Carry doorway to Review**, then **Use cabinet**. Find the opening in **Review → Transport**. Check the actual supports, projections and measurement tolerance. A minimum size can reveal a shortage even when some dimensions are unknown. Positive gaps alone cannot establish room for a turn, threshold or staircase.
+
+### Rolling home cabinets
+
+Choose **Filters → Collection → Home arcade**. These four original examples each have four total-lock casters with 4 inches of lift and a front without a coin door. The screen sizes refer to active diagonals. Measure the housing and mounting points on your display.
+
+| Design | Controls | Assembled width × depth × height |
+| --- | --- | --- |
+| Dock compact 32 | Two portable six-button sticks | 40 × 28 × 69 in |
+| Dock wide 43 | Two portable six-button sticks | 45.5 × 32 × 72 in |
+| Home fighter 42 | Two fixed stations with Block and Run | 42 × 29 × 72 in |
+| Home solo 17 | One fixed station with three action buttons | 20 × 20 × 64 in |
+
+In either dock, the **26.75-inch shelf** plus 4 inches of caster lift, 3 inches of case and a 0.75-inch panel puts the controls at **34.5 inches** above the floor. Each player has an independent [mounted copy](../modular-controls/). Choose Player 2 in **Mount** to change just the second case.
+
+The 38-inch receiver sits between two 0.75-inch sides. On **Dock compact 32**, subtract 1.5 and 38 from 40, then divide the remaining half inch by two. That leaves **0.25 inch per side** before hardware. **Dock wide 43** leaves **3 inches per side**. Check retention, cable bends, removal, stability and the loaded wheel height with real components.
 
 ### Twin sticks and steering wheels
 

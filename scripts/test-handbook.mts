@@ -930,6 +930,8 @@ void test('combined Pages build has working handbook navigation, local assets an
       'One sunset spans the cabinet sides and front. The marquee detail shows bleed, trim and safe inset.';
     const accessoriesRoute = docs + 'cabinet/accessories/';
     const planningRoute = docs + 'cabinet/planning/';
+    const legendDoorway =
+      'Rolling 32 is 4.5 inches too wide for a 34-inch usable opening. Turned sideways, its 28-inch depth leaves 6 inches across.';
     const legendControls =
       'One player uses two sticks 8 inches apart. Two neighboring drivers each have a 10-inch wheel with 8.5 inches between rims.';
     const legendScreen =
@@ -1168,6 +1170,7 @@ void test('combined Pages build has working handbook navigation, local assets an
       [
         planningRoute,
         [
+          [legendDoorway, 'legend-doorway'],
           [legendControls, 'legend-controls'],
           [legendScreen, 'legend-screens'],
           [
@@ -1470,6 +1473,15 @@ void test('combined Pages build has working handbook navigation, local assets an
                     'Cabinet Legends',
                     'Include current controller',
                     'Twin dock',
+                    'Add to shortlist',
+                    '4.5 inches short',
+                    '6 inches left across',
+                    'Carry doorway to Review',
+                    'Dock compact 32',
+                    'Dock wide 43',
+                    'Home fighter 42',
+                    'Home solo 17',
+                    '0.25 inch per side',
                     'Arena duo',
                     '8 inches apart',
                     'Triple apex',
@@ -1672,7 +1684,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.ok(await wraparound.isVisible());
     for (const [route, names] of [
       [accessoriesRoute, accessoryFigures.map(([name]) => name)],
-      [planningRoute, [legendControls, legendScreen]],
+      [planningRoute, [legendDoorway, legendControls, legendScreen]],
     ] as const) {
       await page.goto(origin + route);
       await waitForHandbookSearchReady(page);

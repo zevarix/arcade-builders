@@ -43,7 +43,7 @@ void test('nine collections supply distinct, complete shells and true active dia
     ['Fighting', 4],
     ['Japanese', 4],
     ['Multiplayer', 5],
-    ['Home arcade', 5],
+    ['Home arcade', 9],
     ['Modern custom', 5],
     ['Twin stick', 2],
     ['Racing', 4],
@@ -245,7 +245,11 @@ void test('rolling bodies keep the door and four total-lock casters attached dur
 });
 
 void test('two independently pinned sticks have separate signals, cabinet artwork faces, cost groups and removal paths', async () => {
-  const c = await restore(await example('dock'));
+  for (const l of legends.filter((l) => l.controls === 'dock')) await verifyDock(l.id);
+});
+
+async function verifyDock(id: string) {
+  const c = await restore(await example(id));
   assert.equal(c.players, undefined);
   const mount = required(c.mount);
   const dock = mount.source;
@@ -271,7 +275,7 @@ void test('two independently pinned sticks have separate signals, cabinet artwor
     const targets = required(panels.find((q) => q.id.includes(':' + slot.id + ':'))).targets;
     assert.equal(targets.filter((t) => t.kind === 'signal').length, 12);
   }
-});
+}
 
 void test('including the current controller substitutes a single independent panel for any layout or dock', async () => {
   for (const l of legends) {
