@@ -140,6 +140,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
     await Promise.all(
       [
         'equipment.css',
+        'editor/cabinet-board-editor.mjs',
         ...['model', 'view', 'geometry', 'checks', 'editor'].map(
           (s) => 'editor/equipment-' + s + '.mjs',
         ),
@@ -342,6 +343,15 @@ export async function checkAssetBudget(output: string): Promise<void> {
   const groupDuplicate = (await stat(join(output, 'editor/group-duplicate.mjs'))).size;
   const shortcutHelp = (await stat(join(output, 'editor/shortcut-help.mjs'))).size;
   // Both editing paths load the same cutter comparison on demand.
+  const workshopBytes = async (...names: string[]) =>
+    (
+      await Promise.all(
+        names.map(async (n) => (await stat(join(output, 'editor/' + n + '.mjs'))).size),
+      )
+    ).reduce((a, b) => a + b, 0);
+  const toolingRecords = await workshopBytes('pocket-record', 'pocket-record-model');
+  const sheetLayout = await workshopBytes('blank-editor', 'blank-layout');
+  const sampleCheck = await workshopBytes('sample-check', 'sample-editor');
   const cutter = (await stat(join(output, 'editor/pocket-tool.mjs'))).size;
   const recessDialog =
     cutter +
@@ -428,6 +438,12 @@ export async function checkAssetBudget(output: string): Promise<void> {
         mountBytes: mount,
         mountLimit: 56 * 1024,
         solidsBytes: sharedSolids,
+        toolingRecordsBytes: toolingRecords,
+        toolingRecordsLimit: 16 * 1024,
+        sheetLayoutBytes: sheetLayout,
+        sheetLayoutLimit: 16 * 1024,
+        sampleCheckBytes: sampleCheck,
+        sampleCheckLimit: 16 * 1024,
         equipmentBytes: equipment,
         equipmentLimit: 56 * 1024,
         reviewBytes: review,
@@ -549,6 +565,9 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(picking <= 4 * 1024, '3D selection exceeds 4 KiB');
   assert.ok(mount <= 56 * 1024, 'Mount editor exceeds 56 KiB');
   assert.ok(sharedSolids <= 6 * 1024, 'Shared assembly solids exceed 6 KiB');
+  assert.ok(toolingRecords <= 16 * 1024, 'Saved tooling records exceed 16 KiB');
+  assert.ok(sheetLayout <= 16 * 1024, 'Sheet layout exceeds 16 KiB');
+  assert.ok(sampleCheck <= 16 * 1024, 'Sample comparison exceeds 16 KiB');
   assert.ok(equipment <= 56 * 1024, 'Cabinet equipment exceeds 56 KiB');
   assert.ok(review <= 56 * 1024, 'Cabinet review exceeds 56 KiB');
   assert.ok(surfaces <= 36 * 1024, 'Cabinet surfaces exceed 36 KiB');

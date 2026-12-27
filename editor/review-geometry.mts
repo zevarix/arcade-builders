@@ -411,6 +411,7 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
             eg.missing.includes(
               eq.marquee.mode === 'printed' ? 'Printed insert' : 'Digital insert',
             ))) ||
+        eg.boardBodyUnknown ||
         eq.modules.some((m) => !boxPoints(m.body))
       )
         unkX = unkY = unkZ = true;

@@ -44,3 +44,24 @@
 #cab-viewport [data-equipment] {
   pointer-events: none;
 }
+#cab-stage [data-gear] {
+  cursor: pointer;
+  pointer-events: visiblePainted;
+}
+#cab-stage [data-gear]:hover polygon {
+  stroke-width: 2;
+}
+#cab-stage[data-cutaway] [data-cab-face] {
+  pointer-events: none;
+}
+#cab-stage[data-cutaway] [data-cab-face='deck'] {
+  opacity: 0.2;
+}
+#cab-camera {
+  flex-wrap: wrap;
+}
+#desk #cab-camera #cab-cutaway[aria-pressed='true'] {
+  background: var(--soft);
+  border-color: var(--tint);
+  color: var(--active-ink);
+}

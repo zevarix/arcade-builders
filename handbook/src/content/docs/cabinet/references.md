@@ -16,7 +16,19 @@ For a **complete editable example**, start in [Cabinet Legends](../planning/#cab
 3. Choose **Use custom shell** to start with the width and height targets. This replaces the open cabinet in one undoable change. **Undo** restores the previous cabinet. Save a revision or export its JSON first if you want a separate backup.
 4. Find the original size under **Review → Ventilation → Measurement source**. Reopen **Cabinet references…** to compare your **21 inch** shell against the published **20.44 inches**. The note selects the matching entry automatically. Review keeps the source warning visible even after you enter a tolerance. Clearance checks show **Unspecified** until you replace the note with your actual measurement source. You can still choose the original reference by name.
 
-Measure the actual shell and revise both targets. The remaining [shell measurements](../planning/#shape-an-upright), including the base depth, start blank. A projecting deck can make the overall cabinet much deeper than its base. Enter stock, stations, supports and [hardware](../accessories/) from your own measurements. A published width and height alone cannot define a side sheet or locate a door.
+## Measured side profile
+
+In **Preview custom shell**, adjust width and height to exclude projecting controls and feet. Measure **Base depth** along the bottom edge. Fill **Left stock** and **Right stock** with the finished sheet thicknesses to see the inside width. These three fields start blank. You can apply a partial shell and add more measurements later.
+
+Expand **Measured side profile** to enter the ledge, display rake and marquee. Measure depths from the rear and heights from the bottom of the shell. The outline faces right. **Profile depth** stays unknown until the base and all eight profile values are present. The preview checks the same geometry as [Shell](../planning/#shape-an-upright). **Back** discards preview edits and returns to the comparison. A private drawing check remains separate.
+
+Try this example in inches with **NBA Jam** selected. These are practice measurements for your own design.
+
+1. Set width to **36**, height to **72** and base depth to **24**. With **0.75** on the left and **1** on the right, the inside width is **34.25**.
+2. Set rear offset to **16**, horizontal run to **12**, rear height to **36** and front height to **34.5**. Enter a rake depth of **12**, rake height of **62**, marquee depth of **18** and marquee base of **64**.
+3. The ledge reaches **16 + 12 = 28 inches** from the rear. It projects **4 inches** beyond the base. The profile depth is therefore **28 inches**, while the published outside depth remains **42 inches**. Choose **Use custom shell** and reopen the comparison to see both values.
+
+Add any [front points](../planning/#shape-an-upright), supports and [hardware](../accessories/) separately. Verify actual stock, scale and openings before transferring dimensions to parts. A complete outline alone cannot qualify a drawing for fabrication.
 
 ## Historical uprights and cabaret
 
@@ -34,6 +46,14 @@ Expand **Sources and evidence** to compare the depth and height of the side pane
 - **Centipede cabaret** links to the same DXF and CRV files as the [Tempest cabaret](https://www.classicarcadecabinets.com/tempest-cabaret.html). Even the separately named side PDFs are byte-identical. The side spans **30.8958 × 60.0108 inches** in the DXF and **30.885 × 59.9883 inches** in the PDF. The PDF is already about **0.0225 inch shorter** in height before printing. The shared files cannot settle differences in the fronts, doors or supports.
 
 To repeat the comparison, use the outer closed side contour in each file. Exclude the page border, stroke thickness, slots and holes. Measure the depth and height along the same cabinet axes, rotating the DXF view as needed. The DXFs omit a unit declaration, so the comparison assumes inches following the publisher’s convention. In these PDFs the path transform gives **0.12 point per coordinate unit**. Divide the height of the cabaret path, **35,993 units**, by **600 units per inch** to get **59.9883 inches**. The decimal places describe file coordinates. Measure your own print in both directions and check the actual stock and door.
+
+## Manufacturer manuals and sales sheets
+
+These archived publications give outside sizes in inches, listed here as width × depth × height. They provide no verified full-size side outline for **Use PDF side spans**. The production region and sheet thickness of an individual cabinet remain unknown.
+
+- **Midway Pac-Man upright and Mini**. [Form 00238-8012, cover and PDF page 2](https://arcarc.xmission.com/PDF_Arcade_Bally_Midway/Pacman_Troubleshooting_Logic_Board_Part_1.pdf#page=2) identifies the standard upright as model **932** and the Mini as **934**. The sales sheet lists height first. The standard upright is **26.5 × 34 × 73**, the Mini-Mite **19.5 × 24 × 58.5**. The studio converts the printed inch values. For example, **34 inches** converts to **863.6 mm**, while the sheet’s **86.25 cm** is **862.5 mm**. Check the resulting **1.1 mm** difference against the actual cabinet. The guide does not establish the date of an individual model.
+- **Atari Space Duel upright, 1982**. [Atari TM-181, second printing, page 1-4](https://arcarc.xmission.com/PDF_Arcade_Atari_Kee/Space_Duel/Space_Duel_TM-181_2nd_Printing.pdf#page=12) lists installation space and height of **25.25 × 31.5 × 71.75**. The [Atari Museum entry for model 28500](https://www.atarimuseum.info/285.htm) identifies width and depth in that order at approximately **64 × 80 cm**. The cocktail table has a different footprint. Check the base and space for rear access separately.
+- **Midway NBA Jam four-player upright, 1993**. [Operations manual 16-40023-101-B, January 1993, page 1-3](https://arcarc.xmission.com/PDF_Arcade_Manuals_and_Schematics/NBA_Jam_Operations_Manual_%2816-40023-101-b%29_Jan_1993.pdf#page=7) gives **37 × 42 × 73** for locating the game. Measure the body, control box and levelers separately to find your shell dimensions.
 
 ## Modern comparisons
 

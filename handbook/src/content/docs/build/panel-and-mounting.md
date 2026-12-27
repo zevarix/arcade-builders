@@ -39,7 +39,7 @@ Check the shape and location on the actual part. A rectangular outline can exten
 
 When your panel measurement is the bare slab, open **Edit recess → Check a retainer and cutter**. Measure the retainer outline. Enter the combined thickness of any extra layers above the slab, including adhesive, in **Extra top layers combined**. Confirm the coverage and clamp path only after measuring them. For the example above, entering **0.1875 in** adds the metal and clear cover to the remaining half inch.
 
-The editor withholds this comparison if the outline crosses a wall or the opening, the coverage is uncertain or the cuts conflict. A button with a documented range gets a separate thickness check. The full panel, pocket depth and exported cuts stay unchanged. The comparison clears when you close the dialog. For partial layers, underside layers or other contact paths, use the enclosure planner and verify with an actual sample.
+The editor withholds this comparison if the outline crosses a wall or the opening, the coverage is uncertain or the cuts conflict. A button with a documented range gets a separate thickness check. The full panel, pocket depth and exported cuts stay unchanged. To repeat the comparison later, [keep a pocket check](#keep-a-pocket-check) before closing. For partial layers, underside layers or other contact paths, use the enclosure planner and verify with an actual sample.
 
 ## Check the nearest pocket wall
 
@@ -61,7 +61,7 @@ For a worked example, enter a **2 in pocket**, a **1.125 in opening** and offset
 
 For measured corners, enter one X and Y pair per line in the displayed unit, separated by a space. Use signed distances from the opening center, with X to the right and Y toward the player. Follow the perimeter without crossing or duplicating the first corner. The editor closes the last edge. Use 3 to 32 straight sides. Rotating the outline leaves the opening and pocket in place.
 
-Leave **Flat face inner diameter** blank to check just the outer outline. Closing the dialog discards these comparison dimensions. Applying a recess saves only the pocket geometry.
+Leave **Flat face inner diameter** blank to check just the outer outline. Applying a recess saves only the pocket geometry. Save the comparison separately before closing.
 
 ### Measure a flat face around a round opening
 
@@ -98,7 +98,18 @@ Use measurements for a straight, round cutter with a flat cutting face. Leave un
 - **Usable reach** is the depth available to the flat cutting face, limited by the cutting length and the actual holder clearance. A measured reach of **0.375 in** exceeds a **0.25 in depth** by **0.125 in**.
 - **Tip projection** is the distance any point extends beyond that face. Enter **0** for a flat end with no projection. A **0.125 in** point at the planned depth leaves **0.75 − 0.25 − 0.125 = 0.375 in** to the opposite face of the slab. This distance does not include extra top layers or establish the amount of intact material where other holes exist.
 
-The measurements clear on close or when you select another pocket. Applying a pocket stores its geometry only. No toolpath or cut approval results. Check the actual setup, access, pilot support, workholding and strength independently.
+Applying a pocket stores its geometry only. No toolpath or cut approval results. Check the actual setup, access, pilot support, workholding and strength independently.
+
+## Keep a pocket check
+
+In **Edit recess** or **Panel pockets**, expand the optional check. Enter the measurements you know. Leave unknowns blank, including tip projection if you have not measured it. A zero tip means a measured flat end. A recess check keeps the selected retainer shape, its visible dimensions or corner pairs, the added layers and the coverage checkbox. Both types of check keep the cutter measurements.
+
+- **Save on device** keeps one check in this browser per pocket or control ID and display unit. Replacing it requires confirmation. Copies of a design can share IDs.
+- **Download check JSON** keeps a portable copy. Keep the matching design file too. For a new panel pocket, download the check before applying the pocket. Apply it, save the design and reopen that pocket to enable device storage. Open the check JSON to restore your measurements.
+- **Restore check** reads the device copy. **Open check JSON** reads a file up to 16 KiB. Use the original studio units and the same control or pocket. The editor checks the panel, openings, hardware, offsets and other cuts before replacing any measurements. If a cut has changed, reopen the original plan or enter fresh measurements.
+- **Clear inputs** resets the comparison and leaves the saved copy and cut alone. **Forget check** deletes the browser copy after confirmation. Closing the dialog or switching pockets clears the working inputs.
+
+Restoring a check recalculates the comparison. Review the measurements and verify the actual contact path, layer coverage and tool setup again. The check never changes a cut or certifies a fit.
 
 ## Joystick installation
 

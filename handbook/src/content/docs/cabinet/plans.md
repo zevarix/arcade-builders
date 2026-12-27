@@ -74,3 +74,15 @@ Check each listed player position and record reach with the neighboring player p
 4. Choose **Save cabinet** on the destination device to keep the imported revision. Retain the original source files and project archives for [controller and Artwork images](../../studio/artwork/). Cabinet JSON includes cabinet face images and pinned measurements. Local history and separate source collections stay on the original device.
 
 The HTML contains the editable copy, including any embedded face artwork and notes. Check those contents before sharing the plan.
+
+## Arrange blanks on sheets
+
+Open **Shell → Sheet layout**. Enter sheet width, length, the margin you need on each edge and the **Saw kerf** measured from a test cut. The starting values are examples. Use the active inch or millimetre setting.
+
+![Two blanks share a sheet with a margin around the edges and one saw kerf between them.](../../../assets/diagrams/sheet-layout.svg)
+
+Try two 10 inch blanks across a sheet. With a quarter inch margin on each edge and a ⅛ inch kerf between the blanks, you need 20⅝ inches. A wider blade can move the second blank to another sheet. Leave rotation off to keep the specified grain direction. A rotated blank carries a 90° mark in the list.
+
+Each side uses its own measured stock thickness. Enter **Cross-panel thickness** only if the nominal spans use the same stock. Otherwise leave it blank and review the exclusions. The layout groups by thickness. Check material and finish before combining pieces. Treat the face spans as estimates, especially around doors and removable panels.
+
+**Save printable layout** keeps the numbered diagrams, positions measured from the full sheet’s upper left, exclusions and the cabinet revision together in an offline HTML file. Print that file at a readable size. Save it before closing the layout. The placement order is one possible arrangement. Review offcuts, grain, joints, rebates, trim allowances and actual fit before cutting.

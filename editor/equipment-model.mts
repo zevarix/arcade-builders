@@ -1,3 +1,4 @@
+import { readBoards, type BoardPlacement } from './pcb-profile.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
 import { canonicalJson, enclosureDigest } from './enclosure-model.mjs';
 import { record, choice, list } from './enclosure-input.mjs';
@@ -87,6 +88,7 @@ export interface Equipment {
   display: Display | null;
   marquee: Marquee | null;
   modules: Module[];
+  boards?: BoardPlacement[];
   gap: Measurement;
   tolerance: Measurement;
   source: string;
@@ -265,7 +267,12 @@ function parseMarquee(raw: unknown): Marquee {
   };
 }
 export function validateEquipment(raw: unknown): Equipment {
-  const r = record(raw, Object.keys(emptyEquipment()));
+  // Keep the original exact shape until a board is actually placed. Readers
+  // without board support reject the extra key instead of dropping hardware.
+  const keys = Object.keys(emptyEquipment());
+  const placed = raw && typeof raw === 'object' && Object.hasOwn(raw, 'boards');
+  if (placed) keys.push('boards');
+  const r = record(raw, keys);
   const ids = new Set(['display', 'marquee', 'cover']);
   const modules = list(r['modules'], maxModules).map((value) => {
     const {
@@ -292,12 +299,21 @@ export function validateEquipment(raw: unknown): Equipment {
       service: measures(service, zone()),
     };
   });
+  const boards = placed ? readBoards(r['boards']) : undefined;
+  const labels = new Set<string>();
+  for (const b of boards ?? []) {
+    if (ids.has(b.id)) throw Error('Duplicate equipment ID.');
+    if (labels.has(b.label)) throw Error('Give each cabinet board a distinct label.');
+    ids.add(b.id);
+    labels.add(b.label);
+  }
   const review = r['review'];
   if (review !== null && (typeof review !== 'string' || !/^[a-f0-9]{64}$/.test(review)))
     throw Error('Invalid review reference.');
   return {
     center: choice(r['center'], ['opening', 'cabinet'] as const),
     modules,
+    ...(boards ? { boards } : {}),
     display: r['display'] === null ? null : parseDisplay(r['display']),
     marquee: r['marquee'] === null ? null : parseMarquee(r['marquee']),
     gap: number(r['gap'], 'gap'),

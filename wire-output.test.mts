@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { wireCsv, wireReport } from './.build/editor/editor/wire-output.mjs';
+import { harnessPlan, wireHarness } from './.build/editor/editor/wire-harness.mjs';
 import { wireDiagram } from './.build/editor/editor/wire-view.mjs';
 import {
   validateWiring,
@@ -169,4 +170,186 @@ void test('bench sheets retain wire numbers, provenance, orphaned leads and inde
   assert.match(html, /Panel &lt;one&gt;/);
   assert.ok(!/<script|<iframe|<link\b|<img\b/i.test(html));
   assert.match(html, /scope="col"/);
+});
+void test('cut groups use measured length plus slack, exact harness identities and segment counts', () => {
+  const { panel, wiring } = sample();
+  const direct = required(wiring.links[1]),
+    chained = required(wiring.links[2]);
+  direct.length = 10;
+  chained.length = 11.5;
+  chained.slack = 0;
+  const before = JSON.stringify(wiring);
+  const result = harnessPlan(wiring, [panel]);
+  assert.equal(result.total, 34.5);
+  assert.equal(result.count, 3);
+  assert.deepEqual(
+    result.cuts.map((c) => c.wires),
+    [['#1 · W01'], ['#2 · W02', '#3 · W03']],
+  );
+  assert.deepEqual(harnessPlan(wiring, [panel], 'mm'), result);
+  const print = wireHarness(wiring, [panel], 'mm');
+  assert.match(print, /3 cuts · 876.3 mm subtotal · 0 on hold/);
+  assert.match(print, /584.2 mm/);
+  assert.match(print, /Via #2 · W02.*Start \/ Ground → E1 · P1 · GND/);
+  assert.equal(JSON.stringify(wiring), before);
+  // Equal cut lengths still require separate bundles when a connector,
+  // color, encoder identity or removable panel changes.
+  const groups = () => harnessPlan(wiring, [panel]).cuts.length;
+  chained.plug = 'J2';
+  assert.equal(groups(), 3);
+  chained.plug = direct.plug;
+  chained.color = '#112233';
+  assert.equal(groups(), 3);
+  chained.color = direct.color;
+  chained.pin = direct.pin;
+  chained.via = '';
+  const board = required(wiring.boards[0]);
+  wiring.boards.push({ ...board, id: 'other' });
+  chained.board = 'other';
+  const isolated = harnessPlan(wiring, [panel]);
+  assert.equal(isolated.cuts.length, 3);
+  assert.match(required(isolated.cuts[2]).harness, /E2 · P1/);
+  chained.board = board.id;
+  panel.removalCable = 'disconnected';
+  const coin = required(panel.targets.pop());
+  const other = { ...panel, id: 'other-panel', targets: [{ ...coin, panel: 'other-panel' }] };
+  const plan = harnessPlan(wiring, [panel, other]);
+  assert.equal(plan.cuts.length, 3);
+  assert.match(required(plan.cuts[2]).harness, /P2 · Panel <one> · removal cable disconnected/);
+  chained.plug = '';
+  const held = harnessPlan(wiring, [panel, other]);
+  assert.equal(held.count, 2);
+  assert.match(required(held.pairs[2]).holds.join(' '), /removable connector/);
+});
+void test('ambiguous physical labels and GPIOs hold every affected cut on that encoder', () => {
+  const { panel, wiring, a, s } = sample();
+  const board = required(wiring.boards[0]);
+  const first = required(board.terminals[0]);
+  const second = { ...first, id: 't2' };
+  const other = { ...s, id: 'p1:fire:signal', part: 'fire', name: 'Fire' };
+  panel.targets = [s, other];
+  a.slack = 1;
+  const b = { ...a, id: 'b', tag: 'W02', target: other.id, action: 'Fire', pin: second.id };
+  wiring.links = [a, b];
+  board.terminals = [first, second];
+  for (const [label, gpio, reason] of [
+    [' header 14 ', '11', /Repeated connector label/],
+    ['Header 15', 'GP10', /Duplicate GPIO/],
+    ['Header 14', 'gpio-010', /Duplicate GPIO/],
+  ] as const) {
+    Object.assign(second, { label, gpio });
+    const validated = validateWiring(wiring);
+    const plan = harnessPlan(validated, [panel]);
+    assert.equal(plan.count, 0);
+    assert.equal(plan.total, 0);
+    assert.deepEqual(plan.cuts, []);
+    assert.equal(plan.pairs.length, 2);
+    for (const pair of plan.pairs) assert.match(pair.holds.join(' '), reason);
+    assert.equal(wireHarness(validated, [panel]).match(/HOLD ·/g)?.length, 4);
+  }
+  // Same printed labels and pin numbers on separate boards are independent.
+  board.terminals = [first];
+  b.board = 'pico-2';
+  b.pin = first.id;
+  wiring.boards.push({ ...board, id: b.board });
+  const separate = harnessPlan(validateWiring(wiring), [panel]);
+  assert.equal(separate.count, 2);
+  assert.equal(separate.total, 22);
+  assert.equal(separate.cuts.length, 2);
+  assert.ok(separate.pairs.every((pair) => !pair.holds.length));
+});
+void test('unresolved wiring keeps both labels on hold, without guessing lengths or inventing labels', () => {
+  const { panel, wiring, a, s } = sample();
+  panel.targets.push(
+    { ...s, id: 'p1:other:input', name: 'Not wired' },
+    { ...s, id: 'p1:wheel:external', name: 'Wheel', kind: 'external' },
+    { ...s, id: 'p1:other:lighting', name: 'Optional', kind: 'lighting', optional: true },
+  );
+  a.slack = null;
+  const first = harnessPlan(wiring, [panel]);
+  assert.deepEqual(first.cuts, []);
+  assert.equal(first.pairs.length, 3);
+  assert.equal(first.unassigned.length, 2);
+  assert.match(required(first.pairs[0]).holds.join(' '), /Missing slack/);
+  const report = wireHarness(wiring, [panel]);
+  for (const text of [
+    'Missing measured run',
+    'Not wired',
+    'Verify separately',
+    'HOLD · Control',
+    'HOLD · Connection',
+  ])
+    assert.ok(report.includes(text), text);
+  assert.doesNotMatch(report, /Optional/);
+  a.slack = 0;
+  const returnWire = required(wiring.links[1]),
+    chained = required(wiring.links[2]);
+  returnWire.length = 2;
+  chained.length = 3;
+  returnWire.pin = '';
+  returnWire.via = chained.id;
+  const cycle = harnessPlan(wiring, [panel]);
+  assert.equal(cycle.count, 1);
+  assert.equal(cycle.total, 10);
+  assert.match(required(cycle.pairs[2]).holds.join(' '), /cycle/);
+  returnWire.via = '';
+  returnWire.pin = 'not-on-this-board';
+  assert.equal(harnessPlan(wiring, [panel]).count, 1);
+  returnWire.pin = 't2';
+  chained.tag = ' w01 ';
+  const repeated = harnessPlan(wiring, [panel]);
+  assert.equal(repeated.count, 1);
+  assert.equal(repeated.pairs.filter((p) => p.holds.includes('Repeated wire ID.')).length, 2);
+  chained.tag = 'W03';
+  wiring.links.push({ ...a, id: 'lost', tag: 'Detached', target: 'removed' });
+  const stale = harnessPlan(wiring, [panel]);
+  assert.equal(stale.count, 2);
+  assert.ok(stale.pairs.filter((p) => p.holds.includes('Shared terminal conflict.')).length === 2);
+  assert.match(required(stale.pairs[3]).control, /Removed/);
+  assert.match(wireHarness({ boards: [], links: [] }, [panel]), /No wires assigned/);
+});
+void test('both printable ends retain full identity and escape imported wire data', () => {
+  const { panel, wiring, a } = sample();
+  const tag = 'A'.repeat(120);
+  a.tag = tag;
+  a.plug = '</span><img src=x>';
+  const html = wireHarness(validateWiring(wiring), [panel]);
+  const labels = required(html.split('<section class="labels">')[1]);
+  assert.equal(labels.match(/class="end"/g)?.length, 6);
+  const ends = required(labels.split('<div class="pair">')[1]).split('<div class="end">').slice(1);
+  assert.equal(ends.length, 2);
+  for (const end of ends) {
+    for (const value of [
+      tag,
+      '#1',
+      'E1 · P1 · Header 14 · GPIO 10',
+      'Panel &lt;one&gt;',
+      'Start / Signal',
+      '&lt;img src=x&gt;',
+      '#1B37D9',
+    ])
+      assert.ok(end.includes(value), value);
+  }
+  assert.match(html, /default-src 'none'/);
+  assert.doesNotMatch(html, /<img\b|<script|<iframe|https?:/i);
+});
+
+void test('a conflicted intermediate return holds every dependent segment', () => {
+  const { panel, wiring } = sample();
+  const g = required(panel.targets[1]);
+  const extra = { ...g, id: 'p1:extra:ground', part: 'extra', name: 'Extra' };
+  panel.targets.push(extra);
+  const via = required(wiring.links[2]);
+  via.pin = 't2';
+  wiring.links.push({ ...via, id: 'd', target: extra.id, tag: 'W04', pin: '', via: via.id });
+  for (const link of wiring.links) {
+    link.length = 10;
+    link.slack = 1;
+  }
+  const plan = harnessPlan(validateWiring(wiring), [panel]);
+  assert.equal(plan.count, 2);
+  assert.equal(plan.total, 22);
+  assert.match(required(plan.pairs[3]).holds.join(' '), /return path/);
+  via.pin = '';
+  assert.equal(harnessPlan(validateWiring(wiring), [panel]).count, 4);
 });

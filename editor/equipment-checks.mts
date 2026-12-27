@@ -1,4 +1,5 @@
 import { inspectShell, type Cabinet, type Shell } from './cabinet-model.mjs';
+import { boardVolumes, boardLimits, mountingCenters } from './pcb-profile.mjs';
 import type { Equipment, Measurement } from './equipment-model.mjs';
 import {
   geometry,
@@ -21,6 +22,7 @@ export interface Result {
   limit?: number;
   fraction?: number;
   owner?: string;
+  boards?: string[];
   station?: number;
   action?: 'seated' | 'lid' | 'remove';
 }
@@ -40,13 +42,21 @@ export function stockConflicts(c: Cabinet, s: Shell) {
 export function inspectEquipment(shell: Shell, e: Equipment, fit: Fit | null = null): Result[] {
   const result: Result[] = [];
   const unknown = (label: string) => result.push({ label, status: 'unknown' });
-  const conflict = (label: string) => result.push({ label, status: 'conflict' });
+  const conflict = (label: string, board?: string) =>
+    result.push({ label, status: 'conflict', ...(board ? { boards: [board] } : {}) });
+  const boardOf = (part: Part) => (part.board ? [part.owner] : []);
   const { parts, missing } = geometry(e);
   const measured = parts.filter(physical);
   const { profile, width } = inspectShell(shell),
     { left, right } = shell;
   const { gap, tolerance } = e;
-  function clearance(label: string, n: Measurement, limit: Measurement = gap) {
+  function clearance(
+    label: string,
+    n: Measurement,
+    limit: Measurement = gap,
+    minimum = false,
+    boards: string[] = [],
+  ) {
     if (n === null) {
       unknown(label);
       return;
@@ -59,11 +69,14 @@ export function inspectEquipment(shell: Shell, e: Equipment, fit: Fit | null = n
           ? 'unknown'
           : worst < limit - eps
             ? 'possible conflict'
-            : 'within entered limits';
+            : minimum
+              ? 'unknown'
+              : 'within entered limits';
     result.push({
       label,
       status,
       gap: n,
+      ...(boards.length ? { boards } : {}),
       ...(worst === null ? {} : { worst }),
       ...(limit === null ? {} : { limit }),
     });
@@ -118,28 +131,111 @@ export function inspectEquipment(shell: Shell, e: Equipment, fit: Fit | null = n
     if (i.pull === null) unknown('Insert removal distance');
     else if (i.depth !== null) clearance('Insert exit', i.pull - i.depth, 0);
   }
+  // Even without a complete side profile, the shell starts at the rear
+  // and floor. Missing stock cannot increase the known outside width.
+  const { height, base, rearY, run, rakeY, crownY } = shell;
+  const maxDepth =
+    base !== null && rearY !== null && run !== null && rakeY !== null && crownY !== null
+      ? Math.max(base, rearY + run, rakeY, crownY, ...(shell.returns ?? []).map((p) => p.y))
+      : null;
+  function outerLimits(
+    id: string,
+    label: string,
+    edge: Partial<Record<'left' | 'right' | 'rear' | 'front' | 'bottom' | 'top', number>>,
+  ) {
+    if (left === null && edge.left !== undefined && edge.left < -eps)
+      conflict(label + ' outside left boundary', id);
+    if (right === null && width !== null && edge.right !== undefined && edge.right > width + eps)
+      conflict(label + ' outside right boundary', id);
+    if (edge.rear !== undefined && edge.rear < -eps) conflict(label + ' behind shell rear', id);
+    if (edge.front !== undefined && maxDepth !== null && edge.front > maxDepth + eps)
+      conflict(label + ' beyond shell depth', id);
+    if (edge.bottom !== undefined && edge.bottom < -eps) conflict(label + ' below shell floor', id);
+    if (edge.top !== undefined && height !== null && edge.top > height + eps)
+      conflict(label + ' above shell height', id);
+  }
+
+  for (const board of e.boards ?? []) {
+    if (board.postHeight !== null && board.drop !== null && board.postHeight < board.drop)
+      conflict(board.label + ' · underside drop exceeds standoff height', board.id);
+    // Posts intentionally meet their own board. Two circular posts cannot
+    // overlap at that plane, even before their common height is measured.
+    if (board.postWidth !== null) {
+      const centers = mountingCenters(board);
+      for (const [i, a] of centers.entries())
+        for (const [j, b] of centers.entries()) {
+          if (j <= i) continue;
+          const separation = Math.hypot(a.x - b.x, a.y - b.y) - board.postWidth;
+          if (separation < 2 * (tolerance ?? 0) - eps)
+            clearance(
+              board.label + ' · Standoffs ' + (i + 1) + ' / ' + (j + 1),
+              separation,
+              0,
+              false,
+              [board.id],
+            );
+        }
+    }
+    // Partial reservations have no known start point. Check only their
+    // minimum outward reach, without inventing contact with nearby devices.
+    const limits = boardLimits(board);
+    for (const v of boardVolumes(board)) {
+      if (v.state !== 'unknown' || v.purpose !== 'required-empty') continue;
+      const edge = limits.get(v.id);
+      if (!edge) continue;
+      const label = v.label + ' · minimum reach';
+      if (edge.left !== undefined && left !== null)
+        clearance(label + ' / left stock', edge.left - left, gap, true, [board.id]);
+      if (edge.right !== undefined && right !== null && width !== null)
+        clearance(label + ' / right stock', width - right - edge.right, gap, true, [board.id]);
+      outerLimits(board.id, label, edge);
+    }
+  }
   for (const p of parts) {
     if (p.role === 'image') continue;
     const b = bounds(p.points);
-    clearance(p.label + ' / left stock', left === null ? null : b.min.x - left);
+    clearance(
+      p.label + ' / left stock',
+      left === null ? null : b.min.x - left,
+      gap,
+      p.minimum,
+      boardOf(p),
+    );
     clearance(
       p.label + ' / right stock',
       width === null || right === null ? null : width - right - b.max.x,
+      gap,
+      p.minimum,
+      boardOf(p),
     );
+    if (p.board && (left === null || right === null || !profile.length))
+      outerLimits(p.owner, p.label, {
+        left: b.min.x,
+        right: b.max.x,
+        ...(!profile.length
+          ? { rear: b.min.y, front: b.max.y, bottom: b.min.z, top: b.max.z }
+          : {}),
+      });
     if (!profile.length) unknown(p.label + ' / side profile');
     else if (!profileContains(profile, section(p.points)))
-      conflict(p.label + ' outside side profile');
+      conflict(p.label + ' outside side profile', p.board ? p.owner : undefined);
   }
   for (const [i, a] of measured.entries())
     for (const b of measured.slice(i + 1)) {
       if (a.role === 'space' && b.role === 'space') continue;
-      if (a.owner === b.owner && (a.owner === 'cover' || a.role === 'space' || b.role === 'space'))
+      if (
+        a.owner === b.owner &&
+        (a.board || a.owner === 'cover' || a.role === 'space' || b.role === 'space')
+      )
         continue;
       const n = separation(a, b);
       const same = a.owner === b.owner;
       const need = same ? 0 : gap;
       if (n < (need ?? 0) + 2 * (tolerance ?? 0) - eps)
-        clearance(a.label + ' / ' + b.label, n, need);
+        clearance(a.label + ' / ' + b.label, n, need, a.minimum === true || b.minimum === true, [
+          ...boardOf(a),
+          ...boardOf(b),
+        ]);
     }
   const obstacles = [...(fit?.blocks ?? [])];
   for (const [index, item] of (fit?.items ?? []).entries()) {
@@ -149,6 +245,7 @@ export function inspectEquipment(shell: Shell, e: Equipment, fit: Fit | null = n
           label: item.label + ' · ' + hit.part + ' / ' + hit.target.slice('Equipment · '.length),
           status: 'possible conflict',
           station: index,
+          boards: measured.filter((p) => 'Equipment · ' + p.label === hit.target).flatMap(boardOf),
           action: hit.action,
           fraction: hit.fraction,
         });
@@ -158,7 +255,11 @@ export function inspectEquipment(shell: Shell, e: Equipment, fit: Fit | null = n
         obstacles.push({ label: item.label + ' · ' + solid.label, points: solid.points });
     obstacles.push(...item.zones);
   }
-  function probe(p: Part, target: { label: string; points: Point3[] }, moving: boolean) {
+  function probe(
+    p: Part,
+    target: { label: string; points: Point3[]; owner?: string; board?: string },
+    moving: boolean,
+  ) {
     const box = bounds(target.points);
     const test = (b: ReturnType<typeof bounds>) =>
       (['x', 'y', 'z'] as const).every(
@@ -183,6 +284,7 @@ export function inspectEquipment(shell: Shell, e: Equipment, fit: Fit | null = n
       label,
       status: 'possible conflict',
       owner: p.owner,
+      boards: [...boardOf(p), ...(target.owner && target.board ? [target.owner] : [])],
       ...(moving ? { fraction } : {}),
     });
   }

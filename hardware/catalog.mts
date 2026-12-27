@@ -774,7 +774,9 @@ export function validateCatalog(catalog: HardwareCatalog): void {
           p.bodyThread !== service.bodyThread ||
           p.flangeSeatToTerminalTipMm !== service.flangeSeatToTerminalTipMm ||
           p.panelThicknessMm?.min !== 1 ||
-          p.panelThicknessMm.max !== 6 ||
+          p.panelThicknessMm.max !== service.panelThicknessMm?.max ||
+          p.flangeSeatToBodyEndMm !== service.flangeSeatToBodyEndMm ||
+          p.aboveFlangeSeatMm !== service.aboveFlangeSeatMm ||
           p.retainerOutsideRadiusMm !== null ||
           p.retainerThicknessMm !== null)
       )

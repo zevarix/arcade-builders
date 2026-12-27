@@ -441,6 +441,11 @@ export async function installCabinet(
     say,
     draw: drawScene,
     question: (...args) => task(() => Promise.resolve(question(...args))),
+    blanks: (trigger) =>
+      task(async () => {
+        const c = doc;
+        if (c) await (await import('./blank-editor.mjs')).openBlanks(c, units(), trigger);
+      }),
     plan: (trigger) =>
       task(async () => {
         const c = doc;
@@ -474,6 +479,12 @@ export async function installCabinet(
     movePoint,
     editFace,
     gear.settings,
+    (owner, role, name) => {
+      if (desk.classList.contains('closed')) button('d-inspector').click();
+      select(equipmentTab);
+      gear.inspect(owner, role, name);
+    },
+    gear.toggleInside,
     rev.settings,
     {
       selected: parts.selected,

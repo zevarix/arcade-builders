@@ -66,6 +66,14 @@ void test('compact service switch previews, bench checks, history and measured e
       await page.locator('#hardware-thickness-preview').innerText(),
       /outside.*1 mm to 6 mm/,
     );
+    await select.selectOption('e-switch-pv4f2b0ss');
+    assert.match(await page.locator('#hardware-hole-preview').innerText(), /19–19.2 mm/);
+    assert.match(await page.locator('#hardware-thickness-preview').innerText(), /1 mm to 11 mm/);
+    await measured.fill('19.1');
+    assert.ok(await apply.isEnabled());
+    await select.selectOption('e-switch-pv2s640ss');
+    assert.equal(await measured.inputValue(), '');
+    assert.match(await page.locator('#hardware-hole-preview').innerText(), /16–16.2 mm/);
     await select.selectOption('e-switch-pv2f240ss');
     assert.equal(await measured.inputValue(), '');
     assert.ok(await apply.isDisabled());

@@ -34,6 +34,18 @@ function key(value: string) {
 function gpioKey(value: string) {
   return key(value).replace(/^(?:(?:GP(?:IO)?)[ _-]*)?0*(\d+)$/, '$1');
 }
+// Both ends of an ambiguous assignment need review, even when the first
+// terminal is the only one wired. A different encoder has its own pin map.
+function repeated(values: string[]) {
+  const seen = new Set<string>(),
+    duplicates = new Set<string>();
+  for (const value of values) {
+    if (!value) continue;
+    if (seen.has(value)) duplicates.add(value);
+    seen.add(value);
+  }
+  return duplicates;
+}
 
 export function wiringChecks(w: Wiring, panels: WirePanel[]): WiringCheck[] {
   const result: WiringCheck[] = [];
@@ -64,8 +76,8 @@ export function wiringChecks(w: Wiring, panels: WirePanel[]): WiringCheck[] {
           (b.name || 'Encoder') +
           ' · Check the board revision, firmware, source and numbering direction.',
       });
-    const gpios = new Set<string>(),
-      labels = new Set<string>();
+    const gpios = repeated(b.terminals.map((t) => gpioKey(t.gpio))),
+      labels = repeated(b.terminals.map((t) => key(t.label)));
     for (const t of b.terminals) {
       terminals.set(board + ':' + t.id, t);
       const ref = { board, pin: t.id };
@@ -93,8 +105,6 @@ export function wiringChecks(w: Wiring, panels: WirePanel[]): WiringCheck[] {
           level: 'conflict',
           message: b.name + ' · Duplicate GPIO ' + t.gpio + '. Check the physical pin map.',
         });
-      gpios.add(gpio);
-      labels.add(label);
     }
   }
   for (const l of w.links) {

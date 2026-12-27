@@ -1312,8 +1312,8 @@ void test('documented button reference preview, cancel, apply, history, import a
         'OpenStickCommunity',
       ],
     );
-    assert.equal(await select.locator('option').count(), 55);
-    assert.equal(await select.locator('optgroup[label="E-Switch"] option').count(), 2);
+    assert.equal(await select.locator('option').count(), 61);
+    assert.equal(await select.locator('optgroup[label="E-Switch"] option').count(), 8);
     assert.equal(await select.locator('optgroup[label="Crown (Samducksa)"] option').count(), 4);
     assert.equal(await select.locator('optgroup[label="OpenStickCommunity"] option').count(), 14);
     await select.selectOption('sanwa-obsf-30rg');

@@ -18,6 +18,17 @@ A board can clear the wall while the USB plug hits it. Start with the board in h
 
 ![A board turns clockwise. Its right socket now faces the player. The plug and cable need two separate spaces.](../../../assets/diagrams/board-port-path.svg)
 
+## Mount a board directly in a cabinet
+
+Choose **Cabinet → Equipment → Devices → Add RP2040 board** for hardware fixed to the shell. Use the enclosure planner above for a board that travels with the removable controller. Enter each physical board once. Cabinet and enclosure placements stay independent, and **Budget** lists them separately from wiring assignments. Check for duplicate purchases.
+
+1. Match the revision and label each board. Enter **Left X** from the outside left of the shell, **Rear Y** from its rear and **Underside Z** from its floor. Use the lower face of the bare board for Z, even when a lead projects below it. The anchor stays at the rear left of the rotated outline.
+2. Measure the assembled board, posts and cable spaces as above. **Locate USB sockets** shows each axis in shell coordinates. Check the nominal hole centers on the actual board. Choose **Place board**.
+3. Check **Plan**, **Side** and **3D** with **Look inside**. Dashed bounds show minimum occupied space when dimensions are missing. A heavy red outline flags a board with a conflict or possible conflict. **Show spaces** reveals measured plug, bend and removal zones. Use **Equipment → Review** for conflicts, missing measurements, the required gap and tolerance. Hidden parts still count. An incomplete cable path can rule out a position without proving any other position fits.
+4. Choose **Edit board** to move or replace it. Selecting another revision keeps its anchor and turn, resets the fitted measurements and loads that revision's available reference defaults. **Cancel** discards the draft. Use **Apply board changes**, then **Save cabinet**. The printable plan lists the positions, holes, socket axes and service measurements.
+
+For example, with **¾ inch left stock**, a board anchored at **X 1 inch** leaves at most **¼ inch** on its left. A left-facing passthrough plug needing **½ inch** reaches into that stock even before you add any overhang or cable bend. Move the board to the right, then check the other edge. These are example measurements. Verify actual standoff support, connector seating, fasteners and removal on the build.
+
 ## Line up the sockets
 
 Open **Locate USB sockets** below the mounting centers. In this top view the rear is up and the letters show USB types. Each short line crosses the bare edge on the socket axis. The red dot in the illustration marks one such crossing. Enter **Left X** and **Rear Y** to get the crossing coordinates from the assembly datum. They update as you move or turn the board. A socket can project past that point. Measure its actual face, height and the plug body before making an opening.

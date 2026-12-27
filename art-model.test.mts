@@ -1,6 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { defaultDesign } from './.build/editor/model.mjs';
+import {
+  imageCoverage,
+  imagePpi,
+  layerBounds,
+  sizeImage,
+} from './.build/editor/editor/art-fit.mjs';
+import { facePrint } from './.build/editor/editor/art-print.mjs';
 import { newCabinet } from './.build/editor/editor/cabinet-model.mjs';
 import { artFaces, type ArtFace } from './.build/editor/editor/art-masks.mjs';
 import {
@@ -320,4 +327,130 @@ void test('undoing an automatic image import survives a workspace change without
     state.art.layers.map((l) => l.source?.id),
     [source.id, second, undefined],
   );
+});
+
+void test('Fit and fill restore the source ratio, keep crop, angle and flip, and form a single undo step', () => {
+  const design = defaultDesign();
+  const state = new ArtState({ version: 1, design, artwork: emptyArtwork() });
+  const {
+    faces,
+    art: { print },
+  } = state;
+  const image = {
+    ...newLayer('image', faces, source),
+    width: 20,
+    height: 14,
+    x: 1,
+    y: -2,
+    crop: 25,
+    angle: 90,
+    flipped: true,
+  };
+  state.insert([image]);
+  const fit = sizeImage(image, faces, print, 'fit');
+  near(fit.width, 24);
+  near(fit.height, 8);
+  near(imagePpi(source, fit), 75);
+  assert.equal(fit.x, 0);
+  assert.equal(fit.y, 0);
+  assert.equal(fit.crop, 25);
+  assert.equal(fit.angle, 90);
+  assert.ok(fit.flipped);
+  assert.equal(imageCoverage(fit, faces, print)[0]?.state, 'partial');
+  const fill = sizeImage(image, faces, print, 'fill');
+  near(fill.width, 108);
+  near(fill.height, 36);
+  assert.equal(imageCoverage(fill, faces, print)[0]?.state, 'short');
+  const bleed = sizeImage(image, faces, print, 'bleed');
+  near(bleed.width, 109.5);
+  near(bleed.height, 36.5);
+  assert.equal(imageCoverage(bleed, faces, print)[0]?.state, 'extended');
+  state.edit(bleed);
+  assert.deepEqual(state.layer, bleed);
+  state.travel(true);
+  assert.deepEqual(state.layer, image);
+  state.travel(false);
+  assert.deepEqual(state.layer, bleed);
+  assert.equal(state.project.design, design);
+  assert.equal(state.art.print, print);
+});
+
+void test('Quarter turns keep exact image density at the print threshold without hiding real shortfalls', () => {
+  const faces = artFaces(defaultDesign());
+  const { print } = emptyArtwork();
+  for (const angle of [90, 180, 270, 360, -90]) {
+    const portrait = angle % 180 !== 0;
+    const pixels = {
+      ...source,
+      pixelWidth: portrait ? 1800 : 2700,
+      pixelHeight: portrait ? 2700 : 1800,
+    };
+    const layer = sizeImage({ ...newLayer('image', faces, pixels), angle }, faces, print, 'fill');
+    assert.equal(imagePpi(pixels, layer), 150);
+    const larger = { ...layer, width: layer.width + 1e-10 };
+    assert.equal(imagePpi(pixels, larger), pixels.pixelWidth / larger.width);
+    assert.ok(imagePpi(pixels, larger) < print.ppi);
+  }
+});
+
+void test('One rotated image fills linked and mirrored trim corners with independent bleed and wrap', async () => {
+  const faces = artFaces(defaultDesign(), await newCabinet(true));
+  const rows = ['left', 'front', 'right'].map((id) => face(faces, id));
+  const { print } = emptyArtwork();
+  print.faces['right'] = { ...facePrint(print, 'right'), bleed: 0.5, wrap: 1 };
+  const original = { ...newLayer('image', rows, source), crop: 12.5, angle: -32, mirror: true };
+  for (const mode of ['fill', 'bleed'] as const) {
+    const sized = sizeImage(original, faces, print, mode);
+    near(sized.width / sized.height, 3);
+    const angle = (sized.angle * Math.PI) / 180;
+    let tight = false;
+    for (const f of rows) {
+      const { x, y, flip } = placement(sized, f, faces);
+      const side = facePrint(print, f.id);
+      const pad = mode === 'bleed' ? side.wrap + side.bleed : 0;
+      // Invert the SVG reflection then rotation at all four print corners.
+      for (const px of [-pad, f.width + pad])
+        for (const py of [-pad, f.height + pad]) {
+          const dx = (px - x) * (flip ? -1 : 1),
+            dy = py - y;
+          const u = Math.cos(angle) * dx + Math.sin(angle) * dy;
+          const v = Math.cos(angle) * dy - Math.sin(angle) * dx;
+          const overlap = Math.min(
+            sized.width * 0.375 - Math.abs(u),
+            sized.height * 0.375 - Math.abs(v),
+          );
+          assert.ok(overlap >= -1e-8);
+          if (overlap < 1e-8) tight = true;
+        }
+    }
+    assert.ok(tight);
+    if (mode === 'bleed')
+      assert.ok(imageCoverage(sized, faces, print).every((row) => row.state === 'extended'));
+  }
+});
+
+void test('Image sizing guards locks and missing faces, distinguishing gaps, clipped bounds and missing placements', () => {
+  const faces = artFaces(defaultDesign());
+  const { print } = emptyArtwork();
+  const image = newLayer('image', faces, source);
+  const missing = { ...image, faces: [...image.faces, 'left'] };
+  for (const row of [
+    missing,
+    { ...image, locked: true },
+    { ...image, hidden: true },
+    { ...image, opacity: 0 },
+    newLayer('text', faces),
+  ]) {
+    assert.throws(() => sizeImage(row, faces, print, 'fill'));
+  }
+  assert.equal(imageCoverage(missing, faces, print)[1]?.state, 'unavailable');
+  const off = { ...image, x: 30 };
+  assert.equal(imageCoverage(off, faces, print)[0]?.state, 'outside');
+  assert.equal(imageCoverage({ ...image, crop: 1 }, faces, print)[0]?.state, 'partial');
+  print.faces['controller'] = { ...facePrint(print, 'controller'), bleed: 0 };
+  assert.equal(imageCoverage(image, faces, print)[0]?.state, 'trim');
+  const rotated = { ...image, angle: 45, width: 6, height: 2, x: 12, y: 9 };
+  assert.ok(layerBounds(rotated, required(faces[0]), faces).outside);
+  assert.ok(!layerBounds({ ...rotated, x: 9, y: 6 }, required(faces[0]), faces).outside);
+  assert.equal(imagePpi(source, { ...image, width: 6, height: 12 }), 50);
 });

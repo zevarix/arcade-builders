@@ -19,6 +19,7 @@ import {
 import { fitMount, transform, type Fit } from './mount-fit.mjs';
 import { inspectReview, studySourcePrefix } from './review-checks.mjs';
 import { reviewRevision } from './review-model.mjs';
+import { boardSockets, boardRoutes, profiles, mountingCenters } from './pcb-profile.mjs';
 import { inspectEquipment, stockConflicts } from './equipment-checks.mjs';
 import { reviewKey, type Body } from './equipment-model.mjs';
 import { names, textures, type Face } from './surface-model.mjs';
@@ -222,6 +223,9 @@ function equipment(c: Cabinet, m: Length) {
   if (e.display) row('Display', e.display.model || 'Unspecified', e.display.body);
   if (e.marquee) row('Marquee', e.marquee.mode, e.marquee.body);
   for (const part of e.modules) row(part.label, part.id, part.body);
+  const boards = e.boards ?? [];
+  const xy = ({ x, y }: { x: number; y: number }) => '(' + m(x) + ', ' + m(y) + ')';
+  const values = (...dimensions: (number | null)[]) => dimensions.map(m).join(' / ');
   return (
     table(
       'Equipment · shell coordinates',
@@ -232,6 +236,44 @@ function equipment(c: Cabinet, m: Length) {
       'Equipment source · ' +
         (e.source || 'Unspecified') +
         '. Dimensions locate the center of the front face.',
+    ) +
+    table(
+      'RP2040 boards · shell coordinates',
+      [
+        'Board and clockwise turn',
+        'Bare left / rear / underside',
+        'Mount centers (X, Y)',
+        'USB axes at bare edge (X, Y)',
+      ],
+      boards.map((b) => [
+        b.label + ' · ' + profiles[b.profile].title + ' · ' + b.turn + '°',
+        values(b.x, b.y, b.z),
+        mountingCenters(b).map(xy).join(', '),
+        boardSockets(b)
+          .map((p) => 'USB-' + p.type + ' ' + p.side + ' ' + xy(p))
+          .join(', '),
+      ]),
+    ) +
+    table(
+      'Check the fitted board and connectors before drilling',
+      [
+        'Board',
+        'Rise / drop',
+        'Source overhangs L / R / rear / front',
+        'Post height / diameter',
+        'Plug / bend',
+        'Lift',
+      ],
+      boards.map((b) => [
+        b.label,
+        values(b.rise, b.drop),
+        values(b.left, b.right, b.rear, b.front),
+        values(b.postHeight, b.postWidth),
+        boardRoutes(b)
+          .map((r) => r.port + ' ' + r.face + ' ' + values(r.plug, r.bend))
+          .join(', '),
+        m(b.lift),
+      ]),
     )
   );
 }

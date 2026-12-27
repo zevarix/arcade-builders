@@ -15,7 +15,7 @@ import { printLayout } from './art-print-layout.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import { costFingerprint, type Category, type CostItem, type Scope } from './cost-model.mjs';
 import { sourceOf } from './dock-model.mjs';
-import { profiles } from './pcb-profile.mjs';
+import { profiles, type BoardPlacement } from './pcb-profile.mjs';
 import { modularMaterials } from './modular-model.mjs';
 import type { MeasuredEnclosure } from './enclosure-measurements.mjs';
 import {
@@ -167,6 +167,27 @@ export function costRevision(project: ArtProject): string {
         ]
       : []),
     equipment?.modules.map(({ id, kind, body }) => [id, kind, body]),
+    ...(equipment?.boards ?? []).map((b) => [
+      b.id,
+      b.profile,
+      b.turn,
+      b.x,
+      b.y,
+      b.z,
+      b.rise,
+      b.drop,
+      b.left,
+      b.right,
+      b.rear,
+      b.front,
+      b.postHeight,
+      b.postWidth,
+      b.plug,
+      b.bend,
+      b.passPlug,
+      b.passBend,
+      b.lift,
+    ]),
   ]);
   return 'geom-' + costFingerprint(shape);
 }
@@ -309,6 +330,23 @@ function controlItems(panels: Station[]): CostItem[] {
   return rows;
 }
 
+function boardItem(id: string, name: string, board: BoardPlacement): CostItem {
+  // A wiring assignment or a panel reference does not identify a specific
+  // physical placement. Keep each instance visible for reconciliation.
+
+  const profile = profiles[board.profile];
+  return {
+    id: 'pcb:' + id + ':' + board.id,
+    name: 'Installed PCB · ' + profile.title,
+    category: 'electronics',
+    unit: 'each',
+    quantity: 1,
+    source: name + ' · ' + board.label + ' · ' + profile.title,
+    hint:
+      profile.note +
+      ' No verified link to wiring or panel boards. Check for the same board in other rows and remove any duplicate.',
+  };
+}
 function panelItems(station: Station, assigned: boolean): CostItem[] {
   const { id, name, design, enclosure } = station;
   const { width, depth, thickness, radius } = design.panel;
@@ -363,22 +401,7 @@ function panelItems(station: Station, assigned: boolean): CostItem[] {
       });
     }
   const boards = enclosure?.measurements.installation?.boards ?? [];
-  // A wiring assignment or a panel reference does not identify a specific
-  // enclosure placement. Keep each instance visible for reconciliation.
-  for (const board of boards) {
-    const profile = profiles[board.profile];
-    rows.push({
-      id: 'pcb:' + id + ':' + board.id,
-      name: 'Installed PCB · ' + profile.title,
-      category: 'electronics',
-      unit: 'each',
-      quantity: 1,
-      source: name + ' · ' + board.label + ' · ' + profile.title,
-      hint:
-        profile.note +
-        ' No verified link to wiring or panel boards. Check for the same board in other rows and remove any duplicate.',
-    });
-  }
+  for (const board of boards) rows.push(boardItem(id, name, board));
   if (!boards.length && !assigned && !design.boardReference && design.parts.length)
     rows.push({
       id: 'electronics:' + id,
@@ -673,6 +696,7 @@ function cabinetItems(c: Cabinet, faces: ArtFace[]): CostItem[] {
         hint: 'One per measured hole. Remove this allowance if supplied.',
       });
   }
+  for (const board of equipment?.boards ?? []) rows.push(boardItem('cabinet', 'Cabinet', board));
   for (const module of equipment?.modules ?? []) {
     if (detailed && module.kind === 'computer') continue;
     const accessory = module.kind === 'other' || module.kind === 'filter';

@@ -1,3 +1,4 @@
+import { specialtyPlayers } from './.build/editor/editor/legend-specialty.mjs';
 import { stationPlan } from './.build/editor/editor/plan-layouts.mjs';
 import assert from 'node:assert/strict';
 import { emptyReview, newDoor, newContact } from './.build/editor/editor/review-model.mjs';
@@ -132,4 +133,34 @@ void test('removable thickness, adjustable height and lever geometry retain sepa
   assert.ok(stationSolids({ ...c, players }).find((v) => v.id === stick.id)?.unknown);
   stick.x = null;
   assert.equal(stationSolids({ ...c, players }).find((v) => v.id === stick.id)?.points.length, 0);
+});
+
+void test('specialty station layouts keep independent anchors, assignments and unknown mounting depths', async () => {
+  const cabinet = await newCabinet(true);
+  const original = JSON.stringify(cabinet);
+  for (const [key, count] of [
+    ['twin1', 1],
+    ['twin2', 2],
+    ['race1', 1],
+    ['race2', 2],
+    ['race3', 3],
+  ] as const) {
+    const layout = specialtyPlayers(cabinet, key);
+    assert.deepEqual(validatePlayers(layout), layout);
+    assert.equal(layout.stations.length, count);
+    const ids = layout.stations.flatMap((p) => [p.id, ...p.controls.map((v) => v.id)]);
+    assert.equal(new Set(ids).size, ids.length);
+    for (const [i, p] of layout.stations.entries()) {
+      assert.equal(p.x, (required(layout.width) * (i + 0.5)) / count);
+      assert.deepEqual(
+        p.controls.map((v) => v.assignment),
+        key.startsWith('twin') ? ['Move', 'Fire', 'Start'] : ['Steer', 'Gas', 'Brake', 'Start'],
+      );
+      if (key.startsWith('race')) {
+        assert.equal(p.up, required(layout.depth) / 2);
+        assert.equal(p.controls[0]?.depth, null);
+      }
+    }
+  }
+  assert.equal(JSON.stringify(cabinet), original);
 });

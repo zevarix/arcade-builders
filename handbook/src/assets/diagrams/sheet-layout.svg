@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="420" viewBox="0 0 660 420" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" font-size="24" text-anchor="middle" font-weight="bold" fill="#163748">
+<title id="title">Allow for the saw blade between blanks</title>
+<desc id="desc">The sheet has a margin on every edge. Two blanks share one kerf. A second offcut remains below the first blank. Gaps are enlarged to show them.</desc>
+<defs><pattern id="waste" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 10L10 0" stroke="#aa490d" stroke-width="3"/></pattern></defs>
+<rect width="660" height="420" fill="#fcfbf6"/>
+<text x="330" y="38" font-size="27">Measure from the full sheet</text>
+<g stroke="#2b5164" stroke-width="2">
+<rect x="36" y="108" width="588" height="228" fill="#d3dce3"/>
+<rect x="58" y="130" width="544" height="184" fill="white"/>
+<rect x="58" y="130" width="288" height="109" fill="#bbe4dc"/>
+<rect x="362" y="130" width="240" height="184" fill="#bbe4dc"/>
+</g>
+<path d="M346 130h16v184h-16zM58 239h288v16H58z" fill="url(#waste)"/>
+<path d="M144 88v31H73M354 88v62" stroke="#8c390a" stroke-width="3" fill="none"/>
+<g fill="#8c390a"><circle cx="73" cy="119" r="5"/><circle cx="354" cy="150" r="5"/><text x="144" y="81">Edge margin</text><text x="354" y="81">Saw kerf</text></g>
+<text x="202" y="192">Blank 1</text><text x="482" y="228">Blank 2</text>
+<text x="202" y="293" font-size="22">Offcut</text>
+<text x="330" y="383" font-size="21">Illustration only · gaps enlarged</text>
+</svg>

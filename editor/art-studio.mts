@@ -10,7 +10,15 @@ import { download } from './downloads.mjs';
 import { artCanvas, sizeLabel } from './art-canvas.mjs';
 import { artWarnings, artFaces } from './art-masks.mjs';
 import { renderArtwork } from './art-render.mjs';
-import { action, node, facesPanel, layersPanel, group, type LayerActions } from './art-layers.mjs';
+import {
+  action,
+  node,
+  facesPanel,
+  layersPanel,
+  group,
+  imageStatus,
+  type LayerActions,
+} from './art-layers.mjs';
 import {
   newLayer,
   references,
@@ -208,6 +216,11 @@ export async function installArtwork(
         refresh();
       }),
     message,
+    (layer) => {
+      if (tab !== 'Layers' || projectTool()) return;
+      const target = document.getElementById('art-coverage');
+      if (target) imageStatus(target, state, layer);
+    },
   );
   function travel(back: boolean) {
     if (busy) return;

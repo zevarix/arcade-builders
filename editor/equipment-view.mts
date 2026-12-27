@@ -6,6 +6,7 @@ import { positioned } from './enclosure-service.mjs';
 
 export interface EquipmentView {
   hidden: Set<string>;
+  boardAlerts: Set<string>;
   spaces: boolean;
   inside: boolean;
   move: 'cover' | 'marquee' | null;
@@ -36,7 +37,7 @@ function gradient(id: string, colors: string[]) {
     g.append(el('stop', { offset: i / (colors.length - 1), 'stop-color': color }));
   return g;
 }
-function shape(part: Part, points: Point3[]) {
+function shape(part: Part, points: Point3[], alert: boolean) {
   const { role, label, owner } = part;
   const group = el('g', {
     'data-gear': owner,
@@ -44,27 +45,38 @@ function shape(part: Part, points: Point3[]) {
     role: 'group',
     'aria-label': label,
   });
-  group.append(el('title', {}, label));
+  if (part.board) group.dataset['board'] = part.board;
+  if (alert) {
+    group.dataset['boardAlert'] = 'true';
+    group.setAttribute('aria-label', label + ' · check board conflicts');
+  }
+  group.append(el('title', {}, alert ? label + ' · check board conflicts' : label));
   const polygons = (role === 'image' ? [faces[0] ?? []] : faces).map((indices, index) => {
     const ps = indices.flatMap((i) => points[i] ?? []);
     const face = el('polygon', {
       points: ps.map((p) => p.x + ',' + p.y).join(' '),
       fill:
-        index === 0 || role === 'space' || role === 'bay'
-          ? colors[role]
-          : index === 2
-            ? '#47556a'
-            : '#30384c',
-      stroke:
-        role === 'space'
+        part.board && role === 'module'
+          ? index === 2
+            ? '#278576'
+            : '#12584e'
+          : index === 0 || role === 'space' || role === 'bay'
+            ? colors[role]
+            : index === 2
+              ? '#47556a'
+              : '#30384c',
+      stroke: alert
+        ? '#cf3841'
+        : role === 'space'
           ? 'var(--amber)'
           : role === 'bay'
             ? 'var(--detail)'
             : role === 'image'
               ? '#60c9ee'
               : '#10192a',
-      'stroke-width': role === 'image' ? 1.2 : 0.85,
+      'stroke-width': alert ? 2 : role === 'image' ? 1.2 : 0.85,
       'stroke-linejoin': 'round',
+      ...(part.minimum ? { 'stroke-dasharray': '3 2', 'fill-opacity': 0.35 } : {}),
     });
     return { face, depth: ps.reduce((n, p) => n + p.z, 0) / 4 };
   });
@@ -101,7 +113,7 @@ export function equipmentView(c: Cabinet | undefined, view: EquipmentView) {
       );
       const depth = points.reduce((n, v) => n + v.z, 0) / points.length;
       // Draw the active rectangle with the housing, only on its front.
-      const drawn = shape(p, points);
+      const drawn = shape(p, points, view.boardAlerts.has(p.owner));
       return { p, depth, drawn };
     });
     const rails = rows.filter((r) => r.p.role === 'cover');
@@ -131,6 +143,6 @@ export function equipmentView(c: Cabinet | undefined, view: EquipmentView) {
     }
     return g;
   }
-  return { box, draw, display, marquee, inside: view.inside };
+  return { box, draw, display, marquee };
 }
 export type EquipmentDrawing = ReturnType<typeof equipmentView>;

@@ -106,17 +106,26 @@ export function visualController(c: Cabinet | undefined) {
     };
   };
 }
-export function facePicker(svg: SVGSVGElement, pick: (key: Face) => void) {
-  let start: { key: Face; id: number; x: number; y: number } | undefined;
+// The orbit camera captures the pointer and may replace its descendants
+// before release. Remember only the selected identity, never a stale SVG node.
+export function facePicker(
+  svg: SVGSVGElement,
+  pick: (key: Face) => void,
+  inspect: (owner: string, role: string, name: string) => void,
+) {
+  let start: { run: () => void; id: number; x: number; y: number } | undefined;
   svg.addEventListener('pointerdown', (e) => {
-    const key =
-      e.target instanceof Element
-        ? e.target.closest('[data-cab-face]')?.getAttribute('data-cab-face')
-        : null;
-    start =
-      e.isPrimary && e.button === 0 && key && isFace(key)
-        ? { key, id: e.pointerId, x: e.clientX, y: e.clientY }
-        : undefined;
+    cancel();
+    if (!e.isPrimary || e.button !== 0 || e.shiftKey || !(e.target instanceof Element)) return;
+    const gear = e.target.closest('[data-gear]');
+    const owner = gear?.getAttribute('data-gear');
+    const key = e.target.closest('[data-cab-face]')?.getAttribute('data-cab-face');
+    const tap = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    if (owner && gear) {
+      const role = gear.getAttribute('data-role') ?? '';
+      const label = gear.getAttribute('aria-label') ?? '';
+      start = { ...tap, run: () => inspect(owner, role, label) };
+    } else if (key && isFace(key)) start = { ...tap, run: () => pick(key) };
   });
   function cancel() {
     start = undefined;
@@ -133,7 +142,7 @@ export function facePicker(svg: SVGSVGElement, pick: (key: Face) => void) {
   svg.addEventListener('lostpointercapture', cancel);
   svg.addEventListener('pointerup', (e) => {
     moved(e);
-    if (start) pick(start.key);
+    start?.run();
     cancel();
   });
 }
@@ -190,6 +199,7 @@ export function paintSurfaces(
   surfaces: Surfaces | undefined,
   project: Project,
   equipment: EquipmentDrawing,
+  inside: boolean,
 ) {
   function face(
     key: Face,
@@ -204,7 +214,7 @@ export function paintSurfaces(
   ) {
     const finish = surfaces?.faces[key];
     const g = el('g', { 'data-cab-face': key });
-    if (equipment?.inside && (key === 'left' || key === 'right')) g.setAttribute('opacity', '.16');
+    if (inside && (key === 'left' || key === 'right')) g.setAttribute('opacity', '.16');
     const outline = el('polygon', {
       points: points.map((p) => [p.x, p.y].join(',')).join(' '),
       class: cls,
@@ -307,11 +317,7 @@ export function paintSurfaces(
         d = project({ x: l, ...bottom });
       const facing = (b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x);
       const draw = () => {
-        if (
-          (!equipment?.inside || key === 'deck') &&
-          surfaces.faces[key].visible &&
-          Math.abs(facing) > 1e-8
-        ) {
+        if ((!inside || key === 'deck') && surfaces.faces[key].visible && Math.abs(facing) > 1e-8) {
           const reverse = key === 'back';
           parent.append(
             face(

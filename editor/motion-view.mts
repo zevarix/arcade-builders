@@ -28,6 +28,15 @@ function lines(root: SVGGElement, points: Point3[], type: string) {
 }
 function solid(points: Point3[], role: string) {
   const group = el('g', { 'data-motion-solid': role });
+  if (role !== 'mechanism') {
+    group.dataset['gear'] = 'display';
+    group.dataset['role'] = role;
+    group.setAttribute(
+      'aria-label',
+      role === 'frame' ? 'Display housing' : role === 'connector' ? 'Connector' : 'Bracket',
+    );
+    group.setAttribute('role', 'group');
+  }
   const rows = faces.map((ix, i) => {
     const ps = ix.flatMap((j) => points[j] ?? []);
     const color =
@@ -56,7 +65,13 @@ function solid(points: Point3[], role: string) {
 function glass(root: SVGGElement, points: Point3[]) {
   const [a, b, , d] = points;
   if (!a || !b || !d) return;
-  const g = el('g', { 'data-motion-image': true });
+  const g = el('g', {
+    'data-motion-image': true,
+    'data-gear': 'display',
+    'data-role': 'image',
+    role: 'group',
+    'aria-label': 'Active image',
+  });
   g.append(
     el('polygon', {
       points: path(points),

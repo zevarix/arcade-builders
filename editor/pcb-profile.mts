@@ -154,8 +154,9 @@ export function boardDraft(
     passBend: null,
   };
 }
+export const maxBoards = 8;
 export function readBoards(value: unknown): BoardPlacement[] {
-  return list(value, 8).map((raw) => {
+  return list(value, maxBoards).map((raw) => {
     const r = record(raw, [
       'id',
       'label',

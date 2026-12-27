@@ -507,3 +507,80 @@ void test('Narrow touch and keyboard assignments, duplicate pin, shared returns 
     assert.equal(await w('tag').inputValue(), retained);
     assert.doesNotMatch(await w('stage').innerText(), /Via missing/);
   }));
+
+void test('Wire cuts and paired end labels print offline with full IDs and unresolved leads', () =>
+  run(async (p, browser) => {
+    await studioChoice(p, 'Inches');
+    await enter(p);
+    const w = wire(p);
+    await w('setup').click();
+    await w('pico').click();
+    await w('tab-connect').click();
+    await w('target').selectOption('controller:b1:input');
+    await w('pin').selectOption({ index: 9 });
+    await w('action').fill('Fire');
+    await w('connect').click();
+    const tag = 'LONG'.repeat(30);
+    await field(p, 'tag', tag);
+    await field(p, 'plug', 'P1-J1');
+    await field(p, 'length', '10');
+    await field(p, 'slack', '1.5');
+    await w('target').selectOption('controller:b1:ground');
+    await w('pin').selectOption({ index: 3 });
+    await w('connect').click();
+    await field(p, 'tag', 'Return');
+    await field(p, 'length', '10');
+    await studioChoice(p, 'Millimeters');
+    await w('tab-project').click();
+    const html = (await download(p, '#wire-harness')).toString();
+    const proof = await (
+      await browser.newContext({ viewport: { width: 320, height: 812 } })
+    ).newPage();
+    proof.setDefaultTimeout(10000);
+    await proof.context().setOffline(true);
+    await proof.setContent(html);
+    const cuts = proof.locator('.cuts');
+    assert.match(await cuts.innerText(), /292\.1 mm subtotal · 1 on hold/);
+    assert.match(await cuts.innerText(), /Missing slack/);
+    const pairs = proof.locator('.pair');
+    assert.equal(await pairs.count(), 2);
+    const signal = pairs.first().locator('.end');
+    assert.equal(await signal.count(), 2);
+    for (const end of await signal.all()) {
+      const content = await end.innerText();
+      for (const text of [tag, 'P1-J1', '9 · B1', 'GP6', 'E1 · Raspberry Pi Pico'])
+        assert.ok(content.includes(text), text);
+      assert.doesNotMatch(content, /HOLD/);
+    }
+    assert.equal(await pairs.last().locator('.end').filter({ hasText: 'HOLD' }).count(), 2);
+    assert.ok(await proof.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await checkAccessibility(proof, 'Wire cuts and labels · narrow');
+    await proof.getByLabel('Labels only').check();
+    await proof.setViewportSize({ width: 740, height: 980 });
+    await proof.emulateMedia({ media: 'print' });
+    assert.ok(await cuts.isHidden());
+    const [left, right] = await signal.evaluateAll((ends) =>
+      ends.map((e) => {
+        const rect = e.getBoundingClientRect();
+        return {
+          top: rect.top,
+          left: rect.left,
+          right: rect.right,
+          fits: e.scrollWidth <= e.clientWidth,
+        };
+      }),
+    );
+    assert.ok(left && right && left.fits && right.fits);
+    assert.equal(left.top, right.top);
+    assert.ok(left.right < right.left);
+    if (browser.browserType().name() === 'chromium') {
+      const bytes = await proof.pdf({ format: 'A4' });
+      assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
+    }
+    await proof.emulateMedia({ media: 'screen' });
+    await proof.getByLabel('Labels only').uncheck();
+    await proof.emulateMedia({ media: 'print' });
+    assert.ok(await cuts.isVisible());
+    assert.ok(await pairs.first().isVisible());
+    await proof.close();
+  }));

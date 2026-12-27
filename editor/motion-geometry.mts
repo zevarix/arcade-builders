@@ -164,6 +164,7 @@ function obstacles(c: Cabinet, scene: MotionLayout, add: Report) {
     if (eq.missing.some((name) => name.startsWith('Bezel')))
       add('unknown', 'Finish the stationary bezel and opening measurements.');
     if (
+      eq.boardIncomplete ||
       c.equipment.modules.some(
         (p) => !eq.parts.some((v) => v.owner === p.id && v.role === 'module'),
       )

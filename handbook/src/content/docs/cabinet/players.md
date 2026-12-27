@@ -48,3 +48,12 @@ Start a **Four-player widescreen** example. The 58 inch shell has two 0.75 inch 
 2. In **Controls**, choose a button. Edit its label, **Assignment** and color. **Right of anchor** and **Forward** move that control within the station. Changing **Type** keeps these offsets and the assignment while resetting its label, color and dimensions. Check the diameter, height above and depth below the panel.
 3. Select Player 4, choose **Remove** and confirm **Remove player**. Repeat for Player 1. The two retained anchors stay about 21.19 and 35.31 inches from the panel's left edge. Check the custom badge and assignment. Try **Undo**, then **Redo**. To copy a station, use **Duplicate** and move the copy clear of the original.
 4. Inspect the retained stations in **2D** and **3D**. Compare transport width with the deck attached and with a removable deck carried separately. Measure projections and the narrowest turn on the route. **Save cabinet**, reopen it and verify the labels, assignments and remaining conflicts before choosing [Export plan](../plans/).
+
+## Change controls on an existing cabinet
+
+In **Shell → Players**, choose a **Station layout** and **Use layout**. Review the replacement count first. Undo brings back the old stations, measurements, artwork badges and assignments. The shell, fitted equipment and separate controller stay in place. Save a copy before changing layouts if you want to keep both.
+
+- **Twin sticks** places a Move and a Fire stick 8 inches apart at each of one or two stations. Start sits toward the screen. In Wiring choose **Cabinet · Player deck** and check four directions for each stick separately.
+- **Steering** centers one, two or three wheels across the current deck. Each reserves a 10 inch rim with Start on the left and Gas and Brake on the right. Check the rim, buttons and adjacent players at full travel. A small shell can still show conflicts. Never use the rim diameter as a shaft cutout.
+
+Adjust the player positions and controls, then check the deck in Plan. Confirm the steering interface, mounting depth and cable space separately. Revisit Wiring and Budget after changing layouts. Newly created controls have fresh identities.
