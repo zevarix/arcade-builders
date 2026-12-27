@@ -14,6 +14,7 @@ export function openSample(trigger: HTMLButtonElement) {
     save = document.createElement('button'),
     file = document.createElement('input');
   d.id = 'sample-editor';
+  claims.style.paddingInlineStart = '1.3rem';
   title.id = 'sample-title';
   title.textContent = 'Compare a sample';
   d.setAttribute('aria-labelledby', title.id);
@@ -37,7 +38,7 @@ export function openSample(trigger: HTMLButtonElement) {
     notes = field('notes');
   const inputs = [sample, instrument, resolution, reading, notes];
   hint.textContent =
-    'Private worksheet in millimetres. Save one JSON per sample before closing. Values are compared directly. Resolution is recorded separately. No fit approval or catalog changes.';
+    'Save one JSON file per sample. Readings stay private and leave the catalog unchanged. Check physical fit separately.';
   detail.id = 'sample-datum';
   reading.setAttribute('aria-describedby', detail.id);
   status.setAttribute('role', 'status');
@@ -50,10 +51,16 @@ export function openSample(trigger: HTMLButtonElement) {
   save.textContent = 'Save sample JSON';
   save.id = 'sample-save';
   save.className = 'primary';
+  function row(title: string, control: HTMLInputElement | HTMLSelectElement) {
+    const field = labeledField(title, control);
+    field.className = 'layout-field';
+    control.style.cssText = 'width:100%;min-width:0';
+    return field;
+  }
   d.append(
     title,
     hint,
-    labeledField('Disputed specification', select),
+    row('Disputed specification', select),
     detail,
     claims,
     fieldGrid(
@@ -62,10 +69,10 @@ export function openSample(trigger: HTMLButtonElement) {
       labeledField('Resolution (mm)', resolution),
       labeledField('Reading (mm)', reading),
     ),
-    labeledField('Setup and observations', notes),
+    row('Setup and observations', notes),
     status,
     save,
-    labeledField('Open sample JSON', file),
+    row('Open sample JSON', file),
   );
   let request = 0;
   let part = select.value,

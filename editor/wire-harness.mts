@@ -28,14 +28,20 @@ function panelName(panels: WirePanel[], p: WirePanel) {
 
 // A daisy-chain segment ends at the next control. Show that actual junction
 // and retain the ultimate encoder terminal without adding the parent length.
-function endpoint(row: Row, byId: Map<string, Row>) {
+function endpoint(row: Row, byId: Map<string, Row>, problems: (r: Row) => string[]) {
   const seen = new Set<string>();
   let end: Row | undefined = row;
   while (end?.link.via) {
     if (seen.has(end.link.id)) return undefined;
     seen.add(end.link.id);
     end = byId.get(end.link.via);
-    if (end?.link.board !== row.link.board || end.kind !== 'ground') return undefined;
+    if (
+      end?.link.board !== row.link.board ||
+      end.kind !== 'ground' ||
+      !end.source ||
+      problems(end).length
+    )
+      return undefined;
   }
   return end;
 }
@@ -102,7 +108,7 @@ export function harnessPlan(w: Wiring, panels: WirePanel[], unit: Unit = 'in') {
     const { link, source } = r;
     const panel = source ? panelName(panels, source.panel) : r.panel;
     const control = panel + ' · ' + r.control;
-    const end = endpoint(r, byId);
+    const end = endpoint(r, byId, problems);
     const pin = end?.terminal;
     const destination =
       r.destination +
@@ -130,11 +136,7 @@ export function harnessPlan(w: Wiring, panels: WirePanel[], unit: Unit = 'in') {
     }
     if (
       link.via &&
-      (!end?.source ||
-        pin?.kind !== 'ground' ||
-        pin.status !== 'available' ||
-        !pin.label.trim() ||
-        problems(end).length)
+      (!end?.source || pin?.kind !== 'ground' || pin.status !== 'available' || !pin.label.trim())
     )
       holds.push('Check return path to encoder.');
     const wire = wireName(r);

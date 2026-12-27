@@ -109,7 +109,7 @@ void test('Workshop sheet preview, kerf changes, mobile print and specialty deck
       assert.deepEqual(await saveCabinet(p), original);
     }
   }));
-void test('Private sample JSON round trip ignores foreign fields and preserves the reference dialog', () =>
+void test('Private sample JSON round trip rejects foreign files and preserves the reference dialog', () =>
   workshop(async (p) => {
     await view(p, '2d');
     await p.locator('.component').first().waitFor();
@@ -124,7 +124,7 @@ void test('Private sample JSON round trip ignores foreign fields and preserves t
     await p.fill('#sample-resolution', '0.01');
     await p.fill('#sample-reading', '28.575');
     assert.match(await d.innerText(), /0.575 mm above/);
-    await resizeBeforeMenu(p, 390, 844);
+    await resizeBeforeMenu(p, 320, 812);
     await checkAccessibility(p, 'Sample comparison');
     assert.ok(await d.locator('.dialog-body').evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
     const file = p.waitForEvent('download');

@@ -45,16 +45,15 @@ export async function openBlanks(c: Cabinet, unit: Unit, trigger: HTMLButtonElem
     label = document.createElement('label');
   rotate.type = 'checkbox';
   rotate.id = 'blank-rotate';
-  label.append(rotate, ' Allow 90° turns across the grain');
+  label.style.cssText = 'display:flex;align-items:center;gap:0.5rem;min-height:44px';
+  label.append(rotate, 'Allow 90° turns across the grain');
   const note = document.createElement('p'),
     tips = document.createElement('p');
   note.textContent =
-    'Start with your stock dimensions in ' +
-    unit +
-    '. Leave cross-panel thickness blank to plan just the sides. Side thickness comes from Shell. Settings last until you close this window.';
-  tips.textContent =
-    'Each line is one blank. Read width across and length down, then distances from the left and top edges. ' +
-    caution;
+    'Enter stock dimensions in ' +
+    (unit === 'mm' ? 'millimetres' : 'inches') +
+    '. Leave cross-panel thickness blank to plan just the sides. Settings last until you close this window.';
+  tips.textContent = 'Read width × length, then distances from the left and top edges. ' + caution;
   print.textContent = 'Save printable layout';
   print.id = 'blank-print';
   print.type = 'button';
@@ -97,9 +96,9 @@ export async function openBlanks(c: Cabinet, unit: Unit, trigger: HTMLButtonElem
       });
       status.textContent =
         layout.sheets.length +
-        ' sheets · ' +
+        (layout.sheets.length === 1 ? ' sheet · ' : ' sheets · ') +
         (rows.length - layout.excluded.length) +
-        ' blanks · ' +
+        (rows.length - layout.excluded.length === 1 ? ' blank · ' : ' blanks · ') +
         layout.excluded.length +
         ' excluded';
       for (const [i, sheet] of layout.sheets.entries()) {

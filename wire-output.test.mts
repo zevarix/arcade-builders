@@ -221,6 +221,43 @@ void test('cut groups use measured length plus slack, exact harness identities a
   assert.equal(held.count, 2);
   assert.match(required(held.pairs[2]).holds.join(' '), /removable connector/);
 });
+void test('ambiguous physical labels and GPIOs hold every affected cut on that encoder', () => {
+  const { panel, wiring, a, s } = sample();
+  const board = required(wiring.boards[0]);
+  const first = required(board.terminals[0]);
+  const second = { ...first, id: 't2' };
+  const other = { ...s, id: 'p1:fire:signal', part: 'fire', name: 'Fire' };
+  panel.targets = [s, other];
+  a.slack = 1;
+  const b = { ...a, id: 'b', tag: 'W02', target: other.id, action: 'Fire', pin: second.id };
+  wiring.links = [a, b];
+  board.terminals = [first, second];
+  for (const [label, gpio, reason] of [
+    [' header 14 ', '11', /Repeated connector label/],
+    ['Header 15', 'GP10', /Duplicate GPIO/],
+    ['Header 14', 'gpio-010', /Duplicate GPIO/],
+  ] as const) {
+    Object.assign(second, { label, gpio });
+    const validated = validateWiring(wiring);
+    const plan = harnessPlan(validated, [panel]);
+    assert.equal(plan.count, 0);
+    assert.equal(plan.total, 0);
+    assert.deepEqual(plan.cuts, []);
+    assert.equal(plan.pairs.length, 2);
+    for (const pair of plan.pairs) assert.match(pair.holds.join(' '), reason);
+    assert.equal(wireHarness(validated, [panel]).match(/HOLD ·/g)?.length, 4);
+  }
+  // Same printed labels and pin numbers on separate boards are independent.
+  board.terminals = [first];
+  b.board = 'pico-2';
+  b.pin = first.id;
+  wiring.boards.push({ ...board, id: b.board });
+  const separate = harnessPlan(validateWiring(wiring), [panel]);
+  assert.equal(separate.count, 2);
+  assert.equal(separate.total, 22);
+  assert.equal(separate.cuts.length, 2);
+  assert.ok(separate.pairs.every((pair) => !pair.holds.length));
+});
 void test('unresolved wiring keeps both labels on hold, without guessing lengths or inventing labels', () => {
   const { panel, wiring, a, s } = sample();
   panel.targets.push(
@@ -295,4 +332,24 @@ void test('both printable ends retain full identity and escape imported wire dat
   }
   assert.match(html, /default-src 'none'/);
   assert.doesNotMatch(html, /<img\b|<script|<iframe|https?:/i);
+});
+
+void test('a conflicted intermediate return holds every dependent segment', () => {
+  const { panel, wiring } = sample();
+  const g = required(panel.targets[1]);
+  const extra = { ...g, id: 'p1:extra:ground', part: 'extra', name: 'Extra' };
+  panel.targets.push(extra);
+  const via = required(wiring.links[2]);
+  via.pin = 't2';
+  wiring.links.push({ ...via, id: 'd', target: extra.id, tag: 'W04', pin: '', via: via.id });
+  for (const link of wiring.links) {
+    link.length = 10;
+    link.slack = 1;
+  }
+  const plan = harnessPlan(validateWiring(wiring), [panel]);
+  assert.equal(plan.count, 2);
+  assert.equal(plan.total, 22);
+  assert.match(required(plan.pairs[3]).holds.join(' '), /return path/);
+  via.pin = '';
+  assert.equal(harnessPlan(validateWiring(wiring), [panel]).count, 4);
 });

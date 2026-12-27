@@ -340,6 +340,7 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
     }
     if (!hasGear && current !== 'Review')
       tab.append(
+        button('Look inside', toggleInside, settings.inside),
         node(
           'p',
           'Enter your own measurements or explore a 34 × 20 × 3 in display with a removable bezel and sign.',

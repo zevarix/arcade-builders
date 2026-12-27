@@ -136,6 +136,15 @@ for (const small of [false, true])
         assert.equal(await readFile(required(await (await exported).path()), 'utf8'), original);
         await menu(page, 'Edit', 'Undo');
         assert.equal(await stage.locator('[data-gear]').count(), 0);
+        // After undo the blank cabinet has no equipment. A cutaway
+        // started from 3D must remain reversible with the camera bar hidden.
+        await cutaway.click();
+        await item('views').getByText('Front', { exact: true }).click();
+        await item('tab-cab-equipment').click();
+        const inside = panel.getByRole('button', { name: 'Look inside', exact: true });
+        assert.equal(await inside.getAttribute('aria-pressed'), 'true');
+        await inside.click();
+        assert.equal(await inside.getAttribute('aria-pressed'), 'false');
         assert.deepEqual(errors, []);
       } finally {
         await browser.close();
