@@ -112,7 +112,7 @@ void test('A directed cooling path links a Review pair through actual fan and fi
   const exhaust = { ...newVent('exhaust'), body: body(3, 21, 4), path: 1, clearance: 1 };
   const fan = { ...newModule('fan'), body: body(3, 5, 4) },
     filter = { ...newModule('filter'), body: body(3, 15, 4) };
-  const computer = { ...newModule('computer'), label: 'PC </title><script>', body: body(3, 10, 4) };
+  const computer = { ...newModule('computer'), label: 'PC </title><ScRiPt>', body: body(3, 10, 4) };
   c.review = { ...emptyReview(), vents: [intake, exhaust] };
   c.equipment = { ...emptyEquipment(), modules: [fan, filter, computer] };
   assert.equal(attachments(c).length, 5);
@@ -137,9 +137,10 @@ void test('A directed cooling path links a Review pair through actual fan and fi
   const svg = routeSvg(c, plan, run);
   assert.match(svg, /role="img"/);
   assert.match(svg, /Fan &amp; filter/);
-  assert.match(svg, /PC &lt;\/title&gt;/);
+  assert.match(svg, /PC &lt;\/title&gt;&lt;ScRiPt&gt;/);
   assert.match(svg, /Dashed boxes/);
-  assert.doesNotMatch(svg, /<script>|NaN|Infinity/);
+  assert.doesNotMatch(svg, /<script\b/i);
+  assert.doesNotMatch(svg, /NaN|Infinity/);
   computer.body.x = 10;
   assert.equal(routeInfo(c, plan, run).hits.size, 0);
   const gap = { ...plan, leads: [run] };
