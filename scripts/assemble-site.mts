@@ -271,6 +271,7 @@ for (const module of [
   'archive-import.mjs',
   'group-duplicate.mjs',
   'recess-dialog.mjs',
+  'pocket-tool.mjs',
   'plate-dialog.mjs',
   'mount-dialog.mjs',
   'panel-pocket-dialog.mjs',
@@ -285,6 +286,7 @@ for (const module of [
       /^(?:library|wire|trim|form|motion|station|sheet|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|panel-section|reference-fit|inspection|deck|dxf)-/.test(
         module,
       ) ||
+      module === 'pocket-tool.mjs' ||
       module === 'support-follow.mjs' ||
       module === 'cabinet-view.mjs' ||
       module.startsWith('art-') ||
@@ -324,6 +326,7 @@ async function copyModule(folder: string, module: string, compact: boolean) {
           module,
         ) ||
         module.startsWith('cabinet-') ||
+        module === 'pocket-tool.mjs' ||
         module === 'support-follow.mjs' ||
         module === 'review-geometry.mjs',
     });

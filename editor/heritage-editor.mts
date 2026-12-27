@@ -72,6 +72,7 @@ export async function cabinetReferences(
     description.role = 'status';
     const table = node('table', '', 'sizes');
     table.append(node('caption', 'Outside dimensions (' + units() + ')'));
+    table.className = 'heritage-sizes';
     const header = table.createTHead().insertRow();
     for (const name of ['Axis', 'Published', 'Your shell']) header.append(node('th', name));
     const rows = table.createTBody();
@@ -97,6 +98,29 @@ export async function cabinetReferences(
       ),
       node('p', r.stock + ' ' + r.report),
     );
+    if (r.side) {
+      const { dxfDepth, dxfHeight, pdfDepth, pdfHeight } = r.side;
+      const spans = node('table', '', 'side');
+      spans.className = 'heritage-sizes';
+      spans.append(node('caption', 'Side outline only (' + units() + ')'));
+      spans
+        .createTHead()
+        .insertRow()
+        .append(node('th', 'Span'), node('th', 'DXF'), node('th', 'PDF'));
+      const values = spans.createTBody();
+      function span(name: string, dxf: number, pdf: number) {
+        values.insertRow().append(node('th', name), node('td', shown(dxf)), node('td', shown(pdf)));
+      }
+      span('Depth', dxfDepth, pdfDepth);
+      span('Height', dxfHeight, pdfHeight);
+      notes.append(
+        spans,
+        node(
+          'p',
+          'The PDF is shorter on both axes. DXF units are assumed to be inches. Check your print, stock and door separately. These file measurements do not change your shell.',
+        ),
+      );
+    }
     if (r.estimate !== null)
       notes.append(
         node(

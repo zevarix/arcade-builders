@@ -118,6 +118,17 @@ void test('compact service switch previews, bench checks, history and measured e
     assert.ok(await page.locator('#recess-apply').isDisabled());
     await tool.fill('0.5');
     assert.match(await feedback.innerText(), /radial gap 0.0625 in/);
+    assert.match(await feedback.innerText(), /Pocket radius difference 0.25 in.*reach unknown/);
+    const reach = page.getByLabel('Usable reach (in)'),
+      tip = page.getByLabel('Tip projection (in)');
+    await reach.fill('0.5');
+    await tip.fill('0.125');
+    assert.match(await feedback.innerText(), /short by 0.125 in.*reaches or passes/);
+    await tip.fill('-1');
+    assert.ok(await page.locator('#recess-apply').isDisabled());
+    await reach.fill('0.75');
+    await tip.fill('0');
+    assert.match(await feedback.innerText(), /Spare reach 0.125 in.*planned depth 0.125 in/);
     await checkAccessibility(page, 'temporary retainer and tool checks');
     assert.deepEqual(await saved(), applied);
     await page.locator('#recess-apply').click();
@@ -131,6 +142,8 @@ void test('compact service switch previews, bench checks, history and measured e
     await page.getByText('Check a retainer and cutter', { exact: false }).click();
     assert.equal(await nut.inputValue(), '');
     assert.equal(await tool.inputValue(), '');
+    assert.equal(await tip.inputValue(), '');
+    assert.equal(await reach.inputValue(), '');
     await page.keyboard.press('Escape');
     await page.setViewportSize({ width: 1360, height: 880 });
     const download = page.waitForEvent('download');

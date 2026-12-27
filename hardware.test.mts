@@ -1141,6 +1141,65 @@ void test('spinner accessory diameter does not establish bore or flyweight dimen
     assert.equal(profile.physicalFit, 'not-tested');
   }
 });
+void test('accessory listings identify each size and preserve both U-Trak hole choices', () => {
+  const ball: TrackballProfile = required(
+    controlDeckCatalog.profiles.find((p) => p.kind === 'trackball'),
+  );
+  const dial: SpinnerProfile = required(
+    controlDeckCatalog.profiles.find((p) => p.kind === 'spinner'),
+  );
+  const original = required(ball.variants.find((v) => !v.trim));
+  const trim = required(ball.variants.find((v) => v.trim));
+  const guide = renderHardwareReference();
+  const root = 'https://www.ultimarc.com/trackballs-and-spinners/';
+  const knobs = root + 'spinner-accessories/';
+  assert.deepEqual(ball.trimListing, {
+    sku: 'CTUB01',
+    url: root + 'trackball-accessories/optional-trim-bezel-for-u-trak/',
+  });
+  assert.deepEqual(
+    dial.attachments.map((a) => [a.id, a.listing.sku, a.diameterMm, a.listing.url]),
+    [
+      [
+        'medium-sculptured',
+        'CSKSMSIL',
+        38,
+        knobs + 'knobs-for-spintrak-medium-sculptured-top/?variation_id=69',
+      ],
+      ['large', 'CSKLGBLK', 42, knobs + 'knobs-for-spintrak-large/?variation_id=68'],
+      ['mini-wheel', 'CSWHL1', 160, knobs + 'mini-steering-wheel-for-spintrak/'],
+    ],
+  );
+  for (const listing of [ball.trimListing, ...dial.attachments.map((a) => a.listing)])
+    assert.ok(guide.includes('[' + listing.sku + '](' + listing.url + ')'));
+  const check = (p: TrackballProfile | SpinnerProfile) =>
+    validateControlDeckCatalog({ version: 1, profiles: [p] });
+  assert.throws(
+    () => check({ ...ball, trimListing: required(dial.attachments[0]).listing }),
+    /trim evidence/,
+  );
+  for (const change of [
+    { alternateOpeningInches: null },
+    { alternateOpeningMm: 88.9 },
+    { alternateOpeningInches: 90 / 25.4 },
+  ])
+    assert.throws(
+      () => check({ ...ball, variants: [original, { ...trim, ...change }] }),
+      /both published/,
+    );
+  const medium = required(dial.attachments.find((a) => a.id === 'medium-sculptured'));
+  const large = required(dial.attachments.find((a) => a.id === 'large'));
+  const wheel = required(dial.attachments.find((a) => a.id === 'mini-wheel'));
+  for (const change of [
+    { listing: large.listing },
+    { diameterMm: 34 },
+    { listing: { ...medium.listing, url: large.listing.url } },
+  ])
+    assert.throws(
+      () => check({ ...dial, attachments: [{ ...medium, ...change }, large, wheel] }),
+      /mismatched spinner/i,
+    );
+});
 void test('deck validation rejects inconsistent geometry and unsupported provenance', () => {
   const p: TrackballProfile = required(
     controlDeckCatalog.profiles.find((p) => p.kind === 'trackball'),
@@ -1182,7 +1241,10 @@ void test('deck validation rejects inconsistent geometry and unsupported provena
   );
   assert.throws(() =>
     validateControlDeckCatalog(
-      one({ ...s, attachments: [{ id: 'invalid', kind: 'knob', diameterMm: 0 }] }),
+      one({
+        ...s,
+        attachments: [{ ...required(s.attachments[0]), diameterMm: 0 }, ...s.attachments.slice(1)],
+      }),
     ),
   );
 });

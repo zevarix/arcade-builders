@@ -94,6 +94,15 @@ void test('Board socket locator tracks millimeter placement, rotation and swaps 
     assert.doesNotMatch(await detail.innerText(), /USB-B/);
     assert.deepEqual(await detail.locator('svg text').allTextContents(), ['A', 'C']);
     assert.ok(await detail.evaluate((node) => node.scrollWidth <= node.clientWidth + 1));
+    await pcb('pass-plug').fill('10');
+    await pcb('profile').selectOption('mini-70');
+    assert.match(await detail.innerText(), /USB-C · right · X 64 mm · Y 62.6 mm/);
+    assert.deepEqual(await detail.locator('svg text').allTextContents(), ['C']);
+    assert.equal(await detail.locator('svg circle').count(), 4);
+    assert.ok(await pcb('pass-plug').isHidden());
+    assert.equal(await pcb('pass-plug').inputValue(), '');
+    assert.equal(await pcb('rise').inputValue(), '');
+    assert.ok(await detail.evaluate((node) => node.scrollWidth <= node.clientWidth + 1));
     await toggle.tap();
     assert.equal(await detail.locator('svg').isVisible(), false);
     await toggle.tap();
@@ -300,6 +309,50 @@ void test('Paired PCB variants retain distinct rotations, fitted envelopes and p
     const corrected = await restored.snapshot();
     assert.deepEqual(corrected.boards, original.boards);
     assert.deepEqual(siblings(corrected), siblings(original));
+    // Replace just one of the two Minis. The other keeps its passthrough,
+    // STEP overrides and port axis. Reopening must preserve both revisions.
+    const mini = required(ids[3]);
+    await restored.picker.selectOption(mini);
+    await restored.pcb('profile').selectOption('mini-70');
+    await restored.field('revert').click();
+    assert.deepEqual((await restored.snapshot()).saved, corrected.saved);
+    await restored.pcb('profile').selectOption('mini-70');
+    for (const key of ['rise', 'drop', 'left', 'right', 'rear', 'front', 'plug', 'pass-plug'])
+      assert.equal(await restored.pcb(key).inputValue(), '', key);
+    await restored.pcb('plug').fill('9');
+    await restored.field('preview').click();
+    await restored.status('Installation preview updated');
+    const swapped = await restored.snapshot();
+    const changedMini = required(swapped.boards[3]);
+    assert.deepEqual(
+      [
+        changedMini.id,
+        changedMini.profile,
+        changedMini.turn,
+        changedMini.passPlug,
+        changedMini.plug,
+      ],
+      [mini, 'mini-70', '180', null, 9 / 25.4],
+    );
+    assert.deepEqual(swapped.boards[7], original.boards[7]);
+    assert.ok(!swapped.volumes.some((v) => v.id === 'pcb-' + mini + '-leftplug'));
+    await restored.field('undo').click();
+    assert.deepEqual((await restored.snapshot()).saved, corrected.saved);
+    await restored.field('redo').click();
+    assert.deepEqual((await restored.snapshot()).saved, swapped.saved);
+    const reopened = await open(await start());
+    await reopened.field('import').setInputFiles({
+      name: 'mini-revisions.enclosure.json',
+      mimeType: 'application/json',
+      buffer: swapped.buffer,
+    });
+    await reopened.status('Imported enclosure preview');
+    assert.deepEqual((await reopened.snapshot()).saved, swapped.saved);
+    await reopened.picker.selectOption(mini);
+    await reopened.pcb('sockets').locator('summary').click();
+    assert.match(await reopened.pcb('sockets').innerText(), /USB-C · front · X 364.4 mm · Y 52 mm/);
+    assert.ok(await reopened.pcb('pass-plug').isHidden());
+    assert.equal(await reopened.pcb('plug').inputValue(), '9');
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

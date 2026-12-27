@@ -123,6 +123,45 @@ void test('source hole centers and port faces rotate about the new outline corne
   assert.equal(profiles['basic-54-pt'].ports.left, 'USB-A');
 });
 
+void test('Mini 7.0E keeps its drill pattern and rejects passthrough data on import', async () => {
+  const base = await fixture(),
+    doc = await current(base);
+  const mini = { ...board('mini-70'), turn: '0' as const, x: 0, y: 0 };
+  const spec = profiles[mini.profile];
+  close(spec.width * 25.4, 55);
+  close(spec.depth * 25.4, 24);
+  close(spec.bore * 25.4, 2.05);
+  // Drill_PTH_Through.DRL T06, from the rear left of the bare outline.
+  assert.deepEqual(
+    mountingCenters(mini).map(({ x, y }) => [x * 25.4, y * 25.4].map((v) => Number(v.toFixed(3)))),
+    [
+      [2, 2],
+      [53, 2],
+      [53, 22],
+      [2, 22],
+    ],
+  );
+  assert.ok(Object.values(boardDraft('mini-70')).every((v) => v === null));
+  assert.deepEqual(spec.ports, { rear: 'USB-C' });
+  for (const change of [{ passPlug: 1 }, { passBend: 1 }, { profile: 'mini-73' }])
+    assert.throws(() => readBoards([{ ...mini, ...change }]));
+  const pt = board('mini-75-pt');
+  assert.throws(
+    () => validateInstalledPlan(base, { ...plan(base, pt), boards: [board('mini-70')] }),
+    /Stale board/,
+  );
+  for (const sample of [pt, { ...board('mini-70'), plug: 0.75 }]) {
+    const installation = plan(base, sample);
+    const next = await validateMeasuredEnclosure({
+      ...doc,
+      measurements: { ...doc.measurements, installation },
+    });
+    const saved = await parseEnclosureFile(await serializeMeasuredEnclosure(next));
+    assert.equal(saved.schemaVersion, 2);
+    assert.deepEqual(saved.measurements.installation, installation);
+  }
+});
+
 void test('a blocked plug stays distinct from board, bend and missing passthrough measurements', async () => {
   const doc = await fixture();
   const p = { ...board(), plug: 1, bend: 0.6, postWidth: 0.2, postHeight: 0.5 };

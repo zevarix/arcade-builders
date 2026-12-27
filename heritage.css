@@ -42,22 +42,22 @@
   border-inline-start: 3px solid var(--ink-2);
   padding: 10px;
 }
-#heritage-sizes {
+.heritage-sizes {
   width: 100%;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
-#heritage-sizes :is(td, th) {
+.heritage-sizes :is(td, th) {
   border-bottom: 1px solid var(--line);
   padding: 5px;
   text-align: inherit;
 }
-#heritage-sizes th:first-child,
-#heritage-sizes caption {
+.heritage-sizes th:first-child,
+.heritage-sizes caption {
   text-align: left;
 }
-#heritage-sizes caption {
+.heritage-sizes caption {
   padding-top: 4px;
   font-weight: 600;
 }

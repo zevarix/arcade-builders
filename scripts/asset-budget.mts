@@ -336,7 +336,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
   const groupCopyModel = (await stat(join(output, 'group-copy-model.mjs'))).size;
   const groupDuplicate = (await stat(join(output, 'editor/group-duplicate.mjs'))).size;
   const shortcutHelp = (await stat(join(output, 'editor/shortcut-help.mjs'))).size;
+  // Both editing paths load the same cutter comparison on demand.
+  const cutter = (await stat(join(output, 'editor/pocket-tool.mjs'))).size;
   const recessDialog =
+    cutter +
     (await stat(join(output, 'editor/retainer-model.mjs'))).size +
     (await stat(join(output, 'editor/recess-dialog.mjs'))).size;
   const plateDialog = (await stat(join(output, 'editor/plate-dialog.mjs'))).size;
@@ -349,7 +352,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
     (await stat(join(output, 'editor/deck-measurements.mjs'))).size +
     (await stat(join(output, 'editor/deck-measurements-editor.mjs'))).size +
     (await stat(join(output, 'editor/hardware-dialog.mjs'))).size;
-  const panelPocketDialog = (await stat(join(output, 'editor/panel-pocket-dialog.mjs'))).size;
+  const panelPocketDialog =
+    cutter + (await stat(join(output, 'editor/panel-pocket-dialog.mjs'))).size;
   const connection =
     (await stat(join(output, 'editor/pocket-connection.mjs'))).size +
     (await stat(join(output, 'editor/connect-pockets-dialog.mjs'))).size;

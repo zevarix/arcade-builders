@@ -90,9 +90,13 @@ function renderDeckReference(): string[] {
           : ' Preferred thickness: ' + pair(v.preferredThickness) + '.'),
     ),
     '',
-    'The manufacturer publishes rounded or inconsistent inch/mm pairs. Verify the selected trim and panel stack instead of assuming exact conversions or machining tolerances. The illustrated housing height is ' +
+    'Ultimarc lists the optional trim as [' +
+      ball.trimListing.sku +
+      '](' +
+      ball.trimListing.url +
+      '). The installation instructions give the opening choices. Published unit pairs differ, so verify the selected trim and panel stack. The illustrated housing height is ' +
       pair(ball.illustratedHousingHeight) +
-      '; installed depth is unknown.',
+      '. Installed depth is unknown.',
     '',
     'The top view shows ' +
       m.fastenerCount +
@@ -121,8 +125,21 @@ function renderDeckReference(): string[] {
       '. ' +
       spinner.unresolved.slice(0, 2).join(' '),
     '',
+    'Each link identifies one part number checked against the listing. Selecting a size leaves the choice of finish to the builder.',
+    '',
     ...spinner.attachments.map(
-      (a) => '- **' + a.id + ' (' + a.kind + '):** ' + a.diameterMm + ' mm visible diameter.',
+      (a) =>
+        '- **' +
+        a.id +
+        ' (' +
+        a.kind +
+        ')** · [' +
+        a.listing.sku +
+        '](' +
+        a.listing.url +
+        ') · ' +
+        a.diameterMm +
+        ' mm visible diameter.',
     ),
     '',
     'Small and large flyweights are separate options with unknown dimensions. Attachment size does not establish an opening or underside clearance. See the [official accessory list](' +
