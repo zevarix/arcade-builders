@@ -10,7 +10,7 @@ import {
   items,
   observations,
   results,
-  trialLimit,
+  trialFileLimit,
   type TrialPlan,
 } from './trial-model.mjs';
 
@@ -97,7 +97,9 @@ export function recordTrial(
   }
   status.setAttribute('role', 'status');
   status.className = 'layout-feedback';
-  actions.className = 'actions layout-dialog-actions';
+  actions.className = 'actions';
+  const footer = document.createElement('div');
+  footer.className = 'enclosure-footer';
   let trial = newTrial(plan),
     dirty = false,
     reading = false;
@@ -134,7 +136,7 @@ export function recordTrial(
         legend = document.createElement('legend'),
         result = document.createElement('label'),
         select = document.createElement('select');
-      legend.textContent = names[i] ?? 'Inspection';
+      legend.textContent = i + 1 + ' · ' + (names[i] ?? 'Inspection');
       result.textContent = 'Result';
       select.id = 'trial-' + i + '-result';
       for (const option of results) select.add(new Option(option, option));
@@ -187,7 +189,7 @@ export function recordTrial(
       if (!f || reading) return;
       reading = file.disabled = previous.disabled = clear.disabled = true;
       void (async () => {
-        if (f.size > trialLimit) throw Error('Trial file is too large.');
+        if (f.size > trialFileLimit(plan)) throw Error('Trial file is too large.');
         const next = readTrial(
           new TextDecoder('utf-8', { fatal: true }).decode(await f.arrayBuffer()),
           plan,
@@ -239,7 +241,7 @@ export function recordTrial(
   }
   action('json', 'Save trial JSON', () => write(false)).className = 'primary';
   action('html', 'Print record', () => write(true));
-  action('close', plan.kind === 'cabinet' ? 'Back to cabinet' : 'Back to plan', () => {
+  action('close', plan.kind === 'cabinet' ? 'Back' : 'Back to plan', () => {
     if (replace()) dialog.close();
   });
   dialog.addEventListener('cancel', (e) => {
@@ -263,7 +265,8 @@ export function recordTrial(
     review,
     fields,
   );
-  dialog.append(heading, body, status, actions);
+  footer.append(status, actions);
+  dialog.append(heading, body, footer);
   $('workspace').append(dialog);
   render();
   showDialog(dialog);

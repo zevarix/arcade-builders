@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import {
   newTrial,
   trialContext,
+  trialFileLimit,
   trialPage,
   items,
   readTrial,
@@ -112,6 +113,16 @@ void test('Cabinet trials follow the actual plan revision and distinguish player
       () => readTrial(JSON.stringify({ ...record, checks: record.checks.slice(0, -1) }), plan),
       /checklist/,
     );
+    const brake = required(record.checks[2]);
+    brake.result = 'Pass';
+    const load = () => readTrial(JSON.stringify(record), plan);
+    assert.throws(load, /Check 3 needs/);
+    brake.limit = 'Target';
+    brake.observed = 'Observation';
+    brake.evidence = '  ';
+    assert.throws(load, /evidence for Pass/);
+    brake.evidence = 'Evidence';
+    assert.deepEqual(load(), record);
     record.details.approval = 'reviewed';
     assert.throws(() => readTrial(JSON.stringify(record), plan), /evidence/);
   }
@@ -139,4 +150,21 @@ void test('A change of test setup and reversed dates are visible without copying
     trialContext({ ...first, approval: 'confirmed' }, first),
     'Same observation details.',
   );
+});
+
+void test('A full cabinet checklist round-trips long multilingual notes and enforces its file bound', () => {
+  const plan = {
+    ...dock,
+    kind: 'cabinet',
+    positions: Array.from({ length: 16 }, (_, i) => '場所'.repeat(40) + i),
+  };
+  const trial = newTrial(plan);
+  const note = '測'.repeat(512);
+  for (const row of trial.checks)
+    Object.assign(row, { limit: note, observed: note, evidence: note, retest: note });
+  assert.equal(trial.checks.length, 24);
+  const json = JSON.stringify(trial);
+  assert.ok(Buffer.byteLength(json) > trialFileLimit(dock));
+  assert.deepEqual(readTrial(json, plan), trial);
+  assert.throws(() => readTrial(' '.repeat(trialFileLimit(plan) + 1), plan), /too large/);
 });

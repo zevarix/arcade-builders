@@ -62,7 +62,7 @@ Use **Assembly checks** with the actual hardware and the revision printed on the
 
 In **Cabinet → Shell**, choose **Export plan** and then **Record trial**. Check the full revision and units against the plan. Inspect the stock, deck, supports, controls, screen, doors, cables and transport path on the finished build. For locking casters, record the actual brake action under the supports check. Note which wheels can still turn or swivel.
 
-Check each listed player position and record reach with the neighboring player present. For each dock slot, try seating and removal with the other position occupied. Mark anything you have yet to observe **Untested**. Explain exclusions. Enter the target, observation and evidence for each result, including a correction or retest for any failure.
+Check each listed player position and record reach with the neighboring player present. For each dock slot, try seating and removal with the other position occupied. Mark anything you have yet to observe **Untested**. Explain exclusions. A **Pass** requires a target, an observation and evidence, even in a draft. For a failure, include the correction or retest. The printed record flags incomplete entries.
 
 **Save trial JSON** keeps the record separate from the editable cabinet. Use **Print record** for a paper copy and **Open trial JSON** to resume on the same revision and units. A changed cabinet needs its own trial. Follow the [retest instructions](../../build/assembly-plans/) to compare two records without copying earlier private notes.
 

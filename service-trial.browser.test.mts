@@ -157,6 +157,9 @@ void test('A rolling two-player cabinet can resume a private trial only against 
     assert.match(await dialog.innerText(), /Feet or casters/);
     await p.setViewportSize({ width: 375, height: 812 });
     await p.fill('#trial-operator', 'private workshop');
+    await p.selectOption('#trial-2-result', 'Pass');
+    await p.click('#trial-json');
+    await dialog.getByRole('status').filter({ hasText: 'Check 3 needs' }).waitFor();
     await p.selectOption('#trial-2-result', 'Fail');
     await p.fill('#trial-2-observed', 'brake review');
     await checkAccessibility(p, 'Cabinet trial controls on a narrow screen');
@@ -166,15 +169,14 @@ void test('A rolling two-player cabinet can resume a private trial only against 
     const saved = await download(p, '#trial-json');
     const report = await download(p, '#trial-html');
     assert.match(report, /brake review/);
+    assert.match(report, /Fail · incomplete/);
     assert.match(report, /draft/);
     const restore = () =>
-      p
-        .locator('#trial-file')
-        .setInputFiles({
-          name: 'trial.json',
-          mimeType: 'application/json',
-          buffer: Buffer.from(saved),
-        });
+      p.locator('#trial-file').setInputFiles({
+        name: 'trial.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(saved),
+      });
     p.once('dialog', (d) => void d.accept());
     await p.locator('#trial-close').tap();
     await dialog.waitFor({ state: 'detached' });
