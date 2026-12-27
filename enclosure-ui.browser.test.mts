@@ -1480,16 +1480,16 @@ void test('Move in 3D preserves the grip offset and commits just one edit', asyn
     // Sample each status change, including a check that finishes before the next paint.
     const rematch = await page.locator('#model-details').evaluateHandle((details) => {
       const notice = details.parentElement;
-      const match = notice?.querySelector('#model-match[role="status"]');
+      const progress = notice?.querySelector('#model-progress');
       if (
         notice?.tabIndex !== 0 ||
-        details.getAttribute('aria-hidden') !== 'true' ||
-        match?.textContent !== details.textContent
+        details.getAttribute('role') !== 'status' ||
+        progress?.getAttribute('aria-hidden') !== 'true'
       )
         throw Error('Expected one accessible copy of the completed enclosure check');
       const announcements: string[] = [];
-      const listener = new MutationObserver(() => announcements.push(match.textContent));
-      listener.observe(match, { childList: true, characterData: true, subtree: true });
+      const listener = new MutationObserver(() => announcements.push(details.textContent));
+      listener.observe(details, { childList: true, characterData: true, subtree: true });
       const svg = document.querySelector<SVGSVGElement>('#model-stage');
       if (!svg) throw Error('Missing 3D stage');
       const measure = () => {
@@ -1500,11 +1500,11 @@ void test('Move in 3D preserves the grip offset and commits just one edit', asyn
       const samples: { checking: boolean; bounds: typeof before }[] = [];
       const observer = new MutationObserver(() => {
         samples.push({
-          checking: details.textContent.startsWith('Checking saved enclosure'),
+          checking: progress.textContent.startsWith('Checking saved enclosure'),
           bounds: measure(),
         });
       });
-      observer.observe(details, { childList: true });
+      observer.observe(progress, { childList: true });
       return { before, samples, observer, announcements, listener };
     });
     const originBox = await drag();
@@ -1514,6 +1514,7 @@ void test('Move in 3D preserves the grip offset and commits just one edit', asyn
     );
     const placed = await stickGripBox(page);
     await page.waitForFunction(({ samples }) => samples.some((sample) => sample.checking), rematch);
+    await page.locator('#model-progress').waitFor({ state: 'hidden' });
     await page.locator('#model-details').filter({ hasText: 'Panel only' }).waitFor();
     const { before, samples, announcements } = await rematch.evaluate(
       ({ observer, before, samples, announcements, listener }) => {
@@ -2352,12 +2353,15 @@ void test('the right view labels the actual sloping case top above its level bas
       .filter({ hasText: 'different controller revision' })
       .waitFor();
     assert.match(
-      (await page.locator('#model-match').textContent()) ?? '',
+      (await page.locator('#model-notice [role="status"]').textContent()) ?? '',
       /different controller revision/,
     );
     await page.keyboard.press('Control+z');
     await page.locator('#model-details').filter({ hasText: 'Matching enclosure' }).waitFor();
-    assert.match((await page.locator('#model-match').textContent()) ?? '', /Matching enclosure/);
+    assert.match(
+      (await page.locator('#model-notice [role="status"]').textContent()) ?? '',
+      /Matching enclosure/,
+    );
   } finally {
     await context.close();
   }

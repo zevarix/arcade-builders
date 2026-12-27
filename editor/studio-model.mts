@@ -291,13 +291,13 @@ export function createStudioModel(selection: StudioSelection) {
     onclick: () => $('plan-enclosure').click(),
   });
   const notice = mk('span', { id: 'model-notice', tabIndex: 0 });
-  const info = mk('span', { id: 'model-details' });
-  attr(info, 'aria-hidden', 'true');
   // Render progress immediately. Speak only changes to the settled match so
   // repeated enclosure reads do not drown out position and undo feedback.
-  const settled = mk('span', { id: 'model-match', className: 'sr-only' });
+  const progress = mk('span', { id: 'model-progress' });
+  attr(progress, 'aria-hidden', 'true');
+  const settled = mk('span', { id: 'model-details' });
   attr(settled, 'role', 'status');
-  notice.append(info, settled);
+  notice.append(progress, settled);
   const travel = mk('div', { className: 'model-travel' });
   const position = mk('input', {
     type: 'range',
@@ -516,8 +516,10 @@ export function createStudioModel(selection: StudioSelection) {
     if (view.underside.unknownHeight)
       details.push(view.underside.unknownHeight + ' underside heights unknown.');
     details.push('Verify fit on a prototype.');
-    info.textContent = details.join(' ');
-    if (!reset && settled.textContent !== info.textContent) settled.textContent = info.textContent;
+    progress.textContent = reset ? note : '';
+    settled.classList.toggle('sr-only', reset);
+    const description = details.join(' ');
+    if (!reset && settled.textContent !== description) settled.textContent = description;
     position.value = '0';
     travel.hidden = !view.motion;
     const lift = view.motion?.kind === 'translation';
