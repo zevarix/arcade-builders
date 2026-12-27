@@ -483,7 +483,10 @@ function cabinetItems(c: Cabinet, faces: ArtFace[]): CostItem[] {
           quantity: 1,
           category: 'controls',
           source: [controlKinds[q.kind], q.assignment, (q.diameter ?? '?') + ' in'].join(' · '),
-          hint: 'One per position. Exclude controls supplied with a kit.',
+          hint:
+            q.kind === 'wheel'
+              ? 'Outside rim diameter. Check whether the sensor, interface and mounting hardware are included.'
+              : 'One per position. Exclude controls supplied with a kit.',
         });
       }
   }

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="560" viewBox="0 0 520 560" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" font-size="26" font-weight="bold" text-anchor="middle" fill="#153448" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Two ways to lay out controls, seen from above</title>
+  <desc id="desc">A single player's Move and Fire sticks are 8 inches apart. Below, two drivers have 10-inch wheels on 18.5-inch centers. Buttons occupy part of the 8.5-inch gap. All distances are examples.</desc>
+  <defs>
+    <g id="stick">
+      <circle r="32" fill="#dce9e9" stroke="#153448" stroke-width="3"/>
+      <circle r="22" stroke="#153448" stroke-width="3"/>
+      <path d="M-12 -4Q-10 -12 -4 -12" fill="none" stroke="#ffffff" stroke-width="4"/>
+    </g>
+    <g id="wheel">
+      <circle r="63" fill="#ffffff" stroke="#153448" stroke-width="14"/>
+      <path d="M-59 -20L0 0 59 -20M0 0V60" fill="none" stroke="#153448" stroke-width="12"/>
+      <circle r="23" stroke="#153448" stroke-width="4"/>
+      <circle r="5" fill="#ffffff"/>
+    </g>
+  </defs>
+  <rect width="520" height="560" fill="#fbfbf6"/>
+  <rect y="242" width="520" height="318" fill="#e2edee"/>
+  <text x="260" y="39">One player · Two sticks</text>
+  <text x="260" y="282">Two players · Two wheels</text>
+  <!-- Center spacing and rim diameters use 14 drawing units per inch. -->
+  <g fill="none" stroke="#153448" stroke-width="2.5">
+    <path d="M204 62V96M316 62V96M204 76H223M297 76H316"/>
+    <path d="M130.5 300V341M389.5 300V341M130.5 316H204M316 316H389.5"/>
+  </g>
+  <text x="260" y="85">8 in</text>
+  <text x="260" y="325">18.5 in</text>
+  <use href="#stick" x="204" y="152" fill="#08736b"/>
+  <use href="#stick" x="316" y="152" fill="#a13e1d"/>
+  <text x="204" y="218">Move</text>
+  <text x="316" y="218">Fire</text>
+  <circle cx="260" cy="117.7" r="8" fill="#153448"/>
+  <path d="M275 117.7L284 108H350L369 98H392" fill="none" stroke="#153448" stroke-width="2"/>
+  <text x="439" y="107">Start</text>
+  <use href="#wheel" x="130.5" y="420" fill="#08736b"/>
+  <use href="#wheel" x="389.5" y="420" fill="#a13e1d"/>
+  <g stroke="#153448" stroke-width="2">
+    <circle cx="29" cy="420" r="7" fill="#ffffff"/>
+    <circle cx="232" cy="420" r="9" fill="#08736b"/>
+    <circle cx="288" cy="420" r="7" fill="#ffffff"/>
+    <circle cx="491" cy="420" r="9" fill="#a13e1d"/>
+  </g>
+  <path d="M60.5 444V497M200.5 444V497M319.5 444V497M459.5 444V497" stroke="#476475" stroke-width="2" stroke-dasharray="5 6"/>
+  <path d="M60.5 530V502M60.5 516H88M173 516H215M305 516H347M432 516H459.5M459.5 530V502M200.5 530V502M319.5 530V502" stroke="#153448" stroke-width="2.5" fill="none"/>
+  <text x="130.5" y="525">10 in</text>
+  <text x="260" y="525">8.5 in</text>
+  <text x="389.5" y="525">10 in</text>
+</svg>

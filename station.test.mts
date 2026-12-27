@@ -1,3 +1,4 @@
+import { stationPlan } from './.build/editor/editor/plan-layouts.mjs';
 import assert from 'node:assert/strict';
 import { emptyReview, newDoor, newContact } from './.build/editor/editor/review-model.mjs';
 import { test } from 'node:test';
@@ -7,7 +8,6 @@ import {
   knownDeckSides,
   stationSolids,
   stationChecks,
-  stationPlan,
 } from './.build/editor/editor/station-geometry.mjs';
 import { examplePart } from './.build/editor/editor/accessory-catalog.mjs';
 import { required } from './tests/tooling-helpers.mts';

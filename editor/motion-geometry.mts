@@ -5,13 +5,11 @@ import type { Bounds3, Point3 } from './enclosure-geometry.mjs';
 import { bounds } from './enclosure-installed.mjs';
 import { segmentBounds } from './enclosure-service.mjs';
 import { edges, geometry, physical } from './equipment-geometry.mjs';
-import { motionKinds } from './motion-model.mjs';
 import { stationSolids } from './station-geometry.mjs';
 import { accessoryGeometry } from './accessory-geometry.mjs';
 import { virtualPart } from './accessory-model.mjs';
 import { boxCorners, doorSweepBounds, reviewGeometry } from './review-geometry.mjs';
 import { fitMount, transform, type Fit } from './mount-fit.mjs';
-import { table, section, paragraph, measurements, type Unit } from './plan-document.mjs';
 
 import { motionLayout, type MotionLayout } from './motion-path.mjs';
 export { motionLayout, movedImage } from './motion-path.mjs';
@@ -429,50 +427,4 @@ export function motionChecks(c: Cabinet): MotionCheck[] {
     'Check every position on a physical mock-up. The sweep cannot certify load capacity, motor torque, wiring or pinch protection.',
   );
   return warnings;
-}
-
-export function motionPlan(c: Cabinet, unit: Unit): string {
-  const m = c.motion;
-  if (!m) return '';
-  const scene = motionLayout(c),
-    { length, box, point } = measurements(unit);
-  const travel = (n: number | null) =>
-    n === null ? 'Unknown' : m.kind === 'lift' ? length(n) : n + '°';
-  return (
-    section('Display motion · ' + motionKinds[m.kind]) +
-    paragraph(
-      'Coordinates are relative to the shell base. The stored Equipment pose is the playing position. The moving envelope includes measured connector and bracket extents. Confirm the actual frame, service route and cable attachments.',
-    ) +
-    table(
-      'Mount and travel',
-      ['Feature', 'Measurement'],
-      [
-        ['Travel / stop', travel(m.travel) + ' / ' + travel(m.stop)],
-        ['Pivot or guide center in play', scene ? point(scene.pivot) : 'Unknown'],
-        ['Frame border / backing', length(m.rim) + ' / ' + length(m.backing)],
-        [
-          m.powered ? 'Powered mechanism' : 'Manual mechanism',
-          box(scene?.drive.length ? bounds(scene.drive) : null),
-        ],
-        ['Shelf height / wall gap', length(m.shelf) + ' / ' + length(m.wall)],
-        ['Cable slack / service space', length(m.slack) + ' / ' + length(m.service)],
-        ['Minimum / routed bend', length(m.bend) + ' / ' + length(m.routed)],
-        ...(m.kind === 'case' ? [['Stored cable height', length(m.bundle)]] : []),
-      ],
-    ) +
-    table(
-      'Screen assembly travel',
-      ['Position', 'Measured bounds'],
-      [
-        [m.kind === 'rotation' ? 'Rotated' : 'Stowed', box(scene?.stowed ?? null)],
-        ['Playing', box(scene?.play ?? null)],
-        ['Entire sweep', box(scene?.swept ?? null)],
-      ],
-    ) +
-    table(
-      'Motion checks',
-      ['Status', 'Observation'],
-      motionChecks(c).map((f) => [f.level, f.message]),
-    )
-  );
 }

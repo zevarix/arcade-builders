@@ -53,6 +53,7 @@ function choice<T extends string>(
 const presets = {
   solo: 'One player',
   duo: 'Two players',
+  trio: 'Three players',
   four: 'Four players',
   access: 'Seated and standing',
 } as const;
@@ -74,6 +75,7 @@ export function stationEditor(host: HTMLElement, h: Hooks) {
     [
       ['solo', presets.solo],
       ['duo', presets.duo],
+      ['trio', presets.trio],
       ['four', presets.four],
       ['access', presets.access],
     ],
@@ -85,7 +87,7 @@ export function stationEditor(host: HTMLElement, h: Hooks) {
   const apply = action('apply', 'Use layout', () => {
     const next = examplePlayers(
       latest,
-      preset === 'solo' ? 1 : preset === 'four' ? 4 : 2,
+      preset === 'solo' ? 1 : preset === 'four' ? 4 : preset === 'trio' ? 3 : 2,
       preset === 'access',
     );
     const previous = latest.players;
@@ -490,6 +492,7 @@ export function stationEditor(host: HTMLElement, h: Hooks) {
           ['aux', controlKinds.aux],
           ['trackball', controlKinds.trackball],
           ['spinner', controlKinds.spinner],
+          ['wheel', controlKinds.wheel],
         ],
         q.kind,
         (v) => {
@@ -529,13 +532,15 @@ export function stationEditor(host: HTMLElement, h: Hooks) {
           ),
           measure('x', 'Right of anchor'),
           measure('up', 'Forward'),
-          measure('diameter', 'Diameter'),
+          measure('diameter', q.kind === 'wheel' ? 'Rim diameter' : 'Diameter'),
           measure('height', 'Height above'),
           measure('depth', 'Depth below'),
         ),
         node(
           'p',
-          'Changing type keeps offsets and assignment. It resets the label, color and dimensions. Enter measured heights above and depths below the panel.',
+          q.kind === 'wheel'
+            ? 'Measure across the outside rim. Check the shaft opening, hand clearance and interface separately.'
+            : 'Changing type keeps offsets and assignment. It resets the label, color and dimensions. Enter measured heights above and depths below the panel.',
         ),
       );
     }
@@ -551,9 +556,11 @@ export function stationEditor(host: HTMLElement, h: Hooks) {
           ? 'access'
           : c.players?.stations.length === 4
             ? 'four'
-            : c.players?.stations.length === 1
-              ? 'solo'
-              : 'duo';
+            : c.players?.stations.length === 3
+              ? 'trio'
+              : c.players?.stations.length === 1
+                ? 'solo'
+                : 'duo';
       const choiceInput = select.querySelector('select');
       if (choiceInput) choiceInput.value = preset;
     }

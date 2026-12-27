@@ -11,13 +11,27 @@ To compare an outside size against a historical cabinet or modern vendor listing
 
 ## Cabinet Legends
 
-Choose **File → New cabinet → Cabinet Legends** for 32 editable designs. Try **Midnight fighter** for a two-player deck with a central Block button at each station, or **Run circuit** to add Run. The [sources](../../reference/sources/#cabinet-legends-sources) explain the names. Dimensions are design examples. Use [Cabinet references](../references/) to compare a published outside size.
+Choose **File → New cabinet → Cabinet Legends** for 38 editable designs. Try **Midnight fighter** for a two-player deck with a central Block button at each station, or **Run circuit** to add Run. The [sources](../../reference/sources/#cabinet-legends-sources) explain the names. Dimensions are design examples. Use [Cabinet references](../references/) to compare a published outside size.
 
 1. Search by name or inspiration. Open **Filters** to combine collection, manufacturer, era, players and screen size. The player count refers to stations on the example, even when several people could take turns at one stick. Choose **Clear all** to start over.
 2. Choose a design. Drag the preview, adjust **View angle** with the arrow keys or use **Rotate left**, **Rotate right** and **Reset view**. Check the ledge projection and controls before replacing your cabinet.
 3. Leave **Include current controller** clear for the example stations or the two mounted sticks in **Twin dock**. Selecting it substitutes a snapshot of your open controller. The original controller stays separate.
 4. Choose **Use cabinet** to replace the open cabinet. **Undo** restores it. Save a revision or export the cabinet JSON before switching if you want to keep both projects. **Cancel** leaves the open cabinet untouched.
 5. Change a button under **Shell → Players** or edit an individual [docked stick](../modular-controls/) in **Mount**. Adjust the finishes under **Surfaces** and design graphics in [Artwork Studio](../../studio/artwork/). Review the panel in [Wiring](../../studio/wiring/) and the parts in [Budget](../../studio/budget/). Check the [plan](../plans/) against your measurements before cutting.
+
+### Twin sticks and steering wheels
+
+Open **Filters → Collection** and choose **Twin stick** or **Racing**. Leave **Include current controller** clear to keep the example controls.
+
+![One player uses two sticks 8 inches apart. Two neighboring drivers each have a 10-inch wheel with 8.5 inches between rims.](../../../assets/diagrams/legend-controls.svg)
+
+**Twin stick.** Try **Arena duo** for two players or **Signal storm** for one. Each player gets a left **Move stick**, a right **Fire stick** and a Start button. Under **Shell → Players → Controls**, select the Fire stick for Player 1. Its **Right of anchor** value is 4 inches. The Move stick sits at −4, so the centers are **8 inches apart**. Change 4 to 5 for a 9-inch span. Check the other player's controls on Arena duo, then choose **Undo**.
+
+**Racing.** Compare **Solo racer**, **Circuit pair** and **Triple apex** for one, two or three wheels. **Dust rally** adds a Nitro button for each of three drivers. Gas and the Solo racer brake use buttons in place of pedals. Plan any floor pedals separately.
+
+On Triple apex, two 0.75-inch sides leave **55.5 inches** inside a 57-inch shell. Divide by three for **18.5 inches** between wheel centers. Subtract two 5-inch radii for **8.5 inches** between rims. Buttons occupy part of that gap. Check both drivers' hands through a full turn on a mockup.
+
+To add a wheel to another [player station](../players/), choose **Add control**, then **Type → Steering wheel**. **Rim diameter** measures the outside of the wheel and starts at **10 inches**. Measure the shaft opening and mounting pattern separately before cutting. Leave **Height above** and **Depth below** blank until measured. Check each [steering interface](../../studio/wiring/#trace-twin-sticks-and-wheels) against its own documentation.
 
 ### Compare two widescreens
 

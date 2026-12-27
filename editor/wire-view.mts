@@ -33,7 +33,7 @@ const ink = 'var(--ink,#162634)',
   line = 'var(--line-2,#90a0a9)',
   accent = 'var(--detail,#4e3894)';
 const dashed = { signal: 'none', ground: '8 5', power: '11 3 2 3', lighting: '2 5' };
-const glyph = { signal: 'S', ground: 'G', power: '+', lighting: 'L' };
+const glyph = { external: '?', signal: 'S', ground: 'G', power: '+', lighting: 'L' };
 const maxWidth = 900;
 const num = (v: number) => Math.round(v * 100) / 100;
 const pt = (p: P) => num(p.x) + ' ' + num(p.y);
@@ -211,7 +211,8 @@ function contacts(panel: WirePanel, box: Frame, bottom: boolean, relevant: Set<s
         dx = index === 0 ? -16 : 16;
         dy = signal ? -spacing * 0.84 : spacing * 0.84;
         symbol = (signal ? 'S' : 'G') + (index + 1);
-      } else if (target.kind === 'ground') dy = spacing * 0.84;
+      } else if (target.kind === 'external') dy = -spacing * 0.84;
+      else if (target.kind === 'ground') dy = spacing * 0.84;
       else if (signals.length) {
         const index = signals.indexOf(target);
         dy = -spacing * 0.84;
@@ -459,7 +460,7 @@ function drawing(panel: WirePanel, w: Wiring, view: View, printed?: Link[]) {
   const labels: P[] = [];
   for (const l of order) {
     const first = sockets.get(l.target);
-    if (!first) continue;
+    if (!first || first.target.kind === 'external') continue;
     const via = byId.get(l.via);
     const exit = exits.get(l.id);
     const chain = via && (sockets.get(via.target) ?? exit);
@@ -556,7 +557,11 @@ function drawing(panel: WirePanel, w: Wiring, view: View, printed?: Link[]) {
     const connected = !!l && usedTargets.has(id);
     const current = view.selected === id;
     const on = current || !!(l && selected.has(l.id));
-    const name = [s.target.name, s.target.label, connected ? l.tag : 'Unconnected'].join(' · ');
+    const name = [
+      s.target.name,
+      s.target.label,
+      s.target.kind === 'external' ? 'Verify separately' : connected ? l.tag : 'Unconnected',
+    ].join(' · ');
     const hit = Math.max(12, s.size);
     const size = s.size;
     const junction = l && junctions.has(l.id);

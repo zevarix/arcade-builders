@@ -930,6 +930,8 @@ void test('combined Pages build has working handbook navigation, local assets an
       'One sunset spans the cabinet sides and front. The marquee detail shows bleed, trim and safe inset.';
     const accessoriesRoute = docs + 'cabinet/accessories/';
     const planningRoute = docs + 'cabinet/planning/';
+    const legendControls =
+      'One player uses two sticks 8 inches apart. Two neighboring drivers each have a 10-inch wheel with 8.5 inches between rims.';
     const legendScreen =
       'At the same scale, the 32-inch display has a narrower active image than the 43-inch display. Both have a 16 to 9 aspect ratio.';
     const requiredText = new Map<string, string[]>([
@@ -955,7 +957,14 @@ void test('combined Pages build has working handbook navigation, local assets an
       [docs + 'build/modular/', ['Verify the posts before ordering', '112.987']],
       [
         docs + 'studio/wiring/',
-        ['Return via', '11.5 inches', 'same encoder', 'Printed wire numbers'],
+        [
+          'Return via',
+          '11.5 inches',
+          'same encoder',
+          'Printed wire numbers',
+          '16 directional signals',
+          'External interface',
+        ],
       ],
       [
         docs + 'cabinet/players/',
@@ -1159,6 +1168,7 @@ void test('combined Pages build has working handbook navigation, local assets an
       [
         planningRoute,
         [
+          [legendControls, 'legend-controls'],
           [legendScreen, 'legend-screens'],
           [
             'A 22 inch base sits on 4 inch casters. The deck projects 6 inches past the vertical door, putting the front edge 34.5 inches above the floor.',
@@ -1460,6 +1470,12 @@ void test('combined Pages build has working handbook navigation, local assets an
                     'Cabinet Legends',
                     'Include current controller',
                     'Twin dock',
+                    'Arena duo',
+                    '8 inches apart',
+                    'Triple apex',
+                    '18.5 inches',
+                    '8.5 inches',
+                    'Rim diameter',
                     '27.89 inches',
                     '37.48 inches',
                     '0.48 inches',
@@ -1656,7 +1672,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.ok(await wraparound.isVisible());
     for (const [route, names] of [
       [accessoriesRoute, accessoryFigures.map(([name]) => name)],
-      [planningRoute, [legendScreen]],
+      [planningRoute, [legendControls, legendScreen]],
     ] as const) {
       await page.goto(origin + route);
       await waitForHandbookSearchReady(page);
@@ -1730,6 +1746,11 @@ void test('combined Pages build has working handbook navigation, local assets an
     await box.fill('coin doors');
     await page
       .locator('site-search dialog a[href*="cabinet/accessories/"]')
+      .first()
+      .waitFor({ timeout: 15000 });
+    await box.fill('steering wheels');
+    await page
+      .locator('site-search dialog a[href*="cabinet/planning/"]')
       .first()
       .waitFor({ timeout: 15000 });
     await box.fill('test-cut coupon');

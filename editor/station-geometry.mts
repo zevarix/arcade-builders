@@ -11,7 +11,6 @@ import {
   type Posture,
   type StationControl,
 } from './station-model.mjs';
-import { measurements, paragraph, section, table, type Unit } from './plan-document.mjs';
 
 type Project = (x: number, u: number, z?: number) => Point3;
 export interface Solid {
@@ -253,20 +252,39 @@ function person(
   area('Toe room', m.toeDepth ? -m.toeDepth : null, 0, m.toeHeight);
   const own = controls.filter((i) => i.p === p);
   let reach: number | null = null;
-  if (
-    shoulder &&
-    own.length === p.controls.length &&
-    own.length &&
-    own.every((q) => q.control.height !== null)
-  ) {
-    reach = Math.max(
-      ...own.map(({ at, control }) => {
-        const t = at(0, 0, control.height ?? 0);
-        return Math.hypot(shoulder.x - t.x, shoulder.y - t.y, shoulder.z - t.z);
-      }),
-    );
+  if (shoulder && own.length && own.length === p.controls.length) {
+    for (const item of own) {
+      const t = gripPoint(item, shoulder);
+      if (!t) {
+        reach = null;
+        break;
+      }
+      reach = Math.max(
+        reach ?? 0,
+        Math.hypot(shoulder.x - t.x, shoulder.y - t.y, shoulder.z - t.z),
+      );
+    }
   }
   return { p, eye, shoulder, areas, reach };
+}
+
+// Use the same point for the measured reach and its dashed guide. The
+// opposite rim is farthest from the shoulder's projection in the deck plane.
+export function gripPoint({ at, control }: Control, shoulder: Point3) {
+  const h = control.height;
+  if (h === null) return null;
+  const t = at(0, 0, h);
+  if (control.kind !== 'wheel') return t;
+  if (control.diameter === null) return null;
+  const along = (v: Point3) =>
+    (shoulder.x - t.x) * (v.x - t.x) +
+    (shoulder.y - t.y) * (v.y - t.y) +
+    (shoulder.z - t.z) * (v.z - t.z);
+  const a = along(at(1, 0, h)),
+    b = along(at(0, 1, h)),
+    d = Math.hypot(a, b),
+    r = control.diameter / 2;
+  return d > eps ? at((-a * r) / d, (-b * r) / d, h) : at(r, 0, h);
 }
 
 export function stationScene(c: Cabinet) {
@@ -473,6 +491,8 @@ export function stationChecks(c: Cabinet): StationCheck[] {
       warn('Another station has the same label.');
     const seen = new Set<string>();
     for (const q of p.controls) {
+      if (q.kind === 'wheel')
+        unknown(q.label + ' · Check the shaft opening, grip clearance and interface separately.');
       if (!q.assignment.trim()) unknown(q.label + ' has no assignment.');
       else if (seen.has(q.assignment)) warn('Repeated assignment · ' + q.assignment);
       seen.add(q.assignment);
@@ -492,61 +512,4 @@ export function stationChecks(c: Cabinet): StationCheck[] {
     }
   }
   return checks;
-}
-
-export function stationPlan(c: Cabinet, unit: Unit) {
-  const l = c.players;
-  if (!l) return '';
-  const { length: m } = measurements(unit);
-  const collision = stationChecks(c);
-  const byId = new Map(l.stations.map((p) => [p.id, p.label]));
-  const dimensions = (a: number | null, b: number | null) => m(a) + ' × ' + m(b);
-  const pair = (a: number | null, b: number | null) => m(a) + ' / ' + m(b);
-  return (
-    section('Player stations') +
-    paragraph(
-      `${l.mode === 'integrated' ? 'Integrated' : 'Removable'} deck · ${dimensions(l.width, l.depth)} · stock ${m(l.thickness)} · fixed rise ${m(l.rise)} · lift ${m(l.lift)} of ${m(l.travel)}. Anchors measure right and forward from the rear left panel corner. Control offsets rotate clockwise with the station. Checks use inches. Verify with players, supports and sample controls.`,
-    ) +
-    table(
-      'Position and approach',
-      [
-        'Player / artwork',
-        'Anchor / angle',
-        'Position',
-        'Shoulder / eye',
-        'Width × approach',
-        'Knee and toe height × depth',
-      ],
-      l.stations.map((p) => {
-        const v = p[p.posture];
-        return [
-          p.label + ' · ' + p.artwork + ' · ' + p.color,
-          pair(p.x, p.up) + ' · ' + (p.angle === null ? 'Unknown' : p.angle + '°'),
-          postures[p.posture] + ' · center offset / distance ' + pair(v.offset, v.distance),
-          pair(v.shoulder, v.eye),
-          dimensions(v.width, v.approach),
-          dimensions(v.kneeHeight, v.kneeDepth) + ' · ' + dimensions(v.toeHeight, v.toeDepth),
-        ];
-      }),
-    ) +
-    table(
-      'Control assignments',
-      ['Player', 'Control', 'Assignment', 'Right / forward', 'Diameter', 'Above / below'],
-      l.stations.flatMap((p) =>
-        p.controls.map((q) => [
-          p.label,
-          q.label + ' · ' + q.kind + ' · ' + q.color,
-          q.assignment || 'Unassigned',
-          pair(q.x, q.up),
-          m(q.diameter),
-          pair(q.height, q.depth),
-        ]),
-      ),
-    ) +
-    table(
-      'Player checks',
-      ['Player', 'Finding', 'Observation'],
-      collision.map((v) => [byId.get(v.id) ?? 'Panel', v.level, v.message]),
-    )
-  );
 }

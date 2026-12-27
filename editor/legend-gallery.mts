@@ -157,7 +157,19 @@ function filters(refresh: () => void) {
         (l) =>
           selected.every((o) => o.matches(l)) &&
           normalize(
-            [l.id, l.title, l.inspiration, l.maker, l.collection, l.description].join(' '),
+            [
+              l.id,
+              l.title,
+              l.inspiration,
+              l.maker,
+              l.collection,
+              l.description,
+              l.controls === 'twin'
+                ? 'twin sticks dual joystick'
+                : l.collection === 'Racing'
+                  ? 'steering wheels'
+                  : '',
+            ].join(' '),
           ).includes(query),
       );
       count.textContent = [

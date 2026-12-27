@@ -8,7 +8,7 @@ export interface Legend {
   readonly era: string;
   readonly collection: string;
   readonly description: string;
-  readonly players: 1 | 2 | 4 | 6;
+  readonly players: 1 | 2 | 3 | 4 | 6;
   readonly controls:
     | 'none'
     | 'single'
@@ -21,6 +21,10 @@ export interface Legend {
     | 'run'
     | 'ball'
     | 'spin'
+    | 'twin'
+    | 'wheel'
+    | 'nitro'
+    | 'brake'
     | 'dock';
   readonly screen: number;
   readonly aspect: '4:3' | '3:4' | '16:9';
@@ -138,6 +142,42 @@ export const legends: readonly Legend[] = Object.freeze([
     '16:9',
     'rolling',
     true,
+  ),
+  example(
+    {
+      id: 'smash-tv',
+      title: 'Arena duo',
+      inspiration: 'Smash TV',
+      description:
+        'Two twin-stick stations share one deck. Each player moves with the left stick and fires with the right.',
+      shell: profile([39.5, 26, 73], [20, 36, 12, 34.5], [13, 62, 21, 64]),
+      colors: ['#493580', '#1d1933', '#fa7050'],
+    },
+    'Twin stick',
+    'Williams',
+    '1990s',
+    2,
+    'twin',
+    27,
+    '4:3',
+  ),
+  example(
+    {
+      id: 'super-sprint',
+      title: 'Triple apex',
+      inspiration: 'Super Sprint',
+      description:
+        'Three steering wheels sit 18.5 in apart for overhead racing. Each driver has a Gas button in place of a pedal.',
+      shell: profile([57, 27, 76], [19, 39, 14, 33.5], [10, 65, 19, 67]),
+      colors: ['#1e6585', '#111f31', '#fde34e'],
+    },
+    'Racing',
+    'Atari Games',
+    '1980s',
+    3,
+    'wheel',
+    32,
+    '4:3',
   ),
   example(
     {
@@ -567,6 +607,80 @@ export const legends: readonly Legend[] = Object.freeze([
     '3:4',
     'upright',
     true,
+  ),
+  example(
+    {
+      id: 'robotron',
+      title: 'Signal storm',
+      inspiration: 'Robotron: 2084',
+      description:
+        'A compact twin-stick upright. Move and Fire sit 8 in apart with Start centered behind them.',
+      shell: profile([25.5, 22, 68.5], [16, 35.5, 10, 34.5], [9, 58, 17, 60]),
+      colors: ['#32418c', '#191c35', '#ffcb47'],
+    },
+    'Twin stick',
+    'Williams',
+    '1980s',
+    1,
+    'twin',
+    19,
+    '4:3',
+  ),
+  example(
+    {
+      id: 'championship-sprint',
+      title: 'Circuit pair',
+      inspiration: 'Championship Sprint',
+      description:
+        'Two independent steering wheels share a sloped ledge. Gas buttons replace pedals for head-to-head racing.',
+      shell: profile([39.5, 24, 72], [17, 39, 13, 34], [11, 61, 18, 63]),
+      colors: ['#973643', '#221827', '#70e2d0'],
+    },
+    'Racing',
+    'Atari Games',
+    '1980s',
+    2,
+    'wheel',
+    25,
+    '4:3',
+  ),
+  example(
+    {
+      id: 'off-road',
+      title: 'Dust rally',
+      inspiration: 'Ivan Stewart’s Super Off Road',
+      description:
+        'Three steering wheels with a Nitro button for each driver. Gas buttons replace pedals on the deep deck.',
+      shell: profile([61.5, 28, 77], [20, 40, 15, 34], [11, 66, 21, 68]),
+      colors: ['#9a522b', '#262029', '#ffb649'],
+    },
+    'Racing',
+    'Leland',
+    '1980s',
+    3,
+    'nitro',
+    34,
+    '4:3',
+  ),
+  example(
+    {
+      id: 'solo-wheel',
+      title: 'Solo racer',
+      inspiration: 'Single-wheel time trial',
+      description:
+        'One steering wheel below a widescreen. The driver uses Gas and Brake buttons in place of pedals.',
+      shell: profile([30.5, 22, 69], [15, 38, 13.5, 33], [9, 58, 16, 60]),
+      colors: ['#27625b', '#182c35', '#b8e85c'],
+    },
+    'Racing',
+    'Arcade Builders',
+    'Modern',
+    1,
+    'brake',
+    27,
+    '16:9',
+    'upright',
+    false,
   ),
   example(
     {

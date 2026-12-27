@@ -45,7 +45,8 @@ export interface WireTarget {
   part: string;
   name: string;
   label: string;
-  kind: WireKind;
+  // External interfaces are review markers, never encoder terminals.
+  kind: WireKind | 'external';
   x: number | null;
   y: number | null;
   diameter: number | null;
@@ -92,6 +93,7 @@ export function newEncoder(): Encoder {
 }
 const colors = { signal: '#2467bb', ground: '#475569', lighting: '#08795f', power: '#bd3b1c' };
 export function newLink(target: WireTarget): Link {
+  if (target.kind === 'external') throw Error('Verify the external interface separately.');
   const id = crypto.randomUUID();
   return {
     id,
@@ -191,6 +193,8 @@ function link(raw: unknown): Link {
     throw Error('Use a six-digit wire color.');
   if (typeof target !== 'string' || !/^[\w:-]{1,512}$/.test(target))
     throw Error('Invalid control terminal identity.');
+  if (target.startsWith('players:') && target.endsWith(':external'))
+    throw Error('A steering interface cannot be wired as a switch.');
   if (!tag.trim()) throw Error('Enter a wire ID.');
   return {
     id: id(r['id']),

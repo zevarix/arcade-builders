@@ -1,3 +1,4 @@
+import { motionPlan } from './.build/editor/editor/plan-layouts.mjs';
 import { startCabinet } from './.build/editor/editor/form-presets.mjs';
 import { examplePlayers } from './.build/editor/editor/station-model.mjs';
 import assert from 'node:assert/strict';
@@ -9,12 +10,7 @@ import {
   validateMotion,
   type MotionKind,
 } from './.build/editor/editor/motion-model.mjs';
-import {
-  motionLayout,
-  motionChecks,
-  motionPlan,
-  movedImage,
-} from './.build/editor/editor/motion-geometry.mjs';
+import { motionLayout, motionChecks, movedImage } from './.build/editor/editor/motion-geometry.mjs';
 import { required } from './tests/tooling-helpers.mts';
 import { emptyReview, newRemoval } from './.build/editor/editor/review-model.mjs';
 import { initialSurfaces } from './.build/editor/editor/surface-model.mjs';
