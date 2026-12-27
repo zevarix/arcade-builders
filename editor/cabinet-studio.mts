@@ -86,6 +86,8 @@ export async function installCabinet(
   subject: HTMLButtonElement,
   historyToolbar: HistoryToolbar,
   disappearing: (before: Cabinet, next: Cabinet) => string[],
+  wiring: () => import('./wire-model.mjs').Wiring | undefined,
+  showInWiring: (trace: import('./electronics-project.mjs').Trace) => void,
 ) {
   await Promise.all(
     [
@@ -307,7 +309,18 @@ export async function installCabinet(
       apply,
     );
   }
+  const electronics = action('electronics', 'Electronics Studio', () =>
+    task(async () => {
+      const c = doc;
+      if (c)
+        await (
+          await import('./electronics-editor.mjs')
+        ).openElectronics(c, units(), electronics, commit, wiring(), undefined, showInWiring);
+    }),
+  );
+  electronics.setAttribute('aria-haspopup', 'dialog');
   const gear = equipmentEditor(equipmentTab, {
+    electronics,
     example: (data, apply) => example('equipment', data, apply),
     commit,
     task,
@@ -601,7 +614,7 @@ export async function installCabinet(
     return true;
   }
   function commit(next: Cabinet, confirmed = false) {
-    if (next.construction && next.schemaVersion !== 8)
+    if (next.schemaVersion !== cabinetVersion(next))
       next = { ...next, schemaVersion: cabinetVersion(next) };
     try {
       cabinetStructure(next);
@@ -1025,6 +1038,7 @@ export async function installCabinet(
     Edit: [
       ...historyCommands(undoButton, redoButton),
       command('Edit cabinet controls', editControls),
+      command('Electronics Studio', electronics),
     ],
     Help: [
       {

@@ -28,6 +28,7 @@ import type { EquipmentView } from './equipment-view.mjs';
 import type { Fit } from './mount-fit.mjs';
 
 interface Actions {
+  electronics: HTMLButtonElement;
   example: (data: Equipment, apply: () => void) => void;
   commit: (doc: Cabinet) => void;
   task: (fn: () => Promise<void>) => void;
@@ -332,6 +333,7 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
       });
     }
     tab.replaceChildren(
+      row(actions.electronics),
       row(...titles.map((title) => button(title, () => navigate(title), current === title))),
     );
     const hasGear = d ?? m ?? (e.modules.length || e.boards?.length);

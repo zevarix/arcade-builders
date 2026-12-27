@@ -38,6 +38,10 @@ Follow the solid signal from the left button to the input. It crosses the dashed
 
 In **Diagram**, select a control terminal or an encoder terminal to trace its path and associated return. Use <kbd>Tab</kbd> to focus a terminal and <kbd>Enter</kbd> or <kbd>Space</kbd> to select it. On a small screen, use **Worksheet** to find a connection by name. You can change its assignment in **Connect** or use **Disconnect**. Check the affected wires before accepting a reassignment or replacing a board. Undo or redo a change from the toolbar.
 
+## Follow a lead inside the cabinet
+
+With an [Electronics Studio plan](../../cabinet/electronics/#trace-two-removable-sticks) in the current cabinet, select a linked lead in **Connect** or choose a board in **Encoders**. Use **Trace in cabinet** to inspect its path without changing the assignment. On a linked item, **Show in Wiring** returns you to Wiring. If a reference is missing, check the active cabinet and board before assigning a replacement.
+
 ## Measure a removable harness
 
 Give each detachable stick a distinct plug label, such as P1-J1 or P2-J1, and mark both ends with the same wire ID. Record which way you looked at each connector when numbering its contacts. Trace both sticks separately, including their returns. Review **Checks** after removing a control or swapping an encoder. Resolve any missing endpoints before using the sheet.
@@ -64,7 +68,7 @@ Use the printed panel and encoder numbers to distinguish repeated names within t
 
 ## Estimate wire stock
 
-[Budget](../budget/) totals measured wire in feet for the chosen scope. A single missing length or slack leaves that quantity unknown. Resolve disconnected leads first. Each connected encoder counts once unless a physical board reference is already in the panel estimate. Check the actual board count and split stock by gauge and color before ordering.
+[Budget](../budget/) totals measured wire in feet for the chosen scope. For leads without a [cabinet route](../../cabinet/electronics/#measure-a-cable-route), a single missing length or slack leaves that quantity unknown. Resolve disconnected leads first. Each connected encoder counts once unless a physical board reference is already in the panel estimate. Check the actual board count and split stock by gauge and color before ordering.
 
 ## Take a copy to the bench
 

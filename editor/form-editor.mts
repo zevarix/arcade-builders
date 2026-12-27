@@ -129,7 +129,7 @@ export function formEditor(host: HTMLElement, h: Actions) {
     if (!latest || !isForm(kind)) return;
     h.commit({
       ...latest,
-      schemaVersion: latest.construction ? 8 : 7,
+      schemaVersion: latest.schemaVersion >= 7 ? latest.schemaVersion : 7,
       form: { ...(latest.form ?? blankForm(kind)), kind },
     });
   };
@@ -148,7 +148,7 @@ export function formEditor(host: HTMLElement, h: Actions) {
         if (n === undefined) throw Error('Enter a measurement or leave it blank.');
         h.commit({
           ...latest,
-          schemaVersion: latest.construction ? 8 : 7,
+          schemaVersion: latest.schemaVersion >= 7 ? latest.schemaVersion : 7,
           form: validateForm({ ...form, [key]: n }),
         });
       } catch (e) {

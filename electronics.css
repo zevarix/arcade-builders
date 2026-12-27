@@ -1,0 +1,192 @@
+#workspace #el-dialog {
+  width: min(94vw, 65rem);
+  max-height: 94dvh;
+}
+#el-body {
+  overflow-wrap: anywhere;
+}
+#el-body :is(input, button, select) {
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+}
+#el-body :is(input, select) {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+}
+#el-body :is(label, .fields label) {
+  display: block;
+  min-width: 0;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+#el-body :is(button, label) {
+  white-space: normal;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+#el-body :is(h2, h3, p) {
+  margin: 0.8em 0;
+  line-height: 1.48;
+}
+#el-body p:empty,
+#el-body .el-row:empty {
+  display: none;
+}
+#el-body h2 {
+  font-size: 1.15rem;
+}
+#el-body h3 {
+  font-size: 1rem;
+}
+#el-body .fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+#el-body .el-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 10px 0;
+}
+#el-body > .el-row:first-child {
+  justify-content: space-between;
+}
+#el-body #el-nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+#el-dialog #el-body button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--on-ink);
+  border-color: var(--ink);
+}
+#el-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+#el-grid > * {
+  min-width: 0;
+}
+#el-map {
+  margin-top: 10px;
+  background: var(--ground);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 12px;
+  max-height: 55vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#el-body .el-branch {
+  margin-left: calc(var(--depth) * min(1.25rem, 3vw));
+  padding: 4px 0 4px 11px;
+  position: relative;
+}
+#el-body .el-branch:has([data-lead]) {
+  border-inline-start: 2px solid var(--line-2);
+}
+#el-body .el-branch:has([data-lead])::before {
+  content: '';
+  position: absolute;
+  top: 26px;
+  left: 0;
+  width: 11px;
+  height: 2px;
+  background: var(--line-2);
+}
+#el-map button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  padding: 7px 12px;
+  white-space: normal;
+  font-weight: 600;
+}
+#el-map button[data-lead] {
+  font-weight: 400;
+  box-shadow: none;
+  border: 1px solid transparent;
+  background: transparent;
+  margin-bottom: 5px;
+}
+#el-map small {
+  font-size: 0.86rem;
+}
+#el-map button[data-device] small {
+  display: block;
+  font-weight: 400;
+}
+#el-body #el-map button.linked {
+  border-inline-start: 4px solid var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#el-map button:hover {
+  border-color: var(--ink);
+}
+#el-detail {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 4px 16px;
+  background: var(--panel);
+}
+#el-detail svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 36rem;
+  margin: auto;
+}
+#el-body fieldset {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--line-2);
+  margin: 10px 0;
+}
+#el-error,
+#el-message {
+  font-weight: 600;
+}
+#el-body .el-notes {
+  list-style: none;
+  padding: 0;
+}
+#el-body .el-notes li {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+  line-height: 1.5;
+}
+#el-body .el-notes button {
+  margin: 4px 0 0 8px;
+}
+#el-body .el-notes strong {
+  text-transform: capitalize;
+}
+#el-limits {
+  font-size: 0.87rem;
+  color: var(--ink-2);
+}
+@media (max-width: 760px) {
+  #el-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #el-body #el-nav {
+    grid-template-columns: 1fr 1fr;
+  }
+  #el-map {
+    max-height: 38vh;
+  }
+  #el-body .fields {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  }
+}

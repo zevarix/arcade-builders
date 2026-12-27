@@ -569,7 +569,8 @@ void test('combined Pages build has working handbook navigation, local assets an
     const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) =>
       required(m[1]),
     );
-    assert.equal(urls.length, 48);
+    assert.equal(urls.length, 49);
+    assert.ok(urls.includes(publicRoot + 'docs/cabinet/electronics/'));
     assert.equal(new Set(urls).size, urls.length);
     assert.ok(urls.includes(publicRoot + 'docs/cabinet/accessories/'));
     assert.ok(urls.includes(publicRoot + 'docs/studio/budget/'));
@@ -925,7 +926,7 @@ void test('combined Pages build has working handbook navigation, local assets an
             .split(sep)
             .join('/'),
       );
-    assert.equal(routes.length, 46);
+    assert.equal(routes.length, 47);
     const artworkDiagram =
       'One sunset spans the cabinet sides and front. The marquee detail shows bleed, trim and safe inset.';
     const accessoriesRoute = docs + 'cabinet/accessories/';
@@ -938,11 +939,33 @@ void test('combined Pages build has working handbook navigation, local assets an
       'At the same scale, the 32-inch display has a narrower active image than the 43-inch display. Both have a 16 to 9 aspect ratio.';
     const assemblyRoute = docs + 'cabinet/assembly/';
     const constructionRoute = docs + 'cabinet/construction/';
+    const electronicsRoute = docs + 'cabinet/electronics/';
+    const electronicsImage =
+      'One USB hub feeds two removable sticks. Port 1 reaches Encoder A through the Player 1 plug. Port 2 reaches Encoder B through the Player 2 plug.';
     const guideImage =
       'The left and right sides flank the base. Dashes indicate where the separated parts meet.';
     const panelImage =
       'A horizontal dado starts one inch from the rear. A quarter inch recess leaves half an inch of stock.';
     const requiredText = new Map<string, string[]>([
+      [
+        electronicsRoute,
+        [
+          'Draft from cabinet',
+          'port 1 → Player 1 plug → Encoder A',
+          'port 2 → Player 2 plug → Encoder B',
+          'Trace in cabinet',
+          'Show in Wiring',
+          'protected branch',
+          '2 through 7',
+          '9-inch estimate',
+          'Service loop',
+          'Measured cut',
+          'actual airflow',
+          'Save guide',
+          'version 9',
+          'Include prices and notes',
+        ],
+      ],
       [constructionRoute, ['0.50 inches', 'Panel DXF ZIP', 'BLIND_6_35', 'Set stock']],
       [assemblyRoute, ['Inspect part', 'Save printable guide', 'Service and reassembly']],
       [docs + 'build/hardware/', ['81.32 mm', '6.35 mm', '12 mm', 'blind depth']],
@@ -1100,6 +1123,7 @@ void test('combined Pages build has working handbook navigation, local assets an
         docs + 'build/modular/',
         [['Rear-left datum, split lid and connector on a modular case', 'modular-datum']],
       ],
+      [electronicsRoute, [[electronicsImage, 'electronics-flow']]],
       [assemblyRoute, [[guideImage, 'assembly-guide']]],
       [constructionRoute, [[panelImage, 'cabinet-dado']]],
       [accessoriesRoute, accessoryFigures],
@@ -1757,6 +1781,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     await assertTheme('light');
     assert.ok(await wraparound.isVisible());
     for (const [route, names] of [
+      [electronicsRoute, [electronicsImage]],
       [assemblyRoute, [guideImage]],
       [constructionRoute, [panelImage]],
       [accessoriesRoute, accessoryFigures.map(([name]) => name)],
@@ -1776,6 +1801,8 @@ void test('combined Pages build has working handbook navigation, local assets an
             const bounds = required(await image.boundingBox());
             assert.ok(bounds.width > 240 && bounds.x >= 0 && bounds.x + bounds.width <= width + 1);
           }
+          if (width === 320 && route === electronicsRoute)
+            await checkAccessibility(page, 'Electronics Studio guide mobile ' + mode);
           if (width === 320 && route === accessoriesRoute)
             await checkAccessibility(page, 'Cabinet accessories mobile ' + mode);
         }

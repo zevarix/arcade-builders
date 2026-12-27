@@ -413,9 +413,15 @@ export function initializeDesktop(
       subject,
       historyToolbar,
       (a, b) => art?.disappearing(a, b) ?? [],
+      () => art?.wiring,
+      (trace) => void enter('Wiring', false, trace),
     ));
   }
-  async function enter(name: string, fresh = false) {
+  async function enter(
+    name: string,
+    fresh = false,
+    trace?: import('./electronics-project.mjs').Trace,
+  ) {
     if (busy() || subject.disabled) return;
     subject.disabled = true;
     try {
@@ -440,7 +446,7 @@ export function initializeDesktop(
             else pendingCabinet = project.cabinet;
           }
         });
-        await art.open(state().design, pendingCabinet ?? cabinet?.current, name);
+        await art.open(state().design, pendingCabinet ?? cabinet?.current, name, trace);
       }
     } catch {
       announce(

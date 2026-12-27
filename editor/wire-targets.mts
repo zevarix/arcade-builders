@@ -155,9 +155,13 @@ function cabinetParts(c: Cabinet) {
 // Repeated drops of the same pinned design use the identity of the *slot*.
 // Names, order, panel coordinates and finish changes never choose a new input.
 export function wirePanels(project: ArtProject): WirePanel[] {
-  const panels = [controller('controller', 'Controller', project.design)];
-  const c = project.cabinet;
-  if (!c) return panels;
+  return [
+    controller('controller', 'Controller', project.design),
+    ...(project.cabinet ? cabinetPanels(project.cabinet) : []),
+  ];
+}
+export function cabinetPanels(c: Cabinet): WirePanel[] {
+  const panels: WirePanel[] = [];
   if (c.players) panels.push(playerPanel(c, c.players));
   const source = c.mount?.source;
   if (source?.kind === 'arcade-builders-dock') {

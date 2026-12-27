@@ -4,6 +4,7 @@ import { loadStyles, errorMessage, units, shown } from './dom.mjs';
 import { node, group } from './art-layers.mjs';
 import { download } from './downloads.mjs';
 import type { ArtState } from './art-state.mjs';
+import type { Trace } from './electronics-project.mjs';
 import type { Host } from './cost-studio.mjs';
 import {
   emptyWiring,
@@ -176,6 +177,60 @@ export async function installWiring(h: Host) {
     } else h.message('');
   }
   stage.tabIndex = 0;
+  // The viewer follows live IDs in this project. Inspecting a connection must
+  // never submit the terminal form, change wiring history or rewrite a lead.
+  function showInWiring(next: Trace) {
+    if (!state.project.cabinet) {
+      show('Project');
+      tab().focus();
+      h.message(
+        'This project uses a standalone controller. Choose the matching cabinet build to trace its wiring.',
+        true,
+      );
+      return;
+    }
+    // A board may also serve the standalone Controller. A cabinet trace must
+    // stay with the installed panel even if its assignment was added later.
+    const valid = (id: string) =>
+      all.some((p) => p.id !== 'controller' && p.targets.some((t) => t.id === id));
+    const lead = next.link
+      ? w.links.find((l) => l.id === next.link)
+      : next.target
+        ? w.links.find((l) => l.target === next.target)
+        : w.links.find((l) => l.board === next.board && valid(l.target));
+    const id = lead?.target ?? next.target;
+    const board = w.boards.find((b) => b.id === (lead?.board ?? next.board));
+    if (id && valid(id) && (!lead || board)) {
+      if (id !== sel.target || current === 'Encoders' || (board && board.id !== sel.board))
+        pick(id);
+      else show('Connect');
+      element('wire-target').focus();
+    } else if (!next.link && !next.target && board) {
+      current = 'Encoders';
+      choose({ ...sel, board: board.id, pin: '', via: '' });
+      element('wire-edit-board').focus();
+    } else {
+      show('Checks');
+      tab().focus();
+      h.message('This cabinet connection or encoder is missing. Review the wiring checks.', true);
+    }
+  }
+  async function trace(trigger: HTMLButtonElement) {
+    const c = state.project.cabinet;
+    if (!c?.electronics) return;
+    const link = w.links.find((l) => l.target === sel.target);
+    const selection =
+      current === 'Encoders'
+        ? { board: sel.board }
+        : { target: sel.target, link: link?.id ?? '', board: link?.board ?? sel.board };
+    try {
+      const { openElectronics } = await import('./electronics-editor.mjs');
+      if (!trigger.isConnected || state.project.cabinet !== c) return;
+      await openElectronics(c, units(), trigger, null, w, selection, showInWiring);
+    } catch (e) {
+      h.message(errorMessage(e), true);
+    }
+  }
   function renderPane() {
     const host = pane(current);
     host.replaceChildren();
@@ -200,6 +255,14 @@ export async function installWiring(h: Host) {
         (c) => c.target === sel.target || (!!link && c.link === link.id),
       ))
         host.append(node('p', c.message, 'wire-' + c.level));
+    }
+    if ((current === 'Connect' || current === 'Encoders') && state.project.cabinet?.electronics) {
+      const inspect = control(
+        current === 'Connect' ? 'trace' : 'encoder-trace',
+        'Trace in cabinet',
+        () => void trace(inspect),
+      );
+      host.prepend(group(inspect));
     }
     if (current === 'Checks') {
       host.append(
@@ -512,5 +575,5 @@ export async function installWiring(h: Host) {
       const enabled = entry.enabled;
       entry.enabled = () => !stage.inert && (enabled?.() ?? true);
     }
-  return { stage, travel, tab, refresh, menus, outputs };
+  return { stage, travel, tab, refresh, menus, outputs, showInWiring };
 }
