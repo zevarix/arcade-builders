@@ -6,6 +6,7 @@ import {
   mountingProjection,
   projectedMounts,
   mountingPath,
+  mountingCapsule,
   panelPocketProjection,
   undersideProjection,
   plateProjection,
@@ -368,6 +369,69 @@ export function panelImageSvg(d: Design, data?: string, bleed = 0): string {
     g = panelImageGeometry(d.panelImage);
   return `<defs><clipPath id="panel-image-clip"><rect ${bleed ? `x="${-bleed}" y="${-bleed}" ` : ''}width="${p.width + bleed * 2}" height="${p.depth + bleed * 2}" rx="${p.radius + bleed}"/></clipPath></defs><g data-panel-image="${d.panelImage.id}" clip-path="url(#panel-image-clip)"><image href="${data}" x="${g.x}" y="${g.y}" width="${g.width}" height="${g.height}" transform="${g.transform}" opacity="${g.opacity}"/></g>\n`;
 }
+// Reserve space around the complete mark, including the center cross or
+// the swept ends of a slot. Never move, resize or hide a measured cut.
+function captionSpace(d: Design) {
+  const { width, depth, radius } = d.panel;
+  const marks = d.parts.flatMap(({ x, y, hole }) => {
+    if (hole === null) return [];
+    const r = Math.max(0.18, hole / 2);
+    return [{ left: x - r, right: x + r, top: y - r, bottom: y + r }];
+  });
+  for (const m of projectedMounts(d)) {
+    if (m.hole.kind === 'blind') continue;
+    const { a, b, radius: r } = mountingCapsule(m);
+    marks.push({
+      left: Math.min(a[0], b[0]) - r,
+      right: Math.max(a[0], b[0]) + r,
+      top: Math.min(a[1], b[1]) - r,
+      bottom: Math.max(a[1], b[1]) + r,
+    });
+  }
+  marks.sort((a, b) => a.left - b.left);
+  const w = 3.3,
+    h = 0.5,
+    gap = 0.1;
+  for (let y = gap; y + h <= depth - gap; y += 0.25) {
+    const dy = Math.max(0, radius - Math.min(y, depth - y - h));
+    const edge = gap + radius - Math.sqrt(Math.max(0, radius * radius - dy * dy));
+    let x = edge;
+    for (const box of marks) {
+      if (x + w + gap <= box.left) break;
+      if (y + h + gap > box.top && y < box.bottom + gap) x = Math.max(x, box.right + gap);
+    }
+    if (x + w <= width - edge) return { x, y };
+  }
+  return null;
+}
+
+function drillCaption(d: Design) {
+  const unknown = d.parts.filter((p) => p.hole === null).length;
+  const blind =
+    (d.pockets?.length ?? 0) +
+    d.parts.filter((p) => p.recess).length +
+    projectedMounts(d).filter((m) => m.hole.kind === 'blind').length;
+  // Keep marks in the same inch coordinates, including on a four-inch panel.
+  const omitted =
+    'Omitted ' +
+    unknown +
+    ' unknown opening' +
+    (unknown === 1 ? '' : 's') +
+    ', ' +
+    blind +
+    ' blind cut' +
+    (blind === 1 ? '' : 's');
+  const spot = captionSpace(d);
+  if (!spot) return '<desc>PROVISIONAL - through cuts only. ' + omitted + '</desc>';
+  return (
+    `\n<g transform="translate(${spot.x} ${spot.y})" font-family="sans-serif" fill="#000">` +
+    '<text x=".05" y=".2" textLength="2.65" lengthAdjust="spacingAndGlyphs" font-size=".14">PROVISIONAL - through cuts only</text>' +
+    '<text x=".05" y=".39" textLength="3.15" lengthAdjust="spacingAndGlyphs" font-size=".12">' +
+    omitted +
+    '</text></g>'
+  );
+}
+
 export function svgDocument(
   raw: unknown,
   mode: DrawingMode = 'layout',
@@ -503,9 +567,7 @@ export function svgDocument(
         ) +
         '</desc>'
       : '') +
-    (drill && d.version !== 1
-      ? '\n<text x=".1" y=".24" font-size=".14" fill="#000">PROVISIONAL - openings only</text><text x=".1" y=".42" font-size=".14" fill="#000">Unknown openings omitted</text>'
-      : '') +
+    (drill && d.version !== 1 ? drillCaption(d) : '') +
     '\n</svg>\n'
   );
 }

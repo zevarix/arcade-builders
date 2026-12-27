@@ -14,7 +14,10 @@ function add(
   kind: string,
   light: Light = 'off',
   owner = panel.id,
+  mechanisms: number | null = null,
 ) {
+  const unknownMechanisms = kind === 'coin' && mechanisms === null;
+  const pair = kind === 'coin' && mechanisms === 2;
   const addTarget = (role: string, label: string, kind: WireKind, optional = false) => {
     panel.targets.push({
       ...control,
@@ -23,21 +26,28 @@ function add(
       kind,
       label,
       ...(optional ? { optional: true } : {}),
+      ...(unknownMechanisms && kind === 'signal' ? { unknownMechanisms } : {}),
     });
   };
   if (kind === 'stick' || kind === 'fourWay') {
     for (const direction of ['Up', 'Down', 'Right', 'Left'])
       addTarget(direction.toLowerCase(), direction, 'signal');
+  } else if (kind === 'coin') {
+    // Existing door leads keep their identities. The extra prefix pairs the
+    // second signal with its own return for tracing and encoder checks.
+    if (mechanisms !== 0)
+      addTarget(
+        'input',
+        pair ? 'Coin switch 1' : unknownMechanisms ? 'Coin switch (count unknown)' : 'Coin switch',
+        'signal',
+      );
+    if (pair) addTarget('mechanism-2:input', 'Coin switch 2', 'signal');
   } else if (kind !== 'led' && kind !== 'strip') {
-    const label =
-      kind === 'trackball' || kind === 'spinner'
-        ? 'Interface'
-        : kind === 'coin'
-          ? 'Coin switch'
-          : 'Signal';
+    const label = kind === 'trackball' || kind === 'spinner' ? 'Interface' : 'Signal';
     addTarget('input', label, 'signal');
   }
-  addTarget('ground', 'Ground', 'ground');
+  addTarget('ground', pair ? 'Ground 1' : 'Ground', 'ground');
+  if (pair) addTarget('mechanism-2:ground', 'Ground 2', 'ground');
   addTarget('lighting', 'Lighting', 'lighting', light !== 'addressed');
   addTarget('power', 'Power', 'power', light === 'off');
 }
@@ -93,6 +103,7 @@ function cabinetParts(c: Cabinet) {
   // terminals to a different drawing while the existing leads follow them.
   const owner = 'parts:' + c.id;
   for (const p of c.accessories ?? []) {
+    if (p.kind === 'coin' && p.mechanisms === 0 && p.lighting === 'off') continue;
     const lighting = p.kind === 'led' || p.kind === 'strip';
     if (lighting) {
       if (p.lighting === 'off') continue;
@@ -130,6 +141,7 @@ function cabinetParts(c: Cabinet) {
       p.kind,
       p.lighting,
       owner,
+      p.mechanisms,
     );
     panels.set(id, panel);
   }

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import type { Page, Browser } from 'playwright';
+import type { Page, Browser, Locator } from 'playwright';
 import { serve } from './scripts/serve.mts';
 import { browserEngine } from './tests/browser-engine.mts';
-import { studioChoice, tab, resizeBeforeMenu, menu } from './tests/workspace.mts';
+import { studioChoice, tab, resizeBeforeMenu, menu, chooseControl } from './tests/workspace.mts';
 import { checkAccessibility } from './tests/accessibility.mts';
 import { required } from './tests/tooling-helpers.mts';
 import { readArtZip } from './.build/editor/editor/art-archive.mjs';
@@ -115,6 +115,65 @@ void test('Budget separates owned parts and costs, rejects silent currency conve
     await c('tab-project').tap();
     await c('csv').scrollIntoViewIfNeeded();
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }));
+
+void test('Budget splits a resized catalog button and restores each quote through controller history', () =>
+  run(async (p) => {
+    const c = cost(p);
+    const standard = p.locator('[data-item="control:button:il-a0201"]');
+    const custom = p.locator('[data-item^="control:button:il-a0201:size:"]');
+    // A second click on the selected row opens its edit dialog.
+    const inspect = async (row: Locator) => {
+      if ((await row.getAttribute('aria-pressed')) !== 'true') await row.click();
+    };
+    const select = async (id: string) => {
+      await chooseControl(p, id);
+      await tab(p, 'selected');
+    };
+    for (const id of ['b1', 'b2']) {
+      await select(id);
+      await p.locator('#hardware-choose').click();
+      await p.locator('#hardware-profile').selectOption('il-a0201');
+      await p.locator('#hardware-apply').press('Enter');
+      await p.locator('#hardware-dialog').waitFor({ state: 'hidden' });
+    }
+    await enter(p);
+    await inspect(standard);
+    await c('edit').click();
+    await revise(p, { price: '4' });
+    assert.equal(await c('line-value').innerText(), '$8.00');
+    await studioChoice(p, 'Controller');
+    await select('b1');
+    await p.locator('#part-diameter').fill('1.4');
+    await p.locator('#part-diameter').press('Tab');
+    assert.match(await p.locator('#hardware-current').innerText(), /Custom dimensions/);
+    await enter(p);
+    await inspect(standard);
+    assert.match(await standard.innerText(), /Review changes/);
+    assert.equal(await c('line-value').innerText(), '$4.00');
+    assert.match(await custom.innerText(), /Custom dimensions.*Ø1\.4 in/);
+    assert.match(await custom.innerText(), /Set price/);
+    await inspect(custom);
+    await c('edit').click();
+    await revise(p, { price: '7' });
+    assert.equal(await c('line-value').innerText(), '$7.00');
+    await studioChoice(p, 'Controller');
+    await p.locator('#undo').click();
+    await enter(p);
+    assert.equal(await custom.count(), 0);
+    await inspect(standard);
+    assert.doesNotMatch(await standard.innerText(), /Review changes/);
+    assert.equal(await c('line-value').innerText(), '$8.00');
+    await c('filter-2').click();
+    assert.match(await custom.innerText(), /Outside build/);
+    await c('filter-0').click();
+    await studioChoice(p, 'Controller');
+    await p.locator('#redo').click();
+    await enter(p);
+    await inspect(custom);
+    assert.equal(await c('line-value').innerText(), '$7.00');
+    await inspect(standard);
+    assert.equal(await c('line-value').innerText(), '$4.00');
   }));
 
 void test('Budget recalculates printed parts after geometry changes and distinguishes a quote from spool stock', () =>

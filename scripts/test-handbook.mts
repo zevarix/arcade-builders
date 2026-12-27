@@ -1147,6 +1147,10 @@ void test('combined Pages build has working handbook navigation, local assets an
         docs + 'cabinet/planning/',
         [
           [
+            'A 22 inch base sits on 4 inch casters. The deck projects 6 inches past the vertical door, putting the front edge 34.5 inches above the floor.',
+            'rolling-upright',
+          ],
+          [
             'A 12 inch horizontal run drops 1.5 inches toward the player, giving a pitched mount of 7.13 degrees',
             'controller-pitch',
           ],

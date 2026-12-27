@@ -44,6 +44,8 @@ Use **Select** or <kbd>V</kbd> to stay in 3D after adding a control. Click or ta
 
 Choose **Move**, set **Snap** to the spacing you want or **Off**, then drag a control by its face or grip (or focus the model and press arrow keys; hold **Shift** for four steps). Its panel X and Y follow the pointer with the current snap and panel limits. Named groups and temporary selections move together. Release to save one undo step. Press <kbd>Escape</kbd> to cancel. If the panel is nearly edge-on, choose **Top** before dragging. A saved enclosure stays linked during the preview. After a move, review the changed controller in **Plan enclosure**.
 
+To keep buttons in a row, open **Axis** and choose **X only**. Drag or press Left or Right to change the spacing while keeping Y fixed, even between snap lines. Choose **Y only** for a column or **Free** for both directions. The axes follow the panel as you rotate it. In Move, the readout shows the selected control’s center in your current units. During a drag it shows the grabbed control and how far it has moved (ΔX and ΔY) after snapping and panel limits.
+
 Choose **Navigate** to rotate again without losing your selection. Drag anywhere on the model to rotate it. Try **Top** to check spacing, **Front** for panel thickness and **Bottom** to see known openings and measured underside bounds. Bottom looks up from below, so the player edge appears at the top. The [printed underside reference](../../build/assembly-plans/) keeps the top-view orientation.
 
 | Action | Mouse or touch | Keyboard with the model focused |

@@ -50,6 +50,7 @@ export interface WireTarget {
   y: number | null;
   diameter: number | null;
   optional?: boolean;
+  unknownMechanisms?: boolean;
 }
 export interface WirePanel {
   removalCable?: import('./dock-model.mjs').Slot['cable'];

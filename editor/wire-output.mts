@@ -275,7 +275,7 @@ export function wireReport(w: Wiring, panels: WirePanel[], unit: Unit = 'in') {
       'Underside view. Keep the player edge below you and turn the panel left to right. Encoder terminals remain in list order. See the numbered board reference for physical orientation.',
     ) +
     paragraph(
-      'S means signal, G means ground, + means power and L means lighting. Direction letters keep the player’s perspective. A filled dot marks a return junction. A crossing with a gap has no connection. Squares mark route bends.',
+      'S means signal, G means ground, + means power and L means lighting. On a twin coin door, S1 and S2 pair with G1 and G2. Their positions are schematic. Direction letters keep the player’s perspective. A filled dot marks a return junction. A crossing with a gap has no connection. Squares mark route bends.',
     ) +
     paragraph(
       'Each diagram lists the wire numbers and shows the relevant terminals. Use the table for full names, cross-panel references, missing measurements and unresolved connections.',

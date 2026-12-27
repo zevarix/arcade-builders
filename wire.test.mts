@@ -305,10 +305,39 @@ void test('cabinet wires follow a coin door across faces and stay orphaned after
     required(wirePanels(project).find((p) => p.targets.some((t) => t.part === coin.id)));
   const front = face();
   const board = gpEncoder();
+  const secondBoard = gpEncoder();
   const signal = wire(front, board, 9, 'Coin');
   const ground = wire(front, board, 3, 'Return');
-  const wiring = validateWiring({ boards: [board], links: [signal, ground] });
+  const otherSignal = wire(front, secondBoard, 9, 'Coin B', 1);
+  const otherGround = wire(front, secondBoard, 3, 'Return B', 1);
+  assert.equal(signal.target, 'parts:' + c.id + ':' + coin.id + ':input');
+  assert.equal(ground.target, 'parts:' + c.id + ':' + coin.id + ':ground');
+  assert.deepEqual(
+    front.targets.map((t) => t.label),
+    ['Coin switch 1', 'Coin switch 2', 'Ground 1', 'Ground 2', 'Lighting', 'Power'],
+  );
+  assert.ok(front.targets.every((t) => t.x === coin.x && t.y === front.targets[0]?.y));
+  const previous = validateWiring({ boards: [board], links: [signal, ground] });
+  assert.deepEqual(
+    wiringChecks(previous, wirePanels(project)).map((i) => i.target),
+    [otherSignal.target, otherGround.target],
+  );
+  const wiring = validateWiring({
+    boards: [board, secondBoard],
+    links: [signal, ground, otherSignal, otherGround],
+  });
   assert.deepEqual(wiringChecks(wiring, wirePanels(project)), []);
+  assert.deepEqual(traceWire(wiring, otherSignal), [otherSignal.id, otherGround.id]);
+  assert.deepEqual(traceWire(wiring, ground), [ground.id, signal.id]);
+  const crossed = {
+    ...wiring,
+    links: [signal, ground, otherSignal, { ...otherGround, board: board.id, pin: ground.pin }],
+  };
+  assert.ok(
+    wiringChecks(crossed, wirePanels(project)).some(
+      (i) => i.link === otherSignal.id && i.message.includes('different encoders'),
+    ),
+  );
   project.cabinet = { ...c, accessories: [{ ...coin, face: 'right', label: 'P2 coin' }] };
   const side = face();
   assert.notEqual(side.id, front.id);
@@ -318,9 +347,36 @@ void test('cabinet wires follow a coin door across faces and stay orphaned after
   );
   assert.ok(side.targets.every((t) => t.panel === side.id && t.name === 'P2 coin'));
   assert.deepEqual(wiringChecks(wiring, wirePanels(project)), []);
+  project.cabinet = { ...c, accessories: [{ ...coin, mechanisms: 1 }] };
+  assert.deepEqual(wiringChecks(previous, wirePanels(project)), []);
+  assert.deepEqual(
+    wiringChecks(wiring, wirePanels(project))
+      .filter((i) => i.message.includes('removed'))
+      .map((i) => i.link),
+    [otherSignal.id, otherGround.id],
+  );
+  project.cabinet = { ...c, accessories: [{ ...coin, mechanisms: null }] };
+  assert.equal(face().targets.filter((t) => t.kind === 'signal').length, 1);
+  const unknown = wiringChecks(previous, wirePanels(project));
+  assert.equal(unknown.length, 1);
+  assert.equal(unknown[0]?.target, signal.target);
+  assert.match(unknown[0]?.message ?? '', /mechanism count/);
+  project.cabinet = { ...c, accessories: [{ ...coin, mechanisms: 0 }] };
+  assert.ok(!wirePanels(project).some((p) => p.targets.some((t) => t.part === coin.id)));
+  assert.equal(
+    wiringChecks(wiring, wirePanels(project)).filter((i) => i.message.includes('removed')).length,
+    4,
+  );
+  project.cabinet = { ...c, accessories: [{ ...coin, mechanisms: 0, lighting: 'solid' }] };
+  assert.deepEqual(
+    face()
+      .targets.filter((t) => !t.optional)
+      .map((t) => t.kind),
+    ['ground', 'power'],
+  );
   project.cabinet = { ...c, accessories: [examplePart(c, 'coin')] };
   const issues = wiringChecks(wiring, wirePanels(project));
-  for (const l of [signal, ground])
+  for (const l of [signal, ground, otherSignal, otherGround])
     assert.ok(issues.some((i) => i.link === l.id && i.message.includes('removed')));
 });
 
@@ -329,6 +385,7 @@ void test('fixed decks, snapshots, cabinet faces and light channels retain separ
   const c = await newCabinet(true, project.design);
   const coin = examplePart(c, 'coin'),
     led = examplePart(c, 'led');
+  coin.mechanisms = 1;
   led.control = required(project.design.parts[0]).id;
   led.lighting = 'addressed';
   project.cabinet = { ...c, accessories: [coin, led] };

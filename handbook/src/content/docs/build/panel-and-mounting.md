@@ -35,6 +35,12 @@ Both examples use the same 3 in circular recess and centered 1.125 in opening. A
 
 Check the shape and location on the actual part. A rectangular outline can extend beyond a round retainer. Keep the result unknown if you cannot confirm a uniform contact surface. The rectangle does not create a cut.
 
+### Compare a local stack in Edit recess
+
+When your panel measurement is the bare slab, open **Edit recess → Check a retainer and cutter**. Measure the retainer outline. Enter the combined thickness of any extra layers above the slab, including adhesive, in **Extra top layers combined**. Confirm the coverage and clamp path only after measuring them. For the example above, entering **0.1875 in** adds the metal and clear cover to the remaining half inch.
+
+The editor withholds this comparison if the outline crosses a wall or the opening, the coverage is uncertain or the cuts conflict. A button with a documented range gets a separate thickness check. The full panel, pocket depth and exported cuts stay unchanged. The comparison clears when you close the dialog. For partial layers, underside layers or other contact paths, use the enclosure planner and verify with an actual sample.
+
 ## Check the nearest pocket wall
 
 ![A centered retainer has room in a round pocket until the pocket shifts toward one side](../../../assets/diagrams/recess-retainer-gap.svg)

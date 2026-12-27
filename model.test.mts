@@ -1296,7 +1296,11 @@ void test('measured recess preserves through-opening, local material and design 
   const edge = movePart(d, 'b1', 0, 5);
   assert.ok(recessProjection(edge).warnings.some((w) => w.includes('panel outline')));
   assert.match(exportSvg(d, 'clearance'), /data-recess-pocket="b1"/);
-  assert.equal(exportSvg(d, 'drill'), svgDocument({ ...original, version: 2 }, 'drill'));
+  // Blind work changes the omission count and leaves every through mark intact.
+  assert.equal(
+    exportSvg(d, 'drill'),
+    svgDocument({ ...original, version: 2 }, 'drill').replace('0 blind cuts', '1 blind cut'),
+  );
   const group = createGroup(resizePanel(d, 36, 12), 'p1', 'Player 1', ['b1']);
   const copied = duplicateGroup(group, 'p1', 'p2', 'Player 2', ['copy'], 18, 0);
   assert.deepEqual(component(copied, 'copy').recess, part.recess);

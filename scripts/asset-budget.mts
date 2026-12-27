@@ -199,6 +199,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
         'editor/station-view.mjs',
         'editor/sheet-views.mjs',
         'editor/sheet-plan.mjs',
+        'editor/sheet-build.mjs',
       ].map(async (file) => (await stat(join(output, file))).size),
     )
   ).reduce((sum, size) => sum + size, 0);

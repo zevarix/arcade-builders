@@ -161,10 +161,12 @@ function contacts(panel: WirePanel, box: Frame, bottom: boolean, relevant: Set<s
     const at = box.place(t.x, t.y);
     const radius = ((t.diameter ?? 0) * box.scale) / 2;
     const signals = targets.filter((q) => q.kind === 'signal');
+    const grounds = targets.filter((q) => q.kind === 'ground');
+    const paired = signals.length === 2 && grounds.length === 2;
     const directions =
       signals.length === 4 && signals.every((q) => /^(up|down|left|right)$/i.test(q.label));
     const small = radius < 19;
-    const spacing = Math.max(13, Math.min(38, radius * 0.7));
+    const spacing = Math.max(paired ? 36 : 13, Math.min(38, radius * 0.7));
     const size = Math.max(6, Math.min(10.5, radius * 0.32));
     artwork +=
       '<g data-component="' +
@@ -201,6 +203,14 @@ function contacts(panel: WirePanel, box: Frame, bottom: boolean, relevant: Set<s
           dy = name === 'up' ? -spacing : name === 'down' ? spacing : 0;
           symbol = name[0]?.toUpperCase() ?? 'S';
         }
+      } else if (paired) {
+        // Symbol separation only. The door has one measured center, not
+        // individually measured switch or terminal locations.
+        const signal = target.kind === 'signal';
+        const index = (signal ? signals : grounds).indexOf(target);
+        dx = index === 0 ? -16 : 16;
+        dy = signal ? -spacing * 0.84 : spacing * 0.84;
+        symbol = (signal ? 'S' : 'G') + (index + 1);
       } else if (target.kind === 'ground') dy = spacing * 0.84;
       else if (signals.length) {
         const index = signals.indexOf(target);
@@ -554,7 +564,7 @@ function drawing(panel: WirePanel, w: Wiring, view: View, printed?: Link[]) {
       '<g data-target="' +
       escapeText(id) +
       '"' +
-      interactive(!!printed, name, current) +
+      interactive(!!printed, s.symbol.length > 1 ? s.symbol + ' · ' + name : name, current) +
       '><title>' +
       escapeText(name) +
       '</title>' +
@@ -565,7 +575,7 @@ function drawing(panel: WirePanel, w: Wiring, view: View, printed?: Link[]) {
         s.x,
         s.y + size * 0.39,
         s.symbol,
-        Math.min(13, size * 1.23),
+        Math.min(13, size * (s.symbol.length > 1 ? 0.95 : 1.23)),
         'middle',
         on || connected ? card : ink,
         750,

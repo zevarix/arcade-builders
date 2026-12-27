@@ -1,6 +1,14 @@
 import { choiceField, decimalInput, fieldGrid, labeledField, readDecimal } from './desktop-dom.mjs';
 import { factor, shown, units } from './dom.mjs';
-import { bounds, newLayer, targets, unlink, type ArtLayer, type LayerKind } from './art-model.mjs';
+import {
+  bounds,
+  newLayer,
+  separateAll,
+  targets,
+  unlink,
+  type ArtLayer,
+  type LayerKind,
+} from './art-model.mjs';
 import { label } from './art-render.mjs';
 import { sizeLabel } from './art-canvas.mjs';
 import { artWarnings } from './art-masks.mjs';
@@ -260,6 +268,8 @@ export function layersPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
       resolution,
       action('replace', 'Replace image…', () => h.chooseFile('replace')),
     );
+  if ((l.kind === 'image' || l.kind === 'pattern') && l.faces.length === 1)
+    host.append(check('flip', 'Flip horizontally', !!l.flipped, (on) => change({ flipped: on })));
   if (l.kind === 'text') {
     const input = node('input');
     input.id = 'art-lettering';
@@ -405,6 +415,26 @@ export function layersPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
             s.change({ ...s.art, layers }, split[1]?.id);
             h.refresh();
           }),
+        ),
+      );
+    if (face && l.faces.includes(face.id) && l.faces.length > 2)
+      host.append(
+        action('separate', 'Separate all faces', () =>
+          h.confirm(
+            'Separate all faces?',
+            'Create ' +
+              l.faces.length +
+              ' independent layers in place. Undo restores the linked layer.',
+            'Separate all',
+            () =>
+              h.run(() => {
+                const copies = separateAll(l, s.faces),
+                  layers = [...s.art.layers];
+                layers.splice(index, 1, ...copies);
+                s.change({ ...s.art, layers }, copies.find((row) => row.faces[0] === face.id)?.id);
+                h.refresh();
+              }),
+          ),
         ),
       );
     if (face && l.faces.some((id) => !s.faces.some((f) => f.id === id)))

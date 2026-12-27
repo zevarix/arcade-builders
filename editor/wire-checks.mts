@@ -133,6 +133,16 @@ export function wiringChecks(w: Wiring, panels: WirePanel[]): WiringCheck[] {
       }
     }
     for (const t of panel.targets) {
+      if (t.unknownMechanisms)
+        result.push({
+          target: t.id,
+          level: 'unknown',
+          message:
+            panel.name +
+            ' · ' +
+            t.name +
+            ' · Confirm the mechanism count in Cabinet before relying on this coin switch.',
+        });
       if (!t.optional && !assigned.has(t.id))
         result.push({
           target: t.id,

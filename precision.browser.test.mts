@@ -6,9 +6,10 @@ import { serve } from './scripts/serve.mts';
 import { browserEngine } from './tests/browser-engine.mts';
 import { chooseControl, menu, tab, studioChoice, resizeBeforeMenu } from './tests/workspace.mts';
 import { checkAccessibility } from './tests/accessibility.mts';
+import { applyButtonProfile } from './.build/editor/hardware/button-profiles.mjs';
 import { dxfExample } from './tests/dxf-fixture.mts';
 
-async function run(check: (p: Page) => Promise<void>) {
+async function run(check: (p: Page) => Promise<void>, example = dxfExample()) {
   const server = await serve(),
     address = server.address();
   assert.ok(address && typeof address !== 'string');
@@ -26,7 +27,7 @@ async function run(check: (p: Page) => Promise<void>) {
     context.setDefaultTimeout(12000);
     await page.goto('http://127.0.0.1:' + address.port);
     await page.locator('#studio-subject').waitFor();
-    const design = JSON.stringify(dxfExample());
+    const design = JSON.stringify(example);
     await page.locator('#file').setInputFiles({
       name: 'asymmetric.json',
       mimeType: 'application/json',
@@ -60,7 +61,20 @@ void test('An offset pocket distinguishes flat and rotated outlines, rejects cro
     await p.fill('#retainer-width', '1.22');
     await p.fill('#retainer-height', '1.22');
     assert.match(await feedback(), /crosses the pocket wall/);
+    const layers = p.locator('#retainer-layers'),
+      span = p.locator('#retainer-span');
+    await layers.fill('0.1875');
+    await span.check();
+    assert.match(await feedback(), /Layer comparison withheld/);
     await p.fill('#retainer-angle', '45');
+    assert.match(await feedback(), /Local stack 0.6875 in/);
+    assert.match(await feedback(), /Allowable stack unverified/);
+    await span.uncheck();
+    assert.match(await feedback(), /Layer comparison withheld/);
+    assert.doesNotMatch(await feedback(), /Local stack/);
+    await layers.fill('-1');
+    assert.ok(await p.locator('#recess-apply').isDisabled());
+    await layers.fill('');
     assert.match(await feedback(), /Minimum wall gap/);
     await p.selectOption('#retainer-kind', 'hex');
     await p.fill('#retainer-flats', '1.2');
@@ -85,10 +99,36 @@ void test('An offset pocket distinguishes flat and rotated outlines, rejects cro
     await p.getByRole('spinbutton', { name: 'Contact width (mm)', exact: true }).fill('30.988');
     await p.fill('#retainer-height', '30.988');
     await angle.fill('45');
+    assert.equal(await layers.inputValue(), '');
+    assert.ok(!(await span.isChecked()));
+    await layers.fill('4.7625');
+    await span.check();
+    assert.match(await feedback(), /Local stack 17.46[23]\d* mm/);
     assert.match(await feedback(), /Minimum wall gap/);
     await p.keyboard.press('Escape');
     await p.locator('#recess-dialog details').waitFor({ state: 'detached' });
   }));
+
+void test('the documented button limit applies to the confirmed local stack without changing the portable design', () =>
+  run(
+    async (p) => {
+      await chooseControl(p, 'a');
+      await tab(p, 'selected');
+      await p.click('#recess-edit');
+      await p.click('#recess-dialog summary');
+      await p.fill('#recess-depth', '0.6');
+      await p.getByRole('spinbutton', { name: 'Retainer diameter (in)', exact: true }).fill('1.4');
+      await p.fill('#retainer-layers', '0.025');
+      await p.locator('#retainer-span').check();
+      const feedback = p.locator('#recess-feedback');
+      assert.match(await feedback.innerText(), /4.445 mm is within the documented range/);
+      await p.fill('#retainer-layers', '0.1');
+      assert.match(await feedback.innerText(), /6.35 mm is outside the documented/);
+      await p.keyboard.press('Escape');
+      await p.locator('#recess-dialog details').waitFor({ state: 'detached' });
+    },
+    applyButtonProfile(dxfExample(), 'a', 'qanba-gravity-ks-30'),
+  ));
 
 async function download(p: Page, selector: string) {
   const ready = p.waitForEvent('download');

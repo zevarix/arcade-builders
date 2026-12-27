@@ -53,6 +53,8 @@ function sheet(frame: ArtFrame, solo: boolean, render: (face: ArtFace) => string
   return `<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${solo ? 'Selected artwork surface' : 'Developed artwork overview'}" viewBox="${box.x - pad} ${box.y - pad} ${box.width + pad * 2} ${box.height + pad * 2}">${plates.join('')}</svg>`;
 }
 interface Gesture {
+  project: ArtProject;
+  selected: string;
   pointer: number;
   x: number;
   y: number;
@@ -91,8 +93,24 @@ export function artCanvas(
       fit();
     },
   );
+  function stale(frame: ArtFrame) {
+    // An inspector edit can replace a layer while retaining its ID.
+    return (
+      drag &&
+      !drag.pan &&
+      mode !== '3d' &&
+      (drag.project !== frame.project ||
+        drag.layer !== frame.layer ||
+        drag.selected !== frame.selected)
+    );
+  }
+  function clearGesture() {
+    drag = undefined;
+    pending = undefined;
+  }
   function draw() {
     const frame = current();
+    if (stale(frame)) clearGesture();
     if (pending) {
       frame.layer = pending;
       frame.project = {
@@ -195,8 +213,7 @@ export function artCanvas(
     if (drag.pan) canvas.scrollTo(drag.pan.left, drag.pan.top);
     yaw = drag.yaw;
     pitch = drag.pitch;
-    drag = undefined;
-    pending = undefined;
+    clearGesture();
     draw();
   }
   function orbit(x: number, y: number) {
@@ -216,7 +233,7 @@ export function artCanvas(
       if (frame.selected !== faceId || (id && frame.layer?.id !== id && tool === 'Move'))
         select(faceId, tool === 'Move' ? id : undefined);
     }
-    const { layer, selected, faces } = current();
+    const { project, layer, selected, faces } = current();
     const face = faces.find((f) => f.id === selected);
     if (
       !pan &&
@@ -245,6 +262,8 @@ export function artCanvas(
     }
     canvas.setPointerCapture(event.pointerId);
     drag = {
+      project,
+      selected,
       pointer: event.pointerId,
       x: event.clientX,
       y: event.clientY,
@@ -269,9 +288,9 @@ export function artCanvas(
   };
   canvas.onpointerup = (event) => {
     if (drag?.pointer !== event.pointerId) return;
+    if (stale(current())) return cancel();
     const next = pending;
-    drag = undefined;
-    pending = undefined;
+    clearGesture();
     if (next) commit(next);
   };
   canvas.onlostpointercapture = canvas.onpointercancel = cancel;

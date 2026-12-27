@@ -9,9 +9,22 @@ In the [studio](../../../), choose **File → New cabinet**. **Use worked exampl
 
 To compare an outside size against a historical cabinet or modern vendor listing, open [Cabinet references](../references/) under **Shell**. You can preview a custom shell and keep the original comparison in Review.
 
+## Start with two players on casters
+
+In **File → New cabinet**, choose **Rolling two-player upright** and **Use worked example**. Leave **Include current controller** clear for two independent stations with a stick and six buttons each. Check it to substitute your own panel. **Start blank** always gives you an empty upright for this choice.
+
+![A 22 inch base sits on 4 inch casters. The deck projects 6 inches past the vertical door, putting the front edge 34.5 inches above the floor.](../../../assets/diagrams/rolling-upright.svg)
+
+The example shell measures 38.5 inches wide, 28 deep at the ledge and 68 high. Four wheel-and-swivel locks add an illustrative 4 inches of lift. That puts the top at 72 inches and the 30.5 inch front edge at **34.5 inches above the floor**. Measure your actual loaded lift before choosing a playing height. The display and door dimensions are examples too. Use **Surfaces → Open shell** to see inside, or **Parts** to inspect the four casters through the panels.
+
+1. In **Shell → Size**, change **Base depth** from 22 to 20 inches. The vertical front moves back with the base and the overhang grows from 6 to 8 inches. The front caster centers stay 3 inches behind the new face. **Undo** restores the original footprint.
+2. In **Parts**, replace the [caster measurements](../accessories/) with your hardware. Check swivel clearance and reach to each brake. A brake type alone cannot establish stability or a load rating.
+3. Under **Players**, check the approach for each station. Both standing areas overlap the door swing and service space. Clear both positions before opening the door. Check the lock and coin box removal path under the overhang.
+4. Review the station controls and door under **Wiring** and the cabinet quantities in **Budget**. Use **Export plan** for the [shop sequence](../plans/) and keep the editable cabinet JSON with it.
+
 ## Shape an upright
 
-The example is 38.5 inches wide, 28 deep and 72 high. Try these edits to see which dimensions depend on each other.
+The plain upright example is 38.5 inches wide, 28 deep and 72 high. Try these edits to see which dimensions depend on each other.
 
 1. Under **Shell**, change **Left stock** or **Right stock**. The example starts with ¾ inch on each side, leaving 37 inches inside. Leave a thickness blank to keep the inside width unknown.
 2. Choose **2D → Side**. Drag a point or choose its name under **Profile stations** and edit the highlighted field. Depths run forward from the rear and heights start at the shell base. If the profile crosses itself, the studio keeps the previous outline.

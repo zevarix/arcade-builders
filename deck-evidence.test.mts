@@ -14,6 +14,8 @@ import {
   clearDeckReference,
 } from './.build/editor/hardware/deck-profiles.mjs';
 import { measureDeck } from './.build/editor/editor/deck-measurements.mjs';
+import { buildDxfPackage } from './.build/editor/editor/dxf-model.mjs';
+import { dxfExample } from './tests/dxf-fixture.mts';
 import { required } from './tests/tooling-helpers.mts';
 
 function fixture() {
@@ -154,4 +156,53 @@ void test('Measured spinner openings must clear the rounded panel and every know
   assert.throws(() => measureDeck(dial(6.75), 'dial', { opening: 38.1 }), /overlap or touch/);
   assert.doesNotThrow(() => measureDeck(dial(6.75), 'dial', { opening: 38 }));
   assert.doesNotThrow(() => measureDeck(dial(0.75), 'dial', { opening: 38 }));
+});
+
+void test('drill captions count unknown primary openings separately from blind mounts, recesses and pockets', () => {
+  const sample = dxfExample();
+  const schedule = buildDxfPackage(sample, 'in').schedule;
+  const blind = schedule.files
+    .filter((file) => file.depthFromUnderside !== null)
+    .flatMap((file) => file.operations);
+  assert.deepEqual(blind.map((row) => row.layer).sort(), [
+    'BLIND_MOUNTS',
+    'BLIND_POCKETS',
+    'BLIND_RECESSES',
+  ]);
+  assert.equal(schedule.omittedOpenings.length, 1);
+  const svg = svgDocument(sample, 'drill');
+  assert.match(svg, /Omitted 1 unknown opening, 3 blind cuts<\/text>/);
+  assert.equal(svg.match(/data-mount=/g)?.length, 2);
+  assert.doesNotMatch(svgDocument(sample, 'layout'), /Omitted 1 unknown opening/);
+  const known = applyDeckReference(option(), 'dial', 'ultimarc-spintrak', 'large');
+  const measured = measureDeck(known, 'dial', { opening: 28 }).design;
+  assert.match(svgDocument(measured, 'drill'), /Omitted 0 unknown openings, 0 blind cuts<\/text>/);
+  assert.doesNotMatch(svgDocument(defaultDesign(), 'drill'), /Omitted 0 unknown openings/);
+});
+
+void test('crowded drill views keep counts in SVG metadata without printing across a slot', () => {
+  const design = normalizeDesign({
+    ...defaultDesign(),
+    version: 3,
+    groups: [],
+    panel: { ...defaultDesign().panel, width: 4, depth: 4, radius: 0 },
+    parts: [
+      {
+        ...createPart('button', 'button', 1, 2, 'Button'),
+        mounts: [
+          {
+            kind: 'through',
+            diameter: 0.1,
+            offsetX: 1.8,
+            offsetY: 0,
+            slot: { length: 3.8, angle: 90 },
+          },
+        ],
+      },
+    ],
+  });
+  const svg = svgDocument(design, 'drill');
+  assert.doesNotMatch(svg, /<text /);
+  assert.match(svg, /data-mount="button:0"/);
+  assert.match(svg, /Omitted 0 unknown openings, 0 blind cuts<\/desc>/);
 });

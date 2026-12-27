@@ -12,9 +12,9 @@ This policy covers project issues, pull requests, discussions, wiki, and other s
 
 ## Reporting
 
-Use GitHub's [abuse reporting tools](https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam) to confidentially report abusive content, threats or harassment to the platform. You can also use the report menu on the relevant contribution. Do not post private details or sensitive evidence in a public issue. If you already have a safe private contact route to a project maintainer, you may report through that route as well.
+Use GitHub's [abuse reporting tools](https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam) to confidentially report abusive content, threats or harassment to the platform. You can also use the report menu on the relevant contribution. Do not post private details or sensitive evidence in a public issue.
 
-For ordinary moderation requests that do not contain sensitive information, ask a maintainer in the relevant discussion or issue. A dedicated confidential project contact will be added when one has been designated; GitHub's reporting tools remain available in the meantime. Security vulnerabilities have a separate [private reporting procedure](SECURITY.md).
+For ordinary moderation requests that do not contain sensitive information, ask a maintainer in the relevant discussion or issue. GitHub handles confidential abuse reports. You do not need to contact a maintainer first. Security vulnerabilities have a separate [private reporting procedure](SECURITY.md).
 
 ## Moderation
 

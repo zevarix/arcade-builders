@@ -1,6 +1,14 @@
 import { PART_TYPES, type Component, type Design } from '../model.mjs';
-import { referenceName } from '../hardware/button-profiles.mjs';
-import { deckReferenceName } from '../hardware/deck-profiles.mjs';
+import {
+  getButtonProfile,
+  matchesButtonDimensions,
+  referenceName,
+} from '../hardware/button-profiles.mjs';
+import {
+  deckReferenceName,
+  getDeckOption,
+  matchesDeckDimensions,
+} from '../hardware/deck-profiles.mjs';
 import { artArea, artFaces, type ArtFace } from './art-masks.mjs';
 import type { ArtProject } from './art-model.mjs';
 import { printLayout } from './art-print-layout.mjs';
@@ -215,9 +223,25 @@ function controlIdentity(part: Component, design: Design) {
   const type = PART_TYPES[part.kind];
   const key = ref ? ref.profileId + ':' + ref.optionId : part.hardwareProfileId;
   const prefix = 'control:' + part.kind;
-  // A named product has its own identity. For generic controls the visible
-  // diameter alone cannot distinguish two different mounting requirements.
-  if (key && label) return { id: prefix + ':' + key, name: type.label + ' · ' + label };
+  // Only labels round. Different mounting dimensions need separate quotes
+  // even if both names display the same size.
+  const size = ':size:' + part.diameter + ':' + (part.hole ?? 'unknown');
+  const bore = part.hole === null ? 'bore unspecified' : dimension(part.hole) + ' in bore';
+  const dimensions = ' · Ø' + dimension(part.diameter) + ' in · ' + bore;
+  if (key && label) {
+    const id = prefix + ':' + key;
+    const name = type.label + ' · ' + label;
+    // Use the same comparison as Hardware. Keep the existing key for
+    // matching references, including openings the catalog doesn't specify.
+    const option = ref && getDeckOption(part);
+    const profile = !ref && getButtonProfile(part.hardwareProfileId);
+    const custom = option
+      ? !matchesDeckDimensions(part, option)
+      : profile && !matchesButtonDimensions(part, profile);
+    return custom
+      ? { id: id + size, name: name + ' · Custom dimensions' + dimensions }
+      : { id, name };
+  }
   const board = design.boardReference;
   const pcb = board && (part.kind === 'button' || part.kind === 'auxiliary');
   const boardKey = pcb ? ':pcb:' + board.id + ':' + board.revision : '';
@@ -226,14 +250,10 @@ function controlIdentity(part: Component, design: Design) {
       ? 'Board switch'
       : 'Auxiliary board switch'
     : type.label;
-  const bore = part.hole === null ? 'bore unspecified' : dimension(part.hole) + ' in bore';
   const standard = part.diameter === type.diameter && part.hole === type.hole;
-  // Round only the label. Billing identity must survive display rounding and
-  // adding or removing a second size of the same part.
-  const size = standard ? '' : ':size:' + part.diameter + ':' + (part.hole ?? 'unknown');
   return {
-    id: prefix + boardKey + size,
-    name: name + ' · Ø' + dimension(part.diameter) + ' in · ' + bore,
+    id: prefix + boardKey + (standard ? '' : size),
+    name: name + dimensions,
   };
 }
 

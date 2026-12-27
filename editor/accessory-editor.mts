@@ -18,6 +18,7 @@ import {
   mounting,
   validateAccessories,
   virtualPart,
+  panelMounted,
   type Accessory,
   type AccessoryField,
   type AccessoryKind,
@@ -92,8 +93,7 @@ function choice<T extends string>(
 }
 
 function cutSummary(p: Accessory): string {
-  if (p.face === 'inside' || p.face === 'floor' || p.mount === 'free' || virtualPart(p.kind))
-    return 'No panel cuts';
+  if (!panelMounted(p)) return 'No panel cuts';
   const cuts = accessoryCuts(p);
   const holes = cuts.filter((c) => c.kind === 'fastener');
   const center = cuts.find((c) => c.kind !== 'fastener');

@@ -232,29 +232,38 @@ export function newLayer(kind: LayerKind, faces: ArtFace[], source?: ArtSource):
     locked: false,
   });
 }
+function separate(layer: ArtLayer, f: ArtFace, faces: ArtFace[], id: string) {
+  const old = placement(layer, f, faces);
+  return validateLayer({
+    ...layer,
+    id,
+    faces: [f.id],
+    x: old.x - f.width / 2,
+    y: old.y - f.height / 2,
+    mirror: false,
+    flipped: old.flip,
+  });
+}
+export function separateAll(layer: ArtLayer, faces: ArtFace[]) {
+  if (layer.locked || layer.faces.length < 2) throw Error('Select a linked, unlocked layer.');
+  // Measure every copy against the original wrap before dropping any anchors.
+  return layer.faces.map((id, index) => {
+    const face = faces.find((f) => f.id === id);
+    if (!face) throw Error('Restore the missing surfaces before separating.');
+    return separate(layer, face, faces, index === 0 ? layer.id : crypto.randomUUID());
+  });
+}
 export function unlink(layer: ArtLayer, face: ArtFace, faces: ArtFace[]) {
   if (layer.locked || !layer.faces.includes(face.id) || layer.faces.length < 2)
     throw Error('Select a linked, unlocked layer.');
-  function separate(f: ArtFace) {
-    const old = placement(layer, f, faces);
-    return validateLayer({
-      ...layer,
-      id: crypto.randomUUID(),
-      faces: [f.id],
-      x: old.x - f.width / 2,
-      y: old.y - f.height / 2,
-      mirror: false,
-      flipped: old.flip,
-    });
-  }
   let remaining = layer.faces.filter((id) => id !== face.id);
-  const copies = [separate(face)];
+  const copies = [separate(layer, face, faces, crypto.randomUUID())];
   // Without the left anchor, the reflected right side cannot share a single
   // transform with a front panel or other unreflected faces.
   if (layer.mirror && face.id === 'left' && remaining.includes('right') && remaining.length > 1) {
     const right = faces.find((f) => f.id === 'right');
     if (!right) throw Error('Restore the missing surfaces before unlinking.');
-    copies.push(separate(right));
+    copies.push(separate(layer, right, faces, crypto.randomUUID()));
     remaining = remaining.filter((id) => id !== 'right');
   }
   const next = {

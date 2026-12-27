@@ -636,8 +636,11 @@ export function accessoryView(
     return [{ p, geo, anchor, cuts, zones, eye }];
   });
   if (!items.length) return;
-  function draw(project: Project) {
+  function draw(project: Project, behindShell?: DocumentFragment) {
     const layer = el('g', { 'data-accessories': active ? 'edit' : 'view' });
+    // From above, an installed bottom panel occludes the rear wheels.
+    // Keep the inspection and Parts overlays available for selecting hardware.
+    const under = behindShell && !inspect ? el('g', { 'data-accessories': 'view' }) : undefined;
     layer.append(materials());
     const rows = items.map((row) => ({ ...row, origin: project(row.anchor) }));
     for (const { p, geo, origin, cuts, zones, eye } of rows.sort(
@@ -710,8 +713,10 @@ export function accessoryView(
             fill: 'transparent',
           }),
         );
-      layer.append(g);
+      if (under && p.face === 'base' && (p.kind === 'caster' || p.kind === 'foot')) under.append(g);
+      else layer.append(g);
     }
+    if (under?.childElementCount) behindShell?.prepend(under);
     return layer;
   }
   return { box, draw };

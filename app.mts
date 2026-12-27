@@ -199,7 +199,7 @@ function updateModel() {
     .then(async ({ createStudioModel }) => {
       if (request !== modelRequest) return;
       model ??= createStudioModel({
-        move(before, id, dx, dy) {
+        move(before, id, dx, dy, constrained) {
           const anchor = before.parts.find((p) => p.id === id);
           if (!anchor || before !== design)
             throw Error('Selection changed. Select the control again.');
@@ -207,9 +207,9 @@ function updateModel() {
             y = anchor.y + dy;
           return temporary && temporary.length > 1 && temporary.includes(id)
             ? moveSelection(before, temporary, id, x, y, snap())
-            : movePart(before, id, x, y, snap());
+            : movePart(before, id, x, y, snap(), constrained);
         },
-        nudge: (id, dx, dy, coarse) => nudge(id, dx, dy, coarse),
+        nudge: (id, dx, dy, coarse, constrained) => nudge(id, dx, dy, coarse, false, constrained),
         inspect(candidate = design) {
           renderWarnings(candidate);
           desktop.notices();
@@ -1081,7 +1081,14 @@ window.addEventListener('blur', () => {
 document.addEventListener('visibilitychange', () => {
   if (drag) finishDrag(drag.pointer, true);
 });
-function nudge(id: string, dx: number, dy: number, coarse: boolean, focus = false): void {
+function nudge(
+  id: string,
+  dx: number,
+  dy: number,
+  coarse: boolean,
+  focus = false,
+  constrained = false,
+): void {
   const b = design.parts.find((p) => p.id === id);
   if (!b) return;
   const ids = temporary;
@@ -1099,7 +1106,7 @@ function nudge(id: string, dx: number, dy: number, coarse: boolean, focus = fals
     temporary = ids;
   } else
     commit(
-      movePart(design, b.id, x, y),
+      movePart(design, b.id, x, y, 0, constrained),
       selectedGroup() ? 'Group moved.' : 'Component moved.',
       !focus,
     );
