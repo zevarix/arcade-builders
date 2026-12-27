@@ -222,7 +222,7 @@ export async function installWiring(h: Host) {
     const selection =
       current === 'Encoders'
         ? { board: sel.board }
-        : { target: sel.target, link: link?.id ?? '', board: link?.board ?? sel.board };
+        : { target: sel.target, link: link?.id ?? '', board: link?.board ?? '' };
     try {
       const { openElectronics } = await import('./electronics-editor.mjs');
       if (!trigger.isConnected || state.project.cabinet !== c) return;

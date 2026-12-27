@@ -79,11 +79,16 @@ async function dockProject() {
     orphan,
     electronics,
     panel: required(panels[0]).id,
+    otherPanel: required(panels[1]).id,
+    unwired: required(
+      panels[1]?.targets.find((t) => t.kind === 'signal' && t.id !== links[1]?.target),
+    ).id,
   };
 }
 
 void test('Trace both removable players between Wiring and Cabinet, preserving edited lead assignments, the ZIP and shared costs', async () => {
-  const { zip, links, boards, electronics, panel, standalone, orphan } = await dockProject();
+  const { zip, links, boards, electronics, panel, otherPanel, unwired, standalone, orphan } =
+    await dockProject();
   const first = required(links[0]),
     second = required(links[1]);
   const server = await serve();
@@ -161,6 +166,15 @@ void test('Trace both removable players between Wiring and Cabinet, preserving e
     assert.equal(await p.inputValue('#wire-action'), 'Left punch');
     assert.equal(await p.inputValue('#wire-pin'), first.pin);
     assert.equal(await p.getAttribute('[data-link="' + first.id + '"]', 'data-trace'), 'true');
+    // A suggested encoder in the form is not a saved assignment for another player.
+    await p.selectOption('#wire-panel', otherPanel);
+    await p.selectOption('#wire-target', unwired);
+    await p.tap('#wire-trace');
+    await p.locator('#el-dialog').waitFor();
+    assert.match(await p.innerText('#el-message'), /No matching path/);
+    assert.equal(await p.locator('#el-map .selected').count(), 0);
+    await p.keyboard.press('Escape');
+    await p.locator('#el-dialog').waitFor({ state: 'detached' });
     await p.tap('#wire-tab-project');
     const print = p.waitForEvent('download');
     await p.tap('#wire-html');
