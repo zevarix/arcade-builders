@@ -28,6 +28,7 @@ const pads: Record<BoardProfile, readonly (readonly [string, string, number, num
     ['A', 'left', 3477.0109, 3499.059, 3549.452],
     ['C', 'rear', 4070.0011, 4114.784, 4148.839],
   ],
+  'mini-70': [['C', 'rear', 4070.0011, 4102.579, 4136.634]],
 };
 void test('Each RP2040 socket matches its own paired shell pads at the bare board edge', () => {
   for (const profile of boardKeys) {
@@ -65,6 +66,10 @@ void test('Turning or translating a board preserves separate USB axes without cl
     ['A', 'front', 22, 75],
     ['C', 'left', 10, 59.3],
   ]);
+  assert.deepEqual(socket('mini-70', '0'), [['C', 'rear', 22.6, 20]]);
+  assert.deepEqual(socket('mini-70', '90'), [['C', 'right', 34, 32.6]]);
+  assert.deepEqual(socket('mini-70', '180'), [['C', 'front', 52.4, 44]]);
+  assert.deepEqual(socket('mini-70', '270'), [['C', 'left', 10, 62.4]]);
   for (const profile of boardKeys) {
     const volumes = boardVolumes({
       ...boardDraft(profile),

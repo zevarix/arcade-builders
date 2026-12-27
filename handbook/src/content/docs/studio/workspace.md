@@ -98,7 +98,20 @@ In Controller and Cabinet, press <kbd>Tab</kbd> to reach the active inspector ta
 
 Choose a control in **Controls**, then press <kbd>Tab</kbd> in the **Selected** tab until you reach **Focus on canvas** and activate it with <kbd>Enter</kbd> or <kbd>Space</kbd>. In 3D this focuses the model for camera controls. In 2D it focuses the selected control on the measured drawing. Use arrow keys <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> to nudge it; <kbd>Shift</kbd> increases the step.
 
-With a canvas component focused, press <kbd>F2</kbd> to select it, open **Selected**, and focus its Name field. **Edit → Edit selected** opens the same inspector. Edit X/Y or other fields normally. Tab to **Focus on canvas** and activate it to return to the selected drawing object. A dashed circle marks each selected control. Corner marks show keyboard focus. These navigation actions do not create design edits or history entries. <kbd>F2</kbd> is handled only on a focused canvas component, not in ordinary inputs.
+In **2D**, focus a drawing component and press <kbd>F2</kbd> to select it, open **Selected**, and focus its Name field. **Edit → Edit selected** opens the same inspector. Edit X/Y or other fields normally. Tab to **Focus on canvas** and activate it to return to the selected drawing object. A dashed circle marks each selected control. Corner marks show keyboard focus. These navigation actions do not create design edits or history entries. <kbd>F2</kbd> is handled only on a focused canvas component, not in ordinary inputs.
+
+### Move a button with Orca
+
+This walkthrough uses the default controller example in Firefox ESR with Orca on Linux. Start with **Button 1** selected in **3D**, units in inches and **Snap** at ⅛ inch. Save a copy before trying it on your own design.
+
+1. Tab to **Move** in the 3D drag action group and press <kbd>Space</kbd> if it is unpressed. Listen for the movement instructions. **Navigate** turns the camera instead.
+2. Tab to **Axis · Free**, press <kbd>Enter</kbd>, then <kbd>↓</kbd> and <kbd>Enter</kbd> to choose **X only**. Tab past **Snap** to the **3D controller** image. Listen for the axis and button name.
+3. If Orca announces **Browse mode**, press <kbd>Insert</kbd> + <kbd>A</kbd> with the desktop keyboard layout to switch to **Focus mode**. Press <kbd>↓</kbd>. The axis reminder explains how to restore free movement. Press <kbd>→</kbd> to move one step. On the example, X becomes **9.525** and Y stays **5.45**.
+4. Press <kbd>Ctrl</kbd> + <kbd>Z</kbd>. Listen for X **9.4**, Y **5.45** and the undo confirmation. Each arrow move takes effect immediately. During a pointer drag, press <kbd>Esc</kbd> before releasing to cancel the preview. The original coordinates are announced again.
+
+To check a [wiring terminal](../wiring/), open the **Controller** workspace menu and choose **Wiring**. From the **Connect** tab, use <kbd>Shift</kbd> + <kbd>Tab</kbd> to move back to the diagram. Listen for the control name, signal or ground and connection state. Press <kbd>Space</kbd> on an unselected terminal such as **Start · Signal**. Orca reports **pressed**. This selects the terminal without making a connection. Return to the **Wiring** workspace menu, choose **Controller** and listen for focus on the collapsed Controller button.
+
+These checks cover the example and this reader and browser combination. Other keyboard layouts, readers and devices can differ.
 
 ## Edit dimensions and choose options
 

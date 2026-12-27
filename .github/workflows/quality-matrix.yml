@@ -17,8 +17,16 @@ jobs:
       fail-fast: false
       matrix:
         engine: [firefox, webkit]
+        include:
+          - engine: webkit
+            # Refresh this digest alongside the root Playwright version (docs/QUALITY.md).
+            container:
+              image: mcr.microsoft.com/playwright:v1.66.1-resolute@sha256:07fc423d482c7c7f6d901f2f0ed3b1c8d091210f10d413a4ea03d8d3a24ec8d7
+              options: --shm-size=1g
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    # Firefox runs directly on the host. Only WebKit needs the packaged libraries.
+    container: ${{ matrix.container || '' }}
     env:
       TEST_BROWSER: ${{ matrix.engine }}
       ASTRO_TELEMETRY_DISABLED: '1'
@@ -35,7 +43,10 @@ jobs:
             handbook/package-lock.json
       - run: npm ci
       - run: npm --prefix handbook ci
-      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - if: matrix.engine == 'firefox'
+        run: npx playwright install --with-deps firefox
+      - if: matrix.engine == 'webkit'
+        run: npx playwright install webkit
       - run: npm run test:browser
       - run: npm --prefix handbook run build
       - run: npm run test:handbook

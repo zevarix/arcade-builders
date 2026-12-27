@@ -340,7 +340,7 @@ Nominal ball: 3 in. Maximum panel thickness as listed: 19 mm / 0.75 in (listed).
 - **Without trim:** 82 mm / 3.25 in (listed) panel opening.
 - **With trim:** Approx. 86 mm / 3.375 in (listed) panel opening. Separate alternatives are 90 mm and 3.5 in. Preferred thickness: 17 mm / 0.625 in (listed).
 
-The manufacturer publishes rounded or inconsistent inch/mm pairs. Verify the selected trim and panel stack instead of assuming exact conversions or machining tolerances. The illustrated housing height is 53 mm / 2 in (listed); installed depth is unknown.
+Ultimarc lists the optional trim as [CTUB01](https://www.ultimarc.com/trackballs-and-spinners/trackball-accessories/optional-trim-bezel-for-u-trak/). The installation instructions give the opening choices. Published unit pairs differ, so verify the selected trim and panel stack. The illustrated housing height is 53 mm / 2 in (listed). Installed depth is unknown.
 
 The top view shows 4 housing holes of diameter 5 mm and 81.32 by 81.32 mm spacing (3.2 in listed). Panel instructions specify blind insert bores of 6 mm / 0.25 in (listed), not through-panel holes. Signed positions and blind depth are unknown. Verify the actual unit, rearward arrow orientation and screw engagement.
 
@@ -350,9 +350,11 @@ Published resolution: 1200 pulses per revolution. Knobs and flyweights are selec
 
 The [SpinTrak dimensional illustration](https://www.ultimarc.com/images/1/spintrakdiag.gif) was reviewed on 2026-12-26. The undated drawing labels small and large knobs 34 and 44 without units. The accessory list specifies 38 mm sculptured and 42 mm large. Check the actual knob. The drawing does not label a panel bore. The MIN. 1 and MAX. 25 callouts lack explicit units and a confirmed mounting stack.
 
-- **medium-sculptured (knob):** 38 mm visible diameter.
-- **large (knob):** 42 mm visible diameter.
-- **mini-wheel (wheel):** 160 mm visible diameter.
+Each link identifies one part number checked against the listing. Selecting a size leaves the choice of finish to the builder.
+
+- **medium-sculptured (knob)** · [CSKSMSIL](https://www.ultimarc.com/trackballs-and-spinners/spinner-accessories/knobs-for-spintrak-medium-sculptured-top/?variation_id=69) · 38 mm visible diameter.
+- **large (knob)** · [CSKLGBLK](https://www.ultimarc.com/trackballs-and-spinners/spinner-accessories/knobs-for-spintrak-large/?variation_id=68) · 42 mm visible diameter.
+- **mini-wheel (wheel)** · [CSWHL1](https://www.ultimarc.com/trackballs-and-spinners/spinner-accessories/mini-steering-wheel-for-spintrak/) · 160 mm visible diameter.
 
 Small and large flyweights are separate options with unknown dimensions. Attachment size does not establish an opening or underside clearance. See the [official accessory list](https://www.ultimarc.com/trackballs-and-spinners/spinner-accessories/).
 

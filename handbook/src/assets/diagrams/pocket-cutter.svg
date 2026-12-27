@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 357" role="img" aria-labelledby="title description">
+  <title id="title">Compare the corner and the tip separately</title>
+  <desc id="description">On the left a cutter with a 0.375 inch radius cannot reach the smaller 0.25 inch corner. On the right the underside pocket is 0.25 inch deep in a 0.75 inch slab. The point projects a further 0.125 inch, ending 0.375 inch from the opposite face.</desc>
+  <rect width="460" height="357" rx="14" fill="#f5f7fa"/>
+  <g fill="#132e48" font-family="Arial,sans-serif" text-anchor="middle" font-size="20">
+    <text x="118" y="32" font-weight="bold">Corner detail</text>
+    <text x="342" y="32" font-weight="bold">Section</text>
+    <path d="M230 19V334" stroke="#acb7c3" stroke-width="2"/>
+    <text x="118" y="64">Underside</text>
+    <text x="342" y="64">Opposite face</text>
+    <path d="M23 83H210V242H23Z" fill="#f1dfbc"/>
+    <path d="M210 99H79A40 40 0 0 0 39 139V242H210" fill="#fff" stroke="#76532e" stroke-width="2.5"/>
+    <path d="M99 99H79A40 40 0 0 0 39 139V159A60 60 0 0 1 99 99" fill="#b33d25"/>
+    <circle cx="99" cy="159" r="60" fill="#c1e1ee" stroke="#07557f" stroke-width="2.5"/>
+    <path d="M99 159L141.43 116.57M93 159h12M99 153v12" stroke="#07557f" stroke-width="2"/>
+    <text x="99" y="188" fill="#07557f">Cutter</text>
+    <path d="M248 83H436V203H420V163H264V203H248Z" fill="#f1dfbc" stroke="#76532e" stroke-width="2.5"/>
+    <path d="M282 240V163H332L342 143L352 163H402V240" fill="#c1e1ee" stroke="#07557f" stroke-width="2.5"/>
+    <path d="M248 203H436" fill="none" stroke="#76532e" stroke-width="2" stroke-dasharray="6 4"/>
+    <path d="M341 83V143m-7-60h14m-14 60h14" stroke="#132e48" stroke-width="2"/>
+    <text x="290" y="121" font-size="18">0.375 in</text>
+    <text x="342" y="228" fill="#07557f">Cutter</text>
+    <text x="118" y="276">0.375 in radius</text>
+    <text x="118" y="304">0.25 in corner</text>
+    <text x="118" y="333" fill="#963520" font-weight="bold">0.125 in excess</text>
+    <text x="342" y="276">0.25 in depth</text>
+    <text x="342" y="304">0.125 in point</text>
+    <text x="342" y="333" font-weight="bold">0.375 in to face</text>
+  </g>
+</svg>

@@ -27,6 +27,12 @@ interface RecordSource {
   readonly stock: string;
   readonly report: string;
   readonly caution: string;
+  readonly side?: Readonly<{
+    dxfDepth: number;
+    dxfHeight: number;
+    pdfDepth: number;
+    pdfHeight: number;
+  }>;
 }
 const plans = 'https://www.classicarcadecabinets.com/';
 const index = 'https://www.arcade-history.com/';
@@ -49,6 +55,14 @@ const vector = {
   estimate: 94,
   stock: 'Sheet material and thickness unconfirmed.',
   contributor: 'Classic Arcade Cabinets · jbrew measurements',
+  // Unitless DXF in the publisher's inch convention. The PDF path is scaled
+  // by 0.12 points per coordinate, i.e. 600 coordinates per inch.
+  side: Object.freeze({
+    dxfDepth: 32.002763775,
+    dxfHeight: 72.125,
+    pdfDepth: 19201 / 600,
+    pdfHeight: 43273 / 600,
+  }),
   caution:
     'The shared drawing has a front door warning. Check the actual coin door, opening and fasteners on this variant.',
 } as const;
@@ -106,11 +120,17 @@ export const references: readonly RecordSource[] = Object.freeze(
       revision: 'Drawing and key update · 2017-07-20',
       estimate: 92,
       contributor: 'Classic Arcade Cabinets · tracing dated 2015-04-08',
+      side: Object.freeze({
+        dxfDepth: 30.895813161,
+        dxfHeight: 60.010814275,
+        pdfDepth: 18531 / 600,
+        pdfHeight: 35993 / 600,
+      }),
       stock: 'Publisher proposes 3/4 inch stock including plywood for support.',
       report:
         'The publisher reports a cut and reconstructed panel supports. Check the upper rear assembly.',
       caution:
-        'The DXF and CRV use Tempest filenames. Compare each panel and door with the actual Centipede cabinet.',
+        'Centipede and Tempest link to the same DXF and CRV. Their side PDFs are identical. Verify the actual supports, front and door.',
     },
     {
       ...modern,

@@ -61,6 +61,15 @@ void test('the current handbook and hardware citations pass review before any re
     );
   }
   assert.equal(new Set(urls.map((url) => url.href)).size, urls.length);
+  for (const page of [
+    'https://forum.arcadecontrols.com/index.php?topic=51235.0',
+    'https://www.ultimarc.com/images/1/spintrakdiag.gif',
+    'https://www.ultimarc.com/trackballs-and-spinners/spinner-accessories/knobs-for-spintrak-large/?variation_id=68',
+  ])
+    assert.ok(
+      urls.some((url) => url.href === page),
+      page,
+    );
 });
 
 void test('source checks require exact approved HTTPS hosts, including on redirects', () => {
@@ -75,8 +84,9 @@ void test('source checks require exact approved HTTPS hosts, including on redire
     assert.equal(approvedSource(new URL(url)), false);
 });
 
-void test('part citations allow only the individual drawings and listings reviewed for fit', () => {
+void test('part citations allow only the individual references reviewed for fit', () => {
   for (const address of [
+    'https://forum.arcadecontrols.com/index.php?topic=51235.0',
     'https://ae01.alicdn.com/kf/S7a1187bb8f0c4c7f99cc3d85d13f86f3u.pdf#page=1',
     'https://www.ebay.com/itm/392436810423',
     'https://i.ebayimg.com/images/g/VE4AAOSwSh1nqlNs/s-l1600.webp',

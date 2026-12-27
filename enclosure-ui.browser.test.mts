@@ -1412,11 +1412,15 @@ void test('Move in 3D preserves the grip offset and commits just one edit', asyn
     await page.locator('#model-details').filter({ hasText: 'Panel only' }).waitFor();
     const target = await stickGripBox(page);
     await page.touchscreen.tap(target.x + target.width / 2, target.y + target.height / 2);
+    assert.match(await page.locator('#model-keys').innerText(), /Arrow keys.*pan.*zoom/);
     await move.press('Space');
     assert.equal(await move.getAttribute('aria-pressed'), 'true');
     assert.ok(await page.locator('#snap').isVisible());
     assert.match((await stage.getAttribute('aria-describedby')) ?? '', /model-keys/);
-    assert.match(await page.locator('#model-keys').innerText(), /Arrow keys.*pan.*zoom/);
+    assert.match(
+      await page.locator('#model-keys').innerText(),
+      /Move · Free · Joystick\. Arrow keys nudge/,
+    );
     const start = await position();
     const startX = await page.locator('#part-x').inputValue();
     const initial = await saved();
@@ -1475,6 +1479,17 @@ void test('Move in 3D preserves the grip offset and commits just one edit', asyn
     const pan = await stage.getAttribute('viewBox');
     // Sample each status change, including a check that finishes before the next paint.
     const rematch = await page.locator('#model-details').evaluateHandle((details) => {
+      const notice = details.parentElement;
+      const progress = notice?.querySelector('#model-progress');
+      if (
+        notice?.tabIndex !== 0 ||
+        details.getAttribute('role') !== 'status' ||
+        progress?.getAttribute('aria-hidden') !== 'true'
+      )
+        throw Error('Expected one accessible copy of the completed enclosure check');
+      const announcements: string[] = [];
+      const listener = new MutationObserver(() => announcements.push(details.textContent));
+      listener.observe(details, { childList: true, characterData: true, subtree: true });
       const svg = document.querySelector<SVGSVGElement>('#model-stage');
       if (!svg) throw Error('Missing 3D stage');
       const measure = () => {
@@ -1485,12 +1500,12 @@ void test('Move in 3D preserves the grip offset and commits just one edit', asyn
       const samples: { checking: boolean; bounds: typeof before }[] = [];
       const observer = new MutationObserver(() => {
         samples.push({
-          checking: details.textContent.startsWith('Checking saved enclosure'),
+          checking: progress.textContent.startsWith('Checking saved enclosure'),
           bounds: measure(),
         });
       });
-      observer.observe(details, { childList: true });
-      return { before, samples, observer };
+      observer.observe(progress, { childList: true });
+      return { before, samples, observer, announcements, listener };
     });
     const originBox = await drag();
     await page.mouse.up();
@@ -1499,12 +1514,17 @@ void test('Move in 3D preserves the grip offset and commits just one edit', asyn
     );
     const placed = await stickGripBox(page);
     await page.waitForFunction(({ samples }) => samples.some((sample) => sample.checking), rematch);
+    await page.locator('#model-progress').waitFor({ state: 'hidden' });
     await page.locator('#model-details').filter({ hasText: 'Panel only' }).waitFor();
-    const { before, samples } = await rematch.evaluate(({ observer, before, samples }) => {
-      observer.disconnect();
-      return { before, samples };
-    });
+    const { before, samples, announcements } = await rematch.evaluate(
+      ({ observer, before, samples, announcements, listener }) => {
+        observer.disconnect();
+        listener.disconnect();
+        return { before, samples, announcements };
+      },
+    );
     await rematch.dispose();
+    assert.deepEqual(announcements, [], 'unchanged match must not interrupt movement feedback');
     assert.equal(samples.at(-1)?.checking, false);
     for (const sample of samples) assert.deepEqual(sample.bounds, before);
     assert.ok(Math.abs(placed.x - originBox.x - 34) < 5);
@@ -2332,8 +2352,16 @@ void test('the right view labels the actual sloping case top above its level bas
       .locator('#model-details')
       .filter({ hasText: 'different controller revision' })
       .waitFor();
+    assert.match(
+      (await page.locator('#model-notice [role="status"]').textContent()) ?? '',
+      /different controller revision/,
+    );
     await page.keyboard.press('Control+z');
     await page.locator('#model-details').filter({ hasText: 'Matching enclosure' }).waitFor();
+    assert.match(
+      (await page.locator('#model-notice [role="status"]').textContent()) ?? '',
+      /Matching enclosure/,
+    );
   } finally {
     await context.close();
   }

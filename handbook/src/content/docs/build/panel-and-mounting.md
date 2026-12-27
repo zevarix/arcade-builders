@@ -63,6 +63,30 @@ For measured corners, enter one X and Y pair per line in the displayed unit, sep
 
 The check considers the outer outline only. It cannot see an internal void, a washer bevel or the actual load-bearing face. Measure the full stack and the bearing surface on a sample. Closing the dialog discards these comparison dimensions. Applying a recess saves only the pocket geometry.
 
+### Compare a flat contact ring
+
+If the bearing face is a continuous, flat ring centered on the opening, choose **Flat contact ring** in **Retainer outline**. Measure the widest part of the retainer, then the inner and outer diameters of the flat ring itself. Leave this comparison unused for tabs, interrupted faces, tapers or a ring with a different center.
+
+![The bearing ring sits on the pocket floor. A larger opening removes the inner part of that contact area.](../../../assets/diagrams/pocket-bearing.svg)
+
+For the **2 in pocket** above, try a **1.5 in retainer** with a ring measuring **1.2 in inside** and **1.4 in outside**. The **1.125 in opening** is smaller than the inside of the ring. Each side has (1.4 − 1.2) ÷ 2 = **0.1 in** of radial bearing width. The area projected onto the floor is π × (1.4² − 1.2²) ÷ 4 ≈ **0.4084 in²**.
+
+For comparison, a **1.3 in opening** leaves the inner **0.05 in** of each side hanging over the opening. Only **0.05 in** of radial width remains above the floor. The editor reports the reduced projected area and withholds the layer comparison. A retainer at the pocket wall or a conflicting operation prevents the ring comparison entirely. Check the contact pattern and fastening on the actual assembly. Geometry alone cannot establish how much of the ring takes load.
+
+## Compare a cutter with the pocket
+
+Open **Check a retainer and cutter** in **Edit recess**, or **Check a cutter** in [Panel pockets](../../studio/components/#plan-a-shared-or-manual-panel-pocket). Both editors show the shortest **Panel edge gap**, allowing for rounded corners. A pocket touching the edge or conflicting with another operation blocks the cutter comparison.
+
+![A cutter clears the pocket width but misses the inside corner. A section shows depth and extra tip projection from the underside.](../../../assets/diagrams/pocket-cutter.svg)
+
+Use measurements for a straight, round cutter with a flat cutting face. Leave unknowns blank.
+
+- **Cutter diameter** is the full cutting width. In a **3 × 2 in pocket** a **0.75 in cutter** clears the short side, but its **0.375 in radius** exceeds a **0.25 in corner** by **0.125 in**. Even a narrower round cutter leaves a radius in a square corner.
+- **Usable reach** is the depth available to the flat cutting face, limited by the cutting length and the actual holder clearance. A measured reach of **0.375 in** exceeds a **0.25 in depth** by **0.125 in**.
+- **Tip projection** is the distance any point extends beyond that face. Enter **0** for a flat end with no projection. A **0.125 in** point at the planned depth leaves **0.75 − 0.25 − 0.125 = 0.375 in** to the opposite face of the slab. This distance does not include extra top layers or establish the amount of intact material where other holes exist.
+
+The measurements clear on close or when you select another pocket. Applying a pocket stores its geometry only. No toolpath or cut approval results. Check the actual setup, access, pilot support, workholding and strength independently.
+
 ## Joystick installation
 
 A bottom-mounted lever may need a recess to achieve the desired height. Locate the plate holes from the actual drawing or physical plate; the circular shaft opening is not the bolt pattern. A top-mounted plate generally needs a flush recess or cover so its hardware does not interfere with the hand.

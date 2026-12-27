@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 350" role="img" aria-labelledby="title description">
+  <title id="title">Which part of the ring lies on the pocket floor?</title>
+  <desc id="description">Two underside views at the same scale. Green marks the projected ring above material. Enlarging only the opening from 1.125 to 1.3 inches halves the radial bearing width. The dashed circle shows the inner edge of the overhanging ring.</desc>
+  <rect width="460" height="350" rx="14" fill="#f5f7fa"/>
+  <g font-family="Arial,sans-serif" text-anchor="middle" fill="#132e48">
+    <text x="230" y="32" font-size="22" font-weight="bold">1.2 to 1.4 in contact ring</text>
+    <g fill="#f1dfbc" stroke="#76532e" stroke-width="2">
+      <circle cx="118" cy="148" r="96"/>
+      <circle cx="342" cy="148" r="96"/>
+    </g>
+    <g fill="#277767" stroke="#114f43" stroke-width="1.5">
+      <circle cx="118" cy="148" r="89.6"/>
+      <circle cx="342" cy="148" r="89.6"/>
+    </g>
+    <circle cx="118" cy="148" r="76.8" fill="#f1dfbc" stroke="#114f43" stroke-width="1.5"/>
+    <circle cx="118" cy="148" r="72" fill="white" stroke="#132e48" stroke-width="1.5"/>
+    <circle cx="342" cy="148" r="83.2" fill="#ffd0bb" stroke="#132e48" stroke-width="1.5"/>
+    <circle cx="342" cy="148" r="76.8" fill="white" stroke="#963520" stroke-width="2" stroke-dasharray="5 3"/>
+    <g font-size="20">
+      <text x="118" y="141">1.125 in</text>
+      <text x="118" y="170">opening</text>
+      <text x="342" y="141">1.3 in</text>
+      <text x="342" y="170">opening</text>
+      <text x="118" y="278" font-weight="bold" fill="#114f43">0.10 in on floor</text>
+      <text x="342" y="278" font-weight="bold" fill="#114f43">0.05 in on floor</text>
+      <text x="118" y="311">Full ring</text>
+      <text x="342" y="311" fill="#963520">0.05 in overhang</text>
+    </g>
+  </g>
+</svg>

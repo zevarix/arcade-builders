@@ -1,5 +1,5 @@
 // Curated control-deck evidence; deliberately separate from editable geometry
-// and the legacy version-two button/lever catalog.
+// and the button/lever catalog.
 import type { ManufacturerEvidence } from './catalog.mts';
 
 export interface PublishedPair {
@@ -22,8 +22,15 @@ interface Identity {
   readonly unresolved: readonly string[];
 }
 
+// One reviewed seller selection. The design stores a size option, never a color or SKU.
+interface AccessoryListing {
+  readonly sku: string;
+  readonly url: string;
+}
+
 export interface TrackballProfile extends Identity {
   readonly kind: 'trackball';
+  readonly trimListing: AccessoryListing;
   readonly nominalBallDiameterIn: number;
   readonly maxPanelThickness: PublishedPair;
   readonly variants: readonly {
@@ -31,7 +38,7 @@ export interface TrackballProfile extends Identity {
     readonly trim: boolean;
     readonly opening: PublishedPair;
     readonly alternateOpeningMm: number | null;
-    readonly alternateOpeningInches?: number | null;
+    readonly alternateOpeningInches: number | null;
     readonly preferredThickness: PublishedPair | null;
   }[];
   readonly mounting: {
@@ -57,6 +64,7 @@ export interface SpinnerProfile extends Identity {
     readonly id: string;
     readonly kind: 'knob' | 'wheel';
     readonly diameterMm: number;
+    readonly listing: AccessoryListing;
   }[];
   readonly flyweights: readonly { readonly size: 'small' | 'large'; readonly diameterMm: null }[];
   readonly dimensionalIllustration: { readonly url: string; readonly reviewed: boolean };
@@ -75,6 +83,33 @@ const accessories = root + 'trackballs-and-spinners/spinner-accessories/';
 const top = root + 'images/1/tb_diagram_top.jpg';
 const side = root + 'images/1/tb_diag.jpg';
 const spinnerDrawing = root + 'images/1/spintrakdiag.gif';
+const trimListing = {
+  sku: 'CTUB01',
+  url: root + 'trackballs-and-spinners/trackball-accessories/optional-trim-bezel-for-u-trak/',
+};
+const attachments = [
+  {
+    id: 'medium-sculptured',
+    kind: 'knob',
+    diameterMm: 38,
+    listing: {
+      sku: 'CSKSMSIL',
+      url: accessories + 'knobs-for-spintrak-medium-sculptured-top/?variation_id=69',
+    },
+  },
+  {
+    id: 'large',
+    kind: 'knob',
+    diameterMm: 42,
+    listing: { sku: 'CSKLGBLK', url: accessories + 'knobs-for-spintrak-large/?variation_id=68' },
+  },
+  {
+    id: 'mini-wheel',
+    kind: 'wheel',
+    diameterMm: 160,
+    listing: { sku: 'CSWHL1', url: accessories + 'mini-steering-wheel-for-spintrak/' },
+  },
+] as const;
 
 const evidence = (url: string, title: string): ManufacturerEvidence => ({
   url,
@@ -104,6 +139,7 @@ export const controlDeckCatalog = {
       model: 'U-Trak FlushMount Arcade Trackball',
       source: evidence(trackball, 'U-Trak product and installation instructions'),
       supportingSources: [top, side],
+      trimListing,
       nominalBallDiameterIn: 3,
       maxPanelThickness: { mm: 19, inches: 0.75, approximate: false },
       variants: [
@@ -153,11 +189,7 @@ export const controlDeckCatalog = {
       pulsesPerRevolution: 1200,
       openingDiameterMm: null,
       panelThicknessMm: null,
-      attachments: [
-        { id: 'medium-sculptured', kind: 'knob', diameterMm: 38 },
-        { id: 'large', kind: 'knob', diameterMm: 42 },
-        { id: 'mini-wheel', kind: 'wheel', diameterMm: 160 },
-      ],
+      attachments,
       flyweights: [
         { size: 'small', diameterMm: null },
         { size: 'large', diameterMm: null },
@@ -223,9 +255,13 @@ export function validateControlDeckCatalog(catalog: ControlDeckCatalog): void {
       pair(p.maxPanelThickness);
       pair(p.illustratedHousingHeight);
       uniqueIds(p.variants);
+      if (p.trimListing.sku !== trimListing.sku || p.trimListing.url !== trimListing.url)
+        throw Error('Invalid trim evidence');
       if (p.variants.length !== 2 || p.variants.filter((v) => v.trim).length !== 1)
         throw Error('Missing trackball mounting alternative');
       for (const v of p.variants) {
+        if (v.id !== (v.trim ? 'with-trim' : 'without-trim'))
+          throw Error('Mismatched trackball trim option');
         pair(v.opening);
         if (
           v.opening.mm <= p.nominalBallDiameterIn * 25.4 ||
@@ -237,11 +273,13 @@ export function validateControlDeckCatalog(catalog: ControlDeckCatalog): void {
           if (!v.trim || v.alternateOpeningMm < v.opening.mm)
             throw Error('Invalid alternate opening');
         }
-        if (v.alternateOpeningInches != null) {
+        if (v.alternateOpeningInches !== null) {
           positive(v.alternateOpeningInches);
           if (!v.trim || v.alternateOpeningInches < v.opening.inches)
             throw Error('Invalid alternate inch opening');
         }
+        if (v.trim && (v.alternateOpeningMm !== 90 || v.alternateOpeningInches !== 3.5))
+          throw Error('Preserve both published trim alternatives');
         if (v.preferredThickness !== null) {
           pair(v.preferredThickness);
           if (
@@ -277,14 +315,23 @@ export function validateControlDeckCatalog(catalog: ControlDeckCatalog): void {
         throw Error('Spinner illustration review does not establish mounting dimensions');
       uniqueIds(p.attachments);
       if (
-        !p.attachments.length ||
+        p.attachments.length !== attachments.length ||
         p.flyweights.length !== 2 ||
         !p.flyweights.some((f) => f.size === 'small') ||
         !p.flyweights.some((f) => f.size === 'large') ||
         p.flyweights.some((f) => f.diameterMm !== null)
       )
         throw Error('Invalid spinner accessory evidence');
-      for (const a of p.attachments) positive(a.diameterMm);
+      for (const a of p.attachments) {
+        const expected = attachments.find((v) => v.id === a.id);
+        if (
+          a.kind !== expected?.kind ||
+          a.diameterMm !== expected.diameterMm ||
+          a.listing.sku !== expected.listing.sku ||
+          a.listing.url !== expected.listing.url
+        )
+          throw Error('Mismatched spinner accessory listing');
+      }
     }
   }
 }

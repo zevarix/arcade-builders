@@ -5,6 +5,7 @@ import {
   rectangularContact,
   hexContact,
   readOutline,
+  ringSupport,
 } from './.build/editor/editor/retainer-model.mjs';
 import {
   inspectionRows,
@@ -17,6 +18,85 @@ import {
 import { buildDxfPackage } from './.build/editor/editor/dxf-model.mjs';
 import { at } from './.build/editor/model.mjs';
 import { dxfExample } from './tests/dxf-fixture.mts';
+import { compareCutter } from './.build/editor/editor/pocket-tool.mjs';
+
+void test('A measured cutter can clear the short side but miss the corner, reach or tip limit', () => {
+  const design = dxfExample(),
+    pocket = at(design.pockets ?? [], 0),
+    original = JSON.stringify(design);
+  const read = (
+    diameter: number | null,
+    reach: number | null,
+    tip: number | null,
+    conflict = false,
+  ) => compareCutter(design.panel, pocket, { diameter, reach, tip }, conflict, String);
+  assert.equal(read(null, null, null).text, 'Panel edge gap 3.');
+  assert.match(
+    read(0.75, 0.1875, 0.51).text,
+    /corner radius by 0.125.*short by 0.0625.*opposite face/,
+  );
+  assert.match(read(2.1, null, null).text, /short side.*reach unknown.*Tip projection unknown/);
+  assert.match(read(null, 0.25, 0.5).text, /diameter unknown.*no spare reach.*opposite face/);
+  assert.match(read(0.5, 0.25, 0).text, /matches.*no spare reach/);
+  assert.match(read(0.375, 0.3125, 0.125).text, /radius difference 0.0625.*reach 0.0625.*0.375/);
+  assert.equal(read(0.375, 0.3125, 0.125).warning, false);
+  assert.ok(read(0.5, 0.249, 0).warning);
+  assert.ok(read(0.5, 0.5, 0.5).warning);
+  assert.ok(read(0.51, 0.5, 0).warning);
+  const blocked = read(0.375, 0.5, 0, true);
+  assert.ok(blocked.warning);
+  assert.match(blocked.text, /withheld/);
+  assert.doesNotMatch(blocked.text, /spare reach/i);
+  for (const v of [0, -1, NaN, Infinity]) {
+    assert.throws(() => read(v, 1, 0));
+    assert.throws(() => read(1, v, 0));
+  }
+  assert.throws(() => read(1, 1, -0.1));
+  assert.equal(JSON.stringify(design), original);
+});
+
+void test('Cutter comparison accounts for the rounded panel outline, circles and sharp corners', () => {
+  const panel = dxfExample().panel;
+  const pocket = { x: 0.5, y: 0.5, width: 0.5, height: 0.5, radius: 0.25, depth: 0.25 };
+  const tool = { diameter: 0.5, reach: 0.5, tip: 0 };
+  const check = (change: Partial<typeof pocket>) =>
+    compareCutter(panel, { ...pocket, ...change }, tool, false, String);
+  const gap = 0.75 - Math.hypot(0.25, 0.25) - 0.25;
+  assert.ok(check({}).text.includes('Panel edge gap ' + gap));
+  assert.match(check({}).text, /matches the pocket diameter/);
+  assert.match(check({ x: 0.25 }).text, /withheld/);
+  assert.match(check({ x: 0.25, y: 2 }).text, /withheld/);
+  assert.match(check({ x: 2, y: 2, radius: 0 }).text, /square corner/);
+  assert.match(
+    check({ x: 2, y: 2, radius: 0.2, width: 0.4, height: 0.4 }).text,
+    /Cutter exceeds the pocket diameter/,
+  );
+});
+
+void test('A concentric bearing ring counts only the annulus outside the opening', () => {
+  const whole = ringSupport(1.5, 1.2, 1.4, 1.125, 1.6);
+  assert.ok(whole);
+  assert.ok(Math.abs(whole.area - 0.13 * Math.PI) < 1e-12);
+  assert.ok(Math.abs(whole.width - 0.1) < 1e-12);
+  assert.equal(whole.overhang, 0);
+  const partial = ringSupport(1.5, 1, 1.5, 1.125, 1.6);
+  assert.ok(partial);
+  assert.ok(Math.abs(partial.area - Math.PI * (0.75 ** 2 - 0.5625 ** 2)) < 1e-12);
+  assert.equal(partial.width, 0.1875);
+  assert.equal(partial.overhang, 0.0625);
+  assert.equal(ringSupport(1.5, 0.75, 1.125, 19.05 / 25.4, 1.6)?.overhang, 0);
+  assert.equal(ringSupport(1.5, 0.75, 1.33, 33.782 / 25.4, 1.6)?.area, 0);
+  assert.ok((ringSupport(1.5, 0.75, 1.125, 0.750000001, 1.6)?.overhang ?? 0) > 0);
+  assert.equal(ringSupport(1.5, 1, 1.125, 1.125, 1.6)?.area, 0);
+  assert.equal(ringSupport(1.5, 1, 1.1, 1.125, 1.6)?.width, 0);
+  assert.equal(ringSupport(1.5, 1.2, 1.4, 1.125, 1.5), null);
+  assert.equal(ringSupport(1.5, 1.2, 1.4, null, 1.6), null);
+  assert.equal(ringSupport(1.5, 1.2, 1.4, 1.125, null), null);
+  assert.equal(ringSupport(1.5, null, 1.4, 1.125, 1.6), null);
+  assert.throws(() => ringSupport(1.5, 1.4, 1.4, 1.125, 1.6));
+  assert.throws(() => ringSupport(1.5, 1.2, 1.6, 1.125, 1.6));
+  assert.throws(() => ringSupport(1.5, NaN, 1.4, 1.125, 1.6));
+});
 
 void test('Retainer checks use every rotated corner and include concave edges and tangency', () => {
   const pocket = { diameter: 2, x: 0.125, y: 0.125 },

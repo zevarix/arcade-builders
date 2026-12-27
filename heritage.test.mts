@@ -27,6 +27,20 @@ void test('shared drawings preserve independent source revisions, warnings and b
   assert.equal(c.variant, 'Cabaret');
   assert.equal(a.estimate, 94);
   assert.equal(c.estimate, 92);
+  assert.deepEqual(a.side, l.side);
+  assert.equal(a.side?.dxfHeight, 72.125);
+  assert.equal(a.side?.pdfDepth, 19201 / 600);
+  assert.equal(c.side?.dxfDepth, 30.895813161);
+  assert.equal(c.side?.pdfHeight, 35993 / 600);
+  for (const { side, height, plan } of references) {
+    if (!plan) {
+      assert.equal(side, undefined);
+      continue;
+    }
+    assert.ok(side && Object.isFrozen(side));
+    assert.notEqual(side.dxfHeight, height);
+    assert.ok(side.pdfDepth < side.dxfDepth && side.pdfHeight < side.dxfHeight);
+  }
   for (const r of references) {
     assert.ok(Object.isFrozen(r));
     assert.equal(r.unit, 'in');

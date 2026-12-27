@@ -57,27 +57,37 @@ async function walk(dir: string): Promise<string[]> {
   return files;
 }
 
-void test('monetization configuration rejects placeholders, unsafe destinations and ad activation', () => {
-  assert.deepEqual(validateMonetization({ adsensePublisherId: null, sponsor: null }), {
-    adsensePublisherId: null,
-    sponsor: null,
-  });
-  assert.throws(
-    () => validateMonetization({ adsensePublisherId: 'ca-pub-XXXXXXXXXXXXXX', sponsor: null }),
-    /publisher ID/,
-  );
-  assert.throws(
-    () =>
-      validateMonetization({
-        adsensePublisherId: null,
-        sponsor: { name: 'Example', description: 'Example', url: 'javascript:alert(1)' },
-      }),
-    /HTTPS/,
-  );
-  assert.throws(
-    () => validateMonetization({ adsensePublisherId: null, sponsor: null, serveAds: true }),
-    /Unknown/,
-  );
+void test('monetization configuration accepts a static sponsor and rejects unsafe links and ad activation', () => {
+  const dormant = { adsensePublisherId: null, sponsor: null };
+  const sponsor = {
+    name: 'Example',
+    description: 'Static text only',
+    url: 'https://example.invalid/guide?lang=en&unit=mm',
+  };
+  const check = (fields: Record<string, unknown>) =>
+    validateMonetization({ ...dormant, sponsor: { ...sponsor, ...fields } });
+  assert.deepEqual(validateMonetization(dormant), dormant);
+  assert.deepEqual(check({}), { ...dormant, sponsor });
+  assert.throws(() => validateMonetization(null), /Invalid monetization config/);
+  for (const adsensePublisherId of ['ca-pub-XXXXXXXXXXXXXX', 'ca-pub-0000000000000000'])
+    assert.throws(() => validateMonetization({ ...dormant, adsensePublisherId }), /publisher ID/);
+  for (const url of [
+    'javascript:alert(1)',
+    'http://example.invalid/',
+    'https://user:pass@example.invalid/',
+    'https://exam\nple.invalid/',
+    'https://example.invalid/\u0000path',
+  ])
+    assert.throws(() => check({ url }), /HTTPS|Invalid sponsor URL/);
+  for (const fields of [
+    { name: '   ' },
+    { name: 'x'.repeat(81) },
+    { description: 'line\nbreak' },
+    { description: 'x'.repeat(201) },
+    { script: true },
+  ])
+    assert.throws(() => check(fields), /Invalid sponsor/);
+  assert.throws(() => validateMonetization({ ...dormant, serveAds: true }), /Unknown/);
 });
 
 // Search is initialized by Starlight's idle dynamic import, not by the load event.

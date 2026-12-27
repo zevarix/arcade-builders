@@ -257,9 +257,10 @@ const sourceHosts = new Set([
   'www.woodcraft.com',
 ]);
 
-// Keep the mirrored KT manual, supplier drawing, listing and two Happ
-// revisions scoped to the individual URLs checked for the hardware register.
+// Scope third-party drawings, part listings and the historical jig discussion
+// to the individual URLs checked for the hardware register.
 const reviewedPartPages = new Set([
+  'https://forum.arcadecontrols.com/index.php?topic=51235.0',
   'https://ae01.alicdn.com/kf/S7a1187bb8f0c4c7f99cc3d85d13f86f3u.pdf#page=1',
   'https://www.ebay.com/itm/392436810423',
   'https://i.ebayimg.com/images/g/VE4AAOSwSh1nqlNs/s-l1600.webp',
@@ -323,7 +324,15 @@ export async function reviewedSourceUrls(): Promise<URL[]> {
       [...source.matchAll(/\]\((https?:\/\/[^)\s]+)\)/g)]
         .map((m) => required(m[1]))
         .concat(hardwareCatalog.profiles.map((p) => p.source.url))
-        .concat(controlDeckCatalog.profiles.flatMap((p) => [p.source.url, ...p.supportingSources]))
+        .concat(
+          controlDeckCatalog.profiles.flatMap((p) => [
+            p.source.url,
+            ...p.supportingSources,
+            ...(p.kind === 'trackball'
+              ? [p.trimListing.url]
+              : [p.dimensionalIllustration.url, ...p.attachments.map((a) => a.listing.url)]),
+          ]),
+        )
         .map((u) => new URL(u).href),
     ),
   ]

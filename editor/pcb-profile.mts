@@ -12,6 +12,7 @@ export const boardKeys = [
   'basic-54-pt',
   'basic-54',
   'mini-75-pt',
+  'mini-70',
 ] as const;
 export type BoardProfile = (typeof boardKeys)[number];
 export const turns = ['0', '90', '180', '270'] as const;
@@ -51,6 +52,19 @@ const large = {
     [4.176, 41.13],
   ] as const,
 };
+// Both Mini PCB files have the same outline and corner drills. Their USB
+// footprints differ, and only the passthrough board has a populated STEP.
+const mini = {
+  width: mm(55),
+  depth: mm(24),
+  holes: [
+    [2, 2],
+    [53, 2],
+    [53, 22],
+    [2, 22],
+  ] as const,
+  bore: mm(2.05),
+};
 export const profiles: Record<BoardProfile, Profile> = {
   'advanced-56-pt': {
     ...large,
@@ -84,19 +98,17 @@ export const profiles: Record<BoardProfile, Profile> = {
     note: 'Board text says 5.4E Lite, file name says 5.3E. Match the actual board.',
   },
   'mini-75-pt': {
+    ...mini,
     title: 'Mini 7.5E file · passthrough',
-    width: mm(55),
-    depth: mm(24),
-    holes: [
-      [2, 2],
-      [53, 2],
-      [53, 22],
-      [2, 22],
-    ],
-    bore: mm(2.05),
     ...usb(['A', 'left', 12], ['C', 'rear', 15.7]),
     note: '7.5E PT file, 7.0E PT board text. Treat as a reference until identified.',
     step: { left: mm(1.09), right: 0, rear: mm(4.82), front: 0, rise: mm(9.1), drop: mm(2.4) },
+  },
+  'mini-70': {
+    ...mini,
+    title: 'Mini 7.0E · USB-C',
+    ...usb(['C', 'rear', 12.6]),
+    note: '7.0E file without passthrough. The 7.3E index entry is unverified.',
   },
 };
 export interface BoardPlacement {

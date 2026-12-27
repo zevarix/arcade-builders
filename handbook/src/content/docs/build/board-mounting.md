@@ -24,6 +24,14 @@ Open **Locate USB sockets** below the mounting centers. In this top view the rea
 
 For example, place an Advanced 5.6E passthrough at **X 40 mm, Y 50 mm**. With no rotation, USB-B and USB-C both face right at X 136.30 mm. Their Y values are 66.256 and 80.256 mm. Turn the board 90° clockwise at the same anchor and both face the front at Y 146.30 mm. USB-C now comes first from the left at X 55.054 mm, followed by USB-B at X 69.054 mm. The axes remain **14 mm apart**. Check which sockets are actually fitted and whether adjacent plugs can seat together.
 
+### Tell the two Minis apart
+
+Look for a USB-A socket on the left. **Mini 7.5E file · passthrough** has this footprint and a rear USB-C axis 15.7 mm from the left. **Mini 7.0E · USB-C** has only the rear USB-C footprint, 12.6 mm from the left. Check the footprint even if a socket is missing. The four mounting holes match, but swapping boards shifts the rear axis **3.1 mm**.
+
+**Check the H1 header height on the passthrough Mini.** The [component drawing and the assembly model](#check-the-header-height) give different pin positions. Replace the default rise and drop with measurements from the fitted board.
+
+For example, anchor either board at **X 40 mm, Y 50 mm** and turn it 90° clockwise. USB-C now faces right at X 64 mm. Its Y coordinate is 65.7 mm for the passthrough board or 62.6 mm for the other Mini. Check **Locate USB sockets** after the swap. Remeasure component heights and cable space before relying on the new fit.
+
 ## Try a tight corner
 
 Suppose your rotated board has **30 mm** between the populated edge and the front wall. Your plug needs 22 mm to insert and withdraw. You measure another 14 mm for the cable bend. With zero extra inset, the path needs 36 mm, so it crosses the wall by **6 mm**. Preview a move toward the rear, then recheck the other socket and every post. These are example measurements.
@@ -50,13 +58,14 @@ These are dimensional references from the [OpenStickCommunity register](../../re
 | [Basic 5.4E PT](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/Boards/GP2040-CE%20Official%20Boards/RP2040%20Basic%20Breakout%20Board/RP2040%20Basic%20Breakout%20Board%20-%20Passthrough/Source%20files/PCB%20-%20RP2040%20Basic%20Breakout%20Board%20-%20Passthrough%20v5.4E.json) | USB-A left, USB-C right | Measure |
 | [Basic 5.4E](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/Boards/GP2040-CE%20Official%20Boards/RP2040%20Basic%20Breakout%20Board/RP2040%20Basic%20Breakout%20Board/Source%20files/PCB%20-%20RP2040%20Baisc%20Breakout%20Board%20v5.3E.json) | USB-C right | Measure |
 | [Mini 7.5E PT file](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/Boards/GP2040-CE%20Official%20Boards/RP2040%20Mini%20Breakout%20Board/RP2040%20Mini%20Breakout%20Board%20-%20Passthrough/Source%20files/PCB%20-%20RP2040%20Mini%20Breakout%20Board%20v7.5E%20-%20PT.json) | USB-A left, USB-C rear | [Mini PT STEP](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/Boards/GP2040-CE%20Official%20Boards/RP2040%20Mini%20Breakout%20Board/RP2040%20Mini%20Breakout%20Board%20-%20Passthrough/3D%20print%20files/RP2040%20Mini%20Breakout%20Board%20v7.5E%20-%20PT.step) |
+| [Mini 7.0E without PT](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/Boards/GP2040-CE%20Official%20Boards/RP2040%20Mini%20Breakout%20Board/RP2040%20Mini%20Breakout%20Board/Source%20files/PCB%20-%20RP2040%20Mini%20Breakout%20Board%20v7.0E.json) | USB-C rear | Measure |
 
-PT means passthrough. Basic 5.4E has a file named 5.3E and the PT ordering notes also mention 5.3E. The Mini PT board text says 7.0E. Match the actual outline and socket population before relying on the file. The non-PT Mini has conflicting revisions and is excluded.
+PT means passthrough. Basic 5.4E has a file named 5.3E and the PT ordering notes also mention 5.3E. The Mini PT board text says **7.0E - PT** inside the 7.5E file. Match the actual outline and socket population before relying on the file.
 
 **Top view in millimeters.** In each EasyEDA PCB file, measure from the minimum X and Y of the board outline on layer 10. Convert canvas units at 0.254 mm per unit. Use the four corner mounting pads for centers, twice their hole radius for bore and the USB footprint orientation for the edge.
 
 - Advanced and Basic have a nominal **96.30 × 45.31 mm** outline. X centers are 4.176 and 92.138 mm, Y centers are 4.182 and 41.130 mm. Nominal bore is 3.602 mm.
-- Mini PT has a nominal **55 × 24 mm** outline. X centers are 2 and 53 mm, Y centers are 2 and 22 mm. Nominal bore is 2.05 mm.
+- Both Mini files have a nominal **55 × 24 mm** outline. X centers are 2 and 53 mm, Y centers are 2 and 22 mm. Nominal bore is 2.05 mm.
 
 **Socket evidence.** In each linked source PCB, use the midpoints of the paired shell pads, 5 and 6 for USB-A and USB-B or 13 and 14 for USB-C. Project that axis onto the corresponding edge. The table uses the rear edge as zero for both sides, or the left edge as zero for a rear socket. Values are rounded to 0.001 mm for comparing files. A dash means no such footprint in that file.
 
@@ -68,7 +77,33 @@ PT means passthrough. Basic 5.4E has a file named 5.3E and the PT ordering notes
 | Basic 5.4E PT | 29.056 | — | 22.857 | — |
 | Basic 5.4E | — | — | 22.857 | — |
 | Mini 7.5E PT file | 12.000 | — | — | 15.700 |
+| Mini 7.0E without PT | — | — | — | 12.600 |
 
 The PCB files establish footprint axes. They leave socket mating heights, actual wall openings and fitted plug sizes to the builder. The planner still reserves full edge bands for clearance.
 
+### Check the 7.0E file without passthrough
+
+The [repository index](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/README.md) labels this Mini 7.3E. The [board history](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/Boards/GP2040-CE%20Official%20Boards/RP2040%20Mini%20Breakout%20Board/RP2040%20Mini%20Breakout%20Board/README.md#revision-history), PCB text and manufacturing files agree on **7.0E**. The planner supports that specific file. It leaves 7.3E unverified. Keep the enclosure JSON with the matching editor version if sharing with someone using an older build.
+
+- In the [Gerber archive](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/Boards/GP2040-CE%20Official%20Boards/RP2040%20Mini%20Breakout%20Board/RP2040%20Mini%20Breakout%20Board/Hardware%20files/Gerber%20-%20RP2040%20Mini%20Breakout%20Board%20v7.0E.zip), tool T06 in `Drill_PTH_Through.DRL` lists the four 2.050 mm corner drills. T05 lists two smaller holes. Keep these separate when counting standoffs. A drill size alone cannot establish the finished plated opening, post diameter or post height.
+- In the same file, the two pairs of USB-C slots lie at X 8.275 and 16.925 mm. Their midpoint is 12.600 mm. The [assembly placement file](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/Boards/GP2040-CE%20Official%20Boards/RP2040%20Mini%20Breakout%20Board/RP2040%20Mini%20Breakout%20Board/Hardware%20files/CPL%20-%20RP2040%20Mini%20Breakout%20Board%20v7.0E.csv) gives the same **Mid X** for USB1. The [passthrough placement file](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/Boards/GP2040-CE%20Official%20Boards/RP2040%20Mini%20Breakout%20Board/RP2040%20Mini%20Breakout%20Board%20-%20Passthrough/Hardware%20files/CPL%20-%20RP2040%20Mini%20Breakout%20Board%20v7.5E%20-%20PT.csv) gives 15.700 mm instead.
+- The [7.0E parts list](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/Boards/GP2040-CE%20Official%20Boards/RP2040%20Mini%20Breakout%20Board/RP2040%20Mini%20Breakout%20Board/Hardware%20files/BOM%20-%20RP2040%20Mini%20Breakout%20Board%20v7.0E.csv) shows USB1 (C2765186) and a 20-pin header H1. The [PT parts list](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/Boards/GP2040-CE%20Official%20Boards/RP2040%20Mini%20Breakout%20Board/RP2040%20Mini%20Breakout%20Board%20-%20Passthrough/Hardware%20files/BOM%20-%20RP2040%20Mini%20Breakout%20Board%20v7.5E%20-%20PT.csv) also includes USB-A at U1 (C42425). A common socket part number cannot establish the same position or populated envelope.
+
+The Mini 7.0E design is based on the RP2040 Advanced Breakout board from the GP2040-CE project. Copyright 2023 [TheTrain](https://github.com/TheTrainGoes) and based on the original work by [n-i-x](https://github.com/n-i-x). [Licensed under CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Arcade Builders uses the converted outline bounds, mounting centers and projected socket axis. The [original attribution](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/Boards/GP2040-CE%20Official%20Boards/RP2040%20Mini%20Breakout%20Board/RP2040%20Mini%20Breakout%20Board/README.md#attribution) accompanies the board design.
+
+### Measure the populated board
+
+Use the matching bill of materials to identify what is actually installed. Check the highest part above the underside and the lowest solder tail below it, then measure overhangs on all four edges. Include any substituted components. Keep loose cables out of these readings.
+
+- **Advanced 5.3E** — check USB1 against [USB-B C397338](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/Boards/GP2040-CE%20Official%20Boards/RP2040%20Advanced%20Breakout%20Board/RP2040%20Advanced%20Breakout%20Board/Hardware%20files/RP2040%20Advanced%20Breakout%20Board%20-%20USB-B/BOM%20-%20RP2040%20Advanced%20Breakout%20Board%20v5.3E%20-%20USB-B.csv) or [USB-C C2765186](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/Boards/GP2040-CE%20Official%20Boards/RP2040%20Advanced%20Breakout%20Board/RP2040%20Advanced%20Breakout%20Board/Hardware%20files/RP2040%20Advanced%20Breakout%20Board%20-%20USB-C/BOM%20-%20RP2040%20Advanced%20Breakout%20Board%20v5.3E.csv). Inspect the four terminal blocks CN1–CN4 and headers H1 and H2 on either assembly.
+- **Basic 5.4E** — compare [without PT](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/Boards/GP2040-CE%20Official%20Boards/RP2040%20Basic%20Breakout%20Board/RP2040%20Basic%20Breakout%20Board/Hardware%20files/BOM%20-%20RP2040%20Baisc%20Breakout%20Board%20v5.4E.csv) and [with PT](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/Boards/GP2040-CE%20Official%20Boards/RP2040%20Basic%20Breakout%20Board/RP2040%20Basic%20Breakout%20Board%20-%20Passthrough/Hardware%20files/BOM%20-%20RP2040%20Basic%20Breakout%20Board%20-%20Passthrough%20v5.4E.csv). Check H1, CN12 and USB1 on both. The PT list adds USB-A at U9. Verify its left overhang separately.
+
 **STEP defaults.** Compare the solid assembly extrema with the bare slab in the same file. Round outward to 0.01 mm. Advanced PT rises 12.50 mm, drops 2.40 mm and extends 0.59 mm left and 2.77 mm right. Mini PT rises 9.10 mm, drops 2.40 mm and extends 1.09 mm left and 4.82 mm rearward. Other edges are flush in those models. Check the populated sample and replace these values as needed. No manufacturing tolerances, physical trials, standoff dimensions or cable lengths are assumed.
+
+### Check the header height
+
+All seven parts lists, including [Advanced 5.6E PT](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/Boards/GP2040-CE%20Official%20Boards/RP2040%20Advanced%20Breakout%20Board/RP2040%20Advanced%20Breakout%20Board%20-%20Passthrough/Hardware%20files/BOM%20-%20RP2040%20Advanced%20Breakout%20Board%20-%20Version%205.6%20-%20PT.csv), identify H1 as XFCN PZ254V-12-20P (C492427). Check what was fitted. Some builds omit this 20-pin header.
+
+1. In [XFCN drawing A1, June 4, 2024](https://www.xfconn.com/uploads/soft/20240711/4-240G115431Ea.pdf#page=1), the 2 × 10 header has a 2.50 mm insulator and a 6.1 ± 0.20 mm mating pin. That gives **8.60 mm nominal above the seat**. The [supplier listing](https://www.lcsc.com/product-detail/C492427.html) gives 6 mm for the pin. Keep the drawing and listing separate.
+2. In the Mini PT STEP above, the H1 placement uses point `#76` at Z 1.60 mm. A pin tip at `#63016` is 7.50 mm higher, placing it **9.10 mm above the PCB underside**. The model places the lower end at `#63248`, 4.00 mm below the placement plane. XFCN shows a 3.0 ± 0.20 mm tail below the seat.
+3. For a flush header on a 1.60 mm board, the nominal drawing gives **1.60 + 2.50 + 6.10 = 10.20 mm** from the underside to the pin tip. That is 1.10 mm above the model. This example covers one component. Measure both sides of the whole assembly and check the connected harness separately before accepting the clearances.

@@ -49,6 +49,13 @@ void test('cabinet references retain distinct evidence and preview an undoable c
     await ref('dialog').getByText('Sources and evidence').click();
     assert.match(await ref('dialog').innerText(), /no cut/);
     assert.match(await ref('dialog').innerText(), /94%/);
+    assert.deepEqual(await ref('side').locator('td').allTextContents(), [
+      '32.0028',
+      '32.0017',
+      '72.125',
+      '72.1217',
+    ]);
+    assert.match(await ref('sizes').innerText(), /71\.87/);
     assert.equal(
       await ref('dialog').getByText('Drawing notes').getAttribute('href'),
       'https://www.classicarcadecabinets.com/lunar-lander.html',
@@ -74,9 +81,13 @@ void test('cabinet references retain distinct evidence and preview an undoable c
     await ref('cancel').click();
     assert.equal(await exportCopy(), before);
     await cab('references').click();
+    await ref('choice').selectOption('monster-four');
+    assert.equal(await ref('side').count(), 0);
     await ref('choice').selectOption('centipede');
     assert.match(await ref('caution').innerText(), /Tempest/);
     await resizeBeforeMenu(page, 390, 844);
+    await ref('dialog').getByText('Sources and evidence').tap();
+    assert.ok(await ref('side').isVisible());
     await checkAccessibility(page, 'Cabinet references · narrow');
     assert.ok(await ref('dialog').evaluate((dialog) => dialog.scrollWidth <= dialog.clientWidth));
     await ref('preview').tap();
@@ -109,6 +120,14 @@ void test('cabinet references retain distinct evidence and preview an undoable c
     await studioChoice(page, 'Millimeters');
     await cab('references').click();
     assert.equal(await ref('choice').inputValue(), 'centipede');
+    await ref('dialog').getByText('Sources and evidence').click();
+    assert.match(await ref('side').innerText(), /Side outline only \(mm\)/);
+    assert.deepEqual(await ref('side').locator('td').allTextContents(), [
+      '784.7537',
+      '784.479',
+      '1524.2747',
+      '1523.7037',
+    ]);
     await ref('preview').click();
     assert.equal(await ref('height').inputValue(), '1524');
     await page.keyboard.press('Escape');

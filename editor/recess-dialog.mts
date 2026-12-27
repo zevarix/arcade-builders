@@ -1,6 +1,13 @@
 import { setRecessPocket, machiningProjection, mountingThickness } from '../model.mjs';
 import type { Component, Design } from '../model.mjs';
-import { checkContact, rectangularContact, hexContact, readOutline } from './retainer-model.mjs';
+import {
+  checkContact,
+  rectangularContact,
+  hexContact,
+  readOutline,
+  ringSupport,
+} from './retainer-model.mjs';
+import { benchMeasure, compareCutter, cutterFields } from './pocket-tool.mjs';
 import { assessPanelThickness } from '../hardware/button-catalog.mjs';
 import {
   getButtonProfile,
@@ -10,7 +17,7 @@ import {
   thicknessNote,
 } from '../hardware/button-profiles.mjs';
 import { recessAdvisories } from '../hardware/recess-advice.mjs';
-import { showDialog, $, shown, units, factor, errorMessage, el } from './dom.mjs';
+import { showDialog, $, shown, units, factor, errorMessage, el, round } from './dom.mjs';
 
 interface Actions {
   getDesign: () => Design;
@@ -27,7 +34,7 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
   const part = selected;
   const conversion = factor();
   const original = part.recess;
-  const measure = (v: number) => shown(v) + ' ' + units();
+  const measure = benchMeasure(shown, units());
   $('recess-context').textContent =
     part.label +
     ' · full panel ' +
@@ -62,13 +69,17 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
   kindLabel.append('Retainer outline', kind);
   for (const [label, value] of [
     ['Round', 'round'],
+    ['Flat contact ring', 'ring'],
     ['Rectangle', 'rectangle'],
     ['Regular hexagon', 'hex'],
     ['Measured corners', 'custom'],
   ] as const)
     kind.add(new Option(label, value));
   fields.append(kindLabel);
-  const retainer = measurement('Retainer diameter');
+  const retainer = measurement('Retainer diameter'),
+    inner = measurement('Ring inner diameter'),
+    outer = measurement('Ring outer diameter');
+  const circular = () => kind.value === 'round' || kind.value === 'ring';
   const width = measurement('Contact width'),
     height = measurement('Contact depth'),
     flats = measurement('Across flats'),
@@ -98,16 +109,18 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
   plan.id = 'retainer-plan';
   function visibility() {
     for (const [field, show] of [
-      [retainer, 'round'],
+      [inner, 'ring'],
+      [outer, 'ring'],
       [width, 'rectangle'],
       [height, 'rectangle'],
       [flats, 'hex'],
       [corners, 'custom'],
-      [rotation, 'angle'],
     ] as const) {
       const wrap = field.parentElement;
-      if (wrap) wrap.hidden = show === 'angle' ? kind.value === 'round' : show !== kind.value;
+      if (wrap) wrap.hidden = show !== kind.value;
     }
+    if (retainer.parentElement) retainer.parentElement.hidden = !circular();
+    if (rotation.parentElement) rotation.parentElement.hidden = circular();
   }
   kind.addEventListener(
     'change',
@@ -119,7 +132,7 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
   );
   corners.addEventListener('input', preview, options);
   visibility();
-  const cutter = measurement('Cutter diameter');
+  const cutter = cutterFields(units(), preview, controller.signal);
   const layers = measurement('Extra top layers combined');
   layers.id = 'retainer-layers';
   const confirm = document.createElement('input'),
@@ -131,7 +144,7 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
     confirm,
     ' The panel is bare stock. All added layers cover the contact area and the clamp spans them down to the pocket floor.',
   );
-  bench.append(summary, fields, confirmed, plan);
+  bench.append(summary, fields, confirmed, plan, cutter.fields);
   $('recess-feedback').before(bench);
   let candidate: Design | null = null;
   function preview(): void {
@@ -238,8 +251,7 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
           throw Error('Enter positive bench measurements or leave them blank.');
         return value;
       };
-      const nut = kind.value === 'round' ? readBench(retainer) : null,
-        tool = readBench(cutter);
+      const nut = circular() ? readBench(retainer) : null;
       const checks: string[] = [];
       if (seat !== null && part.hole !== null) {
         checks.push('Centered diameter to nearest wall ' + measure(seat) + '.');
@@ -250,7 +262,39 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
         }
       } else checks.push('Retainer comparison withheld.');
       let shapeConflict = false;
-      if (kind.value !== 'round') {
+      if (kind.value === 'ring') {
+        const support = ringSupport(
+          nut,
+          readBench(inner),
+          readBench(outer),
+          part.hole,
+          local === null || pocketRetainerConflict(chosen, result) ? null : seat,
+        );
+        shapeConflict = !support || support.overhang > 0 || support.width <= 1e-7;
+        if (!support)
+          checks.push(
+            'Ring area withheld. Measure all three diameters and resolve any pocket or retainer conflict.',
+          );
+        else if (support.width <= 1e-7)
+          checks.push('The ring has no measurable overlap with the pocket floor.');
+        else {
+          const area = round(support.area * conversion ** 2);
+          checks.push(
+            'Radial bearing width ' +
+              measure(support.width) +
+              '. Projected area on the floor ' +
+              (area === 0 ? '<0.0001' : String(area)) +
+              ' ' +
+              units() +
+              '².',
+          );
+          if (support.overhang > 0)
+            checks.push('Ring overhangs the opening by ' + measure(support.overhang) + '.');
+        }
+        checks.push(
+          'Only for a continuous flat ring centered on the opening. Actual contact is unverified.',
+        );
+      } else if (!circular()) {
         const outline =
           kind.value === 'custom'
             ? readOutline(corners.value, conversion)
@@ -323,10 +367,14 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
           'Dashed circle shows the pocket. This checks the outer boundary only. Verify the actual bearing surface.',
         );
       }
-      if (tool !== null) {
-        if (tool > diameter + 1e-7) checks.push('Cutter exceeds the pocket diameter.');
-        else checks.push('Check pilot support, tool access and actual cutting depth.');
-      }
+      const tool = compareCutter(
+        source.panel,
+        { x: part.x + x, y: part.y + y, width: diameter, height: diameter, radius: half, depth },
+        cutter.read(),
+        local === null,
+        measure,
+      );
+      checks.push(tool.text);
       const extra = readBench(layers);
       let stackWarning = false;
       if (extra !== null || confirm.checked) {
@@ -384,7 +432,7 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
           result.affected.has(part.id) ||
           advice !== undefined ||
           (nut !== null && (seat === null || nut <= knownHole + 1e-7 || nut >= seat - 1e-7)) ||
-          (tool !== null && tool > diameter + 1e-7),
+          tool.warning,
       );
       candidate = next;
       $('recess-apply').disabled = false;

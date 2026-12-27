@@ -1,5 +1,6 @@
 import { panelPocketProjection } from '../model.mjs';
 import { setPanelPockets } from '../edit-model.mjs';
+import { benchMeasure, compareCutter, cutterFields } from './pocket-tool.mjs';
 import type { Design, PanelPocket } from '../model.mjs';
 import { showDialog, $, shown, units, factor, errorMessage, el } from './dom.mjs';
 
@@ -14,11 +15,18 @@ export function openPanelPocketDialog({ getDesign, commit, safe, groupId }: Acti
     dialog = $('panel-pocket-dialog');
   if (dialog.open) return;
   const conversion = factor(),
+    measure = benchMeasure(shown, units()),
     existing = source.pockets ?? [];
   const selector = $('panel-pocket-select'),
     owner = $('panel-pocket-owner');
   const controller = new AbortController(),
     options = { signal: controller.signal };
+  const bench = document.createElement('details'),
+    summary = document.createElement('summary'),
+    tool = cutterFields(units(), preview, controller.signal);
+  summary.textContent = 'Check a cutter (optional, not saved)';
+  bench.append(summary, tool.fields);
+  $('panel-pocket-feedback').before(bench);
   let pocketId = '',
     original: PanelPocket | undefined,
     candidate: Design | null = null;
@@ -123,20 +131,27 @@ export function openPanelPocketDialog({ getDesign, commit, safe, groupId }: Acti
       const next = setPanelPockets(source, [...existing.filter((p) => p.id !== pocketId), p]);
       const report = panelPocketProjection(next);
       const covered = [...report.coverage].filter(([, p]) => p.id === pocketId).length;
+      draw(next);
+      const check = compareCutter(
+        source.panel,
+        p,
+        tool.read(),
+        report.conflicts.has(pocketId),
+        measure,
+      );
       feedback.textContent =
         'Remaining material by arithmetic: ' +
-        shown(source.panel.thickness - depth) +
-        ' ' +
-        units() +
+        measure(source.panel.thickness - depth) +
         '. ' +
         covered +
         ' known openings fully contained. ' +
+        check.text +
+        ' ' +
         (report.conflicts.has(pocketId) ? 'Local thickness assessment withheld. ' : '') +
         report.warnings.slice(0, 5).join(' ') +
         (report.warnings.length > 5 ? ' More conflicts in the main view. ' : ' ') +
         'Verify retainer seating, tool access and material strength.';
-      feedback.classList.toggle('problem', report.conflicts.size > 0);
-      draw(next);
+      feedback.classList.toggle('problem', report.conflicts.size > 0 || check.warning);
       candidate = next;
       $('panel-pocket-apply').disabled = false;
     } catch (e) {
@@ -145,6 +160,7 @@ export function openPanelPocketDialog({ getDesign, commit, safe, groupId }: Acti
     }
   }
   function load(requestedGroup?: string): void {
+    tool.reset();
     original = existing.find((p) => p.id === selector.value);
     pocketId = original?.id ?? crypto.randomUUID();
     const group = source.groups.find((g) => g.id === (original?.groupId ?? requestedGroup));
@@ -211,7 +227,14 @@ export function openPanelPocketDialog({ getDesign, commit, safe, groupId }: Acti
       }),
     options,
   );
-  dialog.addEventListener('close', () => controller.abort(), { once: true });
+  dialog.addEventListener(
+    'close',
+    () => {
+      controller.abort();
+      bench.remove();
+    },
+    { once: true },
+  );
   load(groupId);
   showDialog(dialog);
 }
