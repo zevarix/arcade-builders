@@ -334,7 +334,11 @@ void test('Image fit, fill and bleed report live bounds and ppi, respect locks a
   run(async (page) => {
     const a = artwork(page);
     await studioChoice(page, 'Artwork');
-    const before = await a('caption').textContent();
+    // The workspace switch can resolve before the first face draw in WebKit and Firefox.
+    const face = a('caption').filter({ hasText: '18 × 12 in' });
+    await face.waitFor();
+    const before = await face.textContent();
+    assert.match(before ?? '', /Controller panel/);
     const [picker] = await Promise.all([page.waitForEvent('filechooser'), a('image').click()]);
     await picker.setFiles({
       name: 'sky.png',
