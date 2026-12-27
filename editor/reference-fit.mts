@@ -3,6 +3,9 @@ import { errorMessage, units } from './dom.mjs';
 import { download } from './downloads.mjs';
 import {
   checks,
+  pdfSpans,
+  checkPage,
+  resolutionNote,
   compareReading,
   emptyCheck,
   printCheck,
@@ -48,7 +51,12 @@ export function referenceFit(source: Source) {
   const details = node('details');
   const scale = note('scale'),
     advice = node('p', '', 'transfer');
-  const status = note('record-status');
+  const status = note('record-status'),
+    precision = note('precision');
+  const printSheet = node('button', 'Print check', 'print-check');
+  const spans = pdfSpans(source, unit);
+  const use = node('button', 'Use PDF side spans', 'use-spans');
+  use.type = printSheet.type = 'button';
   const save = node('button', 'Download check JSON', 'save-check'),
     load = node('button', 'Open check JSON', 'open-check'),
     file = node('input', '', 'file');
@@ -74,7 +82,13 @@ export function referenceFit(source: Source) {
       expected.value = p.expected?.toString() ?? '';
       measured.value = p.measured?.toString() ?? '';
     }
-    return { grid, result, read, show };
+    return {
+      grid,
+      result,
+      read,
+      show,
+      occupied: () => [expected, measured].some((el) => el.value !== '' || el.validity.badInput),
+    };
   }
   const pairs = {
     X: pair('X', 'Known X', 'Printed X'),
@@ -89,6 +103,7 @@ export function referenceFit(source: Source) {
     for (const input of details.querySelectorAll<HTMLInputElement>('input[type=number]'))
       input.setAttribute('aria-invalid', String(!input.validity.valid));
     status.textContent = '';
+    precision.textContent = '';
     for (const key of checks) {
       try {
         record.readings[key] = pairs[key].read();
@@ -114,6 +129,7 @@ export function referenceFit(source: Source) {
       status.textContent = 'Correct the invalid measurements before downloading.';
       return null;
     }
+    precision.textContent = resolutionNote(record);
     return record;
   }
   let dirty = false,
@@ -124,7 +140,20 @@ export function referenceFit(source: Source) {
     dirty = true;
     check();
   };
-  save.onclick = () => {
+  use.onclick = () => {
+    if (!spans) return;
+    if (
+      (pairs.X.occupied() || pairs.Y.occupied()) &&
+      !confirm('Replace both known spans and clear both printed measurements?')
+    )
+      return;
+    for (const key of ['X', 'Y'] as const)
+      pairs[key].show({ expected: spans[key], measured: null });
+    dirty = true;
+    edits++;
+    check();
+  };
+  function write(html: boolean) {
     const current = check();
     if (!current) {
       details.querySelector<HTMLInputElement>('input:invalid')?.focus();
@@ -132,14 +161,25 @@ export function referenceFit(source: Source) {
     }
     try {
       const json = JSON.stringify(current, null, 2);
-      readCheck(json, source, unit);
+      const checked = readCheck(json, source, unit);
+      if (html) {
+        download(
+          checkPage(checked, source),
+          'text/html;charset=utf-8',
+          source.id + '-reference-check.html',
+        );
+        status.textContent = 'Open the downloaded HTML to print. Save JSON separately to resume.';
+        return;
+      }
       download(json, 'application/json', source.id + '-reference-check.json');
       dirty = false;
       status.textContent = 'Check download requested. Keep the file with your build records.';
     } catch (err: unknown) {
       status.textContent = errorMessage(err);
     }
-  };
+  }
+  save.onclick = () => write(false);
+  printSheet.onclick = () => write(true);
   load.onclick = () => file.click();
   async function restore(selected: File) {
     const version = edits;
@@ -176,7 +216,7 @@ export function referenceFit(source: Source) {
   };
   const actions = node('div');
   actions.className = 'actions';
-  actions.append(save, load);
+  actions.append(save, load, printSheet);
   details.append(
     node('summary', 'Check print scale, stock and door'),
     node(
@@ -185,6 +225,15 @@ export function referenceFit(source: Source) {
     ),
     node('h2', 'Print scale'),
     node('p', 'Measure a known span on each axis of the print.'),
+    ...(spans
+      ? [
+          node(
+            'p',
+            'For this full-size PDF side only, use the outline depth for X and height for Y. Check the drawing revision and orientation first.',
+          ),
+          use,
+        ]
+      : []),
     pairs.X.grid,
     pairs.Y.grid,
     scale,
@@ -215,6 +264,7 @@ export function referenceFit(source: Source) {
       'p',
       'Use the same reference and units to reopen a check. The file contains only these readings and notes. It leaves the cabinet unchanged.',
     ),
+    precision,
     file,
     actions,
     status,

@@ -1,6 +1,6 @@
 ---
-title: "Inspect an enclosure or dock plan"
-description: "Print a measured inspection plan, reopen the matching JSON and record checks on a real controller, fixed deck or dock."
+title: 'Inspect an enclosure or dock plan'
+description: 'Print a measured inspection plan, reopen the matching JSON and record checks on a real controller, fixed deck or dock.'
 sidebar:
   order: 5.5
 ---
@@ -30,7 +30,7 @@ On a [dock](../../cabinet/modular-controls/), trace each straight removal path w
 
 ## Record a physical trial
 
-Choose **Record trial** in the enclosure or dock plan. Record the operator, observation date, build, instrument resolution and test conditions. Give each sample a revision or date. Describe the measurement planes, local stock, retainer or plate, plug, bend and moving clearances. Record target limits, observations and evidence for each check. When testing a dock, include insertion, alignment, retention, release and withdrawal with the neighboring position occupied. Each position is listed by label and slot ID.
+Choose **Record trial** in the enclosure or dock plan. For a fixed deck or the complete installation, use **Cabinet → Shell → Record trial** with the [matching cabinet plan](../../cabinet/plans/). Record the operator, observation date, build, instrument resolution and test conditions. Give each sample a revision or date. Describe the measurement planes, local stock, retainer or plate, plug, bend and moving clearances. Record target limits, observations and evidence for each check. When testing a dock, include insertion, alignment, retention, release and withdrawal with the neighboring position occupied. Each position is listed by label and slot ID.
 
 Choose **Save trial JSON** to keep an unfinished record privately. **Open trial JSON** requires the same plan digest, assembly kind and units. **Print record** downloads offline HTML. Keep the files with your matching plan. These notes have no autosave. Keep private operator details and photos out of public issues.
 
@@ -42,18 +42,18 @@ Open the same plan and choose **Record trial**. Enter a fresh retest or load the
 
 **Review checks** shows failed, untested, excluded, incomplete and changed checks. Select a check to jump to its result. A failure can also be incomplete if it lacks a correction. Changes include edits to limits, observations, evidence references and follow-up notes even when the result stays the same. For example, changing **Fail** to **Excluded** still leaves an exclusion to review. Compare the actual limits and conditions before drawing conclusions.
 
-The comparison shows result changes and the names of edited fields. It leaves the current operator, approval and observations alone. **Remove comparison** drops the earlier checklist. Both downloads contain only the current record.
+The comparison shows result changes and the names of edited fields. It flags changes in the operator, date, build, instrument and setup. If either date is missing or the current observation predates the comparison, check which file you loaded before interpreting the results. It leaves the current operator, approval and observations alone. **Remove comparison** drops the earlier checklist. Both downloads contain only the current record.
 
 ### What to inspect
 
 Use one sheet per actual arrangement. Record the prototype ID, full revision, date, inspector, units, instrument, intended limits and test conditions. For each check, write down the actual measurements, evidence reference, result and any correction or retest needed. Mark untested items explicitly. Keep private build details and photos with your own records.
 
-| Arrangement | What to observe |
-| --- | --- |
-| Every controller | Measure finished stock, layers, controls, feet, trim and protrusions. Compare the outside envelope and local mounting thickness with the plan. |
-| Standalone stick | Check rigid support, pad contact, rocking and stability during representative play. Check positive lid closure, retention and release. |
-| Fixed deck | Repeat the support and lid checks on the actual cabinet rails. Inspect fastener access and stability with the deck installed. |
-| Service access | Observe opening, intermediate positions, stop, hold-open support and closing. Check pinch points, control movement, tool and plug access, cable slack, bends and strain relief without dismantling the case. |
-| Dock | Measure shelf, locators and each gap. Insert, retain, release and withdraw each stick with its neighbor seated. Check cable access, repeatable seating and stability under use. Test dock retention separately from lid retention. |
+| Arrangement      | What to observe                                                                                                                                                                                                                    |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every controller | Measure finished stock, layers, controls, feet, trim and protrusions. Compare the outside envelope and local mounting thickness with the plan.                                                                                     |
+| Standalone stick | Check rigid support, pad contact, rocking and stability during representative play. Check positive lid closure, retention and release.                                                                                             |
+| Fixed deck       | Repeat the support and lid checks on the actual cabinet rails. Inspect fastener access and stability with the deck installed.                                                                                                      |
+| Service access   | Observe opening, intermediate positions, stop, hold-open support and closing. Check pinch points, control movement, tool and plug access, cable slack, bends and strain relief without dismantling the case.                       |
+| Dock             | Measure shelf, locators and each gap. Insert, retain, release and withdraw each stick with its neighbor seated. Check cable access, repeatable seating and stability under use. Test dock retention separately from lid retention. |
 
 A digital comparison only covers the measured geometry and limits you entered. Real fit, strength and stability need their own evidence for each build.

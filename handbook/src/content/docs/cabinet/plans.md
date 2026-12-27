@@ -58,6 +58,14 @@ Use **Assembly checks** with the actual hardware and the revision printed on the
 3. **Fit out** — With both players at a two-station deck, try the outer controls together and inspect the space below them. Check any removable mount, display and cable movement before fixing the panels.
 4. **Service** — Clear the player positions before opening a coin door. Check the listed swing, lock access, tool space and component removal paths. Enter missing doors and removal plans in Review. Record actual observations under **Physical inspection** and export a new plan after any design change.
 
+## Keep a cabinet trial
+
+In **Cabinet → Shell**, choose **Export plan** and then **Record trial**. Check the full revision and units against the plan. Inspect the stock, deck, supports, controls, screen, doors, cables and transport path on the finished build. For locking casters, record the actual brake action under the supports check. Note which wheels can still turn or swivel.
+
+Check each listed player position and record reach with the neighboring player present. For each dock slot, try seating and removal with the other position occupied. Mark anything you have yet to observe **Untested**. Explain exclusions. A **Pass** requires a target, an observation and evidence, even in a draft. For a failure, include the correction or retest. The printed record flags incomplete entries.
+
+**Save trial JSON** keeps the record separate from the editable cabinet. Use **Print record** for a paper copy and **Open trial JSON** to resume on the same revision and units. A changed cabinet needs its own trial. Follow the [retest instructions](../../build/assembly-plans/) to compare two records without copying earlier private notes.
+
 ## Restore a design from the plan
 
 1. Open the original HTML file in a browser and choose **Save editable cabinet JSON**. Keep both files. A printout or PDF loses the embedded download.

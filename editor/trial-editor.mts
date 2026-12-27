@@ -4,12 +4,13 @@ import {
   readTrial,
   trialPage,
   trialReview,
-  type TrialRow,
+  type Trial,
+  trialContext,
   trialFields,
   items,
   observations,
   results,
-  trialLimit,
+  trialFileLimit,
   type TrialPlan,
 } from './trial-model.mjs';
 
@@ -18,7 +19,12 @@ export function recordTrial(
   trigger: HTMLButtonElement,
   download: (content: string, type: string, name: string) => void,
 ) {
-  if (document.getElementById('trial-editor') || !trigger.closest('dialog')?.open) return;
+  if (
+    document.getElementById('trial-editor') ||
+    !trigger.isConnected ||
+    trigger.closest('dialog')?.open === false
+  )
+    return;
   const dialog = document.createElement('dialog'),
     heading = document.createElement('h1'),
     body = document.createElement('div'),
@@ -54,14 +60,17 @@ export function recordTrial(
   review.id = 'trial-review';
   summary.textContent = 'Review checks';
   summary.style.cursor = 'pointer';
-  review.append(summary, jumps);
+  const context = document.createElement('p');
+  review.append(summary, context, jumps);
   about.textContent =
     'Compare checks on the same plan. The earlier record is read-only and stays out of downloads.';
   about.className = 'group-hint';
-  const names = items(plan.positions);
-  let earlier: TrialRow[] | undefined;
+  const names = items(plan.positions, plan.kind);
+  let earlier: Trial | undefined;
   function updateReview() {
-    const report = trialReview(trial.checks, earlier);
+    const report = trialReview(trial.checks, earlier?.checks);
+    context.hidden = !earlier;
+    context.textContent = earlier ? trialContext(trial.details, earlier.details) : '';
     const count = 'Review checks · ' + report.summary;
     if (summary.textContent !== count) summary.textContent = count;
     clear.hidden = !earlier;
@@ -88,7 +97,9 @@ export function recordTrial(
   }
   status.setAttribute('role', 'status');
   status.className = 'layout-feedback';
-  actions.className = 'actions layout-dialog-actions';
+  actions.className = 'actions';
+  const footer = document.createElement('div');
+  footer.className = 'enclosure-footer';
   let trial = newTrial(plan),
     dirty = false,
     reading = false;
@@ -125,7 +136,7 @@ export function recordTrial(
         legend = document.createElement('legend'),
         result = document.createElement('label'),
         select = document.createElement('select');
-      legend.textContent = names[i] ?? 'Inspection';
+      legend.textContent = i + 1 + ' · ' + (names[i] ?? 'Inspection');
       result.textContent = 'Result';
       select.id = 'trial-' + i + '-result';
       for (const option of results) select.add(new Option(option, option));
@@ -144,7 +155,7 @@ export function recordTrial(
   }
   fields.addEventListener('input', (e) => {
     dirty = true;
-    if (e.target instanceof HTMLInputElement && e.target.closest('fieldset')) updateReview();
+    if (e.target instanceof HTMLInputElement) updateReview();
     status.textContent = '';
     if (e.target !== document.getElementById('trial-approval') && trial.details.approval) {
       trial.details.approval = '';
@@ -178,14 +189,14 @@ export function recordTrial(
       if (!f || reading) return;
       reading = file.disabled = previous.disabled = clear.disabled = true;
       void (async () => {
-        if (f.size > trialLimit) throw Error('Trial file is too large.');
+        if (f.size > trialFileLimit(plan)) throw Error('Trial file is too large.');
         const next = readTrial(
           new TextDecoder('utf-8', { fatal: true }).decode(await f.arrayBuffer()),
           plan,
         );
         if (!dialog.open) return;
         if (input === previous) {
-          earlier = next.checks;
+          earlier = next;
           updateReview();
           review.open = true;
           status.textContent = 'Comparing checks. Current record unchanged.';
@@ -230,7 +241,7 @@ export function recordTrial(
   }
   action('json', 'Save trial JSON', () => write(false)).className = 'primary';
   action('html', 'Print record', () => write(true));
-  action('close', 'Back to plan', () => {
+  action('close', plan.kind === 'cabinet' ? 'Back' : 'Back to plan', () => {
     if (replace()) dialog.close();
   });
   dialog.addEventListener('cancel', (e) => {
@@ -254,7 +265,8 @@ export function recordTrial(
     review,
     fields,
   );
-  dialog.append(heading, body, status, actions);
+  footer.append(status, actions);
+  dialog.append(heading, body, footer);
   $('workspace').append(dialog);
   render();
   showDialog(dialog);

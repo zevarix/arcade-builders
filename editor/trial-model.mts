@@ -29,7 +29,26 @@ export interface Trial extends TrialPlan {
   checks: TrialRow[];
 }
 export const trialLimit = 128 * 1024;
-export function items(positions: readonly string[]) {
+// A cabinet can have eight player stations plus eight dock positions.
+// Allow 24 rows of four 512-character fields at up to three UTF-8 bytes
+// per code unit, plus details, position labels and JSON structure.
+export function trialFileLimit(plan: TrialPlan) {
+  return plan.kind === 'cabinet' ? 192 * 1024 : trialLimit;
+}
+
+export function items(positions: readonly string[], kind?: string) {
+  if (kind === 'cabinet')
+    return [
+      'Finished stock, layers, shell and openings',
+      'Fixed deck, attachment, pitch and playing height',
+      'Feet or casters, locks, restraint and loaded stability',
+      'Control retention, connectors and tool access',
+      'Screen mounting, ventilation and service access',
+      'Door, lid and panel travel, stops and releases',
+      'Cable slack, strain relief and clearance through travel',
+      'Transport path with all protruding parts',
+      ...positions,
+    ];
   return [
     'Stock, layers and envelope',
     'Installed projections, contacts and hardware stack',
@@ -56,7 +75,7 @@ export function newTrial({ digest, kind, unit, positions }: TrialPlan): Trial {
     unit,
     positions,
     details: { operator: '', date: '', build: '', instrument: '', conditions: '', approval: '' },
-    checks: items(positions).map(() => ({
+    checks: items(positions, kind).map(() => ({
       limit: '',
       observed: '',
       evidence: '',
@@ -94,7 +113,8 @@ function missing(row: TrialRow) {
   );
 }
 export function readTrial(json: string, plan: TrialPlan): Trial {
-  if (new TextEncoder().encode(json).length > trialLimit) throw Error('Trial file is too large.');
+  if (new TextEncoder().encode(json).length > trialFileLimit(plan))
+    throw Error('Trial file is too large.');
   let raw: unknown;
   try {
     raw = JSON.parse(json);
@@ -121,6 +141,15 @@ export function readTrial(json: string, plan: TrialPlan): Trial {
     if (!results.includes(row.result)) throw Error('Unknown inspection result.');
     return row;
   });
+  if (t.kind === 'cabinet') {
+    const index = t.checks.findIndex((row) => row.result === 'Pass' && missing(row));
+    if (index !== -1)
+      throw Error(
+        'Check ' +
+          (index + 1) +
+          ' needs a target, observation and evidence for Pass. Complete it or choose Untested to save a draft.',
+      );
+  }
   const d = t.details;
   if (
     d.date &&
@@ -168,7 +197,27 @@ export function trialReview(checks: readonly TrialRow[], earlier?: readonly Tria
   return { summary: summary.join(' · '), rows };
 }
 
+export function trialContext(current: Trial['details'], earlier: Trial['details']) {
+  const changed = (['operator', 'date', 'build', 'instrument', 'conditions'] as const)
+    .filter((key) => current[key] !== earlier[key])
+    .map((key) => trialFields[key].toLowerCase());
+  const dates =
+    !current.date || !earlier.date
+      ? 'Date missing. Check the order of the records.'
+      : current.date < earlier.date
+        ? 'The current observation predates the comparison.'
+        : '';
+  return [
+    changed.length ? 'Changed details · ' + changed.join(', ') + '.' : 'Same observation details.',
+    dates,
+  ]
+    .join(' ')
+    .trim();
+}
+
 export function trialPage(t: Trial) {
+  const names = items(t.positions, t.kind);
+  const report = trialReview(t.checks);
   const fields = (labels: Record<string, string>, data: Record<string, string>) =>
     Object.entries(labels)
       .map(
@@ -196,9 +245,9 @@ export function trialPage(t: Trial) {
       .map(
         (row, i) =>
           '<section><h2>' +
-          escapeText(items(t.positions)[i] ?? 'Inspection') +
+          escapeText(names[i] ?? 'Inspection') +
           ' · ' +
-          escapeText(row.result) +
+          escapeText(report.rows[i]?.text ?? row.result) +
           '</h2><dl>' +
           fields(observations, row) +
           '</dl></section>',

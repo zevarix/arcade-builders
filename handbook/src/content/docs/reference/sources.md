@@ -63,12 +63,12 @@ We do not reuse another author's illustrations, product rankings, photographs, c
 | TaeYoung | Historical manufacturer lead; [kowal's review index](https://kowalarcade.wordpress.com/arcade-parts/joystick/) includes Korean lever models; current primary model drawings not yet established |
 | Ultimarc | Located — [I-PAC2 product/support](https://www.ultimarc.com/control-interfaces/i-pacs/i-pac2/); board modes, wiring and testing |
 | Groovy Game Gear | Located — [catalog](https://groovygamegear.com/webstore/); specialty hardware and historical innovation; store notice dated Nov 25, 2026 reports new orders paused, so not a purchasing recommendation |
-| Lizard Lick Amusements | Historical vendor lead; current availability not established |
-| Akihabara Shop / TheRealNeoGeo | Historical vendor and technical contributor lead; current sales and model documents need verification |
+| Lizard Lick Amusements | A [2009 SDM-18 question](https://archive.supercombo.gg/t/the-sanwa-and-seimitsu-faq/18028?page=57) in post 1141 links to a period seller image and a Joystick Vault example. Neither the color range nor current stock is verified. |
+| Akihabara Shop / TheRealNeoGeo | [Plate comparison](#compare-a-period-plate-with-a-maker-drawing) recovered from a 2009 reply. Measure the plate on your own lever. |
 | Gremlin Solutions | Historical UK vendor lead |
 | Arcade Shop | Historical German vendor lead |
 | Hori | Located — [official US stick catalog](https://stores.horiusa.com/arcade-sticks/); reference for serviceable cases and contemporary platform-specific products |
-| Arcade-in-a-Box | Historical custom controller maker lead |
+| Arcade-in-a-Box | In [post 14, September 14, 2007](https://archive.supercombo.gg/t/hello-from-arcade-in-a-box-10-off-coupon-srk10/29120), Ed Farias describes a nine-button Xbox 360 build. His parts list separates the controls, donor gamepad and case materials from machining, assembly and wiring labor. Treat it as a historical build record. |
 | Woodcraft | Located — [woodworking resource](https://www.woodcraft.com/); tools and material education |
 | Rockler | Located — [woodworking resource](https://www.rockler.com/); fixtures, materials and techniques |
 | Electronics123 | Historical specialty electronics vendor lead |
@@ -79,8 +79,8 @@ We do not reuse another author's illustrations, product rankings, photographs, c
 | Arcade Controls | Located — [BYOAC wiki](https://wiki.arcadecontrols.com/wiki/Main_Page); cabinet designs, controls, construction, materials |
 | Shoryuken | Located — [archived technical discussions](https://archive.supercombo.gg/); useful historical community evidence |
 | kowal | Located — [joystick review index](https://kowalarcade.wordpress.com/arcade-parts/joystick/); measured independent comparisons; review opinions and unit revisions are not manufacturer specifications |
-| Joystick Vault | Historical gallery lead; images remain their creators' work |
-| SD Tekken / MarkMan | Located — [SDTECHIN history](https://sdtechin.com/about/staff/); historical controller review research, specific reviews still to be assessed |
+| Joystick Vault | Historical gallery referenced in the SDM-18 discussion above. A linked image alone cannot identify a button model. |
+| SD Tekken / MarkMan | [SDTECHIN history](https://sdtechin.com/about/staff/) and [Hori case comparisons](https://github.com/zevarix/arcade-builders/blob/main/docs/CONTROL-DECK-COMPONENTS.md#other-open-installation-decisions). Verify the original bracket before using a replacement lever reported to work in a different case. |
 | Toodles | Located in archived discussions of the Cthulhu board and [historical input testing](https://archive.supercombo.gg/t/how-much-does-your-arcade-stick-lag-arcade-stick-input-lag-testing-results-thread/170154); no blanket compatibility or latency claims |
 
 ### Trace a historical claim
@@ -95,6 +95,15 @@ The [original credits](https://www.slagcoin.com/joystick/references.html) distin
 - **Toodles.** The [Cthulhu and ChImp thread](https://archive.supercombo.gg/t/the-official-cthulhu-and-chimp-thread-try-our-new-dreamcast-flavor/45730), opened August 11, 2008, indexes separate instructions for PS3 and MC Cthulhu, ChImp and ChimpSMD. Match the board before following a wiring diagram. Old firmware links and platform support remain unverified.
 
 Slagcoin's [builder notes](https://www.slagcoin.com/joystick/brand_controllers.html) identify Byrdo and TMO Gaming as examples of custom case work. Credit the original builder and obtain permission before redistributing any artwork or plan.
+
+### Compare a period plate with a maker drawing
+
+In [post 2, February 24, 2009](https://archive.supercombo.gg/t/mounting-plate-thickness/57015), TheRealNeoGeo gives dimensions for two mounting plates and links to Akihabara Shop images. The text survives. We checked it against manufacturer sources on December 26, 2026.
+
+- **Sanwa JLF-P-1.** The reply gives 95 × 53 × 1.6 mm. [Sanwa’s flat plate listing](https://www.sanwa-d.shop/shopdetail/000000000118/) identifies the plate and four screw and nut sets but gives no dimensioned pattern. Keep those numbers as a historical report. Check the plate edges, slots and fastener seats on your part.
+- **Seimitsu SS.** The reply gives 91.6 × 65 × 1.6 mm. The [LS-32-01 SS drawing](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-32-01.pdf) gives 91.6 × 59 × 1.6 mm. That leaves a 6 mm difference on the short side. The [LS-32 SE drawing](https://seimitsu.co.jp/wp-content/uploads/2023/11/%E5%AF%B8%E6%B3%95%E5%9B%B3%E7%94%A8_LS-32.pdf) does show 65 mm, paired with a 97 mm width on a different base. The post lacks a plate revision. Leave the cause open until you can identify the original specimen.
+
+**Will a centered 65 mm cavity clear the LS-32-01?** Its wall would be 32.5 mm from the shaft. The drawing places the connector tips 45.5 mm from the shaft, **13 mm beyond that wall**. A cavity that narrow at connector height would interfere even before you attach the plug. Check the plate recess, lower cavity and cable bend at their actual heights. The drawing supplies no clearance allowance for a mated plug.
 
 ## Cabinet Legends sources
 
@@ -120,8 +129,8 @@ The **Museum of the Game** records the games below. The **Arcade Flyer Archive**
 
 ## Extended control-deck research
 
-- **[Ultimarc U-Trak](https://www.ultimarc.com/trackballs-and-spinners/trackballs/u-trak/).** The [CTUB01 bezel](https://www.ultimarc.com/trackballs-and-spinners/trackball-accessories/optional-trim-bezel-for-u-trak/) has its own part number. The installation instructions give an approximate 86 mm opening with trim and offer two other cutter sizes. A 3½-inch cutter is 88.9 mm across. Choosing 90 mm instead changes the radius by 0.55 mm. Keep both choices and check bezel coverage and the fitted housing on the actual panel.
-- **[Ultimarc SpinTrak](https://www.ultimarc.com/trackballs-and-spinners/spinners/spintrak/).** The [illustration](https://www.ultimarc.com/images/1/spintrakdiag.gif) labels two knobs 34 and 44 without identifying the units or part numbers. The [accessory list](https://www.ultimarc.com/trackballs-and-spinners/spinner-accessories/) and [three individual listings](../hardware-profiles/#ultimarc-spintrak) distinguish the 38 mm sculptured knob, 42 mm large knob and 160 mm wheel. Use these dimensions for visible size only. Verify the shaft, bore, flyweight and wired depth separately.
+- **[Ultimarc U-Trak](https://www.ultimarc.com/trackballs-and-spinners/trackballs/u-trak/).** The instructions for the [CTUB01 bezel](https://www.ultimarc.com/trackballs-and-spinners/trackball-accessories/optional-trim-bezel-for-u-trak/) give an approximate 86 mm opening and two alternatives. A 3½-inch cutter is 88.9 mm across. Choosing 90 mm instead changes the radius by 0.55 mm. The preferred panel labels also differ. A ⅝-inch stack measures 15.875 mm, which is 1.125 mm thinner than 17 mm. Check scale in both axes, then measure the narrowest bezel overlap and the flange height on your actual stack.
+- **[Ultimarc SpinTrak](https://www.ultimarc.com/trackballs-and-spinners/spinners/spintrak/).** The [illustration](https://www.ultimarc.com/images/1/spintrakdiag.gif) labels two knobs 34 and 44 without identifying the units or part numbers. The [accessory list](https://www.ultimarc.com/trackballs-and-spinners/spinner-accessories/) and [three individual listings](../hardware-profiles/#ultimarc-spintrak) distinguish the 38 mm sculptured knob, 42 mm large knob and 160 mm wheel. Switching from the large knob to the wheel adds 59 mm of reach on each side. Check hand room above the panel and [flyweight](https://www.ultimarc.com/trackballs-and-spinners/spinner-accessories/flyweight-for-spintrak/) rotation below it. Measure the shaft, bore and wired depth separately.
 - [Suzo-Happ 2007–2008 amusement catalog](https://archive.org/details/suzo-happ-2007-2008-amusement-catalog) — the Trackballs section lists assemblies and mounting accessories separately. [Compare both part numbers](../suzo-happ/#trackballs-and-mounting-kits) and verify dimensions on the actual hardware. Shipping dimensions cannot establish a cutout.
 
 The [control-deck component design proposal](https://github.com/zevarix/arcade-builders/blob/main/docs/CONTROL-DECK-COMPONENTS.md) records this research and a measured model for future trackball and spinner support. The version-one companion [control-deck catalog](../../../control-deck-catalog.json) records two typed manufacturer references without changing the existing button/lever catalog. Trackball and spinner placement and explicit reference selection are available; these are not qualified machining plans.
@@ -185,9 +194,10 @@ Keep both sources and check which physical part each describes. Leave the disput
 
 | Part | What needs confirmation |
 | --- | --- |
-| [Baolian short travel](https://www.bao-lian.com/en/products/button-series/strengthened-locking-short-push-button/) | The 10123036 page lists black and gold/black. Neither appears in the six-color ordering table in the [rev. 1.1 sheet](https://www.bao-lian.com/wp-content/uploads/2016/05/30加强型卡式按钮-短行程-规格书.pdf#page=2) dated 2019-01-19. Keep 10123030 through 10123035 separate until a matching drawing identifies the finish and switch. |
-| [Paradise LED button](https://paradisearcadeshop.com/products/paradise-led-button-black-and-green) | PA-LED-K/G-12V lists both 24–30 mm and 24–28 mm openings. A 1⅛ inch hole exceeds the smaller maximum by 0.575 mm. The seller offers the switch separately. Record its model and measure from the flange seat. The listed 65 mm starts at the plunger. |
-| [Zippyy short handle](https://www.sparkfun.com/arcade-joystick-short-handle.html) | SparkFun lists 101 mm overall and a 60 mm joystick height for COM-09182. The [short-actuator manual](https://cdn.sparkfun.com/datasheets/Components/Switches/ZippyyStick.pdf) shows 103.14 and 60.08 mm for ID 6048. Check the plate face, ball and lowest moving point on the same assembly before estimating clearance. |
+| [Baolian short travel](https://www.bao-lian.com/en/products/button-series/strengthened-locking-short-push-button/) | The 10123036 page and [Chinese listing](https://www.bao-lian.com/zh-cn/products/button-series/strengthened-locking-short-push-button/) link the same [rev. 1.1 sheet](https://www.bao-lian.com/wp-content/uploads/2016/05/30加强型卡式按钮-短行程-规格书.pdf#page=2) dated 2019-01-19. Its ordering table ends at 10123035. Confirm the finish and switch before comparing parts. Even for the six listed codes the 24.2 mm dimension stops short of the terminals. |
+| [Paradise LED button](https://paradisearcadeshop.com/products/paradise-led-button-black-and-green) | PA-LED-K/G-12V lists both 24–30 mm and 24–28 mm openings. A 1⅛ inch hole exceeds the smaller maximum by 0.575 mm. The description and included parts list also disagree on whether you get a switch. Verify the switch, nut and washer before ordering. Measure from the flange seat to the connected switch and LED socket. The listed 65 mm starts at the plunger. |
+| [Zippyy short handle](https://www.sparkfun.com/arcade-joystick-short-handle.html) | SparkFun lists 101 mm overall and a 60 mm joystick height for COM-09182. The [short-actuator manual](https://cdn.sparkfun.com/datasheets/Components/Switches/ZippyyStick.pdf) shows 103.14 and 60.08 mm for ID 6048. Only the manual shows both endpoints. Check the plate face, ball and lowest moving point on the same assembly before estimating clearance. |
+| [Sanwa OBSC-24](https://www.sanwa-d.shop/shopdetail/000000000176/) | Sanwa describes a clear version of [OBSF-24](https://www.sanwa-d.shop/shopdetail/000000000110/) but gives the same 30 ± 0.1 mm opening as [OBSC-30](https://www.sanwa-d.shop/shopdetail/000000000177/). Keep the opening unknown pending an OBSC-24 drawing or corrected specification. Check clip seating on a sample. |
 
 ### Record a sample without changing the reference
 

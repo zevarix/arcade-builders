@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 356" role="img" aria-labelledby="title description">
+  <title id="title">Projected area of a square bearing face</title>
+  <desc id="description">Both squares have a one-inch circular relief. With a matching panel opening, the narrowest green strip is 0.11 inches wide. Enlarging the opening to 1.125 inches leaves 0.0475 inches at each flat. The dotted inner circle bounds the overhanging strip.</desc>
+  <rect width="460" height="356" rx="14" fill="#f5f7fa"/>
+  <g font-family="Arial,sans-serif" text-anchor="middle" fill="#132e48">
+    <text x="230" y="32" font-size="22" font-weight="bold">1.22 in square with a 1 in relief</text>
+    <g fill="#277767" stroke="#114f43" stroke-width="1.5">
+      <rect x="18.4" y="54.4" width="195.2" height="195.2"/>
+      <rect x="246.4" y="54.4" width="195.2" height="195.2"/>
+    </g>
+    <circle cx="116" cy="152" r="80" fill="white" stroke="#132e48" stroke-width="2"/>
+    <circle cx="344" cy="152" r="90" fill="#ffd0bb" stroke="#132e48" stroke-width="2"/>
+    <circle cx="344" cy="152" r="80" fill="white" stroke="#963520" stroke-width="2.5" stroke-dasharray="3 4"/>
+    <g font-size="22">
+      <text x="116" y="145">1 in</text>
+      <text x="116" y="173">opening</text>
+      <text x="344" y="145">1.125 in</text>
+      <text x="344" y="173">opening</text>
+      <text x="116" y="285" font-weight="bold" fill="#114f43">0.703 in²</text>
+      <text x="344" y="285" font-weight="bold" fill="#114f43">0.4944 in²</text>
+      <text x="116" y="325">No overhang</text>
+      <text x="344" y="325" fill="#963520">0.0625 in overhang</text>
+    </g>
+  </g>
+</svg>

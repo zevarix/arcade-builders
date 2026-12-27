@@ -98,6 +98,48 @@ void test('A concentric bearing ring counts only the annulus outside the opening
   assert.throws(() => ringSupport(1.5, NaN, 1.4, 1.125, 1.6));
 });
 
+void test('Flat faces use the larger centered void and withhold unverifiable area', () => {
+  const pocket = { diameter: 2, x: 0.125, y: 0.125 };
+  const square = rectangularContact(1.22, 1.22);
+  const read = (relief: number | null, hole: number | null = 1.125) =>
+    checkContact(square, 45, pocket, hole, relief).support;
+  const whole = read(1.15);
+  assert.ok(whole);
+  assert.ok(Math.abs(whole.area - (1.22 ** 2 - Math.PI * 0.575 ** 2)) < 1e-12);
+  assert.ok(Math.abs(whole.width - 0.035) < 1e-12);
+  assert.equal(whole.overhang, 0);
+  const partial = read(1);
+  assert.ok(partial);
+  assert.ok(Math.abs(partial.area - (1.22 ** 2 - Math.PI * 0.5625 ** 2)) < 1e-12);
+  assert.ok(Math.abs(partial.width - 0.0475) < 1e-12);
+  assert.equal(partial.overhang, 0.0625);
+  assert.equal(read(0.75, 19.05 / 25.4)?.overhang, 0);
+  assert.ok((read(0.75, 0.750000001)?.overhang ?? 0) > 0);
+  assert.equal(read(null), null);
+  assert.equal(read(1, null), null);
+  assert.equal(read(1.22), null);
+  assert.equal(read(1, 1.22), null);
+  assert.equal(checkContact(square, 0, pocket, 1.125, 1).support, null);
+  for (const bad of [0, -1, NaN, Infinity]) assert.throws(() => read(bad));
+});
+
+void test('Flat face width follows the closest flat or reentrant edge in either winding', () => {
+  const pocket = { diameter: 4, x: 0, y: 0 };
+  const hex = checkContact(hexContact(2), 27, pocket, 1, 1.5).support;
+  assert.ok(hex);
+  assert.ok(Math.abs(hex.area - (2 * Math.sqrt(3) - Math.PI * 0.75 ** 2)) < 1e-12);
+  assert.ok(Math.abs(hex.width - 0.25) < 1e-12);
+  const notch = readOutline('-1 -1\n1 -1\n1 1\n.25 1\n.25 .75\n-.25 .75\n-.25 1\n-1 1', 1);
+  for (const points of [notch, [...notch].reverse()]) {
+    const face = checkContact(points, -40, pocket, 1, 1.25).support;
+    assert.ok(face);
+    assert.ok(Math.abs(face.width - 0.125) < 1e-12);
+    assert.ok(Math.abs(face.area - (4 - 0.5 * 0.25 - Math.PI * 0.625 ** 2)) < 1e-12);
+    assert.equal(checkContact(points, -40, pocket, 1, 1.5).support, null);
+    assert.equal(checkContact(points, -40, pocket, 1, 1.6).support, null);
+  }
+});
+
 void test('Retainer checks use every rotated corner and include concave edges and tangency', () => {
   const pocket = { diameter: 2, x: 0.125, y: 0.125 },
     hole = 1.125;

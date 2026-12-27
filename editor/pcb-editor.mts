@@ -3,6 +3,7 @@ import type { InstalledReport } from './enclosure-installed.mjs';
 import {
   boardDraft,
   boardKeys,
+  boardRoutes,
   profiles,
   boardVolumes,
   boardSockets,
@@ -336,7 +337,6 @@ export function boardChecks(list: HTMLElement, report: InstalledReport, p: Board
     li.textContent = s;
     list.append(li);
   };
-  const missing: string[] = [];
   if (report.sourceReferences.some((s) => !s.bounds))
     line(
       'Unknown · some control bounds are missing. Measure their positions and underside heights.',
@@ -344,11 +344,25 @@ export function boardChecks(list: HTMLElement, report: InstalledReport, p: Board
   if (report.volumes.some((v) => owned.has(v.id) && v.bounds && v.interior.status === 'unknown'))
     line('Unknown · check the measured interior and minimum gap.');
   for (const v of report.volumes)
-    if (owned.has(v.id)) {
-      if (!v.bounds) missing.push(v.label.slice(p.label.length + 3));
-      else if (v.interior.status === 'conflict') line('Conflict · interior · ' + v.label);
-    }
-  if (missing.length) line('Unknown · ' + missing.join(', '));
+    if (owned.has(v.id) && v.interior.status === 'conflict')
+      line('Conflict · interior · ' + v.label + (v.bounds ? '' : ' · ' + v.interior.message));
+  const missing: string[] = [];
+  if (p.rise === null) missing.push('rise');
+  if (p.drop === null) missing.push('drop');
+  for (const side of ['left', 'right', 'rear', 'front'] as const)
+    if (p[side] === null) missing.push(side + ' overhang');
+  if (missing.length)
+    line('Unknown · measure ' + missing.join(', ') + ' to model the board, cables and removal.');
+  const hardware: string[] = [];
+  if (p.postWidth === null) hardware.push('standoff diameter');
+  if (p.postHeight === null) hardware.push('standoff height');
+  for (const { port, face, plug, bend } of boardRoutes(p)) {
+    const at = port + ' ' + face;
+    if (plug === null) hardware.push(at + ' plug');
+    if (bend === null) hardware.push(at + ' cable bend');
+  }
+  if (p.lift === null) hardware.push('removal above board');
+  if (hardware.length) line('Unknown · measure ' + hardware.join(', ') + '.');
   for (const pair of report.pairs)
     if (pair.status === 'conflict' && (owned.has(pair.firstId) || owned.has(pair.secondId))) {
       const label = (id: string) =>

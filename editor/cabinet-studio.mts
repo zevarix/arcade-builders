@@ -441,11 +441,21 @@ export async function installCabinet(
     say,
     draw: drawScene,
     question: (...args) => task(() => Promise.resolve(question(...args))),
-    plan: () =>
+    plan: (trigger) =>
       task(async () => {
         const c = doc;
         if (!c) return;
-        await (await import('./form-plan.mjs')).exportPlan(c, units());
+        const unit = units();
+        if (trigger) {
+          const [{ cabinetTrial }, { recordTrial }, { download }] = await Promise.all([
+            import('./trial-cabinet.mjs'),
+            import('./trial-editor.mjs'),
+            import('./downloads.mjs'),
+          ]);
+          recordTrial(await cabinetTrial(c, unit), trigger, download);
+          return;
+        }
+        await (await import('./form-plan.mjs')).exportPlan(c, unit);
         say('Cabinet plan exported. Open the HTML to print or save its matching cabinet JSON.');
       }),
   });

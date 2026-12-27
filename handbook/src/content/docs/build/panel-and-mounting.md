@@ -61,7 +61,20 @@ For a worked example, enter a **2 in pocket**, a **1.125 in opening** and offset
 
 For measured corners, enter one X and Y pair per line in the displayed unit, separated by a space. Use signed distances from the opening center, with X to the right and Y toward the player. Follow the perimeter without crossing or duplicating the first corner. The editor closes the last edge. Use 3 to 32 straight sides. Rotating the outline leaves the opening and pocket in place.
 
-The check considers the outer outline only. It cannot see an internal void, a washer bevel or the actual load-bearing face. Measure the full stack and the bearing surface on a sample. Closing the dialog discards these comparison dimensions. Applying a recess saves only the pocket geometry.
+Leave **Flat face inner diameter** blank to check just the outer outline. Closing the dialog discards these comparison dimensions. Applying a recess saves only the pocket geometry.
+
+### Measure a flat face around a round opening
+
+Use **Flat face inner diameter** when the measured rectangle, hexagon or custom outline is the outer edge of a continuous flat bearing face. Measure the diameter of its inner circle, centered on the panel opening. The top view marks that edge with dots and the opening with a solid line. If the two coincide, you see one line. Skip this comparison for tabs, interrupted faces, off-center holes or a beveled outer edge.
+
+![A square face surrounds a round relief. The larger panel opening reduces the supported area.](../../../assets/diagrams/pocket-face.svg)
+
+Keep the **1.22 in square** at **45 degrees** in the offset pocket above. Set the inner diameter to **1 in**. The figure shows the face aligned with the page so you can compare two panel openings. The green corners and strips show the area projected onto the pocket floor.
+
+- With a **1 in opening**, the minimum bearing width at each flat is (1.22 − 1) ÷ 2 = **0.11 in**. The projected area is 1.22² − π × 0.5² ≈ **0.703 in²**.
+- With the original **1.125 in opening**, the inner **0.0625 in** of the face overhangs the opening on each side. The minimum width falls to (1.22 − 1.125) ÷ 2 = **0.0475 in**. The projected area is 1.22² − π × 0.5625² ≈ **0.4944 in²**.
+
+The larger circle determines how much area to subtract. An overhang blocks the layer comparison. If either circle reaches an outer edge, even inside a notch, or the retainer conflicts with the pocket, the editor withholds the area. Check the actual contact pattern and load on a sample.
 
 ### Compare a flat contact ring
 

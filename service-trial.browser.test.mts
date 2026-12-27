@@ -5,7 +5,7 @@ import { readTrial, type TrialPlan } from './.build/editor/editor/trial-model.mj
 import type { Page } from 'playwright';
 import { serve } from './scripts/serve.mts';
 import { browserEngine } from './tests/browser-engine.mts';
-import { tab } from './tests/workspace.mts';
+import { tab, studioChoice } from './tests/workspace.mts';
 import { checkAccessibility } from './tests/accessibility.mts';
 
 async function run(check: (p: Page) => Promise<void>) {
@@ -79,6 +79,7 @@ void test('Compare private trial checks offline without replacing a retest or co
     await p.fill('#trial-operator', 'Current operator');
     await p.fill('#trial-0-observed', 'Current reading');
     await p.selectOption('#trial-0-result', 'Pass');
+    await p.fill('#trial-date', '2026-06-02');
     const saved = await download(p, '#trial-json');
     const plan: TrialPlan = await p.locator('#trial-editor').evaluate((el) => ({
       digest: /[0-9a-f]{64}/.exec(el.textContent)?.[0] ?? '',
@@ -88,6 +89,8 @@ void test('Compare private trial checks offline without replacing a retest or co
     }));
     const earlier = readTrial(saved, plan);
     earlier.details.operator = 'old-private';
+    earlier.details.date = '2026-06-03';
+    earlier.details.conditions = 'old-private';
     const row = earlier.checks.at(0);
     assert.ok(row);
     row.result = 'Fail';
@@ -110,6 +113,8 @@ void test('Compare private trial checks offline without replacing a retest or co
     assert.equal(await p.locator('#trial-0-observed').inputValue(), 'Current reading');
     assert.match(await review.innerText(), /Fail → Pass/);
     assert.match(await review.innerText(), /1 changed/);
+    assert.match(await review.innerText(), /conditions and setup/);
+    assert.match(await review.innerText(), /predates/);
     await upload(JSON.stringify({ ...earlier, digest: 'bad' }));
     await status.filter({ hasText: 'matching plan' }).waitFor();
     assert.match(await review.innerText(), /Fail → Pass/);
@@ -135,4 +140,60 @@ void test('Compare private trial checks offline without replacing a retest or co
     await p.locator('#trial-close').press('Enter');
     assert.ok(await p.locator('#trial-editor').isVisible());
     assert.ok(await p.evaluate(() => !JSON.stringify(localStorage).includes('old-private')));
+  }));
+
+void test('A rolling two-player cabinet can resume a private trial only against the matching fixed deck', () =>
+  run(async (p) => {
+    await studioChoice(p, 'Cabinet');
+    await p.selectOption('#cab-starter', 'rolling');
+    await p.click('#cab-example');
+    const sheet = await download(p, '#cab-sheet');
+    await p.locator('#cab-trial').press('Enter');
+    const dialog = p.locator('#trial-editor');
+    await dialog.waitFor();
+    const digest = /[0-9a-f]{64}/.exec(await dialog.innerText())?.[0];
+    assert.ok(digest && sheet.includes(digest));
+    assert.equal(await dialog.locator('legend').filter({ hasText: 'Player reach' }).count(), 2);
+    assert.match(await dialog.innerText(), /Feet or casters/);
+    await p.setViewportSize({ width: 375, height: 812 });
+    await p.fill('#trial-operator', 'private workshop');
+    await p.selectOption('#trial-2-result', 'Pass');
+    await p.click('#trial-json');
+    await dialog.getByRole('status').filter({ hasText: 'Check 3 needs' }).waitFor();
+    await p.selectOption('#trial-2-result', 'Fail');
+    await p.fill('#trial-2-observed', 'brake review');
+    await checkAccessibility(p, 'Cabinet trial controls on a narrow screen');
+    assert.ok(
+      await dialog.locator('.dialog-body').evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    );
+    const saved = await download(p, '#trial-json');
+    const report = await download(p, '#trial-html');
+    assert.match(report, /brake review/);
+    assert.match(report, /Fail · incomplete/);
+    assert.match(report, /draft/);
+    const restore = () =>
+      p.locator('#trial-file').setInputFiles({
+        name: 'trial.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(saved),
+      });
+    p.once('dialog', (d) => void d.accept());
+    await p.locator('#trial-close').tap();
+    await dialog.waitFor({ state: 'detached' });
+    await p.setViewportSize({ width: 1360, height: 880 });
+    assert.equal(await download(p, '#cab-sheet'), sheet);
+    await p.click('#cab-trial');
+    await restore();
+    const status = dialog.getByRole('status');
+    await status.filter({ hasText: 'Loaded matching' }).waitFor();
+    assert.equal(await p.inputValue('#trial-2-observed'), 'brake review');
+    await p.click('#trial-close');
+    await p.locator('#cab-trial:focus').waitFor();
+    await p.fill('#cab-width', '44');
+    await p.press('#cab-width', 'Tab');
+    await p.click('#cab-trial');
+    await restore();
+    await status.filter({ hasText: 'matching plan revision' }).waitFor();
+    assert.equal(await p.inputValue('#trial-operator'), '');
+    assert.ok(await p.evaluate(() => !JSON.stringify(localStorage).includes('private workshop')));
   }));

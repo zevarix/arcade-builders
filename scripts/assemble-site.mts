@@ -127,6 +127,7 @@ for (const module of [
   'heritage-model.mjs',
   'heritage-editor.mjs',
   'trial-model.mjs',
+  'trial-cabinet.mjs',
   'trial-editor.mjs',
   'assembly-plan.mjs',
   'plan-document.mjs',

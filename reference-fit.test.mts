@@ -3,6 +3,9 @@ import { test } from 'node:test';
 import { references } from './.build/editor/editor/heritage-model.mjs';
 import {
   compareReading,
+  pdfSpans,
+  checkPage,
+  resolutionNote,
   difference,
   emptyCheck,
   printCheck,
@@ -77,4 +80,35 @@ void test('A private check belongs to one reference, revision and unit, even wit
   assert.throws(() => read(' '.repeat(recordLimit + 1)), /16 KiB/);
   assert.throws(() => read(json.replace('"measured":98', '"measured":1e999')), /measurement/);
   assert.throws(() => read('{"__proto__":{}}'));
+});
+
+void test('Only documented full-size PDF outlines can supply the two expected spans', () => {
+  assert.deepEqual(pdfSpans(source, 'in'), { X: 32.001667, Y: 72.121667 });
+  assert.deepEqual(pdfSpans(source, 'mm'), { X: 812.842333, Y: 1831.890333 });
+  assert.deepEqual(pdfSpans(required(references.find((r) => r.id === 'centipede')), 'in'), {
+    X: 30.885,
+    Y: 59.988333,
+  });
+  assert.equal(pdfSpans(required(references.find((r) => r.id === 'monster-four')), 'in'), null);
+});
+void test('The workshop sheet identifies unresolved comparisons and escapes private notes', () => {
+  const draft = emptyCheck(source, 'mm');
+  assert.match(checkPage(draft, source), /Tool resolution unknown/);
+  draft.instrument = '<script>alert(5)</script>';
+  draft.variant = 'A & B';
+  draft.resolution = 0.1;
+  draft.readings.X = { expected: 100, measured: 99.999999 };
+  draft.readings.stock = { expected: 18, measured: 18.1 };
+  draft.readings.height = { expected: 300, measured: 299.95 };
+  const sheet = checkPage(readCheck(JSON.stringify(draft), source, 'mm'), source);
+  assert.match(sheet, /Difference below one tool increment · Print X, Door height\./);
+  assert.match(sheet, /Height 0.05 mm short/);
+  assert.match(sheet, /X just under 100% · Y unchecked/);
+  assert.match(sheet, /Stop before/);
+  assert.match(sheet, /Width unknown/);
+  assert.match(sheet, /A &amp; B/);
+  assert.match(sheet, /&lt;script&gt;/);
+  assert.doesNotMatch(sheet, /<script|https?:|<img/i);
+  draft.resolution = 0.000001;
+  assert.match(resolutionNote(draft), /tolerances/);
 });

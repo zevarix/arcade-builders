@@ -430,10 +430,15 @@ function inspection(digest: string) {
   );
 }
 
-export async function cabinetPlan(c: Cabinet, unit: Unit, extra = '') {
+export async function cabinetSnapshot(c: Cabinet) {
   const json = await cabinetCodec.serialize(c);
   const doc = await cabinetCodec.parse(json);
   const digest = await enclosureDigest(json.trimEnd());
+  return { json, doc, digest };
+}
+
+export async function cabinetPlan(c: Cabinet, unit: Unit, extra = '') {
+  const { json, doc, digest } = await cabinetSnapshot(c);
   const fit = doc.mount ? fitMount(doc.shell, doc.mount, doc.equipment) : null;
   const m = measurements(unit).length;
   const copy = `<a class="recovery" download="cabinet-${digest.slice(0, 12)}.json" href="data:application/json;charset=utf-8,${encodeURIComponent(json)}">Save editable cabinet JSON</a>`;

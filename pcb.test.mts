@@ -23,6 +23,7 @@ import {
 } from './.build/editor/editor/enclosure-service.mjs';
 import {
   boardDraft,
+  boardKeys,
   boardVolumes,
   mountingCenters,
   profiles,
@@ -160,6 +161,83 @@ void test('Mini 7.0E keeps its drill pattern and rejects passthrough data on imp
     assert.equal(saved.schemaVersion, 2);
     assert.deepEqual(saved.measurements.installation, installation);
   }
+});
+
+void test('an incomplete assembly can rule out containment but never establish it', async () => {
+  const doc = await fixture();
+  for (const profile of boardKeys)
+    for (const turn of turns) {
+      const { width, depth } = profiles[profile];
+      const across = turn === '0' || turn === '180';
+      const p = {
+        ...board(profile),
+        turn,
+        x: 19.5 - (across ? width : depth),
+        y: 13.5 - (across ? depth : width),
+        left: null,
+        right: null,
+        rear: null,
+        front: null,
+        rise: null,
+        drop: null,
+      };
+      const installation = plan(doc, p);
+      const touching = analyzeInstalledGeometry(doc, installation);
+      assert.equal(touching.volumes[0]?.interior.status, 'unknown');
+      const inset = analyzeInstalledGeometry(doc, { ...installation, allowance: 0.01 });
+      const body = inset.volumes[0];
+      assert.equal(body?.interior.status, 'conflict');
+      assert.match(body?.interior.message ?? '', /right, front/);
+      assert.equal(body?.state, 'unknown');
+      assert.equal(body?.bounds, null);
+      assert.ok(inset.pairs.every((pair) => pair.status === 'unknown'));
+      assert.equal(inset.qualification, 'not-qualified');
+      const shifted = plan(doc, { ...p, x: p.x + 0.01 });
+      assert.equal(
+        analyzeInstalledGeometry(doc, { ...shifted, allowance: null }).volumes[0]?.interior.status,
+        'conflict',
+      );
+    }
+});
+
+void test('partial measurements check only known reach after rotation and keep volumes unknown', async () => {
+  const doc = await fixture();
+  const check = (p: BoardPlacement) => {
+    const installation = plan(doc, p);
+    const report = analyzeInstalledGeometry(doc, installation);
+    assert.ok(report.volumes.every((v) => v.state === 'unknown' && !v.bounds));
+    assert.ok(installation.volumes.every((v) => v.state === 'unknown'));
+    return report.volumes.filter((v) => v.interior.status === 'conflict').map((v) => v.id);
+  };
+  const mini = { ...board('mini-70'), x: 18.5 };
+  assert.deepEqual(check(mini), []);
+  // The bare 24 mm depth fits in the remaining inch. Rear now faces right.
+  assert.deepEqual(check({ ...mini, rear: 0.1 }), ['pcb-one-body']);
+  assert.deepEqual(check({ ...mini, front: 0.1 }), []);
+  assert.deepEqual(check({ ...mini, drop: 0.6 }), ['pcb-one-body']);
+  assert.deepEqual(check({ ...mini, rise: 5.1 }), ['pcb-one-body']);
+  assert.deepEqual(
+    check({ ...mini, postHeight: 0.6 }),
+    [0, 1, 2, 3].map((i) => 'pcb-one-post' + i),
+  );
+  assert.deepEqual(check({ ...mini, postWidth: 0.5 }), ['pcb-one-post0', 'pcb-one-post1']);
+  const basic = {
+    ...board('basic-54-pt'),
+    y: 0.8,
+    passPlug: 0.2,
+    passBend: 0.2,
+    bend: 9.5,
+    lift: 5.1,
+  };
+  assert.deepEqual(check(basic), ['pcb-one-leftbend', 'pcb-one-rightbend', 'pcb-one-lift']);
+  assert.deepEqual(
+    check({ ...basic, passPlug: 0.4, passBend: null, plug: 9.5, bend: null, lift: null }),
+    ['pcb-one-leftplug', 'pcb-one-rightplug'],
+  );
+  assert.deepEqual(check({ ...basic, passPlug: null, bend: 0.1, lift: null }), []);
+  // An oversized board may start outside the interior. Its near plug edge
+  // can still move inward when overhang is measured, so flag only the board.
+  assert.deepEqual(check({ ...mini, x: -1, plug: 0.05 }), ['pcb-one-body']);
 });
 
 void test('a blocked plug stays distinct from board, bend and missing passthrough measurements', async () => {
