@@ -233,6 +233,23 @@ void test('Solid cabinets occlude hidden hardware while Parts and Cutaway identi
         assert.equal(await root.locator(rearPanel).count(), 0, id);
         assert.equal(await root.locator('[data-alignment]').count(), 0, id);
         assert.ok(await key.isHidden(), id);
+        if (id === 'wall-slim' && view === '3D') {
+          for (let step = 0; step < 5; step++) await root.press('ArrowRight');
+          assert.match((await root.getAttribute('aria-label')) ?? '', /rotation -26°/);
+          const computer = root.locator('[aria-label="Shallow computer"]');
+          assert.equal(
+            await computer.evaluate((el) => {
+              const box = el.getBoundingClientRect();
+              return document
+                .elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+                ?.closest('[data-gear]')
+                ?.getAttribute('data-role');
+            }),
+            'image',
+            'The computer behind the screen must stay behind the glass during orbit.',
+          );
+          await page.locator('#cab-camera-reset').click();
+        }
         if (id === 'dock-43' && view === 'Front') {
           const grips = root.locator('[data-equipment] ~ [data-mounted] [data-grip="stick"]');
           assert.equal(await grips.count(), 2, 'The display must not cover either ball top.');
