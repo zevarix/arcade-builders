@@ -50,7 +50,14 @@ void test('incomplete geometry stays off the drawing and the guide still lists t
 void test('paired docks retain their independent solids, support labels, service records and revision in the offline guide', async () => {
   const c = await buildLegend(required(legends.find((l) => l.id === 'dock-43')));
   const g = guide(c, 'mm');
-  assert.equal(g.parts.filter((p) => p.name.includes('caster')).length, 4);
+  assert.equal(
+    g.parts.filter((p) => p.code.startsWith('A') && p.name.includes('caster')).length,
+    4,
+  );
+  assert.equal(
+    g.parts.filter((p) => p.code.startsWith('R') && p.name.includes('caster backing')).length,
+    2,
+  );
   for (const id of ['Player 1', 'Player 2']) {
     assert.ok(
       g.parts.some((p) => p.name.startsWith(id) && p.name.includes('Case') && p.faces.length),

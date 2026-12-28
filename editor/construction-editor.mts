@@ -13,7 +13,9 @@ import {
   type Construction,
 } from './construction-model.mjs';
 import { inspectPanel } from './construction-geometry.mjs';
-import { railEditor } from './structure-editor.mjs';
+import { structuralEditor } from './structure-editor.mjs';
+import { attachmentFields } from './woodworking-fields.mjs';
+import { attachmentText } from './woodworking-model.mjs';
 import {
   detailRows,
   drawing,
@@ -117,20 +119,24 @@ export function openConstruction(
   );
   const trim = node('details', 'trim');
   const panelControls = node('div');
-  const rails = railEditor(unit, {
+  const framing = structuralEditor(unit, {
     begin() {
       panelControls.hidden = exports.hidden = trim.hidden = true;
       message.textContent = '';
     },
-    preview(draft) {
-      if (draft) draw(draft, side(face) ? face : 'left');
+    preview(draft, target) {
+      if (draft) draw(draft, target);
       else {
         preview.replaceChildren();
         checks.replaceChildren();
       }
     },
-    finish(next, notice) {
+    finish(next, notice, target) {
       if (next) applyCabinet(next);
+      if (target) {
+        face = target;
+        panel.value = target;
+      }
       render();
       message.textContent = notice;
     },
@@ -143,7 +149,7 @@ export function openConstruction(
     add,
     bodyForm,
   );
-  left.append(panelControls, rails.section, message);
+  left.append(panelControls, framing.section, message);
   right.append(preview, checks, exports, trim);
   body.append(
     node(
@@ -215,7 +221,7 @@ export function openConstruction(
     const op = state().operations[index] ?? template(face, 'dado');
     panel.disabled = thickness.disabled = add.disabled = true;
     setStock.hidden = ops.hidden = add.hidden = exports.hidden = true;
-    rails.section.hidden = true;
+    framing.section.hidden = true;
     bodyForm.hidden = false;
     kind.value = op.kind;
     name.value = op.label;
@@ -233,7 +239,7 @@ export function openConstruction(
     const inputs: HTMLElement[] = [],
       getters: (() => void)[] = [];
     function amount(
-      key: Exclude<keyof Operation, 'panel' | 'label' | 'kind' | 'direction'>,
+      key: Exclude<keyof Operation, 'panel' | 'label' | 'kind' | 'direction' | 'attachment'>,
       title: string,
     ) {
       const input = decimalInput(node('input', key));
@@ -271,19 +277,24 @@ export function openConstruction(
       amount('diameter', 'Pilot diameter');
     }
     const hint =
-      op.kind === 'rabbet'
-        ? 'Starts at the low end of the selected bounding edge. Check the actual profile.'
-        : row
-          ? 'Start at the first center and advance along the selected axis.'
-          : op.kind === 'bracket'
-            ? 'Locate the lower left of the footprint. Pilots are centered in one row.'
-            : 'Measure from the lower left of the operation. Length follows the selected axis.';
+      op.kind === 'dado'
+        ? 'A dado is a flat-bottomed slot across the grain. A shelf or divider can sit in it. Measure from the lower left of the slot.'
+        : op.kind === 'rabbet'
+          ? 'Starts at the low end of the selected bounding edge. Check the actual profile.'
+          : row
+            ? 'Start at the first center and advance along the selected axis.'
+            : op.kind === 'bracket'
+              ? 'Locate the lower left of the footprint. Pilots are centered in one row.'
+              : 'Measure from the lower left of the operation. Length follows the selected axis.';
     fields.replaceChildren(node('p', 'hint', hint), fieldGrid(...inputs));
+    const fix = op.kind === 'cleat' ? attachmentFields('cut-cleat-', op.attachment) : null;
+    if (fix) fields.append(fix.grid);
+    delete op.attachment;
     read = () => {
       const axis = directionsFor(op.kind).find((v) => v === direction.value);
       if (!axis || !name.value.trim()) throw Error('Give the operation a name and direction.');
       for (const get of getters) get();
-      return { ...op, label: name.value.trim(), direction: axis };
+      return { ...op, label: name.value.trim(), direction: axis, ...fix?.read() };
     };
     update();
   }
@@ -327,7 +338,7 @@ export function openConstruction(
   }
   function render() {
     panelControls.hidden = trim.hidden = false;
-    rails.render(current);
+    framing.render(current, face);
     bodyForm.hidden = true;
     ops.hidden = exports.hidden = add.hidden = false;
     ops.inert = savePlan.disabled = false;
@@ -345,7 +356,19 @@ export function openConstruction(
         const b = button('edit-' + i, 'Edit ' + op.label, () => start(i));
         b.style.overflowWrap = 'anywhere';
         b.style.maxWidth = '100%';
-        ops.append(bar(b, node('span', '', types[op.kind] + ' · ' + directions[op.direction])));
+        ops.append(
+          bar(
+            b,
+            node(
+              'span',
+              '',
+              types[op.kind] +
+                ' · ' +
+                directions[op.direction] +
+                (op.attachment ? ' · ' + attachmentText(op.attachment) : ''),
+            ),
+          ),
+        );
       }
     const edges = edgeSummary(current, unit);
     trim.replaceChildren(node('summary', '', 'Edge treatment · ' + edges.rows.length + ' runs'));
@@ -388,7 +411,7 @@ export function openConstruction(
   };
   thickness.oninput = () => {
     panel.disabled = add.disabled = savePlan.disabled = saveCad.disabled = true;
-    ops.inert = rails.section.inert = true;
+    ops.inert = framing.section.inert = true;
     checks.replaceChildren();
     message.textContent = 'Set stock to apply the new thickness.';
   };
@@ -408,7 +431,11 @@ export function openConstruction(
     }
   };
   dialog.oncancel = (e) => {
-    if (busy || rails.cancelDraft()) e.preventDefault();
+    if (busy || framing.cancelDraft()) e.preventDefault();
+    else if (!bodyForm.hidden) {
+      e.preventDefault();
+      cancel.click();
+    }
   };
   dialog.onclose = () => {
     dialog.remove();

@@ -2,7 +2,11 @@ import { mapGeometry, writeDxf } from './dxf-model.mjs';
 import { storeZip } from './archive.mjs';
 import { cabinetSnapshot } from './sheet-plan.mjs';
 import { corners, inspectPanel, type PanelCheck } from './construction-geometry.mjs';
-import { structuralSchedule } from './structure-geometry.mjs';
+import {
+  structuralMembers,
+  structuralSchedule,
+  type StructuralMember,
+} from './structure-geometry.mjs';
 import { trimSchedule } from './trim-geometry.mjs';
 import { finishes } from './trim-model.mjs';
 import { type Cabinet } from './cabinet-model.mjs';
@@ -33,8 +37,9 @@ export function drawing(p: PanelCheck) {
             : b.depth === null
               ? '#174463'
               : '#007360';
-        const shape =
-          b.shape === 'round'
+        const shape = b.loop
+          ? 'polygon points="' + b.loop.map((pt) => pt.join(',')).join(' ') + '"'
+          : b.shape === 'round'
             ? 'circle cx="' + (b.x + b.w / 2) + '" cy="' + (b.y + b.h / 2) + '" r="' + b.w / 2 + '"'
             : 'rect x="' + b.x + '" y="' + b.y + '" width="' + b.w + '" height="' + b.h + '"';
         return (
@@ -51,7 +56,7 @@ export function drawing(p: PanelCheck) {
           '><title>Item ' +
           (i + 1) +
           '</title></' +
-          (b.shape === 'round' ? 'circle' : 'rect') +
+          (b.loop ? 'polygon' : b.shape === 'round' ? 'circle' : 'rect') +
           '>'
         );
       }),
@@ -86,7 +91,7 @@ export function detailRows(p: PanelCheck, u: Unit) {
         i + 1 + ' · ' + f.label,
         round
           ? 'Center ' + m(b.x + b.w / 2) + ' / ' + m(b.y + b.h / 2)
-          : 'Corner ' + m(b.x) + ' / ' + m(b.y),
+          : (b.loop ? 'Bounds ' : 'Corner ') + m(b.x) + ' / ' + m(b.y),
         round ? 'Ø ' + m(b.w) : m(b.w) + ' × ' + m(b.h),
         b.shape === 'hardware'
           ? 'Footprint only'
@@ -159,28 +164,68 @@ export function edgeSummary(c: Cabinet, u: Unit) {
     ]),
   };
 }
-function materials(c: Cabinet, u: Unit) {
+function materials(c: Cabinet, u: Unit, members: StructuralMember[]) {
   const m = measurements(u).length,
-    totals = new Map<string, number>();
-  for (const o of c.construction?.operations ?? []) {
-    const add = (s: string, n: number) => totals.set(s, (totals.get(s) ?? 0) + n);
-    if (o.kind === 'bracket' || o.kind === 'cleat')
+    totals = new Map<string, number>(),
+    hardware = new Map<string, number>();
+  const add = (group: Map<string, number>, item: string, count = 1) =>
+    group.set(item, (group.get(item) ?? 0) + count);
+  const timber = (kind: string, length: number, width: number, depth: number) =>
+    add(totals, kind + ' · ' + [length, width, depth].map(m).join(' × '));
+  // Each member represents one piece, even if it leaves marks on two faces.
+  // An orphaned surround cannot stand in for four measured pieces.
+  let unresolved = false;
+  for (const s of members) {
+    if (s.length === null || (s.kind === 'frame' && !s.points.length)) {
+      unresolved = true;
+      continue;
+    }
+    if (s.wood) {
+      const kind =
+        s.kind === 'frame' ? 'Opening frame' : s.kind === 'brace' ? 'Brace' : 'Corner block';
+      timber(kind, s.length, s.wood.width, s.wood.depth);
+    } else if (s.kind === 'rail') timber('Cross rail', s.length, s.depth, s.height);
+    const a = s.attachment;
+    if (a?.quantity)
       add(
-        types[o.kind] +
-          ' · ' +
-          m(o.length) +
-          ' × ' +
-          m(o.width) +
-          (o.kind === 'cleat' ? ' × ' + m(o.depth) : ''),
-        1,
+        hardware,
+        a.method === 'bolts'
+          ? 'Member bolts'
+          : a.method === 'brackets'
+            ? 'Member brackets'
+            : 'Member screws',
+        a.quantity,
       );
-    if (o.count) add('Screws · pilot Ø ' + m(o.diameter) + ' × ' + m(o.depth) + ' deep', o.count);
   }
-  return [...totals].map(([s, n]) => [s, String(n)]);
+  for (const [item, count] of hardware) add(totals, item, count);
+  for (const o of c.construction?.operations ?? []) {
+    if (o.kind === 'cleat') timber('Cleat', o.length, o.width, o.depth);
+    if (o.kind === 'bracket') add(totals, 'Panel bracket · ' + m(o.length) + ' × ' + m(o.width));
+    if (o.count)
+      add(totals, 'Panel pilots · Ø ' + m(o.diameter) + ' × ' + m(o.depth) + ' deep', o.count);
+  }
+  return (
+    table(
+      'Hardware and timber',
+      ['Item', 'Count'],
+      [...totals].map(([s, n]) => [s, String(n)]),
+    ) +
+    (unresolved
+      ? paragraph(
+          'Unresolved lengths or opening frames and their hardware are excluded. Check the structural schedule.',
+        )
+      : '') +
+    (hardware.size
+      ? paragraph(
+          'Member hardware totals use recorded quantities only. Match panel brackets and pilot holes to those connections before ordering. Check sizes and joint allowances separately.',
+        )
+      : '')
+  );
 }
 export function schedule(c: Cabinet, u: Unit, digest: string, only?: Face) {
   const m = measurements(u).length;
   const edge = edgeSummary(c, u);
+  const members = structuralMembers(c);
   const panels = (only ? [only] : faces)
     .map((face) => {
       const p = inspectPanel(c, face);
@@ -226,10 +271,10 @@ export function schedule(c: Cabinet, u: Unit, digest: string, only?: Face) {
     digest,
     u,
     paragraph(limits) +
-      structuralSchedule(c, u) +
+      structuralSchedule(c, u, members) +
       panels +
       section('Cabinet supplies') +
-      table('Hardware and timber', ['Item', 'Count'], materials(c, u)) +
+      materials(c, u, members) +
       table(
         'Edge treatment · individual run allowances included',
         ['Finish', 'Runs', 'Order'],
@@ -292,7 +337,7 @@ export async function packagePanel(c: Cabinet, face: Face, u: Unit) {
       blindDepthFromInside: depths,
       limits,
       excluded:
-        'Edge slots, hardware and cross rail footprints, separate control panels and display cutouts. See schedule.',
+        'Edge slots, hardware and structural footprints, separate control panels and display cutouts. See schedule.',
     },
     null,
     2,

@@ -211,6 +211,7 @@ Keep both sources and check which physical part each describes. Leave the disput
 These worked examples inform [cross rails and cleats](../../cabinet/construction/#decide-what-holds-the-shell-together). Their stock sizes, joints and fasteners apply to the individual projects. Check your actual loads, materials and hardware.
 
 - Mike Trello, ArcadeCab. Compare the [framed base and monitor shelf](https://www.arcadecab.com/Base.htm), [rear beams for side spacing](https://www.arcadecab.com/BackBeams.htm) and [ledgers in the second build](https://www.arcadecab.com/CabinetPlans2/CabinetPlans2_Ledgers.html).
+- [WOOD Magazine on dadoes, grooves and rabbets](https://www.woodmagazine.com/woodworking-how-to/tool-reviews/tablesaws/cut-cleaner-dadoes-and-rabbets). See the [stopped dado exercise](../../cabinet/construction/#work-a-stopped-dado).
 - [Woodsmith on face frames](https://www.woodsmith.com/article/the-secrets-of-a-face-frame/) and [Woodworker’s Journal on a fixed back](https://www.woodworkersjournal.com/folding-work-station-plan/). Compare how the two assemblies resist racking.
 - Raw Thrills, [Fast & Furious Arcade manual](https://www.betson.com/wp-content/uploads/2022/10/Fast-and-Furious-Arcade-Manual.pdf#page=10), pages 10–11. The lower monitor installation shows the order of support, mounting and restraint.
 - [Doc’s modular panel mounting](https://beersmith.com/mame/panel_mounting.htm) shows bearing rails, locating dowels and catches in a removable control system.

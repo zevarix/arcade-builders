@@ -9,7 +9,7 @@ import { exportCabinet } from './tests/legend-browser.mts';
 import { checkAccessibility } from './tests/accessibility.mts';
 import { readStoredZip } from './tests/archive-reader.mts';
 import { required } from './tests/tooling-helpers.mts';
-import { cabinetCodec } from './.build/editor/editor/cabinet-model.mjs';
+import { cabinetCodec, newCabinet } from './.build/editor/editor/cabinet-model.mjs';
 async function enter(phone: boolean, check: (p: Page) => Promise<void>) {
   const server = await serve(),
     address = server.address();
@@ -28,7 +28,15 @@ async function enter(phone: boolean, check: (p: Page) => Promise<void>) {
     p.on('pageerror', (e) => errors.push(e.message));
     await p.goto('http://127.0.0.1:' + address.port);
     await studioChoice(p, 'Cabinet');
-    await p.locator('#cab-example').press('Enter');
+    // Keep the original panel and downgrade checks on a pre-framing save.
+    await p.locator('#cab-blank').press('Enter');
+    await p.locator('#cab-front').waitFor();
+    await p.locator('#cab-file').setInputFiles({
+      name: 'unframed.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(await cabinetCodec.serialize(await newCabinet(true))),
+    });
+    await p.locator('#cab-confirm').press('Enter');
     await p.locator('#cab-construction').press('Enter');
     await p.locator('#cut-dialog[open]').waitFor();
     await check(p);
@@ -50,6 +58,7 @@ void test('Joinery checks block unresolved DXF and restore operations, individua
     await p.fill('#cut-stock', '0.625');
     await p.click('#cut-save-stock');
     await p.click('#cut-new');
+    assert.match(await p.innerText('#cut-hint'), /flat-bottomed slot/);
     await p.fill('#cut-name', 'Speaker dado');
     await p.fill('#cut-depth', '0.625');
     await p.click('#cut-apply');

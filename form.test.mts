@@ -22,7 +22,7 @@ void test('examples and blank forms round trip exactly, older cabinets keep thei
       const json = await cabinetCodec.serialize(c);
       const parsed = await cabinetCodec.parse(json);
       assert.equal(await cabinetCodec.serialize(parsed), json);
-      assert.equal(parsed.schemaVersion, kind === 'upright' ? 1 : 7);
+      assert.equal(parsed.schemaVersion, worked ? 11 : kind === 'upright' ? 1 : 7);
       assert.equal(parsed.form?.kind, kind === 'upright' ? undefined : kind);
       if (!worked) {
         assert.equal(parsed.players, undefined);

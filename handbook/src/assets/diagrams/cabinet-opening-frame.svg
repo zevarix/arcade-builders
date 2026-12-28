@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" viewBox="0 0 600 480" width="600" height="480" font-family="Arial,Helvetica,sans-serif" fill="#17364a" font-size="23">
+<title id="title">Four backing pieces around an opening</title>
+<desc id="desc">An inside view shows a ten by twelve inch opening with half an inch of space all around. The header and sill run across the ends of two shorter stiles. Each member is one and a quarter inches wide.</desc>
+<rect width="600" height="480" fill="#f7fafb"/>
+<text x="26" y="36" font-weight="bold">Inside of panel · inches</text>
+<rect x="40" y="60" width="520" height="398" rx="4" fill="#e1eff0" stroke="#1c5262" stroke-width="2"/>
+<g stroke-width="2.5">
+<path d="M76 89h297v27.5H76Z M76 402.5h297V430H76Z" fill="#ffc772" stroke="#88460b"/>
+<path d="M76 116.5h27.5v286H76Z M345.5 116.5H373v286h-27.5Z" fill="#96c7c3" stroke="#1c5262"/>
+<rect x="114.5" y="127.5" width="220" height="264" fill="#fff" stroke="#17364a" stroke-dasharray="8 5"/>
+</g>
+<g stroke="#17364a" stroke-width="2" fill="none">
+<path d="M352 103H396 M359 205H396 M352 416H396 M340 330L389 305H399"/>
+</g>
+<g font-weight="bold">
+<text x="404" y="111">Header</text>
+<text x="404" y="213">Stile</text>
+<text x="404" y="313">Gap</text>
+<text x="404" y="424">Sill</text>
+</g>
+<text x="404" y="141">13.5 long</text>
+<text x="404" y="243">13 long</text>
+<text x="404" y="343">0.5</text>
+<g text-anchor="middle"><text x="224" y="250">Opening</text><text x="224" y="284" font-weight="bold">10 × 12</text></g>
+</svg>
