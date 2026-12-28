@@ -2,6 +2,7 @@ import { mapGeometry, writeDxf } from './dxf-model.mjs';
 import { storeZip } from './archive.mjs';
 import { cabinetSnapshot } from './sheet-plan.mjs';
 import { corners, inspectPanel, type PanelCheck } from './construction-geometry.mjs';
+import { structuralSchedule } from './structure-geometry.mjs';
 import { trimSchedule } from './trim-geometry.mjs';
 import { finishes } from './trim-model.mjs';
 import { type Cabinet } from './cabinet-model.mjs';
@@ -225,6 +226,7 @@ export function schedule(c: Cabinet, u: Unit, digest: string, only?: Face) {
     digest,
     u,
     paragraph(limits) +
+      structuralSchedule(c, u) +
       panels +
       section('Cabinet supplies') +
       table('Hardware and timber', ['Item', 'Count'], materials(c, u)) +
@@ -290,7 +292,7 @@ export async function packagePanel(c: Cabinet, face: Face, u: Unit) {
       blindDepthFromInside: depths,
       limits,
       excluded:
-        'Edge slots, hardware footprints, separate control panels and display cutouts. See schedule.',
+        'Edge slots, hardware and cross rail footprints, separate control panels and display cutouts. See schedule.',
     },
     null,
     2,

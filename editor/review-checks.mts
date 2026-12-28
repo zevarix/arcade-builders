@@ -1,3 +1,4 @@
+import { structuralMembers } from './structure-geometry.mjs';
 import { baseSupport } from './support-follow.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import type { Bounds3, Point3 } from './enclosure-geometry.mjs';
@@ -184,6 +185,14 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
   const obs: { owner: string; label: string; box: Bounds3; excl: boolean }[] = [
     ...geom.hardware.bodies,
   ];
+  for (const m of structuralMembers(doc))
+    if (m.points.length)
+      obs.push({
+        owner: '@' + m.code,
+        label: m.code + ' · ' + m.label,
+        box: bounds(m.points),
+        excl: false,
+      });
   if (doc.equipment)
     for (const p of geometry(doc.equipment).parts.filter(physical))
       obs.push({ owner: p.owner, label: p.label, box: bounds(p.points), excl: false });

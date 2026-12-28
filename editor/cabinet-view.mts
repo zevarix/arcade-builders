@@ -13,7 +13,8 @@ import { modelCamera } from './model-camera.mjs';
 import { inspectShell, spansAt, stationNames } from './cabinet-model.mjs';
 import type { Shell, Station } from './cabinet-model.mjs';
 
-import { spansStock, mountView, type Preview } from './mount-view.mjs';
+import { structuralMembers } from './structure-geometry.mjs';
+import { spansStock, mountView, prism, type Preview } from './mount-view.mjs';
 interface Point {
   x: number;
   y: number;
@@ -54,6 +55,7 @@ export function cabinetView(
   accessoryPicker(orbit, parts);
   accessoryPicker(drawing, parts);
   let doc: Cabinet | undefined, controller: ReturnType<typeof visualController>;
+  let supports: ReturnType<typeof structuralMembers> | undefined;
   let view: View = '3d',
     shell: Shell | undefined,
     selected = 2,
@@ -80,7 +82,7 @@ export function cabinetView(
   cutaway.id = 'cab-cutaway';
   cutaway.type = 'button';
   cutaway.textContent = 'Cutaway';
-  cutaway.title = 'Temporarily open the shell to inspect equipment';
+  cutaway.title = 'Temporarily open the shell to inspect supports and equipment';
   cutaway.setAttribute('aria-controls', orbit.id);
   cutaway.onclick = toggleInside;
   cameraBar.append(cutaway);
@@ -146,11 +148,18 @@ export function cabinetView(
     );
     const rev = reviewView(doc, preview?.fit ?? null, review);
     const accessories = accessoryView(doc, parts, !three, settings.inside);
+    // Camera moves only change the projection. Reuse the panel conflict checks.
+    const sideArt = view === 'Side' && doc?.surfaces?.faces.left.art;
+    const showSupports = !focus && (settings.inside || (!three && !sideArt));
+    if (doc && showSupports && !supports)
+      supports = structuralMembers(doc).filter((member) => member.points.length);
+    const members = showSupports && supports ? supports : [];
     const world = focus
       ? controllers
       : [
           ...body,
           ...controllers,
+          ...members.flatMap((member) => member.points.map((p) => project(p.x, p))),
           ...(layout?.box.map((p) => project(p.x, p)) ?? []),
           ...(equipment?.box.map((p) => project(p.x, p)) ?? []),
           ...(rev?.box.map((p) => project(p.x, p)) ?? []),
@@ -177,6 +186,16 @@ export function cabinetView(
       return { x: x0 + scale * (r.x - minX), y: y0 + scale * (r.y - minY) };
     }
     const screenPoint = (p: Point3) => ({ ...pos(p.x, p), z: project(p.x, p).z * scale });
+    function drawSupports() {
+      const rows = members.map(({ code, label, kind, points, issues }) => {
+        const row = prism(points.map(screenPoint), code + ' · ' + label, kind, code);
+        row.group.setAttribute('data-structural-member', code);
+        row.group.setAttribute('pointer-events', 'none');
+        if (issues.length) row.group.setAttribute('data-check-support', 'true');
+        return row;
+      });
+      for (const row of rows.sort((a, b) => a.depth - b.depth)) f.append(row.group);
+    }
     if (layout) f.append(layout.behind(screenPoint));
     const surfaces = paintSurfaces(
       shell,
@@ -220,6 +239,7 @@ export function cabinetView(
       const side = surfaces.sheet(0, true, 'sheet');
       side.querySelector('polygon')?.setAttribute('id', 'cab-profile');
       f.append(side);
+      drawSupports();
       if (equipment) f.append(equipment.draw(screenPoint));
       if (probe !== null)
         for (const [rear, front] of spansAt(profile, probe)) {
@@ -270,6 +290,8 @@ export function cabinetView(
             const r = right[j];
             if (r && j !== 2 && j !== 3) f.append(line(l, r, 'guide'));
           }
+          // Keep supports behind the deck and visible exterior faces.
+          drawSupports();
           surfaces.panels(f, () => {
             if (
               !doc?.surfaces?.faces.deck.visible ||
@@ -345,6 +367,13 @@ export function cabinetView(
         `${view} of cabinet, ${value(across)} by ${value(tall)}, deck pitch ${slope(pitch)}`,
       );
     }
+    if (members.length)
+      svg.setAttribute(
+        'aria-label',
+        svg.getAttribute('aria-label') +
+          ' · Structural members ' +
+          members.map((m) => m.code).join(', '),
+      );
     svg.replaceChildren(f);
   }
   drawing.onpointerdown = (e) => {
@@ -389,7 +418,10 @@ export function cabinetView(
     state: Preview | null,
     nextDoc: Cabinet | undefined,
   ) => {
-    if (nextDoc !== doc) controller = visualController(nextDoc);
+    if (nextDoc !== doc) {
+      controller = visualController(nextDoc);
+      supports = undefined;
+    }
     doc = nextDoc;
     preview = state;
     if (installed?.fit !== state?.fit) installed = state ? mountView(state.fit) : undefined;

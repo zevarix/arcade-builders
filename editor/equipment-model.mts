@@ -339,6 +339,8 @@ export async function reviewKey(c: Cabinet) {
       ...(c.motion ? { motion: c.motion } : {}),
       ...(c.players ? { players: c.players } : {}),
       ...(c.accessories ? { accessories: c.accessories } : {}),
+      ...(c.rails ? { rails: c.rails } : {}),
+      ...(c.construction ? { construction: c.construction } : {}),
       ...(c.trim ? { trim: c.trim } : {}),
       ...(c.electronics ? { electronics: c.electronics } : {}),
       shell: c.shell,

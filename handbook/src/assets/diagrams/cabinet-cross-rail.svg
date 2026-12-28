@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" viewBox="0 0 480 540" width="480" height="540" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#16394b">
+  <title id="title">Cross rail span and placement in inches</title>
+  <desc id="desc">Front view of a 37 inch rail between two 0.75 inch sides. The enlarged side detail locates the rail end 6 inches from the rear and 8 inches above the bottom. Its section is 1.5 inches deep and 3.5 inches high.</desc>
+  <rect width="480" height="540" rx="12" fill="#f7fafb"/>
+  <text x="22" y="35" font-weight="bold">Front · inches</text>
+  <g fill="#cde6e3" stroke="#1c5262" stroke-width="2.5">
+    <path d="M28 92v87h8.25V92zM451.5 92v87h-8.25V92z"/>
+    <path d="M452 236H40v273h412" stroke="none"/>
+    <path d="M40 236v273h412" fill="none" stroke-width="4"/>
+  </g>
+  <g fill="#ffcb7f" stroke="#844508" stroke-width="2.5">
+    <rect x="36.25" y="116" width="407" height="38.5"/>
+    <rect x="160" y="279" width="30" height="70"/>
+  </g>
+  <g fill="none" stroke="#16394b" stroke-width="2.5">
+    <path d="M28 54v31m423.5-31v31M28 69h128m168 0h127.5M21 76l14-14m409.5 14 14-14"/>
+    <path d="M40 255h40m40 0h40v18M33 262l14-14m106 14 14-14"/>
+    <path d="M152 349h-42m14 0v58m0 44v58m-7-153 14-14m-14 174 14-14"/>
+    <path d="M175 279l37-20h45M190 314h67"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="240" y="77">38.5 outside</text>
+    <text x="240" y="144" font-weight="bold">37 between sides</text>
+    <text x="100" y="263" font-weight="bold">6</text>
+    <text x="124" y="437" font-weight="bold">8</text>
+  </g>
+  <text x="22" y="220" font-weight="bold">Inside face · enlarged detail</text>
+  <text x="54" y="321">Rear</text>
+  <text x="266" y="267">1.5 deep</text>
+  <text x="266" y="322">3.5 high</text>
+  <text x="343" y="496">Bottom</text>
+  <path d="M40 349h120v160" fill="none" stroke="#16394b" stroke-width="2.5" stroke-dasharray="6 5"/>
+  <path d="M160 349l34 40h22" fill="none" stroke="#16394b" stroke-width="2.5"/>
+  <circle cx="160" cy="349" r="6"/>
+  <circle cx="40" cy="509" r="6"/>
+  <text x="225" y="398">Rail corner</text>
+</svg>

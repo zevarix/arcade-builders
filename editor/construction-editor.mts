@@ -13,6 +13,7 @@ import {
   type Construction,
 } from './construction-model.mjs';
 import { inspectPanel } from './construction-geometry.mjs';
+import { railEditor } from './structure-editor.mjs';
 import {
   detailRows,
   drawing,
@@ -115,15 +116,34 @@ export function openConstruction(
     bar(apply, cancel, remove),
   );
   const trim = node('details', 'trim');
-  left.append(
+  const panelControls = node('div');
+  const rails = railEditor(unit, {
+    begin() {
+      panelControls.hidden = exports.hidden = trim.hidden = true;
+      message.textContent = '';
+    },
+    preview(draft) {
+      if (draft) draw(draft, side(face) ? face : 'left');
+      else {
+        preview.replaceChildren();
+        checks.replaceChildren();
+      }
+    },
+    finish(next, notice) {
+      if (next) applyCabinet(next);
+      render();
+      message.textContent = notice;
+    },
+  });
+  panelControls.append(
     fieldGrid(labeledField('Panel', panel), labeledField('Stock (' + unit + ')', thickness)),
     setStock,
     origin,
     ops,
     add,
     bodyForm,
-    message,
   );
+  left.append(panelControls, rails.section, message);
   right.append(preview, checks, exports, trim);
   body.append(
     node(
@@ -147,6 +167,9 @@ export function openConstruction(
     if (next.operations.length || Object.keys(next.stock).length)
       updated.construction = validateConstruction(next);
     else delete updated.construction;
+    applyCabinet(updated);
+  }
+  function applyCabinet(updated: Cabinet) {
     updated.schemaVersion = cabinetVersion(updated);
     cabinetStructure(updated);
     commit(updated);
@@ -192,6 +215,7 @@ export function openConstruction(
     const op = state().operations[index] ?? template(face, 'dado');
     panel.disabled = thickness.disabled = add.disabled = true;
     setStock.hidden = ops.hidden = add.hidden = exports.hidden = true;
+    rails.section.hidden = true;
     bodyForm.hidden = false;
     kind.value = op.kind;
     name.value = op.label;
@@ -274,8 +298,8 @@ export function openConstruction(
       checks.replaceChildren();
     }
   }
-  function draw(doc: Cabinet) {
-    const p = inspectPanel(doc, face),
+  function draw(doc: Cabinet, target = face) {
+    const p = inspectPanel(doc, target),
       issues = holds(p);
     origin.textContent = p.origin;
     preview.replaceChildren(
@@ -302,6 +326,8 @@ export function openConstruction(
     saveCad.disabled = !p.ready;
   }
   function render() {
+    panelControls.hidden = trim.hidden = false;
+    rails.render(current);
     bodyForm.hidden = true;
     ops.hidden = exports.hidden = add.hidden = false;
     ops.inert = savePlan.disabled = false;
@@ -362,7 +388,7 @@ export function openConstruction(
   };
   thickness.oninput = () => {
     panel.disabled = add.disabled = savePlan.disabled = saveCad.disabled = true;
-    ops.inert = true;
+    ops.inert = rails.section.inert = true;
     checks.replaceChildren();
     message.textContent = 'Set stock to apply the new thickness.';
   };
@@ -382,7 +408,7 @@ export function openConstruction(
     }
   };
   dialog.oncancel = (e) => {
-    if (busy) e.preventDefault();
+    if (busy || rails.cancelDraft()) e.preventDefault();
   };
   dialog.onclose = () => {
     dialog.remove();

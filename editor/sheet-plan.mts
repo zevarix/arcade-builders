@@ -22,7 +22,9 @@ import { reviewRevision } from './review-model.mjs';
 import { boardSockets, boardRoutes, profiles, mountingCenters } from './pcb-profile.mjs';
 import { inspectEquipment, stockConflicts } from './equipment-checks.mjs';
 import { reviewKey, type Body } from './equipment-model.mjs';
-import { names, textures, type Face } from './surface-model.mjs';
+import { textures } from './surface-model.mjs';
+import { stockSchedule } from './construction-stock.mjs';
+import { structuralSchedule } from './structure-geometry.mjs';
 import { buildSequence } from './sheet-build.mjs';
 import { baseHeight, degrees, shellViews, slopeViews } from './sheet-views.mjs';
 
@@ -89,43 +91,7 @@ function basis(c: Cabinet, m: Length) {
   );
 }
 
-export function stockSchedule(c: Cabinet) {
-  const { height, depth, profile, inside } = inspectShell(c.shell);
-  // Segments follow the same perimeter and face IDs as Artwork. Report
-  // nominal panel spans even where a real cover or insert will be fitted.
-  const sides = (['left', 'right'] as const).map((key) => ({
-    key,
-    label: names[key],
-    width: depth,
-    span: height,
-    thickness: c.shell[key],
-  }));
-  const perimeter: Face[] = [
-    'base',
-    'front',
-    ...(c.shell.returns ?? []).map(() => 'front' as const),
-    'deck',
-    'display',
-    'underside',
-    'marquee',
-    'top',
-    'back',
-  ];
-  return [
-    ...sides,
-    ...perimeter.map((key, i) => {
-      const a = profile[i],
-        b = profile[(i + 1) % perimeter.length];
-      return {
-        key,
-        label: key === 'front' && i > 1 ? 'Front return ' + (i - 1) : names[key],
-        width: inside,
-        span: a && b ? Math.hypot(a.y - b.y, a.z - b.z) : null,
-        thickness: key === 'front' && i > 1 ? null : (c.construction?.stock[key] ?? null),
-      };
-    }),
-  ];
-}
+export { stockSchedule };
 function stock(c: Cabinet, fit: Fit | null, m: Length, schedule: ReturnType<typeof stockSchedule>) {
   const rows = schedule.map(({ key, label, width, span, thickness }) => {
     const face = c.surfaces?.faces[key];
@@ -496,6 +462,7 @@ export async function cabinetPlan(c: Cabinet, unit: Unit, extra = '') {
     basis(doc, m) +
     shellViews(doc, unit) +
     stock(doc, fit, m, schedule) +
+    structuralSchedule(doc, unit) +
     buildSequence(doc, schedule, unit) +
     equipment(doc, m) +
     controllers(doc, fit, m, unit) +

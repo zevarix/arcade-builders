@@ -2,7 +2,8 @@ import { accessoryCutIssues } from './accessory-checks.mjs';
 import { inspectShell, spansAt, type Cabinet, type Station } from './cabinet-model.mjs';
 import { accessoryAnchor } from './accessory-geometry.mjs';
 import { accessoryCuts, panelMounted } from './accessory-model.mjs';
-import { stockSchedule } from './sheet-plan.mjs';
+import { railCode, cleatCode } from './structure-model.mjs';
+import { stockSchedule } from './construction-stock.mjs';
 import { side, names, type Face } from './surface-model.mjs';
 import { trimSchedule } from './trim-geometry.mjs';
 import { type Operation } from './construction-model.mjs';
@@ -17,6 +18,7 @@ export interface Mark {
   depth: number | null;
 }
 export interface Feature {
+  member?: string;
   label: string;
   marks: Mark[];
   issues: string[];
@@ -95,6 +97,11 @@ function inside(b: Mark, w: number, h: number, profile: Station[]) {
   }
   return true;
 }
+const intersecting = (a: Mark, b: Mark) =>
+  a.x < b.x + b.w - tolerance &&
+  b.x < a.x + a.w - tolerance &&
+  a.y < b.y + b.h - tolerance &&
+  b.y < a.y + a.h - tolerance;
 const touching = (a: Mark, b: Mark) =>
   a.x <= b.x + b.w + tolerance &&
   b.x <= a.x + a.w + tolerance &&
@@ -147,9 +154,29 @@ export function inspectPanel(c: Cabinet, panel: Face) {
   )
     issues.push('Check dimensions below drawing precision.');
 
-  const features = (c.construction?.operations ?? [])
-    .filter((op) => op.panel === panel)
-    .map((op) => feature(op, w, h));
+  const features: Feature[] = [];
+  for (const [i, op] of (c.construction?.operations ?? []).entries()) {
+    if (op.panel !== panel) continue;
+    const f = feature(op, w, h);
+    if (side(panel) && op.kind === 'cleat') {
+      f.member = cleatCode(i);
+      f.label += ' · ' + f.member;
+    }
+    features.push(f);
+  }
+  if (side(panel)) {
+    for (const [i, rail] of (c.rails ?? []).entries()) {
+      const member = railCode(i);
+      features.push({
+        member,
+        label: member + ' · ' + rail.label,
+        marks: [
+          { x: rail.y, y: rail.z, w: rail.depth, h: rail.height, shape: 'hardware', depth: null },
+        ],
+        issues: [],
+      });
+    }
+  }
   for (const p of c.accessories ?? []) {
     if (p.face !== panel || !panelMounted(p)) continue;
     const cuts = accessoryCuts(p);
@@ -234,7 +261,10 @@ export function inspectPanel(c: Cabinet, panel: Face) {
     )
       f.issues.push('Keep holes and through openings clear of the edge.');
     for (const other of features.slice(0, i)) {
-      if (f.marks.some((m) => other.marks.some((n) => touching(m, n)))) {
+      // Bearing on the edge of another member is intentional. Retain the
+      // stricter edge clearance for cuts, pilots and other hardware.
+      const contact = f.member && other.member ? intersecting : touching;
+      if (f.marks.some((m) => other.marks.some((n) => contact(m, n)))) {
         f.issues.push('Check overlap with ' + other.label + '.');
         other.issues.push('Check overlap with ' + f.label + '.');
       }

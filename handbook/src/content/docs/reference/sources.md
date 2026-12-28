@@ -206,6 +206,15 @@ Keep both sources and check which physical part each describes. Leave the disput
 3. Repeat with the plug, wire bend and full control travel. Record what touched, what cleared and what you could not inspect. Keep raw readings separate from the published values.
 4. Choose **Record trial** in the [matching assembly plan](../../build/assembly-plans/). Enter observations, evidence references, the fit outcome and any retest for that configuration. Save the trial JSON privately. A different trim, plate or switch needs its own check.
 
+## Cabinet structure references
+
+These worked examples inform [cross rails and cleats](../../cabinet/construction/#decide-what-holds-the-shell-together). Their stock sizes, joints and fasteners apply to the individual projects. Check your actual loads, materials and hardware.
+
+- Mike Trello, ArcadeCab. Compare the [framed base and monitor shelf](https://www.arcadecab.com/Base.htm), [rear beams for side spacing](https://www.arcadecab.com/BackBeams.htm) and [ledgers in the second build](https://www.arcadecab.com/CabinetPlans2/CabinetPlans2_Ledgers.html).
+- [Woodsmith on face frames](https://www.woodsmith.com/article/the-secrets-of-a-face-frame/) and [Woodworker’s Journal on a fixed back](https://www.woodworkersjournal.com/folding-work-station-plan/). Compare how the two assemblies resist racking.
+- Raw Thrills, [Fast & Furious Arcade manual](https://www.betson.com/wp-content/uploads/2022/10/Fast-and-Furious-Arcade-Manual.pdf#page=10), pages 10–11. The lower monitor installation shows the order of support, mounting and restraint.
+- [Doc’s modular panel mounting](https://beersmith.com/mame/panel_mounting.htm) shows bearing rails, locating dowels and catches in a removable control system.
+
 ## Workshop preparation references
 
 Reviewed December 14, 2026. These sources support the [CNC and laser preparation guide](../../build/cnc-and-laser-preparation/) as planning and hazard-awareness guidance. No machine or physical part was qualified in this documentation pass.

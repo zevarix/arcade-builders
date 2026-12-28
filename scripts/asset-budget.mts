@@ -353,6 +353,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
       )
     ).reduce((a, b) => a + b, 0);
   const construction = await workshopBytes(
+    'construction-stock',
+    'structure-model',
+    'structure-editor',
+    'structure-geometry',
     'construction-model',
     'construction-geometry',
     'construction-editor',
