@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="342" viewBox="0 0 700 342" role="img" aria-labelledby="title desc">
+  <title id="title">Door width through the middle</title>
+  <desc id="desc">A schematic opening has small rounded clearances at its corners. The width across these reliefs exceeds the span available between the straight walls.</desc>
+  <rect width="700" height="342" rx="18" fill="#f1f6fc"/>
+  <rect x="40" y="34" width="330" height="274" rx="8" fill="#ffdfae" stroke="#8e4911" stroke-width="3"/>
+  <path d="M113 84H297a19 19 0 0 1 0 38v98a19 19 0 0 1 0 38H113a19 19 0 0 1 0-38v-98a19 19 0 0 1 0-38Z" fill="white" stroke="#15314e" stroke-width="4"/>
+  <path d="M94 104V58m0 8H316m0-8v46m0-38H400" fill="none" stroke="#933d08" stroke-width="3"/>
+  <path d="M113 106v130m184-130v130" fill="none" stroke="#00665c" stroke-dasharray="5 6" stroke-width="3"/>
+  <path d="M115 171h180m-16-10 16 10-16 10m-148-20-16 10 16 10m177-10h92" fill="none" stroke="#00665c" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M315 242 355 274h45" fill="none" stroke="#15314e" stroke-width="3"/>
+  <g font-family="system-ui,sans-serif" font-size="25">
+    <text x="413" y="74" fill="#933d08">Widest extent</text>
+    <text x="413" y="179" fill="#00665c" font-weight="700">Center span</text>
+    <text x="413" y="282" fill="#15314e">Corner relief</text>
+  </g>
+</svg>

@@ -1312,7 +1312,15 @@ void test('documented button reference preview, cancel, apply, history, import a
         'OpenStickCommunity',
       ],
     );
-    assert.equal(await select.locator('option').count(), 61);
+    assert.equal(await select.locator('option').count(), 63);
+    for (const [profile, flange] of [
+      ['il-a0212', '33.4 mm flange'],
+      ['il-a0201c4tt000', '33.5 mm flange'],
+    ] as const) {
+      await select.selectOption(profile);
+      assert.match(await page.locator('#hardware-hole-preview').innerText(), /28.5 mm/);
+      assert.ok((await page.locator('#hardware-outer-preview').innerText()).includes(flange));
+    }
     assert.equal(await select.locator('optgroup[label="E-Switch"] option').count(), 8);
     assert.equal(await select.locator('optgroup[label="Crown (Samducksa)"] option').count(), 4);
     assert.equal(await select.locator('optgroup[label="OpenStickCommunity"] option').count(), 14);

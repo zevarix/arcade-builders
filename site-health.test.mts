@@ -84,9 +84,11 @@ void test('source checks require exact approved HTTPS hosts, including on redire
     assert.equal(approvedSource(new URL(url)), false);
 });
 
-void test('construction references allow only reviewed pages and editions', async () => {
+void test('tool, part and construction references allow only reviewed pages and editions', async () => {
   const sources = new Set((await reviewedSourceUrls()).map((url) => url.href));
   for (const address of [
+    'https://www.electronics123.com/shop/com-11968-metal-pushbutton-momentary-16mm-green-8900',
+    'https://www.harborfreight.com/14-in-to-1-38-in-carbide-tipped-forstner-drill-bit-set-with-38-in-shanks-8-piece-58271.html',
     'https://beersmith.com/mame/panel_mounting.htm',
     'https://www.arcadecab.com/BackBeams.htm',
     'https://www.arcadecab.com/Base.htm',

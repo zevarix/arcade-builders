@@ -8,6 +8,12 @@ Dependabot checks the root npm project, the handbook npm project, and GitHub Act
 
 PR dependency review blocks newly introduced high or critical vulnerabilities. Review lower severities as well; this is a regression gate, not proof that the existing dependency graph is clean. Review package licenses and new dependencies in each PR, including build-only dependencies. The project does not impose an unreviewed blanket license allowlist or vulnerability exception list. Do not use force upgrades/downgrades, blanket ignores, or dismissals to silence advisories.
 
+### Recheck upstream compatibility
+
+Run `npm run check:upstream` on demand with network access. The command reads the latest stable npm manifests for the TypeScript lint stack and the handbook selector stack. It shows which declared ranges admit each candidate. It neither installs packages nor changes lockfiles. The registry check is separate from the deterministic locked parser reminder in CI.
+
+Treat missing metadata or a changed dependency layout as a reason to inspect the actual resolution. For #116, test the candidate compiler separately from the lint stack, then require normal peer resolution before adoption. For #117, try removing both overrides in a disposable checkout. Compare the installed SVGO tree with the reviewed version floors and run the selector compatibility suite, both handbook paths and a fresh audit. A successful metadata check alone cannot establish compatibility.
+
 ### Coordinated major toolchain upgrades
 
 Keep Node declaration types aligned with the tested Node 26 LTS runtime. The root `.nvmrc` pins the exact version used by all Node-based CI jobs, and both package manifests require the qualified major. Review runtime and declaration majors together; Dependabot may propose new major updates, but qualification is required before integration. TypeScript 7 requires a compatible typescript-eslint peer range and a dedicated toolchain qualification (#116). Do not bypass peer resolution or strict checks.

@@ -25,6 +25,8 @@ Set HANDBOOK_BASE=/docs, HANDBOOK_SITE to the intended custom origin and
 TEST_SITE_BASE="" for custom-domain builds/tests. The Pages workflow derives
 these values from the actual Pages configuration.
 
+From the repository root, `npm run check:upstream` compares current registry metadata with the supported selector path. Follow the [maintenance procedure](../docs/MAINTENANCE.md#recheck-upstream-compatibility) before removing either scoped SVGO override.
+
 ## Appearance
 
 The handbook uses the original Arcade Midnight palette from

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { dxfExample } from './tests/dxf-fixture.mts';
 import {
   checkedRecord,
+  compareSpacer,
   pocketRecordLimit,
   pocketTarget,
   readPocketRecord,
@@ -144,4 +145,53 @@ void test('Rejects malformed, excessive or contradictory evidence without trusti
     /16 KiB/,
   );
   assert.throws(() => readPocketRecord('{', target, 'in'), /valid pocket check/);
+});
+
+void test('A verified spacer fully covers a flat face, clears an offset pocket wall and leaves a distinct stock web', () => {
+  const washer = { bore: 1.15, outside: 1.55, thickness: 0.0625 };
+  const contact = { bore: 1.2, outside: 1.4 };
+  const check = (changes: Partial<typeof washer> = {}) =>
+    compareSpacer({ ...washer, ...changes }, contact, 1.125, 1.75, 0.25);
+  assert.equal(
+    compareSpacer({ bore: null, outside: null, thickness: null }, contact, 1.125, 1.75, 0.25),
+    null,
+  );
+  const ok = check();
+  assert.equal(ok?.thickness, 0.0625);
+  assert.ok(ok?.clearance && Math.abs(ok.clearance - 0.1) < 1e-8);
+  assert.ok(ok?.area && Math.abs(ok.area - (Math.PI * (1.55 ** 2 - 1.15 ** 2)) / 4) < 1e-8);
+  for (const changes of [
+    { bore: 1.1 },
+    { outside: 1.75 },
+    { outside: 1.39 },
+    { bore: 1.21 },
+    { thickness: 0.25 },
+    { thickness: 0 },
+  ])
+    assert.equal(check(changes)?.thickness, null);
+  assert.equal(
+    compareSpacer(washer, { bore: null, outside: null }, 1.125, 1.75, 0.25)?.thickness,
+    null,
+  );
+  assert.equal(compareSpacer(washer, contact, 1.125, null, 0.25)?.thickness, null);
+});
+void test('Separate spacer observations use a strict private version while earlier records remain readable', async () => {
+  const target = await pocketTarget(dxfExample(), 'recess', 'a');
+  const orig = checkedRecord(target, 'in', cutter, ring);
+  const spacer = { bore: 1.15, outside: 1.55, thickness: 0.0625 };
+  const current = checkedRecord(target, 'in', cutter, { ...ring, spacer });
+  const read = (data: unknown) => readPocketRecord(JSON.stringify(data), target, 'in');
+  assert.equal(read(orig).format, 'arcade-builders/pocket-check/1');
+  assert.equal(read(current).format, 'arcade-builders/pocket-check/2');
+  assert.deepEqual(read(current).face?.spacer, spacer);
+  assert.throws(() => read({ ...current, format: orig.format }));
+  assert.throws(() => read({ ...orig, format: current.format }));
+  for (const bad of [
+    { ...spacer, approved: true },
+    { ...spacer, bore: 2 },
+    { ...spacer, thickness: 0 },
+    { ...spacer, bore: '1.15' },
+    { bore: 1.15 },
+  ])
+    assert.throws(() => read({ ...current, face: { ...ring, spacer: bad } }));
 });

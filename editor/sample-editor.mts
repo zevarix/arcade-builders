@@ -1,7 +1,15 @@
 import { $, showDialog, errorMessage } from './dom.mjs';
 import { labeledField, fieldGrid } from './desktop-dom.mjs';
 import { download } from './downloads.mjs';
-import { questions, question, parseSample, compareReading, sampleLimit } from './sample-check.mjs';
+import {
+  outcomes,
+  setupFields,
+  questions,
+  question,
+  parseSample,
+  compareReading,
+  sampleLimit,
+} from './sample-check.mjs';
 export function openSample(trigger: HTMLButtonElement) {
   if (document.getElementById('sample-editor') || !trigger.closest('dialog')?.open) return;
   const d = document.createElement('dialog'),
@@ -36,7 +44,24 @@ export function openSample(trigger: HTMLButtonElement) {
     resolution = field('resolution', true),
     reading = field('reading', true),
     notes = field('notes');
-  const inputs = [sample, instrument, resolution, reading, notes];
+  const setup = document.createElement('details');
+  const heading = document.createElement('summary');
+  heading.textContent = 'Installation record';
+  const help = document.createElement('p');
+  help.textContent =
+    'Use millimetres and identify the exact assembly. Keep the outcome Pending until the trial. Give a reason where a field does not apply. The result is your observation on this setup only.';
+  const fields = setupFields.map(([key, label]) => ({ key, label, input: field(key) }));
+  for (const { input } of fields) input.required = false;
+  const outcome = document.createElement('select');
+  outcome.id = 'sample-outcome';
+  for (const value of outcomes) outcome.add(new Option(value, value));
+  setup.append(
+    heading,
+    help,
+    ...fields.map(({ label, input }) => row(label, input)),
+    row('Observed fit', outcome),
+  );
+  const inputs = [sample, instrument, resolution, reading, notes, ...fields.map((f) => f.input)];
   hint.textContent =
     'Save one JSON file per sample. Readings stay private and leave the catalog unchanged. Check physical fit separately.';
   detail.id = 'sample-datum';
@@ -60,7 +85,7 @@ export function openSample(trigger: HTMLButtonElement) {
   d.append(
     title,
     hint,
-    row('Disputed specification', select),
+    row('Specification to check', select),
     detail,
     claims,
     fieldGrid(
@@ -69,7 +94,8 @@ export function openSample(trigger: HTMLButtonElement) {
       labeledField('Resolution (mm)', resolution),
       labeledField('Reading (mm)', reading),
     ),
-    row('Setup and observations', notes),
+    setup,
+    row('Observations', notes),
     status,
     save,
     row('Open sample JSON', file),
@@ -84,7 +110,11 @@ export function openSample(trigger: HTMLButtonElement) {
     return parseSample(
       JSON.stringify({
         kind: 'arcade-builders-sample',
-        version: 1,
+        version: 2,
+        setup: {
+          ...Object.fromEntries(fields.map(({ key, input }) => [key, input.value])),
+          outcome: outcome.value,
+        },
         part,
         sample: sample.value,
         instrument: instrument.value,
@@ -132,11 +162,14 @@ export function openSample(trigger: HTMLButtonElement) {
     }
     refresh();
   }
-  for (const input of inputs)
+  for (const input of [...inputs, outcome])
     input.oninput = () => {
       request++;
       dirty = true;
+      const reset = input !== outcome && input !== notes && outcome.value !== 'Pending';
+      if (reset) outcome.value = 'Pending';
       refresh();
+      if (reset) status.textContent += ' · Recheck fit after edits.';
     };
   select.onchange = () => {
     if (!discard()) {
@@ -146,6 +179,8 @@ export function openSample(trigger: HTMLButtonElement) {
     request++;
     part = select.value;
     for (const input of inputs) input.value = '';
+    outcome.value = 'Pending';
+    setup.open = false;
     dirty = false;
     show();
   };
@@ -158,11 +193,7 @@ export function openSample(trigger: HTMLButtonElement) {
   };
   save.onclick = () => {
     try {
-      download(
-        JSON.stringify(current(), null, 2) + '\n',
-        'application/json',
-        'sample-' + part + '.json',
-      );
+      download(JSON.stringify(current()) + '\n', 'application/json', 'sample-' + part + '.json');
       dirty = false;
       status.textContent = 'Sample download requested.';
     } catch (e) {
@@ -187,6 +218,9 @@ export function openSample(trigger: HTMLButtonElement) {
       resolution.value = String(value.resolution);
       reading.value = String(value.measured);
       notes.value = value.notes;
+      for (const { input, key } of fields) input.value = value.setup?.[key] ?? '';
+      outcome.value = value.setup?.outcome ?? 'Pending';
+      setup.open = outcome.value !== 'Pending' || fields.some((f) => f.input.value !== '');
       dirty = false;
       show();
     } catch {

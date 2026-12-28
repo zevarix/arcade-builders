@@ -107,7 +107,10 @@ void test('sample comparisons retain separate claims, bounds and missing endpoin
     const spec = { ...record, part: q.id };
     assert.deepEqual(parseSample(JSON.stringify(spec)), spec);
     for (const c of q.claims) {
-      if (!c.limits) assert.match(compareReading(c, 1), /No direct comparison/);
+      if (c.maximum !== undefined) {
+        assert.equal(compareReading(c, c.maximum), 'At or below the published maximum');
+        assert.equal(compareReading(c, c.maximum + 0.05), '0.05 mm above the maximum');
+      } else if (!c.limits) assert.match(compareReading(c, 1), /No direct comparison/);
       else for (const x of c.limits) assert.match(compareReading(c, x), /Inside|At the nominal/);
     }
   }
@@ -128,6 +131,69 @@ void test('sample comparisons retain separate claims, bounds and missing endpoin
   ])
     assert.throws(() => parseSample(JSON.stringify({ ...record, ...patch })));
   assert.throws(() => parseSample(' '.repeat(9000)));
+});
+
+void test('sample setup is personal, complete for trial results and optional for old readings', () => {
+  const record = {
+    kind: 'arcade-builders-sample',
+    version: 2,
+    part: 'utrak',
+    sample: 'Fixture 1',
+    instrument: 'Caliper',
+    resolution: 0.01,
+    measured: 88.9,
+    notes: '',
+  };
+  const setup = {
+    date: '2024-02-29',
+    revision: 'test',
+    planes: 'opening across X',
+    retainer: 'bezel',
+    stack: '19 mm',
+    connector: 'fixture only',
+    bend: 'no harness',
+    motion: 'rim check only',
+    outcome: 'Inconclusive',
+  };
+  const parse = (patch: Record<string, unknown>) =>
+    parseSample(JSON.stringify({ ...record, setup: { ...setup, ...patch } }));
+  assert.deepEqual(parse({}), { ...record, setup });
+  assert.equal(parse({ outcome: 'Pending', date: '', motion: '' }).setup?.outcome, 'Pending');
+  for (const k of Object.keys(setup)) assert.throws(() => parse({ [k]: ' ' }));
+  for (const patch of [
+    { date: '2025-02-29' },
+    { date: '2026-12-1' },
+    { revision: 'x'.repeat(121) },
+    { planes: 'bad\nplane' },
+    { outcome: 'Certified' },
+    { other: 'x' },
+    { stack: 42 },
+  ])
+    assert.throws(() => parse(patch));
+  assert.throws(() => parseSample(JSON.stringify({ ...record, version: 1, setup })));
+  assert.throws(() => parseSample(JSON.stringify({ ...record, setup: { outcome: 'Pending' } })));
+  assert.deepEqual(
+    question('utrak').claims.map((c) => compareReading(c, 88.9)),
+    ['2.9 mm above nominal', 'At the nominal value', '1.1 mm below nominal'],
+  );
+  assert.match(
+    compareReading(required(question('spintrak').claims[1]), 44),
+    /No direct comparison/,
+  );
+  assert.ok(
+    question('baolian').claims.every((c) =>
+      compareReading(c, 17).startsWith('No direct comparison'),
+    ),
+  );
+  assert.equal(
+    compareReading(required(question('baolian-table').claims[1]), 24.2),
+    '7.2 mm above nominal',
+  );
+  assert.equal(
+    compareReading(required(question('zippyy-plate').claims[1]), 60),
+    '0.08 mm below nominal',
+  );
+  assert.match(compareReading(required(question('ilrgb').claims[0]), 22), /2 mm above the range/);
 });
 
 void test('sheet search can recover a long strip without changing the grain or losing a blank', () => {

@@ -1,4 +1,4 @@
-import { pocketRecords } from './pocket-record.mjs';
+import { pocketRecords, spacerFields, compareLayers } from './pocket-record.mjs';
 import { setRecessPocket, machiningProjection, mountingThickness } from '../model.mjs';
 import type { Component, Design } from '../model.mjs';
 import {
@@ -138,6 +138,7 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
   const cutter = cutterFields(units(), preview, controller.signal);
   const layers = measurement('Extra top layers combined');
   layers.id = 'retainer-layers';
+  const spacerKit = spacerFields(measurement);
   const confirm = document.createElement('input'),
     confirmed = document.createElement('label');
   confirm.id = 'retainer-span';
@@ -145,9 +146,9 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
   confirm.addEventListener('change', preview, options);
   confirmed.append(
     confirm,
-    ' The panel is bare stock. All added layers cover the contact area and the clamp spans them down to the pocket floor.',
+    ' The panel is bare stock. All added layers cover the contact area and the clamp spans the full local stack.',
   );
-  bench.append(summary, fields, confirmed, plan, cutter.fields);
+  bench.append(summary, fields, spacerKit.box, confirmed, plan, cutter.fields);
   $('recess-feedback').before(bench);
   let candidate: Design | null = null,
     geometry: Design | null = null;
@@ -169,6 +170,7 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
       rotation,
       corners,
       layers,
+      support: spacerKit,
       span: confirm,
       visibility,
     },
@@ -280,6 +282,7 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
       };
       const nut = circular() ? readBench(retainer) : null;
       const checks: string[] = [];
+      let contact: { bore: number | null; outside: number | null } = { bore: null, outside: null };
       if (seat !== null && part.hole !== null) {
         checks.push('Centered diameter to nearest wall ' + measure(seat) + '.');
         if (nut !== null) {
@@ -295,7 +298,9 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
           (ring ? 'Radial' : 'Minimum') +
             ' bearing width ' +
             measure(support.width) +
-            '. Projected area on the floor ' +
+            (spacerKit.spacer.thickness.value
+              ? '. Projected retainer area '
+              : '. Projected area on the floor ') +
             (area === 0 ? '<0.0001' : String(area)) +
             ' ' +
             units() +
@@ -311,10 +316,11 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
       };
       const blocked = local === null || pocketRetainerConflict(chosen, result) !== null;
       if (kind.value === 'ring') {
+        contact = { bore: readBench(inner), outside: readBench(outer) };
         const support = ringSupport(
           nut,
-          readBench(inner),
-          readBench(outer),
+          contact.bore,
+          contact.outside,
           part.hole,
           blocked ? null : seat,
         );
@@ -357,9 +363,9 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
               'Face area withheld. Check pocket conflicts and that both circles fit inside the outline.',
             );
         }
-        const size =
-          Math.max(shift + half, knownHole / 2, ...r.points.map(([a, b]) => Math.hypot(a, b))) *
-          1.1;
+        const radius = Math.max(...r.points.map(([a, b]) => Math.hypot(a, b)));
+        contact = { bore: innerDiameter, outside: radius * 2 };
+        const size = Math.max(shift + half, knownHole / 2, radius) * 1.1;
         const top = el('svg', {
           viewBox: [-size, -size, 2 * size, 2 * size].join(' '),
           role: 'img',
@@ -445,24 +451,28 @@ export function openRecessDialog({ getDesign, getPart, commit, safe }: Actions):
         measure,
       );
       checks.push(tool.text);
-      const extra = readBench(layers);
-      let stackWarning = false;
-      if (extra !== null || confirm.checked) {
-        // This is a local comparison only. Never bake layers into stock or alter a cut.
-        const incomplete =
-          kind.value === 'round'
-            ? nut === null || nut <= knownHole + 1e-7 || seat === null || nut >= seat - 1e-7
-            : shapeConflict;
-        const profile = getButtonProfile(part.hardwareProfileId);
-        if (!confirm.checked || extra === null || incomplete || blocked || part.hole === null) {
-          checks.push(
-            'Layer comparison withheld. Enter the extra thickness, confirm coverage and check the retainer and opening.',
-          );
-          stackWarning = true;
-        } else {
-          const total = local + extra;
-          if (!Number.isFinite(total)) throw Error('Check the measured layer thickness.');
-          checks.push('Local stack ' + measure(total) + ' including top layers.');
+      const incomplete =
+        kind.value === 'round'
+          ? nut === null || nut <= knownHole + 1e-7 || seat === null || nut >= seat - 1e-7
+          : shapeConflict;
+      const total = compareLayers(
+        spacerKit,
+        readBench,
+        contact,
+        part.hole,
+        seat,
+        depth,
+        local,
+        readBench(layers),
+        confirm.checked,
+        incomplete || blocked,
+        measure,
+        checks,
+      );
+      let stackWarning = total === null;
+      if (total !== undefined) {
+        if (total !== null) {
+          const profile = getButtonProfile(part.hardwareProfileId);
           if (profile) {
             checks.push(thicknessNote(profile, total, true));
             if (!matchesButtonDimensions(part, profile))

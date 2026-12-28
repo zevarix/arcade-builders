@@ -74,11 +74,14 @@ void test('An offset pocket distinguishes flat and rotated outlines, rejects cro
     await span.check();
     assert.match(await feedback(), /Layer comparison withheld/);
     await p.fill('#retainer-angle', '45');
+    assert.ok(!(await span.isChecked()));
+    await span.check();
     assert.match(await feedback(), /Local stack 0.6875 in/);
     assert.match(await feedback(), /Allowable stack unverified/);
     assert.doesNotMatch(await feedback(), /Projected area/);
     const face = p.locator('#recess-dialog').getByLabel('Flat face inner diameter');
     await face.fill('1.15');
+    await span.check();
     assert.match(
       await feedback(),
       /Minimum bearing width 0.035 in.*0.4497 in².*Actual contact is unverified.*Local stack/,
@@ -175,6 +178,7 @@ void test('A measured ring withholds the stack for incomplete, overhanging and w
       await box.locator('#retainer-span').check();
       assert.match(await feedback(), /Ring area withheld.*Layer comparison withheld/);
       await inner.fill(metric ? '30.48' : '1.2');
+      await box.locator('#retainer-span').check();
       assert.match(
         await feedback(),
         metric
@@ -266,6 +270,7 @@ void test('the documented button limit applies to the confirmed local stack with
       const feedback = p.locator('#recess-feedback');
       assert.match(await feedback.innerText(), /4.445 mm is within the documented range/);
       await p.fill('#retainer-layers', '0.1');
+      await p.locator('#retainer-span').check();
       assert.match(await feedback.innerText(), /6.35 mm is outside the documented/);
       await p.keyboard.press('Escape');
       await p.locator('#recess-dialog details').waitFor({ state: 'detached' });

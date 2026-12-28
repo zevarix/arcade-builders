@@ -1322,3 +1322,64 @@ footer p {
     padding: 9px 0;
   }
 }
+
+#workspace #trial-editor {
+  width: min(52rem, calc(100% - 20px));
+}
+#trial-editor fieldset {
+  min-width: 0;
+  margin: 14px 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+#trial-editor legend {
+  max-width: 100%;
+  padding-inline: 4px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+#trial-editor fieldset[hidden] {
+  display: none;
+}
+#trial-editor fieldset .group-hint {
+  margin: 0 0 10px;
+}
+#trial-editor input[type='file'] {
+  width: 100%;
+  min-width: 0;
+  white-space: normal;
+}
+#trial-editor #trial-review {
+  margin-block: 12px;
+}
+#trial-editor #trial-review summary {
+  font-weight: 650;
+}
+#trial-editor .enclosure-footer .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#trial-editor .enclosure-footer button {
+  min-width: 0;
+  white-space: normal;
+}
+#trial-editor .enclosure-footer {
+  padding: 6px 12px 10px;
+}
+#trial-editor .enclosure-footer p:empty {
+  display: none;
+}
+#trial-editor #trial-count {
+  font-weight: 600;
+}
+@media (max-width: 520px) {
+  #trial-editor .enclosure-footer .actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #trial-editor .enclosure-footer button {
+    padding-inline: 4px;
+  }
+}

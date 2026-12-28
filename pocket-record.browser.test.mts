@@ -88,6 +88,12 @@ void test('A saved retainer check survives a reload, stays opt-in and refuses a 
     await face.fill('1.15');
     await p.fill('#retainer-layers', '0.1875');
     await span.check();
+    const depth = await p.inputValue('#recess-depth');
+    await p.fill('#recess-depth', '0.35');
+    assert.ok(!(await span.isChecked()));
+    assert.match(await feedback(), /Layer comparison withheld/);
+    await p.fill('#recess-depth', depth);
+    await span.check();
     await diameter.fill('0.375');
     assert.match(await feedback(), /0.4497 in².*Local stack 0.6875 in/);
     await action(p, 'save', /Saved this check/);
@@ -112,6 +118,10 @@ void test('A saved retainer check survives a reload, stays opt-in and refuses a 
     assert.ok(await span.isChecked());
     assert.match(await feedback(), /0.4497 in².*Local stack 0.6875 in/);
     await diameter.fill('0.25');
+    assert.ok(await span.isChecked());
+    await p.fill('#retainer-spacer-thickness', '0.05');
+    assert.ok(!(await span.isChecked()));
+    assert.match(await feedback(), /Layer comparison withheld/);
     p.once('dialog', (d) => void d.dismiss());
     await p.click('#pocket-record-restore');
     await p.locator('#pocket-record-restore:enabled').waitFor();
@@ -134,6 +144,42 @@ void test('A saved retainer check survives a reload, stays opt-in and refuses a 
     await box.locator('details').waitFor({ state: 'detached' });
   }));
 
+void test('An underside spacer changes only the private local stack and must cover the entire bearing ring', () =>
+  run(async (p) => {
+    await openRecess(p);
+    const box = p.locator('#recess-dialog'),
+      feedback = () => p.locator('#recess-feedback').innerText();
+    await p.selectOption('#retainer-kind', 'ring');
+    await box.getByLabel('Retainer diameter').fill('1.5');
+    await box.getByLabel('Ring inner diameter').fill('1.2');
+    await box.getByLabel('Ring outer diameter').fill('1.4');
+    await p.fill('#retainer-spacer-bore', '1.15');
+    await p.fill('#retainer-spacer-outside', '1.55');
+    await p.check('#retainer-span');
+    assert.match(await feedback(), /Layer comparison withheld/);
+    await p.fill('#retainer-spacer-thickness', '0.0625');
+    await p.check('#retainer-span');
+    assert.match(
+      await feedback(),
+      /Remaining material by arithmetic: 0.5 in.*Local stack 0.5625 in including spacer/,
+    );
+    await p.fill('#retainer-layers', '0.1875');
+    assert.ok(!(await p.isChecked('#retainer-span')));
+    await p.check('#retainer-span');
+    assert.match(await feedback(), /Local stack 0.75 in including top layers and spacer/);
+    await action(p, 'save', /Saved this check/);
+    await p.fill('#retainer-spacer-outside', '1.35');
+    assert.match(await feedback(), /does not cover.*Layer comparison withheld/);
+    await p.fill('#retainer-spacer-outside', '1.7');
+    assert.match(await feedback(), /Spacer touches.*Layer comparison withheld/);
+    await p.keyboard.press('Escape');
+    await box.locator('details').waitFor({ state: 'detached' });
+    await openRecess(p);
+    await action(p, 'restore', /Loaded matching/);
+    assert.equal(await p.inputValue('#retainer-spacer-outside'), '1.55');
+    assert.match(await feedback(), /Local stack 0.75 in/);
+    await p.keyboard.press('Escape');
+  }));
 void test('A shared pocket accepts portable partial cutter measurements, keeps unknowns and protects against bad files', () =>
   run(async (p) => {
     await studioChoice(p, 'Millimeters');

@@ -1,3 +1,7 @@
+import sharp from 'sharp';
+import { openGallery } from './tests/legend-browser.mts';
+import { required } from './tests/tooling-helpers.mts';
+import { enclosureChecks } from './.build/editor/editor/trial-workshop.mjs';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -87,6 +91,7 @@ void test('Compare private trial checks offline without replacing a retest or co
       unit: 'in' as const,
       positions: [],
     }));
+    plan.steps = enclosureChecks();
     const earlier = readTrial(saved, plan);
     earlier.details.operator = 'old-private';
     earlier.details.date = '2026-06-03';
@@ -196,4 +201,101 @@ void test('A rolling two-player cabinet can resume a private trial only against 
     await status.filter({ hasText: 'matching plan revision' }).waitFor();
     assert.equal(await p.inputValue('#trial-operator'), '');
     assert.ok(await p.evaluate(() => !JSON.stringify(localStorage).includes('private workshop')));
+  }));
+
+void test('Private workshop photos stay with one check through offline handoff and a failed import', () =>
+  run(async (p) => {
+    const gallery = await openGallery(p);
+    await gallery.locator('[data-preset="dock-32"]').click();
+    await gallery.locator('.primary:enabled').click();
+    await p.locator('#cab-trial').press('Enter');
+    await p.locator('#trial-editor').waitFor();
+    await p.setViewportSize({ width: 360, height: 785 });
+    await p.context().setOffline(true);
+    await p.fill('#trial-operator', 'Workshop record');
+    await p.fill('#trial-search', 'full withdrawal');
+    const visible = p.locator('#trial-editor fieldset:visible');
+    assert.equal(await visible.count(), 2);
+    const group = visible.first();
+    assert.match(await group.innerText(), /Keep the other controller/);
+    const png = await sharp({
+      create: { width: 74, height: 53, channels: 3, background: '#924155' },
+    })
+      .png()
+      .toBuffer();
+    await group
+      .locator('input[type=file]')
+      .setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: png });
+    await group.getByRole('button', { name: 'View photo' }).waitFor();
+    await group.getByRole('button', { name: 'View photo' }).click();
+    await p.locator('dialog[open] img[alt^="Photo for"]').waitFor();
+    await p.keyboard.press('Escape');
+    const filename = await group.locator('input[id$="-evidence"]').inputValue();
+    assert.match(filename, /check-\d+-[0-9a-f]{12}\.png/);
+    const [downloaded] = await Promise.all([p.waitForEvent('download'), p.click('#trial-zip')]);
+    const archive = await readFile(required(await downloaded.path()));
+    assert.ok(archive.includes(png));
+    assert.ok(!(await download(p, '#trial-json')).includes(png.toString('base64')));
+    p.once('dialog', (d) => void d.accept());
+    await p.click('#trial-close');
+    await p.locator('#trial-editor').waitFor({ state: 'detached' });
+    await p.locator('#cab-trial').press('Enter');
+    const upload = (buffer: Buffer) =>
+      p
+        .locator('#trial-file')
+        .setInputFiles({ name: 'work.zip', mimeType: 'application/zip', buffer });
+    await upload(archive);
+    await p.locator('#trial-editor [role=status]').filter({ hasText: 'Loaded matching' }).waitFor();
+    assert.equal(await p.inputValue('#trial-operator'), 'Workshop record');
+    await upload(archive.subarray(0, -16));
+    await p
+      .locator('#trial-editor [role=status]')
+      .filter({ hasText: 'Invalid or unsupported' })
+      .waitFor();
+    await p.fill('#trial-search', 'full withdrawal');
+    assert.equal(await group.locator('input[id$="-evidence"]').inputValue(), filename);
+    await group.getByRole('button', { name: 'Remove photo' }).click();
+    assert.equal(await group.locator('input[id$="-evidence"]').inputValue(), '');
+    assert.equal(await p.inputValue('#trial-operator'), 'Workshop record');
+    await p.fill('#trial-search', '');
+    await p.check('#trial-open-only');
+    await p.selectOption('#trial-0-result', 'Pass');
+    await p.fill('#trial-0-limit', 'Target');
+    await p.fill('#trial-0-evidence', 'Log 1');
+    const observed = p.locator('#trial-0-observed');
+    await observed.pressSequentially('25 mm');
+    assert.equal(await observed.inputValue(), '25 mm');
+    await p.locator('#trial-search').focus();
+    await observed.waitFor({ state: 'hidden' });
+    await p.uncheck('#trial-open-only');
+    await p.setInputFiles('#trial-photo-0', {
+      name: 'first.png',
+      mimeType: 'image/png',
+      buffer: png,
+    });
+    await p.locator('#trial-remove-photo-0').waitFor();
+    const [first] = await Promise.all([p.waitForEvent('download'), p.click('#trial-zip')]);
+    await p.setInputFiles('#trial-previous', {
+      name: 'first.zip',
+      mimeType: 'application/zip',
+      buffer: await readFile(required(await first.path())),
+    });
+    await p.locator('#trial-review summary').filter({ hasText: '0 changed' }).waitFor();
+    await p.setInputFiles('#trial-photo-0', {
+      name: 'next.png',
+      mimeType: 'image/png',
+      buffer: await sharp(png).negate().png().toBuffer(),
+    });
+    await p.locator('#trial-review li').filter({ hasText: 'changed photo' }).waitFor();
+    assert.equal(await p.inputValue('#trial-0-evidence'), 'Log 1');
+    await p.check('#trial-open-only');
+    assert.ok(await observed.isVisible());
+    await p.click('#trial-clear');
+    await observed.waitFor({ state: 'hidden' });
+    assert.ok(
+      await p
+        .locator('#trial-editor .dialog-body')
+        .evaluate((e) => e.scrollWidth <= e.clientWidth + 1),
+    );
+    assert.ok(await p.evaluate(() => !JSON.stringify(localStorage).includes('Workshop record')));
   }));

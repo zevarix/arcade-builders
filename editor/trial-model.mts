@@ -1,5 +1,11 @@
 import { escapeText, type Unit } from './plan-document.mjs';
+export interface TrialStep {
+  id: string;
+  title: string;
+  detail: string;
+}
 export interface TrialPlan {
+  steps?: TrialStep[];
   digest: string;
   kind: string;
   unit: Unit;
@@ -24,7 +30,7 @@ export type TrialRow = Record<keyof typeof observations, string> & {
   result: (typeof results)[number];
 };
 export interface Trial extends TrialPlan {
-  format: 'arcade-trial-v1';
+  format: 'arcade-trial-v1' | 'arcade-trial-v2';
   details: Record<keyof typeof trialFields, string>;
   checks: TrialRow[];
 }
@@ -33,7 +39,9 @@ export const trialLimit = 128 * 1024;
 // Allow 24 rows of four 512-character fields at up to three UTF-8 bytes
 // per code unit, plus details, position labels and JSON structure.
 export function trialFileLimit(plan: TrialPlan) {
-  return plan.kind === 'cabinet' ? 192 * 1024 : trialLimit;
+  const base = plan.kind === 'cabinet' ? 192 * 1024 : trialLimit;
+  // Derive this limit from the trusted design, never from a supplied checklist.
+  return base + (plan.steps?.length ?? 0) * 12 * 1024;
 }
 
 export function items(positions: readonly string[], kind?: string) {
@@ -67,21 +75,27 @@ export function items(positions: readonly string[], kind?: string) {
     ),
   ];
 }
-export function newTrial({ digest, kind, unit, positions }: TrialPlan): Trial {
+export function trialNames(plan: TrialPlan) {
+  return [...items(plan.positions, plan.kind), ...(plan.steps ?? []).map((s) => s.title)];
+}
+export function newTrial({ digest, kind, unit, positions, steps }: TrialPlan): Trial {
   return {
-    format: 'arcade-trial-v1',
+    format: steps ? 'arcade-trial-v2' : 'arcade-trial-v1',
+    ...(steps ? { steps: structuredClone(steps) } : {}),
     digest,
     kind,
     unit,
-    positions,
+    positions: [...positions],
     details: { operator: '', date: '', build: '', instrument: '', conditions: '', approval: '' },
-    checks: items(positions, kind).map(() => ({
-      limit: '',
-      observed: '',
-      evidence: '',
-      retest: '',
-      result: 'Untested',
-    })),
+    checks: Array.from({ length: items(positions, kind).length + (steps?.length ?? 0) }).map(
+      () => ({
+        limit: '',
+        observed: '',
+        evidence: '',
+        retest: '',
+        result: 'Untested',
+      }),
+    ),
   };
 }
 function exact(value: unknown, template: object): value is Record<string, unknown> {
@@ -124,9 +138,36 @@ export function readTrial(json: string, plan: TrialPlan): Trial {
   }
   const t = newTrial(plan);
   if (
+    plan.steps &&
+    raw &&
+    typeof raw === 'object' &&
+    'format' in raw &&
+    raw.format === 'arcade-trial-v1'
+  ) {
+    // Earlier approvals cannot cover steps the operator has never seen.
+    const { digest, kind, unit, positions } = plan;
+    const earlier = readTrial(json, { digest, kind, unit, positions });
+    t.details = { ...earlier.details, approval: '' };
+    t.checks.splice(0, earlier.checks.length, ...earlier.checks);
+    return t;
+  }
+  if (
     !exact(raw, t) ||
     raw['format'] !== t.format ||
     raw['digest'] !== plan.digest ||
+    (plan.steps &&
+      (!Array.isArray(raw['steps']) ||
+        raw['steps'].length !== plan.steps.length ||
+        raw['steps'].some((s: unknown, i: number) => {
+          const step = plan.steps?.[i];
+          return (
+            !step ||
+            !exact(s, step) ||
+            s['id'] !== step.id ||
+            s['title'] !== step.title ||
+            s['detail'] !== step.detail
+          );
+        }))) ||
     raw['kind'] !== plan.kind ||
     raw['unit'] !== plan.unit ||
     JSON.stringify(raw['positions']) !== JSON.stringify(plan.positions)
@@ -170,7 +211,11 @@ export function readTrial(json: string, plan: TrialPlan): Trial {
   return t;
 }
 // Both checklists come from the same plan. Summaries never copy free text or operator details.
-export function trialReview(checks: readonly TrialRow[], earlier?: readonly TrialRow[]) {
+export function trialReview(
+  checks: readonly TrialRow[],
+  earlier?: readonly TrialRow[],
+  photoChanged?: (index: number) => boolean,
+) {
   const count = (value: TrialRow['result']) => checks.filter((row) => row.result === value).length;
   const rows = checks.map((row, i) => {
     const before = earlier?.[i];
@@ -179,6 +224,7 @@ export function trialReview(checks: readonly TrialRow[], earlier?: readonly Tria
       for (const field of ['limit', 'observed', 'evidence', 'retest'] as const) {
         if (before[field] !== row[field]) changes.push(observations[field].toLowerCase());
       }
+    if (before && photoChanged?.(i)) changes.push('photo');
     const changed = !!before && (before.result !== row.result || changes.length > 0);
     const incomplete = row.result !== 'Untested' && missing(row);
     let text =
@@ -215,8 +261,9 @@ export function trialContext(current: Trial['details'], earlier: Trial['details'
     .trim();
 }
 
-export function trialPage(t: Trial) {
-  const names = items(t.positions, t.kind);
+export function trialPage(t: Trial, photos: ReadonlyMap<number, string> = new Map()) {
+  const names = trialNames(t);
+  const first = items(t.positions, t.kind).length;
   const report = trialReview(t.checks);
   const fields = (labels: Record<string, string>, data: Record<string, string>) =>
     Object.entries(labels)
@@ -238,17 +285,31 @@ export function trialPage(t: Trial) {
     escapeText(t.unit) +
     ' · SHA-256 ' +
     escapeText(t.digest) +
-    '</p><p>Self-reported observations only. Approval records the report, including any failures and exclusions. It does not certify fit or safety.</p><dl>' +
+    '</p><p>Self-reported observations only. Approval records the report, including any failures and exclusions. It does not certify fit or safety.</p><p>' +
+    escapeText(report.summary) +
+    '</p><dl>' +
     fields(trialFields, t.details) +
     '</dl>' +
     t.checks
       .map(
         (row, i) =>
           '<section><h2>' +
+          (i + 1) +
+          ' · ' +
           escapeText(names[i] ?? 'Inspection') +
           ' · ' +
           escapeText(report.rows[i]?.text ?? row.result) +
           '</h2><dl>' +
+          (t.steps?.[i - first]
+            ? '<p>' + escapeText(t.steps[i - first]?.detail ?? '') + '</p>'
+            : '') +
+          (photos.has(i)
+            ? '<img width="360" style="max-width:100%;height:auto" alt="Evidence for check ' +
+              (i + 1) +
+              '" src="' +
+              escapeText(photos.get(i) ?? '') +
+              '">'
+            : '') +
           fields(observations, row) +
           '</dl></section>',
       )

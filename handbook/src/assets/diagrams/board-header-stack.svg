@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 378" role="img" aria-labelledby="title desc">
+  <title id="title">H1 projections from the underside</title>
+  <desc id="desc">Two example sections through an untrimmed pin on 1.60 millimeter stock. The same pin rises from 10.20 to 10.70 millimeters when the header sits half a millimeter higher. The projecting tail shortens by the same amount.</desc>
+  <rect width="480" height="378" rx="14" fill="#f5f7fa"/>
+  <defs>
+    <g id="slab" fill="#bee6d6" stroke="#155851" stroke-width="2">
+      <path d="M-75 222.2H-9V251H-75ZM9 222.2H75V251H9Z"/>
+      <path d="M-94 251H94" stroke="#315776" stroke-dasharray="6 4"/>
+    </g>
+    <g id="header" stroke="#684925" stroke-width="2">
+      <path d="M-6 72L0 67.4L6 72V272L0 276.2L-6 272Z" fill="#f6bd56"/>
+      <path d="M-31 177.2H31V222.2H22V213H-22V222.2H-31Z" fill="#344959" stroke="#15314b"/>
+    </g>
+  </defs>
+  <g font-family="Arial,sans-serif" text-anchor="middle" fill="#15314b">
+    <g font-size="22" font-weight="bold">
+      <text x="120" y="34">Flush</text>
+      <text x="360" y="34">0.50 gap</text>
+    </g>
+    <use href="#slab" x="120"/><use href="#slab" x="360"/>
+    <use href="#header" x="120"/><use href="#header" x="360" y="-9"/>
+    <path d="M329 217.7H391" stroke="#b43e1b" stroke-width="6"/>
+    <path d="M106 67.4H54V251H106M346 58.4H294V251H346M132 276.2H195V251M372 267.2H435V251" fill="none" stroke="#315776" stroke-width="2"/>
+    <g font-size="20">
+      <text transform="translate(44 156) rotate(-90)">Rise 10.20</text>
+      <text transform="translate(284 156) rotate(-90)">Rise 10.70</text>
+      <text x="120" y="308">Tail 1.40</text>
+      <text x="360" y="308">Tail 0.90</text>
+    </g>
+    <text x="240" y="354" font-size="19">Nominal example · 1.60 mm PCB · all mm</text>
+  </g>
+</svg>

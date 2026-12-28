@@ -4,6 +4,56 @@ import { readOutline, checkContact } from './retainer-model.mjs';
 
 export const pocketRecordLimit = 16 * 1024;
 const format = 'arcade-builders/pocket-check/1';
+const withSpacer = 'arcade-builders/pocket-check/2';
+export const spacerKeys = ['bore', 'outside', 'thickness'] as const;
+type Optional = number | null;
+export type Spacer = Record<(typeof spacerKeys)[number], Optional>;
+export interface Bearing {
+  bore: Optional;
+  outside: Optional;
+}
+
+export function compareSpacer(
+  spacer: Spacer,
+  contact: Bearing,
+  hole: Optional,
+  seat: Optional,
+  depth: number,
+) {
+  const { bore, outside, thickness } = spacer;
+  if (bore === null && outside === null && thickness === null) return null;
+  const conflict = (message: string) => ({ message, thickness: null, clearance: null, area: null });
+  if (
+    bore === null ||
+    outside === null ||
+    thickness === null ||
+    !Number.isFinite(bore + outside + thickness) ||
+    bore <= 0 ||
+    outside <= bore ||
+    thickness <= 0
+  )
+    return conflict('Measure the spacer bore, outside diameter and thickness.');
+  if (hole === null || seat === null || contact.bore === null || contact.outside === null)
+    return conflict(
+      'Spacer comparison needs the opening, a clear pocket and a measured flat ring or face.',
+    );
+  const epsilon = 1e-7;
+  if (thickness >= depth - epsilon)
+    return conflict(
+      'Spacer reaches or projects below the pocket mouth. Check the full clamp path separately.',
+    );
+  if (bore < hole - epsilon) return conflict('Spacer overhangs the panel opening.');
+  if (outside >= seat - epsilon) return conflict('Spacer touches or crosses the pocket wall.');
+  if (bore > contact.bore + epsilon || outside < contact.outside - epsilon)
+    return conflict('Spacer does not cover the entire retainer face.');
+  return {
+    message: '',
+    thickness,
+    clearance: (seat - outside) / 2,
+    area: (Math.PI * (outside * outside - bore * bore)) / 4,
+  };
+}
+
 type Operation = 'recess' | 'panel';
 
 // The editor supplies a normalized geometry preview. Bind the check to all
@@ -119,8 +169,20 @@ function numbers<K extends string>(raw: unknown, fields: readonly K[], unit: Mea
 }
 
 function contact(raw: unknown, unit: MeasurementUnits) {
-  if (!exact(raw, ['shape', 'dimensions', 'corners', 'spansLayers']))
-    throw Error('Invalid retainer check.');
+  const keys = ['shape', 'dimensions', 'corners', 'spansLayers'];
+  if (!exact(raw, keys) && !exact(raw, [...keys, 'spacer'])) throw Error('Invalid retainer check.');
+  let spacer: Spacer | undefined;
+  if (Object.hasOwn(raw, 'spacer')) {
+    const values = numbers(raw['spacer'], spacerKeys, unit);
+    if (values.bore && values.outside && values.bore >= values.outside)
+      throw Error('Check the spacer diameters.');
+    if (spacerKeys.some((k) => values[k] !== null))
+      spacer = {
+        bore: values.bore ?? null,
+        outside: values.outside ?? null,
+        thickness: values.thickness ?? null,
+      };
+  }
   const shape = raw['shape'],
     corners = raw['corners'],
     spansLayers = raw['spansLayers'];
@@ -147,7 +209,7 @@ function contact(raw: unknown, unit: MeasurementUnits) {
     // are always recomputed by the dialog, never imported from the file.
     checkContact(outline, rotation ?? 0, { x: 0, y: 0, diameter: 0 }, null);
   }
-  return { shape, dimensions, corners, spansLayers };
+  return { shape, dimensions, corners, spansLayers, ...(spacer ? { spacer } : {}) };
 }
 export function checkedRecord(
   target: Target,
@@ -158,12 +220,13 @@ export function checkedRecord(
   const tool = numbers(cutter, tools, unit);
   if (target.operation === 'panel' && face !== null)
     throw Error('A panel pocket takes cutter measurements only.');
+  const measured = target.operation === 'recess' ? contact(face, unit) : null;
   return {
-    format,
+    format: measured?.spacer ? withSpacer : format,
     unit,
     target,
     cutter: tool,
-    face: target.operation === 'recess' ? contact(face, unit) : null,
+    face: measured,
   };
 }
 export function readPocketRecord(json: string, target: Target, unit: MeasurementUnits) {
@@ -175,7 +238,10 @@ export function readPocketRecord(json: string, target: Target, unit: Measurement
   } catch {
     throw Error('Choose valid pocket check JSON.');
   }
-  if (!exact(raw, ['format', 'unit', 'target', 'cutter', 'face']) || raw['format'] !== format)
+  if (
+    !exact(raw, ['format', 'unit', 'target', 'cutter', 'face']) ||
+    (raw['format'] !== format && raw['format'] !== withSpacer)
+  )
     throw Error('Choose a pocket check JSON file.');
   if (raw['unit'] !== unit) throw Error('Reopen this check in its original studio units.');
   let matches = false;
@@ -187,5 +253,10 @@ export function readPocketRecord(json: string, target: Target, unit: Measurement
   }
   if (!matches)
     throw Error('Open the matching control or panel pocket with the same geometry and hardware.');
-  return checkedRecord(target, unit, raw['cutter'], raw['face']);
+  const result = checkedRecord(target, unit, raw['cutter'], raw['face']);
+  const hasSpacer =
+    !!raw['face'] && typeof raw['face'] === 'object' && Object.hasOwn(raw['face'], 'spacer');
+  if (result.format !== raw['format'] || hasSpacer !== !!result.face?.spacer)
+    throw Error('Spacer data does not match this pocket check version.');
+  return result;
 }

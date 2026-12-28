@@ -34,6 +34,15 @@ interface RecordSource {
   readonly stock: string;
   readonly report: string;
   readonly caution: string;
+  // Inferred cutout spans through the middle of a candidate DXF contour,
+  // in assumed inches. Identification of the panel still needs hardware.
+  readonly drawing?: Readonly<{
+    width: number;
+    height: number;
+    caution: string;
+    dxf: string;
+    pdf: string;
+  }>;
   readonly side?: Readonly<{
     dxfDepth: number;
     dxfHeight: number;
@@ -41,6 +50,18 @@ interface RecordSource {
     pdfHeight: number;
   }>;
 }
+export async function identifyDrawing(source: RecordSource, file: Blob) {
+  if (!source.drawing) throw Error('No drawing to compare.');
+  if (!file.size || file.size > 4 * 1024 * 1024)
+    throw Error('Choose a nonempty drawing up to 4 MiB.');
+  if (!globalThis.crypto?.subtle) throw Error('Open the studio over HTTPS to compare files.');
+  const hash = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+  const hex = Array.from(new Uint8Array(hash), (n) => n.toString(16).padStart(2, '0')).join('');
+  if (hex === source.drawing.dxf) return 'DXF';
+  if (hex === source.drawing.pdf) return 'PDF';
+  return null;
+}
+
 const plans = 'https://www.classicarcadecabinets.com/';
 const index = 'https://www.arcade-history.com/';
 const archive = 'https://arcarc.xmission.com/PDF_Arcade_';
@@ -63,6 +84,13 @@ const vector = {
   estimate: 94,
   stock: 'Sheet material and thickness unconfirmed.',
   contributor: 'Classic Arcade Cabinets · jbrew measurements',
+  drawing: Object.freeze({
+    width: 12.24998202,
+    height: 10.436937307,
+    caution: 'Corner reliefs widen the ends only. Check the door frame version.',
+    dxf: '47c6c47faed839cb14cdc6ee3a83eded144813fa49f2514a613146379dd04f11',
+    pdf: '514a4ce344512fedb625673c8a02994c4b11658e3b4572d4e8adc2ffc122847a',
+  }),
   // Unitless DXF in the publisher's inch convention. The PDF path is scaled
   // by 0.12 points per coordinate, i.e. 600 coordinates per inch.
   side: Object.freeze({
@@ -150,6 +178,13 @@ export const references: readonly RecordSource[] = Object.freeze(
       revision: 'Drawing and key update · 2017-07-20',
       estimate: 92,
       contributor: 'Classic Arcade Cabinets · tracing dated 2015-04-08',
+      drawing: Object.freeze({
+        width: 7.25,
+        height: 19.85,
+        caution: 'Shared Tempest file. Distinguish pockets from through cuts.',
+        dxf: 'c6ff75f15b7723aeac5edf47d269cbbf1ae3e4762a8999ea73ac98b499657476',
+        pdf: '849a412b41b8d6f393a763145951304fd9d45356e7a4dc4e0c71f9b08cc54c18',
+      }),
       side: Object.freeze({
         dxfDepth: 30.895813161,
         dxfHeight: 60.010814275,

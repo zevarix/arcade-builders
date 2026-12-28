@@ -49,13 +49,17 @@ export async function previewPlan(
     'trial',
     'Record trial',
     () =>
-      void import('./trial-editor.mjs')
-        .then(({ recordTrial }) =>
+      void Promise.all([import('./trial-editor.mjs'), import('./trial-workshop.mjs')])
+        .then(([{ recordTrial }, { slotChecks, enclosureChecks }]) =>
           recordTrial(
             {
               digest: plan.digest,
               kind: plan.kind,
               unit,
+              steps:
+                source.kind === 'arcade-builders-dock'
+                  ? [...enclosureChecks(), ...slotChecks(source, unit)]
+                  : enclosureChecks(),
               positions:
                 source.kind === 'arcade-builders-dock'
                   ? source.slots.map((s) => s.label + ' (' + s.id + ')')
