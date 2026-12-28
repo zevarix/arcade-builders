@@ -29,11 +29,11 @@ import {
 import type { EnclosureDocument } from './enclosure-model.mjs';
 
 export const fields = {
-  width: 'Outside width',
+  width: 'Shell width',
   left: 'Left stock',
   right: 'Right stock',
   base: 'Base depth',
-  height: 'Overall height',
+  height: 'Shell height',
   rearY: 'Rear offset',
   rear: 'Rear height',
   run: 'Horizontal run',

@@ -79,6 +79,21 @@ export function featuresByOperation(c: Cabinet) {
 }
 
 const epsilon = 1e-7;
+function verdict(
+  { stock, pilot, diameter }: Fastener,
+  into: number | null,
+  remaining: number | null,
+) {
+  if (remaining !== null && remaining <= epsilon)
+    return remaining < -epsilon ? 'Projecting tip' : 'Tip at far face';
+  if (pilot !== null && stock !== null && pilot >= stock - epsilon)
+    return 'Pilot at or beyond far face';
+  if (into !== null && into <= epsilon) return 'No penetration';
+  if (pilot !== null && into !== null && pilot < into - epsilon) return 'Short pilot';
+  if (into === null || stock === null || diameter === null || pilot === null)
+    return 'Unknown measurements';
+  return 'Tip and pilot within stock';
+}
 export function fastenerReview(c: Cabinet, data: Fastener[], unit: Unit) {
   const m = measurements(unit).length;
   const original = c.construction?.operations ?? [];
@@ -111,7 +126,7 @@ export function fastenerReview(c: Cabinet, data: Fastener[], unit: Unit) {
     const into = length === null || entry === null ? null : length - entry;
     const remaining = into === null || stock === null ? null : stock - into;
     const label = source.code + ' · ' + source.title + ' × ' + source.count;
-    const issues = [...source.issues];
+    const issues: string[] = [];
     const details = [
       'Length ' + m(length),
       'Before target ' + m(entry),
@@ -119,8 +134,6 @@ export function fastenerReview(c: Cabinet, data: Fastener[], unit: Unit) {
       'Major diameter ' + m(diameter),
       'Pilot depth ' + m(pilot),
     ];
-    if (into === null || stock === null || diameter === null || pilot === null)
-      issues.push('Measure the missing dimensions.');
     if (into !== null) {
       if (into <= epsilon) issues.push('Fastener does not enter the target.');
       else {
@@ -128,7 +141,11 @@ export function fastenerReview(c: Cabinet, data: Fastener[], unit: Unit) {
         if (remaining !== null) {
           if (remaining <= epsilon)
             issues.push(
-              'Tip reaches the far face or projects by ' + m(Math.max(0, -remaining)) + '.',
+              remaining < -epsilon
+                ? 'Tip projects by ' +
+                    m(-remaining) +
+                    '. Check the fastener length and head position.'
+                : 'Tip reaches the far face.',
             );
           else details.push('Wood beyond tip ' + m(remaining));
         }
@@ -139,10 +156,15 @@ export function fastenerReview(c: Cabinet, data: Fastener[], unit: Unit) {
     if (pilot !== null && stock !== null) {
       if (pilot >= stock - epsilon)
         issues.push(
-          'Pilot reaches the far face or projects by ' + m(Math.max(0, pilot - stock)) + '.',
+          'Pilot reaches the far face' +
+            (pilot > stock + epsilon ? ' and projects by ' + m(pilot - stock) : '') +
+            '.',
         );
       else details.push('Wood beyond pilot ' + m(stock - pilot));
     }
+    if (into === null || stock === null || diameter === null || pilot === null)
+      issues.push('Measure the missing dimensions.');
+    issues.push(...source.issues);
     if (source.index === null) {
       issues.push(
         'Member attachment only. Verify each pilot location, edge clearance and interference on the part.',
@@ -190,6 +212,11 @@ export function fastenerReview(c: Cabinet, data: Fastener[], unit: Unit) {
         issues.push(...check.issues, ...feature.issues);
       } else issues.push('Pilot position unavailable.');
     }
-    return { label, details: details.join(' · '), issues: [...new Set(issues)] };
+    return {
+      label,
+      verdict: verdict(row, into, remaining),
+      details: details.join(' · '),
+      issues: [...new Set(issues)],
+    };
   });
 }

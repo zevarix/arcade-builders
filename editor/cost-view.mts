@@ -1,6 +1,14 @@
 import { node, group } from './art-layers.mjs';
+import { readout } from './dom.mjs';
 import { glyph } from './desktop-dom.mjs';
-import { categoryLabel, money, type Budget, type CostLine, type Estimate } from './cost-model.mjs';
+import {
+  categoryLabel,
+  knownAmount,
+  money,
+  type Budget,
+  type CostLine,
+  type Estimate,
+} from './cost-model.mjs';
 
 export function control(id: string, title: string, run: () => void) {
   const button = node('button', title);
@@ -11,10 +19,7 @@ export function control(id: string, title: string, run: () => void) {
 }
 function figure(n: number | null, unit = '') {
   if (n === null) return 'Unknown';
-  return (
-    Number(n.toPrecision(6)).toLocaleString(undefined, { maximumFractionDigits: 6 }) +
-    (unit ? ' ' + unit : '')
-  );
+  return readout(n) + (unit ? ' ' + unit : '');
 }
 function priced(n: number | null, currency: string) {
   return n === null ? 'Unknown' : money(n, currency);
@@ -54,14 +59,7 @@ function pair(label: string, amount: string, id = '') {
   box.append(node('span', label), value);
   return box;
 }
-export function knownAmount(result: Estimate, n: number, key: 'cash' | 'value' = 'cash') {
-  const active = result.lines.filter((l) => !l.removed && !l.orphan);
-  return n === 0 &&
-    active.length &&
-    !active.some((l) => l[key] !== null && !l.sharedWith && !coverage(l))
-    ? 'Unknown'
-    : money(n, result.currency);
-}
+export { knownAmount };
 export function overview(result: Estimate) {
   const bar = node('div', '', 'cost-overview');
   bar.append(
@@ -183,11 +181,14 @@ interface LineActions {
 export function lineDetails(
   host: HTMLElement,
   l: CostLine,
-  currency: string,
+  result: Estimate,
   actions: LineActions,
 ) {
-  const c = (n: number | null) => priced(n, currency);
-  host.append(node('h2', l.name), node('p', categoryLabel(l.category) + ' · ' + l.source, 'lead'));
+  const c = (n: number | null) => priced(n, result.currency);
+  host.append(
+    node('h2', l.name),
+    node('p', categoryLabel(l.category) + ' · ' + (l.positions ?? l.source), 'lead'),
+  );
   if (l.orphan) {
     host.append(
       node(
@@ -257,6 +258,24 @@ export function lineDetails(
       if (p.source) host.append(node('p', p.source));
     }
   }
+  const details = node('details', '', 'cost-source');
+  details.append(
+    node('summary', 'Exact quantities and source'),
+    pair('Design revision', result.revision),
+    pair('Item ID', l.id),
+  );
+  if (l.positions) details.append(pair('Position IDs', l.source));
+  for (const [name, value, unit] of [
+    ['Quantity', l.quantity, l.unit],
+    ['Needed', l.needed, l.unitNeeded],
+    ['On hand', l.owned, l.unitNeeded],
+    ['Pack size', l.pack, l.unitNeeded],
+    ['Buy', l.buy, l.unitNeeded],
+    ['Waste', l.waste, '%'],
+  ] as const) {
+    if (value !== null) details.append(pair(name, String(value) + ' ' + unit));
+  }
+  host.append(details);
   if (l.vendor || l.date || l.url || l.notes) {
     host.append(node('h3', 'Quote and notes', 'sub'));
     for (const detail of [l.vendor, l.date, l.url, l.notes])
@@ -272,11 +291,11 @@ export function chargeDetails(host: HTMLElement, b: Budget, r: Estimate, edit: (
       'lead',
     ),
     group(control('settings', 'Edit costs', edit)),
-    pair('Purchases', money(r.cash, b.currency)),
+    pair('Purchases', knownAmount(r, r.cash)),
     pair('Tax · ' + b.tax + '%', money(r.tax, b.currency)),
     pair('Shipping', money(r.shipping, b.currency)),
     pair('Contingency · ' + b.contingency + '%', money(r.contingency, b.currency)),
-    pair('With extras', money(r.total, b.currency)),
+    pair('With extras', knownAmount(r, r.total)),
     node(
       'p',
       'Tax applies to purchases. Contingency includes shipping and tax. Build value measures what you use, including parts already owned. Purchases round up to whole packs after subtracting stock.',
@@ -294,13 +313,19 @@ export function chargeDetails(host: HTMLElement, b: Budget, r: Estimate, edit: (
 export function categoryDetails(host: HTMLElement, r: Estimate) {
   host.append(
     node('h2', 'Totals by category'),
-    node('p', 'Build value and purchases before extras in ' + r.currency + '.', 'lead'),
+    node(
+      'p',
+      'Build value and purchases before extras in ' +
+        r.currency +
+        '. Partial totals count known amounts only.',
+      'lead',
+    ),
   );
   for (const t of r.categories) {
     host.append(
       node('h3', categoryLabel(t.category) + (t.incomplete ? ' · Partial' : ''), 'sub'),
-      pair('Build value', money(t.value, r.currency)),
-      pair('Purchases', money(t.cash, r.currency)),
+      pair('Build value', knownAmount(r, t.value, 'value', t.category)),
+      pair('Purchases', knownAmount(r, t.cash, 'cash', t.category)),
     );
   }
   if (!r.categories.length) host.append(node('p', 'No active items.'));

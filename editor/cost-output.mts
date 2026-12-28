@@ -1,4 +1,12 @@
-import { categoryLabel, money, type Budget, type CostLine, type Estimate } from './cost-model.mjs';
+import {
+  categoryLabel,
+  knownAmount,
+  knownSubtotal,
+  money,
+  type Budget,
+  type CostLine,
+  type Estimate,
+} from './cost-model.mjs';
 import { escapeText, facts, paragraph, section, table } from './plan-document.mjs';
 
 function active(result: Estimate) {
@@ -84,14 +92,14 @@ export function costCsv(budget: Budget, result: Estimate, includePrivate = false
     Object.assign(last, {
       Status: result.incomplete ? 'Incomplete · known amounts only' : 'Complete',
       Currency: result.currency,
-      'Build value': result.value,
-      Purchases: result.cash,
+      'Build value': knownSubtotal(result, result.value, 'value'),
+      Purchases: knownSubtotal(result, result.cash),
       'Tax %': budget.tax,
       Tax: result.tax,
       Shipping: result.shipping,
       'Contingency %': budget.contingency,
       Contingency: result.contingency,
-      'Cash required': result.total,
+      'Cash required': knownSubtotal(result, result.total),
     });
   }
   rows.push(last);
@@ -193,12 +201,12 @@ function summary(budget: Budget, result: Estimate) {
       ? '<aside>Incomplete estimate. Totals include known amounts only. Check missing inputs and changed quantities before buying.</aside>'
       : '') +
     facts([
-      ['Full build value', price(result.value)],
-      ['Purchases', price(result.cash)],
+      ['Full build value', knownAmount(result, result.value, 'value')],
+      ['Purchases', knownAmount(result, result.cash)],
       ['Tax at ' + budget.tax + '%', price(result.tax)],
       ['Shipping', price(result.shipping)],
       ['Contingency at ' + budget.contingency + '%', price(result.contingency)],
-      ['Cash required', price(result.total)],
+      ['Cash required', knownAmount(result, result.total)],
     ]) +
     paragraph(
       'Value covers materials consumed. Purchases use whole packs after subtracting usable stock. Tax applies to purchases. Contingency applies to purchases, tax and shipping together.',
@@ -208,8 +216,8 @@ function summary(budget: Budget, result: Estimate) {
       ['Category', 'Value', 'Purchases'],
       result.categories.map((group) => [
         categoryLabel(group.category) + (group.incomplete ? ' · Incomplete' : ''),
-        price(group.value),
-        price(group.cash),
+        knownAmount(result, group.value, 'value', group.category),
+        knownAmount(result, group.cash, 'cash', group.category),
       ]),
     )
   );

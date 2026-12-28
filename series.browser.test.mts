@@ -65,7 +65,7 @@ async function compare(page: Page, size: Size) {
         assert.equal(await drawing.locator('[data-legend-part="pedal"]').count(), 2);
       if (l.id === 'pinball')
         assert.equal(await drawing.locator('[data-legend-part="backbox"]').count(), 1);
-      await activate(detail.getByRole('button', { name: 'Add to shortlist' }), size);
+      await activate(detail.getByRole('button', { name: 'Add to comparison' }), size);
       if (size === 'phone') await gallery.locator('.lg-back').tap();
     }
     await activate(gallery.getByRole('button', { name: 'Compare (3)', exact: true }), size);
@@ -77,7 +77,7 @@ async function compare(page: Page, size: Size) {
       assert.ok((await card.innerText()).includes(l.screen + '″'));
       assert.ok(await fits(card), l.id);
     }
-    await activate(comparison.getByRole('button', { name: 'Clear shortlist' }), size);
+    await activate(comparison.getByRole('button', { name: 'Clear comparison' }), size);
   }
 }
 
@@ -153,3 +153,101 @@ for (const size of ['desktop', 'phone'] as const) {
       }),
   );
 }
+
+void test('Solid cabinets occlude hidden hardware while Parts and Cutaway identify inspection overlays', () =>
+  inStudio('desktop', async (page) => {
+    for (const id of [
+      'candy-low',
+      'new-astro',
+      'astro',
+      'blast',
+      'vewlix',
+      'driver-seat',
+      'split-pedestal',
+      'wall-slim',
+      'opposed',
+      'pedestal',
+    ]) {
+      const gallery = await openGallery(page);
+      await gallery.locator('[data-preset="' + id + '"]').click();
+      await gallery.getByRole('button', { name: 'Use cabinet' }).click();
+      const views = page.locator('#cab-views');
+      const rearPanel = '[data-accessory][data-face="back"][data-kind="panel"]';
+      const key = page.locator('#cab-overlay-key');
+      for (const view of ['3D', 'Front']) {
+        await views.getByText(view, { exact: true }).click();
+        const root = page.locator(view === '3D' ? '#cab-stage' : '#cab-drawing');
+        assert.equal(await root.locator(rearPanel).count(), 0, id);
+        assert.equal(await root.locator('[data-alignment]').count(), 0, id);
+        assert.ok(await key.isHidden(), id);
+        if (['candy-low', 'new-astro', 'astro', 'blast', 'vewlix'].includes(id)) {
+          assert.ok(
+            await root.evaluate((svg) => {
+              const door = svg.querySelector('[data-accessory][data-face="front"]');
+              const deck = svg.querySelector('[data-station-deck]');
+              const fascia = svg.querySelector('[data-front-return="2"]');
+              return !!(
+                door &&
+                deck &&
+                door.compareDocumentPosition(deck) & Node.DOCUMENT_POSITION_FOLLOWING &&
+                (!fascia || door.compareDocumentPosition(fascia) & Node.DOCUMENT_POSITION_FOLLOWING)
+              );
+            }),
+            id + ' · ' + view,
+          );
+        }
+        if (id === 'driver-seat') {
+          assert.ok(
+            await root.evaluate((svg) => {
+              const seat = svg.querySelector('[data-solid="base-0"]');
+              const pedals = [...svg.querySelectorAll('[data-accessory][data-kind="pedal"]')];
+              return (
+                seat &&
+                pedals.length === 2 &&
+                pedals.every(
+                  (p) => p.compareDocumentPosition(seat) & Node.DOCUMENT_POSITION_FOLLOWING,
+                )
+              );
+            }),
+            view,
+          );
+        }
+        if (
+          view === '3D' &&
+          ['driver-seat', 'split-pedestal', 'wall-slim', 'candy-low'].includes(id)
+        ) {
+          await page.locator('#cab-cutaway').click();
+          assert.match(await key.innerText(), /Cutaway/);
+          assert.equal(
+            await root.locator(id === 'wall-slim' ? '[data-alignment]' : rearPanel).count(),
+            id === 'wall-slim' ? 4 : 1,
+          );
+          await page.locator('#cab-cutaway').click();
+        }
+        if (view === 'Front' && (id === 'opposed' || id === 'pedestal')) {
+          const drawing = await root.evaluate((svg) => {
+            const labels = [...svg.querySelectorAll('text.dimension')];
+            const deck = svg.querySelector('[data-station-deck]')?.getBoundingClientRect();
+            const display = svg.querySelector('[data-gear="display"]')?.getBoundingClientRect();
+            return {
+              width: labels[1]?.textContent,
+              beyondDeck:
+                deck && (labels[0]?.getBoundingClientRect().right ?? Infinity) < deck.left,
+              aboveDisplay:
+                display && (labels[1]?.getBoundingClientRect().bottom ?? Infinity) < display.top,
+            };
+          });
+          assert.equal(drawing.width, id === 'opposed' ? '52 in' : '42 in');
+          assert.ok(id === 'opposed' ? drawing.beyondDeck : drawing.aboveDisplay, id);
+        }
+      }
+      await page.locator('#cab-tab-cab-parts').click();
+      assert.match(await key.innerText(), /Parts overlay/);
+      if (id === 'wall-slim')
+        assert.equal(await page.locator('#cab-drawing [data-alignment]').count(), 4);
+      if (id === 'split-pedestal')
+        assert.equal(await page.locator('#cab-drawing ' + rearPanel).count(), 1);
+      await page.locator('#cab-tab-cab-shape').click();
+      assert.ok(await key.isHidden());
+    }
+  }));

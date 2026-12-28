@@ -43,13 +43,13 @@ async function verify(c: Cabinet) {
     assert.equal(piece.y, rear.z);
   }
   const wood = required(c.woodworking);
-  const counter = c.form?.kind === 'bartop',
+  const shortShell = c.form?.kind === 'bartop' || c.form?.kind === 'wall',
     portable = c.form?.kind === 'case';
   for (const side of ['left', 'right']) {
     assert.ok(wood.some((w) => w.kind === 'block' && w.side === side));
     assert.equal(
       wood.some((w) => w.kind === 'brace' && w.side === side && w.endY !== w.y && w.endZ !== w.z),
-      !(counter || portable),
+      !(shortShell || portable),
     );
   }
   const doors = c.accessories?.filter((p) => p.mount === 'opening') ?? [];

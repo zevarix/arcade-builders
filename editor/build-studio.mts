@@ -60,13 +60,24 @@ export function buildStudio(actions: Actions) {
   const privacy = () => ({ ...options });
   const choices = node('fieldset', '', 'build-fields build-privacy');
   choices.append(node('legend', 'Include private details in this export'));
-  for (const key of Object.keys(options) as (keyof Privacy)[]) {
+  const exportScope = node('p', '', 'build-note');
+  exportScope.id = 'build-export-scope';
+  exportScope.role = 'status';
+  const fields = ['notes', 'costs', 'measurements'] as const;
+  function describeScope() {
+    const excluded = fields.filter((key) => !options[key]).map((key) => privateFields[key]);
+    exportScope.textContent = excluded.length
+      ? 'Shareable copy · Excludes ' + excluded.join(' · ') + '.'
+      : 'Full project backup · Includes all three private groups.';
+  }
+  for (const key of fields) {
     const label = node('label');
     const check = node('input');
     check.type = 'checkbox';
     check.id = 'build-' + key;
     check.onchange = () => {
       options[key] = check.checked;
+      describeScope();
     };
     label.append(check, ' ' + privateFields[key]);
     choices.append(label);
@@ -147,6 +158,8 @@ export function buildStudio(actions: Actions) {
         ),
     );
     download.className = 'primary';
+    describeScope();
+    download.setAttribute('aria-describedby', exportScope.id);
     const files = node('div', '', 'build-row');
     files.append(
       download,
@@ -187,6 +200,7 @@ export function buildStudio(actions: Actions) {
     host.append(
       summary,
       choices,
+      exportScope,
       node(
         'p',
         'For a full backup, check all three. Design dimensions, board clearances, cable routes, labels, instructions, original images and their metadata travel with the ZIP. Review them before sharing.',
@@ -200,6 +214,15 @@ export function buildStudio(actions: Actions) {
         'build-note',
       ),
       local,
+      node(
+        'p',
+        actions.previousSave
+          ? 'Previous revision opens the save immediately before your latest save.'
+          : actions.currentSave
+            ? 'One local save. Save again to keep this version as the previous revision.'
+            : 'No local saves yet. Save twice to make a previous revision available.',
+        'build-note',
+      ),
       heading,
       table,
     );

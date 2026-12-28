@@ -12,7 +12,50 @@ import {
   type Workshop,
 } from './ready-record.mjs';
 import { reviewWorkshop, dimensions } from './ready-review.mjs';
-import { errorMessage } from './dom.mjs';
+import { errorMessage, readout } from './dom.mjs';
+import { layoutSummary } from './blank-layout.mjs';
+import { glyph, icon } from './desktop-dom.mjs';
+import type { fastenerReview } from './ready-fasteners.mjs';
+// Only mark up displayed measures. Keep the original planning strings for
+// printed cuts, workshop history and the full precision switch.
+export function showMeasures(element: HTMLElement, value: string) {
+  element.replaceChildren();
+  let start = 0;
+  for (const match of value.matchAll(/-?\d+\.\d+ (?:in|mm)\b²?/gu)) {
+    const raw = match[0];
+    const area = raw.endsWith('²');
+    const compact = readout(parseFloat(raw), area ? 2 : 3) + raw.slice(raw.indexOf(' '));
+    if (raw === compact) continue;
+    const approx = node('span', 'wr-rounded', '≈' + compact);
+    approx.title = raw;
+    element.append(value.slice(start, match.index), approx, node('span', 'wr-exact', raw));
+    start = match.index + raw.length;
+  }
+  element.append(value.slice(start));
+}
+
+export function showFastener(
+  feedback: HTMLElement,
+  report: ReturnType<typeof fastenerReview>[number],
+) {
+  const { verdict, label, issues, details } = report;
+  const title = node('strong', 'wr-verdict', verdict);
+  title.prepend(
+    verdict === 'Unknown measurements'
+      ? icon('info')
+      : verdict === 'Short pilot'
+        ? glyph('M4 4h16M4 20h16M8 4v8m-3-3 3 3 3-3M16 4v12l-2-2m2 2 2-2')
+        : verdict === 'Tip and pilot within stock'
+          ? glyph('M4 4h16M4 20h16M12 4v11m-4-4 4 4 4-4')
+          : icon('alert'),
+  );
+  const reasons = node('div');
+  showMeasures(reasons, issues.join(' ') || 'Check seating and actual clearance on scrap.');
+  const values = node('div', 'group-hint');
+  showMeasures(values, details);
+  feedback.classList.toggle('wr-alert', !!issues.length);
+  feedback.replaceChildren(title, node('div', '', label), reasons, values);
+}
 
 export function readyButton(id: string, title: string, run: () => void) {
   const b = button(title, run);
@@ -29,9 +72,63 @@ function group(title: string, rows: string[], open = false) {
   section.append(node('summary', '', title + ' · ' + rows.length));
   section.open = open;
   const notes = node('ul');
-  for (const text of rows) notes.append(node('li', '', text));
+  for (const text of rows) {
+    const item = node('li');
+    showMeasures(item, text);
+    notes.append(item);
+  }
   section.append(notes);
   return section;
+}
+export interface ReviewPosition {
+  open: boolean;
+  part: string;
+}
+function missingMeasurements(rows: string[], position: ReviewPosition) {
+  const sections = new Map<string, string[]>();
+  for (const row of rows) {
+    const split = row.indexOf(' · ');
+    const name = split < 1 ? 'Other checks' : row.slice(0, split);
+    const list = sections.get(name) ?? [];
+    list.push(split < 1 ? row : row.slice(split + 3));
+    sections.set(name, list);
+  }
+  const details = node('details', 'wr-missing');
+  const choose = node('select');
+  choose.id = 'ready-missing-part';
+  choose.add(new Option('All parts · ' + rows.length, ''));
+  const filter = field('Show missing measurements for', choose);
+  filter.classList.add('wr-jump');
+  details.append(node('summary', '', 'Missing measurements · ' + rows.length), filter);
+  const groups = new Map<string, HTMLElement>();
+  for (const [name, notes] of sections) {
+    choose.add(new Option(name + ' · ' + notes.length, name));
+    const part = node('div');
+    const list = node('ul');
+    for (const note of notes) {
+      const item = node('li');
+      showMeasures(item, note);
+      list.append(item);
+    }
+    part.append(node('h3', '', name), list);
+    groups.set(name, part);
+    details.append(part);
+  }
+  choose.value = position.part;
+  const show = () => {
+    position.part = choose.value;
+    for (const [name, part] of groups) part.hidden = !!choose.value && choose.value !== name;
+  };
+  choose.onchange = () => {
+    show();
+    details.scrollIntoView({ block: 'start' });
+  };
+  details.open = position.open;
+  details.ontoggle = () => {
+    position.open = details.open;
+  };
+  show();
+  return details;
 }
 function check(id: string, title: string, value: boolean, run: (on: boolean) => void) {
   const label = node('label', 'wr-check');
@@ -50,6 +147,8 @@ export function reviewPanel(
   p: Panel,
   findings: string[],
   changed: () => void,
+  position: ReviewPosition,
+  visit: (page: 'stock' | 'joints') => void,
 ) {
   const view = node('div');
   const first = node('div', 'wr-metrics');
@@ -72,7 +171,7 @@ export function reviewPanel(
     node(
       'p',
       'group-hint',
-      'Review the measurements before cutting. Confirm only what you observed. A check mark cannot establish fit or load capacity.',
+      'Cabinet → Review covers design checks. Confirm only what you observed here. A check mark cannot establish fit or load capacity.',
     ),
   );
   const checklist = node('fieldset', 'wr-list');
@@ -86,13 +185,32 @@ export function reviewPanel(
       }),
     );
   view.append(checklist);
-  if (p.issues.length) view.append(group('Stock and joints to resolve', p.issues, true));
+  if (p.issues.length) {
+    const unresolved = group('Stock and joints to resolve', p.issues, true);
+    const actions = node('div', 'actions');
+    actions.append(
+      button('Review panel stock', () => visit('stock')),
+      button('Review joints & screws', () => visit('joints')),
+    );
+    unresolved.querySelector('summary')?.after(actions);
+    view.append(unresolved);
+  }
   if (findings.length) {
     const conflicts = findings.filter((x) => /conflict/i.test(x));
     const unknown = findings.filter((x) => !/conflict/i.test(x) && /unknown/i.test(x));
     const other = findings.filter((x) => !/conflict|unknown/i.test(x));
     if (conflicts.length) view.append(group('Possible conflicts', conflicts, true));
-    if (unknown.length) view.append(group('Missing measurements', unknown));
+    if (unknown.length) {
+      const missing = missingMeasurements(unknown, position);
+      first.after(
+        readyButton('find-missing', 'Find missing measurements', () => {
+          missing.open = true;
+          missing.querySelector('select')?.focus({ preventScroll: true });
+          missing.scrollIntoView({ block: 'start' });
+        }),
+      );
+      view.append(missing);
+    }
     if (other.length) view.append(group('Cabinet, hardware and access', other));
   }
   if (p.notes.length) view.append(group('Joint and fastener calculations', p.notes));
@@ -104,21 +222,60 @@ export function stockPanel(c: Cabinet, w: Workshop, unit: Unit, changed: () => v
   const fields = node('div', 'wr-fields');
   const scale = unit === 'mm' ? 25.4 : 1;
   const preview = node('p', 'wr-callout');
+  preview.id = 'ready-placement';
+  preview.role = 'status';
+  const excluded = node('details');
+  const problem = node('p');
+  problem.id = 'ready-stock-error';
+  problem.role = 'status';
+  const inputs = new Map<string, HTMLInputElement>();
   const entries = node('div', 'wr-list');
   const numbers: HTMLElement[] = [];
   function update() {
+    const edge = inputs.get('edge');
+    if (!edge) return;
+    edge.setCustomValidity('');
+    const half = Math.min(w.stock.width, w.stock.length) / 2;
+    if (half > 0 && w.stock.edge >= half)
+      edge.setCustomValidity(
+        'Margin per edge must be less than ' +
+          Number((half * scale).toPrecision(12)) +
+          ' ' +
+          unit +
+          ' to leave usable stock on both axes.',
+      );
+    for (const input of inputs.values())
+      input.setAttribute('aria-invalid', String(!input.validity.valid));
+    const invalid = [...inputs.values()].find((input) => !input.validity.valid);
+    problem.textContent = invalid?.validationMessage ?? '';
+    problem.hidden = !invalid;
+    if (invalid) {
+      preview.textContent = 'Layout paused. Correct the marked stock measurement.';
+      excluded.hidden = true;
+      for (const line of numbers) line.textContent = '';
+      return;
+    }
     const report = reviewWorkshop(c, w, unit);
     const { layout } = report;
     preview.textContent =
-      layout.sheets.length +
-      ' sheets · ' +
-      layout.sheets.reduce((n, s) => n + s.parts.length, 0) +
-      ' nested blanks · ' +
-      layout.excluded.length +
-      ' excluded. Rectangular side blanks include their profile offcuts.';
+      layoutSummary(layout) +
+      '. Only placed panel blanks count toward sheets. Allow separately for framing, inserts and excluded panels.';
+    excluded.hidden = !layout.excluded.length;
+    excluded.replaceChildren(
+      node('summary', '', 'Review excluded panels · ' + layout.excluded.length),
+    );
+    for (const { name, reason } of layout.excluded) {
+      const index = report.labels.findIndex((row) => row.id + ' · ' + row.name === name);
+      const link = button(name + ' · ' + reason, () => {
+        const target = entries.querySelector<HTMLSelectElement>('#ready-decision-' + index);
+        target?.focus({ preventScroll: true });
+        target?.scrollIntoView({ block: 'center' });
+      });
+      excluded.append(link);
+    }
     for (const [i, line] of numbers.entries()) {
       const label = report.labels[i];
-      if (label) line.textContent = dimensions(label, unit) + ' · ' + label.status;
+      if (label) showMeasures(line, dimensions(label, unit) + ' · ' + label.status);
     }
   }
   for (const [key, title] of [
@@ -130,6 +287,8 @@ export function stockPanel(c: Cabinet, w: Workshop, unit: Unit, changed: () => v
   ] as const) {
     const input = node('input');
     input.id = 'ready-' + key;
+    inputs.set(key, input);
+    input.setAttribute('aria-describedby', 'ready-stock-error');
     input.type = 'number';
     input.step = 'any';
     input.inputMode = 'decimal';
@@ -162,6 +321,8 @@ export function stockPanel(c: Cabinet, w: Workshop, unit: Unit, changed: () => v
     select.value = w.decisions[i] ?? 'Hold';
     const label = node('label', '', row.id + ' · ' + row.name);
     label.htmlFor = select.id;
+    sizes.id = 'ready-size-' + i;
+    select.setAttribute('aria-describedby', sizes.id);
     select.onchange = () => {
       w.decisions[i] = decisions[select.selectedIndex] ?? 'Hold';
       changed();
@@ -180,12 +341,15 @@ export function stockPanel(c: Cabinet, w: Workshop, unit: Unit, changed: () => v
   }
   view.append(
     node('h2', '', 'Sheet stock'),
+    preview,
+    excluded,
     node(
       'p',
       'group-hint',
-      'Replace example sizes with measured values. The stock fallback fills unknown cross-panels only. Enter joint stock in Shell → Joinery & cuts.',
+      'Replace example sizes with measured values. Side blanks include profile offcuts. The stock fallback fills unknown cross-panels only. Enter joint stock in Shell → Joinery & cuts.',
     ),
     fields,
+    problem,
     check('rotate', 'Allow 90° turns across the grain', w.stock.rotate, (on) => {
       w.stock.rotate = on;
       changed();
@@ -195,7 +359,6 @@ export function stockPanel(c: Cabinet, w: Workshop, unit: Unit, changed: () => v
         preview.textContent = 'Correct sheet measurements first.';
       }
     }),
-    preview,
     node('h2', '', 'Panel decisions'),
     node(
       'p',
@@ -208,12 +371,16 @@ export function stockPanel(c: Cabinet, w: Workshop, unit: Unit, changed: () => v
   return view;
 }
 
+export type ReworkDrafts = Map<number, { date: string; reason: string }>;
+
 export function progressPanel(
   w: Workshop,
   p: Panel,
   unit: Unit,
   run: (apply: (revision: string) => void) => void,
   changed: () => void,
+  drafts: ReworkDrafts,
+  updateDrafts: () => void,
 ) {
   const view = node('div');
   const search = node('input'),
@@ -283,15 +450,17 @@ export function progressPanel(
     const sync = () => {
       title.textContent =
         copyId(part) + ' · ' + info.name + ' · ' + (unavailable ? info.status : progress(part));
-      warning.textContent =
+      showMeasures(
+        warning,
         dimensions(info, unit) +
-        ' · ' +
-        info.face +
-        ' · ' +
-        info.step +
-        (part.recheck
-          ? ' · Verify earlier work. Recorded size · ' + (part.recorded ?? 'Unknown')
-          : '');
+          ' · ' +
+          info.face +
+          ' · ' +
+          info.step +
+          (part.recheck
+            ? ' · Verify earlier work. Recorded size · ' + (part.recorded ?? 'Unknown')
+            : ''),
+      );
       review.hidden = !part.recheck || unavailable;
       for (const [k, field] of fields.entries()) field.value = part.marks[k] ?? 'Pending';
       retired.replaceChildren();
@@ -340,9 +509,46 @@ export function progressPanel(
     date.id = 'ready-date-' + i;
     note.maxLength = 240;
     note.id = 'ready-reason-' + i;
+    const draft = drafts.get(i);
+    if (draft) {
+      date.value = draft.date;
+      note.value = draft.reason;
+      item.open = true;
+    }
+    const more = node('details');
+    more.open = !!draft;
+    const hint = node('p', 'group-hint');
+    const discard = readyButton('discard-' + i, 'Discard draft', () => {
+      if (!confirm('Discard the unrecorded date and reason for ' + copyId(part) + '?')) return;
+      clearDraft();
+      status.textContent = 'Draft discarded. History unchanged.';
+      more.querySelector('summary')?.focus();
+    });
+    function displayDraft() {
+      const active = drafts.has(i);
+      hint.hidden = discard.hidden = !active;
+      hint.textContent =
+        'Unrecorded draft · kept here until this workshop closes. Record the replacement to include it in downloads.' +
+        (unavailable ? ' Resolve the held or replaced panel in Stock before recording.' : '');
+    }
+    function clearDraft() {
+      date.value = note.value = '';
+      drafts.delete(i);
+      displayDraft();
+      updateDrafts();
+    }
+    date.oninput = note.oninput = () => {
+      if (date.value || note.value || date.validity.badInput)
+        drafts.set(i, { date: date.value, reason: note.value });
+      else drafts.delete(i);
+      status.textContent = '';
+      displayDraft();
+      updateDrafts();
+    };
     const swap = readyButton('replace-' + i, 'Record replacement', () => {
       if (!date.value || !note.value.trim()) {
         status.textContent = 'Enter the date and reason for the replacement.';
+        (!date.value ? date : note).focus();
         return;
       }
       if (
@@ -358,7 +564,7 @@ export function progressPanel(
       run((digest) => {
         try {
           replacePiece(w, i, chosen, reason, digest, dimensions(info, unit));
-          date.value = note.value = '';
+          clearDraft();
           changed();
           sync();
           refresh();
@@ -369,16 +575,19 @@ export function progressPanel(
         }
       });
     });
-    const more = node('details');
+    swap.disabled = unavailable;
+    displayDraft();
     more.append(
       node('summary', '', 'Damaged part or rework'),
+      hint,
       field('Replacement date', date),
       field('Reason', note),
       swap,
+      discard,
       status,
     );
     item.append(title, warning, review, controls, retired);
-    if (!unavailable) item.append(more);
+    if (!unavailable || draft) item.append(more);
     sync();
     list.append(item);
     items.push(item);

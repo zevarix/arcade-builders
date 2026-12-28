@@ -2,6 +2,7 @@ import { equipmentView, type EquipmentView } from './equipment-view.mjs';
 import { accessoryPicker, accessoryView, type AccessoryView } from './accessory-view.mjs';
 import { formView, type WorkspaceView } from './form-view.mjs';
 import { drawTrim } from './trim-view.mjs';
+import { reviewGeometry, assembledLabels } from './review-geometry.mjs';
 import { reviewView, type ReviewView } from './review-view.mjs';
 import { sideEdges, paintSurfaces, facePicker, visualController } from './surface-view.mjs';
 import type { Face } from './surface-model.mjs';
@@ -55,6 +56,7 @@ export function cabinetView(
   accessoryPicker(orbit, parts);
   accessoryPicker(drawing, parts);
   let doc: Cabinet | undefined, controller: ReturnType<typeof visualController>;
+  let geometry: ReturnType<typeof reviewGeometry> | undefined;
   let supports: ReturnType<typeof structuralMembers> | undefined;
   let view: View = '3d',
     shell: Shell | undefined,
@@ -86,11 +88,29 @@ export function cabinetView(
   cutaway.setAttribute('aria-controls', orbit.id);
   cutaway.onclick = toggleInside;
   cameraBar.append(cutaway);
+  const key = document.createElement('div');
+  key.id = 'cab-overlay-key';
+  key.hidden = true;
+  container.after(key);
   const resize = new ResizeObserver(redraw);
   resize.observe(container);
   function redraw() {
     if (!shell) return;
     const three = view === '3d';
+    const cut = three && settings.inside;
+    const inspect = cut || parts.active();
+    const detail = doc?.installation?.kind;
+    key.hidden = !inspect;
+    if (inspect)
+      key.textContent =
+        (parts.active() ? 'Parts overlay' : 'Cutaway') +
+        (detail === 'wall'
+          ? ' · White circles mark rear mounts'
+          : detail === 'pedestal'
+            ? ' · White pins and amber connector'
+            : detail === 'driver'
+              ? ' · Rear cover and pedals exposed'
+              : ' · Hidden hardware visible');
     syncViews(view);
     // The camera toolbar takes space from the viewport only in 3D.
     cameraBar.hidden = !three;
@@ -138,16 +158,22 @@ export function cabinetView(
     const bare = controller?.(shell, pitch);
     const controllers = (installed ?? bare)?.box.map((p) => project(p.x, p)) ?? [];
     const focus = preview?.focus && controllers.length;
+    const rear = Math.cos(a) < -1e-7;
     const layout =
       doc && (doc.form || doc.players || doc.motion)
-        ? formView(doc, workspace, settings.hidden.has('display'))
+        ? formView(doc, workspace, settings.hidden.has('display'), rear, inspect)
         : null;
     const equipment = equipmentView(
       doc,
       layout?.moving ? { ...settings, hidden: new Set([...settings.hidden, 'display']) } : settings,
     );
-    const rev = reviewView(doc, preview?.fit ?? null, review);
-    const accessories = accessoryView(doc, parts, !three, settings.inside);
+    const rev = reviewView(doc, geometry, review);
+    const bounds = geometry?.extents;
+    const measured =
+      bounds && !three
+        ? [project(bounds.min.x, bounds.min), project(bounds.max.x, bounds.max)]
+        : body;
+    const accessories = accessoryView(doc, parts, !three, cut);
     // Camera moves only change the projection. Reuse the panel conflict checks.
     const sideArt = view === 'Side' && doc?.surfaces?.faces.left.art;
     const showSupports = !focus && (settings.inside || (!three && !sideArt));
@@ -158,6 +184,7 @@ export function cabinetView(
       ? controllers
       : [
           ...body,
+          ...(!three ? measured : []),
           ...controllers,
           ...members.flatMap((member) => member.points.map((p) => project(p.x, p))),
           ...(layout?.box.map((p) => project(p.x, p)) ?? []),
@@ -220,7 +247,7 @@ export function cabinetView(
       if (bare) f.append(bare.draw(screenPoint, scale));
       if (preview && installed) f.append(installed.draw(preview, screenPoint, scale));
     }
-    const screen = body.map((r) => ({
+    const screen = measured.map((r) => ({
       x: x0 + scale * (r.x - minX),
       y: y0 + scale * (r.y - minY),
     }));
@@ -341,7 +368,7 @@ export function cabinetView(
     const hardware = accessories?.draw(
       screenPoint,
       three && b > 0 && doc?.surfaces?.faces.base.visible ? f : undefined,
-      !three && view === 'Plan' && doc?.players ? f : undefined,
+      !rear && (doc?.players || detail === 'driver') ? f : undefined,
     );
     if (layout) f.append(layout.draw(screenPoint, scale));
     if (hardware) f.append(hardware);
@@ -349,22 +376,28 @@ export function cabinetView(
     f.append(grips);
     if (!three && focus) drawing.setAttribute('aria-label', view + ' of mounted controllers');
     if (!three && !focus) {
-      const across = view === 'Side' ? depth : physicalWidth,
-        tall = view === 'Plan' ? depth : height;
-      const yy = startY - (small ? 13 : 28),
-        xx = startX - (small ? 23 : 46);
+      const labels =
+        geometry && bounds
+          ? assembledLabels(geometry.assembled, value)
+          : { width: value(physicalWidth), depth: value(depth), height: value(height) };
+      const across = view === 'Side' ? labels.depth : labels.width,
+        tall = view === 'Plan' ? labels.depth : labels.height;
+      // Ticks mark the assembly. Keep the dimension rails beyond every
+      // visible clearance, support, loose display and inspection overlay.
+      const yy = y0 - (small ? 13 : 28),
+        xx = x0 - (small ? 23 : 46);
       f.append(
         line({ x: startX, y: yy }, { x: endX, y: yy }, 'measure'),
         line({ x: xx, y: startY }, { x: xx, y: endY }, 'measure'),
       );
       for (const x of [startX, endX]) f.append(line({ x, y: yy - 4 }, { x, y: yy + 4 }, 'measure'));
       for (const y of [startY, endY]) f.append(line({ x: xx - 4, y }, { x: xx + 4, y }, 'measure'));
-      const high = label({ x: xx, y: (startY + endY) / 2 }, value(tall));
+      const high = label({ x: xx, y: (startY + endY) / 2 }, tall);
       high.setAttribute('transform', 'rotate(-90 ' + xx + ' ' + (startY + endY) / 2 + ')');
-      f.append(high, label({ x: (startX + endX) / 2, y: yy }, value(across)));
+      f.append(high, label({ x: (startX + endX) / 2, y: yy }, across));
       drawing.setAttribute(
         'aria-label',
-        `${view} of cabinet, ${value(across)} by ${value(tall)}, deck pitch ${slope(pitch)}`,
+        `${view} of ${bounds ? 'assembled cabinet' : 'shell'}, ${across} by ${tall}, deck pitch ${slope(pitch)}`,
       );
     }
     if (members.length)
@@ -419,6 +452,7 @@ export function cabinetView(
     nextDoc: Cabinet | undefined,
   ) => {
     if (nextDoc !== doc) {
+      geometry = nextDoc ? reviewGeometry(nextDoc, state?.fit ?? null) : undefined;
       controller = visualController(nextDoc);
       supports = undefined;
     }
@@ -429,5 +463,6 @@ export function cabinetView(
     selected = index;
     probe = section;
     redraw();
+    return geometry?.assembled;
   };
 }

@@ -115,7 +115,7 @@
   overflow: auto;
   overscroll-behavior: contain;
   padding: 5px;
-  margin: -5px;
+  margin: 0 -5px -5px;
   scroll-padding: 5px;
 }
 #legends .lg-tile {
@@ -223,7 +223,7 @@
   display: grid;
   grid-template-rows: minmax(0, 1fr);
   flex: 1 0 auto;
-  height: clamp(170px, 25vh, 280px);
+  height: clamp(144px, 21vh, 260px);
   width: 100%;
   user-select: none;
   cursor: grab;
@@ -497,5 +497,41 @@
   }
   .lg-option {
     padding: 12px;
+  }
+}
+#legends .lg-detail > .lg-actions {
+  position: sticky;
+  bottom: -1px;
+  padding-block: 5px;
+  background: var(--card);
+  box-shadow: 0 8px var(--card);
+}
+#legends .lg-detail {
+  scroll-padding-bottom: 65px;
+}
+#legends .lg-short {
+  border-color: var(--red);
+  background: color-mix(in srgb, var(--red) 8%, var(--card));
+}
+#legends .lg-short strong {
+  color: var(--red);
+}
+#legends .lg-opening select {
+  max-width: 100%;
+  width: 100%;
+}
+#legends .lg-grid {
+  scrollbar-gutter: stable;
+}
+#legends :is(select, input) {
+  border-color: var(--ink-3);
+}
+@media (max-width: 760px) {
+  #legends :is(input, select) {
+    font-size: 16px;
+  }
+  #legends :is(button, select, input:not([type='checkbox'], [type='range'])) {
+    min-height: 44px;
+    font-size: 14px;
   }
 }

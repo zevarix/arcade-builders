@@ -2,7 +2,7 @@
 #desk:not(.artwork) :is(#art-scene, #art-toolbar, #art-inspector, #art-title, #art-status),
 #desk.artwork #quick > :not(#studio-subject, #art-toolbar),
 #desk.artwork #dock > :not(#grip, #art-inspector),
-#desk.artwork #menus > :not(#menu-File, #menu-Edit, #menu-Help),
+#desk.artwork #menus > :not(#menu-File, #menu-Edit, #studio-tools, #menu-Help),
 #desk.artwork :is(#design-title, #saved, #rail, #notices, #compact-save > *),
 #desk.artwork #statusbar > :not(#art-status, #unitbox, #build-id),
 #art-inspector [hidden],
@@ -435,4 +435,14 @@
   white-space: pre-line;
   overflow-wrap: anywhere;
   line-height: 1.5;
+}
+
+.build-preview > .actions {
+  flex: none;
+  border-top: 1px solid var(--line);
+  padding: 10px 14px;
+  margin: 0;
+}
+.build-preview p {
+  margin: 0;
 }

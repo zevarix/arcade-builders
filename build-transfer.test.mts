@@ -89,6 +89,13 @@ void test('A complete dock backup retains both pins, both boards, costs and reco
   const shared = await sharedProject(input, publicCopy());
   assert.equal(shared.budget?.shipping, 0);
   assert.deepEqual(shared.records, emptyRecords());
+  const preview = await previewSummary(shared, input);
+  assert.match(preview, /Records removed or replaced · 1 part note, 1 order, 1 service record/);
+  assert.doesNotMatch(await previewSummary(input, input), /Records removed/);
+  const edited = structuredClone(input);
+  required(edited.records?.parts[0]).note = 'Revised';
+  assert.match(await previewSummary(edited, input), /Records removed or replaced · 1 part note/);
+  assert.doesNotMatch(await previewSummary(legacy(), legacy()), /Controller only · Controller/);
   assert.deepEqual(input, before);
   const complete = await sharedProject(input, { notes: true, costs: true, measurements: true });
   assert.deepEqual(complete, before);

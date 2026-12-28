@@ -1,7 +1,7 @@
 import { editCabinetBoard } from './cabinet-board-editor.mjs';
 import { maxBoards, profiles, type BoardPlacement } from './pcb-profile.mjs';
 import { fieldGrid as fields, inspectorFields } from './desktop-dom.mjs';
-import { shown, units, errorMessage } from './dom.mjs';
+import { shown, units, errorMessage, readout } from './dom.mjs';
 import { cabinetVersion, type Cabinet } from './cabinet-model.mjs';
 import { inspectEquipment, stockConflicts, type Result } from './equipment-checks.mjs';
 import {
@@ -249,6 +249,14 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
       );
     }
     function body(b: Body) {
+      const exact = node('details');
+      const stored = node('p');
+      exact.append(node('summary', 'Exact tilt'), stored);
+      function showTilt() {
+        exact.hidden = b.tilt === null || Number(readout(b.tilt)) === b.tilt;
+        stored.textContent = b.tilt === null ? '' : b.tilt + '°';
+      }
+      showTilt();
       return [
         size(b),
         node(
@@ -259,8 +267,17 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
           amount('From left', b.x, (n) => (b.x = n)),
           amount('From rear', b.y, (n) => (b.y = n)),
           amount('From floor', b.z, (n) => (b.z = n)),
-          amount('Tilt (°)', b.tilt, (n) => (b.tilt = n), true),
+          amount(
+            'Tilt (°)',
+            b.tilt,
+            (n) => {
+              b.tilt = n;
+              showTilt();
+            },
+            true,
+          ),
         ),
+        exact,
       ];
     }
     function rect(r: Rectangle) {

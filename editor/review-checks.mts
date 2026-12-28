@@ -1,4 +1,6 @@
 import { structuralMembers } from './structure-geometry.mjs';
+import { wallMounted } from './series-model.mjs';
+import { studySourcePrefix } from './form-model.mjs';
 import { baseSupport } from './support-follow.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import type { Bounds3, Point3 } from './enclosure-geometry.mjs';
@@ -14,8 +16,7 @@ import {
 import type { FaceSide, Observation, Passage, ServiceDoor } from './review-model.mjs';
 import type { Face } from './surface-model.mjs';
 
-// Keep this marker stable for saved studies, even if a catalog entry is revised.
-export const studySourcePrefix = 'Custom study · ';
+export { studySourcePrefix };
 
 export type ReviewArea = 'ventilation' | 'access' | 'support' | 'transport';
 export type ReviewStatus =
@@ -469,7 +470,7 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
       'unknown',
       'Check the supports in Parts. Installed heights count toward transport. Verify actual floor contacts, restraint and stability in person.',
     );
-  else if (!rv.contacts.length)
+  else if (!rv.contacts.length && !wallMounted(doc))
     add('s-none', 'support', 'Contacts', 'unknown', 'Add feet, casters, pads, or anchors.');
   for (const c of rv.contacts) {
     const ins = { kind: 'contact' as const, id: c.id };
@@ -561,7 +562,7 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
       'Verify anchor and pull physically.',
       { limit: rs.ratedLoad },
     );
-  if (doc.installation?.kind === 'wall') {
+  if (wallMounted(doc)) {
     const missing = ['support', 'restraint'].filter(
       (category) =>
         !evidence.some(

@@ -32,3 +32,10 @@
     outline: 2px solid Highlight;
   }
 }
+
+/* Use the SVG viewBox's uniform meet transform. Pointer mapping uses its
+   actual screen matrix, including any space around a fitted diagram. */
+.wire-fit,
+.wire-fit > .wire-map {
+  height: 100%;
+}

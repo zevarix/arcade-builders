@@ -63,8 +63,12 @@ await writeFile(
 for (const asset of assets) {
   const destination = resolve(output, asset);
   await mkdir(dirname(destination), { recursive: true });
-  if (['forms.css', 'stations.css', 'motion.css', 'cabinet.css'].includes(asset)) {
-    // Strip formatting around complete declarations in the three cabinet stylesheets.
+  if (
+    ['forms.css', 'stations.css', 'motion.css', 'cabinet.css', 'desktop.css', 'ready.css'].includes(
+      asset,
+    )
+  ) {
+    // Strip formatting around complete declarations in editor stylesheets.
     const css = await readFile(resolve(root, asset), 'utf8');
     await writeFile(
       destination,
@@ -403,9 +407,14 @@ for (const module of [
 async function copyModule(folder: string, module: string, compact: boolean) {
   const source = resolve(root, '.build/editor', folder, module);
   const target = resolve(output, folder, module);
-  // Keep paths and public names intact. Shorten local identifiers in the cabinet and parts modules.
+  // Compact editor modules without changing public names or import paths.
+  const compactStudio =
+    module.startsWith('desktop') ||
+    module === 'confirmation.mjs' ||
+    module === 'support-follow.mjs';
   if (
     compact ||
+    compactStudio ||
     [
       'console-preset-dialog.mjs',
       'osc-layouts.mjs',
@@ -417,14 +426,16 @@ async function copyModule(folder: string, module: string, compact: boolean) {
   ) {
     const result = await minify(await readFile(source, 'utf8'), {
       module: true,
-      // Compress the lazy galleries, workshop tools and their shared geometry.
+      // Compress studio controls, the lazy galleries, workshop tools and shared geometry.
       compress:
+        compactStudio ||
         /^(?:ready|trial|modular|build|series|woodworking|electronics|accessory|caster|trim|structure|construction|exploded|form|station|sheet|motion|legend|wire|cost|art|blank|sample|cabinet|equipment|pcb|retainer|pocket|panel-pocket|recess|heritage|hardware)-/.test(
           module,
         )
           ? { passes: 2 }
           : false,
       mangle:
+        compactStudio ||
         folder === 'hardware' ||
         module === 'studio-model.mjs' ||
         module === 'cost-items.mjs' ||

@@ -1,3 +1,4 @@
+import { pinballPlayfield } from './series-model.mjs';
 import type { Legend } from './legend-catalog.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import { examplePart, exampleParts } from './accessory-catalog.mjs';
@@ -179,10 +180,7 @@ export function tableChecks(c: Cabinet, unit: Unit = 'in'): string[] {
   const d = c.equipment?.display,
     box = c.equipment?.marquee;
   const stations = c.players?.stations ?? [];
-  const portrait = (d?.active.height ?? 0) > (d?.active.width ?? 0);
-  const pin =
-    (portrait && box?.mode === 'screen' && (d?.body.tilt ?? 0) >= 60) ||
-    !!c.accessories?.some((p) => p.kind === 'flipper' || p.kind === 'launch');
+  const pin = pinballPlayfield(c);
   const table = stations.some(sideways) && stations.length > 1;
   if (!pin && !table && (!d?.body.tilt || d.body.tilt < 60 || !d.cover || c.motion)) return [];
   const m = measurements(unit).length;

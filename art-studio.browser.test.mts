@@ -61,6 +61,7 @@ void test('standalone artwork follows the controller, with direct editing, cance
     assert.equal(await a('face').inputValue(), 'controller');
     await checkAccessibility(page, 'Standalone Artwork Studio');
     await a('text').click();
+    assert.match(await a('status').innerText(), /1 layer$/);
     await a('lettering').fill('Orbit <1> & 2');
     await a('lettering').press('Enter');
     const stack = page.locator('.art-stack button');
@@ -425,4 +426,31 @@ void test('Image fit, fill and bleed report live bounds and ppi, respect locks a
     assert.equal(await a('caption').textContent(), before);
     assert.ok(await a('pane-layers').evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
     await checkAccessibility(page, 'Image sizing on a phone');
+  }));
+
+void test('Verified cutout edges follow the opening toggle at phone width in both themes', () =>
+  run(async (page) => {
+    await studioChoice(page, 'Artwork');
+    const a = artwork(page);
+    await a('face').waitFor();
+    await resizeBeforeMenu(page, 360, 800);
+    await a('tab-faces').tap();
+    const edges = a('page').locator('.art-cutout');
+    for (const theme of [0, 1]) {
+      if (theme) await page.locator('#d-mode').click();
+      assert.equal(await edges.count(), 9);
+      const strokes = await edges
+        .first()
+        .locator('path')
+        .evaluateAll((paths) =>
+          paths.map((path) => [path.getAttribute('stroke'), path.getAttribute('vector-effect')]),
+        );
+      assert.deepEqual(strokes, [
+        ['#101820', 'non-scaling-stroke'],
+        ['#fff', 'non-scaling-stroke'],
+      ]);
+      await a('holes').uncheck();
+      assert.equal(await edges.count(), 0);
+      await a('holes').check();
+    }
   }));

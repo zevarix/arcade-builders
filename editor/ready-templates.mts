@@ -1,5 +1,6 @@
 import type { Cabinet } from './cabinet-model.mjs';
-import { el, errorMessage } from './dom.mjs';
+import { el, errorMessage, readout } from './dom.mjs';
+import { showMeasures } from './ready-panels.mjs';
 import { download } from './downloads.mjs';
 import { measurements, type Unit } from './plan-document.mjs';
 import { PRINT_PAPERS, planTiles, type PrintPlan, type PrintOptions } from './print-model.mjs';
@@ -104,10 +105,12 @@ export function readyTemplates(c: Cabinet, unit: Unit, digest: string): HTMLElem
   function number(title: string, id: string, value: number, min: number, max: number) {
     const input = document.createElement('input');
     input.type = 'number';
+    input.required = true;
+    input.setAttribute('aria-describedby', 'ready-paper-summary');
     input.step = 'any';
-    input.min = String(min * conversion);
-    input.max = String(max * conversion);
-    input.value = String(value * conversion);
+    input.min = readout(min * conversion);
+    input.max = readout(max * conversion);
+    input.value = readout(value * conversion);
     field(title + ' (' + unit + ')', id, input);
     return input;
   }
@@ -122,6 +125,9 @@ export function readyTemplates(c: Cabinet, unit: Unit, digest: string): HTMLElem
   const sense = choose('Horizontal axis', 'reverse', ['As drawn', 'Reverse for transfer']);
   const margin = number('Paper margin', 'margin', 0.375, 0.25, 1);
   const overlap = number('Overlap', 'overlap', 0.5, 0.25, 1.5);
+  // Express the ratio as integers so the 38.1 mm limit stays exactly 1.5 in.
+  const inches = (input: HTMLInputElement) =>
+    unit === 'mm' ? (input.valueAsNumber * 10) / 254 : input.valueAsNumber;
   const button = (caption: string, id: string) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -139,6 +145,26 @@ export function readyTemplates(c: Cabinet, unit: Unit, digest: string): HTMLElem
     stage.replaceChildren();
     status.textContent = '';
     proof.disabled = full.disabled = true;
+    for (const input of [margin, overlap]) {
+      input.setCustomValidity('');
+      if (!input.validity.valid)
+        input.setCustomValidity(
+          (input === overlap ? 'Overlap' : 'Paper margin') +
+            ' must be between ' +
+            input.min +
+            ' and ' +
+            input.max +
+            ' ' +
+            unit +
+            '.',
+        );
+      input.setAttribute('aria-invalid', String(!input.validity.valid));
+    }
+    const invalid = [margin, overlap].find((input) => !input.validity.valid);
+    if (invalid) {
+      summary.textContent = invalid.validationMessage;
+      return undefined;
+    }
     try {
       const id = ids[face.selectedIndex],
         size = PRINT_PAPERS[paper.selectedIndex];
@@ -150,23 +176,25 @@ export function readyTemplates(c: Cabinet, unit: Unit, digest: string): HTMLElem
         paper: size.id,
         orientation: orientation.selectedIndex ? 'landscape' : 'portrait',
         units: unit,
-        margin: margin.valueAsNumber / conversion,
-        overlap: overlap.valueAsNumber / conversion,
+        margin: inches(margin),
+        overlap: inches(overlap),
       };
       const plan = planTiles(v.width, v.depth, options);
-      summary.textContent =
+      showMeasures(
+        summary,
         m(v.width) +
-        ' × ' +
-        m(v.depth) +
-        ' · ' +
-        plan.rows +
-        ' rows × ' +
-        plan.columns +
-        ' columns · ' +
-        plan.tiles.length +
-        ' tiles plus key · ' +
-        v.issues.length +
-        ' review notes';
+          ' × ' +
+          m(v.depth) +
+          ' · ' +
+          plan.rows +
+          ' rows × ' +
+          plan.columns +
+          ' columns · ' +
+          plan.tiles.length +
+          ' tiles plus key · ' +
+          v.issues.length +
+          ' review notes',
+      );
       const origin = document.createElement('p');
       origin.textContent =
         v.origin +
@@ -180,16 +208,18 @@ export function readyTemplates(c: Cabinet, unit: Unit, digest: string): HTMLElem
       details.append(title);
       for (const issue of [...dockNotes(v, unit), ...v.issues]) {
         const p = document.createElement('p');
-        p.textContent = issue;
+        showMeasures(p, issue);
         details.append(p);
       }
       for (const line of v.traces) {
         const li = document.createElement('li');
-        li.textContent =
+        showMeasures(
+          li,
           strokes[line.role].name +
-          ' · ' +
-          line.label +
-          (line.depth ? ' · depth ' + m(line.depth) : '');
+            ' · ' +
+            line.label +
+            (line.depth ? ' · depth ' + m(line.depth) : ''),
+        );
         items.append(li);
       }
       details.append(items);

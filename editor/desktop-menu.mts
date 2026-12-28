@@ -1,6 +1,6 @@
 import { initializeSelectMenus } from './select-menu.mjs';
 import { showDialog, $ } from './dom.mjs';
-import { button, element } from './desktop-dom.mjs';
+import { button, element, destinations, glyph } from './desktop-dom.mjs';
 import type { Panel } from './desktop-inspector.mjs';
 import { shortcut } from './keycaps.mjs';
 
@@ -9,6 +9,7 @@ export interface Command {
   run: () => void;
   enabled?: () => boolean;
   hint?: string | HTMLElement;
+  symbol?: string;
   planar?: boolean;
   checked?: boolean;
 }
@@ -48,8 +49,8 @@ export function initializeMenus(
   };
   const groups: Record<string, (Command | null)[]> = {
     File: [
-      command('Projects…', $('project-library')),
-      command('Open design…', $('import')),
+      command('Projects…', $('project-library'), 'Controller revisions'),
+      command('Open design…', $('import'), 'Controller JSON'),
       command('Save JSON', $('save'), shortcut('save')),
       command('Share design…', $('share-design')),
       null,
@@ -132,16 +133,60 @@ export function initializeMenus(
     bind(anchor, () => {
       const items = activeMenus()?.[label] ?? commands;
       return label === 'File'
-        ? [...items, { label: 'Project Studio…', run: () => switchWorkspace('Project Studio') }]
+        ? [
+            ...items,
+            {
+              label: 'Project Studio…',
+              hint: 'Full build ZIP',
+              run: () => switchWorkspace('Project Studio'),
+            },
+          ]
         : items;
     });
   }
+  // Forward through the live toolbar so shortcut availability follows the editor,
+  // including undo history and read-only storage.
+  const more = document.createElement('button');
+  more.id = 'studio-tools';
+  more.type = 'button';
+  more.textContent = 'Tools';
+  element('menu-Edit').after(more);
+  anchors.splice(2, 0, more);
+  bind(more, () => {
+    const commands = activeMenus();
+    const items: Command[] = [...(commands?.['File'] ?? []), ...(commands?.['Edit'] ?? [])].filter(
+      ({ label }) => /^(Save |Undo$|Redo$)/.test(label),
+    );
+    if (element('desk').classList.contains('budget')) {
+      const scope = element('cost-scope');
+      if (scope instanceof HTMLSelectElement) {
+        for (const choice of scope.options)
+          items.push({
+            label: 'Scope · ' + choice.text,
+            hint: choice.selected ? 'Current' : '',
+            enabled: () => !choice.disabled && !scope.disabled,
+            run: () => {
+              if (choice.selected) return;
+              scope.value = choice.value;
+              scope.dispatchEvent(new Event('change', { bubbles: true }));
+            },
+          });
+      }
+    } else if (subject.textContent === 'Artwork') {
+      for (const control of element('art-tools').querySelectorAll('button'))
+        items.push(
+          command(control.textContent, control, control.ariaPressed === 'true' ? 'Current' : ''),
+        );
+    }
+    return items;
+  });
   const subject = button('studio-subject'),
     unit = $('units');
   bind(
     subject,
     () =>
-      ['Controller', 'Cabinet', 'Artwork', 'Budget', 'Wiring'].map((label) => ({
+      Object.entries(destinations).map(([label, symbol]) => ({
+        symbol,
         label,
         checked: subject.textContent === label,
         run: () => {
@@ -248,6 +293,7 @@ function bind(anchor: HTMLButtonElement, items: () => (Command | null)[], choice
       if (item.planar && $('view').value === '3d') continue;
       const b = document.createElement('button');
       b.textContent = item.label;
+      if (item.symbol) b.prepend(glyph(item.symbol));
       b.disabled = item.enabled?.() === false;
       if (item.checked !== undefined) {
         b.setAttribute('role', 'menuitemradio');

@@ -13,6 +13,8 @@ For individual panel thicknesses, joint depths and cabinet DXF files see [Joiner
 
 ## Read the reference views
 
+**Shell and datums** lists the shell size, support lift and assembled size separately. For example, the sides of **Lift-off duo** stand 28 inches high. The attached 28.5-inch pedestal brings the assembled height to 56.5 inches. A wall mounting height or separate tabletop affects height above the floor and stays outside the transport dimensions. The reference views on the printed sheet describe the shell alone.
+
 Open the [worked upright](../planning/#shape-an-upright) for a quick cross-check. Set the studio to inches before exporting.
 
 1. **Front** shows the outside width and height. The example measures **38.5 inches** across. Subtract 0.75 inch of side stock twice to get **37 inches** between the sides.

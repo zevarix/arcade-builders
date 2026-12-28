@@ -52,7 +52,7 @@ async function revise(p: Page, fields: Record<string, string>) {
 }
 const buttonRow = (p: Page) => p.locator('[data-item="control:button"]');
 async function buttons(p: Page) {
-  await buttonRow(p).click();
+  if ((await buttonRow(p).getAttribute('aria-pressed')) !== 'true') await buttonRow(p).click();
   await cost(p)('edit').click();
   await revise(p, {
     quantity: '12',
@@ -73,6 +73,29 @@ void test('Budget separates owned parts and costs, rejects silent currency conve
     await enter(p);
     assert.equal(await c('value').innerText(), 'Unknown');
     await checkAccessibility(p, 'Unpriced controller budget');
+    await c('tab-totals').click();
+    const totals = await c('pane-totals').innerText();
+    assert.match(totals, /Partial/);
+    assert.match(totals, /Unknown/);
+    assert.doesNotMatch(totals, /\$0\.00/);
+    await c('tab-item').click();
+    const trim = p.locator('[data-item="trim:controller"]');
+    assert.match(await trim.innerText(), /4\.964 ft/);
+    await trim.click();
+    await c('pane-item').locator('.cost-source summary').click();
+    const exact = String((60 - (8 - 2 * Math.PI) * 0.25) / 12);
+    assert.ok((await c('pane-item').innerText()).includes(exact));
+    await c('edit').click();
+    await c('quantity').focus();
+    await c('quantity').blur();
+    assert.equal(await c('quantity').inputValue(), exact);
+    await c('cancel').click();
+    await buttonRow(p).click();
+    assert.match(await c('pane-item').innerText(), /Button 1/);
+    assert.doesNotMatch(await c('pane-item').innerText(), /geom-|\/ b1/u);
+    await c('pane-item').locator('.cost-source summary').click();
+    assert.match(await c('pane-item').innerText(), /geom-/);
+    await c('pane-item').locator('.cost-source summary').click();
     await buttons(p);
     assert.equal(await c('line-value').innerText(), '$36.00');
     assert.equal(await c('line-cash').innerText(), '$24.00');
@@ -89,6 +112,15 @@ void test('Budget separates owned parts and costs, rejects silent currency conve
     await c('currency').fill('EUR');
     await c('apply').click();
     assert.ok(await c('dialog').isVisible());
+    assert.equal(await p.evaluate(() => document.activeElement?.id), 'cost-clear');
+    assert.match(await c('clear-error').innerText(), /Confirm clearing prices/);
+    const warning = required(await c('clear-error').boundingBox()),
+      tax = required(await c('tax').boundingBox());
+    assert.ok(warning.y + warning.height <= tax.y);
+    await c('cancel').click();
+    assert.equal(await c('total').innerText(), '$34.54');
+    await c('settings').click();
+    await c('currency').fill('EUR');
     await c('clear').check();
     await revise(p, {});
     assert.equal(await c('total').innerText(), 'Unknown');
@@ -496,4 +528,56 @@ void test('Arcade kits cap bundle credit, preserve private quotes and reopen a p
     await revise(other, {});
     assert.equal(await kitRow(other, 'door').count(), 0);
     assert.equal(await cost(other)('cash').innerText(), '$166.00');
+  }));
+
+void test('Project ZIP preview compares shared and full prices before Cancel, restore and Undo', () =>
+  run(async (p) => {
+    const c = cost(p);
+    await enter(p);
+    await buttons(p);
+    const studio = async () => {
+      await c('tab-project').click();
+      await p.locator('#art-studio').click();
+      await p.locator('#build-export').waitFor();
+    };
+    await studio();
+    const privacy = p.locator('#build-export-scope');
+    assert.match(
+      await privacy.innerText(),
+      /Shareable copy.*Service history.*Prices.*Measurements/,
+    );
+    const shared = await download(p, '#build-export');
+    for (const field of ['costs', 'notes', 'measurements'])
+      await p.locator('#build-' + field).check();
+    assert.match(await privacy.innerText(), /Full project backup/);
+    const full = await download(p, '#build-export');
+    const open = async (buffer: Buffer) => {
+      const [chooser] = await Promise.all([
+        p.waitForEvent('filechooser'),
+        p.locator('#build-open').click(),
+      ]);
+      await chooser.setFiles({ name: 'build.zip', mimeType: 'application/zip', buffer });
+      await p.locator('#art-cancel').waitFor();
+      assert.equal(await p.evaluate(() => document.activeElement?.id), 'art-cancel');
+      return p.locator('.build-preview').innerText();
+    };
+    const complete = await open(full);
+    assert.doesNotMatch(complete, /Opening removes/);
+    assert.match(complete, /Incoming · \$36\.00 value · \$24\.00 purchases/);
+    await p.locator('#art-cancel').click();
+    assert.equal(await c('cash').innerText(), '$24.00');
+    await studio();
+    const preview = await open(shared);
+    assert.match(preview, /Opening removes 1 saved price/);
+    assert.match(preview, /Incoming · Unknown value · Unknown purchases/);
+    await p.locator('#art-cancel').click();
+    assert.equal(await c('value').innerText(), '$36.00');
+    await studio();
+    await open(shared);
+    await p.locator('#art-confirm').click();
+    await c('cash').filter({ hasText: 'Unknown' }).waitFor();
+    await c('tab-project').click();
+    await p.locator('#art-undo-project').click();
+    assert.equal(await c('value').innerText(), '$36.00');
+    assert.equal(await c('cash').innerText(), '$24.00');
   }));

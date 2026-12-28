@@ -170,6 +170,7 @@ function filters(refresh: () => void) {
       return matches;
     },
     search,
+    reset,
   };
 }
 
@@ -249,7 +250,8 @@ export async function openLegends(
     button('Cancel', () => dialog.close()),
     use,
   );
-  const empty = node('p', 'lg-empty', 'No matching cabinets. Try fewer filters or clear all.');
+  const empty = node('p', 'lg-empty', 'No matching cabinets. Try fewer filters or clear all. ');
+  empty.append(button('Show all cabinets', () => filtersUi.reset.click()));
   const filtersUi = filters(refresh);
   let active: Entry | undefined;
   let candidate: Cabinet | undefined;

@@ -1,10 +1,13 @@
 import { record, invalid } from './enclosure-input.mjs';
 
+// Keep this marker stable for saved studies, even if a catalog entry is revised.
+export const studySourcePrefix = 'Custom study · ';
+
 export const forms = {
   upright: 'Upright',
   bartop: 'Bartop',
   accessible: 'Seated and standing',
-  wide: 'Four-player widescreen',
+  wide: 'Wide four-player',
   hideaway: 'Hideaway',
   case: 'Portable case',
   rotating: 'Rotating screen',
@@ -23,7 +26,7 @@ export const supportFields = {
   service: 'Service pull',
 } as const;
 export type SupportKey = keyof typeof supportFields;
-export type CabinetForm = { kind: FormKind } & Record<SupportKey, number | null>;
+export type CabinetForm = { kind: FormKind | 'wall' } & Record<SupportKey, number | null>;
 export function isForm(key: unknown): key is FormKind {
   return typeof key === 'string' && Object.hasOwn(forms, key);
 }
@@ -32,10 +35,10 @@ export const supportKeys = Object.keys(supportFields).filter((key): key is Suppo
   Object.hasOwn(supportFields, key),
 );
 
-export function blankForm(kind: FormKind): CabinetForm {
+export function blankForm(kind: CabinetForm['kind']): CabinetForm {
   return {
     kind,
-    supportHeight: kind === 'bartop' || kind === 'case' ? null : 0,
+    supportHeight: kind === 'wall' || kind === 'bartop' || kind === 'case' ? null : 0,
     supportWidth: null,
     supportDepth: null,
     overhang: 0,
@@ -50,7 +53,7 @@ export function blankForm(kind: FormKind): CabinetForm {
 export function validateForm(data: unknown): CabinetForm {
   const r = record(data, ['kind', ...supportKeys]);
   const kind = r['kind'];
-  if (!isForm(kind)) return invalid();
+  if (kind !== 'wall' && !isForm(kind)) return invalid();
   const result = blankForm(kind);
   for (const key of supportKeys) {
     const v = r[key];

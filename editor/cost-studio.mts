@@ -1,5 +1,13 @@
 import type { HistoryToolbar } from './desktop.mjs';
-import { button, choiceField, element, glyph, inspectorTabs, announce } from './desktop-dom.mjs';
+import {
+  studioIcons,
+  button,
+  choiceField,
+  element,
+  glyph,
+  inspectorTabs,
+  announce,
+} from './desktop-dom.mjs';
 import { command, historyCommands, type Command } from './desktop-menu.mjs';
 import { loadStyles, errorMessage } from './dom.mjs';
 import { download } from './downloads.mjs';
@@ -81,9 +89,9 @@ export async function installBudget(h: Host) {
   h.history(history, undo, redo, 'Budget');
   const icons = [
     'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10',
-    'M4 4h16v16H4zM8 8h8M8 12h1m3 0h1m3 0h1M8 16h1m3 0h1m3 0h1',
+    studioIcons.costs,
     'M4 3v17h17M8 16V9m5 7V4m5 12v-5',
-    'M2 6h8l2 3h10v11H2z',
+    studioIcons.project,
   ];
   for (const [i, key] of tabs.entries()) {
     const b = node('button');
@@ -213,7 +221,7 @@ export async function installBudget(h: Host) {
         );
         return;
       }
-      lineDetails(host, line, result.currency, {
+      lineDetails(host, line, result, {
         edit: () => edit(line),
         reset: () =>
           h.question(
@@ -240,7 +248,7 @@ export async function installBudget(h: Host) {
     const title = node('div', '', 'cost-title');
     title.append(
       node('h2', budget.kit ? budget.kit.name + ' · ' + budget.kit.players + 'P' : 'Build budget'),
-      node('span', result.currency + ' · ' + result.revision),
+      node('span', 'Prices in ' + result.currency),
     );
     const options = node('div', '', 'cost-filters');
     options.role = 'group';

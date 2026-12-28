@@ -1,12 +1,21 @@
 import { $, errorMessage, loadStyles, showDialog, setDialogBusy } from './dom.mjs';
 import { download } from './downloads.mjs';
 import { node } from './legend-elements.mjs';
+import { glyph, studioIcons } from './desktop-dom.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
 import type { Unit } from './plan-document.mjs';
 import { cabinetSnapshot } from './sheet-plan.mjs';
 import { newWorkshop, readWorkshop, workshopDigest, fileLimit, revise } from './ready-record.mjs';
 import { reviewWorkshop, preflight, benchReport } from './ready-review.mjs';
-import { reviewPanel, stockPanel, progressPanel, readyButton } from './ready-panels.mjs';
+import {
+  reviewPanel,
+  stockPanel,
+  progressPanel,
+  readyButton,
+  showFastener,
+  showMeasures,
+  type ReworkDrafts,
+} from './ready-panels.mjs';
 import { jointEditor } from './ready-joints.mjs';
 import { sequenceView } from './ready-sequence.mjs';
 import { readyTemplates } from './ready-templates.mjs';
@@ -51,12 +60,22 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
     busy = false,
     dirty = false;
   const tabButtons = new Map<Page, HTMLButtonElement>();
+  const drafts: ReworkDrafts = new Map();
+  const draftCount = node('span', 'wr-drafts');
+  draftCount.role = 'status';
+  draftCount.id = 'ready-drafts';
+  const position = { open: false, part: '', offset: 0 };
+  let current: Page | undefined;
+  const draftWarning = () =>
+    drafts.size + ' unrecorded ' + (drafts.size === 1 ? 'draft' : 'drafts');
   const read = node('input');
   read.type = 'file';
   read.id = 'ready-file';
   read.accept = '.json,application/json';
   read.hidden = true;
   function summary() {
+    draftCount.hidden = !drafts.size;
+    draftCount.textContent = drafts.size ? draftWarning() + ' in Progress' : '';
     count.textContent =
       doc.label +
       ' · ' +
@@ -65,7 +84,8 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
       unit +
       ' · Cabinet ' +
       digest.slice(0, 12) +
-      (dirty ? ' · Unsaved' : '');
+      (dirty ? ' · Unsaved' : '') +
+      (drafts.size ? ' · ' + draftWarning() : '');
   }
   function edit() {
     dirty = true;
@@ -81,29 +101,42 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
   }
   function confirmLoss() {
     return (
-      !dirty || confirm('Leave these workshop changes? Save a private workshop JSON to keep them.')
+      (!dirty && !drafts.size) ||
+      confirm(
+        (drafts.size
+          ? 'Discard ' + draftWarning() + ' in Progress? Drafts are excluded from downloads. '
+          : '') +
+          (dirty
+            ? 'Leave these workshop changes? Download a private workshop JSON to keep them.'
+            : ''),
+      )
     );
   }
   async function task(fn: () => Promise<void>) {
     if (busy) return;
     busy = true;
     const active = document.activeElement;
-    body.inert = foot.inert = true;
+    body.inert = tools.inert = foot.inert = true;
     setDialogBusy(dialog, true);
     try {
       await fn();
     } catch (e) {
       status.textContent = errorMessage(e);
     } finally {
-      body.inert = foot.inert = busy = false;
+      body.inert = tools.inert = foot.inert = busy = false;
       setDialogBusy(dialog, false);
       if (active instanceof HTMLElement && active.isConnected && dialog.contains(active))
         active.focus({ preventScroll: true });
+      else if (current) tabButtons.get(current)?.focus({ preventScroll: true });
     }
   }
   function valid() {
-    const invalid = content.querySelector('input[type=number]:invalid:not([id^=ready-paper-])');
+    const invalid = content.querySelector('input:invalid');
     if (invalid instanceof HTMLInputElement) {
+      status.textContent =
+        (invalid.labels?.[0]?.textContent ?? 'Check field') + ' · ' + invalid.validationMessage;
+      invalid.focus({ preventScroll: true });
+      invalid.scrollIntoView({ block: 'center' });
       invalid.reportValidity();
       return false;
     }
@@ -116,6 +149,7 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
     }
   }
   async function open(page: Page) {
+    if (current === 'review') position.offset = body.scrollTop;
     const revision = await workshopDigest(w);
     const plan = reviewWorkshop(doc, w, unit);
     const sheet = () => {
@@ -150,11 +184,11 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
     };
     const view =
       page === 'review'
-        ? reviewPanel(doc, w, plan, findings, edit)
+        ? reviewPanel(doc, w, plan, findings, edit, position, visit)
         : page === 'stock'
           ? stockPanel(doc, w, unit, setup)
           : page === 'joints'
-            ? jointEditor(doc, unit, w.joints, setup)
+            ? jointEditor(doc, unit, w.joints, setup, showFastener, showMeasures)
             : page === 'templates'
               ? readyTemplates(doc, unit, digest)
               : page === 'sequence'
@@ -165,23 +199,38 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
                     unit,
                     (apply) => void task(async () => apply(await workshopDigest(w))),
                     edit,
+                    drafts,
+                    summary,
                   );
     content.replaceChildren(view);
     for (const [key, b] of tabButtons) b.setAttribute('aria-pressed', String(key === page));
-    body.scrollTop = 0;
+    current = page;
+    body.scrollTop = page === 'review' ? position.offset : 0;
     summary();
     status.textContent =
       'Workshop ' + revision.slice(0, 12) + ' · Save separately from the cabinet file.';
   }
+  function visit(id: Page) {
+    if (valid()) void task(() => open(id));
+  }
   for (const [id, label] of pages) {
-    const b = readyButton(id, label, () => {
-      if (valid()) void task(() => open(id));
-    });
+    const b = readyButton(id, label, () => visit(id));
     tabButtons.set(id, b);
     tools.append(b);
   }
   const save = (print: boolean) => {
     if (!valid()) return;
+    if (
+      drafts.size &&
+      !confirm(
+        'Download the ' +
+          (print ? 'bench report' : 'workshop JSON') +
+          ' without ' +
+          draftWarning() +
+          '? Drafts stay in Progress until you record them, discard them or close this workshop.',
+      )
+    )
+      return;
     void task(async () => {
       const revision = await workshopDigest(w);
       const data = print ? benchReport(doc, w, unit, revision, findings) : JSON.stringify(w);
@@ -200,7 +249,8 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
         : 'Verify the downloaded JSON before leaving. Store with the original cabinet.';
     });
   };
-  const saveFile = readyButton('save', 'Save workshop JSON', () => save(false));
+  const saveFile = readyButton('save', 'Download workshop JSON', () => save(false));
+  saveFile.prepend(glyph(studioIcons.download));
   saveFile.className = 'primary';
   const load = readyButton('open', 'Open JSON', () => read.click());
   read.onchange = () => {
@@ -218,12 +268,17 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
       if (!confirmLoss()) return;
       w = candidate;
       dirty = false;
+      drafts.clear();
+      current = undefined;
+      position.part = '';
+      position.open = false;
+      position.offset = 0;
       await open('review');
       status.textContent = 'Loaded matching workshop record. Cabinet unchanged.';
       load.focus();
     });
   };
-  const close = readyButton('close', 'Back', () => {
+  const close = readyButton('close', 'Close workshop', () => {
     if (!busy && confirmLoss()) dialog.close();
   });
   const help = node('a', '', 'Workshop guide');
@@ -238,18 +293,30 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
     read,
   );
   const header = node('div', 'wr-header');
-  header.append(count, help);
-  body.append(header, tools, content);
-  foot.append(status, actions);
-  dialog.append(title, body, foot);
+  const precision = node('label', 'wr-check');
+  const full = node('input');
+  full.type = 'checkbox';
+  full.id = 'ready-precision';
+  precision.append(full, 'Show full precision');
+  header.append(count, precision, help);
+  body.append(header, content);
+  const messages = node('div', 'wr-messages');
+  messages.append(draftCount, status);
+  foot.append(messages, actions);
+  dialog.append(title, tools, body, foot);
   dialog.oncancel = (e) => {
     if (busy || !confirmLoss()) e.preventDefault();
   };
+  const resize = new ResizeObserver(() => {
+    content.querySelector('.wr-current')?.scrollIntoView({ block: 'center' });
+  });
   dialog.onclose = () => {
+    resize.disconnect();
     dialog.remove();
     trigger.focus();
   };
   await open('review');
   $('workspace').append(dialog);
   showDialog(dialog);
+  resize.observe(body);
 }

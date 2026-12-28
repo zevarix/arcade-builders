@@ -3,7 +3,18 @@ import { initializeDock, type WorkspaceState } from './desktop-inspector.mjs';
 import { desktopLayout } from './desktop-layout.mjs';
 import { initializeMenus } from './desktop-menu.mjs';
 import { createMeasure } from './desktop-measure.mjs';
-import { announce, button, element, icon, iconAction, move, viewSwitcher } from './desktop-dom.mjs';
+import {
+  setSubject,
+  studioIcons,
+  glyph,
+  announce,
+  button,
+  element,
+  icon,
+  iconAction,
+  move,
+  viewSwitcher,
+} from './desktop-dom.mjs';
 import { shortcut, type Shortcut } from './keycaps.mjs';
 import type { initializeViewport } from './viewport.mjs';
 import type { Design, PanelPattern } from '../model.mjs';
@@ -399,7 +410,7 @@ export function initializeDesktop(
   subject.id = 'studio-subject';
   subject.type = 'button';
   subject.title = 'Workspace subject';
-  subject.textContent = 'Controller';
+  setSubject(subject, 'Controller');
   element('quick').prepend(subject);
   let cabinet:
     Awaited<ReturnType<typeof import('./cabinet-studio.mjs').installCabinet>> | undefined;
@@ -421,6 +432,7 @@ export function initializeDesktop(
     name: string,
     fresh = false,
     trace?: import('./electronics-project.mjs').Trace,
+    browse = false,
   ) {
     if (busy() || subject.disabled) return;
     const projectStudio = name === 'Project Studio';
@@ -436,7 +448,7 @@ export function initializeDesktop(
           editor.replace(pendingCabinet);
           pendingCabinet = undefined;
         }
-        await editor.open(fresh);
+        await editor.open(fresh, browse);
       }
       if (name === 'Artwork' || name === 'Budget' || name === 'Wiring') {
         art ??= await (
@@ -462,6 +474,37 @@ export function initializeDesktop(
       if (name === 'Controller') subject.focus();
     }
   }
+  const browseButton = button('browse-cabinets');
+  browseButton.prepend(glyph(studioIcons.cabinet));
+  browseButton.onclick = () => void enter('Cabinet', true, undefined, true);
+  const resume = button('resume-cabinet');
+  resume.onclick = () => void enter('Cabinet');
+  function offerCabinet(label: string, revision?: number) {
+    resume.hidden = false;
+    resume.replaceChildren(
+      glyph(studioIcons.project),
+      'Resume ' + label + (revision ? ' · Local revision ' + revision : ''),
+    );
+  }
+  // Avoid loading any cabinet geometry on a first visit. A resume offer is
+  // informational only. Opening still validates the complete stored document.
+  async function localCabinet() {
+    if (!globalThis.indexedDB || (indexedDB.databases && !(await indexedDB.databases()).length))
+      return;
+    const { savedCabinetLabel } = await import('./enclosure-storage.mjs');
+    const saved = await savedCabinetLabel();
+    if (saved && !cabinet?.current && !pendingCabinet) offerCabinet(saved.label, saved.generation);
+  }
+  void localCabinet().catch(() => {
+    /* Optional when browser storage is unavailable. */
+  });
+  new MutationObserver(() => {
+    const active = pendingCabinet ?? cabinet?.current;
+    if (subject.textContent === 'Controller') {
+      if (active) offerCabinet(active.label);
+      else resume.hidden = true;
+    }
+  }).observe(subject, { childList: true });
   initializeMenus(
     dock.show,
     view.arrows,

@@ -97,3 +97,18 @@
     display: none;
   }
 }
+
+/* Give a short landscape canvas the full height of the editor. */
+@media (min-width: 600px) and (max-width: 780px) and (max-height: 500px) {
+  #desk.cabinet:not(.closed) #deskbody:has(#cab-inspector) {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  #desk.cabinet #deskbody #dock {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  #desk.cabinet #cab-sections {
+    display: grid;
+  }
+}

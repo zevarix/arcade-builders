@@ -1003,7 +1003,16 @@ void test('combined Pages build has working handbook navigation, local assets an
     const requiredText = new Map<string, string[]>([
       [
         workshopRoute,
-        ['Save workshop JSON', 'Record replacement', 'Bench report', 'P01-R1', 'Open JSON'],
+        [
+          'Download workshop JSON',
+          'Record replacement',
+          'Discard draft',
+          'Bench report',
+          'P01-R1',
+          'Open JSON',
+          'Review excluded panels',
+          'Find missing measurements',
+        ],
       ],
       [
         jointRoute,
@@ -1015,6 +1024,8 @@ void test('combined Pages build has working handbook navigation, local assets an
           'Check fasteners',
           'Head seat to tip',
           'Pilot into target',
+          'Projecting tip',
+          'Short pilot',
         ],
       ],
       [
@@ -1032,7 +1043,8 @@ void test('combined Pages build has working handbook navigation, local assets an
         sequenceRoute,
         [
           'Cuts & labels',
-          'Select a cut',
+          'Next cut',
+          'Show full precision',
           'S1-R1',
           '20⅛ inches',
           'Both labels point to cut 5',
@@ -1780,7 +1792,7 @@ void test('combined Pages build has working handbook navigation, local assets an
                     'Cabinet Legends II',
                     'Include current controller',
                     'Twin dock',
-                    'Add to shortlist',
+                    'Add to comparison',
                     '4.5 inches short',
                     '6 inches left across',
                     'Carry doorway to Review',

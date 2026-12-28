@@ -1,5 +1,6 @@
 import type { Cabinet } from './cabinet-model.mjs';
-import type { Point3 } from './enclosure-geometry.mjs';
+import { wallMounted, supportPrompt } from './series-model.mjs';
+import type { Bounds3, Point3 } from './enclosure-geometry.mjs';
 import { accessoryGeometry, floorLevel } from './accessory-geometry.mjs';
 import { bounds } from './enclosure-installed.mjs';
 import { stationScene } from './station-geometry.mjs';
@@ -87,4 +88,59 @@ export function pedals(c: Cabinet) {
       const points = g ? [...g.footprint, ...g.inside, ...g.outside] : [];
       return { label: a.label, points, box: points.length ? bounds(points) : null };
     });
+}
+
+// Evaluate only the support that belongs to this installation. A wall
+// attachment has no tabletop or base bearing footprint to compare.
+export function checkBearing(
+  c: Cabinet,
+  sweep: Bounds3 | null,
+  m: (n: number) => string,
+  { unknown, conflict, note }: Record<'unknown' | 'conflict' | 'note', (message: string) => void>,
+) {
+  const f = c.form;
+  if (!f) return;
+  const { width, base } = c.shell;
+  const support =
+    f.supportWidth !== null ||
+    f.supportDepth !== null ||
+    f.kind === 'bartop' ||
+    f.kind === 'case' ||
+    !!f.supportHeight;
+  if (wallMounted(c)) {
+    if (f.supportHeight === null) unknown('Measure the mounted shell base above the room floor.');
+    unknown(supportPrompt(c));
+  } else if (support) {
+    if (f.supportHeight === null) unknown('Measure the supporting surface above the room floor.');
+    if (
+      width === null ||
+      base === null ||
+      f.supportWidth === null ||
+      f.supportDepth === null ||
+      f.overhang === null
+    )
+      unknown('Measure the base and bearing surface, including its front offset.');
+    else {
+      const side = (width - f.supportWidth) / 2,
+        rear = base - f.overhang - f.supportDepth;
+      if (side > 0)
+        conflict('Base extends ' + m(side) + ' beyond each side of the bearing surface.');
+      if (rear > 0) conflict('Rear edge overhangs by ' + m(rear) + '.');
+      if (f.overhang > 0) conflict('Front edge overhangs by ' + m(f.overhang) + '.');
+      if (f.overhang >= base || f.overhang <= -f.supportDepth)
+        conflict('Base misses the support completely.');
+      if (sweep)
+        note('Beyond front of support · ' + m(Math.max(0, sweep.max.y - base + f.overhang)));
+    }
+    if (c.installation?.kind !== 'pedestal') {
+      if (!sweep || f.tableWidth === null || f.tableDepth === null)
+        unknown('Measure usable table width and depth.');
+      else {
+        if (sweep.max.x - sweep.min.x > f.tableWidth || sweep.max.y - sweep.min.y > f.tableDepth)
+          conflict('The operating footprint extends past the available tabletop.');
+        if ((f.supportWidth ?? 0) > f.tableWidth || (f.supportDepth ?? 0) > f.tableDepth)
+          conflict('Bearing surface exceeds available tabletop.');
+      }
+    }
+  }
 }

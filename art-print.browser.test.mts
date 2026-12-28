@@ -72,6 +72,7 @@ void test('art print delivers offline roll and tiled SVG handoffs from a cabinet
       const inspect = (suffix: string) =>
         page.evaluate((source) => {
           const svg = new DOMParser().parseFromString(source, 'image/svg+xml');
+          if (svg.querySelector('.art-cutout')) throw Error('Preview guides in print output');
           const root = svg.documentElement;
           if (root.localName !== 'svg' || svg.querySelector('parsererror'))
             throw Error('Invalid print SVG');

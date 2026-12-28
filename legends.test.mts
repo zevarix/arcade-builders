@@ -8,6 +8,13 @@ import { emptyArtwork, type ArtProject } from './.build/editor/editor/art-model.
 import { cabinetCodec, inspectShell, type Cabinet } from './.build/editor/editor/cabinet-model.mjs';
 import { costItems } from './.build/editor/editor/cost-items.mjs';
 import { inspectEquipment } from './.build/editor/editor/equipment-checks.mjs';
+import { formName, wallMounted } from './.build/editor/editor/series-model.mjs';
+import {
+  assembledLabels,
+  reviewGeometry,
+  supportLift,
+} from './.build/editor/editor/review-geometry.mjs';
+import { inspection } from './.build/editor/editor/ready-record.mjs';
 import { formReview } from './.build/editor/editor/form-geometry.mjs';
 import { formPlan } from './.build/editor/editor/form-plan.mjs';
 import { followFront } from './.build/editor/editor/form-points.mjs';
@@ -255,7 +262,7 @@ void test('two independently pinned sticks have separate signals, cabinet artwor
 });
 
 async function verifyDock(id: string) {
-  const c = await restore(await example(id));
+  const c = structuredClone(await restore(await example(id)));
   assert.equal(c.players, undefined);
   const mount = required(c.mount);
   const dock = mount.source;
@@ -321,4 +328,70 @@ void test('plans label unverified starting dimensions and recover each editable 
   const html = await cabinetPlan(c, 'mm');
   assert.ok(html.includes('&lt;img src=x&gt;'));
   assert.ok(!html.includes('<img src=x>'));
+});
+
+void test('All 51 assembled projections share transport extents without moving the shell datum', async () => {
+  assert.equal(legends.length, 51);
+  for (const l of legends) {
+    const c = await buildLegend(l);
+    const fit = c.mount ? fitMount(c.shell, c.mount, c.equipment) : null;
+    const { assembled, extents } = reviewGeometry(c, fit);
+    const { min, max } = required(extents, l.title);
+    near(max.x - min.x, required(assembled.minWidth));
+    near(max.y - min.y, required(assembled.minDepth));
+    near(max.z - min.z, required(assembled.minHeight));
+    if (l.style === 'wide' && l.players === 4) assert.equal(formName(c), 'Wide four-player');
+    if (l.id === 'pinball') assert.equal(formName(c), 'Virtual pinball');
+    if (l.style === 'rolling') {
+      assert.equal(supportLift(c), 4);
+      assert.equal(assembled.height, required(c.shell.height) + 4);
+    }
+    if (l.id === 'split-pedestal') {
+      assert.equal(supportLift(c), 28.5);
+      assert.equal(min.z, -28.5);
+      assert.equal(assembled.height, 56.5);
+    }
+    if (l.id === 'opposed') {
+      assert.equal(c.shell.width, 24);
+      assert.equal(assembled.width, 52);
+      assert.equal(assembled.height, 33.35);
+    }
+  }
+  const c = await example('modern-32');
+  const wheels = required(c.accessories).filter((p) => p.kind === 'caster');
+  for (const wheel of wheels) wheel.projection = null;
+  assert.equal(supportLift(c), null);
+  const { assembled } = reviewGeometry(c, null);
+  assert.equal(assembled.height, null);
+  assert.equal(assembledLabels(assembled, String).height, '≥ 68');
+  c.accessories = required(c.accessories).filter((p) => p.kind !== 'caster');
+  assert.equal(supportLift(c), 0);
+  assert.equal(reviewGeometry(c, null).assembled.height, 68);
+});
+
+void test('Wall and tabletop studies keep their own installation instructions and evidence', async () => {
+  for (const id of ['wall', 'wall-slim']) {
+    const c = structuredClone(await restore(await example(id)));
+    c.label = 'Custom';
+    required(c.review).source = 'My measurements';
+    assert.ok(wallMounted(c));
+    assert.equal(formName(c), 'Wall mounted');
+    const html = await cabinetPlan(c, 'in', formPlan(c, 'in'));
+    assert.doesNotMatch(html, /tabletop|usable table|counter or floor|bearing width/i);
+    assert.match(html, /wall backing/);
+    assert.match(inspection(c).join(' '), /wall backing/);
+    assert.ok(
+      inspectReview(c, null).findings.some((f) => f.id === 'wall-mount' && f.status === 'unknown'),
+    );
+    required(c.form).supportHeight = null;
+    assert.equal(formReview(c).frontHeight, null);
+  }
+  const old = await example('wall');
+  required(old.form).kind = 'bartop';
+  assert.ok(wallMounted(await restore(old)));
+  const counter = await example('bartop');
+  counter.label = 'Wall bar';
+  assert.ok(!wallMounted(counter));
+  assert.match(formPlan(counter, 'in'), /usable table/);
+  assert.match(inspection(counter).join(' '), /tabletop/);
 });

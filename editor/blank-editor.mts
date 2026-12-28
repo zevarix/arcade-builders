@@ -6,6 +6,7 @@ import { cabinetSnapshot, stockSchedule } from './sheet-plan.mjs';
 import type { Unit } from './plan-document.mjs';
 import {
   layOutBlanks,
+  layoutSummary,
   diagram,
   comparison,
   yieldNote,
@@ -104,14 +105,7 @@ export async function openBlanks(c: Cabinet, unit: Unit, trigger: HTMLButtonElem
         cross: !cross.value && !cross.validity.badInput ? null : read(cross),
         rotate: rotate.checked,
       });
-      status.textContent =
-        layout.sheets.length +
-        (layout.sheets.length === 1 ? ' sheet · ' : ' sheets · ') +
-        (rows.length - layout.excluded.length) +
-        (rows.length - layout.excluded.length === 1 ? ' blank · ' : ' blanks · ') +
-        layout.excluded.length +
-        ' excluded. ' +
-        comparison(layout);
+      status.textContent = layoutSummary(layout) + '. ' + comparison(layout);
       for (const [i, sheet] of layout.sheets.entries()) {
         const h = document.createElement('h2');
         h.textContent = heading(sheet, unit, i);

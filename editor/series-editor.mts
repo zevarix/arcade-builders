@@ -8,7 +8,12 @@ import {
 import { decimalInput, fieldGrid, labeledField, readDecimal } from './desktop-dom.mjs';
 import { shown, units } from './dom.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
-import { validateInstallation } from './series-model.mjs';
+import {
+  validateInstallation,
+  applicableSupport,
+  wallMounted,
+  supportPrompt,
+} from './series-model.mjs';
 import { familyChecks, settings } from './series-fit.mjs';
 
 export function familyEditor(
@@ -124,25 +129,29 @@ export function supportGrid(h: Parameters<typeof familyEditor>[1]) {
 
   const hint = document.createElement('p');
   function fill(c: Cabinet) {
-    hint.textContent =
-      c.installation?.kind === 'wall'
-        ? 'Set the height of the base above the floor. Rear clearance tracks the wall gap in Family details.'
-        : c.installation?.kind === 'pedestal'
-          ? 'Enter the pedestal height, bearing width and depth. Compare the two halves in Family details.'
-          : 'Measure the support from the floor. Enter the centered bearing area, then the full usable tabletop. Front overhang runs from its front support edge to the base. A negative value sets the base back.';
+    hint.textContent = wallMounted(c)
+      ? supportPrompt(c) +
+        ' Measure the shell base above the floor.' +
+        (c.installation?.kind === 'wall'
+          ? ' Rear clearance tracks the wall gap in Family details.'
+          : ' Enter the gap behind the shell.')
+      : c.installation?.kind === 'pedestal'
+        ? 'Enter the pedestal height, bearing width and depth. Compare the two halves in Family details.'
+        : c.form?.kind === 'bartop' || c.form?.kind === 'case'
+          ? 'Measure the support from the floor. Enter the centered bearing area, then the full usable tabletop. Front overhang runs from its front support edge to the base. A negative value sets the base back.'
+          : 'Measure the shell support from the floor. Use zero for a floor-standing base. Loaded feet and casters add lift separately.';
 
     latest = c;
     const f = c.form ?? blankForm('upright');
     for (const [key, input] of fields) {
       const v = f[key];
       input.value = v === null ? '' : shown(v);
-      const wall = c.installation?.kind === 'wall',
-        pedestal = c.installation?.kind === 'pedestal';
       const holder = input.parentElement;
-      if (holder)
-        holder.hidden =
-          (wall && ['overhang', 'supportWidth', 'supportDepth'].includes(key)) ||
-          ((wall || pedestal) && (key === 'tableWidth' || key === 'tableDepth'));
+      if (holder) {
+        holder.hidden = !applicableSupport(c, key);
+        if (key === 'supportHeight' && holder.firstChild instanceof Text)
+          holder.firstChild.data = wallMounted(c) ? 'Base above floor' : supportFields[key];
+      }
     }
   }
   return { grid, fill, hint };

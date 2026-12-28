@@ -42,8 +42,24 @@ void test('An offline twin-dock bench record survives rework, failed imports and
     await push('verify-0');
     assert.equal(await stage.inputValue(), 'Done');
     await part.locator('details summary').press('Enter');
+    const beforeDraft = await save('save');
     await p.locator('#ready-date-0').fill('2026-12-28');
     await p.locator('#ready-reason-0').fill('Edge <split> & chipped');
+    assert.match(await dialog.locator('#ready-drafts').innerText(), /1 unrecorded draft/);
+    p.once('dialog', (d) => void d.accept());
+    assert.equal(await save('save'), beforeDraft);
+    await push('stock');
+    await dialog.locator('#ready-width').waitFor();
+    assert.match(await dialog.locator('#ready-count').innerText(), /1 unrecorded draft/);
+    await push('progress');
+    assert.equal(await p.locator('#ready-date-0').inputValue(), '2026-12-28');
+    assert.equal(await p.locator('#ready-reason-0').inputValue(), 'Edge <split> & chipped');
+    p.once('dialog', (d) => void d.dismiss());
+    await p.keyboard.press('Escape');
+    assert.ok(await dialog.isVisible());
+    p.once('dialog', (d) => void d.dismiss());
+    await push('discard-0');
+    assert.equal(await p.locator('#ready-date-0').inputValue(), '2026-12-28');
     p.once('dialog', (d) => void d.accept());
     await push('replace-0');
     await part.getByText(/Replacement recorded/).waitFor();
@@ -59,6 +75,8 @@ void test('An offline twin-dock bench record survives rework, failed imports and
     );
     const data = await save('save');
     assert.ok(data.includes('arcade-workshop-v1'));
+    assert.equal(data.split('Edge <split> & chipped').length, 2);
+    assert.ok(await dialog.locator('#ready-drafts').isHidden());
     const report = await save('report');
     assert.ok(report.includes('P01-R1') && report.includes('Edge &lt;split&gt; &amp; chipped'));
     await push('close');
@@ -84,4 +102,70 @@ void test('An offline twin-dock bench record survives rework, failed imports and
     await dialog.waitFor({ state: 'detached' });
     await p.context().setOffline(false);
     assert.deepEqual(await exportCabinet(p), original);
+  }));
+
+void test('Short Workshop Ready windows expose file actions, retain the missing part and focus an invalid margin', () =>
+  inStudio('phone', async (p) => {
+    const gallery = await openGallery(p);
+    await gallery.locator('[data-preset="dock-43"]').click();
+    await gallery.locator('.primary:enabled').click();
+    await gallery.waitFor({ state: 'hidden' });
+    const push = (id: string) => p.locator('#ready-' + id).press('Enter');
+    await p.locator('#cab-ready').press('Enter');
+    await p.setViewportSize({ width: 640, height: 450 });
+    await push('find-missing');
+    const filter = p.locator('#ready-missing-part');
+    assert.ok(await filter.evaluate((e) => e === document.activeElement));
+    assert.match(await filter.locator('option').first().innerText(), /All parts · 134/);
+    const rows = filter.locator('..').locator('..').locator('li');
+    assert.equal(await rows.count(), 134);
+    await filter.selectOption('Display housing / left stock');
+    const current = p.locator('#ready-dialog h3:visible');
+    assert.equal(await current.innerText(), 'Display housing / left stock');
+    assert.match(await current.locator('..').locator('li').first().innerText(), /≈2\.886 in/);
+    await p.locator('#ready-precision').check();
+    assert.match(await current.locator('..').locator('li').first().innerText(), /2\.886125952 in/);
+    await push('stock');
+    const margin = p.locator('#ready-edge');
+    for (const n of ['24', '25']) {
+      await margin.fill(n);
+      await push('review');
+      assert.ok(await margin.evaluate((e) => e === document.activeElement));
+      assert.equal(await margin.getAttribute('aria-invalid'), 'true');
+      assert.match(await p.locator('#ready-status').innerText(), /less than 24 in/);
+    }
+    await margin.fill('0.25');
+    assert.equal(await margin.getAttribute('aria-invalid'), 'false');
+    await push('review');
+    assert.equal(await filter.inputValue(), 'Display housing / left stock');
+    await filter.selectOption('');
+    for (const size of [
+      { width: 640, height: 450 },
+      { width: 844, height: 390 },
+    ]) {
+      await p.setViewportSize(size);
+      await rows.nth(90).scrollIntoViewIfNeeded();
+      const visible = await p.locator('#ready-dialog').evaluate((dialog) => {
+        const tabs = dialog.querySelector('.wr-tabs')?.getBoundingClientRect();
+        const body = dialog.querySelector('.dialog-body')?.getBoundingClientRect();
+        return (
+          !!tabs &&
+          !!body &&
+          tabs.bottom <= body.top + 1 &&
+          [...dialog.querySelectorAll('.wr-actions button')].every((el) => {
+            const r = el.getBoundingClientRect();
+            return (
+              r.top >= body.bottom &&
+              r.bottom <= innerHeight &&
+              r.left >= 0 &&
+              r.right <= innerWidth
+            );
+          })
+        );
+      });
+      assert.ok(visible);
+    }
+    p.once('dialog', (d) => void d.accept());
+    await p.locator('#ready-close').tap();
+    await p.locator('#ready-dialog').waitFor({ state: 'detached' });
   }));

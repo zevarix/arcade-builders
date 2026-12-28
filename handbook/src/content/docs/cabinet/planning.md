@@ -35,7 +35,7 @@ For a [docked stick](../modular-controls/), select the player first. For a fixed
 
 ### Compare a shortlist
 
-Choose **Add to shortlist** in a preview. Pick up to three designs, then select **Compare**. Your browser remembers just the preset IDs. Filtering the gallery leaves the list intact. **Remove** drops one choice and **Clear shortlist** drops them all. If storage is blocked, compare during this visit. Closing the gallery discards the opening measurements unless you carry them into a cabinet.
+Choose **Add to comparison** in a preview. Pick up to three designs, then select **Compare**. Your browser remembers just the preset IDs. Filtering the gallery leaves the list intact. **Remove** drops one choice and **Clear comparison** drops them all. If storage is blocked, compare during this visit. Closing the gallery discards the opening measurements unless you carry them into a cabinet.
 
 Compare shows the assembled examples with their original controls. To include your own controller, return to the gallery and select **Include current controller** instead. Check the resulting size again in [Review](#check-a-doorway-before-moving-the-cabinet).
 
@@ -43,8 +43,8 @@ Compare shows the assembled examples with their original controls. To include yo
 
 Try **Rolling 32** with a **36 × 80 inch** opening and **1 inch** of allowance per side. The allowance applies on both axes, leaving **34 × 78 inches**. The cabinet measures 38.5 × 28 × 72 inches with its casters.
 
-- **Upright** compares the 38.5-inch width. The opening is **4.5 inches short**.
-- **Sideways** compares the 28-inch depth. There are **6 inches left across** the whole opening and 6 inches above after allowances. The cabinet stays vertical.
+- **Front first · width** compares the 38.5-inch width. The opening is **4.5 inches short**.
+- **Sideways · depth** compares the 28-inch depth. There are **6 inches left across** the whole opening and 6 inches above after allowances. The cabinet stays vertical.
 
 Select **Carry doorway to Review**, then **Use cabinet**. Find the opening in **Review → Transport**. Check the actual supports, projections and measurement tolerance. A minimum size can reveal a shortage even when some dimensions are unknown. Positive gaps alone cannot establish room for a turn, threshold or staircase. For **Open pedestal**, this comparison includes the separate display in its playing position. Enter the measured stripped dimensions in Review to check just the pedestal.
 
@@ -79,6 +79,8 @@ To add a wheel to another [player station](../players/), choose **Add control**,
 
 ### Compare two widescreens
 
+**Wide four-player** describes a long deck. Check the active image under **Equipment** for the screen aspect. Sewer squad, Family rush, Fast break and Dungeon party use a 4∶3 image. Wide 43 uses 16∶9.
+
 ![At the same scale, the 32-inch display has a narrower active image than the 43-inch display. Both have a 16 to 9 aspect ratio.](../../../assets/diagrams/legend-screens.svg)
 
 **Rolling 32** has a 32-inch screen and two players on a rolling base. **Wide 43** has a 43-inch screen and four stations. Each screen size is the active diagonal. With a 16 to 9 image, multiply that diagonal by 16 and divide by √(16² + 9²). The image widths are **27.89 inches** and **37.48 inches** respectively, rounded to two decimals.
@@ -89,11 +91,13 @@ Could the larger panel fit between the sides of **Rolling 32**? Start with **38.
 
 The controls and each player's position move independently. **Six across** uses an 88-inch shell, but its six example approaches need **108 inches** of clear width (6 × 18 inches). The outer players stand to the sides of their controls. Under **Shell → Players**, adjust each person's offset and reach, then check the sightlines and shoulder spacing again. Clear the entire coin-door swing before opening the cabinet.
 
-- **Open pedestal** places the display above the body as a separate room target. Plan its support separately. **Wall bar** uses a supporting height. Verify the actual wall structure and attachments.
+- **Open pedestal** places the display above the body as a separate room target. Plan its support separately. **Wall bar** and **Wall ribbon** use the height of the mounted base above the floor. Verify wall backing, brackets and restraint. **Counter duo** uses a tabletop. Enter the bearing area and usable width and depth separately.
 - **Parlor table** places both players on one edge at an inclined screen. Compare [Crosscurrents](../legends-ii/#crosscurrents) for opposite ends with separate controls, sightlines and knee space. Check [seated clearances](../players/) on a mockup.
 - **Twin dock** uses two independent cases. Verify both retention and removal paths with the actual hardware. For a single shared deck on locking casters, try **Rolling 32** or the worked example below.
 
 ## Start with two players on casters
+
+**Shell width** and **Shell height** describe the editable body. The line below the drawing separates the shell, the lift from attached supports and the assembled width × depth × height. The measured **Front**, **Side** and **Plan** views use the assembled dimensions in the playing position, just like Compare. A **≥** marks the minimum known size. Complete missing measurements before checking clearances. The printed [plan](../plans/) also includes separate shell drawings for panel layout.
 
 In **File → New cabinet**, choose **Rolling two-player upright** and **Use worked example**. Leave **Include current controller** clear for two independent stations with a stick and six buttons each. Check it to substitute your own panel. **Start blank** always gives you an empty upright for this choice.
 
@@ -196,7 +200,9 @@ A fixed deck may project beyond the sides. Measure its bearing surfaces and reco
 
 ![On a ledge that falls toward the player a normal lift moves forward while a vertical lift stays above the same floor point](../../../assets/diagrams/mount-lift.svg)
 
-Select a station and choose where to open its lid. **While seated** needs a measured hinge with a valid stop or a measured removable top. **After removal** leaves that check to the enclosure planner. For extraction, compare the saved dock path with **Cabinet vertical** and **Ledge normal**. Enter the travel distance, select **Remove** or **Lid**, and drag the slider. **Seat** returns everything to rest.
+Select a station and choose where to open its lid. **While seated** needs a measured hinge with a valid stop or a measured removable top. **After removal** leaves that check to the enclosure planner. For extraction, compare the saved dock path with **Cabinet vertical** and **Ledge normal**. Enter the travel distance. Check the player number beside **Preview**, choose **Withdraw** or **Open lid**, then drag the slider. At **0%** the case is seated. At **100%** it reaches the end of the entered path. **Seated** returns it to rest. Moving the preview leaves your saved mount unchanged.
+
+**Mount** and **Edit cabinet controls** remember the last case you selected. Selecting Player 2 in the controls dialog also selects its mount when you close the dialog. Each case keeps its own panel and wiring. The cabinet stores a copy, so edits to a separate controller or dock stay separate until you choose a replacement.
 
 Use **Show spaces** to see recorded release, connector and service areas. Add measured brackets or other obstructions under **Fixed obstacles**, using the lowest X, Y and Z from the cabinet's rear-left floor corner. Select an intersection in **Inspection** to see the affected part of the path. The check covers the intervals between slider positions. Conservative boxes may overlap before parts touch. Measure real lever travel and cable slack separately. The raised buttons and joysticks illustrate the design and supply no clearance measurements.
 
@@ -217,7 +223,7 @@ If you already entered measurements or recorded observations, review the propose
 - **Ventilation** checks intake, exhaust, fan, grille and airflow-exclusion envelopes. Missing intake or exhaust paths stay **unknown**; intersecting equipment, mounts or shell walls appear as **conflict** or **possible conflict** using twice the entered tolerance.
 - **Access** inspects hinged swing arcs, removable pull distances, sliding panels and equipment removal paths (`display`, `marquee` or devices). Use the interactive travel slider or click **Inspect** on a finding to view the exact position where a conflict occurs.
 - **Support** records contact points (feet, casters, base plinth, pads or anchors), restraint coverage across play, removal and service states, and measured masses in kilograms. Controller overhangs and unlocked casters without restraint are flagged for review.
-- **Transport** compares the assembled envelope—or a measured stripped envelope when parts are detached—against each passage width and height minus twice the per-side handling allowance. Select **Upright**, **Turned sideways**, **Tilted / pitched** or **Laid on back** to test orientation.
+- **Transport** compares the assembled envelope—or a measured stripped envelope when parts are detached—against each passage width and height minus twice the per-side handling allowance. Select **Front first · width**, **Turned sideways**, **Tilted / pitched** or **Laid on back** to test orientation.
 - **Evidence** stores physical or prototype observations bound to the current cabinet revision digest. Editing the shell, mount, equipment or review dimensions marks older observations stale without deleting them so you know what needs rechecking.
 
 Digital review never certifies structural strength, tipping resistance, sustained closed-case cooling, electrical safety or route turns and stairs. Record measurements and physical tests separately.

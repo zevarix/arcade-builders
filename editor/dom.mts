@@ -182,6 +182,12 @@ export function legendElement(part: Component, scale: number): SVGGElement | und
   return group;
 }
 export const round = (value: number): number => Math.round(value * 10000) / 10000;
+// Display only. Keep the canonical value for editing, calculations and serialization.
+export function readout(value: number, decimals = 3): string {
+  const nearest = Number(value.toFixed(decimals));
+  if (nearest === 0 && value !== 0) return String(Number(value.toPrecision(2)));
+  return String(nearest);
+}
 export const units = (): MeasurementUnits => ($('units').value === 'mm' ? 'mm' : 'in');
 export const drawingMode = (): DrawingMode => {
   const mode = $('view').value;
