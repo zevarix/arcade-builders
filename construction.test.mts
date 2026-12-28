@@ -21,7 +21,14 @@ import {
   schedule,
   holds,
 } from './.build/editor/editor/construction-output.mjs';
-import { stockSchedule } from './.build/editor/editor/sheet-plan.mjs';
+import { structuralMembers } from './.build/editor/editor/structure-geometry.mjs';
+import { validateRails } from './.build/editor/editor/structure-model.mjs';
+import { reviewRevision, reviewExample } from './.build/editor/editor/review-model.mjs';
+import { inspectReview } from './.build/editor/editor/review-checks.mjs';
+import { equipmentExample, reviewKey } from './.build/editor/editor/equipment-model.mjs';
+import { emptyElectronics, newDevice } from './.build/editor/editor/electronics-model.mjs';
+import { withElectronics, replaceRecord } from './.build/editor/editor/electronics-project.mjs';
+import { cabinetPlan, stockSchedule } from './.build/editor/editor/sheet-plan.mjs';
 import { newAccessory } from './.build/editor/editor/accessory-model.mjs';
 import { blankTrim } from './.build/editor/editor/trim-model.mjs';
 
@@ -223,4 +230,155 @@ void test('independent archive readback verifies DXF dimensions, holes and depth
     assert.doesNotMatch(html, /<img|<script/);
   }
   assert.match(schedule(c, 'in', 'a'.repeat(64)), /Cleat · 8 in × 1.5 in × 0.75 in/);
+});
+
+const tie = { label: 'Lower rear rail', y: 6, z: 8, depth: 1.5, height: 3.5 };
+
+void test('rails coexist with electronics and construction and reject malformed records', async () => {
+  const before = withElectronics(
+    await build(template('left', 'cleat')),
+    replaceRecord(emptyElectronics(), newDevice('supply')),
+  );
+  const doc = await validateCabinet({ ...before, schemaVersion: 10, rails: [tie] });
+  const copy = await cabinetCodec.parse(await cabinetCodec.serialize(doc));
+  assert.deepEqual(copy, doc);
+  assert.deepEqual(copy.electronics, before.electronics);
+  assert.deepEqual(copy.construction, before.construction);
+  const without = withElectronics(copy, emptyElectronics());
+  assert.equal(without.schemaVersion, 10);
+  assert.deepEqual(without.rails, [tie]);
+  await assert.rejects(validateCabinet({ ...doc, schemaVersion: 9 }));
+  await assert.rejects(validateCabinet({ ...before, schemaVersion: 10 }));
+  for (const rails of [[], null, [{ ...tie, length: 99 }], Array.from({ length: 33 }, () => tie)])
+    await assert.rejects(validateCabinet({ ...doc, rails }));
+  for (const bad of [
+    { label: ' ' },
+    { label: 'a\nb' },
+    { label: 'x'.repeat(65) },
+    { y: -0.5 },
+    { z: NaN },
+    { depth: 0 },
+    { height: Infinity },
+    { depth: '2' },
+    { height: 1001 },
+  ])
+    assert.throws(() => validateRails([{ ...tie, ...bad }]));
+});
+
+void test('one cross rail leaves two non-cutting footprints and follows unequal side stock without double counting', async () => {
+  const c = await build();
+  const doc = await validateCabinet({
+    ...c,
+    shell: { ...c.shell, left: 0.5, right: 1.25 },
+    schemaVersion: 10,
+    rails: [{ ...tie, label: '<rail>' }],
+  });
+  const member = required(structuralMembers(doc)[0]);
+  assert.equal(member.length, 36.75);
+  assert.deepEqual(member.issues, []);
+  assert.deepEqual(member.points[0], { x: 0.5, y: 6, z: 8 });
+  assert.deepEqual(member.points[6], { x: 37.25, y: 7.5, z: 11.5 });
+  for (const face of ['left', 'right'] as const) {
+    const panel = inspectPanel(doc, face);
+    assert.deepEqual(panel.features[0]?.marks, [
+      { x: 6, y: 8, w: 1.5, h: 3.5, shape: 'hardware', depth: null },
+    ]);
+    assert.equal(
+      panelDxf(panel, 'mm').content,
+      panelDxf(inspectPanel({ ...c, shell: doc.shell }, face), 'mm').content,
+    );
+  }
+  for (const page of [schedule(doc, 'mm', 'a'.repeat(64)), await cabinetPlan(doc, 'mm')]) {
+    assert.equal(page.match(/Cross rail · &lt;rail&gt;/g)?.length, 1);
+    assert.match(page, /933.45 mm × 38.1 mm × 88.9 mm/);
+    assert.doesNotMatch(page, /<rail>/);
+  }
+  for (const k of ['width', 'left', 'right'] as const) {
+    const row = required(structuralMembers({ ...doc, shell: { ...doc.shell, [k]: null } })[0]);
+    assert.equal(row.length, null);
+    assert.deepEqual(row.points, []);
+    assert.match(row.issues.join(' '), /thicknesses/);
+  }
+});
+
+void test('review both rail ends, concave returns, measured panel stock and tilted equipment', async () => {
+  const c = await build({ ...template('right', 'cleat'), x: 6, y: 9, label: 'Ledger' });
+  const doc: Cabinet = { ...c, schemaVersion: 10, rails: [tie] };
+  assert.equal(inspectPanel(doc, 'left').ready, true);
+  assert.equal(inspectPanel(doc, 'right').ready, false);
+  assert.match(
+    structuralMembers(doc)[0]?.issues.join(' ') ?? '',
+    /Right side · Check overlap with Ledger/,
+  );
+  const low = { ...doc, rails: [{ ...tie, y: 0, z: 0 }] };
+  const issues = required(structuralMembers(low)[0]).issues.join(' ');
+  assert.match(issues, /base stock/);
+  assert.match(issues, /back stock/);
+  const returns = [
+    { y: 12, z: 8 },
+    { y: 28, z: 10 },
+  ];
+  const fold = {
+    ...doc,
+    shell: { ...doc.shell, returns },
+    rails: [{ ...tie, y: 15, z: 1, height: 14 }],
+  };
+  assert.match(required(structuralMembers(fold)[0]).issues.join(' '), /outside/);
+  const display = { ...doc, equipment: equipmentExample(), rails: [{ ...tie, y: 8, z: 49 }] };
+  assert.match(required(structuralMembers(display)[0]).issues.join(' '), /Display housing/);
+  const pair = structuralMembers({ ...doc, rails: [tie, tie] });
+  assert.match(required(pair[0]).issues.join(' '), /R2/);
+  assert.match(required(pair[1]).issues.join(' '), /R1/);
+});
+
+void test('flush rail bearing is clear but intruding opposite cleats identify both ends', async () => {
+  const left = { ...template('left', 'cleat'), y: 6.5 };
+  const right = { ...left, panel: 'right' as const };
+  const c = await build(left, right);
+  const flush: Cabinet = { ...c, schemaVersion: 10, rails: [tie] };
+  assert.deepEqual(
+    structuralMembers(flush).flatMap((s) => s.issues),
+    [],
+  );
+  assert.equal(inspectPanel(flush, 'left').ready, true);
+  const scheduleText = schedule(flush, 'in', 'a'.repeat(64));
+  assert.match(scheduleText, /K1 · Left cleat/);
+  assert.match(scheduleText, /K2 · Right cleat/);
+  const narrow = (width: number) => structuralMembers({ ...c, shell: { ...c.shell, width } });
+  assert.deepEqual(
+    narrow(3).flatMap((s) => s.issues),
+    [],
+  );
+  assert.match(required(narrow(2.75)[0]).issues.join(' '), /K2/);
+  assert.match(required(narrow(2.75)[1]).issues.join(' '), /K1/);
+});
+
+void test('a rail changes both review references and can obstruct a measured air path', async () => {
+  const base = await validateCabinet({
+    ...(await newCabinet(true)),
+    schemaVersion: 5,
+    review: reviewExample(),
+  });
+  const blocked = await validateCabinet({ ...base, schemaVersion: 10, rails: [{ ...tie, y: 2 }] });
+  for (const key of [reviewKey, reviewRevision]) {
+    const before = await key(base);
+    assert.notEqual(await key(blocked), before);
+    assert.notEqual(
+      await key({ ...base, construction: { operations: [template('left', 'cleat')], stock: {} } }),
+      before,
+    );
+    const restored = { ...blocked };
+    delete restored.rails;
+    restored.schemaVersion = 5;
+    assert.equal(await key(restored), before);
+  }
+  const hits = (doc: Cabinet) =>
+    inspectReview(doc, null).findings.some(
+      (f) =>
+        f.area === 'ventilation' &&
+        f.pair.includes('R1 · Lower rear rail') &&
+        f.status === 'conflict',
+    );
+  assert.equal(hits(blocked), true);
+  assert.equal(hits({ ...blocked, rails: [{ ...tie, z: 18 }] }), false);
 });

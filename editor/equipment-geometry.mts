@@ -274,7 +274,8 @@ export function section(points: Point3[]) {
   return [0, 3, 7, 4].flatMap((i) => points[i] ?? []);
 }
 // Separating axes for prisms rotated about X. Positive values are projected gaps.
-export function separation(a: Part, b: Part) {
+type Prism = Pick<Part, 'points' | 'tilt'>;
+export function separation(a: Prism, b: Prism) {
   const axes = [(p: Point3) => p.x];
   for (const angle of [a.tilt, b.tilt]) {
     const t = (angle * Math.PI) / 180,

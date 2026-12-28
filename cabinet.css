@@ -113,6 +113,23 @@
   stroke: var(--detail);
   fill: var(--tint);
 }
+#cab-viewport [data-structural-member] {
+  --member-color: var(--amber);
+}
+#cab-viewport [data-structural-member][data-kind='cleat'] {
+  --member-color: var(--detail);
+}
+#cab-viewport [data-structural-member] polygon {
+  fill: color-mix(in srgb, var(--member-color) 48%, var(--panel));
+}
+#cab-viewport [data-structural-member] :is([data-face='0'], [data-face='1']) {
+  fill: color-mix(in srgb, var(--member-color) 24%, var(--panel));
+}
+#cab-viewport [data-structural-member][data-check-support] {
+  stroke: var(--red);
+  stroke-dasharray: 4 2;
+  stroke-width: 1.5;
+}
 #cab-viewport .guide {
   fill: none;
   stroke: var(--ink-3);

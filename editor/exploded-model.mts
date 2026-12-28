@@ -7,8 +7,9 @@ import { boxPoints, geometry } from './equipment-geometry.mjs';
 import { previewOffset } from './equipment-model.mjs';
 import { fitMount, transform } from './mount-fit.mjs';
 import { measurements, type Unit } from './plan-document.mjs';
-import { stockSchedule } from './sheet-plan.mjs';
+import { stockSchedule } from './construction-stock.mjs';
 import { stationSolids } from './station-geometry.mjs';
+import { structuralMembers } from './structure-geometry.mjs';
 import { names, side } from './surface-model.mjs';
 
 type Direction = [number, number, number];
@@ -168,6 +169,32 @@ function shellParts(c: Cabinet, unit: Unit) {
       'Check ' + c.trim.length + ' trim runs against the edge schedule before making slots.',
     );
   return { sides, base, frame, equipment, controls, close, outside };
+}
+function supportParts(c: Cabinet, unit: Unit) {
+  const supports = step(
+    'Dry-fit the supports',
+    'Mark positions from the outside left, rear and base. Check bearing at each end, fastener access and diagonals with the service panel removed. Verify loads and joints on the actual build.',
+  );
+  const m = measurements(unit);
+  for (const member of structuralMembers(c)) {
+    const { code, label, kind, points, width, depth, height, y, z, issues } = member;
+    const cross = kind === 'rail';
+    const x = points[0]?.x ?? null;
+    const dims = [width, depth, height].map(m.length).join(' × ');
+    const detail =
+      (cross ? 'Cross rail' : 'Side cleat · ' + (member.side === 'left' ? 'Left' : 'Right')) +
+      ' · X × Y × Z ' +
+      dims +
+      ' · lower rear left ' +
+      [x, y, z].map(m.length).join(' / ');
+    // Pull cleats toward their own side and rails toward the nearest end.
+    const direction: Direction = cross
+      ? [0, y + depth / 2 > (c.shell.base ?? 0) / 2 ? 0.75 : -0.75, 0]
+      : [member.side === 'right' ? 0.85 : -0.85, 0, 0];
+    piece(supports, code, label, detail, direction, prism(points));
+    for (const issue of issues) supports.checks.push(code + ' · ' + issue);
+  }
+  return supports;
 }
 function controlRings(d: Design, point: (x: number, y: number) => Point3) {
   return d.parts.map((p) =>
@@ -414,7 +441,7 @@ export function guide(c: Cabinet, unit: Unit) {
       : []),
     'Restore fasteners and retention. Match wire IDs to both ends, restore cable slack and recheck panel travel, ventilation and loaded supports. Record the physical trial.',
   ];
-  const steps = [sides, base, frame, equipment, controls, close].filter(
+  const steps = [sides, base, supportParts(c, unit), frame, equipment, controls, close].filter(
     (x) => x.parts.length || x.checks.length,
   );
   return { unit, outside, service, steps, parts: steps.flatMap((x) => x.parts) };

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cabinetCodec, newCabinet } from './.build/editor/editor/cabinet-model.mjs';
+import { template } from './.build/editor/editor/construction-model.mjs';
+import { cabinetCodec, cabinetVersion, newCabinet } from './.build/editor/editor/cabinet-model.mjs';
 import { buildLegend } from './.build/editor/editor/legend-builder.mjs';
 import { legends } from './.build/editor/editor/legend-catalog.mjs';
 import { stockSchedule } from './.build/editor/editor/sheet-plan.mjs';
@@ -92,4 +93,41 @@ void test('every Legend provides finite diagrams and uniquely identified control
         l.title,
       );
   }
+});
+
+void test('support parts use the inside width and the true cleat orientation in the guide and print', async () => {
+  const c = structuredClone(await newCabinet(true));
+  const cleat = template('right', 'cleat');
+  cleat.direction = 'along';
+  c.construction = { stock: {}, operations: [cleat] };
+  c.rails = [{ label: 'Rear <tie>', y: 2, z: 20, depth: 0.75, height: 2.5 }];
+  c.schemaVersion = cabinetVersion(c);
+  const g = guide(await cabinetCodec.parse(await cabinetCodec.serialize(c)), 'in');
+  const step = required(g.steps.find((s) => s.title === 'Dry-fit the supports'));
+  assert.equal(step.parts.length, 2);
+  const rail = required(step.parts.find((p) => p.detail.includes('Cross rail')));
+  const vertical = required(step.parts.find((p) => p.detail.includes('Side cleat')));
+  assert.match(rail.detail, /37 in × 0.75 in × 2.5 in/);
+  assert.match(vertical.detail, /0.75 in × 1.5 in × 8 in/);
+  assert.deepEqual(rail.faces[0]?.[0], { x: 0.75, y: 2, z: 20 });
+  assert.deepEqual(rail.faces[1]?.[2], { x: 37.75, y: 2.75, z: 22.5 });
+  assert.deepEqual(vertical.faces[0]?.[0], { x: 37, y: 1, z: 1 });
+  assert.equal(rail.faces.length, 6);
+  assert.equal(vertical.faces.length, 6);
+  assert.equal(g.parts.length, new Set(g.parts.map((p) => p.code)).size);
+  const page = guidePage(g, 'Test', 'a'.repeat(64));
+  assert.match(page, /Rear &lt;tie&gt;/);
+  assert.doesNotMatch(page, /<tie>/);
+  assert.ok(page.includes('data-piece="' + rail.code + '"'));
+  c.shell.width = 40;
+  assert.match(required(guide(c, 'mm').parts.find((p) => p.code === rail.code)).detail, /977.9 mm/);
+  c.shell.left = null;
+  const incomplete = guide(c, 'in');
+  const unplaced = required(incomplete.parts.find((p) => p.code === rail.code));
+  assert.equal(unplaced.faces.length, 0);
+  assert.match(unplaced.detail, /Not drawn.*Unknown/);
+  assert.ok(
+    incomplete.steps.some((s) => s.checks.some((check) => check.startsWith(rail.code + ' · '))),
+  );
+  assert.doesNotMatch(guidePage(incomplete, 'Test', 'b'.repeat(64)), /NaN|Infinity|undefined/);
 });

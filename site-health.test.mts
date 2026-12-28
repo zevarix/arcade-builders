@@ -84,6 +84,24 @@ void test('source checks require exact approved HTTPS hosts, including on redire
     assert.equal(approvedSource(new URL(url)), false);
 });
 
+void test('construction references allow only reviewed pages and editions', async () => {
+  const sources = new Set((await reviewedSourceUrls()).map((url) => url.href));
+  for (const address of [
+    'https://beersmith.com/mame/panel_mounting.htm',
+    'https://www.arcadecab.com/BackBeams.htm',
+    'https://www.arcadecab.com/Base.htm',
+    'https://www.arcadecab.com/CabinetPlans2/CabinetPlans2_Ledgers.html',
+    'https://www.betson.com/wp-content/uploads/2022/10/Fast-and-Furious-Arcade-Manual.pdf#page=10',
+    'https://www.woodsmith.com/article/the-secrets-of-a-face-frame/',
+    'https://www.woodworkersjournal.com/folding-work-station-plan/',
+  ]) {
+    assert.ok(sources.has(address), address);
+    assert.ok(approvedSource(new URL(address)));
+    assert.equal(approvedSource(new URL('other', address)), false);
+    assert.equal(approvedSource(new URL('?unreviewed', address)), false);
+  }
+});
+
 void test('Cabinet Legends citations are limited to reviewed records, manuals and flyers', async () => {
   const sources = new Set((await reviewedSourceUrls()).map((url) => url.href));
   for (const address of [

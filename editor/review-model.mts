@@ -575,6 +575,8 @@ export function reviewRevision(doc: Cabinet): Promise<string> {
       ...(doc.motion ? { motion: doc.motion } : {}),
       ...(doc.players ? { players: doc.players } : {}),
       ...(doc.accessories ? { accessories: doc.accessories } : {}),
+      ...(doc.rails ? { rails: doc.rails } : {}),
+      ...(doc.construction ? { construction: doc.construction } : {}),
       ...(doc.trim ? { trim: doc.trim } : {}),
       equipment: equipment ? { ...equipment, review: null } : null,
       preview: surfaces?.preview ? (source?.sha256 ?? null) : null,

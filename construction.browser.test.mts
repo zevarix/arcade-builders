@@ -118,3 +118,91 @@ void test('Touch and keyboard panel setup previews a bracket and removes only th
     await p.keyboard.press('Escape');
     assert.equal((await exportCabinet(p)).construction?.operations.length, 1);
   }));
+
+void test('cross rail preview checks the other side and a saved member survives cutaway, undo and JSON', () =>
+  enter(false, async (p) => {
+    await p.selectOption('#cut-panel', 'right');
+    await p.click('#cut-new');
+    await p.selectOption('#cut-kind', 'cleat');
+    await p.fill('#cut-name', 'Right ledger');
+    await p.fill('#cut-y', '9');
+    await p.click('#cut-apply');
+    await p.selectOption('#cut-panel', 'left');
+    await p.locator('#cut-rail-new').press('Enter');
+    await p.fill('#cut-rail-name', 'Test <tie>');
+    await p.fill('#cut-rail-y', '6');
+    await p.fill('#cut-rail-z', '8');
+    await p.fill('#cut-rail-depth', '1.5');
+    await p.fill('#cut-rail-height', '3.5');
+    assert.match(
+      await p.innerText('#cut-rail-result'),
+      /Right side · Check overlap with Right ledger/,
+    );
+    assert.ok(await p.isHidden('#cut-plan'));
+    await p.fill('#cut-rail-z', '16');
+    assert.doesNotMatch(await p.innerText('#cut-rail-result'), /overlap/);
+    await p.locator('#cut-rail-z').press('Enter');
+    await p.locator('#cut-rail-edit-0:focus').waitFor();
+    assert.equal(await p.locator('#cut-preview rect').count(), 1);
+    const html = (await get(p, '#cut-plan')).toString();
+    assert.match(html, /37 in × 1.5 in × 3.5 in/);
+    assert.match(html, /Test &lt;tie&gt;/);
+    await p.keyboard.press('Escape');
+    await p.locator('#cab-cutaway').press('Enter');
+    const supports = p.locator('#cab-stage [data-structural-member]');
+    await supports.nth(1).waitFor({ state: 'attached' });
+    assert.equal(await supports.count(), 2);
+    const doc = await exportCabinet(p);
+    assert.equal(doc.schemaVersion, 10);
+    assert.equal(doc.rails?.[0]?.z, 16);
+    await menu(p, 'Edit', 'Undo');
+    const before = await exportCabinet(p);
+    assert.equal(before.schemaVersion, 8);
+    assert.deepEqual(before.construction, doc.construction);
+    assert.equal(before.rails, undefined);
+    await menu(p, 'Edit', 'Redo');
+    assert.deepEqual(await exportCabinet(p), doc);
+    await p.locator('#cab-file').setInputFiles({
+      name: 'rails.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(await cabinetCodec.serialize(doc)),
+    });
+    await p.locator('#cab-confirm').click();
+    assert.deepEqual(await exportCabinet(p), doc);
+  }));
+
+void test('metric cross rail entry on touch preserves precision, focus and narrow layout', () =>
+  enter(true, async (p) => {
+    await p.keyboard.press('Escape');
+    await studioChoice(p, 'Millimeters');
+    await p.tap('#cab-construction');
+    await p.tap('#cut-rail-new');
+    await p.fill('#cut-rail-name', 'R'.repeat(64));
+    await p.fill('#cut-rail-y', '152.4');
+    await p.fill('#cut-rail-z', '203.2');
+    await p.fill('#cut-rail-depth', '38.1');
+    await p.fill('#cut-rail-height', '88.9');
+    assert.match(await p.innerText('#cut-rail-result'), /939.8 mm/);
+    await checkAccessibility(p, 'Structural members · narrow metric preview');
+    await p.tap('#cut-rail-apply');
+    assert.ok(await p.locator('#cut-body').evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await p.tap('#cut-rail-edit-0');
+    await p.fill('#cut-rail-depth', '9');
+    await p.keyboard.press('Escape');
+    await p.locator('#cut-rail-edit-0:focus').waitFor();
+    assert.match(await p.innerText('#cut-rails'), /38.1 mm/);
+    await p.setViewportSize({ width: 568, height: 320 });
+    await p.tap('#cut-rail-edit-0');
+    await p.fill('#cut-rail-name', 'Edited rail');
+    await p.tap('#cut-rail-apply');
+    assert.ok(await p.locator('#cut-body').evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await p.keyboard.press('Escape');
+    const doc = await exportCabinet(p);
+    assert.equal(doc.rails?.[0]?.label, 'Edited rail');
+    assert.ok(Math.abs(required(doc.rails?.[0]).depth - 1.5) < 1e-10);
+    await p.tap('#cab-construction');
+    await p.tap('#cut-rail-edit-0');
+    await p.tap('#cut-rail-remove');
+    await p.keyboard.press('Escape');
+    assert.equal((await exportCabinet(p)).schemaVersion, 1);
+  }));

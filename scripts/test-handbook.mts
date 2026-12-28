@@ -944,6 +944,8 @@ void test('combined Pages build has working handbook navigation, local assets an
       'One USB hub feeds two removable sticks. Port 1 reaches Encoder A through the Player 1 plug. Port 2 reaches Encoder B through the Player 2 plug.';
     const guideImage =
       'The left and right sides flank the base. Dashes indicate where the separated parts meet.';
+    const railImage =
+      'The 37-inch rail spans the inside faces. Its lower rear corner sits 6 inches forward and 8 inches up.';
     const panelImage =
       'A horizontal dado starts one inch from the rear. A quarter inch recess leaves half an inch of stock.';
     const requiredText = new Map<string, string[]>([
@@ -966,7 +968,18 @@ void test('combined Pages build has working handbook navigation, local assets an
           'Include prices and notes',
         ],
       ],
-      [constructionRoute, ['0.50 inches', 'Panel DXF ZIP', 'BLIND_6_35', 'Set stock']],
+      [
+        constructionRoute,
+        [
+          'Add cross rail',
+          '37 inches',
+          'Dry-fit the supports',
+          '0.50 inches',
+          'Panel DXF ZIP',
+          'BLIND_6_35',
+          'Set stock',
+        ],
+      ],
       [assemblyRoute, ['Inspect part', 'Save printable guide', 'Service and reassembly']],
       [docs + 'build/hardware/', ['81.32 mm', '6.35 mm', '12 mm', 'blind depth']],
       [
@@ -1125,7 +1138,13 @@ void test('combined Pages build has working handbook navigation, local assets an
       ],
       [electronicsRoute, [[electronicsImage, 'electronics-flow']]],
       [assemblyRoute, [[guideImage, 'assembly-guide']]],
-      [constructionRoute, [[panelImage, 'cabinet-dado']]],
+      [
+        constructionRoute,
+        [
+          [railImage, 'cabinet-cross-rail'],
+          [panelImage, 'cabinet-dado'],
+        ],
+      ],
       [accessoriesRoute, accessoryFigures],
       [
         docs + 'studio/wiring/',
@@ -1783,7 +1802,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     for (const [route, names] of [
       [electronicsRoute, [electronicsImage]],
       [assemblyRoute, [guideImage]],
-      [constructionRoute, [panelImage]],
+      [constructionRoute, [railImage, panelImage]],
       [accessoriesRoute, accessoryFigures.map(([name]) => name)],
       [planningRoute, [legendDoorway, legendControls, legendScreen]],
     ] as const) {

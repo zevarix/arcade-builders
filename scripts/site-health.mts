@@ -268,6 +268,17 @@ const reviewedPartPages = new Set([
   'https://na.suzohapp.com/products/pushbuttons/58-9616-L',
 ]);
 
+// Restrict construction references to the individual guides and manual reviewed.
+const reviewedConstructionPages = new Set([
+  'https://beersmith.com/mame/panel_mounting.htm',
+  'https://www.arcadecab.com/BackBeams.htm',
+  'https://www.arcadecab.com/Base.htm',
+  'https://www.arcadecab.com/CabinetPlans2/CabinetPlans2_Ledgers.html',
+  'https://www.betson.com/wp-content/uploads/2022/10/Fast-and-Furious-Arcade-Manual.pdf#page=10',
+  'https://www.woodsmith.com/article/the-secrets-of-a-face-frame/',
+  'https://www.woodworkersjournal.com/folding-work-station-plan/',
+]);
+
 // Cabinet Legends uses these records for attribution. Review individual catalog
 // entries and flyers without approving the surrounding archives.
 const reviewedCabinetPages = new Set([
@@ -303,7 +314,12 @@ const reviewedCabinetPages = new Set([
 ]);
 
 export function approvedSource(url: URL): boolean {
-  if (reviewedPartPages.has(url.href) || reviewedCabinetPages.has(url.href)) return true;
+  if (
+    reviewedConstructionPages.has(url.href) ||
+    reviewedPartPages.has(url.href) ||
+    reviewedCabinetPages.has(url.href)
+  )
+    return true;
   // Only the reviewed HTTPS notes, never the legacy HTTP drawing server.
   if (
     url.href === crownSourceNotes ||
