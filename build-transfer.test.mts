@@ -117,6 +117,13 @@ void test('A controller-only restore preserves the separate cabinet’s review o
   assert.doesNotMatch(controller, /Records removed or replaced · .*review observation/);
   const incoming = await sharedProject(project, publicCopy());
   assert.match(await previewSummary(incoming, project), /1 review observation/);
+  const standalone = legacy();
+  assert.match(
+    await previewSummary(incoming, standalone, cabinet),
+    /Records removed or replaced · 1 review observation/,
+  );
+  assert.doesNotMatch(await previewSummary(project, standalone, cabinet), /Records removed/);
+  assert.doesNotMatch(await previewSummary(legacy(), standalone, cabinet), /Records removed/);
 });
 
 void test('ZIP staging rejects edited, incomplete, inconsistent, oversized or downgraded data before replacement and reads v3', async () => {

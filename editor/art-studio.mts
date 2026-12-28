@@ -567,7 +567,7 @@ export async function installArtwork(
         distinctSources(refs);
         const missing = refs.filter((ref) => !sources.has(ref)).length;
         const before = state.project;
-        const preview = await previewSummary(staged.project, before);
+        const preview = await previewSummary(staged.project, before, available);
         const details = [
           title +
             ' · ' +

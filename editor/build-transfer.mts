@@ -48,14 +48,14 @@ function changedRows(before: readonly unknown[] = [], incoming: readonly unknown
   const retained = new Set(incoming.map((row) => JSON.stringify(row)));
   return before.filter((row) => !retained.has(JSON.stringify(row))).length;
 }
-function recordChanges(p: ArtProject, before: ArtProject) {
+function recordChanges(p: ArtProject, before: ArtProject, currentCabinet: ArtProject['cabinet']) {
   const changes = [
     [changedRows(before.records?.parts, p.records?.parts), 'part note'],
     [changedRows(before.records?.purchases, p.records?.purchases), 'order'],
     [changedRows(before.records?.service, p.records?.service), 'service record'],
     [
-      // A controller-only import leaves the companion cabinet in its own editor.
-      p.cabinet ? changedRows(before.cabinet?.review?.evidence, p.cabinet.review?.evidence) : 0,
+      // A cabinet import also replaces the separate cabinet of a standalone controller.
+      p.cabinet ? changedRows(currentCabinet?.review?.evidence, p.cabinet.review?.evidence) : 0,
       'review observation',
     ],
   ] as const;
@@ -108,7 +108,11 @@ async function priceChanges(p: ArtProject, before: ArtProject) {
   }
   return rows.filter(Boolean).join('\n');
 }
-export async function previewSummary(p: ArtProject, before: ArtProject) {
+export async function previewSummary(
+  p: ArtProject,
+  before: ArtProject,
+  currentCabinet = before.cabinet,
+) {
   const components = await componentRevisions(p),
     current = await componentRevisions(before);
   const newer = components.filter(
@@ -122,7 +126,7 @@ export async function previewSummary(p: ArtProject, before: ArtProject) {
       .join(', ') + (rows.length > 5 ? '…' : '');
   return [
     await priceChanges(p, before),
-    recordChanges(p, before),
+    recordChanges(p, before, currentCabinet),
     projectSummary(p),
     newer.length ? 'New or changed · ' + list(newer) : 'Component revisions match.',
     dropped.length ? 'Absent in this project · ' + list(dropped) : '',
