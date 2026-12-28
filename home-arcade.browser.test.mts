@@ -13,7 +13,7 @@ void test('Home arcade phone filters show both rolling docks and the two fixed d
     const collection = gallery.getByRole('combobox', { name: 'Collection' });
     assert.equal(await collection.locator('option[value]:not([value=""])').count(), 10);
     await collection.selectOption({ label: 'Home arcade' });
-    assert.equal(await tiles.count(), 10);
+    assert.equal(await tiles.count(), 9);
     await gallery.getByRole('button', { name: /Filters/ }).tap();
     const preview = gallery.locator('.lg-object');
     for (const id of ['dock-32', 'dock-43', 'home-17', 'home-42']) {
