@@ -386,12 +386,22 @@ export function cabinetView(
       // visible clearance, support, loose display and inspection overlay.
       const yy = y0 - (small ? 13 : 28),
         xx = x0 - (small ? 23 : 46);
-      f.append(
-        line({ x: startX, y: yy }, { x: endX, y: yy }, 'measure'),
-        line({ x: xx, y: startY }, { x: xx, y: endY }, 'measure'),
-      );
-      for (const x of [startX, endX]) f.append(line({ x, y: yy - 4 }, { x, y: yy + 4 }, 'measure'));
-      for (const y of [startY, endY]) f.append(line({ x: xx - 4, y }, { x: xx + 4, y }, 'measure'));
+      // An unplaced support can set a larger minimum than the positioned
+      // assembly spans. Keep its ≥ label without inventing endpoints.
+      const widthFits =
+        !bounds || (geometry?.assembled.minWidth ?? 0) <= bounds.max.x - bounds.min.x;
+      const depthFits =
+        !bounds || (geometry?.assembled.minDepth ?? 0) <= bounds.max.y - bounds.min.y;
+      if (view === 'Side' ? depthFits : widthFits) {
+        f.append(line({ x: startX, y: yy }, { x: endX, y: yy }, 'measure'));
+        for (const x of [startX, endX])
+          f.append(line({ x, y: yy - 4 }, { x, y: yy + 4 }, 'measure'));
+      }
+      if (view !== 'Plan' || depthFits) {
+        f.append(line({ x: xx, y: startY }, { x: xx, y: endY }, 'measure'));
+        for (const y of [startY, endY])
+          f.append(line({ x: xx - 4, y }, { x: xx + 4, y }, 'measure'));
+      }
       const high = label({ x: xx, y: (startY + endY) / 2 }, tall);
       high.setAttribute('transform', 'rotate(-90 ' + xx + ' ' + (startY + endY) / 2 + ')');
       f.append(high, label({ x: (startX + endX) / 2, y: yy }, across));

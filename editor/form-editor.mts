@@ -1,4 +1,4 @@
-import { familyEditor, supportGrid } from './series-editor.mjs';
+import { checkItem, familyEditor, supportGrid } from './series-editor.mjs';
 import { labeledField } from './desktop-dom.mjs';
 import { shown, units } from './dom.mjs';
 import { formName, wallMounted, pinballPlayfield } from './series-model.mjs';
@@ -150,8 +150,7 @@ export function formEditor(host: HTMLElement, h: Actions) {
     title.textContent = 'Support and clearance · ' + units();
     checks.replaceChildren(
       ...rows.map((r) => {
-        const li = node(
-          'li',
+        const li = checkItem(
           (r.level === 'conflict' ? 'Conflict · ' : r.level === 'unknown' ? 'Unknown · ' : '') +
             r.message,
         );

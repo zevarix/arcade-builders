@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Locator, Page } from 'playwright';
-import { cabinetCodec } from './.build/editor/editor/cabinet-model.mjs';
+import { cabinetCodec, newCabinet } from './.build/editor/editor/cabinet-model.mjs';
+import { emptyReview, newContact } from './.build/editor/editor/review-model.mjs';
 import { legends } from './.build/editor/editor/legend-catalog.mjs';
 import { exportCabinet, inStudio, openGallery } from './tests/legend-browser.mts';
 import { required } from './tests/tooling-helpers.mts';
-import { menu } from './tests/workspace.mts';
+import { menu, studioChoice } from './tests/workspace.mts';
 
 const studies = legends.filter((l) => l.collection === 'Cabinet Legends II');
 const details = new Map([
@@ -88,8 +89,17 @@ async function editExample(page: Page, size: Size, l: (typeof studies)[number]) 
   const family = page.locator('#cab-family');
   await family.waitFor();
   if (await family.evaluate((e) => e instanceof HTMLDetailsElement && !e.open))
-    await activate(family.locator('summary'), size);
+    await activate(family.locator(':scope > summary'), size);
   assert.match(await family.innerText(), required(details.get(l.id)), l.id);
+  if (l.id === 'split-pedestal') {
+    const sizeCheck = page
+      .locator('#cab-form-checks details')
+      .filter({ hasText: 'Playing minimum' });
+    assert.match(await sizeCheck.innerText(), /≈22\.3179 in/);
+    assert.doesNotMatch(await sizeCheck.innerText(), /22\.31790181/);
+    await activate(sizeCheck.locator('summary'), size);
+    assert.match(await sizeCheck.innerText(), /22\.31790181 in/);
+  }
   assert.ok(await fits(family), l.id);
   const change = changes.get(l.id);
   if (change) {
@@ -154,6 +164,48 @@ for (const size of ['desktop', 'phone'] as const) {
   );
 }
 
+void test('An unplaced plinth keeps its minimum size without drawing false dimension lines', () =>
+  inStudio('desktop', async (page) => {
+    await studioChoice(page, 'Cabinet');
+    await page.locator('#cab-blank').press('Enter');
+    await page.locator('#cab-front').waitFor();
+    const shell = await newCabinet(true);
+    for (const placed of [false, true]) {
+      const review = emptyReview();
+      review.contacts.push({
+        ...newContact('base'),
+        x: placed ? 19 : null,
+        y: placed ? 14 : null,
+        width: 48,
+        depth: 36,
+        height: 1,
+      });
+      await page.locator('#cab-file').setInputFiles({
+        name: 'plinth.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(await cabinetCodec.serialize({ ...shell, schemaVersion: 5, review })),
+      });
+      await page.locator('#cab-confirm').press('Enter');
+      const drawing = page.locator('#cab-drawing');
+      const prefix = placed ? '' : '≥ ';
+      for (const [view, width, height] of [
+        ['Front', prefix + '48 in', '73 in'],
+        ['Side', prefix + '36 in', '73 in'],
+        ['Plan', prefix + '48 in', prefix + '36 in'],
+      ] as const) {
+        await page.locator('#cab-views').getByText(view, { exact: true }).click();
+        assert.deepEqual(await drawing.locator('text.dimension').allTextContents(), [
+          height,
+          width,
+        ]);
+        assert.equal(
+          await drawing.locator('line.measure').count(),
+          placed ? 6 : view === 'Plan' ? 0 : 3,
+        );
+      }
+    }
+  }));
+
 void test('Solid cabinets occlude hidden hardware while Parts and Cutaway identify inspection overlays', () =>
   inStudio('desktop', async (page) => {
     for (const id of [
@@ -167,6 +219,7 @@ void test('Solid cabinets occlude hidden hardware while Parts and Cutaway identi
       'wall-slim',
       'opposed',
       'pedestal',
+      'dock-43',
     ]) {
       const gallery = await openGallery(page);
       await gallery.locator('[data-preset="' + id + '"]').click();
@@ -180,6 +233,10 @@ void test('Solid cabinets occlude hidden hardware while Parts and Cutaway identi
         assert.equal(await root.locator(rearPanel).count(), 0, id);
         assert.equal(await root.locator('[data-alignment]').count(), 0, id);
         assert.ok(await key.isHidden(), id);
+        if (id === 'dock-43' && view === 'Front') {
+          const grips = root.locator('[data-equipment] ~ [data-mounted] [data-grip="stick"]');
+          assert.equal(await grips.count(), 2, 'The display must not cover either ball top.');
+        }
         if (['candy-low', 'new-astro', 'astro', 'blast', 'vewlix'].includes(id)) {
           assert.ok(
             await root.evaluate((svg) => {

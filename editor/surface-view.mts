@@ -335,7 +335,10 @@ export function paintSurfaces(
         }
         if (key === 'deck') deck();
       };
-      return [{ draw, depth: a.z + c.z, front: Number(facing > 0) }];
+      // The controls rise above an edge-on deck. From the player side they
+      // sit in front of the display even when the deck projects to a line.
+      const front = facing > 0 || (key === 'deck' && facing === 0 && a.z < d.z);
+      return [{ draw, depth: a.z + c.z, front: Number(front) }];
     });
     let drawn = false;
     for (const row of rows.sort((a, b) => a.front - b.front || a.depth - b.depth)) {

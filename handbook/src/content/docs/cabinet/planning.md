@@ -97,7 +97,7 @@ The controls and each player's position move independently. **Six across** uses 
 
 ## Start with two players on casters
 
-**Shell width** and **Shell height** describe the editable body. The line below the drawing separates the shell, the lift from attached supports and the assembled width × depth × height. The measured **Front**, **Side** and **Plan** views use the assembled dimensions in the playing position, just like Compare. A **≥** marks the minimum known size. Complete missing measurements before checking clearances. The printed [plan](../plans/) also includes separate shell drawings for panel layout.
+**Shell width** and **Shell height** describe the editable body. The line below the drawing separates the shell, the lift from attached supports and the assembled width × depth × height. The measured **Front**, **Side** and **Plan** views use the assembled dimensions in the playing position, just like Compare. A **≥** marks the minimum known size. If an unplaced support extends that minimum beyond the drawn parts, only the label appears. Enter its position in **Review → Support** to locate the ends of the dimension line. Complete missing measurements before checking clearances. The printed [plan](../plans/) also includes separate shell drawings for panel layout.
 
 In **File → New cabinet**, choose **Rolling two-player upright** and **Use worked example**. Leave **Include current controller** clear for two independent stations with a stick and six buttons each. Check it to substitute your own panel. **Start blank** always gives you an empty upright for this choice.
 

@@ -135,9 +135,9 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
     if (invalid instanceof HTMLInputElement) {
       status.textContent =
         (invalid.labels?.[0]?.textContent ?? 'Check field') + ' · ' + invalid.validationMessage;
+      invalid.reportValidity();
       invalid.focus({ preventScroll: true });
       invalid.scrollIntoView({ block: 'center' });
-      invalid.reportValidity();
       return false;
     }
     try {

@@ -506,9 +506,13 @@ function silhouette(p: Accessory, geo: AccessoryGeometry, project: Project) {
     if (kind === 'caster') {
       const radius = Math.min(size * 0.47, projection * scale * 0.42);
       const center = project(geo.point(0, 0, projection - radius / scale));
+      // At phone scale only a short arc clears the base. Keep it legible on a dark canvas.
+      const rim = disk(center.x, center.y, radius, lens);
+      rim.setAttribute('stroke', '#91a2bd');
+      rim.setAttribute('stroke-width', '0.8');
       g.append(
         disk(center.x, center.y, radius, dark),
-        disk(center.x, center.y, radius, lens),
+        rim,
         disk(center.x, center.y, radius * 0.36, metal),
         disk(center.x, center.y, radius * 0.14, dark),
       );

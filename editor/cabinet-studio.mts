@@ -606,7 +606,7 @@ export async function installCabinet(
     if (m.profile.length && next && assembled) {
       guide.textContent =
         cabinetDimensions(next, assembled, (n) => (n === null ? 'Unknown' : shown(n)), units())
-          .map((row) => row.join(' '))
+          .map((row) => row.join(' ').replaceAll('≥ ', '≥\u00a0'))
           .join(' · ') + (s.left === null || s.right === null ? ' · Stock unknown' : '');
     } else guide.textContent = 'Complete the shell or choose File → New cabinet.';
     if (next?.surfaces?.preview) guide.textContent += ' · ' + placement(next);

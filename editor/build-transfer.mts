@@ -54,7 +54,8 @@ function recordChanges(p: ArtProject, before: ArtProject) {
     [changedRows(before.records?.purchases, p.records?.purchases), 'order'],
     [changedRows(before.records?.service, p.records?.service), 'service record'],
     [
-      changedRows(before.cabinet?.review?.evidence, p.cabinet?.review?.evidence),
+      // A controller-only import leaves the companion cabinet in its own editor.
+      p.cabinet ? changedRows(before.cabinet?.review?.evidence, p.cabinet.review?.evidence) : 0,
       'review observation',
     ],
   ] as const;

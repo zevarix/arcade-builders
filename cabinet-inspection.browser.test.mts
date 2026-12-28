@@ -19,7 +19,7 @@ async function example() {
   for (const x of [8, 28]) {
     const fan = newModule('fan');
     fan.id = 'fan-' + x;
-    fan.body = { x, y: 8, z: 10, width: 8, depth: 4, height: 8, tilt: 0 };
+    fan.body = { x, y: 8, z: 10, width: 8, depth: 4, height: 8, tilt: x === 8 ? 0.123456 : 0 };
     fan.service = { x: 7, up: 0, behind: 0, width: 4, depth: 4, height: 6 };
     equipment.modules.push(fan);
   }
@@ -117,8 +117,11 @@ for (const small of [false, true])
         assert.equal(await right.getByLabel('From left').inputValue(), '28');
         await panel.getByRole('button', { name: 'Show spaces' }).click();
         await pick('fan-8', 'space');
-        const service = panel.locator('[data-device="fan-8"] details');
+        const left = panel.locator('[data-device="fan-8"]');
+        const service = left.locator('details').filter({ hasText: 'Service space' });
         await service.locator('input:focus').waitFor();
+        assert.ok(await left.getByText('Exact tilt').isVisible());
+        assert.equal(await left.locator('details[open]').count(), 1);
         assert.equal(await service.getByLabel('Width').inputValue(), '4');
         await pick('encoder');
         assert.equal(await item('pcb-label').inputValue(), 'Coin input');

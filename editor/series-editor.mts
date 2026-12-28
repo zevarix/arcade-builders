@@ -6,7 +6,7 @@ import {
   type SupportKey,
 } from './form-model.mjs';
 import { decimalInput, fieldGrid, labeledField, readDecimal } from './desktop-dom.mjs';
-import { shown, units } from './dom.mjs';
+import { readout, shown, units } from './dom.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
 import {
   validateInstallation,
@@ -15,6 +15,24 @@ import {
   supportPrompt,
 } from './series-model.mjs';
 import { familyChecks, settings } from './series-fit.mjs';
+
+// Preserve the plan's original measurements behind a keyboard and touch disclosure.
+export function checkItem(message: string) {
+  const item = document.createElement('li');
+  const compact = message.replace(
+    /-?\d+\.\d{5,}(?= (?:in|mm)\b)/gu,
+    (raw) => '≈' + readout(Number(raw), 4),
+  );
+  if (compact === message) item.textContent = message;
+  else {
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = compact;
+    details.append(summary, 'Full precision · ' + message);
+    item.append(details);
+  }
+  return item;
+}
 
 export function familyEditor(
   size: HTMLElement,
@@ -82,13 +100,7 @@ export function familyEditor(
         }
         field.value = count ? String(value) : shown(value);
       }
-    checks.replaceChildren(
-      ...rows.map((text) => {
-        const li = document.createElement('li');
-        li.textContent = text;
-        return li;
-      }),
-    );
+    checks.replaceChildren(...rows.map(checkItem));
   };
 }
 

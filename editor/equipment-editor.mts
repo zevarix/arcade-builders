@@ -581,11 +581,13 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
         );
       }
       for (const [index, part] of e.modules.entries()) {
+        const service = zone('Service space', part.service);
+        service.dataset['serviceSpace'] = '';
         const device = details(
           part.label + ' · ' + (index + 1),
           note('Device name', part.label, (n) => (part.label = n)),
           ...body(part.body),
-          zone('Service space', part.service),
+          service,
           row(
             visibility(part.id),
             button('Remove device', () => {
@@ -652,7 +654,7 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
       if (!device) return;
       device.open = true;
       group = device;
-      const service = device.querySelector('details');
+      const service = device.querySelector<HTMLDetailsElement>('[data-service-space]');
       if (role === 'space' && service) {
         service.open = true;
         group = service;

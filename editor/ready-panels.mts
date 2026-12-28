@@ -517,6 +517,16 @@ export function progressPanel(
     }
     const more = node('details');
     more.open = !!draft;
+    date.oninvalid = () => {
+      // A partial native date can still block navigation after its row was
+      // filtered out. Reveal the original control without losing its input.
+      if (item.hidden) {
+        search.value = '';
+        filter.checked = false;
+        refresh();
+      }
+      item.open = more.open = true;
+    };
     const hint = node('p', 'group-hint');
     const discard = readyButton('discard-' + i, 'Discard draft', () => {
       if (!confirm('Discard the unrecorded date and reason for ' + copyId(part) + '?')) return;

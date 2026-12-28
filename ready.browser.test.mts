@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { inStudio, openGallery, exportCabinet } from './tests/legend-browser.mts';
 import { required } from './tests/tooling-helpers.mts';
 import { checkAccessibility } from './tests/accessibility.mts';
+import { browserEngine } from './tests/browser-engine.mts';
 
 void test('An offline twin-dock bench record survives rework, failed imports and recovery without changing the cabinet', () =>
   inStudio('phone', async (p) => {
@@ -102,6 +103,46 @@ void test('An offline twin-dock bench record survives rework, failed imports and
     await dialog.waitFor({ state: 'detached' });
     await p.context().setOffline(false);
     assert.deepEqual(await exportCabinet(p), original);
+  }));
+
+void test('A hidden invalid replacement date reopens its part and takes focus before leaving Progress', () =>
+  inStudio('desktop', async (p) => {
+    const gallery = await openGallery(p);
+    await gallery.locator('[data-preset="dock-32"]').click();
+    await gallery.getByRole('button', { name: 'Use cabinet' }).click();
+    await p.locator('#cab-ready').press('Enter');
+    await p.locator('#ready-progress').press('Enter');
+    const part = p.locator('#ready-dialog .wr-list > details').first();
+    const date = p.locator('#ready-date-0');
+    const search = p.locator('#ready-search');
+    await part.locator('summary').first().press('Enter');
+    await part.locator('details summary').press('Enter');
+    if (browserEngine.name() === 'chromium') {
+      await date.pressSequentially('12');
+      assert.ok(await date.evaluate((e) => e instanceof HTMLInputElement && e.validity.badInput));
+    } else {
+      // Native date segments differ by engine. Exercise the same invalid event.
+      await date.evaluate((e) => {
+        if (e instanceof HTMLInputElement) e.setCustomValidity('Incomplete date');
+      });
+    }
+    await part.locator('details summary').press('Enter');
+    await part.locator('summary').first().press('Enter');
+    await search.fill('no matching parts');
+    assert.ok(await part.isHidden());
+    await p.locator('#ready-stock').press('Enter');
+    assert.equal(await search.inputValue(), '');
+    assert.ok(await date.isVisible());
+    assert.ok(await date.evaluate((e) => e === document.activeElement));
+    assert.match(await p.locator('#ready-status').innerText(), /Replacement date/);
+    await date.evaluate((e) => {
+      if (e instanceof HTMLInputElement) e.setCustomValidity('');
+    });
+    await date.fill('2026-12-28');
+    await p.locator('#ready-stock').press('Enter');
+    await p.locator('#ready-width').waitFor();
+    await p.locator('#ready-progress').press('Enter');
+    assert.equal(await date.inputValue(), '2026-12-28');
   }));
 
 void test('Short Workshop Ready windows expose file actions, retain the missing part and focus an invalid margin', () =>

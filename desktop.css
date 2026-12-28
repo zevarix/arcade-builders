@@ -1406,6 +1406,7 @@ html.desktop select[aria-expanded='true'],
   overflow-wrap: anywhere;
 }
 #desk #resume-cabinet {
+  text-wrap: balance;
   width: 100%;
   margin-bottom: 12px;
   background: var(--ink);
