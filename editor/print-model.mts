@@ -45,8 +45,14 @@ export interface PrintPlan {
   tiles: PrintTile[];
 }
 export function planPrint(panel: Pick<Panel, 'width' | 'depth'>, options: PrintOptions): PrintPlan {
-  const { width, depth } = panel,
-    { margin, overlap } = options;
+  const { width, depth } = panel;
+  if (width < 4 || width > 60 || depth < 4 || depth > 60) throw Error('Invalid panel dimensions.');
+  return planTiles(width, depth, options);
+}
+
+// Cabinet drawings can exceed the 60 inch control-panel limit.
+export function planTiles(width: number, depth: number, options: PrintOptions): PrintPlan {
+  const { margin, overlap } = options;
   const paper = PRINT_PAPERS.find((p) => p.id === options.paper);
   if (
     !paper ||
@@ -56,14 +62,7 @@ export function planPrint(panel: Pick<Panel, 'width' | 'depth'>, options: PrintO
     !['in', 'mm'].includes(options.units)
   )
     throw Error('Unsupported print option.');
-  if (
-    !Number.isFinite(width) ||
-    !Number.isFinite(depth) ||
-    width < 4 ||
-    width > 60 ||
-    depth < 4 ||
-    depth > 60
-  )
+  if (!Number.isFinite(width) || !Number.isFinite(depth) || width <= 0 || depth <= 0)
     throw Error('Invalid panel dimensions.');
   if (!Number.isFinite(margin) || margin < 0.25 || margin > 1)
     throw Error('Margin must be 0.25 to 1 inch.');

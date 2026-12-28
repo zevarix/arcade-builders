@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 327" role="img" aria-labelledby="title desc">
+  <title id="title">Fastener length and blind pilot depth</title>
+  <desc id="desc">A screw goes through half an inch of material before entering the receiving part by a quarter inch. The pilot continues an eighth of an inch beyond the tip.</desc>
+  <rect width="480" height="327" rx="14" fill="#f5f7fa"/>
+  <rect x="131" y="49" width="133" height="96" fill="#f6d8a2" stroke="#895013" stroke-width="2"/>
+  <rect x="131" y="145" width="133" height="144" fill="#b4e7d8" stroke="#145955" stroke-width="2"/>
+  <path d="M190 145V211L198 217L206 211V145" fill="#fff" stroke="#145955" stroke-width="2"/>
+  <path d="M169 49V35H227V49H211V172L198 193L185 172V49Z" fill="#415f75" stroke="#173650" stroke-width="2"/>
+  <g stroke="#173650" stroke-width="2" fill="none">
+    <path d="M120 49H107V145H120M120 145H107V217H120M120 217H107V289H120"/>
+    <path d="M275 145H287V193H275M275 193H287V289H275"/>
+    <path d="M198 193H273M206 217H119" stroke-dasharray="4 4"/>
+  </g>
+  <g font-family="Arial,sans-serif" font-size="19" text-anchor="middle" fill="#173650">
+    <text x="198" y="24">Fastener seat</text>
+    <text x="55" y="89">Before</text><text x="55" y="112">½ in</text>
+    <text x="55" y="175">Pilot</text><text x="55" y="198">⅜ in</text>
+    <text x="55" y="247">Left</text><text x="55" y="270">⅜ in</text>
+    <text x="380" y="163">Penetration</text><text x="380" y="186">¼ in</text>
+    <text x="380" y="235">Beyond tip</text><text x="380" y="258">½ in</text>
+    <text x="198" y="316">Far face</text>
+  </g>
+</svg>

@@ -7,6 +7,8 @@ sidebar:
 
 In the [studio](../../../), open **Cabinet → Shell** and choose **Export plan**. The downloaded `cabinet-plan.html` opens locally in a browser. It contains the current measurements and a copy of the editable cabinet, including unsaved edits. Choose **Save cabinet** separately to keep a revision on this device.
 
+Choose [Workshop Ready](../workshop/) to resolve occupied faces, add engagement at each panel end and follow the cut sequence. The sheet layout here uses the nominal cabinet schedule.
+
 For individual panel thicknesses, joint depths and cabinet DXF files see [Joinery & cuts](../construction/). Use the [illustrated assembly guide](../assembly/) to inspect the numbered parts and their installation order.
 
 ## Read the reference views

@@ -74,6 +74,7 @@ The layout presets are planning starting points, not input mappings or manufactu
 | Artwork print (ZIP) | Scaled proof, full-size panel SVGs, separate guides and verified cut paths, material layout and quantity report. Check scale and finish allowances with your printer. |
 | CAD DXF (ZIP) | Through contours, separate blind depths, an operation schedule and a separate local CAD measurement check. |
 | Inspection plan | Choose **Preview plan** in either planner. [Print the HTML and keep the matching JSON](handbook/src/content/docs/build/assembly-plans.md) for the same revision. |
+| [Workshop Ready](handbook/src/content/docs/cabinet/workshop.md) | In **Shell**, resolve stock and joints, print full-size mockups, trace sheet cuts, label the work and save a separate private progress record. |
 | [Cabinet plan and JSON](handbook/src/content/docs/cabinet/plans.md) | Choose **Shell → Export plan** for printable views, finished spans, revision checks and a blank inspection record. Open the HTML and choose **Save editable cabinet JSON** to recover the design. |
 | Dock JSON | Receiver and slot measurements with frozen enclosure snapshots. Reopen through **File → Plan dock**. The separate report records the comparisons in inches. |
 | Enclosure JSON | Assembly measurements and frozen controller snapshot. Reopen through **File → Plan enclosure**. |

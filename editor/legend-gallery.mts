@@ -344,6 +344,8 @@ export async function openLegends(
     name.textContent = l.title;
     subject.textContent = l.maker + ' · ' + l.inspiration;
     description.textContent = l.description;
+    const cue = legends.find((entry) => entry.id === l.id)?.workshop;
+    if (cue) description.append(' Before cutting · ' + cue);
     if (l.collection === 'Cabinet Legends II')
       description.append(' ', link('Family guide', 'cabinet/legends-ii/'));
     const s = entry.model.shell;
@@ -378,7 +380,7 @@ export async function openLegends(
     });
   }
   function refresh() {
-    const found = filtersUi.match();
+    const found: readonly Legend[] = filtersUi.match();
     for (const e of entries) e.tile.hidden = !found.includes(e.item);
     empty.hidden = found.length > 0;
     grid.hidden = !found.length;

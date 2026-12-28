@@ -1127,6 +1127,7 @@ void test('shared inspector tabs keep focus, selection and visible panels togeth
     assert.ok(await size.isVisible());
     // The plan bar is between the selected shell tool and the inspector tabs.
     for (const stop of [
+      'cab-ready',
       'cab-trial',
       'cab-assembly',
       'cab-blanks',

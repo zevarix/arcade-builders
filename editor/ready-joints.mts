@@ -1,0 +1,476 @@
+import { inspectPanel } from './construction-geometry.mjs';
+import { inspectShell, type Cabinet } from './cabinet-model.mjs';
+import { stockSchedule } from './construction-stock.mjs';
+import { directions, types } from './construction-model.mjs';
+import { list, record } from './enclosure-input.mjs';
+import { names, side } from './surface-model.mjs';
+import { measurements, type Unit } from './plan-document.mjs';
+import {
+  fastenerReview,
+  fastenerSources,
+  featuresByOperation,
+  newFastener,
+  type Fastener,
+} from './ready-fasteners.mjs';
+
+interface Pair {
+  operation: number;
+  target: number | null;
+  gap: number | null;
+}
+
+export interface JointData {
+  pairs: Pair[];
+  screws: Fastener[];
+}
+
+export function newJoints(c: Cabinet): JointData {
+  return {
+    pairs: (c.construction?.operations ?? []).flatMap((op, operation) =>
+      side(op.panel) && ['dado', 'groove', 'rabbet'].includes(op.kind)
+        ? [{ operation, target: null, gap: null }]
+        : [],
+    ),
+    screws: fastenerSources(c).map(newFastener),
+  };
+}
+function bad(): never {
+  throw Error('Open matching joint and fastener records with bounded measurements.');
+}
+// The first front span has a measured stock field. Additional spans of
+// the same face have no independent thickness in the cabinet schedule.
+function frontReturn(c: Cabinet, index: number) {
+  return index >= 4 && index < 4 + (c.shell.returns?.length ?? 0);
+}
+function dimension(value: unknown, zero = false) {
+  if (value === null) return null;
+  return typeof value === 'number' &&
+    Number.isFinite(value) &&
+    value >= (zero ? 0 : 0.00001) &&
+    value <= 1000
+    ? value
+    : bad();
+}
+export function readJoints(raw: unknown, c: Cabinet): JointData {
+  const input = record(raw, ['pairs', 'screws']);
+  const expected = newJoints(c);
+  const pairs = list(input['pairs'], expected.pairs.length);
+  const screws = list(input['screws'], expected.screws.length);
+  const count = stockSchedule(c).length;
+  if (pairs.length !== expected.pairs.length || screws.length !== expected.screws.length) bad();
+  for (const [i, pair] of expected.pairs.entries()) {
+    const data = record(pairs[i], Object.keys(pair));
+    if (data['operation'] !== pair.operation) bad();
+    const target = data['target'];
+    if (
+      target !== null &&
+      !(
+        typeof target === 'number' &&
+        Number.isInteger(target) &&
+        (target === -1 || (target >= 2 && target < count && !frontReturn(c, target)))
+      )
+    )
+      bad();
+    pair.target = target;
+    pair.gap = dimension(data['gap'], true);
+    if ((target === null || target === -1) && pair.gap !== null) bad();
+  }
+  for (const [i, screw] of expected.screws.entries()) {
+    const data = record(screws[i], Object.keys(screw));
+    if (data['code'] !== screw.code) bad();
+    for (const key of ['length', 'entry', 'stock', 'pilot', 'diameter'] as const)
+      screw[key] = dimension(data[key], key === 'entry');
+  }
+  return expected;
+}
+
+const epsilon = 1e-7;
+function joinery(c: Cabinet, data: JointData, unit: Unit) {
+  const m = measurements(unit).length;
+  const rows = stockSchedule(c);
+  const { profile } = inspectShell(c.shell);
+  const holds: string[] = [],
+    notes: string[] = [];
+  const blocked = new Set<number>();
+  const marks = data.pairs.length ? featuresByOperation(c) : [];
+  const ops = c.construction?.operations ?? [];
+  const captions = data.pairs.map(({ operation, target, gap }) => {
+    const op = ops[operation];
+    if (!op) bad();
+    const name =
+      'J' + (operation + 1) + ' · ' + names[op.panel] + ' · ' + types[op.kind] + ' · ' + op.label;
+    const cut = marks[operation]?.feature?.marks[0];
+    const origin = cut ? ' · X/Y ' + m(cut.x) + ' / ' + m(cut.y) : '';
+    const dimension =
+      directions[op.direction] +
+      origin +
+      ' · Width ' +
+      m(op.width) +
+      ' · length ' +
+      m(op.length) +
+      ' · depth ' +
+      m(op.depth);
+    const row = target === null ? undefined : rows[target];
+    const achieved = gap === null ? null : op.depth - gap;
+    const detail =
+      dimension +
+      (row
+        ? ' · ' + row.label + ' · end clearance ' + m(gap) + ' · engagement ' + m(achieved)
+        : target === -1
+          ? ' · Separate part, no width change'
+          : ' · Unassigned');
+    notes.push(name + ' · ' + detail);
+    return { name, detail };
+  });
+  for (const [i, { operation, target }] of data.pairs.entries()) {
+    const caption = captions[i];
+    if (!caption) bad();
+    if (target === null)
+      holds.push(caption.name + ' · Choose the mating blank or mark a separate part.');
+    if (target === null || target === -1) {
+      const entry = marks[operation];
+      for (const problem of [...(entry?.check.issues ?? []), ...(entry?.feature?.issues ?? [])])
+        holds.push(caption.name + ' · ' + problem);
+    }
+  }
+  for (const [index, row] of rows.entries()) {
+    const at = data.pairs.filter((p) => p.target === index);
+    if (!at.length) continue;
+    const problems = new Set<string>();
+    const seen = new Set<string>();
+    let added = 0;
+    let start: { x: number; y: number; vertical: boolean; length: number } | undefined;
+    if (row.width === null || row.span === null) problems.add('Complete the shell measurements.');
+    if (row.thickness === null)
+      problems.add(
+        frontReturn(c, index)
+          ? 'Front returns need independent stock measurements. Check them separately.'
+          : 'Enter measured mating stock in Joinery & cuts.',
+      );
+    for (const { operation, gap } of at) {
+      const op = ops[operation],
+        entry = marks[operation],
+        mark = entry?.feature?.marks[0];
+      if (!op || !entry?.feature || !mark) bad();
+      const name = 'J' + (operation + 1) + ' · ' + names[op.panel] + ' · ';
+      if (seen.has(op.panel)) problems.add(name + 'Only one recess can extend this end.');
+      seen.add(op.panel);
+      for (const problem of entry.check.issues) problems.add(name + problem);
+      for (const [i, problem] of entry.feature.issues.entries()) {
+        if (entry.feature.memberEdges?.includes(i))
+          holds.push(
+            row.label + ' · ' + name + problem + ' Verify contact at the member edge on a dry fit.',
+          );
+        else problems.add(name + problem);
+      }
+      if (row.thickness !== null && row.thickness > op.width + epsilon)
+        problems.add(name + 'Mating stock is thicker than the recess width.');
+      else if (row.thickness !== null)
+        notes.push(
+          name +
+            'Width clearance ' +
+            m(Math.max(0, op.width - row.thickness)) +
+            '. Check fit on scrap.',
+        );
+      if (gap === null)
+        problems.add(name + 'Measure end clearance. Enter zero only for full engagement.');
+      else if (gap >= op.depth - epsilon) problems.add(name + 'Clearance leaves no engagement.');
+      else added += op.depth - gap;
+      const vertical = ['along', 'left', 'right'].includes(op.direction);
+      // Side coordinates increase from the rear toward the player and from the floor up.
+      // A sloped face does not have a matching axis-aligned side operation.
+      const a = profile[index - 2],
+        b = profile[(index - 1) % profile.length];
+      if (a && b) {
+        const along = vertical ? b.z - a.z : b.y - a.y;
+        if (Math.abs(vertical ? b.y - a.y : b.z - a.z) > epsilon)
+          problems.add(name + 'Recess direction does not follow the panel edge.');
+        else if (row.thickness !== null) {
+          const lo = Math.min(vertical ? a.z : a.y, vertical ? b.z : b.y);
+          const begin = vertical ? mark.y : mark.x;
+          const offset = vertical ? mark.x : mark.y;
+          const outer = vertical ? a.y : a.z;
+          const inward = (vertical ? -1 : 1) * Math.sign(along);
+          const inner = outer + inward * row.thickness;
+          if (
+            Math.min(outer, inner) < offset - epsilon ||
+            Math.max(outer, inner) > offset + op.width + epsilon
+          )
+            holds.push(
+              row.label +
+                ' · ' +
+                name +
+                'Check inset. The nominal panel edge is offset from the recess.',
+            );
+          if (begin > lo + Math.abs(along) - epsilon || begin + op.length < lo + epsilon)
+            problems.add(name + 'Recess misses the panel span.');
+        }
+      }
+      if (
+        start &&
+        (start.vertical !== vertical ||
+          Math.abs(start.x - mark.x) > epsilon ||
+          Math.abs(start.y - mark.y) > epsilon ||
+          Math.abs(start.length - op.length) > epsilon)
+      )
+        problems.add('Opposite recesses have different starts, directions or lengths.');
+      start = { x: mark.x, y: mark.y, vertical, length: op.length };
+      if (row.span !== null && op.length + epsilon < row.span)
+        holds.push(
+          row.label +
+            ' · ' +
+            name +
+            'Stopped recess shorter than panel. Mark the shoulder and check the end shape separately.',
+        );
+    }
+    if (problems.size || row.width === null) {
+      blocked.add(index);
+      for (const problem of problems) holds.push(row.label + ' · ' + problem);
+    } else {
+      const inside = row.width;
+      row.width = inside + added;
+      notes.push(
+        row.label +
+          ' · Inside ' +
+          m(inside) +
+          ' + engagement ' +
+          m(added) +
+          ' = blank width ' +
+          m(row.width) +
+          '.',
+      );
+    }
+  }
+  return { rows, holds, notes, blocked: [...blocked], captions };
+}
+export function jointReview(c: Cabinet, data: JointData, unit: Unit = 'in') {
+  const { rows, holds, notes, blocked } = joinery(c, data, unit);
+  for (const f of fastenerReview(c, data.screws, unit)) {
+    notes.push(f.label + ' · ' + f.details);
+    if (f.issues.length) holds.push(f.label + ' · ' + f.issues.join(' '));
+  }
+  return { rows, holds, notes, blocked };
+}
+
+export function jointEditor(
+  c: Cabinet,
+  unit: Unit,
+  data: JointData,
+  change: () => void,
+): HTMLElement {
+  const root = document.createElement('div');
+  const scale = unit === 'mm' ? 25.4 : 1;
+  const m = measurements(unit).length;
+  function line(parent: HTMLElement, value: string, title = false) {
+    const el = document.createElement(title ? 'h2' : 'p');
+    el.textContent = value;
+    parent.append(el);
+    return el;
+  }
+  function label(parent: HTMLElement, title: string, field: HTMLSelectElement | HTMLInputElement) {
+    const box = document.createElement('label');
+    box.className = 'wr-field';
+    box.textContent = title;
+    field.style.cssText = 'width:100%;min-width:0';
+    box.style.minWidth = '0';
+    box.append(field);
+    parent.append(box);
+  }
+  function picker(parent: HTMLElement, id: string, title: string) {
+    const select = document.createElement('select');
+    select.id = 'ready-' + id;
+    label(parent, title, select);
+    return select;
+  }
+  function amount(
+    parent: HTMLElement,
+    id: string,
+    title: string,
+    zero: boolean,
+    write: (n: number | null) => void,
+  ) {
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.inputMode = 'decimal';
+    input.step = 'any';
+    input.min = String(zero ? 0 : 0.00001 * scale);
+    input.max = String(1000 * scale);
+    input.id = 'ready-' + id;
+    input.placeholder = 'Unknown';
+    label(parent, title + ' (' + unit + ')', input);
+    input.oninput = () => {
+      const valid = input.validity.valid;
+      input.setAttribute('aria-invalid', String(!valid));
+      write(valid && input.value !== '' ? input.valueAsNumber / scale : null);
+      change();
+    };
+    return input;
+  }
+  function show(input: HTMLInputElement, n: number | null) {
+    input.value = n === null ? '' : String(Number((n * scale).toPrecision(12)));
+    input.removeAttribute('aria-invalid');
+  }
+  const grid = () => {
+    const group = document.createElement('div');
+    group.className = 'wr-fields';
+    root.append(group);
+    return group;
+  };
+  root.style.overflowWrap = 'anywhere';
+  line(root, 'Pair side recesses', true);
+  if (!data.pairs.length)
+    line(
+      root,
+      'No side recesses. Add a dado, groove or rabbet to the left or right side in Joinery & cuts. Measure the mating panel stock there.',
+    );
+  else {
+    line(
+      root,
+      'Choose the panel that actually enters each recess. Enter the gap at the bottom of that recess. Zero uses the full depth. Check placement, orientation and shoulders against the parts.',
+    );
+    const result = document.createElement('div');
+    result.className = 'wr-callout';
+    result.id = 'ready-joint-result';
+    result.setAttribute('aria-live', 'polite');
+    const rows = stockSchedule(c);
+    if (c.shell.returns?.length)
+      line(
+        root,
+        'Front returns lack independent stock measurements. Check their joints separately and hold those blanks in Stock.',
+      );
+    const refresh = () => {
+      const report = joinery(c, data, unit);
+      result.replaceChildren();
+      for (const note of report.notes) line(result, note);
+      for (const hold of report.holds) line(result, 'Review · ' + hold);
+    };
+    for (const [i, pair] of data.pairs.entries()) {
+      const op = c.construction?.operations[pair.operation];
+      if (!op) continue;
+      const key = 'joint-' + (i + 1);
+      line(
+        root,
+        'J' +
+          (pair.operation + 1) +
+          ' · ' +
+          names[op.panel] +
+          ' · ' +
+          op.label +
+          ' · ' +
+          types[op.kind] +
+          ' · Depth ' +
+          m(op.depth),
+      );
+      const fields = grid();
+      fields.setAttribute('role', 'group');
+      fields.setAttribute(
+        'aria-label',
+        'J' + (pair.operation + 1) + ' · ' + names[op.panel] + ' · ' + op.label,
+      );
+      const choose = picker(fields, key, 'Mating panel');
+      choose.add(new Option('Choose a panel', ''));
+      choose.add(new Option('Separate part, no width change', '-1'));
+      for (const [j, r] of rows.entries())
+        if (j >= 2) {
+          const unavailable = frontReturn(c, j);
+          const option = new Option(
+            r.label + ' · ' + (unavailable ? 'Check separately' : m(r.thickness) + ' stock'),
+            String(j),
+          );
+          option.disabled = unavailable;
+          choose.add(option);
+        }
+      choose.value = pair.target === null ? '' : String(pair.target);
+      const gap = amount(fields, key + '-gap', 'End clearance', true, (n) => {
+        pair.gap = n;
+        refresh();
+      });
+      show(gap, pair.gap);
+      gap.disabled = pair.target === null || pair.target === -1;
+      choose.onchange = () => {
+        pair.target = choose.value === '' ? null : Number(choose.value);
+        pair.gap = null;
+        show(gap, null);
+        gap.disabled = pair.target === null || pair.target === -1;
+        refresh();
+        change();
+      };
+    }
+    root.append(result);
+    refresh();
+  }
+  line(root, 'Check fasteners', true);
+  if (!data.screws.length) {
+    line(
+      root,
+      'No screw rows, bracket pilots or counted member attachments. Add measured operations in Joinery & cuts.',
+    );
+    return root;
+  }
+  line(
+    root,
+    'Test one fastener size per group. Measure from the seated head to the tip and from the same head to the receiving face. Measure pilot depth into the target. Leave unknowns blank.',
+  );
+  const select = picker(root, 'fastener', 'Fastener group');
+  const sources = fastenerSources(c);
+  const detail = line(root, '');
+  const fields = grid();
+  const feedback = line(root, '');
+  feedback.className = 'wr-callout';
+  feedback.id = 'ready-fastener-result';
+  feedback.setAttribute('aria-live', 'polite');
+  const update = () => {
+    const reports = fastenerReview(c, data.screws, unit);
+    for (const [i, r] of reports.entries()) {
+      const option = select.options[i];
+      if (option) option.text = (r.issues.length ? 'Review · ' : '') + r.label;
+    }
+    const report = reports[select.selectedIndex];
+    feedback.textContent = report
+      ? report.details +
+        ' · ' +
+        (report.issues.join(' ') || 'Check seating and actual clearance on scrap.')
+      : '';
+  };
+  const controls = [
+    ['length', 'Head seat to tip'],
+    ['entry', 'Head seat to target'],
+    ['stock', 'Receiving thickness'],
+    ['pilot', 'Pilot into target'],
+    ['diameter', 'Major diameter'],
+  ] as const;
+  const inputs = controls.map(([key, title]) => ({
+    key,
+    field: amount(fields, 'fastener-' + key, title, key === 'entry', (n) => {
+      const item = data.screws[select.selectedIndex];
+      if (item) item[key] = n;
+      update();
+    }),
+  }));
+  for (const [i, s] of sources.entries()) select.add(new Option(s.code, String(i)));
+  function chooseFastener() {
+    const source = sources[select.selectedIndex],
+      item = data.screws[select.selectedIndex];
+    if (!source || !item) return;
+    for (const { key, field } of inputs) show(field, item[key]);
+    const op = source.index === null ? null : c.construction?.operations[source.index];
+    detail.textContent =
+      source.code +
+      ' · ' +
+      source.title +
+      ' × ' +
+      source.count +
+      ' · ' +
+      (op
+        ? inspectPanel(c, op.panel).origin + ' Drawing pilot depth ' + m(op.depth) + '.'
+        : 'Confirm the stack and pilot layout at every attachment.');
+    update();
+  }
+  select.onchange = chooseFastener;
+  chooseFastener();
+  line(
+    root,
+    'These comparisons leave the panel drawings and hardware counts unchanged. Verify head and tool access, spacing, retention, material strength and any intentional through-bolts separately.',
+  );
+  return root;
+}

@@ -1,3 +1,4 @@
+import { workshopTips } from './ready-presets.mjs';
 import { tableLegends } from './series-tables.mjs';
 import { installationLegends } from './series-installation.mjs';
 import { inputLegends } from './series-inputs.mjs';
@@ -105,7 +106,7 @@ function example(
   });
 }
 
-export const legends: readonly Legend[] = Object.freeze([
+const studies: readonly Legend[] = Object.freeze([
   example(
     {
       id: 'mk2',
@@ -928,3 +929,12 @@ export const legends: readonly Legend[] = Object.freeze([
     Object.freeze({ ...l, shell: Object.freeze(l.shell), colors: Object.freeze(l.colors) }),
   ),
 ]);
+
+// Carry one specific mockup check with every catalog entry while leaving saved geometry unchanged.
+export const legends = Object.freeze(
+  studies.map((l) => {
+    const workshop = workshopTips.get(l.id);
+    if (!workshop) throw Error('Missing workshop check for ' + l.id);
+    return Object.freeze({ ...l, workshop });
+  }),
+);
