@@ -125,6 +125,7 @@ export function seedGeometry(c: Cabinet): Cabinet {
     throw Error(
       'Cabinet outline · ' +
         (err instanceof Error ? err.message : 'Check the generated dimensions.'),
+      { cause: err },
     );
   }
   return { ...c, schemaVersion: 13, geometry };
