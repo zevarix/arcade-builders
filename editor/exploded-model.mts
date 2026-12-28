@@ -1,3 +1,7 @@
+import { installationGeometry } from './series-geometry.mjs';
+import { familyChecks } from './series-fit.mjs';
+import { bounds } from './enclosure-installed.mjs';
+import { footprint } from './form-geometry.mjs';
 import { memberDetail } from './woodworking-geometry.mjs';
 import type { Design } from '../model.mjs';
 import { accessoryGeometry, supportHeight } from './accessory-geometry.mjs';
@@ -333,8 +337,23 @@ function playerParts(c: Cabinet, s: Step, unit: Unit) {
 export function guide(c: Cabinet, unit: Unit) {
   const { sides, base, frame, equipment, controls, close, outside } = shellParts(c, unit);
   const m = measurements(unit).length;
+  for (const [index, item] of installationGeometry(c).parts.entries()) {
+    const stand = c.installation?.kind === 'pedestal';
+    piece(
+      stand ? base : controls,
+      'I' + (index + 1),
+      item.name,
+      footprint(bounds(item.points), unit),
+      stand ? [0, 0, -1] : [0, 1, 0],
+      prism(item.points),
+    );
+  }
   for (const [i, p] of (c.accessories ?? []).entries()) {
-    if (virtualPart(p.kind) || p.face === 'floor') continue;
+    if (
+      virtualPart(p.kind) ||
+      (p.face === 'floor' && !(p.kind === 'pedal' && c.installation?.kind === 'driver'))
+    )
+      continue;
     const g = accessoryGeometry(c, p);
     const start = g?.point(0, 0),
       end = g?.point(0, 0, 2);
@@ -433,6 +452,7 @@ export function guide(c: Cabinet, unit: Unit) {
       : []),
     'Restore fasteners and retention. Match wire IDs to both ends, restore cable slack and recheck panel travel, ventilation and loaded supports. Record the physical trial.',
   ];
+  service.push(...familyChecks(c, unit));
   const steps = [sides, base, supportParts(c, unit), frame, equipment, controls, close].filter(
     (x) => x.parts.length || x.checks.length,
   );

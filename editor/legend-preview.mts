@@ -1,3 +1,4 @@
+import { previewDetails } from './series-preview.mjs';
 import { drawStationControls } from './station-control-view.mjs';
 import { accessoryGeometry, activeScreen, floorLevel } from './accessory-geometry.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
@@ -143,7 +144,13 @@ function wheels(c: Cabinet, project: Project, svg: SVGSVGElement) {
   }
 }
 
-function stations(c: Cabinet, project: Project, layer: SVGGElement) {
+function stations(
+  c: Cabinet,
+  project: Project,
+  layer: SVGGElement,
+  window: Point3[],
+  glass: string,
+) {
   const deck = stationScene(c);
   if (!deck) return;
   const finish = c.surfaces?.faces.deck.color ?? dark;
@@ -153,6 +160,11 @@ function stations(c: Cabinet, project: Project, layer: SVGGElement) {
     layer.append(prism([...top, ...base], 'Removable deck', 'deck', 'deck', finish).group);
   }
   layer.append(polygon(top, finish, '#ffffff42'));
+  if (window.length) {
+    const pane = polygon(window.map(project), glass, '#8cc5d3', 0.25);
+    pane.setAttribute('data-legend-part', 'playfield');
+    layer.append(pane);
+  }
   drawStationControls(layer, deck.controls, project);
 }
 
@@ -273,7 +285,8 @@ export function legendPreview(c: Cabinet, yaw: number, compact = false): SVGSVGE
   const display = c.equipment?.display;
   const housing = display ? boxPoints(display.body) : null;
   const detached = (display?.body.z ?? 0) > height;
-  const bounds = [...left, ...right, ...floor, ...(housing ?? []).map(project)];
+  const detail = previewDetails(c, project, ca, sa, wash.glass);
+  const bounds = [...detail.points, ...left, ...right, ...floor, ...(housing ?? []).map(project)];
   if (c.source && !c.mount) {
     const { panel } = c.source.design;
     const y = c.shell.rearY ?? 0,
@@ -300,6 +313,7 @@ export function legendPreview(c: Cabinet, yaw: number, compact = false): SVGSVGE
 
   // Contact patch follows the footprint even if the control ledge projects.
   svg.append(polygon(floor, '#07112545', '#07112510', 1.5));
+  if (detail.behind) svg.append(detail.behind);
   wheels(c, project, svg);
   if (detached) screen(c, svg, project, wash.glass, ca > 0);
 
@@ -325,9 +339,10 @@ export function legendPreview(c: Cabinet, yaw: number, compact = false): SVGSVGE
       polygon(quad, key === 'marquee' ? wash.sign : wash.lacquer),
     );
     if (key === 'front' && j === 2) door(c, g, project, compact);
-    if (key === 'display' && !detached) screen(c, g, project, wash.glass, true);
+    if (key === 'display' && !detached && !detail.window.length)
+      screen(c, g, project, wash.glass, true);
     if (key === 'deck') {
-      stations(c, project, g);
+      if (!detail.window.length) stations(c, project, g, detail.window, wash.glass);
       if (!spans) panels(c, project, g, prefix, pitch);
     }
     const matrix = faceMatrix(quad);
@@ -372,6 +387,12 @@ export function legendPreview(c: Cabinet, yaw: number, compact = false): SVGSVGE
     g.append(polygon(sheet, color(key), dark, 0.45), polygon(sheet, wash.lacquer, accent, 0.19));
     svg.append(g);
   }
+  if (detail.window.length) {
+    const table = el('g');
+    stations(c, project, table, detail.window, wash.glass);
+    svg.append(table);
+  }
+  svg.append(...detail.parts);
   if (spans) {
     const cover = el('g');
     panels(c, project, cover, prefix, pitch);

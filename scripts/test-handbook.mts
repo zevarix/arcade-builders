@@ -926,11 +926,42 @@ void test('combined Pages build has working handbook navigation, local assets an
             .split(sep)
             .join('/'),
       );
-    assert.equal(routes.length, 47);
+    assert.equal(routes.length, 48);
     const artworkDiagram =
       'One sunset spans the cabinet sides and front. The marquee detail shows bleed, trim and safe inset.';
     const accessoriesRoute = docs + 'cabinet/accessories/';
     const planningRoute = docs + 'cabinet/planning/';
+    const legendsRoute = docs + 'cabinet/legends-ii/';
+    const legendsFigures = [
+      [
+        'A 52-inch cocktail deck extends 14 inches past each side of a 24-inch body. Two players face inward.',
+        'legends-table',
+      ],
+      [
+        'The pinball playfield slopes down 5 inches over 43 inches. The playfield lifts up and the backbox screen pulls forward.',
+        'legends-playfield',
+      ],
+      [
+        'Side view of a recessed ledge on Mint arcade and a separate seat and floor pedals on Slipstream seat.',
+        'legends-seat',
+      ],
+      [
+        'Four mounting points on the back span 16 inches. A side view shows a 3-inch gap behind the shell and front screen access.',
+        'legends-wall',
+      ],
+      [
+        'Two pins 22 inches apart flank a central connector. The upper shell and pedestal share this row 8 inches from the rear.',
+        'legends-joint',
+      ],
+      [
+        'A tracking bar sits above the screen. Each player has a separate cable exit and side holster.',
+        'legends-aim',
+      ],
+      [
+        'The trackball hand path extends beyond the plate toward the screen. Each spinner has a circular hand path.',
+        'legends-rotary',
+      ],
+    ] as const;
     const legendDoorway =
       'Rolling 32 is 4.5 inches too wide for a 34-inch usable opening. Turned sideways, its 28-inch depth leaves 6 inches across.';
     const legendControls =
@@ -953,6 +984,46 @@ void test('combined Pages build has working handbook navigation, local assets an
     const panelImage =
       'A horizontal dado starts one inch from the rear. A quarter inch recess leaves half an inch of stock.';
     const requiredText = new Map<string, string[]>([
+      [
+        legendsRoute,
+        [
+          'Cabinet Legends II',
+          'Family details',
+          'Edit cabinet controls',
+          'Include current controller',
+          'Crosscurrents',
+          '14 inches on each side',
+          '2 inches to the shell',
+          'Gravity lane',
+          '6.63°',
+          '8-inch upward',
+          '9-inch forward',
+          'Mint arcade',
+          '31 inches',
+          '3-inch and 5-inch',
+          'Slipstream seat',
+          '18 inches',
+          '3.25 inches',
+          'Wall ribbon',
+          '16 inches',
+          '1-inch shortage',
+          'cannot infer a load rating',
+          'Lift-off duo',
+          '56.5 inches',
+          '22 inches apart',
+          '8 inches from the rear',
+          'Beacon pair',
+          '24 inches beyond the base',
+          'minimum distance',
+          'Long roll',
+          '1.5 inches',
+          'Counterspin',
+          '1.75-inch radius',
+          'Export cabinet JSON',
+          'Open cabinet JSON',
+          'version 12',
+        ],
+      ],
       [
         electronicsRoute,
         [
@@ -1294,6 +1365,7 @@ void test('combined Pages build has working handbook navigation, local assets an
           ],
         ],
       ],
+      [legendsRoute, legendsFigures],
       [
         planningRoute,
         [
@@ -1601,7 +1673,8 @@ void test('combined Pages build has working handbook navigation, local assets an
                     '1.25 inches',
                   ]
                 : [
-                    'Cabinet Legends',
+                    '51 editable designs',
+                    'Cabinet Legends II',
                     'Include current controller',
                     'Twin dock',
                     'Add to shortlist',
@@ -1819,6 +1892,7 @@ void test('combined Pages build has working handbook navigation, local assets an
       [constructionRoute, [braceImage, surroundImage, railImage, panelImage]],
       [accessoriesRoute, accessoryFigures.map(([name]) => name)],
       [planningRoute, [legendDoorway, legendControls, legendScreen]],
+      [legendsRoute, legendsFigures.map(([name]) => name)],
     ] as const) {
       await page.goto(origin + route);
       await waitForHandbookSearchReady(page);
@@ -1834,6 +1908,8 @@ void test('combined Pages build has working handbook navigation, local assets an
             const bounds = required(await image.boundingBox());
             assert.ok(bounds.width > 240 && bounds.x >= 0 && bounds.x + bounds.width <= width + 1);
           }
+          if (width === 320 && route === legendsRoute)
+            await checkAccessibility(page, 'Cabinet Legends II mobile ' + mode);
           if (width === 320 && route === electronicsRoute)
             await checkAccessibility(page, 'Electronics Studio guide mobile ' + mode);
           if (width === 320 && route === accessoriesRoute)
@@ -1894,6 +1970,11 @@ void test('combined Pages build has working handbook navigation, local assets an
     await box.fill('coin doors');
     await page
       .locator('site-search dialog a[href*="cabinet/accessories/"]')
+      .first()
+      .waitFor({ timeout: 15000 });
+    await box.fill('Crosscurrents');
+    await page
+      .locator('site-search dialog a[href*="cabinet/legends-ii/"]')
       .first()
       .waitFor({ timeout: 15000 });
     await box.fill('steering wheels');

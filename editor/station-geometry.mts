@@ -1,3 +1,4 @@
+import { aperture, seatSpace, sightThrough } from './series-window.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import { activeScreen, accessoryGeometry, floorLevel } from './accessory-geometry.mjs';
 import { virtualPart } from './accessory-model.mjs';
@@ -27,6 +28,7 @@ interface Control {
   at: Project;
 }
 interface Zone {
+  deck?: boolean;
   name: string;
   box: Bounds3;
 }
@@ -224,32 +226,11 @@ function person(
   p: PlayerStation,
   mode: Posture,
   anchor: Point3,
-  front: number,
+  top: Point3[],
   z: number | null,
   controls: Control[],
 ): Person {
-  const m = p[mode];
-  const areas: Zone[] = [];
-  if (z === null || m.offset === null) return { p, eye: null, shoulder: null, areas, reach: null };
-  const baseZ = z;
-  const x = anchor.x + m.offset;
-  const point = (h: number | null) =>
-    h === null || m.distance === null ? null : { x, y: front + m.distance, z: z + h };
-  const eye = point(m.eye),
-    shoulder = point(m.shoulder);
-  function area(name: string, from: number | null, to: number | null, h: number | null) {
-    if (!m.width || !h || from === null || to === null || from >= to) return;
-    areas.push({
-      name,
-      box: {
-        min: { x: x - m.width / 2, y: front + from, z: baseZ },
-        max: { x: x + m.width / 2, y: front + to, z: baseZ + h },
-      },
-    });
-  }
-  area('Approach', 0, m.approach, m.shoulder);
-  area('Knee room', m.kneeDepth ? -m.kneeDepth : null, 0, m.kneeHeight);
-  area('Toe room', m.toeDepth ? -m.toeDepth : null, 0, m.toeHeight);
+  const { areas, eye, shoulder } = seatSpace(p, mode, anchor, top, z);
   const own = controls.filter((i) => i.p === p);
   let reach: number | null = null;
   if (shoulder && own.length && own.length === p.controls.length) {
@@ -292,7 +273,7 @@ export function stationScene(c: Cabinet) {
   if (!frame) return null;
   const z = floor(c);
   const people = frame.anchors.map(({ p, at }) =>
-    person(p, p.posture, at(0, 0), frame.front.y, z, frame.controls),
+    person(p, p.posture, at(0, 0), frame.top, z, frame.controls),
   );
   return { ...frame, people, z, screen: activeScreen(c)?.center ?? null };
 }
@@ -363,11 +344,13 @@ export function stationChecks(c: Cabinet): StationCheck[] {
         'Verify release travel, alignment, retention and unplug space. Compare with a measured assembly under Mount.',
       );
   }
-  const blocked = obstacles(c);
+  const blocked = obstacles(c),
+    window = aperture(c);
   const faces = [...blocked];
   const solids = stationSolids(c);
   for (const v of solids)
-    if (v.points.length) blocked.push({ name: v.label, box: bounds(v.points) });
+    if (v.points.length)
+      blocked.push({ name: v.label, box: bounds(v.points), deck: v.id === 'deck' });
 
   const { width, base, front: frontHeight, rearY, run } = c.shell;
   // Bound each vertical band independently so an overhanging ledge
@@ -397,11 +380,13 @@ export function stationChecks(c: Cabinet): StationCheck[] {
     )
   )
     add('', 'unknown', 'Some nearby hardware or door travel measurements are incomplete.');
-  if (c.form?.supportHeight)
+  if (c.form?.supportHeight && c.installation?.kind !== 'wall')
     add(
       '',
       'unknown',
-      'Measure the underside and legs of the supporting surface separately. Include supports and openings under Review.',
+      c.installation?.kind === 'pedestal'
+        ? 'Measure knee room at the pedestal and check the detached setup separately.'
+        : 'Measure the underside and legs of the supporting surface separately. Include supports and openings under Review.',
     );
   for (const [i, p] of l.stations.entries()) {
     const personHere = people.find((a) => a.p === p);
@@ -434,7 +419,7 @@ export function stationChecks(c: Cabinet): StationCheck[] {
         `${postures[p.posture]} · farthest control ${rounded(reach)} in from shoulder · reach ${rounded(m.reach)} in.`,
       );
     const otherMode = p.posture === 'standing' ? 'seated' : 'standing';
-    const other = person(p, otherMode, anchor.at(0, 0), front.y, z, controls);
+    const other = person(p, otherMode, anchor.at(0, 0), scene.top, z, controls);
     if (other.reach !== null && p[otherMode].reach !== null)
       note(
         `${postures[otherMode]} comparison · ${rounded(other.reach)} in required for ${rounded(p[otherMode].reach)} in reach. Select this position to check its clearances.`,
@@ -448,7 +433,10 @@ export function stationChecks(c: Cabinet): StationCheck[] {
         `Active center ${rounded(direction)}° from horizontal. Test the full image from the actual position.`,
       );
       for (const obstacle of blocked)
-        if (sightHit(eye, screen, obstacle.box)) {
+        if (
+          sightHit(eye, screen, obstacle.box) &&
+          !(obstacle.deck && sightThrough(window, eye, screen))
+        ) {
           warn('Sightline crosses the envelope of ' + obstacle.name + '.');
           break;
         }
@@ -502,6 +490,8 @@ export function stationChecks(c: Cabinet): StationCheck[] {
       if (!item || !q.diameter) continue;
       const margin = Math.min(item.x, l.width - item.x, item.u, l.depth - item.u) - q.diameter / 2;
       if (margin < -eps) warn(q.label + ' extends past a panel edge.');
+      if (window?.overlaps(item.x, item.u, q.diameter / 2))
+        warn(q.label + ' overlaps the display window.');
       for (const b of controls) {
         if (b === item || !b.control.diameter) continue;
         if (Math.hypot(item.x - b.x, item.u - b.u) < (q.diameter + b.control.diameter) / 2 - eps) {

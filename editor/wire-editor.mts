@@ -281,7 +281,9 @@ export function connect(
     node(
       'h2',
       target.kind === 'external'
-        ? 'Steering interface'
+        ? target.label === 'Pedal interface'
+          ? target.label
+          : 'Steering interface'
         : link
           ? 'Edit connection'
           : 'New connection',
@@ -298,7 +300,9 @@ export function connect(
     host.append(
       node(
         'p',
-        'Check the wheel sensor, interface and cable against the actual hardware. Plan this connection separately.',
+        target.label === 'Pedal interface'
+          ? 'Verify pedal travel, sensor and interface cable separately from switch leads.'
+          : 'Check the wheel sensor, interface and cable against the actual hardware. Plan this connection separately.',
       ),
     );
     return;

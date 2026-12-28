@@ -193,6 +193,8 @@ function link(raw: unknown): Link {
     throw Error('Use a six-digit wire color.');
   if (typeof target !== 'string' || !/^[\w:-]{1,512}$/.test(target))
     throw Error('Invalid control terminal identity.');
+  if (target.startsWith('parts:') && target.endsWith(':external'))
+    throw Error('A pedal interface cannot be wired as a switch.');
   if (target.startsWith('players:') && target.endsWith(':external'))
     throw Error('A steering interface cannot be wired as a switch.');
   if (!tag.trim()) throw Error('Enter a wire ID.');

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="425" viewBox="0 0 480 425" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="bold" text-anchor="middle" fill="#153448" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Beacon pair · Separate optical controller positions</title>
+  <desc id="desc">A tracking bar sits above the screen. Each player has a separate cable exit and side holster.</desc>
+  <rect width="480" height="425" fill="#fbfbf6"/>
+  <text x="240" y="34">Tracking bar</text>
+  <rect x="64" y="52" width="352" height="284" fill="#dfebed" stroke="#153448" stroke-width="3"/>
+  <rect x="84" y="65" width="312" height="192" rx="6" fill="#153448"/>
+  <path d="M184 68h112" stroke="#ab4623" stroke-width="8"/>
+  <rect x="94" y="77" width="292" height="168" fill="#fff"/>
+  <rect x="101" y="83" width="278" height="156" rx="2" fill="#08736b"/>
+  <text x="240" y="170" fill="#fff">Active image</text>
+  <path d="M64 269h352" stroke="#153448" stroke-width="3"/>
+  <g fill="#fff" stroke="#153448" stroke-width="3">
+    <path d="M64 277H19l9 49h36ZM416 277h45l-9 49h-36Z"/>
+    <circle cx="104" cy="303" r="10"/>
+    <circle cx="376" cy="303" r="10"/>
+  </g>
+  <path d="M104 303v22q0 34-32 34t-31-31M376 303v22q0 34 32 34t31-31" stroke="#a13e1d" stroke-width="6" fill="none"/>
+  <text x="240" y="311">Cable exits</text>
+  <text x="87" y="403">Player 1</text>
+  <text x="393" y="403">Player 2</text>
+</svg>

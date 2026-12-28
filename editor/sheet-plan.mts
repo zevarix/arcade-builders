@@ -24,6 +24,7 @@ import { inspectEquipment, stockConflicts } from './equipment-checks.mjs';
 import { reviewKey, type Body } from './equipment-model.mjs';
 import { textures } from './surface-model.mjs';
 import { stockSchedule } from './construction-stock.mjs';
+import { seriesPlan } from './series-fit.mjs';
 import { structuralSchedule } from './structure-geometry.mjs';
 import { buildSequence } from './sheet-build.mjs';
 import { baseHeight, degrees, shellViews, slopeViews } from './sheet-views.mjs';
@@ -463,6 +464,7 @@ export async function cabinetPlan(c: Cabinet, unit: Unit, extra = '') {
     shellViews(doc, unit) +
     stock(doc, fit, m, schedule) +
     structuralSchedule(doc, unit) +
+    seriesPlan(doc, unit) +
     buildSequence(doc, schedule, unit) +
     equipment(doc, m) +
     controllers(doc, fit, m, unit) +

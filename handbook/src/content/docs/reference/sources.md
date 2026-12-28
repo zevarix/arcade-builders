@@ -120,6 +120,8 @@ The **Museum of the Game** records the games below. The **Arcade Flyer Archive**
 - **Racing.** Atari Games’ [Super Sprint](https://www.arcade-museum.com/Videogame/super-sprint) and [Championship Sprint](https://www.arcade-museum.com/Videogame/championship-sprint) support three and two simultaneous players respectively. For **Dust rally**, compare the three-wheel version of Leland’s [Ironman Ivan Stewart’s Super Off Road](https://www.arcade-museum.com/Videogame/ironman-ivan-stewarts-super-off-road). Its [illustrated parts list](https://www.arcade-museum.com/manuals-videogames/S/SuperOffRoad.pdf) shows the wheels and foot pedals on PDF page 10. The gallery uses buttons for throttle and an illustrative rim size. **Solo racer** is an original time trial layout.
 - **Home arcade and Modern custom.** The [Arcade1Up Deluxe series](https://arcade1up.com/pages/series-deluxe) illustrates a compact upright with a 17-inch screen. The other home layouts and modern builds are independent design examples.
 
+- **[Cabinet Legends II](../../cabinet/legends-ii/).** Arcade Builders designed all nine examples and their diagrams. The dimensions describe the editable starters. No production machine, mounting pattern or load rating was verified. For each build, record the actual parts, drawing revisions and measurements under Review.
+
 ## Current supplementary references
 
 - [GP2040-CE official wiring](https://gp2040-ce.info/controller-build/wiring/), [GPIO configuration](https://gp2040-ce.info/web-configurator/menu-pages/gpio-pin-mapping/), [console compatibility](https://gp2040-ce.info/faq/faq-console-compatibility/) and [troubleshooting](https://gp2040-ce.info/faq/faq-troubleshooting/): board-specific modern controller workflow.

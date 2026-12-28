@@ -1,3 +1,4 @@
+import { installationCosts } from './series-cost.mjs';
 import { PART_TYPES, type Component, type Design } from '../model.mjs';
 import {
   getButtonProfile,
@@ -74,6 +75,7 @@ export function costRevision(project: ArtProject): string {
         ]
       : []),
     c?.shell,
+    ...(c?.installation ? [c.installation] : []),
     ...(c?.form || c?.players || c?.motion
       ? [
           c.form,
@@ -836,6 +838,7 @@ export function costItems(project: ArtProject, scope: Scope): CostItem[] {
     ...measured,
     ...controlItems(panels),
     ...panels.flatMap((p) => panelItems(p, assigned.has(p))).filter((row) => !replaced.has(row.id)),
+    ...(cabinet ? installationCosts(cabinet) : []),
     ...(cabinet ? cabinetItems(cabinet, faces).filter((row) => !replaced.has(row.id)) : []),
     ...printStock(
       project,

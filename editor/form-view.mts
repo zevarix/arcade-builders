@@ -1,3 +1,5 @@
+import { installationGeometry } from './series-geometry.mjs';
+import { showInstallation } from './series-view.mjs';
 import { el } from './dom.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
 import type { Point3 } from './enclosure-geometry.mjs';
@@ -12,12 +14,20 @@ export interface WorkspaceView {
   fraction: () => number;
 }
 export function formView(c: Cabinet, state: WorkspaceView, hidden: boolean) {
-  const stations = c.players ? stationView(c, state.player(), state.players()) : null;
+  const stations = c.players ? stationView(c, state.player(), state.players(), hidden) : null;
   const motion = c.motion && !hidden ? motionView(c, state.fraction(), state.motion()) : null;
   const base = counter(c);
-  const box = [...base, ...(stations?.box ?? []), ...(motion?.box ?? [])];
+  const geo = installationGeometry(c);
+  const box = [
+    ...geo.points,
+    ...geo.marks,
+    ...base,
+    ...(stations?.box ?? []),
+    ...(motion?.box ?? []),
+  ];
   function behind(project: (p: Point3) => Point3) {
     const g = el('g', { 'pointer-events': 'none' });
+    if (c.installation) g.append(showInstallation(c, geo, project, 10, false, false));
     if (base.length) {
       const points = base
         .map(project)
@@ -31,6 +41,17 @@ export function formView(c: Cabinet, state: WorkspaceView, hidden: boolean) {
     const g = el('g');
     if (motion) g.append(motion.draw(project, scale));
     if (stations) g.append(stations.draw(project, scale));
+    if (c.installation)
+      g.append(
+        showInstallation(
+          c,
+          geo,
+          project,
+          scale,
+          true,
+          state.players() || c.installation.kind !== 'roller',
+        ),
+      );
     return g;
   }
   return { behind, draw, box, moving: !!motion?.box.length };

@@ -433,7 +433,7 @@ export function stationEditor(host: HTMLElement, h: Hooks) {
         posture,
         node(
           'p',
-          'Each position keeps its own measurements. Locate the eye and shoulder center relative to the anchor and front edge. Heights are measured from the floor.',
+          'Set the angle for the closest playing edge. Use 0° for front, +90° for left, −90° for right or 180° for rear. Measure outward from that edge and up from the floor. Offset runs from the anchor to the player’s right.',
         ),
         grid(
           field('offset', 'Right offset'),

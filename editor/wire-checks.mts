@@ -148,7 +148,12 @@ export function wiringChecks(w: Wiring, panels: WirePanel[]): WiringCheck[] {
           target: t.id,
           level: 'unknown',
           message:
-            panel.name + ' · ' + t.name + ' · Verify the external steering interface separately.',
+            panel.name +
+            ' · ' +
+            t.name +
+            (t.label === 'Pedal interface'
+              ? ' · Verify the pedal interface separately.'
+              : ' · Verify the external steering interface separately.'),
         });
         continue;
       }
@@ -183,7 +188,12 @@ export function wiringChecks(w: Wiring, panels: WirePanel[]): WiringCheck[] {
     if (existing) add('conflict', 'Control terminal also assigned to ' + existing.tag + '.');
     used.set(l.target, l);
     if (target?.kind === 'external') {
-      add('conflict', 'An external steering interface cannot connect to a switch terminal.');
+      add(
+        'conflict',
+        target.label === 'Pedal interface'
+          ? 'A pedal interface cannot connect to a switch terminal.'
+          : 'An external steering interface cannot connect to a switch terminal.',
+      );
       continue;
     }
     if (!target) add('conflict', 'Control or panel removed. Reassign or disconnect this wire.');

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="514" viewBox="0 0 480 514" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="bold" text-anchor="middle" fill="#153448" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Long roll and Counterspin · Comparing plate and hand clearances</title>
+  <desc id="desc">The trackball hand path extends beyond the plate toward the screen. Each spinner has a circular hand path.</desc>
+  <rect width="480" height="514" fill="#fbfbf6"/>
+  <text x="240" y="34">Trackball · Toward screen</text>
+  <path d="M25 56h430" stroke="#153448" stroke-width="5"/>
+  <!-- The rear of the deck is 9 inches behind the control center. -->
+  <rect x="174" y="193.5" width="132" height="121" rx="2" fill="#dfecee" stroke="#153448" stroke-width="3"/>
+  <rect x="185" y="89" width="110" height="220" rx="55" fill="none" stroke="#a13e1d" stroke-width="4" stroke-dasharray="7 7"/>
+  <path d="M240 212v-68l-12 12m12-12 12 12" stroke="#08736b" stroke-width="6" fill="none"/>
+  <circle cx="240" cy="254" r="32" fill="#08736b" stroke="#153448" stroke-width="3"/>
+  <path d="M318 144h28m-28 110h28m-14-110v110" fill="none" stroke="#153448" stroke-width="3"/>
+  <text x="392" y="208">5 in</text>
+  <text x="90" y="124">Hand</text>
+  <path d="M136 116h40l9 12M136 255h38" stroke="#153448" stroke-width="3" fill="none"/>
+  <text x="90" y="263">Plate</text>
+  <rect y="338" width="480" height="176" fill="#e5eeee"/>
+  <text x="240" y="377">Spinners · No follow-through</text>
+  <g stroke="#153448" stroke-width="3">
+    <rect x="88" y="415" width="66" height="66" fill="#fff"/>
+    <rect x="326" y="415" width="66" height="66" fill="#fff"/>
+    <circle cx="121" cy="448" r="17" fill="#08736b"/>
+    <circle cx="359" cy="448" r="17" fill="#08736b"/>
+  </g>
+  <g stroke="#a13e1d" stroke-width="4" stroke-dasharray="7 6" fill="none">
+    <circle cx="121" cy="448" r="42"/>
+    <circle cx="359" cy="448" r="42"/>
+  </g>
+</svg>

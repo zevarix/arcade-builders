@@ -83,6 +83,9 @@ function cabinetSummary(entry: Entry) {
   view.setAttribute('aria-labelledby', name.id);
   const preview = legendPreview(model, 32, true);
   function controlType() {
+    if (item.id === 'light-aim') return 'Optical + auxiliary buttons';
+    if (item.id === 'pinball') return 'Flippers + launch';
+    if (item.id === 'opposed') return 'Opposing stations';
     switch (item.controls) {
       case 'ball':
         return 'Trackball';

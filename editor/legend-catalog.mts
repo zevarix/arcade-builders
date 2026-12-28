@@ -1,3 +1,6 @@
+import { tableLegends } from './series-tables.mjs';
+import { installationLegends } from './series-installation.mjs';
+import { inputLegends } from './series-inputs.mjs';
 import type { Shell } from './cabinet-model.mjs';
 
 export interface Legend {
@@ -27,7 +30,7 @@ export interface Legend {
     | 'brake'
     | 'dock';
   readonly screen: number;
-  readonly aspect: '4:3' | '3:4' | '16:9';
+  readonly aspect: '4:3' | '3:4' | '16:9' | '9:16';
   readonly shell: Shell;
   readonly colors: readonly [string, string, string];
   readonly style:
@@ -920,5 +923,8 @@ export const legends: readonly Legend[] = Object.freeze([
     '16:9',
     'upright',
     true,
+  ),
+  ...[...tableLegends, ...installationLegends, ...inputLegends].map((l) =>
+    Object.freeze({ ...l, shell: Object.freeze(l.shell), colors: Object.freeze(l.colors) }),
   ),
 ]);

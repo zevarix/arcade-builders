@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="350" viewBox="0 0 480 350" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="bold" text-anchor="middle" fill="#153448" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Crosscurrents · Overhang at each player edge</title>
+  <desc id="desc">A 52-inch cocktail deck extends 14 inches past each side of a 24-inch body. Two players face inward.</desc>
+  <rect width="480" height="350" fill="#fbfbf6"/>
+  <!-- Top view at 8 units per inch. The deck extends 112 units at either side. -->
+  <text x="240" y="34">Deck · 52 in</text>
+  <path d="M32 44v22m416-22v22M32 55h416" stroke="#153448" stroke-width="3"/>
+  <rect x="32" y="76" width="416" height="200" rx="9" fill="#deebed" stroke="#153448" stroke-width="3"/>
+  <path d="M144 76v200M336 76v200" stroke="#153448" stroke-width="3" stroke-dasharray="7 6"/>
+  <rect x="164" y="131" width="152" height="90" rx="6" fill="#153448"/>
+  <rect x="173" y="140" width="134" height="72" rx="2" fill="#08736b"/>
+  <text x="240" y="184" fill="#fff">Screen</text>
+  <g stroke="#153448" stroke-width="3">
+    <circle cx="72" cy="152" r="13" fill="#a94428"/>
+    <circle cx="72" cy="184" r="6" fill="#fff"/>
+    <circle cx="72" cy="200" r="6" fill="#fff"/>
+    <circle cx="408" cy="200" r="13" fill="#a94428"/>
+    <circle cx="408" cy="168" r="6" fill="#fff"/>
+    <circle cx="408" cy="152" r="6" fill="#fff"/>
+    <path d="M60 234h55l-12-12m12 12-12 12M420 118h-55l12 12m-12-12 12-12" fill="none" stroke-width="5"/>
+  </g>
+  <path d="M32 287v22m112-22v22m192-22v22m112-22v22M32 298h416" stroke="#153448" stroke-width="3"/>
+  <text x="88" y="334">14 in</text>
+  <text x="240" y="334">Body · 24 in</text>
+  <text x="392" y="334">14 in</text>
+</svg>

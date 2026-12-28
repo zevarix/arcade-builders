@@ -9,17 +9,19 @@ In the [studio](../../../), choose **File → New cabinet**. **Use worked exampl
 
 To compare an outside size against a historical cabinet or modern vendor listing, open [Cabinet references](../references/) under **Shell**. You can preview a custom shell and keep the original comparison in Review.
 
-All eight worked starters and 42 Cabinet Legends include [editable framing](../construction/#start-with-the-framing). Turn on **Cutaway** to see the rails, ledgers and corner blocks. Use **Shell → Joinery & cuts → Woodworking** to edit the pieces or suggest framing on an older cabinet.
+All eight worked starters and 51 Cabinet Legends include [editable framing](../construction/#start-with-the-framing). Turn on **Cutaway** to see the rails, ledgers and corner blocks. Use **Shell → Joinery & cuts → Woodworking** to edit the pieces or suggest framing on an older cabinet.
 
 ## Cabinet Legends
 
-Choose **File → New cabinet → Cabinet Legends** for 42 editable designs. Try **Midnight fighter** for a two-player deck with a central Block button at each station, or **Run circuit** to add Run. The [sources](../../reference/sources/#cabinet-legends-sources) explain the names. Dimensions are design examples. Use [Cabinet references](../references/) to compare a published outside size.
+Choose **File → New cabinet → Cabinet Legends** for 51 editable designs. Try **Midnight fighter** for a two-player deck with a central Block button at each station, or **Run circuit** to add Run. The [sources](../../reference/sources/#cabinet-legends-sources) explain the names. Dimensions are design examples. Use [Cabinet references](../references/) to compare a published outside size.
 
 1. Search by name or inspiration. Open **Filters** to combine collection, manufacturer, era, players and screen size. The player count refers to stations on the example, even when several people could take turns at one stick. Choose **Clear all** to start over.
 2. Choose a design. Drag the preview, adjust **View angle** with the arrow keys or use **Rotate left**, **Rotate right** and **Reset view**. Check the ledge projection and controls before replacing your cabinet.
 3. Leave **Include current controller** clear for the example stations or the two mounted sticks in **Twin dock**. Selecting it substitutes a snapshot of your open controller. The original controller stays separate.
 4. Choose **Use cabinet** to replace the open cabinet. **Undo** restores it. Save a revision or export the cabinet JSON before switching if you want to keep both projects. **Cancel** leaves the open cabinet untouched.
 5. Choose **Edit → Edit cabinet controls** to change a button on the loaded cabinet. Adjust the finishes under **Surfaces** and design graphics in [Artwork Studio](../../studio/artwork/). Review the panel in [Wiring](../../studio/wiring/) and the parts in [Budget](../../studio/budget/). Check the [plan](../plans/) against your measurements before cutting.
+
+Try [Cabinet Legends II](../legends-ii/) for nine more layouts in this gallery. Compare a removable cocktail deck, a wall mount and a lift-off pedestal, or plan floor pedals, optical controls, a trackball, spinners and a virtual pinball playfield.
 
 ### Edit cabinet controls
 
@@ -69,7 +71,7 @@ Open **Filters → Collection** and choose **Twin stick** or **Racing**. Leave *
 
 **Twin stick.** Try **Arena duo** for two players or **Signal storm** for one. Each player gets a left **Move stick**, a right **Fire stick** and a Start button. Under **Shell → Players → Controls**, select the Fire stick for Player 1. Its **Right of anchor** value is 4 inches. The Move stick sits at −4, so the centers are **8 inches apart**. Change 4 to 5 for a 9-inch span. Check the other player's controls on Arena duo, then choose **Undo**.
 
-**Racing.** Compare **Solo racer**, **Circuit pair** and **Triple apex** for one, two or three wheels. **Dust rally** adds a Nitro button for each of three drivers. Gas and the Solo racer brake use buttons in place of pedals. Plan any floor pedals separately.
+**Racing.** Compare **Solo racer**, **Circuit pair** and **Triple apex** for one, two or three wheels. **Dust rally** adds a Nitro button for each of three drivers. Gas and the Solo racer brake use buttons in place of pedals. For editable floor pedals and a separate seat, try [Slipstream seat](../legends-ii/#mint-arcade-and-slipstream-seat).
 
 On Triple apex, two 0.75-inch sides leave **55.5 inches** inside a 57-inch shell. Divide by three for **18.5 inches** between wheel centers. Subtract two 5-inch radii for **8.5 inches** between rims. Buttons occupy part of that gap. Check both drivers' hands through a full turn on a mockup.
 
@@ -88,7 +90,7 @@ Could the larger panel fit between the sides of **Rolling 32**? Start with **38.
 The controls and each player's position move independently. **Six across** uses an 88-inch shell, but its six example approaches need **108 inches** of clear width (6 × 18 inches). The outer players stand to the sides of their controls. Under **Shell → Players**, adjust each person's offset and reach, then check the sightlines and shoulder spacing again. Clear the entire coin-door swing before opening the cabinet.
 
 - **Open pedestal** places the display above the body as a separate room target. Plan its support separately. **Wall bar** uses a supporting height. Verify the actual wall structure and attachments.
-- **Parlor table** places both players on one edge at an inclined screen. An opposing-seat cocktail layout would need separate controls, sightlines and knee space. Check [seated clearances](../players/) on a mockup.
+- **Parlor table** places both players on one edge at an inclined screen. Compare [Crosscurrents](../legends-ii/#crosscurrents) for opposite ends with separate controls, sightlines and knee space. Check [seated clearances](../players/) on a mockup.
 - **Twin dock** uses two independent cases. Verify both retention and removal paths with the actual hardware. For a single shared deck on locking casters, try **Rolling 32** or the worked example below.
 
 ## Start with two players on casters

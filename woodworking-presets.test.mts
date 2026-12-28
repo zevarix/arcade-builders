@@ -15,7 +15,7 @@ import { required } from './tests/tooling-helpers.mts';
 const starters: StarterKind[] = [...kinds, 'rolling'];
 
 async function verify(c: Cabinet) {
-  assert.equal(c.schemaVersion, 11, c.label);
+  assert.equal(c.schemaVersion, c.installation ? 12 : 11, c.label);
   const members = structuralMembers(c);
   assert.equal(new Set(members.map((p) => p.code)).size, members.length);
   for (const part of members) {
@@ -70,8 +70,8 @@ async function verify(c: Cabinet) {
   assert.notEqual(rear.label, 'My rail');
 }
 
-void test('all 42 Legends and eight worked starts have editable, conflict-free example framing', async () => {
-  assert.equal(legends.length, 42);
+void test('all 51 Legends and eight worked starts have editable, conflict-free example framing', async () => {
+  assert.equal(legends.length, 51);
   assert.equal(starters.length, 8);
   for (const l of legends) {
     const c = await buildLegend(l);
