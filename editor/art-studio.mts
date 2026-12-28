@@ -248,6 +248,8 @@ export async function installArtwork(
     }
     canvas.cancel();
     state.travel(back);
+    // Recreate previews for originals that only existed in a restored undo frame.
+    for (const ref of references(state.project)) state.preview(ref);
     refresh();
     message(back ? 'Undid artwork edit.' : 'Redid artwork edit.');
   }

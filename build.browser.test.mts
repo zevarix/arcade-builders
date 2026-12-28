@@ -72,6 +72,13 @@ async function create(page: Page) {
   ]);
   await chooser.setFiles({ name: 'iris.png', mimeType: 'image/png', buffer: png });
   await page.locator('#art-replace').waitFor();
+  const alternate = await sharp(png).negate().png().toBuffer();
+  const [change] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.click('#art-replace'),
+  ]);
+  await change.setFiles({ name: 'alternate.png', mimeType: 'image/png', buffer: alternate });
+  await page.locator('.art-stack button').filter({ hasText: 'alternate.png' }).waitFor();
 
   await studio(page);
   await checkAccessibility(page, 'Project Studio backup');
@@ -79,6 +86,14 @@ async function create(page: Page) {
   await b('part-drawing').locator('[data-piece]').first().waitFor({ state: 'attached' });
   await b('part-note').fill('Cut spare rail');
   await b('part-save').click();
+  await b('undo').click();
+  await b('redo').click();
+  await b('close').click();
+  await page.click('#art-tab-layers');
+  await page.click('#art-undo');
+  await page.locator('.art-stack button').filter({ hasText: 'iris.png' }).waitFor();
+  await page.locator('#art-page image[href^="blob:"]').first().waitFor();
+  await studio(page);
   await b('tab-purchases').click();
   await b('purchase-supplier').fill('North test shop');
   await b('purchase-status').selectOption('ordered');
