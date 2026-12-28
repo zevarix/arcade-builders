@@ -1,6 +1,7 @@
-import { familyEditor, supportGrid } from './series-editor.mjs';
+import { checkItem, familyEditor, supportGrid } from './series-editor.mjs';
 import { labeledField } from './desktop-dom.mjs';
 import { shown, units } from './dom.mjs';
+import { formName, wallMounted, pinballPlayfield } from './series-model.mjs';
 import { forms, kinds, isForm, blankForm } from './form-model.mjs';
 import { descriptions, rollingLabel, type StarterKind } from './form-presets.mjs';
 import { formReview } from './form-geometry.mjs';
@@ -116,9 +117,10 @@ export function formEditor(host: HTMLElement, h: Actions) {
   const title = node('summary', 'Support and clearance');
   const intro = node('p', 'Changing form keeps dimensions. File → New cabinet loads a starter.');
   const { label, select } = picker('form', 'Form');
+  select.add(new Option('Wall mounted', 'wall'));
   select.onchange = () => {
     const kind = select.value;
-    if (!latest || !isForm(kind)) return;
+    if (!latest || (kind !== 'wall' && !isForm(kind))) return;
     h.commit({
       ...latest,
       schemaVersion: latest.schemaVersion >= 7 ? latest.schemaVersion : 7,
@@ -131,21 +133,24 @@ export function formEditor(host: HTMLElement, h: Actions) {
   size.prepend(data);
   const family = familyEditor(size, h);
   function render(c: Cabinet) {
-    if (latest?.id !== c.id) data.open = c.form?.kind === 'case' || c.form?.kind === 'bartop';
+    if (latest?.id !== c.id)
+      data.open = c.form?.kind === 'case' || c.form?.kind === 'bartop' || wallMounted(c);
     latest = c;
     const f = c.form ?? blankForm('upright');
-    select.value = f.kind;
+    select.value = wallMounted(c) ? 'wall' : f.kind;
+    // A fixed installation supplies the family, independent of shell shape.
+    label.hidden = intro.hidden =
+      c.installation?.kind === 'wall' || c.installation?.kind === 'pedestal' || pinballPlayfield(c);
     fill(c);
     const { frontHeight, checks: rows } = formReview(c, units());
     summary.textContent =
-      forms[f.kind] +
+      formName(c) +
       ' · Ledge ' +
       (frontHeight === null ? 'unknown' : shown(frontHeight) + ' ' + units() + ' above floor');
     title.textContent = 'Support and clearance · ' + units();
     checks.replaceChildren(
       ...rows.map((r) => {
-        const li = node(
-          'li',
+        const li = checkItem(
           (r.level === 'conflict' ? 'Conflict · ' : r.level === 'unknown' ? 'Unknown · ' : '') +
             r.message,
         );

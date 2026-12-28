@@ -198,3 +198,19 @@ void test('shared spool stock appears once, with per-part usage and the stock ow
     assert.doesNotMatch(text, /Private group/);
   }
 });
+
+void test('unpriced category sums are unknown, with explicit zero and owned stock kept distinct', () => {
+  for (const [changes, value, cash] of [
+    [{}, 'Unknown', 'Unknown'],
+    [{ price: 0 }, '0', '0'],
+    [{ owned: 12 }, 'Unknown', '0'],
+    [{ price: 3, owned: 4 }, '36', '24'],
+  ] as const) {
+    const files = report(button, changes);
+    const totals = required(entries(files.csv).at(-1));
+    assert.equal(totals.get('Build value'), value);
+    assert.equal(totals.get('Purchases'), cash);
+    const shown = (n: string) => (n === 'Unknown' ? n : '$' + n + '.00');
+    assert.ok(files.html.includes('<td>' + shown(value) + '</td><td>' + shown(cash) + '</td>'));
+  }
+});

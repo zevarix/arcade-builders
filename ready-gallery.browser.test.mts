@@ -25,6 +25,29 @@ void test('Each of the 51 Gallery starts opens Workshop Ready with the matching 
       assert.ok((await dialog.innerText()).includes(legend.workshop), legend.id);
       const count = await dialog.locator('#ready-count').innerText();
       assert.ok(count.includes(' · ' + expected + ' parts · '), legend.id + ' · ' + count);
+      await dialog.locator('#ready-stock').click();
+      const summary = await dialog.locator('#ready-placement').innerText();
+      assert.ok(
+        summary.includes(' of ' + stockSchedule(cabinet).length + ' blanks placed'),
+        legend.id,
+      );
+      assert.doesNotMatch(summary, /\b1 sheets\b/);
+      if (legend.id === 'super-sprint') {
+        assert.match(summary, /2 of 12 blanks placed · 10 excluded/);
+        await dialog.getByText('Review excluded panels · 10').click();
+        const link = dialog.locator('details[open] button').first();
+        const name = (await link.innerText()).split(' · ')[0] ?? '';
+        await link.click();
+        assert.ok(
+          await page
+            .locator('select:focus')
+            .evaluate(
+              (e, name) =>
+                e instanceof HTMLSelectElement && e.labels?.[0]?.textContent?.startsWith(name),
+              name,
+            ),
+        );
+      }
       await dialog.locator('#ready-close').click();
       await dialog.waitFor({ state: 'hidden' });
     }

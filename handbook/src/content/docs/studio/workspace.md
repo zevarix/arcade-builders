@@ -21,6 +21,12 @@ The [studio](../../../) opens in **3D**. Click or tap a control to inspect it. D
 
 **Edit → Undo** and **Edit → Redo** affect only the current workspace. Use this menu when the toolbar buttons are out of view. On a short screen, scroll the inspector to reach its tabs and fields.
 
+Use **Browse cabinets** beside the workspace selector to start from a preset. Choose **Add to comparison** on up to three models. **Use cabinet** opens a copy and leaves your separate controller intact. On a small screen, **Tools** keeps Save, Undo and Redo within reach. It also provides Artwork tools such as Move and the Budget scope choices.
+
+After you save a cabinet and reload, look for **Resume** with the cabinet name and local revision in Controller’s **Selected** tab. You can also choose **Cabinet** in the workspace selector. Open **Review → Workshop Ready** for pre-cut checks. Closing the workshop returns to the same review. For another device, take both the cabinet JSON and its matching workshop JSON.
+
+**File → Projects** manages controller revisions. **File → Project Studio** prepares a whole-build ZIP with your choice of private details. Check [what each file contains](../saving-and-exporting/) before sharing.
+
 If Controller reports **Not saved**, choose **File → Save JSON** before leaving the page. For a project with local artwork, also save a ZIP archive to include its images. The warning stays until a later edit saves successfully. In Cabinet, if browser storage is unavailable, **Save cabinet** is disabled. Choose **File → Export cabinet JSON** to keep your changes.
 
 ## Closing dialogs

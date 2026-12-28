@@ -12,9 +12,9 @@ In **Cabinet → Shell**, open **Workshop Ready**. Enter the measured sheet size
 The planner uses the split order selected by the [sheet layout](../plans/#arrange-blanks-on-sheets). A vertical first split retains the full length for the section on the right. A horizontal first split leaves the full width below. Follow the order for the chosen layout even if a different blank looks convenient to cut first.
 
 1. Expand **S1**. Mark the intended inside face and the original upper-left corner. Keep those reference edges identifiable on each section. Confirm support, grain, clearance and the cutting method for the actual tools and workpiece.
-2. Choose **Select a cut**, **Previous cut** or **Next cut**. The line on the diagram marks the boundary to keep. Use the written dimensions. The diagram fits the page and has no fixed scale.
+2. Choose a numbered cut, **Previous cut** or **Next cut**. The red line marks the boundary to keep. Use the written dimensions. The diagram fits the page and has no fixed scale. For a value marked **≈**, select **Show full precision** at the top of the section to see the original planning value.
 3. Find the **Source** by ID. Check its width and length. Read the **Retain** dimension from the named edge of this piece. Leave the blade width on the other side of the mark. The source for a later cut may be a strip from an earlier cut.
-4. Label both results before proceeding. **K** identifies the retained section and **B** a section that still needs cutting. A finished blank gets its number and part ID immediately. **S1-R1** means possible offcut 1 from sheet 1. Confirm its remaining size, grain and condition before reusing it.
+4. Label both results before proceeding. **K** identifies the retained section and **B** a section that still needs cutting. A finished blank gets its number and part ID immediately. Expand **Possible offcuts** below each sheet for pieces too small to label on the diagram. **S1-R1** means possible offcut 1 from sheet 1. Confirm its remaining size, grain and condition before reusing it.
 
 ### Work a two-blank example
 

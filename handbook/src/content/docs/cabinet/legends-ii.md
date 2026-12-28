@@ -45,6 +45,8 @@ Use **Edit cabinet controls** for Start and Credit. In **Parts**, move a flipper
 
 ## Wall ribbon
 
+Choose **Parts** or turn on **Cutaway** in 3D to inspect the white mount centers. In **Parts**, hidden hardware stays in front so you can select it. **Show spaces** adds clearance guides. Return to **Shell** and turn off **Cutaway** to see the solid cabinet. In this view, the projecting deck can hide the top of a door, the seat can hide the pedals, and the cabinet hides the rear cover from the front.
+
 Check the shallow computer and screen plug in **Equipment**. The shell is 14.5 inches deep at the ledge. In **Family details**, the four mounting points span **16 inches** on a 24-inch back, leaving **4 inches** on each side. The rows are 4 and 21 inches above the base.
 
 ![Four mounting points on the back span 16 inches. A side view shows a 3-inch gap behind the shell and front screen access.](../../../assets/diagrams/legends-wall.svg)

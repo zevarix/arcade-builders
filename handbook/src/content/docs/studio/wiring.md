@@ -31,6 +31,10 @@ The original signal and return stay with the first mechanism. If you reduce the 
 
 ## Read the underside
 
+Choose **Fit diagram** to see all encoder rows and the key together. **Fit width** fills the available width. Scroll to the lower rows or choose **100%** or **150%** to enlarge the terminals.
+
+The upper line on each Pico terminal gives its physical number and GPIO where available. The lower line shows its function. A **?** marks an unknown state and **!** marks a restricted terminal. Tap the terminal or focus it and press **Enter** in **Connect** for the complete label and status. A **#** before a manual terminal number indicates its position in the list. Check the full terminal names on the worksheet before wiring.
+
 Keep the player edge at the bottom. Switch to **Underside** to turn the panel left to right. The control centers and route bends mirror together. The encoder rows stay in list order so you can read the same physical terminal numbers in either view. Check the board’s numbering direction before matching it to the diagram.
 
 ![The player edge stays below the controls. A signal crosses the dashed return without a dot, while two ground leads meet at a dot.](../../../assets/diagrams/wiring-bench.svg)

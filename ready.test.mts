@@ -23,6 +23,7 @@ import {
   workshopDigest,
 } from './.build/editor/editor/ready-record.mjs';
 import { benchReport, preflight, reviewWorkshop } from './.build/editor/editor/ready-review.mjs';
+import { layoutSummary } from './.build/editor/editor/blank-layout.mjs';
 
 async function dock() {
   const { doc, digest } = await cabinetSnapshot(
@@ -102,6 +103,31 @@ void test('All 51 cabinet revisions retain their schedule, cues, review, materia
       w.pieces.map((p) => p.id),
     );
     const placed = first.layout.sheets.flatMap((s) => s.parts.map((p) => p.name));
+    const summary = layoutSummary(first.layout);
+    assert.ok(
+      summary.includes(
+        placed.length +
+          ' of ' +
+          stock.length +
+          ' blanks placed · ' +
+          first.layout.excluded.length +
+          ' excluded',
+      ),
+      l.id,
+    );
+    assert.equal(placed.length + first.layout.excluded.length, stock.length, l.id);
+    if (l.id === 'super-sprint')
+      assert.match(summary, /Partial layout · 2 of 12 blanks placed · 10 excluded/);
+    if (l.id === 'pinball') {
+      for (const rotate of [false, true]) {
+        const { layout } = reviewWorkshop(doc, { ...w, stock: { ...w.stock, rotate } }, 'in');
+        const sides = layout.excluded.filter(({ name }) => /^P0[12] ·/.test(name));
+        assert.deepEqual(
+          sides.map(({ reason }) => reason),
+          Array(2).fill('Too large in either orientation'),
+        );
+      }
+    }
     assert.equal(
       new Set([...placed, ...first.layout.excluded.map((x) => x.name)]).size,
       stock.length,
@@ -182,6 +208,14 @@ void test('Imports reject a different cabinet, invalid settings, unrecognized pa
   const { doc, digest, w } = await dock();
   const source = JSON.stringify(w);
   assert.throws(() => readWorkshop(source, doc, 'other'), /matching cabinet/);
+  assert.throws(
+    () => readWorkshop(source, doc, '1'.repeat(64)),
+    (e) =>
+      e instanceof Error &&
+      e.message.includes(digest.slice(0, 12)) &&
+      e.message.includes('111111111111') &&
+      e.message.includes('original cabinet file'),
+  );
   for (const v of [
     source.slice(1),
     ' '.repeat(1024 * 1024) + source,

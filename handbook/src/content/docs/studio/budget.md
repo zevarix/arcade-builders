@@ -19,7 +19,7 @@ Items you add manually stay in every scope. Check those rows when switching betw
 
 Select a row to see its source in **Item**. Use the **pencil** to edit a row directly or the **trash can** to remove it from totals. Confirm removal, then use **Undo** or choose **Excluded → Restore item** to bring it back. Both shortcuts work with a keyboard or touch.
 
-The pricing units stay fixed when switching display units. Stock and finish use square feet, trim uses feet, and artwork uses roll inches or a sheet count. **Sheet stock** gives an area estimate. Lay out the blanks with the correct thickness and cutting allowances before buying sheets. If several blanks share a sheet, you can remove their individual stock rows and add a single row for the verified sheet count. For [artwork](../artwork/#prepare-the-print-package), check the roll or sheet layout. It already includes the planned margins and layout waste.
+Quantities in the table are rounded for reading. Select the item and expand **Exact quantities and source** for the stored values, position IDs and design revision. The pricing units stay fixed when switching display units. Stock and finish use square feet, trim uses feet, and artwork uses roll inches or a sheet count. **Sheet stock** gives an area estimate. Lay out the blanks with the correct thickness and cutting allowances before buying sheets. If several blanks share a sheet, you can remove their individual stock rows and add a single row for the verified sheet count. For [artwork](../artwork/#prepare-the-print-package), check the roll or sheet layout. It already includes the planned margins and layout waste.
 
 ## Price the cabinet electronics
 
@@ -59,6 +59,8 @@ For example, 12 buttons at $3 each have a **$36 build value**. If you already ow
 Waste increases the quantity needed before the studio subtracts usable stock. Purchases round up to whole packs. If eight buttons remain and they come in packs of six at $18, buy two packs for $36. You will have four buttons left over.
 
 ## Add tax and delivery
+
+**Partial** totals include only known amounts. **Unknown** means there is no applicable quote or quantity for that amount. A zero purchase can mean every required pack is already on hand, even when the build value is unknown. Enter a price of zero for a confirmed free part.
 
 Open **Costs → Edit costs**. Use one currency for all quotes. Changing the currency clears prices, quote dates and shipping after confirmation. Enter the new amounts yourself.
 

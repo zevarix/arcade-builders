@@ -344,6 +344,13 @@ export function connect(
           (pin) => choose({ ...sel, pin, via: '' }),
         ),
       );
+    const selected = board.terminals.find((t) => t.id === sel.pin);
+    if (!sel.via && selected) {
+      const detail = node('p', 'E' + (w.boards.indexOf(board) + 1) + ' · ' + pinName(selected));
+      detail.id = 'wire-pin-detail';
+      detail.role = 'status';
+      host.append(detail);
+    }
     const action = field('action', 'Action', draft.action, (v) => {
       draft.action = v;
     });

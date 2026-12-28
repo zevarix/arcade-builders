@@ -584,3 +584,50 @@ void test('Wire cuts and paired end labels print offline with full IDs and unres
     assert.ok(await pairs.first().isVisible());
     await proof.close();
   }));
+
+void test('Fit diagram keeps the player edge, B1, both Pico banks and the status key visible', () =>
+  run(async (p) => {
+    await enter(p);
+    const w = wire(p);
+    await w('setup').click();
+    await w('pico').click();
+    await w('tab-connect').click();
+    const map = p.locator('.wire-map'),
+      pins = map.locator('[data-pin]');
+    await map.locator('[data-target$=":b1:input"]').tap();
+    await pins.nth(8).press('Enter');
+    assert.match(await w('pin-detail').innerText(), /9 · B1 · GP6/);
+    await w('connect').click();
+    const b1 = required(
+      await map.locator('text').filter({ hasText: /^B1$/u }).first().boundingBox(),
+    );
+    const marker = required(await map.locator('[data-wire-target] rect').first().boundingBox());
+    assert.ok(
+      marker.x + marker.width <= b1.x ||
+        marker.x >= b1.x + b1.width ||
+        marker.y + marker.height <= b1.y ||
+        marker.y >= b1.y + b1.height,
+    );
+    for (const count of [40, 80]) {
+      if (count === 80) {
+        await w('tab-encoders').click();
+        await w('pico').click();
+        await w('tab-connect').click();
+      }
+      assert.equal(await pins.count(), count);
+      const stage = required(await w('stage').boundingBox());
+      for (const label of [
+        pins.last(),
+        map.locator('text').filter({ hasText: /unknown.*restricted/ }),
+      ]) {
+        const box = required(await label.boundingBox());
+        assert.ok(box.y >= stage.y && box.y + box.height <= stage.y + stage.height);
+      }
+      await pins.nth(count - 12).tap();
+      assert.match(await w('pin-detail').innerText(), /29 · Unassigned · GP22 · signal · unknown/);
+    }
+    await w('zoom').selectOption({ label: 'Fit width' });
+    assert.ok(await w('stage').evaluate((el) => el.scrollHeight > el.clientHeight));
+    await w('zoom').selectOption({ label: 'Fit diagram' });
+    assert.ok(await w('stage').evaluate((el) => el.scrollHeight <= el.clientHeight + 1));
+  }));

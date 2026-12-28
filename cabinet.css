@@ -1,7 +1,7 @@
 #desk:not(.cabinet) :is(#cab-scene, #cab-toolbar, #cab-inspector, #cab-name, #cab-status),
 #desk.cabinet #quick > :not(#studio-subject, #cab-toolbar),
 #desk.cabinet #dock > :not(#cab-inspector, #grip),
-#desk.cabinet #menus > :not(#menu-File, #menu-Edit, #menu-Help),
+#desk.cabinet #menus > :not(#menu-File, #menu-Edit, #studio-tools, #menu-Help),
 #desk.cabinet :is(#design-title, #saved, #rail, #notices),
 #desk.cabinet #statusbar > :not(#cab-status, #unitbox, #build-id),
 #desk.cabinet #cab-inspector [hidden],
@@ -455,4 +455,32 @@
   margin-left: auto;
   color: var(--ink-2);
   font-weight: 450;
+}
+#cab-overlay-key {
+  color: var(--active-ink);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+@media (min-width: 600px) and (max-height: 500px) {
+  #cab-scene {
+    padding: 5px;
+    gap: 3px;
+  }
+  #cab-viewport {
+    min-height: 100px;
+  }
+  #cab-guide,
+  #cab-summary,
+  #cab-message {
+    font-size: 11px;
+    line-height: 1.25;
+  }
+  #cab-summary {
+    gap: 4px;
+  }
+  #cab-message:empty {
+    display: none;
+  }
 }

@@ -520,3 +520,13 @@
 #cost-form {
   grid-template-columns: minmax(0, 1fr);
 }
+
+.cost-source {
+  margin-block: 12px;
+  overflow-wrap: anywhere;
+}
+.cost-source summary {
+  cursor: pointer;
+  padding: 10px 0;
+  color: var(--ink);
+}

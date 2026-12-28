@@ -18,7 +18,7 @@ import {
 } from './plan-document.mjs';
 import { jointReview } from './ready-joints.mjs';
 import { sequenceHolds, type ReadyLabel } from './ready-sequence-model.mjs';
-import { layOutBlanks } from './blank-layout.mjs';
+import { layOutBlanks, layoutSummary } from './blank-layout.mjs';
 import { copyId, progress, inspection, steps, type Workshop } from './ready-record.mjs';
 import { names } from './surface-model.mjs';
 
@@ -191,8 +191,8 @@ export function benchReport(
         'Private bench record. These marks are self-reported. Verify the actual parts, hardware and support before cutting.',
       ) +
       paragraph(
-        layout.sheets.length +
-          ' sheets · ' +
+        layoutSummary(layout) +
+          ' · ' +
           m(stock.width) +
           ' × ' +
           m(stock.length) +

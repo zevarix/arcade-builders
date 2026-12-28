@@ -35,6 +35,7 @@ export function stationView(c: Cabinet, selected: string, active: boolean, hidde
   function draw(project: (p: Point3) => Point3, scale: number) {
     const g = el('g', { class: 'station-scene', 'pointer-events': 'none' });
     if (!scene || !c.players) return g;
+    const finish = c.surfaces?.faces.deck.color ?? '#10141c';
     const plate = el('g', { 'data-station-deck': c.players.mode });
     const top = scene.top.map(project),
       bottom = scene.bottom.map(project);
@@ -47,18 +48,16 @@ export function stationView(c: Cabinet, selected: string, active: boolean, hidde
         plate.append(
           el('polygon', {
             points: coords([p, q, b, a]),
-            fill: 'var(--ink-2)',
-            'fill-opacity': 0.45,
-            stroke: 'var(--ink-2)',
+            fill: finish,
+            stroke: '#10141c',
           }),
         );
     }
     plate.append(
       el('polygon', {
         points: coords(top),
-        stroke: 'var(--detail)',
-        fill: 'var(--panel)',
-        'fill-opacity': 0.88,
+        stroke: '#ffffff66',
+        fill: finish,
         'stroke-width': 1.5,
       }),
     );

@@ -20,6 +20,7 @@ import {
   wirePanels,
 } from './.build/editor/editor/wire-model.mjs';
 import { componentRevisions } from './.build/editor/editor/build-revisions.mjs';
+import { emptyReview, reviewRevision } from './.build/editor/editor/review-model.mjs';
 import { previewSummary } from './.build/editor/editor/build-transfer.mjs';
 import { sharedProject, publicCopy } from './.build/editor/editor/build-privacy.mjs';
 import { catalog, partIdentity } from './.build/editor/editor/build-parts.mjs';
@@ -89,10 +90,42 @@ void test('A complete dock backup retains both pins, both boards, costs and reco
   const shared = await sharedProject(input, publicCopy());
   assert.equal(shared.budget?.shipping, 0);
   assert.deepEqual(shared.records, emptyRecords());
+  const preview = await previewSummary(shared, input);
+  assert.match(preview, /Records removed or replaced · 1 part note, 1 order, 1 service record/);
+  assert.doesNotMatch(await previewSummary(input, input), /Records removed/);
+  const edited = structuredClone(input);
+  required(edited.records?.parts[0]).note = 'Revised';
+  assert.match(await previewSummary(edited, input), /Records removed or replaced · 1 part note/);
+  assert.doesNotMatch(await previewSummary(legacy(), legacy()), /Controller only · Controller/);
   assert.deepEqual(input, before);
   const complete = await sharedProject(input, { notes: true, costs: true, measurements: true });
   assert.deepEqual(complete, before);
 });
+void test('A controller-only restore preserves the separate cabinet’s review observations', async () => {
+  const project = structuredClone(await example());
+  const cabinet = required(project.cabinet);
+  const review = (cabinet.review ??= emptyReview());
+  review.evidence.push({
+    id: 'opening',
+    category: 'service',
+    summary: 'Measured access opening',
+    source: 'Workshop notes',
+    revision: await reviewRevision(cabinet),
+  });
+  const controller = await previewSummary(legacy(), project);
+  assert.match(controller, /1 service record/);
+  assert.doesNotMatch(controller, /Records removed or replaced · .*review observation/);
+  const incoming = await sharedProject(project, publicCopy());
+  assert.match(await previewSummary(incoming, project), /1 review observation/);
+  const standalone = legacy();
+  assert.match(
+    await previewSummary(incoming, standalone, cabinet),
+    /Records removed or replaced · 1 review observation/,
+  );
+  assert.doesNotMatch(await previewSummary(project, standalone, cabinet), /Records removed/);
+  assert.doesNotMatch(await previewSummary(legacy(), standalone, cabinet), /Records removed/);
+});
+
 void test('ZIP staging rejects edited, incomplete, inconsistent, oversized or downgraded data before replacement and reads v3', async () => {
   const input = await example();
   const zip = await backup(input);

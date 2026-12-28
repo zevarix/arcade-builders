@@ -9,13 +9,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { newCabinet } from './.build/editor/editor/cabinet-model.mjs';
 import { stockSchedule } from './.build/editor/editor/sheet-plan.mjs';
-import { layOutBlanks, layoutPage } from './.build/editor/editor/blank-layout.mjs';
+import { layOutBlanks, layoutPage, layoutSummary } from './.build/editor/editor/blank-layout.mjs';
 const stock = { width: 20.625, length: 10.5, edge: 0.25, kerf: 0.125, cross: null, rotate: false };
 const blank = { key: 'left', label: 'A', width: 10, span: 10, thickness: 0.75 } as const;
 void test('two blanks share one saw gap and keep both margins', () => {
   const rows = [blank, { ...blank, label: 'B' }];
   const result = layOutBlanks(rows, stock);
   assert.equal(result.sheets.length, 1);
+  assert.equal(
+    layoutSummary(result),
+    'All blanks placed · 2 of 2 blanks placed · 0 excluded · 1 sheet',
+  );
   assert.deepEqual(
     result.sheets[0]?.parts.map((p) => [p.x, p.y]),
     [
@@ -29,7 +33,12 @@ void test('two blanks share one saw gap and keep both margins', () => {
   for (const n of [-1, NaN, Infinity, 6])
     assert.throws(() => layOutBlanks(rows, { ...stock, edge: n }));
   const tall = { ...blank, span: 18 };
-  assert.equal(layOutBlanks([tall], stock).excluded.length, 1);
+  assert.equal(layOutBlanks([tall], stock).excluded[0]?.reason, 'Too large with grain locked');
+  for (const rotate of [false, true]) {
+    const oversized = layOutBlanks([{ ...tall, width: 20.25 }], { ...stock, rotate });
+    assert.equal(oversized.excluded[0]?.reason, 'Too large in either orientation');
+    assert.match(layoutSummary(oversized), /0 of 1 blank placed · 1 excluded · 0 sheets/);
+  }
   assert.equal(layOutBlanks([tall], { ...stock, rotate: true }).sheets[0]?.parts[0]?.turned, true);
 });
 void test('stock layout has no overlapping blanks, invented thickness or hidden oversize exclusions', async () => {

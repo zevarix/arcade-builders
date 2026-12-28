@@ -257,13 +257,15 @@ export function jointEditor(
   unit: Unit,
   data: JointData,
   change: () => void,
+  renderFastener: (element: HTMLElement, result: ReturnType<typeof fastenerReview>[number]) => void,
+  showMeasures: (element: HTMLElement, value: string) => void,
 ): HTMLElement {
   const root = document.createElement('div');
   const scale = unit === 'mm' ? 25.4 : 1;
   const m = measurements(unit).length;
   function line(parent: HTMLElement, value: string, title = false) {
     const el = document.createElement(title ? 'h2' : 'p');
-    el.textContent = value;
+    showMeasures(el, value);
     parent.append(el);
     return el;
   }
@@ -341,8 +343,8 @@ export function jointEditor(
     const refresh = () => {
       const report = joinery(c, data, unit);
       result.replaceChildren();
-      for (const note of report.notes) line(result, note);
       for (const hold of report.holds) line(result, 'Review · ' + hold);
+      for (const note of report.notes) line(result, note);
     };
     for (const [i, pair] of data.pairs.entries()) {
       const op = c.construction?.operations[pair.operation];
@@ -388,6 +390,11 @@ export function jointEditor(
       show(gap, pair.gap);
       gap.disabled = pair.target === null || pair.target === -1;
       choose.onchange = () => {
+        if (!gap.validity.valid) {
+          choose.value = pair.target === null ? '' : String(pair.target);
+          gap.reportValidity();
+          return;
+        }
         pair.target = choose.value === '' ? null : Number(choose.value);
         pair.gap = null;
         show(gap, null);
@@ -415,10 +422,13 @@ export function jointEditor(
   const sources = fastenerSources(c);
   const detail = line(root, '');
   const fields = grid();
-  const feedback = line(root, '');
+  const feedback = document.createElement('div');
+  root.append(feedback);
   feedback.className = 'wr-callout';
   feedback.id = 'ready-fastener-result';
   feedback.setAttribute('aria-live', 'polite');
+  feedback.setAttribute('aria-atomic', 'true');
+  feedback.role = 'status';
   const update = () => {
     const reports = fastenerReview(c, data.screws, unit);
     for (const [i, r] of reports.entries()) {
@@ -426,11 +436,8 @@ export function jointEditor(
       if (option) option.text = (r.issues.length ? 'Review · ' : '') + r.label;
     }
     const report = reports[select.selectedIndex];
-    feedback.textContent = report
-      ? report.details +
-        ' · ' +
-        (report.issues.join(' ') || 'Check seating and actual clearance on scrap.')
-      : '';
+    if (report) renderFastener(feedback, report);
+    else feedback.replaceChildren();
   };
   const controls = [
     ['length', 'Head seat to tip'],
@@ -448,22 +455,32 @@ export function jointEditor(
     }),
   }));
   for (const [i, s] of sources.entries()) select.add(new Option(s.code, String(i)));
+  let selected = select.selectedIndex;
   function chooseFastener() {
+    const invalid = inputs.find(({ field }) => !field.validity.valid);
+    if (invalid) {
+      select.selectedIndex = selected;
+      invalid.field.reportValidity();
+      return;
+    }
+    selected = select.selectedIndex;
     const source = sources[select.selectedIndex],
       item = data.screws[select.selectedIndex];
     if (!source || !item) return;
     for (const { key, field } of inputs) show(field, item[key]);
     const op = source.index === null ? null : c.construction?.operations[source.index];
-    detail.textContent =
+    showMeasures(
+      detail,
       source.code +
-      ' · ' +
-      source.title +
-      ' × ' +
-      source.count +
-      ' · ' +
-      (op
-        ? inspectPanel(c, op.panel).origin + ' Drawing pilot depth ' + m(op.depth) + '.'
-        : 'Confirm the stack and pilot layout at every attachment.');
+        ' · ' +
+        source.title +
+        ' × ' +
+        source.count +
+        ' · ' +
+        (op
+          ? inspectPanel(c, op.panel).origin + ' Drawing pilot depth ' + m(op.depth) + '.'
+          : 'Confirm the stack and pilot layout at every attachment.'),
+    );
     update();
   }
   select.onchange = chooseFastener;

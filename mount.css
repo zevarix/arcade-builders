@@ -44,7 +44,8 @@
   gap: 5px;
   font-size: 12px;
   align-self: center;
-  width: min(100%, 500px);
+  width: min(100%, 620px);
+  flex-wrap: wrap;
 }
 #mount-playback:empty {
   display: none;
@@ -116,4 +117,20 @@
   font-size: inherit;
   stroke: none;
   fill: inherit;
+}
+#mount-case {
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+#desk #mount-travel {
+  flex-basis: 64px;
+}
+@media (max-width: 540px) {
+  #mount-case {
+    width: 100%;
+    text-align: center;
+  }
+  #desk #mount-travel {
+    flex-basis: 38px;
+  }
 }

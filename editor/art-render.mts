@@ -125,6 +125,14 @@ export function previewBody(
         : '#43485b';
   const holes = openings ? face.openings.filter((x) => x.verified) : [];
   const cuts = holes.map((x) => `<path d="${x.path}" fill="black"/>`).join('');
+  // Screen-space double stroke keeps the boundary visible against both
+  // a dark face and a pale work area. The print path uses renderArtwork.
+  const edges = holes
+    .map(
+      ({ path }) =>
+        `<g class="art-cutout" fill="none" pointer-events="none"><path d="${path}" stroke="#101820" stroke-width="3" vector-effect="non-scaling-stroke"/><path d="${path}" stroke="#fff" stroke-width="1.25" vector-effect="non-scaling-stroke"/></g>`,
+    )
+    .join('');
   const guidesSvg = guides
     ? face.openings
         .filter((x) => !x.verified)
@@ -134,5 +142,5 @@ export function previewBody(
         )
         .join('')
     : '';
-  return `<defs><clipPath id="${id}-outline"><path d="${face.path}"/></clipPath>${cuts ? `<mask id="${id}-holes" maskUnits="userSpaceOnUse" x="0" y="0" width="${face.width}" height="${face.height}"><rect width="${face.width}" height="${face.height}" fill="white"/>${cuts}</mask>` : ''}</defs><g clip-path="url(#${id}-outline)"><g${cuts ? ` mask="url(#${id}-holes)"` : ''}><path fill="${fill}" d="${face.path}"/>${body}</g>${guidesSvg}</g>`;
+  return `<defs><clipPath id="${id}-outline"><path d="${face.path}"/></clipPath>${cuts ? `<mask id="${id}-holes" maskUnits="userSpaceOnUse" x="0" y="0" width="${face.width}" height="${face.height}"><rect width="${face.width}" height="${face.height}" fill="white"/>${cuts}</mask>` : ''}</defs><g clip-path="url(#${id}-outline)"><g${cuts ? ` mask="url(#${id}-holes)"` : ''}><path fill="${fill}" d="${face.path}"/>${body}</g>${edges}${guidesSvg}</g>`;
 }

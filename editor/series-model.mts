@@ -1,3 +1,5 @@
+import type { Cabinet } from './cabinet-model.mjs';
+import { forms, studySourcePrefix, type SupportKey } from './form-model.mjs';
 import { invalid, property, record } from './enclosure-input.mjs';
 
 export type Installation =
@@ -89,4 +91,49 @@ export function validateInstallation(input: unknown): Installation {
         travel: n('travel', true),
       };
   }
+}
+
+// Wall ribbon has measured mount rows. Wall bar may have no mount dimensions.
+// Earlier Wall bar files used the shared short shell and only recorded their
+// installation in the study source. Never infer mounting from a user title.
+export function wallMounted(c: Cabinet) {
+  return (
+    c.installation?.kind === 'wall' ||
+    c.form?.kind === 'wall' ||
+    (c.form?.kind === 'bartop' &&
+      !c.installation &&
+      !!c.review?.source.startsWith(studySourcePrefix + 'Wall bar · '))
+  );
+}
+export function pinballPlayfield(c: Cabinet) {
+  const d = c.equipment?.display;
+  const portrait = (d?.active.height ?? 0) > (d?.active.width ?? 0);
+  return (
+    (portrait && c.equipment?.marquee?.mode === 'screen' && (d?.body.tilt ?? 0) >= 60) ||
+    !!c.accessories?.some((p) => p.kind === 'flipper' || p.kind === 'launch')
+  );
+}
+export function formName(c: Cabinet) {
+  if (wallMounted(c)) return 'Wall mounted';
+  if (c.installation?.kind === 'pedestal') return 'Lift-off pedestal';
+  if (pinballPlayfield(c)) return 'Virtual pinball';
+  const kind = c.form?.kind ?? 'upright';
+  return kind === 'wall' ? 'Wall mounted' : forms[kind];
+}
+export function supportPrompt(c: Cabinet) {
+  if (wallMounted(c))
+    return 'Verify wall backing, brackets, fasteners and restraint for the loaded cabinet. Mount capacity is unverified.';
+  if (c.installation?.kind === 'pedestal')
+    return 'Check the pedestal bearing area and restraint at the removable joint.';
+  if (c.form?.kind === 'bartop' || c.form?.kind === 'case')
+    return 'Check bearing, overhang and restraint on the actual tabletop.';
+  return '';
+}
+export function applicableSupport(c: Cabinet, key: SupportKey) {
+  const wall = wallMounted(c);
+  if (wall && (key === 'overhang' || key === 'supportWidth' || key === 'supportDepth'))
+    return false;
+  return (
+    !(wall || c.installation?.kind === 'pedestal') || (key !== 'tableWidth' && key !== 'tableDepth')
+  );
 }

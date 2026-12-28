@@ -7,6 +7,7 @@ import { newJoints, readJoints, type JointData } from './ready-joints.mjs';
 import { choice, record, list } from './enclosure-input.mjs';
 import { enclosureDigest } from './enclosure-model.mjs';
 import { legends } from './legend-catalog.mjs';
+import { supportPrompt } from './series-model.mjs';
 import { studySourcePrefix } from './review-checks.mjs';
 
 export const steps = ['Cut', 'Drilled', 'Dry-fitted', 'Finished', 'Installed'];
@@ -43,13 +44,15 @@ function piece(id: string): Piece {
   return { id, marks: empty(), previous: [], recheck: false, recorded: null };
 }
 export function inspection(c: Cabinet) {
+  const support = supportPrompt(c);
   const checks = [
     'Measure the actual sheet thickness and both side profiles. Verify the front returns and panel ends.',
     'Measure the saw kerf on matching scrap and confirm margins, grain and available sheet sizes.',
     'Check both print axes, registration and orientation against known dimensions.',
     'Test a representative joint and screw on scrap. Check bearing, edge clearance and remaining stock.',
     'Compare openings with the actual hardware, mounting layers, plugs and moving parts.',
-    'Mock up the deck and cabinet. Check diagonals, restraints and access with the planned framing.',
+    'Mock up the deck and cabinet. Check diagonals, restraints and access with the planned framing.' +
+      (support ? ' ' + support : ''),
   ];
   const legend = legends.find((l) =>
     c.review?.source.startsWith(studySourcePrefix + l.title + ' · '),
@@ -230,8 +233,24 @@ export function readWorkshop(json: string, c: Cabinet, digest: string) {
   } catch {
     return wrong();
   }
-  if (raw && typeof raw === 'object' && 'cabinet' in raw && raw.cabinet !== digest)
-    throw Error('Open the matching cabinet revision first. The current record is unchanged.');
+  if (
+    raw &&
+    typeof raw === 'object' &&
+    'format' in raw &&
+    raw.format === 'arcade-workshop-v1' &&
+    'cabinet' in raw &&
+    raw.cabinet !== digest
+  ) {
+    const id = (value: unknown) =>
+      typeof value === 'string' && /^[a-f0-9]{64}$/.test(value) ? value.slice(0, 12) : 'unknown';
+    throw Error(
+      'Open the matching cabinet revision first. This workshop needs cabinet ' +
+        id(raw.cabinet) +
+        ' · Current cabinet ' +
+        id(digest) +
+        '. Restore the original cabinet file or saved revision, then reopen this workshop. A fresh preset has a different ID. Current records unchanged.',
+    );
+  }
   try {
     return restore(raw, newWorkshop(c, digest), c);
   } catch {

@@ -129,10 +129,11 @@ export function layOutBlanks(rows: ReturnType<typeof stockSchedule>, stock: Stoc
       excluded.push({ name, reason: !w || !h ? 'Check span and width' : 'Supply stock thickness' });
       continue;
     }
-    if (!fits({ w, h }, usable) && !(rotate && fits({ w: h, h: w }, usable))) {
+    const turnedFits = fits({ w: h, h: w }, usable);
+    if (!fits({ w, h }, usable) && !(rotate && turnedFits)) {
       excluded.push({
         name,
-        reason: rotate ? 'Too large in either orientation' : 'Too large with grain locked',
+        reason: turnedFits ? 'Too large with grain locked' : 'Too large in either orientation',
       });
       continue;
     }
@@ -257,6 +258,24 @@ export function heading(sheet: Sheet, unit: Unit, i: number) {
     ' unallocated'
   );
 }
+export function layoutSummary({ sheets, excluded }: Layout) {
+  const placed = sheets.reduce((n, sheet) => n + sheet.parts.length, 0);
+  const total = placed + excluded.length;
+  const scope = !placed ? 'No layout' : excluded.length ? 'Partial layout' : 'All blanks placed';
+  return (
+    scope +
+    ' · ' +
+    placed +
+    ' of ' +
+    total +
+    (total === 1 ? ' blank placed' : ' blanks placed') +
+    ' · ' +
+    excluded.length +
+    ' excluded · ' +
+    sheets.length +
+    (sheets.length === 1 ? ' sheet' : ' sheets')
+  );
+}
 export function comparison(layout: Layout) {
   const saved = layout.baseline - layout.sheets.length;
   if (!layout.baseline) return 'No blanks could be placed.';
@@ -302,7 +321,8 @@ export function layoutPage(layout: Layout, unit: Unit, name: string, digest: str
     name + ' · Sheet layout',
     digest,
     unit,
-    paragraph(caution) +
+    paragraph(layoutSummary(layout)) +
+      paragraph(caution) +
       paragraph(comparison(layout)) +
       paragraph(
         sheets.length +

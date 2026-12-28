@@ -137,7 +137,7 @@ export function suggestFraming(c: Cabinet): { next: Cabinet | null; notes: strin
   const nose = base - (stock?.front ?? side);
   const kind = c.form?.kind;
   const portable = kind === 'case' || height <= 8;
-  const compact = portable || kind === 'bartop' || Math.min(front, rear) < 12;
+  const compact = portable || kind === 'bartop' || kind === 'wall' || Math.min(front, rear) < 12;
   const rolling = c.accessories?.some((p) => p.kind === 'caster' && p.face === 'base');
   const wide = kind === 'wide' || inside >= 48;
   const docked = c.mount?.source.kind === 'arcade-builders-dock';

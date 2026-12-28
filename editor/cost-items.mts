@@ -282,16 +282,38 @@ function controlIdentity(part: Component, design: Design) {
 }
 
 function controlItems(panels: Station[]): CostItem[] {
-  const groups = new Map<string, { name: string; parts: string[]; category: Category }>();
-  function count(id: string, name: string, location: string, category: Category) {
-    const row = groups.get(id) ?? { name, parts: [], category };
+  const groups = new Map<
+    string,
+    { name: string; parts: string[]; positions: Map<string, string[]>; category: Category }
+  >();
+  function count(
+    id: string,
+    name: string,
+    location: string,
+    category: Category,
+    position?: { panel: string; label: string },
+  ) {
+    const row = groups.get(id) ?? {
+      name,
+      parts: [],
+      positions: new Map<string, string[]>(),
+      category,
+    };
+    if (position) {
+      const labels = row.positions.get(position.panel) ?? [];
+      labels.push(position.label);
+      row.positions.set(position.panel, labels);
+    }
     row.parts.push(location);
     groups.set(id, row);
   }
   for (const { design, name } of panels) {
     for (const part of design.parts) {
       const identity = controlIdentity(part, design);
-      count(identity.id, identity.name, name + ' / ' + part.id, 'controls');
+      count(identity.id, identity.name, name + ' / ' + part.id, 'controls', {
+        panel: name,
+        label: part.label,
+      });
     }
     const board = design.boardReference;
     if (board) {
@@ -304,8 +326,12 @@ function controlItems(panels: Station[]): CostItem[] {
     }
   }
   const rows: CostItem[] = [];
-  for (const [id, { name, parts, category }] of groups) {
+  for (const [id, { name, parts, category, positions }] of groups) {
     const labels = parts.sort().join(', ');
+    const display = [...positions]
+      .map(([panel, names]) => panel + ' / ' + names.sort().join(', '))
+      .sort()
+      .join(' · ');
     // A replaced part beyond the visible source excerpt must still mark a
     // saved quote stale, even when the count stays the same.
     const source =
@@ -324,6 +350,7 @@ function controlItems(panels: Station[]): CostItem[] {
       unit: 'each',
       quantity: parts.length,
       source,
+      ...(display ? { positions: display } : {}),
       hint:
         category === 'controls'
           ? 'One per position. Exclude any controls supplied with a board or kit. Count switches once.'

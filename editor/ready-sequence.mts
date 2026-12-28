@@ -1,6 +1,7 @@
 import type { Layout } from './blank-layout.mjs';
 import type { Unit } from './plan-document.mjs';
 import { download } from './downloads.mjs';
+import { showMeasures } from './ready-panels.mjs';
 import {
   sequenceHolds,
   sequenceReport,
@@ -14,7 +15,7 @@ export { sequenceHolds, type ReadyLabel } from './ready-sequence-model.mjs';
 
 function text<K extends keyof HTMLElementTagNameMap>(tag: K, value: string) {
   const element = document.createElement(tag);
-  element.textContent = value;
+  showMeasures(element, value);
   return element;
 }
 function list(title: string, rows: string[][]) {
@@ -68,15 +69,39 @@ export function sequenceView(
     panel.open = i === 0;
     panel.append(text('summary', sheet.title));
     const svg = new DOMParser().parseFromString(sheet.svg, 'image/svg+xml').documentElement;
-    svg.setAttribute('style', 'display:block;width:100%;height:15rem');
-    panel.append(svg);
+    const frame = text('div', '');
+    frame.className = 'wr-cut';
+    const diagram = text('div', '');
+    diagram.className = 'wr-diagram';
+    // Keep tiny rectangles to scale. Use the keyed list below for labels
+    // that won't fit at a readable size in the smallest cut view.
+    const { width, length } = layout.stock;
+    const size = Math.max(width, length) / 13;
+    for (const label of svg.querySelectorAll('text')) {
+      const box = label.previousElementSibling;
+      if (
+        Number(box?.getAttribute('width')) < size * (label.textContent?.length ?? 0) * 0.7 ||
+        Number(box?.getAttribute('height')) < size * 1.2
+      )
+        label.remove();
+      else label.setAttribute('font-size', String(size));
+    }
+    svg.setAttribute(
+      'aria-label',
+      'Sheet ' +
+        (i + 1) +
+        '. See blank and offcut keys for positions. The red line marks the selected cut.',
+    );
+    diagram.append(svg);
+    frame.append(diagram);
+    panel.append(frame);
     if (sheet.steps.length) {
-      const label = text('label', 'Select a cut');
       const picker = document.createElement('select');
       picker.id = 'ready-cut-' + (i + 1);
-      picker.style.cssText = 'display:block;max-width:100%;width:100%';
+      picker.setAttribute('aria-label', 'Select a cut on sheet ' + (i + 1));
       for (const step of sheet.steps) picker.add(new Option(step.title));
-      label.append(picker);
+      const controls = text('div', '');
+      controls.className = 'wr-cut-controls';
       const nav = document.createElement('div');
       nav.className = 'actions';
       const before = text('button', 'Previous cut');
@@ -85,12 +110,15 @@ export function sequenceView(
       nav.append(before, after);
       const output = document.createElement('div');
       output.setAttribute('aria-live', 'polite');
+      output.setAttribute('aria-atomic', 'true');
+      const instructions = text('div', '');
+      instructions.className = 'wr-instructions';
       const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       line.setAttribute('stroke', '#a3261e');
       line.setAttribute('stroke-width', '3');
       line.setAttribute('vector-effect', 'non-scaling-stroke');
       svg.append(line);
-      const display = () => {
+      const display = (anchor = true) => {
         const step = sheet.steps[picker.selectedIndex];
         if (!step) return;
         const { source, keep, from } = step.cut;
@@ -104,12 +132,19 @@ export function sequenceView(
         );
         before.disabled = picker.selectedIndex === 0;
         after.disabled = picker.selectedIndex === sheet.steps.length - 1;
-        output.replaceChildren(text('strong', step.title));
-        step.row.forEach((v, k) =>
-          output.append(text('p', ['Source', 'Retain', 'Keep', 'Other'][k] + ' · ' + v)),
-        );
+        output.replaceChildren(text('strong', step.title), text('div', 'Retain · ' + step.row[1]));
+        instructions.replaceChildren();
+        step.row.forEach((v, k) => {
+          if (k !== 1)
+            instructions.append(text('p', ['Source', '', 'Keep', 'Other'][k] + ' · ' + v));
+        });
+        if (anchor) {
+          view.querySelector('.wr-current')?.classList.remove('wr-current');
+          frame.classList.add('wr-current');
+          frame.scrollIntoView({ block: 'center' });
+        }
       };
-      picker.onchange = display;
+      picker.onchange = () => display();
       before.onclick = () => {
         picker.selectedIndex--;
         display();
@@ -118,11 +153,14 @@ export function sequenceView(
         picker.selectedIndex++;
         display();
       };
-      display();
-      panel.append(label, nav, output);
+      display(false);
+      controls.append(picker, output, nav);
+      frame.append(controls);
+      panel.append(instructions);
     } else panel.append(text('p', 'No split. Use the full blank.'));
-    panel.append(text('p', sheet.yield), list('Blank key', sheet.blanks));
-    if (sheet.remainders.length) panel.append(list('Possible offcuts', sheet.remainders));
+    panel.append(text('p', sheet.yield), list('Blank key · S' + (i + 1), sheet.blanks));
+    if (sheet.remainders.length)
+      panel.append(list('Possible offcuts · S' + (i + 1), sheet.remainders));
     view.append(panel);
   }
   view.append(text('p', labelNote), list('Part labels', plan.pieces));

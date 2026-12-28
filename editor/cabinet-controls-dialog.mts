@@ -26,6 +26,7 @@ export function openCabinetControls(
   preferred: string,
   trigger: Element | null,
   update: (value: Cabinet) => void,
+  onCase: (index: number) => void,
 ) {
   const targets = controlTargets(c);
   if (!targets.length) throw Error('Add stations under Shell → Players first.');
@@ -363,7 +364,9 @@ export function openCabinetControls(
       });
   };
   dialog.onclose = () => {
+    const panel = targets[target.selectedIndex];
     dialog.remove();
+    if (panel?.kind === 'mounted') onCase(panel.slot);
     if (trigger instanceof HTMLElement && document.activeElement === document.body) trigger.focus();
   };
   choose();

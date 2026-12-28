@@ -45,7 +45,7 @@ function display(l: Legend) {
 function form(l: Legend) {
   const { style, shell } = l;
   if (style === 'wall' || style === 'bartop') {
-    const support = blankForm('bartop');
+    const support = blankForm(style);
     if (shell.front === null) throw Error('Enter the ledge height.');
     support.supportHeight = 34.5 - shell.front;
     if (style === 'bartop') {

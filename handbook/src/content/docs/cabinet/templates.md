@@ -9,7 +9,7 @@ In [Cabinet](../../../), open **Shell → Workshop Ready** and choose **1:1 patt
 
 ## Check the paper first
 
-1. Choose **Drawing**, paper size and orientation. Set the margin to suit the printer. The preview shows where neighboring sheets meet. Changing paper size changes the number of sheets and leaves physical scale alone.
+1. Choose **Drawing**, paper size and orientation. Set the margin to suit the printer. Enter an **Overlap** from ¼ to 1½ inches (6.35 to 38.1 mm) so the registration marks can align. The preview shows where neighboring sheets meet. Changing paper size changes the number of sheets and leaves physical scale alone.
 2. Choose **Test one tile**. Print that page at **100%** or **Actual size**, with fit, shrink and borderless enlargement disabled.
 3. Measure the horizontal and vertical sides of the square, centerline to centerline. Each must measure **1 inch (25.4 mm)**. If either axis is off, check the paper and print settings and repeat the test.
 4. Choose **Download 1:1 PDF**. Print the tiles using the same settings. Keep the numbered drawing key separate. Compare the revision, view name and axis direction on each sheet.

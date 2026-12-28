@@ -506,9 +506,13 @@ function silhouette(p: Accessory, geo: AccessoryGeometry, project: Project) {
     if (kind === 'caster') {
       const radius = Math.min(size * 0.47, projection * scale * 0.42);
       const center = project(geo.point(0, 0, projection - radius / scale));
+      // At phone scale only a short arc clears the base. Keep it legible on a dark canvas.
+      const rim = disk(center.x, center.y, radius, lens);
+      rim.setAttribute('stroke', '#91a2bd');
+      rim.setAttribute('stroke-width', '0.8');
       g.append(
         disk(center.x, center.y, radius, dark),
-        disk(center.x, center.y, radius, lens),
+        rim,
         disk(center.x, center.y, radius * 0.36, metal),
         disk(center.x, center.y, radius * 0.14, dark),
       );
@@ -665,7 +669,7 @@ export function accessoryView(
     // From above, an installed bottom panel occludes the rear wheels.
     // Keep the inspection and Parts overlays available for selecting hardware.
     const under = behindShell && !inspect ? el('g', { 'data-accessories': 'view' }) : undefined;
-    // From above, the player deck overhangs the lower front panel.
+    // The projecting deck covers the front panel, and the driver seat covers floor pedals.
     // Keep Parts and interior inspection in the foreground.
     const front =
       behindDeck && !active && !inside ? el('g', { 'data-accessories': 'view' }) : undefined;
@@ -679,6 +683,9 @@ export function accessoryView(
         p.face !== 'inside' &&
         p.face !== 'floor' &&
         project(geo.point(0, 0, 1)).z < origin.z - 1e-7;
+      // The back face is opaque in solid views. Parts and Cutaway keep
+      // hidden hardware inspectable regardless of the camera direction.
+      if (!active && !inside && reverse && (p.face === 'back' || p.face === 'front')) continue;
       const title = caption(p);
       const g = el('g', {
         'data-accessory': p.id,
@@ -744,11 +751,17 @@ export function accessoryView(
           }),
         );
       if (under && p.face === 'base' && (p.kind === 'caster' || p.kind === 'foot')) under.append(g);
-      else if (front && p.face === 'front') front.append(g);
+      else if (front && (p.face === 'front' || p.kind === 'pedal')) front.append(g);
       else layer.append(g);
     }
     if (under?.childElementCount) behindShell?.prepend(under);
-    if (front?.childElementCount) behindDeck?.append(front);
+    if (front?.childElementCount && behindDeck) {
+      // Attach the solid door to its own lower front panel. A projecting
+      // fascia, side sheet or deck drawn after that panel can occlude it.
+      const panel = behindDeck.querySelector('[data-cab-face="front"]:not([data-front-return])');
+      if (panel) panel.after(front);
+      else behindDeck.append(front);
+    }
     return layer;
   }
   return { box, draw };

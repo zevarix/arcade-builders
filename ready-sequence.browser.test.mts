@@ -41,6 +41,49 @@ void test('Workshop Ready steps change the cut line and print matching offline l
     await view.getByRole('button', { name: 'Next cut' }).first().tap();
     assert.notEqual(await line.getAttribute('d'), initial);
     assert.match(await input.inputValue(), /Cut 2/);
+    const second = await line.getAttribute('d');
+    const active = view.locator('.wr-current');
+    async function checkCut(number: number) {
+      await page.evaluate(
+        () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+      );
+      const instruction = await active.locator('[aria-live]').innerText();
+      assert.ok(instruction.includes('Cut ' + number) && instruction.includes('Retain · From'));
+      assert.ok(
+        await active.evaluate((el) => {
+          const body = el.closest('.dialog-body')?.getBoundingClientRect();
+          return (
+            !!body &&
+            [...el.querySelectorAll('svg path, select, button, [aria-live]')].every((item) => {
+              const r = item.getBoundingClientRect();
+              return (
+                r.top >= body.top - 1 &&
+                r.bottom <= body.bottom + 1 &&
+                r.left >= body.left - 1 &&
+                r.right <= body.right + 1
+              );
+            })
+          );
+        }),
+      );
+    }
+    await checkCut(2);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await checkCut(2);
+    assert.equal(await line.getAttribute('d'), second);
+    const next = view.getByRole('button', { name: 'Next cut' }).first();
+    await next.tap();
+    await checkCut(3);
+    const third = await line.getAttribute('d');
+    assert.notEqual(third, second);
+    await previous.press('Enter');
+    await checkCut(2);
+    assert.equal(await line.getAttribute('d'), second);
+    await next.press('Enter');
+    await checkCut(3);
+    assert.equal(await line.getAttribute('d'), third);
+    await previous.press('Enter');
+    await page.setViewportSize({ width: 360, height: 812 });
     await previous.press('Enter');
     assert.equal(await line.getAttribute('d'), initial);
     await input.selectOption({ index: 3 });

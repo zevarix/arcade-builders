@@ -1379,3 +1379,93 @@ html.desktop select[aria-expanded='true'],
     min-height: 44px !important;
   }
 }
+
+#desk #design-title::placeholder {
+  color: var(--ink-2);
+  opacity: 1;
+}
+#desk #quick #browse-cabinets {
+  color: var(--active-ink, var(--detail));
+  font-weight: 600;
+  padding: 5px;
+}
+@media (max-width: 580px) {
+  #desk #quick #browse-cabinets .glyph {
+    display: none;
+  }
+}
+#desk #resume-cabinet:not([hidden]),
+#desk :is(#cab-ready, #cab-precut) {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+#desk #resume-cabinet {
+  text-wrap: balance;
+  width: 100%;
+  margin-bottom: 12px;
+  background: var(--ink);
+  color: var(--on-ink);
+}
+#desk #flyout[aria-labelledby='studio-subject'] button {
+  justify-content: flex-start;
+  gap: 10px;
+}
+#desk #flyout[aria-labelledby='studio-subject'] button::after {
+  margin-left: auto;
+}
+#desk #menus #studio-tools {
+  display: none;
+}
+#desk .studio-tabs [aria-selected='true'] {
+  box-shadow: inset 0 -3px var(--detail);
+}
+#desk
+  :is(#dock, #quick)
+  :is(input, select, textarea):not(
+    [type='range'],
+    [type='color'],
+    [type='checkbox'],
+    [type='radio']
+  ):enabled {
+  border-color: var(--ink-3);
+}
+#desk :is(#dock, #quick, #flyout, .topline) :focus-visible {
+  outline: 2px solid var(--active-ink, var(--detail));
+  outline-offset: 2px;
+}
+#desk .studio-tabs :focus-visible {
+  outline-offset: -3px;
+}
+@media (max-width: 1090px) {
+  #desk:is(.cabinet, .artwork) #menus #studio-tools {
+    display: inline-flex;
+  }
+}
+@media (max-width: 780px), (pointer: coarse) {
+  #desk #flyout button,
+  #desk .studio-tabs button {
+    min-height: 44px !important;
+    font-size: 14px;
+  }
+  #desk
+    #dock
+    :is(input, select, textarea):not(
+      [type='range'],
+      [type='color'],
+      [type='checkbox'],
+      [type='radio']
+    ) {
+    font-size: 16px;
+  }
+}
+@media (max-width: 580px) {
+  #desk #quick #studio-subject .glyph {
+    display: none;
+  }
+}

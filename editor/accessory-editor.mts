@@ -729,6 +729,10 @@ export function accessoryEditor(host: HTMLElement, h: Actions) {
     node('p', 'Example sizes are unverified. Check the drawing and sample before cutting.'),
     row(roll),
     row(showSpaces, report),
+    node(
+      'p',
+      'Inspection overlay · Hidden hardware stays in front for selection. Show spaces adds clearance guides. Return to Shell for the solid view.',
+    ),
     legend(),
     status,
     list,

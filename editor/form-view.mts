@@ -13,7 +13,13 @@ export interface WorkspaceView {
   motion: () => boolean;
   fraction: () => number;
 }
-export function formView(c: Cabinet, state: WorkspaceView, hidden: boolean) {
+export function formView(
+  c: Cabinet,
+  state: WorkspaceView,
+  hidden: boolean,
+  rear: boolean,
+  inspect: boolean,
+) {
   const stations = c.players ? stationView(c, state.player(), state.players(), hidden) : null;
   const motion = c.motion && !hidden ? motionView(c, state.fraction(), state.motion()) : null;
   const base = counter(c);
@@ -27,7 +33,11 @@ export function formView(c: Cabinet, state: WorkspaceView, hidden: boolean) {
   ];
   function behind(project: (p: Point3) => Point3) {
     const g = el('g', { 'pointer-events': 'none' });
-    if (c.installation) g.append(showInstallation(c, geo, project, 10, false, false));
+    if (c.installation) {
+      g.append(showInstallation(c, geo, project, 10, false, false));
+      if (rear && c.installation.kind === 'driver')
+        g.append(showInstallation(c, geo, project, 10, true, false));
+    }
     if (base.length) {
       const points = base
         .map(project)
@@ -41,7 +51,7 @@ export function formView(c: Cabinet, state: WorkspaceView, hidden: boolean) {
     const g = el('g');
     if (motion) g.append(motion.draw(project, scale));
     if (stations) g.append(stations.draw(project, scale));
-    if (c.installation)
+    if (c.installation && !(rear && c.installation.kind === 'driver'))
       g.append(
         showInstallation(
           c,
@@ -49,7 +59,9 @@ export function formView(c: Cabinet, state: WorkspaceView, hidden: boolean) {
           project,
           scale,
           true,
-          state.players() || c.installation.kind !== 'roller',
+          c.installation.kind === 'roller'
+            ? state.players()
+            : inspect || (rear && c.installation.kind === 'wall'),
         ),
       );
     return g;

@@ -15,12 +15,12 @@ Use **Backup** to keep editing on another computer. Use **Documents** to give a 
 
 1. Check that the open project includes the cabinet you want. The project can hold your current controller and an earlier controller fitted to the cabinet at the same time. A fitted dock includes its pinned enclosures. Export any separate planner drafts you also need using their [own save controls](../saving-and-exporting/).
 2. In **Backup**, review the build summary. For a private backup, turn on all three options under **Include private details in this export** and choose **Download build ZIP**. Keep it intact. The ZIP includes the artwork originals and their metadata. Project JSON only keeps references to those originals.
-3. On the other device, choose **Backup → Preview ZIP or JSON…** in Project Studio and select the ZIP. Review the preview before choosing **Open project**. Check the number of originals, dock slots, leads, orders and service records. Look for changed or absent components. Cancel if this is the wrong copy.
+3. On the other device, choose **Backup → Preview ZIP or JSON…** in Project Studio and select the ZIP. Review the preview before choosing **Open project**. Check the number of originals, dock slots, leads, orders and service records. Compare the current and incoming prices, build value and purchases. Look for removed or replaced records and changed or absent components. A shared copy can replace prices with **Unknown**. Choose **Cancel** to leave the open build unchanged.
 4. Check the faces in [Artwork](../artwork/), the fitted panels in [Wiring](../wiring/) and the scope in [Budget](../budget/). Choose **Save on device** to keep a local copy. A new local save keeps one **Previous revision**. Clearing browser data can erase both.
 
 The new project ZIP uses archive version 4. The editor checks the project and component revisions and verifies the included images before opening. If an archive fails validation, keep your current build and try another intact copy. For missing image references in a JSON project, choose **Relink original…** in Artwork and supply the exact file. Older controller archives still open with **File → Open design**. For an earlier Artwork project use **Project → Open ZIP or JSON…**.
 
-Project Studio keeps up to 12 changes in memory, including project restores. Use **Undo** or **Redo** there before making other edits. Editing outside Project Studio or reloading clears this history. Save a separate ZIP before trying several revisions.
+Project Studio keeps up to 12 changes in memory, including project restores. After opening a project, choose **Project → Undo project change** to return to the previous build. You can also use **Undo** or **Redo** in Project Studio before making other edits. Editing outside Project Studio or reloading clears this history. Save a separate ZIP before trying several revisions.
 
 ## Choose what to share
 

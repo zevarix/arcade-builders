@@ -1,4 +1,12 @@
-import { button, choiceField, element, glyph, inspectorTabs, announce } from './desktop-dom.mjs';
+import {
+  studioIcons,
+  button,
+  choiceField,
+  element,
+  glyph,
+  inspectorTabs,
+  announce,
+} from './desktop-dom.mjs';
 import { command, historyCommands, type Command } from './desktop-menu.mjs';
 import { loadStyles, errorMessage, units, shown } from './dom.mjs';
 import { node, group } from './art-layers.mjs';
@@ -64,9 +72,9 @@ export async function installWiring(h: Host) {
   h.history(history, undo, redo, 'Wiring');
   const icons = [
     'M7 8V3m10 5V3M5 8h14v4a7 7 0 01-14 0zM12 19v3',
-    'M4 4h16v16H4zM8 8h8M8 12h1m3 0h1m3 0h1M8 16h1m3 0h1m3 0h1',
+    studioIcons.encoders,
     'M5 12l4 4L19 6',
-    'M2 6h8l2 3h10v11H2z',
+    studioIcons.project,
   ];
   for (const [i, key] of tabs.entries()) {
     const b = node('button');
@@ -366,7 +374,8 @@ export async function installWiring(h: Host) {
     if (panel) {
       if (list) body.append(worksheet(panel));
       else {
-        if (zoom !== 'Fit') body.style.width = zoom === '100%' ? '900px' : '1350px';
+        if (zoom === 'Fit') body.classList.add('wire-fit');
+        else if (zoom !== 'width') body.style.width = zoom === '100%' ? '900px' : '1350px';
         body.append(
           wireView(panel, w, { bottom, selected: sel.target, board: sel.board, pin: sel.pin }),
         );
@@ -501,7 +510,8 @@ export async function installWiring(h: Host) {
           'wire-zoom',
           'Zoom',
           [
-            ['Fit', 'Fit'],
+            ['Fit', 'Fit diagram'],
+            ['width', 'Fit width'],
             ['100%', '100%'],
             ['150%', '150%'],
           ],

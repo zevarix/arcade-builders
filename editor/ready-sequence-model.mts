@@ -1,4 +1,4 @@
-import { diagram, heading, yieldNote, type Layout } from './blank-layout.mjs';
+import { diagram, heading, yieldNote, layoutSummary, type Layout } from './blank-layout.mjs';
 import {
   escapeText,
   measurements,
@@ -254,10 +254,12 @@ export function sequenceReport(
       ]),
     ],
     settings:
+      layoutSummary(layout) +
+      ' · ' +
       m(s.width) +
       ' × ' +
       m(s.length) +
-      ' sheets · ' +
+      ' stock · ' +
       m(s.edge) +
       ' margin per edge · kerf ' +
       m(s.kerf) +

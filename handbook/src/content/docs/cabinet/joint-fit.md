@@ -21,11 +21,11 @@ A panel that fits between two cabinet sides can be too short once its ends have 
 
 Subtract end clearance from recess depth separately for each side. Add the resulting engagements to the inside span. For an outside width of 31½ inches and two ¾ inch sides, the inside span is **30 inches**.
 
-| Left engagement | Right engagement | Blank width |
-| --- | --- | --- |
-| ¼ inch | ¼ inch | 30½ inches |
-| ¼ inch | ⅜ inch less ¹⁄₁₆ inch clearance | 30⁹⁄₁₆ inches |
-| ¼ inch | No recess | 30¼ inches |
+| Left engagement | Right engagement                | Blank width   |
+| --------------- | ------------------------------- | ------------- |
+| ¼ inch          | ¼ inch                          | 30½ inches    |
+| ¼ inch          | ⅜ inch less ¹⁄₁₆ inch clearance | 30⁹⁄₁₆ inches |
+| ¼ inch          | No recess                       | 30¼ inches    |
 
 For the second row, 30 + 0.25 + (0.375 − 0.0625) gives **30.5625 inches**. These examples demonstrate the calculation. Determine allowances from the selected material, tool and test joint. Saw kerf belongs in the sheet layout.
 
@@ -44,6 +44,8 @@ In **Joints & screws**, use **Check fasteners** for each screw row, bracket or c
 - **Major diameter** measures across the outside of the threads. Compare the pilot, head and tool access separately. A clearance hole and a pilot for thread engagement serve different purposes.
 
 For example, a tip ¾ inch from its seat, with ½ inch before the target, penetrates **¼ inch**. In ¾ inch receiving stock that leaves **½ inch** beyond the tip. A ⅜ inch pilot in that same target leaves **⅜ inch** beyond the hole. If the tip or pilot reaches the far face, review the actual projection and anything on the other side.
+
+Read the result above the dimensions. **Projecting tip** means the tip passes the far face. A 1½ inch screw with ½ inch before the target projects ¼ inch through ¾ inch stock. **Short pilot** means the pilot ends before the screw tip. **Unknown measurements** means a dimension still needs measuring. Even when the tip and pilot are within stock, check the remaining warnings and verify the fit on scrap.
 
 For a positioned row, compare the first and last centers, pitch and nearest outline gap against the drawing. The comparison uses the larger of the entered major diameter and the planned pilot diameter to look for overlaps. A counted member attachment alone provides no hole coordinates. Verify every pilot on the actual part. Edits to this worksheet leave the original drilling operations unchanged.
 

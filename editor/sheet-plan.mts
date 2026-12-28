@@ -17,6 +17,8 @@ import {
   type Unit,
 } from './plan-document.mjs';
 import { fitMount, transform, type Fit } from './mount-fit.mjs';
+import { reviewGeometry, cabinetDimensions } from './review-geometry.mjs';
+import { supportPrompt } from './series-model.mjs';
 import { inspectReview, studySourcePrefix } from './review-checks.mjs';
 import { reviewRevision } from './review-model.mjs';
 import { boardSockets, boardRoutes, profiles, mountingCenters } from './pcb-profile.mjs';
@@ -47,10 +49,8 @@ const style = `
 
 type Length = (n: number | null) => string;
 const size = (m: Length, ...numbers: (number | null)[]) => numbers.map(m).join(' × ');
-function basis(c: Cabinet, m: Length) {
-  const { width, height, depth, profile, anchors, inside, pitch, length, run } = inspectShell(
-    c.shell,
-  );
+function basis(c: Cabinet, m: Length, fit: Fit | null) {
+  const { profile, anchors, inside, pitch, length, run } = inspectShell(c.shell);
   const labels = profileNames(c.shell);
   const source = c.review?.source.trim();
   const baseFront = anchors[1],
@@ -67,7 +67,7 @@ function basis(c: Cabinet, m: Length) {
     facts([
       ['Cabinet ID', c.id],
       ['Schema', 'Cabinet v' + c.schemaVersion],
-      ['Outside W × D × H', size(m, width, depth, height)],
+      ...cabinetDimensions(c, reviewGeometry(c, fit).assembled, m),
       ['Between side sheets', m(inside)],
       ['Base above floor', m(floor)],
       ['Ledge pitch', degrees(pitch)],
@@ -76,7 +76,7 @@ function basis(c: Cabinet, m: Length) {
       ['Along the ledge', m(length)],
     ]) +
     paragraph(
-      'Origin at rear left under the shell. Floor heights include support and loaded lift. Positive pitch slopes down toward the player. Negative projection puts the player edge behind the base front.',
+      'Assembled in playing position with attached supports. ≥ marks a minimum. Origin at rear left under the shell. Floor heights include support and loaded lift. Positive pitch slopes down toward the player. Negative projection puts the player edge behind the base front.',
     ) +
     table('Missing shell dimensions', ['Field', 'Status'], missing) +
     table(
@@ -413,11 +413,11 @@ async function checks(c: Cabinet, fit: Fit | null, m: Length) {
   );
 }
 
-function inspection(digest: string) {
+function inspection(digest: string, c: Cabinet) {
   const tasks = [
     'Date, inspector, project, prototype ID, units and instruments',
     'Side profile, control ledge, face sizes, thicknesses and openings',
-    'Counter or floor support, overhang, restraint and loaded stability',
+    supportPrompt(c) || 'Floor support, overhang, restraint and loaded stability',
     'Mount contacts, rear and player-edge heights, pitch and grip reach',
     'Seat every controller and operate each release with neighbors installed',
     'Move screen, lid, panels and cables through full travel including stops',
@@ -464,7 +464,7 @@ export async function cabinetPlan(c: Cabinet, unit: Unit, extra = '', includeEdi
   const schedule = stockSchedule(doc);
   const content =
     copy +
-    basis(doc, m) +
+    basis(doc, m, fit) +
     shellViews(doc, unit) +
     stock(doc, fit, m, schedule) +
     structuralSchedule(doc, unit) +
@@ -474,7 +474,7 @@ export async function cabinetPlan(c: Cabinet, unit: Unit, extra = '', includeEdi
     controllers(doc, fit, m, unit) +
     extra +
     (await checks(doc, fit, m)) +
-    inspection(digest);
+    inspection(digest, doc);
   return documentHtml('cabinet', doc.label, digest, unit, content, false, style);
 }
 export async function downloadCabinetPlan(c: Cabinet, unit: Unit, extra = '') {

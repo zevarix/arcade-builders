@@ -2,7 +2,8 @@ import { accessoryEditor } from './accessory-editor.mjs';
 import { trimEditor } from './trim-editor.mjs';
 
 import { formEditor, starter } from './form-editor.mjs';
-import { forms } from './form-model.mjs';
+import { cabinetDimensions } from './review-geometry.mjs';
+import { formName } from './series-model.mjs';
 import { startCabinet } from './form-presets.mjs';
 import { showConfirmation } from './confirmation.mjs';
 import { emptyEquipment } from './equipment-model.mjs';
@@ -19,6 +20,8 @@ import {
   element,
   announce,
   glyph,
+  setSubject,
+  studioIcons,
   inspectorTabs,
   decimalInput,
   fieldGrid,
@@ -129,6 +132,7 @@ export async function installCabinet(
   const controls = node('div', 'actions');
   historyToolbar(controls, undoButton, redoButton, 'Cabinet');
   const saveButton = action('save', 'Save cabinet', () => task(save));
+  saveButton.title = 'Save cabinet on this device';
   toolbar.prepend(controls, saveButton);
   const scene = div('scene', stage),
     summary = div('summary', scene),
@@ -232,7 +236,7 @@ export async function installCabinet(
     (p) => p,
     (tab) => {
       if (tab === mountTab) void mounted.compare();
-      if (doc?.accessories?.length || doc?.players || doc?.motion) drawScene();
+      if (doc) drawScene();
       inspector.scrollTop = 0;
       pane.scrollTop = 0;
     },
@@ -359,6 +363,7 @@ export async function installCabinet(
   });
   const trim = trimEditor(edging, commit, say, report);
   const rev = reviewEditor(reviewTab, {
+    workshop: workshopButton('precut'),
     commit,
     task,
     say,
@@ -436,9 +441,7 @@ export async function installCabinet(
     heading('Depth at a height'),
     labeledField('Section height from base', probe),
     spans,
-    para(
-      'The side outline excludes rails, hardware and clearances. Confirm support and fit separately.',
-    ),
+    para('The outline excludes rails, hardware and clearance. Check fit and support.'),
   );
   probe.onchange = () => {
     const next = readDecimal(probe, section);
@@ -489,12 +492,17 @@ export async function installCabinet(
         say('Cabinet plan exported. Open the HTML to print or save its matching cabinet JSON.');
       }),
   });
-  const ready = action('ready', 'Workshop Ready', () =>
-    task(async () => {
-      const c = doc;
-      if (c) await (await import('./ready-editor.mjs')).openWorkshop(c, units(), ready);
-    }),
-  );
+  function workshopButton(id: string) {
+    const trigger = action(id, 'Workshop Ready', () =>
+      task(async () => {
+        const c = doc;
+        if (c) await (await import('./ready-editor.mjs')).openWorkshop(c, units(), trigger);
+      }),
+    );
+    trigger.prepend(glyph(studioIcons.workshop));
+    return trigger;
+  }
+  const ready = workshopButton('ready');
   ready.style.gridColumn = '1 / -1';
   shapeTab.querySelector('#cab-plan-bar')?.append(ready);
 
@@ -579,7 +587,7 @@ export async function installCabinet(
       input.value = k === 'pitch' ? formatPitch(m.pitch) : display(s[k]);
     const angle =
       m.pitch === null ? 'Pitch unknown' : Number(m.pitch.toFixed(doc?.mount ? 4 : 2)) + '°';
-    const heading = node('strong', '', doc?.form ? forms[doc.form.kind] : 'Upright');
+    const heading = node('strong', '', doc ? formName(doc) : 'Upright');
     summary.replaceChildren(
       heading,
       editSurfaces,
@@ -593,20 +601,15 @@ export async function installCabinet(
         ? ranges.map(([lo, hi]) => `${size(lo)} – ${size(hi)} (${size(hi - lo)} deep)`).join(' · ')
         : 'Outside the outline';
     } else spans.textContent = 'Enter a height to measure from the rear.';
-    guide.textContent = m.profile.length
-      ? 'Outside ' +
-        [size(m.width), size(m.depth), size(m.height)].join(' × ') +
-        ' · ' +
-        (s.left === null || s.right === null ? 'Stock unknown' : 'Finished stock')
-      : 'Enter the remaining station dimensions or choose File → New cabinet for an example.';
-    if (doc?.surfaces?.preview) guide.textContent += ' · ' + placement({ ...doc, shell: s });
-    redraw(
-      s,
-      selected,
-      section,
-      mounted.view(s),
-      doc && s !== doc.shell ? followSupports(doc, s) : doc,
-    );
+    const next = doc && s !== doc.shell ? followSupports(doc, s) : doc;
+    const assembled = redraw(s, selected, section, mounted.view(s), next);
+    if (m.profile.length && next && assembled) {
+      guide.textContent =
+        cabinetDimensions(next, assembled, (n) => (n === null ? 'Unknown' : shown(n)), units())
+          .map((row) => row.join(' ').replaceAll('≥ ', '≥\u00a0'))
+          .join(' · ') + (s.left === null || s.right === null ? ' · Stock unknown' : '');
+    } else guide.textContent = 'Complete the shell or choose File → New cabinet.';
+    if (next?.surfaces?.preview) guide.textContent += ' · ' + placement(next);
   }
   function confirmRemoval(next: Cabinet, apply: () => void) {
     if (!doc || !active()) return false;
@@ -731,23 +734,28 @@ export async function installCabinet(
     task(async () => {
       const c = doc;
       if (!c) return;
-      const index = document.getElementById('mount-station');
       const preferred =
         c.mount && (!mountTab.hidden || !c.players)
-          ? 'mounted:' + (index instanceof HTMLSelectElement ? index.value : '0')
+          ? 'mounted:' + mounted.selected()
           : layout.view.player();
       const { openCabinetControls } = await import('./cabinet-controls-dialog.mjs');
-      openCabinetControls(c, preferred, taskTrigger, (next) => {
-        if (doc !== c) throw Error('The cabinet changed. Reopen its controls.');
-        commit(next);
-      });
+      openCabinetControls(
+        c,
+        preferred,
+        taskTrigger,
+        (next) => {
+          if (doc !== c) throw Error('The cabinet changed. Reopen its controls.');
+          commit(next);
+        },
+        (index) => mounted.selectCase(index),
+      );
     }),
   );
   editControls.setAttribute('aria-haspopup', 'dialog');
   sourceTab.append(
     heading('Cabinet controls'),
     editControls,
-    para('Edit a player, mounted panel or snapshot here. Use Shell → Players to add stations.'),
+    para('Add player stations under Shell → Players.'),
     sourceTitle,
     sourceStatus,
     sourceInfo,
@@ -755,7 +763,7 @@ export async function installCabinet(
     bind,
     gear.center,
     para(
-      'The preview keeps a snapshot. Use the button again after editing your controller. Raised dimensions use available references; others are illustrative and excluded from fit checks. Keep a project archive for local controller artwork.',
+      'A snapshot stays in this cabinet when you edit the separate controller. Detach the mount before replacing the copy. Fit excludes unmeasured raised controls. Archive local artwork.',
     ),
     action('standalone', 'Open separate controller', leave),
   );
@@ -810,7 +818,9 @@ export async function installCabinet(
   const revisions = node('div', 'history');
   storageTab.append(
     heading('Local cabinet'),
-    para('Save stores this cabinet on this device. Export JSON to keep a portable copy.'),
+    para(
+      'Save cabinet keeps a local revision. Reopen the cabinet JSON with its matching workshop JSON. File → Project Studio backs up the build as a ZIP.',
+    ),
     file,
     action('export', 'Export cabinet JSON', backup),
     action('import', 'Open cabinet JSON…', () => file.click()),
@@ -824,7 +834,9 @@ export async function installCabinet(
       return;
     }
     if (!saved.recovery.length)
-      revisions.textContent = 'Saving a changed cabinet keeps the previous version here.';
+      revisions.textContent = saved.active
+        ? 'No earlier revisions. Save a change to keep the current version here.'
+        : 'No local revisions. Save this cabinet to start its history.';
     for (const item of [...saved.recovery].reverse()) {
       const r = node('div'),
         id = item.id;
@@ -876,7 +888,7 @@ export async function installCabinet(
     const changed = source && canonicalJson(current) !== canonicalJson(source.design);
     sourceStatus.textContent = source
       ? changed
-        ? 'Source changed · saved snapshot retained'
+        ? 'Source changed · cabinet keeps its earlier copy'
         : 'Current controller matches'
       : 'No separate controller snapshot';
     sourceInfo.textContent =
@@ -905,7 +917,7 @@ export async function installCabinet(
       previouslyClosed = desk.classList.contains('closed');
       if (previouslyClosed) button('d-inspector').click();
       desk.classList.add('cabinet');
-      subject.textContent = 'Cabinet';
+      setSubject(subject, 'Cabinet');
       aria(stage, 'Cabinet workspace');
       aria(dock, 'Cabinet inspector');
       element('quick').scrollLeft = 0;
@@ -919,7 +931,7 @@ export async function installCabinet(
   function leave() {
     if (busy) return;
     desk.classList.remove('cabinet');
-    subject.textContent = 'Controller';
+    setSubject(subject, 'Controller');
     aria(stage, 'Panel workspace');
     aria(dock, 'Design inspector');
     if (previouslyClosed && !desk.classList.contains('closed')) button('d-inspector').click();
@@ -1022,7 +1034,7 @@ export async function installCabinet(
     d.append(gallery, model.label, model.note, linked, intro, result, actions);
     showDialog(d);
   }
-  async function open(fresh: boolean) {
+  async function open(fresh: boolean, browse = false) {
     if (!saved) {
       try {
         saved = await store.read();
@@ -1032,8 +1044,10 @@ export async function installCabinet(
         reading = explain(err);
       }
     }
-    if (fresh || !doc) start();
-    else show(doc);
+    if (fresh || !doc) {
+      start();
+      if (browse) button('cab-legends').click();
+    } else show(doc);
   }
   const menus: Record<string, Command[]> = {
     File: [

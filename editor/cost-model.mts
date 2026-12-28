@@ -33,6 +33,7 @@ export interface CostItem {
   unit: string;
   quantity: number | null;
   source: string;
+  positions?: string;
   hint?: string;
 }
 export interface PrintCost {
@@ -79,6 +80,7 @@ export interface Budget {
 export interface CostLine extends CostFields {
   id: string;
   source: string;
+  positions?: string;
   hint: string;
   base: string;
   custom: boolean;
@@ -512,6 +514,7 @@ function buildLine(
     unit,
     quantity,
     source,
+    ...(item.positions ? { positions: item.positions } : {}),
     hint: hint ?? '',
     base,
     custom,
@@ -805,4 +808,36 @@ export function estimate(budget: Budget, items: readonly CostItem[], revision: s
     contingency,
     total: round(cash + tax + shipping + contingency),
   };
+}
+
+// A sum starts at zero even when none of its amounts are known. Count
+// genuine zero quotes and zero packs to buy, but ignore the placeholders
+// on rows already charged to a shared spool or a kit.
+export function knownSubtotal(
+  result: Estimate,
+  n: number,
+  key: 'cash' | 'value' = 'cash',
+  category?: Category,
+) {
+  if (n !== 0) return n;
+  const active = result.lines.filter(
+    (line) => !line.removed && !line.orphan && (!category || line.category === category),
+  );
+  return active.length &&
+    !active.some(
+      (line) =>
+        line[key] !== null &&
+        !(key === 'cash' && line.sharedWith) &&
+        !(line.covered && line.needed !== null && line.covered >= line.needed),
+    )
+    ? null
+    : n;
+}
+export function knownAmount(
+  result: Estimate,
+  n: number,
+  key: 'cash' | 'value' = 'cash',
+  category?: Category,
+) {
+  return knownSubtotal(result, n, key, category) === null ? 'Unknown' : money(n, result.currency);
 }

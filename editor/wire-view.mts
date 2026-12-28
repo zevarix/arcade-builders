@@ -140,6 +140,11 @@ function contacts(panel: WirePanel, box: Frame, bottom: boolean, relevant: Set<s
     parts.set(t.part, group);
   }
   const sockets = new Map<string, Socket>();
+  const captions: (P & { half: number })[] = [];
+  function componentName(x: number, y: number, label: string, size: number) {
+    captions.push({ x, y: y - size * 0.35, half: label.length * size * 0.4 });
+    return caption(x, y, label, size);
+  }
   let artwork = '',
     names = '',
     missing = 0;
@@ -166,7 +171,7 @@ function contacts(panel: WirePanel, box: Frame, bottom: boolean, relevant: Set<s
     const directions =
       signals.length === 4 && signals.every((q) => /^(up|down|left|right)$/i.test(q.label));
     const small = radius < 19;
-    const spacing = Math.max(paired ? 36 : 13, Math.min(38, radius * 0.7));
+    const spacing = Math.max(paired ? 36 : small ? 13 : 21, Math.min(38, radius * 0.7));
     const size = Math.max(6, Math.min(10.5, radius * 0.32));
     artwork +=
       '<g data-component="' +
@@ -255,18 +260,18 @@ function contacts(panel: WirePanel, box: Frame, bottom: boolean, relevant: Set<s
       }
       const count = Math.max(3, Math.floor((room - 4) / 6));
       const name = player + ' ' + action;
-      names += caption(at.x, y, short(name.length <= count ? name : action, count), 10);
+      names += componentName(at.x, y, short(name.length <= count ? name : action, count), 10);
       continue;
     }
     const space = directions || small ? radius + 14 : 4;
-    names += caption(
+    names += componentName(
       at.x,
       at.y + space,
       short(label, Math.max(3, Math.floor(radius / 3.8))),
       small ? 10 : 11,
     );
   }
-  return { artwork, sockets, missing, names };
+  return { artwork, sockets, missing, names, captions };
 }
 
 function banks(
@@ -307,7 +312,14 @@ function banks(
       const name = [title, p.label, p.kind, p.gpio ? 'GPIO ' + p.gpio : '', p.status]
         .filter(Boolean)
         .join(' · ');
-      const subtitle = p.gpio ? (/^GP/i.test(p.gpio) ? p.gpio : 'GPIO ' + p.gpio) : p.kind;
+      // Split the physical position from the function. A custom terminal
+      // without a numbered label keeps its original row even on a printout
+      // containing only wired terminals.
+      const match = /^(\d{1,3}) · (.+)$/u.exec(p.label);
+      const position = match?.[1] ?? '#' + (b.terminals.indexOf(p) + 1);
+      const gpio = /^GP/i.test(p.gpio) ? p.gpio : 'GP' + p.gpio;
+      const first = status + position + (p.gpio && gpio.length <= 4 ? ' ' + gpio : '');
+      const role = match?.[2] ?? (p.label || p.kind);
       cells +=
         '<g data-board="' +
         escapeText(b.id) +
@@ -316,11 +328,7 @@ function banks(
         '" data-x="' +
         x +
         '"' +
-        interactive(
-          !!printed,
-          short(status + p.label, 9) + ' ' + short(subtitle, 10) + ' · ' + name,
-          here,
-        ) +
+        interactive(!!printed, first + ' ' + short(role, 10) + ' · ' + name, here) +
         '><title>' +
         escapeText(name) +
         '</title>' +
@@ -334,8 +342,8 @@ function banks(
           on ? accent : line,
           on ? 2.5 : 1,
         ) +
-        caption(x, ty + 16, short(status + p.label, 9) + ' ', 13) +
-        caption(x, ty + 30, short(subtitle, 10), 11, 'middle', ink, 500) +
+        caption(x, ty + 16, first + ' ', 12) +
+        caption(x, ty + 30, short(role, 10), 11, 'middle', ink, 500) +
         dot(terminal, 3.7, used.has(k) ? ink : card, ink, 1.4) +
         '</g>';
     }
@@ -378,7 +386,7 @@ function legend() {
     ink +
     '" stroke-width="2"/>' +
     caption(654, 28, 'crossing', 14, 'start') +
-    caption(880, 28, '? unknown   ! restricted', 12, 'end', ink, 500)
+    caption(880, 28, '? unknown  ·  ! restricted', 12, 'end', ink, 500)
   );
 }
 function paint(link: Link, kind: WireKind, path: P[], active: boolean, number: number) {
@@ -452,7 +460,12 @@ function drawing(panel: WirePanel, w: Wiring, view: View, printed?: Link[]) {
   const wires = printed ?? w.links;
   const usedTargets = new Set(wires.map((l) => l.target));
   if (!printed) usedTargets.add(view.selected);
-  const { sockets, artwork, missing, names } = contacts(panel, box, view.bottom, usedTargets);
+  const { sockets, artwork, missing, names, captions } = contacts(
+    panel,
+    box,
+    view.bottom,
+    usedTargets,
+  );
   const activePins = new Set(w.links.filter((l) => selected.has(l.id)).map(direct));
   // A return may join a lead on a different panel. Give it a numbered
   // continuation below this panel so printed and on-screen paths agree.
@@ -467,7 +480,7 @@ function drawing(panel: WirePanel, w: Wiring, view: View, printed?: Link[]) {
   for (const [i, l] of offPanel.entries()) {
     const row = Math.floor(i / 6);
     const columns = Math.min(6, offPanel.length - row * 6);
-    exits.set(l.id, { x: (maxWidth * ((i % 6) + 0.5)) / columns, y: box.edge + 22 + row * 27 });
+    exits.set(l.id, { x: (maxWidth * ((i % 6) + 0.5)) / columns, y: box.edge + 44 + row * 27 });
   }
   const extra = Math.max(0, Math.ceil(offPanel.length / 6) - 1) * 27;
   const { pins, headers, cells, height } = banks(
@@ -475,7 +488,7 @@ function drawing(panel: WirePanel, w: Wiring, view: View, printed?: Link[]) {
     view,
     activePins,
     printed,
-    box.edge + 45 + extra,
+    box.edge + 67 + extra,
   );
   const background = box.scale
     ? rect(box.left, box.top, box.width, box.height, 11, card, line, 2)
@@ -491,7 +504,7 @@ function drawing(panel: WirePanel, w: Wiring, view: View, printed?: Link[]) {
     markers = '',
     targets = '';
   const junctions = new Set(wires.map((l) => l.via).filter(Boolean));
-  const labels: P[] = [];
+  const labels = [...captions, { x: 450, y: box.edge + 16, half: 52 }];
   for (const l of order) {
     const first = sockets.get(l.target);
     if (!first || first.target.kind === 'external') continue;
@@ -561,13 +574,15 @@ function drawing(panel: WirePanel, w: Wiring, view: View, printed?: Link[]) {
     const pos =
       candidates.find(
         (p) =>
-          !labels.some((q) => Math.abs(q.x - p.x) < half + 18 && Math.abs(q.y - p.y) < 18) &&
+          !labels.some(
+            (q) => Math.abs(q.x - p.x) < half + q.half + 3 && Math.abs(q.y - p.y) < 18,
+          ) &&
           ![...sockets.values()].some(
             (q) => Math.abs(q.x - p.x) < half + q.size && Math.abs(q.y - p.y) < q.size + 10,
           ),
       ) ?? candidates[0];
     if (pos) {
-      labels.push(pos);
+      labels.push({ ...pos, half });
       markers +=
         '<g data-wire-target="' +
         escapeText(l.target) +
@@ -676,12 +691,10 @@ function drawing(panel: WirePanel, w: Wiring, view: View, printed?: Link[]) {
     ')">' +
     legend() +
     '</g>' +
-    '<g transform="translate(' +
-    num(box.left - 12) +
-    ' ' +
-    num(box.edge) +
-    ') rotate(-90)">' +
-    caption(0, 0, 'PLAYER EDGE', 11, 'start', ink, 700) +
+    '<g pointer-events="none" stroke="' +
+    card +
+    '" stroke-width="4" paint-order="stroke">' +
+    caption(450, box.edge + 20, 'PLAYER EDGE', 12, 'middle', ink, 700) +
     '</g>' +
     '</svg>'
   );

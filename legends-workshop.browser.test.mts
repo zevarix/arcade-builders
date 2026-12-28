@@ -30,6 +30,10 @@ void test('Rolling 32 keeps its deck, coin door, caster set and panel sizes acro
     await gallery.locator('.primary').click();
     await page.locator('#cab-save').click();
     await page.locator('#cab-message').filter({ hasText: 'Saved cabinet' }).waitFor();
+    const rims = page.locator(
+      '#cab-stage [data-kind="caster"] [data-part-role="outside"] circle[stroke]',
+    );
+    assert.equal(await rims.count(), 4);
 
     const download = page.waitForEvent('download');
     await page.locator('#cab-sheet').press('Enter');
