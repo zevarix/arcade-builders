@@ -9,6 +9,11 @@ import { guide } from './.build/editor/editor/exploded-model.mjs';
 import { transform } from './.build/editor/editor/mount-fit.mjs';
 import { outlineSolids } from './.build/editor/editor/outline-solids.mjs';
 import { Geo } from './.build/editor/editor/outline-math.mjs';
+import { newDisplay, emptyEquipment } from './.build/editor/editor/equipment-model.mjs';
+import { motionChecks } from './.build/editor/editor/motion-geometry.mjs';
+import { exampleMotion } from './.build/editor/editor/motion-model.mjs';
+import { inspectReview } from './.build/editor/editor/review-checks.mjs';
+import { newDoor, newVent } from './.build/editor/editor/review-model.mjs';
 import { reviewGeometry } from './.build/editor/editor/review-geometry.mjs';
 import { stationScene, stationChecks } from './.build/editor/editor/station-geometry.mjs';
 import { setupEnvelope } from './.build/editor/editor/form-geometry.mjs';
@@ -129,5 +134,74 @@ void test('Exploded drawings keep support ledges only for mounted surrounds and 
       solid.top,
       id,
     );
+  }
+});
+
+void test('Edited box and standalone top reserve space for service, ventilation and display travel', async () => {
+  for (const key of ['box', 'top'] as const) {
+    const c = structuredClone(await preset('mk2'));
+    if (key === 'top') delete c.players;
+    const g = required(cabinetGeometry(c));
+    if (key === 'box') g.height = 10;
+    else g.thickness = 2;
+    for (const point of g[key]) point.x = Math.sign(point.x) * 23;
+    const body = {
+      x: 15,
+      y: 25,
+      z: key === 'box' ? 27 : 34.8,
+      width: 2,
+      depth: 0.7,
+      height: 3,
+      tilt: 0,
+    };
+    const review = required(c.review);
+    review.doors = [{ ...newDoor(), face: 'front', body, swing: 80, tool: 1, support: 'stay' }];
+    review.vents = [
+      { ...newVent('intake'), face: 'front', body: { ...body, x: 20 }, path: 4, clearance: 0.25 },
+    ];
+    const sweep = 'Service door sweep';
+    assert.ok(
+      inspectReview(c, null).findings.some(
+        (f) => f.pair === sweep && f.status === 'within entered limits',
+      ),
+    );
+    const edited = geometryChange(c, g);
+    const envelope = 'Controller ' + key + ' envelope';
+    const { findings } = inspectReview(edited, null);
+    for (const path of [sweep, 'Intake opening air path']) {
+      assert.ok(
+        findings.some(
+          (f) => f.pair === path + ' / ' + envelope && f.status === 'possible conflict',
+        ),
+      );
+      assert.ok(!findings.some((f) => f.pair === path && f.status === 'within entered limits'));
+    }
+    const display = newDisplay();
+    display.body = { x: 16, y: 25, z: 46, tilt: 0, width: 12, height: 6, depth: 1 };
+    display.active = { width: 11, height: 5, x: 0, up: 0 };
+    edited.equipment = { ...emptyEquipment(), display };
+    edited.motion = { ...exampleMotion(edited, 'lift'), travel: 18 };
+    const hit = key === 'box' ? 'stowed' : 'between stops';
+    assert.ok(
+      motionChecks(edited).some((f) =>
+        f.message.includes('Frame / ' + envelope + ' · envelopes overlap ' + hit),
+      ),
+    );
+    if (edited.players) {
+      edited.players.lift = null;
+      const pending = inspectReview(edited, null).findings;
+      assert.ok(!pending.some((f) => f.pair === sweep && f.status === 'within entered limits'));
+      for (const area of ['access', 'ventilation'])
+        assert.ok(
+          pending.some(
+            (f) => f.area === area && f.pair === 'Controller outline' && f.status === 'unknown',
+          ),
+        );
+      assert.ok(
+        motionChecks(edited).some(
+          (f) => f.level === 'unknown' && f.message.includes('outline placement'),
+        ),
+      );
+    }
   }
 });

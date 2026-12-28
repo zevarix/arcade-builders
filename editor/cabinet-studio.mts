@@ -617,14 +617,14 @@ export async function installCabinet(
     return true;
   }
   function commit(next: Cabinet, confirmed = false, description?: string) {
-    if (next.geometry) next = seedGeometry(next);
     if (next.schemaVersion !== cabinetVersion(next))
       next = { ...next, schemaVersion: cabinetVersion(next) };
     try {
+      if (next.geometry) next = seedGeometry(next);
       cabinetStructure(next);
     } catch (err) {
       say(
-        (err instanceof Error && err.message.startsWith('Cabinet artwork')
+        (err instanceof Error && /^Cabinet (artwork|outline)/.test(err.message)
           ? err.message
           : 'Check the cabinet data and its 2 MiB design limit.') +
           ' The previous revision is unchanged.',

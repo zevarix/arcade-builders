@@ -113,6 +113,32 @@ export function outlineSolids(c: Cabinet): OutlineSolids {
   return result;
 }
 
+// Reserve the full outline bounds when checking service and motion. A hit
+// needs inspection: curved corners and an open box can leave usable space.
+export function outlineObstacles(c: Cabinet) {
+  const solids = outlineSolids(c);
+  const bodies: { owner: string; label: string; box: Bounds3; excl: boolean }[] = [];
+  let incomplete = false;
+  for (const key of ['box', 'top'] as const) {
+    if (!customLayer(c, key)) continue;
+    const solid = solids[key];
+    if (solid)
+      bodies.push({
+        owner: '@outline:' + key,
+        label: 'Controller ' + key + ' envelope',
+        box: solid.extents,
+        excl: false,
+      });
+    else incomplete = true;
+  }
+  return {
+    bodies,
+    incomplete,
+    side: solids.sideExtents,
+    replacesDeck: !c.mount && customLayer(c, 'top'),
+  };
+}
+
 // Shell stations remain part of the assembly even when the sheets shrink.
 // Include projections beyond them in both passage and packed-size reviews.
 export function outlineBounds(c: Cabinet) {

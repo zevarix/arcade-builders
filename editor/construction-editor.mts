@@ -26,7 +26,7 @@ import {
   schedule,
 } from './construction-output.mjs';
 import { measurements, type Unit } from './plan-document.mjs';
-import { cabinetSnapshot } from './sheet-plan.mjs';
+import { cabinetSnapshot, stockSchedule } from './sheet-plan.mjs';
 import { download } from './downloads.mjs';
 
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, key = '', text = '') {
@@ -342,14 +342,16 @@ export function openConstruction(
     bodyForm.hidden = true;
     ops.hidden = exports.hidden = add.hidden = false;
     ops.inert = savePlan.disabled = false;
-    stockSave.disabled = false;
-    setStock.hidden = side(face);
-    thickness.disabled = side(face);
+    const row = stockSchedule(current).find((r) => r.key === face);
+    const lid = row?.outline === 'top';
+    stockSave.disabled = lid;
+    setStock.hidden = thickness.disabled = side(face) || lid;
     panel.disabled = add.disabled = false;
-    const stock = side(face) ? current.shell[face] : state().stock[face];
+    const stock = row?.thickness;
     thickness.value = stock ? shown(stock) : '';
     thickness.placeholder = 'Unknown';
     message.textContent = '';
+    if (lid) message.textContent = 'Edit the top thickness in Geometry Studio → Top.';
     ops.replaceChildren();
     for (const [i, op] of state().operations.entries())
       if (op.panel === face) {

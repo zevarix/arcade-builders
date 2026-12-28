@@ -1,4 +1,3 @@
-import { outlineBounds } from './outline-solids.mjs';
 import { floorLevel } from './accessory-geometry.mjs';
 import { installationGeometry, pedals } from './series-geometry.mjs';
 import { knownDeckSides } from './station-geometry.mjs';
@@ -449,7 +448,7 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
       )
         unkX = unkY = unkZ = true;
     }
-    for (const b of outlineBounds(doc)) expand(b);
+    if (hardware.outlines.side) expand(hardware.outlines.side);
     for (const x of knownDeckSides(doc)) {
       loadMinX = Math.min(loadMinX, x);
       loadMaxX = Math.max(loadMaxX, x);

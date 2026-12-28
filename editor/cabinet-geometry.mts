@@ -116,7 +116,18 @@ export function geometryChange(c: Cabinet, value: CabinetGeometry): Cabinet {
 
 export function seedGeometry(c: Cabinet): Cabinet {
   const geometry = cabinetGeometry(c);
-  return geometry ? { ...c, schemaVersion: 13, geometry } : c;
+  if (!geometry) return c;
+  // Derived paths can exceed a coordinate limit even when the individual
+  // shell dimensions are valid (e.g. rear offset + horizontal run).
+  try {
+    readGeometry(geometry);
+  } catch (err) {
+    throw Error(
+      'Cabinet outline · ' +
+        (err instanceof Error ? err.message : 'Check the generated dimensions.'),
+    );
+  }
+  return { ...c, schemaVersion: 13, geometry };
 }
 
 export function outlineReview(c: Cabinet): string[] {
@@ -165,4 +176,25 @@ export function outlineReview(c: Cabinet): string[] {
     }
   }
   return issues;
+}
+
+// Machine operations use coordinates from the lower corner of the bounding
+// blank. Existing rail, trim and panel hardware retain the shell datum.
+export function blankOrigin(c: Cabinet, panel: string) {
+  const g = c.geometry;
+  if (g && (panel === 'left' || panel === 'right') && customLayer(c, 'side')) {
+    const { x, y } = Geo.bounds(g.side);
+    return { x, y };
+  }
+  if (
+    g &&
+    panel === 'deck' &&
+    customLayer(c, 'top') &&
+    !c.mount &&
+    c.players?.mode !== 'removable'
+  ) {
+    const { x, y } = Geo.bounds(g.top);
+    return { x: x + (c.shell.width ?? 0) / 2 - (c.shell.left ?? 0), y };
+  }
+  return { x: 0, y: 0 };
 }

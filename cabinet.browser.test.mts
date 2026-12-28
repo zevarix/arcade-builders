@@ -954,6 +954,9 @@ void test('cabinet keeps two independent artwork faces beyond the old shared 2 M
     assert.match(await face('usage').innerText(), /of 16 MiB used/);
     const images = required(parsed.surfaces).faces;
     assert.ok(images.left.art && images.right.art && images.left.art !== images.right.art);
+    await cab('edit-history').click();
+    assert.match(await cab('timeline').locator('[aria-current]').innerText(), /Edit surfaces/);
+    await page.keyboard.press('Escape');
     await cab('undo').click();
     assert.ok(await face('remove').isDisabled());
     await cab('redo').click();

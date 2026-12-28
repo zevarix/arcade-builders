@@ -42,6 +42,12 @@ for (const device of ['desktop', 'phone'] as const)
       };
       await edit('top', '44');
       await edit('box', '40');
+      await button('construction').press('Enter');
+      await p.selectOption('#cut-panel', 'deck');
+      assert.ok(await p.locator('#cut-stock').isDisabled());
+      assert.equal(await p.locator('#cut-stock').inputValue(), '0.75');
+      assert.ok(await p.locator('#cut-save-stock').isHidden());
+      await p.keyboard.press('Escape');
       const width = async () => Geo.bounds(required((await exportCabinet(p)).geometry).top).w;
       await button('edit-history').click();
       assert.match(await button('timeline').innerText(), /Top panel/);

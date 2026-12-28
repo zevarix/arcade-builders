@@ -186,6 +186,17 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
     item,
     current: currentRevision !== undefined && item.revision === currentRevision,
   }));
+  const missingOutline = geom.hardware.outlines.incomplete;
+  if (missingOutline) {
+    for (const area of ['access', 'ventilation'] as const)
+      add(
+        'outline-' + area,
+        area,
+        'Controller outline',
+        'unknown',
+        'Measure the controller outline placement.',
+      );
+  }
   const obs: { owner: string; label: string; box: Bounds3; excl: boolean }[] = [
     ...geom.hardware.bodies,
   ];
@@ -275,7 +286,7 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
             `vb-${v.id}-${o.label}`,
             'ventilation',
             `${v.label} air path / ${o.label}`,
-            st,
+            o.owner.startsWith('@outline:') ? 'possible conflict' : st,
             `Clear ${o.label}.`,
             gapExtra(g, 0, ins),
           );
@@ -345,7 +356,7 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
         );
       }
     }
-    if (!flag && v.clearance !== null && v.path !== null && tol !== null)
+    if (!missingOutline && !flag && v.clearance !== null && v.path !== null && tol !== null)
       add(
         'vo-' + v.id,
         'ventilation',
@@ -378,13 +389,13 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
           `${kind}-${id}-${o.label}`,
           'access',
           `${label} / ${o.label}`,
-          f !== null ? 'conflict' : 'possible conflict',
+          f !== null && !o.owner.startsWith('@outline:') ? 'conflict' : 'possible conflict',
           `Clear ${o.label} or adjust ${label}.`,
           { fraction: r2(fr), inspect: { kind, id, fraction: fr } },
         );
       }
     }
-    if (!found && !miss)
+    if (!missingOutline && !found && !miss)
       add(`${kind}-ok-${id}`, 'access', label, 'within entered limits', okNext, {
         inspect: { kind, id },
       });

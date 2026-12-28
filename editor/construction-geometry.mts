@@ -1,3 +1,4 @@
+import { blankOrigin } from './cabinet-geometry.mjs';
 import { Geo } from './outline-math.mjs';
 import { accessoryCutIssues } from './accessory-checks.mjs';
 import { inspectShell, spansAt, type Cabinet, type Station } from './cabinet-model.mjs';
@@ -189,6 +190,7 @@ export function inspectPanel(c: Cabinet, panel: Face, wood = woodMembers(c)) {
     }
     features.push(f);
   }
+  const operationCount = features.length;
   if (side(panel)) {
     for (const [i, rail] of (c.rails ?? []).entries()) {
       const member = railCode(i);
@@ -207,7 +209,7 @@ export function inspectPanel(c: Cabinet, panel: Face, wood = woodMembers(c)) {
     features.push({
       member: row.code,
       label: row.code + ' · ' + row.label,
-      marks: [row.mark],
+      marks: [box ? { ...row.mark } : row.mark],
       issues: [],
     });
   }
@@ -235,15 +237,15 @@ export function inspectPanel(c: Cabinet, panel: Face, wood = woodMembers(c)) {
     }
     if (f.marks.length || f.issues.length) features.push(f);
   }
-  // Carry existing marks from their named reference frame into the new
-  // bounding blank. Never stretch hardware or silently relocate a bore.
+  // Only shell-based features move into the new coordinate system. The
+  // operation inputs, including edge-relative rabbets, are already local.
+  const datum = blankOrigin(c, panel);
   if (box) {
-    const dx = side(panel) ? -box.x : (c.shell.left ?? 0) - (c.shell.width ?? 0) / 2 - box.x;
-    for (const f of features)
+    for (const f of features.slice(operationCount))
       for (const mark of f.marks) {
-        mark.x += dx;
-        mark.y -= box.y;
-        if (mark.loop) mark.loop = mark.loop.map(([x, y]) => [x + dx, y - box.y]);
+        mark.x -= datum.x;
+        mark.y -= datum.y;
+        if (mark.loop) mark.loop = mark.loop.map(([x, y]) => [x - datum.x, y - datum.y]);
       }
     issues.push(
       'Edited outline. Verify original marks, edge treatment and mating strips. Curves use chords within 0.002 in. Use the Geometry Studio SVG for the exact path.',
@@ -269,10 +271,10 @@ export function inspectPanel(c: Cabinet, panel: Face, wood = woodMembers(c)) {
       const line = [t.edge.point(span.from), t.edge.point(span.to)];
       const [a, b] = line.map((v): Point =>
         side(panel)
-          ? [v.y, v.z]
+          ? [v.y - datum.x, v.z - datum.y]
           : [
-              v.x - (c.shell.left ?? 0),
-              Math.hypot(v.y - (c.shell.rearY ?? 0), v.z - (c.shell.rear ?? 0)),
+              v.x - (c.shell.left ?? 0) - datum.x,
+              Math.hypot(v.y - (c.shell.rearY ?? 0), v.z - (c.shell.rear ?? 0)) - datum.y,
             ],
       );
       if (!a || !b) continue;

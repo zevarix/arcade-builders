@@ -30,7 +30,10 @@ function describe(before: Cabinet, after: Cabinet) {
   ] as const) {
     if (
       before[key] !== after[key] &&
-      canonicalJson(before[key] ?? null) !== canonicalJson(after[key] ?? null)
+      // Surface images have their own 16 MiB allowance and must never
+      // pass through the smaller structural JSON limit just to label a step.
+      (key === 'surfaces' ||
+        canonicalJson(before[key] ?? null) !== canonicalJson(after[key] ?? null))
     ) {
       if (key === 'shell') {
         const changes = Object.keys({ ...before.shell, ...after.shell }).filter(

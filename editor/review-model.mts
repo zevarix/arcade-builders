@@ -571,6 +571,7 @@ export function reviewRevision(doc: Cabinet): Promise<string> {
     canonicalJson({
       shell,
       mount: mount ? { ...mount, source: mount.digest } : null,
+      ...(doc.geometry?.custom.length ? { geometry: doc.geometry } : {}),
       ...(doc.form ? { form: doc.form } : {}),
       ...(doc.motion ? { motion: doc.motion } : {}),
       ...(doc.players ? { players: doc.players } : {}),

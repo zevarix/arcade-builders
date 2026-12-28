@@ -1,3 +1,7 @@
+import { template as operation } from './.build/editor/editor/construction-model.mjs';
+import { inspectPanel } from './.build/editor/editor/construction-geometry.mjs';
+import { reviewKey } from './.build/editor/editor/equipment-model.mjs';
+import { reviewRevision } from './.build/editor/editor/review-model.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { required } from './tests/tooling-helpers.mts';
@@ -177,4 +181,47 @@ void test('branching cabinet history preserves earlier entries and only discards
   assert.equal(h.canRedo, false);
   h.clear();
   assert.equal(h.canUndo || h.canRedo, false);
+});
+
+void test('invalid generated coordinates cannot replace a reopenable cabinet', async () => {
+  const c = await example('mk2');
+  const before = await cabinetCodec.serialize(c);
+  assert.throws(
+    () => seedGeometry({ ...c, shell: { ...c.shell, run: 997 } }),
+    /Cabinet outline.*1000/,
+  );
+  assert.equal(await cabinetCodec.serialize(c), before);
+});
+
+void test('integrated slab uses blank-local cuts exactly once while supports keep their cabinet datums', async () => {
+  const c = revise(await example('mk2'));
+  const ops = [
+    { ...operation('deck', 'rabbet'), direction: 'right' as const },
+    { ...operation('deck', 'rabbet'), direction: 'left' as const },
+    operation('deck', 'groove'),
+  ];
+  const check = inspectPanel({ ...c, construction: { stock: {}, operations: ops } }, 'deck');
+  assert.deepEqual(
+    check.features.slice(0, 3).map((f) => f.marks[0]?.x),
+    [43.25, 0, 1],
+  );
+  assert.match(check.origin, /bounding blank/);
+  const side = inspectPanel(
+    { ...c, rails: [{ y: 6, z: 4, depth: 2, height: 2, label: 'Rail' }] },
+    'left',
+  );
+  assert.equal(side.features.find((r) => r.label.includes('Rail'))?.marks[0]?.x, 7);
+});
+void test('custom outlines retire cabinet and equipment evidence, restoring the original shape restores the keys', async () => {
+  for (const id of ['mk2', 'dock-32', 'opposed']) {
+    const c = await example(id),
+      changed = revise(c);
+    const old = { ...c };
+    delete old.geometry;
+    for (const digest of [reviewKey, reviewRevision]) {
+      assert.equal(await digest(old), await digest(c));
+      assert.notEqual(await digest(changed), await digest(c));
+      assert.equal(await digest(geometryChange(changed, required(c.geometry))), await digest(c));
+    }
+  }
 });

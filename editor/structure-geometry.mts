@@ -1,3 +1,4 @@
+import { blankOrigin } from './cabinet-geometry.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import { inspectPanel, type Mark } from './construction-geometry.mjs';
 import { cleatCode, railCode } from './structure-model.mjs';
@@ -86,6 +87,9 @@ export function structuralMembers(c: Cabinet): StructuralMember[] {
         : width === null || right === null
           ? null
           : width - right - op.depth;
+    const origin = blankOrigin(c, op.panel),
+      y = op.x + origin.x,
+      z = op.y + origin.y;
     const along = op.direction === 'along';
     const depth = along ? op.width : op.length;
     const height = along ? op.length : op.width;
@@ -98,13 +102,13 @@ export function structuralMembers(c: Cabinet): StructuralMember[] {
       tilt: 0,
       side: op.panel === 'left' ? 'left' : 'right',
       label: op.label,
-      y: op.x,
-      z: op.y,
+      y,
+      z,
       width: op.depth,
       depth,
       height,
       length: op.length,
-      points: prism(x, op.x, op.y, op.depth, depth, height),
+      points: prism(x, y, z, op.depth, depth, height),
       issues: [],
     });
   }

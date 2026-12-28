@@ -1,3 +1,4 @@
+import { blankOrigin, customLayer } from './cabinet-geometry.mjs';
 import { accessoryGeometry } from './accessory-geometry.mjs';
 import { panelMounted, virtualPart, type Accessory } from './accessory-model.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
@@ -115,7 +116,10 @@ export function perimeterCleat(c: Cabinet, op: Operation, code: string) {
   const a = profile[i],
     b = profile[(i + 1) % profile.length];
   const span = panels[i]?.span,
-    stock = panels[i]?.thickness;
+    stock =
+      op.panel === 'deck' && customLayer(c, 'top') && !c.mount && c.players?.mode !== 'removable'
+        ? c.geometry?.thickness
+        : panels[i]?.thickness;
   if (!a || !b || !span || !stock || left === null)
     return member(op, code, op.label, op.length, [], 0, [
       'Complete the shell and measure ' + names[op.panel] + ' stock to locate this cleat.',
@@ -127,7 +131,9 @@ export function perimeterCleat(c: Cabinet, op: Operation, code: string) {
     const t = reverse ? span - u : u;
     return { x: left + x, y: a.y + dy * t - dz * d, z: a.z + dz * t + dy * d };
   };
-  const { x, y } = op,
+  const origin = blankOrigin(c, op.panel),
+    x = op.x + origin.x,
+    y = op.y + origin.y,
     w = op.direction === 'along' ? op.width : op.length,
     h = op.direction === 'along' ? op.length : op.width;
   const points = [stock, stock + op.depth].flatMap((d) => [
