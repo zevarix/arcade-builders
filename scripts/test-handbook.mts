@@ -569,7 +569,8 @@ void test('combined Pages build has working handbook navigation, local assets an
     const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) =>
       required(m[1]),
     );
-    assert.equal(urls.length, 50);
+    assert.equal(urls.length, 51);
+    assert.ok(urls.includes(publicRoot + 'docs/studio/project/'));
     assert.ok(urls.includes(publicRoot + 'docs/cabinet/legends-ii/'));
     assert.ok(urls.includes(publicRoot + 'docs/cabinet/electronics/'));
     assert.equal(new Set(urls).size, urls.length);
@@ -927,7 +928,7 @@ void test('combined Pages build has working handbook navigation, local assets an
             .split(sep)
             .join('/'),
       );
-    assert.equal(routes.length, 48);
+    assert.equal(routes.length, 49);
     const artworkDiagram =
       'One sunset spans the cabinet sides and front. The marquee detail shows bleed, trim and safe inset.';
     const accessoriesRoute = docs + 'cabinet/accessories/';
@@ -984,7 +985,31 @@ void test('combined Pages build has working handbook navigation, local assets an
       'A header and sill cap two shorter stiles. A half-inch gap surrounds the 10 by 12 inch opening.';
     const panelImage =
       'A horizontal dado starts one inch from the rear. A quarter inch recess leaves half an inch of stock.';
+    const projectGuide = docs + 'studio/project/';
     const requiredText = new Map<string, string[]>([
+      [
+        projectGuide,
+        [
+          'Project Studio',
+          'Download build ZIP',
+          'Preview ZIP or JSON',
+          'Open project',
+          '12 changes',
+          'original image metadata',
+          'Compare current controller',
+          'Apply revision',
+          'Isolate selected part',
+          'Save replacement note',
+          '10 buttons',
+          'one pack left',
+          'Download missing items',
+          'Add service entry',
+          'Evidence and workshop records',
+          'Download documentation ZIP',
+          'index.html',
+          'Omissions',
+        ],
+      ],
       [
         legendsRoute,
         [
@@ -1585,7 +1610,7 @@ void test('combined Pages build has working handbook navigation, local assets an
         'sources',
       ].some((slug) => route === docs + 'reference/' + slug + '/');
       const budgetGuide = route === docs + 'studio/budget/';
-      if (figures.length || fitGuide || budgetGuide) {
+      if (figures.length || fitGuide || budgetGuide || route === projectGuide) {
         const viewport = required(page.viewportSize());
         await page.setViewportSize({ width: 320, height: 844 });
         if (budgetGuide) {
@@ -1971,6 +1996,11 @@ void test('combined Pages build has working handbook navigation, local assets an
     await box.fill('coin doors');
     await page
       .locator('site-search dialog a[href*="cabinet/accessories/"]')
+      .first()
+      .waitFor({ timeout: 15000 });
+    await box.fill('detachable controller');
+    await page
+      .locator('site-search dialog a[href*="studio/project/"]')
       .first()
       .waitFor({ timeout: 15000 });
     await box.fill('Crosscurrents');

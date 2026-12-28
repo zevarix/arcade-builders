@@ -423,6 +423,9 @@ export function initializeDesktop(
     trace?: import('./electronics-project.mjs').Trace,
   ) {
     if (busy() || subject.disabled) return;
+    const projectStudio = name === 'Project Studio';
+    if (projectStudio && art?.active) return art.studio();
+    if (projectStudio) name = 'Artwork';
     subject.disabled = true;
     try {
       if (art?.active) art.leave();
@@ -438,15 +441,15 @@ export function initializeDesktop(
       if (name === 'Artwork' || name === 'Budget' || name === 'Wiring') {
         art ??= await (
           await import('./art-studio.mjs')
-        ).installArtwork(subject, historyToolbar, (project) => {
+        ).installArtwork(subject, historyToolbar, (project, restored) => {
           load(project.design);
           // A portable archive can be opened offline before Cabinet is loaded.
-          if (project.cabinet) {
-            if (cabinet) cabinet.replace(project.cabinet);
-            else pendingCabinet = project.cabinet;
-          }
+          if (!cabinet) pendingCabinet = restored;
+          else if (!restored) cabinet.clear();
+          else if (restored !== cabinet.current) cabinet.replace(restored, true);
         });
         await art.open(state().design, pendingCabinet ?? cabinet?.current, name, trace);
+        if (projectStudio) art.studio();
       }
     } catch {
       announce(

@@ -129,7 +129,12 @@ export function initializeMenus(
     anchor.textContent = label;
     anchors.push(anchor);
     element('menus').append(anchor);
-    bind(anchor, () => activeMenus()?.[label] ?? commands);
+    bind(anchor, () => {
+      const items = activeMenus()?.[label] ?? commands;
+      return label === 'File'
+        ? [...items, { label: 'Project Studio…', run: () => switchWorkspace('Project Studio') }]
+        : items;
+    });
   }
   const subject = button('studio-subject'),
     unit = $('units');

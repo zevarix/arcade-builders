@@ -75,6 +75,8 @@ Use the printed panel and encoder numbers to distinguish repeated names within t
 
 From **Project**, choose **Print wiring** for an underside diagram, connections, measurements, terminal index and checks. Printed wire numbers match the entries on that copy of the worksheet. Use the wire IDs on the harness itself. The line styles and terminal letters remain readable in black and white.
 
+To include the matching controller and cabinet plans with part and wire labels, use [Project Studio → Documents](../project/#print-the-workshop-documents).
+
 Choose **Export CSV** to work with the schedule in a spreadsheet. Use **Download project ZIP** to carry the editable project to another device. Reopen the ZIP and check the selected panel, encoder references and connector labels before continuing.
 
 This worksheet records your plan. It cannot verify a physical installation, program a device or cover mains wiring.

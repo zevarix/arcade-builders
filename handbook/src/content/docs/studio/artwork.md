@@ -73,6 +73,8 @@ Change dimensions in **Controller** or **Cabinet**. Return to Artwork to review 
 
 Use **Project → Save on device** to save the controller, optional cabinet, layers, print settings and source images in this browser. Each new save keeps one **Previous revision**. Choose **Open saved** to resume. Save a portable copy before switching projects. Opening one replaces the current artwork and its undo history, the controller design and any included cabinet.
 
+For a private backup that also carries service history, purchase records and review evidence, use [Project Studio](../project/) and enable all three privacy options. To move the design with its original artwork and leave those records out, use the following steps.
+
 1. Choose **Project → Download project ZIP**. Keep the ZIP intact and retain your source files. Image metadata travels with the originals.
 2. On the other device, load the studio and open Artwork while connected. After the workspace loads, you can disconnect and work locally.
 3. Choose **Project → Open ZIP or JSON…** and open the project ZIP. Confirm the replacement, check **Sources** and inspect the faces. Save on the destination device.

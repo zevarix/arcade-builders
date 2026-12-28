@@ -1,8 +1,9 @@
 import { storeZip, zipLimits, type ZipEntry } from './archive.mjs';
 import { readDesignArchive, readStoredArchive } from './archive-import.mjs';
 import { ART_LIMIT, faces, isFace, type Face } from './surface-model.mjs';
-import { readEnclosureJson } from './enclosure-model.mjs';
-import { storeImage, verifyImage, type ImageAsset } from './image-assets.mjs';
+import { buildIndex } from './build-transfer.mjs';
+import { canonicalJson, readEnclosureJson } from './enclosure-model.mjs';
+import { storeImages, verifyImage, type ImageAsset } from './image-assets.mjs';
 import {
   ArtSources,
   artLimits,
@@ -14,7 +15,7 @@ import {
   validateArtSource,
   type ArtSource,
 } from './art-sources.mjs';
-import type { ArtProject } from './art-model.mjs';
+import { validateProject, type ArtProject } from './art-model.mjs';
 import type { Design } from '../model.mjs';
 
 const utf8 = new TextEncoder(),
@@ -120,6 +121,7 @@ async function unpack(
   validate: Validate,
   references: References,
   bank: ArtSources,
+  panelAssets: ImageAsset[],
 ) {
   const { manifest, json } = entry;
   const raw = readEnclosureJson(json, maxProject);
@@ -149,13 +151,13 @@ async function unpack(
     throw Error('Artwork source list does not match the project. Use a complete project ZIP.');
   // Old controller images must pass the stricter normalized PNG rules before
   // being made available to the existing panel renderer on a fresh device.
-  const panelAssets: ImageAsset[] = [];
+
   for (const panel of panels) {
     const ref = panelSource(panel);
     if (bank.has(ref) && !panelAssets.some((a) => a.id === ref.id))
       panelAssets.push(await verifyImage(panel, bank.blob(ref), true));
   }
-  for (const asset of panelAssets) await storeImage(asset);
+
   return project;
 }
 
@@ -171,9 +173,14 @@ export async function buildArtArchive(
   refs: readonly ArtSource[],
   sources: ArtSources,
 ) {
-  const { manifest, json } = await pack(project, refs, sources);
+  const normalized = await validateProject(project);
+  const { manifest, json } = await pack(normalized, refs, sources);
+  const header = { ...manifest, archiveVersion: 4, build: await buildIndex(normalized, json) };
+  const bytes = utf8.encode(JSON.stringify(header));
+  if (bytes.length > 65536)
+    throw Error('Build manifest exceeds 64 KiB. Reduce the number of sources.');
   const files: ZipEntry[] = [
-    { name: 'manifest.json', data: utf8.encode(JSON.stringify(manifest)) },
+    { name: 'manifest.json', data: bytes },
     { name: manifest.projectFile, data: utf8.encode(json) },
   ];
   for (const { ref } of manifest.sources)
@@ -184,11 +191,12 @@ export async function buildArtArchive(
   return storeZip(files, 'artwork');
 }
 
-export async function openArtArchive(
+// Preparation has no write effects. Keep verified images in memory until preview
+// acceptance. The legacy import API commits only after the same full validation.
+export async function stageArtArchive(
   file: Blob,
   validate: Validate,
   references: References,
-  sources: ArtSources,
   fromController?: (design: Design) => ArtProject,
 ) {
   if (file.size > zipLimits.artwork.bytes)
@@ -198,6 +206,7 @@ export async function openArtArchive(
   if (!header || header.length > 65536) throw Error('Missing or oversized archive manifest.');
   const raw = readEnclosureJson(decoder.decode(header), 65536);
   const staged = new ArtSources();
+  const assets: ImageAsset[] = [];
   if (record(raw) && (raw['archiveVersion'] === 1 || raw['archiveVersion'] === 2)) {
     if (!fromController || file.size > zipLimits.design.bytes)
       throw Error('Use File → Open design in Controller for this archive.');
@@ -205,12 +214,14 @@ export async function openArtArchive(
     const project = await validate(fromController(design));
     if (asset && design.panelImage) {
       await staged.relink(panelSource(design.panelImage), asset.blob);
-      await storeImage(asset);
+      assets.push(asset);
     }
-    sources.adopt(staged);
-    return project;
+    return { project, sources: staged, assets, version: raw['archiveVersion'] };
   }
-  const manifest = parseManifest(raw);
+  const current = record(raw) && raw['archiveVersion'] === 4;
+  if (!current && record(raw) && Object.hasOwn(raw, 'build'))
+    throw Error('Invalid build manifest version.');
+  const manifest = parseManifest(current ? { ...raw, archiveVersion: 3 } : raw);
   const data = files.get(manifest.projectFile);
   if (!data || data.length > maxProject || files.size !== manifest.sources.length + 2)
     throw Error('Missing project, oversized project or unexpected artwork files.');
@@ -221,9 +232,28 @@ export async function openArtArchive(
       throw Error('Missing or incomplete ' + ref.name + '. Use an intact project ZIP.');
     await staged.relink(ref, new Blob([new Uint8Array(bytes)], { type: ref.type }));
   }
-  const project = await unpack({ manifest, json }, validate, references, staged);
-  sources.adopt(staged);
-  return project;
+  const project = await unpack({ manifest, json }, validate, references, staged, assets);
+  if (current) {
+    const expected = { ...manifest, archiveVersion: 4, build: await buildIndex(project, json) };
+    if (canonicalJson(raw, 65536) !== canonicalJson(expected, 65536))
+      throw Error(
+        'Project data or component revisions do not match the manifest. Open an intact backup.',
+      );
+  }
+  return { project, sources: staged, assets, version: current ? 4 : 3 };
+}
+
+export async function openArtArchive(
+  file: Blob,
+  validate: Validate,
+  references: References,
+  sources: ArtSources,
+  fromController?: (design: Design) => ArtProject,
+) {
+  const preview = await stageArtArchive(file, validate, references, fromController);
+  await storeImages(preview.assets);
+  sources.adopt(preview.sources);
+  return preview.project;
 }
 
 // A single readwrite transaction replaces the active revision, retains its
@@ -339,6 +369,7 @@ export async function loadArtDraft(
   references: References,
   sources: ArtSources,
   previous = false,
+  deferImages = false,
 ) {
   const { entry, bytes, state } = await transaction('readonly', (draft, tx) => {
     const entry = previous ? draft?.previous : draft?.current;
@@ -363,7 +394,9 @@ export async function loadArtDraft(
     }
     missing.push(ref);
   }
-  const project = await unpack(entry, validate, references, staged);
+  const assets: ImageAsset[] = [];
+  const project = await unpack(entry, validate, references, staged, assets);
+  if (!deferImages) await storeImages(assets);
   sources.adopt(staged);
-  return { project, missing, ...state };
+  return { project, missing, assets, ...state };
 }

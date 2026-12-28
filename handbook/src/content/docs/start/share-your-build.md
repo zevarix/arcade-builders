@@ -29,6 +29,8 @@ machining templates.
    Review screenshots and build photos for personal details and unrelated
    private material.
 
+For a whole build, review [Project Studio’s sharing options](../../studio/project/#choose-what-to-share). The documentation ZIP lets you send selected workshop sheets while keeping your editable project and original images separate.
+
 ## Tell us about your build
 
 Start a post in [Show and tell](https://github.com/zevarix/arcade-builders/discussions/categories/show-and-tell)
