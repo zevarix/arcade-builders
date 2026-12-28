@@ -1,4 +1,6 @@
-import { redactBudget } from './cost-model.mjs';
+import { sharedProject, publicCopy } from './build-privacy.mjs';
+import { previewSummary } from './build-transfer.mjs';
+import { storeImages, type ImageAsset } from './image-assets.mjs';
 import type { Design } from '../model.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
 import { button, element, announce, inspectorTabs, glyph, choiceField } from './desktop-dom.mjs';
@@ -39,7 +41,7 @@ import {
   saveArtDraft,
   loadArtDraft,
   buildArtArchive,
-  openArtArchive,
+  stageArtArchive,
 } from './art-archive.mjs';
 import { printInspector } from './art-print-ui.mjs';
 import { canonicalJson, readEnclosureJson } from './enclosure-model.mjs';
@@ -126,7 +128,7 @@ function shell() {
 export async function installArtwork(
   subject: HTMLButtonElement,
   history: HistoryToolbar,
-  replace: (project: ArtProject) => void,
+  replace: (project: ArtProject, cabinet: Cabinet | undefined) => void,
 ) {
   await loadStyles('./artwork.css');
   const ui = shell(),
@@ -184,20 +186,36 @@ export async function installArtwork(
       }
     }
   }
-  function question(title: string, detail: string, label: string, apply: () => void) {
-    if (busy) return;
+  function question(
+    title: string,
+    detail: string,
+    label: string,
+    apply: () => void,
+    cancel?: () => void,
+  ) {
+    if (busy && !cancel) return;
+    let accepted = false;
     const dialog = node('dialog');
     const heading = node('h1', title);
     heading.id = 'art-question';
     dialog.setAttribute('aria-labelledby', heading.id);
     dialog.append(heading, node('p', detail));
+    if (cancel) {
+      dialog.classList.add('build-preview');
+      dialog.addEventListener('close', () => {
+        if (!accepted) cancel();
+      });
+    }
     $('workspace').append(dialog);
     showConfirmation(dialog, {
       label,
       confirmId: 'art-confirm',
       cancelId: 'art-cancel',
       fallback: () => activeTool()?.tab() ?? tabButton(tab),
-      apply,
+      apply: () => {
+        accepted = true;
+        apply();
+      },
     });
   }
   const show = inspectorTabs(tabs, tabButton, pane, (key, expand) => {
@@ -358,13 +376,14 @@ export async function installArtwork(
       );
     else write();
   }
-  function portable(full: boolean) {
-    const p = state.project;
-    return p.budget && !full ? { ...p, budget: redactBudget(p.budget) } : p;
+  async function portable(full: boolean) {
+    const p = await sharedProject(state.project, publicCopy());
+    if (full && state.project.budget) p.budget = state.project.budget;
+    return p;
   }
   function projectZip(full = false) {
     void task(async () => {
-      const p = portable(full);
+      const p = await portable(full);
       const blob = await buildArtArchive(p, references(p), state.sources);
       download(
         blob,
@@ -382,75 +401,184 @@ export async function installArtwork(
       : '';
   }
   function projectJson(full = false) {
-    download(
-      JSON.stringify(portable(full)),
-      'application/json',
-      state.project.budget || state.project.wiring ? 'arcade-project.json' : 'arcade-artwork.json',
-    );
-    message('JSON keeps references. Use a project ZIP to include original files.' + privacy(full));
+    void task(async () => {
+      download(
+        JSON.stringify(await portable(full)),
+        'application/json',
+        state.project.budget || state.project.wiring
+          ? 'arcade-project.json'
+          : 'arcade-artwork.json',
+      );
+      message(
+        'JSON keeps references. Use a project ZIP to include original files.' + privacy(full),
+      );
+    });
+  }
+  // Snapshot project data and source references only. Keep ordinary artwork
+  // history independent. An edit outside the studio invalidates this timeline.
+  const snapshot = () => ({ project: state.project, sources: state.sources, available });
+  type Snapshot = ReturnType<typeof snapshot>;
+  const past: Snapshot[] = [],
+    future: Snapshot[] = [];
+  let cursor: ArtProject | undefined;
+  function syncHistory() {
+    if (cursor !== state.project) {
+      past.length = future.length = 0;
+      cursor = state.project;
+    }
+  }
+  function install(next: ArtState, travel?: 'undo' | 'redo') {
+    syncHistory();
+    const leaving = snapshot();
+    const previous = (travel === 'undo' ? past : future).at(-1);
+    const companion = next.project.cabinet ?? (travel ? previous?.available : available);
+    if (next.project.design !== state.project.design || companion !== available)
+      replace(next.project, companion);
+    available = companion;
+    if (travel === 'undo') {
+      past.pop();
+      future.push(leaving);
+    } else {
+      if (travel === 'redo') future.pop();
+      else future.length = 0;
+      past.push(leaving);
+      if (past.length > 12) past.shift();
+    }
+    if (state !== next) state.release();
+    state = next;
+    cursor = state.project;
+    standalone = !state.project.cabinet;
+    includePrivate = false;
+    refresh();
+    report();
+  }
+  let styled = false;
+  function studio() {
+    void task(async () => {
+      const [{ buildStudio }] = await Promise.all([
+        import('./build-studio.mjs'),
+        styled ? undefined : loadStyles('./build.css'),
+      ]);
+      styled = true;
+      syncHistory();
+      buildStudio({
+        current: () => state.project,
+        save: revision ? save : undefined,
+        open: openProject,
+        currentSave: !!revision?.generation,
+        previousSave: !!revision?.previous,
+        exportZip: async (options) => {
+          const p = await sharedProject(state.project, options);
+          const blob = await buildArtArchive(p, references(p), state.sources);
+          download(blob, 'application/zip', 'arcade-build.zip');
+        },
+        apply: async (p) => {
+          const next = new ArtState(await validateProject(p), state.sources);
+          next.saved = state.saved;
+          await next.migrate();
+          distinctSources(projectSources(next.project));
+          install(next);
+        },
+        records: (records) => {
+          syncHistory();
+          past.push(snapshot());
+          if (past.length > 12) past.shift();
+          future.length = 0;
+          state.project = { ...state.project, records };
+          cursor = state.project;
+          refresh();
+        },
+        canUndo: () => past.length > 0,
+        canRedo: () => future.length > 0,
+        travel: (direction) => {
+          const prior = (direction === 'undo' ? past : future).at(-1);
+          if (!prior) return;
+          const next = new ArtState(prior.project, prior.sources);
+          // Saving after a Studio change advances the device revision independently of Undo.
+          next.saved = state.saved;
+          for (const ref of references(next.project)) next.preview(ref);
+          install(next, direction);
+        },
+      });
+    });
   }
   function openProject(file?: File, previous = false) {
-    question(
-      'Open project?',
-      'This replaces open artwork, wiring, budget, project history and the current Controller design. An included cabinet replaces the open cabinet. For a full backup, select Include prices and notes in Project before downloading a ZIP.',
-      'Open project',
-      () => {
-        void task(async () => {
-          const sources = new ArtSources();
-          let project: ArtProject;
-          let opened = revision;
-          let complete = true;
-          if (file) {
-            if (/\.json$/i.test(file.name)) {
-              if (file.size > 24 * 1024 * 1024) throw Error('Artwork JSON exceeds 24 MiB.');
-              project = await validateProject(
-                readEnclosureJson(await file.text(), 24 * 1024 * 1024),
-              );
-              const refs = projectSources(project);
-              // Opening reference-only JSON in this tab can reuse unsaved exact originals.
-              sources.adopt(state.sources, refs);
-              await sources.load(refs);
-            } else
-              project = await openArtArchive(
-                file,
-                validateProject,
-                references,
-                sources,
-                fromController,
-              );
-          } else {
-            const loaded = await loadArtDraft(validateProject, references, sources, previous);
-            opened = { generation: loaded.generation, previous: loaded.previous };
-            project = loaded.project;
-            complete = loaded.missing.length === 0;
-          }
-          const staged = new ArtState(project, sources);
-          try {
-            await staged.migrate();
-            // Legacy migration may have added image references. Check the full
-            // set before committing either workspace or releasing undo history.
-            distinctSources(projectSources(staged.project));
-            replace(project);
-          } catch (e) {
-            staged.release();
-            throw e;
-          }
-          if (!file && !previous && complete) staged.saved = staged.project;
-          state.release();
-          state = staged;
-          revision = opened;
-          if (project.cabinet) available = project.cabinet;
-          standalone = !project.cabinet;
-          includePrivate = false;
-          if (!projectTool()) {
-            show('Layers');
-            canvas.fit();
-          }
-          refresh();
-          report();
-        });
-      },
-    );
+    void task(async () => {
+      let sources = new ArtSources();
+      let project: ArtProject,
+        assets: ImageAsset[] = [];
+      let opened = revision,
+        complete = true;
+      let title = previous ? 'Previous revision' : 'Saved build';
+      if (file) {
+        if (/\.json$/i.test(file.name)) {
+          if (file.size > 24 * 1024 * 1024) throw Error('Artwork JSON exceeds 24 MiB.');
+          project = await validateProject(readEnclosureJson(await file.text(), 24 * 1024 * 1024));
+          const refs = projectSources(project);
+          sources.adopt(state.sources, refs);
+          await sources.load(refs);
+          title = 'Project JSON · references only';
+        } else {
+          const archive = await stageArtArchive(file, validateProject, references, fromController);
+          ({ project, sources, assets } = archive);
+          title = 'Project ZIP v' + String(archive.version);
+        }
+      } else {
+        const loaded = await loadArtDraft(validateProject, references, sources, previous, true);
+        opened = { generation: loaded.generation, previous: loaded.previous };
+        ({ project, assets } = loaded);
+        complete = loaded.missing.length === 0;
+      }
+      const staged = new ArtState(project, sources);
+      try {
+        await staged.migrate();
+        const refs = projectSources(staged.project);
+        distinctSources(refs);
+        const missing = refs.filter((ref) => !sources.has(ref)).length;
+        const before = state.project;
+        const preview = await previewSummary(staged.project, before);
+        const details = [
+          title +
+            ' · ' +
+            refs.length +
+            ' originals' +
+            (missing ? ' · ' + missing + ' missing, relink after opening' : ''),
+          preview,
+          'This replaces the open controller, artwork, budget, wiring and workshop records.' +
+            (project.cabinet
+              ? ' It also replaces the cabinet.'
+              : ' The current cabinet stays separate.') +
+            ' Use Undo in Project Studio before making other edits to recover the current build.',
+        ].join('\n\n');
+        question(
+          'Open project?',
+          details,
+          'Open project',
+          () => {
+            void task(async () => {
+              try {
+                if (before !== state.project) throw Error('The build changed. Preview again.');
+                await storeImages(assets);
+                if (!file && !previous && complete) staged.saved = staged.project;
+                else if (revision?.generation === opened?.generation) staged.saved = state.saved;
+                revision = opened;
+                install(staged);
+                if (!projectTool()) {
+                  show('Layers');
+                  canvas.fit();
+                }
+              } finally {
+                if (state !== staged) staged.release();
+              }
+            });
+          },
+          () => staged.release(),
+        );
+      } catch (e) {
+        staged.release();
+        throw e;
+      }
+    });
   }
   function report() {
     const missing = projectSources(state.project).filter((ref) => !state.sources.has(ref));
@@ -534,6 +662,7 @@ export async function installArtwork(
     }
     host.append(
       group(
+        action('studio', 'Project Studio…', studio),
         action('local', 'Save on device', save, !revision),
         action('load', 'Open saved', () => openProject(), !revision?.generation),
         action(
@@ -656,6 +785,7 @@ export async function installArtwork(
       state.saved.design === state.project.design &&
       state.saved.wiring === state.project.wiring &&
       state.saved.budget === state.project.budget &&
+      state.saved.records === state.project.records &&
       state.saved.cabinet === state.project.cabinet
     )
       state.saved = state.project;
@@ -719,15 +849,12 @@ export async function installArtwork(
         ...fromController(design),
         ...(activeCabinet ? { cabinet: activeCabinet } : {}),
       });
-    // Controller normalizes project imports into a new object. A mode switch
-    // alone should retain the already saved revision.
-    const unchanged =
-      state.saved === state.project &&
-      state.project.cabinet === activeCabinet &&
-      (design === state.project.design ||
-        JSON.stringify(design) === JSON.stringify(state.project.design));
-    state.geometry(design, activeCabinet);
-    if (unchanged) state.saved = state.project;
+    // A workspace switch can hand us a freshly normalized copy. Keep the
+    // original reference so it doesn't invalidate Studio history or save state.
+    const sameDesign =
+      design === state.project.design ||
+      JSON.stringify(design) === JSON.stringify(state.project.design);
+    state.geometry(sameDesign ? state.project.design : design, activeCabinet);
     revision ??= await artDraftInfo().catch(() => undefined);
     let failure = '';
     try {
@@ -814,6 +941,7 @@ export async function installArtwork(
     get wiring() {
       return standalone ? undefined : state?.project.wiring;
     },
+    studio,
     disappearing(before: Cabinet, next: Cabinet) {
       if (!state || standalone || !state.art.layers.length || before === next) return [];
       const decorated = new Set(state.art.layers.flatMap((l) => l.faces));

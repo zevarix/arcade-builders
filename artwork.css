@@ -428,3 +428,11 @@
     padding: 2px 4px;
   }
 }
+#workspace .build-preview {
+  width: min(42rem, calc(100% - 24px));
+}
+.build-preview p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}

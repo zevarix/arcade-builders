@@ -95,7 +95,9 @@ Restore the reference dimensions to use the original quote again. When a quoted 
 
 Use **Project → Save on device** to keep the build, artwork and private budget together. **Open saved** restores the latest local save. **Previous revision** retrieves the preceding save. Browser storage is local to this device.
 
-Under **Project**, leave **Include prices and notes** off for a shared copy. Turn it on for your own complete backup. File menu exports always omit private budget details.
+Open [Project Studio → Purchases](../project/#order-only-the-missing-packs) to record orders and download a shopping list. For a private project backup that includes orders, use **Backup** there and enable all three privacy options.
+
+Under **Project**, leave **Include prices and notes** off for a shared copy. Turn it on to include private budget details in the following exports.
 
 - **Download project ZIP** includes the editable project and original images. Choose **Open ZIP or JSON…** to reopen a copy.
 - **Project JSON** retains image references. Keep the ZIP for moving originals to another device.

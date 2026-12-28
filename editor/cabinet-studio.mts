@@ -1080,6 +1080,10 @@ export async function installCabinet(
     get current() {
       return doc;
     },
+    clear() {
+      doc = undefined;
+      undo.length = redo.length = 0;
+    },
     replace: commit,
     open,
     leave,

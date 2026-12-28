@@ -269,17 +269,25 @@ function transactionDone(tx: IDBTransaction): Promise<void> {
   });
 }
 let cached: { key: string; promise: Promise<string | undefined> } | undefined;
-export async function storeImage(asset: ImageAsset): Promise<void> {
+export function storeImage(asset: ImageAsset) {
+  return storeImages([asset]);
+}
+// A portable build may contain different originals on every dock slot. Publish
+// them together, only after the builder accepts the validated preview.
+export async function storeImages(assets: readonly ImageAsset[]): Promise<void> {
+  if (!assets.length) return;
   // Binary buffers avoid browser-specific IndexedDB Blob serialization
   // failures (notably ephemeral WebKit profiles). Do all async reads before
   // starting the write transaction, which may auto-close between tasks.
-  const bytes = await asset.blob.arrayBuffer();
+  const rows = await Promise.all(
+    assets.map(async (a) => ({ id: a.id, bytes: await a.blob.arrayBuffer() })),
+  );
   const db = await openDatabase();
   try {
     const tx = db.transaction(STORE, 'readwrite'),
       done = transactionDone(tx);
     try {
-      tx.objectStore(STORE).put(bytes, asset.id);
+      for (const row of rows) tx.objectStore(STORE).put(row.bytes, row.id);
     } catch (error) {
       tx.abort();
       await done.catch(() => undefined);

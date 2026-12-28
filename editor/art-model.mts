@@ -1,3 +1,4 @@
+import { validateRecords, type BuildRecords } from './build-records.mjs';
 import { normalizeDesign, type Design } from '../model.mjs';
 import { validateCabinet, type Cabinet } from './cabinet-model.mjs';
 import { validateBudget, type Budget } from './cost-model.mjs';
@@ -17,6 +18,7 @@ export interface ArtProject {
   cabinet?: Cabinet;
   artwork: ArtDocument;
   budget?: Budget;
+  records?: BuildRecords;
   wiring?: import('./wire-model.mjs').Wiring;
 }
 export interface ArtDocument {
@@ -154,6 +156,7 @@ export async function validateProject(raw: unknown): Promise<ArtProject> {
   const project: ArtProject = {
     version: 1,
     design: normalizeDesign(r['design']),
+    ...(r['records'] === undefined ? {} : { records: validateRecords(r['records']) }),
     ...(r['wiring'] === undefined
       ? {}
       : { wiring: (await import('./wire-model.mjs')).validateWiring(r['wiring']) }),

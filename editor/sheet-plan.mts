@@ -446,20 +446,22 @@ export async function cabinetSnapshot(c: Cabinet) {
   return { json, doc, digest };
 }
 
-export async function cabinetPlan(c: Cabinet, unit: Unit, extra = '') {
+export async function cabinetPlan(c: Cabinet, unit: Unit, extra = '', includeEditable = true) {
   const { json, doc, digest } = await cabinetSnapshot(c);
   const fit = doc.mount ? fitMount(doc.shell, doc.mount, doc.equipment) : null;
   const m = measurements(unit).length;
-  const copy = `<a class="recovery" download="cabinet-${digest.slice(0, 12)}.json" href="data:application/json;charset=utf-8,${encodeURIComponent(json)}">Save editable cabinet JSON</a>`;
+  const copy = includeEditable
+    ? `<a class="recovery" download="cabinet-${digest.slice(0, 12)}.json" href="data:application/json;charset=utf-8,${encodeURIComponent(json)}">Save editable cabinet JSON</a>` +
+      paragraph(
+        'Keep this HTML with your editable JSON. Open the JSON with File → Open cabinet JSON in Cabinet. Check the revision before saving. A paper or PDF copy loses the embedded download.',
+      ) +
+      paragraph(
+        'The file includes cabinet face images and pinned measurements. Keep original controller and Artwork project archives separately for local artwork and its source files. Local history and other projects stay on the original device.',
+      )
+    : '';
   const schedule = stockSchedule(doc);
   const content =
     copy +
-    paragraph(
-      'Keep this HTML with your editable JSON. Open the JSON with File → Open cabinet JSON in Cabinet. Check the revision before saving. A paper or PDF copy loses the embedded download.',
-    ) +
-    paragraph(
-      'The file includes cabinet face images and pinned measurements. Keep original controller and Artwork project archives separately for local artwork and its source files. Local history and other projects stay on the original device.',
-    ) +
     basis(doc, m) +
     shellViews(doc, unit) +
     stock(doc, fit, m, schedule) +

@@ -1,0 +1,187 @@
+#workspace #build-studio {
+  width: min(64rem, calc(100% - 20px));
+  height: min(50rem, calc(100% - 20px));
+  line-height: 1.45;
+  font-size: 14px;
+}
+#build-studio .dialog-body {
+  flex: 1;
+  padding: clamp(12px, 2.5vw, 24px);
+}
+#build-studio :is(button, input, select, textarea) {
+  max-width: 100%;
+  min-width: 0;
+  font: inherit;
+}
+#build-studio button {
+  white-space: normal;
+  min-height: 36px;
+}
+#build-studio button:focus-visible,
+#build-studio :is(input, select):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+#build-studio :is(input:not([type='checkbox']), select, textarea) {
+  width: 100%;
+  display: block;
+  margin-top: 4px;
+}
+#build-studio input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+  margin: 0 4px 0 0;
+  vertical-align: middle;
+  accent-color: var(--ink);
+}
+#build-studio [hidden] {
+  display: none !important;
+}
+#build-studio :is(h2, h3, p, dl, ul, ol, fieldset) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#build-studio h2 {
+  font-size: 19px;
+  line-height: 1.3;
+}
+#build-studio h3 {
+  font-size: 16px;
+  margin-top: 6px;
+}
+#build-studio :is(p, label, li) {
+  line-height: 1.5;
+  font-size: 14px;
+}
+#build-studio .build-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+#build-studio .build-navigation,
+#build-studio .build-footer {
+  flex: none;
+  padding: 10px clamp(12px, 2.5vw, 24px);
+  background: var(--panel);
+}
+#build-studio .build-navigation {
+  border-bottom: 1px solid var(--line);
+}
+#build-studio .build-navigation button {
+  flex: 1 0 auto;
+}
+#build-studio button[aria-pressed='true'] {
+  color: var(--on-ink);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+#build-studio .build-footer {
+  border-top: 1px solid var(--line);
+}
+#build-status {
+  flex: 1;
+  font-size: 13px;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+  max-height: 5em;
+  overflow: auto;
+}
+#build-status.problem {
+  color: var(--ink);
+  font-weight: 700;
+}
+#build-studio .build-pane,
+#build-studio .build-pane > div:has(> #build-revision-summary) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+#build-studio .build-summary {
+  border-inline-start: 4px solid var(--ink);
+  padding: 12px 16px;
+  background: var(--panel);
+}
+#build-studio .build-summary p {
+  margin-top: 6px;
+}
+#build-studio .build-note {
+  color: var(--ink-2);
+}
+#build-studio .build-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 12px;
+  align-items: end;
+  min-width: 0;
+}
+#build-studio fieldset.build-fields {
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  align-items: start;
+}
+#build-studio legend {
+  font-weight: 650;
+  padding: 0 4px;
+  max-width: 100%;
+}
+#build-studio .build-fields label {
+  display: block;
+  min-width: 0;
+}
+#build-studio .build-index {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 10px;
+}
+#build-studio .build-index > * {
+  margin: 0;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+}
+#build-studio dd {
+  font-family: ui-monospace, monospace;
+}
+#build-studio .build-list {
+  padding-inline-start: 1.5em;
+}
+#build-studio .build-list li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+#build-part-drawing {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+@media (max-width: 620px) {
+  #build-studio .build-navigation {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 6px;
+  }
+  #build-studio .build-navigation button {
+    padding: 4px;
+    font-size: 13px;
+  }
+  #build-studio .build-footer {
+    padding: 6px 10px;
+  }
+  #build-studio :is(input, select) {
+    font-size: 16px;
+  }
+}
+@media (max-height: 490px) {
+  #build-studio .build-navigation {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow: auto;
+    padding: 4px;
+  }
+  #build-studio .build-footer {
+    padding-block: 4px;
+  }
+}
