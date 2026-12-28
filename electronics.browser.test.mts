@@ -107,7 +107,7 @@ void test('Cabinet electronics compares strip loads, locates a short cable and p
     await offline.close();
     await p.keyboard.press('Escape');
     const saved = await exportCabinet(p);
-    assert.equal(saved.schemaVersion, 9);
+    assert.equal(saved.schemaVersion, 11);
     assert.equal(saved.electronics?.leads[0]?.cut, 8);
     await p.click('#cab-undo');
     assert.equal((await exportCabinet(p)).electronics?.leads.length, 0);

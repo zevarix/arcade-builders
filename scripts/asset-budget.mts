@@ -352,6 +352,14 @@ export async function checkAssetBudget(output: string): Promise<void> {
         names.map(async (n) => (await stat(join(output, 'editor/' + n + '.mjs'))).size),
       )
     ).reduce((a, b) => a + b, 0);
+  const woodworking = await workshopBytes(
+    'woodworking-model',
+    'woodworking-clearances',
+    'woodworking-geometry',
+    'woodworking-presets',
+    'woodworking-editor',
+    'woodworking-fields',
+  );
   const construction = await workshopBytes(
     'construction-stock',
     'structure-model',
@@ -470,6 +478,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
         surfaceLimit: 36 * 1024,
         formsBytes: forms,
         formsLimit: 96 * 1024,
+        woodworking,
+        woodworkingLimit: 26 * 1024,
         construction,
         exploded,
         cabinetControls,
@@ -588,6 +598,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(picking <= 4 * 1024, '3D selection exceeds 4 KiB');
   assert.ok(mount <= 56 * 1024, 'Mount editor exceeds 56 KiB');
   assert.ok(sharedSolids <= 6 * 1024, 'Shared assembly solids exceed 6 KiB');
+  assert.ok(woodworking <= 26 * 1024, 'Woodworking exceeds 26 KiB');
   assert.ok(construction <= 32 * 1024, 'Joinery and cuts exceed 32 KiB');
   assert.ok(exploded <= 32 * 1024, 'Assembly guide exceeds 32 KiB');
   assert.ok(cabinetControls <= 24 * 1024, 'Cabinet controls exceed 24 KiB');

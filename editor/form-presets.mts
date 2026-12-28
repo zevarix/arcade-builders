@@ -1,3 +1,4 @@
+import { framedStarter } from './woodworking-presets.mjs';
 import { emptyEquipment, newDisplay } from './equipment-model.mjs';
 import { newCabinet, type Cabinet, type Shell } from './cabinet-model.mjs';
 import { examplePart } from './accessory-catalog.mjs';
@@ -170,8 +171,8 @@ export async function startCabinet(
   controller?: Design,
 ): Promise<Cabinet> {
   const legacy = await newCabinet(worked, controller);
-  if (kind === 'rolling') return worked ? rollingCabinet(legacy) : legacy;
-  if (kind === 'upright') return legacy;
+  if (kind === 'rolling') return worked ? framedStarter(rollingCabinet(legacy)) : legacy;
+  if (kind === 'upright') return worked ? framedStarter(legacy) : legacy;
   const form = blankForm(kind);
   const c: Cabinet = {
     ...legacy,
@@ -282,5 +283,5 @@ export async function startCabinet(
     c.motion.pivotUp = -13;
     c.motion.driveBehind = 3.5;
   }
-  return c;
+  return framedStarter(c);
 }

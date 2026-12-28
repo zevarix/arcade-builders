@@ -19,6 +19,8 @@ Choose **Assembly step** or use **Previous** and **Next**. Select a part in the 
 
 Lettered IDs identify fitted parts or review items in this revision. A dashed outline marks a reference, such as a face that a controller or display might replace. Check the panel schedule before counting material. Missing positions appear as **Not drawn**. Unknown thickness can leave a face flat. Controls and accessories use approximate envelopes or face marks.
 
+In **Dry-fit the supports**, match R codes to cross rails and K codes to panel cleats. W codes identify [woodworking pieces](../construction/#start-with-the-framing). An opening frame has four entries with the same W number. H and S mark the header and sill. L and R identify the two stiles. Use the stock length on a diagonal brace and check its two end centers before marking a cut.
+
 ## Check the assembly order
 
 Lay out the sides and base first. Compare side stock, joint locations, hardware and edge treatment. Dry-fit the cross-panels and check both diagonals. Confirm the clear opening for each insert. A measured span alone cannot specify joint engagement or cut length.

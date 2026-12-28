@@ -275,6 +275,7 @@ const reviewedConstructionPages = new Set([
   'https://www.arcadecab.com/Base.htm',
   'https://www.arcadecab.com/CabinetPlans2/CabinetPlans2_Ledgers.html',
   'https://www.betson.com/wp-content/uploads/2022/10/Fast-and-Furious-Arcade-Manual.pdf#page=10',
+  'https://www.woodmagazine.com/woodworking-how-to/tool-reviews/tablesaws/cut-cleaner-dadoes-and-rabbets',
   'https://www.woodsmith.com/article/the-secrets-of-a-face-frame/',
   'https://www.woodworkersjournal.com/folding-work-station-plan/',
 ]);

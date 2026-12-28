@@ -2,6 +2,8 @@ import { accessoryCutIssues } from './accessory-checks.mjs';
 import { inspectShell, spansAt, type Cabinet, type Station } from './cabinet-model.mjs';
 import { accessoryAnchor } from './accessory-geometry.mjs';
 import { accessoryCuts, panelMounted } from './accessory-model.mjs';
+import { footprintContact, woodMembers } from './woodworking-geometry.mjs';
+import { profileContains } from './equipment-geometry.mjs';
 import { railCode, cleatCode } from './structure-model.mjs';
 import { stockSchedule } from './construction-stock.mjs';
 import { side, names, type Face } from './surface-model.mjs';
@@ -10,6 +12,7 @@ import { type Operation } from './construction-model.mjs';
 import { segmentDistance, type Point } from '../model.mjs';
 
 export interface Mark {
+  loop?: Point[];
   x: number;
   y: number;
   w: number;
@@ -25,12 +28,14 @@ export interface Feature {
 }
 const tolerance = 1e-7;
 function corners(b: Mark): Point[] {
-  return [
-    [b.x, b.y],
-    [b.x + b.w, b.y],
-    [b.x + b.w, b.y + b.h],
-    [b.x, b.y + b.h],
-  ];
+  return (
+    b.loop ?? [
+      [b.x, b.y],
+      [b.x + b.w, b.y],
+      [b.x + b.w, b.y + b.h],
+      [b.x, b.y + b.h],
+    ]
+  );
 }
 function pilot(x: number, y: number, d: number, depth: number): Mark {
   return { x: x - d / 2, y: y - d / 2, w: d, h: d, shape: 'round', depth };
@@ -77,6 +82,11 @@ function inside(b: Mark, w: number, h: number, profile: Station[]) {
   )
     return false;
   if (!profile.length) return true;
+  if (b.loop)
+    return profileContains(
+      profile,
+      b.loop.map(([y, z]) => ({ y, z })),
+    );
   const heights = [
     b.y,
     ...profile.map((p) => p.z).filter((z) => z > b.y && z < b.y + b.h),
@@ -121,7 +131,7 @@ function nearLine(mark: Mark, start: Point, end: Point, gap: number) {
     )
   );
 }
-export function inspectPanel(c: Cabinet, panel: Face) {
+export function inspectPanel(c: Cabinet, panel: Face, wood = woodMembers(c)) {
   const row = stockSchedule(c).find((r) => r.key === panel);
   const w = row?.width ?? 0,
     h = row?.span ?? 0,
@@ -158,7 +168,7 @@ export function inspectPanel(c: Cabinet, panel: Face) {
   for (const [i, op] of (c.construction?.operations ?? []).entries()) {
     if (op.panel !== panel) continue;
     const f = feature(op, w, h);
-    if (side(panel) && op.kind === 'cleat') {
+    if (op.kind === 'cleat') {
       f.member = cleatCode(i);
       f.label += ' · ' + f.member;
     }
@@ -176,6 +186,15 @@ export function inspectPanel(c: Cabinet, panel: Face) {
         issues: [],
       });
     }
+  }
+  for (const row of wood) {
+    if (row.panel !== panel || !row.mark) continue;
+    features.push({
+      member: row.code,
+      label: row.code + ' · ' + row.label,
+      marks: [row.mark],
+      issues: [],
+    });
   }
   for (const p of c.accessories ?? []) {
     if (p.face !== panel || !panelMounted(p)) continue;
@@ -263,8 +282,17 @@ export function inspectPanel(c: Cabinet, panel: Face) {
     for (const other of features.slice(0, i)) {
       // Bearing on the edge of another member is intentional. Retain the
       // stricter edge clearance for cuts, pilots and other hardware.
-      const contact = f.member && other.member ? intersecting : touching;
-      if (f.marks.some((m) => other.marks.some((n) => contact(m, n)))) {
+      const bearing = !!(f.member && other.member);
+      const contact = bearing ? intersecting : touching;
+      if (
+        f.marks.some((m) =>
+          other.marks.some(
+            (n) =>
+              contact(m, n) &&
+              ((!m.loop && !n.loop) || footprintContact(corners(m), corners(n), bearing)),
+          ),
+        )
+      ) {
         f.issues.push('Check overlap with ' + other.label + '.');
         other.issues.push('Check overlap with ' + f.label + '.');
       }

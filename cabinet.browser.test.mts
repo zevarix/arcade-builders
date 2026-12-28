@@ -893,7 +893,7 @@ void test('cabinet review lazy-loads, toggles overlays, inspects travel, tracks 
     await menu(page, 'File', 'Export cabinet JSON');
     const exported = await readFile(required(await (await dl).path()), 'utf8');
     const parsed = await cabinetCodec.parse(exported);
-    assert.equal(parsed.schemaVersion, 5);
+    assert.equal(parsed.schemaVersion, 11);
     assert.ok(parsed.review);
     assert.equal(parsed.review.evidence.length, 1);
     assert.deepEqual(errors, []);
@@ -950,7 +950,7 @@ void test('cabinet keeps two independent artwork faces beyond the old shared 2 M
       'Exported bytes ' + Buffer.byteLength(json),
     );
     const parsed = await cabinetCodec.parse(json);
-    assert.ok(parsed.review && parsed.equipment && parsed.schemaVersion === 5);
+    assert.ok(parsed.review && parsed.equipment && parsed.schemaVersion === 11);
     assert.match(await face('usage').innerText(), /of 16 MiB used/);
     const images = required(parsed.surfaces).faces;
     assert.ok(images.left.art && images.right.art && images.left.art !== images.right.art);

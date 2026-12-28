@@ -9,6 +9,8 @@ In the [studio](../../../), choose **File → New cabinet**. **Use worked exampl
 
 To compare an outside size against a historical cabinet or modern vendor listing, open [Cabinet references](../references/) under **Shell**. You can preview a custom shell and keep the original comparison in Review.
 
+All eight worked starters and 42 Cabinet Legends include [editable framing](../construction/#start-with-the-framing). Turn on **Cutaway** to see the rails, ledgers and corner blocks. Use **Shell → Joinery & cuts → Woodworking** to edit the pieces or suggest framing on an older cabinet.
+
 ## Cabinet Legends
 
 Choose **File → New cabinet → Cabinet Legends** for 42 editable designs. Try **Midnight fighter** for a two-player deck with a central Block button at each station, or **Run circuit** to add Run. The [sources](../../reference/sources/#cabinet-legends-sources) explain the names. Dimensions are design examples. Use [Cabinet references](../references/) to compare a published outside size.

@@ -615,7 +615,7 @@ void test('a cabinet can customize its second mounted stick independently of the
     await m('rightRail').press('Tab');
     await m('station').selectOption('1');
     const before = await read();
-    assert.equal(before.schemaVersion, 5);
+    assert.equal(before.schemaVersion, 11);
     assert.deepEqual(before.mount?.source, saved);
     await page.setViewportSize({ width: 390, height: 844 });
     await m('edit-copy').press('Enter');
@@ -657,7 +657,7 @@ void test('a cabinet can customize its second mounted stick independently of the
     await dock(page)('close').click();
     await m('detach').click();
     await cab('confirm').click();
-    assert.equal((await read()).schemaVersion, 5);
+    assert.equal((await read()).schemaVersion, 11);
     await cab('file').setInputFiles({
       name: 'custom.json',
       mimeType: 'application/json',

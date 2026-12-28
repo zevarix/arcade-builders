@@ -126,7 +126,8 @@ export function routeInfo(c: Cabinet, plan: Electronics, lead: Lead, scene = rou
         (i === points.length - 1 && body.owner === to?.part)
       )
         continue;
-      if (crosses(a, b, body.box)) hits.add(body);
+      const f = body.local;
+      if (f ? crosses(f.map(a), f.map(b), f.box) : crosses(a, b, body.box)) hits.add(body);
     }
   }
   if (outside) warn('note', 'Path leaves the shell. Check the planned opening.');

@@ -1,3 +1,4 @@
+import { framedStarter } from './woodworking-presets.mjs';
 import type { Design } from '../model.mjs';
 import { examplePart } from './accessory-catalog.mjs';
 import { inspectShell, newCabinet, type Cabinet } from './cabinet-model.mjs';
@@ -119,5 +120,5 @@ export async function buildLegend(l: Legend, controller?: Design): Promise<Cabin
     if (l.controls === 'dock') c.mount = await legendDock(l);
     else c.players = legendPlayers(l, c);
   }
-  return c;
+  return framedStarter(c);
 }

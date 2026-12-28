@@ -1,3 +1,4 @@
+import { attachmentKeys, readAttachment, type Attachment } from './woodworking-model.mjs';
 import { choice, invalid, list, record } from './enclosure-input.mjs';
 import { faces, isFace, side, type Face } from './surface-model.mjs';
 
@@ -26,6 +27,7 @@ export function directionsFor(kind: Kind): Direction[] {
 export interface Operation {
   panel: Face;
   label: string;
+  attachment?: Attachment;
   kind: Kind;
   direction: Direction;
   x: number;
@@ -71,7 +73,7 @@ export function validateConstruction(input: unknown): Construction {
     stock[face] = measure(value);
   }
   const operations = list(raw['operations'], 96).map((item) => {
-    const r = record(item, Object.keys(template('left', 'dado')));
+    const r = record(item, [...Object.keys(template('left', 'dado')), ...attachmentKeys(item)]);
     const k = r['kind'],
       label = r['label'];
     if (
@@ -85,6 +87,8 @@ export function validateConstruction(input: unknown): Construction {
       return invalid();
     const direction = choice(r['direction'], directionsFor(k));
     const op = template(choice(r['panel'], faces), k);
+    if (k !== 'cleat' && Object.hasOwn(r, 'attachment')) return invalid();
+    Object.assign(op, readAttachment(r));
     op.label = label;
     op.direction = direction;
     for (const key of [

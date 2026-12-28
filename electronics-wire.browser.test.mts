@@ -69,7 +69,7 @@ async function dockProject() {
     action: 'Standalone',
   };
   project.wiring = { boards, links: [standalone, ...links] };
-  project.cabinet = { ...cabinet, schemaVersion: 9, electronics };
+  project.cabinet = { ...cabinet, electronics };
   const zip = await buildArtArchive(project, references(project), new ArtSources());
   return {
     zip: Buffer.from(await zip.arrayBuffer()),

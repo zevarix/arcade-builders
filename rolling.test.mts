@@ -19,7 +19,7 @@ void test('rolling upright keeps finished heights, a flat door and linked suppor
   const c = await cabinetCodec.parse(json);
   assert.equal(await cabinetCodec.serialize(c), json);
   assert.equal(c.form?.kind, 'upright');
-  assert.equal(c.schemaVersion, 7);
+  assert.equal(c.schemaVersion, 11);
   assert.equal(c.equipment?.display?.body.width, 28);
   assert.equal(required(c.shell.height) + required(floorLevel(c).lift), 72);
   assert.equal(formReview(c).frontHeight, 34.5);

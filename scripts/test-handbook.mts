@@ -946,6 +946,10 @@ void test('combined Pages build has working handbook navigation, local assets an
       'The left and right sides flank the base. Dashes indicate where the separated parts meet.';
     const railImage =
       'The 37-inch rail spans the inside faces. Its lower rear corner sits 6 inches forward and 8 inches up.';
+    const braceImage =
+      'A brace rises 8 inches over a 6-inch run. The 10-inch length joins the centers of the two ends. A block rests on a base rail.';
+    const surroundImage =
+      'A header and sill cap two shorter stiles. A half-inch gap surrounds the 10 by 12 inch opening.';
     const panelImage =
       'A horizontal dado starts one inch from the rear. A quarter inch recess leaves half an inch of stock.';
     const requiredText = new Map<string, string[]>([
@@ -972,6 +976,14 @@ void test('combined Pages build has working handbook navigation, local assets an
         constructionRoute,
         [
           'Add cross rail',
+          'Suggest framing',
+          'Apply framing',
+          '10 inches',
+          '13.5 inches',
+          'Frame an opening',
+          'Quantity per piece',
+          'flat-bottomed slot',
+          'version 11',
           '37 inches',
           'Dry-fit the supports',
           '0.50 inches',
@@ -1141,6 +1153,8 @@ void test('combined Pages build has working handbook navigation, local assets an
       [
         constructionRoute,
         [
+          [braceImage, 'cabinet-side-brace'],
+          [surroundImage, 'cabinet-opening-frame'],
           [railImage, 'cabinet-cross-rail'],
           [panelImage, 'cabinet-dado'],
         ],
@@ -1802,7 +1816,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     for (const [route, names] of [
       [electronicsRoute, [electronicsImage]],
       [assemblyRoute, [guideImage]],
-      [constructionRoute, [railImage, panelImage]],
+      [constructionRoute, [braceImage, surroundImage, railImage, panelImage]],
       [accessoriesRoute, accessoryFigures.map(([name]) => name)],
       [planningRoute, [legendDoorway, legendControls, legendScreen]],
     ] as const) {

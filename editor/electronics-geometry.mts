@@ -1,4 +1,5 @@
 import type { Cabinet } from './cabinet-model.mjs';
+import { structuralMembers } from './structure-geometry.mjs';
 import { inspectShell } from './cabinet-model.mjs';
 import { accessoryGeometry } from './accessory-geometry.mjs';
 import { virtualPart } from './accessory-model.mjs';
@@ -53,6 +54,7 @@ export interface Obstacle {
   owner: string;
   label: string;
   box: Bounds3;
+  local?: { map: (p: Point3) => Point3; box: Bounds3 };
 }
 function corners(b: Box) {
   return [b.x, b.x + b.width].flatMap((x) =>
@@ -135,6 +137,24 @@ export function obstacles(c: Cabinet) {
   }
   for (const v of c.review?.vents ?? []) add('vent:' + v.id, v.label, boxPoints(v.body));
   for (const d of c.review?.doors ?? []) add('door:' + d.id, d.label, boxPoints(d.body));
+  for (const m of structuralMembers(c)) {
+    const label = m.code + ' · ' + m.label;
+    if (!m.points.length) {
+      missing.add(label);
+      continue;
+    }
+    const support: Obstacle = { owner: '@support:' + m.code, label, box: bounds(m.points) };
+    // Clip a lead against the actual diagonal, so the empty wedge
+    // between a brace and its bounding box remains available.
+    if (m.tilt) {
+      const t = (m.tilt * Math.PI) / 180,
+        cos = Math.cos(t),
+        sin = Math.sin(t);
+      const map = ({ x, y, z }: Point3) => ({ x, y: y * cos + z * sin, z: z * cos - y * sin });
+      support.local = { map, box: bounds(m.points.map(map)) };
+    }
+    bodies.push(support);
+  }
   mounted(c, add);
   return { bodies, missing: [...missing] };
 }

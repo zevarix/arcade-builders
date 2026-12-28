@@ -1,3 +1,4 @@
+import { memberDetail } from './woodworking-geometry.mjs';
 import type { Design } from '../model.mjs';
 import { accessoryGeometry, supportHeight } from './accessory-geometry.mjs';
 import { accessoryFaces, casterBrakes, virtualPart } from './accessory-model.mjs';
@@ -175,22 +176,13 @@ function supportParts(c: Cabinet, unit: Unit) {
     'Dry-fit the supports',
     'Mark positions from the outside left, rear and base. Check bearing at each end, fastener access and diagonals with the service panel removed. Verify loads and joints on the actual build.',
   );
-  const m = measurements(unit);
   for (const member of structuralMembers(c)) {
-    const { code, label, kind, points, width, depth, height, y, z, issues } = member;
-    const cross = kind === 'rail';
-    const x = points[0]?.x ?? null;
-    const dims = [width, depth, height].map(m.length).join(' × ');
-    const detail =
-      (cross ? 'Cross rail' : 'Side cleat · ' + (member.side === 'left' ? 'Left' : 'Right')) +
-      ' · X × Y × Z ' +
-      dims +
-      ' · lower rear left ' +
-      [x, y, z].map(m.length).join(' / ');
-    // Pull cleats toward their own side and rails toward the nearest end.
-    const direction: Direction = cross
-      ? [0, y + depth / 2 > (c.shell.base ?? 0) / 2 ? 0.75 : -0.75, 0]
-      : [member.side === 'right' ? 0.85 : -0.85, 0, 0];
+    const { code, label, points, y, depth, side, issues } = member;
+    const detail = memberDetail(member, unit);
+    // Pull side stock outward and opening frames toward their panel.
+    const direction: Direction = side
+      ? [side === 'right' ? 0.85 : -0.85, 0, 0]
+      : [0, y + depth / 2 > (c.shell.base ?? 0) / 2 ? 0.75 : -0.75, 0];
     piece(supports, code, label, detail, direction, prism(points));
     for (const issue of issues) supports.checks.push(code + ' · ' + issue);
   }
