@@ -131,8 +131,12 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
     }
   }
   function valid() {
-    const invalid = content.querySelector('input:invalid');
-    if (invalid instanceof HTMLInputElement) {
+    // WebKit can keep :invalid on a cleared optional date even when its
+    // validity flags are clear. Read the current flags before routing focus.
+    const invalid = Array.from(content.querySelectorAll('input')).find(
+      (field) => field.willValidate && !field.validity.valid,
+    );
+    if (invalid) {
       status.textContent =
         (invalid.labels?.[0]?.textContent ?? 'Check field') + ' · ' + invalid.validationMessage;
       invalid.reportValidity();

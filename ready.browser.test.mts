@@ -64,6 +64,9 @@ void test('An offline twin-dock bench record survives rework, failed imports and
     p.once('dialog', (d) => void d.accept());
     await push('replace-0');
     await part.getByText(/Replacement recorded/).waitFor();
+    const cleared = p.locator('#ready-date-0');
+    assert.equal(await cleared.inputValue(), '');
+    assert.ok(await cleared.evaluate((e) => e instanceof HTMLInputElement && e.validity.valid));
     assert.equal(await stage.inputValue(), 'Pending');
     await stage.selectOption('Skipped');
     assert.equal(
