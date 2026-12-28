@@ -305,7 +305,7 @@ function controllers(c: Cabinet, fit: Fit | null, m: Length, unit: Unit) {
   );
 }
 
-async function checks(c: Cabinet, fit: Fit | null, m: Length) {
+export async function digitalReview(c: Cabinet, fit: Fit | null, m: Length) {
   const revision = await reviewRevision(c);
   const report = inspectReview(c, fit, revision);
   const items: string[][] = [];
@@ -389,11 +389,13 @@ async function checks(c: Cabinet, fit: Fit | null, m: Length) {
     if (finding.status === 'within entered limits' || finding.status === 'not applicable') continue;
     items.push([finding.pair, finding.status, finding.next]);
   }
+  return { items, versions, report };
+}
+async function checks(c: Cabinet, fit: Fit | null, m: Length) {
+  const { items, versions, report } = await digitalReview(c, fit, m);
   return (
     section('Digital checks') +
-    paragraph(
-      'Unresolved inputs and conservative conflicts require inspection. A missing component or check provides no evidence of clearance.',
-    ) +
+    paragraph('Inspect conflicts and unknowns. Missing checks cannot establish clearance.') +
     (items.length
       ? table('Items to verify', ['Component or pair', 'Status', 'Observation'], items)
       : paragraph('No warnings from the entered shell, equipment, mount and review data.')) +
@@ -428,7 +430,7 @@ function inspection(digest: string) {
     paragraph(
       'Blank record · ' +
         digest.slice(0, 12) +
-        '. Complete for the matching prototype. Record measured values, limits, evidence and corrections. Mark untested or excluded items.',
+        '. Log prototype measurements, limits, evidence and corrections. Mark untested or excluded items.',
     ) +
     table(
       'Field record',
@@ -453,10 +455,10 @@ export async function cabinetPlan(c: Cabinet, unit: Unit, extra = '', includeEdi
   const copy = includeEditable
     ? `<a class="recovery" download="cabinet-${digest.slice(0, 12)}.json" href="data:application/json;charset=utf-8,${encodeURIComponent(json)}">Save editable cabinet JSON</a>` +
       paragraph(
-        'Keep this HTML with your editable JSON. Open the JSON with File → Open cabinet JSON in Cabinet. Check the revision before saving. A paper or PDF copy loses the embedded download.',
+        'Keep the HTML and JSON. Use File → Open cabinet JSON and check the revision. Paper and PDF lose the embedded download.',
       ) +
       paragraph(
-        'The file includes cabinet face images and pinned measurements. Keep original controller and Artwork project archives separately for local artwork and its source files. Local history and other projects stay on the original device.',
+        'The file includes cabinet face images and pinned measurements. Keep controller and Artwork archives for original images. History and other projects remain on this device.',
       )
     : '';
   const schedule = stockSchedule(doc);

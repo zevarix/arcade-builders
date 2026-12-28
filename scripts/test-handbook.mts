@@ -569,7 +569,9 @@ void test('combined Pages build has working handbook navigation, local assets an
     const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) =>
       required(m[1]),
     );
-    assert.equal(urls.length, 51);
+    assert.equal(urls.length, 55);
+    for (const slug of ['workshop', 'joint-fit', 'templates', 'cut-sequence'])
+      assert.ok(urls.includes(publicRoot + 'docs/cabinet/' + slug + '/'));
     assert.ok(urls.includes(publicRoot + 'docs/studio/project/'));
     assert.ok(urls.includes(publicRoot + 'docs/cabinet/legends-ii/'));
     assert.ok(urls.includes(publicRoot + 'docs/cabinet/electronics/'));
@@ -928,7 +930,7 @@ void test('combined Pages build has working handbook navigation, local assets an
             .split(sep)
             .join('/'),
       );
-    assert.equal(routes.length, 49);
+    assert.equal(routes.length, 53);
     const artworkDiagram =
       'One sunset spans the cabinet sides and front. The marquee detail shows bleed, trim and safe inset.';
     const accessoriesRoute = docs + 'cabinet/accessories/';
@@ -972,6 +974,18 @@ void test('combined Pages build has working handbook navigation, local assets an
       'At the same scale, the 32-inch display has a narrower active image than the 43-inch display. Both have a 16 to 9 aspect ratio.';
     const assemblyRoute = docs + 'cabinet/assembly/';
     const constructionRoute = docs + 'cabinet/construction/';
+    const workshopRoute = docs + 'cabinet/workshop/';
+    const jointRoute = docs + 'cabinet/joint-fit/';
+    const templatesRoute = docs + 'cabinet/templates/';
+    const sequenceRoute = docs + 'cabinet/cut-sequence/';
+    const engagementImage =
+      'Each end of a 30 inch span enters its side by a quarter inch. The blank measures 30½ inches.';
+    const penetrationImage =
+      'Penetration starts at the receiving face. The pilot and the screw tip each leave a separate amount of stock.';
+    const tileImage =
+      'Two adjacent tiles overlap. Crosses marked X1 at the top and bottom meet at the same physical locations.';
+    const sequenceImage =
+      'Two ten-inch squares share a single saw gap after the four margins are removed.';
     const electronicsRoute = docs + 'cabinet/electronics/';
     const electronicsImage =
       'One USB hub feeds two removable sticks. Port 1 reaches Encoder A through the Player 1 plug. Port 2 reaches Encoder B through the Player 2 plug.';
@@ -987,6 +1001,46 @@ void test('combined Pages build has working handbook navigation, local assets an
       'A horizontal dado starts one inch from the rear. A quarter inch recess leaves half an inch of stock.';
     const projectGuide = docs + 'studio/project/';
     const requiredText = new Map<string, string[]>([
+      [
+        workshopRoute,
+        ['Save workshop JSON', 'Record replacement', 'Bench report', 'P01-R1', 'Open JSON'],
+      ],
+      [
+        jointRoute,
+        [
+          'Joints & screws',
+          'Mating panel',
+          'End clearance',
+          '30.5625 inches',
+          'Check fasteners',
+          'Head seat to tip',
+          'Pilot into target',
+        ],
+      ],
+      [
+        templatesRoute,
+        [
+          'Test one tile',
+          '1 inch (25.4 mm)',
+          'Download 1:1 PDF',
+          '4 columns × 10 rows',
+          'Reverse for transfer',
+          'Dock · shelf plan',
+        ],
+      ],
+      [
+        sequenceRoute,
+        [
+          'Cuts & labels',
+          'Select a cut',
+          'S1-R1',
+          '20⅛ inches',
+          'Both labels point to cut 5',
+          'Save cut sequence',
+          'Save part labels',
+          'Separate stock',
+        ],
+      ],
       [
         projectGuide,
         [
@@ -1256,6 +1310,15 @@ void test('combined Pages build has working handbook navigation, local assets an
         [['Rear-left datum, split lid and connector on a modular case', 'modular-datum']],
       ],
       [electronicsRoute, [[electronicsImage, 'electronics-flow']]],
+      [
+        jointRoute,
+        [
+          [engagementImage, 'ready-engagement'],
+          [penetrationImage, 'ready-penetration'],
+        ],
+      ],
+      [templatesRoute, [[tileImage, 'workshop-tiles']]],
+      [sequenceRoute, [[sequenceImage, 'cut-sequence']]],
       [assemblyRoute, [[guideImage, 'assembly-guide']]],
       [
         constructionRoute,
@@ -1624,7 +1687,7 @@ void test('combined Pages build has working handbook navigation, local assets an
         'sources',
       ].some((slug) => route === docs + 'reference/' + slug + '/');
       const budgetGuide = route === docs + 'studio/budget/';
-      if (figures.length || fitGuide || budgetGuide || route === projectGuide) {
+      if (figures.length || fitGuide || budgetGuide || requiredText.has(route)) {
         const viewport = required(page.viewportSize());
         await page.setViewportSize({ width: 320, height: 844 });
         if (budgetGuide) {
@@ -1928,6 +1991,9 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.ok(await wraparound.isVisible());
     for (const [route, names] of [
       [electronicsRoute, [electronicsImage]],
+      [jointRoute, [engagementImage, penetrationImage]],
+      [templatesRoute, [tileImage]],
+      [sequenceRoute, [sequenceImage]],
       [assemblyRoute, [guideImage]],
       [constructionRoute, [braceImage, surroundImage, railImage, panelImage]],
       [accessoriesRoute, accessoryFigures.map(([name]) => name)],

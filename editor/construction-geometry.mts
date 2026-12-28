@@ -22,6 +22,9 @@ export interface Mark {
 }
 export interface Feature {
   member?: string;
+  // Issue positions for recesses that only touch a rectangular member.
+  // Keep the warnings in the panel inspection and its export checks.
+  memberEdges?: number[];
   label: string;
   marks: Mark[];
   issues: string[];
@@ -293,6 +296,19 @@ export function inspectPanel(c: Cabinet, panel: Face, wood = woodMembers(c)) {
           ),
         )
       ) {
+        const support = f.member ? f : other;
+        const recess = f.member ? other : f;
+        const edge = support.marks[0],
+          cut = recess.marks[0];
+        if (
+          support.member &&
+          edge &&
+          !edge.loop &&
+          cut?.shape === 'box' &&
+          cut.depth !== null &&
+          !intersecting(edge, cut)
+        )
+          (recess.memberEdges ??= []).push(recess.issues.length);
         f.issues.push('Check overlap with ' + other.label + '.');
         other.issues.push('Check overlap with ' + f.label + '.');
       }

@@ -489,6 +489,15 @@ export async function installCabinet(
         say('Cabinet plan exported. Open the HTML to print or save its matching cabinet JSON.');
       }),
   });
+  const ready = action('ready', 'Workshop Ready', () =>
+    task(async () => {
+      const c = doc;
+      if (c) await (await import('./ready-editor.mjs')).openWorkshop(c, units(), ready);
+    }),
+  );
+  ready.style.gridColumn = '1 / -1';
+  shapeTab.querySelector('#cab-plan-bar')?.append(ready);
+
   const surfaces = surfaceEditor(surfaceTab, commit, task, useCurrent, () => select(mountTab));
   function editFace(key?: Face) {
     if (desk.classList.contains('closed')) button('d-inspector').click();

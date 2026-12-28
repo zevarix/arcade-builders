@@ -1,0 +1,240 @@
+import type { Cabinet } from './cabinet-model.mjs';
+import type { Stock } from './blank-layout.mjs';
+import { stockSchedule } from './construction-stock.mjs';
+import { structuralMembers } from './structure-geometry.mjs';
+import { blankGroups } from './sheet-build.mjs';
+import { newJoints, readJoints, type JointData } from './ready-joints.mjs';
+import { choice, record, list } from './enclosure-input.mjs';
+import { enclosureDigest } from './enclosure-model.mjs';
+import { legends } from './legend-catalog.mjs';
+import { studySourcePrefix } from './review-checks.mjs';
+
+export const steps = ['Cut', 'Drilled', 'Dry-fitted', 'Finished', 'Installed'];
+export const states = ['Pending', 'Done', 'Skipped'] as const;
+export const decisions = ['Include', 'Hold', 'Replaced'] as const;
+type Mark = (typeof states)[number];
+type Decision = (typeof decisions)[number];
+interface Attempt {
+  date: string;
+  reason: string;
+  revision: string;
+  marks: Mark[];
+  dimensions: string;
+}
+interface Piece {
+  id: string;
+  marks: Mark[];
+  previous: Attempt[];
+  recheck: boolean;
+  recorded: string | null;
+}
+export interface Workshop {
+  format: 'arcade-workshop-v1';
+  cabinet: string;
+  stock: Stock;
+  decisions: Decision[];
+  joints: JointData;
+  checks: boolean[];
+  pieces: Piece[];
+}
+export const fileLimit = 1024 * 1024;
+const empty = () => steps.map((): Mark => 'Pending');
+function piece(id: string): Piece {
+  return { id, marks: empty(), previous: [], recheck: false, recorded: null };
+}
+export function inspection(c: Cabinet) {
+  const checks = [
+    'Measure the actual sheet thickness and both side profiles. Verify the front returns and panel ends.',
+    'Measure the saw kerf on matching scrap and confirm margins, grain and available sheet sizes.',
+    'Check both print axes, registration and orientation against known dimensions.',
+    'Test a representative joint and screw on scrap. Check bearing, edge clearance and remaining stock.',
+    'Compare openings with the actual hardware, mounting layers, plugs and moving parts.',
+    'Mock up the deck and cabinet. Check diagonals, restraints and access with the planned framing.',
+  ];
+  const legend = legends.find((l) =>
+    c.review?.source.startsWith(studySourcePrefix + l.title + ' · '),
+  );
+  if (legend) {
+    const tip = legend.workshop;
+    if (tip) checks.unshift(legend.title + ' · ' + tip);
+  }
+  if (c.equipment?.display)
+    checks.push('Confirm the actual display body, bezel overlap, mount, connectors and lift path.');
+  for (const p of c.accessories ?? [])
+    if (p.mount === 'opening')
+      checks.push(p.label + ' · Verify the cutout, surround, hinge and removal.');
+  if (c.mount?.source.kind === 'arcade-builders-dock')
+    for (const slot of c.mount.source.slots)
+      checks.push(
+        slot.label +
+          ' · Seat, latch, unplug and remove this case with all other positions occupied.',
+      );
+  return checks;
+}
+export function newWorkshop(c: Cabinet, cabinet: string): Workshop {
+  const rows = stockSchedule(c);
+  const { held } = blankGroups(c, rows);
+  return {
+    format: 'arcade-workshop-v1',
+    cabinet,
+    stock: { width: 48, length: 96, edge: 0.25, kerf: 0.125, cross: null, rotate: false },
+    decisions: rows.map((r) => (held.includes(r) ? 'Hold' : 'Include')),
+    joints: newJoints(c),
+    checks: inspection(c).map(() => false),
+    pieces: [
+      ...rows.map((_, i) => piece('P' + String(i + 1).padStart(2, '0'))),
+      ...structuralMembers(c).map((s) => piece(s.code)),
+    ],
+  };
+}
+
+export function progress(p: Piece) {
+  if (p.recheck) return 'Recheck';
+  const next = p.marks.indexOf('Pending');
+  return next < 0
+    ? p.marks.every((x) => x === 'Skipped')
+      ? 'Skipped'
+      : 'Complete'
+    : 'Next · ' + steps[next];
+}
+export const copyId = (p: Piece, n = p.previous.length) => p.id + (n ? '-R' + n : '');
+export function revise(w: Workshop) {
+  w.checks.fill(false);
+  for (const p of w.pieces) if (p.marks.some((v) => v !== 'Pending')) p.recheck = true;
+}
+export function replacePiece(
+  w: Workshop,
+  index: number,
+  date: string,
+  reason: string,
+  revision: string,
+  dimensions: string,
+) {
+  const p = w.pieces[index];
+  if (!p || p.previous.length >= 20 || w.pieces.reduce((n, x) => n + x.previous.length, 0) >= 200)
+    throw Error('Keep up to 20 replacements per part and 200 in one record.');
+  if (!validDate(date) || !short(reason, 240))
+    throw Error('Enter a date and a single-line reason for replacement.');
+  p.previous.push({
+    date,
+    reason,
+    revision,
+    dimensions: p.recorded ?? dimensions,
+    marks: p.marks.slice(),
+  });
+  p.recorded = null;
+  p.recheck = false;
+  p.marks = empty();
+  w.checks.fill(false);
+}
+export function workshopDigest(w: Workshop) {
+  return enclosureDigest(
+    JSON.stringify([
+      w.format,
+      w.cabinet,
+      w.stock,
+      w.decisions,
+      w.joints,
+      w.pieces.map((p) => copyId(p)),
+    ]),
+  );
+}
+function validDate(s: string) {
+  return (
+    /^\d{4}-\d\d-\d\d$/.test(s) &&
+    Number.isFinite(Date.parse(s)) &&
+    new Date(s).toISOString().slice(0, 10) === s
+  );
+}
+function short(v: unknown, max: number): v is string {
+  return (
+    typeof v === 'string' &&
+    v.trim().length > 0 &&
+    v.length <= max &&
+    !/[\p{Cc}\ud800-\udfff]/u.test(v)
+  );
+}
+function wrong(): never {
+  throw Error('Invalid workshop record. Check the part list, measurements and progress.');
+}
+function exactList(v: unknown, count: number) {
+  const a = list(v, count);
+  return a.length === count ? a : wrong();
+}
+function readMarks(v: unknown) {
+  return exactList(v, steps.length).map((m) => choice(m, states));
+}
+function flag(v: unknown) {
+  return typeof v === 'boolean' ? v : wrong();
+}
+function measure(v: unknown, zero = false) {
+  return typeof v === 'number' && Number.isFinite(v) && v <= 1000 && (zero ? v >= 0 : v > 0)
+    ? v
+    : wrong();
+}
+function restore(data: unknown, w: Workshop, c: Cabinet) {
+  const root = record(data, Object.keys(w));
+  if (root['format'] !== w.format || root['cabinet'] !== w.cabinet) wrong();
+  const s = record(root['stock'], Object.keys(w.stock));
+  w.stock = {
+    width: measure(s['width']),
+    length: measure(s['length']),
+    edge: measure(s['edge'], true),
+    kerf: measure(s['kerf'], true),
+    cross: s['cross'] === null ? null : measure(s['cross']),
+    rotate: flag(s['rotate']),
+  };
+  if (2 * w.stock.edge >= Math.min(w.stock.width, w.stock.length)) wrong();
+  w.decisions = exactList(root['decisions'], w.decisions.length).map((d) => choice(d, decisions));
+  w.checks = exactList(root['checks'], w.checks.length).map(flag);
+  w.joints = readJoints(root['joints'], c);
+  const rows = exactList(root['pieces'], w.pieces.length);
+  let total = 0;
+  for (const [i, p] of w.pieces.entries()) {
+    const item = record(rows[i], Object.keys(p));
+    if (item['id'] !== p.id) wrong();
+    p.marks = readMarks(item['marks']);
+    p.recheck = flag(item['recheck']);
+    const registered = item['recorded'];
+    if (registered !== null && !short(registered, 180)) wrong();
+    p.recorded = registered;
+    p.previous = list(item['previous'], 20).map((x) => {
+      const { date, reason, revision, dimensions, marks } = record(x, [
+        'date',
+        'reason',
+        'revision',
+        'dimensions',
+        'marks',
+      ]);
+      if (
+        ++total > 200 ||
+        typeof date !== 'string' ||
+        !validDate(date) ||
+        !short(reason, 240) ||
+        !short(dimensions, 180) ||
+        typeof revision !== 'string' ||
+        !/^[a-f0-9]{64}$/.test(revision)
+      )
+        return wrong();
+      return { date, reason, revision, dimensions, marks: readMarks(marks) };
+    });
+  }
+  return w;
+}
+export function readWorkshop(json: string, c: Cabinet, digest: string) {
+  if (new TextEncoder().encode(json).length > fileLimit)
+    throw Error('Workshop records must be under 1 MiB.');
+  let raw: unknown;
+  try {
+    raw = JSON.parse(json);
+  } catch {
+    return wrong();
+  }
+  if (raw && typeof raw === 'object' && 'cabinet' in raw && raw.cabinet !== digest)
+    throw Error('Open the matching cabinet revision first. The current record is unchanged.');
+  try {
+    return restore(raw, newWorkshop(c, digest), c);
+  } catch {
+    return wrong();
+  }
+}

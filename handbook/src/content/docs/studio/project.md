@@ -7,6 +7,8 @@ sidebar:
 
 In the [studio](../../../), choose **File → Project Studio…**. This opens Artwork. You can also choose **Project Studio…** in the **Project** panel of Artwork, Wiring or Budget.
 
+Keep the separate [Workshop Ready](../../cabinet/workshop/) JSON with its original cabinet file. It records stock settings, part progress and replacements outside the project archive.
+
 Use **Backup** to keep editing on another computer. Use **Documents** to give a workshop the plans and labels for one revision. Keep the editable backup even if you print the entire manual. For built-in player stations, use the station schedules to review control positions. The separate controller drill files do not describe the station deck.
 
 ## Move a build to another device

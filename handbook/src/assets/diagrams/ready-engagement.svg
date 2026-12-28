@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 306" role="img" aria-labelledby="title desc">
+  <title id="title">Inside span and two seated ends</title>
+  <desc id="desc">Cabinet sides are shown in section with the engagement exaggerated. Two quarter-inch engagements add half an inch to the 30 inch span.</desc>
+  <rect width="480" height="306" rx="14" fill="#f5f7fa"/>
+  <g fill="#f6d8a2" stroke="#895013" stroke-width="2">
+    <path d="M33 67H119V130H77V186H119V240H33Z"/>
+    <path d="M447 67H361V130H403V186H361V240H447Z"/>
+  </g>
+  <path d="M77 130H403V186H77Z" fill="#b4e7d8" stroke="#145955" stroke-width="2"/>
+  <path d="M77 130H119V186H77ZM361 130H403V186H361Z" fill="#287369"/>
+  <g stroke="#173650" stroke-width="2" fill="none">
+    <path d="M119 42V64M361 42V64M119 51H361M77 249V267M403 249V267M77 257H403"/>
+    <path d="M119 136V181M361 136V181" stroke="#fff" stroke-dasharray="4 4"/>
+    <path d="M155 117H129L98 143M325 117H351L382 143"/>
+  </g>
+  <g font-family="Arial,sans-serif" font-size="21" text-anchor="middle" fill="#173650">
+    <text x="240" y="31">Inside span · 30 in</text>
+    <text x="185" y="124">¼ in</text>
+    <text x="295" y="124">¼ in</text>
+    <text x="240" y="166" font-weight="bold">Panel</text>
+    <text x="240" y="225" font-size="17">Ends enlarged for clarity</text>
+    <text x="240" y="289" font-weight="bold">Blank width · 30½ in</text>
+  </g>
+</svg>

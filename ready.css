@@ -1,0 +1,213 @@
+#workspace #cab-ready {
+  font-weight: 650;
+}
+#workspace #ready-dialog {
+  width: min(56rem, calc(100% - 20px));
+  height: min(53rem, calc(100% - 20px));
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+#ready-dialog .dialog-body {
+  flex: 1 1 auto;
+  scroll-padding-top: 5rem;
+}
+#ready-dialog :is(.wr-header, .wr-row, .wr-actions, .wr-check) {
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
+}
+#ready-dialog .wr-header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+}
+#ready-dialog .wr-count {
+  margin: 0;
+  font-weight: 600;
+}
+#ready-dialog .wr-header a {
+  font-size: 0.88rem;
+}
+#ready-dialog .wr-tabs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  padding: 5px;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+#ready-dialog :is(button, summary) {
+  white-space: normal;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  height: auto;
+  line-height: 1.3;
+}
+#ready-dialog .wr-tabs button {
+  padding: 0.48rem 0.28rem;
+  font-size: 0.88rem;
+}
+#ready-dialog .wr-tabs button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--on-ink);
+  border-color: var(--ink);
+}
+#ready-dialog .wr-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1.2rem 0 0;
+}
+#ready-dialog .wr-metrics > div {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  line-height: 1.25;
+  font-size: 0.92rem;
+}
+#ready-dialog .wr-metrics strong {
+  font-size: 1.8rem;
+  letter-spacing: -0.05em;
+}
+#ready-dialog .wr-list {
+  border: 1px solid var(--line-2);
+  border-radius: 9px;
+  min-width: 0;
+  margin: 1rem 0;
+  padding: 0 0.9rem;
+}
+#ready-dialog legend {
+  padding: 0 0.4rem;
+  font-weight: 650;
+}
+#ready-dialog .wr-check {
+  cursor: pointer;
+  line-height: 1.4;
+  min-height: 44px;
+  padding: 0.65rem 0;
+}
+#ready-dialog .wr-check input {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+  margin: 0;
+  accent-color: var(--ink);
+}
+#ready-dialog .wr-check:has(:checked) span {
+  color: var(--ink-2);
+  text-decoration: line-through;
+}
+#ready-dialog .wr-list > :is(label, div, details) + :is(label, div, details) {
+  border-top: 1px solid var(--line);
+}
+#ready-dialog details {
+  padding: 0.2rem 0;
+}
+#ready-dialog summary {
+  padding: 0.65rem 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+#ready-dialog li {
+  margin: 0.5rem 0;
+}
+#ready-dialog .wr-row {
+  padding: 0.7rem 0;
+  justify-content: space-between;
+}
+#ready-dialog .wr-row small {
+  display: block;
+  color: var(--ink-2);
+}
+#ready-dialog .wr-row select {
+  width: min(9rem, 42%);
+}
+#ready-dialog .wr-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0.3rem;
+  margin-block: 0.4rem;
+}
+#ready-dialog :is(input:not([type='checkbox']), select) {
+  max-width: 100%;
+  min-width: 0;
+  height: 42px;
+}
+#ready-dialog .wr-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  gap: 0.45rem 0.85rem;
+  align-items: end;
+}
+#ready-dialog .wr-callout {
+  background: var(--panel);
+  padding: 0.8rem;
+  border-inline-start: 3px solid var(--ink);
+}
+#ready-dialog .wr-content {
+  padding-top: 0.6rem;
+}
+#ready-dialog .wr-foot {
+  padding: 0.6rem 1.2rem 1rem;
+  border-top: 1px solid var(--line);
+}
+#ready-dialog .wr-status {
+  line-height: 1.3;
+  color: var(--ink-2);
+  font-size: 0.88rem;
+  margin-bottom: 0.5rem;
+}
+#ready-dialog .wr-actions {
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+#ready-dialog #ready-close {
+  margin-inline-start: auto;
+}
+@media (max-width: 680px) {
+  #ready-dialog .wr-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    position: static;
+  }
+  #ready-dialog .wr-metrics {
+    gap: 0.5rem;
+    margin: 0.5rem 0;
+  }
+  #ready-dialog .wr-metrics > div {
+    display: block;
+    font-size: 0.85rem;
+  }
+  #ready-dialog .wr-metrics strong {
+    display: block;
+  }
+  #ready-dialog .wr-foot {
+    padding: 0.45rem 0.8rem;
+  }
+  #ready-dialog .wr-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  #ready-dialog .wr-actions button {
+    font-size: 0.9rem;
+    padding: 0.25rem;
+    width: 100%;
+  }
+}
+@media (max-height: 500px) {
+  #ready-dialog .wr-tabs {
+    position: static;
+  }
+  #workspace #ready-dialog {
+    display: block;
+    overflow: auto;
+  }
+  #ready-dialog .dialog-body {
+    overflow: visible;
+  }
+}

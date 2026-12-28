@@ -26,8 +26,9 @@ interface Part extends Rect {
   name: string;
   index: number;
   turned: boolean;
+  verticalFirst: boolean;
 }
-interface Sheet {
+export interface Sheet {
   thickness: number;
   parts: Part[];
   free: Rect[];
@@ -78,7 +79,6 @@ function arrange(
     const { sheet, rect, part } = candidate;
     if (sheet === fresh) sheets.push(sheet);
     const { x, y } = rect;
-    sheet.parts.push({ ...part, x, y, name, index });
     const right = rect.w - part.w - kerf,
       below = rect.h - part.h - kerf;
     // Every split leaves two disjoint rectangles. In the baseline the larger
@@ -87,6 +87,7 @@ function arrange(
       split === 'vertical' ||
       (split === 'larger' && right > below) ||
       (split === 'smaller' && right <= below);
+    sheet.parts.push({ ...part, x, y, name, index, verticalFirst: vertical });
     const rest = [
       { x: x + part.w + kerf, y, w: right, h: vertical ? rect.h : part.h },
       { x, y: y + part.h + kerf, w: vertical ? part.w : rect.w, h: below },
