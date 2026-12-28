@@ -39,7 +39,19 @@ Check the shape and location on the actual part. A rectangular outline can exten
 
 When your panel measurement is the bare slab, open **Edit recess → Check a retainer and cutter**. Measure the retainer outline. Enter the combined thickness of any extra layers above the slab, including adhesive, in **Extra top layers combined**. Confirm the coverage and clamp path only after measuring them. For the example above, entering **0.1875 in** adds the metal and clear cover to the remaining half inch.
 
-The editor withholds this comparison if the outline crosses a wall or the opening, the coverage is uncertain or the cuts conflict. A button with a documented range gets a separate thickness check. The full panel, pocket depth and exported cuts stay unchanged. To repeat the comparison later, [keep a pocket check](#keep-a-pocket-check) before closing. For partial layers, underside layers or other contact paths, use the enclosure planner and verify with an actual sample.
+The editor withholds this comparison if the outline crosses a wall or the opening, the coverage is uncertain or the cuts conflict. A button with a documented range gets a separate thickness check. The full panel, pocket depth and exported cuts stay unchanged. To repeat the comparison later, [keep a pocket check](#keep-a-pocket-check) before closing. For partial coverage, interrupted faces or other contact paths, withhold the stack comparison and verify with an actual sample.
+
+### Check an underside spacer
+
+![A spacer between the pocket floor and the retainer adds to the clamped stack while the web stays unchanged.](../../../assets/diagrams/pocket-spacer.svg)
+
+Use **Check an underside spacer** in the same recess dialog for a single flat, concentric washer fully inside the pocket. Measure its **bore**, **outside diameter** and **thickness**. For the retainer, choose **Flat contact ring** or a continuous flat face with a known inner diameter. A round outline alone cannot show the contact path. Enter the full top stack, including adhesive. With a spacer, a blank top stack means there are no extra top layers. Leave all three spacer entries blank to omit the spacer.
+
+- The washer bore must clear the panel opening and stay within the retainer's inner edge. Its outside must cover the entire bearing face, including any corners, and clear the nearest pocket wall. The washer thickness must be less than the pocket depth. Resolve any overhang, partial support or depth conflict before comparing the stack.
+- For example, take a **2 in** circular recess and a **1.125 in** centered opening. A washer with **1.15 in** bore and **1.55 in** outside diameter covers a centered bearing ring from **1.20 to 1.40 in** diameter. Its nearest radial gap to the pocket wall is **0.225 in**. An offset pocket can reduce that gap.
+- With a **0.75 in** slab, **0.25 in** recess, **0.1875 in** of top layers and a **0.0625 in** washer, the local stack is **0.75 in** after confirming coverage. The wood left next to the opening is still **0.50 in**. The washer changes the grip distance only. It adds no material to the remaining web.
+
+Measure the real clamp path, contact pattern, thread engagement, cutter access and material condition on a sample. The projected washer area assumes a continuous flat ring. It cannot establish bearing strength. The section drawing and exported cuts still describe the slab.
 
 ## Check the nearest pocket wall
 
@@ -102,7 +114,7 @@ Applying a pocket stores its geometry only. No toolpath or cut approval results.
 
 ## Keep a pocket check
 
-In **Edit recess** or **Panel pockets**, expand the optional check. Enter the measurements you know. Leave unknowns blank, including tip projection if you have not measured it. A zero tip means a measured flat end. A recess check keeps the selected retainer shape, its visible dimensions or corner pairs, the added layers and the coverage checkbox. Both types of check keep the cutter measurements.
+In **Edit recess** or **Panel pockets**, expand the optional check. Enter the measurements you know. Leave unknowns blank, including tip projection if you have not measured it. A zero tip means a measured flat end. A recess check keeps the selected retainer shape, its visible dimensions or corner pairs, the added layers and the coverage checkbox. Both types of check keep the cutter measurements. A recess check containing spacer readings uses pocket check version 2. Version 1 checks still open with no spacer. Keep the private check separately from your design or build ZIP.
 
 - **Save on device** keeps one check in this browser per pocket or control ID and display unit. Replacing it requires confirmation. Copies of a design can share IDs.
 - **Download check JSON** keeps a portable copy. Keep the matching design file too. For a new panel pocket, download the check before applying the pocket. Apply it, save the design and reopen that pocket to enable device storage. Open the check JSON to restore your measurements.

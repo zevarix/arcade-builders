@@ -140,6 +140,22 @@ void test('Private sample JSON round trip rejects foreign files and preserves th
     await p.fill('#sample-resolution', '0.01');
     await p.fill('#sample-reading', '28.575');
     assert.match(await d.innerText(), /0.575 mm above/);
+    await d.getByText('Installation record', { exact: true }).click();
+    await p.selectOption('#sample-outcome', 'Interference');
+    assert.ok(await p.isDisabled('#sample-save'));
+    const setup = {
+      date: '2026-12-28',
+      revision: 'fixture only',
+      planes: 'test opening',
+      retainer: 'test washer',
+      stack: '19 mm test coupon',
+      connector: 'mock plug',
+      bend: 'blocked at rail',
+      motion: 'plug cannot clear rail',
+    };
+    for (const [key, value] of Object.entries(setup)) await p.fill('#sample-' + key, value);
+    await p.selectOption('#sample-outcome', 'Interference');
+    assert.ok(await p.isEnabled('#sample-save'));
     await resizeBeforeMenu(p, 320, 812);
     await checkAccessibility(p, 'Sample comparison');
     assert.ok(await d.locator('.dialog-body').evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
@@ -157,9 +173,34 @@ void test('Private sample JSON round trip rejects foreign files and preserves th
     await load(good);
     await d.getByText('Ready', { exact: true }).waitFor();
     assert.equal(await p.inputValue('#sample-reading'), '28.575');
+    assert.equal(await p.inputValue('#sample-outcome'), 'Interference');
+    for (const [key, value] of Object.entries(setup))
+      assert.equal(await p.inputValue('#sample-' + key), value);
     await load(Buffer.from('{"version":2}'));
     await d.getByText(/Could not open/).waitFor();
     assert.equal(await p.inputValue('#sample-id'), 'R1');
+    assert.equal(await p.inputValue('#sample-bend'), setup.bend);
+    await p.fill('#sample-stack', 'New stock');
+    assert.equal(await p.inputValue('#sample-outcome'), 'Pending');
+    p.once('dialog', (d) => void d.accept());
+    await load(
+      Buffer.from(
+        JSON.stringify({
+          kind: 'arcade-builders-sample',
+          version: 1,
+          part: 'spintrak',
+          sample: 'Knob',
+          instrument: 'Caliper',
+          resolution: 0.01,
+          measured: 42,
+          notes: '',
+        }),
+      ),
+    );
+    await d.getByText('Ready', { exact: true }).waitFor();
+    assert.equal(await p.inputValue('#sample-outcome'), 'Pending');
+    for (const key of Object.keys(setup)) assert.equal(await p.inputValue('#sample-' + key), '');
+    assert.match(await d.innerText(), /No direct comparison/);
     await p.keyboard.press('Escape');
     await d.waitFor({ state: 'detached' });
     assert.ok(await p.isVisible('#hardware-dialog'));

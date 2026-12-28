@@ -47,6 +47,26 @@ Expand **Sources and evidence** to compare the depth and height of the side pane
 
 To repeat the comparison, use the outer closed side contour in each file. Exclude the page border, stroke thickness, slots and holes. Measure the depth and height along the same cabinet axes, rotating the DXF view as needed. The DXFs omit a unit declaration, so the comparison assumes inches following the publisher’s convention. In these PDFs the path transform gives **0.12 point per coordinate unit**. Divide the height of the cabaret path, **35,993 units**, by **600 units per inch** to get **59.9883 inches**. The decimal places describe file coordinates. Measure your own print in both directions and check the actual stock and door.
 
+### Identify the drawing and front door
+
+In **Sources and evidence**, choose **Compare local DXF or PDF** and select one of the publisher’s drawings above, up to 4 MiB. The studio compares its SHA-256 fingerprint with the files studied here. It reads the bytes locally without uploading or saving the drawing. Renaming the file leaves the result unchanged. Saving a new copy from CAD can change the bytes, even if the drawing looks identical. A match identifies a file only. The shared plans cannot identify your cabinet or establish scale.
+
+![Corner relief extends past the straight walls. Measure the width between those walls across the middle.](../../../assets/diagrams/reference-opening.svg)
+
+In **Check print scale, stock and door**, compare the **required** cutout for your hardware with a possible opening in the DXF. The two center spans below come from the files themselves. The drawing leaves the outlines unlabeled. Identify the actual front panel before using any dimension.
+
+| DXF study | Candidate panel, inches | Opening across the middle, inches | Panel and opening indices |
+| --- | --- | --- | --- |
+| Asteroids and Lunar Lander | 23.8125 × 31.9375 | About 12.25 × 10.437 | 33 and 28 |
+| Centipede cabaret | 19 × 35.25 | About 7.25 × 19.85 | 176 and 181 |
+
+To repeat the study, count `POLYLINE` entities in file order starting at zero. For each opening, take the midpoint of the smallest and largest vertex positions on each axis. Intersect horizontal and vertical lines through that point with the straight edges. Subtract the opposite coordinates for width and height. The shared upright’s corner reliefs reach about **12.751 inches** across. A door requiring **12.5 inches** would still be about **0.25 inch wider** than the straight span.
+
+- **Upright**. Identify the hardware first. [Atari TM-143, sixth printing, figure 21](https://arcarc.xmission.com/PDF_Arcade_Atari_Kee/Asteroids/Asteroids_TM-143_6th_Printing.pdf#page=46) lists Asteroids doors **99-10009** and **99-10010** and frame **99-10051**. Record the actual frame and variant under **Your variant and drawing revision**. Check Lunar Lander independently. The shared drawing gives no confirmed sheet thickness.
+- **Cabaret**. The [Centipede reconstruction](https://www.classicarcadecabinets.com/centipede-cabaret.html) suggests 3/4 inch melamine or vinyl-faced particleboard and 3/4 inch plywood for the base, supports and blocking. Measure the finished sheets separately. The [Tempest notes](https://www.classicarcadecabinets.com/tempest-cabaret.html) also describe shallow pockets. Confirm which contours pass through the panel.
+
+Leave **Opening width** and **Opening height** blank until you measure the actual opening. The studio keeps these readings separate from the drawing comparison. **Print check** includes the studied files’ fingerprints for later comparison. It makes no claim about the file you chose. Verify both print axes, finished stock, corner shapes, fasteners and swing on the specific build before transferring any geometry to a cut or artwork mask.
+
 ## Manufacturer manuals and sales sheets
 
 These archived publications give outside sizes in inches, listed here as width × depth × height. They provide no verified full-size side outline for **Use PDF side spans**. The production region and sheet thickness of an individual cabinet remain unknown.

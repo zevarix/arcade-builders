@@ -36,13 +36,21 @@ Choose **Save trial JSON** to keep an unfinished record privately. **Open trial 
 
 Leave approval blank while checks are untested. Explain exclusions, link evidence and record corrections or a retest for failures. Enter approval last. Editing the record clears that entry. Approval acknowledges the report, including failures. It cannot certify fit or strength.
 
+### Keep trial photos together
+
+**Find a check** filters by part number, position or topic. **Needs review** narrows the list to open checks and changes. A photo belongs to one check. Choose a PNG, JPEG or WebP, then **View photo** to check the image. Attaching a photo fills an empty evidence field with its filename. Keep a separate note if you need to explain the measurement plane or scale.
+
+**Private ZIP** keeps the editable trial, a printable page and the original photos. The limit is one photo per check, 24 photos per record, 12 MiB per photo and 48 MiB in total. Originals can contain location and other metadata. Keep the ZIP private. It is a separate file from a Project Studio backup. **Save trial JSON** and **Print record** keep references only.
+
+Extract the ZIP together to open `index.html` offline. To resume, select the intact ZIP under **Open trial JSON or ZIP** on the matching plan. The editor checks each photo against its recorded file digest and check number before replacing the current draft. Keep an untouched copy of an older trial. When new checks are added to a version 1 record they start untested and need a fresh review before approval.
+
 ### Compare a retest
 
 Open the same plan and choose **Record trial**. Enter a fresh retest or load the newer record with **Open trial JSON**. Then use **Compare with earlier trial JSON** to select the previous file. Both records must match the plan, assembly, units and dock positions. Keep distinct filenames with the observation dates so you can tell which is earlier.
 
 **Review checks** shows failed, untested, excluded, incomplete and changed checks. Select a check to jump to its result. A failure can also be incomplete if it lacks a correction. Changes include edits to limits, observations, evidence references and follow-up notes even when the result stays the same. For example, changing **Fail** to **Excluded** still leaves an exclusion to review. Compare the actual limits and conditions before drawing conclusions.
 
-The comparison shows result changes and the names of edited fields. It flags changes in the operator, date, build, instrument and setup. If either date is missing or the current observation predates the comparison, check which file you loaded before interpreting the results. It leaves the current operator, approval and observations alone. **Remove comparison** drops the earlier checklist. Both downloads contain only the current record.
+The comparison shows result changes and the names of edited fields. It flags changes in the operator, date, build, instrument and setup. If either date is missing or the current observation predates the comparison, check which file you loaded before interpreting the results. It leaves the current operator, approval and observations alone. **Remove comparison** drops the earlier checklist. Downloads contain only the current record and its chosen attachments.
 
 ### What to inspect
 

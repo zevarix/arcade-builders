@@ -1169,6 +1169,8 @@ void test('combined Pages build has working handbook navigation, local assets an
           'Save printable layout',
           'Record trial',
           'Save trial JSON',
+          'Private ZIP',
+          'Needs review',
           'Save editable cabinet JSON',
           '24 inches',
           '12.0934 inches',
@@ -1230,6 +1232,10 @@ void test('combined Pages build has working handbook navigation, local assets an
             'Two independent scale marks flank the sheet. The door opening is measured inside its frame.',
             'references-check',
           ],
+          [
+            'Corner relief extends past the straight walls. Measure the width between those walls across the middle.',
+            'reference-opening',
+          ],
         ],
       ],
       [
@@ -1238,6 +1244,10 @@ void test('combined Pages build has working handbook navigation, local assets an
           [
             'A board turns clockwise. Its right socket now faces the player. The plug and cable need two separate spaces.',
             'board-port-path',
+          ],
+          [
+            'Pin rise starts at the PCB underside. Raising the header increases rise and shortens the projecting tail.',
+            'board-header-stack',
           ],
         ],
       ],
@@ -1338,6 +1348,10 @@ void test('combined Pages build has working handbook navigation, local assets an
           [
             'Measured layer section distinguishing nominal total thickness and a recessed local clamp path',
             'enclosure-layer-section',
+          ],
+          [
+            'A spacer between the pocket floor and the retainer adds to the clamped stack while the web stays unchanged.',
+            'pocket-spacer',
           ],
           [
             'A square contact area lies inside a round recess while a wider rectangle crosses its edge',

@@ -56,6 +56,22 @@ void test('Private cabinet reference checks keep entered units and separate shar
     await studioChoice(page, 'Millimeters');
     await open();
     assert.equal(await ref('result-width').innerText(), 'Width unknown');
+    await ref('dialog').getByText('Sources and evidence').press('Enter');
+    const choose = page.waitForEvent('filechooser');
+    await ref('match').press('Enter');
+    await (
+      await choose
+    ).setFiles({
+      name: 'lunarlander.dxf',
+      mimeType: 'application/dxf',
+      buffer: Buffer.from('different'),
+    });
+    await ref('drawing-status')
+      .filter({ hasText: /Different file/ })
+      .waitFor();
+    assert.equal(await ref('expected-X').inputValue(), '');
+    assert.equal(await ref('measured-width').inputValue(), '');
+    await ref('dialog').getByText('Sources and evidence').press('Enter');
     await ref('use-spans').press('Enter');
     assert.equal(await ref('expected-X').inputValue(), '812.842333');
     assert.equal(await ref('expected-Y').inputValue(), '1831.890333');
@@ -81,6 +97,8 @@ void test('Private cabinet reference checks keep entered units and separate shar
     await ref('measured-height').fill('299.5');
     assert.equal(await ref('result-width').innerText(), 'Width 1 mm total clearance');
     assert.equal(await ref('result-height').innerText(), 'Height 0.5 mm short');
+    assert.match(await ref('drawing-comparison').innerText(), /61\.15 mm above required/);
+    assert.match(await ref('drawing-comparison').innerText(), /34\.9 mm below required/);
     await ref('variant').fill('Build A <sample>');
     await ref('instrument').fill('Caliper');
     await ref('resolution').fill('0.1');
@@ -92,6 +110,8 @@ void test('Private cabinet reference checks keep entered units and separate shar
     assert.match(sheet, /X 98% differs · Y 100% matches/);
     await ref('choice').selectOption('monster-four');
     assert.equal(await ref('use-spans').count(), 0);
+    assert.equal(await ref('match').count(), 0);
+    assert.equal(await ref('drawing-comparison').count(), 0);
     await ref('choice').selectOption('lunar-lander');
     await ref('dialog').getByText('Check print scale, stock and door').press('Enter');
     assert.equal(await ref('measured-width').inputValue(), '');
@@ -119,6 +139,7 @@ void test('Private cabinet reference checks keep entered units and separate shar
     assert.match(await ref('transfer').innerText(), /Stop/);
     await ref('measured-height').fill('0');
     await status(/measurement/);
+    assert.equal(await ref('drawing-comparison').textContent(), '');
     assert.match(await ref('result-height').innerText(), /measurement/);
     assert.equal(await ref('result-width').innerText(), 'Width 1 mm total clearance');
     await ref('save-check').press('Enter');

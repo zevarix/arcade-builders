@@ -202,6 +202,9 @@ for (const module of [
   'trial-model.mjs',
   'trial-cabinet.mjs',
   'trial-editor.mjs',
+  'trial-workshop.mjs',
+  'trial-evidence.mjs',
+  'pcb-bench.mjs',
   'assembly-plan.mjs',
   'plan-document.mjs',
   'plan-layouts.mjs',
@@ -402,7 +405,7 @@ async function copyModule(folder: string, module: string, compact: boolean) {
       module: true,
       // Compress the lazy galleries, workshop tools and their shared geometry.
       compress:
-        /^(?:build|series|woodworking|electronics|accessory|caster|trim|structure|construction|exploded|form|station|sheet|motion|legend|wire|cost|art|blank|sample|cabinet|equipment|pcb|retainer|pocket|panel-pocket|recess|heritage|hardware)-/.test(
+        /^(?:trial|modular|build|series|woodworking|electronics|accessory|caster|trim|structure|construction|exploded|form|station|sheet|motion|legend|wire|cost|art|blank|sample|cabinet|equipment|pcb|retainer|pocket|panel-pocket|recess|heritage|hardware)-/.test(
           module,
         )
           ? { passes: 2 }

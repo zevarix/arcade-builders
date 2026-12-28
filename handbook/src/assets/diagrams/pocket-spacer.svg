@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 354" role="img" aria-labelledby="title desc">
+  <title id="title">Clamped thickness with an underside spacer</title>
+  <desc id="desc">A section through a round pocket. The retainer bears on the spacer, which bears on the pocket floor. Top layers and a spacer increase grip distance without changing the remaining wood.</desc>
+  <rect width="480" height="354" rx="14" fill="#f5f7fa"/>
+  <g font-family="Arial,sans-serif" text-anchor="middle" fill="#15314b">
+    <text x="240" y="37" font-size="22" font-weight="bold">Top layers · 0.1875 in</text>
+    <g stroke-width="2">
+      <path d="M16 70H150V100H16ZM330 70H464V100H330Z" stroke="#346281" fill="#badbf4"/>
+      <path d="M16 100H150V180H80V220H16ZM330 100H464V220H400V180H330Z" stroke="#805832" fill="#f0d9b5"/>
+      <path d="M116 180H148V190H116ZM332 180H364V190H332Z" fill="#348671" stroke="#124c4b"/>
+      <path d="M120 190H144V230H120ZM336 190H360V230H336Z" fill="#3d566f" stroke="#15314b"/>
+      <path d="M139 52V70M341 52V70M169 100H186V180H169M311 70H294V190H311M117 185H101V249H157M360 207H380V277H323" fill="none" stroke="#15314b"/>
+    </g>
+    <g font-size="19">
+      <text x="76" y="133">Wood</text>
+      <text x="76" y="157">0.50 in</text>
+      <text transform="translate(207 139) rotate(-90)">Web</text>
+      <text transform="translate(282 129) rotate(-90)">Grip</text>
+      <text x="240" y="254" fill="#124c4b">Spacer · 0.0625 in</text>
+      <text x="240" y="284">Retainer</text>
+    </g>
+    <text x="240" y="330" font-size="22" font-weight="bold">Clamped stack · 0.75 in</text>
+  </g>
+</svg>

@@ -1,3 +1,4 @@
+import { componentBench } from './pcb-bench.mjs';
 import { choice } from './enclosure-input.mjs';
 import type { InstalledReport } from './enclosure-installed.mjs';
 import {
@@ -226,6 +227,7 @@ export function boardEditor(
     passBend,
     lift,
   };
+  const bench = componentBench(root, prefix, unit, format);
   const guide = document.createElement('a');
   guide.textContent = 'Board sources and measuring guide';
   guide.href = './docs/build/board-mounting/';
@@ -279,6 +281,12 @@ export function boardEditor(
       scale = unit === 'mm' ? 25.4 : 1;
     const known = Number.isFinite(sx) && Number.isFinite(sy);
     const pose = { profile: key, turn: angle, x: sx / scale, y: sy / scale };
+    bench.refresh(
+      pose,
+      rise.input.valueAsNumber,
+      drop.input.valueAsNumber,
+      postHeight.input.valueAsNumber,
+    );
     const points = boardSockets(known ? pose : { ...pose, x: 0, y: 0 });
     stations.replaceChildren(
       ...points.map(({ type, side, x, y }) => {
@@ -304,6 +312,7 @@ export function boardEditor(
       : 'Enter X and Y to locate source mounting centers.';
   }
   function setEnvelope(values: ReturnType<typeof boardDraft>) {
+    bench.reset();
     for (const key of [
       'rise',
       'drop',

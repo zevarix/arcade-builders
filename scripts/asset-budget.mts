@@ -368,6 +368,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
       'build-docs',
       'build-print-pack',
     ));
+  const trialEvidence = await workshopBytes('trial-workshop', 'trial-evidence');
+  const boardBench = await workshopBytes('pcb-bench');
   const series = await workshopBytes(
     'series-model',
     'series-geometry',
@@ -508,6 +510,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
         formsBytes: forms,
         formsLimit: 96 * 1024,
         series,
+        trialEvidence,
+        trialEvidenceLimit: 12 * 1024,
+        boardBench,
+        boardBenchLimit: 8 * 1024,
         projectStudio,
         projectStudioLimit: 72 * 1024,
         seriesLimit: 40 * 1024,
@@ -632,6 +638,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(mount <= 56 * 1024, 'Mount editor exceeds 56 KiB');
   assert.ok(sharedSolids <= 6 * 1024, 'Shared assembly solids exceed 6 KiB');
   assert.ok(projectStudio <= 72 * 1024, 'Project Studio exceeds 72 KiB');
+  assert.ok(trialEvidence <= 12 * 1024, 'Workshop evidence exceeds 12 KiB');
+  assert.ok(boardBench <= 8 * 1024, 'Board worksheet exceeds 8 KiB');
   assert.ok(series <= 40 * 1024, 'Cabinet Legends II exceeds 40 KiB');
   assert.ok(woodworking <= 26 * 1024, 'Woodworking exceeds 26 KiB');
   assert.ok(construction <= 32 * 1024, 'Joinery and cuts exceed 32 KiB');

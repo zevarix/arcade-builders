@@ -8,11 +8,102 @@ import {
   pocketRecordLimit,
   pocketTarget,
   readPocketRecord,
+  spacerKeys,
+  compareSpacer,
+  type Bearing,
   tools,
 } from './pocket-record-model.mjs';
 
 type Controls<K extends string> = Record<K, HTMLInputElement>;
+export function spacerFields(measurement: (title: string) => HTMLInputElement) {
+  const spacer = {
+    bore: measurement('Spacer bore'),
+    outside: measurement('Spacer outside diameter'),
+    thickness: measurement('Spacer thickness'),
+  };
+  const box = document.createElement('div'),
+    label = document.createElement('strong');
+  label.textContent = 'Check an underside spacer';
+  const fields = document.createElement('div');
+  fields.className = 'fields layout-spacing';
+  const info = document.createElement('p');
+  info.className = 'group-hint';
+  info.textContent =
+    'Use one flat, centered washer inside the recess. Measure its full bearing face and the continuous ring or flat retainer face. With a spacer, blank top layers means none. Leave all spacer fields empty to omit it.';
+  for (const key of spacerKeys) {
+    const input = spacer[key];
+    input.id = 'retainer-spacer-' + key;
+    if (input.parentElement) fields.append(input.parentElement);
+  }
+  box.append(label, info, fields);
+  return { spacer, box };
+}
+
+export function compareLayers(
+  inputs: ReturnType<typeof spacerFields>,
+  read: (input: HTMLInputElement) => number | null,
+  contact: Bearing,
+  hole: number | null,
+  seat: number | null,
+  depth: number,
+  local: number | null,
+  top: number | null,
+  confirmed: boolean,
+  incomplete: boolean,
+  measure: (value: number) => string,
+  checks: string[],
+) {
+  const { bore, outside, thickness } = inputs.spacer;
+  const spacer = compareSpacer(
+    { bore: read(bore), outside: read(outside), thickness: read(thickness) },
+    contact,
+    hole,
+    seat,
+    depth,
+  );
+  if (!spacer && top === null && !confirmed) return undefined;
+  if (spacer?.message) checks.push(spacer.message);
+  if (
+    !confirmed ||
+    (!spacer && top === null) ||
+    spacer?.thickness === null ||
+    incomplete ||
+    local === null ||
+    hole === null
+  ) {
+    checks.push(
+      'Layer comparison withheld. Enter the extra thickness, confirm coverage and check the retainer and opening.',
+    );
+    return null;
+  }
+  const total = local + (top ?? 0) + (spacer?.thickness ?? 0);
+  if (!Number.isFinite(total)) throw Error('Check the measured layer thickness.');
+  if (spacer && spacer.clearance !== null && spacer.area !== null) {
+    const area = Number((spacer.area * (units() === 'mm' ? 25.4 ** 2 : 1)).toFixed(4));
+    checks.push(
+      'Spacer wall gap ' +
+        measure(spacer.clearance) +
+        ' · projected spacer area on the floor ' +
+        (area === 0 ? '<0.0001' : String(area)) +
+        ' ' +
+        units() +
+        '².',
+    );
+  }
+  checks.push(
+    'Local stack ' +
+      measure(total) +
+      (spacer
+        ? top
+          ? ' including top layers and spacer.'
+          : ' including spacer.'
+        : ' including top layers.'),
+  );
+  return total;
+}
+
 interface Face extends Controls<(typeof contacts)[number]> {
+  support: ReturnType<typeof spacerFields>;
   kind: HTMLSelectElement;
   corners: HTMLTextAreaElement;
   span: HTMLInputElement;
@@ -68,6 +159,14 @@ export function pocketRecords(
       if (event.type === 'change') updateButtons();
     } else if (field instanceof Node && bench.contains(field)) {
       dirty = true;
+      if (
+        face?.span.checked &&
+        field !== face.span &&
+        !Object.values(cutter).some((c) => c === field)
+      ) {
+        face.span.checked = false;
+        preview();
+      }
     } else if (loaded) {
       if (face?.span.checked) {
         face.span.checked = false;
@@ -95,6 +194,9 @@ export function pocketRecords(
     if (face) {
       const item = data?.face;
       face.kind.value = item?.shape ?? 'round';
+      for (const k of spacerKeys)
+        face.support.spacer[k].value = item?.spacer?.[k]?.toString() ?? '';
+
       for (const key of contacts)
         face[key].value =
           item?.dimensions[key]?.toString() ??
@@ -157,6 +259,7 @@ export function pocketRecords(
                 dimensions: collect(face, contactFields(face.kind.value)),
                 corners: face.kind.value === 'custom' ? face.corners.value : '',
                 spansLayers: face.span.checked,
+                spacer: collect(face.support.spacer, spacerKeys),
               }
             : null,
         );

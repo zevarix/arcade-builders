@@ -3,6 +3,7 @@ import { fields, inspectShell, type Cabinet } from './cabinet-model.mjs';
 import { choiceField, decimalInput, fieldGrid, labeledField, readDecimal } from './desktop-dom.mjs';
 import { $, errorMessage, loadStyles, showDialog, shown, units } from './dom.mjs';
 import {
+  identifyDrawing,
   references,
   referenceCopy,
   referenceName,
@@ -29,6 +30,40 @@ function link(title: string, url: string) {
   a.target = '_blank';
   a.rel = 'noopener noreferrer';
   return a;
+}
+function drawingCheck(source: (typeof references)[number]) {
+  const file = node('input', '', 'drawing-file'),
+    status = node('p', '', 'drawing-status');
+  file.type = 'file';
+  file.hidden = true;
+  file.accept = '.dxf,.pdf';
+  status.role = 'status';
+  const match = button('match', 'Compare local DXF or PDF', () => file.click());
+  async function compare(selected: File) {
+    match.disabled = true;
+    status.textContent = 'Comparing locally…';
+    try {
+      const kind = await identifyDrawing(source, selected);
+      status.textContent = kind
+        ? kind + ' bytes match this study. Check the cabinet variant and physical parts separately.'
+        : 'Different file. Check the revision before using these spans.';
+    } catch (err: unknown) {
+      status.textContent = errorMessage(err);
+    } finally {
+      match.disabled = false;
+    }
+  }
+  file.onchange = () => {
+    const selected = file.files?.[0];
+    file.value = '';
+    if (selected && !match.disabled) void compare(selected);
+  };
+  return [
+    node('p', 'Compare a drawing with the file measured here. Nothing is uploaded or saved.'),
+    match,
+    file,
+    status,
+  ];
 }
 function distance(key: string, n: number | null = null) {
   const el = decimalInput(node('input', '', key));
@@ -235,6 +270,7 @@ export async function cabinetReferences(
         ),
       );
     }
+    if (r.drawing) notes.append(...drawingCheck(r));
     if (r.estimate !== null)
       notes.append(
         node(

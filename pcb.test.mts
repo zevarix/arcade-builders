@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { headerCenter, headerCheck, plugSpace } from './.build/editor/editor/pcb-bench.mjs';
 import { test } from 'node:test';
 import { createPart, defaultDesign, normalizeDesign } from './.build/editor/model.mjs';
 import {
@@ -455,4 +456,33 @@ void test('replacement preserves placement, invalidates old boxes and round-trip
   const restored = await parseEnclosureFile(await serializeMeasuredEnclosure(next));
   assert.deepEqual(restored, next);
   assert.deepEqual(next.source, doc.source);
+});
+
+void test('H1 source positions rotate with the board and the worksheet compares one component without inventing the assembly', () => {
+  const inch = (mm: number) => mm / 25.4;
+  const base = board('advanced-56-pt');
+  const p = { ...base, x: inch(40), y: inch(50), turn: '90' as const };
+  close(headerCenter(p).x, inch(40 + 45.31 - 41.677));
+  close(headerCenter(p).y, inch(72.337));
+  const small = { ...p, profile: 'mini-70' as const };
+  close(headerCenter(small).x, inch(42.6));
+  close(headerCenter(small).y, inch(87));
+  assert.equal(headerCheck(inch(1.6), null), null);
+  assert.equal(headerCheck(0, 0), null);
+  const flush = headerCheck(inch(1.6), 0);
+  close(flush?.rise, inch(10.2));
+  close(flush?.drop, inch(1.4));
+  const high = headerCheck(inch(1.6), inch(1.4));
+  assert.equal(high?.through, false);
+  close(high?.rise, inch(11.6));
+  close(high?.drop, 0);
+  assert.equal(plugSpace(small, 1, 1), null);
+  close(plugSpace({ ...p, x: NaN, y: NaN }, null, null)?.pitch, inch(14));
+  for (const turn of ['0', '90', '180', '270'] as const) {
+    const pose = { ...base, turn };
+    close(plugSpace(pose, null, null)?.pitch, inch(14));
+    assert.equal(plugSpace(pose, null, 1)?.free, null);
+    close(plugSpace(pose, inch(6), inch(7))?.free ?? undefined, inch(1));
+    close(plugSpace(pose, inch(6), inch(9))?.free ?? undefined, inch(-1));
+  }
 });

@@ -43,6 +43,29 @@ Look for a USB-A socket on the left. **Mini 7.5E file · passthrough** has this 
 
 For example, anchor either board at **X 40 mm, Y 50 mm** and turn it 90° clockwise. USB-C now faces right at X 64 mm. Its Y coordinate is 65.7 mm for the passthrough board or 62.6 mm for the other Mini. Check **Locate USB sockets** after the swap. Remeasure component heights and cable space before relying on the new fit.
 
+## Check fitted components
+
+Open **Check fitted components** in either board editor. Measurements here describe the board in your hand. They clear when you change the board or close the editor. The comparison leaves the board placement, saved project and exports unchanged. Transfer the measured limits of the complete assembly to the main board fields yourself.
+
+### Find the H1 header
+
+The H1 center follows the selected board and rotation. With no placement entered, it uses the rotated outline's rear left corner as zero. With both X and Y entered, it uses the assembly datum.
+
+The [seven PCB files](#check-the-source) place a block of 20 pads at H1. Average those pad centers, subtract the minimum outline X and Y on layer 10, then multiply by 0.254 mm per canvas unit. All five Advanced and Basic files give **X 22.337, Y 41.677 mm** from the left and rear. The two Mini files give **X 37.000, Y 21.400 mm**. These rounded coordinates locate a footprint. Confirm the actual pins and harness before planning their access.
+
+The corresponding placement files use a different origin. Check the H1 row in the [Advanced PT placement](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/Boards/GP2040-CE%20Official%20Boards/RP2040%20Advanced%20Breakout%20Board/RP2040%20Advanced%20Breakout%20Board%20-%20Passthrough/Hardware%20files/CPL%20-%20RP2040%20Advanced%20Breakout%20Board%20-%20Version%205.6%20-%20PT.csv) or the [Mini placement](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/Boards/GP2040-CE%20Official%20Boards/RP2040%20Mini%20Breakout%20Board/RP2040%20Mini%20Breakout%20Board/Hardware%20files/CPL%20-%20RP2040%20Mini%20Breakout%20Board%20v7.0E.csv). The Advanced and Basic rows give Mid X 22.34 and Mid Y 3.58 mm. The Mini rows give 37 and 2.6 mm. Use the PCB coordinates above for the editor's rear datum.
+
+For example, an Advanced 5.6E PT at **X 40, Y 50 mm** turned clockwise 90° has its H1 center at **X 43.633, Y 72.337 mm**. The rotated X offset is 45.31 − 41.677 mm.
+
+### Measure the seat and plug
+
+![Pin rise starts at the PCB underside. Raising the header increases rise and shortens the projecting tail.](../../../assets/diagrams/board-header-stack.svg)
+
+1. If the XFCN header is fitted, enter the measured bare PCB thickness and gap under its seating feet. Enter zero only for measured flush seating. The [A1 drawing](#check-the-header-height) gives **8.60 mm** nominal above the seat and **3.00 mm** below. On a 1.60 mm board with a 0.50 mm seating gap, the seat is 2.10 mm above the underside. The nominal tip rises **10.70 mm**, and the untrimmed tail projects **0.90 mm** below the board. A tail that ends inside the PCB needs separate review. Check the actual solder, leads and connector tolerances.
+2. Compare the projection with **Rise**, **Drop** and **Standoff height**. For a connected harness, also measure from the underside to its highest point. If a reading exceeds the modeled rise, reserve the extra space. The worksheet does not infer any missing overall dimensions or modify the STEP defaults.
+3. For a centered, flat post, compare the finished hole with the outside diameter of the bearing seat. A 5 mm seat over a 3.6 mm opening can cover at most **0.7 mm radially** beyond the opening. Check the inner bore, pads, edge, nearby parts, insulation and actual support separately.
+4. On the Advanced 5.6E PT, check whether both USB-B and USB-C are fitted. For plug bodies that share a depth and height, measure each plug's projection from its socket axis **toward the other plug**. With the 14 mm nominal pitch, 8 mm and 7 mm projections overlap by **1 mm**. Measure at the widest shared section. Check the actual socket centers, insertion path and cable motion even if the projections leave a gap.
+
 ## Try a tight corner
 
 Suppose your rotated board has **30 mm** between the populated edge and the front wall. Your plug needs 22 mm to insert and withdraw. You measure another 14 mm for the cable bend. With zero extra inset, the path needs 36 mm, so it crosses the wall by **6 mm**. Preview a move toward the rear, then recheck the other socket and every post. These are example measurements.
@@ -121,6 +144,6 @@ On passthrough boards, check the C42425 USB-A socket at U5 on Advanced 5.6E, U9 
 
 All seven parts lists, including [Advanced 5.6E PT](https://github.com/OpenStickCommunity/Hardware/blob/99a8e6fda2ae79db1cd91e499074943843f38a6d/Boards/GP2040-CE%20Official%20Boards/RP2040%20Advanced%20Breakout%20Board/RP2040%20Advanced%20Breakout%20Board%20-%20Passthrough/Hardware%20files/BOM%20-%20RP2040%20Advanced%20Breakout%20Board%20-%20Version%205.6%20-%20PT.csv), identify H1 as XFCN PZ254V-12-20P (C492427). Check what was fitted. Some builds omit this 20-pin header.
 
-1. In [XFCN drawing A1, June 4, 2024](https://www.xfconn.com/uploads/soft/20240711/4-240G115431Ea.pdf#page=1), the 2 × 10 header has a 2.50 mm insulator and a 6.1 ± 0.20 mm mating pin. That gives **8.60 mm nominal above the seat**. The [supplier listing](https://www.lcsc.com/product-detail/C492427.html) gives 6 mm for the pin. Keep the drawing and listing separate.
+1. In [XFCN drawing A1, June 4, 2024](https://www.xfconn.com/uploads/soft/20240711/4-240G115431Ea.pdf#page=1), the 2 × 10 header has a 2.50 mm insulator and a 6.1 ± 0.20 mm mating pin. That gives **8.60 mm nominal above the seat**. Both the [manufacturer product listing](https://www.xfconn.com/Product/1761.html) and the [supplier listing](https://www.lcsc.com/product-detail/C492427.html) give 6 mm for the pin. This falls within the drawing tolerance. The worksheet uses the drawing nominal. Keep the drawing and listing separate.
 2. In the Mini PT STEP above, the H1 placement uses point `#76` at Z 1.60 mm. A pin tip at `#63016` is 7.50 mm higher, placing it **9.10 mm above the PCB underside**. The model places the lower end at `#63248`, 4.00 mm below the placement plane. XFCN shows a 3.0 ± 0.20 mm tail below the seat.
 3. For a flush header on a 1.60 mm board, the nominal drawing gives **1.60 + 2.50 + 6.10 = 10.20 mm** from the underside to the pin tip. That is 1.10 mm above the model. This example covers one component. Measure both sides of the whole assembly and check the connected harness separately before accepting the clearances.

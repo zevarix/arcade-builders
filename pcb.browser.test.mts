@@ -84,6 +84,18 @@ for (const small of [false, true])
           'post-width': 0.2,
         }))
           await pcb(key).fill(String(n));
+        await pcb('bench').locator('summary').click();
+        const bench = () => pcb('bench-result').innerText();
+        await pcb('bench-thickness').fill(String(1.6 / 25.4));
+        assert.match(await bench(), /H1 projection unknown/);
+        await pcb('bench-gap').fill('0');
+        assert.match(await bench(), /nominal rise 0.4016 in/);
+        await pcb('bench-b').fill('0.3');
+        await pcb('bench-c').fill('0.3');
+        assert.match(await bench(), /overlap by 0.0488 in/);
+        await pcb('bench-bore').fill('0.15');
+        await pcb('bench-seat').fill('0.14');
+        assert.match(await bench(), /seat does not extend beyond/);
         await f('install-allowance').fill('0');
         assert.ok(await picker.isDisabled());
         assert.ok(await f('save').isDisabled());
@@ -98,6 +110,8 @@ for (const small of [false, true])
         );
         await pcb('profile').selectOption('basic-54');
         assert.equal(await pcb('plug').inputValue(), '');
+        assert.equal(await pcb('bench-thickness').inputValue(), '');
+        assert.equal(await pcb('bench-b').isVisible(), false);
         assert.equal(await pcb('rise').inputValue(), '');
         assert.equal(await pcb('turn').inputValue(), '90');
         assert.equal(await pcb('y').inputValue(), '9.2');

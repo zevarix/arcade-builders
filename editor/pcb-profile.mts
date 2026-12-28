@@ -221,7 +221,7 @@ type Pose = Pick<BoardPlacement, 'turn' | 'profile' | 'x' | 'y'>;
 export function portSide(p: Pick<Pose, 'turn'>, face: Side) {
   return sides[(sides.indexOf(face) + turns.indexOf(p.turn)) % 4] ?? invalid();
 }
-function position(p: Pose, x: number, y: number) {
+export function position(p: Pose, x: number, y: number) {
   const { width, depth } = profiles[p.profile];
   switch (p.turn) {
     case '0':

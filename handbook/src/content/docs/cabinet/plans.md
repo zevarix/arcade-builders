@@ -68,6 +68,18 @@ Check each listed player position and record reach with the neighboring player p
 
 **Save trial JSON** keeps the record separate from the editable cabinet. Use **Print record** for a paper copy and **Open trial JSON** to resume on the same revision and units. A changed cabinet needs its own trial. Follow the [retest instructions](../../build/assembly-plans/) to compare two records without copying earlier private notes.
 
+### Check the framing on the actual build
+
+Use **Find a check** to search the printed part code, a door label or a dock position. **Needs review** shows untested, failed, excluded, incomplete or changed rows. Choose an entry under **Review checks** to jump to that row. Each plan starts with empty observations. The dimensions in the prompt come from the design.
+
+- Record actual thickness and fastener choices. A dado is a flat-bottomed channel across the grain that seats another part. Record the joint engagement, remaining material and screw placement observed on matching scrap.
+- Dry-fit each numbered rail, cleat, brace and frame piece. Note access to the attachment, any gaps and interference. Record both diagonals across the same four corners with the back fitted and check again with the service opening accessible.
+- At each opening, record frame offsets, hinge travel and removal clearance. Check the path to the display, electronics, vents and cables with bracing in place.
+- For a dock, keep the other stick seated. Record repeat alignment, release and connector access, then the full withdrawal path. Repeat for the other position. Compare the narrowest observed clearance with the plan.
+- Record the assessment of actual loads, support, restraints and stability separately. Identify unresolved limits. Software does not establish a safe load.
+
+Choose **Private ZIP** to keep the record, printable page and attached photos together. [Resuming a private record](../../build/assembly-plans/#keep-trial-photos-together) includes how to open an earlier checklist without transferring approval to new checks.
+
 ## Restore a design from the plan
 
 1. Open the original HTML file in a browser and choose **Save editable cabinet JSON**. Keep both files. A printout or PDF loses the embedded download.

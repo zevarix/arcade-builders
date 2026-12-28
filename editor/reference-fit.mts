@@ -7,6 +7,7 @@ import {
   checkPage,
   resolutionNote,
   compareReading,
+  drawingComparison,
   emptyCheck,
   printCheck,
   readCheck,
@@ -51,6 +52,7 @@ export function referenceFit(source: Source) {
   const details = node('details');
   const scale = note('scale'),
     advice = node('p', '', 'transfer');
+  const candidate = note('drawing-comparison');
   const status = note('record-status'),
     precision = note('precision');
   const printSheet = node('button', 'Print check', 'print-check');
@@ -103,6 +105,7 @@ export function referenceFit(source: Source) {
     for (const input of details.querySelectorAll<HTMLInputElement>('input[type=number]'))
       input.setAttribute('aria-invalid', String(!input.validity.valid));
     status.textContent = '';
+    candidate.textContent = '';
     precision.textContent = '';
     for (const key of checks) {
       try {
@@ -129,6 +132,7 @@ export function referenceFit(source: Source) {
       status.textContent = 'Correct the invalid measurements before downloading.';
       return null;
     }
+    candidate.textContent = drawingComparison(source, record);
     precision.textContent = resolutionNote(record);
     return record;
   }
@@ -246,6 +250,7 @@ export function referenceFit(source: Source) {
       'p',
       'Use the required cutout for your door and the clear opening inside the frame. Exclude the outer flange.',
     ),
+    ...(source.drawing ? [candidate] : []),
     pairs.width.grid,
     pairs.width.result,
     pairs.height.grid,

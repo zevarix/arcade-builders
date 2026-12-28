@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { references } from './.build/editor/editor/heritage-model.mjs';
+import { identifyDrawing, references } from './.build/editor/editor/heritage-model.mjs';
 import {
   compareReading,
+  drawingComparison,
   pdfSpans,
   checkPage,
   resolutionNote,
@@ -91,6 +92,49 @@ void test('Only documented full-size PDF outlines can supply the two expected sp
   });
   assert.equal(pdfSpans(required(references.find((r) => r.id === 'monster-four')), 'in'), null);
 });
+void test('File checks use exact bytes, independently of filenames, scale or hardware', async () => {
+  const abc = new Blob(['abc']);
+  const digest = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
+  const study = required(source.drawing);
+  assert.equal(
+    await identifyDrawing({ ...source, drawing: { ...study, dxf: digest } }, abc),
+    'DXF',
+  );
+  assert.equal(
+    await identifyDrawing({ ...source, drawing: { ...study, pdf: digest } }, abc),
+    'PDF',
+  );
+  assert.equal(await identifyDrawing(source, abc), null);
+  await assert.rejects(identifyDrawing(source, new Blob()), /nonempty/);
+  await assert.rejects(identifyDrawing(source, new Blob([new Uint8Array(4194305)])), /4 MiB/);
+  assert.deepEqual(required(references.find((r) => r.id === 'lunar-lander')).drawing, study);
+  const vendor = required(references.find((r) => r.id === 'monster-four'));
+  await assert.rejects(identifyDrawing(vendor, abc), /No drawing/);
+  assert.equal(drawingComparison(vendor, emptyCheck(vendor, 'mm')), '');
+});
+
+void test('Compare a candidate center span with required dimensions independently of measured clearance', () => {
+  const draft = emptyCheck(source, 'in');
+  assert.match(drawingComparison(source, draft), /Width 12\.25 in · Height 10\.437 in/);
+  draft.readings.width = { expected: 12.5, measured: 12.75 };
+  draft.readings.height = { expected: 10.437, measured: null };
+  const before = structuredClone(draft);
+  const sheet = checkPage(draft, source);
+  assert.match(sheet, /0\.25 in below required/);
+  assert.match(sheet, /near required size/);
+  assert.match(sheet, /Width 0\.25 in total clearance/);
+  assert.match(sheet, /Height unknown/);
+  assert.ok(sheet.includes(required(source.drawing).dxf));
+  assert.deepEqual(draft, before);
+  const cabaret = required(references.find((r) => r.id === 'centipede'));
+  const metric = emptyCheck(cabaret, 'mm');
+  metric.readings.width.expected = 180;
+  assert.match(
+    drawingComparison(cabaret, metric),
+    /184\.15 mm \(4\.15 mm above required\) · Height 504\.19 mm/,
+  );
+});
+
 void test('The workshop sheet identifies unresolved comparisons and escapes private notes', () => {
   const draft = emptyCheck(source, 'mm');
   assert.match(checkPage(draft, source), /Tool resolution unknown/);

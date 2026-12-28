@@ -262,7 +262,7 @@ void test('every deck configuration preserves independent underside and grouped 
 
 void test('manufacturer catalog retains source identity and explicit unknowns', () => {
   validateCatalog(hardwareCatalog);
-  assert.equal(hardwareCatalog.profiles.length, 94);
+  assert.equal(hardwareCatalog.profiles.length, 96);
   assert.deepEqual(
     buttonProfiles,
     hardwareCatalog.profiles.filter((p) => p.kind === 'button'),
@@ -296,6 +296,8 @@ void test('manufacturer catalog retains source identity and explicit unknowns', 
       'il-a0201',
       'il-a0211',
       'il-a0213',
+      'il-a0212',
+      'il-a0201c4tt000',
       'il-a0204',
       'qanba-gravity-ks-24',
       'qanba-gravity-ks-30',
@@ -831,6 +833,39 @@ void test('reviewed Sanwa variants retain exact model-specific limits and eviden
     assert.equal(assessPanelThickness(p, maximum + 0.01), 'outside-documented-range');
   }
   assert.ok(!hardwareCatalog.profiles.some((p) => p.id === 'sanwa-obsc-24'));
+});
+
+void test('iL convex and RGB variants retain their own bodies, mounting ranges and terminal limits', () => {
+  for (const [id, attachment, page, revision, flange, cap, top, body, overall] of [
+    ['il-a0212', 990, 2, '2.0.0', 33.4, 22.2, 7.8, 30.2, 64.2],
+    ['il-a0201c4tt000', 996, 1, '1.0.0', 33.5, null, 7.6, 31.2, 65.1],
+  ] as const) {
+    const p = button(id);
+    assert.ok(p.source.url.endsWith('id_attachment=' + attachment));
+    assert.deepEqual(
+      [p.source.page, p.source.revision, p.source.reviewedOn],
+      [page, revision, '2026-12-28'],
+    );
+    assert.deepEqual(
+      [
+        p.flangeDiameterMm,
+        p.capDiameterMm,
+        p.aboveFlangeSeatMm,
+        p.flangeSeatToBodyEndMm,
+        p.overallLengthMm,
+      ],
+      [flange, cap, top, body, overall],
+    );
+    assert.equal(p.bodyThread, 'M28');
+    assert.equal(p.holeDiameterMm, 28.5);
+    assert.equal(p.holeToleranceMm, null);
+    assert.deepEqual(p.panelThicknessMm, { min: 1, max: 20 });
+    assert.equal(assessPanelThickness(p, 20.01), 'outside-documented-range');
+    assert.equal(p.flangeSeatToTerminalTipMm, null);
+    assert.equal(p.connectorEnvelopeMm, null);
+  }
+  assert.match(button('il-a0201c4tt000').switchDescription ?? '', /CH3T-4,75.*200 mm/);
+  assert.equal(assessPanelThickness(button('il-a0213'), 20.01), 'within-documented-range');
 });
 
 void test('iL internal-switch PSL-MI retains the distinct revision and overall dimensions', () => {

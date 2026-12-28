@@ -142,6 +142,32 @@ export function pdfSpans(source: Source, unit: MeasurementUnits) {
   return { X: convert(source.side.pdfDepth), Y: convert(source.side.pdfHeight) };
 }
 
+// Compare the required cutout with file geometry only. Never treat it
+// as the builder's opening or as an allowance for fabrication.
+export function drawingComparison(source: Source, { readings, unit }: ReferenceCheck) {
+  const drawing = source.drawing;
+  if (!drawing) return '';
+  const digits = unit === 'mm' ? 2 : 3;
+  function span(inches: number, needed: Reading) {
+    const n = inches * (unit === 'mm' ? 25.4 : 1);
+    const size = Number(n.toFixed(digits)) + ' ' + unit;
+    if (needed === null) return size;
+    const delta = Number((n - needed).toFixed(digits));
+    if (!delta) return size + ' (near required size)';
+    return (
+      size + ' (' + Math.abs(delta) + ' ' + unit + (delta < 0 ? ' below' : ' above') + ' required)'
+    );
+  }
+  return (
+    'Possible DXF opening, approximate center spans only. Width ' +
+    span(drawing.width, readings.width.expected) +
+    ' · Height ' +
+    span(drawing.height, readings.height.expected) +
+    '. ' +
+    drawing.caution
+  );
+}
+
 const labels = {
   X: 'Print X',
   Y: 'Print Y',
@@ -211,6 +237,17 @@ export function checkPage(record: ReferenceCheck, source: Source) {
           '</section>',
       )
       .join('') +
+    (source.drawing
+      ? '<section>' +
+        section('Drawing study only') +
+        paragraph(drawingComparison(source, record)) +
+        paragraph('Studied files · SHA-256') +
+        facts([
+          ['DXF', source.drawing.dxf],
+          ['Side PDF', source.drawing.pdf],
+        ]) +
+        '</section>'
+      : '') +
     paragraph(source.caution) +
     paragraph(
       'Clearance spans both sides. Check fasteners, corner radii, depth and swing on the actual parts. These readings cannot establish fit.',

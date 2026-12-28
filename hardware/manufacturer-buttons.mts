@@ -203,18 +203,20 @@ export const sanwaButtonProfiles: readonly ButtonProfile[] = [
 
 interface LorenzoDrawing {
   readonly model: string;
-  readonly reference: 'A0201' | 'A0211' | 'A0213';
+  readonly reference: 'A0201' | 'A0211' | 'A0212' | 'A0213' | 'A0201C4TT000';
   readonly attachment: number;
-  readonly capDiameterMm: number;
+  readonly capDiameterMm: number | null;
   readonly aboveFlangeSeatMm: number;
   readonly flangeSeatToBodyEndMm: number;
   readonly overallLengthMm: number;
   readonly maximumThicknessMm: number;
 }
 
-// Rev 2.0.0, English edition, page 2. The 28 mm callout is a thread
+// The RGB assembly has its own page 1 drawing. Other models use page 2. The 28 mm callout is a thread
 // designation (M28), not the separately dimensioned 28.5 mm panel opening.
 function lorenzo(drawing: LorenzoDrawing): ButtonProfile {
+  const rgb = drawing.reference === 'A0201C4TT000';
+  const convex = drawing.reference === 'A0212';
   return {
     ...unknownEnvelope,
     id: 'il-' + drawing.reference.toLowerCase(),
@@ -225,24 +227,25 @@ function lorenzo(drawing: LorenzoDrawing): ButtonProfile {
         'https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=' +
         drawing.attachment,
       title: drawing.reference + ' ' + drawing.model + ' technical data (English)',
-      page: 2,
-      reviewedOn: '2026-12-12',
-      revision: '2.0.0',
+      page: rgb ? 1 : 2,
+      reviewedOn: rgb || convex ? '2026-12-28' : '2026-12-12',
+      revision: rgb ? '1.0.0' : '2.0.0',
     },
     evidence: 'manufacturer-drawing',
     kind: 'button',
     mounting: 'threaded',
     holeDiameterMm: 28.5,
     holeToleranceMm: null,
-    flangeDiameterMm: 33.5,
+    flangeDiameterMm: convex ? 33.4 : 33.5,
     capDiameterMm: drawing.capDiameterMm,
     aboveFlangeSeatMm: drawing.aboveFlangeSeatMm,
     overallLengthMm: drawing.overallLengthMm,
     bodyThread: 'M28',
     flangeSeatToBodyEndMm: drawing.flangeSeatToBodyEndMm,
     panelThicknessMm: { min: 1, max: drawing.maximumThicknessMm },
-    switchDescription:
-      'Drawing lists Crouzet/Honeywell 2-terminal (6.35 mm), Cherry 3-terminal (6.35 or 4.75 mm), and mini-switch options.',
+    switchDescription: rgb
+      ? 'CH3T-4,75 with RGB PCB and 200 mm lead. Check the actual wire exit and bend.'
+      : 'Drawing lists Crouzet/Honeywell 2-terminal (6.35 mm), Cherry 3-terminal (6.35 or 4.75 mm), and mini-switch options.',
     unresolved: [
       'Exact retaining nut outside dimensions, installation and removal clearance.',
       'Overall length is for the illustrated assembly; selected switch, terminal orientation and mating connector may differ.',
@@ -282,6 +285,26 @@ export const lorenzoButtonProfiles: readonly ButtonProfile[] = [
     flangeSeatToBodyEndMm: 35.7,
     overallLengthMm: 68,
     maximumThicknessMm: 25,
+  }),
+  lorenzo({
+    model: 'PSL/CV',
+    reference: 'A0212',
+    attachment: 990,
+    capDiameterMm: 22.2,
+    aboveFlangeSeatMm: 7.8,
+    flangeSeatToBodyEndMm: 30.2,
+    overallLengthMm: 64.2,
+    maximumThicknessMm: 20,
+  }),
+  lorenzo({
+    model: 'PSL-H+PCI LED RGB Milky',
+    reference: 'A0201C4TT000',
+    attachment: 996,
+    capDiameterMm: null,
+    aboveFlangeSeatMm: 7.6,
+    flangeSeatToBodyEndMm: 31.2,
+    overallLengthMm: 65.1,
+    maximumThicknessMm: 20,
   }),
   // A0204 has an internal switch and a different drawing revision/geometry.
   // Its side view labels a 28 mm body diameter, not an explicit M28 thread.

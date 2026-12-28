@@ -1,9 +1,10 @@
-import { record } from './enclosure-input.mjs';
+import { choice, property, record } from './enclosure-input.mjs';
 
 interface Claim {
   title: string;
   url: string;
   limits?: readonly [number, number];
+  maximum?: number;
 }
 interface Question {
   id: string;
@@ -15,6 +16,9 @@ const paradise = 'https://paradisearcadeshop.com/products/paradise-led-button-bl
 const source = 'https://configured-product-images.s3.amazonaws.com/';
 const spark = 'https://www.sparkfun.com/arcade-joystick-short-handle.html';
 const manual = 'https://cdn.sparkfun.com/datasheets/Components/Switches/ZippyyStick.pdf#page=1';
+const utrak = 'https://www.ultimarc.com/trackballs-and-spinners/trackballs/u-trak/';
+const shortTravel =
+  'https://www.bao-lian.com/wp-content/uploads/2016/05/30加强型卡式按钮-短行程-规格书.pdf';
 const h1 = './docs/build/board-mounting/#check-the-header-height';
 export const questions: readonly Question[] = [
   {
@@ -28,12 +32,29 @@ export const questions: readonly Question[] = [
     ],
   },
   {
+    id: 'paradise-depth',
+    title: 'Paradise · PA-LED-K/G-12V height',
+    measure:
+      'Top of resting plunger to bottom of microswitch. Identify the fitted switch. Measure the connected switch and LED leads separately from the flange seat.',
+    claims: [{ title: 'Dimensions · maximum 65 mm', url: paradise, maximum: 65 }],
+  },
+  {
     id: 'zippyy',
     title: 'Zippyy · short handle',
     measure: 'Ball top to lowest point at rest. Note the plate reference and travel extremes.',
     claims: [
       { title: 'COM-09182 · 101 mm overall, endpoints unspecified', url: spark },
       { title: 'ID 6048 · 103.14 mm overall', url: manual, limits: [103.14, 103.14] },
+    ],
+  },
+  {
+    id: 'zippyy-plate',
+    title: 'Zippyy · ball to plate',
+    measure:
+      'Crown of resting ball to top face of the mounting plate. Use the same specimen and grip as the overall reading.',
+    claims: [
+      { title: 'COM-09182 · 60 mm joystick height, endpoints unspecified', url: spark },
+      { title: 'ID 6048 · 60.08 mm to plate top', url: manual, limits: [60.08, 60.08] },
     ],
   },
   {
@@ -47,8 +68,22 @@ export const questions: readonly Question[] = [
         url: 'https://www.bao-lian.com/en/products/button-series/strengthened-locking-short-push-button/',
       },
       {
-        title: 'Table through 10123035 · 24.2 mm callout excludes terminals, different codes',
-        url: 'https://www.bao-lian.com/wp-content/uploads/2016/05/30加强型卡式按钮-短行程-规格书.pdf#page=2',
+        title: 'Ordering table stops at 10123035 · no dimension assigned to 10123036',
+        url: shortTravel + '#page=2',
+      },
+    ],
+  },
+  {
+    id: 'baolian-table',
+    title: 'Baolian · 10123030–10123035',
+    measure:
+      'Verify the exact code in the table. Measure from the flange seat to the plastic body end. Exclude the terminals. Do not use this comparison for 10123036.',
+    claims: [
+      { title: 'Short travel · six codes only, rev 1.1', url: shortTravel + '#page=2' },
+      {
+        title: 'Drawing · 17 mm from seat, 24.2 mm from cap',
+        url: shortTravel + '#page=4',
+        limits: [17, 17],
       },
     ],
   },
@@ -104,6 +139,47 @@ export const questions: readonly Question[] = [
     ],
   },
   {
+    id: 'utrak',
+    title: 'U-Trak · CTUB01 trim opening',
+    measure:
+      'Test opening with the optional trim. Record one axis at a time, the smallest rim overlap and the panel stack. These are alternative saw sizes, not a tolerance range.',
+    claims: [
+      { title: 'Approximate opening · 86 mm', url: utrak, limits: [86, 86] },
+      { title: 'Alternative · 3½ in (88.9 mm)', url: utrak, limits: [88.9, 88.9] },
+      { title: 'Alternative · 90 mm', url: utrak, limits: [90, 90] },
+    ],
+  },
+  {
+    id: 'spintrak',
+    title: 'SpinTrak · large knob CSKLGBLK',
+    measure:
+      'Maximum outside diameter of the fitted knob. Check the wheel and flyweight separately. Do not use this reading for the shaft opening.',
+    claims: [
+      {
+        title: 'Large knob listing · 42 mm',
+        url: 'https://www.ultimarc.com/trackballs-and-spinners/spinner-accessories/knobs-for-spintrak-large/?variation_id=68',
+        limits: [42, 42],
+      },
+      {
+        title: 'Large knob illustration · 44, units and revision unknown',
+        url: 'https://www.ultimarc.com/images/1/spintrakdiag.gif',
+      },
+    ],
+  },
+  {
+    id: 'ilrgb',
+    title: 'iL · A0201C4TT000 RGB',
+    measure:
+      'Face to face across the panel at the opening, including local layers under the nut. Record thread engagement, switch, RGB lead and cable exit separately.',
+    claims: [
+      {
+        title: 'English rev 1.0.0 · 1–20 mm panel',
+        url: 'https://www.industrias-lorenzo.com/en/index.php?controller=attachment&id_attachment=996#page=1',
+        limits: [1, 20],
+      },
+    ],
+  },
+  {
     id: 'mini',
     title: 'RP2040 Mini PT · H1',
     measure:
@@ -129,12 +205,50 @@ function short(v: unknown, optional = false) {
     throw Error('Enter a sample ID and instrument. Use a single line per field.');
   return v.trim();
 }
+export const outcomes = ['Pending', 'Fits this setup', 'Interference', 'Inconclusive'] as const;
+export const setupFields = [
+  ['date', 'Trial date (YYYY-MM-DD)'],
+  ['revision', 'Part revision or date code'],
+  ['planes', 'Measurement planes and axis'],
+  ['retainer', 'Retainer or plate'],
+  ['stack', 'Local panel layers and thickness'],
+  ['connector', 'Mated plug and projection'],
+  ['bend', 'Wire bend and cable path'],
+  ['motion', 'Moving clearance and access'],
+] as const;
+
+function parseSetup(raw: unknown) {
+  const row = record(raw, [...setupFields.map(([key]) => key), 'outcome']);
+  const outcome = choice(row['outcome'], outcomes);
+  const entries = setupFields.map(([key]) => {
+    const value = row[key];
+    if (typeof value !== 'string' || value.length > 120 || /\p{Cc}/u.test(value))
+      throw Error('Check each installation entry.');
+    return [key, value.trim()] as const;
+  });
+  const details = Object.fromEntries(entries);
+  const date = details['date'];
+  if (
+    date &&
+    (!/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      date.startsWith('0000') ||
+      !Number.isFinite(Date.parse(date)) ||
+      new Date(date).toISOString().slice(0, 10) !== date)
+  )
+    throw Error('Use a real trial date in YYYY-MM-DD format.');
+  if (outcome !== 'Pending' && entries.some(([, v]) => !v))
+    throw Error('Complete the installation record or choose Pending.');
+  return Object.assign(details, { outcome });
+}
+
 export const sampleLimit = 8192;
 export function parseSample(json: string) {
   if (new TextEncoder().encode(json).length > sampleLimit)
     throw Error('Use a sample JSON under 8 KiB.');
   const data: unknown = JSON.parse(json);
+  const version = property(data, 'version');
   const row = record(data, [
+    ...(version === 2 ? ['setup'] : []),
     'kind',
     'version',
     'part',
@@ -144,8 +258,8 @@ export function parseSample(json: string) {
     'measured',
     'notes',
   ]);
-  if (row['kind'] !== 'arcade-builders-sample' || row['version'] !== 1)
-    throw Error('Use a version 1 sample file.');
+  if (row['kind'] !== 'arcade-builders-sample' || (version !== 1 && version !== 2))
+    throw Error('Use a version 1 or 2 sample file.');
   const part = question(row['part']).id;
   const sample = short(row['sample']),
     instrument = short(row['instrument']),
@@ -161,7 +275,8 @@ export function parseSample(json: string) {
     resolution = mm(row['resolution']);
   return {
     kind: 'arcade-builders-sample',
-    version: 1,
+    version,
+    ...(version === 2 ? { setup: parseSetup(row['setup']) } : {}),
     part,
     sample,
     instrument,
@@ -171,6 +286,10 @@ export function parseSample(json: string) {
   };
 }
 export function compareReading(claim: Claim, value: number) {
+  if (claim.maximum !== undefined)
+    return value <= claim.maximum
+      ? 'At or below the published maximum'
+      : Number((value - claim.maximum).toPrecision(9)) + ' mm above the maximum';
   if (!claim.limits) return 'No direct comparison. Confirm code and endpoints.';
   const [low, high] = claim.limits;
   if (value >= low && value <= high)
