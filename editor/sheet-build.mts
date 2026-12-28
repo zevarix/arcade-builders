@@ -25,7 +25,7 @@ export function blankGroups(c: Cabinet, stock: Stock) {
   for (const row of stock) {
     const { key, width, thickness } = row;
     if (
-      (key === 'deck' && (c.mount || c.players)) ||
+      (key === 'deck' && (row.outline === 'box' || (!row.outline && (c.mount || c.players)))) ||
       (key === 'display' && c.equipment?.display) ||
       (key === 'marquee' && c.equipment?.marquee)
     ) {

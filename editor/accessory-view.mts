@@ -664,7 +664,12 @@ export function accessoryView(
     return [{ p, geo, anchor, cuts, zones, eye, rings }];
   });
   if (!items.length) return;
-  function draw(project: Project, behindShell?: DocumentFragment, behindDeck?: DocumentFragment) {
+  function draw(
+    project: Project,
+    behindShell?: DocumentFragment,
+    behindDeck?: DocumentFragment,
+    solidShell?: DocumentFragment,
+  ) {
     const layer = el('g', { 'data-accessories': active ? 'edit' : 'view' });
     // From above, an installed bottom panel occludes the rear wheels.
     // Keep the inspection and Parts overlays available for selecting hardware.
@@ -750,7 +755,20 @@ export function accessoryView(
             fill: 'transparent',
           }),
         );
-      if (under && p.face === 'base' && (p.kind === 'caster' || p.kind === 'foot')) under.append(g);
+      // Floor pedals and far-side fittings can project beyond the cabinet.
+      // Place them behind its opaque panels instead of dropping them entirely.
+      if (
+        solidShell &&
+        ((p.kind === 'pedal' && (under || !front)) ||
+          (reverse && (p.face === 'left' || p.face === 'right')))
+      )
+        solidShell.prepend(g);
+      else if (solidShell && p.face === 'display') {
+        const display = solidShell.querySelector('[data-cab-face="display"],[data-equipment]');
+        if (reverse || !display) solidShell.prepend(g);
+        else display.after(g);
+      } else if (under && p.face === 'base' && (p.kind === 'caster' || p.kind === 'foot'))
+        under.append(g);
       else if (front && (p.face === 'front' || p.kind === 'pedal')) front.append(g);
       else layer.append(g);
     }

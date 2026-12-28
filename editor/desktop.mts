@@ -41,7 +41,7 @@ function shortcutTooltips() {
       const rect = control.getBoundingClientRect();
       tip.replaceChildren(label, shortcut(combo));
       tip.hidden = false;
-      const rail = control.closest('#rail');
+      const rail = control.closest('#rail, #cab-rail');
       const left = rail ? rect.right + 10 : rect.left;
       const top = rail ? rect.top + (rect.height - tip.offsetHeight) / 2 : rect.bottom + 7;
       tip.style.left = Math.max(6, Math.min(left, innerWidth - tip.offsetWidth - 6)) + 'px';
@@ -502,7 +502,12 @@ export function initializeDesktop(
     const active = pendingCabinet ?? cabinet?.current;
     if (subject.textContent === 'Controller') {
       if (active) offerCabinet(active.label);
-      else resume.hidden = true;
+      else {
+        resume.hidden = true;
+        void localCabinet().catch(() => {
+          /* Optional offline storage. */
+        });
+      }
     }
   }).observe(subject, { childList: true });
   initializeMenus(

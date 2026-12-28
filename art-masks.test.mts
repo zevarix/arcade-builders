@@ -11,6 +11,11 @@ import {
 } from './.build/editor/editor/art-masks.mjs';
 import { artPreview } from './.build/editor/editor/art-preview.mjs';
 import { newCabinet } from './.build/editor/editor/cabinet-model.mjs';
+import { cabinetGeometry, geometryChange } from './.build/editor/editor/cabinet-geometry.mjs';
+import { buildLegend } from './.build/editor/editor/legend-builder.mjs';
+import { legends } from './.build/editor/editor/legend-catalog.mjs';
+import { Geo } from './.build/editor/editor/outline-math.mjs';
+import { outlineSolids } from './.build/editor/editor/outline-solids.mjs';
 import { createEnclosure } from './.build/editor/editor/enclosure-model.mjs';
 import { current } from './.build/editor/editor/enclosure-measurements.mjs';
 import { equipmentExample, newModule } from './.build/editor/editor/equipment-model.mjs';
@@ -22,6 +27,79 @@ import { required } from './tests/tooling-helpers.mts';
 
 const face = (rows: ArtFace[], id: string) => required(rows.find((f) => f.id === id));
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-7, a + ' vs ' + b);
+
+void test('handed art uses exact cubic extents, area and world position after a side edit', async () => {
+  const d = defaultDesign(),
+    c = await newCabinet(true);
+  const g = required(cabinetGeometry(c));
+  g.side = [
+    { x: -2, y: 5 },
+    { x: 20, y: 5, o: [8, 0] },
+    { x: 20, y: 65, i: [8, 0] },
+    { x: -2, y: 65 },
+  ];
+  const faces = artFaces(d, geometryChange(c, g));
+  const left = face(faces, 'left'),
+    right = face(faces, 'right');
+  assert.deepEqual(required(left.pose).origin, { x: 0, y: -2, z: 65 });
+  assert.deepEqual(required(right.pose).origin, { x: 38.5, y: 26, z: 65 });
+  for (const side of [left, right]) {
+    near(side.width, 28);
+    near(side.height, 60);
+    near(artArea(side), 1608);
+    assert.match(side.path, / C/);
+    assert.ok(artContains(side, 26, 30));
+  }
+  assert.ok(!artContains(left, 26, 1));
+  assert.ok(artContains(right, 26, 1));
+  assert.ok(!artContains(right, 2, 1));
+  assert.ok(artPreview(faces, () => '').includes(left.path));
+  assert.ok(artPreview(faces, () => '', 32).includes(right.path));
+});
+
+void test('every preset keeps its artwork IDs and controller panels when a wider deck and offset sides are fitted', async () => {
+  const d = defaultDesign();
+  for (const legend of legends) {
+    const c = await buildLegend(legend);
+    const before = artFaces(d, c);
+    if (legend.id === 'opposed') {
+      near(face(before, 'deck').width, 52);
+      near(face(before, 'deck').height, 25);
+      near(required(face(before, 'deck').pose).origin.x, -14);
+    }
+    const g = required(cabinetGeometry(c));
+    g.side = g.side.map((p) => ({ ...p, x: p.x + 1 }));
+    g.top = g.top.map((p) => ({ ...p, x: p.x * 1.25 + 1 }));
+    const cabinet = geometryChange(c, g);
+    const faces = artFaces(d, cabinet);
+    assert.deepEqual(
+      faces.map((f) => f.id),
+      before.map((f) => f.id),
+      legend.id,
+    );
+    const top = face(faces, 'deck'),
+      pose = required(top.pose);
+    const corners = required(outlineSolids(cabinet).top).face;
+    assert.deepEqual(pose.origin, corners.origin);
+    near(pose.origin.x + top.width * pose.right.x, corners.right.x);
+    near(pose.origin.y + top.height * pose.down.y, corners.down.y);
+    near(pose.origin.z + top.height * pose.down.z, corners.down.z);
+    near(artArea(top), Geo.area(g.top));
+    near(artArea(face(faces, 'left')), Geo.area(g.side));
+    near(artArea(face(faces, 'right')), Geo.area(g.side));
+    for (const f of faces.filter((f) => f.controller)) {
+      const original = face(before, f.id);
+      assert.equal(f.path, original.path);
+      assert.deepEqual(f.openings, original.openings);
+      assert.deepEqual(f.pose, original.pose);
+    }
+    assert.doesNotMatch(
+      artPreview(faces, () => ''),
+      /NaN|Infinity/,
+      legend.id,
+    );
+  }
+});
 
 void test('art masks use the stated through diameters and slots, never the visible ball or blind holes', () => {
   const part = createPart('button', 'b', 3, 4);

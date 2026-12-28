@@ -1,3 +1,6 @@
+import { outlineCosts } from './outline-cost.mjs';
+import { cabinetGeometry, customLayer } from './cabinet-geometry.mjs';
+import { Geo } from './outline-math.mjs';
 import { installationCosts } from './series-cost.mjs';
 import { PART_TYPES, type Component, type Design } from '../model.mjs';
 import {
@@ -75,6 +78,7 @@ export function costRevision(project: ArtProject): string {
         ]
       : []),
     c?.shell,
+    ...(c?.geometry?.custom.length ? [cabinetGeometry(c)] : []),
     ...(c?.installation ? [c.installation] : []),
     ...(c?.form || c?.players || c?.motion
       ? [
@@ -511,22 +515,11 @@ function partCategory(kind: AccessoryKind): Category {
   return kind === 'graphic' ? 'artwork' : 'accessories';
 }
 function cabinetItems(c: Cabinet, faces: ArtFace[]): CostItem[] {
-  const rows: CostItem[] = [];
+  const { rows, ledge, finish: coverage } = outlineCosts(c);
+  let finish = coverage;
   const deck = c.players;
+  const { profile, inside } = inspectShell(c.shell);
   if (deck) {
-    const size =
-      [deck.width, deck.depth, deck.thickness]
-        .map((n) => (n === null ? '?' : dimension(n)))
-        .join(' × ') + ' in';
-    rows.push({
-      id: 'stock:station',
-      category: 'stock',
-      name: 'Shared player deck',
-      unit: 'ft²',
-      quantity: deck.width && deck.depth ? squareFeet(deck.width * deck.depth) : null,
-      source: deck.mode + ' · ' + size,
-      hint: 'Shared blank before openings. Allow for additional support or release hardware.',
-    });
     for (const p of deck.stations)
       for (const q of p.controls) {
         rows.push({
@@ -573,12 +566,9 @@ function cabinetItems(c: Cabinet, faces: ArtFace[]): CostItem[] {
       });
   }
   const equipment = c.equipment;
-  let finish: number | null =
-    deck?.mode === 'removable' ? (deck.width && deck.depth ? deck.width * deck.depth : null) : 0;
   for (const key of shellKeys) {
-    if (key === 'deck' && deck?.mode === 'integrated') {
-      finish =
-        finish !== null && deck.width && deck.depth ? finish + deck.width * deck.depth : null;
+    if (key === 'deck') {
+      if (ledge) rows.push(ledge);
       continue;
     }
     if (key === 'marquee' && equipment?.marquee?.mode === 'screen') continue;
@@ -600,13 +590,10 @@ function cabinetItems(c: Cabinet, faces: ArtFace[]): CostItem[] {
       source: 'Cabinet · ' + size + material,
       hint: glazing
         ? 'Rectangular backing or cover before openings. Excludes ink and display hardware.'
-        : key === 'deck'
-          ? 'Full ledge blank along its slope. Remove if the controller replaces the ledge.'
-          : 'Rectangular blank before cutting. Confirm thickness and nesting to buy whole sheets.',
+        : 'Rectangular blank before cutting. Confirm thickness and nesting to buy whole sheets.',
     });
     if (!glazing) finish = face && finish !== null ? finish + artArea(face) : null;
   }
-  const { profile, inside } = inspectShell(c.shell);
   for (const [i, a] of (c.shell.returns ?? []).entries()) {
     const b = profile[3 + i];
     const area = b && inside ? inside * Math.hypot(b.y - a.y, b.z - a.z) : null;
@@ -622,8 +609,12 @@ function cabinetItems(c: Cabinet, faces: ArtFace[]): CostItem[] {
     finish = finish !== null && area !== null ? finish + area : null;
   }
   let perimeter = 0;
-  for (const [i, a] of profile.entries()) {
-    const b = profile[(i + 1) % profile.length];
+  const edge =
+    c.geometry && customLayer(c, 'side')
+      ? Geo.flatten(c.geometry.side, 0.002).map((p) => ({ y: p.x, z: p.y }))
+      : profile;
+  for (const [i, a] of edge.entries()) {
+    const b = edge[(i + 1) % edge.length];
     if (b) perimeter += Math.hypot(b.y - a.y, b.z - a.z);
   }
   rows.push(
@@ -634,7 +625,10 @@ function cabinetItems(c: Cabinet, faces: ArtFace[]): CostItem[] {
       unit: 'ft',
       quantity: perimeter ? (2 * perimeter) / 12 : null,
       source: 'Cabinet · both side profiles',
-      hint: 'Full perimeter including the back and bottom. Adjust to the edges you plan to cover.',
+      hint:
+        edge === profile
+          ? 'Full perimeter including the back and bottom. Adjust to the edges you plan to cover.'
+          : 'Approximate custom perimeter including the back and bottom. Confirm the actual edges to cover.',
     },
     {
       id: 'finish:shell',

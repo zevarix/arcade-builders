@@ -19,7 +19,11 @@ import {
   type ArtProject,
 } from './.build/editor/editor/art-model.mjs';
 import { printLayout } from './.build/editor/editor/art-print-layout.mjs';
-import { newCabinet } from './.build/editor/editor/cabinet-model.mjs';
+import { buildLegend } from './.build/editor/editor/legend-builder.mjs';
+import { legends } from './.build/editor/editor/legend-catalog.mjs';
+import { cabinetGeometry, geometryChange } from './.build/editor/editor/cabinet-geometry.mjs';
+import { Geo } from './.build/editor/editor/outline-math.mjs';
+import { inspectShell, newCabinet } from './.build/editor/editor/cabinet-model.mjs';
 import { createEnclosure } from './.build/editor/editor/enclosure-model.mjs';
 import { current } from './.build/editor/editor/enclosure-measurements.mjs';
 import { newDock, newSlot, pinEnclosure } from './.build/editor/editor/dock-model.mjs';
@@ -571,4 +575,97 @@ void test('print lines use the complete Artwork stock layout once and keep under
   const broken = row(costItems(p, 'combined'), 'artwork:sheets');
   assert.equal(broken.quantity, null);
   assert.ok(broken.hint);
+});
+
+void test('Custom player blanks, shaped finish and independent ledges are counted once', async () => {
+  for (const id of ['modern-32', 'opposed', 'dock-32', 'bare']) {
+    const c =
+      id === 'bare'
+        ? await newCabinet(true)
+        : await buildLegend(required(legends.find((l) => l.id === id)));
+    const p = project();
+    p.cabinet = c;
+    const rev = costRevision(p);
+    const g = required(cabinetGeometry(c));
+    g.top = [
+      { x: -27, y: 0 },
+      { x: 26, y: 0, o: [4, 0] },
+      { x: 26, y: 13, i: [4, 0] },
+      { x: -25, y: 13 },
+    ];
+    g.thickness = 0.625;
+    g.box = [
+      { x: -24, y: 0 },
+      { x: 22, y: 0 },
+      { x: 19, y: 10 },
+      { x: -20, y: 10 },
+    ];
+    p.cabinet = geometryChange(c, g);
+    assert.notEqual(costRevision(p), rev);
+    const items = costItems(p, 'cabinet');
+    const station = row(items, c.players ? 'stock:station' : 'stock:controller-top');
+    close(station.quantity, (56 * 13) / 144);
+    assert.match(station.source, /56 × 13 × 0.625 in/);
+    const bottom = row(items, 'stock:controller-bottom');
+    close(bottom.quantity, (46 * 10) / 144);
+    assert.match(bottom.source, /46 × 10 × \? in/);
+    assert.equal(
+      items.filter((r) => r.id === 'stock:station' || r.id === 'stock:controller-top').length,
+      1,
+    );
+    if (c.mount || c.players?.mode === 'removable') {
+      const { inside, length } = inspectShell(c.shell);
+      close(row(items, 'stock:deck').quantity, (required(inside) * required(length)) / 144);
+    } else assert.ok(!items.some((r) => r.id === 'stock:deck'));
+    const net = required(row(items, 'finish:shell').quantity);
+    const rect = structuredClone(g);
+    rect.top = [
+      { x: -27, y: 0 },
+      { x: 29, y: 0 },
+      { x: 29, y: 13 },
+      { x: -27, y: 13 },
+    ];
+    rect.box = [
+      { x: -24, y: 0 },
+      { x: 22, y: 0 },
+      { x: 22, y: 10 },
+      { x: -24, y: 10 },
+    ];
+    p.cabinet = geometryChange(c, rect);
+    const full = costItems(p, 'cabinet');
+    close(
+      required(row(full, 'finish:shell').quantity) - net,
+      (56 * 13 + 46 * 10 - Geo.area(g.box) - Geo.area(g.top)) / 144,
+    );
+  }
+});
+
+void test('Custom side masks use paired rectangular stock, shaped coverage and actual edge length', async () => {
+  const p = project();
+  const c = await newCabinet(true);
+  const g = required(cabinetGeometry(c));
+  g.side = [
+    { x: 0, y: 0 },
+    { x: 30, y: 0 },
+    { x: 30, y: 66 },
+    { x: 27, y: 70 },
+    { x: 0, y: 70 },
+  ];
+  p.cabinet = geometryChange(c, g);
+  const items = costItems(p, 'cabinet');
+  for (const side of ['left', 'right'])
+    close(row(items, 'stock:' + side).quantity, (30 * 70) / 144);
+  close(row(items, 'trim:sides').quantity, (2 * (30 + 66 + 5 + 27 + 70)) / 12);
+  g.side = [
+    { x: 0, y: 0 },
+    { x: 30, y: 0 },
+    { x: 30, y: 70 },
+    { x: 0, y: 70 },
+  ];
+  p.cabinet = geometryChange(c, g);
+  const full = costItems(p, 'cabinet');
+  close(
+    required(row(full, 'finish:shell').quantity) - required(row(items, 'finish:shell').quantity),
+    (2 * 6) / 144,
+  );
 });

@@ -1,3 +1,4 @@
+import { Geo } from './outline-math.mjs';
 import { accessoryCutIssues } from './accessory-checks.mjs';
 import { inspectShell, spansAt, type Cabinet, type Station } from './cabinet-model.mjs';
 import { accessoryAnchor } from './accessory-geometry.mjs';
@@ -139,7 +140,14 @@ export function inspectPanel(c: Cabinet, panel: Face, wood = woodMembers(c)) {
   const w = row?.width ?? 0,
     h = row?.span ?? 0,
     thickness = row?.thickness ?? null;
-  const profile = side(panel) ? inspectShell(c.shell).profile : [];
+  const path = row?.outline && c.geometry?.[row.outline];
+  const box = path && Geo.bounds(path);
+  const profile =
+    path && box
+      ? Geo.flatten(path, 0.002).map((p) => ({ y: p.x - box.x, z: p.y - box.y }))
+      : side(panel)
+        ? inspectShell(c.shell).profile
+        : [];
   const outline: Point[] = profile.length
     ? profile.map((p) => [p.y, p.z])
     : [
@@ -149,13 +157,17 @@ export function inspectPanel(c: Cabinet, panel: Face, wood = woodMembers(c)) {
         [0, h],
       ];
   const issues: string[] = [];
-  const origin = side(panel)
-    ? 'Rear bottom. X toward player, Y up. Both sides use the same axes.'
-    : panel === 'top' || panel === 'base' || panel === 'deck'
-      ? 'Rear left of panel. X right, Y toward player along panel.'
-      : panel === 'underside'
-        ? 'Left display end. X right, Y along the overhang toward the marquee.'
-        : 'Lower left of panel. X right, Y up along panel.';
+  const origin = path
+    ? side(panel)
+      ? 'Lower rear of the bounding blank. X toward player, Y up.'
+      : 'Rear left of the bounding blank. X right, Y toward player.'
+    : side(panel)
+      ? 'Rear bottom. X toward player, Y up. Both sides use the same axes.'
+      : panel === 'top' || panel === 'base' || panel === 'deck'
+        ? 'Rear left of panel. X right, Y toward player along panel.'
+        : panel === 'underside'
+          ? 'Left display end. X right, Y along the overhang toward the marquee.'
+          : 'Lower left of panel. X right, Y up along panel.';
   if (!w || !h) issues.push('Complete the shell dimensions.');
   if (!thickness) issues.push('Measure panel thickness.');
   if (
@@ -222,6 +234,20 @@ export function inspectPanel(c: Cabinet, panel: Face, wood = woodMembers(c)) {
           });
     }
     if (f.marks.length || f.issues.length) features.push(f);
+  }
+  // Carry existing marks from their named reference frame into the new
+  // bounding blank. Never stretch hardware or silently relocate a bore.
+  if (box) {
+    const dx = side(panel) ? -box.x : (c.shell.left ?? 0) - (c.shell.width ?? 0) / 2 - box.x;
+    for (const f of features)
+      for (const mark of f.marks) {
+        mark.x += dx;
+        mark.y -= box.y;
+        if (mark.loop) mark.loop = mark.loop.map(([x, y]) => [x + dx, y - box.y]);
+      }
+    issues.push(
+      'Edited outline. Verify original marks, edge treatment and mating strips. Curves use chords within 0.002 in. Use the Geometry Studio SVG for the exact path.',
+    );
   }
   const trim = trimSchedule(c).filter((t) => t.run.edge.startsWith(panel + ':') && t.run.groove);
   for (const t of trim) {

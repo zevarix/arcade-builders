@@ -581,3 +581,21 @@ void test('Project ZIP preview compares shared and full prices before Cancel, re
     assert.equal(await c('value').innerText(), '$36.00');
     assert.equal(await c('cash').innerText(), '$24.00');
   }));
+
+void test('Budget keeps mixed, unpriced purchases unknown when one line is fully owned or free', () =>
+  run(async (p) => {
+    const c = cost(p);
+    await enter(p);
+    await buttonRow(p).click();
+    for (const changes of [
+      { owned: '12', price: '' },
+      { owned: '0', price: '0' },
+    ]) {
+      await c('edit').click();
+      await revise(p, { quantity: '12', ...changes });
+      assert.equal(await c('line-cash').innerText(), '$0.00');
+      assert.equal(await c('cash').innerText(), 'Unknown');
+      assert.equal(await c('total').innerText(), 'Unknown');
+      assert.equal(await c('value').innerText(), 'Unknown');
+    }
+  }));

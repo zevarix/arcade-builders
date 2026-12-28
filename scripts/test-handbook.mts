@@ -569,7 +569,8 @@ void test('combined Pages build has working handbook navigation, local assets an
     const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) =>
       required(m[1]),
     );
-    assert.equal(urls.length, 55);
+    assert.equal(urls.length, 56);
+    assert.ok(urls.includes(publicRoot + 'docs/cabinet/geometry/'));
     for (const slug of ['workshop', 'joint-fit', 'templates', 'cut-sequence'])
       assert.ok(urls.includes(publicRoot + 'docs/cabinet/' + slug + '/'));
     assert.ok(urls.includes(publicRoot + 'docs/studio/project/'));
@@ -930,7 +931,10 @@ void test('combined Pages build has working handbook navigation, local assets an
             .split(sep)
             .join('/'),
       );
-    assert.equal(routes.length, 53);
+    assert.equal(routes.length, 54);
+    const geometryRoute = docs + 'cabinet/geometry/';
+    const geometryImage =
+      'A 44-inch top sits over a 40-inch box and 36-inch shell. Each front corner has a 2-inch chamfer.';
     const artworkDiagram =
       'One sunset spans the cabinet sides and front. The marquee detail shows bleed, trim and safe inset.';
     const accessoriesRoute = docs + 'cabinet/accessories/';
@@ -1074,6 +1078,22 @@ void test('combined Pages build has working handbook navigation, local assets an
           'Download documentation ZIP',
           'index.html',
           'Omissions',
+        ],
+      ],
+      [
+        geometryRoute,
+        [
+          'Box footprint',
+          'Top panel',
+          '4 inches per side',
+          '612 square inches',
+          'Mirror edits',
+          '50.8 mm',
+          'Cancel stroke',
+          'Cabinet edit history',
+          'Restore generated outline',
+          'Export SVG',
+          'support and restraint',
         ],
       ],
       [
@@ -1322,6 +1342,7 @@ void test('combined Pages build has working handbook navigation, local assets an
         [['Rear-left datum, split lid and connector on a modular case', 'modular-datum']],
       ],
       [electronicsRoute, [[electronicsImage, 'electronics-flow']]],
+      [geometryRoute, [[geometryImage, 'geometry-studio']]],
       [
         jointRoute,
         [
@@ -2003,6 +2024,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.ok(await wraparound.isVisible());
     for (const [route, names] of [
       [electronicsRoute, [electronicsImage]],
+      [geometryRoute, [geometryImage]],
       [jointRoute, [engagementImage, penetrationImage]],
       [templatesRoute, [tileImage]],
       [sequenceRoute, [sequenceImage]],
@@ -2030,6 +2052,8 @@ void test('combined Pages build has working handbook navigation, local assets an
             await checkAccessibility(page, 'Cabinet Legends II mobile ' + mode);
           if (width === 320 && route === electronicsRoute)
             await checkAccessibility(page, 'Electronics Studio guide mobile ' + mode);
+          if (width === 320 && route === geometryRoute)
+            await checkAccessibility(page, 'Geometry Studio guide mobile ' + mode);
           if (width === 320 && route === accessoriesRoute)
             await checkAccessibility(page, 'Cabinet accessories mobile ' + mode);
         }
@@ -2098,6 +2122,11 @@ void test('combined Pages build has working handbook navigation, local assets an
     await box.fill('Crosscurrents');
     await page
       .locator('site-search dialog a[href*="cabinet/legends-ii/"]')
+      .first()
+      .waitFor({ timeout: 15000 });
+    await box.fill('Geometry Studio');
+    await page
+      .locator('site-search dialog a[href*="cabinet/geometry/"]')
       .first()
       .waitFor({ timeout: 15000 });
     await box.fill('steering wheels');

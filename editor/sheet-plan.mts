@@ -1,3 +1,4 @@
+import { outlinePlan } from './outline-plan.mjs';
 import {
   cabinetCodec,
   inspectShell,
@@ -466,6 +467,7 @@ export async function cabinetPlan(c: Cabinet, unit: Unit, extra = '', includeEdi
     copy +
     basis(doc, m, fit) +
     shellViews(doc, unit) +
+    outlinePlan(doc, unit) +
     stock(doc, fit, m, schedule) +
     structuralSchedule(doc, unit) +
     seriesPlan(doc, unit) +

@@ -1,7 +1,7 @@
 import { accessoryGeometry } from './accessory-geometry.mjs';
 import { panelMounted, virtualPart, type Accessory } from './accessory-model.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
-import { stockSchedule } from './construction-stock.mjs';
+import { shellSchedule } from './construction-stock.mjs';
 import type { Operation } from './construction-model.mjs';
 import type { Mark } from './construction-geometry.mjs';
 import type { Point3 } from './enclosure-geometry.mjs';
@@ -110,7 +110,7 @@ function member(
 export function perimeterCleat(c: Cabinet, op: Operation, code: string) {
   const { profile } = inspectShell(c.shell),
     { left } = c.shell;
-  const panels = stockSchedule(c).slice(2);
+  const panels = shellSchedule(c).slice(2);
   const i = panels.findIndex((s) => s.key === op.panel);
   const a = profile[i],
     b = profile[(i + 1) % profile.length];
@@ -274,7 +274,7 @@ function obstructions(c: Cabinet) {
   const { profile, inside } = inspectShell(c.shell);
   const { left } = c.shell;
   if (left !== null && inside !== null && profile.length && c.construction) {
-    for (const [i, s] of stockSchedule(c).slice(2).entries()) {
+    for (const [i, s] of shellSchedule(c).slice(2).entries()) {
       const a = profile[i],
         b = profile[(i + 1) % profile.length];
       if (!a || !b || !s.thickness || !s.span) continue;

@@ -57,7 +57,12 @@ export async function checkAssetBudget(output: string): Promise<void> {
     (await stat(join(output, 'editor/modular-model.mjs'))).size +
     (await stat(join(output, 'budget.css'))).size;
   let artworkStudio = (await stat(join(output, 'artwork.css'))).size;
+  let geometryStudio =
+    (await stat(join(output, 'outline-editor.css'))).size +
+    (await stat(join(output, 'outline-workspace.css'))).size;
   for (const name of await readdir(join(output, 'editor'))) {
+    if (/^(?:outline-.+|cabinet-geometry|cabinet-history)\.mjs$/.test(name))
+      geometryStudio += (await stat(join(output, 'editor', name))).size;
     if (/^legend-.*\.mjs$/.test(name))
       legendsBytes += (await stat(join(output, 'editor', name))).size;
     if (/^art-.*\.mjs$/.test(name))
@@ -545,6 +550,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
         partsLimit: 96 * 1024,
         legendsBytes,
         legendsLimit: 56 * 1024,
+        geometryStudio,
+        geometryStudioLimit: 96 * 1024,
         cabinetBytes: cabinet,
         cabinetLimit: 56 * 1024,
         studioModelBytes: studioModel,
@@ -674,6 +681,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(forms <= 96 * 1024, 'Forms and plans exceed 96 KiB');
   assert.ok(parts <= 96 * 1024, 'Cabinet parts and trim exceed 96 KiB');
   assert.ok(legendsBytes <= 56 * 1024, 'Cabinet Legends exceeds 56 KiB');
+  assert.ok(geometryStudio <= 96 * 1024, 'Geometry Studio exceeds 96 KiB');
   assert.ok(cabinet <= 56 * 1024, 'Lazy cabinet editor exceeds 56 KiB');
   assert.ok(studioModel <= 24 * 1024, 'Studio 3D controls and styles exceed 24 KiB');
   assert.ok(

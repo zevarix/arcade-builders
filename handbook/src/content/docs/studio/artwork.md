@@ -9,6 +9,8 @@ In the [studio](../../../), open the workspace selector above the drawing and ch
 
 **Overview** lays out the graphics together. Choose **Face** to work on one panel, then **3D** to see how the edges meet on the assembled build. The **Faces** list gives each surface's orientation and finished size. On a phone, use the list below the drawing to select a small face.
 
+After a [Geometry Studio](../../cabinet/geometry/) edit, check the new trim on both sides and **Control deck**. **Top** here is the roof. Your layers stay assigned to their original faces. Inspect lettering around curved edges and check coverage again on a wider deck.
+
 ## Crop a controller image
 
 For a single controller, choose Image artwork and a local still image. Drag the preview and release to crop, or enter the physical center coordinates. The image keeps its proportions. Try the editable Pinstripe and Brushed band patterns underneath. Cancel discards the preview.

@@ -1,3 +1,4 @@
+import { outlineReview } from './cabinet-geometry.mjs';
 import { structuralMembers } from './structure-geometry.mjs';
 import { wallMounted } from './series-model.mjs';
 import { studySourcePrefix } from './form-model.mjs';
@@ -163,6 +164,8 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
     ...(ins ? { inspect: ins } : {}),
   });
 
+  for (const [i, detail] of outlineReview(doc).entries())
+    add('outline-' + i, 'support', 'Geometry Studio', 'unknown', detail);
   if (!rv) {
     add(
       'no-rv',

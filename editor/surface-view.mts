@@ -1,3 +1,4 @@
+import type { OutlineSolid } from './outline-solids.mjs';
 import type { EquipmentDrawing } from './equipment-view.mjs';
 import { previewOffset } from './equipment-model.mjs';
 import { el } from './dom.mjs';
@@ -159,10 +160,11 @@ export function sideEdges(
   inner: Screen[],
   a: number,
   b: number,
+  custom = false,
 ) {
   const path = (ps: Screen[]) => ps.map((p) => p.x + ',' + p.y).join(' ');
   // Side profile winds counterclockwise in Y,Z. Paint the edges facing the camera.
-  const keys = panelKeys(profile);
+  const keys = custom ? [] : panelKeys(profile);
   const edges = profile.map((s, j) => {
     const t = profile.at(j - 1) ?? s;
     return {
@@ -200,6 +202,9 @@ export function paintSurfaces(
   project: Project,
   equipment: EquipmentDrawing,
   inside: boolean,
+  sheetProfile: Station[] = profile,
+  replaceDeck = false,
+  ledge = false,
 ) {
   function face(
     key: Face,
@@ -280,21 +285,45 @@ export function paintSurfaces(
     return g;
   }
   function sheet(x: number, left: boolean, cls: string) {
-    const depth = Math.max(...profile.map((p) => p.y)),
-      height = s.height ?? 0;
-    const u = left ? 0 : depth;
-    return face(
+    const y = sheetProfile.map((p) => p.y),
+      z = sheetProfile.map((p) => p.z);
+    const rear = Math.min(...y),
+      front = Math.max(...y),
+      high = Math.max(...z),
+      low = Math.min(...z);
+    const u = left ? rear : front;
+    const painted = face(
       left ? 'left' : 'right',
-      profile.map((p) => project({ x, ...p })),
+      sheetProfile.map((p) => project({ x, ...p })),
       cls,
-      project({ x, y: u, z: height }),
-      project({ x, y: depth - u, z: height }),
-      project({ x, y: u, z: 0 }),
+      project({ x, y: u, z: high }),
+      project({ x, y: left ? front : rear, z: high }),
+      project({ x, y: u, z: low }),
+      front - rear,
+      high - low,
+    );
+    if (profile !== sheetProfile) painted.setAttribute('data-cab-outline', 'side');
+    return painted;
+  }
+  function deckFace(top: OutlineSolid) {
+    const { origin, right, down, width, depth } = top.face;
+    return face(
+      'deck',
+      top.top.map(project),
+      'sheet surface-deck',
+      project(origin),
+      project(right),
+      project(down),
+      width,
       depth,
-      height,
     );
   }
-  function panels(parent: DocumentFragment, deck: () => void) {
+  function stationFace(points: Point3[], width: number, depth: number) {
+    const [origin, right, , down] = points;
+    if (!origin || !right || !down) return null;
+    return face('deck', points, 'sheet surface-deck', origin, right, down, width, depth);
+  }
+  function panels(parent: DocumentFragment, deck: () => void, sheltered = false) {
     function devices() {
       if (equipment) parent.append(equipment.draw(project));
     }
@@ -317,7 +346,28 @@ export function paintSurfaces(
         d = project({ x: l, ...bottom });
       const facing = (b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x);
       const draw = () => {
-        if ((!inside || key === 'deck') && surfaces.faces[key].visible && Math.abs(facing) > 1e-8) {
+        if (
+          replaceDeck &&
+          ledge &&
+          key === 'deck' &&
+          surfaces.faces.deck.visible &&
+          Math.abs(facing) > 1e-8
+        ) {
+          const support = el('polygon', {
+            points: [a, b, c, d].map((p) => p.x + ',' + p.y).join(' '),
+            class: 'sheet surface-deck',
+            'data-cab-ledge': 'support',
+          });
+          const color = surfaces.faces.deck.color;
+          if (color) support.style.fill = color;
+          parent.append(support);
+        }
+        if (
+          !(replaceDeck && key === 'deck') &&
+          (!inside || key === 'deck') &&
+          surfaces.faces[key].visible &&
+          Math.abs(facing) > 1e-8
+        ) {
           const reverse = key === 'back';
           parent.append(
             face(
@@ -338,11 +388,11 @@ export function paintSurfaces(
       // The controls rise above an edge-on deck. From the player side they
       // sit in front of the display even when the deck projects to a line.
       const front = facing > 0 || (key === 'deck' && facing === 0 && a.z < d.z);
-      return [{ draw, depth: a.z + c.z, front: Number(front) }];
+      return [{ draw, depth: a.z + c.z, front: key === 'deck' && sheltered ? -1 : Number(front) }];
     });
     let drawn = false;
     for (const row of rows.sort((a, b) => a.front - b.front || a.depth - b.depth)) {
-      if (row.front && !drawn) {
+      if (row.front > 0 && !drawn) {
         devices();
         drawn = true;
       }
@@ -350,5 +400,5 @@ export function paintSurfaces(
     }
     if (!drawn) devices();
   }
-  return { sheet, panels };
+  return { sheet, panels, deckFace, stationFace };
 }

@@ -9,6 +9,8 @@ In the [studio](../../../), choose **File → New cabinet**. **Use worked exampl
 
 To compare an outside size against a historical cabinet or modern vendor listing, open [Cabinet references](../references/) under **Shell**. You can preview a custom shell and keep the original comparison in Review.
 
+To make the controller box wider than the cabinet or reshape the side sheets, choose **Box**, **Top** or **Side** beside the drawing. [Geometry Studio](../geometry/) includes an example with a separate top and two chamfered corners. Use **History** to step back through a Pen draft.
+
 All eight worked starters and 51 Cabinet Legends include [editable framing](../construction/#start-with-the-framing). Turn on **Cutaway** to see the rails, ledgers and corner blocks. Use **Shell → Joinery & cuts → Woodworking** to edit the pieces or suggest framing on an older cabinet.
 
 ## Cabinet Legends

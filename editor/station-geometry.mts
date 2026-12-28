@@ -1,3 +1,4 @@
+import { playingPlate, deckChecks, panelMargin } from './outline-clearance.mjs';
 import { aperture, seatSpace, sightThrough } from './series-window.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import { activeScreen, accessoryGeometry, floorLevel } from './accessory-geometry.mjs';
@@ -43,19 +44,12 @@ const rad = Math.PI / 180;
 const eps = 1e-7;
 const rounded = (n: number) => Number(n.toFixed(2));
 
-// A centered panel has a known transport width even when its elevation is incomplete.
-export function knownDeckSides(c: Cabinet): number[] {
-  const panel = c.players?.width;
-  const shell = c.shell.width;
-  if (!panel || shell === null) return [];
-  const left = (shell - panel) / 2;
-  return [left, left + panel];
-}
+export { knownDeckSides } from './outline-clearance.mjs';
 
 function stationFrame(c: Cabinet) {
   const l = c.players;
   const { rearY, rear } = c.shell;
-  const [center] = knownDeckSides(c);
+  const center = l?.width && c.shell.width !== null ? (c.shell.width - l.width) / 2 : undefined;
   const { pitch } = inspectShell(c.shell);
   if (
     !l?.width ||
@@ -78,12 +72,6 @@ function stationFrame(c: Cabinet) {
     y: rearY + u * v + (offset + h) * s,
     z: z0 - u * s + (offset + h) * v,
   });
-  const corners = (h: number) => [
-    panel(0, 0, h),
-    panel(l.width ?? 0, 0, h),
-    panel(l.width ?? 0, l.depth ?? 0, h),
-    panel(0, l.depth ?? 0, h),
-  ];
   const controls: Control[] = [];
   const anchors: { p: PlayerStation; at: Project }[] = [];
   for (const p of l.stations) {
@@ -108,9 +96,7 @@ function stationFrame(c: Cabinet) {
     panel,
     controls,
     anchors,
-    top: corners(0),
-    bottom: l.thickness ? corners(-l.thickness) : [],
-    front: panel(l.width / 2, l.depth),
+    ...playingPlate(c, l.width, l.depth, panel),
   };
 }
 
@@ -125,7 +111,7 @@ export function stationSolids(c: Cabinet): Solid[] {
       id: 'deck',
       label: 'Shared panel',
       points: frame ? [...frame.top, ...frame.bottom] : [],
-      unknown: !frame || !l.thickness,
+      unknown: !frame?.bottom.length,
     },
   ];
   const placed = new Map(frame?.controls.map((v) => [v.control.id, v]));
@@ -303,7 +289,6 @@ export function stationChecks(c: Cabinet): StationCheck[] {
       'unknown',
       'A separate controller is also present. Compare its supports, controls and mount before combining the layouts.',
     );
-  const { inside, length } = inspectShell(c.shell);
   if (!scene || !l.width || !l.depth) {
     add(
       '',
@@ -328,22 +313,7 @@ export function stationChecks(c: Cabinet): StationCheck[] {
       `Playing edge ${rounded(edge - z)} in above floor · ${l.travel ? 'adjustable ' + rounded(low) + '–' + rounded(low + l.travel) + ' in' : 'fixed'}.`,
     );
   }
-  if (inside === null || !length) add('', 'unknown', 'Measure the side supports and ledge.');
-  else {
-    const side = (inside - l.width) / 2;
-    const fore = l.depth - length;
-    add(
-      '',
-      side < -eps && l.mode === 'integrated' ? 'conflict' : 'note',
-      `${l.mode === 'integrated' ? 'Integrated' : 'Removable'} panel · ${rounded(Math.abs(side))} in ${side < 0 ? 'over the side stock' : 'inside each side'} · ${rounded(Math.abs(fore))} in ${fore < 0 ? 'short of' : 'past'} the ledge. Transport width at least ${rounded(Math.max(l.width, c.shell.width ?? 0))} in.`,
-    );
-    if (l.mode === 'removable')
-      add(
-        '',
-        'note',
-        'Verify release travel, alignment, retention and unplug space. Compare with a measured assembly under Mount.',
-      );
-  }
+  deckChecks(c, add);
   const blocked = obstacles(c),
     window = aperture(c);
   const faces = [...blocked];
@@ -488,7 +458,7 @@ export function stationChecks(c: Cabinet): StationCheck[] {
       if (!item || !q.diameter || q.height === null || q.depth === null)
         unknown('Complete dimensions and center for ' + q.label + '.');
       if (!item || !q.diameter) continue;
-      const margin = Math.min(item.x, l.width - item.x, item.u, l.depth - item.u) - q.diameter / 2;
+      const margin = panelMargin(c, l.width, l.depth, item.x, item.u, q.diameter);
       if (margin < -eps) warn(q.label + ' extends past a panel edge.');
       if (window?.overlaps(item.x, item.u, q.diameter / 2))
         warn(q.label + ' overlaps the display window.');

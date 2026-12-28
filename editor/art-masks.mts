@@ -10,6 +10,10 @@ import {
   type Point,
 } from '../model.mjs';
 import { inspectShell, type Cabinet, type Station } from './cabinet-model.mjs';
+import { cabinetGeometry, customLayer } from './cabinet-geometry.mjs';
+import { Geo, type Anchor } from './outline-math.mjs';
+import { outlineSolids } from './outline-solids.mjs';
+import { stationSolids } from './station-geometry.mjs';
 import { names, type Face } from './surface-model.mjs';
 import { createPanelFrame, toAssembly, type Point3 } from './enclosure-geometry.mjs';
 import { analyzeLayerStack } from './enclosure-layers.mjs';
@@ -52,6 +56,7 @@ export interface ArtFace {
   warnings: string[];
   pose?: Pose;
   controller?: Design;
+  outline?: Anchor[];
   profile?: Point[];
   radius?: number;
   stock?: number;
@@ -104,7 +109,9 @@ function edgeDistance(face: ArtFace, [x, y]: Point) {
 }
 export function artContains(face: ArtFace, x: number, y: number) {
   if (edgeDistance(face, [x, y]) > 1e-8) return false;
-  if (face.profile) {
+  if (face.outline) {
+    if (!Geo.inside(face.outline, { x, y })) return false;
+  } else if (face.profile) {
     let inside = false;
     for (const [i, a] of face.profile.entries()) {
       const b = at(face.profile, (i + 1) % face.profile.length);
@@ -126,7 +133,8 @@ export function artContains(face: ArtFace, x: number, y: number) {
 export function artArea(face: ArtFace) {
   const { width, height, radius = 0, profile } = face;
   let area = width * height - (4 - Math.PI) * radius * radius;
-  if (profile)
+  if (face.outline) area = Geo.area(face.outline);
+  else if (profile)
     area =
       Math.abs(
         profile.reduce((sum, a, i) => {
@@ -360,32 +368,96 @@ function guide(f: ArtFace, box: Point3[], name: string, contact: boolean) {
   return true;
 }
 import { movedImage } from './motion-path.mjs';
+
+// Place each edited path in its own measured print rectangle. Relative
+// Bézier handles follow the reflections, never the translation. Keep the
+// cubic for masks, trim, hit tests and area. Only stock edges need chords.
+function shaped(f: ArtFace, path: Anchor[], x: number, y: number, u = 1, v = 1) {
+  const outline = path.map((p): Anchor => {
+    const a: Anchor = { x: (p.x - x) * u, y: (p.y - y) * v };
+    if (p.i) a.i = [p.i[0] * u, p.i[1] * v];
+    if (p.o) a.o = [p.o[0] * u, p.o[1] * v];
+    return a;
+  });
+  f.outline = outline;
+  f.profile = Geo.flatten(outline, 0.002).map(({ x, y }) => [x, y]);
+  f.path = Geo.path(outline);
+}
+
+// The artwork ID for the playing surface remains deck. The top ID is the
+// cabinet roof and each mounted controller owns a separate drilling mask.
+function playingSurface(c: Cabinet, orientation: string) {
+  const custom = customLayer(c, 'top') ? cabinetGeometry(c) : null;
+  const player = c.mount ? undefined : c.players;
+  const bounds = custom && Geo.bounds(custom.top);
+  const width = bounds?.w ?? player?.width;
+  const height = bounds?.h ?? player?.depth;
+  if (!width || !height) return;
+  const f = face('deck', names.deck, orientation, width, height);
+  const stock = custom?.thickness ?? player?.thickness;
+  if (stock) f.stock = stock;
+  const pose = (origin: Point3, right: Point3, down: Point3) => {
+    const unit = (p: Point3, size: number) => {
+      const d = sub(p, origin);
+      return { x: d.x / size, y: d.y / size, z: d.z / size };
+    };
+    f.pose = { origin, right: unit(right, width), down: unit(down, height) };
+  };
+  if (custom && bounds) {
+    shaped(f, custom.top, bounds.x, bounds.y);
+    const corners = outlineSolids(c).top?.face;
+    if (corners) pose(corners.origin, corners.right, corners.down);
+  } else {
+    const [origin, right, , down] = stationSolids(c).find((s) => s.id === 'deck')?.points ?? [];
+    if (origin && right && down) pose(origin, right, down);
+  }
+  f.warnings.push('Deck trim only. Verify openings and access against the actual controls.');
+  if (!f.pose) f.warnings.push('Complete the deck position to see it in the assembled preview.');
+  return f;
+}
+
 function shellFaces(c: Cabinet) {
   const s = c.shell;
   const { profile, inside, depth, height } = inspectShell(s);
   const panels: ArtFace[] = [];
-  if (profile.length && height && depth) {
+  const side = customLayer(c, 'side') ? cabinetGeometry(c)?.side : undefined;
+  const size = side && Geo.bounds(side);
+  const sideDepth = size?.w ?? depth;
+  const sideHeight = size?.h ?? height;
+  if ((side || profile.length) && sideHeight && sideDepth) {
     for (const id of ['left', 'right'] as const) {
       const left = id === 'left';
       const f = face(
         id,
         names[id],
         left ? 'Player edge on right' : 'Player edge on left',
-        depth,
-        height,
+        sideDepth,
+        sideHeight,
       );
-      const points = profile.map<Point>((p) => [left ? p.y : depth - p.y, height - p.z]);
-      f.profile = points;
-      f.path = 'M' + points.map((p) => p.join(' ')).join('L') + 'Z';
+      const y = (size?.x ?? 0) + (left ? 0 : sideDepth);
+      const z = (size?.y ?? 0) + sideHeight;
+      if (side) {
+        shaped(f, side, y, z, left ? 1 : -1, -1);
+        f.warnings.push('Custom side outline. Check the seams and trim before printing.');
+      } else {
+        const points = profile.map<Point>((p) => [left ? p.y : sideDepth - p.y, sideHeight - p.z]);
+        f.profile = points;
+        f.path = 'M' + points.map((p) => p.join(' ')).join('L') + 'Z';
+      }
       if (s.width !== null)
         f.pose = {
-          origin: { x: left ? 0 : s.width, y: left ? 0 : depth, z: height },
+          origin: { x: left ? 0 : s.width, y, z },
           right: { x: 0, y: left ? 1 : -1, z: 0 },
           down,
         };
       const stock = s[id];
       if (stock !== null) f.stock = stock;
-      if (s.rearY !== null && s.run !== null && (s.rearY + s.run !== s.base || s.base !== depth))
+      if (
+        !side &&
+        s.rearY !== null &&
+        s.run !== null &&
+        (s.rearY + s.run !== s.base || s.base !== depth)
+      )
         f.warnings.push(
           'Custom front edge. Align artwork along the finished seam before printing.',
         );
@@ -457,14 +529,15 @@ function shellFaces(c: Cabinet) {
     front.name = 'Front · kick panel';
     front.warnings.push('No measured coin-door opening. Front trim only.');
   }
+  const orientation = 'Rear at top · player at bottom';
   const strips = [
     marquee,
     strip('underside', crown, rake, 'Player edge at top'),
     display,
-    strip('deck', rear, player, 'Rear at top · player at bottom'),
+    playingSurface(c, orientation) ?? strip('deck', rear, player, orientation),
     front,
     strip('back', back, zero, 'Rear · top edge up'),
-    strip('top', back, cap, 'Rear at top · player at bottom'),
+    strip('top', back, cap, orientation),
     strip('base', floor, zero, 'Player edge at top'),
   ].filter((f) => f !== undefined);
   panels.push(...strips);

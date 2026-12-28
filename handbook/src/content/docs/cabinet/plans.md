@@ -11,6 +11,8 @@ Choose [Workshop Ready](../workshop/) to resolve occupied faces, add engagement 
 
 For individual panel thicknesses, joint depths and cabinet DXF files see [Joinery & cuts](../construction/). Use the [illustrated assembly guide](../assembly/) to inspect the numbered parts and their installation order.
 
+For a custom side, box footprint or playing surface, open the corresponding layer in [Geometry Studio](../geometry/) and choose **Export SVG**. Check that perimeter against the panel ends, stock and joints before using the plan.
+
 ## Read the reference views
 
 **Shell and datums** lists the shell size, support lift and assembled size separately. For example, the sides of **Lift-off duo** stand 28 inches high. The attached 28.5-inch pedestal brings the assembled height to 56.5 inches. A wall mounting height or separate tabletop affects height above the floor and stays outside the transport dimensions. The reference views on the printed sheet describe the shell alone.
