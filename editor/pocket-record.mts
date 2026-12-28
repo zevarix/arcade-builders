@@ -167,7 +167,7 @@ export function pocketRecords(
         face.span.checked = false;
         preview();
       }
-    } else if (loaded) {
+    } else if (loaded || face?.span.checked) {
       if (face?.span.checked) {
         face.span.checked = false;
         preview();

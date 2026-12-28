@@ -88,6 +88,12 @@ void test('A saved retainer check survives a reload, stays opt-in and refuses a 
     await face.fill('1.15');
     await p.fill('#retainer-layers', '0.1875');
     await span.check();
+    const depth = await p.inputValue('#recess-depth');
+    await p.fill('#recess-depth', '0.35');
+    assert.ok(!(await span.isChecked()));
+    assert.match(await feedback(), /Layer comparison withheld/);
+    await p.fill('#recess-depth', depth);
+    await span.check();
     await diameter.fill('0.375');
     assert.match(await feedback(), /0.4497 in².*Local stack 0.6875 in/);
     await action(p, 'save', /Saved this check/);
