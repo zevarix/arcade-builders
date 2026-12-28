@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="378" viewBox="0 0 480 378" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="bold" text-anchor="middle" fill="#153448" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Wall ribbon · Rear mounting references and plug space</title>
+  <desc id="desc">Four mounting points on the back span 16 inches. A side view shows a 3-inch gap behind the shell and front screen access.</desc>
+  <rect width="480" height="378" fill="#fbfbf6"/>
+  <text x="138" y="33">Rear</text>
+  <text x="355" y="33">Side</text>
+  <!-- Both views use nine drawing units per inch. -->
+  <path d="M66 56v20m144-20v20M66 66h26m92 0h26" stroke="#153448" stroke-width="3"/>
+  <text x="138" y="74">16 in</text>
+  <rect x="30" y="91" width="216" height="225" fill="#dfebed" stroke="#153448" stroke-width="3"/>
+  <g fill="#fff" stroke="#153448" stroke-width="4">
+    <circle cx="66" cy="127" r="8"/><circle cx="210" cy="127" r="8"/>
+    <circle cx="66" cy="280" r="8"/><circle cx="210" cy="280" r="8"/>
+  </g>
+  <text x="138" y="135">21 in</text>
+  <text x="138" y="288">4 in</text>
+  <text x="138" y="355">Above base</text>
+  <path d="M292 91v225" stroke="#153448" stroke-width="7"/>
+  <path d="M296 127h23m-23 153h23" stroke="#a13e1d" stroke-width="6"/>
+  <path d="M319 316V91h61v14l-16 9 9 152 76 5-44 45Z" fill="#dfebed" stroke="#153448" stroke-width="3"/>
+  <path d="M359 142l6 96" stroke="#08736b" stroke-width="11"/>
+  <rect x="338" y="175" width="9" height="32" rx="2" fill="#153448"/>
+  <path d="M377 190h72l-12-12m12 12-12 12" fill="none" stroke="#a13e1d" stroke-width="5"/>
+  <path d="M292 327v25m27-25v25m-27-12h27" stroke="#153448" stroke-width="3"/>
+  <text x="333" y="348" text-anchor="start">3 in gap</text>
+</svg>

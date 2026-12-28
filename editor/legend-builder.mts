@@ -1,3 +1,6 @@
+import { setupTable } from './series-tables.mjs';
+import { setupInstallation } from './series-installation.mjs';
+import { setupInputs } from './series-inputs.mjs';
 import { framedStarter } from './woodworking-presets.mjs';
 import type { Design } from '../model.mjs';
 import { examplePart } from './accessory-catalog.mjs';
@@ -12,7 +15,7 @@ import { studySourcePrefix } from './review-checks.mjs';
 import { emptyReview } from './review-model.mjs';
 import { faces, initialSurfaces, side } from './surface-model.mjs';
 
-const ratios = { '4:3': [4, 3], '3:4': [3, 4], '16:9': [16, 9] } as const;
+const ratios = { '4:3': [4, 3], '3:4': [3, 4], '16:9': [16, 9], '9:16': [9, 16] } as const;
 
 function display(l: Legend) {
   const { width, rearY, rear, rakeY, rakeZ } = l.shell;
@@ -120,5 +123,8 @@ export async function buildLegend(l: Legend, controller?: Design): Promise<Cabin
     if (l.controls === 'dock') c.mount = await legendDock(l);
     else c.players = legendPlayers(l, c);
   }
+  setupTable(l, c);
+  setupInstallation(l, c);
+  setupInputs(l, c);
   return framedStarter(c);
 }

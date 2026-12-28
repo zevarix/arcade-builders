@@ -157,7 +157,7 @@ function filters(refresh: () => void) {
               l.description,
               l.controls === 'twin'
                 ? 'twin sticks dual joystick'
-                : l.collection === 'Racing'
+                : ['wheel', 'brake', 'nitro'].includes(l.controls)
                   ? 'steering wheels'
                   : '',
             ].join(' '),
@@ -344,6 +344,8 @@ export async function openLegends(
     name.textContent = l.title;
     subject.textContent = l.maker + ' · ' + l.inspiration;
     description.textContent = l.description;
+    if (l.collection === 'Cabinet Legends II')
+      description.append(' ', link('Family guide', 'cabinet/legends-ii/'));
     const s = entry.model.shell;
     const shellSize = [s.width, inspectShell(s).depth, s.height]
       .map((v) => (v === null ? '?' : shown(v)))

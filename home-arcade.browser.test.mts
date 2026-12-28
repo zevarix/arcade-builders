@@ -8,10 +8,10 @@ void test('Home arcade phone filters show both rolling docks and the two fixed d
   inStudio('phone', async (page) => {
     const gallery = await openGallery(page);
     const tiles = gallery.locator('[data-preset]:visible');
-    assert.equal(await tiles.count(), 42);
+    assert.equal(await tiles.count(), 51);
     await gallery.getByRole('button', { name: 'Filters' }).tap();
     const collection = gallery.getByRole('combobox', { name: 'Collection' });
-    assert.equal(await collection.locator('option[value]:not([value=""])').count(), 9);
+    assert.equal(await collection.locator('option[value]:not([value=""])').count(), 10);
     await collection.selectOption({ label: 'Home arcade' });
     assert.equal(await tiles.count(), 9);
     await gallery.getByRole('button', { name: /Filters/ }).tap();

@@ -1,3 +1,4 @@
+import { installationGeometry, pedals } from './series-geometry.mjs';
 import { knownDeckSides } from './station-geometry.mjs';
 import { installedHardware } from './form-transport.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
@@ -419,6 +420,16 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
     for (const x of knownDeckSides(doc)) {
       loadMinX = Math.min(loadMinX, x);
       loadMaxX = Math.max(loadMaxX, x);
+    }
+    if (doc.installation) {
+      const assembly = installationGeometry(doc);
+      if (assembly.incomplete) unkX = unkY = unkZ = true;
+      if (assembly.points.length) expand(bounds(assembly.points));
+      if (doc.installation.kind === 'driver')
+        for (const p of pedals(doc)) {
+          if (p.box) expand(p.box);
+          else unkX = unkY = unkZ = true;
+        }
     }
     for (const part of hardware.bodies) expand(part.box);
     if (hardware.incomplete) unkX = unkY = unkZ = true;

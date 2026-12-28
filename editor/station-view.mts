@@ -1,3 +1,4 @@
+import { playingWindow, shoulderWidth } from './series-window.mjs';
 import { drawStationControls } from './station-control-view.mjs';
 import { el } from './dom.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
@@ -18,7 +19,7 @@ const edge = (a: Point3, b: Point3, color: string, weight = 1) =>
   });
 const outline = [0, 1, 5, 4, 7, 6, 2, 3, 0, 4, 5, 6, 7, 3, 2, 1];
 
-export function stationView(c: Cabinet, selected: string, active: boolean) {
+export function stationView(c: Cabinet, selected: string, active: boolean, hidden = false) {
   const scene = stationScene(c);
   const box = stationSolids(c).flatMap((s) => s.points);
   if (scene && active) {
@@ -26,8 +27,7 @@ export function stationView(c: Cabinet, selected: string, active: boolean) {
     for (const { areas, eye, shoulder, p } of scene.people) {
       if (eye) box.push(eye);
       if (shoulder) {
-        const half = (p[p.posture].span ?? 0) / 2;
-        box.push({ ...shoulder, x: shoulder.x - half }, { ...shoulder, x: shoulder.x + half });
+        box.push(...shoulderWidth(p, shoulder));
       }
       for (const area of areas) box.push(...boxCorners(area.box));
     }
@@ -62,6 +62,17 @@ export function stationView(c: Cabinet, selected: string, active: boolean) {
         'stroke-width': 1.5,
       }),
     );
+    const window = hidden ? [] : playingWindow(c);
+    if (window.length)
+      plate.append(
+        el('polygon', {
+          points: coords(window.map(project)),
+          'data-playing-window': '',
+          stroke: 'var(--ink-2)',
+          'stroke-width': 2,
+          fill: '#193645',
+        }),
+      );
     g.append(plate);
     for (const { p, at } of scene.anchors) {
       const group = el('g', { 'data-player': p.id, 'data-chosen': selected === p.id && active });
@@ -128,17 +139,9 @@ export function stationView(c: Cabinet, selected: string, active: boolean) {
           );
         }
         if (shoulder) {
-          const half = (p[p.posture].span ?? 0) / 2;
+          const [a, b] = shoulderWidth(p, shoulder);
           const s = project(shoulder);
-          if (half)
-            group.append(
-              edge(
-                project({ ...shoulder, x: shoulder.x - half }),
-                project({ ...shoulder, x: shoulder.x + half }),
-                p.color,
-                3,
-              ),
-            );
+          if (a && b && p[p.posture].span) group.append(edge(project(a), project(b), p.color, 3));
           if (selectedHere) {
             for (const ctrl of scene.controls)
               if (ctrl.p === p) {

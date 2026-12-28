@@ -29,8 +29,8 @@ function add(
       ...(unknownMechanisms && kind === 'signal' ? { unknownMechanisms } : {}),
     });
   };
-  if (kind === 'wheel') {
-    addTarget('external', 'External interface', 'external');
+  if (kind === 'wheel' || kind === 'pedal') {
+    addTarget('external', kind === 'pedal' ? 'Pedal interface' : 'External interface', 'external');
     return;
   }
   if (kind === 'stick' || kind === 'fourWay') {
@@ -119,16 +119,29 @@ function cabinetParts(c: Cabinet) {
       )
         continue;
     } else if (
-      !['coin', 'flipper', 'nudge', 'launch', 'fourWay', 'aux', 'trackball', 'spinner'].includes(
-        p.kind,
-      )
+      ![
+        'coin',
+        'pedal',
+        'flipper',
+        'nudge',
+        'launch',
+        'fourWay',
+        'aux',
+        'trackball',
+        'spinner',
+      ].includes(p.kind)
     )
       continue;
     const plane = p.face;
     const side = plane === 'left' || plane === 'right';
-    const horizontal = plane === 'deck' || plane === 'base' || plane === 'top';
+    const horizontal = plane === 'deck' || plane === 'base' || plane === 'top' || plane === 'floor';
     const width = side ? shell.depth : shell.width;
-    const span = side ? shell.height : (accessoryGeometry(c, p)?.span ?? null);
+    const span =
+      plane === 'floor' && p.up !== null && p.height !== null
+        ? p.up + p.height / 2
+        : side
+          ? shell.height
+          : (accessoryGeometry(c, p)?.span ?? null);
     const id = owner + ':' + plane;
     const panel: WirePanel = panels.get(id) ?? {
       id,
@@ -137,7 +150,8 @@ function cabinetParts(c: Cabinet) {
       depth: span,
       targets: [],
     };
-    panel.depth ??= span;
+    if (plane === 'floor' && span !== null) panel.depth = Math.max(panel.depth ?? 0, span);
+    else panel.depth ??= span;
     const y = horizontal ? p.up : p.up === null || span === null ? null : span - p.up;
     add(
       panel,

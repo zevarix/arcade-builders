@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="618" viewBox="0 0 480 618" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="bold" text-anchor="middle" fill="#153448" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Comparing the seated cabinets · Ledge height and seat gap</title>
+  <desc id="desc">Side view of a recessed ledge on Mint arcade and a separate seat and floor pedals on Slipstream seat.</desc>
+  <rect width="480" height="618" fill="#fbfbf6"/>
+  <text x="240" y="34">Mint arcade</text>
+  <!-- Profile heights above a common floor within each view. -->
+  <path d="M42 278V58h72v18l-28 6 64 70 48 2v16h-68v108Z" fill="#dfecee" stroke="#153448" stroke-width="3"/>
+  <path d="M98 95l44 48" stroke="#08736b" stroke-width="9"/>
+  <path d="M130 211v36M42 205v44" stroke="#a13e1d" stroke-width="6"/>
+  <path d="M207 154h34m-16 0v124m-8 0h24M20 278h250" fill="none" stroke="#153448" stroke-width="3"/>
+  <text x="252" y="208" text-anchor="start">31 in</text>
+  <text x="252" y="237" text-anchor="start">at ledge</text>
+  <text x="285" y="98">Display</text>
+  <path d="M229 96h-71l-29 17" fill="none" stroke="#153448" stroke-width="2.5"/>
+  <rect y="300" width="480" height="318" fill="#e5eeee"/>
+  <text x="240" y="336">Slipstream seat</text>
+  <path d="M28 577V353h104v10l-20 6 20 64 40 32v16h-64v96Z" fill="#fbfbf6" stroke="#153448" stroke-width="3"/>
+  <path d="M114 376l14 46m12 4 32 25" stroke="#08736b" stroke-width="8"/>
+  <path d="M28 577h280M156 438l-7 10" stroke="#153448" stroke-width="3"/>
+  <path d="M200 577v-62h64v-80h8v142Z" fill="#08736b" stroke="#153448" stroke-width="3"/>
+  <path d="M116 577v-8h24v8Z" fill="#a13e1d" stroke="#153448" stroke-width="2"/>
+  <path d="M144 565l20-15h23M285 473h19m-19 66h19" stroke="#153448" stroke-width="2.5" fill="none"/>
+  <text x="318" y="481" text-anchor="start">Seat back</text>
+  <text x="318" y="547" text-anchor="start">Seat base</text>
+  <text x="154" y="531">Pedals</text>
+  <path d="M108 585v20m92-20v20m-92-10h92" fill="none" stroke="#153448" stroke-width="3"/>
+  <text x="219" y="603" text-anchor="start">23 in gap</text>
+</svg>

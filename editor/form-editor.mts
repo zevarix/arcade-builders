@@ -1,15 +1,7 @@
-import { decimalInput, fieldGrid, labeledField, readDecimal } from './desktop-dom.mjs';
+import { familyEditor, supportGrid } from './series-editor.mjs';
+import { labeledField } from './desktop-dom.mjs';
 import { shown, units } from './dom.mjs';
-import {
-  forms,
-  kinds,
-  isForm,
-  blankForm,
-  validateForm,
-  supportFields,
-  supportKeys,
-  type SupportKey,
-} from './form-model.mjs';
+import { forms, kinds, isForm, blankForm } from './form-model.mjs';
 import { descriptions, rollingLabel, type StarterKind } from './form-presets.mjs';
 import { formReview } from './form-geometry.mjs';
 import { stationEditor } from './station-editor.mjs';
@@ -133,54 +125,17 @@ export function formEditor(host: HTMLElement, h: Actions) {
       form: { ...(latest.form ?? blankForm(kind)), kind },
     });
   };
-  const grid = fieldGrid();
-  const fields = new Map<SupportKey, HTMLInputElement>();
-  for (const key of supportKeys) {
-    const input = decimalInput(node('input', '', 'form-' + key));
-    input.placeholder = 'Unknown';
-    if (key !== 'overhang') input.min = '0';
-    input.onchange = () => {
-      if (!latest) return;
-      const form = latest.form ?? blankForm('upright');
-      const n = readDecimal(input, form[key]);
-      if (n === form[key]) return;
-      try {
-        if (n === undefined) throw Error('Enter a measurement or leave it blank.');
-        h.commit({
-          ...latest,
-          schemaVersion: latest.schemaVersion >= 7 ? latest.schemaVersion : 7,
-          form: validateForm({ ...form, [key]: n }),
-        });
-      } catch (e) {
-        h.say(e instanceof Error ? e.message : 'Check dimensions.', true);
-        render(latest);
-      }
-    };
-    fields.set(key, input);
-    grid.append(labeledField(supportFields[key], input));
-  }
+  const { grid, fill, hint } = supportGrid(h);
   const checks = node('ul', '', 'form-checks');
-  data.append(
-    title,
-    label,
-    intro,
-    node(
-      'p',
-      'Measure the support from the floor. Enter the centered bearing area, then the full usable tabletop. Front overhang runs from its front support edge to the base. A negative value sets the base back.',
-    ),
-    grid,
-    checks,
-  );
+  data.append(title, label, intro, hint, grid, checks);
   size.prepend(data);
+  const family = familyEditor(size, h);
   function render(c: Cabinet) {
     if (latest?.id !== c.id) data.open = c.form?.kind === 'case' || c.form?.kind === 'bartop';
     latest = c;
     const f = c.form ?? blankForm('upright');
     select.value = f.kind;
-    for (const [k, input] of fields) {
-      const v = f[k];
-      input.value = v === null ? '' : shown(v);
-    }
+    fill(c);
     const { frontHeight, checks: rows } = formReview(c, units());
     summary.textContent =
       forms[f.kind] +
@@ -198,6 +153,7 @@ export function formEditor(host: HTMLElement, h: Actions) {
         return li;
       }),
     );
+    family(c);
     st.render(c);
     mv.render(c);
   }

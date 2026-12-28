@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="364" viewBox="0 0 480 364" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="bold" text-anchor="middle" fill="#153448" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Lift-off duo · Matching the two halves from above</title>
+  <desc id="desc">Two pins 22 inches apart flank a central connector. The upper shell and pedestal share this row 8 inches from the rear.</desc>
+  <rect width="480" height="364" fill="#fbfbf6"/>
+  <text x="240" y="34">Rear edge</text>
+  <!-- Upper and lower parts share the same 31.5 by 19 inch joint. -->
+  <rect x="51" y="58" width="378" height="228" rx="5" fill="#dfebed" stroke="#153448" stroke-width="3"/>
+  <path d="M108 94v43m264-43v43M108 105h78m108 0h78" stroke="#153448" stroke-width="3"/>
+  <text x="240" y="113">22 in</text>
+  <path d="M51 154h378" stroke="#153448" stroke-width="2" stroke-dasharray="6 6"/>
+  <path d="M16 58h25m-25 96h25M29 58v96" stroke="#153448" stroke-width="3"/>
+  <text transform="translate(80 103) rotate(-90)">8 in</text>
+  <g stroke="#153448" stroke-width="3">
+    <circle cx="108" cy="154" r="13" fill="#08736b"/>
+    <circle cx="372" cy="154" r="13" fill="#08736b"/>
+    <rect x="217" y="138" width="46" height="32" rx="6" fill="#fbfbf6"/>
+    <path d="M228 154h24" stroke="#a13e1d" stroke-width="8"/>
+  </g>
+  <text x="108" y="208">Pin</text>
+  <text x="372" y="208">Pin</text>
+  <text x="240" y="208">Plug</text>
+  <path d="M51 310v24m378-24v24M51 322h125m128 0h125" stroke="#153448" stroke-width="3"/>
+  <text x="240" y="330">31.5 in</text>
+</svg>

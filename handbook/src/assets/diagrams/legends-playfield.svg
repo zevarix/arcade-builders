@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="368" viewBox="0 0 480 368" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="bold" text-anchor="middle" fill="#153448" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Gravity lane · Two paths for display removal</title>
+  <desc id="desc">The pinball playfield slopes down 5 inches over 43 inches. The playfield lifts up and the backbox screen pulls forward.</desc>
+  <rect width="480" height="368" fill="#fbfbf6"/>
+  <text x="240" y="34">Side view · Service paths</text>
+  <path d="M44 343V55h36v78l4.5 25L278 181v162Z" fill="#dfecee" stroke="#153448" stroke-width="3"/>
+  <path d="M84.5 158L278 181" stroke="#405766" stroke-width="3" stroke-dasharray="6 6"/>
+  <rect x="59" y="65" width="20" height="63" rx="2" fill="#08736b" stroke="#153448" stroke-width="3"/>
+  <path d="M87 163L251 182l-1 8L86 171Z" fill="#08736b" stroke="#153448" stroke-width="3"/>
+  <g stroke="#a13e1d" stroke-width="5" fill="none">
+    <path d="M91 90h41l-10-10m10 10-10 10M205 165v-36l-10 10m10-10 10 10"/>
+  </g>
+  <text x="153" y="80" text-anchor="start">Backbox</text>
+  <text x="153" y="108" text-anchor="start">9 in forward</text>
+  <path d="M218 129h30" stroke="#153448" stroke-width="2"/>
+  <text x="257" y="139" text-anchor="start">Lift 8 in</text>
+  <path d="M278 158h32m-32 23h32m-12-23v23M84 228v25m194-25v25M84 241h194" fill="none" stroke="#153448" stroke-width="3"/>
+  <text x="322" y="179" text-anchor="start">5 in fall</text>
+  <text x="181" y="283">43 in run</text>
+  <text x="181" y="320">Playfield</text>
+</svg>

@@ -1,3 +1,4 @@
+import { virtualPart } from './.build/editor/editor/accessory-model.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { defaultDesign } from './.build/editor/model.mjs';
@@ -36,7 +37,7 @@ const project = (cabinet: Cabinet): ArtProject => ({
 const restore = async (c: Cabinet) => cabinetCodec.parse(await cabinetCodec.serialize(c));
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-8, a + ' vs ' + b);
 
-void test('nine collections supply distinct, complete shells and true active diagonals', async () => {
+void test('ten collections supply distinct, complete shells and true active diagonals', async () => {
   const minimum = new Map([
     ['Golden Age', 5],
     ['Specialty', 4],
@@ -47,6 +48,7 @@ void test('nine collections supply distinct, complete shells and true active dia
     ['Modern custom', 5],
     ['Twin stick', 2],
     ['Racing', 4],
+    ['Cabinet Legends II', 9],
   ] as const);
   for (const [collection, count] of minimum)
     assert.ok(legends.filter((l) => l.collection === collection).length >= count, collection);
@@ -62,7 +64,7 @@ void test('nine collections supply distinct, complete shells and true active dia
     const width = required(active.width),
       height = required(active.height);
     near(Math.hypot(width, height), l.screen);
-    near(width / height, { '3:4': 3 / 4, '4:3': 4 / 3, '16:9': 16 / 9 }[l.aspect]);
+    near(width / height, { '3:4': 3 / 4, '4:3': 4 / 3, '16:9': 16 / 9, '9:16': 9 / 16 }[l.aspect]);
     const conflicts = inspectEquipment(c.shell, equipment).filter((r) => r.status === 'conflict');
     if (l.style === 'pedestal') {
       assert.ok(required(body.z) - required(body.height) / 2 > required(c.shell.height));
@@ -135,7 +137,8 @@ void test('each player deck serves the station positions, artwork, budget and wi
     assert.equal(required(faces.find((f) => f.id === 'deck')).width, inspectShell(c.shell).inside);
     assert.equal(costs.find((r) => r.id === 'display:main')?.quantity, 1);
     for (const part of c.accessories ?? [])
-      assert.equal(costs.filter((r) => r.id === 'accessory:' + part.id).length, 1);
+      if (!virtualPart(part.kind))
+        assert.equal(costs.filter((r) => r.id === 'accessory:' + part.id).length, 1);
     if (l.controls === 'dock') continue;
     const { stations } = required(c.players);
     assert.equal(stations.length, l.players);
@@ -144,7 +147,7 @@ void test('each player deck serves the station positions, artwork, budget and wi
     // spacing and seated envelopes independently of those operating zones.
 
     const checks = stationChecks(c);
-    if (l.style === 'seated')
+    if (l.style === 'seated' && l.door)
       assert.ok(
         checks.some((q) => q.level === 'conflict' && /Knee room .*door swing/.test(q.message)),
         l.id,
@@ -185,10 +188,13 @@ void test('each player deck serves the station positions, artwork, budget and wi
           ? 'trackball'
           : l.controls === 'spin'
             ? 'spinner'
-            : l.collection === 'Racing'
+            : l.controls === 'wheel' || l.controls === 'nitro' || l.controls === 'brake'
               ? 'wheel'
               : 'stick';
-      assert.equal(controls.filter((q) => q.kind === kind).length, l.controls === 'twin' ? 2 : 1);
+      assert.equal(
+        controls.filter((q) => q.kind === kind).length,
+        l.controls === 'twin' ? 2 : l.id === 'pinball' || l.id === 'light-aim' ? 0 : 1,
+      );
       for (const control of controls) {
         assert.equal(costs.filter((r) => r.id === 'station:' + control.id).length, 1);
         const expected = control.kind === 'wheel' ? 'external' : 'signal';

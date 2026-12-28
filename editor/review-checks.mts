@@ -561,6 +561,30 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
       'Verify anchor and pull physically.',
       { limit: rs.ratedLoad },
     );
+  if (doc.installation?.kind === 'wall') {
+    const missing = ['support', 'restraint'].filter(
+      (category) =>
+        !evidence.some(
+          (e) =>
+            e.current &&
+            e.item.category === category &&
+            e.item.source.trim() &&
+            e.item.source.trim().toLowerCase() !== 'unspecified' &&
+            e.item.summary.trim(),
+        ),
+    );
+    add(
+      'wall-mount',
+      'support',
+      'Wall attachment',
+      'unknown',
+      missing.length
+        ? 'Record current ' +
+            missing.join(' and ') +
+            ' evidence with a source for the actual wall, brackets and anchors.'
+        : 'Mounting evidence recorded. Check the actual wall, anchors and loaded bracket with a qualified installer. Capacity is not calculated.',
+    );
+  }
   const dMass = doc.equipment?.display ? doc.equipment.display.mass : 0,
     { cabinet: mc, controller: mp, other: mo } = rv.masses,
     totalMassKg =

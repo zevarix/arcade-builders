@@ -1,3 +1,4 @@
+import { installationGeometry, pedals } from './series-geometry.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import type { Bounds3, Point3 } from './enclosure-geometry.mjs';
 import { bounds } from './enclosure-installed.mjs';
@@ -45,6 +46,16 @@ export function setupEnvelope(c: Cabinet) {
   const floor = floorLevel(c);
   const points: Point3[] = [];
   const incomplete = new Set<string>();
+  if (c.installation) {
+    const assembly = installationGeometry(c);
+    points.push(...assembly.points);
+    if (assembly.incomplete) incomplete.add('installation');
+    if (c.installation.kind === 'driver')
+      for (const p of pedals(c)) {
+        points.push(...p.points);
+        if (!p.box) incomplete.add('pedals');
+      }
+  }
   if (floor.incomplete) incomplete.add('support lift');
   if (info.width !== null && info.height !== null && info.depth !== null)
     points.push({ x: 0, y: 0, z: -floor.lift }, { x: info.width, y: info.depth, z: info.height });
@@ -157,7 +168,12 @@ export function formReview(c: Cabinet, unit: Unit = 'in') {
   const floor = floorLevel(c);
   const height = f ? f.supportHeight : 0;
   const datum = height === null || floor.incomplete ? null : height + floor.lift;
+  let rearSpace = 0;
+  if (c.installation?.kind === 'wall' && c.equipment)
+    for (const p of geometry(c.equipment).parts)
+      if (p.role === 'space') for (const pt of p.points) rearSpace = Math.max(rearSpace, -pt.y);
   const requiredRear = Math.max(
+    rearSpace,
     f?.cord ?? 0,
     f?.vent ?? 0,
     f?.service ?? 0,
@@ -174,7 +190,7 @@ export function formReview(c: Cabinet, unit: Unit = 'in') {
       f.kind === 'bartop' ||
       f.kind === 'case' ||
       !!f.supportHeight;
-    if (support) {
+    if (support && c.installation?.kind !== 'wall') {
       if (height === null) unknown('Measure the supporting surface above the room floor.');
       if (
         width === null ||
@@ -196,13 +212,15 @@ export function formReview(c: Cabinet, unit: Unit = 'in') {
         if (sweep)
           note('Beyond front of support · ' + m(Math.max(0, sweep.max.y - base + f.overhang)));
       }
-      if (!sweep || f.tableWidth === null || f.tableDepth === null)
-        unknown('Measure usable table width and depth.');
-      else {
-        if (sweep.max.x - sweep.min.x > f.tableWidth || sweep.max.y - sweep.min.y > f.tableDepth)
-          conflict('The operating footprint extends past the available tabletop.');
-        if ((f.supportWidth ?? 0) > f.tableWidth || (f.supportDepth ?? 0) > f.tableDepth)
-          conflict('Bearing surface exceeds available tabletop.');
+      if (c.installation?.kind !== 'pedestal') {
+        if (!sweep || f.tableWidth === null || f.tableDepth === null)
+          unknown('Measure usable table width and depth.');
+        else {
+          if (sweep.max.x - sweep.min.x > f.tableWidth || sweep.max.y - sweep.min.y > f.tableDepth)
+            conflict('The operating footprint extends past the available tabletop.');
+          if ((f.supportWidth ?? 0) > f.tableWidth || (f.supportDepth ?? 0) > f.tableDepth)
+            conflict('Bearing surface exceeds available tabletop.');
+        }
       }
     }
     if (f.cord === null || f.vent === null || f.service === null)
