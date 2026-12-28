@@ -416,7 +416,15 @@ export async function installArtwork(
   }
   // Snapshot project data and source references only. Keep ordinary artwork
   // history independent. An edit outside the studio invalidates this timeline.
-  const snapshot = () => ({ project: state.project, sources: state.sources, available });
+  const snapshot = () => ({
+    project: state.project,
+    sources: state.sources,
+    available,
+    undo: state.undo.slice(),
+    redo: state.redo.slice(),
+    selected: state.selected,
+    selection: state.selection,
+  });
   type Snapshot = ReturnType<typeof snapshot>;
   const past: Snapshot[] = [],
     future: Snapshot[] = [];
@@ -496,6 +504,9 @@ export async function installArtwork(
           const next = new ArtState(prior.project, prior.sources);
           // Saving after a Studio change advances the device revision independently of Undo.
           next.saved = state.saved;
+          next.undo = prior.undo;
+          next.redo = prior.redo;
+          next.choose(prior.selected, prior.selection);
           for (const ref of references(next.project)) next.preview(ref);
           install(next, direction);
         },
@@ -842,6 +853,9 @@ export async function installArtwork(
       wire = await (await import('./wire-studio.mjs')).installWiring(host);
     includePrivate = false;
     if (!trace && cabinet && cabinet.id !== available?.id) standalone = false;
+    // A standalone controller still carries its separate cabinet in restore
+    // snapshots. Never replay one over a newer edit in Cabinet.
+    if (available !== cabinet) past.length = future.length = 0;
     available = cabinet;
     const activeCabinet = standalone ? undefined : cabinet;
     if (!state)
