@@ -569,7 +569,8 @@ void test('combined Pages build has working handbook navigation, local assets an
     const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) =>
       required(m[1]),
     );
-    assert.equal(urls.length, 49);
+    assert.equal(urls.length, 50);
+    assert.ok(urls.includes(publicRoot + 'docs/cabinet/legends-ii/'));
     assert.ok(urls.includes(publicRoot + 'docs/cabinet/electronics/'));
     assert.equal(new Set(urls).size, urls.length);
     assert.ok(urls.includes(publicRoot + 'docs/cabinet/accessories/'));
