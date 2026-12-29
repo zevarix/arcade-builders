@@ -1,3 +1,4 @@
+import { readTrials, validDate, short, type Trial } from './qualification-record.mjs';
 import { alternate, narrowest } from './blank-sizes.mjs';
 import { close } from './blank-replay.mjs';
 import { outlineReview } from './cabinet-geometry.mjs';
@@ -51,13 +52,14 @@ export interface Workshop {
   joints: JointData;
   checks: boolean[];
   pieces: Piece[];
+  trials?: Trial[];
 }
 export const fileLimit = 1024 * 1024;
 const empty = () => steps.map((): Mark => 'Pending');
 function piece(id: string): Piece {
   return { id, marks: empty(), previous: [], recheck: false, recorded: null };
 }
-export function inspection(c: Cabinet) {
+export function inspection(c: Cabinet, onDock?: (check: number, slot: number) => void) {
   const support = supportPrompt(c);
   const checks = [
     'Measure the actual sheet thickness and both side profiles. Verify the front returns and panel ends.',
@@ -81,11 +83,13 @@ export function inspection(c: Cabinet) {
     if (p.mount === 'opening')
       checks.push(p.label + ' · Verify the cutout, surround, hinge and removal.');
   if (c.mount?.source.kind === 'arcade-builders-dock')
-    for (const slot of c.mount.source.slots)
+    for (const [index, slot] of c.mount.source.slots.entries()) {
+      onDock?.(checks.length, index);
       checks.push(
         slot.label +
           ' · Seat, latch, unplug and remove this case with all other positions occupied.',
       );
+    }
   return [...checks, ...outlineReview(c)];
 }
 // The part ID belongs to this exact cabinet. Recut suffixes track copies,
@@ -191,21 +195,6 @@ export function workshopDigest(w: Workshop) {
     ]),
   );
 }
-function validDate(s: string) {
-  return (
-    /^\d{4}-\d\d-\d\d$/.test(s) &&
-    Number.isFinite(Date.parse(s)) &&
-    new Date(s).toISOString().slice(0, 10) === s
-  );
-}
-function short(v: unknown, max: number): v is string {
-  return (
-    typeof v === 'string' &&
-    v.trim().length > 0 &&
-    v.length <= max &&
-    !/[\p{Cc}\ud800-\udfff]/u.test(v)
-  );
-}
 function wrong(): never {
   throw Error('Invalid workshop record. Check the part list, measurements and progress.');
 }
@@ -281,10 +270,10 @@ function stockText(v: unknown, n: number) {
 function restore(data: unknown, w: Workshop, c: Cabinet) {
   const legacy =
     !!data && typeof data === 'object' && 'format' in data && data.format === 'arcade-workshop-v1';
-  const root = record(
-    data,
-    Object.keys(w).filter((k) => !legacy || k !== 'parts'),
-  );
+  const fields = Object.keys(w).filter((k) => !legacy || k !== 'parts');
+  if (!legacy && data && typeof data === 'object' && Object.hasOwn(data, 'trials'))
+    fields.push('trials');
+  const root = record(data, fields);
   if ((!legacy && root['format'] !== w.format) || root['cabinet'] !== w.cabinet) wrong();
   if (legacy) {
     const rows = stockSchedule(c);
@@ -331,6 +320,7 @@ function restore(data: unknown, w: Workshop, c: Cabinet) {
   if (2 * w.stock.edge >= narrowest(w.stock)) wrong();
   w.decisions = exactList(root['decisions'], w.decisions.length).map((d) => choice(d, decisions));
   w.checks = exactList(root['checks'], w.checks.length).map(flag);
+  if (fields.includes('trials')) w.trials = readTrials(root['trials'], w.checks);
   w.joints = readJoints(root['joints'], c, effective(c, w));
   const rows = exactList(root['pieces'], w.pieces.length);
   let total = 0;

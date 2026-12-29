@@ -108,7 +108,7 @@ export function outlinePanel(session: OutlineSession, cabinet: Cabinet) {
     const b = action('align-' + axis, 'Align ' + axis.toUpperCase(), () => {
       session.edit('Align ' + axis.toUpperCase(), (s) => {
         const n = session.current[axis];
-        editAnchors(active(s), s.selected, session.mirror, (p) => {
+        editAnchors(active(s), s.selected, session.mirrors(), (p) => {
           p[axis] = n;
         });
       });
@@ -279,7 +279,7 @@ export function outlinePanel(session: OutlineSession, cabinet: Cabinet) {
       session.show('Mirror needs matching points across X = 0.', true);
       return;
     }
-    session.mirror = v;
+    session.mirrorEnabled = v;
     session.show(v ? 'Matching left and right anchors now move together.' : 'Mirror edits off.');
   });
   const guides = check(
@@ -335,7 +335,7 @@ export function outlinePanel(session: OutlineSession, cabinet: Cabinet) {
     draft.hidden = !state.draft;
     edit.hidden = !!state.draft;
     mirror.field.disabled = side || !!state.draft;
-    mirror.field.checked = session.mirror;
+    mirror.field.checked = session.mirrors();
     hardware.field.disabled = side;
     if (state.draft) {
       draftText.textContent = session.hint;

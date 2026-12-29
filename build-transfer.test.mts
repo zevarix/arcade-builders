@@ -23,6 +23,10 @@ import { componentRevisions } from './.build/editor/editor/build-revisions.mjs';
 import { emptyReview, reviewRevision } from './.build/editor/editor/review-model.mjs';
 import { previewSummary } from './.build/editor/editor/build-transfer.mjs';
 import { sharedProject, publicCopy } from './.build/editor/editor/build-privacy.mjs';
+import { cabinetSnapshot } from './.build/editor/editor/sheet-plan.mjs';
+import { newWorkshop, workshopDigest } from './.build/editor/editor/ready-record.mjs';
+import { linkWorkshop } from './.build/editor/editor/ready-storage.mjs';
+import { recordTrial } from './.build/editor/editor/qualification-record.mjs';
 import { catalog, partIdentity } from './.build/editor/editor/build-parts.mjs';
 import { emptyRecords } from './.build/editor/editor/build-records.mjs';
 import { margins, pinEnclosure, sourceOf } from './.build/editor/editor/dock-model.mjs';
@@ -101,6 +105,72 @@ void test('A complete dock backup retains both pins, both boards, costs and reco
   const complete = await sharedProject(input, { notes: true, costs: true, measurements: true });
   assert.deepEqual(complete, before);
 });
+async function trialProject() {
+  const { doc, digest } = await cabinetSnapshot(
+    await buildLegend(required(legends.find((l) => l.id === 'dock-32'))),
+  );
+  const initial = newWorkshop(doc, digest);
+  const record = recordTrial(initial, {
+    check: 0,
+    revision: await workshopDigest(initial),
+    date: '2025-12-28',
+    outcome: 'Needs correction',
+    observation: 'PrivateTrialObservation',
+    evidence: 'PrivateBenchPhoto.png',
+  });
+  const workshop = required(await linkWorkshop(doc, { record }));
+  return { ...legacy(), cabinet: doc, workshop };
+}
+
+void test('Project restore preserves a private trial and flags lost attempts even at the same workshop revision', async () => {
+  const project = await trialProject();
+  const copy = await sharedProject(project, { notes: true, costs: true, measurements: true });
+  const restored = (await stage(await backup(copy))).project;
+  assert.deepEqual(restored.workshop, project.workshop);
+  const same = await previewSummary(restored, project);
+  assert.match(same, /1 workshop trial/);
+  assert.doesNotMatch(same, /Records removed|PrivateTrialObservation|PrivateBenchPhoto/);
+
+  const record = project.workshop.record;
+  const entry = required(record.trials?.[0]);
+  const repeated = recordTrial(record, entry);
+  const updated = {
+    ...project,
+    workshop: required(await linkWorkshop(project.cabinet, { record: repeated })),
+  };
+  assert.equal(updated.workshop.revision, project.workshop.revision);
+  assert.match(
+    await previewSummary(restored, updated),
+    /Records removed or replaced · 1 workshop trial/,
+  );
+  assert.doesNotMatch(await previewSummary(updated, restored), /Records removed/);
+  const publicProject = await sharedProject(updated, publicCopy());
+  assert.match(
+    await previewSummary(publicProject, updated),
+    /Records removed or replaced · 2 workshop trials/,
+  );
+});
+
+void test('Workshop trials stay out of project JSON and ZIP unless every private group is selected', async () => {
+  const project = await trialProject();
+  const original = structuredClone(project);
+  for (const notes of [false, true])
+    for (const costs of [false, true])
+      for (const measurements of [false, true]) {
+        if (notes && costs && measurements) continue;
+        const shared = await sharedProject(project, { notes, costs, measurements });
+        assert.equal(shared.workshop, undefined);
+        const privateText = /PrivateTrialObservation|PrivateBenchPhoto/;
+        assert.doesNotMatch(JSON.stringify(shared), privateText);
+        const zip = await backup(shared);
+        const files = readArtZip(new Uint8Array(await zip.arrayBuffer()));
+        for (const data of files.values())
+          assert.doesNotMatch(new TextDecoder().decode(data), privateText);
+        assert.equal((await stage(zip)).project.workshop, undefined);
+      }
+  assert.deepEqual(project, original);
+});
+
 void test('A controller-only restore preserves the separate cabinet’s review observations', async () => {
   const project = structuredClone(await example());
   const cabinet = required(project.cabinet);

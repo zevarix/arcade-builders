@@ -1,3 +1,4 @@
+import { confirmed } from './qualification-checks.mjs';
 import { currentWorkshop } from './ready-storage.mjs';
 import { deviceControls } from './ready-device.mjs';
 import { $, errorMessage, loadStyles, showDialog, setDialogBusy } from './dom.mjs';
@@ -200,20 +201,18 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
   async function open(page: Page) {
     if (current === 'review') position.offset = body.scrollTop;
     const revision = await workshopDigest(w);
+    if (w.trials) w.checks = w.checks.map((_, i) => confirmed(w, i, revision));
     const plan = reviewWorkshop(doc, w, unit);
     const sheet = () => {
       const box = node('div');
-      if (
-        plan.issues.length ||
-        plan.gates.missing.length ||
-        w.checks.some((x) => !x) ||
-        findings.length
-      )
+      const review = [...plan.issues, ...plan.gates.missing];
+      const left = w.checks.filter((v) => !v).length;
+      if (review.length || left || findings.length)
         box.append(
           node(
             'p',
             'wr-callout',
-            'Planning copy · Review the outstanding checks before cutting. Replaced and held blanks are omitted.',
+            'Planning copy · Resolve checks before cutting. Replaced and held blanks are omitted.',
           ),
         );
       if (plan.layout.excluded.length) {
@@ -223,8 +222,6 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
           skipped.append(node('p', '', x.name + ' · ' + x.reason));
         box.append(skipped);
       }
-      const review = [...plan.issues, ...plan.gates.missing];
-      const left = w.checks.filter((v) => !v).length;
       if (findings.length || left)
         review.unshift(
           'Open the bench report · ' +
@@ -238,7 +235,7 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
     };
     const view =
       page === 'review'
-        ? reviewPanel(doc, w, plan, findings, edit, position, visit)
+        ? reviewPanel(doc, w, plan, findings, edit, position, visit, revision)
         : page === 'stock'
           ? stockPanel(doc, w, unit, setup)
           : page === 'joints'
@@ -418,5 +415,29 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
       (automatic.checked ? ' · Autosave on device' : '');
   $('workspace').append(dialog);
   showDialog(dialog);
+  const entry = readyButton('qualify', '', () => {
+    if (!valid()) return;
+    if (drafts.size) {
+      status.textContent = 'Record or discard drafts in Progress first.';
+      return;
+    }
+    void task(async () => {
+      const { qualify } = await import('./qualification-view.mjs');
+      const result = await qualify(doc, w, unit, findings);
+      if (!result) return;
+      position.offset = 0;
+      current = undefined;
+      if (typeof result === 'string') return open(result);
+      w = result.workshop;
+      if (result.stock) setup();
+      else edit();
+      const message = status.textContent;
+      await open('review');
+      status.textContent = message;
+    });
+  });
+  entry.title = 'Build qualification';
+  entry.replaceChildren(node('span', '', 'Build qualification'), node('span', '', 'Qualify'));
+  dialog.querySelector('.dialog-close')?.before(entry);
   resize.observe(body);
 }

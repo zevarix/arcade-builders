@@ -1,3 +1,4 @@
+import { annotate } from './qualification-checks.mjs';
 import { alternate, narrowest, secondSheet } from './blank-sizes.mjs';
 import { showConfirmation } from './confirmation.mjs';
 import { stockOptions } from './ready-options.mjs';
@@ -182,6 +183,7 @@ export function reviewPanel(
   changed: () => void,
   position: ReviewPosition,
   visit: (page: 'stock' | 'joints') => void,
+  revision: string,
 ) {
   const view = node('div');
   const first = node('div', 'wr-metrics');
@@ -219,14 +221,15 @@ export function reviewPanel(
   view.append(first, warning);
   const checklist = node('fieldset', 'wr-list');
   checklist.append(node('legend', '', 'Before the first cut'));
-  for (const [i, t] of inspection(c).entries())
-    checklist.append(
-      check('check-' + i, t, !!w.checks[i], (on) => {
-        w.checks[i] = on;
-        remaining();
-        changed();
-      }),
-    );
+  for (const [i, t] of inspection(c).entries()) {
+    const label = check('check-' + i, t, !!w.checks[i], (on) => {
+      w.checks[i] = on;
+      remaining();
+      changed();
+    });
+    annotate(label, w, i, revision);
+    checklist.append(label);
+  }
   view.append(
     checklist,
     node(
@@ -438,20 +441,9 @@ export function stockPanel(c: Cabinet, w: Workshop, unit: Unit, changed: () => v
     label.htmlFor = select.id;
     sizes.id = 'ready-size-' + i;
     select.setAttribute('aria-describedby', sizes.id);
-    select.onchange = () => {
-      w.decisions[i] = decisions[select.selectedIndex] ?? 'Hold';
-      changed();
-      if (!view.querySelector(':invalid')) {
-        try {
-          update();
-        } catch {
-          preview.textContent = 'Correct sheet measurements first.';
-        }
-      }
-    };
     numbers.push(sizes);
     title.append(label, sizes);
-    item.append(title, select, partFields(w, i, unit, refresh));
+    item.append(title, select, partFields(w, i, unit, refresh, select));
     entries.append(item);
   }
   const frames = node('details');

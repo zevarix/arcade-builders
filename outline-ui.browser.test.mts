@@ -39,6 +39,8 @@ void test('Pen points, rejected replacements and history jumps are recoverable b
     const mark = (x: number, y: number) => p.mouse.click(r.x + r.width * x, r.y + r.height * y);
     await el('pen').click();
     await mark(0.2, 0.25);
+    assert.ok(await el('mirror').isDisabled());
+    assert.ok(!(await el('mirror').isChecked()));
     await mark(0.8, 0.75);
     await mark(0.8, 0.25);
     await mark(0.2, 0.75);
@@ -46,6 +48,7 @@ void test('Pen points, rejected replacements and history jumps are recoverable b
     assert.match(await el('status').innerText(), /crossing/);
     assert.ok(await el('apply').isHidden());
     await el('abandon').click();
+    assert.ok(await el('mirror').isChecked());
     assert.ok(await el('apply').isDisabled());
     await p.keyboard.press('Control+z');
     assert.ok(await el('abandon').isVisible());
@@ -69,6 +72,7 @@ void test('Pen points, rejected replacements and history jumps are recoverable b
     assert.equal(await count(), 4);
     await el('redo').click();
     await el('layer-top').click();
+    assert.ok(await el('mirror').isChecked());
     await el('width').fill('48');
     await el('width').press('Enter');
     await el('smooth').click();
@@ -99,7 +103,7 @@ void test('Touch tools, precision locks and the history panel stay usable on nar
     assert.match(await el('status').innerText(), /locked/);
     assert.equal(await el('x').inputValue(), '-19');
     await el('lock-width').uncheck();
-    await el('mirror').check();
+    assert.ok(await el('mirror').isChecked());
     await el('x').fill('-23');
     await el('x').press('Enter');
     assert.equal(await el('width').inputValue(), '46');
@@ -182,7 +186,7 @@ void test('Outline gestures can split, trim and move anchors, measure, notch and
     await p.keyboard.press('Escape');
     await p.mouse.up();
     assert.equal(await el('width').inputValue(), '38');
-    await el('mirror').check();
+    assert.ok(await el('mirror').isChecked());
     await p.mouse.move(a.x, a.y);
     await p.mouse.down();
     await p.mouse.move(a.x - 25, a.y, { steps: 4 });
@@ -212,6 +216,8 @@ void test('Outline gestures can split, trim and move anchors, measure, notch and
     await el('close-path').click();
     assert.equal(await count(), 8, await el('status').innerText());
     await el('layer-side').click();
+    assert.ok(await el('mirror').isDisabled());
+    assert.ok(!(await el('mirror').isChecked()));
     const initial = await count();
     await el('insert').click();
     assert.equal(await count(), initial + 1);
@@ -219,7 +225,51 @@ void test('Outline gestures can split, trim and move anchors, measure, notch and
     assert.equal(await count(), initial);
     await el('history').click();
     await el('step-0').click();
+    assert.ok(await el('mirror').isChecked());
     assert.equal(await count(), 4);
     assert.ok(await el('apply').isDisabled());
     await el('cancel').click();
+  }));
+
+void test('Mirror edits remembers a manual opt-out and preserves asymmetric outlines on reopening', () =>
+  inStudio('desktop', async (p) => {
+    const el = await launch(p);
+    const mirror = el('mirror');
+    assert.ok(await mirror.isChecked());
+    await mirror.uncheck();
+    await el('measure').click();
+    await el('select').click();
+    await el('layer-top').click();
+    await el('layer-box').click();
+    assert.ok(!(await mirror.isChecked()));
+    await el('x').fill('-23');
+    await el('x').press('Enter');
+    assert.equal(await el('width').inputValue(), '42');
+    await el('undo').click();
+    assert.ok(!(await mirror.isChecked()));
+    await el('redo').click();
+    await mirror.click();
+    assert.match(await el('status').innerText(), /matching points/);
+    assert.ok(!(await mirror.isChecked()));
+    await el('apply').click();
+    await el('editor').waitFor({ state: 'detached' });
+    const saved = required((await exportCabinet(p)).geometry);
+    assert.deepEqual(
+      saved.box.map((a) => a.x),
+      [-23, 19, 19, -19],
+    );
+    await p.locator('#cab-outline-box').click();
+    await el('stage').waitFor();
+    assert.ok(!(await mirror.isChecked()));
+    assert.ok(await el('apply').isDisabled());
+    await el('layer-top').click();
+    assert.ok(await mirror.isChecked());
+    await el('layer-box').click();
+    await el('restore').click();
+    assert.ok(await mirror.isChecked());
+    await el('undo').click();
+    assert.ok(!(await mirror.isChecked()));
+    await el('cancel').click();
+    await el('editor').waitFor({ state: 'detached' });
+    assert.deepEqual((await exportCabinet(p)).geometry, saved);
   }));

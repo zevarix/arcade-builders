@@ -43,6 +43,9 @@ export function projectSummary(p: ArtProject) {
             ' parts',
         ]
       : []),
+    p.workshop?.record.trials?.length
+      ? amount(p.workshop.record.trials.length, 'workshop trial')
+      : '',
     p.budget ? 'Budget in ' + p.budget.currency : 'No budget',
     amount(counts.parts, 'part note'),
     amount(counts.purchases, 'order'),
@@ -58,6 +61,10 @@ function changedRows(before: readonly unknown[] = [], incoming: readonly unknown
   return before.filter((row) => !retained.has(JSON.stringify(row))).length;
 }
 function recordChanges(p: ArtProject, before: ArtProject, currentCabinet: ArtProject['cabinet']) {
+  // Trials form an ordered log. Even identical same-day retests are distinct attempts.
+  const replacedTrials = (before.workshop?.record.trials ?? []).filter(
+    (trial, i) => JSON.stringify(trial) !== JSON.stringify(p.workshop?.record.trials?.[i]),
+  );
   const changes = [
     [changedRows(before.records?.parts, p.records?.parts), 'part note'],
     [changedRows(before.records?.purchases, p.records?.purchases), 'order'],
@@ -67,6 +74,7 @@ function recordChanges(p: ArtProject, before: ArtProject, currentCabinet: ArtPro
       p.cabinet ? changedRows(currentCabinet?.review?.evidence, p.cabinet.review?.evidence) : 0,
       'review observation',
     ],
+    [replacedTrials.length, 'workshop trial'],
   ] as const;
   const affected = changes.filter(([n]) => n).map(([n, label]) => amount(n, label));
   return affected.length ? 'Records removed or replaced · ' + affected.join(', ') : '';

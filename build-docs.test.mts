@@ -16,6 +16,7 @@ import { enclosureDigest } from './.build/editor/editor/enclosure-model.mjs';
 import { cabinetSnapshot } from './.build/editor/editor/sheet-plan.mjs';
 import { newWorkshop, replacePiece, workshopDigest } from './.build/editor/editor/ready-record.mjs';
 import { linkWorkshop, useWorkshop } from './.build/editor/editor/ready-storage.mjs';
+import { recordTrial } from './.build/editor/editor/qualification-record.mjs';
 import { shopDocuments } from './.build/editor/editor/ready-packet.mjs';
 import { kitCatalog } from './.build/editor/editor/kit-catalog.mjs';
 import { kitFrom } from './.build/editor/editor/kit-model.mjs';
@@ -267,7 +268,15 @@ void test('Private fabrication captures the projected Dock compact 32 workshop, 
   glazing.thickness = 0.125;
   glazing.basis = 'Measured';
   replacePiece(job, 2, '2026-01-11', 'Recheck base', await workshopDigest(job), 'Spare blank');
-  const link = required(await linkWorkshop(doc, { record: job }));
+  const record = recordTrial(job, {
+    check: 0,
+    revision: await workshopDigest(job),
+    outcome: 'Blocked',
+    date: '2025-12-28',
+    observation: 'PrivateTrialObservation <inspect>',
+    evidence: 'PrivateBenchPhoto & detail.png',
+  });
+  const link = required(await linkWorkshop(doc, { record }));
   const project = { ...standalone(), cabinet: doc, workshop: link };
   useWorkshop(device);
   try {
@@ -280,6 +289,8 @@ void test('Private fabrication captures the projected Dock compact 32 workshop, 
     assert.match(privateDocs.get('workshop-labels.html'), /P03-R1/);
     assert.match(privateDocs.get('stock.html'), /ProjectConfidential/);
     assert.match(privateDocs.get('stock.html'), /PrivateAcrylic/);
+    assert.match(privateDocs.get('stock.html'), /PrivateTrialObservation &lt;inspect&gt;/);
+    assert.match(privateDocs.get('stock.html'), /PrivateBenchPhoto &amp; detail.png/);
     assert.ok(privateDocs.get('evidence.html').includes(link.revision));
     assert.ok(privateDocs.get('cabinet-plan.html').includes(link.revision));
     assert.match(
@@ -301,7 +312,7 @@ void test('Private fabrication captures the projected Dock compact 32 workshop, 
       );
       assert.doesNotMatch(
         redacted.text,
-        /ProjectConfidential|PrivateAcrylic|DeviceConfidential|P03-R1|Blank groups|Held faces/,
+        /ProjectConfidential|PrivateAcrylic|DeviceConfidential|PrivateTrialObservation|PrivateBenchPhoto|P03-R1|Blank groups|Held faces/,
       );
       assert.ok(!redacted.text.includes(link.revision));
       assert.match(redacted.get('stock.html'), /Nominal assembly references/);

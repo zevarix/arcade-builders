@@ -7,6 +7,22 @@ sidebar:
 
 Open a cabinet in the [studio](../../../). Save **File → Export cabinet JSON** first. Choose **Workshop Ready** from **Shell** or **Review**. Cabinet Review covers the design. Workshop Ready tracks separate stock decisions, physical checks and progress. The heading shows the cabinet revision and part count. Every Cabinet Legend has its own mockup check. Read it again if you change the original design.
 
+## Prepare for a dry fit
+
+Select **Build qualification** (**Qualify** on a phone). Match the workshop revision to the one on your paperwork. Start with the first unresolved item.
+
+1. **Panels & sheets** previews a group of changes. Choose a panel, how to supply it and the source of its dimensions. Use **Next unplaced panel** to work through the job. For a sheet that is too small, try a suggested second size or enter one you can actually obtain. Check the updated counts. **Cancel** discards the preview. **Apply changes** commits the group and resets physical confirmations.
+2. **Review stock** to distinguish examples from measured stock. **Joints & screws** and **Cut sequence** let you check how the parts will fit and what the saw can reach. A full layout alone does not tell you whether a cabinet will stand or a controller will clear its latch.
+3. **Download fit sheet** and print the HTML. The same worksheet is in the private shop packet as **04-fit-sheet.html**. Write actual measurements in the blank spaces. Leave them empty if you cannot verify them. Use **1:1 patterns** when you need a scale drawing.
+4. Choose **Record observation**, select the matching numbered check and enter the date, result and what happened. Include units and an optional reference to a photo or test record. For photos use **Cabinet → Record trial**. A reference stores the name only. Keep the evidence alongside your private backup.
+5. A blocked or failed check stays open. Select it again after correction and **Record retest**. Previous attempts remain in **History for this check** and the private **Bench report**. A new workshop revision requires fresh observations. Even after a pass, confirm the result separately in **Pre-cut review**. Download the updated workshop JSON or save on device before closing.
+
+### Dock compact 32 with two removable sticks
+
+The original plan places 10 of 12 blanks on three sheets. The count omits two decisions. **P07** is the cabinet ledge beneath the receiver. It is separate from the two controller cases. **P08** is the face around the display. For a solid surround with a screen cutout, choose **Make** and retain the full blank. Choose **Opening** only if the entire face stays open and document how the display is supported.
+
+On the worksheet, compare the display body, viewing opening and mounting space. Check the receiver from the specified datum. Test each stick with the other still seated, including the latch, plugs and full removal path. Record each result separately. Check that you can also remove the display. Use the dimensions on your own revision after editing the shell or controller.
+
 ## Decide what to make
 
 Open **Pre-cut review**. Check material decisions, construction issues and outstanding physical checks separately. A complete sheet layout can still contain example stock or unresolved joints. The summary separates conflicts from missing measurements. Select the **Missing measurements** count to narrow the design questions to one part. Choose **All parts** to return to the full list.

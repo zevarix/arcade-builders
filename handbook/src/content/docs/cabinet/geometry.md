@@ -25,7 +25,7 @@ Start with the worked upright in inches, with **Include current controller** cle
 
 1. Choose **Box**. In **Bounds**, enter **40** for **Width** and **12** for **Depth**. In **Controller assembly**, enter **4** for **Box height** and **0.75** for **Top thickness**. This leaves 3.25 inches below the top before allowing for a bottom, bracing or hardware.
 2. Switch to **Top panel**. Set **Width** to **44** and **Depth** to **14**. With both rear edges aligned, the top projects 2 inches past the front of the box. The box extends (40 − 36) ÷ 2 = **2 inches per side** beyond the shell. The top extends (44 − 36) ÷ 2 = **4 inches per side**.
-3. Turn on **Mirror edits**. Use **Select** to pick the front left corner. Under **Shape corners**, enter **2** for **Radius or setback** and choose **Chamfer**. Each front corner becomes a straight diagonal joining two points set back **2 inches** along the adjacent edges. The straight front edge now measures **40 inches**. Use **Measure** to check the distance between its endpoints.
+3. Under **Precision**, leave **Mirror edits** on. Use **Select** to pick the front left corner. Under **Shape corners**, enter **2** for **Radius or setback** and choose **Chamfer**. Each front corner becomes a straight diagonal joining two points set back **2 inches** along the adjacent edges. The straight front edge now measures **40 inches**. Use **Measure** to check the distance between its endpoints.
 4. Choose **Apply to cabinet**. Inspect **Front**, **Plan** and **3D**. Check both overhangs against the side sheets and the space for each player's hands. Confirm the supporting structure and access under the panel before committing to a cut.
 
 In this example the plan origin is the center of the rear ledge. The left and right edges of the top are at X = −22 and +22 inches. Y increases toward the player. For a [dock](../modular-controls/), use the rear center of the receiver. Width changes preserve the current outline's center, so an off-center outline can have different left and right overhangs.
@@ -37,7 +37,7 @@ Choose inches or millimeters before opening Geometry Studio. Enter **X** and **Y
 - **Add** inserts an anchor on an edge. Double-clicking an edge also inserts a point. **Add after** splits the segment following the selected point. Splitting a curve preserves its shape. **Remove** joins the neighboring points.
 - **Multi** selects several anchors. Drag the selection or use **Align X** or **Align Y** to match the last selected point. Arrow keys nudge the selection. Hold <kbd>Shift</kbd> to move four steps.
 - **Curve** switches between corner and smooth points. Drag to set a tangent. Hold <kbd>Option</kbd> or <kbd>Alt</kbd> to move just one handle. **Round** uses a radius and approximates a circular arc. **Chamfer** uses a setback. Both need straight edges on either side.
-- **Mirror edits** pairs matching points and handles across X = 0 on the box or top. Turn it off to make an asymmetric change.
+- Under **Precision**, **Mirror edits** starts on for symmetric box footprints and top panels. Editing a point or handle also moves its partner across X = 0. Turn it off for a one-sided edit. It stays off until you turn it back on or reopen Geometry Studio. The cabinet side, unfinished Pen strokes and asymmetric outlines stay unpaired. Opening a saved outline preserves its shape.
 - **Pan** moves the drawing. Press <kbd>F</kbd> to fit the outline again.
 
 ## Undo a Pen stroke

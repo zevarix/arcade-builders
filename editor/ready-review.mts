@@ -1,3 +1,4 @@
+import { observationReport, outstanding } from './qualification-checks.mjs';
 import { availableSizes } from './blank-sizes.mjs';
 import { assemblyChecks } from './sheet-build.mjs';
 import { names } from './surface-model.mjs';
@@ -194,7 +195,7 @@ export function benchReport(
           ['Construction and cut order', gates.construction],
           [
             'Physical verification',
-            w.checks.filter((x) => !x).length +
+            outstanding(w, revision) +
               ' open checks · ' +
               findings.length +
               ' design findings · confirm in the shop',
@@ -215,11 +216,7 @@ export function benchReport(
         ['Part, finding and next check'],
         findings.map((f) => [f]),
       ) +
-      table(
-        'Physical checks',
-        ['Observation', 'Recorded'],
-        captions.map((name, i) => [name, w.checks[i] ? 'Confirmed' : 'Pending']),
-      ) +
+      observationReport(captions, w, revision) +
       table(
         'Joint and fastener details',
         ['Measured or planned'],

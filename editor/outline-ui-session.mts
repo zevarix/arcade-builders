@@ -93,7 +93,7 @@ export class OutlineSession {
   };
   mode: Mode = 'select';
   operation: Operation = 'replace';
-  mirror = false;
+  mirrorEnabled = true;
   snap = units() === 'in' ? 0.125 : 1 / 25.4;
   dragging = false;
   message = '';
@@ -109,6 +109,10 @@ export class OutlineSession {
   }
   get points() {
     return active(this.state);
+  }
+  // Keep the user's preference separate from whether the current outline supports it.
+  mirrors(s = this.state) {
+    return this.mirrorEnabled && s.layer !== 'side' && !s.draft && symmetric(active(s));
   }
   get current() {
     return point(this.points, primary(this.state));
@@ -151,7 +155,6 @@ export class OutlineSession {
     if (this.dragging || this.state.draft || layer === this.state.layer) return;
     this.state.layer = layer;
     this.state.selected = [0];
-    this.mirror = false;
     this.scene.fit(this.state);
     this.tool('select');
   }
@@ -159,7 +162,7 @@ export class OutlineSession {
   // changes are recorded, and invalid gestures leave the redo stack intact.
   commit(before: Snapshot, title: string, refit = false) {
     try {
-      validateEdit(before, this.state, this.locks[this.state.layer], this.mirror);
+      validateEdit(before, this.state, this.locks[this.state.layer], this.mirrors(before));
       if (
         JSON.stringify([before.geometry, before.draft]) !==
         JSON.stringify([this.state.geometry, this.state.draft])
@@ -197,7 +200,6 @@ export class OutlineSession {
     this.overlay.alignment = {};
     this.mode = stroke ? 'pen' : 'select';
     if (stroke) this.operation = stroke.operation;
-    if (stroke || from !== this.state.layer || !symmetric(this.points)) this.mirror = false;
     if (from !== this.state.layer || !this.onScreen()) this.scene.fit(this.state);
     this.show('History · ' + point(this.history.entries, index).name);
   }
@@ -214,24 +216,24 @@ export class OutlineSession {
     this.jump(this.history.index + direction);
   }
   move(delta: Point) {
-    this.edit('Move anchors', (s) => translate(active(s), s.selected, this.mirror, delta));
+    this.edit('Move anchors', (s) => translate(active(s), s.selected, this.mirrors(), delta));
   }
   add(index: number, t = 0.5) {
     if (this.state.draft) return;
     this.overlay.hover = null;
-    if (this.edit('Add anchor', (s) => splitEdge(s, this.mirror, index, t))) this.tool('select');
+    if (this.edit('Add anchor', (s) => splitEdge(s, this.mirrors(), index, t))) this.tool('select');
   }
   remove() {
-    if (!this.state.draft) this.edit('Remove anchors', (s) => removeAnchors(s, this.mirror));
+    if (!this.state.draft) this.edit('Remove anchors', (s) => removeAnchors(s, this.mirrors()));
   }
   smooth(smooth: boolean) {
     this.edit(smooth ? 'Make smooth' : 'Make corner', (s) =>
-      cornerMode(active(s), s.selected, this.mirror, smooth),
+      cornerMode(active(s), s.selected, this.mirrors(), smooth),
     );
   }
   round(kind: 'round' | 'chamfer', size: number) {
     this.edit(kind === 'round' ? 'Round corners' : 'Chamfer corners', (s) =>
-      shapeCorners(s, this.mirror, kind, size),
+      shapeCorners(s, this.mirrors(), kind, size),
     );
   }
   offset(amount: number) {

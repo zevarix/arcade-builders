@@ -1012,6 +1012,9 @@ void test('combined Pages build has working handbook navigation, local assets an
       [
         workshopRoute,
         [
+          'Build qualification',
+          'Download fit sheet',
+          'Record observation',
           'Download workshop JSON',
           'Record replacement',
           'Discard draft',
