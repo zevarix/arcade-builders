@@ -123,6 +123,10 @@ PT means passthrough. Basic 5.4E has a file named 5.3E and the PT ordering notes
 
 **Socket evidence.** In each linked source PCB, use the midpoints of the paired shell pads, 5 and 6 for USB-A and USB-B or 13 and 14 for USB-C. Project that axis onto the corresponding edge. The table uses the rear edge as zero for both sides, or the left edge as zero for a rear socket. Values are rounded to 0.001 mm for comparing files. A dash means no such footprint in that file.
 
+On narrow screens, scroll sideways to compare all five columns. Keyboard users can focus the socket table and press the left or right arrow key.
+
+<div class="hardware-dimension-table" role="region" aria-label="USB socket positions in millimeters" tabindex="0">
+
 | Unrotated PCB | USB-A left (mm) | USB-B right (mm) | USB-C right (mm) | USB-C rear (mm) |
 | --- | ---: | ---: | ---: | ---: |
 | Advanced 5.6E PT | 16.356 | 16.256 | 30.256 | — |
@@ -132,6 +136,8 @@ PT means passthrough. Basic 5.4E has a file named 5.3E and the PT ordering notes
 | Basic 5.4E | — | — | 22.857 | — |
 | Mini 7.5E PT file | 12.000 | — | — | 15.700 |
 | Mini 7.0E without PT | — | — | — | 12.600 |
+
+</div>
 
 The PCB files establish footprint axes. They leave socket mating heights, actual wall openings and fitted plug sizes to the builder. The planner still reserves full edge bands for clearance.
 

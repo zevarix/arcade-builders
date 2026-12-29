@@ -2177,8 +2177,22 @@ void test('combined Pages build has working handbook navigation, local assets an
             await checkAccessibility(page, 'Cabinet Legends II mobile ' + mode);
           if (width === 320 && route === electronicsRoute)
             await checkAccessibility(page, 'Electronics Studio guide mobile ' + mode);
-          if (width === 320 && route === boardRoute)
+          if (width === 320 && route === boardRoute) {
+            const sockets = page.getByRole('region', {
+              name: 'USB socket positions in millimeters',
+            });
+            assert.equal(await sockets.getByRole('columnheader').count(), 5);
+            assert.ok(await sockets.evaluate((e) => e.scrollWidth > e.clientWidth));
+            await sockets.evaluate((e) => {
+              e.scrollLeft = 0;
+            });
+            await sockets.focus();
+            for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight', { delay: 150 });
+            await page.waitForFunction(
+              () => (document.querySelector('.hardware-dimension-table')?.scrollLeft ?? 0) > 0,
+            );
             await checkAccessibility(page, 'Pico mounting guide mobile ' + mode);
+          }
           if (width === 320 && route === wiringRoute)
             await checkAccessibility(page, 'Auto-wire guide mobile ' + mode);
           if (width === 320 && route === geometryRoute)
