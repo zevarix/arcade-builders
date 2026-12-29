@@ -26,6 +26,10 @@ void test('Assembly trace keeps player, highlighted lead, keyboard focus and 3D 
     const readout = root.locator('.tr-summary');
     const slider = root.getByRole('slider', { name: 'Trace wire' });
     assert.match(await root.innerText(), /Auto-wire preview/);
+    await p.emulateMedia({ media: 'print' });
+    assert.ok(await root.getByText('Auto-wire preview · unsaved', { exact: true }).isVisible());
+    assert.equal(await root.locator('.tr-tools button:visible').count(), 0);
+    await p.emulateMedia({ media: 'screen' });
     const terminal = async (n: number) =>
       root.locator('[data-pin="' + n + '"] .tr-rim').getAttribute('cy');
     assert.equal(await terminal(1), await terminal(40));
@@ -82,6 +86,10 @@ void test('320 px assembly harness stays inside the phone and uses edited projec
     await studioChoice(p, 'Cabinet');
     const root = await wiring(p);
     assert.match(await root.innerText(), /Current project wiring/);
+    await p.emulateMedia({ media: 'print' });
+    assert.ok(await root.getByText('Current project wiring', { exact: true }).isVisible());
+    assert.equal(await root.locator('.tr-tools button:visible').count(), 0);
+    await p.emulateMedia({ media: 'screen' });
     assert.match(await root.locator('.tr-summary').innerText(), /SAVED-S/);
     await root.locator('.tr-tools').getByText('Both').tap();
     await root.getByText('Inspect Player 2').tap();

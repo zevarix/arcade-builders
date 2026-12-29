@@ -120,3 +120,56 @@ void test('Every preset maps back to existing guide pieces without adding assign
     assert.ok(result.groups.every((g) => g.leads.every((l) => l.target.panel === g.panel.id)));
   }
 });
+
+void test('A loose controller occupying a cabinet pin is a conflict in either order, outside the cabinet drawing', async () => {
+  const c = await dock();
+  const { wiring } = assemblyTraces(c);
+  const up = required(wiring.links[0]);
+  const other = {
+    ...up,
+    id: 'outside',
+    tag: 'Loose',
+    plug: 'Loose',
+    target: 'controller:stick:up',
+  };
+  for (const links of [
+    [other, ...wiring.links],
+    [...wiring.links, other],
+  ]) {
+    const current = { boards: wiring.boards, links };
+    const before = structuredClone(current);
+    const result = assemblyTraces(c, current);
+    assert.deepEqual(current, before);
+    assert.equal(result.groups.length, 2);
+    assert.equal(result.wiring.links.length, 42);
+    assert.deepEqual(result.holds, []);
+    const [first, second] = result.groups;
+    assert.match(required(first?.leads[0]).issues.join(' '), /Duplicate pin 4.*Loose/);
+    assert.deepEqual(second?.leads[0]?.issues, []);
+    assert.ok(result.groups.every((g) => g.leads.every((l) => l.link !== other)));
+  }
+});
+
+void test('Every claimant of a duplicate signal pin needs review, while documented common grounds may share', async () => {
+  const c = await dock();
+  const { wiring } = assemblyTraces(c);
+  const up = required(wiring.links[0]),
+    down = required(wiring.links[1]);
+  down.pin = up.pin;
+  const conflicting = required(assemblyTraces(c, wiring).groups[0]);
+  for (const lead of conflicting.leads.slice(0, 2)) {
+    assert.match(lead.issues.join(' '), /Duplicate pin 4/);
+  }
+  const returns = conflicting.leads.filter((l) => l.target.kind === 'ground');
+  const root = required(returns[0]?.link),
+    second = required(returns[1]?.link);
+  second.via = '';
+  second.pin = root.pin;
+  const shared = required(assemblyTraces(c, wiring).groups[0]);
+  assert.ok(shared.leads.filter((l) => l.target.kind === 'ground').every((l) => !l.issues.length));
+  required(wiring.boards[0]).common = false;
+  const isolated = required(assemblyTraces(c, wiring).groups[0]);
+  for (const lead of isolated.leads.filter((l) => l.target.kind === 'ground').slice(0, 2)) {
+    assert.match(lead.issues.join(' '), /Duplicate pin 3/);
+  }
+});

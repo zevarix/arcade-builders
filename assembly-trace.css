@@ -287,7 +287,7 @@
     display: block;
     print-color-adjust: exact;
   }
-  .tr-studio :is(.tr-list, .tr-tools, .tr-directions, .tr-track, .tr-actions, .tr-inspect) {
+  .tr-studio :is(.tr-list, .tr-directions, .tr-track, .tr-actions, .tr-inspect) {
     display: none;
   }
   .tr-studio figure {

@@ -53,7 +53,12 @@ void test('Stock inspection and the current bill of materials stay linked across
     assert.equal(await stock.locator('[data-selected]').getAttribute('data-stock-id'), 'C1-T');
     await stock.getByText('Show bill of materials').tap();
     assert.match(await stock.innerText(), /Budget scope · combined/);
-    assert.ok(await stock.locator('.stock-list li').count());
+    const order = stock.locator('.stock-list li').first();
+    const id = required(await order.getAttribute('data-stock-id'));
+    assert.ok(id);
+    await stock.getByRole('searchbox').fill(id);
+    assert.equal(await order.getAttribute('data-stock-id'), id);
+    await stock.getByRole('searchbox').clear();
     assert.ok(
       await p
         .locator('#assembly-guide .dialog-body')
@@ -73,4 +78,16 @@ void test('Stock inspection and the current bill of materials stay linked across
     await p.keyboard.press('Escape');
     await p.locator('#assembly-guide').waitFor({ state: 'detached' });
     assert.deepEqual(await exportCabinet(p), before);
+    await p.evaluate(() => {
+      Object.defineProperty(window, 'localStorage', {
+        configurable: true,
+        get() {
+          throw new DOMException('Device records blocked', 'SecurityError');
+        },
+      });
+    });
+    await open();
+    await stock.getByText(/Could not read the matching workshop/).waitFor();
+    assert.equal(await stock.locator('.stock-list').count(), 0);
+    await p.keyboard.press('Escape');
   }));

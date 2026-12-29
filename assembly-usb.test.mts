@@ -11,6 +11,7 @@ import {
 import { buildArtArchive, openArtArchive } from './.build/editor/editor/art-archive.mjs';
 import { ArtSources } from './.build/editor/editor/art-sources.mjs';
 import { autoElectronics } from './.build/editor/editor/auto-electronics.mjs';
+import { assemblyTraces } from './.build/editor/editor/assembly-trace-model.mjs';
 import { usbLedger } from './.build/editor/editor/assembly-usb.mjs';
 import { cabinetCodec, newCabinet } from './.build/editor/editor/cabinet-model.mjs';
 import { electronicsChecks } from './.build/editor/editor/electronics-checks.mjs';
@@ -33,7 +34,7 @@ import {
 import { buildLegend } from './.build/editor/editor/legend-builder.mjs';
 import { legends } from './.build/editor/editor/legend-catalog.mjs';
 import { cabinetPanels } from './.build/editor/editor/wire-targets.mjs';
-import { gpEncoder, newLink } from './.build/editor/editor/wire-model.mjs';
+import { gpEncoder, newLink, validateWiring } from './.build/editor/editor/wire-model.mjs';
 
 const usb: UsbCable = {
   path: 'direct',
@@ -163,8 +164,70 @@ void test('USB role conflicts, unknown data and incompatible returns stay visibl
   assert.match(checks(), /Return arrangement differs/);
   signal.switchHarness.returns = 'individual';
   assert.doesNotMatch(checks(), /Return arrangement differs/);
-  wire.via = 'chain';
-  assert.match(checks(), /Return arrangement differs/);
+  assert.match(checks(), /matching ground return/);
+});
+
+void test('Switch harnesses check the matching ground on each detachable controller, including both ends of a chain', async () => {
+  const c = await buildLegend(required(legends.find((l) => l.id === 'dock-32')));
+  const wiring = validateWiring(assemblyTraces(c).wiring);
+  const groups = assemblyTraces(c, wiring).groups.filter((g) => g.panel.id.startsWith('dock:'));
+  assert.equal(groups.length, 2);
+  for (const group of groups) {
+    const button = required(group.leads.find((l) => l.target.label === 'Signal'));
+    const signal = required(button.link);
+    const ground = required(
+      group.leads.find((l) => l.target.part === button.target.part && l.target.kind === 'ground')
+        ?.link,
+    );
+    const root = required(wiring.links.find((l) => l.id === ground.via));
+    assert.equal(signal.via, '');
+    assert.equal(root.via, '');
+    const encoder = {
+      ...newDevice('encoder'),
+      part: 'encoder:' + signal.board,
+      x: 10,
+      y: 6,
+      z: 20,
+    };
+    const control = {
+      ...newDevice('button'),
+      part: 'control:' + signal.target,
+      x: 10,
+      y: 6,
+      z: 21,
+    };
+    const lead = newLead('signal', encoder.id, control.id);
+    lead.connector = 'Button';
+    lead.cut = 4;
+    lead.slack = 2;
+    lead.link = signal.id;
+    lead.switchHarness = { style: 'pair', returns: 'individual' };
+    const checks = (links = wiring.links) => {
+      const cabinet = withElectronics(c, { devices: [encoder, control], leads: [lead] });
+      const ledger = usbLedger(cabinet, 'in', { boards: wiring.boards, links });
+      return required(ledger.switches[0]).checks.join(' ');
+    };
+    assert.match(checks(), /Return arrangement differs/);
+    assert.match(checks([signal]), /matching ground return/);
+    const direct = { ...ground, via: '', pin: root.pin };
+    assert.equal(checks([signal, direct]), '');
+    lead.switchHarness.returns = 'chain';
+    assert.equal(checks(), '');
+    assert.match(checks([signal, direct]), /Return arrangement differs/);
+    assert.match(checks([signal, ground]), /matching ground return/);
+    lead.switchHarness.returns = 'common';
+    assert.equal(checks(), '');
+    assert.equal(checks([signal, direct, root]), '');
+    const other = required(wiring.boards.find((b) => b.id !== signal.board));
+    assert.match(checks([signal, { ...direct, board: other.id }]), /Return arrangement differs/);
+    const stick = required(group.leads.find((l) => l.target.label === 'Up'));
+    lead.link = required(stick.link).id;
+    control.part = 'control:' + stick.target.id;
+    lead.switchHarness = { style: 'joystick', returns: 'individual' };
+    assert.match(checks(), /Return arrangement differs/);
+    lead.switchHarness.returns = 'chain';
+    assert.equal(checks(), '');
+  }
 });
 
 void test('Paired cases trace current signal assignments through their own hub branch, preserving missing measurements and power-only warnings', async () => {

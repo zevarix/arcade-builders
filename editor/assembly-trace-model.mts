@@ -108,6 +108,25 @@ function previewFor(groups: WireGroup[], reference: Encoder) {
   return proposeWiring({ boards, links: [] }, [...new Set(groups.map((g) => g.panel))], choices);
 }
 
+// The view is cabinet-only, but an encoder terminal belongs to the entire
+// project. Check both ends of a collision independent of saved link order.
+function terminalClaims(links: Link[]) {
+  const claims = new Map<string, Link[]>();
+  const key = (l: Link) => l.board + ':' + l.pin;
+  for (const link of links) {
+    if (!link.board || !link.pin) continue;
+    const list = claims.get(key(link)) ?? [];
+    list.push(link);
+    claims.set(key(link), list);
+  }
+  return (lead: Link, pin: Terminal, board: Encoder) => {
+    const common = board.common && pin.kind === 'ground' && lead.target.endsWith(':ground');
+    return claims
+      .get(key(lead))
+      ?.find((l) => l.id !== lead.id && !(common && l.target.endsWith(':ground')));
+  };
+}
+
 export function assemblyTraces(c: Cabinet, current?: Wiring) {
   const panels = cabinetPanels(c);
   const raw = wireGroups(panels);
@@ -127,6 +146,7 @@ export function assemblyTraces(c: Cabinet, current?: Wiring) {
   const byTarget = new Map<string, Link[]>();
   const picos = new Set(wiring.boards.filter((b) => picoMap(b, reference)));
   const checks = wiringChecks(wiring, panels);
+  const conflict = terminalClaims(example?.wiring.links ?? current?.links ?? []);
   const codes = assemblyPanelCodes(c, raw);
   for (const link of wiring.links) {
     const bucket = byTarget.get(link.target) ?? [];
@@ -149,6 +169,13 @@ export function assemblyTraces(c: Cabinet, current?: Wiring) {
         chain.push(row);
         if (!row.via) {
           pin = board?.terminals.find((t) => t.id === row.pin);
+          if (board && pin) {
+            const other = conflict(row, pin, board);
+            if (other)
+              issues.add(
+                row.tag + ' · Duplicate pin ' + pin.label + ' also used by ' + other.tag + '.',
+              );
+          }
           break;
         }
         const next = byId.get(row.via);

@@ -4,7 +4,7 @@ import { measurements, type Unit } from './plan-document.mjs';
 import { procurement, type CatalogPart } from './build-parts.mjs';
 import { mountedPieces } from './exploded-model.mjs';
 import { structuralMembers } from './structure-geometry.mjs';
-import { linkWorkshop } from './ready-storage.mjs';
+import { linkSnapshot } from './ready-storage.mjs';
 import { newWorkshop } from './ready-record.mjs';
 import { reviewWorkshop, dimensions } from './ready-review.mjs';
 import { layoutSummary } from './blank-layout.mjs';
@@ -28,7 +28,7 @@ export async function assemblyStock(
   parts: readonly CatalogPart[],
 ) {
   // Never fall back to an example order when a matching private record is unreadable.
-  const workshop = await linkWorkshop(c).catch(() => null);
+  const workshop = await linkSnapshot(c, digest).catch(() => null);
   if (workshop === null) return null;
   const w = workshop?.record ?? newWorkshop(c, digest);
   const { layout, labels, rows, gates, fabrication, issues } = reviewWorkshop(c, w, unit);
@@ -142,7 +142,7 @@ export function stockView(
   const list = node('ul', 'stock-list');
   const orders = purchases.rows.map(({ line, state, missing }): Row => ({
     group: bill,
-    id: '',
+    id: line.id,
     name: line.name,
     code: '',
     status: join(
@@ -178,7 +178,7 @@ export function stockView(
         li.dataset['stockId'] = r.id;
         if (r.code && r.code === selected) li.dataset['selected'] = '';
         li.append(
-          node('strong', '', join(r.id, r.name)),
+          node('strong', '', join(order ? undefined : r.id, r.name)),
           node('div', '', r.status),
           node('span', '', r.detail),
         );
