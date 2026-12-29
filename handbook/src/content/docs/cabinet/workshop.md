@@ -1,6 +1,6 @@
 ---
 title: 'Workshop Ready'
-description: 'Resolve cabinet stock, rehearse two removable controllers, follow a cut sequence and keep a private, resumable record of every piece.'
+description: 'Check panel decisions, grain and sheet size, rehearse service access and save a private shop packet for one cabinet revision.'
 sidebar:
   order: 10.1
 ---
@@ -9,19 +9,56 @@ Open a cabinet in the [studio](../../../). Save **File → Export cabinet JSON**
 
 ## Decide what to make
 
-1. Open **Pre-cut review**. Choose **Find missing measurements** and pick a part to see its open questions. Choose **All parts** to restore the full list. Check the actual supports, service access and hardware. Fix the design in the cabinet editor before committing to its dimensions. A clear list cannot establish strength or fit.
-2. Under **Stock**, replace the example sheet size, edge margin and kerf with measurements. Each margin must be less than half the shorter sheet dimension. The fallback thickness applies only to cross-panels without a specified thickness. Keep rotation off when the grain must run along the sheet. Compare the two side blanks with the actual side profile.
-3. For each occupied face, leave **Hold** until you decide. Choose **Include** if the panel stays behind the display, controls or marquee. Choose **Replaced** if the insert takes its place. Held and replaced blanks consume no sheet stock. Account separately for inserts and backing. Framing stock appears in the label list and progress record.
-4. Under **Joints & screws**, [match each recess to its panel](../joint-fit/). The [cabinet plan](../plans/) gives nominal spans. Use the workshop's adjusted blank sizes for the chosen joints. Resolve unknown or conflicting dimensions before relying on the sequence.
-5. Choose **1:1 patterns** and [print a proof](../templates/). Check both axes with a ruler. These patterns follow the cabinet geometry. They do not add joint allowances to your panel ends.
+Open **Pre-cut review**. Check material decisions, construction issues and outstanding physical checks separately. A complete sheet layout can still contain example stock or unresolved joints. **Find missing measurements** narrows the design questions to one part. Choose **All parts** to return to the full list.
 
-A **Partial layout** counts only the blanks placed on sheets. For example, Triple apex starts with two placed and ten excluded. Open **Review excluded panels** and choose a part to see its size and decision. A grain restriction means the blank could fit after a quarter turn. If neither orientation fits, choose larger stock or revisit the design. Gravity lane’s 52 × 64 inch sides exceed a 48 inch sheet width either way.
+In **Stock → Panel decisions**, expand a material line. Identify each physical piece, including front returns under a projecting deck. Enter its material, measured thickness and **Source or specification**. Set **Evidence** to **Measured** only after checking the actual piece. Keep **Example** for a study and **Unknown** for missing data. Clearing a thickness restores the cabinet value where available. The cross-panel fallback can fill gaps in a layout preview. A joint still needs the actual thickness.
 
-For a twin dock, mock up both cases together. Seat both, release one, disconnect its cable and lift it out. Reverse the roles. Verify the latch, knuckle space, plug bend and removal path at each position. Mark each physical check only after trying it. Record any correction against this revision.
+- **Make · Include** puts a blank in the sheet calculation when its dimensions and joints allow it.
+- **Hold** keeps a question open. Use **Review excluded panels** to find the part and read the reason.
+- **Buy** or **Separate insert** identifies a supplied part. Enter material, thickness and source. If the display replaces a face, account for any backing or frame separately.
+- **Opening** needs an opening specification. Check what supports the adjacent parts before leaving out a panel.
+
+An integrated player top can occupy the deck position. A detachable top needs its own support. Check **Fitted parts and assemblies** for the top, box, receiver, each occupied slot, screen and other inserts. A reference row points to an item already covered elsewhere. Check the [Combined budget](../../studio/budget/) before adding another copy.
+
+Under **Framing materials**, record the material and source for each rail, cleat or brace. **Linear stock estimate** groups members by section and material and includes a kerf per piece. Check available lengths, end losses and defects. Match **Framing cuts** to the actual member and use **Attachment and pilot plan** to review its fittings. A fastener count alone leaves hole locations open.
+
+## Compare sheets before buying
+
+1. Replace the example sheet dimensions, edge margin and kerf with measurements. Each margin must be less than half the shorter sheet dimension. Set the grain rule. **Keep grain direction** and **Allow turns** on an individual panel override the sheet setting.
+2. Open **Compare sheet sizes and grain**. Compare placed and excluded blanks, sheet counts and narrow kerf warnings. A **Partial layout** counts sheets for placed blanks only. Different materials and thicknesses need separate sheets.
+3. Try **Use sheet and grain settings** and recheck the exclusions. A grain restriction means the blank could fit after a quarter turn. Check local availability before adopting a wider sheet. The planner keeps an oversized blank whole. A seam would need its own joint and support design.
+4. Under **Joints & screws**, [match the recesses and settle each corner](../joint-fit/). The [cabinet plan](../plans/) gives nominal spans. Return to **Stock** after changing any joint or material. Use the current adjusted sizes for the [cut sequence](../cut-sequence/).
+
+For example, a **48 × 96 inch** sheet with **¼ inch** reserved at each edge leaves **47½ × 95½ inches**. Gravity lane’s **52 × 64 inch** side exceeds the usable width either way. A **60 × 96 inch** sheet at the same margin leaves **59½ × 95½ inches**, enough for this rectangle with the 52 inch edge across the sheet. Confirm grain, actual sheet dimensions and handling space before ordering.
+
+## Rehearse play and service
+
+![A coin door swings across the player area. A removable top blocks the display lift until taken off.](../../../assets/diagrams/workshop-states.svg)
+
+Open **Pre-cut review → Checks by operating state**. Expand an action to see the affected parts. These sketches show the motion to check. Use measured positions in the cabinet editor.
+
+- **Play** checks fixed projections against the player's approach, knee room and sightline. A closed coin door still takes up space.
+- **Service** adds the moving door and the room to work. Clear the player area before opening. A swing through that area still matters even when play and servicing happen at different times. Check support and restraint with doors and drawers open.
+- **Extraction** keeps the blocked lift with the top fitted. Where a removable player panel blocks the path, compare the result after taking it off. A box, fan or frame can still obstruct the lift. Rehearse release, cable disconnection, tool room and lifting support on a mockup.
+- **Transport** checks the assembled cabinet. For a screen on its own stand, select **Equipment → Display → Freestanding display**. Check its position against the cabinet during play. Measure the separate screen, stand, cables and route independently.
+
+For a twin dock, mock up both cases together. Seat both, release one, disconnect its cable and lift it out. Reverse the roles. Verify the latch, knuckle space, plug bend and removal path at each position. Mark each physical check only after trying it. Record corrections against this revision. A clear list cannot establish strength or fit.
+
+## Prepare the shop packet
+
+Choose **1:1 patterns** and [print a proof](../templates/). These patterns follow the original face geometry, before corner and trim adjustments. Use **Bench report** for the private stock, assembly and progress record. Open the downloaded HTML to print at a readable size.
+
+In a short or narrow window, expand **Save on device & shop packet** to find both file actions.
+
+For the job folder, record or discard rework drafts, then choose **Shop packet ZIP**. Extract it and read `read-first.txt`. Check the cabinet and workshop revisions and any missing patterns. The packet includes private files. Review them before sharing.
+
+1. Start with `01-stock-and-assembly.html`. Resolve holds and verify the physical checks before using `02-sheet-cuts.html` and `03-labels.html`.
+2. Print `proof.pdf` at **100%** on US Letter for inches or A4 for millimetres. Measure the **1 inch (25.4 mm)** square on both axes before using the tiled pattern PDFs. Export skipped drawings separately under **1:1 patterns**. The packet allows up to 600 pattern tiles.
+3. Keep `cabinet.json` and `workshop.json` together to resume the job. The HTML and paper copies describe the revision at export.
 
 ## Follow one piece
 
-Under **Cuts & labels**, [trace the numbered cuts](../cut-sequence/) from the reference edges and match each label to its sheet and workshop revision. Verify one representative joint on matching scrap. Keep the current labels, paper mockup and **Bench report** together. Open the downloaded HTML to print your report.
+Under **Cuts & labels**, [trace the numbered cuts](../cut-sequence/) from the reference edges and match each label to its sheet and workshop revision. Verify one representative joint on matching scrap. Keep the current labels, paper mockup and bench report together.
 
 Under **Progress**, search for a part by code or name. Record **Done**, **Pending** or **Skipped** for each step from cutting through installation. Choose **Only unfinished parts** to find the next job. To correct a mistaken entry, change that step back to **Pending**.
 
@@ -33,6 +70,8 @@ Changing the stock, panel decisions or joint settings clears physical confirmati
 
 ## Pick up where you left off
 
-Choose **Download workshop JSON** before leaving. Verify the download. Keep that private file alongside the exact cabinet JSON. The cabinet, [Project Studio archives](../../studio/project/) and printed reports do not contain this resumable record.
+Choose **Save on device** for the current cabinet revision. Keep the cabinet itself separately. On the same browser, reopening Workshop Ready for that exact revision restores the saved workshop. **Sheet layout** and **Budget** can use the saved record. Save again after edits. Clearing browser data can erase local work.
+
+Choose **Download workshop JSON** for a private backup. Verify the download and keep it alongside the exact cabinet JSON. To move the saved workshop with a [Project Studio backup](../../studio/project/), include all three private groups and check the export summary for the matching record.
 
 Open the original with **File → Open cabinet JSON**, return to **Workshop Ready**, then choose **Open JSON**. If the cabinet IDs differ, restore the exact saved revision or cabinet file shown in the message. Starting from the same preset again can create a different ID. After a design edit, keep the old files as history and start a fresh review. Record your measured display and equipment, stock, actual cost, photos and test results privately by revision. Share only material you have chosen and have permission to publish.

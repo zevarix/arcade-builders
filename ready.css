@@ -80,6 +80,8 @@
   font-size: 0.92rem;
 }
 #ready-dialog .wr-metrics strong {
+  white-space: nowrap;
+  flex: none;
   font-size: 1.8rem;
   letter-spacing: -0.05em;
 }
@@ -321,7 +323,7 @@
     padding: 0.2rem 0.1rem;
   }
 }
-@media (max-height: 500px) and (min-width: 521px) {
+@media (max-height: 500px) and (min-width: 450px) {
   #ready-dialog .wr-tabs {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     padding: 0.2rem 0.4rem;
@@ -350,12 +352,109 @@
     padding: 0.2rem 0.4rem;
   }
 }
-@media (max-height: 500px) and (max-width: 520px), (max-height: 290px) {
+@media (max-width: 449px) and (max-height: 450px), (max-height: 290px) {
   #workspace #ready-dialog {
     display: block;
     overflow: auto;
   }
   #ready-dialog .dialog-body {
     overflow: visible;
+  }
+}
+#ready-dialog .wr-row:has(.wr-spec) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(10rem, 32%);
+  gap: 0.35rem 1rem;
+}
+#ready-dialog .wr-spec {
+  grid-column: 1/-1;
+  margin: 0;
+}
+#ready-dialog .wr-spec summary {
+  color: var(--ink-2);
+  font-size: 0.9rem;
+}
+#ready-dialog .wr-row:has(.wr-spec) select {
+  width: 100%;
+}
+#ready-dialog .wr-files {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+#ready-dialog .wr-scope {
+  margin: 0;
+}
+#ready-dialog .wr-header a {
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+}
+@media (pointer: coarse) {
+  #ready-dialog :is(summary, .wr-header a, .wr-field select, .wr-field input, .wr-files button) {
+    min-height: 44px;
+  }
+}
+@media (max-width: 510px) {
+  #ready-dialog .wr-row:has(.wr-spec) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #ready-dialog .wr-scope {
+    font-size: 0.85rem;
+  }
+}
+
+@media (max-width: 680px), (max-height: 500px) {
+  #ready-dialog .wr-header {
+    gap: 0.25rem 0.45rem;
+    font-size: 0.88rem;
+  }
+  #ready-dialog .wr-header .wr-check {
+    gap: 0.3rem;
+    margin: 0;
+    min-height: 44px;
+  }
+  #ready-dialog .wr-header a {
+    font-size: 0.83rem;
+  }
+  #ready-dialog .wr-files button {
+    padding: 0.3rem 0.5rem;
+  }
+  #ready-dialog .wr-metrics {
+    margin-top: 0.4rem;
+  }
+  #ready-dialog .wr-metrics strong {
+    font-size: 1.45rem;
+  }
+}
+@media (max-width: 450px) and (max-height: 500px) {
+  #ready-dialog .wr-actions button,
+  #ready-dialog .wr-tabs button {
+    padding: 0.15rem;
+    font-size: 0.8rem;
+  }
+  #ready-dialog .wr-messages {
+    max-height: 10dvh;
+  }
+}
+
+#ready-dialog .wr-tools {
+  margin: 0;
+  width: 100%;
+}
+#ready-dialog .wr-tools summary {
+  padding-block: 0.65rem;
+  font-weight: 600;
+}
+#ready-dialog .wr-tools .wr-scope {
+  margin-top: 0.5rem;
+}
+
+#ready-dialog .wr-tools[open] .wr-files {
+  margin-top: 0.4rem;
+}
+@media (max-height: 500px) {
+  #ready-dialog :is(.wr-jump, .wr-missing h3) {
+    position: static;
   }
 }

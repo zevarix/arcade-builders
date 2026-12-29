@@ -16,6 +16,7 @@ export interface ArtProject {
   version: 1;
   design: Design;
   cabinet?: Cabinet;
+  workshop?: import('./ready-storage.mjs').WorkshopLink;
   artwork: ArtDocument;
   budget?: Budget;
   records?: BuildRecords;
@@ -164,6 +165,13 @@ export async function validateProject(raw: unknown): Promise<ArtProject> {
     artwork,
     ...(r['cabinet'] !== undefined ? { cabinet: await validateCabinet(r['cabinet']) } : {}),
   };
+  if (r['workshop'] !== undefined) {
+    if (!project.cabinet) throw Error('Workshop backup requires the matching cabinet.');
+    const { linkWorkshop } = await import('./ready-storage.mjs');
+    const link = await linkWorkshop(project.cabinet, r['workshop']);
+    if (!link) throw Error('Workshop record unavailable.');
+    project.workshop = link;
+  }
   distinctSources([
     ...references(project),
     ...panelImages(project.design, project.cabinet).map(({ panel }) => panelSource(panel)),

@@ -1,3 +1,7 @@
+import { stockOptions } from './ready-options.mjs';
+import { partFields, purchasePanel } from './ready-part-fields.mjs';
+import { manifestPanel } from './ready-assemblies.mjs';
+import { accessPanel } from './ready-access.mjs';
 import { node, button } from './legend-elements.mjs';
 import { type Unit } from './plan-document.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
@@ -158,9 +162,10 @@ export function reviewPanel(
   };
   remaining();
   for (const [title, value] of [
-    ['Stock and joint checks', node('strong', '', String(p.issues.length))],
-    ['Cabinet findings', node('strong', '', String(findings.length))],
-    ['Physical checks left', pending],
+    ['Stock to confirm', node('strong', '', String(p.gates.missing.length))],
+    ['Build checks', node('strong', '', String(p.issues.length))],
+
+    ['Shop checks left', pending],
   ] as const) {
     const item = node('div');
     item.append(value, node('span', '', title));
@@ -168,6 +173,14 @@ export function reviewPanel(
   }
   view.append(
     first,
+    node(
+      'p',
+      'wr-callout' + (p.layout.excluded.length ? ' wr-alert' : ''),
+      layoutSummary(p.layout) +
+        '. ' +
+        findings.length +
+        ' design findings. Confirm materials, construction and physical fit separately.',
+    ),
     node(
       'p',
       'group-hint',
@@ -185,6 +198,8 @@ export function reviewPanel(
       }),
     );
   view.append(checklist);
+  if (p.gates.missing.length) view.append(group('Material evidence to confirm', p.gates.missing));
+  view.append(manifestPanel(p.manifest, showMeasures), accessPanel(findings, showMeasures));
   if (p.issues.length) {
     const unresolved = group('Stock and joints to resolve', p.issues, true);
     const actions = node('div', 'actions');
@@ -230,8 +245,23 @@ export function stockPanel(c: Cabinet, w: Workshop, unit: Unit, changed: () => v
   problem.role = 'status';
   const inputs = new Map<string, HTMLInputElement>();
   const entries = node('div', 'wr-list');
+  const comparisons = node('div');
+  const rotation = check('rotate', 'Allow 90° turns across the grain', w.stock.rotate, (on) => {
+    w.stock.rotate = on;
+    refresh();
+  });
+  function refresh() {
+    changed();
+    try {
+      update();
+    } catch {
+      preview.textContent = 'Correct sheet measurements first.';
+      comparisons.replaceChildren();
+    }
+  }
   const numbers: HTMLElement[] = [];
   function update() {
+    comparisons.replaceChildren();
     const edge = inputs.get('edge');
     if (!edge) return;
     edge.setCustomValidity('');
@@ -246,7 +276,9 @@ export function stockPanel(c: Cabinet, w: Workshop, unit: Unit, changed: () => v
       );
     for (const input of inputs.values())
       input.setAttribute('aria-invalid', String(!input.validity.valid));
-    const invalid = [...inputs.values()].find((input) => !input.validity.valid);
+    const invalid = [...inputs.values(), ...entries.querySelectorAll('input')].find(
+      (input) => !input.validity.valid,
+    );
     problem.textContent = invalid?.validationMessage ?? '';
     problem.hidden = !invalid;
     if (invalid) {
@@ -257,9 +289,27 @@ export function stockPanel(c: Cabinet, w: Workshop, unit: Unit, changed: () => v
     }
     const report = reviewWorkshop(c, w, unit);
     const { layout } = report;
+    comparisons.append(
+      stockOptions(layout, unit, (stock) => {
+        for (const key of ['width', 'length'] as const) {
+          const f = inputs.get(key);
+          if (f) f.value = String(Number((stock[key] * scale).toPrecision(12)));
+        }
+        const box = rotation.querySelector('input');
+        if (box) box.checked = stock.rotate;
+        w.stock = { ...stock };
+        refresh();
+        preview.tabIndex = -1;
+        preview.focus();
+      }),
+      purchasePanel(report.purchase, unit),
+    );
+    preview.classList.toggle('wr-alert', !!layout.excluded.length);
     preview.textContent =
       layoutSummary(layout) +
-      '. Only placed panel blanks count toward sheets. Allow separately for framing, inserts and excluded panels.';
+      '. ' +
+      report.gates.materials +
+      '. Sheet counts include placed blanks only.';
     excluded.hidden = !layout.excluded.length;
     excluded.replaceChildren(
       node('summary', '', 'Review excluded panels · ' + layout.excluded.length),
@@ -317,7 +367,19 @@ export function stockPanel(c: Cabinet, w: Workshop, unit: Unit, changed: () => v
       title = node('div'),
       sizes = node('small');
     select.id = 'ready-decision-' + i;
-    for (const d of decisions) select.add(new Option(d, d));
+    for (const d of decisions)
+      select.add(
+        new Option(
+          {
+            Include: 'Make · Include',
+            Hold: 'Hold',
+            Replaced: 'Separate insert',
+            Buy: 'Buy',
+            Opening: 'Opening',
+          }[d],
+          d,
+        ),
+      );
     select.value = w.decisions[i] ?? 'Hold';
     const label = node('label', '', row.id + ' · ' + row.name);
     label.htmlFor = select.id;
@@ -336,8 +398,17 @@ export function stockPanel(c: Cabinet, w: Workshop, unit: Unit, changed: () => v
     };
     numbers.push(sizes);
     title.append(label, sizes);
-    item.append(title, select);
+    item.append(title, select, partFields(w, i, unit, refresh));
     entries.append(item);
+  }
+  const frames = node('details');
+  frames.append(
+    node('summary', '', 'Framing materials · ' + (w.parts.length - w.decisions.length)),
+  );
+  const info = reviewWorkshop(c, w, unit);
+  for (const [i, label] of info.labels.entries()) {
+    if (i < w.decisions.length) continue;
+    frames.append(node('p', '', label.id + ' · ' + label.name), partFields(w, i, unit, refresh));
   }
   view.append(
     node('h2', '', 'Sheet stock'),
@@ -346,26 +417,20 @@ export function stockPanel(c: Cabinet, w: Workshop, unit: Unit, changed: () => v
     node(
       'p',
       'group-hint',
-      'Replace example sizes with measured values. Side blanks include profile offcuts. The stock fallback fills unknown cross-panels only. Enter joint stock in Shell → Joinery & cuts.',
+      'Examples are for layout. Measure each piece before marking it Measured. Clearing a thickness uses cabinet stock first. The fallback only previews unknown cross-panels and cannot qualify a joint.',
     ),
     fields,
     problem,
-    check('rotate', 'Allow 90° turns across the grain', w.stock.rotate, (on) => {
-      w.stock.rotate = on;
-      changed();
-      try {
-        update();
-      } catch {
-        preview.textContent = 'Correct sheet measurements first.';
-      }
-    }),
+    rotation,
+    comparisons,
     node('h2', '', 'Panel decisions'),
     node(
       'p',
       'group-hint',
-      'Hold an undecided face or choose Replaced for an insert. Neither consumes sheet stock. Include any backing separately. Dimensions are blank width × span × thickness. Framing is listed separately under Progress.',
+      'Use Make for a sheet blank. For Buy or Separate insert, add material, thickness and source. An opening needs a specification. Hold keeps it unresolved. Leave backing as its own part. Expand a material line to edit it.',
     ),
     entries,
+    frames,
   );
   update();
   return view;
@@ -405,7 +470,7 @@ export function progressPanel(
       const row = p.labels[i],
         item = items[i];
       if (!row || !item) continue;
-      const omit = w.decisions[i] === 'Replaced';
+      const omit = p.layout.resolved.some((r) => r.name.startsWith(copyId(part) + ' · '));
       const done =
         !row.status.startsWith('Held') && !part.recheck && part.marks.every((m) => m !== 'Pending');
       if (!omit) {
@@ -439,7 +504,7 @@ export function progressPanel(
     status.setAttribute('role', 'status');
     const retired = node('div');
     const fields: HTMLSelectElement[] = [];
-    const unavailable = /^(Held|Replaced)/.test(info.status);
+    const unavailable = /^(Held|Replaced|Opening|Buy)/.test(info.status);
     const review = readyButton('verify-' + i, 'I checked the earlier work', () => {
       part.recheck = false;
       part.recorded = dimensions(info, unit);

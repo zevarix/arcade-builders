@@ -36,6 +36,8 @@ export interface Cover {
   retention: string;
 }
 export interface Display {
+  // Omitted for cabinet-mounted displays, preserving existing cabinet digests.
+  external?: true;
   body: Body;
   active: Rectangle;
   datum: Datum;
@@ -236,7 +238,12 @@ function parseCover(raw: unknown): Cover {
 }
 function parseDisplay(raw: unknown): Display {
   const d = newDisplay(),
-    r = record(raw, Object.keys(d));
+    separate = !!raw && typeof raw === 'object' && Object.hasOwn(raw, 'external'),
+    r = record(raw, [...Object.keys(d), ...(separate ? ['external'] : [])]);
+  if (separate) {
+    if (r['external'] !== true) throw Error('Invalid display placement.');
+    d.external = true;
+  }
   d.body = measures(r['body'], body());
   d.active = measures(r['active'], rect());
   d.datum = measures(r['datum'], datum());

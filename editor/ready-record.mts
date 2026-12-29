@@ -1,7 +1,8 @@
+import { close } from './blank-replay.mjs';
 import { outlineReview } from './cabinet-geometry.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
 import type { Stock } from './blank-layout.mjs';
-import { stockSchedule } from './construction-stock.mjs';
+import { stockSchedule, type Blank } from './construction-stock.mjs';
 import { structuralMembers } from './structure-geometry.mjs';
 import { blankGroups } from './sheet-build.mjs';
 import { newJoints, readJoints, type JointData } from './ready-joints.mjs';
@@ -13,9 +14,19 @@ import { studySourcePrefix } from './review-checks.mjs';
 
 export const steps = ['Cut', 'Drilled', 'Dry-fitted', 'Finished', 'Installed'];
 export const states = ['Pending', 'Done', 'Skipped'] as const;
-export const decisions = ['Include', 'Hold', 'Replaced'] as const;
+export const decisions = ['Include', 'Hold', 'Replaced', 'Buy', 'Opening'] as const;
 type Mark = (typeof states)[number];
 type Decision = (typeof decisions)[number];
+export const evidence = ['Example', 'Measured', 'Unknown'] as const;
+export const grains = ['sheet', 'locked', 'free'] as const;
+export interface PartStock {
+  id: string;
+  material: string;
+  thickness: number | null;
+  grain: (typeof grains)[number];
+  basis: (typeof evidence)[number];
+  source: string;
+}
 interface Attempt {
   date: string;
   reason: string;
@@ -31,7 +42,8 @@ interface Piece {
   recorded: string | null;
 }
 export interface Workshop {
-  format: 'arcade-workshop-v1';
+  format: 'arcade-workshop-v2';
+  parts: PartStock[];
   cabinet: string;
   stock: Stock;
   decisions: Decision[];
@@ -75,20 +87,54 @@ export function inspection(c: Cabinet) {
       );
   return [...checks, ...outlineReview(c)];
 }
+// The part ID belongs to this exact cabinet. Recut suffixes track copies,
+// never the material record. Old workshop imports retain their own decisions.
 export function newWorkshop(c: Cabinet, cabinet: string): Workshop {
   const rows = stockSchedule(c);
   const { held } = blankGroups(c, rows);
+  const preset = legends.find((l) =>
+    c.review?.source.startsWith(studySourcePrefix + l.title + ' · '),
+  );
+  const pieces = [
+    ...rows.map((_, i) => piece('P' + String(i + 1).padStart(2, '0'))),
+    ...structuralMembers(c).map((s) => piece(s.code)),
+  ];
+  const parts = pieces.map(({ id }, i): PartStock => {
+    const row = rows[i];
+    const example = !!preset && !row?.separate;
+    const face = row?.key;
+    const integrated = face === 'deck' && !row?.outline && c.players?.mode === 'integrated';
+    const separateFace =
+      row && held.includes(row) && !(face === 'deck' && c.players && !row.separate);
+    const size =
+      row && !separateFace && example
+        ? (row.thickness ??
+          (integrated ? c.players?.thickness : null) ??
+          c.construction?.stock.base ??
+          c.shell.left)
+        : (row?.thickness ?? null);
+    return {
+      id,
+      material: example && !separateFace ? (row ? 'Plywood' : 'Timber') : '',
+      thickness: size,
+      grain: 'sheet',
+      basis: example && !separateFace ? 'Example' : 'Unknown',
+      source: '',
+    };
+  });
   return {
-    format: 'arcade-workshop-v1',
+    format: 'arcade-workshop-v2',
+    parts,
     cabinet,
     stock: { width: 48, length: 96, edge: 0.25, kerf: 0.125, cross: null, rotate: false },
-    decisions: rows.map((r) => (held.includes(r) ? 'Hold' : 'Include')),
+    decisions: rows.map((r) =>
+      held.includes(r) && !(preset && r.key === 'deck' && c.players && !r.separate)
+        ? 'Hold'
+        : 'Include',
+    ),
     joints: newJoints(c),
     checks: inspection(c).map(() => false),
-    pieces: [
-      ...rows.map((_, i) => piece('P' + String(i + 1).padStart(2, '0'))),
-      ...structuralMembers(c).map((s) => piece(s.code)),
-    ],
+    pieces,
   };
 }
 
@@ -138,6 +184,7 @@ export function workshopDigest(w: Workshop) {
       w.cabinet,
       w.stock,
       w.decisions,
+      w.parts,
       w.joints,
       w.pieces.map((p) => copyId(p)),
     ]),
@@ -176,9 +223,96 @@ function measure(v: unknown, zero = false) {
     ? v
     : wrong();
 }
+export function sameStock(a: number | null | undefined, b: number | null | undefined) {
+  return a === b || (typeof a === 'number' && typeof b === 'number' && close(a, b));
+}
+export function effective(c: Cabinet, w: Workshop): Blank[] {
+  return stockSchedule(c).map((row, i): Blank => {
+    const part = w.parts[i],
+      decision = w.decisions[i];
+    if (!part || !decision) return wrong();
+    const external = decision === 'Replaced' || decision === 'Buy' || decision === 'Opening';
+    const supplied =
+      !!part.source.trim() &&
+      !!row.width &&
+      !!row.span &&
+      (decision === 'Opening' || (!!part.material.trim() && !!part.thickness));
+    let disposition: Blank['disposition'] = 'make';
+    let explanation = '';
+    if (external) {
+      disposition = supplied ? 'resolved' : 'unresolved';
+      explanation =
+        (decision === 'Replaced' ? 'Replaced by insert' : decision) +
+        ' · ' +
+        (supplied
+          ? part.source
+          : decision === 'Opening'
+            ? 'Record the opening specification'
+            : 'Specify material, thickness and source');
+    } else if (decision === 'Hold') {
+      disposition = 'unresolved';
+      explanation = 'Held · choose stock, insert or opening';
+    }
+    const label =
+      row.key === 'deck' && !row.outline && c.players
+        ? c.players.mode === 'integrated'
+          ? 'Player top'
+          : 'Cabinet ledge'
+        : row.label;
+    const thickness =
+      decision === 'Opening' ? null : (part.thickness ?? (external ? null : row.thickness));
+    return {
+      ...row,
+      external,
+      label,
+      thickness,
+      material: part.material.trim(),
+      ...(part.grain === 'sheet' ? {} : { grain: part.grain }),
+      disposition,
+      explanation,
+    };
+  });
+}
+function stockText(v: unknown, n: number) {
+  if (v === '' || short(v, n)) return v;
+  return wrong();
+}
 function restore(data: unknown, w: Workshop, c: Cabinet) {
-  const root = record(data, Object.keys(w));
-  if (root['format'] !== w.format || root['cabinet'] !== w.cabinet) wrong();
+  const legacy =
+    !!data && typeof data === 'object' && 'format' in data && data.format === 'arcade-workshop-v1';
+  const root = record(
+    data,
+    Object.keys(w).filter((k) => !legacy || k !== 'parts'),
+  );
+  if ((!legacy && root['format'] !== w.format) || root['cabinet'] !== w.cabinet) wrong();
+  if (legacy) {
+    const rows = stockSchedule(c);
+    w.parts = w.pieces.map(({ id }, i) => ({
+      id,
+      material: '',
+      thickness: rows[i]?.thickness ?? null,
+      grain: 'sheet',
+      basis: 'Unknown',
+      source: '',
+    }));
+  } else {
+    w.parts = exactList(root['parts'], w.pieces.length).map((entry, i) => {
+      const item = record(entry, ['id', 'material', 'thickness', 'grain', 'basis', 'source']);
+      const id = w.pieces[i]?.id;
+      if (!id || item['id'] !== id) return wrong();
+      const thickness = item['thickness'] === null ? null : measure(item['thickness']);
+      const grain = choice(item['grain'], grains);
+      if (i >= w.decisions.length && (thickness !== null || grain !== 'sheet')) return wrong();
+      return {
+        id,
+        material: stockText(item['material'], 70),
+        thickness,
+        grain,
+        basis: choice(item['basis'], evidence),
+        source: stockText(item['source'], 160),
+      };
+    });
+  }
   const s = record(root['stock'], Object.keys(w.stock));
   w.stock = {
     width: measure(s['width']),
@@ -191,7 +325,7 @@ function restore(data: unknown, w: Workshop, c: Cabinet) {
   if (2 * w.stock.edge >= Math.min(w.stock.width, w.stock.length)) wrong();
   w.decisions = exactList(root['decisions'], w.decisions.length).map((d) => choice(d, decisions));
   w.checks = exactList(root['checks'], w.checks.length).map(flag);
-  w.joints = readJoints(root['joints'], c);
+  w.joints = readJoints(root['joints'], c, effective(c, w));
   const rows = exactList(root['pieces'], w.pieces.length);
   let total = 0;
   for (const [i, p] of w.pieces.entries()) {
@@ -238,7 +372,7 @@ export function readWorkshop(json: string, c: Cabinet, digest: string) {
     raw &&
     typeof raw === 'object' &&
     'format' in raw &&
-    raw.format === 'arcade-workshop-v1' &&
+    (raw.format === 'arcade-workshop-v1' || raw.format === 'arcade-workshop-v2') &&
     'cabinet' in raw &&
     raw.cabinet !== digest
   ) {

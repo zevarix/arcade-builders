@@ -28,6 +28,7 @@ export interface ReviewFinding {
   pair: string;
   status: ReviewStatus;
   source: string;
+  removablePanel?: true;
   gap?: number;
   worst?: number;
   limit?: number;
@@ -154,7 +155,10 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
     status: ReviewStatus,
     next: string,
     extra: Partial<
-      Pick<ReviewFinding, 'gap' | 'worst' | 'limit' | 'fraction' | 'inspect' | 'source'>
+      Pick<
+        ReviewFinding,
+        'gap' | 'worst' | 'limit' | 'fraction' | 'inspect' | 'source' | 'removablePanel'
+      >
     > = {},
   ) => findings.push({ id, area, pair, status, source: src, next, ...extra });
   const gapExtra = (g: number, lim: number, ins?: ReviewFinding['inspect']) => ({
@@ -391,7 +395,15 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
           `${label} / ${o.label}`,
           f !== null && !o.owner.startsWith('@outline:') ? 'conflict' : 'possible conflict',
           `Clear ${o.label} or adjust ${label}.`,
-          { fraction: r2(fr), inspect: { kind, id, fraction: fr } },
+          {
+            fraction: r2(fr),
+            inspect: { kind, id, fraction: fr },
+            ...(kind === 'removal' &&
+            doc.players?.mode === 'removable' &&
+            (o.owner.startsWith('@station:') || (!doc.mount && o.owner === '@outline:top'))
+              ? { removablePanel: true }
+              : {}),
+          },
         );
       }
     }
@@ -449,8 +461,10 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
         'Verify cable slack, lift handling, and tool room.',
       );
   }
-  if (!fit) add('mt-none', 'access', 'Mount travel', 'unknown', 'Load a measured mount.');
-  else
+  if (!fit) {
+    if (doc.mount)
+      add('mt-none', 'access', 'Mount travel', 'unknown', 'Check the measured mount placement.');
+  } else
     for (const it of fit.items) {
       const h = it.hits.find((x) => x.action === 'lid' || x.action === 'remove');
       if (h)
@@ -546,7 +560,12 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
     rv.doors.some((d) => d.opening === 'hinged' && (d.swing ?? 0) > 0) ||
     rv.removals.some((r) => (r.distance ?? 0) > 0 && r.direction === 'front')
   ) {
-    const ok = rv.restraint.service && !!fp;
+    const ok =
+      rv.restraint.service &&
+      !!fp &&
+      rv.restraint.method &&
+      rv.restraint.location &&
+      rv.restraint.ratedLoad;
     add(
       's-open',
       'support',
@@ -554,7 +573,7 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
       ok ? 'within entered limits' : 'possible conflict',
       ok
         ? 'Confirm stability during open service.'
-        : 'Verify tip resistance with door/drawer open.',
+        : 'Check service restraint, support and load with the door or drawer open.',
     );
   }
   const rs = rv.restraint,
@@ -600,7 +619,8 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
         : 'Mounting evidence recorded. Check the actual wall, anchors and loaded bracket with a qualified installer. Capacity is not calculated.',
     );
   }
-  const dMass = doc.equipment?.display ? doc.equipment.display.mass : 0,
+  const dMass =
+      doc.equipment?.display && !doc.equipment.display.external ? doc.equipment.display.mass : 0,
     { cabinet: mc, controller: mp, other: mo } = rv.masses,
     totalMassKg =
       mc !== null && mp !== null && mo !== null && dMass !== null ? r2(mc + mp + mo + dMass) : null;
@@ -610,7 +630,9 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
       'support',
       'Mass record (kg)',
       'unknown',
-      'Weigh cabinet, controller, display, other (kg).',
+      doc.equipment?.display?.external
+        ? 'Weigh cabinet, controller and other attached loads (kg). Weigh the separate display for handling.'
+        : 'Weigh cabinet, controller, display, other (kg).',
     );
   else
     add(

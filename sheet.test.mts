@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cabinetCodec, newCabinet, setPitch } from './.build/editor/editor/cabinet-model.mjs';
 import { createEnclosure, enclosureDigest } from './.build/editor/editor/enclosure-model.mjs';
-import { cabinetPlan, stockSchedule } from './.build/editor/editor/sheet-plan.mjs';
+import { newWorkshop } from './.build/editor/editor/ready-record.mjs';
+import { useWorkshop } from './.build/editor/editor/ready-storage.mjs';
+import { cabinetPlan, cabinetSnapshot, stockSchedule } from './.build/editor/editor/sheet-plan.mjs';
 import { required } from './tests/tooling-helpers.mts';
 import { defaultDesign } from './.build/editor/model.mjs';
 import { current } from './.build/editor/editor/enclosure-measurements.mjs';
@@ -172,4 +174,25 @@ void test('finished spans respect independent side stock, face slopes, module id
   const blank = await cabinetPlan(await newCabinet(false), 'in');
   assert.match(blank, /Missing shell dimensions/);
   assert.doesNotMatch(blank, /data-view=|NaN|undefined|Infinity/);
+});
+
+void test('Standalone drawings keep private stock decisions out and retire nominal counts only for the matching workshop', async () => {
+  const { doc, digest } = await cabinetSnapshot(await newCabinet(true));
+  const w = newWorkshop(doc, digest);
+  required(w.parts[2]).source = 'Sensitive workshop supplier';
+  useWorkshop(w);
+  try {
+    const drawing = await cabinetPlan(doc, 'in');
+    assert.match(drawing, /Drawing dimensions/);
+    assert.match(drawing, /Cabinet → Workshop Ready → Shop packet ZIP/);
+    assert.doesNotMatch(
+      drawing,
+      /Sensitive workshop supplier|Blank groups|Held faces|Shell and fitted components/,
+    );
+    const other = await cabinetPlan({ ...doc, label: 'Another revision' }, 'in');
+    assert.match(other, /Blank groups/);
+    assert.doesNotMatch(other, /Sensitive workshop supplier/);
+  } finally {
+    useWorkshop();
+  }
 });

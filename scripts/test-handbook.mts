@@ -982,6 +982,10 @@ void test('combined Pages build has working handbook navigation, local assets an
     const jointRoute = docs + 'cabinet/joint-fit/';
     const templatesRoute = docs + 'cabinet/templates/';
     const sequenceRoute = docs + 'cabinet/cut-sequence/';
+    const statesImage =
+      'A coin door swings across the player area. A removable top blocks the display lift until taken off.';
+    const cornersImage =
+      'A square butt shortens the base by three quarters of an inch. A quarter-inch rebate reduces that deduction to half an inch.';
     const engagementImage =
       'Each end of a 30 inch span enters its side by a quarter inch. The blank measures 30½ inches.';
     const penetrationImage =
@@ -1016,12 +1020,24 @@ void test('combined Pages build has working handbook navigation, local assets an
           'Open JSON',
           'Review excluded panels',
           'Find missing measurements',
+          'Panel decisions',
+          'Compare sheet sizes and grain',
+          'Checks by operating state',
+          'Freestanding display',
+          'Shop packet ZIP',
+          'Save on device',
+          '59½ × 95½ inches',
+          'proof.pdf',
         ],
       ],
       [
         jointRoute,
         [
           'Joints & screws',
+          'Corner cuts',
+          'Previous panel through',
+          'Manual pilot review',
+          '¾ − ¼ = ½ inch',
           'Mating panel',
           'End clearance',
           '30.5625 inches',
@@ -1343,10 +1359,12 @@ void test('combined Pages build has working handbook navigation, local assets an
       ],
       [electronicsRoute, [[electronicsImage, 'electronics-flow']]],
       [geometryRoute, [[geometryImage, 'geometry-studio']]],
+      [workshopRoute, [[statesImage, 'workshop-states']]],
       [
         jointRoute,
         [
           [engagementImage, 'ready-engagement'],
+          [cornersImage, 'workshop-corners'],
           [penetrationImage, 'ready-penetration'],
         ],
       ],
@@ -2025,7 +2043,8 @@ void test('combined Pages build has working handbook navigation, local assets an
     for (const [route, names] of [
       [electronicsRoute, [electronicsImage]],
       [geometryRoute, [geometryImage]],
-      [jointRoute, [engagementImage, penetrationImage]],
+      [workshopRoute, [statesImage]],
+      [jointRoute, [engagementImage, cornersImage, penetrationImage]],
       [templatesRoute, [tileImage]],
       [sequenceRoute, [sequenceImage]],
       [assemblyRoute, [guideImage]],
@@ -2054,6 +2073,8 @@ void test('combined Pages build has working handbook navigation, local assets an
             await checkAccessibility(page, 'Electronics Studio guide mobile ' + mode);
           if (width === 320 && route === geometryRoute)
             await checkAccessibility(page, 'Geometry Studio guide mobile ' + mode);
+          if (width === 320 && route === workshopRoute)
+            await checkAccessibility(page, 'Workshop Ready guide mobile ' + mode);
           if (width === 320 && route === accessoriesRoute)
             await checkAccessibility(page, 'Cabinet accessories mobile ' + mode);
         }

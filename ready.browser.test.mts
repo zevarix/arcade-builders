@@ -78,7 +78,7 @@ void test('An offline twin-dock bench record survives rework, failed imports and
       true,
     );
     const data = await save('save');
-    assert.ok(data.includes('arcade-workshop-v1'));
+    assert.ok(data.includes('arcade-workshop-v2'));
     assert.equal(data.split('Edge <split> & chipped').length, 2);
     assert.ok(await dialog.locator('#ready-drafts').isHidden());
     const report = await save('report');
@@ -184,6 +184,8 @@ void test('Short Workshop Ready windows expose file actions, retain the missing 
     assert.equal(await filter.inputValue(), 'Display housing / left stock');
     await filter.selectOption('');
     for (const size of [
+      { width: 479, height: 450 },
+      { width: 520, height: 450 },
       { width: 640, height: 450 },
       { width: 844, height: 390 },
     ]) {

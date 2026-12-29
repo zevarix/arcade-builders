@@ -1,7 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { required } from './tests/tooling-helpers.mts';
-import { layOutBlanks, type Layout } from './.build/editor/editor/blank-layout.mjs';
+import { compareStocks } from './.build/editor/editor/ready-options.mjs';
+import { geometryChange, cabinetGeometry } from './.build/editor/editor/cabinet-geometry.mjs';
+import {
+  layOutBlanks,
+  layoutPage,
+  comparison,
+  type Layout,
+} from './.build/editor/editor/blank-layout.mjs';
 import {
   cutSequence,
   sequenceReport,
@@ -194,4 +201,158 @@ void test('Print current identity, shop dimensions and status with no tags for h
   assert.match(tags, /Rear rail/);
   assert.match(plan, /Cut 1/);
   assert.match(plan, /457.2 mm × 177.8 mm/);
+});
+
+void test('Prefer a replayable cut to a shorter bill that leaves less than one kerf', () => {
+  const stock = { ...sheet, width: 20.68 };
+  const result = layOutBlanks([blank, blank], stock);
+  assert.equal(result.baseline, 1);
+  assert.equal(result.baselineShort, 1);
+  assert.equal(result.shortCuts, 0);
+  assert.equal(result.sheets.length, 2);
+  assert.match(comparison(result), /1 extra sheet/);
+  replay(result);
+  const narrow = layOutBlanks([blank], { ...stock, edge: 0.1 });
+  assert.equal(narrow.shortCuts, 4);
+  assert.match(sequenceHolds(narrow).join(), /cut 1, 2, 3, 4/);
+  assert.equal(narrow.stock.kerf, 0.125);
+});
+
+void test('Keep material lots, part grain, held blanks and supplied inserts distinct', () => {
+  const tall = { ...blank, span: 18 };
+  const locked = layOutBlanks([{ ...tall, grain: 'locked' }], { ...sheet, rotate: true });
+  assert.ok(
+    compareStocks(locked).every((l) => l.sheets.every((s) => s.parts.every((p) => !p.turned))),
+  );
+  assert.equal(locked.excluded[0]?.reason, 'Too large with grain locked');
+  const materials = layOutBlanks(
+    [
+      { ...blank, material: '<wood>' },
+      { ...blank, material: 'MDF' },
+      { ...blank, material: 'MDF' },
+      { ...tall, grain: 'free', material: '<wood>' },
+      { ...tall, thickness: null, disposition: 'unresolved', explanation: 'Check joinery' },
+      {
+        ...tall,
+        thickness: null,
+        external: true,
+        disposition: 'unresolved',
+        explanation: 'Opening source missing',
+      },
+      { ...blank, disposition: 'resolved', explanation: 'Glazing & trim' },
+    ],
+    sheet,
+  );
+  replay(materials);
+  assert.equal(materials.sheets.length, 3);
+  assert.equal(materials.sheets.find((s) => s.material === 'MDF')?.parts.length, 2);
+  assert.equal(materials.sheets.flatMap((s) => s.parts).find((p) => p.index === 4)?.turned, true);
+  assert.equal(materials.resolved.length, 1);
+  assert.equal(materials.excluded.length, 2);
+  assert.equal(
+    materials.excluded.find((f) => f.reason.includes('Opening'))?.reason,
+    'Opening source missing',
+  );
+  assert.match(
+    materials.excluded.map((e) => e.reason).join(),
+    /Check joinery · Supply stock thickness · Too large with grain locked/,
+  );
+  const html = layoutPage(materials, 'in', 'Parts', 'b'.repeat(64));
+  assert.match(html, /Glazing &amp; trim/);
+  assert.match(html, /&lt;wood&gt;/);
+  assert.doesNotMatch(html, /<wood>/);
+  const sequence = sequencePage(
+    sequenceReport(materials, 'in', Array<ReadyLabel>(7).fill(label)),
+    'b'.repeat(64),
+  );
+  assert.match(sequence, /&lt;wood&gt;/);
+  assert.doesNotMatch(sequence, /<wood>/);
+});
+
+void test('Compare stock and replay all 51 measured-size studies without silently rotating or splitting', async () => {
+  const expected = new Map([
+    ['tempest', 4],
+    ['championship-sprint', 4],
+    ['opposed', 2],
+  ]);
+  const tooWide: string[] = [];
+  const residual: string[] = [];
+  const wideBacks: string[] = [];
+  for (const preset of legends) {
+    const doc = await buildLegend(preset);
+    const rows = stockSchedule(doc);
+    const stock = { ...sheet, width: 48, length: 96, cross: required(rows[0]).thickness };
+    const base = layOutBlanks(rows, stock);
+    const before = structuredClone(base);
+    const options = compareStocks(base);
+    assert.deepEqual(before, base);
+    if (expected.has(preset.id))
+      assert.equal(base.sheets.length, expected.get(preset.id), preset.id);
+    if (base.excluded.length) tooWide.push(preset.id);
+    const sixty = required(options.find((l) => l.stock.width === 60 && !l.stock.rotate));
+    if (sixty.excluded.length) residual.push(preset.id);
+    for (const option of options) {
+      if (
+        (preset.id === 'tempest' && option.stock.width === 60) ||
+        (preset.id === 'pinball' && option.stock.width === 48 && option.stock.rotate)
+      )
+        assert.equal(option.sheets.length, 2);
+      assert.equal(option.stock.kerf, stock.kerf);
+      assert.equal(option.stock.edge, stock.edge);
+      if (!option.stock.rotate)
+        assert.ok(option.sheets.every((s) => s.parts.every((p) => !p.turned)));
+      replay(option);
+      const placed = option.sheets.flatMap((s) => s.parts.map((p) => p.index));
+      assert.equal(new Set(placed).size, placed.length);
+      assert.equal(placed.length + option.excluded.length, rows.length, preset.id);
+      assert.deepEqual(sequenceHolds(option), [], preset.id);
+    }
+    if (preset.id === 'pinball') {
+      assert.equal(base.excluded.length, 2);
+      assert.equal(sixty.excluded.length, 0);
+      assert.ok(base.excluded.every((e) => e.reason === 'Too large in either orientation'));
+    }
+    if (base.excluded.some((e) => e.name === 'Back')) {
+      // A box-only edit cannot make an oversize back fit or replace its supports.
+      const shape = structuredClone(required(cabinetGeometry(doc)));
+      shape.box = shape.box.map((p) => ({ ...p, x: p.x * 1.2 }));
+      const edited = stockSchedule(geometryChange(doc, shape));
+      const turned = layOutBlanks(edited, { ...stock, rotate: true });
+      assert.ok(
+        turned.excluded.some(
+          (e) => e.name === 'Back' && e.reason === 'Too large in either orientation',
+        ),
+      );
+      wideBacks.push(preset.id);
+    }
+    if (preset.id === 'off-road' || preset.id === 'xmen') {
+      const gross = preset.id === 'off-road' ? 60.5 : 87;
+      const all = required(options.find((l) => l.stock.width === gross && !l.stock.rotate));
+      assert.equal(all.excluded.length, 0);
+      const reduced = layOutBlanks(rows, { ...stock, width: gross - 0.001 });
+      assert.ok(reduced.excluded.some((e) => e.name === 'Back'));
+    }
+  }
+  assert.equal(legends.length, 51);
+  assert.equal(wideBacks.length, 8);
+  assert.equal(tooWide.length, 9);
+  assert.deepEqual(residual.sort(), ['off-road', 'xmen']);
+});
+
+void test('A decimal remainder of exactly one blade width is feasible in both units, a genuine shortfall stays visible', () => {
+  for (const [width, length, edge, kerf, size] of [
+    [48, 96, 0.25, 0.12, 47.38],
+    [1220 / 25.4, 2440 / 25.4, 5 / 25.4, 3.2 / 25.4, 1206.8 / 25.4],
+  ] as const) {
+    const stock = { ...sheet, width, length, edge, kerf };
+    const stockPlan = (w: number) =>
+      layOutBlanks([{ ...blank, width: w, span: 600 / 25.4 }], stock);
+    const plan = stockPlan(size);
+    assert.equal(plan.shortCuts, 0);
+    assert.deepEqual(sequenceHolds(plan), []);
+    replay(plan);
+    const tooClose = stockPlan(size + 0.00001);
+    assert.equal(tooClose.shortCuts, 1);
+    assert.match(sequenceHolds(tooClose).join(), /full kerf/);
+  }
 });

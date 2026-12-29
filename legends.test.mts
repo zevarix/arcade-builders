@@ -75,9 +75,14 @@ void test('ten collections supply distinct, complete shells and true active diag
     const conflicts = inspectEquipment(c.shell, equipment).filter((r) => r.status === 'conflict');
     if (l.style === 'pedestal') {
       assert.ok(required(body.z) - required(body.height) / 2 > required(c.shell.height));
-      assert.deepEqual(
-        conflicts.map((r) => r.label),
-        ['Display housing outside side profile'],
+      assert.equal(equipment.display?.external, true);
+      assert.deepEqual(conflicts, []);
+      const installed = structuredClone(equipment);
+      delete required(installed.display).external;
+      assert.ok(
+        inspectEquipment(c.shell, installed).some(
+          (r) => r.label === 'Display housing outside side profile' && r.status === 'conflict',
+        ),
       );
     } else assert.deepEqual(conflicts, [], l.id);
     const door = c.accessories?.find((p) => p.kind === 'coin');

@@ -433,9 +433,13 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
     if (doc.equipment) {
       const eq = doc.equipment,
         eg = equipmentGeometry(eq);
-      for (const p of eg.parts) if (physical(p) && p.role !== 'space') expand(bounds(p.points));
+      for (const p of eg.parts) {
+        if (eq.display?.external && (p.owner === 'display' || p.owner === 'cover')) continue;
+        if (physical(p) && p.role !== 'space') expand(bounds(p.points));
+      }
       if (
         (eq.display &&
+          !eq.display.external &&
           (!boxPoints(eq.display.body) ||
             (eq.display.cover && eg.missing.includes('Bezel geometry')))) ||
         (eq.marquee &&

@@ -1,6 +1,7 @@
 import { inspectPanel } from './construction-geometry.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
-import { stockSchedule } from './construction-stock.mjs';
+import { stockSchedule, type Blank } from './construction-stock.mjs';
+import { finishCuts, newCorners, readCorners, type Corner } from './ready-cuts.mjs';
 import { directions, types } from './construction-model.mjs';
 import { list, record } from './enclosure-input.mjs';
 import { names, side } from './surface-model.mjs';
@@ -22,6 +23,7 @@ interface Pair {
 export interface JointData {
   pairs: Pair[];
   screws: Fastener[];
+  ends?: Corner[];
 }
 
 export function newJoints(c: Cabinet): JointData {
@@ -51,12 +53,15 @@ function dimension(value: unknown, zero = false) {
     ? value
     : bad();
 }
-export function readJoints(raw: unknown, c: Cabinet): JointData {
-  const input = record(raw, ['pairs', 'screws']);
+export function readJoints(raw: unknown, c: Cabinet, effective?: Blank[]): JointData {
+  const hasEnds = !!raw && typeof raw === 'object' && Object.hasOwn(raw, 'ends');
+  const input = record(raw, hasEnds ? ['pairs', 'screws', 'ends'] : ['pairs', 'screws']);
   const expected = newJoints(c);
   const pairs = list(input['pairs'], expected.pairs.length);
   const screws = list(input['screws'], expected.screws.length);
-  const count = stockSchedule(c).filter((r) => !r.separate).length;
+  const rows = effective ?? stockSchedule(c);
+  const count = rows.filter((r) => !r.separate).length;
+  if (hasEnds) expected.ends = readCorners(input['ends'], rows);
   if (pairs.length !== expected.pairs.length || screws.length !== expected.screws.length) bad();
   for (const [i, pair] of expected.pairs.entries()) {
     const data = record(pairs[i], Object.keys(pair));
@@ -67,7 +72,8 @@ export function readJoints(raw: unknown, c: Cabinet): JointData {
       !(
         typeof target === 'number' &&
         Number.isInteger(target) &&
-        (target === -1 || (target >= 2 && target < count && !frontReturn(c, target)))
+        (target === -1 ||
+          (target >= 2 && target < count && (!!effective || !frontReturn(c, target))))
       )
     )
       bad();
@@ -76,7 +82,21 @@ export function readJoints(raw: unknown, c: Cabinet): JointData {
     if ((target === null || target === -1) && pair.gap !== null) bad();
   }
   for (const [i, screw] of expected.screws.entries()) {
-    const data = record(screws[i], Object.keys(screw));
+    const rawScrew = screws[i];
+    const proof = !!rawScrew && typeof rawScrew === 'object' && Object.hasOwn(rawScrew, 'proof');
+    const data = record(rawScrew, proof ? [...Object.keys(screw), 'proof'] : Object.keys(screw));
+    if (proof) {
+      const value = data['proof'];
+      if (
+        screw.code.startsWith('Pilot ') ||
+        typeof value !== 'string' ||
+        !value.trim() ||
+        value.length > 200 ||
+        /[\p{Cc}\ud800-\udfff]/u.test(value)
+      )
+        bad();
+      screw.proof = value;
+    }
     if (data['code'] !== screw.code) bad();
     for (const key of ['length', 'entry', 'stock', 'pilot', 'diameter'] as const)
       screw[key] = dimension(data[key], key === 'entry');
@@ -85,9 +105,9 @@ export function readJoints(raw: unknown, c: Cabinet): JointData {
 }
 
 const epsilon = 1e-7;
-function joinery(c: Cabinet, data: JointData, unit: Unit) {
+function joinery(c: Cabinet, data: JointData, unit: Unit, effective?: Blank[]) {
   const m = measurements(unit).length;
-  const rows = stockSchedule(c);
+  const rows = (effective ?? stockSchedule(c)).map((r) => ({ ...r }));
   const { profile } = inspectShell(c.shell);
   const holds: string[] = [],
     notes: string[] = [];
@@ -137,6 +157,8 @@ function joinery(c: Cabinet, data: JointData, unit: Unit) {
     const at = data.pairs.filter((p) => p.target === index);
     if (!at.length) continue;
     const problems = new Set<string>();
+    if (row.disposition && row.disposition !== 'make')
+      problems.add('Confirm this piece is made from sheet stock before adding engagement.');
     if (row.outline)
       problems.add('Custom outline. Check the actual mating edges before adding joint engagement.');
     const seen = new Set<string>();
@@ -243,15 +265,22 @@ function joinery(c: Cabinet, data: JointData, unit: Unit) {
       );
     }
   }
-  return { rows, holds, notes, blocked: [...blocked], captions };
+  const cuts = finishCuts(c, rows, data.ends, unit);
+  if (effective || data.ends) {
+    holds.push(...cuts.holds);
+    notes.push(...cuts.notes);
+    for (const index of cuts.blocked) blocked.add(index);
+  }
+  return { rows: cuts.rows, holds, notes, blocked: [...blocked], captions, cuts };
 }
-export function jointReview(c: Cabinet, data: JointData, unit: Unit = 'in') {
-  const { rows, holds, notes, blocked } = joinery(c, data, unit);
-  for (const f of fastenerReview(c, data.screws, unit)) {
+export function jointReview(c: Cabinet, data: JointData, unit: Unit = 'in', effective?: Blank[]) {
+  const { rows, holds, notes, blocked, cuts } = joinery(c, data, unit, effective);
+  const fasteners = fastenerReview(c, data.screws, unit);
+  for (const f of fasteners) {
     notes.push(f.label + ' · ' + f.details);
     if (f.issues.length) holds.push(f.label + ' · ' + f.issues.join(' '));
   }
-  return { rows, holds, notes, blocked };
+  return { rows, holds, notes, blocked, cuts, fasteners };
 }
 
 export function jointEditor(
@@ -261,6 +290,7 @@ export function jointEditor(
   change: () => void,
   renderFastener: (element: HTMLElement, result: ReturnType<typeof fastenerReview>[number]) => void,
   showMeasures: (element: HTMLElement, value: string) => void,
+  effective?: Blank[],
 ): HTMLElement {
   const root = document.createElement('div');
   const scale = unit === 'mm' ? 25.4 : 1;
@@ -336,17 +366,19 @@ export function jointEditor(
     result.className = 'wr-callout';
     result.id = 'ready-joint-result';
     result.setAttribute('aria-live', 'polite');
-    const rows = stockSchedule(c);
-    if (c.shell.returns?.length)
+    const rows = effective ?? stockSchedule(c);
+    if (!effective && c.shell.returns?.length)
       line(
         root,
         'Front returns lack independent stock measurements. Check their joints separately and hold those blanks in Stock.',
       );
     const refresh = () => {
-      const report = joinery(c, data, unit);
+      const report = joinery(c, data, unit, effective);
       result.replaceChildren();
-      for (const hold of report.holds) line(result, 'Review · ' + hold);
-      for (const note of report.notes) line(result, note);
+      for (const hold of report.holds.filter((x) => !report.cuts.holds.includes(x)))
+        line(result, 'Review · ' + hold);
+      for (const note of report.notes.filter((x) => !report.cuts.notes.includes(x)))
+        line(result, note);
     };
     for (const [i, pair] of data.pairs.entries()) {
       const op = c.construction?.operations[pair.operation];
@@ -376,7 +408,7 @@ export function jointEditor(
       choose.add(new Option('Separate part, no width change', '-1'));
       for (const [j, r] of rows.entries())
         if (j >= 2 && !r.separate) {
-          const unavailable = frontReturn(c, j);
+          const unavailable = !effective && frontReturn(c, j);
           const option = new Option(
             r.label + ' · ' + (unavailable ? 'Check separately' : m(r.thickness) + ' stock'),
             String(j),
@@ -394,7 +426,7 @@ export function jointEditor(
       choose.onchange = () => {
         if (!gap.validity.valid) {
           choose.value = pair.target === null ? '' : String(pair.target);
-          gap.reportValidity();
+          gap.focus();
           return;
         }
         pair.target = choose.value === '' ? null : Number(choose.value);
@@ -408,6 +440,121 @@ export function jointEditor(
     root.append(result);
     refresh();
   }
+  line(root, 'Corner cuts', true);
+  line(
+    root,
+    'Follow the side perimeter from base to back. Choose the through panel at each corner. A square butt needs no recess. For a rebate, measure the depth in the owning face and the gap at the shoulder.',
+  );
+  const rows = effective ?? stockSchedule(c);
+  const corners = data.ends ?? newCorners(rows);
+  const corner = picker(root, 'corner', 'Corner · previous panel → next panel');
+  const indexName = (i: number) =>
+    'P' + String(i + 1).padStart(2, '0') + ' ' + (rows[i]?.label ?? '');
+  for (const { index } of corners)
+    corner.add(
+      new Option(
+        indexName(index === 2 ? corners.length + 1 : index - 1) + ' → ' + indexName(index),
+        String(index),
+      ),
+    );
+  const fit = picker(root, 'owner', 'Corner joint');
+  const options = [
+    ['review', 'Review both ends'],
+    ['previous', 'Previous panel through'],
+    ['next', 'Next panel through'],
+    ['miter', 'Miter both edges'],
+    ['open', 'Separate or open edge'],
+  ] as const;
+  for (const [key, title] of options) fit.add(new Option(title, key));
+  const rebates = grid();
+  const caption = line(root, '');
+  const allowances = grid();
+  const output = document.createElement('div');
+  output.id = 'ready-end-result';
+  output.className = 'wr-callout';
+  output.setAttribute('aria-live', 'polite');
+  root.append(output);
+  const refreshCuts = () => {
+    const report = finishCuts(c, rows, corners, unit);
+    const i = corner.selectedIndex;
+    const id = corners[i]?.index;
+    output.replaceChildren();
+    const result = report.connections[i];
+    if (result) line(output, result);
+    for (const p of [report.panels.at(i - 1), report.panels[i]]) if (p) line(output, p.text);
+    if (id !== undefined)
+      for (const hold of report.holds)
+        if (hold.startsWith(indexName(id) + ' · ')) line(output, hold);
+  };
+  const controlsAtCorner = [
+    ['depth', 'Recess depth'],
+    ['gap', 'End gap'],
+    ['trim', 'Total trim deduction'],
+    ['allowance', 'Extra blank length'],
+  ] as const;
+  const inputsAtCorner = controlsAtCorner.map(([key, title]) => ({
+    key,
+    field: amount(
+      key === 'depth' || key === 'gap' ? rebates : allowances,
+      'corner-' + key,
+      title,
+      true,
+      (n) => {
+        const current = corners[corner.selectedIndex];
+        if (current) {
+          current[key] = n;
+          data.ends = corners;
+        }
+        refreshCuts();
+      },
+    ),
+  }));
+  let last = corner.selectedIndex;
+  const checkFields = () => {
+    const invalid = inputsAtCorner.find((x) => !x.field.validity.valid);
+    invalid?.field.focus();
+    return !invalid;
+  };
+  const showCorner = () => {
+    if (!checkFields()) {
+      corner.selectedIndex = last;
+      return;
+    }
+    last = corner.selectedIndex;
+    const current = corners[last];
+    if (!current) return;
+    fit.value = current.fit;
+    caption.textContent =
+      indexName(current.index) +
+      ' · Enter the total trim thickness to deduct along this panel, then any extra length for fitting. Empty fields leave the size unchanged.';
+    for (const { key, field } of inputsAtCorner) {
+      show(field, current[key]);
+      if (key === 'depth' || key === 'gap')
+        field.disabled = !(current.fit === 'previous' || current.fit === 'next');
+    }
+    refreshCuts();
+  };
+  corner.onchange = showCorner;
+  fit.onchange = () => {
+    const current = corners[corner.selectedIndex];
+    const next = options.find(([value]) => value === fit.value)?.[0];
+    if (!current || !next) return;
+    if (!checkFields()) {
+      fit.value = current.fit;
+      return;
+    }
+    current.fit = next;
+    current.depth = null;
+    current.gap = null;
+    data.ends = corners;
+    showCorner();
+    change();
+  };
+  showCorner();
+  line(
+    root,
+    'Check both faces before cutting. Positive bevel shortens the inside face. A provisional length still has an unconfirmed end.',
+  );
   line(root, 'Check fasteners', true);
   if (!data.screws.length) {
     line(
@@ -448,27 +595,54 @@ export function jointEditor(
     ['pilot', 'Pilot into target'],
     ['diameter', 'Major diameter'],
   ] as const;
+  const proof = document.createElement('input');
+  proof.id = 'ready-fastener-proof';
+  proof.maxLength = 200;
+  proof.oninput = () => {
+    const item = data.screws[select.selectedIndex];
+    if (!item || proof.disabled) return;
+    const valid = !/[\p{Cc}\ud800-\udfff]/u.test(proof.value);
+    proof.setCustomValidity(valid ? '' : 'Remove control characters from the pilot record.');
+    proof.setAttribute('aria-invalid', String(!valid));
+    if (valid && proof.value.trim()) item.proof = proof.value;
+    else delete item.proof;
+    update();
+    change();
+  };
   const inputs = controls.map(([key, title]) => ({
     key,
     field: amount(fields, 'fastener-' + key, title, key === 'entry', (n) => {
       const item = data.screws[select.selectedIndex];
-      if (item) item[key] = n;
+      if (item) {
+        item[key] = n;
+        delete item.proof;
+        proof.value = '';
+        proof.setCustomValidity('');
+        proof.removeAttribute('aria-invalid');
+      }
       update();
     }),
   }));
+  label(fields, 'Manual pilot review · locations, spacing, edge distance and interference', proof);
   for (const [i, s] of sources.entries()) select.add(new Option(s.code, String(i)));
   let selected = select.selectedIndex;
   function chooseFastener() {
-    const invalid = inputs.find(({ field }) => !field.validity.valid);
+    const invalid =
+      inputs.find(({ field }) => !field.validity.valid)?.field ??
+      (!proof.validity.valid ? proof : null);
     if (invalid) {
       select.selectedIndex = selected;
-      invalid.field.reportValidity();
+      invalid.focus();
       return;
     }
     selected = select.selectedIndex;
     const source = sources[select.selectedIndex],
       item = data.screws[select.selectedIndex];
     if (!source || !item) return;
+    proof.disabled = source.index !== null;
+    proof.removeAttribute('aria-invalid');
+    if (proof.parentElement) proof.parentElement.hidden = proof.disabled;
+    proof.value = item.proof ?? '';
     for (const { key, field } of inputs) show(field, item[key]);
     const op = source.index === null ? null : c.construction?.operations[source.index];
     showMeasures(

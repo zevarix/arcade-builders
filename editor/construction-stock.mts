@@ -42,6 +42,11 @@ export function shellSchedule(c: Cabinet) {
 }
 
 export interface Blank {
+  material?: string;
+  external?: boolean;
+  grain?: 'locked' | 'free';
+  disposition?: 'make' | 'unresolved' | 'resolved';
+  explanation?: string;
   key: Face;
   label: string;
   width: number | null;

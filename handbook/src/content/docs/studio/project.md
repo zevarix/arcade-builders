@@ -7,14 +7,14 @@ sidebar:
 
 In the [studio](../../../), choose **File → Project Studio…**. This opens Artwork. You can also choose **Project Studio…** in the **Project** panel of Artwork, Wiring or Budget.
 
-Keep the separate [Workshop Ready](../../cabinet/workshop/) JSON with its original cabinet file. It records stock settings, part progress and replacements outside the project archive.
+For a resumable [Workshop Ready](../../cabinet/workshop/) record, first choose **Save on device** inside that workshop. Check that the cabinet revision matches. The workshop can travel in a full private backup. Keep a separate workshop JSON with the original cabinet file for an independent copy.
 
 Use **Backup** to keep editing on another computer. Use **Documents** to give a workshop the plans and labels for one revision. Keep the editable backup even if you print the entire manual. For built-in player stations, use the station schedules to review control positions. The separate controller drill files do not describe the station deck.
 
 ## Move a build to another device
 
 1. Check that the open project includes the cabinet you want. The project can hold your current controller and an earlier controller fitted to the cabinet at the same time. A fitted dock includes its pinned enclosures. Export any separate planner drafts you also need using their [own save controls](../saving-and-exporting/).
-2. In **Backup**, review the build summary. For a private backup, turn on all three options under **Include private details in this export** and choose **Download build ZIP**. Keep it intact. The ZIP includes the artwork originals and their metadata. Project JSON only keeps references to those originals.
+2. In **Backup**, review the build summary. For a private backup, turn on all three options under **Include private details in this export** and check the summary for the matching Workshop Ready record. Choose **Download build ZIP**. Keep it intact. The ZIP includes the artwork originals and their metadata. Project JSON only keeps references to those originals.
 3. On the other device, choose **Backup → Preview ZIP or JSON…** in Project Studio and select the ZIP. Review the preview before choosing **Open project**. Check the number of originals, dock slots, leads, orders and service records. Compare the current and incoming prices, build value and purchases. Look for removed or replaced records and changed or absent components. A shared copy can replace prices with **Unknown**. Choose **Cancel** to leave the open build unchanged.
 4. Check the faces in [Artwork](../artwork/), the fitted panels in [Wiring](../wiring/) and the scope in [Budget](../budget/). Choose **Save on device** to keep a local copy. A new local save keeps one **Previous revision**. Clearing browser data can erase both.
 
@@ -29,6 +29,8 @@ All three options start off when you open Project Studio. Switching tabs resets 
 - **Service history and private notes** includes dated repairs, part replacement notes and budget notes.
 - **Prices, suppliers and orders** includes private quotes, vendor details and purchase records.
 - **Measurements and review evidence** includes fitted enclosure measurements, personal reach and seating measurements, installation checks, review observations and measured electronics ratings.
+
+Leaving any one group off omits the entire Workshop Ready record from the exported project. Check the preview before restoring a copy. For a private bench folder with the matching cabinet and workshop files, use **Workshop Ready → Shop packet ZIP**.
 
 Build dimensions, board clearances, cable routes and lengths, item names, stock counts, labels, instructions and artwork can still reveal personal information. Review the contents of a separate copy before [sharing a build](../../start/share-your-build/). Check original image metadata in particular. Removing private fields can change the exported revisions. Keep your full private ZIP so omissions in a shared copy do not become permanent.
 

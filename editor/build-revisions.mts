@@ -93,6 +93,7 @@ export function components(p: ArtProject) {
   }
   items.push({ id: 'artwork', label: 'Artwork', value: p.artwork });
   if (p.wiring) items.push({ id: 'wiring', label: 'Wiring', value: p.wiring });
+  if (p.workshop) items.push({ id: 'workshop', label: 'Workshop Ready', value: p.workshop.record });
   if (p.budget) items.push({ id: 'budget', label: 'Budget', value: p.budget });
   if (p.records) items.push({ id: 'records', label: 'Workshop records', value: p.records });
   return items;

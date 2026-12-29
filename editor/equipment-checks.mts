@@ -31,7 +31,7 @@ export function stockConflicts(c: Cabinet, s: Shell) {
   if (inside === null) return [];
   const candidates: [string, Measurement][] = [
     ['Controller', c.surfaces?.preview && c.source ? c.source.design.panel.width : null],
-    ['Display', c.equipment?.display?.body.width ?? null],
+    ['Display', c.equipment?.display?.external ? null : (c.equipment?.display?.body.width ?? null)],
     ['Marquee bay', c.equipment?.marquee?.body.width ?? null],
   ];
   const result: { name: string; short: number }[] = [];
@@ -39,7 +39,12 @@ export function stockConflicts(c: Cabinet, s: Shell) {
     if (w !== null && w > inside + eps) result.push({ name, short: w - inside });
   return result;
 }
-export function inspectEquipment(shell: Shell, e: Equipment, fit: Fit | null = null): Result[] {
+export function inspectEquipment(
+  shell: Shell,
+  e: Equipment,
+  fit: Fit | null = null,
+  mounted = false,
+): Result[] {
   const result: Result[] = [];
   const unknown = (label: string) => result.push({ label, status: 'unknown' });
   const conflict = (label: string, board?: string) =>
@@ -86,6 +91,7 @@ export function inspectEquipment(shell: Shell, e: Equipment, fit: Fit | null = n
   if (gap === null || tolerance === null) unknown('Required gap or per-face tolerance');
   const d = e.display;
   if (d) {
+    if (d.external) unknown('Freestanding display · check stand, cables and transport separately');
     for (const [field, value] of [
       ['Display model', d.model],
       ['Bracket compatibility', d.compatibility],
@@ -194,6 +200,26 @@ export function inspectEquipment(shell: Shell, e: Equipment, fit: Fit | null = n
   for (const p of parts) {
     if (p.role === 'image') continue;
     const b = bounds(p.points);
+    // A separate screen need not fit inside the cabinet. It still occupies
+    // space in play, including its bezel and plug/tool envelopes.
+    if (d?.external && (p.owner === 'display' || p.owner === 'cover')) {
+      if (!profile.length || width === null || height === null || maxDepth === null)
+        unknown(p.label + ' / cabinet envelope');
+      else {
+        const separation = Math.max(
+          -b.max.x,
+          b.min.x - width,
+          -b.max.y,
+          b.min.y - maxDepth,
+          -b.max.z,
+          b.min.z - height,
+        );
+        const label = p.label + ' / cabinet envelope';
+        if (separation < -eps) result.push({ label, status: 'possible conflict', gap: separation });
+        else clearance(label, separation);
+      }
+      continue;
+    }
     clearance(
       p.label + ' / left stock',
       left === null ? null : b.min.x - left,
@@ -296,8 +322,9 @@ export function inspectEquipment(shell: Shell, e: Equipment, fit: Fit | null = n
         probe(p, other, true);
     for (const obstacle of obstacles) probe(p, obstacle, true);
   }
-  if (!fit) unknown('Controller travel · add a measured mount');
-  else
+  if (!fit) {
+    if (mounted) unknown('Controller travel · check mount placement');
+  } else
     for (const item of fit.items) {
       if (!item.lid) unknown(item.label + ' / lid motion');
       if (item.slot && !item.remove) unknown(item.label + ' / extraction');

@@ -31,7 +31,20 @@ For the second row, 30 + 0.25 + (0.375 − 0.0625) gives **30.5625 inches**. The
 
 A duplicate end, a direction mismatch, a cut through the side or a missing mating thickness can hold a blank out of the sequence. Check the displayed reason. A short stopped recess may require shaping the end of the blank to leave a shoulder. The width calculation does not create that shoulder. Confirm all offsets relative to the actual panel. The original cabinet plan retains its nominal spans and source operations.
 
-When a recess meets the edge of a supporting ledger or rail, the planner can show the adjusted blank width while keeping the contact warning. Dry-fit the actual support and check tool access. A member extending into the recess still holds the blank. Additional front returns have no independent stock measurement in the cabinet schedule. Leave those blanks on **Hold** in **Stock** while planning their joints separately.
+When a recess meets the edge of a supporting ledger or rail, the planner can show the adjusted blank width while keeping the contact warning. Dry-fit the actual support and check tool access. A member extending into the recess still holds the blank. If a front return lacks a thickness in the cabinet schedule, specify its material and measured stock in **Stock → Panel decisions**.
+
+## Settle the corners
+
+Side recesses change the width across the cabinet. **Joints & screws → Corner cuts** deals separately with the length of each panel around the side profile. Choose the two panels at the corner. Check their actual thicknesses before deciding which edge runs through.
+
+![A square butt shortens the base by three quarters of an inch. A quarter-inch rebate reduces that deduction to half an inch.](../../../assets/diagrams/workshop-corners.svg)
+
+For example, at a square **Back → Base** corner, choose **Previous panel through**. The back runs down to the outside of the base. With a **¾ inch** back and a plain butt joint, subtract **¾ inch** at this end of the base. With a **¼ inch** recess in the back and **zero** end gap, the base enters **¼ inch**. The deduction becomes **¾ − ¼ = ½ inch**. Check the other end separately.
+
+- **Next panel through** reverses the arrangement. For a rebate at a square outer corner, measure **Recess depth** into the through panel and **End gap** at the mating end. The difference must leave positive engagement. Use a separate measured detail for an angled or inside rebate.
+- **Miter both edges** shows each bevel from square. Measure from the outside face. A positive bevel shortens the inside face. Confirm the setup on matching scrap.
+- Use **Separate or open edge** for an independent edge. **Review both ends** keeps the decision open. Lengths with unresolved ends are provisional.
+- **Total trim deduction** shortens the second panel for installed trim. **Extra blank length** adds roughing stock. Empty fields make no adjustment. Enter a measured zero when the deck trim takes up no length. Check custom profiles, inserts and supports against the actual assembly.
 
 ## Check a fastener group
 
@@ -47,6 +60,6 @@ For example, a tip ¾ inch from its seat, with ½ inch before the target, penetr
 
 Read the result above the dimensions. **Projecting tip** means the tip passes the far face. A 1½ inch screw with ½ inch before the target projects ¼ inch through ¾ inch stock. **Short pilot** means the pilot ends before the screw tip. **Unknown measurements** means a dimension still needs measuring. Even when the tip and pilot are within stock, check the remaining warnings and verify the fit on scrap.
 
-For a positioned row, compare the first and last centers, pitch and nearest outline gap against the drawing. The comparison uses the larger of the entered major diameter and the planned pilot diameter to look for overlaps. A counted member attachment alone provides no hole coordinates. Verify every pilot on the actual part. Edits to this worksheet leave the original drilling operations unchanged.
+For a positioned row, compare the first and last centers, pitch and nearest outline gap against the drawing. The comparison uses the larger of the entered major diameter and the planned pilot diameter to look for overlaps. A counted member attachment alone provides no hole coordinates. Verify every pilot on the actual part. Under **Manual pilot review**, record locations, spacing, edge distance and interference. Changing any dimension in the fastener check clears that manual review. Edits to this worksheet leave the original drilling operations unchanged.
 
 Check fastener and pilot specifications, spacing, intentional through-bolts, tool access, holding strength and loads independently. Test on matching scrap, then [record the physical trial](../plans/#check-the-framing-on-the-actual-build) for the corresponding build.

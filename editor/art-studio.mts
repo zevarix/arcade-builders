@@ -412,11 +412,17 @@ export async function installArtwork(
     });
   }
   function privacy(full: boolean) {
-    return state.project.budget
+    const pricing = state.project.budget
       ? full
         ? ' Includes private pricing and notes.'
         : ' Prices and notes omitted.'
       : '';
+    return (
+      pricing +
+      (state.project.workshop
+        ? ' Workshop omitted. Select all three private groups in Project Studio to include it.'
+        : '')
+    );
   }
   function projectJson(full = false) {
     void task(async () => {
@@ -447,6 +453,22 @@ export async function installArtwork(
   const past: Snapshot[] = [],
     future: Snapshot[] = [];
   let cursor: ArtProject | undefined;
+  let workshopStore: typeof import('./ready-storage.mjs') | undefined;
+  async function syncWorkshop() {
+    const project = state.project;
+    if (!project.cabinet) return;
+    workshopStore ??= await import('./ready-storage.mjs');
+    const workshop = await workshopStore.linkWorkshop(project.cabinet);
+    if (
+      project !== state.project ||
+      JSON.stringify(workshop?.record) === JSON.stringify(project.workshop?.record)
+    )
+      return;
+    const updated = { ...project };
+    if (workshop) updated.workshop = workshop;
+    else delete updated.workshop;
+    state.project = updated;
+  }
   function syncHistory() {
     if (cursor !== state.project) {
       past.length = future.length = 0;
@@ -472,6 +494,8 @@ export async function installArtwork(
     }
     if (state !== next) state.release();
     state = next;
+    if (state.project.workshop || leaving.project.workshop)
+      workshopStore?.useWorkshop(state.project.workshop?.record);
     cursor = state.project;
     standalone = !state.project.cabinet;
     includePrivate = false;
@@ -566,6 +590,7 @@ export async function installArtwork(
         const refs = projectSources(staged.project);
         distinctSources(refs);
         const missing = refs.filter((ref) => !sources.has(ref)).length;
+        if (project.workshop) workshopStore ??= await import('./ready-storage.mjs');
         const before = state.project;
         const preview = await previewSummary(staged.project, before, available);
         const details = [
@@ -676,6 +701,7 @@ export async function installArtwork(
                 state.sources.adopt(sources);
                 try {
                   state.geometry(project.design, v === 'controller' ? undefined : available);
+                  await syncWorkshop();
                   await state.migrate();
                   standalone = v === 'controller';
                 } catch (error) {
@@ -835,6 +861,7 @@ export async function installArtwork(
       state.saved.wiring === state.project.wiring &&
       state.saved.budget === state.project.budget &&
       state.saved.records === state.project.records &&
+      state.saved.workshop === state.project.workshop &&
       state.saved.cabinet === state.project.cabinet
     )
       state.saved = state.project;
@@ -913,8 +940,12 @@ export async function installArtwork(
       design === state.project.design ||
       JSON.stringify(design) === JSON.stringify(state.project.design);
     state.geometry(sameDesign ? state.project.design : design, activeCabinet);
-    revision ??= await artDraftInfo().catch(() => undefined);
     let failure = '';
+    await syncWorkshop().catch(() => {
+      failure =
+        'Could not read the matching workshop. Check Workshop Ready before using stock estimates.';
+    });
+    revision ??= await artDraftInfo().catch(() => undefined);
     try {
       await state.migrate();
     } catch (e) {

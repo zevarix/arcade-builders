@@ -13,6 +13,10 @@ import { emptyRecords } from './.build/editor/editor/build-records.mjs';
 import { emptyBudget } from './.build/editor/editor/cost-model.mjs';
 import { draftPlan } from './.build/editor/editor/electronics-project.mjs';
 import { enclosureDigest } from './.build/editor/editor/enclosure-model.mjs';
+import { cabinetSnapshot } from './.build/editor/editor/sheet-plan.mjs';
+import { newWorkshop, replacePiece, workshopDigest } from './.build/editor/editor/ready-record.mjs';
+import { linkWorkshop, useWorkshop } from './.build/editor/editor/ready-storage.mjs';
+import { shopDocuments } from './.build/editor/editor/ready-packet.mjs';
 import { kitCatalog } from './.build/editor/editor/kit-catalog.mjs';
 import { kitFrom } from './.build/editor/editor/kit-model.mjs';
 import { buildLegend } from './.build/editor/editor/legend-builder.mjs';
@@ -242,4 +246,77 @@ void test('Renumbered parts use their current drawing code in evidence while ret
   assert.ok(
     d.get('evidence.html').includes(after.code + ' · Brake pedal (originally ' + before.code + ')'),
   );
+});
+
+void test('Private fabrication captures the projected Dock compact 32 workshop, not the device copy, and redaction never substitutes older counts', async () => {
+  const { doc, digest } = await cabinetSnapshot(
+    await buildLegend(required(legends.find((l) => l.id === 'dock-32'))),
+  );
+  const device = newWorkshop(doc, digest);
+  required(device.parts[2]).source = 'DeviceConfidential';
+  const job = structuredClone(device);
+  const base = required(job.parts[2]);
+  base.source = 'ProjectConfidential';
+  base.thickness = 0.625;
+  base.material = 'Birch';
+  base.basis = 'Measured';
+  const glazing = required(job.parts[7]);
+  job.decisions[7] = 'Replaced';
+  glazing.source = 'PrivateAcrylic';
+  glazing.material = 'Acrylic';
+  glazing.thickness = 0.125;
+  glazing.basis = 'Measured';
+  replacePiece(job, 2, '2026-01-11', 'Recheck base', await workshopDigest(job), 'Spare blank');
+  const link = required(await linkWorkshop(doc, { record: job }));
+  const project = { ...standalone(), cabinet: doc, workshop: link };
+  useWorkshop(device);
+  try {
+    const sections = ['plans', 'fabrication', 'labels', 'evidence'] as const;
+    const privateDocs = await open(await documentationPackage(project, include, 'mm', sections));
+    const pages = await shopDocuments(doc, link.record, 'mm', link.revision);
+    assert.equal(privateDocs.get('stock.html'), pages.bench());
+    assert.equal(privateDocs.get('workshop-cuts.html'), pages.sequence());
+    assert.equal(privateDocs.get('workshop-labels.html'), pages.sequence(true));
+    assert.match(privateDocs.get('workshop-labels.html'), /P03-R1/);
+    assert.match(privateDocs.get('stock.html'), /ProjectConfidential/);
+    assert.match(privateDocs.get('stock.html'), /PrivateAcrylic/);
+    assert.ok(privateDocs.get('evidence.html').includes(link.revision));
+    assert.ok(privateDocs.get('cabinet-plan.html').includes(link.revision));
+    assert.match(
+      privateDocs.get('cabinet-plan.html'),
+      /10 of 11 blanks placed · 1 excluded · [0-9]+ sheets · 1 accounted for separately/,
+    );
+    assert.doesNotMatch(privateDocs.text, /DeviceConfidential|Blank groups|Held faces/);
+    assert.doesNotMatch(privateDocs.get('cabinet-plan.html'), /ProjectConfidential/);
+    assert.match(privateDocs.get('index.html'), /Workshop Ready → Shop packet ZIP/);
+    for (const omit of ['costs', 'measurements', 'notes', 'evidence']) {
+      const settings = { ...include, ...(omit !== 'evidence' ? { [omit]: false } : {}) };
+      const redacted = await open(
+        await documentationPackage(
+          project,
+          settings,
+          'mm',
+          sections.filter((s) => s !== omit),
+        ),
+      );
+      assert.doesNotMatch(
+        redacted.text,
+        /ProjectConfidential|PrivateAcrylic|DeviceConfidential|P03-R1|Blank groups|Held faces/,
+      );
+      assert.ok(!redacted.text.includes(link.revision));
+      assert.match(redacted.get('stock.html'), /Nominal assembly references/);
+      assert.ok(!redacted.entries.has('workshop-cuts.html'));
+      assert.ok(!redacted.entries.has('workshop-labels.html'));
+    }
+    const unlinked = await open(
+      await documentationPackage({ ...standalone(), cabinet: doc }, include, 'in', sections),
+    );
+    assert.doesNotMatch(unlinked.text, /DeviceConfidential/);
+    assert.ok(!unlinked.entries.has('workshop-cuts.html'));
+    const wrong = structuredClone(project);
+    wrong.workshop.record.cabinet = '0'.repeat(64);
+    await assert.rejects(documentationPackage(wrong, include, 'in', sections));
+  } finally {
+    useWorkshop();
+  }
 });

@@ -1,3 +1,4 @@
+import { currentWorkshop, localRecord, saveWorkshop } from './ready-storage.mjs';
 import { $, errorMessage, loadStyles, showDialog, setDialogBusy } from './dom.mjs';
 import { download } from './downloads.mjs';
 import { node } from './legend-elements.mjs';
@@ -5,7 +6,14 @@ import { glyph, studioIcons } from './desktop-dom.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
 import type { Unit } from './plan-document.mjs';
 import { cabinetSnapshot } from './sheet-plan.mjs';
-import { newWorkshop, readWorkshop, workshopDigest, fileLimit, revise } from './ready-record.mjs';
+import {
+  effective,
+  newWorkshop,
+  readWorkshop,
+  workshopDigest,
+  fileLimit,
+  revise,
+} from './ready-record.mjs';
 import { reviewWorkshop, preflight, benchReport } from './ready-review.mjs';
 import {
   reviewPanel,
@@ -56,7 +64,15 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
   count.id = 'ready-count';
   status.id = 'ready-status';
   status.role = 'status';
-  let w = newWorkshop(doc, digest),
+  let previous = localRecord(digest);
+  let saved: ReturnType<typeof currentWorkshop> = null;
+  let unreadable = false;
+  try {
+    saved = currentWorkshop(doc, digest);
+  } catch {
+    unreadable = true;
+  }
+  let w = saved ?? newWorkshop(doc, digest),
     busy = false,
     dirty = false;
   const tabButtons = new Map<Page, HTMLButtonElement>();
@@ -90,7 +106,7 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
   function edit() {
     dirty = true;
     summary();
-    status.textContent = 'Keep a private JSON copy before leaving.';
+    status.textContent = 'Save on device or download workshop JSON before leaving.';
   }
   function setup() {
     const checked = w.checks.some(Boolean);
@@ -130,6 +146,10 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
       else if (current) tabButtons.get(current)?.focus({ preventScroll: true });
     }
   }
+  content.addEventListener('input', ({ target }) => {
+    if (target instanceof HTMLInputElement && target.hasAttribute('aria-invalid'))
+      target.setAttribute('aria-invalid', String(!target.validity.valid));
+  });
   function valid() {
     // WebKit can keep :invalid on a cleared optional date even when its
     // validity flags are clear. Read the current flags before routing focus.
@@ -139,7 +159,11 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
     if (invalid) {
       status.textContent =
         (invalid.labels?.[0]?.textContent ?? 'Check field') + ' · ' + invalid.validationMessage;
-      invalid.reportValidity();
+      // Run field handlers to reveal filtered parts without the browser popover.
+      invalid.checkValidity();
+      for (const section of content.querySelectorAll('details'))
+        if (section.contains(invalid)) section.open = true;
+      invalid.setAttribute('aria-invalid', 'true');
       invalid.focus({ preventScroll: true });
       invalid.scrollIntoView({ block: 'center' });
       return false;
@@ -158,7 +182,12 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
     const plan = reviewWorkshop(doc, w, unit);
     const sheet = () => {
       const box = node('div');
-      if (plan.issues.length || w.checks.some((x) => !x) || findings.length)
+      if (
+        plan.issues.length ||
+        plan.gates.missing.length ||
+        w.checks.some((x) => !x) ||
+        findings.length
+      )
         box.append(
           node(
             'p',
@@ -173,7 +202,7 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
           skipped.append(node('p', '', x.name + ' · ' + x.reason));
         box.append(skipped);
       }
-      const review = [...plan.issues];
+      const review = [...plan.issues, ...plan.gates.missing];
       const left = w.checks.filter((v) => !v).length;
       if (findings.length || left)
         review.unshift(
@@ -192,9 +221,9 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
         : page === 'stock'
           ? stockPanel(doc, w, unit, setup)
           : page === 'joints'
-            ? jointEditor(doc, unit, w.joints, setup, showFastener, showMeasures)
+            ? jointEditor(doc, unit, w.joints, setup, showFastener, showMeasures, effective(doc, w))
             : page === 'templates'
-              ? readyTemplates(doc, unit, digest)
+              ? readyTemplates(doc, unit, revision)
               : page === 'sequence'
                 ? sheet()
                 : progressPanel(
@@ -278,7 +307,8 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
       position.open = false;
       position.offset = 0;
       await open('review');
-      status.textContent = 'Loaded matching workshop record. Cabinet unchanged.';
+      status.textContent =
+        'Loaded matching workshop record. Save on device to update Sheet layout and Budget.';
       load.focus();
     });
   };
@@ -302,7 +332,63 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
   full.type = 'checkbox';
   full.id = 'ready-precision';
   precision.append(full, 'Show full precision');
-  header.append(count, precision, help);
+  const quick = node('div', 'wr-files');
+  const local = readyButton('local', 'Save on device', () => {
+    if (!valid()) return;
+    if (drafts.size) {
+      status.textContent = 'Record or discard the drafts in Progress before saving.';
+      return;
+    }
+    if (
+      previous !== null &&
+      previous !== JSON.stringify(w) &&
+      !confirm(
+        'Replace the workshop saved for this cabinet revision? Download a copy first if you need both.',
+      )
+    )
+      return;
+    void task(async () => {
+      const revision = await workshopDigest(w);
+      previous = saveWorkshop(doc, digest, w, previous);
+      dirty = false;
+      summary();
+      status.textContent =
+        'Workshop ' +
+        revision.slice(0, 12) +
+        ' saved on device. Keep the matching cabinet. Sheet layout and Budget use this copy.';
+    });
+  });
+  const packet = readyButton('packet', 'Shop packet ZIP', () => {
+    if (!valid()) return;
+    if (drafts.size) {
+      status.textContent =
+        'Record or discard the drafts in Progress before making the shop packet.';
+      return;
+    }
+    void task(async () => {
+      status.textContent = 'Preparing private packet and 1:1 paper patterns…';
+      const { shopPacket } = await import('./ready-packet.mjs');
+      const { loadPdfLib } = await import('./export-workflow.mjs');
+      const revision = await workshopDigest(w);
+      const zip = await shopPacket(doc, w, unit, await loadPdfLib());
+      download(zip, 'application/zip', 'shop-' + revision.slice(0, 12) + '.zip');
+      status.textContent =
+        'Private packet prepared. Read read-first.txt and verify the scale of proof.pdf.';
+    });
+  });
+  quick.append(local, packet);
+  const scope = node(
+    'p',
+    'group-hint wr-scope',
+    'Private ZIP · Cabinet, workshop and ' + (unit === 'mm' ? 'A4' : 'US Letter') + ' patterns.',
+  );
+  if (matchMedia('(max-width: 520px), (max-height: 500px)').matches) {
+    const files = node('details', 'wr-tools');
+    files.append(node('summary', '', 'Save on device & shop packet'), quick, scope);
+    header.append(count, files, precision, help);
+  } else {
+    header.append(count, quick, precision, help, scope);
+  }
   body.append(header, content);
   const messages = node('div', 'wr-messages');
   messages.append(draftCount, status);
@@ -320,6 +406,11 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
     trigger.focus();
   };
   await open('review');
+  if (unreadable)
+    status.textContent =
+      'Cannot read the saved workshop. Starting a fresh preview. Saving on this device will ask before replacing it.';
+  else if (saved)
+    status.textContent = 'Restored matching workshop · ' + (await workshopDigest(w)).slice(0, 12);
   $('workspace').append(dialog);
   showDialog(dialog);
   resize.observe(body);
