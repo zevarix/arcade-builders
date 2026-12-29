@@ -57,7 +57,14 @@ export function wireGroups(panels: WirePanel[]): WireGroup[] {
 }
 
 export function isLocked(link: Link): boolean {
-  return !link.auto || !!link.route.length || link.length !== null || link.slack !== null;
+  return (
+    !!link.disconnect ||
+    !!link.installed ||
+    !link.auto ||
+    !!link.route.length ||
+    link.length !== null ||
+    link.slack !== null
+  );
 }
 
 const key = (text: string) => text.trim().toUpperCase();
@@ -82,7 +89,7 @@ function role(target: WireTarget) {
 
 // These are reviewable host-action suggestions. Never assign the next free
 // GPIO just because a button has an unfamiliar legend.
-function picoAction(input: string) {
+export function picoAction(input: string) {
   const name = key(input);
   const number = /^(?:ACTION |BUTTON |B)([1-8])$/.exec(name);
   if (number) return actions[Number(number[1]) - 1];

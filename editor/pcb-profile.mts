@@ -13,6 +13,8 @@ export const boardKeys = [
   'basic-54',
   'mini-75-pt',
   'mini-70',
+  'pico-r3',
+  'pico-h',
 ] as const;
 export type BoardProfile = (typeof boardKeys)[number];
 export const turns = ['0', '90', '180', '270'] as const;
@@ -20,13 +22,16 @@ export const sides = ['rear', 'right', 'front', 'left'] as const;
 type Side = (typeof sides)[number];
 type Edge = Exclude<Side, 'front'>;
 // Lateral axis on the bare edge, measured in mm from the rear (side
-// edges) or left (rear edge) to the midpoint of the shell retention pads.
-type Socket = readonly [type: 'A' | 'B' | 'C', edge: Edge, offsetMm: number];
+// edges) or left (rear edge) to the nominal socket centerline.
+type Socket = readonly [type: 'A' | 'B' | 'C' | 'Micro-B', edge: Edge, offsetMm: number];
+export function socketLabel(type: Socket[0]) {
+  return type === 'Micro-B' ? 'USB Micro-B' : 'USB-' + type;
+}
 function usb(...sockets: Socket[]) {
   const ports: Partial<Record<Edge, string>> = {};
   for (const [type, edge] of sockets) {
     const previous = ports[edge];
-    ports[edge] = previous ? previous + ' / ' + type : 'USB-' + type;
+    ports[edge] = previous ? previous + ' / ' + type : socketLabel(type);
   }
   return { sockets, ports };
 }
@@ -65,6 +70,24 @@ const mini = {
   ] as const,
   bore: mm(2.05),
 };
+// Raspberry Pi Pico datasheet RP-008307-DS-3, figures 3 and 4, USB up.
+// The non-wireless H has the same planar dimensions, with fitted pins
+// and a keyed debug socket. Neither profile claims a fitted envelope.
+const pico = {
+  width: mm(21),
+  depth: mm(51),
+  holes: [
+    [4.8, 2],
+    [16.2, 2],
+    [16.2, 49],
+    [4.8, 49],
+  ] as const,
+  bore: mm(2.1),
+  ...usb(['Micro-B', 'rear', 10.5]),
+};
+export function isPico(profile: BoardProfile) {
+  return profile === 'pico-r3' || profile === 'pico-h';
+}
 export const profiles: Record<BoardProfile, Profile> = {
   'advanced-56-pt': {
     ...large,
@@ -109,6 +132,16 @@ export const profiles: Record<BoardProfile, Profile> = {
     title: 'Mini 7.0E · USB-C',
     ...usb(['C', 'rear', 12.6]),
     note: '7.0E file without passthrough. The 7.3E index entry is unverified.',
+  },
+  'pico-r3': {
+    ...pico,
+    title: 'Raspberry Pi Pico R3',
+    note: 'RP2040 · unpopulated pin rows and SWD pads. Measure the rear Micro-B overhang and any fitted headers or solder tails.',
+  },
+  'pico-h': {
+    ...pico,
+    title: 'Raspberry Pi Pico H',
+    note: 'RP2040 · factory headers and keyed SWD connector. Measure the rear Micro-B overhang, pin drop and mated connectors.',
   },
 };
 export interface BoardPlacement {
@@ -182,6 +215,21 @@ export function readBoards(value: unknown): BoardPlacement[] {
     const optional = (key: string, min = 0) =>
       r[key] === null ? null : number(r[key], min, 120, 'board measurement');
     const profile = choice(r['profile'], boardKeys);
+    const rise = optional('rise', 0.0001),
+      drop = optional('drop'),
+      rear = optional('rear');
+    if (isPico(profile)) {
+      if (rise !== null && rise < mm(1))
+        throw Error(
+          'Pico rise includes the 1 mm PCB and fitted components. Measure it or leave it blank.',
+        );
+      if (rear === 0)
+        throw Error(
+          'The Micro-B socket projects past the rear edge. Measure its overhang or leave it blank.',
+        );
+      if (profile === 'pico-h' && drop === 0)
+        throw Error('Pico H pins project below the PCB. Measure the drop or leave it blank.');
+    }
     const passPlug = optional('passPlug', 0.0001),
       passBend = optional('passBend', 0.0001);
     if (!profiles[profile].ports.left && (passPlug !== null || passBend !== null)) return invalid();
@@ -193,12 +241,12 @@ export function readBoards(value: unknown): BoardPlacement[] {
       x: number(r['x'], -120, 120, 'board X'),
       y: number(r['y'], -120, 120, 'board Y'),
       z: number(r['z'], -120, 120, 'board Z'),
-      rise: optional('rise', 0.0001),
-      drop: optional('drop'),
+      rise,
+      drop,
       left: optional('left'),
       right: optional('right'),
       front: optional('front'),
-      rear: optional('rear'),
+      rear,
       postHeight: optional('postHeight', 0.0001),
       postWidth: optional('postWidth', 0.0001),
       lift: optional('lift', 0.0001),
@@ -237,6 +285,18 @@ export function position(p: Pose, x: number, y: number) {
 export function mountingCenters(p: Pose) {
   return profiles[p.profile].holes.map(([x, y]) => position(p, mm(x), mm(y)));
 }
+// The two rows are 17.78 mm apart. Return the transverse coordinate
+// only, without inferring the shape or height of a fitted connector.
+export function picoRows(p: Pose) {
+  if (!isPico(p.profile)) return null;
+  const axis = p.turn === '0' || p.turn === '180' ? 'x' : 'y';
+  return {
+    axis,
+    first: position(p, mm(1.61), 0)[axis],
+    last: position(p, mm(19.39), 0)[axis],
+    debug: portSide(p, 'front'),
+  };
+}
 // Project the socket axes onto the bare outline. No plug face or fitted
 // component dimensions are inferred from the footprint.
 export function boardSockets(p: Pose) {
@@ -264,7 +324,7 @@ function extent(p: BoardPlacement): Box {
     z: p.z - drop,
     width: Math.abs(a.x - b.x),
     depth: Math.abs(a.y - b.y),
-    height: (p.rise ?? 0) + drop,
+    height: (p.rise ?? (isPico(p.profile) ? mm(1) : 0)) + drop,
   };
 }
 export function boardRoutes(p: BoardPlacement) {

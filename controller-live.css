@@ -1,0 +1,193 @@
+.cl-tester {
+  --tr-accent: color-mix(in srgb, var(--amber) 85%, var(--ink));
+  --cl-marker: color-mix(in srgb, var(--detail) 65%, var(--ink));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.8rem;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+}
+.cl-banner,
+.cl-player,
+.cl-guide {
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: var(--card);
+  min-width: 0;
+  padding: 0.8rem;
+}
+.cl-banner,
+.cl-player {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0.5rem;
+}
+.cl-tester :is(button, select, summary) {
+  white-space: normal;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 0.86rem;
+  min-height: 38px;
+  padding: 0.4rem 0.68rem;
+}
+.cl-tester :is(button, select, input, summary):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.cl-tester :is(p, li) {
+  margin: 0;
+  line-height: 1.5;
+}
+.cl-tester :is(p, .cl-progress, .cl-route span, .cl-contact span) {
+  color: var(--ink-2);
+}
+.cl-actions,
+.cl-head,
+.cl-filter,
+.cl-tester figcaption,
+.cl-manual {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.cl-head,
+.cl-tester figcaption,
+.cl-manual {
+  justify-content: space-between;
+  font-size: 0.94rem;
+}
+.cl-tester figcaption {
+  padding: 0.6rem 0.72rem;
+}
+.cl-tester .cl-start {
+  background: var(--ink);
+  color: var(--on-ink);
+  border-color: var(--ink);
+}
+.cl-filter {
+  min-height: 38px;
+}
+.cl-selectors,
+.cl-panels,
+.cl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 29rem), 1fr));
+  gap: 0.7rem;
+}
+.cl-selectors {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+.cl-selectors label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.cl-selectors select {
+  flex: 1 1 0;
+  text-overflow: ellipsis;
+}
+.cl-status,
+.cl-route {
+  display: grid;
+  gap: 0.12rem;
+}
+.cl-status {
+  background: color-mix(in srgb, var(--detail) 10%, var(--ground));
+  border-inline-start: 3px solid var(--cl-marker);
+  padding: 0.55rem 0.85rem;
+  border-radius: 4px;
+}
+.cl-status span:empty,
+.cl-route span:empty {
+  display: none;
+}
+.cl-status span,
+.cl-tester .cl-issues {
+  font-weight: 600;
+}
+.cl-device,
+.cl-devices {
+  font:
+    600 0.84rem/1.45 ui-monospace,
+    monospace;
+}
+.cl-device {
+  padding: 0.22rem 0.54rem;
+  background: var(--ground);
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+}
+.cl-route {
+  border-bottom: 1px solid var(--line);
+  padding: 0.2rem 0 0.58rem;
+}
+.cl-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.25rem), 1fr));
+  gap: 0.34rem;
+}
+.cl-grid .cl-contact {
+  display: grid;
+  gap: 0.06rem;
+  align-content: start;
+  text-align: left;
+  background: var(--panel);
+  min-height: 3.6rem;
+  border-color: var(--line);
+}
+.cl-grid .cl-contact[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--tr-accent) 10%, var(--panel));
+  border-color: var(--tr-accent);
+  box-shadow: inset 3px 0 var(--tr-accent);
+}
+.cl-tester .cl-grid .cl-contact.cl-down,
+.cl-tester .cl-active {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.cl-tester button.cl-down span {
+  color: var(--on-ink);
+}
+.cl-sensing {
+  --tr-accent: var(--cl-marker);
+}
+.cl-sensing [data-trace-path] {
+  stroke-width: 5;
+}
+.cl-tester .cl-down .tr-rim {
+  stroke: var(--cl-marker);
+  stroke-width: 4;
+}
+.cl-tester .tr-sheets details {
+  padding: 0.6rem;
+}
+.cl-guide summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.cl-guide ul {
+  padding-inline-start: 1.4rem;
+}
+.cl-guide li + li {
+  margin-top: 0.32rem;
+}
+@media (pointer: coarse) {
+  .cl-tester :is(button, select, summary) {
+    min-height: 44px;
+  }
+}
+@media (max-width: 480px) {
+  .cl-banner,
+  .cl-player,
+  .cl-guide {
+    padding: 0.55rem;
+  }
+  .cl-tester .cl-actions button {
+    flex-grow: 1;
+  }
+  .cl-tester .cl-grid .cl-contact {
+    padding: 0.4rem;
+  }
+}

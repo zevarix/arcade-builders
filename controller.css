@@ -1,0 +1,131 @@
+#workspace #controller-studio {
+  width: min(97vw, 75rem);
+  height: min(94dvh, 64rem);
+  overflow-wrap: anywhere;
+}
+#controller-studio [hidden] {
+  display: none !important;
+}
+#controller-studio .dialog-body {
+  flex: 1;
+  min-width: 0;
+  scrollbar-gutter: stable;
+}
+#controller-studio :is(button, select, input) {
+  max-width: 100%;
+  min-width: 0;
+  min-height: 2.65rem;
+}
+#controller-studio button {
+  white-space: normal;
+}
+.cs-nav,
+.cs-tools,
+.cs-info {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.cs-nav {
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  padding: 0.55rem 1rem;
+}
+.cs-nav button {
+  flex: 1;
+}
+.cs-nav button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--card);
+  border-color: var(--ink);
+}
+.cs-tools:not(:empty) {
+  margin: 0.65rem 0;
+  align-items: end;
+}
+.cs-tools label {
+  display: grid;
+  gap: 0.28rem;
+  flex: 1 1 16rem;
+  min-width: 0;
+  color: var(--ink-2);
+  font-size: 0.85rem;
+}
+.cs-tools select {
+  width: 100%;
+}
+.cs-info,
+.cs-board:not(:empty) {
+  padding: 0.8rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+.cs-info > div {
+  min-width: 0;
+  flex: 1 1 25rem;
+}
+.cs-info p,
+.cs-note,
+.cs-board p,
+.cs-steps {
+  line-height: 1.5;
+  font-size: 0.88rem;
+  color: var(--ink-2);
+  margin: 0.32rem 0;
+}
+.cs-info button:enabled {
+  border-color: var(--ink);
+}
+.cs-steps {
+  padding-inline-start: 1.3rem;
+  margin-block: 0.85rem;
+}
+.cs-maps article {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.7rem;
+  padding: 0.85rem 0.3rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.88rem;
+}
+.cs-maps small {
+  grid-column: 1/-1;
+  color: var(--ink-2);
+}
+.cs-trace.tr-studio {
+  display: block;
+  margin-top: 0.8rem;
+}
+.cs-trace .tr-main figure {
+  margin: 0;
+}
+.cs-trace .tr-main svg {
+  max-height: 46vh;
+}
+@media (max-width: 700px) {
+  .cs-nav {
+    padding: 0.4rem;
+    gap: 0.3rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .cs-nav button {
+    font-size: 0.82rem;
+    padding: 0.25rem;
+  }
+  #controller-studio .dialog-body {
+    padding: 0.65rem;
+  }
+  .cs-tools button {
+    flex: 1 1 auto;
+  }
+  .cs-maps article {
+    grid-template-columns: 1fr;
+    gap: 0.3rem;
+  }
+  .cs-trace .tr-main svg {
+    max-height: none;
+  }
+}

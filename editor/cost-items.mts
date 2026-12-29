@@ -1,3 +1,4 @@
+import { reconcileHardware } from './controller-hardware-model.mjs';
 import { harnessCosts } from './auto-wire-cost.mjs';
 import { outlineCosts } from './outline-cost.mjs';
 import { cabinetGeometry, customLayer } from './cabinet-geometry.mjs';
@@ -74,7 +75,12 @@ export function costRevision(project: ArtProject): string {
     geometry(project.design),
     ...(project.wiring
       ? [
-          project.wiring.boards.map((b) => [b.id, b.name, b.revision]),
+          project.wiring.boards.map((b) => [
+            b.id,
+            b.name,
+            b.revision,
+            ...(b.mount ? [b.mount] : []),
+          ]),
           project.wiring.links.map((l) => [
             l.target,
             l.board,
@@ -900,5 +906,6 @@ export function costItems(project: ArtProject, scope: Scope): CostItem[] {
   ];
   if (cabinet?.electronics)
     includeElectronics(rows, cabinet, w, leads ?? [], referenced, estimates);
+  if (scope === 'combined') reconcileHardware(project, rows);
   return rows;
 }

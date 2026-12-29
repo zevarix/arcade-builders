@@ -1,4 +1,11 @@
-import { boardSockets, position, profiles, type BoardPlacement } from './pcb-profile.mjs';
+import {
+  boardSockets,
+  isPico,
+  picoRows,
+  position,
+  profiles,
+  type BoardPlacement,
+} from './pcb-profile.mjs';
 
 type Pose = Pick<BoardPlacement, 'profile' | 'turn' | 'x' | 'y'>;
 type Optional = number | null;
@@ -9,6 +16,7 @@ const tolerance = 1e-8;
 // the seven source PCBs at OpenStickCommunity/Hardware 99a8e6f, CC BY 4.0.
 // See the board guide for the inputs and a comparison with placement data.
 export function headerCenter(p: Pose) {
+  if (isPico(p.profile)) return null;
   const mini = p.profile === 'mini-70' || p.profile === 'mini-75-pt';
   return position(p, mm(mini ? 37 : 22.337), mm(mini ? 21.4 : 41.677));
 }
@@ -88,6 +96,7 @@ export function componentBench(
   const thickness = field('thickness', 'Bare PCB thickness');
   const gap = field('gap', 'H1 gap above PCB (0 if flush)');
   const harness = field('harness', 'Underside to top of connected harness');
+  const underside = field('underside', 'Projection below PCB with pins and harness fitted');
   const bore = field('bore', 'Finished mounting hole diameter');
   const seat = field('seat', 'Flat post seat outer diameter');
   const b = field('b', 'USB-B axis to plug edge toward C');
@@ -104,22 +113,50 @@ export function componentBench(
     const pair = plugSpace(pose, null, null);
     b.label.hidden = c.label.hidden = !pair;
     const known = Number.isFinite(pose.x) && Number.isFinite(pose.y);
-    const at = headerCenter(known ? pose : { ...pose, x: 0, y: 0 });
-    axis.textContent =
-      'H1 center ' +
-      (known ? '' : 'from rotated rear left ') +
-      '· X ' +
-      format(at.x) +
-      ' · Y ' +
-      format(at.y) +
-      '. Nominal mounting bore ' +
-      format(profiles[pose.profile].bore) +
-      '.' +
-      (pair
-        ? ' USB-B and C pitch ' +
-          format(pair.pitch) +
-          '. Measure the two inward plug projections at the same depth and height.'
-        : '');
+    const datum = known ? pose : { ...pose, x: 0, y: 0 };
+    const at = headerCenter(datum);
+    const rows = picoRows(datum);
+    thickness.label.hidden = gap.label.hidden = !!rows;
+    underside.label.hidden = !rows;
+    const origin = known ? '' : 'from rotated rear left ';
+    const holeSize = 'Nominal mounting bore ' + format(profiles[pose.profile].bore) + '.';
+    if (rows) {
+      const direction = rows.axis.toUpperCase();
+      axis.textContent =
+        '20-pin rows ' +
+        origin +
+        '· 1–20 at ' +
+        direction +
+        ' ' +
+        format(rows.first) +
+        ' · 40–21 at ' +
+        direction +
+        ' ' +
+        format(rows.last) +
+        ' · pitch ' +
+        format(mm(2.54)) +
+        '. SWD ' +
+        (pose.profile === 'pico-h' ? 'connector' : 'pads') +
+        ' · ' +
+        rows.debug +
+        '. Reserve debug access separately. ' +
+        holeSize;
+    } else if (at) {
+      axis.textContent =
+        'H1 center ' +
+        origin +
+        '· X ' +
+        format(at.x) +
+        ' · Y ' +
+        format(at.y) +
+        '. ' +
+        holeSize +
+        (pair
+          ? ' USB-B and C pitch ' +
+            format(pair.pitch) +
+            '. Measure the two inward plug projections at the same depth and height.'
+          : '');
+    }
     let invalid = false;
     function read(field: { input: HTMLInputElement }, zero = false) {
       const i = field.input;
@@ -139,8 +176,16 @@ export function componentBench(
       else if (space <= need + tolerance) lines.push(label + ' exactly at the limit.');
       else lines.push(label + ' exceeds this projection by ' + format(space - need) + '.');
     };
-    const h = headerCheck(read(thickness), read(gap, true));
-    if (h) {
+    const h = rows ? null : headerCheck(read(thickness), read(gap, true));
+    if (rows) {
+      const below = read(underside);
+      if (below === null) lines.push('Pin and harness projection unknown. Measure below the PCB.');
+      else {
+        compare('Entered drop', drop, below);
+        compare('Post height', post, below);
+      }
+      lines.push('Check the post seats against both pin rows and the Micro-B socket.');
+    } else if (h) {
       lines.push(
         'XFCN H1 drawing only · nominal rise ' +
           format(h.rise) +
@@ -180,7 +225,8 @@ export function componentBench(
       );
     }
     result.textContent = invalid
-      ? 'Enter positive measurements up to 120 inches or equivalent. Only a flush gap may be zero.'
+      ? 'Enter positive measurements up to 120 inches or equivalent.' +
+        (rows ? '' : ' Only a flush gap may be zero.')
       : lines.join(' ') + ' ' + toleranceNote;
   }
   // Comparison fields must not dirty a saved board, controller or cabinet.
