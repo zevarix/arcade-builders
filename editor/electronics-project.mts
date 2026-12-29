@@ -110,7 +110,7 @@ export function inspectElectronics(c: Cabinet, plan: Electronics, wiring?: Wirin
       const available = ground && refs.availableGrounds.has(ground.id);
       // The root terminates directly on the board but also carries its children.
       const children = ground ? wiring.links.filter((v) => v.via === ground.id) : [];
-      const chained = ground?.via || children.length > 0;
+      const chained = !!ground?.via || children.length > 0;
       if (
         children.some((v) => !refs.availableGrounds.has(v.id)) ||
         (ground?.board && w.board && ground.board !== w.board) ||
