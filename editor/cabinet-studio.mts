@@ -516,8 +516,13 @@ export async function installCabinet(
     return trigger;
   }
   const ready = workshopButton('ready');
-  ready.style.gridColumn = '1 / -1';
-  shapeTab.querySelector('#cab-plan-bar')?.append(ready);
+  const machining = (id: string) =>
+    action(id, 'Machining', () =>
+      task(async () => {
+        await (await import('./machining-launch.mjs')).cabinetPanels(() => doc, commit);
+      }),
+    );
+  shapeTab.querySelector('#cab-plan-bar')?.append(ready, machining('machining'));
 
   const surfaces = surfaceEditor(surfaceTab, commit, task, useCurrent, () => select(mountTab));
   function editFace(key?: Face) {
@@ -770,6 +775,7 @@ export async function installCabinet(
   sourceTab.append(
     heading('Cabinet controls'),
     editControls,
+    machining('source-machining'),
     para('Add player stations under Shell → Players.'),
     sourceTitle,
     sourceStatus,

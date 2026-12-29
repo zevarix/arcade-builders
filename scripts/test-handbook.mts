@@ -1028,6 +1028,8 @@ void test('combined Pages build has working handbook navigation, local assets an
           'Checks by operating state',
           'Freestanding display',
           'Shop packet ZIP',
+          '05-machining.html',
+          'Download machining schedule',
           'Save on device',
           '59½ × 95½ inches',
           'proof.pdf',
@@ -1200,6 +1202,11 @@ void test('combined Pages build has working handbook navigation, local assets an
       [
         docs + 'build/panel-and-mounting/',
         [
+          'Hardware machining',
+          'Compare hardware',
+          'original underside',
+          '0.125 in beyond the floor',
+          'Update panel',
           '1.22 in square',
           '0.0475 in',
           '45 degrees',
@@ -1463,6 +1470,10 @@ void test('combined Pages build has working handbook navigation, local assets an
       [
         docs + 'build/panel-and-mounting/',
         [
+          [
+            'Both depths start at the original underside. A 0.375 in blind hole reaches 0.125 in past a 0.25 in pocket floor.',
+            'machining-depth',
+          ],
           [
             'Measured layer section distinguishing nominal total thickness and a recessed local clamp path',
             'enclosure-layer-section',

@@ -166,6 +166,7 @@ export function initializeDock(update: (pattern: PanelPattern) => void) {
     'panelOptions',
     $('plan-enclosure'),
     $('plan-dock'),
+    $('panel-machining'),
     $('panel-pockets'),
     $('connect-pockets'),
   );

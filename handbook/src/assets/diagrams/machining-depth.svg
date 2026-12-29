@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="332" viewBox="0 0 420 332" role="img" aria-labelledby="title desc">
+  <title id="title">One depth reference for two overlapping cuts</title>
+  <desc id="desc">Section through a 0.75 inch panel. The pocket floor is 0.25 inch above the original underside. A 0.375 inch blind hole extends another 0.125 inch into the panel.</desc>
+  <rect width="420" height="332" rx="16" fill="#f7fafc"/>
+  <g font-family="system-ui, sans-serif" font-size="19" font-weight="600" text-anchor="middle" fill="#193748">
+    <text x="210" y="33">0.75 in panel · section</text>
+    <!-- Vertical scale 200 units per inch. Underside y=206, floor y=156, blind end y=131. -->
+    <path d="M18 56H402V206H362V156H232V131H188V156H58V206H18Z" fill="#dae8ef" stroke="#274556" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M60 158H360V205H60Z" fill="#ffebc6"/>
+    <path d="M190 133H230V205H190Z" fill="#e8dcfc"/>
+    <path d="M58 206V156H188M232 156H362V206" fill="none" stroke="#a45305" stroke-width="3"/>
+    <path d="M188 156V131H232V156" fill="none" stroke="#663da4" stroke-width="3"/>
+    <path d="M188 156H232" stroke="#a45305" stroke-width="2" stroke-dasharray="5 4"/>
+    <text x="210" y="87">0.125 in past floor</text>
+    <path d="M210 95V108L261 124V143H240M246 138L240 143L246 148" fill="none" stroke="#274556" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M18 206H402" stroke="#193748" stroke-width="2.5" stroke-dasharray="9 5"/>
+    <g stroke="#914500" fill="#914500">
+      <path d="M131 163V199" stroke-width="2.5"/>
+      <path d="M126 168L131 158L136 168ZM126 194L131 204L136 194Z"/>
+    </g>
+    <g stroke="#5c3098" fill="#5c3098">
+      <path d="M210 138V199" stroke-width="2.5"/>
+      <path d="M205 143L210 133L215 143ZM205 194L210 204L215 194Z"/>
+    </g>
+    <path d="M131 212L113 229" fill="none" stroke="#914500" stroke-width="2.5"/>
+    <path d="M210 212L291 229" fill="none" stroke="#5c3098" stroke-width="2.5"/>
+    <text x="104" y="250" fill="#813c00">Pocket</text>
+    <text x="104" y="274" fill="#813c00">0.25 in</text>
+    <text x="310" y="250" fill="#532689">Blind hole</text>
+    <text x="310" y="274" fill="#532689">0.375 in</text>
+    <path d="M27 307H90" stroke="#193748" stroke-width="2.5" stroke-dasharray="9 5"/>
+    <text x="111" y="313" text-anchor="start">Original underside</text>
+  </g>
+</svg>
