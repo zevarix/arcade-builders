@@ -81,6 +81,7 @@ export async function installCabinet(
   disappearing: (before: Cabinet, next: Cabinet) => string[],
   wiring: () => import('./wire-model.mjs').Wiring | undefined,
   showInWiring: (trace: import('./electronics-project.mjs').Trace) => void,
+  project: () => import('./art-model.mjs').ArtProject | undefined,
 ) {
   await Promise.all(
     [
@@ -478,7 +479,10 @@ export async function installCabinet(
     assembly: (trigger) =>
       task(async () => {
         const c = doc;
-        if (c) await (await import('./exploded-editor.mjs')).openExploded(c, units(), trigger);
+        if (c)
+          await (
+            await import('./exploded-editor.mjs')
+          ).openExploded(c, units(), trigger, controller(), project());
       }),
     construction: openJoinery,
     blanks: (trigger) =>

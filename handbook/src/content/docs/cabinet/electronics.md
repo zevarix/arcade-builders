@@ -38,6 +38,17 @@ Follow **USB host → USB hub**. For the solid path, follow **port 1 → Player 
 
 To trace a button, choose the corresponding **Wiring lead** on its signal connection. In Wiring, select the lead and choose **Trace in cabinet**. This view is read-only. Use **Show in Wiring** on a linked item to return to the assignment. Change terminal assignments in Wiring and edit the cabinet route in Electronics Studio.
 
+### Separate USB cables from switch harnesses
+
+Under **Connections**, keep the hub cable, each removable plug and the leads inside each stick distinct.
+
+1. Choose **USB** for a data path. Add one connection per hop, starting at the host. Choose **Direct host to device** for a single run or **Hub connection** for a hub leg. Use a **Detachable plug** device for a removable joint or **Panel passthrough**. Record any adapter or extension on the relevant connection.
+2. Name the ports, **Harness** and **Connector**. Select **From cable end** and **To cable end** for the cable itself. For example, a cable with a USB-A plug at the hub and a USB-C plug at the stick gets those two plug entries. Check **Capability** separately. A power-only cable cannot carry controller input. Leave untested data support unknown.
+3. Record **Strain relief** and [measure the service loop](#measure-a-cable-route). Review each stick through its own removal travel. Check the cable and the panel connector with both sticks fitted.
+4. Choose **Signal** for the encoder-side wiring. Select the matching **Wiring lead**, then describe the **Switch harness** and **Returns**. A 5-pin joystick plug and a multi-pin loom each need their own contact order checked against the actual board. Confirm support for shared or daisy-chained returns before using them.
+
+In [Assembly Studio](../assembly/), open **USB & devices**. Trace each stick through its own plug and check that its encoder matches the current project. Missing positions keep the route length unknown. Open **Review** on a cable or device for outstanding checks. **Save guide** in Electronics includes the cable and switch details for offline inspection.
+
 ## Compare supply loads
 
 Follow the recorded **Power** connections from the equipment inlet through the protected branch to the supply. For a supply with separate outputs, add a **DC rail** for each, then connect each load to its rail. A single output can feed its loads directly in the plan.

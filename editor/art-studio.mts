@@ -1053,6 +1053,9 @@ export async function installArtwork(
     get active() {
       return active();
     },
+    get assemblyProject() {
+      return standalone ? undefined : state?.project;
+    },
     get wiring() {
       return standalone ? undefined : state?.project.wiring;
     },

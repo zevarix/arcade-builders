@@ -66,7 +66,7 @@ export function formEditor(host: HTMLElement, h: Actions) {
   sheet.title = 'Print sheets and save editable cabinet';
   const trial = button('trial', 'Record trial', () => h.plan(trial));
   const blanks = button('blanks', 'Sheet layout', () => h.blanks(blanks));
-  const assembly = button('assembly', 'Assembly guide', () => h.assembly(assembly));
+  const assembly = button('assembly', 'Assembly Studio', () => h.assembly(assembly));
   const construction = button('construction', 'Joinery & cuts', () => h.construction(construction));
   bar.append(summary, sheet, construction, blanks, assembly, trial);
   host.append(bar, section, size, players, motion);

@@ -1,3 +1,4 @@
+import { cableText } from './electronics-usb.mjs';
 import { $, errorMessage, loadStyles, setDialogBusy, showDialog } from './dom.mjs';
 import { autoElectronicsPreview } from './auto-electronics-preview.mjs';
 import { fieldGrid, labeledField, glyph, studioIcons } from './desktop-dom.mjs';
@@ -401,6 +402,7 @@ export async function openElectronics(
             'Measured cut ' + measurement(l.cut) + ' · Difference ' + measurement(r.remaining),
           ),
         );
+        if (cableText(l)) panel.append(node('p', cableText(l)));
         if (l.connector || l.harness)
           panel.append(node('p', [l.harness, l.connector].filter(Boolean).join(' · ')));
         if (l.link)

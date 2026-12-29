@@ -11,6 +11,17 @@ import {
   type Electronics,
   type Value,
 } from './electronics-model.mjs';
+import {
+  blankCable,
+  blankHarness,
+  dataModes,
+  ends,
+  harnesses,
+  option,
+  paths,
+  relief,
+  returns,
+} from './electronics-usb.mjs';
 import type { Unit } from './plan-document.mjs';
 import type { references } from './electronics-project.mjs';
 
@@ -243,6 +254,62 @@ export function recordForm(
     link.onchange = () => {
       l.link = link.value;
     };
+    function pick<K extends string>(
+      id: string,
+      title: string,
+      choices: Record<K, string>,
+      current: K,
+      set: (value: K) => void,
+    ) {
+      const input = select(id, Object.entries(choices), current);
+      input.onchange = () => set(option(choices, input.value));
+      return labeledField(title, input);
+    }
+    function cable() {
+      const u = l.usb ?? blankCable;
+      const update = (change: Partial<typeof u>) => {
+        l.usb = { ...(l.usb ?? blankCable), ...change };
+      };
+      return [
+        node('h3', 'USB cable'),
+        node(
+          'p',
+          'Record each hop from host toward device. Choose the ends on the cable itself. Verify data support separately from connector shape.',
+        ),
+        fieldGrid(
+          pick('usb-path', 'USB path', paths, u.path, (path) => update({ path })),
+          pick('usb-data', 'Capability', dataModes, u.data, (data) => update({ data })),
+        ),
+        fieldGrid(
+          pick('usb-from', 'From cable end', ends, u.fromEnd, (fromEnd) => update({ fromEnd })),
+          pick('usb-to', 'To cable end', ends, u.toEnd, (toEnd) => update({ toEnd })),
+        ),
+        pick('usb-relief', 'Strain relief', relief, u.relief, (relief) => update({ relief })),
+      ];
+    }
+    function switches() {
+      const h = l.switchHarness ?? blankHarness;
+      return [
+        node('h3', 'Encoder to switches'),
+        node(
+          'p',
+          'Use Signal for switch wiring and USB for the external cable. Verify terminal order and return arrangement on your board.',
+        ),
+        fieldGrid(
+          pick('switch-style', 'Switch harness', harnesses, h.style, (style) => {
+            l.switchHarness = { ...(l.switchHarness ?? blankHarness), style };
+          }),
+          pick('switch-returns', 'Returns', returns, h.returns, (returns) => {
+            l.switchHarness = { ...(l.switchHarness ?? blankHarness), returns };
+          }),
+        ),
+      ];
+    }
+    const assignment = node('div');
+    assignment.append(
+      labeledField('Wiring lead', link),
+      node('p', 'Open Wiring to add or edit terminal assignments. Numbered channels start at 1.'),
+    );
     const wires = node('div');
     wires.append(
       fieldGrid(
@@ -261,8 +328,8 @@ export function recordForm(
           l.connector = v;
         }),
       ),
-      labeledField('Wiring lead', link),
-      node('p', 'Open Wiring to add or edit terminal assignments. Numbered channels start at 1.'),
+      options,
+      assignment,
       fieldGrid(
         amount(
           'slack',
@@ -285,6 +352,16 @@ export function recordForm(
       ),
     );
     const mode = () => {
+      if (l.kind !== 'usb') delete l.usb;
+      if (l.kind !== 'signal') delete l.switchHarness;
+      options.replaceChildren(
+        ...(l.kind === 'usb' ? cable() : l.kind === 'signal' ? switches() : []),
+      );
+      // Keep an old assignment visible so it can be cleared, without offering
+      // switch terminals as new USB endpoints.
+      assignment.hidden = l.kind === 'usb' && !l.link;
+      for (const item of link.options)
+        item.disabled = l.kind === 'usb' && !!item.value && !item.selected;
       wires.hidden = l.kind === 'air';
       for (const el of wires.querySelectorAll('input,select'))
         el.toggleAttribute('disabled', wires.hidden);

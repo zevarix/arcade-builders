@@ -1,3 +1,4 @@
+import { cableChecks } from './electronics-usb.mjs';
 import {
   leadKinds,
   type Device,
@@ -326,7 +327,9 @@ function paths(
   }
 }
 
-export function electronicsChecks(plan: Electronics): Finding[] {
+// The editor also lists missing cable details on legacy plans. The topology
+// planner checks recorded selections without requiring a physical cable spec.
+export function electronicsChecks(plan: Electronics, missingCables = false): Finding[] {
   const findings: Finding[] = [];
   const devices = new Map(plan.devices.map((d) => [d.id, d]));
   const flag: Flag = (d, level, text, l) => {
@@ -368,6 +371,8 @@ export function electronicsChecks(plan: Electronics): Finding[] {
     if (l.kind === 'air') continue;
     const a = devices.get(l.from),
       b = devices.get(l.to);
+    if (missingCables || l.usb || l.switchHarness || (l.kind === 'usb' && l.link))
+      findings.push(...cableChecks(l, a, b));
     if (!a || !b) {
       findings.push({
         level: 'unknown',

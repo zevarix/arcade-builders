@@ -80,7 +80,7 @@ export function references(c: Cabinet, wiring?: Wiring) {
 export function inspectElectronics(c: Cabinet, plan: Electronics, wiring?: Wiring) {
   const refs = references(c, wiring);
   const scene = routeScene(c);
-  const findings: Finding[] = [...electronicsChecks(plan), ...deviceChecks(c, plan)];
+  const findings: Finding[] = [...electronicsChecks(plan, true), ...deviceChecks(c, plan)];
   for (const d of plan.devices) {
     if (/^(encoder|panel|control):/.test(d.part) && !refs.parts.has(d.part))
       findings.push({
@@ -93,6 +93,21 @@ export function inspectElectronics(c: Cabinet, plan: Electronics, wiring?: Wirin
   const linked = new Set<string>();
   for (const l of plan.leads) {
     const w = wiring?.links.find((v) => v.id === l.link);
+    const returns = l.switchHarness?.returns;
+    if (returns && returns !== 'unknown' && w) {
+      const board = wiring?.boards.find((b) => b.id === w.board);
+      if (
+        (returns === 'individual' && w.via) ||
+        (returns !== 'individual' && board && !board.common)
+      )
+        findings.push({
+          level: 'conflict',
+          lead: l.id,
+          message:
+            l.label +
+            ' · Return arrangement differs from Wiring. Verify the encoder and ground links.',
+        });
+    }
     if (l.link) {
       if (linked.has(l.link))
         findings.push({

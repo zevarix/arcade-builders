@@ -1,4 +1,5 @@
 import { record, list, choice } from './enclosure-input.mjs';
+import { readCable, readHarness, type UsbCable, type SwitchHarness } from './electronics-usb.mjs';
 export const deviceKinds = {
   inlet: 'Equipment inlet',
   protection: 'Protected branch',
@@ -63,6 +64,8 @@ export interface Waypoint extends Location {
 export interface Lead {
   id: string;
   kind: LeadKind;
+  usb?: UsbCable;
+  switchHarness?: SwitchHarness;
   label: string;
   from: string;
   to: string;
@@ -224,6 +227,8 @@ export function validateElectronics(raw: unknown): Electronics {
     return id;
   }
   const leads = list(p['leads'], 256).map((v): Lead => {
+    const usb = !!v && typeof v === 'object' && Object.hasOwn(v, 'usb');
+    const harness = !!v && typeof v === 'object' && Object.hasOwn(v, 'switchHarness');
     const r = record(v, [
       'id',
       'kind',
@@ -238,9 +243,13 @@ export function validateElectronics(raw: unknown): Electronics {
       'points',
       'slack',
       'cut',
+      ...(usb ? ['usb'] : []),
+      ...(harness ? ['switchHarness'] : []),
     ]);
     const kind = text(r['kind']);
     if (!isLead(kind)) throw Error('Unknown connection kind.');
+    if ((usb && kind !== 'usb') || (harness && kind !== 'signal'))
+      throw Error('Use USB cable details on USB and switch harnesses on Signal.');
     if (
       kind === 'air' &&
       (r['cut'] !== null ||
@@ -261,6 +270,8 @@ export function validateElectronics(raw: unknown): Electronics {
       link: text(r['link'], 900),
       slack: number(r['slack']),
       cut: number(r['cut']),
+      ...(usb ? { usb: readCable(r['usb']) } : {}),
+      ...(harness ? { switchHarness: readHarness(r['switchHarness']) } : {}),
       points: list(r['points'], 24).map((value) => {
         const q = record(value, ['label', 'x', 'y', 'z']);
         return { label: text(q['label']), ...location(q) };

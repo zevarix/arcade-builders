@@ -1,0 +1,307 @@
+.tr-studio {
+  --tr-accent: color-mix(in srgb, var(--amber) 85%, var(--ink));
+  width: 100%;
+  min-width: 0;
+  container: loom / inline-size;
+  display: grid;
+  grid-template-columns: minmax(13.5rem, 20%) minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.tr-studio.tr-return {
+  --tr-accent: color-mix(in srgb, var(--detail) 72%, var(--ink));
+}
+.tr-studio > p {
+  grid-column: 1/-1;
+}
+.tr-studio :is(button, input, select, summary) {
+  font-size: 0.84rem;
+  min-height: 36px;
+  min-width: 0;
+  max-width: 100%;
+}
+.tr-studio button {
+  white-space: normal;
+  padding: 0.36rem 0.67rem;
+}
+.tr-studio button[aria-pressed='true'] {
+  color: var(--tr-accent);
+  border-color: var(--tr-accent);
+  background: color-mix(in srgb, var(--tr-accent) 7%, var(--card));
+}
+.tr-studio :is(button, select, input, summary):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.tr-list,
+.tr-main {
+  min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  border-radius: 9px;
+}
+.tr-list {
+  grid-column: 1;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.42rem;
+  padding: 0.58rem;
+}
+.tr-list > span {
+  font-weight: 650;
+  padding: 0.16rem 0.22rem;
+}
+.tr-list input {
+  width: 100%;
+  background: var(--ground);
+}
+.tr-rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.1rem;
+  align-content: start;
+  max-height: clamp(16rem, calc(100dvh - 22rem), 41rem);
+  overflow: auto;
+  padding: 0.22rem;
+}
+.tr-rows button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+  min-height: 45px;
+  text-align: left;
+  border-color: transparent;
+  padding: 0.4rem;
+  background: transparent;
+}
+.tr-rows button[aria-pressed='true'] {
+  box-shadow: inset 3px 0 var(--tr-accent);
+}
+.tr-terminal-name {
+  font:
+    600 0.8rem ui-monospace,
+    monospace;
+  color: var(--tr-accent);
+}
+.tr-main {
+  grid-column: 2;
+  grid-row: 1;
+}
+.tr-studio
+  :is(
+    .tr-actions,
+    .tr-tools,
+    .tr-fact,
+    .tr-inspect,
+    .tr-chain,
+    .tr-directions,
+    .tr-terminal,
+    figcaption
+  ) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.42rem;
+}
+.tr-studio :is(.tr-tools, .tr-fact, .tr-inspect, figcaption) {
+  justify-content: space-between;
+  padding: 0.6rem 0.9rem;
+}
+.tr-main .tr-actions {
+  min-width: 0;
+}
+.tr-actions select {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+.tr-sheets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  border-block: 1px solid var(--line);
+  background: radial-gradient(
+      color-mix(in srgb, var(--ink-3) 18%, transparent) 0.8px,
+      transparent 0.9px
+    )
+    0 0/16px 16px var(--ground);
+}
+.tr-sheets figure {
+  margin: 0;
+  min-width: 0;
+}
+.tr-sheets figure + figure {
+  border-inline-start: 1px solid var(--line);
+}
+.tr-sheets figcaption {
+  font-size: 0.78rem;
+  color: var(--ink-2);
+  padding-bottom: 0;
+}
+.tr-sheets figcaption strong {
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+.tr-sheets svg {
+  width: 100%;
+  max-height: clamp(17rem, calc(100dvh - 26rem), 31rem);
+  display: block;
+  user-select: none;
+  touch-action: manipulation;
+  margin: auto;
+}
+.tr-sheets [data-contact] {
+  cursor: pointer;
+}
+.tr-sheets [data-contact]:is(:hover, :focus-visible) .tr-rim {
+  stroke: var(--ink);
+  stroke-width: 3.5;
+}
+.tr-sheets [data-contact]:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.tr-main .tr-track {
+  padding: 0.52rem 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 0.52rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.86rem;
+}
+.tr-track input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+  accent-color: var(--tr-accent);
+  cursor: pointer;
+}
+.tr-track button {
+  font-size: 1.15rem;
+  padding: 0.12rem;
+  min-width: 36px;
+}
+.tr-track span:last-child {
+  color: var(--tr-accent);
+  font-family: ui-monospace, monospace;
+  white-space: nowrap;
+}
+.tr-fact strong {
+  font-size: clamp(1rem, 1.5vw, 1.3rem);
+}
+.tr-studio small {
+  display: block;
+  font-size: 0.77rem;
+  line-height: 1.48;
+  color: var(--ink-2);
+}
+.tr-value,
+.tr-hint strong {
+  color: var(--tr-accent);
+}
+.tr-main .tr-chain {
+  padding: 0 0.9rem 0.55rem;
+}
+.tr-main .tr-directions {
+  display: none;
+}
+.tr-main :is(details, p) {
+  margin: 0;
+  padding: 0.56rem 0.9rem;
+  font-size: 0.82rem;
+  color: var(--ink-2);
+}
+.tr-main :is(details, .tr-hint) {
+  border-top: 1px solid var(--line);
+}
+.tr-main summary {
+  line-height: 1.6;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ink);
+}
+.tr-main .tr-warning {
+  background: var(--amber-bg);
+  border-left: 3px solid var(--amber);
+  color: var(--ink);
+}
+.tr-terminal {
+  padding: 0.4rem;
+  border-bottom: 1px solid var(--line);
+}
+@container loom (max-width: 54rem) {
+  .tr-studio :is(.tr-main, .tr-list) {
+    grid-column: 1/-1;
+    grid-row: auto;
+  }
+  .tr-list .tr-rows {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    max-height: none;
+  }
+  .tr-main .tr-directions:not(:empty) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0.45rem;
+  }
+  .tr-main svg {
+    max-height: unset;
+  }
+}
+@container loom (max-width: 33rem) {
+  .tr-main :is(.tr-tools, .tr-track, .tr-inspect, figcaption, .tr-fact, .tr-chain, .tr-hint) {
+    gap: 0.28rem;
+    padding: 0.45rem;
+  }
+  .tr-tools .tr-actions,
+  .tr-fact .tr-actions {
+    width: 100%;
+    gap: 0.24rem;
+  }
+  .tr-actions button {
+    flex: 1;
+    padding-inline: 0.2rem;
+  }
+  .tr-track span:first-child {
+    display: none;
+  }
+  .tr-main .tr-track {
+    font-size: 0.76rem;
+  }
+}
+@media (pointer: coarse) {
+  .tr-studio :is(button, select, input, summary) {
+    min-height: 44px;
+  }
+  .tr-studio :is(input, select) {
+    font-size: 1rem;
+  }
+  .tr-track button {
+    min-width: 44px;
+  }
+}
+@media print {
+  .tr-studio {
+    display: block;
+    print-color-adjust: exact;
+  }
+  .tr-studio :is(.tr-list, .tr-tools, .tr-directions, .tr-track, .tr-actions, .tr-inspect) {
+    display: none;
+  }
+  .tr-studio figure {
+    break-inside: avoid;
+  }
+}
+.tr-source {
+  font-size: 0.82rem;
+  color: var(--tr-accent);
+}
+@container loom (max-width:36rem) {
+  .tr-source {
+    width: 100%;
+    order: -1;
+    text-align: center;
+  }
+}

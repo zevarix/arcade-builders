@@ -79,7 +79,7 @@ function channel(plan: Electronics, from: Device, to: Device, kind: 'lighting' |
 
 // A panel name, player number, board order or ground wire alone cannot
 // identify an encoder. Follow actual signal assignments on this exact slot.
-function dockBindings(c: Cabinet, wiring?: Wiring) {
+export function dockBindings(c: Cabinet, wiring?: Wiring) {
   const panels = cabinetPanels(c);
   const docks = panels.filter((p) => p.id.startsWith('dock:'));
   const invalid = new Set(
