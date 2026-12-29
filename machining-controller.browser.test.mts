@@ -47,6 +47,24 @@ void test('Controller machining keeps previews separate and restores the plate a
     await field('thickness').fill('0.125');
     await apply();
 
+    await edit('new-panel');
+    await field('part').selectOption('b2');
+    await field('x').fill('4.25');
+    await field('y').fill('6.1');
+    await field('width').fill('2.5');
+    await field('height').fill('2.5');
+    await field('radius').fill('0.25');
+    await field('depth').fill('0.125');
+    assert.ok(await field('part').isDisabled());
+    const warning = field('dialog')
+      .locator('details[open]')
+      .filter({ hasText: 'New checks on other controls' });
+    assert.match(await warning.innerText(), /Joystick .*Plate touches or crosses/);
+    assert.match(await field('status').innerText(), /Machining on hold/);
+    await enter('reset');
+    assert.equal(await warning.count(), 0);
+    await enter('cancel');
+    await closed();
     await edit('mounts');
     await field('kind').selectOption('blind');
     await field('shape').selectOption('slot');

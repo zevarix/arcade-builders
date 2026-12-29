@@ -270,6 +270,7 @@ export function machiningPlan(
       edge(p)
     );
   });
+  const panelIssues = warnings.length;
   if (cuts.length || mounts.some((mount) => mount.hole.kind === 'blind'))
     warnings.push(
       'Blind dimensions start at the original underside. Check cutter diameter, corner access, usable reach and tip projection on scrap.',
@@ -333,5 +334,5 @@ export function machiningPlan(
     const row = rows.get(plate.partId);
     if (row) row.operations.push(...plateReview(plate, cuts, mounts, m, row.warnings, warnOwner));
   }
-  return { parts, pockets, warnings };
+  return { parts, pockets, warnings, panelIssues };
 }

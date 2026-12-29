@@ -64,7 +64,7 @@ function confirmCase(t: MachiningTarget, trigger: HTMLElement) {
       '',
       (t.slot === null
         ? 'This replaces only the cabinet snapshot.'
-        : 'This changes only the selected panel. Recheck its layers, installation, service path and fit, plus mount support and restraint. Other cases keep their measurements.') +
+        : 'Save the current cabinet first to keep a copy. This clears the selected case’s layer, installation and lid measurements, slot fit, cable and removal checks, plus shared mount support and restraint. Other cases keep their measurements.') +
         ' The separate Controller is unchanged. Workshop records stay with the earlier cabinet revision. Cabinet Undo restores that revision.',
     ),
   );

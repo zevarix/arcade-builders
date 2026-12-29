@@ -1,9 +1,4 @@
-import {
-  isButtonControl,
-  machiningProjection,
-  type Design,
-  type MeasurementUnits,
-} from '../model.mjs';
+import { isButtonControl, type Design, type MeasurementUnits } from '../model.mjs';
 import { $, showDialog, errorMessage, loadStyles, setDialogBusy, readout } from './dom.mjs';
 import { button, node } from './legend-elements.mjs';
 import { showConfirmation } from './confirmation.mjs';
@@ -40,7 +35,7 @@ function details(label: string, entries: string[], expanded = false) {
   const lines = node('ul');
   for (const text of entries) lines.append(node('li', '', text));
   list.append(node('summary', '', label + ' · ' + entries.length), lines);
-  list.open = expanded;
+  list.open = expanded && entries.length > 0;
   list.hidden = !entries.length;
   return list;
 }
@@ -202,12 +197,25 @@ export async function openMachining(actions: Actions): Promise<Design | undefine
       fallback: () => cancel,
     });
   }
+  // Compare under the same units and temporary references. An edit can
+  // affect a different control while the part selector is locked.
+  let original: ReturnType<typeof machiningPlan> | undefined;
   function preview(next: Design) {
     const report = machiningPlan(next, unit, refs);
     const row = report.parts.find((r) => r.id === part.value);
     const p = next.parts.find((r) => r.id === part.value);
     const { width, depth, thickness } = next.panel;
-    const conflict = machiningProjection(next).warnings.length;
+    const affected: string[] = [];
+    const other: string[] = [];
+    if (next !== d) original ??= machiningPlan(d, unit, refs);
+    for (const [i, control] of report.parts.entries()) {
+      if (control === row) continue;
+      for (const warning of control.warnings) {
+        const changed = next !== d && !original?.parts[i]?.warnings.includes(warning);
+        (changed ? affected : other).push(i + 1 + ' · ' + control.label + ' · ' + warning);
+      }
+    }
+    const conflict = report.panelIssues + affected.length;
     const title = p
       ? part.selectedIndex + 1 + ' · ' + p.label + ' · X ' + measure(p.x) + ' / Y ' + measure(p.y)
       : 'Panel';
@@ -255,9 +263,11 @@ export async function openMachining(actions: Actions): Promise<Design | undefine
       section.append(node('p', 'mc-alert', 'Section withheld · ' + errorMessage(e)));
     }
     review.replaceChildren(
+      details('New checks on other controls', affected, true),
       details('Selected operations', row?.operations ?? [], true),
       details('Panel pockets', report.pockets),
-      details('Panel checks', report.warnings, !!conflict),
+      details('Panel checks', report.warnings, report.panelIssues > 0),
+      details('Other hardware checks', other),
     );
     return conflict;
   }
@@ -279,7 +289,7 @@ export async function openMachining(actions: Actions): Promise<Design | undefine
       if (conflicts) {
         status.classList.add('mc-alert');
         status.textContent =
-          'Machining on hold · Resolve panel conflicts.' +
+          'Machining on hold · Review panel and hardware checks.' +
           (changed ? ' Applying saves this design for correction.' : '');
       } else {
         status.textContent = removed
@@ -324,10 +334,12 @@ export async function openMachining(actions: Actions): Promise<Design | undefine
   part.onchange = op.onchange = load;
   units.onchange = () => {
     unit = units.value === 'mm' ? 'mm' : 'in';
+    original = undefined;
     editor.convert(unit);
     refresh();
   };
   ref.onchange = () => {
+    original = undefined;
     if (ref.value) refs.set(part.value, ref.value);
     else refs.delete(part.value);
     refresh();

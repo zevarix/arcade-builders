@@ -40,7 +40,7 @@ For example, the [Seimitsu PS-14-G and PS-14-GN](../../reference/hardware-profil
 
 Temporary comparisons appear on this panel’s **Print report** or **Print preview** only. They leave the saved hardware reference, openings, fastener locations and pocket depths unchanged. Open the downloaded HTML to print. The preview includes the unapplied draft. Use the drawings for inspection only.
 
-**Reset draft** clears the pending change. **Apply** commits one operation. In Cabinet, confirm **Update panel** for the selected workpiece. Use **Undo** in the workspace where you applied the edit. A cabinet change leaves the separate Controller and the other dock position untouched. Save the new revision and [review the shop packet](../../cabinet/workshop/#prepare-the-shop-packet) before using earlier measurements.
+**Reset draft** clears the pending change. **Apply** commits one operation. Save a copy before updating a mounted panel. In Cabinet, **Update panel** clears the selected case’s layer, installation and lid measurements, its slot and removal checks and the shared mount’s support and restraint checks. Recheck these on the updated revision. Use **Undo** in the workspace where you applied the edit. A cabinet change leaves the separate Controller and the other dock position untouched. Save the new revision and [review the shop packet](../../cabinet/workshop/#prepare-the-shop-packet) before using earlier measurements.
 
 ## Measure the complete stack
 

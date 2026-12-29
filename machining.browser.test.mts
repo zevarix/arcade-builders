@@ -58,6 +58,10 @@ void test('Dock compact 32 keeps both machining edits and their history independ
       assert.match(draft, /UNAPPLIED PREVIEW/);
       if (i === 0) assert.match(draft, /Temporary comparison/);
       await press('machining-apply');
+      assert.match(
+        await el('mc-confirmation').innerText(),
+        /clears the selected case.*slot fit.*shared mount support and restraint/,
+      );
       await press('mc-back');
       await input('status').filter({ hasText: 'unchanged' }).waitFor();
       await press('machining-apply');
