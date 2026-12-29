@@ -16,6 +16,8 @@ import {
   unlinkEncoder,
 } from './.build/editor/editor/controller-hardware-model.mjs';
 import { type Disconnect } from './.build/editor/editor/controller-hardware-input.mjs';
+import { guideGroups, markLead, progress } from './.build/editor/editor/controller-project.mjs';
+import { electronicsChecks } from './.build/editor/editor/electronics-checks.mjs';
 import { validateWiring } from './.build/editor/editor/wire-model.mjs';
 
 function position(p: ArtProject, i = 0) {
@@ -228,4 +230,89 @@ void test('Disconnect widths and adapters retain explicit unknowns. Invalid and 
     { ...record, revision: 'anything' },
   ])
     assert.throws(() => validateWiring({ ...wiring, boards: [{ ...encoder, mount: bad }] }));
+});
+
+void test('Equivalent USB ports block both owners in either lead order until unique branches return', async () => {
+  const base = await hardwareFixture();
+  required(position(base).path[1]).fromPort = '1';
+  required(position(base, 1).path[1]).fromPort = '2';
+  link(base);
+  link(base, 1);
+  for (const reverse of [false, true])
+    for (const edited of [0, 1]) {
+      const p = structuredClone(base);
+      if (reverse) required(p.cabinet?.electronics).leads.reverse();
+      assert.equal(boardCosts(p).wiring.length, 0);
+      const branch = required(position(p, edited).path[1]);
+      branch.fromPort = edited ? '01' : '002';
+      const reopened = await validateProject(p);
+      assert.ok(
+        electronicsChecks(required(reopened.cabinet?.electronics)).some(
+          (f) => f.level === 'conflict' && f.message.includes('Duplicate USB output'),
+        ),
+      );
+      assert.equal(boardCosts(reopened).wiring.length, 2);
+      for (const row of hardwarePositions(reopened)) {
+        assert.match(row.stops.join(' '), /own output port/);
+        assert.equal(
+          matchBoard(row, required(row.boards[0]), required(reopened.wiring)).confirmed,
+          false,
+        );
+        assert.throws(() => mountEncoder(reopened, row.panel.id, 'main'));
+      }
+      branch.fromPort = '3';
+      assert.equal(boardCosts(p).wiring.length, 1);
+      link(p, edited);
+      assert.equal(boardCosts(p).wiring.length, 0);
+      branch.fromPort = '003';
+      branch.toPort = 'input';
+      assert.equal(boardCosts(await validateProject(p)).wiring.length, 0);
+    }
+});
+
+void test('Detachable Wiring plugs are required and cannot be shared across players', async () => {
+  const p = await hardwareFixture();
+  const first = required(position(p).encoder),
+    second = required(position(p, 1).encoder);
+  link(p);
+  const leftPlug = required(p.wiring?.links.find((l) => l.board === first.id)).plug;
+  const rightLinks = required(p.wiring).links.filter((l) => l.board === second.id);
+  for (const row of rightLinks) row.plug = ' ' + leftPlug.toLowerCase() + ' ';
+  const both = await validateProject(p);
+  assert.equal(boardCosts(both).wiring.length, 2);
+  for (const row of hardwarePositions(both)) {
+    assert.match(row.stops.join(' '), /independent board and plug/);
+    assert.throws(() => mountEncoder(both, row.panel.id, 'main'));
+  }
+  for (const row of rightLinks) row.plug = 'P2';
+  required(rightLinks[0]).plug = ' ';
+  const missing = await validateProject(p);
+  assert.match(position(missing, 1).stops.join(' '), /Plug label unknown/);
+  assert.throws(() => link(p, 1));
+  assert.equal(boardCosts(missing).wiring.length, 1);
+  required(rightLinks[0]).plug = 'P2';
+  link(p, 1);
+  assert.equal(boardCosts(p).wiring.length, 0);
+});
+
+void test('A power-only USB replacement on P2 sends only the 21 P2 installed leads back for review', async () => {
+  const p = await hardwareFixture();
+  link(p);
+  link(p, 1);
+  function groups(q: ArtProject) {
+    return guideGroups(q).filter((g) => g.panel.id.startsWith('dock:'));
+  }
+  for (const group of groups(p))
+    for (const lead of group.leads) p.wiring = markLead(required(p.wiring), group, lead, true);
+  const counts = (q: ArtProject, state: string) =>
+    groups(q).map((g) => g.leads.filter((l) => progress(g, l) === state).length);
+  assert.deepEqual(counts(await validateProject(p), 'Recorded'), [21, 21]);
+  required(position(p, 1).path.at(-1)?.usb).data = 'power';
+  const reopened = await validateProject(p);
+  assert.deepEqual(counts(reopened, 'Recorded'), [21, 0]);
+  assert.deepEqual(counts(reopened, 'Recheck'), [0, 21]);
+  assert.deepEqual(
+    boardCosts(reopened).wiring.map((row) => row.id),
+    ['wiring:board:' + required(position(p, 1).encoder).id],
+  );
 });

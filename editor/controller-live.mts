@@ -71,19 +71,29 @@ export function controllerLive(project: ArtProject, unit: Unit, root: HTMLElemen
     picker.value = i === 0 || priority(groups[i]?.id ?? '') === 0 ? (groups[i]?.id ?? '') : '';
     picker.onchange = () => {
       session.players[i]?.reset();
-      session.cancel('Panel changed. Pair this player again.');
-      buildPanels();
+      session.cancel(
+        checkingManually
+          ? 'Select a control and record what you observe in the host utility.'
+          : live
+            ? picker.value
+              ? 'Panel changed. Pair ' + title + ' again.'
+              : 'One player selected.'
+            : initial,
+      );
+      buildPanels(i);
     };
     label.append(picker);
     selectors.append(label);
     return picker;
   });
-  function buildPanels() {
+  function buildPanels(changed?: number) {
     panels = options.flatMap((picker, number) => {
       const player = session.players[number];
       const group = groups.find((g) => g.id === picker.value);
       for (const option of picker.options)
         option.disabled = !!option.value && option.value === options[1 - number]?.value;
+      const retained = panels[number];
+      if (changed !== undefined && changed !== number && retained) return [retained];
       return group && player
         ? [livePanel({ group, number, player, session, unit, refresh, run })]
         : [];

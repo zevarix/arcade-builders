@@ -6,7 +6,7 @@ import {
   connection,
   firmwareAction,
   firmwareSteps,
-  guideGroups,
+  guideReview,
   guideHtml,
   markLead,
   progress,
@@ -60,13 +60,27 @@ export function controllerGuide(
   mode: 'install' | 'firmware',
   auto: () => void,
 ) {
-  const groups = guideGroups(project);
+  const { groups, holds } = guideReview(project);
+  const removed = node('details', 'cs-note');
+  if (holds.length) {
+    removed.append(
+      node(
+        'summary',
+        '',
+        holds.length +
+          ' disconnected lead' +
+          (holds.length === 1 ? '' : 's') +
+          ' · Review in Wiring',
+      ),
+    );
+    for (const message of holds) removed.append(node('p', '', message));
+  } else removed.hidden = true;
   const selected =
     groups.find((g) => g.id === cursor.group) ??
     groups.find((g) => g.panel.id === cursor.group) ??
     groups[0];
   if (!selected) {
-    root.replaceChildren(node('p', '', 'Add controls in the editor to begin.'));
+    root.replaceChildren(removed, node('p', '', 'Add controls in the editor to begin.'));
     return;
   }
   const toolbar = node('div', 'cs-tools'),
@@ -74,7 +88,11 @@ export function controllerGuide(
     view = node('div');
   for (const g of groups) panel.select.add(new Option(g.name, g.id, false, g === selected));
   const print = button('Save checklist', () =>
-    download(guideHtml(groups, unit), 'text/html;charset=utf-8', 'controller-checklist.html'),
+    download(
+      guideHtml(groups, unit, holds),
+      'text/html;charset=utf-8',
+      'controller-checklist.html',
+    ),
   );
   toolbar.append(panel.wrap, print);
   panel.select.onchange = () => {
@@ -82,7 +100,7 @@ export function controllerGuide(
     cursor.contact = '';
     render();
   };
-  root.replaceChildren(toolbar, view);
+  root.replaceChildren(removed, toolbar, view);
   function render() {
     const group = groups.find((g) => g.id === panel.select.value);
     if (!group) return;

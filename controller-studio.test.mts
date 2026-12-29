@@ -1,3 +1,7 @@
+import {
+  disconnectRevision,
+  disconnectCheck,
+} from './.build/editor/editor/controller-hardware-model.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -15,6 +19,7 @@ import { assemblyTraces, type TraceGroup } from './.build/editor/editor/assembly
 import { isLocked } from './.build/editor/editor/auto-wire-model.mjs';
 import {
   guideGroups,
+  guideReview,
   markLead,
   progress,
   firmwareAction,
@@ -110,4 +115,66 @@ void test('A loose panel opens without example pins and exports manual assignmen
   const html = guideHtml(groups, 'mm');
   assert.ok(html.includes('&lt;script&gt;') && !html.includes('<script>'));
   assert.doesNotMatch(html, /matches default/);
+});
+
+void test('Removed control records stay visible for repair, including on the private worksheet', async () => {
+  const p = await dock();
+  const g = required(sticks(p)[0]);
+  p.wiring = markLead(p.wiring, g, first(g), true);
+  const row = required(p.wiring.links.find((l) => l.target === first(g).target.id));
+  row.target = 'controller:removed:input';
+  row.tag = 'OLD-<removed>';
+  const { groups, holds } = guideReview(p);
+  assert.equal(holds.length, 1);
+  assert.match(guideHtml(groups, 'in', holds), /OLD-&lt;removed&gt;.*Control or panel removed/);
+  const current = required(groups.find((a) => a.id === g.id));
+  assert.equal(progress(current, first(current)), 'On hold');
+});
+
+void test('Ambiguous tags hold both ends and dependent returns in either link order', async () => {
+  const p = await dock();
+  const start = required(sticks(p)[0]);
+  const parent = required(
+    start.leads.find((l) => l.pin?.kind === 'ground' && l.chain.length === 1),
+  );
+  p.wiring = markLead(p.wiring, start, first(start), true);
+  required(p.wiring.links.find((l) => l.id === parent.link?.id)).tag =
+    ' ' + required(first(start).link).tag.toLowerCase() + ' ';
+  for (const links of [p.wiring.links, [...p.wiring.links].reverse()]) {
+    const [one, two] = sticks({ ...p, wiring: { ...p.wiring, links } });
+    assert.ok(one && two);
+    assert.equal(progress(one, first(one)), 'Recheck');
+    assert.equal(firmwareAction(first(one)), 'Review assignment');
+    const returns = one.leads.filter((l) => l.pin?.kind === 'ground');
+    assert.equal(returns.length, 9);
+    for (const t of returns) assert.equal(progress(one, t), 'On hold');
+    assert.ok(two.leads.every((l) => progress(two, l) === 'Open'));
+  }
+});
+
+void test('Losing a physical pin identity or matching unequal terminals requires a fresh check', async () => {
+  const p = await dock();
+  const g = required(sticks(p)[0]);
+  p.wiring = markLead(p.wiring, g, first(g), true);
+  const changed = structuredClone(p);
+  const b = required(changed.wiring.boards.find((b) => b.id === first(g).board?.id));
+  b.terminals.shift();
+  const q = await validateProject(changed);
+  const a = required(sticks(q)[0]);
+  assert.equal(first(a).pico, undefined);
+  assert.equal(progress(a, first(a)), 'Recheck');
+  const row = required(p.wiring.links.find((l) => l.id === first(g).link?.id));
+  delete row.installed;
+  row.disconnect = {
+    blade: '2.8 mm',
+    socket: '6.3 mm',
+    adapter: 'unknown',
+    revision: disconnectRevision(row),
+  };
+  assert.match(disconnectCheck(row, row.disconnect), /Mismatch/);
+  const held = required(sticks(p)[0]);
+  assert.equal(progress(held, first(held)), 'On hold');
+  row.disconnect.adapter = 'Fitted';
+  const fixed = required(sticks(p)[0]);
+  assert.equal(progress(fixed, first(fixed)), 'Open');
 });

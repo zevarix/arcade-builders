@@ -15,14 +15,18 @@ import {
   disconnectRevision,
   hardwarePositions,
   matchBoard,
+  mismatchedEnds,
 } from './controller-hardware-model.mjs';
 import { measurements, paragraph, section, table, type Unit } from './plan-document.mjs';
 
-export function controllerGroups(project: ArtProject): TraceGroup[] {
+function projectTraces(project: ArtProject) {
   const panels = wirePanels(project);
-  return traceModel(project.cabinet, panels, project.wiring, false).groups.sort(
-    (a, b) => Number(a.panel.id === 'controller') - Number(b.panel.id === 'controller'),
-  );
+  const { groups, holds } = traceModel(project.cabinet, panels, project.wiring, false);
+  groups.sort((a, b) => Number(a.panel.id === 'controller') - Number(b.panel.id === 'controller'));
+  return { groups, holds };
+}
+export function controllerGroups(project: ArtProject) {
+  return projectTraces(project).groups;
 }
 
 export function firmwareAction(l: TraceLead) {
@@ -76,24 +80,22 @@ export function installation(group: TraceGroup, l: TraceLead) {
       common,
       mount ?? null,
       l.pin,
+      l.pico ?? null,
       chain,
       chain.map((row) => group.targets.find((t) => t.id === row.target) ?? null),
     ]),
   );
 }
-export function guideGroups(project: ArtProject) {
-  const groups = controllerGroups(project),
+export function guideReview(project: ArtProject) {
+  const { groups, holds } = projectTraces(project),
     w = project.wiring;
-  if (!w) return groups;
+  if (!w) return { groups, holds };
   const positions = hardwarePositions(project);
   const blocked = new Set(
     w.links.filter((row) => {
       const d = row.disconnect;
       return (
-        d &&
-        (d.revision !== disconnectRevision(row) ||
-          d.adapter === 'Needed' ||
-          (d.adapter === 'Direct' && d.blade !== d.socket))
+        d && (d.revision !== disconnectRevision(row) || d.adapter === 'Needed' || mismatchedEnds(d))
       );
     }),
   );
@@ -109,11 +111,14 @@ export function guideGroups(project: ArtProject) {
       if (l.chain.some((r) => blocked.has(r)))
         l.issues.push('Review the switch connectors and adapters along this path in Hardware.');
       if (!l.board?.mount) continue;
-      if (!p || p.encoder !== l.board || !confirmed.has(p.panel.id))
+      if (p?.encoder !== l.board || !confirmed.has(g.panel.id))
         l.issues.push('Recheck this encoder link in Hardware.');
     }
   }
-  return groups;
+  return { groups, holds };
+}
+export function guideGroups(project: ArtProject) {
+  return guideReview(project).groups;
 }
 export function progress(group: TraceGroup, l: TraceLead) {
   const revision = installation(group, l);
@@ -158,7 +163,7 @@ export const firmwareSteps = [
 ];
 export const boundaries =
   'Record work with power disconnected. Verify each terminal, connector and return on the physical board. A recorded wire is a personal checklist entry, never an electrical test.';
-export function guideHtml(groups: TraceGroup[], unit: Unit) {
+export function guideHtml(groups: TraceGroup[], unit: Unit, holds: string[] = []) {
   const body = groups
     .map(
       (g) =>
@@ -188,6 +193,7 @@ export function guideHtml(groups: TraceGroup[], unit: Unit) {
   return (
     '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;;style-src &apos;unsafe-inline&apos;"><title>Controller Studio checklist</title><style>body{font:1rem/1.5 system-ui;margin:3%}table{border-collapse:collapse;width:100%;table-layout:fixed}th,td{padding:.45em;text-align:left;border:1px solid;overflow-wrap:anywhere;vertical-align:top}h2{break-after:avoid}tr{break-inside:avoid}@media print{body{font-size:9pt}}@media screen and (max-width:42rem){table{min-width:44rem}section{overflow:auto}}</style></head><body><h1>Controller Studio · private checklist</h1>' +
     paragraph(boundaries) +
+    holds.map(paragraph).join('') +
     firmwareSteps.map(paragraph).join('') +
     '<section>' +
     body +

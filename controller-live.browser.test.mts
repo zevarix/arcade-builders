@@ -154,6 +154,18 @@ void test('Live tester · 320px, simulated missing API, manual observations and 
     await first.locator('.cl-manual select').selectOption('Manual · wrong input');
     assert.match(await first.locator('.cl-contact').first().innerText(), /Manual · wrong input/);
     assert.match(await player(p, 1).locator('.cl-contact').first().innerText(), /Unknown/);
+    await first.locator('.cl-contact').nth(1).press('Enter');
+    const secondPanel = view(p).getByLabel('P2 panel');
+    const previous = await secondPanel.inputValue();
+    await secondPanel.selectOption({ label: 'One player' });
+    assert.equal(await view(p).locator('.cl-player').count(), 1);
+    assert.match(await first.locator('.cl-contact').first().innerText(), /Manual · wrong input/);
+    assert.equal(await first.locator('.cl-contact').nth(1).getAttribute('aria-pressed'), 'true');
+    assert.match(await first.locator('.cl-progress').innerText(), /1 \/ 12 manual observations/);
+    assert.doesNotMatch(await view(p).locator('.cl-status').innerText(), /pair/i);
+    await secondPanel.selectOption(previous);
+    assert.match(await first.locator('.cl-contact').first().innerText(), /Manual · wrong input/);
+    assert.doesNotMatch(await view(p).locator('.cl-status').innerText(), /pair/i);
     for (const selector of ['.cl-tester', '.cl-player', '#controller-studio .dialog-body']) {
       assert.ok(
         await p
@@ -182,6 +194,11 @@ void test('Live tester · simulated permission failure, manual fallback and skip
     await box.locator('.cl-pair').click();
     await pressAndRelease(p, 0, '1', /paired/);
     await box.getByText('Skip unassigned').click();
+    const picker = view(p).getByLabel('P2 panel');
+    const previous = await picker.inputValue();
+    await picker.selectOption({ label: 'One player' });
+    await picker.selectOption(previous);
+    assert.ok(await box.getByRole('checkbox', { name: 'Skip unassigned' }).isChecked());
     assert.ok(await box.getByText('Learn panel').isDisabled());
     await box.getByText('Learn selected').click();
     await status(p, /^Press /);

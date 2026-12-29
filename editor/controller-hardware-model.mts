@@ -2,7 +2,7 @@ import type { ArtProject } from './art-model.mjs';
 import { costFingerprint, type CostItem } from './cost-model.mjs';
 import { canonicalJson } from './enclosure-model.mjs';
 import { sourceOf } from './dock-model.mjs';
-import { electronicsChecks } from './electronics-checks.mjs';
+import { electronicsChecks, port as electronicsPort } from './electronics-checks.mjs';
 import type { Electronics, Lead, Device } from './electronics-model.mjs';
 import { isPico, profiles, socketLabel, type BoardPlacement } from './pcb-profile.mjs';
 import {
@@ -86,18 +86,16 @@ function trace(plan: Electronics, p: Position, conflicts: Set<string>) {
       stops.push(lead.label + ' · Check the upstream plug or specify the adapter in Electronics.');
     if (cable && end.kind === 'hub' && cable.toEnd.endsWith('Socket'))
       stops.push(lead.label + ' · Check the hub input plug.');
-    const port = lead.fromPort.trim().toUpperCase();
-    if (
-      usb.some(
-        (l) => l !== lead && l.from === lead.from && l.fromPort.trim().toUpperCase() === port,
-      )
-    )
+    // Electronics flags the later duplicate. Recheck either owner here so
+    // reordering leads cannot make the first conflicting board linkable.
+    const port = electronicsPort(lead.fromPort);
+    if (usb.some((l) => l !== lead && l.from === lead.from && electronicsPort(l.fromPort) === port))
       stops.push(lead.label + ' · Give each branch its own output port.');
     if (cable && ['adapter', 'extension'].includes(cable.path) && !lead.connector.trim())
       stops.push(lead.label + ' · Identify the adapter or extension in Connector.');
     if (cable && (cable.path === 'panel' || cable.path === 'detachable'))
       review.push('Check both sides of the detachable connector and any passthrough adapter.');
-    if (!lead.toPort.trim() || !port || !lead.connector.trim())
+    if (!electronicsPort(lead.toPort) || !port || !lead.connector.trim())
       review.push(lead.label + ' · Record both ports and connector stock.');
     if (cable?.relief !== 'both') review.push(lead.label + ' · Verify strain relief at both ends.');
     if (!lead.slack) review.push(lead.label + ' · Check service slack through removal travel.');
@@ -116,6 +114,9 @@ export function hardwarePositions(project: ArtProject): Position[] {
   const mount = c?.mount;
   if (!c || !mount) return [];
   const panels = wirePanels(project);
+  const owners = new Map(
+    panels.flatMap((panel) => panel.targets.map((t) => [t.id, panel] as const)),
+  );
   const conflicts = new Set(
     w
       ? wiringChecks(w, panels)
@@ -168,6 +169,18 @@ export function hardwarePositions(project: ArtProject): Position[] {
         )
       )
         stops.push('Assign one independent encoder to this panel in Wiring.');
+      if (panel.id.startsWith('dock:')) {
+        const plugs = new Set(assigned.map((l) => l.plug.trim().toUpperCase()));
+        if (plugs.delete(''))
+          stops.push('Plug label unknown. Label every detachable lead in Wiring.');
+        if (
+          w?.links.some((l) => {
+            const owner = owners.get(l.target);
+            return owner && owner !== panel && plugs.has(l.plug.trim().toUpperCase());
+          })
+        )
+          stops.push('Keep the detachable harness on an independent board and plug.');
+      }
       if (
         encoder &&
         (conflicts.has(encoder.id) ||
@@ -290,7 +303,15 @@ export function matchBoard(p: Position, board: BoardPlacement, w: Wiring) {
         .filter((l) => l.board === encoder.id)
         .map((l) => [l.id, l.target, l.pin, l.via, l.plug]),
       device,
-      path.map((l) => [l.id, l.from, l.to, l.fromPort, l.toPort, l.connector, l.usb ?? null]),
+      path.map((l) => [
+        l.id,
+        l.from,
+        l.to,
+        electronicsPort(l.fromPort),
+        electronicsPort(l.toPort),
+        l.connector,
+        l.usb ?? null,
+      ]),
     ]);
     candidate = { panel: panel.id, placement: board.id, device: device.id, revision: stamp };
   }
@@ -359,14 +380,21 @@ export function reconcileHardware(project: ArtProject, rows: CostItem[]) {
 export function disconnectRevision(link: Link) {
   return revision([link.id, link.target, link.board, link.pin, link.via, link.plug]);
 }
+export function mismatchedEnds(d: Disconnect) {
+  return (
+    d.adapter !== 'Fitted' &&
+    d.blade !== d.socket &&
+    [d.blade, d.socket].every((v) => v !== 'Other' && v !== 'unknown')
+  );
+}
 export function disconnectCheck(l: Link, d: Disconnect) {
   if (disconnectRevision(l) !== d.revision)
     return 'Assignment changed. Recheck the switch and harness.';
+  if (d.adapter === 'Needed') return 'Fit and check the required adapter.';
+  if (mismatchedEnds(d)) return 'Mismatch. Change the connector or record the required adapter.';
   if ([d.blade, d.socket].some((v) => v === 'Other' || v === 'unknown') || d.adapter === 'unknown')
     return 'Verify both sizes and any adapter on the actual parts.';
-  if (d.adapter === 'Needed') return 'Fit and check the required adapter.';
   if (d.adapter === 'Fitted') return 'Check both adapter ends and continuity.';
-  if (d.blade !== d.socket) return 'Mismatch. Change the connector or record the required adapter.';
   if (d.blade === 'Multi-pin') return 'Check pin count, keying and order on both plugs.';
   return 'Nominal widths agree. Verify blade thickness, retention and insulation.';
 }
