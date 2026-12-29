@@ -219,7 +219,7 @@ export function itemDialog(
     purchase.replaceChildren(
       fieldGrid(
         labeledField(spool ? 'Spool weight (g)' : 'Units per pack', pack),
-        labeledField(spool ? 'Usable stock (g)' : 'Already owned', owned),
+        labeledField(spool ? 'On hand (g)' : 'On hand', owned),
       ),
       fieldGrid(
         labeledField((spool ? 'Spool price' : 'Pack price') + ' (' + b.currency + ')', price),

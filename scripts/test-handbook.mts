@@ -1019,7 +1019,7 @@ void test('combined Pages build has working handbook navigation, local assets an
           'P01-R1',
           'Open JSON',
           'Review excluded panels',
-          'Find missing measurements',
+          'Missing measurements',
           'Panel decisions',
           'Compare sheet sizes and grain',
           'Checks by operating state',
@@ -1077,7 +1077,7 @@ void test('combined Pages build has working handbook navigation, local assets an
         projectGuide,
         [
           'Project Studio',
-          'Download build ZIP',
+          'Download full backup ZIP',
           'Preview ZIP or JSON',
           'Open project',
           '12 changes',
@@ -1141,7 +1141,8 @@ void test('combined Pages build has working handbook navigation, local assets an
           '22 inches apart',
           '8 inches from the rear',
           'Beacon pair',
-          '24 inches beyond the base',
+          '48 inches beyond the base',
+          'four warnings stay visible',
           'minimum distance',
           'Long roll',
           '1.5 inches',
@@ -1168,7 +1169,7 @@ void test('combined Pages build has working handbook navigation, local assets an
           'actual airflow',
           'Save guide',
           'version 9',
-          'Include prices and notes',
+          'Include budget prices and notes',
         ],
       ],
       [
@@ -1748,7 +1749,7 @@ void test('combined Pages build has working handbook navigation, local assets an
             '$24 to buy',
             '$2 of filament',
             'one $20 spool',
-            'Include prices and notes',
+            'Include budget prices and notes',
             'Arcade kits',
           ])
             assert.ok(guide.includes(detail), detail + ' missing from the budget guide');
@@ -1801,7 +1802,7 @@ void test('combined Pages build has working handbook navigation, local assets an
                   '37.75 × 8.75 inches',
                   '36.5 × 7.5 inches',
                   'Download print ZIP',
-                  'Download project ZIP',
+                  'Download shareable ZIP',
                   'safe inset',
                   'visible picture',
                 ]

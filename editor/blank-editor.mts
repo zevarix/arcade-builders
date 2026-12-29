@@ -4,6 +4,7 @@ import { download } from './downloads.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
 import { cabinetSnapshot, stockSchedule } from './sheet-plan.mjs';
 import type { Unit } from './plan-document.mjs';
+import { alternate, secondSheet } from './blank-sizes.mjs';
 import { stockOptions } from './ready-options.mjs';
 import {
   layOutBlanks,
@@ -74,6 +75,7 @@ export async function openBlanks(c: Cabinet, unit: Unit, trigger: HTMLButtonElem
     edge = input('edge', stock.edge),
     kerf = input('kerf', stock.kerf),
     cross = input('cross', stock.cross);
+  const extra = secondSheet('blank-alternate', stock, unit);
   const rotate = document.createElement('input'),
     label = document.createElement('label');
   rotate.type = 'checkbox';
@@ -106,6 +108,7 @@ export async function openBlanks(c: Cabinet, unit: Unit, trigger: HTMLButtonElem
       labeledField('Margin per edge', edge),
       labeledField('Saw kerf', kerf),
       labeledField('Cross-panel thickness', cross),
+      labeledField('Optional second sheet size', extra),
     ),
     label,
     status,
@@ -136,10 +139,11 @@ export async function openBlanks(c: Cabinet, unit: Unit, trigger: HTMLButtonElem
         edge: read(edge),
         cross: !cross.value && !cross.validity.badInput ? null : read(cross),
         rotate: rotate.checked,
+        ...(extra.value ? { alternate: alternate(extra.value) } : {}),
       };
-      const changed = (['width', 'length', 'edge', 'kerf', 'cross', 'rotate'] as const).some(
-        (k) => stock[k] !== settings[k],
-      );
+      const changed = (
+        ['width', 'length', 'edge', 'kerf', 'cross', 'rotate', 'alternate'] as const
+      ).some((k) => stock[k] !== settings[k]);
       const layout = source && !changed ? source.layout : layOutBlanks(rows, settings);
       const provenance = (changed ? 'Temporary preview · ' : '') + origin;
       status.textContent =
@@ -215,7 +219,7 @@ export async function openBlanks(c: Cabinet, unit: Unit, trigger: HTMLButtonElem
     'close',
     () => {
       d.remove();
-      trigger.focus();
+      if (document.activeElement === document.body) trigger.focus();
     },
     { once: true },
   );

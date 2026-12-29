@@ -459,7 +459,13 @@ export async function openElectronics(
       ].join(' · '),
     );
     content.replaceChildren(summary);
-    if (tab === 'checks') {
+    if (tab === 'checks' && (plan.devices.length || plan.leads.length || !commit)) {
+      if (!plan.devices.length) {
+        content.append(
+          node('p', 'No devices to check. Open the editable plan to draft from the cabinet.'),
+        );
+        return;
+      }
       for (const r of powerSummary(plan))
         content.append(node('h3', r.device.label + ' · subtotal / limit'), node('p', railText(r)));
       if (!findings.length)

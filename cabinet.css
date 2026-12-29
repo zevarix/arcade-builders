@@ -263,8 +263,14 @@
     padding: 4px;
   }
   #cab-scene {
-    padding: 7px 10px;
-    gap: 4px;
+    padding: 5px;
+    gap: 3px;
+  }
+  #cab-message:empty {
+    display: none;
+  }
+  #cab-scene #cab-viewport {
+    min-height: 115px;
   }
   #cab-summary {
     gap: 6px;
@@ -272,6 +278,7 @@
   #cab-guide,
   #cab-summary {
     font-size: 11px;
+    line-height: 1.3;
   }
   #cab-pane {
     padding: 10px 12px 18px;
@@ -320,12 +327,19 @@
   #desk.cabinet #unitbox {
     order: 2;
   }
-
+}
+@media (max-width: 520px), (max-width: 780px) and (max-height: 500px) {
+  #cab-camera-zoom {
+    min-width: 30px;
+    font-size: 11px;
+  }
   #cab-camera {
-    gap: 3px;
+    gap: 2px;
   }
   #desk #cab-camera :is(select, button) {
-    padding: 4px 6px;
+    padding: 4px;
+    min-width: 26px;
+    font-size: 11.5px;
   }
 }
 #cab-legends {
@@ -359,10 +373,10 @@
 
 @media (min-width: 600px) and (max-height: 500px) {
   #cab-scene {
-    padding: 5px;
-    gap: 3px;
+    padding: 2px 5px;
+    gap: 2px;
   }
-  #cab-viewport {
+  #cab-scene #cab-viewport {
     min-height: 100px;
   }
   #cab-guide,

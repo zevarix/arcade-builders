@@ -116,6 +116,8 @@ export function pinballPlayfield(c: Cabinet) {
 export function formName(c: Cabinet) {
   if (wallMounted(c)) return 'Wall mounted';
   if (c.installation?.kind === 'pedestal') return 'Lift-off pedestal';
+  if (c.installation?.kind === 'driver') return 'Seated';
+  if (c.equipment?.display?.external) return 'Pedestal';
   if (pinballPlayfield(c)) return 'Virtual pinball';
   const kind = c.form?.kind ?? 'upright';
   return kind === 'wall' ? 'Wall mounted' : forms[kind];

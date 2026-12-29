@@ -1,3 +1,4 @@
+import { availableSizes } from './blank-sizes.mjs';
 import { assemblyChecks } from './sheet-build.mjs';
 import { names } from './surface-model.mjs';
 import { workshopManifest, manifestTables } from './ready-assemblies.mjs';
@@ -177,9 +178,7 @@ export function benchReport(
       paragraph(
         layoutSummary(layout) +
           ' · ' +
-          m(stock.width) +
-          ' × ' +
-          m(stock.length) +
+          availableSizes(stock, unit) +
           ' · margin ' +
           m(stock.edge) +
           ' · kerf ' +

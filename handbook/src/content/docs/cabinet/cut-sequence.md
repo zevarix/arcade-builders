@@ -7,6 +7,10 @@ sidebar:
 
 In **Cabinet → Shell**, open **Workshop Ready**. Enter the measured sheet size, margin, stock thickness and saw kerf. Confirm the grain setting and the parts to include. Review any unresolved [joinery](../joint-fit/) before arranging stock. Open **Cuts & labels** and compare its sheet numbers with the current workshop measurements. Changing a panel or a setting can move several pieces to other sheets. Review separate inserts and held items before using the numbered cuts. A layout can cover every sheet blank while the physical checks or assembly details remain open.
 
+When using two sheet sizes, check the dimensions beside each sheet number before following its margin cuts. For example, S1 and S2 may have different widths even when the material and thickness match.
+
+Each sheet shows a short key beside the cutting diagram. Match the number to the part name before following a cut. Expand **Blank key** to check the full part ID, rotation and size. A partial layout counts only sheets with placed blanks. Review the expanded exclusions in **Stock** before buying material.
+
 ## Follow a section through the cuts
 
 The planner uses the split order selected by the [sheet layout](../plans/#arrange-blanks-on-sheets). A vertical first split retains the full length for the section on the right. A horizontal first split leaves the full width below. Follow the order for the chosen layout even if a different blank looks convenient to cut first.

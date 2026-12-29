@@ -13,6 +13,9 @@ export function localRecord(digest: string): string | null {
     return null;
   }
 }
+export function restoredWorkshop(digest: string) {
+  return session?.cabinet === digest;
+}
 export function workshopRecord(digest: string) {
   return session?.cabinet === digest ? JSON.stringify(session) : localRecord(digest);
 }

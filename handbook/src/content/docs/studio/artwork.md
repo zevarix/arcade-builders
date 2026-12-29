@@ -9,6 +9,8 @@ In the [studio](../../../), open the workspace selector above the drawing and ch
 
 **Overview** lays out the graphics together. Choose **Face** to work on one panel, then **3D** to see how the edges meet on the assembled build. The **Faces** list gives each surface's orientation and finished size. On a phone, use the list below the drawing to select a small face.
 
+Use the surface names in **Layers** to check which panel will change. For a dock with two controllers, look for **Controller · Player 1** or **Controller · Player 2**. Removing a layer lists every affected surface before you confirm.
+
 After a [Geometry Studio](../../cabinet/geometry/) edit, check the new trim on both sides and **Control deck**. **Top** here is the roof. Your layers stay assigned to their original faces. Inspect lettering around curved edges and check coverage again on a wider deck.
 
 ## Crop a controller image
@@ -77,7 +79,7 @@ Use **Project → Save on device** to save the controller, optional cabinet, lay
 
 For a private backup that also carries service history, purchase records and review evidence, use [Project Studio](../project/) and enable all three privacy options. To move the design with its original artwork and leave those records out, use the following steps.
 
-1. Choose **Project → Download project ZIP**. Keep the ZIP intact and retain your source files. Image metadata travels with the originals.
+1. Choose **Project → Download shareable ZIP**. Keep the ZIP intact and retain your source files. Image metadata travels with the originals.
 2. On the other device, load the studio and open Artwork while connected. After the workspace loads, you can disconnect and work locally.
 3. Choose **Project → Open ZIP or JSON…** and open the project ZIP. Confirm the replacement, check **Sources** and inspect the faces. Save on the destination device.
 

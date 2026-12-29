@@ -157,12 +157,11 @@ export function initializeMenus(
     const items: Command[] = [...(commands?.['File'] ?? []), ...(commands?.['Edit'] ?? [])].filter(
       ({ label }) => /^(Save |Undo$|Redo$)/.test(label),
     );
-    if (element('desk').classList.contains('budget')) {
-      const scope = element('cost-scope');
+    function choices(label: string, scope: HTMLElement | null) {
       if (scope instanceof HTMLSelectElement) {
         for (const choice of scope.options)
           items.push({
-            label: 'Scope · ' + choice.text,
+            label: label + ' · ' + choice.text,
             hint: choice.selected ? 'Current' : '',
             enabled: () => !choice.disabled && !scope.disabled,
             run: () => {
@@ -172,6 +171,14 @@ export function initializeMenus(
             },
           });
       }
+    }
+    if (element('desk').classList.contains('budget')) {
+      choices('Scope', element('cost-scope'));
+    } else if (element('desk').classList.contains('wiring')) {
+      for (const control of element('wire-tools').querySelectorAll('button'))
+        items.push(command(control.textContent, control, control.title));
+      choices('Panel', document.getElementById('wire-panel'));
+      choices('Zoom', document.getElementById('wire-zoom'));
     } else if (subject.textContent === 'Artwork') {
       for (const control of element('art-tools').querySelectorAll('button'))
         items.push(
@@ -247,7 +254,44 @@ export function initializeMenus(
   document.addEventListener('pointerdown', outside);
   document.addEventListener('focusin', outside);
   window.addEventListener('resize', () => close());
-  element('quick').addEventListener('scroll', () => {
+  const quick = element('quick');
+  const next = document.createElement('button');
+  next.type = 'button';
+  next.id = 'quick-next';
+  next.hidden = true;
+  next.setAttribute('aria-controls', quick.id);
+  next.append(glyph('M9 5l7 7-7 7'));
+  quick.after(next);
+  const atEnd = () => quick.scrollLeft + quick.clientWidth >= quick.scrollWidth - 1;
+  const direction = () => {
+    const back = atEnd();
+    next.classList.toggle('return', back);
+    const label = back ? 'Back to toolbar start' : 'Show more tools';
+    if (next.title !== label) next.ariaLabel = next.title = label;
+  };
+  next.onclick = () => {
+    quick.scrollLeft = atEnd() ? 0 : quick.scrollLeft + quick.clientWidth * 0.75;
+  };
+  // Showing the arrow reserves space in the observed toolbar. Change its width after delivery.
+  let frame = 0;
+  const resize = new ResizeObserver(() => {
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const fits = quick.scrollWidth <= element('desk').clientWidth + 1;
+      if (next.hidden !== fits) next.hidden = fits;
+      direction();
+    });
+  });
+  const observe = () => {
+    resize.disconnect();
+    resize.observe(quick);
+    for (const child of quick.children) resize.observe(child);
+  };
+  new MutationObserver(observe).observe(quick, { childList: true });
+  observe();
+  quick.addEventListener('scroll', () => {
+    direction();
     // Revealing the workspace switch can queue a scroll before it opens.
     if (active === subject && subject.getBoundingClientRect().left !== anchorLeft) close();
   });

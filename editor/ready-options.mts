@@ -5,6 +5,7 @@ import {
   type Layout,
   type Stock,
 } from './blank-layout.mjs';
+import { availableSizes } from './blank-sizes.mjs';
 import { close } from './blank-replay.mjs';
 import { measurements, type Unit } from './plan-document.mjs';
 
@@ -61,7 +62,7 @@ export function stockOptions(layout: Layout, unit: Unit, apply: (next: Stock) =>
     );
     for (const [i, option] of compareStocks(layout).entries()) {
       const { sheets, stock: s, excluded, shortCuts } = option;
-      const name = size(s.width, s.length) + ' · ' + (s.rotate ? 'Allow turns' : 'Lock grain');
+      const name = availableSizes(s, unit) + ' · ' + (s.rotate ? 'Allow turns' : 'Lock grain');
       const title = (i === 0 ? 'Current · ' : '') + name;
       const details = text('details', '');
       const parts = sheets.flatMap((sh) => sh.parts);
@@ -79,7 +80,7 @@ export function stockOptions(layout: Layout, unit: Unit, apply: (next: Stock) =>
         text(
           'p',
           'Usable ' +
-            size(s.width - 2 * s.edge, s.length - 2 * s.edge) +
+            availableSizes(s, unit, s.edge) +
             ' · Margin per edge ' +
             length(s.edge) +
             ' · Kerf ' +
@@ -118,7 +119,7 @@ export function stockOptions(layout: Layout, unit: Unit, apply: (next: Stock) =>
     const back = layout.rows.find(
       (r) => r.key === 'back' && !r.external && r.disposition !== 'resolved',
     );
-    if (back?.width && back.span) {
+    if (back?.width && back.span && !layout.stock.alternate) {
       const { width, length: h, edge } = layout.stock;
       const limit = width - 2 * edge;
       if (back.width > limit && !close(back.width, limit)) {

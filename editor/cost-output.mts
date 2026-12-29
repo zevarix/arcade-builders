@@ -95,10 +95,10 @@ export function costCsv(budget: Budget, result: Estimate, includePrivate = false
       'Build value': knownSubtotal(result, result.value, 'value'),
       Purchases: knownSubtotal(result, result.cash),
       'Tax %': budget.tax,
-      Tax: result.tax,
+      Tax: knownSubtotal(result, result.tax),
       Shipping: result.shipping,
       'Contingency %': budget.contingency,
-      Contingency: result.contingency,
+      Contingency: knownSubtotal(result, result.contingency),
       'Cash required': knownSubtotal(result, result.total),
     });
   }
@@ -203,9 +203,9 @@ function summary(budget: Budget, result: Estimate) {
     facts([
       ['Full build value', knownAmount(result, result.value, 'value')],
       ['Purchases', knownAmount(result, result.cash)],
-      ['Tax at ' + budget.tax + '%', price(result.tax)],
+      ['Tax at ' + budget.tax + '%', knownAmount(result, result.tax)],
       ['Shipping', price(result.shipping)],
-      ['Contingency at ' + budget.contingency + '%', price(result.contingency)],
+      ['Contingency at ' + budget.contingency + '%', knownAmount(result, result.contingency)],
       ['Cash required', knownAmount(result, result.total)],
     ]) +
     paragraph(

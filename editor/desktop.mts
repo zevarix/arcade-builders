@@ -453,13 +453,18 @@ export function initializeDesktop(
       if (name === 'Artwork' || name === 'Budget' || name === 'Wiring') {
         art ??= await (
           await import('./art-studio.mjs')
-        ).installArtwork(subject, historyToolbar, (project, restored) => {
-          load(project.design);
-          // A portable archive can be opened offline before Cabinet is loaded.
-          if (!cabinet) pendingCabinet = restored;
-          else if (!restored) cabinet.clear();
-          else if (restored !== cabinet.current) cabinet.replace(restored, true);
-        });
+        ).installArtwork(
+          subject,
+          historyToolbar,
+          (project, restored) => {
+            load(project.design);
+            // A portable archive can be opened offline before Cabinet is loaded.
+            if (!cabinet) pendingCabinet = restored;
+            else if (!restored) cabinet.clear();
+            else if (restored !== cabinet.current) cabinet.replace(restored, true);
+          },
+          (target) => void enter(target),
+        );
         await art.open(state().design, pendingCabinet ?? cabinet?.current, name, trace);
         if (projectStudio) art.studio();
       }
@@ -493,7 +498,9 @@ export function initializeDesktop(
       return;
     const { savedCabinetLabel } = await import('./enclosure-storage.mjs');
     const saved = await savedCabinetLabel();
-    if (saved && !cabinet?.current && !pendingCabinet) offerCabinet(saved.label, saved.generation);
+    if (cabinet?.current || pendingCabinet) return;
+    if (saved) offerCabinet(saved.label, saved.generation);
+    else resume.hidden = true;
   }
   void localCabinet().catch(() => {
     /* Optional when browser storage is unavailable. */
@@ -503,7 +510,8 @@ export function initializeDesktop(
     if (subject.textContent === 'Controller') {
       if (active) offerCabinet(active.label);
       else {
-        resume.hidden = true;
+        // Keep the last valid offer available while the on-device lookup
+        // refreshes. Opening it still validates the full cabinet.
         void localCabinet().catch(() => {
           /* Optional offline storage. */
         });

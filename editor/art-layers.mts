@@ -70,7 +70,7 @@ function notes(s: ArtState) {
       node(
         'p',
         'Retained off sheet: ' +
-          s.dormant.join(', ') +
+          s.dormant.map((id) => s.faceName(id)).join(', ') +
           '. Restore those measurements or reassign their layers.',
         'art-warning',
       ),
@@ -227,7 +227,9 @@ export function layersPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
     info.append(
       node(
         'small',
-        l.faces.join(' + ') + (l.hidden ? ' · Hidden' : '') + (l.locked ? ' · Locked' : ''),
+        l.faces.map((id) => s.faceName(id)).join(' + ') +
+          (l.hidden ? ' · Hidden' : '') +
+          (l.locked ? ' · Locked' : ''),
       ),
     );
     a.replaceChildren(swatch, info);
@@ -334,7 +336,10 @@ export function layersPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
       action('remove', 'Remove', () =>
         h.confirm(
           'Remove layer?',
-          label(l) + ' will be removed from ' + l.faces.join(', ') + '. Undo restores it.',
+          label(l) +
+            ' will be removed from ' +
+            l.faces.map((id) => s.faceName(id)).join(', ') +
+            '. Undo restores it.',
           'Remove layer',
           () =>
             h.run(() => {

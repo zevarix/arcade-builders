@@ -9,7 +9,7 @@ Current defaults use example material and thickness where the preset has a const
 | Current study                       | Placed | Sheets | Held | Separate | Unresolved | Cuts | Short kerfs |
 | ----------------------------------- | ------ | ------ | ---- | -------- | ---------- | ---- | ----------- |
 | Current presets                     | 475    | 162    | 55   | 0        | 129        | 1457 | 0           |
-| All held faces as panels            | 522    | 167    | 0    | 0        | 82         | 1557 | 0           |
+| All held faces as panels            | 522    | 167    | 0    | 0        | 82         | 1554 | 0           |
 | All held faces as specified inserts | 475    | 162    | 0    | 55       | 74         | 1457 | 0           |
 
 Held is part of unresolved. Marking faces as replaced with no source still leaves 129 unresolved. The insert study supplies a hypothetical source, material and thickness. These records remain examples. Their cost, fit and availability need confirmation.
@@ -63,21 +63,21 @@ All layouts start with 48 × 96 inches, 0.25 inch margin per edge and 0.125 inch
 | Original with rotation                 | 292/164 | 292/164 | 0        | 312        | 1211 | 0           |
 | Fill missing at 0.75                   | 435/158 | 435/158 | 0        | 169        | 1380 | 0           |
 | All panels without filling             | 268/147 | 268/147 | 0        | 336        | 1094 | 0           |
-| All panels at 0.75                     | 522/167 | 522/167 | 0        | 82         | 1556 | 0           |
-| All panels at 0.75 with rotation       | 594/186 | 594/186 | 0        | 10         | 1780 | 0           |
+| All panels at 0.75                     | 522/167 | 522/167 | 0        | 82         | 1553 | 0           |
+| All panels at 0.75 with rotation       | 594/186 | 594/186 | 0        | 10         | 1776 | 0           |
 | All panels at 0.75 on 60               | 584/158 | 584/158 | 0        | 20         | 1631 | 0           |
-| All panels at 0.75 on 60 with rotation | 602/149 | 602/149 | 0        | 2          | 1672 | 0           |
+| All panels at 0.75 on 60 with rotation | 602/149 | 602/149 | 0        | 2          | 1671 | 0           |
 | All panels at 0.75 on 72               | 594/130 | 594/130 | 0        | 10         | 1514 | 0           |
-| All panels at 0.75 on 96 × 120         | 604/89  | 604/89  | 0        | 0          | 1346 | 0           |
+| All panels at 0.75 on 96 × 120         | 604/89  | 604/89  | 0        | 0          | 1344 | 0           |
 | Separate inserts at 0.75               | 435/158 | 435/158 | 103      | 66         | 1380 | 0           |
-| Separate inserts at 0.75 with rotation | 491/170 | 491/170 | 103      | 10         | 1538 | 0           |
+| Separate inserts at 0.75 with rotation | 491/170 | 491/170 | 103      | 10         | 1539 | 0           |
 | Matched thickness only                 | 435/154 | 435/154 | 0        | 169        | 1359 | 0           |
-| Matched all panels                     | 522/163 | 522/163 | 0        | 82         | 1538 | 0           |
-| Matched all panels with rotation       | 594/182 | 594/182 | 0        | 10         | 1755 | 0           |
+| Matched all panels                     | 522/163 | 522/163 | 0        | 82         | 1535 | 0           |
+| Matched all panels with rotation       | 594/182 | 594/182 | 0        | 10         | 1751 | 0           |
 | Matched all panels on 60               | 584/154 | 584/154 | 0        | 20         | 1601 | 0           |
-| Matched all panels on 60 with rotation | 602/143 | 602/143 | 0        | 2          | 1638 | 0           |
+| Matched all panels on 60 with rotation | 602/143 | 602/143 | 0        | 2          | 1637 | 0           |
 | Matched separate inserts               | 435/154 | 435/154 | 103      | 66         | 1359 | 0           |
-| Matched, wide enough unturned          | 604/183 | 604/183 | 0        | 0          | 1695 | 0           |
+| Matched, wide enough unturned          | 604/183 | 604/183 | 0        | 0          | 1692 | 0           |
 
 Each candidate is replayed before scoring sheet use. Vector dial, Circuit pair and Crosscurrents previously had insufficient kerf on one sheet each in the matched, locked all-panel study. The new sequences have full kerf on the same 4, 4 and 2 sheets respectively. A different part or blade may still require another sheet. This is a deterministic search over rectangular split orders, without a guarantee of optimal yield.
 
@@ -153,7 +153,7 @@ Before and after show placed blanks / sheets. Held and other exclusions are disj
 | Wall ribbon (wall-slim)            | 5/1    | 9/2   | 1    | 0     | 25   | 22           | 26      | 1        | 8           |
 | Lift-off duo (split-pedestal)      | 5/1    | 9/2   | 1    | 0     | 24   | 24           | 25      | 0        | 9           |
 | Slipstream seat (driver-seat)      | 6/3    | 11/3  | 1    | 0     | 28   | 28           | 29      | 0        | 9           |
-| Beacon pair (light-aim)            | 6/4    | 11/4  | 1    | 0     | 31   | 27           | 44      | 0        | 8           |
+| Beacon pair (light-aim)            | 6/4    | 11/4  | 1    | 0     | 31   | 27           | 44      | 4        | 8           |
 | Long roll (ball-deck)              | 6/4    | 11/4  | 1    | 0     | 32   | 28           | 22      | 0        | 8           |
 | Counterspin (dial-deck)            | 6/4    | 11/4  | 1    | 0     | 36   | 28           | 22      | 0        | 8           |
 

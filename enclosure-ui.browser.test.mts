@@ -2535,9 +2535,15 @@ void test('a flush box follows a real controller in metric units and stays a pre
     await readyStatus(page, 'Saved enclosure');
     await f('close').click();
     await f('planner').waitFor({ state: 'detached' });
-    const modelCase = page.locator('#model-stage [data-kind="case"]').first();
-    await modelCase.waitFor({ state: 'attached' });
-    const opacity = () => modelCase.evaluate((e) => Number(getComputedStyle(e).fillOpacity));
+    const stage = page.locator('#model-stage');
+    await stage.locator('[data-kind="case"]').first().waitFor({ state: 'attached' });
+    // Resizing after the inspector closes can replace every projected face.
+    const opacity = () =>
+      stage.evaluate((svg) => {
+        const face = svg.querySelector('[data-kind="case"]');
+        if (!face) throw Error('Missing enclosure after preview');
+        return Number.parseFloat(getComputedStyle(face).fillOpacity);
+      });
     assert.equal(await opacity(), 1);
     await page.locator('#model-internals').check();
     assert.ok((await opacity()) < 1);

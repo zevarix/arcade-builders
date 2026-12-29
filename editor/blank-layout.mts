@@ -1,3 +1,11 @@
+import {
+  availableSizes,
+  narrowest,
+  sheetSizes,
+  sizeText,
+  type Alternate,
+  type SheetSize,
+} from './blank-sizes.mjs';
 import type { Blank } from './construction-stock.mjs';
 import { close as same, replay, shortKerfs } from './blank-replay.mjs';
 import {
@@ -9,9 +17,8 @@ import {
   type Unit,
 } from './plan-document.mjs';
 
-export interface Stock {
-  width: number;
-  length: number;
+export interface Stock extends SheetSize {
+  alternate?: Alternate;
   edge: number;
   kerf: number;
   cross: number | null;
@@ -30,11 +37,16 @@ interface Part extends Rect {
   verticalFirst: boolean;
 }
 export interface Sheet {
+  size?: SheetSize;
   material?: string;
   thickness: number;
   parts: Part[];
   free: Rect[];
   remaining: number;
+}
+interface Source {
+  size: SheetSize;
+  usable: Rect;
 }
 interface Sized {
   rotate: boolean;
@@ -51,12 +63,12 @@ const fits = (p: { w: number; h: number }, r: Rect) =>
 function arrange(
   parts: Sized[],
   thickness: number,
-  usable: Rect,
+  sources: Source[],
   stock: Stock,
   split: (typeof splits)[number],
   turnFirst: boolean,
   avoidShort = false,
-) {
+): { sheets: Sheet[]; largest: number; remaining: number; short: number; gross: number } {
   const { kerf } = stock;
   function narrow(a: number, b: number) {
     return !same(a, b) && a < b + kerf && !same(a, b + kerf);
@@ -66,9 +78,15 @@ function arrange(
     const choices = [{ w, h, turned: false }];
     if (rotate && w !== h) choices.push({ w: h, h: w, turned: true });
     if (turnFirst) choices.reverse();
-    const fresh: Sheet = { thickness, parts: [], free: [usable], remaining: area(usable) };
-    const candidate = [...sheets, fresh]
-      .flatMap((sheet) =>
+    const fresh: Sheet[] = sources.map(({ size, usable }) => ({
+      thickness,
+      ...(stock.alternate ? { size } : {}),
+      parts: [],
+      free: [usable],
+      remaining: area(usable),
+    }));
+    const candidate = [...sheets, ...fresh]
+      .flatMap((sheet, i) =>
         sheet.free.flatMap((rect) =>
           choices
             .filter((p) => fits(p, rect))
@@ -76,6 +94,8 @@ function arrange(
               sheet,
               rect,
               part,
+              // In mixed jobs, use offcuts before opening a new sheet.
+              priority: sources.length > 1 ? Math.max(0, i - sheets.length + 1) : 0,
               penalty: avoidShort && (narrow(rect.w, part.w) || narrow(rect.h, part.h)) ? 1 : 0,
             })),
         ),
@@ -83,13 +103,14 @@ function arrange(
       .sort(
         (a, b) =>
           a.penalty - b.penalty ||
+          a.priority - b.priority ||
           area(a.rect) - area(b.rect) ||
           Math.min(a.rect.w - a.part.w, a.rect.h - a.part.h) -
             Math.min(b.rect.w - b.part.w, b.rect.h - b.part.h),
       )[0];
     if (!candidate) throw Error('The blank no longer fits a fresh sheet.');
     const { sheet, rect, part } = candidate;
-    if (sheet === fresh) sheets.push(sheet);
+    if (fresh.includes(sheet)) sheets.push(sheet);
     const { x, y } = rect;
     const right = rect.w - part.w - kerf,
       below = rect.h - part.h - kerf;
@@ -111,13 +132,42 @@ function arrange(
     );
     sheet.remaining = sheet.free.reduce((sum, r) => sum + area(r), 0);
   }
+  // A mostly empty final sheet can be smaller even when the best order
+  // needed wide sheets first. Repack each candidate with the same rules.
+  // Only one size is passed into the sub-trial, so it cannot recurse again.
+  if (sources.length > 1) {
+    for (const [i, sheet] of sheets.entries()) {
+      const size = sheet.size;
+      if (!size) continue;
+      const smaller = sources.find(
+        (source) => source.size.width * source.size.length < size.width * size.length,
+      );
+      if (!smaller) continue;
+      const ids = new Set(sheet.parts.map((p) => p.index));
+      const subset = parts.filter((p) => ids.has(p.index));
+      if (
+        !subset.every(
+          (p) => fits(p, smaller.usable) || (p.rotate && fits({ w: p.h, h: p.w }, smaller.usable)),
+        )
+      )
+        continue;
+      const trial = arrange(subset, thickness, [smaller], stock, split, turnFirst, avoidShort);
+      if (
+        trial.sheets.length === 1 &&
+        trial.sheets[0] &&
+        trial.short <= shortKerfs(replay(sheet, i + 1, stock).cuts, kerf).length
+      )
+        sheets[i] = trial.sheets[0];
+    }
+  }
   const largest = Math.max(0, ...sheets.flatMap((sheet) => sheet.free.map(area)));
   const remaining = sheets.reduce((sum, s) => sum + s.remaining, 0);
   const short = sheets.reduce(
     (n, s, i) => n + shortKerfs(replay(s, i + 1, stock).cuts, kerf).length,
     0,
   );
-  return { sheets, largest, remaining, short };
+  const gross = sheets.reduce((sum, s) => sum + (s.size ? s.size.width * s.size.length : 0), 0);
+  return { sheets, largest, remaining, short, gross };
 }
 
 export interface Finding {
@@ -134,12 +184,16 @@ function compare(a: Trial, b: Trial) {
   return (
     a.short - b.short ||
     a.sheets.length - b.sheets.length ||
+    a.gross - b.gross ||
     b.largest - a.largest ||
     b.remaining - a.remaining
   );
 }
-function optimize(parts: Sized[], thickness: number, usable: Rect, stock: Stock) {
+function optimize(parts: Sized[], thickness: number, sources: Source[], stock: Stock) {
   const trials: Trial[] = [];
+  // Try each size first. A blank that only fits one can still use it in
+  // either ordering. Prefer fewer sheets and then less total purchased area.
+  const orders = sources.length === 1 ? [sources] : [sources, [...sources].reverse()];
   const scores: ((p: Sized) => number)[] = [
     area,
     (p) => Math.max(p.w, p.h),
@@ -156,7 +210,8 @@ function optimize(parts: Sized[], thickness: number, usable: Rect, stock: Stock)
       const order = [...parts].sort((a, b) => score(b) - score(a));
       for (const split of splits)
         for (const turn of turns)
-          trials.push(arrange(order, thickness, usable, stock, split, turn, avoidShort));
+          for (const sizes of orders)
+            trials.push(arrange(order, thickness, sizes, stock, split, turn, avoidShort));
     }
     const minimum = Math.min(...trials.map((t) => t.sheets.length));
     if (
@@ -176,7 +231,7 @@ export function layOutBlanks(rows: Blank[], stock: Stock) {
   const valid = (n: number) => Number.isFinite(n) && n >= 0 && n <= 1000;
   if (
     ![width, length, edge, kerf].every(valid) ||
-    2 * edge >= Math.min(width, length) ||
+    2 * edge >= narrowest(stock) ||
     (cross !== null && (!valid(cross) || !cross))
   )
     throw Error(
@@ -185,7 +240,10 @@ export function layOutBlanks(rows: Blank[], stock: Stock) {
   const sheets: Sheet[] = [];
   const excluded: Finding[] = [],
     resolved: Finding[] = [];
-  const usable = { x: edge, y: edge, w: width - 2 * edge, h: length - 2 * edge };
+  const sources = sheetSizes(stock).map((size) => ({
+    size,
+    usable: { x: edge, y: edge, w: size.width - 2 * edge, h: size.length - 2 * edge },
+  }));
   const groups: Group[] = [];
   const sorted = rows
     .map((r, i) => ({ ...r, index: i + 1 }))
@@ -220,8 +278,9 @@ export function layOutBlanks(rows: Blank[], stock: Stock) {
       reasons.push('Supply stock thickness');
     if (!w || !h || ![w, h].every((n) => Number.isFinite(n) && n > 0))
       reasons.push('Check span and width');
-    else if (!fits({ w, h }, usable)) {
-      if (!fits({ w: h, h: w }, usable)) reasons.push('Too large in either orientation');
+    else if (!sources.some(({ usable }) => fits({ w, h }, usable))) {
+      if (!sources.some(({ usable }) => fits({ w: h, h: w }, usable)))
+        reasons.push('Too large in either orientation');
       else if (!rotate) reasons.push('Too large with grain locked');
     }
     if (reasons.length || !w || !h || !thickness) {
@@ -239,7 +298,7 @@ export function layOutBlanks(rows: Blank[], stock: Stock) {
     shortCuts = 0,
     baselineShort = 0;
   for (const { parts, thickness, material } of groups) {
-    const { first, winner } = optimize(parts, thickness, usable, stock);
+    const { first, winner } = optimize(parts, thickness, sources, stock);
     baseline += first.sheets.length;
     baselineShort += first.short;
     shortCuts += winner.short;
@@ -250,6 +309,7 @@ export function layOutBlanks(rows: Blank[], stock: Stock) {
 }
 export type Layout = ReturnType<typeof layOutBlanks>;
 export function diagram(sheet: Sheet, s: Stock, num: number) {
+  if (sheet.size) s = { ...s, ...sheet.size };
   const side = Math.max(s.width, s.length);
   const stroke = side / 430;
   const rect = (x: number, y: number, w: number, h: number, fill: string) =>
@@ -325,6 +385,7 @@ export function heading(sheet: Sheet, unit: Unit, i: number) {
     'Sheet ' +
     (i + 1) +
     ' · ' +
+    (sheet.size ? sizeText(sheet.size, unit) + ' · ' : '') +
     m.length(sheet.thickness) +
     ' stock · ' +
     (sheet.material ? sheet.material + ' · ' : '') +
@@ -389,6 +450,7 @@ export function grainNote({ stock, rows }: Layout) {
     : policy;
 }
 export function yieldNote(sheet: Sheet, s: Stock, unit: Unit) {
+  if (sheet.size) s = { ...s, ...sheet.size };
   const m = measurements(unit);
   const gross = s.width * s.length;
   const usable = (s.width - 2 * s.edge) * (s.length - 2 * s.edge);
@@ -434,9 +496,7 @@ export function layoutPage(
       paragraph(
         sheets.length +
           (sheets.length === 1 ? ' sheet · ' : ' sheets · ') +
-          m(s.width) +
-          ' × ' +
-          m(s.length) +
+          availableSizes(s, unit) +
           ' · margin each edge ' +
           m(s.edge) +
           ' · kerf ' +

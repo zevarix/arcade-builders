@@ -12,16 +12,18 @@ The studio is the working surface where you design the controller's top panel. I
 The [studio](../../../) opens in **3D**. Click or tap a control to inspect it. Drag to turn the panel. It loads your local draft when one is available. Otherwise, it starts with the six-button fight stick.
 
 - Choose a control on the canvas to show its position, size, colors and hardware in **Selected**. Editing X or Y moves the whole station when the control belongs to a group. **Controls** also lets you find a part by name.
-- Drag the divider or focus it and press <kbd>←</kbd> or <kbd>→</kbd> to resize the inspector. Double-click to restore its width. On small screens, the inspector moves below the canvas. The toolbar scrolls horizontally.
+- Drag the divider or focus it and press <kbd>←</kbd> or <kbd>→</kbd> to resize the inspector. Double-click to restore its width. On small screens, the inspector moves below the canvas. Swipe the toolbar horizontally or choose **Show more tools** at the right edge. At the end, the arrow points back to the start.
 - Toggle **Rulers & center guides** to see the scale along the top and left panel edges. Overall width and depth sit outside the ticks. The scale follows the selected units. When you zoom or pan, each ruler stays with its panel edge. If an edge moves off screen, pan back to it or choose **Fit panel** to see both rulers again.
 - Press <kbd>M</kbd> or choose **Measure**, then choose two points. A control snaps the measurement to its center. A third point starts a new measurement. Press <kbd>V</kbd> or <kbd>Esc</kbd> to return to selection. Rulers and measurements stay out of saved designs and exports.
 - **File** contains projects, import, save, share and the enclosure planner. Use **Export** to download drawings or build plans. Open the planning notes in the status bar to read geometry warnings and hardware limitations before drilling.
+
+To add several controls, open **Controls** and choose each part in turn. The panel stays open between placements. New parts follow **Snap** and avoid the existing planning footprints. Check the underside of each part against real hardware before drilling.
 
 ## History and saving
 
 **Edit → Undo** and **Edit → Redo** affect only the current workspace. Use this menu when the toolbar buttons are out of view. On a short screen, scroll the inspector to reach its tabs and fields.
 
-Use **Browse cabinets** beside the workspace selector to start from a preset. Choose **Add to comparison** on up to three models. **Use cabinet** opens a copy and leaves your separate controller intact. On a small screen, **Tools** keeps Save, Undo and Redo within reach. It also provides Artwork tools such as Move and the Budget scope choices.
+Use **Browse cabinets** beside the workspace selector to start from a preset. Choose **Add to comparison** on up to three models. **Use cabinet** opens a copy and leaves your separate controller intact. On a small screen, **Tools** keeps Save, Undo and Redo within reach. It also provides Artwork tools such as Move, Budget scope choices and Wiring views.
 
 After you save a cabinet and reload, look for **Resume** with the cabinet name and local revision in Controller’s **Selected** tab. You can also choose **Cabinet** in the workspace selector. Open **Review → Workshop Ready** for pre-cut checks. Closing the workshop returns to the same review. For another device, take both the cabinet JSON and its matching workshop JSON.
 

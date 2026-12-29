@@ -180,8 +180,8 @@
 #desk .cost-actions button {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -201,7 +201,7 @@
   text-align: right;
   align-items: center;
   gap: 12px;
-  padding: 12px 98px 12px 14px;
+  padding: 12px 105px 12px 14px;
 }
 .cost-head {
   position: sticky;
@@ -400,8 +400,8 @@
     transform: none;
   }
   .cost-list li:has(.cost-actions) .cost-name {
-    padding-right: 86px;
-    min-height: 40px;
+    padding-right: 94px;
+    min-height: 44px;
   }
   .cost-amount small {
     position: static;

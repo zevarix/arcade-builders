@@ -240,6 +240,7 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
         render(latest, latestFit);
         actions.say('Check ' + label + '.', true);
       },
+      true,
     );
     function size(s: Size) {
       return fields(

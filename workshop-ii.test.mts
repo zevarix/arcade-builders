@@ -18,6 +18,8 @@ import { emptyBudget, estimate, removeLine } from './.build/editor/editor/cost-m
 import { costItems } from './.build/editor/editor/cost-items.mjs';
 import { cabinetSnapshot } from './.build/editor/editor/sheet-plan.mjs';
 import { newWorkshop, readWorkshop, workshopDigest } from './.build/editor/editor/ready-record.mjs';
+import { cutSequence, sequenceReport } from './.build/editor/editor/ready-sequence-model.mjs';
+import { shortKerfs } from './.build/editor/editor/blank-replay.mjs';
 import { reviewWorkshop } from './.build/editor/editor/ready-review.mjs';
 import { linkWorkshop } from './.build/editor/editor/ready-storage.mjs';
 import { layoutPage } from './.build/editor/editor/blank-layout.mjs';
@@ -240,4 +242,91 @@ void test('Metric measurements keep the same sheet group and shell fit at 19.05 
   assert.deepEqual(sheetIds(mm), sheetIds(initial));
   required(w.parts[0]).thickness = 19 / 25.4;
   assert.match(reviewWorkshop(doc, w, 'mm').issues.join(), mismatch);
+});
+
+void test('Secondary sheets preserve grain, dimensions, replays and purchase quantities on all 51 cabinets', async () => {
+  assert.equal(legends.length, 51);
+  for (const preset of legends) {
+    const { doc, digest, w } = await example(preset.id);
+    const baseline = reviewWorkshop(doc, w, 'in');
+    const original = JSON.stringify(w);
+    const revision = await workshopDigest(w);
+    assert.ok(!original.includes('"alternate"'));
+    for (const alternate of ['48x120', '60x60', '60x96', '72x96'] as const) {
+      w.stock.alternate = alternate;
+      const restored = readWorkshop(JSON.stringify(w), doc, digest);
+      assert.deepEqual(restored, w);
+      assert.notEqual(await workshopDigest(w), revision);
+      const { layout, rows, purchase } = reviewWorkshop(doc, restored, 'in');
+      assert.ok(layout.excluded.length <= baseline.layout.excluded.length);
+      const seen = new Set<number>();
+      const replay = cutSequence(layout);
+      for (const [i, sheet] of layout.sheets.entries()) {
+        const size = required(sheet.size);
+        assert.ok(['48x96', alternate].includes(size.width + 'x' + size.length));
+        const cuts = required(replay[i]);
+        assert.equal(cuts.blanks.size, sheet.parts.length);
+        const start = required(cuts.cuts[0]).source;
+        assert.deepEqual([start.w, start.h], [size.width, size.length]);
+        for (const p of sheet.parts) {
+          const row = required(rows[p.index - 1]);
+          assert.ok(!seen.has(p.index) && cuts.blanks.has(p.index));
+          seen.add(p.index);
+          assert.equal(p.turned, false);
+          assert.equal(row.material, sheet.material);
+          assert.equal(row.thickness, sheet.thickness);
+          assert.ok(p.x >= w.stock.edge && p.y >= w.stock.edge);
+          assert.ok(p.x + p.w <= size.width - w.stock.edge + 1e-8);
+          assert.ok(p.y + p.h <= size.length - w.stock.edge + 1e-8);
+        }
+      }
+      assert.equal(seen.size + layout.excluded.length + layout.resolved.length, rows.length);
+      assert.equal(
+        shortKerfs(
+          replay.flatMap((r) => r.cuts),
+          w.stock.kerf,
+        ).length,
+        layout.shortCuts,
+      );
+      const sheets = purchase.filter((r) => r.id.startsWith('shop:sheet:'));
+      assert.equal(
+        sheets.reduce((n, r) => n + required(r.quantity), 0),
+        layout.sheets.length,
+      );
+      assert.equal(new Set(sheets.map((r) => r.id)).size, sheets.length);
+    }
+    delete w.stock.alternate;
+    assert.equal(JSON.stringify(w), original);
+    assert.deepEqual(reviewWorkshop(doc, w, 'in').layout, baseline.layout);
+  }
+});
+
+void test('Gravity lane mixes wide sides with smaller stock, keeping size-specific quotes and validating imports', async () => {
+  const { doc, digest, w } = await example('pinball');
+  const base = reviewWorkshop(doc, w, 'in');
+  const original = required(base.purchase.find((r) => r.id.startsWith('shop:sheet:')));
+  w.stock.alternate = '60x96';
+  const { layout, labels } = reviewWorkshop(doc, w, 'in');
+  const report = sequenceReport(layout, 'in', labels);
+  assert.equal(layout.excluded.length, base.layout.excluded.length - 2);
+  for (const width of [48, 60]) {
+    const sheet = required(report.sheets.find((s) => s.title.includes(width + ' in × 96 in')));
+    assert.ok(sheet.svg.includes('viewBox="0 0 ' + width + ' 96"'));
+  }
+  const workshop = required(await linkWorkshop(doc, { record: w }));
+  const project = { ...fromController(defaultDesign()), cabinet: doc, workshop };
+  const restored = await validateProject(project);
+  assert.deepEqual(restored.workshop, workshop);
+  const items = costItems(project, 'cabinet');
+  const sheets = items.filter((r) => r.id.startsWith('shop:sheet:'));
+  assert.equal(sheets.length, 2);
+  assert.equal(sheets.find((r) => r.id === original.id)?.quantity, 1);
+  const wide = required(sheets.find((r) => r.name.includes('60 in × 96 in')));
+  assert.equal(wide.quantity, 3);
+  assert.notEqual(wide.id, original.id);
+  assert.ok(items.some((r) => r.id === 'shop:excluded' && r.quantity === null));
+  const bad = (stock: object) => readWorkshop(JSON.stringify({ ...w, stock }), doc, digest);
+  for (const alternate of ['48x96', 5, null, ['60x96'], '__proto__'])
+    assert.throws(() => bad({ ...w.stock, alternate }), /Invalid workshop/);
+  assert.throws(() => bad({ ...w.stock, width: 90, length: 90, edge: 30 }), /Invalid workshop/);
 });

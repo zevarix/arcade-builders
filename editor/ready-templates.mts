@@ -161,6 +161,11 @@ export function readyTemplates(c: Cabinet, unit: Unit, digest: string): HTMLElem
       input.setAttribute('aria-invalid', String(!input.validity.valid));
     }
     const invalid = [margin, overlap].find((input) => !input.validity.valid);
+    summary.classList.toggle('wr-alert', !!invalid);
+    for (const field of [margin, overlap]) {
+      if (field === invalid) field.setAttribute('aria-describedby', summary.id);
+      else field.removeAttribute('aria-describedby');
+    }
     if (invalid) {
       summary.textContent = invalid.validationMessage;
       return undefined;
@@ -223,10 +228,16 @@ export function readyTemplates(c: Cabinet, unit: Unit, digest: string): HTMLElem
         items.append(li);
       }
       details.append(items);
-      stage.append(preview(v, plan, options.overlap), origin, details);
+      const frame = document.createElement('figure');
+      frame.className = 'drawing-preview';
+      const caption = document.createElement('figcaption');
+      caption.textContent = 'Print preview';
+      frame.append(caption, preview(v, plan, options.overlap));
+      stage.append(frame, origin, details);
       proof.disabled = full.disabled = busy;
       return { v, options, id };
     } catch (e) {
+      summary.classList.add('wr-alert');
       summary.textContent = errorMessage(e);
       return undefined;
     }

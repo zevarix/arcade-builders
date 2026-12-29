@@ -1,4 +1,5 @@
-import { currentWorkshop, localRecord, saveWorkshop } from './ready-storage.mjs';
+import { currentWorkshop } from './ready-storage.mjs';
+import { deviceControls } from './ready-device.mjs';
 import { $, errorMessage, loadStyles, showDialog, setDialogBusy } from './dom.mjs';
 import { download } from './downloads.mjs';
 import { node } from './legend-elements.mjs';
@@ -16,6 +17,7 @@ import {
 } from './ready-record.mjs';
 import { reviewWorkshop, preflight, benchReport } from './ready-review.mjs';
 import {
+  confirmWorkshop,
   reviewPanel,
   stockPanel,
   progressPanel,
@@ -64,7 +66,6 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
   count.id = 'ready-count';
   status.id = 'ready-status';
   status.role = 'status';
-  let previous = localRecord(digest);
   let saved: ReturnType<typeof currentWorkshop> = null;
   let unreadable = false;
   try {
@@ -84,6 +85,18 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
   let current: Page | undefined;
   const draftWarning = () =>
     drafts.size + ' unrecorded ' + (drafts.size === 1 ? 'draft' : 'drafts');
+  const { automatic, local, autoLabel, clear, edit } = deviceControls(doc, digest, {
+    current: () => w,
+    saved: !!saved,
+    status,
+    valid,
+    task,
+    drafts,
+    changed(next) {
+      dirty = next;
+      summary();
+    },
+  });
   const read = node('input');
   read.type = 'file';
   read.id = 'ready-file';
@@ -103,28 +116,24 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
       (dirty ? ' · Unsaved' : '') +
       (drafts.size ? ' · ' + draftWarning() : '');
   }
-  function edit() {
-    dirty = true;
-    summary();
-    status.textContent = 'Save on device or download workshop JSON before leaving.';
-  }
   function setup() {
     const checked = w.checks.some(Boolean);
     revise(w);
     edit();
     if (checked || w.pieces.some((p) => p.recheck))
-      status.textContent = 'Settings changed. Recheck physical confirmations and earlier work.';
+      status.textContent += ' Recheck physical confirmations and earlier work.';
   }
-  function confirmLoss() {
+  async function confirmLoss() {
     return (
       (!dirty && !drafts.size) ||
-      confirm(
+      confirmWorkshop(
         (drafts.size
           ? 'Discard ' + draftWarning() + ' in Progress? Drafts are excluded from downloads. '
           : '') +
           (dirty
             ? 'Leave these workshop changes? Download a private workshop JSON to keep them.'
             : ''),
+        'Discard changes',
       )
     );
   }
@@ -146,24 +155,36 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
       else if (current) tabButtons.get(current)?.focus({ preventScroll: true });
     }
   }
+  function describeError(field: HTMLInputElement) {
+    field.setAttribute('aria-invalid', 'true');
+    if (!field.hasAttribute('aria-describedby')) field.setAttribute('aria-describedby', status.id);
+    status.textContent =
+      (field.labels?.[0]?.textContent ?? 'Check field') + ' · ' + field.validationMessage;
+  }
   content.addEventListener('input', ({ target }) => {
-    if (target instanceof HTMLInputElement && target.hasAttribute('aria-invalid'))
-      target.setAttribute('aria-invalid', String(!target.validity.valid));
+    if (!(target instanceof HTMLInputElement) || !target.hasAttribute('aria-invalid')) return;
+    if (!target.validity.valid) describeError(target);
+    else {
+      target.setAttribute('aria-invalid', 'false');
+      if (target.getAttribute('aria-describedby') === status.id)
+        target.removeAttribute('aria-describedby');
+    }
   });
-  function valid() {
+  function valid(reveal = true) {
     // WebKit can keep :invalid on a cleared optional date even when its
     // validity flags are clear. Read the current flags before routing focus.
     const invalid = Array.from(content.querySelectorAll('input')).find(
       (field) => field.willValidate && !field.validity.valid,
     );
+    // Automatic saves validate the record in saveWorkshop. Never move
+    // focus or run validation handlers in the middle of typing.
+    if (!reveal) return !invalid;
     if (invalid) {
-      status.textContent =
-        (invalid.labels?.[0]?.textContent ?? 'Check field') + ' · ' + invalid.validationMessage;
       // Run field handlers to reveal filtered parts without the browser popover.
       invalid.checkValidity();
       for (const section of content.querySelectorAll('details'))
         if (section.contains(invalid)) section.open = true;
-      invalid.setAttribute('aria-invalid', 'true');
+      describeError(invalid);
       invalid.focus({ preventScroll: true });
       invalid.scrollIntoView({ block: 'center' });
       return false;
@@ -241,7 +262,9 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
     body.scrollTop = page === 'review' ? position.offset : 0;
     summary();
     status.textContent =
-      'Workshop ' + revision.slice(0, 12) + ' · Save separately from the cabinet file.';
+      'Workshop ' +
+      revision.slice(0, 12) +
+      (automatic.checked ? ' · Autosave on device' : ' · Save separately from the cabinet file.');
   }
   function visit(id: Page) {
     if (valid()) void task(() => open(id));
@@ -251,17 +274,18 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
     tabButtons.set(id, b);
     tools.append(b);
   }
-  const save = (print: boolean) => {
+  const save = async (print: boolean) => {
     if (!valid()) return;
     if (
       drafts.size &&
-      !confirm(
+      !(await confirmWorkshop(
         'Download the ' +
           (print ? 'bench report' : 'workshop JSON') +
           ' without ' +
           draftWarning() +
           '? Drafts stay in Progress until you record them, discard them or close this workshop.',
-      )
+        'Download without drafts',
+      ))
     )
       return;
     void task(async () => {
@@ -298,8 +322,9 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
         digest,
       );
       reviewWorkshop(doc, candidate, unit);
-      if (!confirmLoss()) return;
+      if (!(await confirmLoss())) return;
       w = candidate;
+      automatic.checked = false;
       dirty = false;
       drafts.clear();
       current = undefined;
@@ -312,10 +337,11 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
       load.focus();
     });
   };
-  const close = readyButton('close', 'Close workshop', () => {
-    if (!busy && confirmLoss()) dialog.close();
+  const close = readyButton('close', 'Close workshop', async () => {
+    if (!busy && (await confirmLoss())) dialog.close();
   });
-  const help = node('a', '', 'Workshop guide');
+  const help = node('a', '', 'Guide');
+  help.ariaLabel = 'Workshop guide';
   help.href = './docs/cabinet/workshop/';
   help.target = '_blank';
   help.rel = 'noopener noreferrer';
@@ -331,33 +357,8 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
   const full = node('input');
   full.type = 'checkbox';
   full.id = 'ready-precision';
-  precision.append(full, 'Show full precision');
+  precision.append(full, 'Full precision');
   const quick = node('div', 'wr-files');
-  const local = readyButton('local', 'Save on device', () => {
-    if (!valid()) return;
-    if (drafts.size) {
-      status.textContent = 'Record or discard the drafts in Progress before saving.';
-      return;
-    }
-    if (
-      previous !== null &&
-      previous !== JSON.stringify(w) &&
-      !confirm(
-        'Replace the workshop saved for this cabinet revision? Download a copy first if you need both.',
-      )
-    )
-      return;
-    void task(async () => {
-      const revision = await workshopDigest(w);
-      previous = saveWorkshop(doc, digest, w, previous);
-      dirty = false;
-      summary();
-      status.textContent =
-        'Workshop ' +
-        revision.slice(0, 12) +
-        ' saved on device. Keep the matching cabinet. Sheet layout and Budget use this copy.';
-    });
-  });
   const packet = readyButton('packet', 'Shop packet ZIP', () => {
     if (!valid()) return;
     if (drafts.size) {
@@ -376,7 +377,7 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
         'Private packet prepared. Read read-first.txt and verify the scale of proof.pdf.';
     });
   });
-  quick.append(local, packet);
+  quick.append(local, packet, autoLabel, clear);
   const scope = node(
     'p',
     'group-hint wr-scope',
@@ -384,7 +385,7 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
   );
   if (matchMedia('(max-width: 520px), (max-height: 500px)').matches) {
     const files = node('details', 'wr-tools');
-    files.append(node('summary', '', 'Save on device & shop packet'), quick, scope);
+    files.append(node('summary', '', 'Save options'), quick, scope);
     header.append(count, files, precision, help);
   } else {
     header.append(count, quick, precision, help, scope);
@@ -395,7 +396,8 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
   foot.append(messages, actions);
   dialog.append(title, tools, body, foot);
   dialog.oncancel = (e) => {
-    if (busy || !confirmLoss()) e.preventDefault();
+    e.preventDefault();
+    if (!busy) close.click();
   };
   const resize = new ResizeObserver(() => {
     content.querySelector('.wr-current')?.scrollIntoView({ block: 'center' });
@@ -403,14 +405,17 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
   dialog.onclose = () => {
     resize.disconnect();
     dialog.remove();
-    trigger.focus();
+    if (document.activeElement === document.body) trigger.focus();
   };
   await open('review');
   if (unreadable)
     status.textContent =
       'Cannot read the saved workshop. Starting a fresh preview. Saving on this device will ask before replacing it.';
   else if (saved)
-    status.textContent = 'Restored matching workshop · ' + (await workshopDigest(w)).slice(0, 12);
+    status.textContent =
+      'Restored matching workshop · ' +
+      (await workshopDigest(w)).slice(0, 12) +
+      (automatic.checked ? ' · Autosave on device' : '');
   $('workspace').append(dialog);
   showDialog(dialog);
   resize.observe(body);

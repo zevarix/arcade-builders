@@ -9,7 +9,7 @@ Open a cabinet in the [studio](../../../). Save **File → Export cabinet JSON**
 
 ## Decide what to make
 
-Open **Pre-cut review**. Check material decisions, construction issues and outstanding physical checks separately. A complete sheet layout can still contain example stock or unresolved joints. **Find missing measurements** narrows the design questions to one part. Choose **All parts** to return to the full list.
+Open **Pre-cut review**. Check material decisions, construction issues and outstanding physical checks separately. A complete sheet layout can still contain example stock or unresolved joints. The summary separates conflicts from missing measurements. Select the **Missing measurements** count to narrow the design questions to one part. Choose **All parts** to return to the full list.
 
 In **Stock → Panel decisions**, expand a material line. Identify each physical piece, including front returns under a projecting deck. Enter its material, measured thickness and **Source or specification**. Set **Evidence** to **Measured** only after checking the actual piece. Keep **Example** for a study and **Unknown** for missing data. Clearing a thickness restores the cabinet value where available. The cross-panel fallback can fill gaps in a layout preview. A joint still needs the actual thickness.
 
@@ -28,6 +28,10 @@ Under **Framing materials**, record the material and source for each rail, cleat
 2. Open **Compare sheet sizes and grain**. Compare placed and excluded blanks, sheet counts and narrow kerf warnings. A **Partial layout** counts sheets for placed blanks only. Different materials and thicknesses need separate sheets.
 3. Try **Use sheet and grain settings** and recheck the exclusions. A grain restriction means the blank could fit after a quarter turn. Check local availability before adopting a wider sheet. The planner keeps an oversized blank whole. A seam would need its own joint and support design.
 4. Under **Joints & screws**, [match the recesses and settle each corner](../joint-fit/). The [cabinet plan](../plans/) gives nominal spans. Return to **Stock** after changing any joint or material. Use the current adjusted sizes for the [cut sequence](../cut-sequence/).
+
+Keep **Optional second sheet size** at **None · one size only** for a single size. To try two sizes, enter the primary dimensions and choose **48 × 120**, **60 × 60**, **60 × 96** or **72 × 96 inches** as the second size. Both use the same kerf, edge margin and grain rules. Check that your supplier carries the selected sizes in every required material and thickness.
+
+The planner tries each size first and rechecks whether a smaller sheet can hold the same blanks. It favors fewer narrow cuts, then fewer sheets, then less total sheet area. The result is one candidate layout. Compare prices in Budget before ordering. Save the workshop on this device to carry your selection into Sheet layout and Budget. Changes inside Sheet layout are temporary.
 
 For example, a **48 × 96 inch** sheet with **¼ inch** reserved at each edge leaves **47½ × 95½ inches**. Gravity lane’s **52 × 64 inch** side exceeds the usable width either way. A **60 × 96 inch** sheet at the same margin leaves **59½ × 95½ inches**, enough for this rectangle with the 52 inch edge across the sheet. Confirm grain, actual sheet dimensions and handling space before ordering.
 
@@ -48,7 +52,7 @@ For a twin dock, mock up both cases together. Seat both, release one, disconnect
 
 Choose **1:1 patterns** and [print a proof](../templates/). These patterns follow the original face geometry, before corner and trim adjustments. Use **Bench report** for the private stock, assembly and progress record. Open the downloaded HTML to print at a readable size.
 
-In a short or narrow window, expand **Save on device & shop packet** to find both file actions.
+In a short or narrow window, expand **Save options** to find both file actions.
 
 For the job folder, record or discard rework drafts, then choose **Shop packet ZIP**. Extract it and read `read-first.txt`. Check the cabinet and workshop revisions and any missing patterns. The packet includes private files. Review them before sharing.
 
@@ -70,8 +74,10 @@ Changing the stock, panel decisions or joint settings clears physical confirmati
 
 ## Pick up where you left off
 
-Choose **Save on device** for the current cabinet revision. Keep the cabinet itself separately. On the same browser, reopening Workshop Ready for that exact revision restores the saved workshop. **Sheet layout** and **Budget** can use the saved record. Save again after edits. Clearing browser data can erase local work.
+Choose **Save on device** for the current cabinet revision. Keep the cabinet itself separately. On the same browser, reopening Workshop Ready for that exact revision restores the saved workshop. **Sheet layout** and **Budget** can use the saved record. Save again after edits, or choose **Autosave on device** to save now and after each recorded change. Autosave applies to this cabinet revision in this browser. It includes progress marks, physical confirmations and recorded replacements. Unrecorded drafts stay out of it. If storage is full or another tab changes the record, download a private JSON copy before closing.
+
+Turn off **Autosave on device** to keep the last saved copy without updating it. **Clear device copy** asks before removing the saved workshop for this revision. It leaves the current record open. Other cabinet revisions and downloaded files stay intact. Clearing browser data can also erase local work.
 
 Choose **Download workshop JSON** for a private backup. Verify the download and keep it alongside the exact cabinet JSON. To move the saved workshop with a [Project Studio backup](../../studio/project/), include all three private groups and check the export summary for the matching record.
 
-Open the original with **File → Open cabinet JSON**, return to **Workshop Ready**, then choose **Open JSON**. If the cabinet IDs differ, restore the exact saved revision or cabinet file shown in the message. Starting from the same preset again can create a different ID. After a design edit, keep the old files as history and start a fresh review. Record your measured display and equipment, stock, actual cost, photos and test results privately by revision. Share only material you have chosen and have permission to publish.
+Open the original with **File → Open cabinet JSON**, return to **Workshop Ready**, then choose **Open JSON**. Opening a workshop JSON or restoring a private project backup leaves the device copy untouched. Choose **Save on device** or turn on **Autosave on device** to keep the imported record here. If the cabinet IDs differ, restore the exact saved revision or cabinet file shown in the message. Starting from the same preset again can create a different ID. After a design edit, keep the old files as history and start a fresh review. Record your measured display and equipment, stock, actual cost, photos and test results privately by revision. Share only material you have chosen and have permission to publish.

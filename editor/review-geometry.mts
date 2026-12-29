@@ -1,5 +1,6 @@
 import { floorLevel } from './accessory-geometry.mjs';
 import { installationGeometry, pedals } from './series-geometry.mjs';
+import { wallMounted } from './series-model.mjs';
 import { knownDeckSides } from './station-geometry.mjs';
 import { installedHardware } from './form-transport.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
@@ -218,12 +219,43 @@ export function cabinetDimensions(
   const load = assembledLabels(e, m);
   const suffix = unit ? ' ' + unit : '';
   const dimensions = unit ? '' : ' W × D × H';
+  const datum = !unit
+    ? ''
+    : wallMounted(c)
+      ? 'Base above floor'
+      : c.form?.kind === 'bartop' && c.installation?.kind !== 'pedestal'
+        ? 'Surface height'
+        : '';
   const lift = supportLift(c);
+  const rows: [string, string][] = [];
+  if (datum) {
+    const h = c.form?.supportHeight ?? null;
+    rows.push([datum, m(h) + (h === null ? '' : suffix)]);
+  }
+  if (!datum || lift !== 0) rows.push(['Support lift', m(lift) + (lift === null ? '' : suffix)]);
   return [
     ['Shell' + dimensions, [shell.width, shell.depth, shell.height].map(m).join(' × ') + suffix],
-    ['Support lift', m(lift) + (lift === null ? '' : suffix)],
+    ...rows,
     ['Assembled' + dimensions, [load.width, load.depth, load.height].join(' × ') + suffix],
   ];
+}
+export function cabinetReadout(
+  c: Cabinet,
+  e: Envelope,
+  unit: string,
+  scale: number,
+  format: (value: number) => string,
+) {
+  const text = (render: (value: number) => string) =>
+    cabinetDimensions(c, e, (n) => (n === null ? 'Unknown' : render(n * scale)), unit)
+      .map((row) => row.join(' ').replaceAll('≥ ', '≥\u00a0'))
+      .join(' · ');
+  const short = text(format);
+  const exact = text(String);
+  return {
+    short: short + (c.shell.left === null || c.shell.right === null ? ' · Stock unknown' : ''),
+    detail: short === exact ? '' : 'Unrounded · ' + exact,
+  };
 }
 export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
   const parts: ReviewPart[] = [],

@@ -57,7 +57,18 @@ void test('Joinery checks block unresolved DXF and restore operations, individua
     assert.ok(await p.isDisabled('#cut-cad'));
     await p.fill('#cut-stock', '0.625');
     await p.click('#cut-save-stock');
+    await p.click('#cut-undo');
+    assert.notEqual(await p.inputValue('#cut-stock'), '0.625');
+    assert.ok(await p.isDisabled('#cut-undo'));
+    await p.fill('#cut-stock', '0.625');
+    await p.click('#cut-save-stock');
+    await p.keyboard.press('Escape');
+    await p.locator('#cab-construction').press('Enter');
+    await p.selectOption('#cut-panel', 'back');
+    await p.click('#cut-save-stock');
+    assert.ok(await p.isDisabled('#cut-undo'));
     await p.click('#cut-new');
+    assert.ok(await p.isDisabled('#cut-undo'));
     assert.match(await p.innerText('#cut-hint'), /flat-bottomed slot/);
     await p.fill('#cut-name', 'Speaker dado');
     await p.fill('#cut-depth', '0.625');
@@ -157,6 +168,8 @@ void test('cross rail preview checks the other side and a saved member survives 
     assert.match(html, /37 in × 1.5 in × 3.5 in/);
     assert.match(html, /Test &lt;tie&gt;/);
     await p.keyboard.press('Escape');
+    // Wait for the dialog's queued close handler to return keyboard focus.
+    await p.locator('#cab-construction:focus').waitFor();
     await p.locator('#cab-cutaway').press('Enter');
     const supports = p.locator('#cab-stage [data-structural-member]');
     await supports.nth(1).waitFor({ state: 'attached' });

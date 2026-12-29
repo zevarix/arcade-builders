@@ -105,7 +105,7 @@ export function itemList(
 ) {
   const body = node('div', '', 'cost-list');
   const head = node('div', '', 'cost-grid cost-head');
-  for (const title of ['Item', 'Needed', 'Owned', 'Buy', 'Value', 'To spend'])
+  for (const title of ['Item', 'Needed', 'On hand', 'Buy', 'Value', 'To spend'])
     head.append(node('span', title));
   head.ariaHidden = 'true';
   const list = node('ul');
@@ -134,7 +134,7 @@ export function itemList(
     const unit = l.unitNeeded;
     for (const [title, value] of [
       ['Needed', figure(l.needed, unit)],
-      ['Owned', figure(l.owned, unit)],
+      ['On hand', figure(l.owned, unit)],
       ['Buy', l.sharedWith ? 'Shared' : figure(l.buy, unit)],
       ['Value', coverage(l) || priced(l.value, c)],
       ['To spend', l.sharedWith ? 'Shared' : coverage(l) || priced(l.cash, c)],
@@ -292,9 +292,9 @@ export function chargeDetails(host: HTMLElement, b: Budget, r: Estimate, edit: (
     ),
     group(control('settings', 'Edit costs', edit)),
     pair('Purchases', knownAmount(r, r.cash)),
-    pair('Tax · ' + b.tax + '%', money(r.tax, b.currency)),
+    pair('Tax · ' + b.tax + '%', knownAmount(r, r.tax)),
     pair('Shipping', money(r.shipping, b.currency)),
-    pair('Contingency · ' + b.contingency + '%', money(r.contingency, b.currency)),
+    pair('Contingency · ' + b.contingency + '%', knownAmount(r, r.contingency)),
     pair('With extras', knownAmount(r, r.total)),
     node(
       'p',

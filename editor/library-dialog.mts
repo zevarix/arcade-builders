@@ -190,6 +190,9 @@ export async function openLibraryDialog({ getDesign, open, download }: Actions):
     for (const input of [project, revision, projectName, revisionName, close, refresh])
       input.disabled = busy;
     create.disabled = busy || stale;
+    for (const action of [append, work, deleteRevision, deleteProject]) action.hidden = !hasProject;
+    // Recovery snapshots have no parent project but can still be opened or exported.
+    for (const action of [duplicate, load, json, zip]) action.hidden = !hasRevision;
     append.disabled = busy || stale || !hasProject;
     duplicate.disabled = busy || stale || !hasRevision;
     load.disabled = busy || stale || !hasRevision || !!active;

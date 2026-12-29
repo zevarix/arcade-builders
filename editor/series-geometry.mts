@@ -77,7 +77,8 @@ export function installationGeometry(c: Cabinet) {
       }
     }
   } else if (i) incomplete = true;
-  return { parts, marks, art, incomplete, points: parts.flatMap((part) => part.points) };
+  const wall = i?.kind === 'wall' ? marks.map((p) => ({ ...p, y: -i.standoff })) : [];
+  return { parts, marks, wall, art, incomplete, points: parts.flatMap((part) => part.points) };
 }
 
 export function pedals(c: Cabinet) {

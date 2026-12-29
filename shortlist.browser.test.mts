@@ -195,7 +195,14 @@ void test('Browse from Controller, compare dock widths and depths and resume a l
     await page.reload();
     const resume = page.locator('#resume-cabinet');
     await resume.waitFor();
-    assert.ok((await resume.innerText()).includes(name + ' · Local revision 1'));
+    const label = await resume.innerText();
+    assert.ok(label.includes(name + ' · Local revision 1'));
+    for (const mode of ['Artwork', 'Budget', 'Wiring'] as const) {
+      await studioChoice(page, mode);
+      await studioChoice(page, 'Controller');
+      await resume.waitFor();
+      assert.equal(await resume.innerText(), label);
+    }
     await resume.press('Enter');
     await page.locator('#cab-stage').waitFor();
     assert.equal(await base.inputValue(), '23');

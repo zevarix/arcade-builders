@@ -25,6 +25,8 @@ Choose **File → New cabinet → Cabinet Legends** for 51 editable designs. Try
 
 Try [Cabinet Legends II](../legends-ii/) for nine more layouts in this gallery. Compare a removable cocktail deck, a wall mount and a lift-off pedestal, or plan floor pedals, optical controls, a trackball, spinners and a virtual pinball playfield.
 
+The playing view rounds the deck angle to two decimal places and the assembled measurements to three. Hover over a rounded readout for more precision. Equipment fields keep their stored measurements when you switch units or leave a field unchanged. For rolling cabinets, compare the assembled height in the gallery with the shell height before choosing a screen position.
+
 ### Edit cabinet controls
 
 Keep **Cabinet** selected in the toolbar. Open **Edit → Edit cabinet controls** or choose **Edit cabinet controls** in the cabinet inspector’s **Controller** tab. If that tab says **Source changed**, the command still edits the copy in the cabinet. The toolbar’s **Controller** workspace opens your separate design.
@@ -248,7 +250,7 @@ Choose **Shell → Export plan** to [print cabinet reference views and recover t
 
 Before you switch to a blank or worked upright, **File → New cabinet** lists what will be replaced, including unsaved artwork. Cancel to continue editing, or use **Undo** to restore the previous cabinet after switching.
 
-Choose **Save cabinet** or **File → Save cabinet** to save on this device. Use **Revisions** to restore an earlier local save, then save again to make it current. **File → Export cabinet JSON** gives you a portable copy. To reopen it, switch to Cabinet and choose **File → Open cabinet JSON**. Keep a separate controller project archive for local image files.
+Choose **Save cabinet** or **File → Save cabinet** to save on this device. After reloading the editor, look for **Resume** and the cabinet name in Controller. You can visit Artwork, Budget or Wiring and still resume the cabinet when you return. Use **Revisions** to restore an earlier local save, then save again to make it current. **File → Export cabinet JSON** gives you a portable copy. To reopen it, switch to Cabinet and choose **File → Open cabinet JSON**. Keep a separate controller project archive for local image files.
 
 Editing the separate controller keeps the cabinet snapshot intact. **Source changed** indicates the two differ, including after you [edit the cabinet copy](#edit-cabinet-controls). To replace that copy, choose **Use current controller** under **Controller** or **Surfaces**. When the snapshot differs, compare the panel dimensions, control changes and placement warnings. **Cancel** keeps your cabinet intact. **Replace snapshot** updates the entire copy, including groups and artwork references. Undo restores the prior snapshot without changing the controller workspace.
 

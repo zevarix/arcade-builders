@@ -2,7 +2,7 @@ import { sharedProject, publicCopy } from './build-privacy.mjs';
 import { previewSummary } from './build-transfer.mjs';
 import { storeImages, type ImageAsset } from './image-assets.mjs';
 import type { Design } from '../model.mjs';
-import type { Cabinet } from './cabinet-model.mjs';
+import { sameCabinet, type Cabinet } from './cabinet-model.mjs';
 import {
   setSubject,
   studioIcons,
@@ -138,6 +138,7 @@ export async function installArtwork(
   subject: HTMLButtonElement,
   history: HistoryToolbar,
   replace: (project: ArtProject, cabinet: Cabinet | undefined) => void,
+  resumeBuild: (target: 'Cabinet' | 'Controller') => void,
 ) {
   await loadStyles('./artwork.css');
   const ui = shell(),
@@ -399,6 +400,11 @@ export async function installArtwork(
     if (full && state.project.budget) p.budget = state.project.budget;
     return p;
   }
+  const quickZip = (): Command => ({
+    label: 'Download shareable ZIP',
+    hint: 'Omits prices and notes',
+    run: () => projectZip(),
+  });
   function projectZip(full = false) {
     void task(async () => {
       const p = await portable(full);
@@ -607,7 +613,7 @@ export async function installArtwork(
             (project.cabinet
               ? ' It also replaces the cabinet.'
               : ' The current cabinet stays separate.') +
-            ' Use Project → Undo project change before editing or reloading to recover this build.',
+            ' Use File → Project Studio → Undo before editing or reloading to recover this build.',
         ]
           .filter(Boolean)
           .join('\n\n');
@@ -631,6 +637,18 @@ export async function installArtwork(
               } finally {
                 if (state !== staged) staged.release();
               }
+            }).then(() => {
+              // Wait until task() unlocks the workspace selector. Keep an
+              // active Budget or Wiring inspector open on its imported data.
+              if (
+                file &&
+                !/\.json$/i.test(file.name) &&
+                state === staged &&
+                active() &&
+                !projectTool() &&
+                !state.art.layers.length
+              )
+                resumeBuild(project.cabinet ? 'Cabinet' : 'Controller');
             });
           },
           () => staged.release(),
@@ -749,6 +767,9 @@ export async function installArtwork(
       ),
       node('h3', 'Portable files', 'sub'),
     );
+    const zipText = () =>
+      includePrivate ? 'Download ZIP with budget details' : 'Download shareable ZIP';
+    const zip = action('zip', zipText(), () => projectZip(includePrivate));
     if (state.project.budget || budgeting()) {
       const label = node('label', '', 'art-check');
       const check = node('input');
@@ -757,6 +778,7 @@ export async function installArtwork(
       check.checked = includePrivate;
       check.onchange = () => {
         includePrivate = check.checked;
+        zip.textContent = zipText();
       };
       label.append(check, 'Include budget prices and notes');
       host.append(
@@ -770,7 +792,7 @@ export async function installArtwork(
     activeTool()?.outputs(host, () => includePrivate);
     host.append(
       group(
-        action('zip', 'Download project ZIP', () => projectZip(includePrivate)),
+        zip,
         action('open', 'Open ZIP or JSON…', () => chooseFile('open')),
         action('json', projectTool() ? 'Project JSON' : 'Artwork JSON', () =>
           projectJson(includePrivate),
@@ -778,7 +800,7 @@ export async function installArtwork(
       ),
       node(
         'p',
-        'These files omit service history, orders and private measurements. ZIP includes original files and their metadata. JSON keeps image references and older embedded previews. For a full backup, enable all three private groups in Project Studio.',
+        'Shareable ZIP omits prices and notes. These exports always omit the workshop, service history, orders and private measurements. ZIP includes original files and their metadata. JSON keeps image references. For a full backup, enable all three private groups in Project Studio.',
       ),
     );
     const refs = projectSources(state.project);
@@ -917,7 +939,7 @@ export async function installArtwork(
       question,
       message,
       open: () => chooseFile('open'),
-      zip: () => projectZip(),
+      zip: quickZip(),
     };
     if (budget && !cost) cost = await (await import('./cost-studio.mjs')).installBudget(host);
     if (name === 'Wiring' && !wire)
@@ -926,6 +948,7 @@ export async function installArtwork(
     if (!trace && cabinet && cabinet.id !== available?.id) standalone = false;
     // A standalone controller still carries its separate cabinet in restore
     // snapshots. Never replay one over a newer edit in Cabinet.
+    if (available && cabinet && sameCabinet(available, cabinet)) cabinet = available;
     if (available !== cabinet) past.length = future.length = 0;
     available = cabinet;
     const activeCabinet = standalone ? undefined : cabinet;
@@ -1006,7 +1029,7 @@ export async function installArtwork(
     File: [
       command('Save artwork', saveButton),
       { label: 'Open artwork project…', run: () => chooseFile('open') },
-      { label: 'Download project ZIP', run: () => projectZip() },
+      quickZip(),
       { label: 'Artwork JSON', run: () => projectJson() },
       { label: 'Prepare print files', run: () => show('Print') },
     ],

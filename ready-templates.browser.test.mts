@@ -54,7 +54,17 @@ void test('Full-size Cabinet tiles can be proofed and the twin-stick shelf expor
       await p.locator('#ready-paper-overlap').evaluate((e) => e === document.activeElement),
     );
     assert.match(await summary.innerText(), /Overlap must be between 0\.25 and 1\.5 in/);
+    const errorColor = await summary.evaluate((e) => {
+      const swatch = document.createElement('span');
+      swatch.style.color = 'var(--red)';
+      e.append(swatch);
+      const color = getComputedStyle(swatch).color;
+      swatch.remove();
+      return color;
+    });
+    assert.equal(await summary.evaluate((e) => getComputedStyle(e).color), errorColor);
     await p.fill('#ready-paper-overlap', '0.5');
+    assert.notEqual(await summary.evaluate((e) => getComputedStyle(e).color), errorColor);
     assert.equal(await p.locator('#ready-paper-overlap').getAttribute('aria-invalid'), 'false');
     await p.locator('#ready-paper-orientation').selectOption('Landscape');
     await checkAccessibility(p, 'Workshop Ready template controls');

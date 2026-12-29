@@ -1,3 +1,4 @@
+import { availableSizes, sizeText } from './blank-sizes.mjs';
 import { replay, shortKerfs, type Rect, type Piece } from './blank-replay.mjs';
 import {
   grainNote,
@@ -69,7 +70,11 @@ export function sequenceReport(
   const sheets = cutSequence(layout).map(({ cuts, blanks, remainders, id }, i) => {
     const sheet = layout.sheets[i];
     if (!sheet) throw Error('Missing stock sheet.');
-    const stock = m(sheet.thickness) + ' thick' + (sheet.material ? ' · ' + sheet.material : '');
+    const stock =
+      (sheet.size ? sizeText(sheet.size, unit) + ' · ' : '') +
+      m(sheet.thickness) +
+      ' thick' +
+      (sheet.material ? ' · ' + sheet.material : '');
     const release = (r: Piece) => id + (r.cut ? ' · Cut ' + r.cut : ' · Whole sheet');
     for (const p of sheet.parts) {
       const label = labels[p.index - 1],
@@ -160,9 +165,7 @@ export function sequenceReport(
     settings:
       layoutSummary(layout) +
       ' · ' +
-      m(s.width) +
-      ' × ' +
-      m(s.length) +
+      availableSizes(s, unit) +
       ' stock · ' +
       m(s.edge) +
       ' margin per edge · kerf ' +

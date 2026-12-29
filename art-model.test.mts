@@ -8,6 +8,8 @@ import {
   sizeImage,
 } from './.build/editor/editor/art-fit.mjs';
 import { facePrint } from './.build/editor/editor/art-print.mjs';
+import { buildLegend } from './.build/editor/editor/legend-builder.mjs';
+import { legends } from './.build/editor/editor/legend-catalog.mjs';
 import { newCabinet } from './.build/editor/editor/cabinet-model.mjs';
 import { artFaces, type ArtFace } from './.build/editor/editor/art-masks.mjs';
 import {
@@ -453,4 +455,16 @@ void test('Image sizing guards locks and missing faces, distinguishing gaps, cli
   assert.ok(layerBounds(rotated, required(faces[0]), faces).outside);
   assert.ok(!layerBounds({ ...rotated, x: 9, y: 6 }, required(faces[0]), faces).outside);
   assert.equal(imagePpi(source, { ...image, width: 6, height: 12 }), 50);
+});
+
+void test('Layer face labels follow mounted player names and keep missing IDs private', async () => {
+  const cabinet = await buildLegend(required(legends.find((l) => l.id === 'dock-32')));
+  const state = new ArtState({ ...fromController(defaultDesign()), cabinet });
+  const player = required(state.faces.find((f) => f.name === 'Controller · Player 1'));
+  assert.match(player.id, /^controller-/);
+  assert.equal(state.faceName(player.id), player.name);
+  assert.equal(state.faceName('deck'), 'Control deck');
+  assert.equal(state.faceName('underside'), 'Overhang');
+  state.geometry(defaultDesign());
+  assert.equal(state.faceName(player.id), 'Unavailable controller');
 });

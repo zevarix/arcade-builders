@@ -166,6 +166,9 @@ void test('component edits, JSON round trip and actual-scale SVG export', async 
   try {
     await tab(page, 'controls');
     await page.locator('#add-button').click();
+    assert.equal(await page.locator('#tab-controls').getAttribute('aria-selected'), 'true');
+    const placed = component(await stored(page), await page.locator('#part-list').inputValue());
+    assert.ok(Number.isInteger(placed.x * 8) && Number.isInteger(placed.y * 8));
     assert.equal(await page.locator('.component').count(), 10);
     await tab(page, 'selected');
     await page.locator('#duplicate').click();
@@ -1610,6 +1613,8 @@ void test('trackball and spinner placement preserves legacy autosaves and export
     assert.equal(legacy.version, 1);
     await tab(page, 'controls');
     await page.locator('#add-trackball').click();
+    assert.equal(await page.locator('#tab-controls').getAttribute('aria-selected'), 'true');
+    await tab(page, 'selected');
     const ballId = await page.locator('#part-list').inputValue();
     assert.equal((await v2()).version, 2);
     assert.equal(component(await v2(), ballId).kind, 'trackball');
@@ -1632,6 +1637,8 @@ void test('trackball and spinner placement preserves legacy autosaves and export
     assert.equal(component(await v2(), ballId).diameter, 3);
     await tab(page, 'controls');
     await page.locator('#add-spinner').click();
+    assert.equal(await page.locator('#tab-controls').getAttribute('aria-selected'), 'true');
+    await tab(page, 'selected');
     const spinnerId = await page.locator('#part-list').inputValue();
     await change(page, 'part-x', 19);
     await change(page, 'part-y', 2.5);
@@ -1924,6 +1931,8 @@ void test('trackball and spinner reference picker previews variants and preserve
     await page.locator('.component').first().waitFor();
     await tab(page, 'controls');
     await page.locator('#add-trackball').click();
+    assert.equal(await page.locator('#tab-controls').getAttribute('aria-selected'), 'true');
+    await tab(page, 'selected');
     const ball = await page.locator('#part-list').inputValue();
     const before = await v2();
     await choose.click();
@@ -1981,6 +1990,8 @@ void test('trackball and spinner reference picker previews variants and preserve
     assert.equal(component(await v2(), ball).deckReference, undefined);
     await tab(page, 'controls');
     await page.locator('#add-spinner').click();
+    assert.equal(await page.locator('#tab-controls').getAttribute('aria-selected'), 'true');
+    await tab(page, 'selected');
     const spinner = await page.locator('#part-list').inputValue();
     await page.setViewportSize({ width: 390, height: 844 });
     await choose.click();
@@ -6221,6 +6232,7 @@ void test('local project library saves immutable revisions and recovers the outg
     const dialog = page.locator('#project-library-dialog');
     await menu(page, 'File', 'Projects');
     await dialog.waitFor({ timeout: 4000 });
+    assert.ok(await dialog.locator('#library-open').isHidden());
     await dialog.locator('#library-project-name').fill('Controller A');
     await dialog.locator('#library-revision-name').fill('Baseline');
     await dialog.locator('#library-create').click();
@@ -6257,6 +6269,7 @@ void test('local project library saves immutable revisions and recovers the outg
     await menu(page, 'File', 'Projects');
     await dialog.waitFor();
     await dialog.locator('#library-project').selectOption('recovery');
+    assert.ok(await dialog.locator('#library-open').isVisible());
     assert.equal(await dialog.locator('#library-revision option').count(), 1);
     await dialog.locator('#library-open').click();
     await dialog.waitFor({ state: 'detached' });

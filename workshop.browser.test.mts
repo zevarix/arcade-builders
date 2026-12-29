@@ -64,9 +64,11 @@ void test('Workshop sheet preview, kerf changes, mobile print and specialty deck
     await resizeBeforeMenu(p, 390, 844);
     await p.tap('#blank-rotate');
     assert.ok((await dialog.locator('svg[role="img"]').count()) >= 2);
-    assert.ok(
-      await dialog.locator('.dialog-body').evaluate((e) => e.scrollWidth <= e.clientWidth + 1),
-    );
+    const body = dialog.locator('.dialog-body');
+    assert.ok(await body.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await resizeBeforeMenu(p, 320, 690);
+    assert.ok(await body.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await resizeBeforeMenu(p, 390, 844);
     assert.match(await dialog.getByRole('status').innerText(), /Area-first layout/);
     assert.ok(
       await dialog

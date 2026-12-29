@@ -70,23 +70,38 @@ void test('Project curved side, wide box and independent top in every cabinet pr
 
 void test('Opaque backs occlude controls at both rear angles, and roofs cover pedals and light bars', () =>
   inStudio('desktop', async (page) => {
-    for (const id of ['modern-32', 'driver-seat', 'light-aim', 'pinball']) {
+    for (const id of [
+      'mk2',
+      'modern-32',
+      'candy-low',
+      'dock-32',
+      'driver-seat',
+      'light-aim',
+      'pinball',
+    ]) {
       const gallery = await openGallery(page);
       await gallery.locator('[data-preset="' + id + '"]').click();
       await gallery.getByRole('button', { name: 'Use cabinet' }).click();
       await page.locator('#cab-views').getByText('3D', { exact: true }).click();
       const svg = page.locator('#cab-stage');
+      assert.match(
+        (await svg.getAttribute('aria-label')) ?? '',
+        /rotation 24°, tilt 36°, zoom 100%/,
+      );
+      if (id === 'light-aim') assert.equal(await svg.locator('[data-panel-seat=usb]').count(), 2);
+      if (id === 'pinball') assert.equal(await svg.locator('[data-panel-seat]').count(), 5);
       await cameraChoice(page, 'Back', true);
-      for (const yaw of [180, 140]) {
-        if (yaw === 140) {
-          for (let i = 0; i < 4; i++) await svg.press('ArrowRight');
+      for (const yaw of [180, -140, 140]) {
+        if (yaw !== 180) {
+          if (yaw === 140) await cameraChoice(page, 'Back', true);
+          for (let i = 0; i < 4; i++) await svg.press(yaw < 0 ? 'ArrowLeft' : 'ArrowRight');
           for (let i = 0; i < 3; i++) await svg.press('ArrowDown');
         }
         assert.ok((await svg.getAttribute('aria-label'))?.includes('rotation ' + yaw + '°'));
         assert.ok(
           await svg.evaluate((root) => {
             const back = root.querySelector('[data-cab-face="back"]');
-            const deck = root.querySelector('[data-station-deck]');
+            const deck = root.querySelector('[data-station-deck], [data-mounted]');
             return !!(
               back &&
               deck &&
@@ -97,13 +112,13 @@ void test('Opaque backs occlude controls at both rear angles, and roofs cover pe
         );
       }
       await cameraChoice(page, 'Top', true);
-      if (id === 'driver-seat' || id === 'light-aim') {
+      if (id === 'driver-seat' || id === 'light-aim' || id === 'pinball') {
         assert.ok(
           await svg.evaluate((root) => {
             const roof = root.querySelector('[data-cab-face="top"]');
             const parts = [
               ...root.querySelectorAll(
-                '[data-accessory][data-kind="pedal"], [data-accessory][data-kind="bar"]',
+                '[data-accessory]:is([data-kind="pedal"], [data-kind="bar"], [data-kind="holster"], [data-kind="flipper"], [data-kind="nudge"])',
               ),
             ];
             return !!(
@@ -119,9 +134,22 @@ void test('Opaque backs occlude controls at both rear angles, and roofs cover pe
       assert.ok(
         await svg.evaluate((root) => {
           const edges = [...root.querySelectorAll('line.ledge')];
+          const sheets = [
+            ...root.querySelectorAll(
+              '[data-cab-face="left"] > polygon.sheet, [data-cab-face="right"] > polygon.sheet',
+            ),
+          ];
           return (
             edges.length === 2 &&
-            edges.every((n) => Number(n.getAttribute('y1')) > Number(n.getAttribute('y2')))
+            edges.every((line, i) => {
+              const points = sheets[i]?.getAttribute('points')?.split(' ');
+              if (!points) return false;
+              // Exactly six points from the player edge through the rear cap.
+              return (
+                points.at(-6) === line.getAttribute('x1') + ',' + line.getAttribute('y1') &&
+                points.at(-5) === line.getAttribute('x2') + ',' + line.getAttribute('y2')
+              );
+            })
           );
         }),
         id,
@@ -148,10 +176,127 @@ void test('Shared deck texture follows the wider removable player panel', () =>
     await page.locator('#cab-confirm').press('Enter');
     await page.locator('#cab-views').getByText('Plan', { exact: true }).click();
     const root = page.locator('#cab-drawing');
-    const panel = required(
-      await root.locator('[data-station-deck] polygon.surface-deck').boundingBox(),
-    );
-    const ledge = required(await root.locator('[data-cab-ledge="support"]').boundingBox());
+    // Switching projections replaces the SVG children. Read both widths
+    // from the same rendered frame instead of holding a detached polygon.
+    const dimensions = await page.waitForFunction(() => {
+      const panel = document
+        .querySelector('#cab-drawing [data-station-deck] polygon.surface-deck')
+        ?.getBoundingClientRect();
+      const ledge = document
+        .querySelector('#cab-drawing [data-cab-ledge="support"]')
+        ?.getBoundingClientRect();
+      return panel?.width && ledge?.width ? { panel: panel.width, ledge: ledge.width } : null;
+    });
+    const widths = required(await dimensions.jsonValue());
     assert.equal(await root.locator('#cab-finish-deck').count(), 1);
-    assert.ok(panel.width > 2 * ledge.width);
+    assert.ok(widths.panel > 2 * widths.ledge);
+  }));
+
+void test('Parts identifies occluded wheels and installed furniture keeps physical finishes', () =>
+  inStudio('desktop', async (page) => {
+    for (const id of ['modern-32', 'driver-seat', 'split-pedestal', 'wall-slim']) {
+      const gallery = await openGallery(page);
+      await gallery.locator('[data-preset="' + id + '"]').click();
+      await gallery.getByRole('button', { name: 'Use cabinet' }).click();
+      const views = page.locator('#cab-views');
+      await views.getByText('3D', { exact: true }).click();
+      const svg = page.locator('#cab-stage');
+      if (id === 'modern-32') {
+        await page.locator('#cab-tab-cab-parts').click();
+        const wheels = svg.locator('[data-kind="caster"][data-reverse="true"]');
+        assert.equal(await wheels.count(), 4);
+        assert.ok(
+          await wheels.evaluateAll((rows) =>
+            rows.every((p) => Number(getComputedStyle(p).opacity) <= 0.45),
+          ),
+        );
+      } else if (id === 'wall-slim') {
+        await cameraChoice(page, 'Top', true);
+        const lines = svg.locator('[data-installation=wall] line');
+        assert.equal(await lines.count(), 4);
+        assert.ok(
+          await lines.evaluateAll((lines) =>
+            lines.every((n) => {
+              const a = n.closest('svg')?.getBoundingClientRect(),
+                b = n.getBoundingClientRect();
+              return a && b.top >= a.top && b.bottom <= a.bottom;
+            }),
+          ),
+        );
+      } else {
+        for (const colorScheme of ['light', 'dark'] as const) {
+          await page.emulateMedia({ colorScheme });
+          const fill = await page.waitForFunction(() => {
+            const side = document.querySelector('#cab-stage [data-solid="base-0"] [data-face="3"]');
+            return side && getComputedStyle(side).fill;
+          });
+          assert.equal(
+            await fill.jsonValue(),
+            id === 'driver-seat' ? 'rgb(35, 57, 66)' : 'rgb(45, 39, 82)',
+          );
+        }
+        if (id === 'driver-seat') {
+          await views.getByText('Front', { exact: true }).click();
+          const seat = page.locator('#cab-drawing [data-solid="base-0"]');
+          assert.ok(await seat.evaluate((n) => Number(getComputedStyle(n).opacity) <= 0.45));
+        } else {
+          await page.locator('#cab-cutaway').click();
+          assert.equal(await svg.locator('[data-fit-guide="Pedestal frame"]').count(), 4);
+          await page.locator('#cab-cutaway').click();
+        }
+      }
+    }
+  }));
+
+void test('Table glass follows the aperture and Cutaway distinguishes guides, control depths and unknowns', () =>
+  inStudio('desktop', async (page) => {
+    for (const [id, selector, count] of [
+      ['opposed', '[data-fit-guide="Wing bracket"]', 4],
+      ['pinball', '[data-fit-guide="Backbox mount"]', 2],
+      ['wall', '[data-fit-guide="Wall cleat"]', 1],
+      ['pedestal', '[data-fit-guide="Independent display stand"]', 1],
+      ['candy-low', '[data-fit-guide="Ledge brace"]', 2],
+      ['driver-seat', '[data-mechanism="wheel"][data-depth="3.25"]', 1],
+      ['ball-deck', '[data-mechanism="trackball"][data-depth="3"]', 1],
+      ['dial-deck', '[data-mechanism="spinner"][data-depth="2"]', 2],
+      ['super-sprint', '[data-mechanism="wheel"][data-depth="unknown"]', 3],
+    ] as const) {
+      const gallery = await openGallery(page);
+      await gallery.locator('[data-preset="' + id + '"]').click();
+      await gallery.getByRole('button', { name: 'Use cabinet' }).click();
+      const svg = page.locator('#cab-stage');
+      if (id === 'opposed' || id === 'pinball')
+        assert.equal(await svg.locator('[data-glass=recessed][clip-path]').count(), 1);
+      if (id === 'opposed') {
+        await cameraChoice(page, 'Back', true);
+        for (let j = 0; j < 4; j++) await svg.press('ArrowLeft');
+        for (let j = 0; j < 3; j++) await svg.press('ArrowDown');
+        assert.ok(
+          await svg.evaluate((root) => {
+            const deck = root.querySelector('[data-station-deck]');
+            const sheets = [
+              ...root.querySelectorAll(
+                '[data-cab-face="left"], [data-cab-face="right"], [data-equipment]',
+              ),
+            ];
+            return (
+              deck &&
+              sheets.length === 3 &&
+              sheets.every(
+                (p) => p.compareDocumentPosition(deck) & Node.DOCUMENT_POSITION_FOLLOWING,
+              )
+            );
+          }),
+          'A flush tabletop covers the shell edges and recessed display housing',
+        );
+        await page.locator('#cab-camera-reset').click();
+      }
+      if (id === 'dial-deck') assert.equal(await svg.locator('[data-spinner-grip]').count(), 2);
+      assert.equal(await svg.locator('[data-mechanism]').count(), 0);
+      await page.locator('#cab-cutaway').click();
+      assert.equal(await svg.locator(selector).count(), count, id);
+      if (id === 'super-sprint')
+        assert.match(await page.locator('#cab-overlay-key').innerText(), /Measure control depth/);
+      await page.locator('#cab-cutaway').click();
+    }
   }));

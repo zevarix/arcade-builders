@@ -1,4 +1,5 @@
-import { playingWindow, shoulderWidth } from './series-window.mjs';
+import { drawGlass } from './cabinet-detail.mjs';
+import { shoulderWidth } from './series-window.mjs';
 import { drawStationControls } from './station-control-view.mjs';
 import { el } from './dom.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
@@ -70,17 +71,7 @@ export function stationView(c: Cabinet, selected: string, active: boolean, hidde
           }),
       );
     }
-    const window = hidden ? [] : playingWindow(c);
-    if (window.length)
-      plate.append(
-        el('polygon', {
-          points: coords(window.map(project)),
-          'data-playing-window': '',
-          stroke: 'var(--ink-2)',
-          'stroke-width': 2,
-          fill: '#193645',
-        }),
-      );
+    if (!hidden) drawGlass(plate, c, project);
     g.append(plate);
     for (const { p, at } of scene.anchors) {
       const group = el('g', { 'data-player': p.id, 'data-chosen': selected === p.id && active });
