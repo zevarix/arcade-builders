@@ -235,14 +235,14 @@ export function precutReview(
   group: (label: string, rows: string[]) => HTMLElement,
   showMeasures: (el: HTMLElement, text: string) => void,
 ) {
-  const view = document.createDocumentFragment();
+  const followUp = document.createDocumentFragment();
   const routes = node('div', 'actions wr-next');
   routes.append(
     button('Start or resume first build', () => visit('first')),
     button('Check hardware', () => visit('hardware')),
   );
   if (p.fabrication.rows.length) routes.append(button('Review dock', () => visit('dock')));
-  view.append(routes);
+  followUp.append(routes);
   const machining = node('details');
   machining.id = 'ready-machining';
   machining.append(
@@ -281,8 +281,7 @@ export function precutReview(
     button('Review hardware and measurements', () => visit('hardware')),
     button('Test on scrap', () => visit('samples')),
   );
-  view.append(machining);
   if (p.fabrication.holds.length)
-    view.append(group('Case and receiver holds', p.fabrication.holds));
-  return view;
+    followUp.append(group('Case and receiver holds', p.fabrication.holds));
+  return { machining, followUp };
 }

@@ -219,8 +219,8 @@ export function reviewPanel(
   if (other.length) counts.append(' · ' + other.length + ' other checks');
   if (!unknown.length) counts.append(' · 0 missing measurements');
   warning.append(counts);
-  view.append(first, warning);
-  view.append(precutReview(p, visit, group, showMeasures));
+  const { machining, followUp } = precutReview(p, visit, group, showMeasures);
+  view.append(first, warning, machining);
   const checklist = node('fieldset', 'wr-list');
   checklist.append(node('legend', '', 'Before the first cut'));
   for (const [i, t] of inspection(c).entries()) {
@@ -239,6 +239,7 @@ export function reviewPanel(
       'group-hint',
       'Cabinet → Review covers design checks. Confirm only what you observed here. A check mark cannot establish fit or load capacity.',
     ),
+    followUp,
   );
   if (p.gates.missing.length) view.append(group('Material evidence to confirm', p.gates.missing));
   view.append(manifestPanel(p.manifest, showMeasures), accessPanel(findings, showMeasures));
