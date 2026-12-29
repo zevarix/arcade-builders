@@ -64,6 +64,11 @@ export function showFastener(
 }
 
 export function confirmWorkshop(message: string, label: string): Promise<boolean> {
+  // WebKit queues the close event. A second action can arrive while the
+  // previous, already closed question still owns the same control IDs.
+  const prior = document.querySelector<HTMLDialogElement>('#ready-confirmation');
+  if (prior?.open) return Promise.resolve(false);
+  prior?.remove();
   const dialog = node('dialog', 'cab-dialog');
   dialog.id = 'ready-confirmation';
   dialog.setAttribute('aria-label', label);

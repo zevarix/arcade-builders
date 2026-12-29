@@ -264,15 +264,24 @@ export function initializeMenus(
   quick.after(next);
   const atEnd = () => quick.scrollLeft + quick.clientWidth >= quick.scrollWidth - 1;
   const direction = () => {
-    next.classList.toggle('return', atEnd());
-    next.ariaLabel = next.title = atEnd() ? 'Back to toolbar start' : 'Show more tools';
+    const back = atEnd();
+    next.classList.toggle('return', back);
+    const label = back ? 'Back to toolbar start' : 'Show more tools';
+    if (next.title !== label) next.ariaLabel = next.title = label;
   };
   next.onclick = () => {
     quick.scrollLeft = atEnd() ? 0 : quick.scrollLeft + quick.clientWidth * 0.75;
   };
+  // Showing the arrow reserves space in the observed toolbar. Change its width after delivery.
+  let frame = 0;
   const resize = new ResizeObserver(() => {
-    next.hidden = quick.scrollWidth <= element('desk').clientWidth + 1;
-    direction();
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const fits = quick.scrollWidth <= element('desk').clientWidth + 1;
+      if (next.hidden !== fits) next.hidden = fits;
+      direction();
+    });
   });
   const observe = () => {
     resize.disconnect();

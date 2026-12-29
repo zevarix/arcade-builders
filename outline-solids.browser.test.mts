@@ -176,12 +176,20 @@ void test('Shared deck texture follows the wider removable player panel', () =>
     await page.locator('#cab-confirm').press('Enter');
     await page.locator('#cab-views').getByText('Plan', { exact: true }).click();
     const root = page.locator('#cab-drawing');
-    const panel = required(
-      await root.locator('[data-station-deck] polygon.surface-deck').boundingBox(),
-    );
-    const ledge = required(await root.locator('[data-cab-ledge="support"]').boundingBox());
+    // Switching projections replaces the SVG children. Read both widths
+    // from the same rendered frame instead of holding a detached polygon.
+    const dimensions = await page.waitForFunction(() => {
+      const panel = document
+        .querySelector('#cab-drawing [data-station-deck] polygon.surface-deck')
+        ?.getBoundingClientRect();
+      const ledge = document
+        .querySelector('#cab-drawing [data-cab-ledge="support"]')
+        ?.getBoundingClientRect();
+      return panel?.width && ledge?.width ? { panel: panel.width, ledge: ledge.width } : null;
+    });
+    const widths = required(await dimensions.jsonValue());
     assert.equal(await root.locator('#cab-finish-deck').count(), 1);
-    assert.ok(panel.width > 2 * ledge.width);
+    assert.ok(widths.panel > 2 * widths.ledge);
   }));
 
 void test('Parts identifies occluded wheels and installed furniture keeps physical finishes', () =>
@@ -218,9 +226,12 @@ void test('Parts identifies occluded wheels and installed furniture keeps physic
       } else {
         for (const colorScheme of ['light', 'dark'] as const) {
           await page.emulateMedia({ colorScheme });
-          const side = svg.locator('[data-solid="base-0"] [data-face="3"]');
+          const fill = await page.waitForFunction(() => {
+            const side = document.querySelector('#cab-stage [data-solid="base-0"] [data-face="3"]');
+            return side && getComputedStyle(side).fill;
+          });
           assert.equal(
-            await side.evaluate((n) => getComputedStyle(n).fill),
+            await fill.jsonValue(),
             id === 'driver-seat' ? 'rgb(35, 57, 66)' : 'rgb(45, 39, 82)',
           );
         }

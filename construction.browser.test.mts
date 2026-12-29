@@ -168,6 +168,8 @@ void test('cross rail preview checks the other side and a saved member survives 
     assert.match(html, /37 in × 1.5 in × 3.5 in/);
     assert.match(html, /Test &lt;tie&gt;/);
     await p.keyboard.press('Escape');
+    // Wait for the dialog's queued close handler to return keyboard focus.
+    await p.locator('#cab-construction:focus').waitFor();
     await p.locator('#cab-cutaway').press('Enter');
     const supports = p.locator('#cab-stage [data-structural-member]');
     await supports.nth(1).waitFor({ state: 'attached' });
