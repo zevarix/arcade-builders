@@ -34,6 +34,15 @@ export function projectSummary(p: ArtProject) {
     p.wiring
       ? amount(p.wiring.boards.length, 'encoder') + ' · ' + amount(p.wiring.links.length, 'lead')
       : 'No wiring',
+    ...(p.workshop
+      ? [
+          'Workshop ' +
+            p.workshop.revision.slice(0, 12) +
+            ' · ' +
+            p.workshop.record.pieces.length +
+            ' parts',
+        ]
+      : []),
     p.budget ? 'Budget in ' + p.budget.currency : 'No budget',
     amount(counts.parts, 'part note'),
     amount(counts.purchases, 'order'),

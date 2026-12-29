@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { serve } from './scripts/serve.mts';
 import { browserEngine } from './tests/browser-engine.mts';
 import { studioChoice } from './tests/workspace.mts';
+import { exportCabinet, inStudio, openGallery } from './tests/legend-browser.mts';
 import { checkAccessibility } from './tests/accessibility.mts';
 import { required } from './tests/tooling-helpers.mts';
 
@@ -114,3 +115,63 @@ void test('Workshop Ready steps change the cut line and print matching offline l
     server.close();
   }
 });
+
+void test('A wider stock study stays temporary until saved from Workshop Ready', () =>
+  inStudio('phone', async (page) => {
+    const gallery = await openGallery(page);
+    await gallery.getByRole('searchbox').fill('off-road');
+    await gallery.locator('[data-preset="off-road"]').press('Enter');
+    await gallery.getByRole('button', { name: 'Use cabinet' }).press('Enter');
+    await gallery.waitFor({ state: 'hidden' });
+    const before = await exportCabinet(page);
+    const sheet = page.locator('#blank-editor[open]');
+    const ready = page.locator('#ready-dialog[open]');
+    async function compare(width: number) {
+      const open = page.locator('dialog[open]').last();
+      await open
+        .locator('summary')
+        .filter({ hasText: 'Compare sheet sizes and grain' })
+        .press('Enter');
+      const setting = width + ' in × 96 in · Lock grain';
+      await open.locator('summary').filter({ hasText: setting }).press('Enter');
+      const use = open.getByRole('button', { name: 'Use sheet and grain settings · ' + setting });
+      await use.waitFor();
+      assert.ok(await open.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+      await use.press('Enter');
+    }
+    await page.locator('#cab-blanks').press('Enter');
+    await sheet.waitFor();
+    assert.match(await sheet.innerText(), /Workshop defaults/);
+    await compare(60);
+    assert.equal(await sheet.locator('#blank-width').inputValue(), '60');
+    assert.equal(await sheet.locator('#blank-kerf').inputValue(), '0.125');
+    assert.equal(await sheet.locator('#blank-rotate').isChecked(), false);
+    assert.match(await sheet.getByRole('status').innerText(), /Temporary preview/);
+    assert.match(await sheet.innerText(), /Back[^\n]*Too large in either orientation/i);
+    await checkAccessibility(page, 'Temporary 60 inch sheet on a phone');
+    await page.keyboard.press('Escape');
+    await sheet.waitFor({ state: 'hidden' });
+    await page.locator('#cab-ready').press('Enter');
+    await page.locator('#ready-stock').press('Enter');
+    assert.equal(await ready.locator('#ready-width').inputValue(), '48');
+    await ready.locator('#ready-kerf').fill('0.15');
+    await compare(72);
+    assert.equal(await ready.locator('#ready-width').inputValue(), '72');
+    assert.equal(await ready.locator('#ready-kerf').inputValue(), '0.15');
+    await ready.locator('.wr-tools > summary').press('Enter');
+    await ready.locator('#ready-local').press('Enter');
+    const saved = ready.locator('#ready-status').filter({ hasText: 'saved on device' });
+    await saved.waitFor();
+    const revision = required(/Workshop ([a-f0-9]{12})/.exec(await saved.innerText())?.[1]);
+    await page.locator('#ready-close').press('Enter');
+    await ready.waitFor({ state: 'hidden' });
+    await page.locator('#cab-blanks').press('Enter');
+    await sheet.waitFor();
+    assert.ok((await sheet.innerText()).includes('Saved Workshop revision ' + revision));
+    assert.equal(await sheet.locator('#blank-width').inputValue(), '72');
+    assert.equal(await sheet.locator('#blank-kerf').inputValue(), '0.15');
+    assert.doesNotMatch(await sheet.innerText(), /Temporary preview|Back[^\n]*Too large/i);
+    await page.keyboard.press('Escape');
+    await sheet.waitFor({ state: 'hidden' });
+    assert.deepEqual(await exportCabinet(page), before);
+  }));

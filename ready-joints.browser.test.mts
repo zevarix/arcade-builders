@@ -11,10 +11,20 @@ void test('Workshop Ready keeps both mating ends independent and reports the pla
     const original = await newCabinet(true);
     const c: Cabinet = {
       ...original,
-      schemaVersion: 8,
+      schemaVersion: 11,
+      rails: [
+        {
+          label: 'Front bearer',
+          y: 6,
+          z: 8,
+          depth: 1,
+          height: 2,
+          attachment: { method: 'screws', quantity: 4, note: '' },
+        },
+      ],
       shell: { ...original.shell, width: 31.5 },
       construction: {
-        stock: { base: 0.75 },
+        stock: { base: 0.75, back: 0.75 },
         operations: [
           { ...template('left', 'dado'), x: 0, y: 0, length: 28 },
           { ...template('right', 'rabbet'), length: 28 },
@@ -49,6 +59,20 @@ void test('Workshop Ready keeps both mating ends independent and reports the pla
     assert.match(await result.innerText(), /no engagement/);
     assert.doesNotMatch(await result.innerText(), /blank width/);
     await p.fill('#ready-joint-2-gap', '0');
+    const corner = p.locator('#ready-end-result');
+    await p.selectOption('#ready-owner', 'previous');
+    assert.match(await corner.innerText(), /blank 692.15 mm/);
+    await p.fill('#ready-corner-depth', '6.35');
+    assert.match(await corner.innerText(), /Measure the end gap/);
+    await p.fill('#ready-corner-gap', '0');
+    assert.match(await corner.innerText(), /blank 698.5 mm/);
+    await p.fill('#ready-corner-trim', '2.54');
+    await p.fill('#ready-corner-allowance', '1.27');
+    assert.match(await corner.innerText(), /blank 697.23 mm/);
+    await p.selectOption('#ready-corner', '3');
+    assert.equal(await p.inputValue('#ready-owner'), 'review');
+    await p.selectOption('#ready-corner', '2');
+    assert.equal(await p.inputValue('#ready-corner-allowance'), '1.27');
     const feedback = p.locator('#ready-fastener-result');
     assert.equal(await feedback.getAttribute('aria-atomic'), 'true');
     assert.equal(await feedback.getAttribute('role'), 'status');
@@ -87,6 +111,14 @@ void test('Workshop Ready keeps both mating ends independent and reports the pla
     await p.selectOption('#ready-fastener', '1');
     await p.selectOption('#ready-fastener', '0');
     assert.equal(await p.inputValue('#ready-fastener-entry'), '0');
+    assert.ok(await p.isHidden('#ready-fastener-proof'));
+    await p.selectOption('#ready-fastener', '2');
+    assert.ok(await p.isVisible('#ready-fastener-proof'));
+    await p.fill('#ready-fastener-proof', 'Cross rail pilot map B.');
+    assert.match(await feedback.innerText(), /Cross rail pilot map B/);
+    await p.fill('#ready-fastener-entry', '5');
+    assert.equal(await p.inputValue('#ready-fastener-proof'), '');
+    assert.match(await feedback.innerText(), /Record pilot locations/);
     await checkAccessibility(p, 'Pairing and fastener checks on a phone');
     assert.ok(
       await p.locator('#ready-dialog').evaluate((el) => el.scrollWidth <= el.clientWidth + 1),

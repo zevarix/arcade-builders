@@ -26,6 +26,7 @@ function display(l: Legend) {
   const scale = l.screen / Math.hypot(w, h);
   const d = newDisplay();
   const external = l.style === 'pedestal';
+  if (external) d.external = true;
   d.model = (external ? 'Freestanding example · ' : 'Example · ') + l.screen + ' in ' + l.aspect;
   d.active = { width: w * scale, height: h * scale, x: 0, up: 0 };
   // The active diagonal excludes the rim. Translate along the inward

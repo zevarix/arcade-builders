@@ -10,6 +10,7 @@ import { measurements, type Unit } from './plan-document.mjs';
 
 export interface Fastener {
   code: string;
+  proof?: string;
   length: number | null;
   entry: number | null;
   stock: number | null;
@@ -17,7 +18,7 @@ export interface Fastener {
   diameter: number | null;
 }
 
-export function fastenerSources(c: Cabinet) {
+export function fastenerSources(c: Cabinet, members = structuralMembers(c)) {
   const rows = stockSchedule(c);
   const positioned = (c.construction?.operations ?? []).flatMap((op, i) =>
     op.kind === 'screw' || op.kind === 'bracket'
@@ -34,13 +35,22 @@ export function fastenerSources(c: Cabinet) {
         ]
       : [],
   );
-  const attachments = structuralMembers(c).flatMap((s) => {
+  const attachments = members.flatMap((s) => {
     const a = s.attachment;
     if (!a?.quantity) return [];
     return [
       {
         code: s.code,
-        title: s.label + ' · ' + attachmentMethods[a.method],
+        title:
+          s.label +
+          ' · ' +
+          (s.kind === 'rail'
+            ? 'Left and right inside faces'
+            : s.panel
+              ? names[s.panel]
+              : 'Confirm target face') +
+          ' · ' +
+          attachmentMethods[a.method],
         count: a.quantity,
         stock: null,
         pilot: null,
@@ -166,9 +176,11 @@ export function fastenerReview(c: Cabinet, data: Fastener[], unit: Unit) {
       issues.push('Measure the missing dimensions.');
     issues.push(...source.issues);
     if (source.index === null) {
-      issues.push(
-        'Member attachment only. Verify each pilot location, edge clearance and interference on the part.',
-      );
+      if (row.proof) details.push('Recorded manual pilot review · ' + row.proof);
+      else
+        issues.push(
+          'Member attachment only. Record pilot locations, spacing, edge clearance and interference on the actual part.',
+        );
     } else {
       const op = original[source.index],
         projection = features[source.index];

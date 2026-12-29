@@ -16,6 +16,10 @@ export function documentation(
   intro.className = 'build-note';
   intro.textContent =
     'Open the HTML manual offline and print in your browser. For a ZIP, choose sections and extract the files together. Start with index.html.';
+  if (p.workshop)
+    intro.append(
+      ' To include private workshop stock and cut order, select Fabrication references, Evidence and workshop records, and all three private groups. Select Part and wire labels for stock tags. Cabinet → Workshop Ready → Shop packet ZIP also includes paper patterns.',
+    );
   const fields = document.createElement('fieldset');
   fields.className = 'build-fields';
   const legend = document.createElement('legend');

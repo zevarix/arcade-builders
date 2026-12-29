@@ -54,7 +54,7 @@ export function blankGroups(c: Cabinet, stock: Stock) {
   return { batches, held };
 }
 
-function assemblyChecks(c: Cabinet, m: Measures['length']) {
+export function assemblyChecks(c: Cabinet, m: Measures['length']) {
   const steps = [
     [
       '1 · Layout',

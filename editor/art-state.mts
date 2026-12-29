@@ -41,6 +41,9 @@ export class ArtState {
         version: 1,
         design,
         ...(cabinet ? { cabinet } : {}),
+        ...(cabinet && this.project.cabinet === cabinet && this.project.workshop
+          ? { workshop: this.project.workshop }
+          : {}),
         ...(this.project.records ? { records: this.project.records } : {}),
         ...(this.project.wiring ? { wiring: this.project.wiring } : {}),
         ...(this.project.budget ? { budget: this.project.budget } : {}),

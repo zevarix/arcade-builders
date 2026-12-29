@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="432" height="470" viewBox="0 0 432 470" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" fill="#183646" font-size="22" font-weight="bold" text-anchor="middle" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Check one opening in two states</title>
+  <desc id="desc">Top views of a cabinet show the closed coin door above the player area, then the same door swinging into that area during service. Side sections show a display lift stopped by the playing panel, then a clear lift line after panel removal. Check other obstacles separately.</desc>
+  <rect width="432" height="470" rx="10" fill="#fbfbf6"/>
+  <text x="112" y="33">Play</text>
+  <text x="320" y="33">Service</text>
+  <g fill="#d9e9ef" stroke="#183646" stroke-width="3">
+    <rect x="23" y="49" width="178" height="50"/>
+    <rect x="231" y="49" width="178" height="50"/>
+  </g>
+  <g fill="#c6ebe3" stroke="#07645a" stroke-width="3" stroke-dasharray="7 6">
+    <rect x="42" y="115" width="140" height="69" rx="9"/>
+    <rect x="250" y="115" width="140" height="69" rx="9"/>
+  </g>
+  <path d="M70 100H154" stroke="#07645a" stroke-width="8"/>
+  <path d="M278 100H362A84 84 0 0 1 278 184Z" fill="#ffe1c4" stroke="#973712" stroke-width="3" stroke-dasharray="6 5"/>
+  <path d="M278 100V184" stroke="#973712" stroke-width="8"/>
+  <g fill="#fff" stroke="#183646" stroke-width="3">
+    <circle cx="70" cy="100" r="6"/>
+    <circle cx="278" cy="100" r="6"/>
+  </g>
+  <text x="112" y="82">Closed</text>
+  <text x="320" y="82">Open</text>
+  <text x="112" y="156" fill="#07645a">Player</text>
+  <text x="112" y="216" fill="#07645a">Approach</text>
+  <text x="320" y="216" fill="#973712">Keep clear</text>
+  <path d="M18 238H414" stroke="#94a9ad" stroke-width="2"/>
+  <text x="112" y="275">Top fitted</text>
+  <text x="320" y="275">Top removed</text>
+  <g fill="#d9e9ef" stroke="#183646" stroke-width="3">
+    <path d="M37 315H53V398H171V315H187V414H37Z"/>
+    <path d="M245 315H261V398H379V315H395V414H245Z"/>
+  </g>
+  <path d="M24 303H200V315H24Z" fill="#ffe1c4" stroke="#973712" stroke-width="3"/>
+  <g fill="#c6ebe3" stroke="#07645a" stroke-width="3">
+    <rect x="62" y="361" width="100" height="24" rx="4"/>
+    <rect x="270" y="361" width="100" height="24" rx="4"/>
+  </g>
+  <path d="M112 356V327M102 337l10-10 10 10" fill="none" stroke="#973712" stroke-width="5"/>
+  <path d="M320 356V297M310 307l10-10 10 10" fill="none" stroke="#07645a" stroke-width="5"/>
+  <text x="112" y="448" fill="#973712">Lift blocked</text>
+  <text x="320" y="448" fill="#07645a">Test lift path</text>
+</svg>

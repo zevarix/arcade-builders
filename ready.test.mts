@@ -134,7 +134,7 @@ void test('All 51 cabinet revisions retain their schedule, cues, review, materia
     );
     for (const [i, s] of stock.entries()) {
       if (
-        (s.key === 'deck' && (doc.mount || doc.players)) ||
+        (s.key === 'deck' && (doc.mount || doc.players) && (!doc.players || s.separate)) ||
         (s.key === 'display' && doc.equipment?.display) ||
         (s.key === 'marquee' && doc.equipment?.marquee)
       ) {

@@ -77,6 +77,7 @@ export function costRevision(project: ArtProject): string {
           project.wiring.links.map((l) => [l.target, l.board, l.length, l.slack]),
         ]
       : []),
+    ...(project.workshop ? [project.workshop.revision] : []),
     c?.shell,
     ...(c?.geometry?.custom.length ? [cabinetGeometry(c)] : []),
     ...(c?.installation ? [c.installation] : []),
@@ -860,7 +861,18 @@ export function costItems(project: ArtProject, scope: Scope): CostItem[] {
     ...controlItems(panels),
     ...panels.flatMap((p) => panelItems(p, assigned.has(p))).filter((row) => !replaced.has(row.id)),
     ...(cabinet ? installationCosts(cabinet) : []),
-    ...(cabinet ? cabinetItems(cabinet, faces).filter((row) => !replaced.has(row.id)) : []),
+    ...(cabinet
+      ? cabinetItems(cabinet, faces).filter((row) => {
+          if (replaced.has(row.id)) return false;
+          if (!project.workshop) return true;
+          if (row.category === 'stock') return false;
+          return (
+            row.id !== 'hardware:shell' ||
+            !project.workshop.items.some((i) => i.id.startsWith('shop:fitting:'))
+          );
+        })
+      : []),
+    ...(cabinet && project.workshop ? project.workshop.items : []),
     ...printStock(
       project,
       scope === 'cabinet' ? faces.filter((f) => !f.controller) : faces,

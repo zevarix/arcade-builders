@@ -1,4 +1,5 @@
-import type { stockSchedule } from './sheet-plan.mjs';
+import type { Blank } from './construction-stock.mjs';
+import { close as same, replay, shortKerfs } from './blank-replay.mjs';
 import {
   documentHtml,
   measurements,
@@ -29,15 +30,14 @@ interface Part extends Rect {
   verticalFirst: boolean;
 }
 export interface Sheet {
+  material?: string;
   thickness: number;
   parts: Part[];
   free: Rect[];
   remaining: number;
 }
-// Allow conversion roundoff at shared thicknesses and exact saw boundaries.
-const same = (a: number, b: number) =>
-  Math.abs(a - b) <= 16 * Number.EPSILON * Math.max(Math.abs(a), Math.abs(b));
 interface Sized {
+  rotate: boolean;
   w: number;
   h: number;
   name: string;
@@ -55,10 +55,14 @@ function arrange(
   stock: Stock,
   split: (typeof splits)[number],
   turnFirst: boolean,
+  avoidShort = false,
 ) {
-  const { rotate, kerf } = stock;
+  const { kerf } = stock;
+  function narrow(a: number, b: number) {
+    return !same(a, b) && a - b < kerf && !same(a - b, kerf);
+  }
   const sheets: Sheet[] = [];
-  for (const { w, h, index, name } of parts) {
+  for (const { w, h, index, name, rotate } of parts) {
     const choices = [{ w, h, turned: false }];
     if (rotate && w !== h) choices.push({ w: h, h: w, turned: true });
     if (turnFirst) choices.reverse();
@@ -66,11 +70,19 @@ function arrange(
     const candidate = [...sheets, fresh]
       .flatMap((sheet) =>
         sheet.free.flatMap((rect) =>
-          choices.filter((p) => fits(p, rect)).map((part) => ({ sheet, rect, part })),
+          choices
+            .filter((p) => fits(p, rect))
+            .map((part) => ({
+              sheet,
+              rect,
+              part,
+              penalty: avoidShort && (narrow(rect.w, part.w) || narrow(rect.h, part.h)) ? 1 : 0,
+            })),
         ),
       )
       .sort(
         (a, b) =>
+          a.penalty - b.penalty ||
           area(a.rect) - area(b.rect) ||
           Math.min(a.rect.w - a.part.w, a.rect.h - a.part.h) -
             Math.min(b.rect.w - b.part.w, b.rect.h - b.part.h),
@@ -101,11 +113,66 @@ function arrange(
   }
   const largest = Math.max(0, ...sheets.flatMap((sheet) => sheet.free.map(area)));
   const remaining = sheets.reduce((sum, s) => sum + s.remaining, 0);
-  return { sheets, largest, remaining };
+  const short = sheets.reduce(
+    (n, s, i) => n + shortKerfs(replay(s, i + 1, stock).cuts, kerf).length,
+    0,
+  );
+  return { sheets, largest, remaining, short };
 }
 
-export function layOutBlanks(rows: ReturnType<typeof stockSchedule>, stock: Stock) {
-  const { width, length, edge, kerf, cross, rotate } = stock;
+export interface Finding {
+  name: string;
+  reason: string;
+}
+type Trial = ReturnType<typeof arrange>;
+interface Group {
+  material: string;
+  thickness: number;
+  parts: Sized[];
+}
+function compare(a: Trial, b: Trial) {
+  return (
+    a.short - b.short ||
+    a.sheets.length - b.sheets.length ||
+    b.largest - a.largest ||
+    b.remaining - a.remaining
+  );
+}
+function optimize(parts: Sized[], thickness: number, usable: Rect, stock: Stock) {
+  const trials: Trial[] = [];
+  const scores: ((p: Sized) => number)[] = [
+    area,
+    (p) => Math.max(p.w, p.h),
+    (p) => p.w,
+    (p) => p.h,
+  ];
+  const turns = parts.some((p) => p.rotate) ? [false, true] : [false];
+  // Evaluate the area-first baseline and every split with the same replay as
+  // the printed saw instructions. If necessary try leaving a too-narrow
+  // remnant unused and taking the part from a different section or sheet,
+  // even when another valid trial uses more sheets than the minimum.
+  for (const avoidShort of [false, true]) {
+    for (const score of scores) {
+      const order = [...parts].sort((a, b) => score(b) - score(a));
+      for (const split of splits)
+        for (const turn of turns)
+          trials.push(arrange(order, thickness, usable, stock, split, turn, avoidShort));
+    }
+    const minimum = Math.min(...trials.map((t) => t.sheets.length));
+    if (
+      trials.some((t) => !t.short && t.sheets.length === minimum) ||
+      (stock.edge > 0 && stock.edge < stock.kerf)
+    )
+      break;
+  }
+  const [first] = trials;
+  const [winner] = trials.sort(compare);
+  if (!first || !winner) throw Error('Missing layout trial.');
+  return { first, winner };
+}
+
+export function layOutBlanks(rows: Blank[], stock: Stock) {
+  const { width, length, edge, kerf, cross } = stock;
   const valid = (n: number) => Number.isFinite(n) && n >= 0 && n <= 1000;
   if (
     ![width, length, edge, kerf].every(valid) ||
@@ -116,62 +183,70 @@ export function layOutBlanks(rows: ReturnType<typeof stockSchedule>, stock: Stoc
       'Check dimensions. Use up to 1000 inches per field and leave usable stock inside the margins.',
     );
   const sheets: Sheet[] = [];
-  const excluded: { name: string; reason: string }[] = [];
+  const excluded: Finding[] = [],
+    resolved: Finding[] = [];
   const usable = { x: edge, y: edge, w: width - 2 * edge, h: length - 2 * edge };
-  const groups: { thickness: number; parts: Sized[] }[] = [];
+  const groups: Group[] = [];
   const sorted = rows
     .map((r, i) => ({ ...r, index: i + 1 }))
     .sort((a, b) => (b.width ?? 0) * (b.span ?? 0) - (a.width ?? 0) * (a.span ?? 0));
-  // Decide eligibility once. Every packing trial must include exactly the same parts.
-  for (const { label: name, width: w, span: h, thickness: known, index, key } of sorted) {
+  // Keep all blockers visible, even when stock thickness or a joint is unknown.
+  for (const {
+    label: name,
+    width: w,
+    span: h,
+    thickness: known,
+    index,
+    key,
+    material = '',
+    external,
+    grain,
+    disposition,
+    explanation,
+  } of sorted) {
+    if (disposition === 'resolved') {
+      resolved.push({ name, reason: explanation ?? 'Separate part' });
+      continue;
+    }
+    if (external) {
+      excluded.push({ name, reason: explanation ?? 'Specify the separate part' });
+      continue;
+    }
+    const reasons = [];
+    if (disposition === 'unresolved') reasons.push(explanation ?? 'Unresolved part');
     const thickness = key === 'left' || key === 'right' ? known : (known ?? cross);
-    if (!w || !h || !thickness || ![w, h, thickness].every((n) => Number.isFinite(n) && n > 0)) {
-      excluded.push({ name, reason: !w || !h ? 'Check span and width' : 'Supply stock thickness' });
+    const rotate = grain === undefined ? stock.rotate : grain === 'free';
+    if (!thickness || !(Number.isFinite(thickness) && thickness > 0))
+      reasons.push('Supply stock thickness');
+    if (!w || !h || ![w, h].every((n) => Number.isFinite(n) && n > 0))
+      reasons.push('Check span and width');
+    else if (!fits({ w, h }, usable)) {
+      if (!fits({ w: h, h: w }, usable)) reasons.push('Too large in either orientation');
+      else if (!rotate) reasons.push('Too large with grain locked');
+    }
+    if (reasons.length || !w || !h || !thickness) {
+      excluded.push({ name, reason: reasons.join(' · ') });
       continue;
     }
-    const turnedFits = fits({ w: h, h: w }, usable);
-    if (!fits({ w, h }, usable) && !(rotate && turnedFits)) {
-      excluded.push({
-        name,
-        reason: turnedFits ? 'Too large with grain locked' : 'Too large in either orientation',
-      });
-      continue;
-    }
-    let group = groups.find((g) => same(g.thickness, thickness));
+    let group = groups.find((g) => g.material === material && same(g.thickness, thickness));
     if (!group) {
-      group = { thickness, parts: [] };
+      group = { material, thickness, parts: [] };
       groups.push(group);
     }
-    group.parts.push({ name, w, h, index });
+    group.parts.push({ name, w, h, index, rotate });
   }
-  let baseline = 0;
-  for (const { parts, thickness } of groups) {
-    let best = arrange(parts, thickness, usable, stock, 'larger', false);
-    baseline += best.sheets.length;
-    const scores: ((p: Sized) => number)[] = [
-      area,
-      (p) => Math.max(p.w, p.h),
-      (p) => p.w,
-      (p) => p.h,
-    ];
-    for (const score of scores) {
-      const order = [...parts].sort((a, b) => score(b) - score(a));
-      for (const split of splits)
-        for (const turn of rotate ? [false, true] : [false]) {
-          if (score === area && split === 'larger' && !turn) continue;
-          const plan = arrange(order, thickness, usable, stock, split, turn);
-          if (
-            plan.sheets.length < best.sheets.length ||
-            (plan.sheets.length === best.sheets.length &&
-              (plan.largest > best.largest ||
-                (plan.largest === best.largest && plan.remaining > best.remaining)))
-          )
-            best = plan;
-        }
-    }
-    sheets.push(...best.sheets);
+  let baseline = 0,
+    shortCuts = 0,
+    baselineShort = 0;
+  for (const { parts, thickness, material } of groups) {
+    const { first, winner } = optimize(parts, thickness, usable, stock);
+    baseline += first.sheets.length;
+    baselineShort += first.short;
+    shortCuts += winner.short;
+    if (material) for (const sheet of winner.sheets) sheet.material = material;
+    sheets.push(...winner.sheets);
   }
-  return { sheets, excluded, stock, baseline };
+  return { sheets, excluded, resolved, stock, baseline, shortCuts, baselineShort, rows };
 }
 export type Layout = ReturnType<typeof layOutBlanks>;
 export function diagram(sheet: Sheet, s: Stock, num: number) {
@@ -235,11 +310,11 @@ export function diagram(sheet: Sheet, s: Stock, num: number) {
   );
 }
 export const caution =
-  'Shell bounding blanks only. Plan controllers, covers and signs separately. Check grain, material, joints, openings and actual cuts before buying. Unallocated area excludes margins and modeled kerf. Separate offcuts may be too small to use.';
+  'Only placed blanks count toward sheets. Check excluded panels, separate items, framing, grain and joints before buying. Unallocated area excludes margins and modeled kerf. Separate offcuts may be too small to use.';
 export function parts(sheet: Sheet, unit: Unit) {
   const m = measurements(unit).length;
   return sheet.parts.map((p) => [
-    p.index + ' · ' + p.name + (p.turned ? ' (90°)' : ''),
+    p.index + ' · ' + p.name + (p.turned ? ' (90°)' : ' (0°)'),
     m(p.w) + ' × ' + m(p.h),
     m(p.x) + ' / ' + m(p.y),
   ]);
@@ -252,15 +327,17 @@ export function heading(sheet: Sheet, unit: Unit, i: number) {
     ' · ' +
     m.length(sheet.thickness) +
     ' stock · ' +
+    (sheet.material ? sheet.material + ' · ' : '') +
     sheet.parts.length +
     (sheet.parts.length === 1 ? ' blank · ' : ' blanks · ') +
     m.area(sheet.remaining) +
     ' unallocated'
   );
 }
-export function layoutSummary({ sheets, excluded }: Layout) {
+export function layoutSummary({ sheets, excluded, resolved }: Layout) {
   const placed = sheets.reduce((n, sheet) => n + sheet.parts.length, 0);
   const total = placed + excluded.length;
+  if (!total) return 'No sheet blanks required · ' + resolved.length + ' accounted for separately';
   const scope = !placed ? 'No layout' : excluded.length ? 'Partial layout' : 'All blanks placed';
   return (
     scope +
@@ -273,20 +350,43 @@ export function layoutSummary({ sheets, excluded }: Layout) {
     excluded.length +
     ' excluded · ' +
     sheets.length +
-    (sheets.length === 1 ? ' sheet' : ' sheets')
+    (sheets.length === 1 ? ' sheet' : ' sheets') +
+    (resolved.length ? ' · ' + resolved.length + ' accounted for separately' : '')
   );
 }
 export function comparison(layout: Layout) {
   const saved = layout.baseline - layout.sheets.length;
-  if (!layout.baseline) return 'No blanks could be placed.';
+  if (!layout.baseline)
+    return layout.excluded.length
+      ? 'No blanks could be placed.'
+      : 'No sheet stock in this selection.';
+  const sheetChange =
+    saved > 0
+      ? saved + (saved === 1 ? ' sheet saved.' : ' sheets saved.')
+      : saved < 0
+        ? -saved +
+          (saved === -1 ? ' extra sheet' : ' extra sheets') +
+          ' to reduce cuts with insufficient kerf.'
+        : 'Same sheet count.';
   return (
     'Area-first layout · ' +
     layout.baseline +
     (layout.baseline === 1 ? ' sheet. ' : ' sheets. ') +
-    (saved
-      ? saved + (saved === 1 ? ' sheet saved' : ' sheets saved') + ' across all thickness groups.'
-      : 'No layout tried used fewer sheets.')
+    sheetChange +
+    (layout.baselineShort || layout.shortCuts
+      ? ' Cuts with less than a full kerf · ' +
+        layout.baselineShort +
+        ' → ' +
+        layout.shortCuts +
+        '.'
+      : '')
   );
+}
+export function grainNote({ stock, rows }: Layout) {
+  const policy = stock.rotate ? '90° turns allowed' : 'Grain locked';
+  return rows.some((r) => r.grain !== undefined)
+    ? 'Default · ' + policy + '. Individual grain settings take priority.'
+    : policy;
 }
 export function yieldNote(sheet: Sheet, s: Stock, unit: Unit) {
   const m = measurements(unit);
@@ -313,7 +413,13 @@ export function offcuts(sheet: Sheet, unit: Unit) {
     m(r.x) + ' / ' + m(r.y),
   ]);
 }
-export function layoutPage(layout: Layout, unit: Unit, name: string, digest: string) {
+export function layoutPage(
+  layout: Layout,
+  unit: Unit,
+  name: string,
+  digest: string,
+  provenance = '',
+) {
   const { sheets, stock: s, excluded } = layout;
   const m = measurements(unit).length;
   return documentHtml(
@@ -321,7 +427,8 @@ export function layoutPage(layout: Layout, unit: Unit, name: string, digest: str
     name + ' · Sheet layout',
     digest,
     unit,
-    paragraph(layoutSummary(layout)) +
+    (provenance ? paragraph(provenance) : '') +
+      paragraph(layoutSummary(layout)) +
       paragraph(caution) +
       paragraph(comparison(layout)) +
       paragraph(
@@ -335,7 +442,7 @@ export function layoutPage(layout: Layout, unit: Unit, name: string, digest: str
           ' · kerf ' +
           m(s.kerf) +
           ' · ' +
-          (s.rotate ? '90° turns allowed' : 'Grain locked') +
+          grainNote(layout) +
           ' · fallback cross-panel stock ' +
           m(s.cross) +
           '. Each row is one blank. Read width across and length down from the upper left of the full sheet. Positions are layout coordinates.',
@@ -344,6 +451,11 @@ export function layoutPage(layout: Layout, unit: Unit, name: string, digest: str
         'Excluded from the count',
         ['Blank', 'Reason'],
         excluded.map((v) => [v.name, v.reason]),
+      ) +
+      table(
+        'Accounted for separately',
+        ['Item', 'Decision'],
+        layout.resolved.map((v) => [v.name, v.reason]),
       ) +
       sheets
         .map(

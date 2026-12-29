@@ -5,7 +5,7 @@ sidebar:
   order: 14
 ---
 
-In **Cabinet → Shell**, open **Workshop Ready**. Enter the measured sheet size, margin, stock thickness and saw kerf. Confirm the grain setting and the parts to include. Review any unresolved [joinery](../joint-fit/) before arranging stock. Open **Cuts & labels** and compare its sheet numbers with the current workshop measurements. Changing a panel or a setting can move several pieces to other sheets.
+In **Cabinet → Shell**, open **Workshop Ready**. Enter the measured sheet size, margin, stock thickness and saw kerf. Confirm the grain setting and the parts to include. Review any unresolved [joinery](../joint-fit/) before arranging stock. Open **Cuts & labels** and compare its sheet numbers with the current workshop measurements. Changing a panel or a setting can move several pieces to other sheets. Review separate inserts and held items before using the numbered cuts. A layout can cover every sheet blank while the physical checks or assembly details remain open.
 
 ## Follow a section through the cuts
 

@@ -1,13 +1,10 @@
+import { assemblyChecks } from './sheet-build.mjs';
+import { names } from './surface-model.mjs';
+import { workshopManifest, manifestTables } from './ready-assemblies.mjs';
+import { accessReport, accessReview } from './ready-access.mjs';
+import { purchaseRows, sourcingTable, readiness } from './ready-materials.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
-import { fitMount } from './mount-fit.mjs';
-import { inspectDock } from './dock-checks.mjs';
-import { accessoryChecks } from './accessory-checks.mjs';
-import { motionChecks } from './motion-geometry.mjs';
-import { stationChecks } from './station-geometry.mjs';
 import { structuralMembers } from './structure-geometry.mjs';
-import { inspectPanel } from './construction-geometry.mjs';
-import { holds } from './construction-output.mjs';
-import { digitalReview } from './sheet-plan.mjs';
 import {
   measurements,
   documentHtml,
@@ -19,78 +16,10 @@ import {
 import { jointReview } from './ready-joints.mjs';
 import { sequenceHolds, type ReadyLabel } from './ready-sequence-model.mjs';
 import { layOutBlanks, layoutSummary } from './blank-layout.mjs';
-import { copyId, progress, inspection, steps, type Workshop } from './ready-record.mjs';
-import { names } from './surface-model.mjs';
+import { copyId, effective, progress, inspection, steps, type Workshop } from './ready-record.mjs';
 
 export async function preflight(c: Cabinet, unit: Unit) {
-  const fit = c.mount ? fitMount(c.shell, c.mount, c.equipment) : null;
-  const m = measurements(unit).length;
-  const { items } = await digitalReview(c, fit, m);
-  for (const check of accessoryChecks(c)) {
-    if (check.level === 'note') continue;
-    const label = c.accessories?.find((a) => a.id === check.id)?.label ?? 'Accessory';
-    items.push([label, check.level, check.message]);
-  }
-  for (const check of stationChecks(c)) {
-    if (check.level === 'note') continue;
-    const label = c.players?.stations.find((s) => s.id === check.id)?.label ?? 'Player panel';
-    items.push([label, check.level, check.message]);
-  }
-  for (const check of motionChecks(c))
-    if (check.level !== 'note') items.push(['Display travel', check.level, check.message]);
-  const source = c.mount?.source;
-  if (source?.kind === 'arcade-builders-dock') {
-    for (const s of inspectDock(source).slots) {
-      for (const note of s.missing) items.push([s.label, 'Unknown', note]);
-      for (const [name, contact] of [
-        ['Support', s.support],
-        ['Locator', s.locator],
-      ] as const) {
-        if (contact.status === 'meets') continue;
-        const detail =
-          contact.gap === null
-            ? 'Measure both mating faces.'
-            : 'Check contact area and plane gap ' + m(contact.gap) + '.';
-        items.push([s.label, contact.status, name + ' contact · ' + detail]);
-      }
-      // A clear sweep can still finish inside the receiver. Include the endpoint
-      // and distinguish checks of the same obstacle at different stages.
-      for (const [stage, checks] of [
-        ['Seated', [...Object.values(s.sides), ...s.seated]],
-        ['Removal', [...s.path, s.exit]],
-        ['Access', s.access],
-        ['Service', s.service],
-      ] as const) {
-        for (const a of checks) {
-          if (a.status !== 'unknown' && a.status !== 'conflict') continue;
-          const detail =
-            a.gap === null ? '' : ' · Gap ' + m(a.gap) + ' · required ' + m(a.required);
-          items.push([s.label, a.status, stage + ' · ' + a.name + detail]);
-        }
-      }
-    }
-  }
-  for (const station of c.players?.stations ?? []) {
-    const unresolved = station.controls.filter((t) =>
-      [t.diameter, t.depth, t.x, t.up].includes(null),
-    );
-    if (unresolved.length)
-      items.push([
-        station.label,
-        'Unknown',
-        'Check control openings, positions and bodies · ' +
-          unresolved.map((x) => x.label).join(', '),
-      ]);
-  }
-  for (const panel of new Set((c.construction?.operations ?? []).map((o) => o.panel))) {
-    for (const issue of holds(inspectPanel(c, panel)))
-      items.push([names[panel], 'Check joinery', issue]);
-  }
-  for (const member of structuralMembers(c))
-    for (const issue of member.issues) items.push([member.code, 'Check framing', issue]);
-  return [...new Set(items.map((a) => a.join(' · ')))].sort(
-    (a, b) => Number(/conflict/i.test(b)) - Number(/conflict/i.test(a)),
-  );
+  return (await accessReview(c, unit)).findings;
 }
 
 export function dimensions(label: ReadyLabel, unit: Unit) {
@@ -98,33 +27,64 @@ export function dimensions(label: ReadyLabel, unit: Unit) {
   return [label.width, label.span, label.thickness].map(m).join(' × ');
 }
 export function reviewWorkshop(c: Cabinet, w: Workshop, unit: Unit) {
-  const joint = jointReview(c, w.joints, unit);
+  const inputs = effective(c, w);
+  const joint = jointReview(c, w.joints, unit, inputs);
+  const manifest = workshopManifest(c, w, unit, joint.rows, joint.fasteners);
   const issues = [...joint.holds];
   const labels: ReadyLabel[] = [];
-  const skips = new Map<string, string>();
+  const mismatches: string[] = [];
   const rows = joint.rows.map((row, i) => {
     const p = w.pieces[i],
       decision = w.decisions[i];
     if (!p || !decision) throw Error('Panel record unavailable.');
     const id = copyId(p);
     const blocked = joint.blocked.includes(i);
-    if (decision === 'Replaced' && w.joints.pairs.some((pair) => pair.target === i))
+    if (
+      decision !== 'Include' &&
+      decision !== 'Hold' &&
+      w.joints.pairs.some((pair) => pair.target === i)
+    )
       issues.push(
         id + ' · A paired joint refers to a replaced blank. Check the insert or unpair the joint.',
       );
+    const spec = inputs[i];
+    if (!spec) throw Error('Part specification unavailable.');
+    const external = spec.disposition === 'resolved';
     const status =
-      decision === 'Replaced'
-        ? 'Replaced by insert'
-        : decision === 'Hold'
-          ? 'Held · choose stock or insert'
-          : blocked
-            ? 'Held · correct joint'
-            : progress(p);
-    const thickness = row.thickness ?? (i >= 2 ? w.stock.cross : null);
+      spec.disposition !== 'make'
+        ? (spec.explanation ?? 'Held')
+        : blocked
+          ? 'Held · correct joint'
+          : progress(p);
+    const thickness = row.thickness ?? (decision === 'Include' && i >= 2 ? w.stock.cross : null);
+    if (i < 2 && thickness !== c.shell[i === 0 ? 'left' : 'right'])
+      mismatches.push(
+        id + ' · Side stock differs from Shell. Update the shell and recalculate the inside span.',
+      );
+    if (row.outline === 'top' && c.geometry && thickness !== c.geometry.thickness)
+      mismatches.push(
+        id + ' · Update Top thickness in Geometry Studio to match the workshop piece.',
+      );
+    if (
+      decision === 'Include' &&
+      row.key === 'deck' &&
+      !row.outline &&
+      c.players?.mode === 'integrated' &&
+      c.players.thickness !== thickness
+    )
+      mismatches.push(id + ' · Match the installed player panel thickness before cutting.');
+    if (
+      external &&
+      decision === 'Opening' &&
+      ['base', 'left', 'right', 'back', 'deck'].includes(row.key)
+    )
+      mismatches.push(
+        id + ' · Opening replaces a supporting panel. Check the frame and load path.',
+      );
     labels.push({
       id,
       name: row.label,
-      width: blocked ? null : row.width,
+      width: blocked && !external ? null : row.width,
       span: row.span,
       thickness,
       face: i < 2 ? row.label + ' · rear edge' : row.label + ' · left end',
@@ -132,8 +92,12 @@ export function reviewWorkshop(c: Cabinet, w: Workshop, unit: Unit) {
       status,
     });
     const label = id + ' · ' + row.label;
-    if (decision !== 'Include' || blocked) skips.set(label, status);
-    return { ...row, label, width: skips.has(label) ? null : row.width };
+    return {
+      ...row,
+      label,
+      disposition: blocked && !external ? ('unresolved' as const) : (spec.disposition ?? 'make'),
+      explanation: status,
+    };
   });
   for (const [i, s] of structuralMembers(c).entries()) {
     const p = w.pieces[rows.length + i];
@@ -149,7 +113,7 @@ export function reviewWorkshop(c: Cabinet, w: Workshop, unit: Unit) {
       thickness,
       face: s.panel ? names[s.panel] : (s.side ?? 'Across sides'),
       step: '2 · Fit ' + s.kind,
-      status: held ? 'Held · check framing' : progress(p),
+      status: manifest.frameStatus.get(s.code) ?? (held ? 'Held · check framing' : progress(p)),
       sheet: false,
     };
     labels.push(label);
@@ -157,16 +121,28 @@ export function reviewWorkshop(c: Cabinet, w: Workshop, unit: Unit) {
   }
   const layout = layOutBlanks(rows, w.stock);
   for (const blocked of layout.excluded) {
-    blocked.reason = skips.get(blocked.name) ?? blocked.reason;
     const held = labels.find((l) => l.id + ' · ' + l.name === blocked.name);
-    if (held && !skips.has(blocked.name)) held.status = 'Held · ' + blocked.reason;
-    if (!blocked.reason.startsWith('Replaced')) issues.push(blocked.name + ' · ' + blocked.reason);
+    if (held && !held.status.startsWith('Replaced'))
+      held.status = blocked.reason.startsWith('Held') ? blocked.reason : 'Held · ' + blocked.reason;
+    issues.push(blocked.name + ' · ' + blocked.reason);
   }
   for (const [i, p] of w.pieces.entries())
-    if (p.recheck && w.decisions[i] !== 'Replaced')
+    if (p.recheck)
       issues.push((labels[i]?.id ?? p.id) + ' · Recheck earlier work against changed settings.');
-  issues.push(...sequenceHolds(layout));
-  return { layout, labels, issues, notes: joint.notes };
+  const cuts = sequenceHolds(layout);
+  const construction = [...new Set([...issues, ...mismatches, ...manifest.holds, ...cuts])];
+  const purchase = purchaseRows(w, layout, manifest, labels);
+  const gates = readiness(w, layout, labels, construction);
+  return {
+    layout,
+    labels,
+    issues: construction,
+    notes: joint.notes,
+    rows,
+    manifest,
+    purchase,
+    gates,
+  };
 }
 export function benchReport(
   c: Cabinet,
@@ -175,7 +151,7 @@ export function benchReport(
   revision: string,
   findings: string[],
 ) {
-  const { layout, labels, issues, notes } = reviewWorkshop(c, w, unit);
+  const { layout, labels, issues, notes, manifest, purchase, gates } = reviewWorkshop(c, w, unit);
   const captions = inspection(c);
   const m = measurements(unit).length;
   const stock = w.stock;
@@ -204,14 +180,33 @@ export function benchReport(
           (stock.rotate ? 'rotation allowed' : 'grain locked'),
       ) +
       table(
+        'Readiness',
+        ['Gate', 'Result'],
+        [
+          ['Parts and stock', gates.materials],
+          ['Construction and cut order', gates.construction],
+          [
+            'Physical verification',
+            w.checks.filter((x) => !x).length +
+              ' open checks · ' +
+              findings.length +
+              ' design findings · confirm in the shop',
+          ],
+        ],
+      ) +
+      sourcingTable(w, labels, purchase, unit) +
+      manifestTables(manifest) +
+      assemblyChecks(c, m) +
+      table(
         'Stock and joint review',
         ['Check'],
         issues.map((x) => [x]),
       ) +
+      accessReport(findings) +
       table(
-        'Cabinet, hardware and access',
-        ['Follow up'],
-        findings.map((x) => [x]),
+        'Design findings by state',
+        ['Part, finding and next check'],
+        findings.map((f) => [f]),
       ) +
       table(
         'Physical checks',

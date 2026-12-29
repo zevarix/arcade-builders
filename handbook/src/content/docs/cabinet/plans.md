@@ -7,7 +7,7 @@ sidebar:
 
 In the [studio](../../../), open **Cabinet → Shell** and choose **Export plan**. The downloaded `cabinet-plan.html` opens locally in a browser. It contains the current measurements and a copy of the editable cabinet, including unsaved edits. Choose **Save cabinet** separately to keep a revision on this device.
 
-Choose [Workshop Ready](../workshop/) to resolve occupied faces, add engagement at each panel end and follow the cut sequence. The sheet layout here uses the nominal cabinet schedule.
+Choose [Workshop Ready](../workshop/) to resolve occupied faces, add engagement at each panel end and follow the cut sequence. The exported cabinet plan keeps the nominal cabinet schedule. The [sheet layout](#arrange-blanks-on-sheets) can use a matching saved workshop.
 
 For individual panel thicknesses, joint depths and cabinet DXF files see [Joinery & cuts](../construction/). Use the [illustrated assembly guide](../assembly/) to inspect the numbered parts and their installation order.
 
@@ -97,15 +97,17 @@ The HTML contains the editable copy, including any embedded face artwork and not
 
 ## Arrange blanks on sheets
 
-Open **Shell → Sheet layout**. Enter sheet width, length, the margin you need on each edge and the **Saw kerf** measured from a test cut. The starting values are examples. Use the active inch or millimetre setting.
+Open **Shell → Sheet layout**. Check the source above the layout. A matching workshop saved on this device supplies the current panel decisions and joint settings. Otherwise, you may see preset examples or a shell study. Changes made in Sheet layout are temporary, even after **Save printable layout**. To keep changes, use **Workshop Ready → Stock** and choose **Save on device**.
+
+Enter sheet width, length, the margin you need on each edge and the **Saw kerf** measured from a test cut. The starting values are examples. Use the active inch or millimetre setting.
 
 ![Two blanks share a sheet with a margin around the edges and one saw kerf between them.](../../../assets/diagrams/sheet-layout.svg)
 
 Try two 10 inch blanks across a sheet. With a quarter inch margin on each edge and a ⅛ inch kerf between the blanks, you need 20⅝ inches. A wider blade can move the second blank to another sheet. Leave rotation off to keep the specified grain direction. A rotated blank carries a 90° mark in the list.
 
-Each side uses its own measured stock thickness. A cross-panel keeps any measured thickness from **Joinery & cuts**. **Cross-panel thickness** in Sheet layout fills the missing cross-panel values for this preview. Leave it blank if those spans need different stock. Check the excluded blanks. The layout groups by thickness. Check material and finish before combining pieces. Treat the face spans as estimates, especially around doors and removable panels.
+Use the actual thickness for each side and confirm cross-panel stock under **Joinery & cuts**. Check any per-part thickness and grain overrides in the workshop. **Cross-panel thickness** can fill missing values for the preview. Leave it blank if those spans need different stock. Check excluded blanks and any separately supplied parts. The layout groups by material and thickness. Check finish before combining pieces. Treat the face spans as estimates, especially around doors and removable panels.
 
-The first layout places the largest blanks by area. It then compares orders by long side, width and length, with different ways to split the remaining sheet. The count includes the same eligible blanks in every trial. When counts tie, the editor favors the largest individual offcut, then the greatest unallocated area. This search can save a sheet without guaranteeing the minimum possible count.
+The first layout places the largest blanks by area. It then compares orders by long side, width and length, with different ways to split the remaining sheet. The count includes the same eligible blanks in every trial. The planner favors cuts that leave room for the full kerf, even if they require another sheet. Compare the offcuts as well as the counts. This search can save a sheet without guaranteeing the minimum possible count.
 
 ### Read the offcuts and yield
 

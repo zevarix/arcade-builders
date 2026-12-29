@@ -103,7 +103,7 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
           if (version === rev) record.textContent = 'Unable to check recorded dimensions.';
         });
     } else record.textContent = 'No dimensions recorded for comparison.';
-    const results = inspectEquipment(doc.shell, e, fit).sort(
+    const results = inspectEquipment(doc.shell, e, fit, !!doc.mount).sort(
       (a, b) => priority[a.status] - priority[b.status],
     );
     settings.boardAlerts = new Set(
@@ -403,6 +403,23 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
       else {
         tab.append(
           node('h2', 'Display housing'),
+          button(
+            'Freestanding display',
+            () => {
+              if (d.external) delete d.external;
+              else d.external = true;
+              save();
+            },
+            !!d.external,
+          ),
+          ...(d.external
+            ? [
+                node(
+                  'p',
+                  'The screen travels separately. Check its stand, cables and handling on site.',
+                ),
+              ]
+            : []),
           note('Model', d.model, (n) => (d.model = n)),
           ...body(d.body),
           node('p', 'Measure offsets from the center of the front face.'),

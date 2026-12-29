@@ -97,6 +97,8 @@ async function clearMountChecks(mount: Mount, shell: Shell) {
 // Never redact in place. Printed documents and editable copies use the same rules.
 export async function sharedProject(input: ArtProject, options: Privacy) {
   const p = structuredClone(input);
+  // Stock specifications may contain suppliers, notes and physical observations.
+  if (!options.measurements || !options.costs || !options.notes) delete p.workshop;
   if (p.records) p.records = shareRecords(p.records, options);
   if (p.budget) {
     if (!options.costs) {
