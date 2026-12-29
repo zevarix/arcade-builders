@@ -68,11 +68,13 @@ const empty = () => steps.map((): Mark => 'Pending');
 function piece(id: string): Piece {
   return { id, marks: empty(), previous: [], recheck: false, recorded: null };
 }
+export const kerfCheck =
+  'Measure the saw kerf on matching scrap and confirm margins, grain and available sheet sizes.';
 export function inspection(c: Cabinet, onDock?: (check: number, slot: number) => void) {
   const support = supportPrompt(c);
   const checks = [
     'Measure the actual sheet thickness and both side profiles. Verify the front returns and panel ends.',
-    'Measure the saw kerf on matching scrap and confirm margins, grain and available sheet sizes.',
+    kerfCheck,
     'Check both print axes, registration and orientation against known dimensions.',
     'Test a representative joint and screw on scrap. Check bearing, edge clearance and remaining stock.',
     'Compare openings with the actual hardware, mounting layers, plugs and moving parts.',

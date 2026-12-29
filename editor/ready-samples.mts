@@ -69,7 +69,7 @@ export function readySamples(
       'Use matching offcuts. Each profile isolates one feature. Joint samples show up to 3 in (76.2 mm) of the run. Check hole positions, edge distances and the complete assembly separately.',
     ),
   );
-  const plans = samplePlans(c, w);
+  const plans = samplePlans(c, w, unit);
   if (c.players?.stations.length)
     root.append(
       node(

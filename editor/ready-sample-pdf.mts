@@ -65,7 +65,7 @@ export async function samplePdf(
   const ink = lib.rgb(0.1, 0.1, 0.1),
     gray = lib.rgb(0.38, 0.38, 0.38);
   const m = measurements(unit).length;
-  const plans = samplePlans(c, w).filter((p) => id === undefined || p.id === id);
+  const plans = samplePlans(c, w, unit).filter((p) => id === undefined || p.id === id);
   if (id && !plans.length) throw Error('Select a sample from this revision.');
   // Bound packet generation for large custom projects. Every operation stays
   // downloadable individually, including those beyond the first batch.

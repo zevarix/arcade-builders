@@ -6,6 +6,7 @@ import { hardwarePlan } from './ready-hardware-plan.mjs';
 import { measurements, type Unit } from './plan-document.mjs';
 import { observationDay, short, validDate } from './qualification-record.mjs';
 import { controlKey, hardwareStatus } from './ready-hardware.mjs';
+import { jointReview } from './ready-joints.mjs';
 import { effective, sameStock, type Workshop } from './ready-record.mjs';
 
 export const sampleOutcomes = ['Needs adjustment', 'Fits sample', 'Stopped'] as const;
@@ -39,7 +40,7 @@ export interface SamplePlan {
 
 // Witnesses isolate one operation. They never imply a safe scrap margin,
 // cutter allowance or a pattern for transferring hole positions to a panel.
-export function samplePlans(c: Cabinet, w: Workshop): SamplePlan[] {
+export function samplePlans(c: Cabinet, w: Workshop, unit: Unit = 'in'): SamplePlan[] {
   const plans: SamplePlan[] = [];
   function add(p: Omit<SamplePlan, 'printable'>) {
     const holds = p.holds.slice();
@@ -52,7 +53,9 @@ export function samplePlans(c: Cabinet, w: Workshop): SamplePlan[] {
     plans.push({ ...p, holds, printable: fits && !tooDeep });
   }
   const rows = effective(c, w);
-  for (const [i, op] of (c.construction?.operations ?? []).entries()) {
+  const operations = c.construction?.operations ?? [];
+  const joints = operations.length ? jointReview(c, w.joints, unit, rows) : null;
+  for (const [i, op] of operations.entries()) {
     const index = rows.findIndex((row) => row.key === op.panel && !row.separate);
     const row = rows[index],
       stock = w.parts[index];
@@ -67,20 +70,39 @@ export function samplePlans(c: Cabinet, w: Workshop): SamplePlan[] {
       holds.push('Match measured sheet stock and source.');
     const pilot = op.kind === 'screw' || op.kind === 'bracket';
     const cleat = op.kind === 'cleat';
-    const screw = w.joints.screws.find((s) => s.code === 'Pilot ' + (i + 1));
+    const fastener = w.joints.screws.findIndex((s) => s.code === 'Pilot ' + (i + 1));
+    const screw = w.joints.screws[fastener];
     const pair = w.joints.pairs.find((p) => p.operation === i);
     const mate =
       pair?.target !== null && pair?.target !== undefined ? w.parts[pair.target] : undefined;
-    if (pair && (!mate?.thickness || mate.basis !== 'Measured' || pair.gap === null))
-      holds.push('Review the mating scrap thickness and joint clearance.');
-    if (
-      pilot &&
-      (!screw?.diameter ||
-        !screw.length ||
+    if (pair) {
+      if (
+        !mate?.thickness ||
+        mate.basis !== 'Measured' ||
+        !mate.material.trim() ||
+        !mate.source.trim() ||
+        pair.gap === null
+      )
+        holds.push('Review the mating scrap thickness and joint clearance.');
+      // Isolate the sample's cross-section from unrelated panel layout holds.
+      if (mate?.thickness && mate.thickness > op.width + 1e-7)
+        holds.push('Mating stock is thicker than the recess width.');
+      if (pair.gap !== null && pair.gap >= op.depth - 1e-7)
+        holds.push('Clearance leaves no engagement.');
+      if (pair.target !== null && joints?.blocked.includes(pair.target))
+        holds.push('Resolve the mating blank in Joints & screws.');
+    }
+    if (pilot) {
+      const review = joints?.fasteners[fastener];
+      if (review) holds.push(...review.issues);
+      if (
+        !review ||
+        !screw ||
         !sameStock(screw.pilot, op.depth) ||
-        !sameStock(screw.stock, row?.thickness))
-    )
-      holds.push('Reconcile the pilot and actual screw in Joints & screws.');
+        !sameStock(screw.stock, row?.thickness)
+      )
+        holds.push('Reconcile the pilot and actual screw in Joints & screws.');
+    }
     add({
       id: 'J' + (i + 1),
       slot: null,

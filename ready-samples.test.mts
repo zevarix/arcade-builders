@@ -190,3 +190,43 @@ void test('The largest single-sheet profile stays full size. Oversize features c
     assert.match(notes, /No scaled substitute/);
   }
 });
+
+void test('Unsafe fastener projections and impossible mating joints stay paper only in the preview and PDF', async () => {
+  const c = structuredClone(await newCabinet(true));
+  c.construction = {
+    stock: {},
+    operations: [template('left', 'screw'), template('right', 'dado')],
+  };
+  const w = newWorkshop(c, identity);
+  for (const i of [0, 1, 2])
+    Object.assign(required(w.parts[i]), {
+      material: 'Birch',
+      source: 'Measured offcut',
+      basis: 'Measured',
+      thickness: i === 2 ? 1 : 0.75,
+    });
+  const screw = required(w.joints.screws[0]);
+  Object.assign(screw, { length: 1.25, entry: 0.25, stock: 0.75, pilot: 0.25, diameter: 0.19 });
+  Object.assign(required(w.joints.pairs[0]), { target: 2, gap: 0.3 });
+  const saved = readWorkshop(JSON.stringify(w), c, identity);
+  const plans = samplePlans(c, saved);
+  const screwHolds = required(plans[0]).holds.join(' ');
+  assert.match(screwHolds, /Tip projects by 0.25 in/);
+  assert.match(screwHolds, /Pilot ends before tip/);
+  assert.match(required(samplePlans(c, saved, 'mm')[0]).holds.join(' '), /Tip projects by 6.35 mm/);
+  const jointHolds = required(plans[1]).holds.join(' ');
+  assert.match(jointHolds, /Mating stock is thicker/);
+  assert.match(jointHolds, /Clearance leaves no engagement/);
+  const file = await pdf.PDFDocument.load(
+    await samplePdf(c, saved, 'in', await workshopDigest(saved), pdf),
+  );
+  for (const [index, issue] of [/Tip projects by/, /Clearance leaves no engagement/].entries()) {
+    const printed = Array.from(content(file, index).matchAll(/<([a-f0-9]+)> Tj/gi), (m) =>
+      Buffer.from(m[1] ?? '', 'hex').toString('ascii'),
+    ).join(' ');
+    assert.match(printed, /HOLD - PAPER ONLY/);
+    assert.match(printed, issue);
+  }
+  screw.length = 0.5;
+  assert.deepEqual(required(samplePlans(c, w)[0]).holds, []);
+});

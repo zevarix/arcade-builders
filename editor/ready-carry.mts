@@ -7,6 +7,7 @@ import { measurements, type Unit } from './plan-document.mjs';
 import {
   fileLimit,
   inspection,
+  kerfCheck,
   newWorkshop,
   readWorkshop,
   revise,
@@ -93,6 +94,7 @@ interface Candidate {
   label: string;
   detail: string;
   reason: string;
+  requires?: string[];
   copy: (result: Workshop) => void;
 }
 function describe(p: PartStock, unit: Unit) {
@@ -193,16 +195,26 @@ export function compareWorkshop(source: Origin, c: Cabinet, w: Workshop, unit: U
   const unchanged = same(physical(doc), physical(c));
   const checks = inspection(doc),
     nextChecks = inspection(c);
+  // A kerf observation belongs to the stock that was cut, even if the saw setting is identical.
+  const changedStock = work.parts
+    .filter((part, i) => !same(part, w.parts[i]))
+    .map((part) => part.id);
+  const canMatchStock =
+    same(work.stock, w.stock) &&
+    same(work.decisions, w.decisions) &&
+    work.parts.length === w.parts.length &&
+    changedStock.every((id) => rows.some((row) => row.id === id && !row.reason));
   const history = new Map((work.trials ?? []).map((t) => [t.check, t]));
   for (const [check, trial] of history) {
     const title = checks[check];
-    const compatible = title?.startsWith('Measure the saw kerf')
-      ? same(work.stock, w.stock)
-      : unchanged &&
-        same(
-          [work.stock, work.parts, work.joints, work.decisions, work.fabrication, work.hardware],
-          [w.stock, w.parts, w.joints, w.decisions, w.fabrication, w.hardware],
-        );
+    const compatible =
+      title === kerfCheck
+        ? canMatchStock
+        : unchanged &&
+          same(
+            [work.stock, work.parts, work.joints, work.decisions, work.fabrication, work.hardware],
+            [w.stock, w.parts, w.joints, w.decisions, w.fabrication, w.hardware],
+          );
     const reason =
       w.trials?.length === 200
         ? 'History full'
@@ -214,7 +226,14 @@ export function compareWorkshop(source: Origin, c: Cabinet, w: Workshop, unit: U
     rows.push({
       id: 'T' + check,
       label: title ?? 'Observation',
-      detail: trial.date + ' · ' + trial.observation,
+      requires: title === kerfCheck ? changedStock : [],
+      detail:
+        trial.date +
+        ' · ' +
+        trial.observation +
+        (title === kerfCheck && canMatchStock && changedStock.length
+          ? ' · Also select ' + changedStock.join(', ')
+          : ''),
       reason,
       copy(result) {
         (result.trials ??= []).push({ ...trial });
@@ -234,6 +253,8 @@ export function carrySelected(
   const rows = compareWorkshop(source, c, w, 'in').filter((r) => selected.has(r.id));
   if (!rows.length || rows.length !== selected.size || rows.some((r) => r.reason))
     throw Error('Select only unchanged measurements.');
+  if (rows.some((row) => row.requires?.some((id) => !selected.has(id))))
+    throw Error('Select the matching stock measurements with the kerf observation.');
   for (const row of rows) row.copy(result);
   revise(result);
   return readWorkshop(JSON.stringify(result), c, w.cabinet);

@@ -65,6 +65,10 @@ void test('Earlier stock and kerf observations are selected explicitly with no i
   );
   assert.throws(() => carrySelected(source, next.doc, work, new Set(['P02'])), /unchanged/);
   const chosen = new Set(['P01', 'T' + check]);
+  assert.throws(
+    () => carrySelected(source, next.doc, work, new Set(['T' + check])),
+    /matching stock/,
+  );
   const result = carrySelected(source, next.doc, work, chosen);
   assert.deepEqual(result.parts[0], w.parts[0]);
   assert.deepEqual(result.trials, t.trials);
@@ -74,6 +78,12 @@ void test('Earlier stock and kerf observations are selected explicitly with no i
   assert.equal(JSON.stringify(source.work), old);
   assert.throws(() => carrySelected(source, next.doc, result, chosen), /unchanged/);
   required(work.parts[0]).grain = 'free';
+  Object.assign(required(work.parts[0]), { material: 'MDF', thickness: 0.5, basis: 'Measured' });
+  assert.match(
+    required(compareWorkshop(source, next.doc, work, 'in').find((r) => r.id === 'T' + check))
+      .reason,
+    /changed/,
+  );
   work.stock.kerf = 0.25;
   const rows = compareWorkshop(source, next.doc, work, 'in');
   assert.match(required(rows.find((x) => x.id === 'P01')).reason, /protected/);
