@@ -214,7 +214,16 @@ void test('removing a decorated face requires confirmation and preserves the lay
     assert.equal(await width.inputValue(), '38.5');
     await studioChoice(page, 'Artwork');
     await a('face-marquee').click();
-    assert.equal(await a('page').locator('[data-face="marquee"] [data-layer]').count(), 1);
+    const restored = a('page').locator('[data-face="marquee"] [data-layer]');
+    assert.equal(await restored.count(), 1);
+    // Reopen the loaded studio with the same selection and existing cabinet.
+    for (let i = 0; i < 3; i++) {
+      await studioChoice(page, 'Cabinet');
+      await width.waitFor();
+      await studioChoice(page, 'Artwork');
+      await a('tab-faces').waitFor();
+      assert.equal(await restored.count(), 1);
+    }
   }));
 
 void test('offline Artwork ZIP restores the whole build in a fresh profile, JSON supports relinking', () =>

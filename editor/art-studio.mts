@@ -974,6 +974,9 @@ export async function installArtwork(
     } catch (e) {
       failure = errorMessage(e);
     }
+    // WebKit can finish the async reads while delivering the previous studio's
+    // resize notifications. Switch the toolbar and move focus together next frame.
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     closed = desk.classList.contains('closed');
     if (closed) button('d-inspector').click();
     desk.classList.add('artwork');
