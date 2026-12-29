@@ -1,3 +1,5 @@
+import { blankOrigin } from './cabinet-geometry.mjs';
+import { Geo } from './outline-math.mjs';
 import { accessoryCutIssues } from './accessory-checks.mjs';
 import { inspectShell, spansAt, type Cabinet, type Station } from './cabinet-model.mjs';
 import { accessoryAnchor } from './accessory-geometry.mjs';
@@ -139,7 +141,14 @@ export function inspectPanel(c: Cabinet, panel: Face, wood = woodMembers(c)) {
   const w = row?.width ?? 0,
     h = row?.span ?? 0,
     thickness = row?.thickness ?? null;
-  const profile = side(panel) ? inspectShell(c.shell).profile : [];
+  const path = row?.outline && c.geometry?.[row.outline];
+  const box = path && Geo.bounds(path);
+  const profile =
+    path && box
+      ? Geo.flatten(path, 0.002).map((p) => ({ y: p.x - box.x, z: p.y - box.y }))
+      : side(panel)
+        ? inspectShell(c.shell).profile
+        : [];
   const outline: Point[] = profile.length
     ? profile.map((p) => [p.y, p.z])
     : [
@@ -149,13 +158,17 @@ export function inspectPanel(c: Cabinet, panel: Face, wood = woodMembers(c)) {
         [0, h],
       ];
   const issues: string[] = [];
-  const origin = side(panel)
-    ? 'Rear bottom. X toward player, Y up. Both sides use the same axes.'
-    : panel === 'top' || panel === 'base' || panel === 'deck'
-      ? 'Rear left of panel. X right, Y toward player along panel.'
-      : panel === 'underside'
-        ? 'Left display end. X right, Y along the overhang toward the marquee.'
-        : 'Lower left of panel. X right, Y up along panel.';
+  const origin = path
+    ? side(panel)
+      ? 'Lower rear of the bounding blank. X toward player, Y up.'
+      : 'Rear left of the bounding blank. X right, Y toward player.'
+    : side(panel)
+      ? 'Rear bottom. X toward player, Y up. Both sides use the same axes.'
+      : panel === 'top' || panel === 'base' || panel === 'deck'
+        ? 'Rear left of panel. X right, Y toward player along panel.'
+        : panel === 'underside'
+          ? 'Left display end. X right, Y along the overhang toward the marquee.'
+          : 'Lower left of panel. X right, Y up along panel.';
   if (!w || !h) issues.push('Complete the shell dimensions.');
   if (!thickness) issues.push('Measure panel thickness.');
   if (
@@ -177,6 +190,7 @@ export function inspectPanel(c: Cabinet, panel: Face, wood = woodMembers(c)) {
     }
     features.push(f);
   }
+  const operationCount = features.length;
   if (side(panel)) {
     for (const [i, rail] of (c.rails ?? []).entries()) {
       const member = railCode(i);
@@ -195,7 +209,7 @@ export function inspectPanel(c: Cabinet, panel: Face, wood = woodMembers(c)) {
     features.push({
       member: row.code,
       label: row.code + ' · ' + row.label,
-      marks: [row.mark],
+      marks: [box ? { ...row.mark } : row.mark],
       issues: [],
     });
   }
@@ -223,6 +237,20 @@ export function inspectPanel(c: Cabinet, panel: Face, wood = woodMembers(c)) {
     }
     if (f.marks.length || f.issues.length) features.push(f);
   }
+  // Only shell-based features move into the new coordinate system. The
+  // operation inputs, including edge-relative rabbets, are already local.
+  const datum = blankOrigin(c, panel);
+  if (box) {
+    for (const f of features.slice(operationCount))
+      for (const mark of f.marks) {
+        mark.x -= datum.x;
+        mark.y -= datum.y;
+        if (mark.loop) mark.loop = mark.loop.map(([x, y]) => [x - datum.x, y - datum.y]);
+      }
+    issues.push(
+      'Edited outline. Verify original marks, edge treatment and mating strips. Curves use chords within 0.002 in. Use the Geometry Studio SVG for the exact path.',
+    );
+  }
   const trim = trimSchedule(c).filter((t) => t.run.edge.startsWith(panel + ':') && t.run.groove);
   for (const t of trim) {
     const { offset, slotWidth, slotDepth, stock } = t.run;
@@ -243,10 +271,10 @@ export function inspectPanel(c: Cabinet, panel: Face, wood = woodMembers(c)) {
       const line = [t.edge.point(span.from), t.edge.point(span.to)];
       const [a, b] = line.map((v): Point =>
         side(panel)
-          ? [v.y, v.z]
+          ? [v.y - datum.x, v.z - datum.y]
           : [
-              v.x - (c.shell.left ?? 0),
-              Math.hypot(v.y - (c.shell.rearY ?? 0), v.z - (c.shell.rear ?? 0)),
+              v.x - (c.shell.left ?? 0) - datum.x,
+              Math.hypot(v.y - (c.shell.rearY ?? 0), v.z - (c.shell.rear ?? 0)) - datum.y,
             ],
       );
       if (!a || !b) continue;

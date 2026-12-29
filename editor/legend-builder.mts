@@ -1,3 +1,4 @@
+import { seedGeometry } from './cabinet-geometry.mjs';
 import { setupTable } from './series-tables.mjs';
 import { setupInstallation } from './series-installation.mjs';
 import { setupInputs } from './series-inputs.mjs';
@@ -126,5 +127,5 @@ export async function buildLegend(l: Legend, controller?: Design): Promise<Cabin
   setupTable(l, c);
   setupInstallation(l, c);
   setupInputs(l, c);
-  return framedStarter(c);
+  return seedGeometry(framedStarter(c));
 }

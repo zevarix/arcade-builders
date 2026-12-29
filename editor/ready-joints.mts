@@ -56,7 +56,7 @@ export function readJoints(raw: unknown, c: Cabinet): JointData {
   const expected = newJoints(c);
   const pairs = list(input['pairs'], expected.pairs.length);
   const screws = list(input['screws'], expected.screws.length);
-  const count = stockSchedule(c).length;
+  const count = stockSchedule(c).filter((r) => !r.separate).length;
   if (pairs.length !== expected.pairs.length || screws.length !== expected.screws.length) bad();
   for (const [i, pair] of expected.pairs.entries()) {
     const data = record(pairs[i], Object.keys(pair));
@@ -137,6 +137,8 @@ function joinery(c: Cabinet, data: JointData, unit: Unit) {
     const at = data.pairs.filter((p) => p.target === index);
     if (!at.length) continue;
     const problems = new Set<string>();
+    if (row.outline)
+      problems.add('Custom outline. Check the actual mating edges before adding joint engagement.');
     const seen = new Set<string>();
     let added = 0;
     let start: { x: number; y: number; vertical: boolean; length: number } | undefined;
@@ -373,7 +375,7 @@ export function jointEditor(
       choose.add(new Option('Choose a panel', ''));
       choose.add(new Option('Separate part, no width change', '-1'));
       for (const [j, r] of rows.entries())
-        if (j >= 2) {
+        if (j >= 2 && !r.separate) {
           const unavailable = frontReturn(c, j);
           const option = new Option(
             r.label + ' · ' + (unavailable ? 'Check separately' : m(r.thickness) + ' stock'),

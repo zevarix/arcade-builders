@@ -1,3 +1,4 @@
+import { outlineBounds } from './outline-solids.mjs';
 import { wallMounted } from './series-model.mjs';
 import { installationGeometry, pedals, checkBearing } from './series-geometry.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
@@ -71,6 +72,7 @@ export function setupEnvelope(c: Cabinet) {
       points.push({ x: 0, y: 0, z: -floor.lift }, { x: s.width ?? 0, y, z });
     }
   }
+  for (const b of outlineBounds(c)) points.push(b.min, b.max);
   for (const x of knownDeckSides(c)) points.push({ x, y: 0, z: 0 });
   // Contacts project below the shell. Service paths and empty air are not transport solids.
   if (c.review) {

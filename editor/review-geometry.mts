@@ -448,6 +448,7 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
       )
         unkX = unkY = unkZ = true;
     }
+    if (hardware.outlines.side) expand(hardware.outlines.side);
     for (const x of knownDeckSides(doc)) {
       loadMinX = Math.min(loadMinX, x);
       loadMaxX = Math.max(loadMaxX, x);

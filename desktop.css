@@ -80,7 +80,9 @@ html.desktop :is(body, .shell, #workspace) {
   outline: 2px solid var(--detail);
   outline-offset: -2px;
 }
-#desk :is(.topline, #quick, #rail, .studio-tabs, #flyout, #statusbar, .notehead) button {
+#desk
+  :is(.topline, #quick, :is(#rail, #cab-rail), .studio-tabs, #flyout, #statusbar, .notehead)
+  button {
   background: transparent;
   border: 1px solid transparent;
   border-radius: 5px;
@@ -103,7 +105,7 @@ html.desktop :is(body, .shell, #workspace) {
   letter-spacing: normal;
 }
 #desk
-  :is(.topline, #quick, #rail, .studio-tabs, #flyout, #statusbar, .notehead)
+  :is(.topline, #quick, :is(#rail, #cab-rail), .studio-tabs, #flyout, #statusbar, .notehead)
   button:hover:not(:disabled) {
   background: var(--panel);
   color: var(--ink);
@@ -112,7 +114,7 @@ html.desktop :is(body, .shell, #workspace) {
   opacity: 0.38;
   cursor: default;
 }
-#desk :is(#quick, #rail) button[aria-pressed='true'] {
+#desk :is(#quick, :is(#rail, #cab-rail)) button[aria-pressed='true'] {
   background: var(--soft);
   border-color: var(--tint);
   color: var(--active-ink, var(--detail));
@@ -400,7 +402,7 @@ html.desktop :is(body, .shell, #workspace) {
 #desk.closed #dock {
   display: none;
 }
-#rail {
+:is(#rail, #cab-rail) {
   border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
@@ -410,7 +412,7 @@ html.desktop :is(body, .shell, #workspace) {
   overflow-y: auto;
   scrollbar-width: none;
 }
-#desk #rail button {
+#desk :is(#rail, #cab-rail) button {
   width: 56px;
   height: 54px;
   flex-direction: column;
@@ -418,11 +420,11 @@ html.desktop :is(body, .shell, #workspace) {
   font-size: 10.5px;
   border-radius: 7px;
 }
-#desk #rail button .glyph {
+#desk :is(#rail, #cab-rail) button .glyph {
   width: 21px;
   height: 21px;
 }
-#desk #rail .divider {
+#desk :is(#rail, #cab-rail) .divider {
   width: 32px;
   height: 1px;
   margin: 5px 0;
@@ -1002,10 +1004,10 @@ body[data-tool='measure'] #desk #layout .component {
   #desk.closed #deskbody {
     grid-template-rows: minmax(0, 1fr);
   }
-  #desk #rail {
+  #desk :is(#rail, #cab-rail) {
     grid-row: 1/-1;
   }
-  #desk #rail button {
+  #desk :is(#rail, #cab-rail) button {
     width: 47px;
     font-size: 10px;
     gap: 4px;

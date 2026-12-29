@@ -2,14 +2,19 @@ import type { Cabinet } from './cabinet-model.mjs';
 import { attachedHardware } from './accessory-geometry.mjs';
 import { bounds } from './enclosure-installed.mjs';
 import { motionLayout } from './motion-path.mjs';
+import { outlineObstacles } from './outline-solids.mjs';
 import { stationSolids } from './station-geometry.mjs';
 
 // Review uses the installed, playing position. Packed and intermediate
 // positions are separate in Form and Motion. Never count the countertop.
 export function installedHardware(c: Cabinet) {
   const h = attachedHardware(c);
+  const outlines = outlineObstacles(c);
+  h.bodies.push(...outlines.bodies);
+  h.incomplete ||= outlines.incomplete;
   if (c.players)
     for (const s of stationSolids(c)) {
+      if (s.id === 'deck' && outlines.replacesDeck) continue;
       if (s.unknown) h.incomplete = true;
       if (s.points.length)
         h.bodies.push({
@@ -39,5 +44,5 @@ export function installedHardware(c: Cabinet) {
         });
     }
   }
-  return h;
+  return { ...h, outlines };
 }

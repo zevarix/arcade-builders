@@ -47,10 +47,10 @@ export function formView(
     }
     return g;
   }
-  function draw(project: (p: Point3) => Point3, scale: number) {
+  function draw(project: (p: Point3) => Point3, scale: number, includeStations = true) {
     const g = el('g');
     if (motion) g.append(motion.draw(project, scale));
-    if (stations) g.append(stations.draw(project, scale));
+    if (stations && includeStations) g.append(stations.draw(project, scale));
     if (c.installation && !(rear && c.installation.kind === 'driver'))
       g.append(
         showInstallation(
@@ -66,5 +66,5 @@ export function formView(
       );
     return g;
   }
-  return { behind, draw, box, moving: !!motion?.box.length };
+  return { behind, draw, stations, box, moving: !!motion?.box.length };
 }

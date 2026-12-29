@@ -51,7 +51,8 @@ void test('only installation-bearing files use v12 and all fields are validated'
       validateCabinet({ ...split, installation: { ...split.installation, fasteners } }),
     );
   const candy = await load('candy-low');
-  assert.equal(candy.schemaVersion, 11);
+  assert.equal(candy.schemaVersion, 13);
+  assert.ok(candy.geometry);
   await assert.rejects(validateCabinet({ ...candy, schemaVersion: 12 }));
 });
 void test('mounting review requires current support and restraint records and never certifies capacity', async () => {

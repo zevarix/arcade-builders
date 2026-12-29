@@ -1,3 +1,5 @@
+import { outlineSolids, type OutlineSolids } from './outline-solids.mjs';
+import { drawOutlineSolid, fromAbove } from './outline-solid-view.mjs';
 import { equipmentView, type EquipmentView } from './equipment-view.mjs';
 import { accessoryPicker, accessoryView, type AccessoryView } from './accessory-view.mjs';
 import { formView, type WorkspaceView } from './form-view.mjs';
@@ -56,6 +58,7 @@ export function cabinetView(
   accessoryPicker(orbit, parts);
   accessoryPicker(drawing, parts);
   let doc: Cabinet | undefined, controller: ReturnType<typeof visualController>;
+  let outline: OutlineSolids | undefined;
   let geometry: ReturnType<typeof reviewGeometry> | undefined;
   let supports: ReturnType<typeof structuralMembers> | undefined;
   let view: View = '3d',
@@ -155,10 +158,22 @@ export function cabinetView(
       };
     }
     const body = [0, physicalWidth].flatMap((x) => profile.map((p) => project(x, p)));
+    const sheetProfile = outline?.side ?? profile;
+    if (outline?.side)
+      for (const p of outline.side) body.push(project(0, p), project(physicalWidth, p));
+    const lid = outline?.top,
+      skirt = outline?.box;
+    for (const solid of [lid, skirt])
+      if (solid)
+        for (const points of [solid.top, solid.bottom])
+          for (const p of points) body.push(project(p.x, p));
     const bare = controller?.(shell, pitch);
     const controllers = (installed ?? bare)?.box.map((p) => project(p.x, p)) ?? [];
     const focus = preview?.focus && controllers.length;
     const rear = Math.cos(a) < -1e-7;
+    // A rear wall, side sheet or underside can hide the controls. Paint the
+    // station with its ledge before these faces, leaving projecting wings visible.
+    const sheltered = three && !inspect && (Math.cos(a) < 1e-7 || b < -1e-7);
     const layout =
       doc && (doc.form || doc.players || doc.motion)
         ? formView(doc, workspace, settings.hidden.has('display'), rear, inspect)
@@ -224,6 +239,16 @@ export function cabinetView(
       for (const row of rows.sort((a, b) => a.depth - b.depth)) f.append(row.group);
     }
     if (layout) f.append(layout.behind(screenPoint));
+    // A shared player panel can span well beyond its support ledge. Map
+    // finishes to its own plane so they match the full-size artwork mask.
+    const finish = doc?.surfaces?.faces.deck;
+    const decorated = !!(
+      doc?.players &&
+      !doc.mount &&
+      !lid &&
+      finish &&
+      (finish.art !== null || finish.texture !== 'plain')
+    );
     const surfaces = paintSurfaces(
       shell,
       profile,
@@ -231,21 +256,65 @@ export function cabinetView(
       screenPoint,
       layout?.moving && equipment ? { ...equipment, display: true } : equipment,
       settings.inside,
+      sheetProfile,
+      !!lid || decorated,
+      !!doc?.mount || doc?.players?.mode === 'removable',
     );
     // A spanning slab sits above both ledge edges. Test the view direction
     // against the pitched support plane before drawing the nearer sheet.
     const slopeAngle = (pitch * Math.PI) / 180;
+    const custom = !!(lid ?? skirt) || decorated;
     const over =
-      (bare?.crosses ??
-        (preview && spansStock(preview.fit, physicalWidth, shell.left, shell.right))) &&
-      view !== 'Side' &&
-      Math.cos(a) >= 0 &&
-      Math.sin(b) * Math.cos(slopeAngle) + Math.cos(a) * Math.cos(b) * Math.sin(slopeAngle) >=
-        -1e-8;
+      !sheltered &&
+      (custom
+        ? view !== 'Side'
+        : (bare?.crosses ??
+            (preview && spansStock(preview.fit, physicalWidth, shell.left, shell.right))) &&
+          view !== 'Side' &&
+          Math.cos(a) >= 0 &&
+          Math.sin(b) * Math.cos(slopeAngle) + Math.cos(a) * Math.cos(b) * Math.sin(slopeAngle) >=
+            -1e-8);
     function mounted(afterSides = false) {
       if (!!over !== afterSides) return;
-      if (bare) f.append(bare.draw(screenPoint, scale));
-      if (preview && installed) f.append(installed.draw(preview, screenPoint, scale));
+      // The surround is a separate solid. A case, receiver, or station
+      // remains at its measured position irrespective of perimeter changes.
+      const solid = lid ?? skirt;
+      const above = solid && fromAbove(solid, screenPoint);
+      function controls() {
+        if (bare) f.append(bare.draw(screenPoint, scale));
+        if (preview && installed) f.append(installed.draw(preview, screenPoint, scale));
+        if ((custom || sheltered) && layout?.stations)
+          f.append(
+            layout.stations.draw(
+              screenPoint,
+              scale,
+              !!lid && !doc?.mount,
+              decorated ? surfaces.stationFace : undefined,
+            ),
+          );
+      }
+      function drawLid() {
+        if (!lid) return;
+        const face = drawOutlineSolid(
+          'top',
+          lid,
+          screenPoint,
+          doc?.surfaces?.faces.deck.color,
+          surfaces.deckFace(lid),
+        );
+        if (doc?.players && !doc.mount) face.setAttribute('data-station-deck', doc.players.mode);
+        f.append(face);
+      }
+      if (solid && !above) {
+        controls();
+        drawLid();
+      }
+      if (skirt)
+        f.append(drawOutlineSolid('box', skirt, screenPoint, doc?.surfaces?.faces.front.color));
+      if (!solid || above) {
+        drawLid();
+        controls();
+      }
     }
     const screen = measured.map((r) => ({
       x: x0 + scale * (r.x - minX),
@@ -266,10 +335,12 @@ export function cabinetView(
       const side = surfaces.sheet(0, true, 'sheet');
       side.querySelector('polygon')?.setAttribute('id', 'cab-profile');
       f.append(side);
+      if (outline?.side)
+        f.append(el('polygon', { points: path(left), class: 'guide', 'pointer-events': 'none' }));
       drawSupports();
       if (equipment) f.append(equipment.draw(screenPoint));
       if (probe !== null)
-        for (const [rear, front] of spansAt(profile, probe)) {
+        for (const [rear, front] of spansAt(sheetProfile, probe)) {
           f.append(line(pos(0, { y: rear, z: probe }), pos(0, { y: front, z: probe }), 'section'));
         }
       const ledge = line(q, p, 'ledge');
@@ -315,30 +386,35 @@ export function cabinetView(
         if (i === 1) {
           for (const [j, l] of left.entries()) {
             const r = right[j];
-            if (r && j !== 2 && j !== 3) f.append(line(l, r, 'guide'));
+            if (r && j !== ledgeIndex && j !== ledgeIndex + 1) f.append(line(l, r, 'guide'));
           }
           // Keep supports behind the deck and visible exterior faces.
           drawSupports();
-          surfaces.panels(f, () => {
-            if (
-              !doc?.surfaces?.faces.deck.visible ||
-              shell?.left === null ||
-              shell?.right === null
-            ) {
-              f.append(
-                el('polygon', {
-                  points: path([p, u, v, q]),
-                  class: 'datum',
-                  'data-ledge': view,
-                  'data-cab-face': 'deck',
-                }),
-              );
-              f.append(line(p, u, 'ledge'), line(q, v, 'ledge'));
-            }
-            mounted();
-          });
+          surfaces.panels(
+            f,
+            () => {
+              if (
+                !lid &&
+                (!doc?.surfaces?.faces.deck.visible ||
+                  shell?.left === null ||
+                  shell?.right === null)
+              ) {
+                f.append(
+                  el('polygon', {
+                    points: path([p, u, v, q]),
+                    class: 'datum',
+                    'data-ledge': view,
+                    'data-cab-face': 'deck',
+                  }),
+                );
+                f.append(line(p, u, 'ledge'), line(q, v, 'ledge'));
+              }
+              mounted();
+            },
+            sheltered,
+          );
         }
-        const outer = profile.map((s) => pos(side.outer, s));
+        const outer = sheetProfile.map((s) => pos(side.outer, s));
         if (three && settings.inside && i === 1) {
           f.append(
             el('polygon', { points: path(outer), class: 'guide', 'pointer-events': 'none' }),
@@ -350,7 +426,7 @@ export function cabinetView(
           continue;
         }
         const innerX = side.outer + side.sign * side.stock;
-        const inner = profile.map((s) => pos(innerX, s));
+        const inner = sheetProfile.map((s) => pos(innerX, s));
         const visible = facing * side.sign > 0 ? inner : outer;
         f.append(
           surfaces.sheet(
@@ -359,8 +435,9 @@ export function cabinetView(
             i === 0 ? 'sheet far' : 'sheet',
           ),
         );
-        sideEdges(f, profile, project, outer, inner, a, b);
-        if (three) f.append(line(visible[2] ?? p, visible[3] ?? q, 'ledge'));
+        sideEdges(f, sheetProfile, project, outer, inner, a, b, !!outline?.side);
+        if (three && !outline?.side)
+          f.append(line(visible[ledgeIndex] ?? p, visible[ledgeIndex + 1] ?? q, 'ledge'));
       }
     }
     mounted(true);
@@ -369,8 +446,9 @@ export function cabinetView(
       screenPoint,
       three && b > 0 && doc?.surfaces?.faces.base.visible ? f : undefined,
       !rear && (doc?.players || detail === 'driver') ? f : undefined,
+      three && !inspect ? f : undefined,
     );
-    if (layout) f.append(layout.draw(screenPoint, scale));
+    if (layout) f.append(layout.draw(screenPoint, scale, !custom && !sheltered));
     if (hardware) f.append(hardware);
     if (rev) f.append(rev.draw(screenPoint));
     f.append(grips);
@@ -462,6 +540,7 @@ export function cabinetView(
     nextDoc: Cabinet | undefined,
   ) => {
     if (nextDoc !== doc) {
+      outline = nextDoc ? outlineSolids(nextDoc) : undefined;
       geometry = nextDoc ? reviewGeometry(nextDoc, state?.fit ?? null) : undefined;
       controller = visualController(nextDoc);
       supports = undefined;

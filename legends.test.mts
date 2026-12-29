@@ -141,7 +141,10 @@ void test('each player deck serves the station positions, artwork, budget and wi
     const panels = wirePanels(p);
     const faces = artFaces(p.design, c);
     assert.equal(required(faces.find((f) => f.id === 'left')).height, c.shell.height);
-    assert.equal(required(faces.find((f) => f.id === 'deck')).width, inspectShell(c.shell).inside);
+    assert.equal(
+      required(faces.find((f) => f.id === 'deck')).width,
+      c.players?.width ?? inspectShell(c.shell).inside,
+    );
     assert.equal(costs.find((r) => r.id === 'display:main')?.quantity, 1);
     for (const part of c.accessories ?? [])
       if (!virtualPart(part.kind))

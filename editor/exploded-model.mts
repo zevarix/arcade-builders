@@ -1,3 +1,4 @@
+import { outlineSolids } from './outline-solids.mjs';
 import { installationGeometry } from './series-geometry.mjs';
 import { familyChecks } from './series-fit.mjs';
 import { bounds } from './enclosure-installed.mjs';
@@ -12,7 +13,7 @@ import { boxPoints, geometry } from './equipment-geometry.mjs';
 import { previewOffset } from './equipment-model.mjs';
 import { fitMount, transform } from './mount-fit.mjs';
 import { measurements, type Unit } from './plan-document.mjs';
-import { stockSchedule } from './construction-stock.mjs';
+import { shellSchedule, stockSchedule } from './construction-stock.mjs';
 import { stationSolids } from './station-geometry.mjs';
 import { structuralMembers } from './structure-geometry.mjs';
 import { names, side } from './surface-model.mjs';
@@ -98,11 +99,17 @@ function shellParts(c: Cabinet, unit: Unit) {
   const { left, right } = c.shell;
   const m = measurements(unit).length;
   const outside = [width, depth, height].map(m).join(' × ');
-  const sidesAt = (x: number) => profile.map((p) => ({ x, ...p }));
-  for (const [i, row] of stockSchedule(c).entries()) {
+  const sheet = outlineSolids(c).side ?? profile;
+  const stock = stockSchedule(c);
+  const sidesAt = (x: number) => sheet.map((p) => ({ x, ...p }));
+  for (const [i, row] of shellSchedule(c).entries()) {
     const { key, label, span, thickness } = row;
     const code = String(i + 1);
-    const detail = m(row.width) + ' × ' + m(span);
+    // Keep the original station index for all other spans. The custom top
+    // is drawn with the controls, so only retain a separate support ledge.
+    if (stock[i]?.outline === 'top') continue;
+    const dimensions = stock[i] ?? row;
+    const detail = m(dimensions.width) + ' × ' + m(dimensions.span);
     if (side(key)) {
       const dir = key === 'left' ? -1 : 1;
       const x = dir < 0 ? 0 : width;
@@ -114,7 +121,7 @@ function shellParts(c: Cabinet, unit: Unit) {
         label,
         detail + ' · stock ' + m(thickness),
         [dir * 1.65, 0, 0],
-        prism(points, profile.length),
+        prism(points, sheet.length),
       );
       continue;
     }
@@ -205,6 +212,26 @@ function playerParts(c: Cabinet, s: Step, unit: Unit) {
   const { width, left, right, rearY, rear } = c.shell;
   const { pitch } = inspectShell(c.shell);
   const groups = stationSolids(c);
+  const { box, top } = outlineSolids(c);
+  if (box)
+    piece(
+      s,
+      'GB',
+      'Controller box',
+      'Body envelope · verify wall construction and service access',
+      [0, 1.45, 0.4],
+      prism([...box.top, ...box.bottom], box.top.length),
+      true,
+    );
+  if (top && (!groups.length || c.mount))
+    piece(
+      s,
+      'GT',
+      'Controller top',
+      'Custom outline · verify seating and clearances',
+      [0, 1.6, 0.8],
+      prism([...top.top, ...top.bottom], top.top.length),
+    );
   for (const [i, p] of groups.entries()) {
     piece(
       s,
@@ -213,7 +240,9 @@ function playerParts(c: Cabinet, s: Step, unit: Unit) {
       (i === 0 ? 'Player deck' : 'Control envelope') +
         (p.unknown ? ' · incomplete measurements' : ''),
       [0, 1.6, i ? 1.2 : 0.8],
-      prism(p.points),
+      top && !c.mount && p.id === 'deck'
+        ? prism([...top.top, ...top.bottom], top.top.length)
+        : prism(p.points),
     );
   }
   const mount = c.mount;

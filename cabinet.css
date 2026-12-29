@@ -1,7 +1,8 @@
-#desk:not(.cabinet) :is(#cab-scene, #cab-toolbar, #cab-inspector, #cab-name, #cab-status),
+#desk:not(.cabinet)
+  :is(#cab-compact, #cab-rail, #cab-scene, #cab-toolbar, #cab-inspector, #cab-name, #cab-status),
 #desk.cabinet #quick > :not(#studio-subject, #cab-toolbar),
 #desk.cabinet #dock > :not(#cab-inspector, #grip),
-#desk.cabinet #menus > :not(#menu-File, #menu-Edit, #studio-tools, #menu-Help),
+#desk.cabinet #menus > :not(#cab-compact, #menu-File, #menu-Edit, #studio-tools, #menu-Help),
 #desk.cabinet :is(#design-title, #saved, #rail, #notices),
 #desk.cabinet #statusbar > :not(#cab-status, #unitbox, #build-id),
 #desk.cabinet #cab-inspector [hidden],
@@ -13,10 +14,10 @@
   pointer-events: none;
 }
 #desk.cabinet #deskbody {
-  grid-template-columns: minmax(0, 1fr) var(--inspector, 348px);
+  grid-template-columns: 68px minmax(0, 1fr) var(--inspector, 348px);
 }
 #desk.cabinet.closed #deskbody {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: 68px minmax(0, 1fr);
 }
 #desk.cabinet #dock {
   grid-template-rows: minmax(0, 1fr);
@@ -72,113 +73,6 @@
   min-height: 0;
   padding: 14px;
   overflow: auto;
-}
-#cab-viewport {
-  position: relative;
-  flex: 1;
-  min-height: 135px;
-}
-#cab-viewport svg {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  touch-action: none;
-  user-select: none;
-}
-#cab-stage {
-  cursor: grab;
-}
-#cab-stage:active {
-  cursor: grabbing;
-}
-#cab-drawing [data-station] {
-  cursor: move;
-}
-#cab-drawing [data-station]:hover .knob {
-  fill: var(--detail);
-}
-#cab-viewport .sheet {
-  fill: color-mix(in srgb, var(--detail) 19%, var(--panel));
-  stroke: var(--detail);
-  stroke-width: 1.4;
-  stroke-linejoin: round;
-}
-#cab-viewport .far {
-  fill: var(--panel);
-  stroke: var(--ink-3);
-}
-#cab-viewport .edge {
-  stroke: var(--detail);
-  fill: var(--tint);
-}
-#cab-viewport [data-structural-member] {
-  --member-color: var(--amber);
-}
-#cab-viewport [data-structural-member][data-kind='cleat'] {
-  --member-color: var(--detail);
-}
-#cab-viewport [data-structural-member] polygon {
-  fill: color-mix(in srgb, var(--member-color) 48%, var(--panel));
-}
-#cab-viewport [data-structural-member] :is([data-face='0'], [data-face='1']) {
-  fill: color-mix(in srgb, var(--member-color) 24%, var(--panel));
-}
-#cab-viewport [data-structural-member][data-check-support] {
-  stroke: var(--red);
-  stroke-dasharray: 4 2;
-  stroke-width: 1.5;
-}
-#cab-viewport .guide {
-  fill: none;
-  stroke: var(--ink-3);
-  stroke-dasharray: 5 6;
-}
-#cab-viewport .measure {
-  stroke: var(--ink-3);
-}
-#cab-viewport .section {
-  stroke: var(--ink);
-  stroke-dasharray: 5 3;
-  stroke-width: 2;
-}
-#cab-viewport .datum {
-  fill: color-mix(in srgb, var(--amber) 17%, transparent);
-  stroke: var(--amber);
-  stroke-dasharray: 4 3;
-}
-#cab-viewport .ledge {
-  stroke: var(--amber);
-  stroke-width: 3;
-}
-#cab-viewport .hot {
-  fill: var(--amber);
-}
-#cab-viewport .knob {
-  fill: var(--ground);
-  stroke: var(--detail);
-  stroke-width: 2;
-}
-#cab-viewport .selected {
-  fill: var(--detail);
-  stroke: var(--ink);
-}
-#cab-viewport text {
-  font-size: 13px;
-  fill: var(--ink);
-  font-weight: 600;
-  stroke: var(--ground);
-  stroke-width: 7;
-  paint-order: stroke;
-  stroke-linejoin: round;
-}
-#cab-viewport .caption {
-  font-size: 12px;
-  fill: var(--ink-2);
-}
-#cab-viewport .callout {
-  fill: var(--amber);
 }
 #cab-summary,
 #cab-guide,
@@ -347,11 +241,17 @@
   font-size: 14px;
 }
 @media (max-width: 780px) {
-  #desk.cabinet #deskbody {
-    grid-template-columns: minmax(0, 1fr);
+  #desk.cabinet #deskbody,
+  #desk.cabinet.closed #deskbody {
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+  #desk.cabinet #cab-rail {
+    grid-row: 1;
+    padding: 4px 0;
+    gap: 2px;
   }
   #desk.cabinet #dock {
-    grid-column: 1;
+    grid-column: 1/-1;
   }
   #desk.cabinet #quick {
     gap: 3px;
@@ -396,10 +296,6 @@
   }
 }
 @media (max-width: 520px) {
-  #desk #cab-toolbar > button,
-  #desk #cab-actions {
-    display: none;
-  }
   #desk.cabinet #quick #studio-subject {
     width: 88px;
     font-size: 12px;
@@ -409,7 +305,7 @@
   }
   #desk.cabinet #menus {
     justify-content: flex-start;
-    gap: 14px;
+    gap: 6px;
   }
   #desk.cabinet .topline {
     padding-inline: 4px;
@@ -424,9 +320,7 @@
   #desk.cabinet #unitbox {
     order: 2;
   }
-  #cab-viewport text {
-    font-size: 11px;
-  }
+
   #cab-camera {
     gap: 3px;
   }

@@ -32,35 +32,44 @@ export function stationView(c: Cabinet, selected: string, active: boolean, hidde
       for (const area of areas) box.push(...boxCorners(area.box));
     }
   }
-  function draw(project: (p: Point3) => Point3, scale: number) {
+  function draw(
+    project: (p: Point3) => Point3,
+    scale: number,
+    customTop = false,
+    decorate?: (top: Point3[], width: number, depth: number) => SVGGElement | null,
+  ) {
     const g = el('g', { class: 'station-scene', 'pointer-events': 'none' });
     if (!scene || !c.players) return g;
     const finish = c.surfaces?.faces.deck.color ?? '#10141c';
-    const plate = el('g', { 'data-station-deck': c.players.mode });
-    const top = scene.top.map(project),
-      bottom = scene.bottom.map(project);
-    for (const [i, p] of bottom.entries()) {
-      const j = (i + 1) % bottom.length;
-      const q = bottom[j],
-        a = top[i],
-        b = top[j];
-      if (a && b && q)
-        plate.append(
+    const plate = el('g', {});
+    if (!customTop) {
+      plate.setAttribute('data-station-deck', c.players.mode);
+      const top = scene.top.map(project),
+        bottom = scene.bottom.map(project);
+      for (const [i, p] of bottom.entries()) {
+        const j = (i + 1) % bottom.length;
+        const q = bottom[j],
+          a = top[i],
+          b = top[j];
+        if (a && b && q)
+          plate.append(
+            el('polygon', {
+              points: coords([p, q, b, a]),
+              fill: finish,
+              stroke: '#10141c',
+            }),
+          );
+      }
+      plate.append(
+        decorate?.(top, c.players.width ?? 0, c.players.depth ?? 0) ??
           el('polygon', {
-            points: coords([p, q, b, a]),
+            points: coords(top),
+            stroke: '#ffffff66',
             fill: finish,
-            stroke: '#10141c',
+            'stroke-width': 1.5,
           }),
-        );
+      );
     }
-    plate.append(
-      el('polygon', {
-        points: coords(top),
-        stroke: '#ffffff66',
-        fill: finish,
-        'stroke-width': 1.5,
-      }),
-    );
     const window = hidden ? [] : playingWindow(c);
     if (window.length)
       plate.append(

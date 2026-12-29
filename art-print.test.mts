@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import sharp from 'sharp';
 import { defaultDesign } from './.build/editor/model.mjs';
 import { newCabinet } from './.build/editor/editor/cabinet-model.mjs';
+import { cabinetGeometry, geometryChange } from './.build/editor/editor/cabinet-geometry.mjs';
+import { ArtState } from './.build/editor/editor/art-state.mjs';
 import { readArtZip } from './.build/editor/editor/art-archive.mjs';
 import { artFaces } from './.build/editor/editor/art-masks.mjs';
 import { emptyArtwork, newLayer } from './.build/editor/editor/art-model.mjs';
@@ -56,6 +58,91 @@ async function unpack(job: PrintJob) {
   }
   return { entries, text, measure };
 }
+
+void test('custom trim stays cubic through proof and print, with the original deck and mirrored side layers', async () => {
+  const design = defaultDesign(),
+    base = await newCabinet(true, design);
+  const artwork = emptyArtwork(),
+    state = new ArtState({ version: 1, design, cabinet: base, artwork });
+  const face = (id: string) => required(state.faces.find((f) => f.id === id));
+  const sides = { ...newLayer('pattern', [face('left'), face('right')]), mirror: true };
+  const deck = { ...newLayer('text', [face('deck')]), text: 'Custom deck' };
+  artwork.layers = [sides, deck];
+  const original = structuredClone(artwork);
+  const roof = face('top').path;
+  const controller = face('controller').path;
+  state.choose('deck', deck.id);
+  const g = required(cabinetGeometry(base));
+  g.side = [
+    { x: -2, y: 5 },
+    { x: 20, y: 5, o: [8, 0] },
+    { x: 20, y: 65, i: [8, 0] },
+    { x: -2, y: 65 },
+  ];
+  g.top = [
+    { x: -18, y: -1 },
+    { x: 24, y: -1 },
+    { x: 24, y: 9, o: [-6, 8] },
+    { x: -18, y: 9, i: [6, 8] },
+  ];
+  const cabinet = geometryChange(base, g);
+  state.geometry(design, cabinet);
+  assert.equal(state.face?.id, 'deck');
+  assert.equal(state.layer?.id, deck.id);
+  assert.deepEqual(state.dormant, []);
+  assert.equal(face('top').path, roof);
+  assert.equal(face('controller').path, controller);
+  const { faces, sources } = state;
+  const job = {
+    faces,
+    sources,
+    artwork,
+    revision: 'Edited',
+    render: renderArtwork(artwork, faces, design, cabinet),
+  };
+  const plan = preflight(job);
+  const { text, measure } = await unpack(job);
+  assert.match(text('proof.svg'), /Custom deck/);
+  for (const id of ['left', 'right', 'deck']) {
+    const { stem } = required(plan.panels.find((p) => p.id === id));
+    const { path } = face(id);
+    assert.match(path, / C/);
+    for (const name of [stem + '-cuts.svg', stem + '-guides.svg', 'proof.svg']) {
+      assert.ok(text(name).includes(path), name + ' · ' + id);
+    }
+    await measure(
+      stem + '-print.svg',
+      id === 'deck' ? 42.25 : 28.25,
+      id === 'deck' ? 16.25 : 60.25,
+    );
+  }
+  assert.deepEqual(artwork, original);
+  state.geometry(design, base);
+  assert.deepEqual(state.art, original);
+  assert.equal(face('deck').outline, undefined);
+});
+
+void test('preflight catches lettering across a re-entrant cubic even between preview vertices', async () => {
+  const base = await newCabinet(true),
+    geometry = required(cabinetGeometry(base));
+  geometry.top = [
+    { x: -20, y: 0, o: [8, 8] },
+    { x: 20, y: 0, i: [-8, 6] },
+    { x: 20, y: 12 },
+    { x: -20, y: 12 },
+  ];
+  const job = await setup();
+  job.faces = artFaces(defaultDesign(), geometryChange(base, geometry));
+  const deck = required(job.faces.find((f) => f.id === 'deck'));
+  const title = { ...newLayer('text', [deck]), text: 'Lettering', width: 12, height: 2, y: 0.2764 };
+  job.artwork.layers.push(title);
+  // Top of text at 5.2764 inches. The edge dips to 5.276518 between samples.
+  const clipped = () =>
+    preflight(job).warnings.some((w) => w.includes('Lettering') && w.includes('clipped'));
+  assert.ok(clipped());
+  title.y += 0.001;
+  assert.ok(!clipped());
+});
 
 void test('art print preserves asymmetric edges, opening centers and developed sizes in independent SVGs', async () => {
   const job = await setup(true);

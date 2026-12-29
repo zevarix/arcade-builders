@@ -1,3 +1,4 @@
+import { outlineReview } from './cabinet-geometry.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
 import type { Stock } from './blank-layout.mjs';
 import { stockSchedule } from './construction-stock.mjs';
@@ -72,7 +73,7 @@ export function inspection(c: Cabinet) {
         slot.label +
           ' · Seat, latch, unplug and remove this case with all other positions occupied.',
       );
-  return checks;
+  return [...checks, ...outlineReview(c)];
 }
 export function newWorkshop(c: Cabinet, cabinet: string): Workshop {
   const rows = stockSchedule(c);

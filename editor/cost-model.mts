@@ -810,9 +810,9 @@ export function estimate(budget: Budget, items: readonly CostItem[], revision: s
   };
 }
 
-// A sum starts at zero even when none of its amounts are known. Count
-// genuine zero quotes and zero packs to buy, but ignore the placeholders
-// on rows already charged to a shared spool or a kit.
+// A zero subtotal is meaningful only if every active amount is known.
+// One fully owned part cannot establish that all purchases are free.
+// Rows charged to a common spool or kit are placeholders, not quotes.
 export function knownSubtotal(
   result: Estimate,
   n: number,
@@ -823,15 +823,13 @@ export function knownSubtotal(
   const active = result.lines.filter(
     (line) => !line.removed && !line.orphan && (!category || line.category === category),
   );
-  return active.length &&
-    !active.some(
-      (line) =>
-        line[key] !== null &&
-        !(key === 'cash' && line.sharedWith) &&
-        !(line.covered && line.needed !== null && line.covered >= line.needed),
-    )
-    ? null
-    : n;
+  if (!active.length) return n;
+  const independent = active.filter(
+    (line) =>
+      !(key === 'cash' && line.sharedWith) &&
+      !(line.covered && line.needed !== null && line.covered >= line.needed),
+  );
+  return independent.length && independent.every((line) => line[key] !== null) ? n : null;
 }
 export function knownAmount(
   result: Estimate,
