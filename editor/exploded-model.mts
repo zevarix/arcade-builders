@@ -27,6 +27,8 @@ export interface Piece {
   direction: Direction;
   faces: Point3[][];
   reference: boolean;
+  // Trailing faces are visible control symbols, never drill diameters.
+  symbols?: number;
 }
 interface Step {
   title: string;
@@ -60,6 +62,7 @@ function piece(
   direction: Direction,
   faces: Point3[][],
   reference = false,
+  symbols = 0,
 ) {
   s.parts.push({
     code,
@@ -68,6 +71,7 @@ function piece(
     direction,
     faces,
     reference,
+    ...(symbols ? { symbols } : {}),
   });
 }
 function shellParts(c: Cabinet, unit: Unit) {
@@ -207,6 +211,36 @@ function controlRings(d: Design, point: (x: number, y: number) => Point3) {
     }),
   );
 }
+type MountedItem = NonNullable<ReturnType<typeof fitMount>>['items'][number];
+interface MountedPiece {
+  code: string;
+  slotId: string | null;
+  slotIndex: number;
+  item: MountedItem;
+  solid: MountedItem['solids'][number];
+}
+// Keep labels in one order across the guide, part catalog and wiring. Extra
+// layers, missing cases and unpositioned slots all affect the later codes.
+function mountedRows(items: MountedItem[]): MountedPiece[] {
+  const rows: MountedPiece[] = [];
+  for (const [slotIndex, item] of items.entries()) {
+    for (const solid of item.solids) {
+      if (solid.kind === 'footprint' || solid.kind === 'required-empty') continue;
+      rows.push({
+        code: 'M' + (rows.length + 1),
+        slotId: item.slot?.id ?? null,
+        slotIndex,
+        item,
+        solid,
+      });
+    }
+  }
+  return rows;
+}
+export function mountedPieces(c: Cabinet): MountedPiece[] {
+  return mountedRows(c.mount ? (fitMount(c.shell, c.mount, c.equipment)?.items ?? []) : []);
+}
+
 function playerParts(c: Cabinet, s: Step, unit: Unit) {
   const m = measurements(unit).length;
   const { width, left, right, rearY, rear } = c.shell;
@@ -270,40 +304,37 @@ function playerParts(c: Cabinet, s: Step, unit: Unit) {
         true,
       );
     }
-    let seq = 0;
-    for (const [i, item] of fit.items.entries()) {
+    for (const { slotIndex: i, item, solid, code } of mountedRows(fit.items)) {
       const frame = item.assembly.geometry.frame;
       const offset = (i - (fit.items.length - 1) / 2) * 0.75;
       const design = item.e.source.design;
-      for (const solid of item.solids) {
-        if (solid.kind === 'footprint' || solid.kind === 'required-empty') continue;
-        const panel = solid.kind === 'panel';
-        const faces = prism(solid.points);
-        if (panel && frame)
-          faces.push(
-            ...controlRings(design, (x, y) =>
-              transform(
-                item.origin,
-                fit.angle,
-                toAssembly(frame, { x, y, belowTop: -item.finish }),
-              ),
-            ),
-          );
-        piece(
-          s,
-          'M' + ++seq,
-          item.label + ' · ' + solid.label,
-          panel
-            ? design.parts.length +
-                ' controls · ' +
-                m(design.panel.width) +
-                ' × ' +
-                m(design.panel.depth)
-            : 'Mounted ' + solid.kind,
-          [offset, 2, solid.moving ? 1.48 : 0.75],
-          faces,
+      const panel = solid.kind === 'panel';
+      const faces = prism(solid.points);
+      if (panel && frame)
+        faces.push(
+          ...controlRings(design, (x, y) =>
+            transform(item.origin, fit.angle, toAssembly(frame, { x, y, belowTop: -item.finish })),
+          ),
         );
-      }
+      piece(
+        s,
+        code,
+        item.label + ' · ' + solid.label,
+        panel
+          ? design.parts.length +
+              ' controls · ' +
+              m(design.panel.width) +
+              ' × ' +
+              m(design.panel.depth)
+          : 'Mounted ' + solid.kind,
+        [offset, 2, solid.moving ? 1.48 : 0.75],
+        faces,
+        false,
+        panel && frame ? design.parts.length : 0,
+      );
+    }
+    for (const [i, item] of fit.items.entries()) {
+      const frame = item.assembly.geometry.frame;
       const slot = mount.slots[i];
       if (item.slot && slot)
         s.checks.push(
@@ -360,6 +391,7 @@ function playerParts(c: Cabinet, s: Step, unit: Unit) {
       [0, 1.7, 1],
       faces,
       true,
+      faces.length ? d.parts.length : 0,
     );
   }
 }

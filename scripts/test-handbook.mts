@@ -1002,6 +1002,8 @@ void test('combined Pages build has working handbook navigation, local assets an
       'A switch at (1, 6) and an encoder entry at (4, 2) are 5 inches apart across a 3 by 4 inch offset.';
     const electronicsImage =
       'One USB hub feeds two removable sticks. Port 1 reaches Encoder A through the Player 1 plug. Port 2 reaches Encoder B through the Player 2 plug.';
+    const harnessImage =
+      'Each LP switch has a signal and return to its own Pico. Each board has a separate USB data cable.';
     const guideImage =
       'The left and right sides flank the base. Dashes indicate where the separated parts meet.';
     const railImage =
@@ -1218,7 +1220,20 @@ void test('combined Pages build has working handbook navigation, local assets an
           'Set stock',
         ],
       ],
-      [assemblyRoute, ['Inspect part', 'Save printable guide', 'Service and reassembly']],
+      [
+        assemblyRoute,
+        [
+          'Step position',
+          'Wiring harness',
+          'Ground chain',
+          'GP10',
+          'USB & devices',
+          'Stock & BOM',
+          'Inspect part',
+          'Save printable guide',
+          'Service and reassembly',
+        ],
+      ],
       [docs + 'build/hardware/', ['81.32 mm', '6.35 mm', '12 mm', 'blind depth']],
       [
         docs + 'build/panel-and-mounting/',
@@ -1414,7 +1429,13 @@ void test('combined Pages build has working handbook navigation, local assets an
       ],
       [templatesRoute, [[tileImage, 'workshop-tiles']]],
       [sequenceRoute, [[sequenceImage, 'cut-sequence']]],
-      [assemblyRoute, [[guideImage, 'assembly-guide']]],
+      [
+        assemblyRoute,
+        [
+          [guideImage, 'assembly-guide'],
+          [harnessImage, 'assembly-harness'],
+        ],
+      ],
       [
         constructionRoute,
         [
@@ -2100,7 +2121,7 @@ void test('combined Pages build has working handbook navigation, local assets an
       [jointRoute, [engagementImage, cornersImage, penetrationImage]],
       [templatesRoute, [tileImage]],
       [sequenceRoute, [sequenceImage]],
-      [assemblyRoute, [guideImage]],
+      [assemblyRoute, [guideImage, harnessImage]],
       [constructionRoute, [braceImage, surroundImage, railImage, panelImage]],
       [accessoriesRoute, accessoryFigures.map(([name]) => name)],
       [planningRoute, [legendDoorway, legendControls, legendScreen]],

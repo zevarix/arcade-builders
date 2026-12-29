@@ -23,15 +23,60 @@ const n = (v: number) => Number(v.toFixed(2));
 
 // Group labels on two separate rails, ordered by screen position. Keep
 // cabinet geometry in model coordinates and type sizes in view coordinates.
-function badges(pins: { x: number; y: number; code: string }[]) {
+interface Pin {
+  x: number;
+  y: number;
+  code: string;
+  selected?: boolean;
+}
+// Guided plates prioritize the active step. In an exploded view include
+// representatives of each layer, then fill spare places with nearby parts.
+function keyPins(
+  rows: { p: Piece; at: Point3; active: boolean; prior: boolean }[],
+  screen: (q: Point3) => { x: number; y: number },
+  guided: boolean,
+) {
+  // A paired dock can have arbitrary extra layers in either case. Prefer
+  // both marked tops to repeated hardware, regardless of their M codes.
+  const rank = (p: Piece) => (p.symbols ? 0 : p.code === 'D' ? 1 : 2);
+  const candidates = rows.filter((row) => !row.prior).sort((a, b) => rank(a.p) - rank(b.p));
+  const layers = new Set<AssemblyLayer>();
+  const pins: Pin[] = [];
+  for (const pass of [0, 1, 2]) {
+    for (const row of candidates) {
+      const { p, active } = row;
+      const layer = assemblyLayer(p);
+      if (pass === 0 && !active) continue;
+      if (pass === 1 && ((!p.symbols && layers.has(layer)) || guided)) continue;
+      if (!guided && pass === 2 && layer !== 'Shell') continue;
+      if (pins.some((pin) => pin.code === p.code)) continue;
+      const { x, y } = screen(row.at);
+      if (x < 0 || x > 600 || y < 0 || y > 500) continue;
+      // Two anchors almost on top of one another would be ambiguous.
+      if (!guided && pins.some((pin) => Math.hypot(pin.x - x, pin.y - y) < 26)) continue;
+      pins.push({ x, y, code: p.code, selected: active });
+      layers.add(layer);
+      if (pins.length === 10) return pins;
+    }
+  }
+  return pins;
+}
+
+function badges(pins: Pin[], interactive = false) {
   let text = '';
+  const ordered = [...pins].sort((a, b) => a.x - b.x);
+  const split =
+    interactive && pins.length >= 4
+      ? Math.ceil(pins.length / 2)
+      : ordered.filter((p) => p.x < 300).length;
   for (const right of [false, true]) {
-    const list = pins.filter((p) => p.x >= 300 === right).sort((a, b) => a.y - b.y);
+    const list = (right ? ordered.slice(split) : ordered.slice(0, split)).sort((a, b) => a.y - b.y);
     const x = right ? 564 : 36,
       edge = x + (right ? -24 : 24);
     let prev = 0;
     for (const [i, p] of list.entries()) {
-      const y = Math.round(Math.min(470 - 37 * (list.length - i - 1), Math.max(p.y, prev + 37)));
+      const aim = interactive && list.length > 2 ? 60 + (i * 380) / (list.length - 1) : p.y;
+      const y = Math.round(Math.min(470 - 37 * (list.length - i - 1), Math.max(aim, prev + 37)));
       prev = y;
       const line =
         'M' +
@@ -46,48 +91,102 @@ function badges(pins: { x: number; y: number; code: string }[]) {
         n(p.x) +
         ' ' +
         n(p.y);
-      text +=
-        '<path d="' +
-        line +
-        '" stroke="#fff" stroke-width="5" fill="none"/><path d="' +
-        line +
-        '" stroke="#173749" stroke-width="2" fill="none"/><circle cx="' +
-        n(p.x) +
-        '" cy="' +
-        n(p.y) +
-        '" r="5" stroke="#fff" stroke-width="2" fill="#173749"/><rect x="' +
-        (x - 28) +
-        '" y="' +
-        (y - 16) +
-        '" width="56" height="32" rx="7" fill="#173749"/><text x="' +
-        x +
-        '" y="' +
-        (y + 7) +
-        '" fill="#fff" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="700">' +
-        escapeText(p.code) +
-        '</text>';
+      const ink = p.selected ? '#713700' : interactive ? 'var(--ink)' : '#173749';
+      const paper = interactive ? 'var(--card)' : '#fff';
+      const fill = p.selected ? '#ffcf75' : ink;
+      const label = p.selected ? '#352100' : paper;
+      const target = interactive
+        ? ' data-callout="' + escapeText(p.code) + '" pointer-events="all"'
+        : '';
+      const size = Math.min(21, Math.floor(84 / p.code.length));
+      text += `<path d="${line}" stroke="${paper}" stroke-opacity=".78" stroke-width="4" fill="none"/>
+        <path d="${line}" stroke="${ink}" stroke-width="${p.selected ? 2.6 : 1.4}" fill="none"/>
+        <circle cx="${n(p.x)}" cy="${n(p.y)}" r="4" stroke="${paper}" stroke-width="2" fill="${ink}"/>
+        <g${target}><rect x="${x - 29}" y="${y - 16}" width="58" height="32" rx="6" fill="${fill}" stroke="${ink}"/>
+        <text x="${x}" y="${y + size * 0.34}" fill="${label}" text-anchor="middle" font-family="monospace" font-size="${size}" font-weight="700">${escapeText(p.code)}</text></g>`;
     }
   }
   return '<g pointer-events="none">' + text + '</g>';
 }
-function tones(p: Piece, active: boolean) {
+// These colors are a drawing key, independent of the cabinet finish.
+export const assemblyPalette = {
+  Shell: ['#7fb5ca', '#5792ad', '#40748c'],
+  Framing: ['#dcad75', '#b88a56', '#91623b'],
+  Hardware: ['#a4adbf', '#78869c', '#60728c'],
+  Electronics: ['#73c6af', '#56a291', '#367e72'],
+  Controllers: ['#ecc05f', '#cc963d', '#995b21'],
+  References: ['#adbdcd', '#90a6bb', '#6b8196'],
+};
+export type AssemblyLayer = keyof typeof assemblyPalette;
+export function assemblyLayer(p: Piece): AssemblyLayer {
+  if (p.reference) return 'References';
+  if (/^\d+$/.test(p.code)) return 'Shell';
+  if (/^[RKW]/.test(p.code)) return 'Framing';
+  if (p.code.startsWith('E')) return 'Electronics';
+  if (/^[PMCG]/.test(p.code)) return 'Controllers';
+  return 'Hardware';
+}
+function tones(p: Piece, active: boolean, interactive: boolean) {
   if (active) return ['#ffd691', '#efaa58', '#bf6d29'];
+  if (interactive) return assemblyPalette[assemblyLayer(p)];
   if (p.code.startsWith('E') || p.code.startsWith('A')) return ['#94aab9', '#7a94a6', '#627d8e'];
   if (/^\d+$/.test(p.code)) return ['#d8e9e3', '#bedbd5', '#90b8b5'];
   return ['#a3d4d5', '#78b6b9', '#549193'];
 }
 
-export function diagram(g: Guide, separation: number, yaw: number, codes: string[], only = false) {
-  const visible = g.parts.filter((p) => p.faces.length && (!only || codes.includes(p.code)));
-  const points = visible.flatMap((p) => p.faces.flat());
+export interface AssemblyView {
+  /** Omit the phase to inspect the entire assembly. */
+  phase?: number;
+  hidden?: ReadonlySet<AssemblyLayer>;
+  tilt?: number;
+  zoom?: number;
+  callouts?: boolean;
+}
+
+export function assemblyScene(g: Guide, codes: string[], only: boolean, view?: AssemblyView) {
+  const phase = view?.phase;
+  const visible =
+    phase === undefined ? g.parts : g.steps.slice(0, phase + 1).flatMap((step) => step.parts);
+  const current = phase === undefined ? null : new Set(g.steps[phase]?.parts.map((p) => p.code));
+  return visible
+    .filter(
+      (p) =>
+        p.faces.length && (!only || codes.includes(p.code)) && !view?.hidden?.has(assemblyLayer(p)),
+    )
+    .map((p) => ({
+      p,
+      active: codes.includes(p.code),
+      prior: current !== null && !current.has(p.code),
+    }));
+}
+
+export function diagram(
+  g: Guide,
+  separation: number,
+  yaw: number,
+  codes: string[],
+  only = false,
+  view?: AssemblyView,
+) {
+  const visible = assemblyScene(g, codes, only, view);
+  const points = visible.flatMap(({ p }) => p.faces.flat());
+  const title =
+    'Assembly view · ' +
+    (codes.join(', ') || 'check measurements') +
+    (view ? ' · ' + visible.length + ' visible' : '');
   const start =
-    '<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Assembly view · ' +
-    escapeText(codes.join(', ')) +
-    '" viewBox="0 0 600 500"><rect width="600" height="500" rx="10" fill="#f4f7f8"/>';
+    '<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' +
+    escapeText(title) +
+    '" viewBox="0 0 600 500">' +
+    (view ? '' : '<rect width="600" height="500" rx="10" fill="#f4f7f8"/>');
   if (!points.length)
     return (
       start +
-      '<text x="300" y="250" text-anchor="middle" font-family="sans-serif" font-size="23" fill="#173749">No positioned parts to draw</text></svg>'
+      '<text x="300" y="250" text-anchor="middle" font-family="sans-serif" font-size="23" fill="' +
+      (view ? 'var(--ink)' : '#173749') +
+      '">' +
+      (view?.hidden?.size ? 'No visible parts · check the layers' : 'No positioned parts to draw') +
+      '</text></svg>'
     );
   const extent = Math.max(
     ...(['x', 'y', 'z'] as const).map((key) => range(points, key).span),
@@ -95,7 +194,7 @@ export function diagram(g: Guide, separation: number, yaw: number, codes: string
   );
   const d = (extent * separation) / 500;
   const a = (yaw * Math.PI) / 180,
-    b = (19 * Math.PI) / 180;
+    b = ((view?.tilt ?? 19) * Math.PI) / 180;
   function project(p: Point3, offset: Piece['direction'] = [0, 0, 0]) {
     const x = p.x + d * offset[0],
       y = p.y + d * offset[1],
@@ -107,33 +206,46 @@ export function diagram(g: Guide, separation: number, yaw: number, codes: string
       z: front * Math.cos(b) + z * Math.sin(b),
     };
   }
-  const parts = visible.map((p) => {
+  const parts = visible.map(({ p, active, prior }) => {
+    const offset = prior ? undefined : p.direction;
     const home = center(p.faces.flat());
     return {
       p,
-      active: codes.includes(p.code),
+      active,
+      prior,
       home: project(home),
-      at: project(home, p.direction),
-      faces: p.faces.map((row) => row.map((q) => project(q, p.direction))),
+      at: project(home, offset),
+      faces: p.faces.map((row) => row.map((q) => project(q, offset))),
     };
   });
   const projected = parts.flatMap((v) => v.faces.flat());
   const x = range(projected, 'x'),
     y = range(projected, 'y');
   const scale = Math.min(438 / Math.max(x.span, 0.01), 452 / Math.max(y.span, 0.01));
+  const zoom = view?.zoom ?? 1;
+  const focus = parts.find((row) => row.active)?.at;
   const screen = (p: Point3) => ({
-    x: n(300 + (p.x - x.mid) * scale),
-    y: n(250 + (p.y - y.mid) * scale),
+    x: n(
+      300 + ((p.x - x.mid) * zoom - ((focus?.x ?? x.mid) - x.mid) * Math.max(0, zoom - 1)) * scale,
+    ),
+    y: n(
+      250 + ((p.y - y.mid) * zoom - ((focus?.y ?? y.mid) - y.mid) * Math.max(0, zoom - 1)) * scale,
+    ),
   });
   const coord = (p: Point3) => {
     const t = screen(p);
     return t.x + ' ' + t.y;
   };
-  const layers = parts.flatMap(({ p, active, faces }) =>
+  const layers = parts.flatMap(({ p, active, prior, faces }) =>
     faces.map((face, i) => {
-      const colors = tones(p, active);
-      const tint = colors[i < 2 ? 0 : i % 2 ? 1 : 2];
-      const depth = face.reduce((v, q) => v + q.z, 0) / face.length;
+      const colors = tones(p, active, !!view);
+      const ring = view && i >= faces.length - (p.symbols ?? 0);
+      const edge = ring ? '#10293b' : active ? '#763508' : view ? 'var(--ink)' : '#385465';
+      const tint = ring ? '#1e384c' : colors[i < 2 ? 0 : i % 2 ? 1 : 2];
+      // The symbols share the outer face. A rear control's center alone
+      // could sort behind its own slab when the camera is tilted.
+      const plane = ring ? (faces[0] ?? face) : face;
+      const depth = plane.reduce((v, q) => v + q.z, 0) / plane.length;
       const id = escapeText(p.code);
       return {
         active,
@@ -141,16 +253,20 @@ export function diagram(g: Guide, separation: number, yaw: number, codes: string
         path:
           '<path data-piece="' +
           id +
+          (ring ? '" data-symbol="control' : '') +
+          (view ? '" data-state="' + (active ? 'selected' : prior ? 'seated' : 'visible') : '') +
           '" d="M' +
           face.map(coord).join('L') +
           'Z" fill="' +
           tint +
           '" fill-opacity="' +
-          (p.reference ? 0.38 : active ? 0.94 : 0.78) +
+          (prior ? 0.19 : ring ? 0.98 : p.reference ? 0.38 : active ? 0.94 : 0.78) +
+          '" stroke-opacity="' +
+          (prior ? 0.42 : 1) +
           '" stroke="' +
-          (active ? '#763508' : '#385465') +
+          edge +
           '" stroke-width="' +
-          (active ? 2.6 : 1.4) +
+          (ring ? 0.7 : active ? 2.6 : view ? 1 : 1.4) +
           '"' +
           (p.reference ? ' stroke-dasharray="6 4"' : '') +
           '><title>' +
@@ -182,8 +298,15 @@ export function diagram(g: Guide, separation: number, yaw: number, codes: string
     '<g stroke-linejoin="round">' +
     layers.map((r) => r.path).join('') +
     '</g>' +
-    lines +
-    badges(selected.map((v) => ({ ...screen(v.at), code: v.p.code }))) +
+    (view?.callouts === false
+      ? ''
+      : lines +
+        badges(
+          view
+            ? keyPins(parts, screen, view.phase !== undefined)
+            : selected.map((v) => ({ ...screen(v.at), code: v.p.code })),
+          !!view,
+        )) +
     '</svg>'
   );
 }

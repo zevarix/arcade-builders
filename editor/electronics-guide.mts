@@ -1,3 +1,4 @@
+import { cableText } from './electronics-usb.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
 import {
   deviceKinds,
@@ -178,6 +179,7 @@ export function electronicsGuide(c: Cabinet, unit: Unit, digest: string, wiring?
           e(l.label + ' · ' + leadKinds[l.kind]) +
           '</h3>' +
           paragraph(path.join(' → ')) +
+          (cableText(l) ? paragraph(cableText(l)) : '') +
           routeSvg(c, plan, l, scene) +
           table(
             'Path points',

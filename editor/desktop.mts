@@ -426,6 +426,7 @@ export function initializeDesktop(
       (a, b) => art?.disappearing(a, b) ?? [],
       () => art?.wiring,
       (trace) => void enter('Wiring', false, trace),
+      () => art?.assemblyProject,
     ));
   }
   async function enter(

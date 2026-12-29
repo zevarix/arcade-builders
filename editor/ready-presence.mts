@@ -6,9 +6,12 @@ export function useWorkshop(record?: Workshop) {
   session = record;
 }
 export const workshopKey = (digest: string) => 'arcade-planner/workshop/' + digest;
+export function readDeviceRecord(digest: string) {
+  return globalThis.localStorage?.getItem(workshopKey(digest)) ?? null;
+}
 export function localRecord(digest: string): string | null {
   try {
-    return globalThis.localStorage?.getItem(workshopKey(digest)) ?? null;
+    return readDeviceRecord(digest);
   } catch {
     return null;
   }
@@ -16,8 +19,8 @@ export function localRecord(digest: string): string | null {
 export function restoredWorkshop(digest: string) {
   return session?.cabinet === digest;
 }
-export function workshopRecord(digest: string) {
-  return session?.cabinet === digest ? JSON.stringify(session) : localRecord(digest);
+export function workshopRecord(digest: string, read = localRecord) {
+  return session?.cabinet === digest ? JSON.stringify(session) : read(digest);
 }
 
 export const shopRoute =

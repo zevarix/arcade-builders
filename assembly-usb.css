@@ -1,0 +1,53 @@
+.au-ledger {
+  overflow-wrap: anywhere;
+}
+.au-ledger h2,
+.au-ledger h4,
+.au-ledger p {
+  margin: 0;
+}
+.au-ledger h2 + p {
+  max-width: 76ch;
+  margin-block-start: 0.45rem;
+}
+.au-ledger h3 {
+  margin: 1.25rem 0 0.65rem;
+}
+.au-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(21rem, 100%), 1fr));
+  gap: 0.75rem;
+}
+.au-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 0.9rem;
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-radius: 0.6rem;
+}
+.au-item p,
+.au-item ul {
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+.au-item ul {
+  padding-inline-start: 1.15rem;
+  margin: 0;
+}
+.au-item details {
+  margin-block-start: auto;
+}
+.au-item summary {
+  cursor: pointer;
+  padding-block: 0.75rem;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.au-item[aria-current='true'] {
+  border-color: var(--ink);
+  box-shadow: inset 4px 0 var(--ink);
+}

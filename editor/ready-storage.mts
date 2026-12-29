@@ -83,6 +83,9 @@ export async function linkWorkshop(
     record = readWorkshop(JSON.stringify(incoming.record), doc, digest);
   }
   if (!record) return;
+  return linkRecord(doc, record);
+}
+export async function linkRecord(doc: Cabinet, record: Workshop): Promise<WorkshopLink> {
   // Never trust an incoming list of prices or counts. Recreate the quantities.
   const revision = await workshopDigest(record);
   const { reviewWorkshop } = await import('./ready-review.mjs');

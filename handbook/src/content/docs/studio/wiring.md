@@ -1,6 +1,6 @@
 ---
-title: "Trace and print control wiring"
-description: "Preview Auto-wire suggestions, check signal and return paths for detachable sticks, estimate each lead and print a numbered wiring worksheet."
+title: 'Trace and print control wiring'
+description: 'Preview Auto-wire suggestions, check signal and return paths for detachable sticks, estimate each lead and print a numbered wiring worksheet.'
 sidebar:
   order: 4.6
 ---
@@ -78,6 +78,8 @@ In **Diagram**, select a control terminal or an encoder terminal to trace its pa
 ## Follow a lead inside the cabinet
 
 With an [Electronics Studio plan](../../cabinet/electronics/#trace-two-removable-sticks) in the current cabinet, select a linked lead in **Connect** or choose a board in **Encoders**. Use **Trace in cabinet** to inspect its path without changing the assignment. On a linked item, **Show in Wiring** returns you to Wiring. If a reference is missing, check the active cabinet and board before assigning a replacement.
+
+Use **Connector** in Wiring for the plug on that terminal lead. In Electronics, record its [switch harness and return arrangement](../../cabinet/electronics/#separate-usb-cables-from-switch-harnesses) on a **Signal** connection. Give each external USB cable a separate **USB** connection with its own ends, data capability and strain relief.
 
 ## Measure a removable harness
 

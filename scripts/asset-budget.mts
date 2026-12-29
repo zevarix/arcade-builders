@@ -478,6 +478,16 @@ export async function checkAssetBudget(output: string): Promise<void> {
     'construction-editor',
     'construction-output',
   );
+  const assemblyMotion =
+    (await workshopBytes('assembly-motion')) +
+    (await stat(join(output, 'assembly-motion.css'))).size;
+  const assemblyTrace =
+    (await workshopBytes('assembly-trace', 'assembly-trace-model', 'assembly-trace-figure')) +
+    (await stat(join(output, 'assembly-trace.css'))).size;
+  const assemblyStock =
+    (await workshopBytes('assembly-stock')) + (await stat(join(output, 'assembly.css'))).size;
+  const assemblyUsb =
+    (await workshopBytes('assembly-usb')) + (await stat(join(output, 'assembly-usb.css'))).size;
   const exploded = await workshopBytes('exploded-editor', 'exploded-model', 'exploded-view');
   const cabinetControls = await workshopBytes('cabinet-controls', 'cabinet-controls-dialog');
   const detail = await workshopBytes('accessory-detail');
@@ -614,6 +624,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
         woodworkingLimit: 26 * 1024,
         construction,
         exploded,
+        assemblyMotion,
+        assemblyTrace,
+        assemblyStock,
+        assemblyUsb,
         cabinetControls,
         detail,
         partsBytes: parts,
@@ -739,6 +753,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(series <= 40 * 1024, 'Cabinet Legends II exceeds 40 KiB');
   assert.ok(woodworking <= 26 * 1024, 'Woodworking exceeds 26 KiB');
   assert.ok(construction <= 32 * 1024, 'Joinery and cuts exceed 32 KiB');
+  assert.ok(assemblyMotion <= 24 * 1024, 'Assembly motion exceeds 24 KiB');
+  assert.ok(assemblyTrace <= 32 * 1024, 'Assembly wiring exceeds 32 KiB');
+  assert.ok(assemblyStock <= 12 * 1024, 'Assembly stock and studio CSS exceed 12 KiB');
+  assert.ok(assemblyUsb <= 8 * 1024, 'Assembly USB view exceeds 8 KiB');
   assert.ok(exploded <= 32 * 1024, 'Assembly guide exceeds 32 KiB');
   assert.ok(cabinetControls <= 24 * 1024, 'Cabinet controls exceed 24 KiB');
   assert.ok(detail <= 10 * 1024, 'Caster and panel details exceed 10 KiB');

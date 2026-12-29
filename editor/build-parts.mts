@@ -1,8 +1,7 @@
 import type { ArtProject } from './art-model.mjs';
-import { guide, type Guide, type Piece } from './exploded-model.mjs';
+import { guide, mountedPieces, type Guide, type Piece } from './exploded-model.mjs';
 import { stockSchedule } from './construction-stock.mjs';
 import { geometry } from './equipment-geometry.mjs';
-import { fitMount } from './mount-fit.mjs';
 import { mounting } from './accessory-model.mjs';
 import { measurements, type Unit } from './plan-document.mjs';
 import { costItems, costRevision } from './cost-items.mjs';
@@ -139,16 +138,11 @@ export function catalog(
     if (c.mount) {
       if (c.mount.source.kind === 'arcade-builders-dock')
         revisions.set('D', c.mount.source.receiver);
-      let i = 0;
-      for (const item of fitMount(c.shell, c.mount, c.equipment)?.items ?? []) {
-        for (const solid of item.solids) {
-          if (solid.kind === 'footprint' || solid.kind === 'required-empty') continue;
-          const code = 'M' + ++i;
-          keys.set(code, 'mount:' + fingerprint([item.slot?.id ?? 'single', solid.kind, solid.id]));
-          // Each stick keeps its own revision when its neighbor changes.
-          revisions.set(code, item.slot?.digest ?? c.mount.digest);
-          details.set(code, 'Enclosure ' + item.e.label + ' · ' + solid.kind);
-        }
+      for (const { item, solid, code } of mountedPieces(c)) {
+        keys.set(code, 'mount:' + fingerprint([item.slot?.id ?? 'single', solid.kind, solid.id]));
+        // Each stick keeps its own revision when its neighbor changes.
+        revisions.set(code, item.slot?.digest ?? c.mount.digest);
+        details.set(code, 'Enclosure ' + item.e.label + ' · ' + solid.kind);
       }
     }
   } else p.design.parts.forEach((v, i) => keys.set('C' + (i + 1), 'control:' + v.id));

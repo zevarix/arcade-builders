@@ -34,15 +34,18 @@ export function references(c: Cabinet, wiring?: Wiring) {
   const parts = new Map(attachments(c).map((a) => [a.id, a.label]));
   const links = new Map<string, string>();
   const targets = new Map<string, string>();
-  const ground = new Set<string>();
+  // Within a detachable controller every return must remain in that
+  // controller, even when both sticks reference the same encoder.
+  const ground = new Map<string, string>();
   const resolved = new Set<string>();
+  const availableGrounds = new Set<string>();
   const leads = new Map(wiring?.links.map((l) => [l.id, l]));
   for (const p of cabinetPanels(c)) {
     parts.set('panel:' + p.id, p.name);
     for (const t of p.targets) {
       const label = [p.name, t.name, t.label].join(' · ');
       targets.set(t.id, label);
-      if (t.kind === 'ground') ground.add(t.id);
+      if (t.kind === 'ground') ground.set(t.id, p.id.startsWith('dock:') ? p.id : '');
       if (t.kind === 'lighting' || t.kind === 'signal' || t.kind === 'external')
         parts.set('control:' + t.id, label);
     }
@@ -61,10 +64,13 @@ export function references(c: Cabinet, wiring?: Wiring) {
       }
       seen.add(end.id);
       end = leads.get(end.via);
-      if (end && (!ground.has(end.target) || end.board !== l.board)) end = undefined;
+      if (end && (ground.get(end.target) !== ground.get(l.target) || end.board !== l.board))
+        end = undefined;
     }
     const pin = board?.terminals.find((t) => t.id === end?.pin && (!l.via || t.kind === 'ground'));
     if (pin && name) resolved.add(l.id);
+    if (ground.has(l.target) && pin?.kind === 'ground' && pin.status === 'available')
+      availableGrounds.add(l.id);
     const label = [
       l.tag || l.action,
       name ?? 'Other or missing control',
@@ -75,12 +81,12 @@ export function references(c: Cabinet, wiring?: Wiring) {
       .join(' · ');
     links.set(l.id, label);
   }
-  return { parts, links, targets, resolved };
+  return { parts, links, targets, resolved, availableGrounds };
 }
 export function inspectElectronics(c: Cabinet, plan: Electronics, wiring?: Wiring) {
   const refs = references(c, wiring);
   const scene = routeScene(c);
-  const findings: Finding[] = [...electronicsChecks(plan), ...deviceChecks(c, plan)];
+  const findings: Finding[] = [...electronicsChecks(plan, true), ...deviceChecks(c, plan)];
   for (const d of plan.devices) {
     if (/^(encoder|panel|control):/.test(d.part) && !refs.parts.has(d.part))
       findings.push({
@@ -93,6 +99,39 @@ export function inspectElectronics(c: Cabinet, plan: Electronics, wiring?: Wirin
   const linked = new Set<string>();
   for (const l of plan.leads) {
     const w = wiring?.links.find((v) => v.id === l.link);
+    const returns = l.switchHarness?.returns;
+    if (returns && returns !== 'unknown' && w && wiring) {
+      const board = wiring.boards.find((b) => b.id === w.board);
+      // Only the last segment identifies the contact. Keep the dock slot
+      // and coin mechanism so identical controls cannot borrow a return.
+      const target = w.target.slice(0, w.target.lastIndexOf(':') + 1) + 'ground';
+      const matches = wiring.links.filter((v) => v.target === target);
+      const ground = matches.length === 1 ? matches[0] : undefined;
+      const available = ground && refs.availableGrounds.has(ground.id);
+      // The root terminates directly on the board but also carries its children.
+      const children = ground ? wiring.links.filter((v) => v.via === ground.id) : [];
+      const chained = !!ground?.via || children.length > 0;
+      if (
+        children.some((v) => !refs.availableGrounds.has(v.id)) ||
+        (ground?.board && w.board && ground.board !== w.board) ||
+        (returns !== 'individual' && board && !board.common) ||
+        (returns === 'individual' && chained) ||
+        (returns === 'chain' && available && !chained)
+      )
+        findings.push({
+          level: 'conflict',
+          lead: l.id,
+          message:
+            l.label +
+            ' · Return arrangement differs from Wiring. Verify the encoder and ground links.',
+        });
+      else if (!available)
+        findings.push({
+          level: 'unknown',
+          lead: l.id,
+          message: l.label + ' · Verify the matching ground return in Wiring.',
+        });
+    }
     if (l.link) {
       if (linked.has(l.link))
         findings.push({
