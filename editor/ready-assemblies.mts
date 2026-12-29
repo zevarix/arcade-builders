@@ -170,6 +170,11 @@ function fitted(c: Cabinet, w: Workshop, unit: Unit, rows: Blank[]) {
       item(id + '-F', title + ' front wall', [b.width, b.frontTop, b.wallThickness], note);
       item(id + '-R', title + ' rear wall', [b.width, b.rearTop, b.wallThickness], note);
       item(id + '-B', title + ' base', [b.width, b.depth, b.baseThickness], note);
+      if (source?.kind === 'arcade-builders-dock') {
+        for (const row of parts.filter((r) => r.id.startsWith(id + '-')))
+          row.note += ' · See Dock for net blanks and stock.';
+        return;
+      }
       if (!b.wallThickness || !b.baseThickness)
         holds.push(id + ' · Confirm ' + title + ' wall and base thicknesses.');
       if (

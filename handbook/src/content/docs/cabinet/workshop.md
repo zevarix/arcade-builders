@@ -7,6 +7,12 @@ sidebar:
 
 Open a cabinet in the [studio](../../../). Save **File → Export cabinet JSON** first. Choose **Workshop Ready** from **Shell** or **Review**. Cabinet Review covers the design. Workshop Ready tracks separate stock decisions, physical checks and progress. The heading shows the cabinet revision and part count. Every Cabinet Legend has its own mockup check. Read it again if you change the original design.
 
+## Follow the first build
+
+Open **First build** to work through Purchasing, Mockup, Pre-cut, Assembly, Wiring and Final inspection. Each step links to its tools and shows what remains unresolved. Check a step to remember where you stopped. Save the workshop to keep those marks. Physical checks and holds stay open until you address them separately.
+
+In **Pre-cut review**, choose **Review hardware and measurements**. In **Hardware**, match each planned part to the purchased model at its actual position. Record the measured opening or size, recess depth where applicable, clearance, fastener or retention method and fit evidence. Choose **Substitute** for a replacement and reconcile the design before cutting. Confirm measurements on the part in hand. After assembly, check installation, retention, travel and access separately. For each stick, check the encoder, plug labels and cable slack against the [wiring plan](../../studio/wiring/).
+
 ## Prepare for a dry fit
 
 Select **Build qualification** (**Qualify** on a phone). Match the workshop revision to the one on your paperwork. Start with the first unresolved item.
@@ -24,6 +30,31 @@ The original plan places 10 of 12 blanks on three sheets. The count omits two de
 On the worksheet, compare the display body, viewing opening and mounting space. Check the receiver from the specified datum. Test each stick with the other still seated, including the latch, plugs and full removal path. Record each result separately. Check that you can also remove the display. Use the dimensions on your own revision after editing the shell or controller.
 
 For a recessed plate, open **Cabinet → Shell → Machining**. Choose one dock position and [plan its mounting cuts](../../build/panel-and-mounting/#plan-a-recessed-mount). Repeat for the other stick. **Update panel** changes only the selected panel. Cabinet **Undo** restores the previous revision. Workshop records stay with the revision they describe. After an edit, recheck the affected case, support, wiring and removal path.
+
+### Compare the case floors
+
+Open **Dock** and expand **C1** and **C2** separately. Record material, measured thickness and source for the top, walls and floor. Choose which walls run through and how the floor seats. Track each piece here. Sloping bodies need a separate bevel layout.
+
+![C1 has a 17 by 11 inch inset floor. C2 has an 18 by 12 inch floor under shorter walls.](../../../assets/diagrams/workshop-sample.svg)
+
+Both example bodies measure **18 × 12 × 3 inches** before the top. Try **Sides through** with hypothetical ½-inch walls and ¼-inch floors. The side walls run 12 inches. The front and rear fit between them at 18 − 2 × ½ = 17 inches.
+
+- **C1 · Inset** keeps the walls 3 inches high. Subtract both walls in each direction for a **17 × 11 inch floor**.
+- **C2 · Under walls** uses an **18 × 12 inch floor**. The walls stand 3 − ¼ = **2.75 inches** high.
+
+The diagram shows front sections for comparison only. Its layout draws on [Enes Ozturk’s dimensional drawings](https://github.com/enesozturk/dimensional-drawing).
+
+In **RX · Shared receiver and supports**, choose **Use cabinet ledge**, **Separate base** or **Buy receiver**. Count P07 once in **Stock**. Specify each stick’s supports and attachment hardware. A **Cut pair** needs two equal blanks. Measure the actual blanks separately from the usable receiver space. Check bearing, restraint and clearance with both cases installed.
+
+**Save on device** to update [Budget](../../studio/budget/). Detailed dock items replace the corresponding allowances. Check unknown quantities and include kerf and waste. Case and receiver blanks stay separate from the cabinet sheet layout.
+
+## Test on scrap
+
+Choose **Scrap samples**, select one joint, pocket, opening or fastener and choose **Download sample PDF**. Joint samples show up to 3 inches of the run. A slot is aligned horizontally for testing. Check the full pattern and positions separately. Profiles over 5.5 inches wide or 4 inches high are withheld. Resolve any **Paper only** hold before cutting scrap.
+
+Print at **100%** with scaling off. Measure both sides of the **1 inch (25.4 mm)** square. Stop if either differs. The plan is actual size and the hatched section is schematic. Check the stock, depth and remaining material. For example, a ¼-inch recess in ¾-inch stock leaves ½ inch. Verify the actual hardware on matching scrap.
+
+Record the observation under **Scrap results**. Confirm both printed axes before choosing **Fits sample** and **Record sample**. This result applies only to that sample and revision. It cannot clear a full-build check.
 
 ## Decide what to make
 
@@ -72,12 +103,13 @@ Choose **1:1 patterns** and [print a proof](../templates/). These patterns follo
 
 In a short or narrow window, expand **Save options** to find both file actions.
 
-For the job folder, record or discard rework drafts, then choose **Shop packet ZIP**. Extract it and read `read-first.txt`. Check the cabinet and workshop revisions and any missing patterns. The packet includes private files. Review them before sharing.
+Add a **Private handoff note** in **First build** to identify the next check. Record or discard rework drafts, then choose **Shop packet ZIP**. Extract it and read `read-first.txt`. Check the cabinet and workshop revisions and any missing patterns. The packet includes private files. Review them before sharing.
 
-1. Start with `01-stock-and-assembly.html`. Resolve holds and verify the physical checks before using `02-sheet-cuts.html` and `03-labels.html`.
+1. Start with `01-stock-and-assembly.html` for the first-build steps, handoff, dock and hardware records. Resolve holds and verify the physical checks before using `02-sheet-cuts.html` and `03-labels.html`.
 2. Match `04-fit-sheet.html` to the cabinet. Open `05-machining.html` for the panel schedules and blank bench records. Check each dock position against the actual stick. Station outside diameters describe the layout only. Temporary hardware comparisons and uncommitted previews stay out of this packet. For the schedules alone, use **Machining → Download machining schedule**. These diagrams are for inspection only.
-3. Print `proof.pdf` at **100%** on US Letter for inches or A4 for millimetres. Measure the **1 inch (25.4 mm)** square on both axes before using the tiled pattern PDFs. Export skipped drawings separately under **1:1 patterns**. The packet allows up to 600 pattern tiles.
-4. Keep `cabinet.json` and `workshop.json` together to resume the job. The HTML and paper copies describe the revision at export.
+3. Use `06-scrap-samples.pdf` for up to 64 individual sample sheets. Export additional features from **Scrap samples**. Verify the scale on each print.
+4. Print `proof.pdf` at **100%** on US Letter for inches or A4 for millimetres. Measure the **1 inch (25.4 mm)** square on both axes before using the tiled pattern PDFs. Export skipped drawings separately under **1:1 patterns**. The packet allows up to 600 pattern tiles.
+5. Keep `cabinet.json` and `workshop.json` together to resume the job. The HTML and paper copies describe the revision at export.
 
 ## Follow one piece
 
@@ -99,4 +131,10 @@ Turn off **Autosave on device** to keep the last saved copy without updating it.
 
 Choose **Download workshop JSON** for a private backup. Verify the download and keep it alongside the exact cabinet JSON. To move the saved workshop with a [Project Studio backup](../../studio/project/), include all three private groups and check the export summary for the matching record.
 
-Open the original with **File → Open cabinet JSON**, return to **Workshop Ready**, then choose **Open JSON**. Opening a workshop JSON or restoring a private project backup leaves the device copy untouched. Choose **Save on device** or turn on **Autosave on device** to keep the imported record here. If the cabinet IDs differ, restore the exact saved revision or cabinet file shown in the message. Starting from the same preset again can create a different ID. After a design edit, keep the old files as history and start a fresh review. Record your measured display and equipment, stock, actual cost, photos and test results privately by revision. Share only material you have chosen and have permission to publish.
+Open the original with **File → Open cabinet JSON**, return to **Workshop Ready**, then choose **Open JSON**. Opening a workshop JSON or restoring a private project backup leaves the device copy untouched. Choose **Save on device** or turn on **Autosave on device** to keep the imported record here. If the cabinet IDs differ, restore the exact saved revision or cabinet file shown in the message. Starting from the same preset again can create a different ID. Record your measured display and equipment, stock, actual cost, photos and test results privately by revision. Share only material you have chosen and have permission to publish.
+
+### Reuse measurements after a change
+
+Open the edited cabinet and choose **First build → Compare an earlier revision**. Select the earlier **Shop packet ZIP** or select its cabinet and workshop JSON files together. Both revisions must belong to the same cabinet.
+
+Review the old and current values. Expand **Excluded** for reasons. For example, changing Player 1’s recess can leave Player 2’s case stock available. Select only the records you want and confirm **Carry and recheck**. Current measurements are protected. Earlier observations provide history only. Recheck the physical fit, review the steps again and save the new revision separately.

@@ -1,3 +1,4 @@
+import { precutReview } from './ready-first-build.mjs';
 import { annotate } from './qualification-checks.mjs';
 import { alternate, narrowest, secondSheet } from './blank-sizes.mjs';
 import { showConfirmation } from './confirmation.mjs';
@@ -182,7 +183,7 @@ export function reviewPanel(
   findings: string[],
   changed: () => void,
   position: ReviewPosition,
-  visit: (page: 'stock' | 'joints') => void,
+  visit: (page: 'stock' | 'joints' | 'hardware' | 'dock' | 'first' | 'samples') => void,
   revision: string,
 ) {
   const view = node('div');
@@ -218,7 +219,8 @@ export function reviewPanel(
   if (other.length) counts.append(' · ' + other.length + ' other checks');
   if (!unknown.length) counts.append(' · 0 missing measurements');
   warning.append(counts);
-  view.append(first, warning);
+  const { machining, followUp } = precutReview(p, visit, group, showMeasures);
+  view.append(first, warning, machining);
   const checklist = node('fieldset', 'wr-list');
   checklist.append(node('legend', '', 'Before the first cut'));
   for (const [i, t] of inspection(c).entries()) {
@@ -237,11 +239,12 @@ export function reviewPanel(
       'group-hint',
       'Cabinet → Review covers design checks. Confirm only what you observed here. A check mark cannot establish fit or load capacity.',
     ),
+    followUp,
   );
   if (p.gates.missing.length) view.append(group('Material evidence to confirm', p.gates.missing));
   view.append(manifestPanel(p.manifest, showMeasures), accessPanel(findings, showMeasures));
-  if (p.issues.length) {
-    const unresolved = group('Stock and joints to resolve', p.issues, true);
+  if (p.stockIssues.length) {
+    const unresolved = group('Stock and joints to resolve', p.stockIssues, true);
     const actions = node('div', 'actions');
     actions.append(
       button('Review panel stock', () => visit('stock')),

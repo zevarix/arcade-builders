@@ -856,6 +856,21 @@ export function costItems(project: ArtProject, scope: Scope): CostItem[] {
         '% waste',
       hint: 'Explicit edge paths replace full perimeter allowances. Includes entered waste and joins. Check shared offcuts before purchase.',
     }));
+  // The workshop supplies separate dock blanks. Retain the gross allowances
+  // for projects without a dock plan, and keep loose controllers independent.
+  const dockPlan =
+    cabinet?.mount?.source.kind === 'arcade-builders-dock' && project.workshop?.record.fabrication;
+  if (dockPlan) {
+    const listed = new Set(project.workshop?.items.map((item) => item.id));
+    if (dockPlan.receiver.mode === 'Use cabinet ledge' || listed.has('shop:receiver:RX'))
+      replaced.add('dock:receiver');
+    for (const [i, slot] of dockPlan.cases.entries()) {
+      const id = 'shop:case:C' + (i + 1) + '-';
+      if (listed.has(id + 'T')) replaced.add('stock:controller-' + slot.slot);
+      if (listed.has(id + 'B')) replaced.add('base:controller-' + slot.slot);
+      if (listed.has(id + 'L')) replaced.add('walls:controller-' + slot.slot);
+    }
+  }
   const rows = [
     ...harness,
     ...measured,
@@ -873,7 +888,9 @@ export function costItems(project: ArtProject, scope: Scope): CostItem[] {
           );
         })
       : []),
-    ...(cabinet && project.workshop ? project.workshop.items : []),
+    ...(cabinet && project.workshop
+      ? project.workshop.items.filter((r) => scope === 'combined' || !r.id.startsWith('shop:case:'))
+      : []),
     ...printStock(
       project,
       scope === 'cabinet' ? faces.filter((f) => !f.controller) : faces,

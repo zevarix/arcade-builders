@@ -1,0 +1,45 @@
+#ready-dialog .wr-first h2 {
+  font-size: 1.12rem;
+  margin-block: 0.6rem 0.3rem;
+}
+#ready-dialog .wr-first ol {
+  padding-inline-start: 1.65rem;
+}
+#ready-dialog .wr-first li {
+  padding-block: 0.4rem 0.8rem;
+  border-bottom: 1px solid var(--line);
+}
+#ready-dialog .wr-first li::marker,
+#ready-dialog .wr-first li label {
+  font-weight: 650;
+}
+#ready-dialog .wr-first p {
+  margin: 0 0 0.65rem;
+  line-height: 1.45;
+}
+#ready-dialog .wr-carry {
+  border-block: 1px solid var(--line);
+}
+#ready-dialog .wr-carry input[type='file'] {
+  padding: 0.4rem;
+  max-width: 100%;
+}
+#ready-dialog .wr-next {
+  margin-top: 0.4rem;
+}
+#ready-dialog .wr-first a {
+  padding: 0.5rem;
+}
+#ready-dialog #ready-fabrication .wr-row select {
+  flex: 0 0 9rem;
+}
+@media (max-width: 520px) {
+  #ready-dialog #ready-fabrication .wr-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  #ready-dialog #ready-fabrication .wr-row select {
+    flex: auto;
+    width: 100%;
+  }
+}

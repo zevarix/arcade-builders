@@ -1,6 +1,7 @@
 import { costFingerprint, type CostItem } from './cost-model.mjs';
 import type { Layout } from './blank-layout.mjs';
 import type { ReadyLabel } from './ready-sequence-model.mjs';
+import type { fabricationPlan } from './ready-fabrication-model.mjs';
 import type { Workshop } from './ready-record.mjs';
 import type { workshopManifest } from './ready-assemblies.mjs';
 import { table, measurements, type Unit } from './plan-document.mjs';
@@ -12,8 +13,9 @@ export function readiness(
   layout: Layout,
   labels: ReadyLabel[],
   construction: string[],
+  additional: string[] = [],
 ) {
-  const missing: string[] = [];
+  const missing = [...additional];
   for (const [i, part] of w.parts.entries()) {
     const l = labels[i],
       decision = w.decisions[i];
@@ -61,6 +63,7 @@ export function purchaseRows(
   layout: Layout,
   manifest: Manifest,
   labels: ReadyLabel[],
+  fabrication: ReturnType<typeof fabricationPlan>,
 ) {
   const groups = new Map<string, { name: string; ids: string[]; count: number }>();
   for (const sheet of layout.sheets) {
@@ -156,6 +159,7 @@ export function purchaseRows(
       unit: 'each',
       source: f.id + ' · ' + f.note,
     });
+  if (w.fabrication) rows.push(...fabrication.purchase);
   return rows;
 }
 export function amountText(row: CostItem, unit: Unit) {

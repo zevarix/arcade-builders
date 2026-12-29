@@ -1,3 +1,6 @@
+import { fabricationPlan, fabricationReport } from './ready-fabrication.mjs';
+import { hardwareReview, hardwareReport } from './ready-hardware.mjs';
+import { journeyReport } from './ready-journey.mjs';
 import { observationReport, outstanding } from './qualification-checks.mjs';
 import { availableSizes } from './blank-sizes.mjs';
 import { assemblyChecks } from './sheet-build.mjs';
@@ -140,13 +143,19 @@ export function reviewWorkshop(c: Cabinet, w: Workshop, unit: Unit) {
     if (p.recheck)
       issues.push((labels[i]?.id ?? p.id) + ' · Recheck earlier work against changed settings.');
   const cuts = sequenceHolds(layout);
-  const construction = [...new Set([...issues, ...mismatches, ...manifest.holds, ...cuts])];
-  const purchase = purchaseRows(w, layout, manifest, labels);
-  const gates = readiness(w, layout, labels, construction);
+  const fabrication = fabricationPlan(c, w, unit);
+  const hardware = hardwareReview(c, w, unit);
+  const stockIssues = [...new Set([...issues, ...mismatches, ...manifest.holds, ...cuts])];
+  const construction = [...new Set([...stockIssues, ...fabrication.holds, ...hardware.holds])];
+  const purchase = purchaseRows(w, layout, manifest, labels, fabrication);
+  const gates = readiness(w, layout, labels, construction, fabrication.missing);
   return {
     layout,
     labels,
     issues: construction,
+    stockIssues,
+    fabrication,
+    hardware,
     notes: joint.notes,
     rows,
     manifest,
@@ -161,7 +170,8 @@ export function benchReport(
   revision: string,
   findings: string[],
 ) {
-  const { layout, labels, issues, notes, manifest, purchase, gates } = reviewWorkshop(c, w, unit);
+  const plan = reviewWorkshop(c, w, unit);
+  const { layout, labels, stockIssues, notes, manifest, purchase, gates } = plan;
   const captions = inspection(c);
   const m = measurements(unit).length;
   const stock = w.stock;
@@ -202,13 +212,16 @@ export function benchReport(
           ],
         ],
       ) +
+      journeyReport(w, plan, revision, findings) +
+      hardwareReport(c, w, unit) +
+      fabricationReport(c, w, unit) +
       sourcingTable(w, labels, purchase, unit) +
       manifestTables(manifest) +
       assemblyChecks(c, m) +
       table(
         'Stock and joint review',
         ['Check'],
-        issues.map((x) => [x]),
+        stockIssues.map((x) => [x]),
       ) +
       accessReport(findings) +
       table(
