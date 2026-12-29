@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="362" viewBox="0 0 480 362" role="img" aria-labelledby="title desc">
+  <title id="title">One split releases two ten-inch blanks</title>
+  <desc id="desc">After the margins are removed a ten-inch blank sits to each side of a one-eighth-inch saw kerf. The retained dimension starts at the left edge of the trimmed piece.</desc>
+  <rect width="480" height="362" rx="14" fill="#f4f7fa"/>
+  <g font-family="Arial,sans-serif" font-size="19" fill="#173047" text-anchor="middle">
+    <text x="240" y="34" font-size="23" font-weight="bold">Cut 5 · From the left edge</text>
+    <text x="240" y="65">Trimmed width · 20⅛ in</text>
+    <path d="M39 96V80H441V96" fill="none" stroke="#36556a" stroke-width="2"/>
+    <rect x="39" y="103" width="200" height="200" fill="#bce4db" stroke="#16564b" stroke-width="2"/>
+    <rect x="241" y="103" width="200" height="200" fill="#ffdfae" stroke="#864211" stroke-width="2"/>
+    <path d="M39 122H239M39 122l10 -5v10zM239 122l-10 -5v10z" stroke="#16564b" fill="#16564b" stroke-width="2"/>
+    <text x="139" y="151">Keep 10 in</text>
+    <text x="139" y="204" font-weight="bold">Blank 1</text>
+    <text x="341" y="204" font-weight="bold">Blank 2</text>
+    <text x="139" y="234">10 × 10 in</text>
+    <text x="341" y="234">10 × 10 in</text>
+    <path d="M240 103V317" stroke="#a3261e" stroke-width="4"/>
+    <text x="240" y="343" font-weight="bold" fill="#852017">⅛ in kerf between blanks</text>
+  </g>
+</svg>

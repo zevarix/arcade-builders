@@ -3,7 +3,18 @@ import { initializeDock, type WorkspaceState } from './desktop-inspector.mjs';
 import { desktopLayout } from './desktop-layout.mjs';
 import { initializeMenus } from './desktop-menu.mjs';
 import { createMeasure } from './desktop-measure.mjs';
-import { announce, button, element, icon, iconAction, move, viewSwitcher } from './desktop-dom.mjs';
+import {
+  setSubject,
+  studioIcons,
+  glyph,
+  announce,
+  button,
+  element,
+  icon,
+  iconAction,
+  move,
+  viewSwitcher,
+} from './desktop-dom.mjs';
 import { shortcut, type Shortcut } from './keycaps.mjs';
 import type { initializeViewport } from './viewport.mjs';
 import type { Design, PanelPattern } from '../model.mjs';
@@ -30,7 +41,7 @@ function shortcutTooltips() {
       const rect = control.getBoundingClientRect();
       tip.replaceChildren(label, shortcut(combo));
       tip.hidden = false;
-      const rail = control.closest('#rail');
+      const rail = control.closest('#rail, #cab-rail');
       const left = rail ? rect.right + 10 : rect.left;
       const top = rail ? rect.top + (rect.height - tip.offsetHeight) / 2 : rect.bottom + 7;
       tip.style.left = Math.max(6, Math.min(left, innerWidth - tip.offsetWidth - 6)) + 'px';
@@ -399,7 +410,7 @@ export function initializeDesktop(
   subject.id = 'studio-subject';
   subject.type = 'button';
   subject.title = 'Workspace subject';
-  subject.textContent = 'Controller';
+  setSubject(subject, 'Controller');
   element('quick').prepend(subject);
   let cabinet:
     Awaited<ReturnType<typeof import('./cabinet-studio.mjs').installCabinet>> | undefined;
@@ -421,6 +432,7 @@ export function initializeDesktop(
     name: string,
     fresh = false,
     trace?: import('./electronics-project.mjs').Trace,
+    browse = false,
   ) {
     if (busy() || subject.disabled) return;
     const projectStudio = name === 'Project Studio';
@@ -436,18 +448,23 @@ export function initializeDesktop(
           editor.replace(pendingCabinet);
           pendingCabinet = undefined;
         }
-        await editor.open(fresh);
+        await editor.open(fresh, browse);
       }
       if (name === 'Artwork' || name === 'Budget' || name === 'Wiring') {
         art ??= await (
           await import('./art-studio.mjs')
-        ).installArtwork(subject, historyToolbar, (project, restored) => {
-          load(project.design);
-          // A portable archive can be opened offline before Cabinet is loaded.
-          if (!cabinet) pendingCabinet = restored;
-          else if (!restored) cabinet.clear();
-          else if (restored !== cabinet.current) cabinet.replace(restored, true);
-        });
+        ).installArtwork(
+          subject,
+          historyToolbar,
+          (project, restored) => {
+            load(project.design);
+            // A portable archive can be opened offline before Cabinet is loaded.
+            if (!cabinet) pendingCabinet = restored;
+            else if (!restored) cabinet.clear();
+            else if (restored !== cabinet.current) cabinet.replace(restored, true);
+          },
+          (target) => void enter(target),
+        );
         await art.open(state().design, pendingCabinet ?? cabinet?.current, name, trace);
         if (projectStudio) art.studio();
       }
@@ -462,6 +479,45 @@ export function initializeDesktop(
       if (name === 'Controller') subject.focus();
     }
   }
+  const browseButton = button('browse-cabinets');
+  browseButton.prepend(glyph(studioIcons.cabinet));
+  browseButton.onclick = () => void enter('Cabinet', true, undefined, true);
+  const resume = button('resume-cabinet');
+  resume.onclick = () => void enter('Cabinet');
+  function offerCabinet(label: string, revision?: number) {
+    resume.hidden = false;
+    resume.replaceChildren(
+      glyph(studioIcons.project),
+      'Resume ' + label + (revision ? ' · Local revision ' + revision : ''),
+    );
+  }
+  // Avoid loading any cabinet geometry on a first visit. A resume offer is
+  // informational only. Opening still validates the complete stored document.
+  async function localCabinet() {
+    if (!globalThis.indexedDB || (indexedDB.databases && !(await indexedDB.databases()).length))
+      return;
+    const { savedCabinetLabel } = await import('./enclosure-storage.mjs');
+    const saved = await savedCabinetLabel();
+    if (cabinet?.current || pendingCabinet) return;
+    if (saved) offerCabinet(saved.label, saved.generation);
+    else resume.hidden = true;
+  }
+  void localCabinet().catch(() => {
+    /* Optional when browser storage is unavailable. */
+  });
+  new MutationObserver(() => {
+    const active = pendingCabinet ?? cabinet?.current;
+    if (subject.textContent === 'Controller') {
+      if (active) offerCabinet(active.label);
+      else {
+        // Keep the last valid offer available while the on-device lookup
+        // refreshes. Opening it still validates the full cabinet.
+        void localCabinet().catch(() => {
+          /* Optional offline storage. */
+        });
+      }
+    }
+  }).observe(subject, { childList: true });
   initializeMenus(
     dock.show,
     view.arrows,

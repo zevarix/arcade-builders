@@ -72,17 +72,12 @@
   background: var(--card);
   color: var(--ink);
 }
-#cab-review :is(.rev-summary.rev-conflict, .rev-card[data-status='conflict']) {
+#cab-review .rev-card[data-status='conflict'] {
   background: var(--red-soft);
   border-color: var(--red);
 }
 #cab-review
-  :is(
-    .rev-summary.rev-possible,
-    .rev-stale,
-    .rev-card[data-status='possible conflict'],
-    .rev-evidence[data-current='false']
-  ) {
+  :is(.rev-stale, .rev-card[data-status='possible conflict'], .rev-evidence[data-current='false']) {
   background: var(--amber-bg);
   border-color: var(--amber-line);
 }
@@ -275,4 +270,34 @@
   #desk #cab-review :is(.rev-stats, .fields) {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+#cab-review .rev-summary {
+  background: transparent;
+  border: 0;
+  border-inline-start: 3px solid var(--line-2);
+  border-radius: 0;
+  padding-block: 2px;
+}
+#cab-review .rev-summary.rev-conflict {
+  border-color: var(--red);
+}
+#cab-review .rev-summary.rev-possible {
+  border-color: var(--amber-line);
+}
+#desk #cab-inspector #cab-review textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  min-height: 6em;
+  padding: 6px;
+  margin-top: 4px;
+  border: 1px solid var(--line-2);
+  border-radius: 5px;
+  background: var(--ground);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  field-sizing: content;
+  overflow-wrap: anywhere;
 }

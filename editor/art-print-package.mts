@@ -2,6 +2,7 @@ import { at, segmentDistance, type Point } from '../model.mjs';
 import { zipLimits, type ZipEntry } from './archive.mjs';
 import { storeArtZip } from './art-archive.mjs';
 import { artContains, type ArtFace } from './art-masks.mjs';
+import { outlinesTouch } from './outline-math-intersections.mjs';
 import { imagePpi, layerBounds } from './art-fit.mjs';
 import { bounds, type ArtDocument, type ArtLayer } from './art-model.mjs';
 import { printExtent, printLayout, type PrintPage } from './art-print-layout.mjs';
@@ -61,7 +62,15 @@ function checkLayer(job: PrintJob, face: ArtFace, layer: ArtLayer) {
             inside(a) || edges.some((edge) => segmentDistance(edge, { a, b, radius: 0 }) === 0)
           );
         });
-      if (face.profile && crosses(face.profile)) return true;
+      if (face.outline) {
+        if (
+          outlinesTouch(
+            face.outline,
+            corners.map(([x, y]) => ({ x, y })),
+          )
+        )
+          return true;
+      } else if (face.profile && crosses(face.profile)) return true;
       return face.openings.some(({ verified, bore, window: opening }) => {
         if (!verified) return false;
         if (bore)

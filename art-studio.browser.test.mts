@@ -7,6 +7,7 @@ import { serve } from './scripts/serve.mts';
 import { browserEngine } from './tests/browser-engine.mts';
 import { required } from './tests/tooling-helpers.mts';
 import { studioChoice, tab, resizeBeforeMenu } from './tests/workspace.mts';
+import { openGallery } from './tests/legend-browser.mts';
 import { checkAccessibility } from './tests/accessibility.mts';
 
 const options = {
@@ -61,6 +62,7 @@ void test('standalone artwork follows the controller, with direct editing, cance
     assert.equal(await a('face').inputValue(), 'controller');
     await checkAccessibility(page, 'Standalone Artwork Studio');
     await a('text').click();
+    assert.match(await a('status').innerText(), /1 layer$/);
     await a('lettering').fill('Orbit <1> & 2');
     await a('lettering').press('Enter');
     const stack = page.locator('.art-stack button');
@@ -212,7 +214,16 @@ void test('removing a decorated face requires confirmation and preserves the lay
     assert.equal(await width.inputValue(), '38.5');
     await studioChoice(page, 'Artwork');
     await a('face-marquee').click();
-    assert.equal(await a('page').locator('[data-face="marquee"] [data-layer]').count(), 1);
+    const restored = a('page').locator('[data-face="marquee"] [data-layer]');
+    assert.equal(await restored.count(), 1);
+    // Reopen the loaded studio with the same selection and existing cabinet.
+    for (let i = 0; i < 3; i++) {
+      await studioChoice(page, 'Cabinet');
+      await width.waitFor();
+      await studioChoice(page, 'Artwork');
+      await a('tab-faces').waitFor();
+      assert.equal(await restored.count(), 1);
+    }
   }));
 
 void test('offline Artwork ZIP restores the whole build in a fresh profile, JSON supports relinking', () =>
@@ -425,4 +436,52 @@ void test('Image fit, fill and bleed report live bounds and ppi, respect locks a
     assert.equal(await a('caption').textContent(), before);
     assert.ok(await a('pane-layers').evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
     await checkAccessibility(page, 'Image sizing on a phone');
+  }));
+
+void test('Verified cutout edges follow the opening toggle at phone width in both themes', () =>
+  run(async (page) => {
+    await studioChoice(page, 'Artwork');
+    const a = artwork(page);
+    await a('face').waitFor();
+    await resizeBeforeMenu(page, 360, 800);
+    await a('tab-faces').tap();
+    const edges = a('page').locator('.art-cutout');
+    for (const theme of [0, 1]) {
+      if (theme) await page.locator('#d-mode').click();
+      assert.equal(await edges.count(), 9);
+      const strokes = await edges
+        .first()
+        .locator('path')
+        .evaluateAll((paths) =>
+          paths.map((path) => [path.getAttribute('stroke'), path.getAttribute('vector-effect')]),
+        );
+      assert.deepEqual(strokes, [
+        ['#101820', 'non-scaling-stroke'],
+        ['#fff', 'non-scaling-stroke'],
+      ]);
+      await a('holes').uncheck();
+      assert.equal(await edges.count(), 0);
+      await a('holes').check();
+    }
+  }));
+
+void test('Player names identify the artwork layer and its removal target', () =>
+  run(async (page) => {
+    const gallery = await openGallery(page);
+    await gallery.locator('[data-preset="dock-32"]').click();
+    await gallery.getByRole('button', { name: 'Use cabinet' }).click();
+    await page.locator('#cab-width').waitFor();
+    await studioChoice(page, 'Artwork');
+    const a = artwork(page);
+    const first = a('face').getByRole('option', { name: /Controller · Player 1/ });
+    await a('face').selectOption(required(await first.getAttribute('value')));
+    assert.doesNotMatch(await a('hint').innerText(), /arrow keys|Shift|Escape/);
+    await a('color').click();
+    const text = await page.locator('.art-stack button small').innerText();
+    assert.equal(text, 'Controller · Player 1');
+    await a('remove').click();
+    const prompt = await page.locator('dialog[open]').innerText();
+    assert.match(prompt, /Controller · Player 1/);
+    assert.doesNotMatch(prompt, /controller-/);
+    await a('cancel').click();
   }));

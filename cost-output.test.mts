@@ -198,3 +198,40 @@ void test('shared spool stock appears once, with per-part usage and the stock ow
     assert.doesNotMatch(text, /Private group/);
   }
 });
+
+void test('unpriced category sums are unknown, with explicit zero and owned stock kept distinct', () => {
+  for (const [changes, value, cash] of [
+    [{}, 'Unknown', 'Unknown'],
+    [{ price: 0 }, '0', '0'],
+    [{ owned: 12 }, 'Unknown', '0'],
+    [{ price: 3, owned: 4 }, '36', '24'],
+  ] as const) {
+    const files = report(button, changes);
+    const totals = required(entries(files.csv).at(-1));
+    assert.equal(totals.get('Build value'), value);
+    assert.equal(totals.get('Purchases'), cash);
+    const shown = (n: string) => (n === 'Unknown' ? n : '$' + n + '.00');
+    assert.ok(files.html.includes('<td>' + shown(value) + '</td><td>' + shown(cash) + '</td>'));
+  }
+});
+
+void test('An owned or free item cannot establish a zero subtotal for other unpriced purchases', () => {
+  const initial = { ...emptyBudget(), shipping: 15, tax: 5, contingency: 10 };
+  const items = [button, { ...button, id: 'unpriced', name: 'Pending quote' }];
+  for (const fields of [{ owned: 12 }, { price: 0 }]) {
+    const budget = updateLine(
+      initial,
+      required(estimate(initial, items, revision).lines[0]),
+      fields,
+    );
+    const result = estimate(budget, items, revision);
+    const totals = required(entries(costCsv(budget, result, true)).at(-1));
+    assert.equal(totals.get('Shipping'), '15');
+    for (const key of ['Purchases', 'Tax', 'Contingency', 'Cash required', 'Build value'])
+      assert.equal(totals.get(key), 'Unknown');
+    assert.match(
+      costHtml(budget, result, true),
+      /<th scope="row">Controls · Incomplete<\/th><td>Unknown<\/td><td>Unknown<\/td>/,
+    );
+  }
+});

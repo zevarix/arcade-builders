@@ -1,3 +1,4 @@
+import { pinballPlayfield } from './series-model.mjs';
 import type { Legend } from './legend-catalog.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import { examplePart, exampleParts } from './accessory-catalog.mjs';
@@ -28,15 +29,15 @@ export const tableLegends: readonly Legend[] = [
       left: 0.75,
       right: 0.75,
       base: 25,
-      height: 31.5,
+      height: 30.75,
       rearY: 3.25,
       rear: 30,
       run: 25,
       front: 30,
-      rakeY: 2.25,
-      rakeZ: 30.5,
-      crownY: 2.5,
-      crownZ: 30.75,
+      rakeY: 3.25,
+      rakeZ: 30.25,
+      crownY: 3.25,
+      crownZ: 30.5,
     },
     colors: ['#00565f', '#162e3c', '#ffb74a'],
   },
@@ -128,6 +129,11 @@ export function setupTable(l: Legend, c: Cabinet) {
       : 'Disconnect video and power. Remove the player panel and bezel before lifting.',
   });
   if (!pin) {
+    // The rear rail ends flush with the removable top. No upright sign.
+    if (c.surfaces) {
+      const f = c.surfaces.faces;
+      f.marquee.color = f.underside.color = f.deck.color;
+    }
     if (c.players) {
       c.players.width = 52;
       c.players.mode = 'removable';
@@ -179,10 +185,7 @@ export function tableChecks(c: Cabinet, unit: Unit = 'in'): string[] {
   const d = c.equipment?.display,
     box = c.equipment?.marquee;
   const stations = c.players?.stations ?? [];
-  const portrait = (d?.active.height ?? 0) > (d?.active.width ?? 0);
-  const pin =
-    (portrait && box?.mode === 'screen' && (d?.body.tilt ?? 0) >= 60) ||
-    !!c.accessories?.some((p) => p.kind === 'flipper' || p.kind === 'launch');
+  const pin = pinballPlayfield(c);
   const table = stations.some(sideways) && stations.length > 1;
   if (!pin && !table && (!d?.body.tilt || d.body.tilt < 60 || !d.cover || c.motion)) return [];
   const m = measurements(unit).length;

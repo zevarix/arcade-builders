@@ -10,6 +10,9 @@ import { cabinetCodec, newCabinet } from './.build/editor/editor/cabinet-model.m
 import { newAccessory } from './.build/editor/editor/accessory-model.mjs';
 import { lockingCasters } from './.build/editor/editor/caster-set.mjs';
 import { reviewExample } from './.build/editor/editor/review-model.mjs';
+import { newWorkshop } from './.build/editor/editor/ready-record.mjs';
+import { cabinetSnapshot } from './.build/editor/editor/sheet-plan.mjs';
+import { workshopKey } from './.build/editor/editor/ready-presence.mjs';
 import { examplePlayers } from './.build/editor/editor/station-model.mjs';
 
 void test('exported shop sequence follows the current cabinet and stays readable offline', async () => {
@@ -52,6 +55,24 @@ void test('exported shop sequence follows the current cabinet and stays readable
     const download = page.waitForEvent('download');
     await page.locator('#cab-sheet').press('Enter');
     const html = await readFile(required(await (await download).path()), 'utf8');
+    // With just the cabinet export path loaded, a matching local workshop
+    // must suppress nominal groups offline without loading the Workshop UI.
+    const raw = required(/href="data:application\/json;charset=utf-8,([^"]+)"/.exec(html)?.[1]);
+    const { doc, digest } = await cabinetSnapshot(
+      await cabinetCodec.parse(decodeURIComponent(raw)),
+    );
+    const record = newWorkshop(doc, digest);
+    required(record.parts[2]).source = 'Private panel supplier';
+    await page.evaluate(({ key, json }) => localStorage.setItem(key, json), {
+      key: workshopKey(digest),
+      json: JSON.stringify(record),
+    });
+    await page.context().setOffline(true);
+    const again = page.waitForEvent('download');
+    await page.locator('#cab-sheet').press('Enter');
+    const saved = await readFile(required(await (await again).path()), 'utf8');
+    assert.match(saved, /Cabinet → Workshop Ready → Shop packet ZIP/);
+    assert.doesNotMatch(saved, /Private panel supplier|Blank groups|Held faces/);
     await page.close();
 
     const context = await browser.newContext({ viewport: { width: 320, height: 812 } });

@@ -1,4 +1,6 @@
-import { installationGeometry, pedals } from './series-geometry.mjs';
+import { outlineBounds } from './outline-solids.mjs';
+import { wallMounted } from './series-model.mjs';
+import { installationGeometry, pedals, checkBearing } from './series-geometry.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import type { Bounds3, Point3 } from './enclosure-geometry.mjs';
 import { bounds } from './enclosure-installed.mjs';
@@ -19,6 +21,7 @@ export function counter(c: Cabinet) {
   const { width, base } = c.shell;
   if (
     !f ||
+    wallMounted(c) ||
     width === null ||
     base === null ||
     f.overhang === null ||
@@ -45,10 +48,12 @@ export function setupEnvelope(c: Cabinet) {
   const info = inspectShell(c.shell);
   const floor = floorLevel(c);
   const points: Point3[] = [];
+  let wall: Point3[] = [];
   const incomplete = new Set<string>();
   if (c.installation) {
     const assembly = installationGeometry(c);
     points.push(...assembly.points);
+    wall = assembly.wall;
     if (assembly.incomplete) incomplete.add('installation');
     if (c.installation.kind === 'driver')
       for (const p of pedals(c)) {
@@ -69,6 +74,7 @@ export function setupEnvelope(c: Cabinet) {
       points.push({ x: 0, y: 0, z: -floor.lift }, { x: s.width ?? 0, y, z });
     }
   }
+  for (const b of outlineBounds(c)) points.push(b.min, b.max);
   for (const x of knownDeckSides(c)) points.push({ x, y: 0, z: 0 });
   // Contacts project below the shell. Service paths and empty air are not transport solids.
   if (c.review) {
@@ -140,12 +146,14 @@ export function setupEnvelope(c: Cabinet) {
   if (c.motion && (!path?.drive.length || c.motion.rim === null || c.motion.backing === null))
     incomplete.add('motion');
   if (path) points.push(...path.drive);
-  function extend(b?: Bounds3) {
-    const set = b ? [...points, b.min, b.max] : points;
+  function extend(b?: Bounds3, extra: Point3[] = []) {
+    const set = [...points, ...extra];
+    if (b) set.push(b.min, b.max);
     return set.length ? bounds(set) : null;
   }
   return {
-    playing: extend(path?.play),
+    // Wall spacing changes installed depth, not hardware clearance or packed size.
+    playing: extend(path?.play, wall),
     packed: c.motion && path ? extend(path.stowed) : null,
     sweep: extend(path?.swept),
     incomplete: [...incomplete],
@@ -164,12 +172,12 @@ export function formReview(c: Cabinet, unit: Unit = 'in') {
   const { length: m } = measurements(unit);
   const f = c.form;
   const { playing, packed, sweep, incomplete } = setupEnvelope(c);
-  const { width, base, front } = c.shell;
+  const { front } = c.shell;
   const floor = floorLevel(c);
   const height = f ? f.supportHeight : 0;
   const datum = height === null || floor.incomplete ? null : height + floor.lift;
   let rearSpace = 0;
-  if (c.installation?.kind === 'wall' && c.equipment)
+  if (wallMounted(c) && c.equipment)
     for (const p of geometry(c.equipment).parts)
       if (p.role === 'space') for (const pt of p.points) rearSpace = Math.max(rearSpace, -pt.y);
   const requiredRear = Math.max(
@@ -180,49 +188,13 @@ export function formReview(c: Cabinet, unit: Unit = 'in') {
     sweep ? Math.max(0, -sweep.min.y) : 0,
   );
   if (c.motion) note('Stowed minimum · ' + footprint(packed, unit));
-  note('Playing minimum · ' + footprint(playing, unit));
+  const wall =
+    c.installation?.kind === 'wall' ? ' · Behind shell ' + m(c.installation.standoff) : '';
+  note('Playing minimum · ' + footprint(playing, unit) + wall);
   if (incomplete.length)
     unknown('Complete ' + incomplete.join(', ') + '. Bounds include known geometry only.');
   if (f) {
-    const support =
-      f.supportWidth !== null ||
-      f.supportDepth !== null ||
-      f.kind === 'bartop' ||
-      f.kind === 'case' ||
-      !!f.supportHeight;
-    if (support && c.installation?.kind !== 'wall') {
-      if (height === null) unknown('Measure the supporting surface above the room floor.');
-      if (
-        width === null ||
-        base === null ||
-        f.supportWidth === null ||
-        f.supportDepth === null ||
-        f.overhang === null
-      )
-        unknown('Measure the base and bearing surface, including its front offset.');
-      else {
-        const side = (width - f.supportWidth) / 2,
-          rear = base - f.overhang - f.supportDepth;
-        if (side > 0)
-          conflict('Base extends ' + m(side) + ' beyond each side of the bearing surface.');
-        if (rear > 0) conflict('Rear edge overhangs by ' + m(rear) + '.');
-        if (f.overhang > 0) conflict('Front edge overhangs by ' + m(f.overhang) + '.');
-        if (f.overhang >= base || f.overhang <= -f.supportDepth)
-          conflict('Base misses the support completely.');
-        if (sweep)
-          note('Beyond front of support · ' + m(Math.max(0, sweep.max.y - base + f.overhang)));
-      }
-      if (c.installation?.kind !== 'pedestal') {
-        if (!sweep || f.tableWidth === null || f.tableDepth === null)
-          unknown('Measure usable table width and depth.');
-        else {
-          if (sweep.max.x - sweep.min.x > f.tableWidth || sweep.max.y - sweep.min.y > f.tableDepth)
-            conflict('The operating footprint extends past the available tabletop.');
-          if ((f.supportWidth ?? 0) > f.tableWidth || (f.supportDepth ?? 0) > f.tableDepth)
-            conflict('Bearing surface exceeds available tabletop.');
-        }
-      }
-    }
+    checkBearing(c, sweep, m, { unknown, conflict, note });
     if (f.cord === null || f.vent === null || f.service === null)
       unknown('Confirm cord bend, ventilation and rear service allowances.');
     note('Known rear requirement · ' + m(requiredRear) + ' from the shell back.');

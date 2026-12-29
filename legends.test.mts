@@ -8,6 +8,15 @@ import { emptyArtwork, type ArtProject } from './.build/editor/editor/art-model.
 import { cabinetCodec, inspectShell, type Cabinet } from './.build/editor/editor/cabinet-model.mjs';
 import { costItems } from './.build/editor/editor/cost-items.mjs';
 import { inspectEquipment } from './.build/editor/editor/equipment-checks.mjs';
+import { formName, wallMounted } from './.build/editor/editor/series-model.mjs';
+import {
+  assembledLabels,
+  cabinetDimensions,
+  reviewGeometry,
+  supportLift,
+} from './.build/editor/editor/review-geometry.mjs';
+import { inspection } from './.build/editor/editor/ready-record.mjs';
+import { preflight } from './.build/editor/editor/ready-review.mjs';
 import { formReview } from './.build/editor/editor/form-geometry.mjs';
 import { formPlan } from './.build/editor/editor/form-plan.mjs';
 import { followFront } from './.build/editor/editor/form-points.mjs';
@@ -16,7 +25,7 @@ import { legends } from './.build/editor/editor/legend-catalog.mjs';
 import { fitMount } from './.build/editor/editor/mount-fit.mjs';
 import { inspectReview, studySourcePrefix } from './.build/editor/editor/review-checks.mjs';
 import { cabinetPlan } from './.build/editor/editor/sheet-plan.mjs';
-import { stationChecks } from './.build/editor/editor/station-geometry.mjs';
+import { stationChecks, stationScene } from './.build/editor/editor/station-geometry.mjs';
 import { followSupports } from './.build/editor/editor/support-follow.mjs';
 import { wirePanels } from './.build/editor/editor/wire-targets.mjs';
 import { required } from './tests/tooling-helpers.mts';
@@ -68,9 +77,14 @@ void test('ten collections supply distinct, complete shells and true active diag
     const conflicts = inspectEquipment(c.shell, equipment).filter((r) => r.status === 'conflict');
     if (l.style === 'pedestal') {
       assert.ok(required(body.z) - required(body.height) / 2 > required(c.shell.height));
-      assert.deepEqual(
-        conflicts.map((r) => r.label),
-        ['Display housing outside side profile'],
+      assert.equal(equipment.display?.external, true);
+      assert.deepEqual(conflicts, []);
+      const installed = structuredClone(equipment);
+      delete required(installed.display).external;
+      assert.ok(
+        inspectEquipment(c.shell, installed).some(
+          (r) => r.label === 'Display housing outside side profile' && r.status === 'conflict',
+        ),
       );
     } else assert.deepEqual(conflicts, [], l.id);
     const door = c.accessories?.find((p) => p.kind === 'coin');
@@ -134,7 +148,10 @@ void test('each player deck serves the station positions, artwork, budget and wi
     const panels = wirePanels(p);
     const faces = artFaces(p.design, c);
     assert.equal(required(faces.find((f) => f.id === 'left')).height, c.shell.height);
-    assert.equal(required(faces.find((f) => f.id === 'deck')).width, inspectShell(c.shell).inside);
+    assert.equal(
+      required(faces.find((f) => f.id === 'deck')).width,
+      c.players?.width ?? inspectShell(c.shell).inside,
+    );
     assert.equal(costs.find((r) => r.id === 'display:main')?.quantity, 1);
     for (const part of c.accessories ?? [])
       if (!virtualPart(part.kind))
@@ -255,7 +272,7 @@ void test('two independently pinned sticks have separate signals, cabinet artwor
 });
 
 async function verifyDock(id: string) {
-  const c = await restore(await example(id));
+  const c = structuredClone(await restore(await example(id)));
   assert.equal(c.players, undefined);
   const mount = required(c.mount);
   const dock = mount.source;
@@ -321,4 +338,124 @@ void test('plans label unverified starting dimensions and recover each editable 
   const html = await cabinetPlan(c, 'mm');
   assert.ok(html.includes('&lt;img src=x&gt;'));
   assert.ok(!html.includes('<img src=x>'));
+});
+
+void test('All 51 assembled projections share transport extents without moving the shell datum', async () => {
+  assert.equal(legends.length, 51);
+  for (const l of legends) {
+    const c = await buildLegend(l);
+    const fit = c.mount ? fitMount(c.shell, c.mount, c.equipment) : null;
+    const { assembled, extents } = reviewGeometry(c, fit);
+    const { min, max } = required(extents, l.title);
+    near(max.x - min.x, required(assembled.minWidth));
+    near(max.y - min.y, required(assembled.minDepth));
+    near(max.z - min.z, required(assembled.minHeight));
+    if (l.style === 'wide' && l.players === 4) assert.equal(formName(c), 'Wide four-player');
+    if (l.id === 'pinball') assert.equal(formName(c), 'Virtual pinball');
+    if (l.style === 'rolling') {
+      assert.equal(supportLift(c), 4);
+      assert.equal(assembled.height, required(c.shell.height) + 4);
+    }
+    if (l.id === 'split-pedestal') {
+      assert.equal(supportLift(c), 28.5);
+      assert.equal(min.z, -28.5);
+      assert.equal(assembled.height, 56.5);
+    }
+    if (l.id === 'opposed') {
+      assert.equal(c.shell.width, 24);
+      assert.equal(assembled.width, 52);
+      assert.equal(assembled.height, 33.35);
+    }
+  }
+  const c = await example('modern-32');
+  const wheels = required(c.accessories).filter((p) => p.kind === 'caster');
+  for (const wheel of wheels) wheel.projection = null;
+  assert.equal(supportLift(c), null);
+  const { assembled } = reviewGeometry(c, null);
+  assert.equal(assembled.height, null);
+  assert.equal(assembledLabels(assembled, String).height, '≥ 68');
+  c.accessories = required(c.accessories).filter((p) => p.kind !== 'caster');
+  assert.equal(supportLift(c), 0);
+  assert.equal(reviewGeometry(c, null).assembled.height, 68);
+});
+
+void test('Wall and tabletop studies keep their own installation instructions and evidence', async () => {
+  for (const id of ['wall', 'wall-slim']) {
+    const c = structuredClone(await restore(await example(id)));
+    c.label = 'Custom';
+    required(c.review).source = 'My measurements';
+    assert.ok(wallMounted(c));
+    assert.equal(formName(c), 'Wall mounted');
+    const html = await cabinetPlan(c, 'in', formPlan(c, 'in'));
+    assert.doesNotMatch(html, /tabletop|usable table|counter or floor|bearing width/i);
+    assert.match(html, /wall backing/);
+    assert.match(inspection(c).join(' '), /wall backing/);
+    assert.ok(
+      inspectReview(c, null).findings.some((f) => f.id === 'wall-mount' && f.status === 'unknown'),
+    );
+    required(c.form).supportHeight = null;
+    assert.equal(formReview(c).frontHeight, null);
+  }
+  const old = await example('wall');
+  required(old.form).kind = 'bartop';
+  assert.ok(wallMounted(await restore(old)));
+  const counter = await example('bartop');
+  counter.label = 'Wall bar';
+  assert.ok(!wallMounted(counter));
+  assert.match(formPlan(counter, 'in'), /usable table/);
+  assert.match(inspection(counter).join(' '), /tabletop/);
+});
+
+void test('Specialty stations, openings and clearances use the real deck and installation planes', async () => {
+  const opposed = await example('opposed');
+  const table = required(stationScene(opposed));
+  const top = required(table.top[0]).z;
+  assert.equal(top, 30.75);
+  assert.ok(inspectShell(opposed.shell).profile.every((p) => p.z <= top));
+  const aim = await example('light-aim');
+  const playerEdge = Math.max(...required(stationScene(aim)).top.map((p) => p.y));
+  const people = required(aim.accessories).filter((p) => p.kind === 'player');
+  assert.equal(people.length, 2);
+  for (const person of people) {
+    const position = required(accessoryGeometry(aim, person));
+    assert.ok(Math.min(...position.outside.map((p) => p.y)) > playerEdge);
+    assert.equal(person.playerDistance, null);
+  }
+  const pin = await example('pinball');
+  const [back, , edge] = required(stationScene(pin)).top;
+  assert.ok(back && edge);
+  near(
+    (Math.atan2(back.z - edge.z, edge.y - back.y) * 180) / Math.PI,
+    required(inspectShell(pin.shell).pitch),
+  );
+  const findings = await preflight(pin, 'in');
+  assert.equal(findings.length, new Set(findings).size);
+  assert.ok(findings.some((s) => s.startsWith('Playfield lift / Shared panel · conflict')));
+  assert.equal(formName(await example('pedestal')), 'Pedestal');
+  assert.equal(formName(await example('driver-seat')), 'Seated');
+});
+
+void test('Wall standoff belongs to playing space, surface height stays separate from transport height', async () => {
+  for (const id of ['wall', 'wall-slim', 'bartop']) {
+    const c = await example(id);
+    const { assembled } = reviewGeometry(c, null);
+    const summary = cabinetDimensions(c, assembled, String, 'in');
+    assert.ok(
+      summary.some(
+        ([name, value]) =>
+          name === (id === 'bartop' ? 'Surface height' : 'Base above floor') &&
+          value === String(c.form?.supportHeight) + ' in',
+      ),
+    );
+    assert.ok(!summary.some(([name]) => name === 'Support lift'));
+    if (id === 'wall-slim') {
+      const setup = formReview(c);
+      assert.ok(setup.checks.some((row) => row.message.includes('Behind shell 3 in')));
+      assert.equal(required(setup.playing).min.y, -3);
+      assert.ok(c.installation?.kind === 'wall');
+      c.installation.standoff = 5;
+      assert.equal(required(formReview(c).playing).min.y, -5);
+      assert.deepEqual(reviewGeometry(c, null).assembled, assembled);
+    }
+  }
 });

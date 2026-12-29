@@ -1,3 +1,6 @@
+import { outlineCosts } from './outline-cost.mjs';
+import { cabinetGeometry, customLayer } from './cabinet-geometry.mjs';
+import { Geo } from './outline-math.mjs';
 import { installationCosts } from './series-cost.mjs';
 import { PART_TYPES, type Component, type Design } from '../model.mjs';
 import {
@@ -74,7 +77,9 @@ export function costRevision(project: ArtProject): string {
           project.wiring.links.map((l) => [l.target, l.board, l.length, l.slack]),
         ]
       : []),
+    ...(project.workshop ? [project.workshop.revision] : []),
     c?.shell,
+    ...(c?.geometry?.custom.length ? [cabinetGeometry(c)] : []),
     ...(c?.installation ? [c.installation] : []),
     ...(c?.form || c?.players || c?.motion
       ? [
@@ -282,16 +287,38 @@ function controlIdentity(part: Component, design: Design) {
 }
 
 function controlItems(panels: Station[]): CostItem[] {
-  const groups = new Map<string, { name: string; parts: string[]; category: Category }>();
-  function count(id: string, name: string, location: string, category: Category) {
-    const row = groups.get(id) ?? { name, parts: [], category };
+  const groups = new Map<
+    string,
+    { name: string; parts: string[]; positions: Map<string, string[]>; category: Category }
+  >();
+  function count(
+    id: string,
+    name: string,
+    location: string,
+    category: Category,
+    position?: { panel: string; label: string },
+  ) {
+    const row = groups.get(id) ?? {
+      name,
+      parts: [],
+      positions: new Map<string, string[]>(),
+      category,
+    };
+    if (position) {
+      const labels = row.positions.get(position.panel) ?? [];
+      labels.push(position.label);
+      row.positions.set(position.panel, labels);
+    }
     row.parts.push(location);
     groups.set(id, row);
   }
   for (const { design, name } of panels) {
     for (const part of design.parts) {
       const identity = controlIdentity(part, design);
-      count(identity.id, identity.name, name + ' / ' + part.id, 'controls');
+      count(identity.id, identity.name, name + ' / ' + part.id, 'controls', {
+        panel: name,
+        label: part.label,
+      });
     }
     const board = design.boardReference;
     if (board) {
@@ -304,8 +331,12 @@ function controlItems(panels: Station[]): CostItem[] {
     }
   }
   const rows: CostItem[] = [];
-  for (const [id, { name, parts, category }] of groups) {
+  for (const [id, { name, parts, category, positions }] of groups) {
     const labels = parts.sort().join(', ');
+    const display = [...positions]
+      .map(([panel, names]) => panel + ' / ' + names.sort().join(', '))
+      .sort()
+      .join(' · ');
     // A replaced part beyond the visible source excerpt must still mark a
     // saved quote stale, even when the count stays the same.
     const source =
@@ -324,6 +355,7 @@ function controlItems(panels: Station[]): CostItem[] {
       unit: 'each',
       quantity: parts.length,
       source,
+      ...(display ? { positions: display } : {}),
       hint:
         category === 'controls'
           ? 'One per position. Exclude any controls supplied with a board or kit. Count switches once.'
@@ -484,22 +516,11 @@ function partCategory(kind: AccessoryKind): Category {
   return kind === 'graphic' ? 'artwork' : 'accessories';
 }
 function cabinetItems(c: Cabinet, faces: ArtFace[]): CostItem[] {
-  const rows: CostItem[] = [];
+  const { rows, ledge, finish: coverage } = outlineCosts(c);
+  let finish = coverage;
   const deck = c.players;
+  const { profile, inside } = inspectShell(c.shell);
   if (deck) {
-    const size =
-      [deck.width, deck.depth, deck.thickness]
-        .map((n) => (n === null ? '?' : dimension(n)))
-        .join(' × ') + ' in';
-    rows.push({
-      id: 'stock:station',
-      category: 'stock',
-      name: 'Shared player deck',
-      unit: 'ft²',
-      quantity: deck.width && deck.depth ? squareFeet(deck.width * deck.depth) : null,
-      source: deck.mode + ' · ' + size,
-      hint: 'Shared blank before openings. Allow for additional support or release hardware.',
-    });
     for (const p of deck.stations)
       for (const q of p.controls) {
         rows.push({
@@ -546,12 +567,9 @@ function cabinetItems(c: Cabinet, faces: ArtFace[]): CostItem[] {
       });
   }
   const equipment = c.equipment;
-  let finish: number | null =
-    deck?.mode === 'removable' ? (deck.width && deck.depth ? deck.width * deck.depth : null) : 0;
   for (const key of shellKeys) {
-    if (key === 'deck' && deck?.mode === 'integrated') {
-      finish =
-        finish !== null && deck.width && deck.depth ? finish + deck.width * deck.depth : null;
+    if (key === 'deck') {
+      if (ledge) rows.push(ledge);
       continue;
     }
     if (key === 'marquee' && equipment?.marquee?.mode === 'screen') continue;
@@ -573,13 +591,10 @@ function cabinetItems(c: Cabinet, faces: ArtFace[]): CostItem[] {
       source: 'Cabinet · ' + size + material,
       hint: glazing
         ? 'Rectangular backing or cover before openings. Excludes ink and display hardware.'
-        : key === 'deck'
-          ? 'Full ledge blank along its slope. Remove if the controller replaces the ledge.'
-          : 'Rectangular blank before cutting. Confirm thickness and nesting to buy whole sheets.',
+        : 'Rectangular blank before cutting. Confirm thickness and nesting to buy whole sheets.',
     });
     if (!glazing) finish = face && finish !== null ? finish + artArea(face) : null;
   }
-  const { profile, inside } = inspectShell(c.shell);
   for (const [i, a] of (c.shell.returns ?? []).entries()) {
     const b = profile[3 + i];
     const area = b && inside ? inside * Math.hypot(b.y - a.y, b.z - a.z) : null;
@@ -595,8 +610,12 @@ function cabinetItems(c: Cabinet, faces: ArtFace[]): CostItem[] {
     finish = finish !== null && area !== null ? finish + area : null;
   }
   let perimeter = 0;
-  for (const [i, a] of profile.entries()) {
-    const b = profile[(i + 1) % profile.length];
+  const edge =
+    c.geometry && customLayer(c, 'side')
+      ? Geo.flatten(c.geometry.side, 0.002).map((p) => ({ y: p.x, z: p.y }))
+      : profile;
+  for (const [i, a] of edge.entries()) {
+    const b = edge[(i + 1) % edge.length];
     if (b) perimeter += Math.hypot(b.y - a.y, b.z - a.z);
   }
   rows.push(
@@ -607,7 +626,10 @@ function cabinetItems(c: Cabinet, faces: ArtFace[]): CostItem[] {
       unit: 'ft',
       quantity: perimeter ? (2 * perimeter) / 12 : null,
       source: 'Cabinet · both side profiles',
-      hint: 'Full perimeter including the back and bottom. Adjust to the edges you plan to cover.',
+      hint:
+        edge === profile
+          ? 'Full perimeter including the back and bottom. Adjust to the edges you plan to cover.'
+          : 'Approximate custom perimeter including the back and bottom. Confirm the actual edges to cover.',
     },
     {
       id: 'finish:shell',
@@ -839,7 +861,18 @@ export function costItems(project: ArtProject, scope: Scope): CostItem[] {
     ...controlItems(panels),
     ...panels.flatMap((p) => panelItems(p, assigned.has(p))).filter((row) => !replaced.has(row.id)),
     ...(cabinet ? installationCosts(cabinet) : []),
-    ...(cabinet ? cabinetItems(cabinet, faces).filter((row) => !replaced.has(row.id)) : []),
+    ...(cabinet
+      ? cabinetItems(cabinet, faces).filter((row) => {
+          if (replaced.has(row.id)) return false;
+          if (!project.workshop) return true;
+          if (row.category === 'stock') return false;
+          return (
+            row.id !== 'hardware:shell' ||
+            !project.workshop.items.some((i) => i.id.startsWith('shop:fitting:'))
+          );
+        })
+      : []),
+    ...(cabinet && project.workshop ? project.workshop.items : []),
     ...printStock(
       project,
       scope === 'cabinet' ? faces.filter((f) => !f.controller) : faces,

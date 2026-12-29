@@ -7,6 +7,7 @@ import {
   emptyBudget,
   emptyPrint,
   estimate,
+  knownAmount,
   money,
   redactBudget,
   removeLine,
@@ -313,4 +314,18 @@ void test('budget imports reject incompatible, nonfinite and ambiguous data', ()
   assert.equal(required(result.lines[0]).cash, null);
   assert.equal(required(result.lines[0]).buy, null);
   assert.ok(required(result.categories[0]).incomplete);
+});
+
+void test('Known shipping cannot turn unknown purchases, tax or contingency into an estimate', () => {
+  const budget = { ...quoted({ owned: 12 }), shipping: 15, tax: 5, contingency: 10 };
+  const remaining = Array.from({ length: 8 }, (_, i) => ({ ...buttons, id: 'unknown-' + i }));
+  const mixed = estimate(budget, [buttons, ...remaining], 'one');
+  assert.equal(knownAmount(mixed, mixed.cash, 'cash', 'controls'), 'Unknown');
+  for (const n of [mixed.cash, mixed.tax, mixed.contingency, mixed.total])
+    assert.equal(knownAmount(mixed, n), 'Unknown');
+  for (const b of [budget, { ...budget, edits: quoted({ price: 0 }).edits }]) {
+    const known = estimate(b, [buttons], 'one');
+    assert.equal(knownAmount(known, known.cash), '$0.00');
+    assert.equal(knownAmount(known, known.total), '$16.50');
+  }
 });

@@ -161,7 +161,9 @@ function optical(c: Cabinet) {
       {
         ...examplePart(c, 'player'),
         label: label + ' optical position',
-        up: 24,
+        // A separate, editable aiming position farther out than the
+        // button reach at the ledge. Sensor limits remain unmeasured.
+        up: 48,
         x,
         playerDistance: null,
       },

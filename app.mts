@@ -714,6 +714,13 @@ $('ungroup').addEventListener('click', () =>
     $('group-list').focus();
   }),
 );
+for (const id of ['panel-machining', 'part-machining'] as const) {
+  $(id).onclick = () => {
+    void import('./editor/machining-launch.mjs')
+      .then(({ controllerPanel }) => controllerPanel(editActions.getDesign, commit, part()?.id))
+      .catch(dialogError);
+  };
+}
 function openPockets(groupId?: string): void {
   void import('./editor/panel-pocket-dialog.mjs')
     .then(({ openPanelPocketDialog }) =>
@@ -874,7 +881,7 @@ function add(kind: ComponentKind, compact = false): void {
       x = design.panel.width / 2,
       y = design.panel.depth / 2;
     const b = compact ? createCompactAuxiliary(id, x, y) : createPart(kind, id, x, y);
-    const [px, py] = suggestPlacement(design, b, [x, y]);
+    const [px, py] = suggestPlacement(design, b, [x, y], snap());
     b.x = px;
     b.y = py;
     b.label = uniqueLabel(design, b.label, true);
@@ -884,7 +891,8 @@ function add(kind: ComponentKind, compact = false): void {
       parts: [...design.parts, b],
     });
     selected = id;
-    desktop.selected();
+    if (document.getElementById('tab-controls')?.getAttribute('aria-selected') !== 'true')
+      desktop.selected();
     commit(
       next,
       b.label +

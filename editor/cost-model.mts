@@ -33,6 +33,7 @@ export interface CostItem {
   unit: string;
   quantity: number | null;
   source: string;
+  positions?: string;
   hint?: string;
 }
 export interface PrintCost {
@@ -79,6 +80,7 @@ export interface Budget {
 export interface CostLine extends CostFields {
   id: string;
   source: string;
+  positions?: string;
   hint: string;
   base: string;
   custom: boolean;
@@ -512,6 +514,7 @@ function buildLine(
     unit,
     quantity,
     source,
+    ...(item.positions ? { positions: item.positions } : {}),
     hint: hint ?? '',
     base,
     custom,
@@ -805,4 +808,36 @@ export function estimate(budget: Budget, items: readonly CostItem[], revision: s
     contingency,
     total: round(cash + tax + shipping + contingency),
   };
+}
+
+// A zero subtotal is meaningful only if every active amount is known.
+// One fully owned part cannot establish that all purchases are free.
+// Rows charged to a common spool or kit are placeholders, not quotes.
+export function knownSubtotal(
+  result: Estimate,
+  n: number,
+  key: 'cash' | 'value' = 'cash',
+  category?: Category,
+) {
+  // Shipping can be known even when no purchase has a quote. Tax,
+  // contingency and cash required all depend on the purchase subtotal.
+  if ((category || key === 'value' ? n : result.cash) !== 0) return n;
+  const active = result.lines.filter(
+    (line) => !line.removed && !line.orphan && (!category || line.category === category),
+  );
+  if (!active.length) return n;
+  const independent = active.filter(
+    (line) =>
+      !(key === 'cash' && line.sharedWith) &&
+      !(line.covered && line.needed !== null && line.covered >= line.needed),
+  );
+  return independent.every((line) => line[key] !== null) ? n : null;
+}
+export function knownAmount(
+  result: Estimate,
+  n: number,
+  key: 'cash' | 'value' = 'cash',
+  category?: Category,
+) {
+  return knownSubtotal(result, n, key, category) === null ? 'Unknown' : money(n, result.currency);
 }

@@ -1,3 +1,4 @@
+import { supportPrompt } from './series-model.mjs';
 import { choiceField, fieldGrid as grid, inspectorFields } from './desktop-dom.mjs';
 import { shown, units, errorMessage } from './dom.mjs';
 import { cabinetVersion, type Cabinet } from './cabinet-model.mjs';
@@ -30,6 +31,7 @@ import { inspectReview, type ReviewFinding, type ReviewStatus } from './review-c
 import type { ReviewView } from './review-view.mjs';
 
 interface Actions {
+  workshop: HTMLButtonElement;
   example: (data: CabinetReview, apply: () => void) => void;
   commit: (doc: Cabinet) => void;
   task: (fn: () => Promise<void>) => void;
@@ -393,7 +395,7 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
         rev.passages.length >
       0;
 
-    tab.replaceChildren(tabs, summaryBox);
+    tab.replaceChildren(tabs, actions.workshop, summaryBox);
     tab.append(
       row(
         btn(
@@ -434,10 +436,8 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
         row(toggle('Show vents & air paths', 'vent')),
         findingsBox,
         h('h2', 'Airflow settings'),
-        grid(
-          numF(rev, 'tolerance', 'Per-face tolerance'),
-          txtF(rev, 'source', 'Measurement source'),
-        ),
+        numF(rev, 'tolerance', 'Per-face tolerance'),
+        note('Measurement source', rev.source, (s) => (rev.source = s), 120, 'Unspecified', true),
         h('h2', 'Add opening or exclusion'),
         row(
           ...entries(ventKinds).map(([k, label]) =>
@@ -585,6 +585,7 @@ export function reviewEditor(tab: HTMLElement, actions: Actions) {
       }
       tab.append(
         row(toggle('Show support pads', 'support')),
+        ...(supportPrompt(doc) ? [h('p', supportPrompt(doc), 'rev-meta')] : []),
         stats,
         findingsBox,
         h('h2', 'Restraint & masses'),

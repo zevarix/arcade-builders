@@ -29,10 +29,12 @@
 }
 #legends a {
   color: inherit;
+  display: inline-flex;
+  align-items: center;
   text-underline-offset: 3px;
 }
 .lg-browse,
-.lg-detail {
+.lg-reading {
   min-height: 0;
   min-width: 0;
   padding: 18px 20px;
@@ -115,7 +117,7 @@
   overflow: auto;
   overscroll-behavior: contain;
   padding: 5px;
-  margin: -5px;
+  margin: 0 -5px -5px;
   scroll-padding: 5px;
 }
 #legends .lg-tile {
@@ -177,9 +179,16 @@
 .lg-detail {
   display: flex;
   flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.lg-reading {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   gap: 10px;
 }
-.lg-detail > * {
+.lg-reading > * {
   flex-shrink: 0;
 }
 #legends .lg-back,
@@ -223,7 +232,7 @@
   display: grid;
   grid-template-rows: minmax(0, 1fr);
   flex: 1 0 auto;
-  height: clamp(170px, 25vh, 280px);
+  height: clamp(144px, 21vh, 260px);
   width: 100%;
   user-select: none;
   cursor: grab;
@@ -286,9 +295,12 @@
     flex-direction: column;
   }
   #legends .lg-browse,
-  #legends .lg-detail {
+  #legends .lg-reading {
     border: 0;
     padding: 12px;
+    flex: 1;
+  }
+  #legends .lg-detail {
     flex: 1;
   }
   #legends .lg-back {
@@ -497,5 +509,67 @@
   }
   .lg-option {
     padding: 12px;
+  }
+}
+/* Keep controls and actions in separate rows, even when the preview scrolls. */
+#legends .lg-detail > .lg-actions {
+  flex: none;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+}
+.lg-browse:has(.lg-empty:not([hidden])) {
+  grid-column: 1 / -1;
+  border: 0;
+}
+#legends .lg-empty {
+  margin: 1rem auto;
+  text-align: center;
+}
+.lg-empty button {
+  margin: 0.4rem;
+}
+@media (max-height: 500px) {
+  #legends .dialog-titlebar {
+    padding-block: 2px;
+  }
+  #legends .lg-reading {
+    padding-block: 6px;
+    gap: 5px;
+  }
+  .lg-object {
+    height: clamp(84px, 25dvh, 120px);
+    padding: 4px;
+  }
+  .lg-turn {
+    padding-bottom: 4px;
+  }
+  #legends .lg-detail > .lg-actions {
+    padding-block: 4px;
+  }
+}
+#legends .lg-short {
+  border-color: var(--red);
+  background: color-mix(in srgb, var(--red) 8%, var(--card));
+}
+#legends .lg-short strong {
+  color: var(--red);
+}
+#legends .lg-opening select {
+  max-width: 100%;
+  width: 100%;
+}
+#legends .lg-grid {
+  scrollbar-gutter: stable;
+}
+#legends :is(select, input) {
+  border-color: var(--ink-3);
+}
+@media (max-width: 760px) {
+  #legends :is(input, select) {
+    font-size: 16px;
+  }
+  #legends :is(button, select, input:not([type='checkbox'], [type='range'])) {
+    min-height: 44px;
+    font-size: 14px;
   }
 }

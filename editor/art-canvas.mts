@@ -75,6 +75,7 @@ export function artCanvas(
   const canvas = element('art-canvas'),
     stage = element('art-page'),
     hint = element('art-hint');
+  const touch = matchMedia('(pointer: coarse)');
   let mode: View = 'sheet',
     tool: Tool = 'Move',
     zoom = 1,
@@ -130,18 +131,30 @@ export function artCanvas(
     } = frame;
     views(mode);
     element('art-tools').hidden = mode === '3d';
-    hint.textContent =
-      mode === '3d'
-        ? 'Drag or use arrows to orbit. Home resets the camera.'
-        : tool === 'Pan'
-          ? 'Zoom in, then drag or use arrows to pan. Home fits the view.'
-          : tool === 'Move'
-            ? 'Drag a layer or use arrow keys. Shift moves farther. Escape cancels.'
-            : tool === 'Align'
-              ? 'Tap a point or use the alignment buttons to place the layer center.'
-              : 'Drag horizontally or use arrow keys to ' +
-                tool.toLowerCase() +
-                '. Escape cancels.';
+    if (touch.matches) {
+      hint.textContent =
+        mode === '3d'
+          ? 'Drag to orbit. Tap Fit to reset the camera.'
+          : tool === 'Pan'
+            ? 'Zoom in, then drag to pan. Tap Fit to see the whole sheet.'
+            : tool === 'Move'
+              ? 'Drag a layer to move it. Tap Undo to restore its position.'
+              : tool === 'Align'
+                ? 'Tap a point or use the alignment buttons to place the layer center.'
+                : 'Drag horizontally to ' + tool.toLowerCase() + '. Tap Undo to go back.';
+    } else
+      hint.textContent =
+        mode === '3d'
+          ? 'Drag or use arrows to orbit. Home resets the camera.'
+          : tool === 'Pan'
+            ? 'Zoom in, then drag or use arrows to pan. Home fits the view.'
+            : tool === 'Move'
+              ? 'Drag a layer or use arrow keys. Shift moves farther. Escape cancels.'
+              : tool === 'Align'
+                ? 'Tap a point or use the alignment buttons to place the layer center.'
+                : 'Drag horizontally or use arrow keys to ' +
+                  tool.toLowerCase() +
+                  '. Escape cancels.';
     if (!faces.length) {
       stage.textContent = 'Finish the cabinet measurements to see printable surfaces.';
       return;

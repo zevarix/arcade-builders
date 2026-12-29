@@ -219,10 +219,11 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
         digest === m.digest
           ? 'Matches saved revision'
           : !source
-            ? 'Local source unavailable · snapshot retained'
-            : 'Saved source changed or cabinet copy edited · snapshot retained';
+            ? 'No saved source here. The cabinet keeps its own copy.'
+            : 'Saved source changed or cabinet copy edited. The cabinet keeps its own copy.';
     } catch {
-      if (token === request) status.textContent = 'Cannot read local source · snapshot retained';
+      if (token === request)
+        status.textContent = 'Cannot read the saved source. The cabinet copy is still available.';
     }
   }
   document.addEventListener(
@@ -381,7 +382,8 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
   slider.min = '0';
   slider.max = '100';
   slider.step = '0.1';
-  slider.setAttribute('aria-label', 'Travel percentage');
+  playback.setAttribute('role', 'group');
+  const caption = node('strong', '', 'case');
   const readout = node('span', '', 'position');
   function show(action: Preview['action'], t: number) {
     if (!preview) return;
@@ -394,6 +396,10 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
       action === 'lid' && motion?.kind === 'hinge'
         ? degrees(motion.openDegrees * t)
         : Math.round(100 * t) + '%';
+    slider.setAttribute(
+      'aria-valuetext',
+      !t ? 'Seated' : (action === 'lid' ? 'Lid open ' : 'Withdrawn ') + readout.textContent,
+    );
     for (const b of playback.querySelectorAll('button'))
       b.setAttribute('aria-pressed', String(b.id === 'mount-' + action));
     actions.draw();
@@ -405,13 +411,25 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
     playback.replaceChildren();
     const item = preview?.fit.items[index];
     if (!item || (!item.lid && !item.remove)) return;
-    playback.append(button('Seat', () => show('seated', 0), 'seated'));
-    if (item.lid) playback.append(button('Lid', () => show('lid', 1), 'lid'));
-    if (item.remove) playback.append(button('Remove', () => show('remove', 1), 'remove'));
+    const name = item.slot ? item.label : 'Deck';
+    caption.textContent = name + ' · Preview';
+    caption.title = 'Preview only. Movement does not change the saved cabinet.';
+    playback.setAttribute('aria-labelledby', caption.id);
+    const seated = button('Seated', () => show('seated', 0), 'seated');
+    seated.setAttribute('aria-pressed', 'true');
+    playback.append(caption, seated);
+    if (item.lid) playback.append(button('Open lid', () => show('lid', 1), 'lid'));
+    if (item.remove) playback.append(button('Withdraw', () => show('remove', 1), 'remove'));
+    for (const b of playback.querySelectorAll('button:not([aria-pressed])'))
+      b.setAttribute('aria-pressed', 'false');
+    slider.setAttribute('aria-label', name + ' · Preview travel');
+    slider.setAttribute('aria-valuetext', 'Seated');
     slider.value = '0';
     slider.disabled = true;
     readout.textContent = '0%';
-    playback.append(slider, readout);
+    const travel = node('div', '', 'control');
+    travel.append(slider, readout);
+    playback.append(travel);
   }
   function render(c: Cabinet) {
     const scroll = tab.parentElement?.scrollTop ?? 0;
@@ -435,6 +453,9 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
             m.digest.slice(0, 8),
         ),
         status,
+        note(
+          'Preview moves only the selected case from seated (0%) to the end of its path (100%). It does not detach or delete a controller.',
+        ),
       );
       if (!fit)
         tab.append(note('Set rear offset, ledge heights and horizontal run in Shell.', true));
@@ -810,6 +831,13 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
   return {
     render,
     compare,
+    selected: () => index,
+    selectCase(i: number) {
+      if (!doc || index === i || !doc.mount?.slots[i]) return;
+      index = i;
+      render(doc);
+      actions.draw();
+    },
     inspect: (i: number, action: Preview['action'], fraction: number) => {
       if (!doc || !preview) return;
       index = i;

@@ -1,4 +1,7 @@
+import { outlineReview } from './cabinet-geometry.mjs';
 import { structuralMembers } from './structure-geometry.mjs';
+import { wallMounted } from './series-model.mjs';
+import { studySourcePrefix } from './form-model.mjs';
 import { baseSupport } from './support-follow.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import type { Bounds3, Point3 } from './enclosure-geometry.mjs';
@@ -14,8 +17,7 @@ import {
 import type { FaceSide, Observation, Passage, ServiceDoor } from './review-model.mjs';
 import type { Face } from './surface-model.mjs';
 
-// Keep this marker stable for saved studies, even if a catalog entry is revised.
-export const studySourcePrefix = 'Custom study · ';
+export { studySourcePrefix };
 
 export type ReviewArea = 'ventilation' | 'access' | 'support' | 'transport';
 export type ReviewStatus =
@@ -26,6 +28,7 @@ export interface ReviewFinding {
   pair: string;
   status: ReviewStatus;
   source: string;
+  removablePanel?: true;
   gap?: number;
   worst?: number;
   limit?: number;
@@ -152,7 +155,10 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
     status: ReviewStatus,
     next: string,
     extra: Partial<
-      Pick<ReviewFinding, 'gap' | 'worst' | 'limit' | 'fraction' | 'inspect' | 'source'>
+      Pick<
+        ReviewFinding,
+        'gap' | 'worst' | 'limit' | 'fraction' | 'inspect' | 'source' | 'removablePanel'
+      >
     > = {},
   ) => findings.push({ id, area, pair, status, source: src, next, ...extra });
   const gapExtra = (g: number, lim: number, ins?: ReviewFinding['inspect']) => ({
@@ -162,6 +168,8 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
     ...(ins ? { inspect: ins } : {}),
   });
 
+  for (const [i, detail] of outlineReview(doc).entries())
+    add('outline-' + i, 'support', 'Geometry Studio', 'unknown', detail);
   if (!rv) {
     add(
       'no-rv',
@@ -182,6 +190,17 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
     item,
     current: currentRevision !== undefined && item.revision === currentRevision,
   }));
+  const missingOutline = geom.hardware.outlines.incomplete;
+  if (missingOutline) {
+    for (const area of ['access', 'ventilation'] as const)
+      add(
+        'outline-' + area,
+        area,
+        'Controller outline',
+        'unknown',
+        'Measure the controller outline placement.',
+      );
+  }
   const obs: { owner: string; label: string; box: Bounds3; excl: boolean }[] = [
     ...geom.hardware.bodies,
   ];
@@ -271,7 +290,7 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
             `vb-${v.id}-${o.label}`,
             'ventilation',
             `${v.label} air path / ${o.label}`,
-            st,
+            o.owner.startsWith('@outline:') ? 'possible conflict' : st,
             `Clear ${o.label}.`,
             gapExtra(g, 0, ins),
           );
@@ -341,7 +360,7 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
         );
       }
     }
-    if (!flag && v.clearance !== null && v.path !== null && tol !== null)
+    if (!missingOutline && !flag && v.clearance !== null && v.path !== null && tol !== null)
       add(
         'vo-' + v.id,
         'ventilation',
@@ -374,13 +393,21 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
           `${kind}-${id}-${o.label}`,
           'access',
           `${label} / ${o.label}`,
-          f !== null ? 'conflict' : 'possible conflict',
+          f !== null && !o.owner.startsWith('@outline:') ? 'conflict' : 'possible conflict',
           `Clear ${o.label} or adjust ${label}.`,
-          { fraction: r2(fr), inspect: { kind, id, fraction: fr } },
+          {
+            fraction: r2(fr),
+            inspect: { kind, id, fraction: fr },
+            ...(kind === 'removal' &&
+            doc.players?.mode === 'removable' &&
+            (o.owner.startsWith('@station:') || (!doc.mount && o.owner === '@outline:top'))
+              ? { removablePanel: true }
+              : {}),
+          },
         );
       }
     }
-    if (!found && !miss)
+    if (!missingOutline && !found && !miss)
       add(`${kind}-ok-${id}`, 'access', label, 'within entered limits', okNext, {
         inspect: { kind, id },
       });
@@ -434,8 +461,10 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
         'Verify cable slack, lift handling, and tool room.',
       );
   }
-  if (!fit) add('mt-none', 'access', 'Mount travel', 'unknown', 'Load a measured mount.');
-  else
+  if (!fit) {
+    if (doc.mount)
+      add('mt-none', 'access', 'Mount travel', 'unknown', 'Check the measured mount placement.');
+  } else
     for (const it of fit.items) {
       const h = it.hits.find((x) => x.action === 'lid' || x.action === 'remove');
       if (h)
@@ -469,7 +498,7 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
       'unknown',
       'Check the supports in Parts. Installed heights count toward transport. Verify actual floor contacts, restraint and stability in person.',
     );
-  else if (!rv.contacts.length)
+  else if (!rv.contacts.length && !wallMounted(doc))
     add('s-none', 'support', 'Contacts', 'unknown', 'Add feet, casters, pads, or anchors.');
   for (const c of rv.contacts) {
     const ins = { kind: 'contact' as const, id: c.id };
@@ -531,7 +560,12 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
     rv.doors.some((d) => d.opening === 'hinged' && (d.swing ?? 0) > 0) ||
     rv.removals.some((r) => (r.distance ?? 0) > 0 && r.direction === 'front')
   ) {
-    const ok = rv.restraint.service && !!fp;
+    const ok =
+      rv.restraint.service &&
+      !!fp &&
+      rv.restraint.method &&
+      rv.restraint.location &&
+      rv.restraint.ratedLoad;
     add(
       's-open',
       'support',
@@ -539,7 +573,7 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
       ok ? 'within entered limits' : 'possible conflict',
       ok
         ? 'Confirm stability during open service.'
-        : 'Verify tip resistance with door/drawer open.',
+        : 'Check service restraint, support and load with the door or drawer open.',
     );
   }
   const rs = rv.restraint,
@@ -561,7 +595,7 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
       'Verify anchor and pull physically.',
       { limit: rs.ratedLoad },
     );
-  if (doc.installation?.kind === 'wall') {
+  if (wallMounted(doc)) {
     const missing = ['support', 'restraint'].filter(
       (category) =>
         !evidence.some(
@@ -585,7 +619,8 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
         : 'Mounting evidence recorded. Check the actual wall, anchors and loaded bracket with a qualified installer. Capacity is not calculated.',
     );
   }
-  const dMass = doc.equipment?.display ? doc.equipment.display.mass : 0,
+  const dMass =
+      doc.equipment?.display && !doc.equipment.display.external ? doc.equipment.display.mass : 0,
     { cabinet: mc, controller: mp, other: mo } = rv.masses,
     totalMassKg =
       mc !== null && mp !== null && mo !== null && dMass !== null ? r2(mc + mp + mo + dMass) : null;
@@ -595,7 +630,9 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
       'support',
       'Mass record (kg)',
       'unknown',
-      'Weigh cabinet, controller, display, other (kg).',
+      doc.equipment?.display?.external
+        ? 'Weigh cabinet, controller and other attached loads (kg). Weigh the separate display for handling.'
+        : 'Weigh cabinet, controller, display, other (kg).',
     );
   else
     add(

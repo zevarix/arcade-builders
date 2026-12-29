@@ -1,7 +1,7 @@
 import { editCabinetBoard } from './cabinet-board-editor.mjs';
 import { maxBoards, profiles, type BoardPlacement } from './pcb-profile.mjs';
 import { fieldGrid as fields, inspectorFields } from './desktop-dom.mjs';
-import { shown, units, errorMessage } from './dom.mjs';
+import { shown, units, errorMessage, readout } from './dom.mjs';
 import { cabinetVersion, type Cabinet } from './cabinet-model.mjs';
 import { inspectEquipment, stockConflicts, type Result } from './equipment-checks.mjs';
 import {
@@ -103,7 +103,7 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
           if (version === rev) record.textContent = 'Unable to check recorded dimensions.';
         });
     } else record.textContent = 'No dimensions recorded for comparison.';
-    const results = inspectEquipment(doc.shell, e, fit).sort(
+    const results = inspectEquipment(doc.shell, e, fit, !!doc.mount).sort(
       (a, b) => priority[a.status] - priority[b.status],
     );
     settings.boardAlerts = new Set(
@@ -240,6 +240,7 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
         render(latest, latestFit);
         actions.say('Check ' + label + '.', true);
       },
+      true,
     );
     function size(s: Size) {
       return fields(
@@ -249,6 +250,14 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
       );
     }
     function body(b: Body) {
+      const exact = node('details');
+      const stored = node('p');
+      exact.append(node('summary', 'Exact tilt'), stored);
+      function showTilt() {
+        exact.hidden = b.tilt === null || Number(readout(b.tilt)) === b.tilt;
+        stored.textContent = b.tilt === null ? '' : b.tilt + '°';
+      }
+      showTilt();
       return [
         size(b),
         node(
@@ -259,8 +268,17 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
           amount('From left', b.x, (n) => (b.x = n)),
           amount('From rear', b.y, (n) => (b.y = n)),
           amount('From floor', b.z, (n) => (b.z = n)),
-          amount('Tilt (°)', b.tilt, (n) => (b.tilt = n), true),
+          amount(
+            'Tilt (°)',
+            b.tilt,
+            (n) => {
+              b.tilt = n;
+              showTilt();
+            },
+            true,
+          ),
         ),
+        exact,
       ];
     }
     function rect(r: Rectangle) {
@@ -386,6 +404,23 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
       else {
         tab.append(
           node('h2', 'Display housing'),
+          button(
+            'Freestanding display',
+            () => {
+              if (d.external) delete d.external;
+              else d.external = true;
+              save();
+            },
+            !!d.external,
+          ),
+          ...(d.external
+            ? [
+                node(
+                  'p',
+                  'The screen travels separately. Check its stand, cables and handling on site.',
+                ),
+              ]
+            : []),
           note('Model', d.model, (n) => (d.model = n)),
           ...body(d.body),
           node('p', 'Measure offsets from the center of the front face.'),
@@ -564,11 +599,13 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
         );
       }
       for (const [index, part] of e.modules.entries()) {
+        const service = zone('Service space', part.service);
+        service.dataset['serviceSpace'] = '';
         const device = details(
           part.label + ' · ' + (index + 1),
           note('Device name', part.label, (n) => (part.label = n)),
           ...body(part.body),
-          zone('Service space', part.service),
+          service,
           row(
             visibility(part.id),
             button('Remove device', () => {
@@ -635,7 +672,7 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
       if (!device) return;
       device.open = true;
       group = device;
-      const service = device.querySelector('details');
+      const service = device.querySelector<HTMLDetailsElement>('[data-service-space]');
       if (role === 'space' && service) {
         service.open = true;
         group = service;

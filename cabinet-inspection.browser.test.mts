@@ -19,7 +19,7 @@ async function example() {
   for (const x of [8, 28]) {
     const fan = newModule('fan');
     fan.id = 'fan-' + x;
-    fan.body = { x, y: 8, z: 10, width: 8, depth: 4, height: 8, tilt: 0 };
+    fan.body = { x, y: 8, z: 10, width: 8, depth: 4, height: 8, tilt: x === 8 ? 0.123456 : 0 };
     fan.service = { x: 7, up: 0, behind: 0, width: 4, depth: 4, height: 6 };
     equipment.modules.push(fan);
   }
@@ -68,12 +68,15 @@ for (const small of [false, true])
         const cutaway = item('cutaway');
         const panel = item('equipment');
         const shape = item('tab-cab-shape');
-        const gear = (id: string, role = 'module') =>
-          stage.locator('[data-gear="' + id + '"][data-role="' + role + '"]');
         async function point(id: string, role = 'module') {
-          const g = gear(id, role);
-          await g.waitFor();
-          return g.evaluate((el) => {
+          const selector = '[data-gear="' + id + '"][data-role="' + role + '"]';
+          await stage.locator(selector).waitFor();
+          // Cutaway can redraw the SVG between browser calls. Resolve and hit-test the
+          // current part together so a discarded node cannot report a zero-sized box.
+          return stage.evaluate((svg, target) => {
+            const parts = svg.querySelectorAll(target);
+            const el = parts[0];
+            if (!el || parts.length !== 1) throw Error('Expected one visible part ' + target);
             const box = el.getBoundingClientRect();
             const x = box.x + box.width / 2,
               y = box.y + box.height / 2;
@@ -81,7 +84,7 @@ for (const small of [false, true])
             if (hit !== el)
               throw Error('Unexpected equipment hit ' + hit?.getAttribute('aria-label'));
             return { x, y };
-          });
+          }, selector);
         }
         async function pick(id: string, role = 'module') {
           const { x, y } = await point(id, role);
@@ -117,8 +120,11 @@ for (const small of [false, true])
         assert.equal(await right.getByLabel('From left').inputValue(), '28');
         await panel.getByRole('button', { name: 'Show spaces' }).click();
         await pick('fan-8', 'space');
-        const service = panel.locator('[data-device="fan-8"] details');
+        const left = panel.locator('[data-device="fan-8"]');
+        const service = left.locator('details').filter({ hasText: 'Service space' });
         await service.locator('input:focus').waitFor();
+        assert.ok(await left.getByText('Exact tilt').isVisible());
+        assert.equal(await left.locator('details[open]').count(), 1);
         assert.equal(await service.getByLabel('Width').inputValue(), '4');
         await pick('encoder');
         assert.equal(await item('pcb-label').inputValue(), 'Coin input');

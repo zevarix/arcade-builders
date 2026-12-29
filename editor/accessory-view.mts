@@ -506,9 +506,13 @@ function silhouette(p: Accessory, geo: AccessoryGeometry, project: Project) {
     if (kind === 'caster') {
       const radius = Math.min(size * 0.47, projection * scale * 0.42);
       const center = project(geo.point(0, 0, projection - radius / scale));
+      // At phone scale only a short arc clears the base. Keep it legible on a dark canvas.
+      const rim = disk(center.x, center.y, radius, lens);
+      rim.setAttribute('stroke', '#91a2bd');
+      rim.setAttribute('stroke-width', '0.8');
       g.append(
         disk(center.x, center.y, radius, dark),
-        disk(center.x, center.y, radius, lens),
+        rim,
         disk(center.x, center.y, radius * 0.36, metal),
         disk(center.x, center.y, radius * 0.14, dark),
       );
@@ -547,6 +551,24 @@ function solid(p: Accessory, geo: AccessoryGeometry, project: Project) {
   const internal = face === 'inside';
   const ps = (internal ? geo.inside : geo.outside).map(project);
   const g = el('g');
+  // Seat the trim ring on the panel plane, behind the projecting button
+  // or cable socket. Its shape follows the true mounting footprint.
+  if (['flipper', 'nudge', 'launch', 'usb'].includes(kind)) {
+    const transform = plane(base);
+    if (transform)
+      g.append(
+        el('circle', {
+          transform,
+          cx: 50,
+          cy: 50,
+          r: 47,
+          fill: dark,
+          stroke: metal,
+          'stroke-width': 6,
+          'data-panel-seat': kind,
+        }),
+      );
+  }
   let quad = base;
   if (ps.length) {
     const body = el('g', { 'data-part-role': internal ? 'chassis' : 'outside' });
@@ -619,7 +641,8 @@ export function accessoryView(
   const box: Point3[] = [];
   const items = doc.accessories.flatMap((p) => {
     const geo = accessoryGeometry(doc, p);
-    if (!geo || (!inspect && (p.face === 'inside' || virtualPart(p.kind)))) return [];
+    if (!geo || (!active && !inside && virtualPart(p.kind)) || (!inspect && p.face === 'inside'))
+      return [];
     const cuts =
       active || measured
         ? accessoryCuts(p).map((cut) => ({ cut, corners: cutCorners(geo, cut) }))
@@ -660,12 +683,17 @@ export function accessoryView(
     return [{ p, geo, anchor, cuts, zones, eye, rings }];
   });
   if (!items.length) return;
-  function draw(project: Project, behindShell?: DocumentFragment, behindDeck?: DocumentFragment) {
+  function draw(
+    project: Project,
+    behindShell?: DocumentFragment,
+    behindDeck?: DocumentFragment,
+    solidShell?: DocumentFragment,
+  ) {
     const layer = el('g', { 'data-accessories': active ? 'edit' : 'view' });
     // From above, an installed bottom panel occludes the rear wheels.
     // Keep the inspection and Parts overlays available for selecting hardware.
     const under = behindShell && !inspect ? el('g', { 'data-accessories': 'view' }) : undefined;
-    // From above, the player deck overhangs the lower front panel.
+    // The projecting deck covers the front panel, and the driver seat covers floor pedals.
     // Keep Parts and interior inspection in the foreground.
     const front =
       behindDeck && !active && !inside ? el('g', { 'data-accessories': 'view' }) : undefined;
@@ -675,10 +703,12 @@ export function accessoryView(
       (a, b) => a.origin.z - b.origin.z,
     )) {
       const chosen = p.id === selected;
+      const side = p.face === 'left' || p.face === 'right';
       const reverse =
-        p.face !== 'inside' &&
-        p.face !== 'floor' &&
-        project(geo.point(0, 0, 1)).z < origin.z - 1e-7;
+        p.face !== 'floor' && project(geo.point(0, 0, 1)).z < origin.z + (side ? 1e-7 : -1e-7);
+      // The back face is opaque in solid views. Parts and Cutaway keep
+      // hidden hardware inspectable regardless of the camera direction.
+      if (!active && !inside && reverse && (p.face === 'back' || p.face === 'front')) continue;
       const title = caption(p);
       const g = el('g', {
         'data-accessory': p.id,
@@ -686,7 +716,7 @@ export function accessoryView(
         'data-face': p.face,
         'data-lighting': p.lighting,
         'data-selected': chosen,
-        'data-reverse': reverse,
+        'data-reverse': reverse || p.face === 'inside' || (p.kind === 'pedal' && !!behindShell),
         'aria-label': title,
         role: 'group',
         color: p.color,
@@ -743,12 +773,27 @@ export function accessoryView(
             fill: 'transparent',
           }),
         );
-      if (under && p.face === 'base' && (p.kind === 'caster' || p.kind === 'foot')) under.append(g);
-      else if (front && p.face === 'front') front.append(g);
+      // Floor pedals and far-side fittings can project beyond the cabinet.
+      // Place them behind its opaque panels instead of dropping them entirely.
+      if (solidShell && ((p.kind === 'pedal' && (under || !front)) || (reverse && side)))
+        solidShell.prepend(g);
+      else if (solidShell && p.face === 'display') {
+        const display = solidShell.querySelector('[data-cab-face="display"],[data-equipment]');
+        if (reverse || !display) solidShell.prepend(g);
+        else display.after(g);
+      } else if (under && p.face === 'base' && (p.kind === 'caster' || p.kind === 'foot'))
+        under.append(g);
+      else if (front && (p.face === 'front' || p.kind === 'pedal')) front.append(g);
       else layer.append(g);
     }
     if (under?.childElementCount) behindShell?.prepend(under);
-    if (front?.childElementCount) behindDeck?.append(front);
+    if (front?.childElementCount && behindDeck) {
+      // Attach the solid door to its own lower front panel. A projecting
+      // fascia, side sheet or deck drawn after that panel can occlude it.
+      const panel = behindDeck.querySelector('[data-cab-face="front"]:not([data-front-return])');
+      if (panel) panel.after(front);
+      else behindDeck.append(front);
+    }
     return layer;
   }
   return { box, draw };

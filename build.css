@@ -71,11 +71,6 @@
 #build-studio .build-navigation button {
   flex: 1 0 auto;
 }
-#build-studio button[aria-pressed='true'] {
-  color: var(--on-ink);
-  background: var(--ink);
-  border-color: var(--ink);
-}
 #build-studio .build-footer {
   border-top: 1px solid var(--line);
 }

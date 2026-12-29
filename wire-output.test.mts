@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { wireCsv, wireReport } from './.build/editor/editor/wire-output.mjs';
 import { harnessPlan, wireHarness } from './.build/editor/editor/wire-harness.mjs';
-import { wireDiagram } from './.build/editor/editor/wire-view.mjs';
+import { printDiagram, wireDiagram } from './.build/editor/editor/wire-view.mjs';
 import {
+  gpEncoder,
   validateWiring,
   wiringChecks,
   type WirePanel,
@@ -141,6 +142,11 @@ void test('wiring mirrors controls and bends around the same center without reve
   for (const key of ['component', 'bend']) {
     assert.ok(x(front, key) < x(underside, key));
     assert.equal(x(front, key) + x(underside, key), 900);
+  }
+  for (const svg of [front, underside, printDiagram(panel, wiring, wiring.links)]) {
+    assert.match(svg, /<text x="450" y="402.2"[^>]*>PLAYER EDGE<\/text>/);
+    assert.doesNotMatch(svg, /rotate\(-90\)/);
+    assert.match(svg, /Player edge below/);
   }
   assert.equal(x(front, 'pin'), x(underside, 'pin'));
   assert.match(underside, /data-junction="b"/);
@@ -352,4 +358,66 @@ void test('a conflicted intermediate return holds every dependent segment', () =
   assert.match(required(plan.pairs[3]).holds.join(' '), /return path/);
   via.pin = '';
   assert.equal(harnessPlan(validateWiring(wiring), [panel]).count, 4);
+});
+
+void test('Pico cells retain each function, physical number and GPIO on both encoders', () => {
+  const { panel, wiring, a } = sample();
+  const first = gpEncoder(),
+    second = gpEncoder();
+  const input = required(first.terminals[8]);
+  wiring.boards = [first, second];
+  wiring.links = [{ ...a, board: first.id, pin: input.id }];
+  const svg = wireDiagram(panel, wiring, {
+    bottom: true,
+    selected: a.target,
+    board: first.id,
+    pin: input.id,
+  });
+  const cells = [...svg.matchAll(/data-pin="[^"]+"[^>]*>.*?<\/g>/gu)];
+  assert.equal(cells.length, 80);
+  for (const [i, cell] of cells.entries()) {
+    const terminal = required(first.terminals[i % 40]);
+    const labels = [...cell[0].matchAll(/<text [^>]*>([^<]*)<\/text>/gu)].map((match) =>
+      match[1]?.trim(),
+    );
+    const status = terminal.status === 'available' ? '' : terminal.status === 'unknown' ? '?' : '!';
+    assert.equal(labels[0], status + ((i % 40) + 1) + (terminal.gpio ? ' ' + terminal.gpio : ''));
+    assert.equal(labels[1], terminal.label.replace(/^\d+ · /u, ''));
+  }
+  const print = wireReport(wiring, [panel]);
+  assert.match(print, /9 · B1/);
+  assert.match(print, /9 GP6/);
+  assert.match(print, /player edge[^<]*(?:below|bottom)/i);
+});
+
+void test('Wires approach from outside both encoder header text areas on screen and in print', () => {
+  const { panel, wiring, a } = sample();
+  const board = required(wiring.boards[0]);
+  board.order = 'Left 1-20 down';
+  wiring.boards.push({ ...board, id: 'second' });
+  a.board = 'second';
+  for (const svg of [
+    wireDiagram(panel, wiring, { bottom: true, selected: a.target, board: '', pin: '' }),
+    printDiagram(panel, wiring, wiring.links),
+  ]) {
+    const headers = [...svg.matchAll(/<text x="28" y="([\d.]+)"[^>]*>E[12] · P1<\/text>/g)];
+    assert.equal(headers.length, 2);
+    assert.ok(svg.includes('>Left 1-20 down</text>'));
+    const path = required(
+      /data-link="a"[^>]*><title>[^<]*<\/title><path d="M([^"]+)"/.exec(svg)?.[1],
+    );
+    const points = path.split('L').map((p) => {
+      const [x, y] = p.split(' ').map(Number);
+      return { x: required(x), y: required(y) };
+    });
+    for (const header of headers) {
+      const base = Number(header[1]);
+      for (const [i, to] of points.entries()) {
+        const from = points[i - 1];
+        if (!from || Math.max(from.y, to.y) < base - 20 || Math.min(from.y, to.y) > base + 10)
+          continue;
+        assert.ok(Math.max(from.x, to.x) < 16 || Math.min(from.x, to.x) > 884);
+      }
+    }
+  }
 });

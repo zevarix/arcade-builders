@@ -1,4 +1,6 @@
+import { floorLevel } from './accessory-geometry.mjs';
 import { installationGeometry, pedals } from './series-geometry.mjs';
+import { wallMounted } from './series-model.mjs';
 import { knownDeckSides } from './station-geometry.mjs';
 import { installedHardware } from './form-transport.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
@@ -195,6 +197,66 @@ export const passageDimensions = (e: Envelope, o: Orientation): [number | null, 
         ? [e.width, e.depth]
         : [null, null];
 
+export function assembledLabels(e: Envelope, format: (n: number) => string) {
+  function dimension(n: number | null, minimum?: number) {
+    return n !== null ? format(n) : minimum === undefined ? 'Unknown' : '≥ ' + format(minimum);
+  }
+  return {
+    width: dimension(e.width, e.minWidth),
+    depth: dimension(e.depth, e.minDepth),
+    height: dimension(e.height, e.minHeight),
+  };
+}
+
+// Use the same dimension order and minimum notation in the inspector and plan.
+export function cabinetDimensions(
+  c: Cabinet,
+  e: Envelope,
+  m: (n: number | null) => string,
+  unit = '',
+): [string, string][] {
+  const shell = inspectShell(c.shell);
+  const load = assembledLabels(e, m);
+  const suffix = unit ? ' ' + unit : '';
+  const dimensions = unit ? '' : ' W × D × H';
+  const datum = !unit
+    ? ''
+    : wallMounted(c)
+      ? 'Base above floor'
+      : c.form?.kind === 'bartop' && c.installation?.kind !== 'pedestal'
+        ? 'Surface height'
+        : '';
+  const lift = supportLift(c);
+  const rows: [string, string][] = [];
+  if (datum) {
+    const h = c.form?.supportHeight ?? null;
+    rows.push([datum, m(h) + (h === null ? '' : suffix)]);
+  }
+  if (!datum || lift !== 0) rows.push(['Support lift', m(lift) + (lift === null ? '' : suffix)]);
+  return [
+    ['Shell' + dimensions, [shell.width, shell.depth, shell.height].map(m).join(' × ') + suffix],
+    ...rows,
+    ['Assembled' + dimensions, [load.width, load.depth, load.height].join(' × ') + suffix],
+  ];
+}
+export function cabinetReadout(
+  c: Cabinet,
+  e: Envelope,
+  unit: string,
+  scale: number,
+  format: (value: number) => string,
+) {
+  const text = (render: (value: number) => string) =>
+    cabinetDimensions(c, e, (n) => (n === null ? 'Unknown' : render(n * scale)), unit)
+      .map((row) => row.join(' ').replaceAll('≥ ', '≥\u00a0'))
+      .join(' · ');
+  const short = text(format);
+  const exact = text(String);
+  return {
+    short: short + (c.shell.left === null || c.shell.right === null ? ' · Stock unknown' : ''),
+    detail: short === exact ? '' : 'Unrounded · ' + exact,
+  };
+}
 export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
   const parts: ReviewPart[] = [],
     missing: string[] = [],
@@ -337,6 +399,7 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
 
   const footprint =
     minCX < Infinity ? { minX: minCX, maxX: maxCX, minY: minCY, maxY: maxCY } : null;
+  let extents: Bounds3 | null = null;
   let assembled: Envelope = {
     width: null,
     depth: null,
@@ -402,9 +465,13 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
     if (doc.equipment) {
       const eq = doc.equipment,
         eg = equipmentGeometry(eq);
-      for (const p of eg.parts) if (physical(p) && p.role !== 'space') expand(bounds(p.points));
+      for (const p of eg.parts) {
+        if (eq.display?.external && (p.owner === 'display' || p.owner === 'cover')) continue;
+        if (physical(p) && p.role !== 'space') expand(bounds(p.points));
+      }
       if (
         (eq.display &&
+          !eq.display.external &&
           (!boxPoints(eq.display.body) ||
             (eq.display.cover && eg.missing.includes('Bezel geometry')))) ||
         (eq.marquee &&
@@ -417,6 +484,7 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
       )
         unkX = unkY = unkZ = true;
     }
+    if (hardware.outlines.side) expand(hardware.outlines.side);
     for (const x of knownDeckSides(doc)) {
       loadMinX = Math.min(loadMinX, x);
       loadMaxX = Math.max(loadMaxX, x);
@@ -442,6 +510,12 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
       minW = Math.max(maxX - minX, cMinW),
       minD = Math.max(maxY - minY, cMinD),
       minH = loadMaxZ - Math.min(-lift, loadMinZ);
+    // Transport Z is measured up from the lowest point. The drawing origin
+    // stays at the shell base, including when a pedestal extends below it.
+    extents = {
+      min: { x: minX, y: minY, z: Math.min(-lift, loadMinZ) },
+      max: { x: maxX, y: maxY, z: loadMaxZ },
+    };
     assembled = {
       width: unkX ? null : minW,
       depth: unkY ? null : minD,
@@ -482,5 +556,15 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
       travel: null,
     });
   }
-  return { parts, missing, assembled, footprint, hardware };
+  return { parts, missing, assembled, footprint, hardware, extents };
+}
+
+// A detachable pedestal travels with the assembly. A countertop or the
+// height of a wall mounting is only a room datum, never transport height.
+export function supportLift(c: Cabinet) {
+  const floor = floorLevel(c);
+  if (floor.incomplete) return null;
+  if (c.installation?.kind !== 'pedestal') return floor.lift;
+  const h = c.form?.supportHeight;
+  return h == null ? null : floor.lift + h;
 }

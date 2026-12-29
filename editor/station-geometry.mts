@@ -1,3 +1,4 @@
+import { playingPlate, deckChecks, panelMargin } from './outline-clearance.mjs';
 import { aperture, seatSpace, sightThrough } from './series-window.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import { activeScreen, accessoryGeometry, floorLevel } from './accessory-geometry.mjs';
@@ -29,6 +30,7 @@ interface Control {
 }
 interface Zone {
   deck?: boolean;
+  service?: boolean;
   name: string;
   box: Bounds3;
 }
@@ -43,19 +45,12 @@ const rad = Math.PI / 180;
 const eps = 1e-7;
 const rounded = (n: number) => Number(n.toFixed(2));
 
-// A centered panel has a known transport width even when its elevation is incomplete.
-export function knownDeckSides(c: Cabinet): number[] {
-  const panel = c.players?.width;
-  const shell = c.shell.width;
-  if (!panel || shell === null) return [];
-  const left = (shell - panel) / 2;
-  return [left, left + panel];
-}
+export { knownDeckSides } from './outline-clearance.mjs';
 
 function stationFrame(c: Cabinet) {
   const l = c.players;
   const { rearY, rear } = c.shell;
-  const [center] = knownDeckSides(c);
+  const center = l?.width && c.shell.width !== null ? (c.shell.width - l.width) / 2 : undefined;
   const { pitch } = inspectShell(c.shell);
   if (
     !l?.width ||
@@ -78,12 +73,6 @@ function stationFrame(c: Cabinet) {
     y: rearY + u * v + (offset + h) * s,
     z: z0 - u * s + (offset + h) * v,
   });
-  const corners = (h: number) => [
-    panel(0, 0, h),
-    panel(l.width ?? 0, 0, h),
-    panel(l.width ?? 0, l.depth ?? 0, h),
-    panel(0, l.depth ?? 0, h),
-  ];
   const controls: Control[] = [];
   const anchors: { p: PlayerStation; at: Project }[] = [];
   for (const p of l.stations) {
@@ -108,9 +97,7 @@ function stationFrame(c: Cabinet) {
     panel,
     controls,
     anchors,
-    top: corners(0),
-    bottom: l.thickness ? corners(-l.thickness) : [],
-    front: panel(l.width / 2, l.depth),
+    ...playingPlate(c, l.width, l.depth, panel),
   };
 }
 
@@ -125,7 +112,7 @@ export function stationSolids(c: Cabinet): Solid[] {
       id: 'deck',
       label: 'Shared panel',
       points: frame ? [...frame.top, ...frame.bottom] : [],
-      unknown: !frame || !l.thickness,
+      unknown: !frame?.bottom.length,
     },
   ];
   const placed = new Map(frame?.controls.map((v) => [v.control.id, v]));
@@ -182,8 +169,8 @@ function sightHit(a: Point3, b: Point3, box: Bounds3) {
 
 function obstacles(c: Cabinet) {
   const out: Zone[] = [];
-  const add = (name: string, points: Point3[]) => {
-    if (points.length) out.push({ name, box: bounds(points) });
+  const add = (name: string, points: Point3[], service = false) => {
+    if (points.length) out.push({ name, box: bounds(points), service });
   };
   for (const a of c.accessories ?? []) {
     if (virtualPart(a.kind)) continue;
@@ -191,11 +178,15 @@ function obstacles(c: Cabinet) {
     if (!g) continue;
     add(a.label, [...g.footprint, ...g.outside, ...g.inside]);
     for (const s of g.spaces)
-      if (['box', 'swing', 'service'].includes(s.role)) add(a.label + ' ' + s.role, s.points);
+      if (['box', 'swing', 'service'].includes(s.role))
+        add(a.label + ' ' + s.role, s.points, s.role !== 'box');
   }
   for (const d of c.review?.doors ?? []) {
     const pt = boxPoints(d.body);
-    if (pt) out.push({ name: d.label + ' opening path', box: doorSweepBounds(pt, d) });
+    if (pt) {
+      add(d.label, pt);
+      out.push({ name: d.label + ' opening path', box: doorSweepBounds(pt, d), service: true });
+    }
   }
   for (const p of c.review?.contacts ?? []) {
     const { x, y, width, depth, height } = p;
@@ -282,8 +273,9 @@ export interface StationCheck {
   id: string;
   level: 'note' | 'unknown' | 'conflict';
   message: string;
+  service?: boolean;
 }
-export function stationChecks(c: Cabinet): StationCheck[] {
+export function stationChecks(c: Cabinet, playOnly = false): StationCheck[] {
   const checks: StationCheck[] = [];
   const add = (id: string, level: StationCheck['level'], message: string) =>
     checks.push({ id, level, message });
@@ -294,22 +286,17 @@ export function stationChecks(c: Cabinet): StationCheck[] {
     add(
       '',
       'unknown',
-      'Enter stock, fixed rise, lift and available travel. Use zero lift and travel for a fixed panel.',
+      'Enter stock, rise, lift and travel. For fixed panels set lift and travel to zero.',
     );
   else if (l.lift > l.travel) add('', 'conflict', 'Selected lift exceeds the available travel.');
   if (c.mount || c.surfaces?.preview)
     add(
       '',
       'unknown',
-      'A separate controller is also present. Compare its supports, controls and mount before combining the layouts.',
+      'Check the separate controller’s supports, controls and mount before combining layouts.',
     );
-  const { inside, length } = inspectShell(c.shell);
   if (!scene || !l.width || !l.depth) {
-    add(
-      '',
-      'unknown',
-      'Complete the shell, ledge and panel measurements to evaluate the player stations.',
-    );
+    add('', 'unknown', 'Measure shell, ledge and panel for station checks.');
     return checks;
   }
   const { controls, anchors, people, z, screen, front } = scene;
@@ -328,29 +315,16 @@ export function stationChecks(c: Cabinet): StationCheck[] {
       `Playing edge ${rounded(edge - z)} in above floor · ${l.travel ? 'adjustable ' + rounded(low) + '–' + rounded(low + l.travel) + ' in' : 'fixed'}.`,
     );
   }
-  if (inside === null || !length) add('', 'unknown', 'Measure the side supports and ledge.');
-  else {
-    const side = (inside - l.width) / 2;
-    const fore = l.depth - length;
-    add(
-      '',
-      side < -eps && l.mode === 'integrated' ? 'conflict' : 'note',
-      `${l.mode === 'integrated' ? 'Integrated' : 'Removable'} panel · ${rounded(Math.abs(side))} in ${side < 0 ? 'over the side stock' : 'inside each side'} · ${rounded(Math.abs(fore))} in ${fore < 0 ? 'short of' : 'past'} the ledge. Transport width at least ${rounded(Math.max(l.width, c.shell.width ?? 0))} in.`,
-    );
-    if (l.mode === 'removable')
-      add(
-        '',
-        'note',
-        'Verify release travel, alignment, retention and unplug space. Compare with a measured assembly under Mount.',
-      );
-  }
-  const blocked = obstacles(c),
+  deckChecks(c, add);
+  const blocked = obstacles(c).filter((o) => !playOnly || !o.service),
     window = aperture(c);
   const faces = [...blocked];
   const solids = stationSolids(c);
   for (const v of solids)
     if (v.points.length)
       blocked.push({ name: v.label, box: bounds(v.points), deck: v.id === 'deck' });
+  // Show a fixed obstruction before a conditional service sweep on the same sightline.
+  blocked.sort((a, b) => Number(!!a.service) - Number(!!b.service));
 
   const { width, base, front: frontHeight, rearY, run } = c.shell;
   // Bound each vertical band independently so an overhanging ledge
@@ -379,20 +353,29 @@ export function stationChecks(c: Cabinet): StationCheck[] {
       (d) => !boxPoints(d.body) || (d.opening === 'hinged' ? d.swing : d.pull) === null,
     )
   )
-    add('', 'unknown', 'Some nearby hardware or door travel measurements are incomplete.');
+    add('', 'unknown', 'Measure nearby hardware and door travel.');
   if (c.form?.supportHeight && c.installation?.kind !== 'wall')
     add(
       '',
       'unknown',
       c.installation?.kind === 'pedestal'
         ? 'Measure knee room at the pedestal and check the detached setup separately.'
-        : 'Measure the underside and legs of the supporting surface separately. Include supports and openings under Review.',
+        : 'Measure the support surface underside and legs. Add supports and openings under Review.',
     );
   for (const [i, p] of l.stations.entries()) {
     const personHere = people.find((a) => a.p === p);
     const anchor = anchors.find((a) => a.p === p);
     const note = (text: string) => add(p.id, 'note', text);
     const warn = (text: string) => add(p.id, 'conflict', text);
+    const hit = (zone: Zone, text: string) =>
+      zone.service
+        ? checks.push({
+            id: p.id,
+            level: 'conflict',
+            message: 'During service · ' + text,
+            service: true,
+          })
+        : warn(text);
     const unknown = (text: string) => add(p.id, 'unknown', text);
     const m = p[p.posture];
     if (!personHere || !anchor) {
@@ -437,14 +420,14 @@ export function stationChecks(c: Cabinet): StationCheck[] {
           sightHit(eye, screen, obstacle.box) &&
           !(obstacle.deck && sightThrough(window, eye, screen))
         ) {
-          warn('Sightline crosses the envelope of ' + obstacle.name + '.');
+          hit(obstacle, 'Sightline crosses the envelope of ' + obstacle.name + '.');
           break;
         }
     }
     for (const area of areas) {
       for (const obstacle of faces)
         if (overlap(area.box, obstacle.box))
-          warn(area.name + ' intersects the envelope of ' + obstacle.name + '.');
+          hit(obstacle, area.name + ' intersects the envelope of ' + obstacle.name + '.');
       if (area.name !== 'Approach') {
         if (area.box.max.z > edge - (l.thickness ?? 0) + eps)
           warn(area.name + ' reaches the underside of the deck.');
@@ -488,7 +471,7 @@ export function stationChecks(c: Cabinet): StationCheck[] {
       if (!item || !q.diameter || q.height === null || q.depth === null)
         unknown('Complete dimensions and center for ' + q.label + '.');
       if (!item || !q.diameter) continue;
-      const margin = Math.min(item.x, l.width - item.x, item.u, l.depth - item.u) - q.diameter / 2;
+      const margin = panelMargin(c, l.width, l.depth, item.x, item.u, q.diameter);
       if (margin < -eps) warn(q.label + ' extends past a panel edge.');
       if (window?.overlaps(item.x, item.u, q.diameter / 2))
         warn(q.label + ' overlaps the display window.');

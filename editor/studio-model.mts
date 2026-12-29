@@ -475,11 +475,17 @@ export function createStudioModel(selection: StudioSelection) {
     );
   });
   const camera = modelCamera(svg, cameraBar, interrupt, 'model-', () => !moving);
+  // Observe the grid cell, and update the SVG and its wrapping hints after layout.
+  let frame = 0;
   const resize = new ResizeObserver(() => {
-    element('stage').style.setProperty('--model-feedback-top', viewport.offsetTop + 6 + 'px');
-    interrupt();
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      element('stage').style.setProperty('--model-feedback-top', viewport.offsetTop + 6 + 'px');
+      interrupt();
+    });
   });
-  resize.observe(svg);
+  resize.observe(viewport);
   const lifetime = new AbortController();
   const options = { signal: lifetime.signal };
   window.addEventListener('blur', sync.cancel, options);
@@ -587,6 +593,7 @@ export function createStudioModel(selection: StudioSelection) {
       lifetime.abort();
       generation++;
       resize.disconnect();
+      if (frame) cancelAnimationFrame(frame);
       element('stage').style.removeProperty('--model-feedback-top');
       if (canvas) canvas.inert = false;
       root.remove();

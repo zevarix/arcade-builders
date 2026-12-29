@@ -2,8 +2,17 @@ import { sharedProject, publicCopy } from './build-privacy.mjs';
 import { previewSummary } from './build-transfer.mjs';
 import { storeImages, type ImageAsset } from './image-assets.mjs';
 import type { Design } from '../model.mjs';
-import type { Cabinet } from './cabinet-model.mjs';
-import { button, element, announce, inspectorTabs, glyph, choiceField } from './desktop-dom.mjs';
+import { sameCabinet, type Cabinet } from './cabinet-model.mjs';
+import {
+  setSubject,
+  studioIcons,
+  button,
+  element,
+  announce,
+  inspectorTabs,
+  glyph,
+  choiceField,
+} from './desktop-dom.mjs';
 import { command, historyCommands, type Command } from './desktop-menu.mjs';
 import { $, loadStyles, errorMessage, shown } from './dom.mjs';
 import { showConfirmation } from './confirmation.mjs';
@@ -94,7 +103,7 @@ function shell() {
     'M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15M15 6v15',
     'm2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5',
     'M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6z',
-    'M2 6h8l2 3h10v11H2z',
+    studioIcons.project,
   ];
   for (const [index, key] of tabs.entries()) {
     const b = action('tab-' + key.toLowerCase(), '');
@@ -129,6 +138,7 @@ export async function installArtwork(
   subject: HTMLButtonElement,
   history: HistoryToolbar,
   replace: (project: ArtProject, cabinet: Cabinet | undefined) => void,
+  resumeBuild: (target: 'Cabinet' | 'Controller') => void,
 ) {
   await loadStyles('./artwork.css');
   const ui = shell(),
@@ -199,9 +209,16 @@ export async function installArtwork(
     const heading = node('h1', title);
     heading.id = 'art-question';
     dialog.setAttribute('aria-labelledby', heading.id);
-    dialog.append(heading, node('p', detail));
+    const description = node('p', detail);
+    dialog.append(heading, description);
     if (cancel) {
       dialog.classList.add('build-preview');
+      // Keep Cancel focused without scrolling past the first loss warning.
+      const body = node('div', '', 'dialog-body');
+      body.append(description);
+      dialog.append(body);
+      description.id = 'build-preview-description';
+      dialog.setAttribute('aria-describedby', description.id);
       dialog.addEventListener('close', () => {
         if (!accepted) cancel();
       });
@@ -383,6 +400,11 @@ export async function installArtwork(
     if (full && state.project.budget) p.budget = state.project.budget;
     return p;
   }
+  const quickZip = (): Command => ({
+    label: 'Download shareable ZIP',
+    hint: 'Omits prices and notes',
+    run: () => projectZip(),
+  });
   function projectZip(full = false) {
     void task(async () => {
       const p = await portable(full);
@@ -396,11 +418,17 @@ export async function installArtwork(
     });
   }
   function privacy(full: boolean) {
-    return state.project.budget
+    const pricing = state.project.budget
       ? full
         ? ' Includes private pricing and notes.'
         : ' Prices and notes omitted.'
       : '';
+    return (
+      pricing +
+      (state.project.workshop
+        ? ' Workshop omitted. Select all three private groups in Project Studio to include it.'
+        : '')
+    );
   }
   function projectJson(full = false) {
     void task(async () => {
@@ -431,6 +459,22 @@ export async function installArtwork(
   const past: Snapshot[] = [],
     future: Snapshot[] = [];
   let cursor: ArtProject | undefined;
+  let workshopStore: typeof import('./ready-storage.mjs') | undefined;
+  async function syncWorkshop() {
+    const project = state.project;
+    if (!project.cabinet) return;
+    workshopStore ??= await import('./ready-storage.mjs');
+    const workshop = await workshopStore.linkWorkshop(project.cabinet);
+    if (
+      project !== state.project ||
+      JSON.stringify(workshop?.record) === JSON.stringify(project.workshop?.record)
+    )
+      return;
+    const updated = { ...project };
+    if (workshop) updated.workshop = workshop;
+    else delete updated.workshop;
+    state.project = updated;
+  }
   function syncHistory() {
     if (cursor !== state.project) {
       past.length = future.length = 0;
@@ -456,11 +500,26 @@ export async function installArtwork(
     }
     if (state !== next) state.release();
     state = next;
+    if (state.project.workshop || leaving.project.workshop)
+      workshopStore?.useWorkshop(state.project.workshop?.record);
     cursor = state.project;
     standalone = !state.project.cabinet;
     includePrivate = false;
     refresh();
     report();
+  }
+  function projectTravel(direction: 'undo' | 'redo') {
+    syncHistory();
+    const prior = (direction === 'undo' ? past : future).at(-1);
+    if (!prior) return;
+    const next = new ArtState(prior.project, prior.sources);
+    // Saving after a Studio change advances the device revision independently of Undo.
+    next.saved = state.saved;
+    next.undo = prior.undo;
+    next.redo = prior.redo;
+    next.choose(prior.selected, prior.selection);
+    for (const ref of references(next.project)) next.preview(ref);
+    install(next, direction);
   }
   let styled = false;
   function studio() {
@@ -500,18 +559,7 @@ export async function installArtwork(
         },
         canUndo: () => past.length > 0,
         canRedo: () => future.length > 0,
-        travel: (direction) => {
-          const prior = (direction === 'undo' ? past : future).at(-1);
-          if (!prior) return;
-          const next = new ArtState(prior.project, prior.sources);
-          // Saving after a Studio change advances the device revision independently of Undo.
-          next.saved = state.saved;
-          next.undo = prior.undo;
-          next.redo = prior.redo;
-          next.choose(prior.selected, prior.selection);
-          for (const ref of references(next.project)) next.preview(ref);
-          install(next, direction);
-        },
+        travel: projectTravel,
       });
     });
   }
@@ -548,21 +596,27 @@ export async function installArtwork(
         const refs = projectSources(staged.project);
         distinctSources(refs);
         const missing = refs.filter((ref) => !sources.has(ref)).length;
+        if (project.workshop) workshopStore ??= await import('./ready-storage.mjs');
         const before = state.project;
-        const preview = await previewSummary(staged.project, before);
+        const preview = await previewSummary(staged.project, before, available);
         const details = [
           title +
             ' · ' +
             refs.length +
-            ' originals' +
+            (refs.length === 1 ? ' original' : ' originals') +
             (missing ? ' · ' + missing + ' missing, relink after opening' : ''),
           preview,
+          file
+            ? 'Shared copies can omit service history and notes, prices and orders, or measurements and review evidence. Missing fields are not merged.'
+            : '',
           'This replaces the open controller, artwork, budget, wiring and workshop records.' +
             (project.cabinet
               ? ' It also replaces the cabinet.'
               : ' The current cabinet stays separate.') +
-            ' Use Undo in Project Studio before making other edits to recover the current build.',
-        ].join('\n\n');
+            ' Use File → Project Studio → Undo before editing or reloading to recover this build.',
+        ]
+          .filter(Boolean)
+          .join('\n\n');
         question(
           'Open project?',
           details,
@@ -583,6 +637,18 @@ export async function installArtwork(
               } finally {
                 if (state !== staged) staged.release();
               }
+            }).then(() => {
+              // Wait until task() unlocks the workspace selector. Keep an
+              // active Budget or Wiring inspector open on its imported data.
+              if (
+                file &&
+                !/\.json$/i.test(file.name) &&
+                state === staged &&
+                active() &&
+                !projectTool() &&
+                !state.art.layers.length
+              )
+                resumeBuild(project.cabinet ? 'Cabinet' : 'Controller');
             });
           },
           () => staged.release(),
@@ -628,6 +694,11 @@ export async function installArtwork(
         'lead',
       ),
     );
+    if (cursor === state.project && past.length) {
+      host.append(
+        group(action('undo-project', 'Undo project change', () => projectTravel('undo'))),
+      );
+    }
     if (available && !budgeting()) {
       host.append(
         choiceField(
@@ -648,6 +719,7 @@ export async function installArtwork(
                 state.sources.adopt(sources);
                 try {
                   state.geometry(project.design, v === 'controller' ? undefined : available);
+                  await syncWorkshop();
                   await state.migrate();
                   standalone = v === 'controller';
                 } catch (error) {
@@ -685,8 +757,19 @@ export async function installArtwork(
           !revision?.previous,
         ),
       ),
+      node(
+        'p',
+        revision?.previous
+          ? 'Previous revision opens your earlier device save.'
+          : revision?.generation
+            ? 'Save again to keep this version as the previous revision.'
+            : 'No previous revision yet. Save twice on this device to keep one.',
+      ),
       node('h3', 'Portable files', 'sub'),
     );
+    const zipText = () =>
+      includePrivate ? 'Download ZIP with budget details' : 'Download shareable ZIP';
+    const zip = action('zip', zipText(), () => projectZip(includePrivate));
     if (state.project.budget || budgeting()) {
       const label = node('label', '', 'art-check');
       const check = node('input');
@@ -695,8 +778,9 @@ export async function installArtwork(
       check.checked = includePrivate;
       check.onchange = () => {
         includePrivate = check.checked;
+        zip.textContent = zipText();
       };
-      label.append(check, 'Include prices and notes');
+      label.append(check, 'Include budget prices and notes');
       host.append(
         label,
         node(
@@ -708,7 +792,7 @@ export async function installArtwork(
     activeTool()?.outputs(host, () => includePrivate);
     host.append(
       group(
-        action('zip', 'Download project ZIP', () => projectZip(includePrivate)),
+        zip,
         action('open', 'Open ZIP or JSON…', () => chooseFile('open')),
         action('json', projectTool() ? 'Project JSON' : 'Artwork JSON', () =>
           projectJson(includePrivate),
@@ -716,7 +800,7 @@ export async function installArtwork(
       ),
       node(
         'p',
-        'ZIP includes original files and their metadata. JSON keeps image references and any older embedded cabinet previews. Use ZIP when moving devices.',
+        'Shareable ZIP omits prices and notes. These exports always omit the workshop, service history, orders and private measurements. ZIP includes original files and their metadata. JSON keeps image references. For a full backup, enable all three private groups in Project Studio.',
       ),
     );
     const refs = projectSources(state.project);
@@ -799,6 +883,7 @@ export async function installArtwork(
       state.saved.wiring === state.project.wiring &&
       state.saved.budget === state.project.budget &&
       state.saved.records === state.project.records &&
+      state.saved.workshop === state.project.workshop &&
       state.saved.cabinet === state.project.cabinet
     )
       state.saved = state.project;
@@ -815,7 +900,13 @@ export async function installArtwork(
     );
     const saved =
       state.saved === state.project ? 'Saved · ' + (revision?.generation ?? 0) : 'Not saved';
-    announce(ui.status, saved + ' · ' + state.art.layers.length + ' layers');
+    announce(
+      ui.status,
+      saved +
+        ' · ' +
+        state.art.layers.length +
+        (state.art.layers.length === 1 ? ' layer' : ' layers'),
+    );
     if (projectTool()) {
       activeTool()?.refresh(state, saved);
       return;
@@ -848,7 +939,7 @@ export async function installArtwork(
       question,
       message,
       open: () => chooseFile('open'),
-      zip: () => projectZip(),
+      zip: quickZip(),
     };
     if (budget && !cost) cost = await (await import('./cost-studio.mjs')).installBudget(host);
     if (name === 'Wiring' && !wire)
@@ -857,6 +948,7 @@ export async function installArtwork(
     if (!trace && cabinet && cabinet.id !== available?.id) standalone = false;
     // A standalone controller still carries its separate cabinet in restore
     // snapshots. Never replay one over a newer edit in Cabinet.
+    if (available && cabinet && sameCabinet(available, cabinet)) cabinet = available;
     if (available !== cabinet) past.length = future.length = 0;
     available = cabinet;
     const activeCabinet = standalone ? undefined : cabinet;
@@ -871,19 +963,26 @@ export async function installArtwork(
       design === state.project.design ||
       JSON.stringify(design) === JSON.stringify(state.project.design);
     state.geometry(sameDesign ? state.project.design : design, activeCabinet);
-    revision ??= await artDraftInfo().catch(() => undefined);
     let failure = '';
+    await syncWorkshop().catch(() => {
+      failure =
+        'Could not read the matching workshop. Check Workshop Ready before using stock estimates.';
+    });
+    revision ??= await artDraftInfo().catch(() => undefined);
     try {
       await state.migrate();
     } catch (e) {
       failure = errorMessage(e);
     }
+    // WebKit can finish the async reads while delivering the previous studio's
+    // resize notifications. Switch the toolbar and move focus together next frame.
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     closed = desk.classList.contains('closed');
     if (closed) button('d-inspector').click();
     desk.classList.add('artwork');
     desk.classList.toggle('budget', budget);
     desk.classList.toggle('wiring', name === 'Wiring');
-    subject.textContent = name;
+    setSubject(subject, name);
     saveButton.textContent = projectTool() ? 'Save project' : 'Save artwork';
     element('stage').ariaLabel = name + ' workspace';
     element('dock').ariaLabel = name + ' inspector';
@@ -904,7 +1003,7 @@ export async function installArtwork(
     includePrivate = false;
     canvas.cancel();
     desk.classList.remove('artwork', 'budget', 'wiring');
-    subject.textContent = 'Controller';
+    setSubject(subject, 'Controller');
     element('stage').ariaLabel = 'Panel workspace';
     element('dock').ariaLabel = 'Design inspector';
     if (closed && !desk.classList.contains('closed')) button('d-inspector').click();
@@ -933,7 +1032,7 @@ export async function installArtwork(
     File: [
       command('Save artwork', saveButton),
       { label: 'Open artwork project…', run: () => chooseFile('open') },
-      { label: 'Download project ZIP', run: () => projectZip() },
+      quickZip(),
       { label: 'Artwork JSON', run: () => projectJson() },
       { label: 'Prepare print files', run: () => show('Print') },
     ],

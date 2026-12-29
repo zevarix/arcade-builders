@@ -1,3 +1,4 @@
+import { readGeometry, type CabinetGeometry } from './cabinet-geometry.mjs';
 import { validateElectronics, type Electronics } from './electronics-model.mjs';
 import { validateInstallation, type Installation } from './series-model.mjs';
 import { usesWoodworking, validateWoodworking, type WoodPiece } from './woodworking-model.mjs';
@@ -29,11 +30,11 @@ import {
 import type { EnclosureDocument } from './enclosure-model.mjs';
 
 export const fields = {
-  width: 'Outside width',
+  width: 'Shell width',
   left: 'Left stock',
   right: 'Right stock',
   base: 'Base depth',
-  height: 'Overall height',
+  height: 'Shell height',
   rearY: 'Rear offset',
   rear: 'Rear height',
   run: 'Horizontal run',
@@ -47,7 +48,8 @@ export type Field = keyof typeof fields;
 export type Shell = Record<Field, number | null> & { returns?: Station[] };
 export interface Cabinet {
   kind: 'arcade-builders-cabinet';
-  schemaVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+  schemaVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
+  geometry?: CabinetGeometry;
   installation?: Installation;
   woodworking?: WoodPiece[];
   rails?: CrossRail[];
@@ -319,6 +321,7 @@ export function sameCabinet(a: Cabinet, b: Cabinet) {
 
 // Only promote a document when it contains fields introduced in a later version.
 export function cabinetVersion(d: Partial<Cabinet>): Cabinet['schemaVersion'] {
+  if (Object.hasOwn(d, 'geometry')) return 13;
   if (Object.hasOwn(d, 'installation')) return 12;
   if (usesWoodworking(d)) return 11;
   if (Object.hasOwn(d, 'rails')) return 10;
@@ -348,6 +351,7 @@ export async function validateCabinet(raw: unknown): Promise<Cabinet> {
   const surfaced = !!copy && typeof copy === 'object' && Object.hasOwn(copy, 'surfaces');
   const mounted = !!copy && typeof copy === 'object' && Object.hasOwn(copy, 'mount');
   if (!copy || typeof copy !== 'object') throw Error('Invalid cabinet.');
+  const geometry = Object.hasOwn(copy, 'geometry');
   const installation = Object.hasOwn(copy, 'installation');
   const woodworking = Object.hasOwn(copy, 'woodworking');
   const rails = Object.hasOwn(copy, 'rails');
@@ -373,6 +377,7 @@ export async function validateCabinet(raw: unknown): Promise<Cabinet> {
     ...(form ? ['form'] : []),
     ...(players ? ['players'] : []),
     ...(motion ? ['motion'] : []),
+    ...(geometry ? ['geometry'] : []),
     ...(installation ? ['installation'] : []),
     ...(woodworking ? ['woodworking'] : []),
     ...(rails ? ['rails'] : []),
@@ -388,7 +393,7 @@ export async function validateCabinet(raw: unknown): Promise<Cabinet> {
     row['schemaVersion'] !== v ||
     row['units'] !== 'in'
   )
-    throw Error('Choose a cabinet JSON file (versions 1–12).');
+    throw Error('Choose a cabinet JSON file (versions 1–13).');
   if (
     typeof id !== 'string' ||
     !/^[a-zA-Z0-9_-]{1,80}$/.test(id) ||
@@ -422,6 +427,7 @@ export async function validateCabinet(raw: unknown): Promise<Cabinet> {
     throw Error('Controller revision mismatch.');
   const result: Cabinet = {
     kind: 'arcade-builders-cabinet',
+    ...(geometry ? { geometry: readGeometry(row['geometry']) } : {}),
     ...(form ? { form: validateForm(row['form']) } : {}),
     ...(players ? { players: validatePlayers(row['players']) } : {}),
     ...(motion ? { motion: validateMotion(row['motion']) } : {}),

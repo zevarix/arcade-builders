@@ -7,6 +7,12 @@ sidebar:
 
 Open a cabinet in the [studio](../../../) and choose **Shell → Joinery & cuts**. Pick one panel. Compare the outline with the real piece, including the side profile and the location of any hardware. The mark at the bottom left is the origin. Dimensions use your current studio units.
 
+**Parts → Framing · Joinery & cuts** opens the same editor. Finish or cancel a pending operation before choosing **Undo joinery edit**. You can step back through changes made since you opened the dialog. For older changes or redo, close the dialog and use Cabinet history.
+
+The framed **Print preview** shows the panel on a light sheet in either theme. Use the dimensioned schedule to check your measurements.
+
+Continue in [Workshop Ready](../workshop/) to match each side recess to a blank and check pilot depth against your hardware.
+
 - The two sides share the same axes. Measure X from the rear toward the player and Y up from the bottom. Mark the inside face of the actual piece before transferring any coordinates.
 - On the top, base and control deck, measure from the rear left, across and toward the player along the panel. On upright faces, start at the lower left and measure along the slope. The overhang starts at the display end.
 - The sides use **Shell → Size** for thickness. For other faces enter measured **Stock** and choose **Set stock**. This measurement also follows that panel into [Sheet layout](../plans/#arrange-blanks-on-sheets). An empty field clears the measurement. Front refers to the first segment above the base. Draw additional return strips separately.

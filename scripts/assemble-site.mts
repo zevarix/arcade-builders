@@ -12,7 +12,12 @@ const assets = [
   'studio-model.css',
   'enclosure.css',
   'cabinet.css',
+  'outline-editor.css',
+  'outline-workspace.css',
   'build.css',
+  'ready.css',
+  'qualification.css',
+  'machining.css',
   'legends.css',
   'heritage.css',
   'accessories.css',
@@ -62,8 +67,21 @@ await writeFile(
 for (const asset of assets) {
   const destination = resolve(output, asset);
   await mkdir(dirname(destination), { recursive: true });
-  if (['forms.css', 'stations.css', 'motion.css', 'cabinet.css'].includes(asset)) {
-    // Strip formatting around complete declarations in the three cabinet stylesheets.
+  if (
+    [
+      'forms.css',
+      'stations.css',
+      'outline-editor.css',
+      'outline-workspace.css',
+      'motion.css',
+      'cabinet.css',
+      'desktop.css',
+      'ready.css',
+      'qualification.css',
+      'machining.css',
+    ].includes(asset)
+  ) {
+    // Strip formatting around complete declarations in editor stylesheets.
     const css = await readFile(resolve(root, asset), 'utf8');
     await writeFile(
       destination,
@@ -185,8 +203,47 @@ for (const module of [
   'exploded-editor.mjs',
   'exploded-model.mjs',
   'exploded-view.mjs',
+  'blank-replay.mjs',
+  'machining-model.mjs',
+  'machining-contact.mjs',
+  'machining-cabinet.mjs',
+  'machining-launch.mjs',
+  'machining-guide.mjs',
+  'machining-view.mjs',
+  'machining-features.mjs',
+  'machining-drawing.mjs',
+  'qualification-checks.mjs',
+  'qualification-view.mjs',
+  'qualification-record.mjs',
+  'qualification-trials.mjs',
+  'qualification-fit.mjs',
+  'qualification-stock.mjs',
+  'qualification-guide.mjs',
+  'ready-access.mjs',
+  'ready-assemblies.mjs',
+  'ready-cuts.mjs',
+  'ready-materials.mjs',
+  'ready-options.mjs',
+  'ready-packet.mjs',
+  'ready-part-fields.mjs',
+  'ready-presence.mjs',
+  'ready-storage.mjs',
+  'ready-device.mjs',
+  'ready-editor.mjs',
+  'ready-fasteners.mjs',
+  'ready-joints.mjs',
+  'ready-panels.mjs',
+  'ready-presets.mjs',
+  'ready-record.mjs',
+  'ready-review.mjs',
+  'ready-sequence-model.mjs',
+  'ready-sequence.mjs',
+  'ready-templates-model.mjs',
+  'ready-templates-pdf.mjs',
+  'ready-templates.mjs',
   'blank-editor.mjs',
   'blank-layout.mjs',
+  'blank-sizes.mjs',
   'sample-check.mjs',
   'sample-editor.mjs',
   'cabinet-board-editor.mjs',
@@ -252,7 +309,27 @@ for (const module of [
   'review-view.mjs',
   'review-editor.mjs',
   'cabinet-model.mjs',
+  'cabinet-geometry.mjs',
+  'cabinet-history.mjs',
+  'outline-editor.mjs',
+  'outline-plan.mjs',
+  'outline-tools.mjs',
+  'outline-clearance.mjs',
+  'outline-cost.mjs',
+  'outline-math-curves.mjs',
+  'outline-math-intersections.mjs',
+  'outline-math.mjs',
+  'outline-ops.mjs',
+  'outline-solid-view.mjs',
+  'outline-solids.mjs',
+  'outline-ui-gesture.mjs',
+  'outline-ui-model.mjs',
+  'outline-ui-panel.mjs',
+  'outline-ui-scene.mjs',
+  'outline-ui-session.mjs',
+
   'cabinet-view.mjs',
+  'cabinet-detail.mjs',
   'legend-builder.mjs',
   'legend-controls.mjs',
   'legend-specialty.mjs',
@@ -371,13 +448,14 @@ for (const module of [
     'editor',
     module,
     module === 'caster-set.mjs' ||
+      module === 'print-model.mjs' ||
       module.startsWith('accessory-') ||
-      /^(?:build|series|woodworking|electronics|structure|construction|exploded|cabinet-controls|library|art|wire|blank|sample|equipment|cabinet-board|cabinet-inspection|pocket|panel-pocket|trim|form|motion|station|sheet|legend|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|panel-section|reference-fit|inspection|deck|dxf)-/.test(
+      /^(?:outline|ready|qualification|machining|build|series|woodworking|electronics|structure|construction|exploded|cabinet-controls|library|art|wire|blank|sample|equipment|cabinet-board|cabinet-inspection|pocket|panel-pocket|trim|form|motion|station|sheet|legend|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|panel-section|reference-fit|inspection|deck|dxf)-/.test(
         module,
       ) ||
       module === 'pocket-tool.mjs' ||
       module === 'support-follow.mjs' ||
-      module === 'cabinet-view.mjs' ||
+      module.startsWith('cabinet-') ||
       module.startsWith('art-') ||
       module.startsWith('cost-') ||
       module.startsWith('kit-') ||
@@ -389,9 +467,14 @@ for (const module of [
 async function copyModule(folder: string, module: string, compact: boolean) {
   const source = resolve(root, '.build/editor', folder, module);
   const target = resolve(output, folder, module);
-  // Keep paths and public names intact. Shorten local identifiers in the cabinet and parts modules.
+  // Compact editor modules without changing public names or import paths.
+  const compactStudio =
+    module.startsWith('desktop') ||
+    module === 'confirmation.mjs' ||
+    module === 'support-follow.mjs';
   if (
     compact ||
+    compactStudio ||
     [
       'console-preset-dialog.mjs',
       'osc-layouts.mjs',
@@ -403,20 +486,23 @@ async function copyModule(folder: string, module: string, compact: boolean) {
   ) {
     const result = await minify(await readFile(source, 'utf8'), {
       module: true,
-      // Compress the lazy galleries, workshop tools and their shared geometry.
+      // Compress studio controls, the lazy galleries, workshop tools and shared geometry.
       compress:
-        /^(?:trial|modular|build|series|woodworking|electronics|accessory|caster|trim|structure|construction|exploded|form|station|sheet|motion|legend|wire|cost|art|blank|sample|cabinet|equipment|pcb|retainer|pocket|panel-pocket|recess|heritage|hardware)-/.test(
+        compactStudio ||
+        /^(?:outline|ready|qualification|machining|trial|modular|build|series|woodworking|electronics|accessory|caster|trim|structure|construction|exploded|form|station|sheet|motion|legend|wire|cost|art|blank|sample|cabinet|equipment|pcb|retainer|pocket|panel-pocket|recess|heritage|hardware)-/.test(
           module,
         )
           ? { passes: 2 }
           : false,
       mangle:
+        compactStudio ||
         folder === 'hardware' ||
         module === 'studio-model.mjs' ||
         module === 'cost-items.mjs' ||
         module === 'caster-set.mjs' ||
+        module === 'print-model.mjs' ||
         module.startsWith('accessory-') ||
-        /^(?:build|series|woodworking|electronics|structure|construction|exploded|cabinet-controls|library|art|wire|blank|sample|equipment|cabinet-board|cabinet-inspection|pocket|panel-pocket|trim|form|motion|station|sheet|legend|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|panel-section|reference-fit|inspection|deck|dxf)-/.test(
+        /^(?:outline|ready|qualification|machining|build|series|woodworking|electronics|structure|construction|exploded|cabinet-controls|library|art|wire|blank|sample|equipment|cabinet-board|cabinet-inspection|pocket|panel-pocket|trim|form|motion|station|sheet|legend|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|panel-section|reference-fit|inspection|deck|dxf)-/.test(
           module,
         ) ||
         module.startsWith('cabinet-') ||

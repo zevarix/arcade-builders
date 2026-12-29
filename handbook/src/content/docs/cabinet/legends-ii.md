@@ -7,11 +7,17 @@ sidebar:
 
 In the [studio](../../../), choose **File → New cabinet → Cabinet Legends**. Open **Filters → Collection → Cabinet Legends II**. These nine original Arcade Builders examples cover eight families, with separate designs for trackballs and spinners. Their dimensions are illustrative. Keep a record of your actual hardware, its revision and your measurements in **Review**.
 
-Choose **Add to shortlist** on up to three designs and [compare their footprints](../planning/#compare-a-shortlist). Rotate the preview to check projections. Leave **Include current controller** clear to keep the example stations. Selecting it substitutes your panel for those stations. **Use cabinet** replaces the open cabinet. **Undo** restores it.
+Choose **Add to shortlist** on up to three designs and [compare their footprints](../planning/#compare-a-shortlist). Rotate the preview to check projections. Leave **Include current controller** clear to keep the example stations. Selecting it substitutes your panel for those stations. **Use cabinet** replaces the open cabinet and resets its 3D camera to **Orbit**. **Undo** restores it.
 
 - Choose **Edit → Edit cabinet controls** to move or rename one control. **Apply to cabinet** keeps the edit in your copy. Inspect angles, reach and mounting depth under [Shell → Players](../players/).
 - Look under **Shell → Size → Family details** for checks specific to the design. Edit the display under **Equipment**, separate hardware in **Parts** and service paths in **Review → Access**.
 - Turn on **Cutaway** to see the [framing](../construction/#start-with-the-framing). Check the new positions against rails, ledgers, cable bends and fasteners after every change.
+
+## Read the cutaway
+
+Dashed amber braces, brackets and frame lines suggest where support may be needed. They have no cut sizes, cost or load rating. Choose the actual members in [Framing](../construction/#start-with-the-framing), measure the connections and verify the assembly.
+
+For a wheel, trackball or spinner, the dashed box under the control uses the same diameter and depth as the clearance checks. A **?** marks missing depth. Enter the real height and depth in **Players** and check the whole housing, shaft or flywheel, fasteners and wiring before cutting. The control symbol alone gives no mounting dimensions.
 
 ## Crosscurrents
 
@@ -21,7 +27,7 @@ Two players face each other across a horizontal screen. In **Players**, compare 
 
 Subtract the 24-inch shell from the 52-inch removable deck. Dividing 28 by two gives **14 inches on each side**. A 12-inch toe depth leaves **2 inches to the shell**. Measure both seated approaches, including any supports under the overhangs.
 
-Check the 21.5-inch display, bezel and opening under **Equipment**. Trace the sightline from each seat through the opening. Confirm the display supports this orientation. Plan to disconnect and remove the deck before lifting out the display. Measure the actual insert before cutting an opening.
+The rear rail sits flush with the **30.75-inch** playing surface in new examples. Rotate the view to see the recessed glass. Check the 21.5-inch display, bezel and opening under **Equipment**. Trace the sightline from each seat through the opening. Confirm the display supports this orientation. Plan to disconnect and remove the deck before lifting out the display. Measure the actual insert before cutting an opening.
 
 ## Gravity lane
 
@@ -37,7 +43,7 @@ Use **Edit cabinet controls** for Start and Credit. In **Parts**, move a flipper
 
 **Mint arcade** is a seated candy cabinet with a 27-inch inclined display. The front ledge is **31 inches** above the floor. Its player edge sits 39 inches from the rear, 17 inches beyond the 22-inch base. Inspect the underside in **Side**. Try a six-button layout from both seats. In **Parts**, check the front and rear service covers and their **3-inch and 5-inch** pulls. Leave space to reach through the framed openings.
 
-**Slipstream seat** has a separate seat and two floor pedals. In **Family details**, change **Seat gap from base** from 23 to 25 inches. The seat moves 2 inches farther from the base. The pedals and the player measurements stay put. Update the seated shoulder and eye position in **Players** to match your mockup.
+**Slipstream seat** has a separate seat and two floor pedals. **Front** fades the seat so you can see the wheel and pedals. Use **3D** for the solid view. In **Family details**, change **Seat gap from base** from 23 to 25 inches. The seat moves 2 inches farther from the base. The pedals and the player measurements stay put. Update the seated shoulder and eye position in **Players** to match your mockup.
 
 - The pedal centers are 5 inches ahead of the base face. At the original seat gap, the horizontal distance from the seat front to those centers is **18 inches**. The 6-inch pedals span 15 to 21 inches from the seat front. Check the full stroke with both feet. The distance alone cannot establish a comfortable reach.
 - The example rim is **10 inches** across with **3.25 inches** of housing below the deck. Edit the wheel in **Players → Controls** and check hand clearance through a full turn. Measure the shaft opening and fastening pattern on the actual wheel.
@@ -45,11 +51,13 @@ Use **Edit cabinet controls** for Start and Credit. In **Parts**, move a flipper
 
 ## Wall ribbon
 
+Choose **Parts** or turn on **Cutaway** in 3D to inspect the white mount centers. In **Parts**, hidden hardware such as rear casters appears faded and stays selectable. **Show spaces** adds clearance guides. Return to **Shell** and turn off **Cutaway** to see the solid cabinet. In this view, the projecting deck can hide the top of a door, the seat can hide the pedals, and the cabinet hides the rear cover from the front.
+
 Check the shallow computer and screen plug in **Equipment**. The shell is 14.5 inches deep at the ledge. In **Family details**, the four mounting points span **16 inches** on a 24-inch back, leaving **4 inches** on each side. The rows are 4 and 21 inches above the base.
 
 ![Four mounting points on the back span 16 inches. A side view shows a 3-inch gap behind the shell and front screen access.](../../../assets/diagrams/legends-wall.svg)
 
-A **3-inch** wall gap leaves half an inch beyond a 2.5-inch cord allowance. Try 4 inches for the cord in **Support and clearance** to see a 1-inch shortage. Inspect the **8-inch** front removal path in **Review → Access**. The carrier must clear the joystick before you can reach the computer.
+A **3-inch** wall gap leaves half an inch beyond a 2.5-inch cord allowance. **Playing minimum** includes the wall gap. The assembled size excludes that empty space. **Base above floor** describes the installation height. Try 4 inches for the cord in **Support and clearance** to see a 1-inch shortage. Inspect the **8-inch** front removal path in **Review → Access**. The carrier must clear the joystick before you can reach the computer.
 
 The marks show proposed centers only. The studio cannot infer a load rating from spacing. Have a qualified installer verify the wall, support structure, brackets, hardware and loaded cabinet. Enter the restraint and load data in **Review → Support** and record both support and restraint observations with their sources and test conditions in **Evidence**. Recheck after changing the mount or service arrangement.
 
@@ -65,7 +73,7 @@ For the example service sequence, isolate power and support the upper unit. Open
 
 ## Beacon pair
 
-This light-gun layout uses two non-projectile optical controllers. Edit Select, Confirm and Start for each player. In **Parts**, select each holster, cable exit and player position independently. The example positions are **24 inches beyond the base**. Measure the actual distance to the screen from each player.
+This light-gun layout uses two non-projectile optical controllers. Edit Select, Confirm and Start for each player. In **Parts**, select each holster, cable exit and player position independently. The aiming positions in new examples are **48 inches beyond the base**. The closer stance in **Players** is for reaching the deck buttons. Measure the actual distance to the screen from each player. The 34-inch example reach falls short of both holsters and both cable exits from the aiming marks. These four warnings stay visible. Plan space to move forward for retrieval and connection, or reposition the hardware and check again. Expect different results after changing the shell or controls.
 
 ![A tracking bar sits above the screen. Each player has a separate cable exit and side holster.](../../../assets/diagrams/legends-aim.svg)
 

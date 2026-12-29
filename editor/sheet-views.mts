@@ -1,3 +1,5 @@
+import { customLayer } from './cabinet-geometry.mjs';
+import { Geo } from './outline-math.mjs';
 import { inspectShell, type Cabinet, type Station } from './cabinet-model.mjs';
 import { type Fit, transform } from './mount-fit.mjs';
 import { toAssembly } from './enclosure-geometry.mjs';
@@ -139,7 +141,15 @@ export function shellViews(c: Cabinet, unit: Unit) {
   };
   const front: Shape[] = [box(height), ...seams(height)],
     plan: Shape[] = [box(depth), ...seams(depth)];
-  const side: Shape[] = [{ kind: 'outline', points: profile.map((p) => [p.y, height - p.z]) }];
+  const side: Shape[] = [
+    {
+      kind: 'outline',
+      points:
+        c.geometry && customLayer(c, 'side')
+          ? Geo.flatten(c.geometry.side, 0.008).map((p) => [p.x, height - p.y])
+          : profile.map((p) => [p.y, height - p.z]),
+    },
+  ];
   const playerIndex = 2 + (profile.length - anchors.length);
   for (const [i, p] of profile.entries()) {
     const kind = i === playerIndex || i === playerIndex + 1 ? 'ledge' : 'seam';

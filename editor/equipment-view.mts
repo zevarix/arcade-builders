@@ -122,6 +122,22 @@ export function equipmentView(c: Cabinet | undefined, view: EquipmentView) {
       for (const rail of rails) rail.depth = depth;
     }
     const glass = rows.find((r) => r.p.role === 'image');
+    const housing = rows.find((r) => r.p.role === 'body');
+    const back = housing?.p.points[4];
+    if (housing && back && glass && glass.depth > housing.depth + 1e-7 && !view.inside) {
+      // At an oblique angle a small computer can sort ahead of the display
+      // by center depth alone. Test its corners against the tilted back plane.
+      const tilt = (housing.p.tilt * Math.PI) / 180;
+      for (const row of rows) {
+        if (
+          row.p.role === 'module' &&
+          row.p.points.every(
+            (p) => (p.y - back.y) * Math.cos(tilt) + (p.z - back.z) * Math.sin(tilt) <= 1e-7,
+          )
+        )
+          row.depth = Math.min(row.depth, housing.depth - 1e-7);
+      }
+    }
     for (const r of rows.sort((a, b) => a.depth - b.depth)) {
       if (r.p.role === 'image') continue;
       g.append(r.drawn);

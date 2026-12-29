@@ -63,11 +63,6 @@
   border-bottom: 1px solid var(--line);
   padding-bottom: 12px;
 }
-#el-dialog #el-body button[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--on-ink);
-  border-color: var(--ink);
-}
 #el-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

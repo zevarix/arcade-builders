@@ -15,7 +15,7 @@ import { required } from './tests/tooling-helpers.mts';
 const starters: StarterKind[] = [...kinds, 'rolling'];
 
 async function verify(c: Cabinet) {
-  assert.equal(c.schemaVersion, c.installation ? 12 : 11, c.label);
+  assert.equal(c.schemaVersion, c.geometry ? 13 : c.installation ? 12 : 11, c.label);
   const members = structuralMembers(c);
   assert.equal(new Set(members.map((p) => p.code)).size, members.length);
   for (const part of members) {
@@ -43,13 +43,13 @@ async function verify(c: Cabinet) {
     assert.equal(piece.y, rear.z);
   }
   const wood = required(c.woodworking);
-  const counter = c.form?.kind === 'bartop',
+  const shortShell = c.form?.kind === 'bartop' || c.form?.kind === 'wall',
     portable = c.form?.kind === 'case';
   for (const side of ['left', 'right']) {
     assert.ok(wood.some((w) => w.kind === 'block' && w.side === side));
     assert.equal(
       wood.some((w) => w.kind === 'brace' && w.side === side && w.endY !== w.y && w.endZ !== w.z),
-      !(counter || portable),
+      !(shortShell || portable),
     );
   }
   const doors = c.accessories?.filter((p) => p.mount === 'opening') ?? [];

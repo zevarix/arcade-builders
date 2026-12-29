@@ -9,6 +9,39 @@ A top panel has at least three distinct geometric problems: the holes through th
 
 ![Original conceptual section through a button and lever](../../../assets/diagrams/panel-section.svg)
 
+## Plan a recessed mount
+
+Open **Controller → Panel → Hardware machining** for the current panel. For a cabinet, choose **Cabinet → Shell → Machining** and select the workpiece. A controller snapshot and each mounted case have separate measurements. With two detachable sticks, match the dock position and panel revision to the piece on your bench. Check each stick separately even if both started from the same design.
+
+If you see only **Station measurements**, the cabinet has a layout with outside diameters. Measure the openings on the hardware. Lay out a panel in Controller, then use **Cabinet → Controller → Use current controller** for a snapshot or attach the measured case under **Mount**.
+
+### Locate the cut
+
+Look down at the top face. Mark the rear and left edges before turning the work over. From the **rear left**, X increases to the right and Y toward the player. Choose the control, operation and units.
+
+- **Through opening** uses the measured panel bore. A missing diameter leaves the bore out of the schedule.
+- **Round recess** follows one control. Enter its diameter, depth and signed offsets from the control center. Use zero offsets for a concentric seat.
+- **New panel pocket** can serve several controls. Enter its width, front-to-back size, corner radius and depth. Measure the center from the panel or the selected control. Changing the measuring origin leaves the pocket in place. A new panel pocket stays in place when you move a control.
+- **Mounting plate** shows the projected plate at its measured offset and angle. Check the rotated corners against rounded walls. Add holes separately under **Fasteners & slots**. Measure each center from the control center and slot length end to end. Angles run clockwise from X in the top view.
+
+### Read a blind depth
+
+![Both depths start at the original underside. A 0.375 in blind hole reaches 0.125 in past a 0.25 in pocket floor.](../../../assets/diagrams/machining-depth.svg)
+
+Measure every blind depth from the **original underside**. For example, a **0.25 in** pocket in a **0.75 in** panel leaves **0.50 in** of material at its floor. A blind hole with a depth of **0.375 in** reaches only **0.125 in beyond the floor** (0.375 − 0.25). Enter **0.375 in**. Restarting that measurement from the pocket floor would put the end of the hole 0.625 in from the underside.
+
+The editor flags the overlap for review. A hole that ends at the floor leaves no distinct pilot. If a slot crosses a pocket wall, its ends may start on different surfaces. Partial coverage, overlapping cuts or a bore crossing a wall can withhold the local thickness. Inspect the full sweep in the top view alongside the section at the displayed Y position. Check the cutter tip, usable reach, bearing surface, fastener engagement and remaining material on matching scrap.
+
+### Compare and keep the work
+
+Use **Compare hardware** to check a specific [hardware reference](../../reference/hardware-profiles/) and variant. Match the button opening and thickness range, the lever plate and shaft clearance, or the selected trackball trim and unit basis. A plate bore can differ from the panel opening. A spinner knob diameter tells you nothing about its mounting bore. Leave missing measurements unknown. The reported local material excludes extra layers. Measure the actual grip distance before comparing a layered assembly.
+
+For example, the [Seimitsu PS-14-G and PS-14-GN](../../reference/hardware-profiles/#buttons) both list a 30 mm nominal opening. The snap-in PS-14-G lists a 1.2–3 mm panel range. The threaded PS-14-GN has no panel range in the reference. A 2 mm grip lies inside the first range and leaves the second question open. Neither comparison establishes a safe wood thickness.
+
+Temporary comparisons appear on this panel’s **Print report** or **Print preview** only. They leave the saved hardware reference, openings, fastener locations and pocket depths unchanged. Open the downloaded HTML to print. The preview includes the unapplied draft. Use the drawings for inspection only.
+
+**Reset draft** clears the pending change. **Apply** commits one operation. Save a copy before updating a mounted panel. In Cabinet, **Update panel** clears the selected case’s layer, installation and lid measurements, its slot and removal checks and the shared mount’s support and restraint checks. Recheck these on the updated revision. Use **Undo** in the workspace where you applied the edit. A cabinet change leaves the separate Controller and the other dock position untouched. Save the new revision and [review the shop packet](../../cabinet/workshop/#prepare-the-shop-packet) before using earlier measurements.
+
 ## Measure the complete stack
 
 Include the wood, metal, artwork, acrylic and any adhesive layers. The sum of a known, contiguous, full-coverage parallel stack is its **nominal total thickness**, not necessarily the local thickness between the hardware's actual retaining surfaces. Confirm which layer the existing panel thickness represents, obtain the actual fastener and retaining nut or clip, and measure their engagement.

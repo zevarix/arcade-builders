@@ -44,7 +44,8 @@
   gap: 5px;
   font-size: 12px;
   align-self: center;
-  width: min(100%, 500px);
+  width: min(100%, 620px);
+  flex-wrap: wrap;
 }
 #mount-playback:empty {
   display: none;
@@ -62,6 +63,13 @@
   background: var(--soft);
   color: var(--active-ink);
   border-color: var(--tint);
+}
+#mount-control {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  flex: 1 1 84px;
+  min-width: 84px;
 }
 #desk #mount-travel {
   flex: 1;
@@ -116,4 +124,20 @@
   font-size: inherit;
   stroke: none;
   fill: inherit;
+}
+#mount-case {
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+@media (max-width: 540px), (max-width: 780px) and (max-height: 500px) {
+  #mount-case {
+    width: 100%;
+    text-align: center;
+  }
+  #mount-playback {
+    gap: 3px;
+  }
+  #desk #mount-playback button {
+    padding-inline: 5px;
+  }
 }

@@ -41,6 +41,9 @@ export class ArtState {
         version: 1,
         design,
         ...(cabinet ? { cabinet } : {}),
+        ...(cabinet && this.project.cabinet === cabinet && this.project.workshop
+          ? { workshop: this.project.workshop }
+          : {}),
         ...(this.project.records ? { records: this.project.records } : {}),
         ...(this.project.wiring ? { wiring: this.project.wiring } : {}),
         ...(this.project.budget ? { budget: this.project.budget } : {}),
@@ -55,6 +58,12 @@ export class ArtState {
   }
   get face() {
     return this.faces.find((f) => f.id === this.selected);
+  }
+  faceName(id: string) {
+    return (
+      this.faces.find((f) => f.id === id)?.name ??
+      (id.startsWith('controller-') ? 'Unavailable controller' : 'Unavailable surface')
+    );
   }
   get layer() {
     return this.art.layers.find((l) => l.id === this.selection);

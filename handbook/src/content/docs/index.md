@@ -29,6 +29,7 @@ Arcade Builders is an independent open-source project maintained by [Peder Klock
 | Prepare a panel for CNC or laser fabrication | [CNC and laser preparation](build/cnc-and-laser-preparation/) |
 | Wire a USB controller | [Electronics and wiring](build/wiring/) |
 | Plan a full-size arcade | [Cabinet design](cabinet/planning/) |
+| Widen a controller box or reshape a side panel | [Geometry Studio](cabinet/geometry/) |
 
 :::caution[Design drawings are not qualified machining instructions]
 The studio models the top panel, visible envelopes and explicitly entered mounting and underside geometry. It does not infer complete hardware mounting patterns, installed three-dimensional clearance, structural strength, cabinet cut lists or electrical circuits. It does not produce machine-ready toolpaths. Always verify your own parts.

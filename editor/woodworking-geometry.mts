@@ -1,7 +1,8 @@
+import { blankOrigin, customLayer } from './cabinet-geometry.mjs';
 import { accessoryGeometry } from './accessory-geometry.mjs';
 import { panelMounted, virtualPart, type Accessory } from './accessory-model.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
-import { stockSchedule } from './construction-stock.mjs';
+import { shellSchedule } from './construction-stock.mjs';
 import type { Operation } from './construction-model.mjs';
 import type { Mark } from './construction-geometry.mjs';
 import type { Point3 } from './enclosure-geometry.mjs';
@@ -110,12 +111,15 @@ function member(
 export function perimeterCleat(c: Cabinet, op: Operation, code: string) {
   const { profile } = inspectShell(c.shell),
     { left } = c.shell;
-  const panels = stockSchedule(c).slice(2);
+  const panels = shellSchedule(c).slice(2);
   const i = panels.findIndex((s) => s.key === op.panel);
   const a = profile[i],
     b = profile[(i + 1) % profile.length];
   const span = panels[i]?.span,
-    stock = panels[i]?.thickness;
+    stock =
+      op.panel === 'deck' && customLayer(c, 'top') && !c.mount && c.players?.mode !== 'removable'
+        ? c.geometry?.thickness
+        : panels[i]?.thickness;
   if (!a || !b || !span || !stock || left === null)
     return member(op, code, op.label, op.length, [], 0, [
       'Complete the shell and measure ' + names[op.panel] + ' stock to locate this cleat.',
@@ -127,7 +131,9 @@ export function perimeterCleat(c: Cabinet, op: Operation, code: string) {
     const t = reverse ? span - u : u;
     return { x: left + x, y: a.y + dy * t - dz * d, z: a.z + dz * t + dy * d };
   };
-  const { x, y } = op,
+  const origin = blankOrigin(c, op.panel),
+    x = op.x + origin.x,
+    y = op.y + origin.y,
     w = op.direction === 'along' ? op.width : op.length,
     h = op.direction === 'along' ? op.length : op.width;
   const points = [stock, stock + op.depth].flatMap((d) => [
@@ -274,7 +280,7 @@ function obstructions(c: Cabinet) {
   const { profile, inside } = inspectShell(c.shell);
   const { left } = c.shell;
   if (left !== null && inside !== null && profile.length && c.construction) {
-    for (const [i, s] of stockSchedule(c).slice(2).entries()) {
+    for (const [i, s] of shellSchedule(c).slice(2).entries()) {
       const a = profile[i],
         b = profile[(i + 1) % profile.length];
       if (!a || !b || !s.thickness || !s.span) continue;

@@ -60,8 +60,8 @@ function opening(refresh: () => void) {
   const allowance = field('Allowance per side', true);
   const facing = node('label', '', 'Orientation');
   const orientation = node('select');
-  orientation.add(new Option('Upright', 'upright'));
-  orientation.add(new Option('Sideways', 'rotated'));
+  orientation.add(new Option('Front first · width', 'upright'));
+  orientation.add(new Option('Sideways · depth', 'rotated'));
   orientation.onchange = refresh;
   facing.append(orientation);
   form.append(facing);
@@ -162,7 +162,9 @@ function cabinetSummary(entry: Entry) {
       node(
         'span',
         '',
-        'Across · ' + margin(across, (d.orientation === 'upright' ? width : depth) !== null),
+        (d.orientation === 'upright' ? 'Width' : 'Depth') +
+          ' across · ' +
+          margin(across, (d.orientation === 'upright' ? width : depth) !== null),
       ),
       node('span', '', 'Above · ' + margin(above, height !== null)),
     );
@@ -189,7 +191,7 @@ export function shortlist(
   screen.id = 'legend-compare';
   const toolbar = node('div', 'lg-tally');
   const back = button('← Back to gallery', close);
-  const clear = button('Clear shortlist', () => {
+  const clear = button('Clear comparison', () => {
     picked.length = 0;
     save();
     close();
@@ -227,11 +229,11 @@ export function shortlist(
     const included = entry && picked.includes(entry);
     const full = picked.length === limit;
     add.disabled = !entry || (!included && full);
-    add.textContent = included ? 'Remove from shortlist' : 'Add to shortlist';
+    add.textContent = included ? 'Remove from comparison' : 'Add to comparison';
     add.setAttribute('aria-pressed', String(!!included));
     info.textContent = [
-      !included && full ? 'Shortlist full. Remove a cabinet in Compare.' : '',
-      temporary ? 'Shortlist available for this visit only.' : '',
+      !included && full ? 'Comparison full. Remove a cabinet in Compare.' : '',
+      temporary ? 'Comparison available for this visit only.' : '',
     ]
       .filter(Boolean)
       .join(' ');
@@ -242,7 +244,7 @@ export function shortlist(
     for (const e of entries) {
       const saved = picked.includes(e);
       e.tile.classList.toggle('lg-saved', saved);
-      if (saved) e.tile.setAttribute('aria-description', 'On shortlist');
+      if (saved) e.tile.setAttribute('aria-description', 'In comparison');
       else e.tile.removeAttribute('aria-description');
     }
   }

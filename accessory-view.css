@@ -12,11 +12,8 @@
   stroke-linejoin: round;
   stroke-linecap: round;
 }
-#cab-viewport [data-accessory][data-reverse='true']:not([data-face='base']) {
+#cab-viewport :is([data-accessories='edit'], [data-cutaway]) [data-reverse='true'] {
   opacity: 0.32;
-}
-#cab-viewport [data-accessories='edit'] [data-accessory]:is(:hover, [data-selected='true']) {
-  opacity: 1;
 }
 #cab-viewport :is([data-part-role='outside'], [data-part-role='chassis']) {
   fill: color-mix(in srgb, currentColor 58%, #11141c);

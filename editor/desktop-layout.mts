@@ -55,6 +55,7 @@ export function desktopLayout() {
         </button>
       </header>
       <div id="quick">
+        <button type="button" id="browse-cabinets">Browse cabinets</button>
         <div class="cluster" id="historyBtns"></div>
         <i class="divider"></i>
         <div class="cluster">
@@ -213,6 +214,7 @@ export function desktopLayout() {
             </div>
             <div id="pane-selected" class="pane" tabindex="0">
               <div class="inspector-body">
+                <button type="button" id="resume-cabinet" hidden></button>
                 <div id="selhead">
                   <h2 id="selectionName"></h2>
                   <p class="lead" id="selectionType"></p>

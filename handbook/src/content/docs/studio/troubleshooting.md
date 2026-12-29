@@ -25,7 +25,7 @@ A project-library message about another tab means the library changed since it w
 | --- | --- |
 | Reopen editable geometry | JSON, or a saved library revision |
 | Move a controller design and local panel image | **Export → Project archive** in Controller |
-| Move linked layers and the original image files | [Artwork → Project → Download project ZIP](../artwork/#save-and-move-the-project) |
+| Move linked layers and the original image files | [Artwork → Project → Download shareable ZIP](../artwork/#save-and-move-the-project) |
 | Print graphics for a whole build | [Artwork → Print → Download print ZIP](../artwork/#prepare-the-print-package) |
 | Send a compact design link | **File → Share design** omits local image bytes |
 | Share a picture or drawing | Appearance SVG or PNG |
@@ -41,7 +41,7 @@ Keep the original file unchanged if it does not open. **File → Open design** a
 
 Open [Wiring](../wiring/) and choose **Worksheet**. Select the panel and control terminal. On a narrow screen, scroll the toolbar sideways to reach these controls. Use **Encoders** to add a board. Choose a terminal in **Connect**, enter the action and press **Connect**. **Checks** lists missing references and conflicting pins. If you replaced a board, assign the new pin explicitly. Undo can restore the previous map.
 
-A controller share link does not include the wiring. Use **Project → Download project ZIP** for the whole build. Check wire IDs, action and connector labels before distributing the ZIP, diagram or CSV.
+A controller share link does not include the wiring. Use **Project → Download shareable ZIP** for the whole build. Check wire IDs, action and connector labels before distributing the ZIP, diagram or CSV.
 
 ## Why is a control or Apply disabled?
 

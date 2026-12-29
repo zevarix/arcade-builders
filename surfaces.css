@@ -89,11 +89,67 @@
 }
 @media (max-width: 780px) {
   #desk.cabinet:not(.closed) #deskbody:has(#cab-inspector) {
-    grid-template-rows: 53% minmax(0, 1fr);
+    grid-template-rows: clamp(53%, 334px, 70%) minmax(0, 1fr);
   }
 }
 @media (max-width: 430px) {
   #cab-summary strong {
     display: none;
+  }
+}
+
+/* Give a short landscape canvas the full height of the editor. */
+@media (min-width: 600px) and (max-width: 780px) and (max-height: 500px) {
+  #desk.cabinet:not(.closed) #deskbody:has(#cab-inspector) {
+    grid-template-columns: 52px minmax(0, 1fr) 300px;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  #desk.cabinet #deskbody #dock {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  #desk.cabinet #cab-sections {
+    display: grid;
+  }
+}
+
+/* Give the 3D view and the motion readout independent space in landscape. */
+@media (min-width: 781px) and (max-height: 500px) {
+  #desk.cabinet:not(.closed) #deskbody:has(#cab-inspector) {
+    grid-template-columns: 60px minmax(0, 1fr) min(35vw, var(--inspector, 348px));
+  }
+  #cab-scene:has(#cab-camera:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 178px;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    padding-block: 3px;
+    gap: 2px;
+  }
+  #cab-camera {
+    grid-area: 1 / 1;
+    gap: 3px;
+  }
+  #desk #cab-camera button {
+    font-size: 11.5px;
+    min-width: 27px;
+    padding: 4px;
+  }
+  #cab-summary {
+    grid-area: 1 / 2;
+    justify-content: center;
+  }
+  #cab-scene:has(#cab-camera:not([hidden])) #cab-viewport {
+    grid-area: 2 / 1 / 4;
+    min-height: 160px;
+  }
+  #mount-playback {
+    justify-content: center;
+    grid-area: 2 / 2;
+  }
+  #cab-guide {
+    grid-area: 3 / 2;
+  }
+  #cab-message {
+    grid-area: 4 / 1 / auto / -1;
   }
 }

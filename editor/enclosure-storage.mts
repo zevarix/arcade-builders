@@ -341,5 +341,26 @@ export function indexedDraftBackend(
     },
   };
 }
-// Lazily imported by the future enclosure planner, never by the panel editor.
+// The enclosure editor and the cabinet share a storage envelope with distinct keys.
 export const enclosureDraftStore = createEnclosureDraftStore(indexedDraftBackend('state'));
+
+// Display a small, read-only hint without opening a new database or loading
+// cabinet geometry. Opening the draft still uses the complete codec.
+export async function savedCabinetLabel() {
+  if (indexedDB.databases && !(await indexedDB.databases()).some((db) => db.name === DB)) return;
+  const raw = await indexedDraftBackend('cabinet-v1').read();
+  if (typeof raw !== 'string' || raw.length > 64 * 1024 * 1024) return;
+  const saved = record(JSON.parse(raw), ['version', 'generation', 'active', 'recovery']);
+  const document = saved['active'];
+  if (saved['version'] !== 1 || typeof document !== 'string') return;
+  const active: unknown = JSON.parse(document);
+  if (
+    active &&
+    typeof active === 'object' &&
+    'label' in active &&
+    typeof active.label === 'string' &&
+    active.label.length <= 256
+  )
+    return { label: active.label, generation: generation(saved['generation']) };
+  return undefined;
+}

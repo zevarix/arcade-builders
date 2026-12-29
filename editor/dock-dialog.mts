@@ -1,3 +1,4 @@
+import { icon } from './desktop-dom.mjs';
 import type { Design } from '../model.mjs';
 import { $, errorMessage, setDialogBusy, showDialog, shown, units } from './dom.mjs';
 import { button, section, note, createDockFields } from './dock-fields.mjs';
@@ -67,6 +68,22 @@ export async function openDockDialog(download: Download, getDesign: () => Design
       unit +
       ' from the rear left. X runs right, Y toward the player and Z up. Blank limits stay unknown.',
   );
+  const guide = document.createElement('details');
+  const title = document.createElement('summary');
+  title.textContent = 'Build two removable fight sticks';
+  const steps = document.createElement('ol');
+  for (const instruction of [
+    'Design and save each player’s controls in Controller.',
+    'Use Plan enclosure for each stick. Measure the finished case and connector clearance.',
+    'Load each enclosure below into its own slot and check removal travel.',
+    'Install the dock in Cabinet. In Electronics Studio, draft the connections and assign a separate encoder to each player.',
+  ]) {
+    const item = document.createElement('li');
+    item.textContent = instruction;
+    steps.append(item);
+  }
+  guide.append(title, steps);
+  content.append(guide);
   const sources = section(content, 'Controller enclosures');
   const actions = (parent: HTMLElement) => {
     const row = document.createElement('div');
@@ -105,9 +122,8 @@ export async function openDockDialog(download: Download, getDesign: () => Design
     title: string,
     read: (raw: string) => Promise<void>,
   ) {
-    const label = document.createElement('label'),
-      field = document.createElement('input');
-    label.className = 'layout-field';
+    const field = document.createElement('input');
+    field.hidden = true;
     field.type = 'file';
     field.accept = '.json,application/json';
     field.id = 'dock-' + id;
@@ -120,8 +136,8 @@ export async function openDockDialog(download: Download, getDesign: () => Design
           await read(await item.text());
         });
     });
-    label.append(title, field);
-    parent.append(label);
+    button(parent, id + '-choose', title, () => field.click());
+    parent.append(field);
   }
   file(sources, 'source-file', 'Load enclosure JSON', async (text) => {
     const parsed = await parseEnclosureFile(text);
@@ -191,6 +207,8 @@ export async function openDockDialog(download: Download, getDesign: () => Design
   const tools = actions(content);
   const undo = button(tools, 'undo', 'Undo', () => move(past, future));
   const redo = button(tools, 'redo', 'Redo', () => move(future, past));
+  undo.prepend(icon('undo'));
+  redo.prepend(icon('redo'));
   const revert = button(tools, 'revert', 'Revert fields', () => {
     pending = false;
     render();

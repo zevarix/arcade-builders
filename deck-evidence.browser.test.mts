@@ -93,6 +93,7 @@ void test('Trackball insert preview and mobile spinner measurements require expl
     const field = (id: string) => page.locator('#deck-' + id);
     await tab(page, 'controls');
     await page.click('#add-trackball');
+    await tab(page, 'selected');
     const ball = await page.locator('#part-list').inputValue();
     const before = await get(2);
     assert.ok(before);
@@ -138,6 +139,7 @@ void test('Trackball insert preview and mobile spinner measurements require expl
     assert.deepEqual(await read(), saved);
     await tab(page, 'controls');
     await page.click('#add-spinner');
+    await tab(page, 'selected');
     const spinner = await page.locator('#part-list').inputValue();
     await resizeBeforeMenu(page, 390, 844);
     await page.locator('#hardware-choose').tap();

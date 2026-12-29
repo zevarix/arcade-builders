@@ -569,7 +569,10 @@ void test('combined Pages build has working handbook navigation, local assets an
     const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) =>
       required(m[1]),
     );
-    assert.equal(urls.length, 51);
+    assert.equal(urls.length, 56);
+    assert.ok(urls.includes(publicRoot + 'docs/cabinet/geometry/'));
+    for (const slug of ['workshop', 'joint-fit', 'templates', 'cut-sequence'])
+      assert.ok(urls.includes(publicRoot + 'docs/cabinet/' + slug + '/'));
     assert.ok(urls.includes(publicRoot + 'docs/studio/project/'));
     assert.ok(urls.includes(publicRoot + 'docs/cabinet/legends-ii/'));
     assert.ok(urls.includes(publicRoot + 'docs/cabinet/electronics/'));
@@ -928,7 +931,10 @@ void test('combined Pages build has working handbook navigation, local assets an
             .split(sep)
             .join('/'),
       );
-    assert.equal(routes.length, 49);
+    assert.equal(routes.length, 54);
+    const geometryRoute = docs + 'cabinet/geometry/';
+    const geometryImage =
+      'A 44-inch top sits over a 40-inch box and 36-inch shell. Each front corner has a 2-inch chamfer.';
     const artworkDiagram =
       'One sunset spans the cabinet sides and front. The marquee detail shows bleed, trim and safe inset.';
     const accessoriesRoute = docs + 'cabinet/accessories/';
@@ -972,6 +978,22 @@ void test('combined Pages build has working handbook navigation, local assets an
       'At the same scale, the 32-inch display has a narrower active image than the 43-inch display. Both have a 16 to 9 aspect ratio.';
     const assemblyRoute = docs + 'cabinet/assembly/';
     const constructionRoute = docs + 'cabinet/construction/';
+    const workshopRoute = docs + 'cabinet/workshop/';
+    const jointRoute = docs + 'cabinet/joint-fit/';
+    const templatesRoute = docs + 'cabinet/templates/';
+    const sequenceRoute = docs + 'cabinet/cut-sequence/';
+    const statesImage =
+      'A coin door swings across the player area. A removable top blocks the display lift until taken off.';
+    const cornersImage =
+      'A square butt shortens the base by three quarters of an inch. A quarter-inch rebate reduces that deduction to half an inch.';
+    const engagementImage =
+      'Each end of a 30 inch span enters its side by a quarter inch. The blank measures 30½ inches.';
+    const penetrationImage =
+      'Penetration starts at the receiving face. The pilot and the screw tip each leave a separate amount of stock.';
+    const tileImage =
+      'Two adjacent tiles overlap. Crosses marked X1 at the top and bottom meet at the same physical locations.';
+    const sequenceImage =
+      'Two ten-inch squares share a single saw gap after the four margins are removed.';
     const electronicsRoute = docs + 'cabinet/electronics/';
     const electronicsImage =
       'One USB hub feeds two removable sticks. Port 1 reaches Encoder A through the Player 1 plug. Port 2 reaches Encoder B through the Player 2 plug.';
@@ -988,10 +1010,79 @@ void test('combined Pages build has working handbook navigation, local assets an
     const projectGuide = docs + 'studio/project/';
     const requiredText = new Map<string, string[]>([
       [
+        workshopRoute,
+        [
+          'Build qualification',
+          'Download fit sheet',
+          'Record observation',
+          'Download workshop JSON',
+          'Record replacement',
+          'Discard draft',
+          'Bench report',
+          'P01-R1',
+          'Open JSON',
+          'Review excluded panels',
+          'Missing measurements',
+          'Panel decisions',
+          'Compare sheet sizes and grain',
+          'Checks by operating state',
+          'Freestanding display',
+          'Shop packet ZIP',
+          '05-machining.html',
+          'Download machining schedule',
+          'Save on device',
+          '59½ × 95½ inches',
+          'proof.pdf',
+        ],
+      ],
+      [
+        jointRoute,
+        [
+          'Joints & screws',
+          'Corner cuts',
+          'Previous panel through',
+          'Manual pilot review',
+          '¾ − ¼ = ½ inch',
+          'Mating panel',
+          'End clearance',
+          '30.5625 inches',
+          'Check fasteners',
+          'Head seat to tip',
+          'Pilot into target',
+          'Projecting tip',
+          'Short pilot',
+        ],
+      ],
+      [
+        templatesRoute,
+        [
+          'Test one tile',
+          '1 inch (25.4 mm)',
+          'Download 1:1 PDF',
+          '4 columns × 10 rows',
+          'Reverse for transfer',
+          'Dock · shelf plan',
+        ],
+      ],
+      [
+        sequenceRoute,
+        [
+          'Cuts & labels',
+          'Next cut',
+          'Show full precision',
+          'S1-R1',
+          '20⅛ inches',
+          'Both labels point to cut 5',
+          'Save cut sequence',
+          'Save part labels',
+          'Separate stock',
+        ],
+      ],
+      [
         projectGuide,
         [
           'Project Studio',
-          'Download build ZIP',
+          'Download full backup ZIP',
           'Preview ZIP or JSON',
           'Open project',
           '12 changes',
@@ -1008,6 +1099,22 @@ void test('combined Pages build has working handbook navigation, local assets an
           'Download documentation ZIP',
           'index.html',
           'Omissions',
+        ],
+      ],
+      [
+        geometryRoute,
+        [
+          'Box footprint',
+          'Top panel',
+          '4 inches per side',
+          '612 square inches',
+          'Mirror edits',
+          '50.8 mm',
+          'Cancel stroke',
+          'Cabinet edit history',
+          'Restore generated outline',
+          'Export SVG',
+          'support and restraint',
         ],
       ],
       [
@@ -1039,7 +1146,8 @@ void test('combined Pages build has working handbook navigation, local assets an
           '22 inches apart',
           '8 inches from the rear',
           'Beacon pair',
-          '24 inches beyond the base',
+          '48 inches beyond the base',
+          'four warnings stay visible',
           'minimum distance',
           'Long roll',
           '1.5 inches',
@@ -1066,7 +1174,7 @@ void test('combined Pages build has working handbook navigation, local assets an
           'actual airflow',
           'Save guide',
           'version 9',
-          'Include prices and notes',
+          'Include budget prices and notes',
         ],
       ],
       [
@@ -1094,6 +1202,11 @@ void test('combined Pages build has working handbook navigation, local assets an
       [
         docs + 'build/panel-and-mounting/',
         [
+          'Hardware machining',
+          'Compare hardware',
+          'original underside',
+          '0.125 in beyond the floor',
+          'Update panel',
           '1.22 in square',
           '0.0475 in',
           '45 degrees',
@@ -1256,6 +1369,18 @@ void test('combined Pages build has working handbook navigation, local assets an
         [['Rear-left datum, split lid and connector on a modular case', 'modular-datum']],
       ],
       [electronicsRoute, [[electronicsImage, 'electronics-flow']]],
+      [geometryRoute, [[geometryImage, 'geometry-studio']]],
+      [workshopRoute, [[statesImage, 'workshop-states']]],
+      [
+        jointRoute,
+        [
+          [engagementImage, 'ready-engagement'],
+          [cornersImage, 'workshop-corners'],
+          [penetrationImage, 'ready-penetration'],
+        ],
+      ],
+      [templatesRoute, [[tileImage, 'workshop-tiles']]],
+      [sequenceRoute, [[sequenceImage, 'cut-sequence']]],
       [assemblyRoute, [[guideImage, 'assembly-guide']]],
       [
         constructionRoute,
@@ -1345,6 +1470,10 @@ void test('combined Pages build has working handbook navigation, local assets an
       [
         docs + 'build/panel-and-mounting/',
         [
+          [
+            'Both depths start at the original underside. A 0.375 in blind hole reaches 0.125 in past a 0.25 in pocket floor.',
+            'machining-depth',
+          ],
           [
             'Measured layer section distinguishing nominal total thickness and a recessed local clamp path',
             'enclosure-layer-section',
@@ -1624,7 +1753,7 @@ void test('combined Pages build has working handbook navigation, local assets an
         'sources',
       ].some((slug) => route === docs + 'reference/' + slug + '/');
       const budgetGuide = route === docs + 'studio/budget/';
-      if (figures.length || fitGuide || budgetGuide || route === projectGuide) {
+      if (figures.length || fitGuide || budgetGuide || requiredText.has(route)) {
         const viewport = required(page.viewportSize());
         await page.setViewportSize({ width: 320, height: 844 });
         if (budgetGuide) {
@@ -1634,7 +1763,7 @@ void test('combined Pages build has working handbook navigation, local assets an
             '$24 to buy',
             '$2 of filament',
             'one $20 spool',
-            'Include prices and notes',
+            'Include budget prices and notes',
             'Arcade kits',
           ])
             assert.ok(guide.includes(detail), detail + ' missing from the budget guide');
@@ -1687,7 +1816,7 @@ void test('combined Pages build has working handbook navigation, local assets an
                   '37.75 × 8.75 inches',
                   '36.5 × 7.5 inches',
                   'Download print ZIP',
-                  'Download project ZIP',
+                  'Download shareable ZIP',
                   'safe inset',
                   'visible picture',
                 ]
@@ -1717,7 +1846,7 @@ void test('combined Pages build has working handbook navigation, local assets an
                     'Cabinet Legends II',
                     'Include current controller',
                     'Twin dock',
-                    'Add to shortlist',
+                    'Add to comparison',
                     '4.5 inches short',
                     '6 inches left across',
                     'Carry doorway to Review',
@@ -1928,6 +2057,11 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.ok(await wraparound.isVisible());
     for (const [route, names] of [
       [electronicsRoute, [electronicsImage]],
+      [geometryRoute, [geometryImage]],
+      [workshopRoute, [statesImage]],
+      [jointRoute, [engagementImage, cornersImage, penetrationImage]],
+      [templatesRoute, [tileImage]],
+      [sequenceRoute, [sequenceImage]],
       [assemblyRoute, [guideImage]],
       [constructionRoute, [braceImage, surroundImage, railImage, panelImage]],
       [accessoriesRoute, accessoryFigures.map(([name]) => name)],
@@ -1952,6 +2086,10 @@ void test('combined Pages build has working handbook navigation, local assets an
             await checkAccessibility(page, 'Cabinet Legends II mobile ' + mode);
           if (width === 320 && route === electronicsRoute)
             await checkAccessibility(page, 'Electronics Studio guide mobile ' + mode);
+          if (width === 320 && route === geometryRoute)
+            await checkAccessibility(page, 'Geometry Studio guide mobile ' + mode);
+          if (width === 320 && route === workshopRoute)
+            await checkAccessibility(page, 'Workshop Ready guide mobile ' + mode);
           if (width === 320 && route === accessoriesRoute)
             await checkAccessibility(page, 'Cabinet accessories mobile ' + mode);
         }
@@ -2020,6 +2158,11 @@ void test('combined Pages build has working handbook navigation, local assets an
     await box.fill('Crosscurrents');
     await page
       .locator('site-search dialog a[href*="cabinet/legends-ii/"]')
+      .first()
+      .waitFor({ timeout: 15000 });
+    await box.fill('Geometry Studio');
+    await page
+      .locator('site-search dialog a[href*="cabinet/geometry/"]')
       .first()
       .waitFor({ timeout: 15000 });
     await box.fill('steering wheels');

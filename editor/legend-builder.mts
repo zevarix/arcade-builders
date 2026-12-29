@@ -1,3 +1,4 @@
+import { seedGeometry } from './cabinet-geometry.mjs';
 import { setupTable } from './series-tables.mjs';
 import { setupInstallation } from './series-installation.mjs';
 import { setupInputs } from './series-inputs.mjs';
@@ -25,6 +26,7 @@ function display(l: Legend) {
   const scale = l.screen / Math.hypot(w, h);
   const d = newDisplay();
   const external = l.style === 'pedestal';
+  if (external) d.external = true;
   d.model = (external ? 'Freestanding example · ' : 'Example · ') + l.screen + ' in ' + l.aspect;
   d.active = { width: w * scale, height: h * scale, x: 0, up: 0 };
   // The active diagonal excludes the rim. Translate along the inward
@@ -45,7 +47,7 @@ function display(l: Legend) {
 function form(l: Legend) {
   const { style, shell } = l;
   if (style === 'wall' || style === 'bartop') {
-    const support = blankForm('bartop');
+    const support = blankForm(style);
     if (shell.front === null) throw Error('Enter the ledge height.');
     support.supportHeight = 34.5 - shell.front;
     if (style === 'bartop') {
@@ -126,5 +128,5 @@ export async function buildLegend(l: Legend, controller?: Design): Promise<Cabin
   setupTable(l, c);
   setupInstallation(l, c);
   setupInputs(l, c);
-  return framedStarter(c);
+  return seedGeometry(framedStarter(c));
 }

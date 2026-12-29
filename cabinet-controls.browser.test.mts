@@ -114,12 +114,27 @@ void test('A narrow dock edit changes only the selected player after acknowledge
     const dock = required(c.mount).source;
     assert.equal(dock.kind, 'arcade-builders-dock');
     await page.tap('#cab-tab-cab-mount');
-    await page.selectOption('#mount-station', '1');
+    for (const index of [0, 1]) {
+      await page.selectOption('#mount-station', String(index));
+      assert.equal(await page.innerText('#mount-case'), 'Player ' + (index + 1) + ' · Preview');
+      await page.tap('#mount-remove');
+      assert.equal(await page.inputValue('#mount-travel'), '100');
+      await page.tap('#mount-seated');
+      assert.equal(await page.inputValue('#mount-travel'), '0');
+    }
+    assert.deepEqual(await exportCabinet(page), c);
     await page.tap('#cab-tab-cab-source');
     await page.tap('#cab-back');
     const dialog = page.locator('#cc-dialog');
     await dialog.waitFor();
     assert.equal(await page.inputValue('#cc-player'), '1');
+    await page.selectOption('#cc-player', '0');
+    await page.tap('#cc-cancel');
+    await dialog.waitFor({ state: 'detached' });
+    assert.equal(await page.inputValue('#mount-station'), '0');
+    await page.tap('#cab-back');
+    assert.equal(await page.inputValue('#cc-player'), '0');
+    await page.selectOption('#cc-player', '1');
     await page.fill('#cc-name', 'Player 2 stick');
     await page.fill('#cc-x', '4');
     assert.ok(await page.isDisabled('#cc-apply'));
@@ -128,6 +143,7 @@ void test('A narrow dock edit changes only the selected player after acknowledge
     await page.tap('#cc-reset');
     await page.tap('#cc-apply');
     await dialog.waitFor({ state: 'detached' });
+    assert.equal(await page.inputValue('#mount-station'), '1');
     const after = await exportCabinet(page);
     const next = required(after.mount).source;
     assert.equal(next.kind, 'arcade-builders-dock');
@@ -164,4 +180,54 @@ void test('Editing a pinned panel updates the current cabinet snapshot in place'
     assert.equal(after.players, undefined);
     await page.click('#cab-undo');
     assert.deepEqual(await exportCabinet(page), before);
+  }));
+
+void test('Cabinet readouts preserve exact tilt, measurement source and deck finish across themes and units', () =>
+  inCabinet(false, async (page) => {
+    async function study(id: string) {
+      const gallery = await openGallery(page);
+      await gallery.locator('[data-preset="' + id + '"]').click();
+      await gallery.getByRole('button', { name: 'Use cabinet' }).click();
+      return exportCabinet(page);
+    }
+    const dock = await study('dock-32');
+    await page.click('#cab-tab-cab-equipment');
+    const tilt = page.locator('#cab-equipment').getByLabel('Tilt (°)');
+    assert.equal(await tilt.inputValue(), '9.386');
+    await tilt.focus();
+    await tilt.press('Tab');
+    await page.locator('#cab-equipment summary').filter({ hasText: 'Exact tilt' }).click();
+    assert.ok(
+      (await page.innerText('#cab-equipment')).includes(String(dock.equipment?.display?.body.tilt)),
+    );
+    await studioChoice(page, 'Millimeters');
+    await studioChoice(page, 'Inches');
+    await page.click('#cab-tab-cab-review');
+    const source = page.locator('#cab-review').getByLabel('Measurement source');
+    assert.equal(await source.inputValue(), dock.review?.source);
+    assert.ok(
+      await source.evaluate(
+        (e) => e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1,
+      ),
+    );
+    const review = page.locator('#cab-review');
+    const workshop = review.locator('#cab-precut');
+    for (const section of ['Support', 'Access', 'Transport', 'Evidence', 'Ventilation']) {
+      await review.getByRole('button', { name: section, exact: true }).click();
+      assert.ok(await workshop.isVisible(), section);
+    }
+    await review.getByRole('button', { name: 'Show review overlay' }).click();
+    assert.ok(await workshop.isVisible());
+    await workshop.click();
+    await page.locator('#ready-close').click();
+    await page.locator('#ready-dialog').waitFor({ state: 'detached' });
+    assert.ok(await workshop.evaluate((el) => el === document.activeElement));
+    assert.deepEqual(await exportCabinet(page), dock);
+    const maze = await study('pac');
+    const top = page.locator('#cab-stage [data-station-deck] polygon').last();
+    const finish = maze.surfaces?.faces.deck.color;
+    assert.equal(await top.getAttribute('fill'), finish);
+    await page.click('#d-mode');
+    assert.equal(await top.getAttribute('fill'), finish);
+    assert.deepEqual(await exportCabinet(page), maze);
   }));

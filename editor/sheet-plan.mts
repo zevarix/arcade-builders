@@ -1,3 +1,5 @@
+import { drawingMode, drawingSizes } from './ready-presence.mjs';
+import { outlinePlan } from './outline-plan.mjs';
 import {
   cabinetCodec,
   inspectShell,
@@ -17,6 +19,8 @@ import {
   type Unit,
 } from './plan-document.mjs';
 import { fitMount, transform, type Fit } from './mount-fit.mjs';
+import { reviewGeometry, cabinetDimensions } from './review-geometry.mjs';
+import { supportPrompt } from './series-model.mjs';
 import { inspectReview, studySourcePrefix } from './review-checks.mjs';
 import { reviewRevision } from './review-model.mjs';
 import { boardSockets, boardRoutes, profiles, mountingCenters } from './pcb-profile.mjs';
@@ -26,7 +30,7 @@ import { textures } from './surface-model.mjs';
 import { stockSchedule } from './construction-stock.mjs';
 import { seriesPlan } from './series-fit.mjs';
 import { structuralSchedule } from './structure-geometry.mjs';
-import { buildSequence } from './sheet-build.mjs';
+import { assemblyChecks, buildSequence } from './sheet-build.mjs';
 import { baseHeight, degrees, shellViews, slopeViews } from './sheet-views.mjs';
 
 const style = `
@@ -36,7 +40,7 @@ const style = `
 .reference svg{height:auto;width:100%;max-width:29rem;margin-inline:auto;font-size:16px;fill:#172b39}
 .reference polyline{stroke:#748995;stroke-width:1;stroke-dasharray:3 3}
 .reference [data-shape="mount"]{stroke:#904312;stroke-width:3;stroke-dasharray:6 2}
-.reference [data-shape="play"],.reference [data-shape="ledge"]{stroke:#006659;stroke-width:3;stroke-dasharray:none}
+.reference :is([data-shape=play],[data-shape=ledge]){stroke:#006659;stroke-width:3;stroke-dasharray:none}
 @media print{
 .recovery{display:none}
 .reference{margin-block:1%;width:66%;break-inside:avoid}
@@ -47,10 +51,8 @@ const style = `
 
 type Length = (n: number | null) => string;
 const size = (m: Length, ...numbers: (number | null)[]) => numbers.map(m).join(' × ');
-function basis(c: Cabinet, m: Length) {
-  const { width, height, depth, profile, anchors, inside, pitch, length, run } = inspectShell(
-    c.shell,
-  );
+function basis(c: Cabinet, m: Length, fit: Fit | null) {
+  const { profile, anchors, inside, pitch, length, run } = inspectShell(c.shell);
   const labels = profileNames(c.shell);
   const source = c.review?.source.trim();
   const baseFront = anchors[1],
@@ -67,7 +69,7 @@ function basis(c: Cabinet, m: Length) {
     facts([
       ['Cabinet ID', c.id],
       ['Schema', 'Cabinet v' + c.schemaVersion],
-      ['Outside W × D × H', size(m, width, depth, height)],
+      ...cabinetDimensions(c, reviewGeometry(c, fit).assembled, m),
       ['Between side sheets', m(inside)],
       ['Base above floor', m(floor)],
       ['Ledge pitch', degrees(pitch)],
@@ -76,7 +78,7 @@ function basis(c: Cabinet, m: Length) {
       ['Along the ledge', m(length)],
     ]) +
     paragraph(
-      'Origin at rear left under the shell. Floor heights include support and loaded lift. Positive pitch slopes down toward the player. Negative projection puts the player edge behind the base front.',
+      'Assembled in playing position with attached supports. ≥ marks a minimum. Origin at rear left under the shell. Floor heights include support and loaded lift. Positive pitch slopes down toward the player. Negative projection puts the player edge behind the base front.',
     ) +
     table('Missing shell dimensions', ['Field', 'Status'], missing) +
     table(
@@ -93,7 +95,13 @@ function basis(c: Cabinet, m: Length) {
 }
 
 export { stockSchedule };
-function stock(c: Cabinet, fit: Fit | null, m: Length, schedule: ReturnType<typeof stockSchedule>) {
+function stock(
+  c: Cabinet,
+  fit: Fit | null,
+  m: Length,
+  schedule: ReturnType<typeof stockSchedule>,
+  referenceOnly: boolean,
+) {
   const rows = schedule.map(({ key, label, width, span, thickness }) => {
     const face = c.surfaces?.faces[key];
     return [
@@ -151,15 +159,17 @@ function stock(c: Cabinet, fit: Fit | null, m: Length, schedule: ReturnType<type
     ]);
   }
   return (
-    section('Finished stock and opening references') +
+    section('Nominal shell and opening references') +
     paragraph(
-      'Side dimensions bound the profile. Cross-panels span the inner width at each slope. Allow for joints, edging and losses. A cover, insert or controller may replace a face. Check slab sizes and counts against the assembly.',
+      'Sides use bounding dimensions. Finished stock depends on layers, joints and trim. Inserts can replace faces.',
     ) +
-    table(
-      'Shell and fitted components',
-      ['Face or item', 'Qty', 'Width × span', 'Thickness', 'Finish or basis'],
-      rows,
-    ) +
+    (referenceOnly
+      ? table('Drawing dimensions', ['Face or item', 'Nominal width × span'], drawingSizes(rows))
+      : table(
+          'Shell and fitted components',
+          ['Face or item', 'Qty', 'Width × span', 'Thickness', 'Finish or basis'],
+          rows,
+        )) +
     table(
       'Display face · centers from housing center',
       ['Area', 'Width × height', 'Right', 'Up'],
@@ -187,7 +197,12 @@ function equipment(c: Cabinet, m: Length) {
       degrees(b.tilt),
     ]);
   }
-  if (e.display) row('Display', e.display.model || 'Unspecified', e.display.body);
+  if (e.display)
+    row(
+      e.display.external ? 'Freestanding display' : 'Display',
+      e.display.model || 'Unspecified',
+      e.display.body,
+    );
   if (e.marquee) row('Marquee', e.marquee.mode, e.marquee.body);
   for (const part of e.modules) row(part.label, part.id, part.body);
   const boards = e.boards ?? [];
@@ -305,7 +320,12 @@ function controllers(c: Cabinet, fit: Fit | null, m: Length, unit: Unit) {
   );
 }
 
-async function checks(c: Cabinet, fit: Fit | null, m: Length) {
+export async function digitalReview(
+  c: Cabinet,
+  fit: Fit | null,
+  m: Length,
+  includeFindings = true,
+) {
   const revision = await reviewRevision(c);
   const report = inspectReview(c, fit, revision);
   const items: string[][] = [];
@@ -373,7 +393,7 @@ async function checks(c: Cabinet, fit: Fit | null, m: Length) {
           : 'Changed since review',
       key,
     ]);
-    for (const item of inspectEquipment(c.shell, c.equipment, fit)) {
+    for (const item of inspectEquipment(c.shell, c.equipment, fit, !!c.mount)) {
       if (item.status === 'within entered limits') continue;
       items.push([
         item.label,
@@ -385,15 +405,19 @@ async function checks(c: Cabinet, fit: Fit | null, m: Length) {
     }
   }
   if (c.review) versions.push(['Review', 'Geometry and settings', revision]);
-  for (const finding of report.findings) {
-    if (finding.status === 'within entered limits' || finding.status === 'not applicable') continue;
-    items.push([finding.pair, finding.status, finding.next]);
-  }
+  if (includeFindings)
+    for (const finding of report.findings) {
+      if (finding.status === 'within entered limits' || finding.status === 'not applicable')
+        continue;
+      items.push([finding.pair, finding.status, finding.next]);
+    }
+  return { items, versions, report };
+}
+async function checks(c: Cabinet, fit: Fit | null, m: Length) {
+  const { items, versions, report } = await digitalReview(c, fit, m);
   return (
     section('Digital checks') +
-    paragraph(
-      'Unresolved inputs and conservative conflicts require inspection. A missing component or check provides no evidence of clearance.',
-    ) +
+    paragraph('Inspect conflicts and unknowns. Missing checks cannot establish clearance.') +
     (items.length
       ? table('Items to verify', ['Component or pair', 'Status', 'Observation'], items)
       : paragraph('No warnings from the entered shell, equipment, mount and review data.')) +
@@ -411,11 +435,11 @@ async function checks(c: Cabinet, fit: Fit | null, m: Length) {
   );
 }
 
-function inspection(digest: string) {
+function inspection(digest: string, c: Cabinet) {
   const tasks = [
     'Date, inspector, project, prototype ID, units and instruments',
     'Side profile, control ledge, face sizes, thicknesses and openings',
-    'Counter or floor support, overhang, restraint and loaded stability',
+    supportPrompt(c) || 'Floor support, overhang, restraint and loaded stability',
     'Mount contacts, rear and player-edge heights, pitch and grip reach',
     'Seat every controller and operate each release with neighbors installed',
     'Move screen, lid, panels and cables through full travel including stops',
@@ -428,7 +452,7 @@ function inspection(digest: string) {
     paragraph(
       'Blank record · ' +
         digest.slice(0, 12) +
-        '. Complete for the matching prototype. Record measured values, limits, evidence and corrections. Mark untested or excluded items.',
+        '. Log prototype measurements, limits, evidence and corrections. Mark untested or excluded items.',
     ) +
     table(
       'Field record',
@@ -453,26 +477,29 @@ export async function cabinetPlan(c: Cabinet, unit: Unit, extra = '', includeEdi
   const copy = includeEditable
     ? `<a class="recovery" download="cabinet-${digest.slice(0, 12)}.json" href="data:application/json;charset=utf-8,${encodeURIComponent(json)}">Save editable cabinet JSON</a>` +
       paragraph(
-        'Keep this HTML with your editable JSON. Open the JSON with File → Open cabinet JSON in Cabinet. Check the revision before saving. A paper or PDF copy loses the embedded download.',
+        'Keep the HTML and JSON. Use File → Open cabinet JSON and check the revision. Paper and PDF lose the embedded download.',
       ) +
       paragraph(
-        'The file includes cabinet face images and pinned measurements. Keep original controller and Artwork project archives separately for local artwork and its source files. Local history and other projects stay on the original device.',
+        'Includes face images and pinned measurements. Keep controller and Artwork archives for originals. History stays on this device.',
       )
     : '';
+  const { referenceOnly, notice } = drawingMode(digest, includeEditable);
   const schedule = stockSchedule(doc);
   const content =
     copy +
-    basis(doc, m) +
+    paragraph(notice) +
+    basis(doc, m, fit) +
     shellViews(doc, unit) +
-    stock(doc, fit, m, schedule) +
-    structuralSchedule(doc, unit) +
+    outlinePlan(doc, unit) +
+    stock(doc, fit, m, schedule, referenceOnly) +
+    (referenceOnly ? '' : structuralSchedule(doc, unit)) +
     seriesPlan(doc, unit) +
-    buildSequence(doc, schedule, unit) +
+    (referenceOnly ? assemblyChecks(doc, m) : buildSequence(doc, schedule, unit)) +
     equipment(doc, m) +
     controllers(doc, fit, m, unit) +
     extra +
     (await checks(doc, fit, m)) +
-    inspection(digest);
+    inspection(digest, doc);
   return documentHtml('cabinet', doc.label, digest, unit, content, false, style);
 }
 export async function downloadCabinetPlan(c: Cabinet, unit: Unit, extra = '') {

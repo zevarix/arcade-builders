@@ -2,8 +2,12 @@ import { el } from './dom.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
 import type { Point3 } from './enclosure-geometry.mjs';
 import { positioned } from './enclosure-service.mjs';
-import type { Fit } from './mount-fit.mjs';
-import { doorPoint, reviewGeometry, type ReviewPart, type ReviewRole } from './review-geometry.mjs';
+import {
+  doorPoint,
+  type reviewGeometry,
+  type ReviewPart,
+  type ReviewRole,
+} from './review-geometry.mjs';
 import type { ServiceDoor } from './review-model.mjs';
 
 export interface ReviewView {
@@ -136,10 +140,14 @@ function doorArc(
   return g;
 }
 
-export function reviewView(doc: Cabinet | undefined, fit: Fit | null, view: ReviewView) {
-  if (!view.show || !doc?.review) return;
+export function reviewView(
+  doc: Cabinet | undefined,
+  geometry: ReturnType<typeof reviewGeometry> | undefined,
+  view: ReviewView,
+) {
+  if (!view.show || !doc?.review || !geometry) return;
+  const geo = geometry;
   const rev = doc.review;
-  const geo = reviewGeometry(doc, fit);
   const shown = geo.parts.filter((p) => visibleRole(p.role, p.owner, view));
   const doorById = new Map(rev.doors.map((d) => [d.id, d]));
   const ventById = new Map(rev.vents.map((v) => [v.id, v]));

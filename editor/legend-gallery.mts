@@ -7,6 +7,8 @@ import { buildLegend } from './legend-builder.mjs';
 import { legendPreview } from './legend-preview.mjs';
 
 import { node, button } from './legend-elements.mjs';
+import { legendPassage } from './legend-passage.mjs';
+import { readout, factor } from './dom.mjs';
 import { shortlist } from './legend-shortlist.mjs';
 
 function link(text: string, href: string) {
@@ -170,6 +172,7 @@ function filters(refresh: () => void) {
       return matches;
     },
     search,
+    reset,
   };
 }
 
@@ -201,6 +204,7 @@ export async function openLegends(
   const browse = node('div', 'lg-browse');
   const grid = node('div', 'lg-grid');
   const detail = node('div', 'lg-detail');
+  const reading = node('div', 'lg-reading');
   const narrow = window.matchMedia('(max-width: 760px)');
   const back = button(
     '← Back to gallery',
@@ -249,7 +253,11 @@ export async function openLegends(
     button('Cancel', () => dialog.close()),
     use,
   );
-  const empty = node('p', 'lg-empty', 'No matching cabinets. Try fewer filters or clear all.');
+  const empty = node('p', 'lg-empty', 'No matching cabinets. Try fewer filters or clear all. ');
+  empty.append(
+    button('Show all cabinets', () => filtersUi.reset.click()),
+    button('Cancel', () => dialog.close()),
+  );
   const filtersUi = filters(refresh);
   let active: Entry | undefined;
   let candidate: Cabinet | undefined;
@@ -263,7 +271,7 @@ export async function openLegends(
           select(entry);
           if (narrow.matches) {
             dialog.classList.add('lg-inspect');
-            detail.scrollTop = 0;
+            reading.scrollTop = 0;
             back.focus();
           }
         },
@@ -304,7 +312,7 @@ export async function openLegends(
   filtersUi.tally.append(list.compare);
   grid.append(...entries.map((e) => e.tile));
   browse.append(filtersUi.header, filtersUi.choices, filtersUi.tally, grid, empty);
-  detail.append(
+  reading.append(
     back,
     category,
     name,
@@ -319,13 +327,13 @@ export async function openLegends(
     snapshot,
     notice,
     status,
-    footer,
   );
+  detail.append(reading, footer);
   body.append(browse, detail);
   dialog.append(title, body);
   parent.after(dialog);
   function select(entry: Entry | undefined) {
-    if (entry !== active) detail.scrollTop = 0;
+    if (entry !== active) reading.scrollTop = 0;
     active = entry;
     list.update(entry);
     for (const e of entries) {
@@ -344,6 +352,8 @@ export async function openLegends(
     name.textContent = l.title;
     subject.textContent = l.maker + ' · ' + l.inspiration;
     description.textContent = l.description;
+    const cue = legends.find((entry) => entry.id === l.id)?.workshop;
+    if (cue) description.append(' Before cutting · ' + cue);
     if (l.collection === 'Cabinet Legends II')
       description.append(' ', link('Family guide', 'cabinet/legends-ii/'));
     const s = entry.model.shell;
@@ -360,6 +370,24 @@ export async function openLegends(
       shellSize +
       ' ' +
       units();
+    const assembled = legendPassage(entry.model, {
+      width: null,
+      height: null,
+      allowance: null,
+      orientation: 'upright',
+    });
+    if (assembled.height !== null && assembled.height !== s.height)
+      sizes.append(
+        ' · Assembled ' + readout(assembled.height * factor()) + ' ' + units() + ' high',
+      );
+    else if (
+      assembled.height === null &&
+      assembled.minHeight !== null &&
+      assembled.minHeight !== s.height
+    )
+      sizes.append(
+        ' · Assembled ≥ ' + readout(assembled.minHeight * factor()) + ' ' + units() + ' high',
+      );
     snapshot.hidden = !check.checked;
     status.textContent = check.checked ? 'Preparing controller…' : '';
     stage.view.hidden = true;
@@ -378,7 +406,7 @@ export async function openLegends(
     });
   }
   function refresh() {
-    const found = filtersUi.match();
+    const found: readonly Legend[] = filtersUi.match();
     for (const e of entries) e.tile.hidden = !found.includes(e.item);
     empty.hidden = found.length > 0;
     grid.hidden = !found.length;

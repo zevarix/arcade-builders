@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 288" role="img" aria-labelledby="title desc">
+  <title id="title">Register two adjacent columns</title>
+  <desc id="desc">Row one, columns one and two, share a shaded strip. Match the X1 crosses above and below the drawing so the slanted cabinet line continues across the overlap.</desc>
+  <rect width="480" height="288" rx="15" fill="#edf3fa"/>
+  <g fill="white" stroke="#405b75" stroke-width="1.8">
+    <rect x="34" y="18" width="222" height="252" rx="3"/>
+    <rect x="224" y="18" width="222" height="252" rx="3"/>
+  </g>
+  <rect x="224" y="19" width="32" height="250" fill="#fada96"/>
+  <g stroke="#56697e" stroke-width="1.5" stroke-dasharray="4 4" fill="none">
+    <rect x="48" y="60" width="201" height="158"/>
+    <rect x="231" y="60" width="201" height="158"/>
+  </g>
+  <path d="M48 180H132L366 96V218" stroke="#145751" stroke-width="4" fill="none"/>
+  <path d="M230 40H250M240 30V50M230 244H250M240 234V254" stroke="#812809" stroke-width="3"/>
+  <g font-family="Arial,sans-serif" text-anchor="middle" fill="#162f49" font-weight="bold" font-size="19">
+    <text x="99" y="47">R1 C1</text>
+    <text x="381" y="47">R1 C2</text>
+    <text x="199" y="47" fill="#812809">X1</text>
+    <text x="199" y="251" fill="#812809">X1</text>
+    <text x="341" y="251">Overlap</text>
+  </g>
+  <path d="M292 244H260M268 238L260 244L268 250" fill="none" stroke="#162f49" stroke-width="2"/>
+</svg>

@@ -33,8 +33,25 @@ export function costsDialog(current: Budget, commit: (next: Budget) => void) {
     confirm,
     'Clear prices, quote dates and shipping to change currency. There is no conversion.',
   );
+  const notice = node('p', '', 'cost-error');
+  notice.id = 'cost-clear-error';
+  notice.role = 'alert';
+  confirm.setAttribute('aria-describedby', notice.id);
+  confirm.oninvalid = (event) => {
+    event.preventDefault();
+    notice.textContent =
+      'Confirm clearing prices or keep ' + current.currency + '. Cancel keeps your current costs.';
+    confirm.setAttribute('aria-invalid', 'true');
+    confirm.focus();
+  };
+  function clearNotice() {
+    confirm.removeAttribute('aria-invalid');
+    notice.textContent = '';
+  }
+  confirm.onchange = clearNotice;
   const changed = () => currency.value.toUpperCase() !== current.currency;
   function preview() {
+    clearNotice();
     warning.hidden = !changed();
     confirm.required = changed();
     confirm.checked = false;
@@ -46,6 +63,7 @@ export function costsDialog(current: Budget, commit: (next: Budget) => void) {
   form.append(
     fieldGrid(labeledField('Currency code', currency), labeledField('Shipping', shipping)),
     warning,
+    notice,
     fieldGrid(labeledField('Tax (%)', tax), labeledField('Contingency (%)', contingency)),
     node(
       'p',
@@ -201,7 +219,7 @@ export function itemDialog(
     purchase.replaceChildren(
       fieldGrid(
         labeledField(spool ? 'Spool weight (g)' : 'Units per pack', pack),
-        labeledField(spool ? 'Usable stock (g)' : 'Already owned', owned),
+        labeledField(spool ? 'On hand (g)' : 'On hand', owned),
       ),
       fieldGrid(
         labeledField((spool ? 'Spool price' : 'Pack price') + ' (' + b.currency + ')', price),

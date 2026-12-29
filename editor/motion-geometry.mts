@@ -202,8 +202,12 @@ function obstacles(c: Cabinet, scene: MotionLayout, add: Report) {
     for (const s of g.spaces)
       if (s.role !== 'border') item(p.label + ' ' + s.role, s.points, s.role !== 'box');
   }
+  const { outlines } = review.hardware;
+  if (outlines.incomplete) add('unknown', 'Measure the controller outline placement.');
+  for (const body of outlines.bodies) item(body.label, boxCorners(body.box), true);
   const stations = stationSolids(c);
   for (const p of stations) {
+    if (p.id === 'deck' && outlines.replacesDeck) continue;
     if (p.unknown) add('unknown', 'Measure ' + p.label + ' before assessing closure.');
     item(p.label, p.points);
   }

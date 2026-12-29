@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="432" height="292" viewBox="0 0 432 292" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" fill="#183646" font-size="22" font-weight="bold" text-anchor="middle" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">A through back and a short base</title>
+  <desc id="desc">The back is three quarters of an inch thick in both sections. The square butt shortens the base by three quarters of an inch at this end. A quarter-inch recess with zero gap lets the base extend farther, reducing that deduction to half an inch.</desc>
+  <rect width="432" height="292" rx="10" fill="#fbfbf6"/>
+  <text x="109" y="33">Square butt</text>
+  <text x="323" y="33">Rebate</text>
+  <g fill="#d9e9ef" stroke="#183646" stroke-width="3">
+    <path d="M34 55H106V199H34Z"/>
+    <path d="M248 55H320V127H296V199H248Z"/>
+  </g>
+  <g fill="#c6ebe3" stroke="#07645a" stroke-width="3">
+    <path d="M106 127H198V199H106Z"/>
+    <path d="M296 127H412V199H296Z"/>
+  </g>
+  <text x="70" y="97">Back</text>
+  <text x="284" y="97">Back</text>
+  <text x="152" y="171" fill="#07645a">Base</text>
+  <text x="359" y="171" fill="#07645a">Base</text>
+  <path d="M320 127V199" stroke="#07645a" stroke-width="3" stroke-dasharray="6 6"/>
+  <g stroke="#973712" stroke-width="3" fill="none">
+    <path d="M34 211V234M106 211V234M34 223H106"/>
+    <path d="M248 211V234M296 211V234M248 223H296"/>
+  </g>
+  <text x="105" y="271" fill="#973712">Deduct ¾ in</text>
+  <text x="319" y="271" fill="#973712">Deduct ½ in</text>
+</svg>

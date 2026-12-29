@@ -1,12 +1,16 @@
 import { at, type Point } from '../model.mjs';
 import { artNormal, type ArtFace } from './art-masks.mjs';
+import { signedArea } from './outline-math.mjs';
 import type { Point3 } from './enclosure-geometry.mjs';
 import { escapeText } from './plan-document.mjs';
 
 // The printed surface uses its true vector contour. Only the stock edge needs
 // a tessellated return around the rounded controller corners.
 function perimeter(f: ArtFace): Point[] {
-  if (f.profile) return f.id === 'left' ? [...f.profile].reverse() : f.profile;
+  if (f.profile) {
+    const reverse = f.outline ? signedArea(f.outline) < 0 : f.id === 'left';
+    return reverse ? [...f.profile].reverse() : f.profile;
+  }
   const { width: w, height: h, radius: r = 0 } = f;
   if (!r)
     return [
@@ -60,8 +64,9 @@ export function artPreview(
     const det = u.x * v.y - u.y * v.x;
     const visible = det > 1e-8;
     const side = f === left || f === right;
+    const panel = !!f.controller || f.id === 'deck';
     const spans =
-      f.controller &&
+      panel &&
       ((left?.stock !== undefined && pose.origin.x < left.stock) ||
         (right?.stock !== undefined &&
           right.pose &&
@@ -95,7 +100,7 @@ export function artPreview(
         content.push(
           `<path d="${strips}" fill="#67768a" stroke="#4f5b70" stroke-linejoin="round" stroke-width=".025"/>`,
         );
-      if (!visible && f.controller && det < -1e-8) {
+      if (!visible && panel && det < -1e-8) {
         const below = [...matrix.slice(0, 4), origin.x + shift.x, origin.y + shift.y];
         content.push(`<path transform="matrix(${below.join(' ')})" d="${f.path}" fill="#354154"/>`);
       }

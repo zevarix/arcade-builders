@@ -20,9 +20,10 @@ import { sourceOf } from './dock-model.mjs';
 import { buildDxfPackage, type DxfPackage } from './dxf-model.mjs';
 import { electronicsGuide } from './electronics-guide.mjs';
 import { enclosureDigest } from './enclosure-model.mjs';
-import { escapeText, paragraph, type Unit } from './plan-document.mjs';
-import { buildSequence } from './sheet-build.mjs';
-import { cabinetPlan, stockSchedule } from './sheet-plan.mjs';
+import { escapeText, measurements, paragraph, type Unit } from './plan-document.mjs';
+import { assemblyChecks } from './sheet-build.mjs';
+import { cabinetPlan } from './sheet-plan.mjs';
+import { shopRoute } from './ready-presence.mjs';
 import { structuralSchedule } from './structure-geometry.mjs';
 import { wireHarness } from './wire-harness.mjs';
 import { reportTable as table, wireReport } from './wire-output.mjs';
@@ -37,8 +38,13 @@ export const options = [
 export type DocKind = (typeof options)[number][0];
 
 function labels(s: DocumentSource) {
+  const job = s.p.workshop?.record;
+  const reserved = new Set(
+    job?.pieces.map((v, i) => (i < job.decisions.length ? String(i + 1) : v.id)),
+  );
+  if (job) reserved.add('GT');
   const cards = s.parts.parts
-    .filter((v) => !v.reference)
+    .filter((v) => !v.reference && !reserved.has(v.code))
     .map(
       (v) =>
         '<div><b>' +
@@ -55,7 +61,7 @@ function labels(s: DocumentSource) {
     s,
     'Part labels',
     paragraph(
-      'Cut apart the tags. Match the code with the assembly drawing. One tag per part group. Reference geometry excluded.',
+      'Match component tags to the assembly drawing. These tags identify the design. Use Workshop Ready for cut sizes and stock labels.',
     ),
     [{ title: 'Parts', body: '<div class="labels">' + cards.join('') + '</div>' }],
   );
@@ -65,6 +71,11 @@ function evidence(s: DocumentSource, omissions: string[]) {
   const sections = [];
   const r = s.p.records;
   const c = s.p.cabinet;
+  if (s.p.workshop)
+    sections.push({
+      title: 'Private workshop',
+      body: paragraph('Workshop revision · ' + s.p.workshop.revision) + paragraph(shopRoute),
+    });
   if (s.permissions.measurements) {
     const obs = s.review?.evidence ?? [];
     if (!obs.length) omissions.push('No cabinet observations recorded.');
@@ -172,7 +183,7 @@ function evidence(s: DocumentSource, omissions: string[]) {
 
 type Add = (name: string, description: string, contents: string) => Promise<void>;
 
-async function plans(s: DocumentSource, add: Add, omissions: string[]) {
+async function plans(s: DocumentSource, add: Add, omissions: string[], summary: string) {
   const { cabinet: c, wiring } = s.p;
   const unit = s.unit;
   await add(
@@ -186,7 +197,7 @@ async function plans(s: DocumentSource, add: Add, omissions: string[]) {
     ),
   );
   if (c) {
-    await add('cabinet-plan.html', 'Cabinet plan', await cabinetPlan(c, unit, '', false));
+    await add('cabinet-plan.html', 'Cabinet plan', await cabinetPlan(c, unit, summary, false));
     const m = c.mount?.source;
     if (m) {
       const plan = await preparePlan(m, unit);
@@ -213,21 +224,23 @@ async function plans(s: DocumentSource, add: Add, omissions: string[]) {
 
 async function fabrication(s: DocumentSource, add: Add, omissions: string[]) {
   const c = s.p.cabinet;
-  if (c)
+  if (!c) omissions.push('No cabinet stock schedule.');
+  else if (!s.p.workshop)
     await add(
       'stock.html',
-      'Cabinet stock and sequence',
+      'Cabinet assembly references',
       book(
         s,
-        'Stock and sequence',
-        paragraph('Verify material, orientation and actual dimensions before cutting.'),
+        'Nominal assembly references',
+        paragraph(
+          'Stock decisions and cutting quantities are excluded from this drawing set. ' + shopRoute,
+        ),
         [
-          { title: 'Structure', body: structuralSchedule(c, s.unit) },
-          { title: 'Shop sequence', body: buildSequence(c, stockSchedule(c), s.unit) },
+          { title: 'Structure in the drawing', body: structuralSchedule(c, s.unit) },
+          { title: 'Assembly checks', body: assemblyChecks(c, measurements(s.unit).length) },
         ],
       ),
     );
-  else omissions.push('No cabinet stock schedule.');
   if (c?.players?.stations.length)
     omissions.push(
       'Station drill files excluded. Use station control schedules in the plans or manual and verify mounting patterns on the actual deck. Controller drill files describe separate panels only.',
@@ -301,8 +314,25 @@ export async function documentationPackage(
     entries.push({ name, data });
     files.push({ name, description, sha256: await enclosureDigest(contents), bytes: data.length });
   };
+  const job = s.p.workshop;
+  let summary = '';
+  if (
+    s.p.cabinet &&
+    job &&
+    (chosen.has('plans') || chosen.has('fabrication') || chosen.has('labels'))
+  ) {
+    const { shopDocuments } = await import('./ready-packet.mjs');
+    const pages = await shopDocuments(s.p.cabinet, job.record, unit, job.revision);
+    if (chosen.has('plans')) summary = pages.summary();
+    if (chosen.has('fabrication')) {
+      await add('stock.html', 'Private workshop · stock and assembly', pages.bench());
+      await add('workshop-cuts.html', 'Private workshop · sheet cuts', pages.sequence());
+    }
+    if (chosen.has('labels'))
+      await add('workshop-labels.html', 'Private workshop · stock labels', pages.sequence(true));
+  }
   if (chosen.has('manual')) await add('assembly-manual.html', 'Assembly manual', assemblyManual(s));
-  if (chosen.has('plans')) await plans(s, add, omissions);
+  if (chosen.has('plans')) await plans(s, add, omissions, summary);
   if (chosen.has('fabrication')) await fabrication(s, add, omissions);
   if (chosen.has('labels')) {
     await add('labels.html', 'Part labels', labels(s));
@@ -342,6 +372,7 @@ export async function documentationPackage(
       paragraph(
         'Extract all files into one folder. Follow the links offline. Look up file sizes and SHA-256 digests in the manifest.',
       ) +
+        (s.p.cabinet ? paragraph(shopRoute) : '') +
         '<ul>' +
         links +
         '<li><a href="manifest.json">Manifest</a></li></ul>',
