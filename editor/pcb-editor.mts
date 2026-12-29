@@ -8,6 +8,8 @@ import {
   profiles,
   boardVolumes,
   boardSockets,
+  socketLabel,
+  picoRows,
   mountingCenters,
   turns,
   portSide,
@@ -22,7 +24,8 @@ function locator(profile: BoardPlacement['profile'], turn: BoardPlacement['turn'
   const across = turn === '0' || turn === '180';
   const width = across ? spec.width : spec.depth;
   const depth = across ? spec.depth : spec.width;
-  const scale = Math.min(180 / width, 100 / depth);
+  const rows = picoRows(pose);
+  const scale = Math.min((rows ? 108 : 180) / width, 100 / depth);
   const ox = 112 - (scale * width) / 2,
     oy = 78 - (scale * depth) / 2;
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -46,6 +49,22 @@ function locator(profile: BoardPlacement['profile'], turn: BoardPlacement['turn'
     stroke: 'currentColor',
     fill: 'none',
   });
+  if (rows) {
+    // Guide lines identify the two header rows, not individual pin holes.
+    const vertical = rows.axis === 'x';
+    for (const row of [rows.first, rows.last]) {
+      const a = ox + (vertical ? row * scale : 4),
+        b = oy + (vertical ? 4 : row * scale);
+      draw('line', {
+        x1: a,
+        y1: b,
+        x2: vertical ? a : ox + width * scale - 4,
+        y2: vertical ? oy + depth * scale - 4 : b,
+        stroke: 'currentColor',
+        'stroke-dasharray': '2 2',
+      });
+    }
+  }
   for (const hole of mountingCenters(pose))
     draw('circle', {
       cx: ox + hole.x * scale,
@@ -70,10 +89,10 @@ function locator(profile: BoardPlacement['profile'], turn: BoardPlacement['turn'
     draw(
       'text',
       {
-        x: cx + dx * 14,
+        x: cx + dx * (rows ? 30 : 14),
         y: cy + dy * 14 + 4,
         fill: 'currentColor',
-        'font-size': 13,
+        'font-size': rows ? 12 : 13,
         'text-anchor': 'middle',
         'font-weight': 700,
       },
@@ -292,10 +311,14 @@ export function boardEditor(
       ...points.map(({ type, side, x, y }) => {
         const line = document.createElement('div');
         line.textContent =
-          'USB-' + type + ' · ' + side + (known ? ' · X ' + format(x) + ' · Y ' + format(y) : '');
+          socketLabel(type) +
+          ' · ' +
+          side +
+          (known ? ' · X ' + format(x) + ' · Y ' + format(y) : '');
         return line;
       }),
     );
+    if (picoRows(pose)) stations.append('Dashed lines mark the two 20-pin rows. ');
     if (!known) stations.append('Enter X and Y to locate the axes.');
     if (drawing !== key + angle) {
       diagram.replaceChildren(locator(key, angle));

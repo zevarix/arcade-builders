@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 604" role="img" aria-labelledby="title desc">
+  <title id="title">Pico mounting references and pin clearance</title>
+  <desc id="desc">Looking down, the rear Micro-B socket sits between the mounting holes. The two pin rows flank the board. In the side example a 9 mm projection extends 2 mm past the post.</desc>
+  <rect width="496" height="604" rx="14" fill="#f6f8fb"/>
+  <g font-family="system-ui,sans-serif" font-size="21" fill="#19344b">
+    <g font-weight="700">
+      <text x="26" y="36">Top view · USB at rear</text>
+      <text x="333" y="36">21 × 51 mm</text>
+    </g>
+    <g stroke="#14564d" stroke-width="2.5">
+      <rect x="52" y="72" width="126" height="306" fill="#ccece3" rx="4"/>
+      <g fill="#f6f8fb">
+        <circle cx="80.8" cy="84" r="6.3"/><circle cx="149.2" cy="84" r="6.3"/>
+        <circle cx="80.8" cy="366" r="6.3"/><circle cx="149.2" cy="366" r="6.3"/>
+      </g>
+      <path d="M61.66 79V371 M168.34 79V371" fill="none" stroke-dasharray="6 4" stroke-width="4"/>
+      <rect x="91" y="61" width="48" height="42" rx="4" fill="#fff"/>
+      <rect x="96" y="207" width="38" height="38" rx="4" fill="#14564d"/>
+      <path d="M98 364h34" stroke-width="9" stroke-dasharray="9 4"/>
+    </g>
+    <g fill="none" stroke-width="2">
+      <path d="M115 51v62 M115 72l40-18h46l14 18" stroke="#a02b3c"/>
+      <path d="M149.2 90v19l39 39h27 M168 225h47 M115 358v-13h100" stroke="#284f83"/>
+    </g>
+    <circle cx="115" cy="72" r="5" fill="#a02b3c"/>
+    <g font-weight="700">
+      <text x="224" y="80" fill="#8a2231">Micro-B axis</text>
+      <text x="224" y="155">Mount spacing</text>
+      <text x="224" y="232">Two 20-pin rows</text>
+      <text x="224" y="352">SWD · front</text>
+    </g>
+    <text x="224" y="106">10.5 mm from left</text>
+    <text x="224" y="181">11.4 × 47 mm</text>
+    <text x="224" y="258">17.78 mm apart</text>
+    <text x="224" y="284">2.54 mm pitch</text>
+    <path d="M24 401H472" stroke="#758496" stroke-width="2"/>
+    <text x="26" y="435" font-weight="700">Side view · example measurements</text>
+    <g stroke-width="2.5">
+      <rect x="40" y="462" width="220" height="9" fill="#ccece3" stroke="#14564d"/>
+      <rect x="73" y="471" width="34" height="49" fill="#dae7fe" stroke="#284f83"/>
+      <rect x="188" y="471" width="39" height="30" fill="#ffe3b9" stroke="#8e4c12"/>
+      <path d="M208 501V534" stroke="#8e4c12" stroke-width="7"/>
+      <path d="M40 520H267" stroke="#284f83" stroke-dasharray="6 4"/>
+      <path d="M208 534H267M256 520V534" stroke="#a02b3c"/>
+    </g>
+    <text x="280" y="477" fill="#214571">Post 7 mm</text>
+    <text x="280" y="507" fill="#783d0b">Drop 9 mm</text>
+    <text x="280" y="539" font-weight="700" fill="#8a2231">2 mm short</text>
+    <text x="25" y="582">Planning reference · verify on the board</text>
+  </g>
+</svg>

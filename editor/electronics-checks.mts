@@ -164,7 +164,7 @@ function limits(summary: RailSummary, flag: Flag) {
   compare(watts, partialW, d.limitW, 'W');
 }
 
-function port(value: string) {
+export function port(value: string) {
   return value
     .trim()
     .toUpperCase()

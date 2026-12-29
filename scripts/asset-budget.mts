@@ -52,6 +52,9 @@ export async function checkAssetBudget(output: string): Promise<void> {
   let wiringStudio =
     (await stat(join(output, 'wiring.css'))).size +
     (await stat(join(output, 'wire-view.css'))).size;
+  let controllerStudio = 0;
+  for (const name of ['controller', 'controller-live', 'controller-hardware'])
+    controllerStudio += (await stat(join(output, name + '.css'))).size;
   let autoWiring = (await stat(join(output, 'auto-wire.css'))).size;
   let electronicsStudio = (await stat(join(output, 'electronics.css'))).size;
   let budgetStudio =
@@ -69,6 +72,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
     if (/^art-.*\.mjs$/.test(name))
       artworkStudio += (await stat(join(output, 'editor', name))).size;
     if (/^kit-.*\.mjs$/.test(name)) kitBytes += (await stat(join(output, 'editor', name))).size;
+    if (/^controller-.*\.mjs$/.test(name))
+      controllerStudio += (await stat(join(output, 'editor', name))).size;
     if (/^auto-.*\.mjs$/.test(name)) autoWiring += (await stat(join(output, 'editor', name))).size;
     if (/^electronics-.*\.mjs$/.test(name))
       electronicsStudio += (await stat(join(output, 'editor', name))).size;
@@ -624,6 +629,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
         woodworkingLimit: 26 * 1024,
         construction,
         exploded,
+        controllerStudio,
+        controllerStudioLimit: 64 * 1024,
         assemblyMotion,
         assemblyTrace,
         assemblyStock,
@@ -753,6 +760,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(series <= 40 * 1024, 'Cabinet Legends II exceeds 40 KiB');
   assert.ok(woodworking <= 26 * 1024, 'Woodworking exceeds 26 KiB');
   assert.ok(construction <= 32 * 1024, 'Joinery and cuts exceed 32 KiB');
+  assert.ok(controllerStudio <= 64 * 1024, 'Controller Studio exceeds 64 KiB');
   assert.ok(assemblyMotion <= 24 * 1024, 'Assembly motion exceeds 24 KiB');
   assert.ok(assemblyTrace <= 32 * 1024, 'Assembly wiring exceeds 32 KiB');
   assert.ok(assemblyStock <= 12 * 1024, 'Assembly stock and studio CSS exceed 12 KiB');

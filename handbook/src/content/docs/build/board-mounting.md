@@ -18,9 +18,25 @@ A board can clear the wall while the USB plug hits it. Start with the board in h
 
 ![A board turns clockwise. Its right socket now faces the player. The plug and cable need two separate spaces.](../../../assets/diagrams/board-port-path.svg)
 
+## Fit a Pico or Pico H inside each stick
+
+Choose **Raspberry Pi Pico R3** or **Raspberry Pi Pico H** for a first-generation, non-wireless RP2040 board. The Pico has two unpopulated pin rows and three debug pads. The Pico H has factory headers and a keyed three-pin debug connector. For each detachable stick, record the board and its cable space inside that enclosure. Check the [Wiring assignment](../../studio/wiring/) for that same player. A mounting position alone cannot establish the firmware or terminal assignments.
+
+![The rear Micro-B socket sits between two mounting holes. A 9 mm pin and harness projection extends 2 mm past a 7 mm post.](../../../assets/diagrams/pico-placement.svg)
+
+**Start with the component side up, USB at the rear.** Both profiles use a nominal **21 × 51 mm** outline. From the bare rear left corner, the four mounting centers use X **4.8 and 16.2 mm**, Y **2 and 49 mm**. The spacing is **11.4 × 47 mm**. Raspberry Pi specifies a **2.1 ± 0.05 mm** mounting drill. Measure each finished hole and check the fastener head, post seat and nearby leads before drilling the case.
+
+**Locate USB sockets** shows the Micro-B axis at the middle of the bare rear edge, **10.5 mm** from the left. For example, place the board at **X 40, Y 50 mm** and turn it **90° clockwise**. The port faces right at **X 91, Y 60.5 mm**. Measure the socket projection in **Rear overhang** using its original edge. Reserve separate distances for the plug and cable bend on the right. Leave room to reach BOOTSEL and unplug the cable during removal.
+
+**Check fitted components** locates the two 20-pin rows, spaced **17.78 mm** apart with **2.54 mm** pin pitch. On the unturned board, pins 1–20 run down the left at X **1.61 mm**, and pins 40–21 down the right at X **19.39 mm**. At the example turn they run across at **Y 51.61 and 69.39 mm**. The SWD debug edge faces left. If using a debug cable, add a separate measured clearance item for it.
+
+Measure from the PCB underside to the lowest point with headers and harness fitted. A **9 mm** projection on a **7 mm** post extends **2 mm** beyond the mounting plane. Check clearance under every pin and support. Transfer the full projection to **Drop below PCB** and the total upper height including the **1 mm** board to **Rise from underside**. Worksheet readings are temporary. Leave missing dimensions blank. Both the Micro-B socket overhang and Pico H pin drop need positive measurements.
+
+The geometry follows the [Raspberry Pi Pico datasheet, RP-008307-DS-3, chapter 2, figures 3 and 4](https://pip-assets.raspberrypi.com/categories/610-raspberry-pi-pico/documents/RP-008307-DS-3-pico-datasheet.pdf#page=7) and Raspberry Pi’s [non-wireless board and debug connector comparison](https://www.raspberrypi.com/documentation/microcontrollers/pico-series.html#debug-connector-swd). The USB axis is a planning reference derived from the centered drawing. Verify the actual socket, solder, fitted connectors, standoffs and removal path on each assembly before cutting.
+
 ## Mount a board directly in a cabinet
 
-Choose **Cabinet → Equipment → Devices → Add RP2040 board** for hardware fixed to the shell. Use the enclosure planner above for a board that travels with the removable controller. Enter each physical board once. Cabinet and enclosure placements stay independent, and **Budget** lists them separately from wiring assignments. Check for duplicate purchases.
+Choose **Cabinet → Equipment → Devices → Add RP2040 board** for hardware fixed to the shell. Use the enclosure planner above for a board that travels with the removable controller. Enter each physical board once. Cabinet and enclosure placements stay independent. Check for duplicate purchases. For a board inside a mounted controller, **Wiring → Controller Studio → Hardware** lets you compare the installed PCB, encoder and USB path. Choose **Confirm same board** only after checking the hardware. A current link counts the board once in **Combined** budget. Boards fixed to the cabinet stay separate.
 
 1. Match the revision and label each board. Enter **Left X** from the outside left of the shell, **Rear Y** from its rear and **Underside Z** from its floor. Use the lower face of the bare board for Z, even when a lead projects below it. The anchor stays at the rear left of the rotated outline.
 2. Measure the assembled board, posts and cable spaces as above. **Locate USB sockets** shows each axis in shell coordinates. Check the nominal hole centers on the actual board. Choose **Place board**.
@@ -49,7 +65,7 @@ Open **Check fitted components** in either board editor. Measurements here descr
 
 ### Find the H1 header
 
-The H1 center follows the selected board and rotation. With no placement entered, it uses the rotated outline's rear left corner as zero. With both X and Y entered, it uses the assembly datum.
+For the Advanced, Basic and Mini breakouts, the H1 center follows the selected board and rotation. With no placement entered, it uses the rotated outline's rear left corner as zero. With both X and Y entered, it uses the assembly datum.
 
 The [seven PCB files](#check-the-source) place a block of 20 pads at H1. Average those pad centers, subtract the minimum outline X and Y on layer 10, then multiply by 0.254 mm per canvas unit. All five Advanced and Basic files give **X 22.337, Y 41.677 mm** from the left and rear. The two Mini files give **X 37.000, Y 21.400 mm**. These rounded coordinates locate a footprint. Confirm the actual pins and harness before planning their access.
 
@@ -86,7 +102,7 @@ If lid measurements lock the installation, review the prompt before clearing the
 
 ## Check the source
 
-These are dimensional references from the [OpenStickCommunity register](../../reference/openstick-community/), Family 5, at [commit 99a8e6f](https://github.com/OpenStickCommunity/Hardware/tree/99a8e6fda2ae79db1cd91e499074943843f38a6d). The project READMEs credit TheTrain (2023, 2024) and, for Advanced 5.3E, n-i-x (2023) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See the register for earlier PicoFightingBoard lineage and unresolved attribution. Arcade Builders converted coordinates, rotated them into assembly axes and simplified the geometry to boxes. The illustration is original.
+The seven breakout profiles use dimensional references from the [OpenStickCommunity register](../../reference/openstick-community/), Family 5, at [commit 99a8e6f](https://github.com/OpenStickCommunity/Hardware/tree/99a8e6fda2ae79db1cd91e499074943843f38a6d). The project READMEs credit TheTrain (2023, 2024) and, for Advanced 5.3E, n-i-x (2023) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See the register for earlier PicoFightingBoard lineage and unresolved attribution. Arcade Builders converted coordinates, rotated them into assembly axes and simplified the geometry to boxes. The illustration is original.
 
 | Source PCB | Socket edges at 0° | Populated model |
 | --- | --- | --- |
@@ -107,6 +123,10 @@ PT means passthrough. Basic 5.4E has a file named 5.3E and the PT ordering notes
 
 **Socket evidence.** In each linked source PCB, use the midpoints of the paired shell pads, 5 and 6 for USB-A and USB-B or 13 and 14 for USB-C. Project that axis onto the corresponding edge. The table uses the rear edge as zero for both sides, or the left edge as zero for a rear socket. Values are rounded to 0.001 mm for comparing files. A dash means no such footprint in that file.
 
+On narrow screens, scroll sideways to compare all five columns. Keyboard users can focus the socket table and press the left or right arrow key.
+
+<div class="hardware-dimension-table" role="region" aria-label="USB socket positions in millimeters" tabindex="0">
+
 | Unrotated PCB | USB-A left (mm) | USB-B right (mm) | USB-C right (mm) | USB-C rear (mm) |
 | --- | ---: | ---: | ---: | ---: |
 | Advanced 5.6E PT | 16.356 | 16.256 | 30.256 | — |
@@ -116,6 +136,8 @@ PT means passthrough. Basic 5.4E has a file named 5.3E and the PT ordering notes
 | Basic 5.4E | — | — | 22.857 | — |
 | Mini 7.5E PT file | 12.000 | — | — | 15.700 |
 | Mini 7.0E without PT | — | — | — | 12.600 |
+
+</div>
 
 The PCB files establish footprint axes. They leave socket mating heights, actual wall openings and fitted plug sizes to the builder. The planner still reserves full edge bands for clearance.
 

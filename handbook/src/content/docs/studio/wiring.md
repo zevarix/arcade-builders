@@ -81,6 +81,16 @@ With an [Electronics Studio plan](../../cabinet/electronics/#trace-two-removable
 
 Use **Connector** in Wiring for the plug on that terminal lead. In Electronics, record its [switch harness and return arrangement](../../cabinet/electronics/#separate-usb-cables-from-switch-harnesses) on a **Signal** connection. Give each external USB cable a separate **USB** connection with its own ends, data capability and strain relief.
 
+## Link each mounted board
+
+Open **Wiring → Controller Studio → Hardware**. For Dock compact 32, work through Player 1 before repeating these steps for Player 2.
+
+1. Check the installed PCB in the mounted enclosure. Match its position, orientation and socket to the actual board. If absent, add the board to the enclosure and refresh the mounted source.
+2. Use a separate Wiring encoder for each stick. In **Electronics**, attach the encoder device to that Wiring board. Follow the data path from the host through any hub, the correct removable plug and the board. Give each branch its own output port. Record both ends of every cable and identify any adapter. For a Pico, check for a Micro-B plug at the board end. Verify strain relief and service slack during removal.
+3. Choose **Confirm same board** only when the placement, pin map and USB device describe one physical unit. **Combined** Budget keeps the installed PCB row for that stick. Check any earlier Wiring quote, kit match or purchase separately. Its record stays with the Wiring row. **Unlink board** restores separate rows. A changed board, position or USB path can also require a fresh check.
+
+Under **Switch terminals**, select one controller and lead. For example, a **2.8 mm** switch tab and **4.8 mm** harness connector show a mismatch with **Direct** selected. Check the actual connector or record the adapter needed. Choose **Save connector** for this lead. Leave unmeasured sizes unknown. Even with matching widths, check retention and thickness. For multi-pin plugs check keying, contact order and the return path on each stick.
+
 ## Measure a removable harness
 
 Give each detachable stick a distinct plug label, such as P1-J1 or P2-J1, and mark both ends with the same wire ID. Record which way you looked at each connector when numbering its contacts. Trace both sticks separately, including their returns. Review **Checks** after removing a control or swapping an encoder. Resolve any missing endpoints before using the sheet.

@@ -9,6 +9,7 @@ import {
   type Link,
   type Terminal,
   type WireTarget,
+  type WirePanel,
   type Wiring,
 } from './wire-model.mjs';
 
@@ -128,16 +129,24 @@ function terminalClaims(links: Link[]) {
 }
 
 export function assemblyTraces(c: Cabinet, current?: Wiring) {
-  const panels = cabinetPanels(c);
+  return traceModel(c, cabinetPanels(c), current, true);
+}
+export function traceModel(
+  c: Cabinet | undefined,
+  panels: WirePanel[],
+  current: Wiring | undefined,
+  assembly: boolean,
+) {
   const raw = wireGroups(panels);
   const reference = gpEncoder();
   // All cabinet target namespaces put the cabinet ID second. A removed
   // slot still belongs to this cabinet and must suppress synthetic leads.
-  const saved =
-    current?.links.filter(
-      (l) => !l.target.startsWith('controller:') && l.target.split(':')[1] === c.id,
-    ) ?? [];
-  const example = saved.length ? undefined : previewFor(raw, reference);
+  const saved = !assembly
+    ? (current?.links ?? [])
+    : (current?.links.filter(
+        (l) => !l.target.startsWith('controller:') && l.target.split(':')[1] === c?.id,
+      ) ?? []);
+  const example = !assembly || saved.length ? undefined : previewFor(raw, reference);
   const wiring = example?.wiring ?? { boards: current?.boards ?? [], links: saved };
   const preview = !!example?.added.length;
   const holds = new Set(example?.holds);
@@ -147,7 +156,14 @@ export function assemblyTraces(c: Cabinet, current?: Wiring) {
   const picos = new Set(wiring.boards.filter((b) => picoMap(b, reference)));
   const checks = wiringChecks(wiring, panels);
   const conflict = terminalClaims(example?.wiring.links ?? current?.links ?? []);
-  const codes = assemblyPanelCodes(c, raw);
+  const codes = c
+    ? assemblyPanelCodes(c, raw)
+    : raw.map((g) => ({
+        id: g.id,
+        panelCode: '',
+        caseCode: '',
+        controlCodes: new Map<string, string>(),
+      }));
   for (const link of wiring.links) {
     const bucket = byTarget.get(link.target) ?? [];
     bucket.push(link);

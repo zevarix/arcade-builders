@@ -173,6 +173,16 @@ export async function installWiring(h: Host) {
     h.refresh();
     show('Connect');
   }
+  async function controller() {
+    const project = state.project;
+    try {
+      const { openController } = await import('./controller-studio.mjs');
+      if (project === state.project && !stage.inert)
+        await openController(() => state.project, save, units(), panel?.id ?? '');
+    } catch (e) {
+      h.message(errorMessage(e), true);
+    }
+  }
   async function autoWire() {
     const snapshot = JSON.stringify([w, all]);
     const project = state.project;
@@ -528,6 +538,7 @@ export async function installWiring(h: Host) {
       h.refresh();
     });
     tools.replaceChildren(
+      control('controller-studio', 'Controller Studio', () => void controller()),
       control('auto', 'Auto-wire', () => void autoWire(), true),
       mode,
       side,
@@ -610,7 +621,11 @@ export async function installWiring(h: Host) {
       { label: 'Print wiring', run: () => output('html') },
       { label: 'Print cuts and labels', run: () => output('harness') },
     ],
-    Edit: [...historyCommands(undo, redo), { label: 'Auto-wire…', run: () => void autoWire() }],
+    Edit: [
+      ...historyCommands(undo, redo),
+      { label: 'Controller Studio…', run: () => void controller() },
+      { label: 'Auto-wire…', run: () => void autoWire() },
+    ],
     Help: [
       {
         label: 'Wiring guide',

@@ -6,7 +6,10 @@ import { accessoryFaces, type Accessory } from './accessory-model.mjs';
 import { accessoryGeometry } from './accessory-geometry.mjs';
 import type { WirePanel, WireTarget } from './wire-model.mjs';
 
-type Contact = Pick<WireTarget, 'part' | 'name' | 'x' | 'y' | 'diameter' | 'station' | 'role'>;
+type Contact = Pick<
+  WireTarget,
+  'hardware' | 'part' | 'name' | 'x' | 'y' | 'diameter' | 'station' | 'role'
+>;
 type Light = 'off' | 'addressed' | 'solid';
 function add(
   panel: WirePanel,
@@ -77,7 +80,20 @@ function controller(id: string, name: string, d: Design, lights?: Accessory[]): 
       p.legend?.kind === 'text' && /^Button [1-8]$/i.test(p.label) ? p.legend.text : p.label;
     add(
       panel,
-      { part: p.id, name: p.label, x: p.x, y: p.y, diameter: p.diameter, role: assignment },
+      {
+        hardware: JSON.stringify([
+          p.kind,
+          p.hardwareProfileId,
+          p.deckReference?.profileId,
+          p.deckReference?.optionId,
+        ]),
+        part: p.id,
+        name: p.label,
+        x: p.x,
+        y: p.y,
+        diameter: p.diameter,
+        role: assignment,
+      },
       p.kind,
       light,
     );
@@ -106,6 +122,7 @@ function playerPanel(c: Cabinet, layout: NonNullable<Cabinet['players']>): WireP
       add(
         panel,
         {
+          hardware: q.kind,
           part: q.id,
           name: p.label + ' · ' + q.label,
           x,
@@ -176,7 +193,14 @@ function cabinetParts(c: Cabinet) {
     const y = horizontal ? p.up : p.up === null || span === null ? null : span - p.up;
     add(
       panel,
-      { part: p.id, name: p.label, x: p.x, y, diameter: p.diameter ?? p.width },
+      {
+        hardware: p.kind,
+        part: p.id,
+        name: p.label,
+        x: p.x,
+        y,
+        diameter: p.diameter ?? p.width,
+      },
       p.kind,
       p.lighting,
       owner,

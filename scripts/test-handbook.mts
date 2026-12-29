@@ -998,6 +998,9 @@ void test('combined Pages build has working handbook navigation, local assets an
       'Two ten-inch squares share a single saw gap after the four margins are removed.';
     const electronicsRoute = docs + 'cabinet/electronics/';
     const wiringRoute = docs + 'studio/wiring/';
+    const boardRoute = docs + 'build/board-mounting/';
+    const picoImage =
+      'The rear Micro-B socket sits between two mounting holes. A 9 mm pin and harness projection extends 2 mm past a 7 mm post.';
     const lengthImage =
       'A switch at (1, 6) and an encoder entry at (4, 2) are 5 inches apart across a 3 by 4 inch offset.';
     const electronicsImage =
@@ -1277,12 +1280,39 @@ void test('combined Pages build has working handbook navigation, local assets an
           'Profile depth',
         ],
       ],
-      [docs + 'build/board-mounting/', ['96.30', '55 × 24', '30 mm', 'Revert', 'standoff']],
+      [
+        boardRoute,
+        [
+          '96.30',
+          '55 × 24',
+          '30 mm',
+          'Revert',
+          'standoff',
+          'Pico H',
+          '11.4 × 47 mm',
+          'Micro-B',
+          '17.78 mm',
+          '9 mm',
+          '7 mm',
+        ],
+      ],
       [docs + 'build/modular/', ['Verify the posts before ordering', '112.987']],
+      [
+        docs + 'build/testing/',
+        ['Start live test', 'Pair P1', 'Check both players', 'Stop and clear', 'Manual check'],
+      ],
+      [
+        docs + 'build/wiring/',
+        ['Guided wiring', 'Mark installed', 'Save checklist', 'GPIO Pin Mapping', 'physical pin 4'],
+      ],
       [
         wiringRoute,
         [
           'Preview Auto-wire',
+          'Controller Studio',
+          'Confirm same board',
+          'Unlink board',
+          'Save connector',
           'Chain returns on common ground',
           '21 leads per stick',
           '42 leads',
@@ -1394,12 +1424,13 @@ void test('combined Pages build has working handbook navigation, local assets an
         ],
       ],
       [
-        docs + 'build/board-mounting/',
+        boardRoute,
         [
           [
             'A board turns clockwise. Its right socket now faces the player. The plug and cable need two separate spaces.',
             'board-port-path',
           ],
+          [picoImage, 'pico-placement'],
           [
             'Pin rise starts at the PCB underside. Raising the header increases rise and shortens the projecting tail.',
             'board-header-stack',
@@ -2116,6 +2147,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     for (const [route, names] of [
       [electronicsRoute, [electronicsImage]],
       [wiringRoute, [lengthImage]],
+      [boardRoute, [picoImage]],
       [geometryRoute, [geometryImage]],
       [workshopRoute, [statesImage, sampleImage]],
       [jointRoute, [engagementImage, cornersImage, penetrationImage]],
@@ -2145,6 +2177,22 @@ void test('combined Pages build has working handbook navigation, local assets an
             await checkAccessibility(page, 'Cabinet Legends II mobile ' + mode);
           if (width === 320 && route === electronicsRoute)
             await checkAccessibility(page, 'Electronics Studio guide mobile ' + mode);
+          if (width === 320 && route === boardRoute) {
+            const sockets = page.getByRole('region', {
+              name: 'USB socket positions in millimeters',
+            });
+            assert.equal(await sockets.getByRole('columnheader').count(), 5);
+            assert.ok(await sockets.evaluate((e) => e.scrollWidth > e.clientWidth));
+            await sockets.evaluate((e) => {
+              e.scrollLeft = 0;
+            });
+            await sockets.focus();
+            for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight', { delay: 150 });
+            await page.waitForFunction(
+              () => (document.querySelector('.hardware-dimension-table')?.scrollLeft ?? 0) > 0,
+            );
+            await checkAccessibility(page, 'Pico mounting guide mobile ' + mode);
+          }
           if (width === 320 && route === wiringRoute)
             await checkAccessibility(page, 'Auto-wire guide mobile ' + mode);
           if (width === 320 && route === geometryRoute)
@@ -2191,6 +2239,11 @@ void test('combined Pages build has working handbook navigation, local assets an
         .first()
         .waitFor({ timeout: 15000 });
     }
+    await box.fill('Pico H');
+    await page
+      .locator('site-search dialog a[href*="build/board-mounting/"]')
+      .first()
+      .waitFor({ timeout: 15000 });
     await box.fill('Arcade kit inventories');
     await page
       .locator('site-search dialog a[href*="reference/arcade-kits/"]')

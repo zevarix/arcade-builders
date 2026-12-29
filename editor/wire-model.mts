@@ -1,3 +1,9 @@
+import {
+  readEncoderMount,
+  readDisconnect,
+  type EncoderMount,
+  type Disconnect,
+} from './controller-hardware-input.mjs';
 import { choice, list, record } from './enclosure-input.mjs';
 export { wirePanels } from './wire-targets.mjs';
 export { wiringChecks, traceWire } from './wire-checks.mjs';
@@ -12,6 +18,7 @@ export interface Terminal {
   status: 'available' | 'reserved' | 'unknown' | 'unavailable';
 }
 export interface Encoder {
+  mount?: EncoderMount;
   id: string;
   name: string;
   revision: string;
@@ -22,6 +29,8 @@ export interface Encoder {
   terminals: Terminal[];
 }
 export interface Link {
+  disconnect?: Disconnect;
+  installed?: string;
   auto?: true;
   estimate?: { x: number; y: number; loop: number };
   id: string;
@@ -42,6 +51,7 @@ export interface Wiring {
   links: Link[];
 }
 export interface WireTarget {
+  hardware?: string;
   station?: { id: string; name: string };
   role?: string;
   id: string;
@@ -151,6 +161,9 @@ function terminal(raw: unknown): Terminal {
     status: choice(r['status'], ['available', 'reserved', 'unknown', 'unavailable']),
   };
 }
+function optional(raw: unknown, ...keys: string[]) {
+  return keys.filter((k) => raw && typeof raw === 'object' && Object.hasOwn(raw, k));
+}
 function encoder(raw: unknown): Encoder {
   const r = record(raw, [
     'id',
@@ -161,11 +174,13 @@ function encoder(raw: unknown): Encoder {
     'order',
     'common',
     'terminals',
+    ...optional(raw, 'mount'),
   ]);
   if (typeof r['common'] !== 'boolean')
     throw Error('Specify whether this board supports common ground.');
   return {
     id: id(r['id']),
+    ...('mount' in r ? { mount: readEncoderMount(r['mount']) } : {}),
     name: label(r['name']),
     revision: label(r['revision']),
     firmware: label(r['firmware']),
@@ -185,8 +200,7 @@ function anchor(raw: unknown) {
 }
 function link(raw: unknown): Link {
   const r = record(raw, [
-    ...(raw && typeof raw === 'object' && Object.hasOwn(raw, 'auto') ? ['auto'] : []),
-    ...(raw && typeof raw === 'object' && Object.hasOwn(raw, 'estimate') ? ['estimate'] : []),
+    ...optional(raw, 'auto', 'estimate', 'disconnect', 'installed'),
     'id',
     'target',
     'board',
@@ -213,7 +227,12 @@ function link(raw: unknown): Link {
     throw Error('A steering interface cannot be wired as a switch.');
   if (!tag.trim()) throw Error('Enter a wire ID.');
   if ('auto' in r && r['auto'] !== true) throw Error('Invalid automatic wiring marker.');
+  const stamp = r['installed'];
+  if ('installed' in r && (typeof stamp !== 'string' || !/^[0-9a-f]{8}$/.test(stamp)))
+    throw Error('Invalid installation record.');
   return {
+    ...(typeof stamp === 'string' ? { installed: stamp } : {}),
+    ...('disconnect' in r ? { disconnect: readDisconnect(r['disconnect']) } : {}),
     ...('auto' in r ? { auto: true as const } : {}),
     ...('estimate' in r ? { estimate: anchor(r['estimate']) } : {}),
     id: id(r['id']),

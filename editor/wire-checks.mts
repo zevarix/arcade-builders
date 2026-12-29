@@ -58,7 +58,7 @@ export function wiringChecks(w: Wiring, panels: WirePanel[]): WiringCheck[] {
   const assigned = new Set<string>();
   const used = new Map<string, Link>();
   const pins = new Map<string, Link>();
-  const tags = new Map<string, Link>();
+  const tags = repeated(w.links.map((l) => key(l.tag)));
   const returns = new Map<string, Set<string>>();
   for (const b of w.boards) {
     const board = b.id;
@@ -181,9 +181,8 @@ export function wiringChecks(w: Wiring, panels: WirePanel[]): WiringCheck[] {
       result.push({ ...ref, level, message: l.tag + ' · ' + message });
     const target = targets.get(l.target),
       board = boards.get(l.board);
-    const duplicate = tags.get(key(l.tag));
-    if (duplicate) add('conflict', 'Duplicate wire ID. Give every lead a distinct label.');
-    tags.set(key(l.tag), l);
+    if (tags.has(key(l.tag)))
+      add('conflict', 'Duplicate wire ID. Give every lead a distinct label.');
     const existing = used.get(l.target);
     if (existing) add('conflict', 'Control terminal also assigned to ' + existing.tag + '.');
     used.set(l.target, l);

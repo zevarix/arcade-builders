@@ -462,11 +462,11 @@ void test('H1 source positions rotate with the board and the worksheet compares 
   const inch = (mm: number) => mm / 25.4;
   const base = board('advanced-56-pt');
   const p = { ...base, x: inch(40), y: inch(50), turn: '90' as const };
-  close(headerCenter(p).x, inch(40 + 45.31 - 41.677));
-  close(headerCenter(p).y, inch(72.337));
+  close(headerCenter(p)?.x, inch(40 + 45.31 - 41.677));
+  close(headerCenter(p)?.y, inch(72.337));
   const small = { ...p, profile: 'mini-70' as const };
-  close(headerCenter(small).x, inch(42.6));
-  close(headerCenter(small).y, inch(87));
+  close(headerCenter(small)?.x, inch(42.6));
+  close(headerCenter(small)?.y, inch(87));
   assert.equal(headerCheck(inch(1.6), null), null);
   assert.equal(headerCheck(0, 0), null);
   const flush = headerCheck(inch(1.6), 0);

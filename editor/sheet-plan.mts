@@ -23,7 +23,13 @@ import { reviewGeometry, cabinetDimensions } from './review-geometry.mjs';
 import { supportPrompt } from './series-model.mjs';
 import { inspectReview, studySourcePrefix } from './review-checks.mjs';
 import { reviewRevision } from './review-model.mjs';
-import { boardSockets, boardRoutes, profiles, mountingCenters } from './pcb-profile.mjs';
+import {
+  boardSockets,
+  boardRoutes,
+  profiles,
+  mountingCenters,
+  socketLabel,
+} from './pcb-profile.mjs';
 import { inspectEquipment, stockConflicts } from './equipment-checks.mjs';
 import { reviewKey, type Body } from './equipment-model.mjs';
 import { textures } from './surface-model.mjs';
@@ -232,7 +238,7 @@ function equipment(c: Cabinet, m: Length) {
         values(b.x, b.y, b.z),
         mountingCenters(b).map(xy).join(', '),
         boardSockets(b)
-          .map((p) => 'USB-' + p.type + ' ' + p.side + ' ' + xy(p))
+          .map((p) => socketLabel(p.type) + ' ' + p.side + ' ' + xy(p))
           .join(', '),
       ]),
     ) +

@@ -1,0 +1,83 @@
+#controller-hardware {
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+#controller-hardware :is(p, h2, h3) {
+  margin: 0.5rem 0;
+}
+#controller-hardware :is(select, button, summary) {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+}
+#controller-hardware :is(summary, button) {
+  cursor: pointer;
+  white-space: normal;
+}
+#controller-hardware summary {
+  padding-block: 0.7rem;
+}
+#controller-hardware label {
+  font-weight: 600;
+  display: block;
+  min-width: 0;
+}
+#controller-hardware select {
+  display: block;
+  margin-top: 0.25rem;
+  width: 100%;
+  text-overflow: ellipsis;
+}
+.ch-grid,
+.ch-fields {
+  display: grid;
+  gap: 0.8rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+  margin-block: 0.85rem;
+}
+.ch-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+}
+.ch-switches,
+.ch-board {
+  padding: 1rem;
+  border: 1px solid var(--line-2);
+  background: var(--panel);
+  border-radius: 0.6rem;
+  min-width: 0;
+}
+.ch-status {
+  display: block;
+  margin-block: 0.75rem 0.4rem;
+}
+.ch-path,
+.ch-notes,
+.ch-hold {
+  padding-inline-start: 1.25rem;
+  margin-block: 0.7rem;
+}
+.ch-hold {
+  border-inline-start: 3px solid var(--amber);
+  padding-inline-start: 1.6rem;
+}
+.ch-path li {
+  border-block-start: 1px solid var(--line);
+  padding-block-start: 0.45rem;
+}
+.ch-board p,
+.ch-path,
+.ch-notes {
+  color: var(--ink-2);
+  font-size: 0.91rem;
+}
+.ch-path b {
+  color: var(--ink);
+}
+.ch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.ch-board button + button {
+  margin-inline-start: 0.4rem;
+}

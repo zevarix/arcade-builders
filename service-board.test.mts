@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   boardKeys,
+  isPico,
   boardSockets,
   boardVolumes,
   boardDraft,
@@ -11,7 +12,10 @@ import {
 
 // Source shell retention pad pairs in EasyEDA canvas units. Reference
 // each pair to its layer 10 outline minimum and compare in millimeters.
-const pads: Record<BoardProfile, readonly (readonly [string, string, number, number, number])[]> = {
+const pads: Record<
+  Exclude<BoardProfile, 'pico-r3' | 'pico-h'>,
+  readonly (readonly [string, string, number, number, number])[]
+> = {
   'advanced-56-pt': [
     ['A', 'left', 3429.826, 3469.024, 3519.417],
     ['B', 'right', 3429.826, 3470.107, 3517.548],
@@ -30,8 +34,9 @@ const pads: Record<BoardProfile, readonly (readonly [string, string, number, num
   ],
   'mini-70': [['C', 'rear', 4070.0011, 4102.579, 4136.634]],
 };
-void test('Each RP2040 socket matches its own paired shell pads at the bare board edge', () => {
+void test('Each OpenStickCommunity breakout socket matches its own paired shell pads at the bare board edge', () => {
   for (const profile of boardKeys) {
+    if (isPico(profile)) continue;
     const observed = boardSockets({ profile, x: 0, y: 0, turn: '0' });
     assert.equal(observed.length, pads[profile].length);
     for (const [type, side, origin, a, b] of pads[profile]) {

@@ -161,7 +161,13 @@ function returnJog(a: Point, b: Point, points: Point[], pitch: number) {
   );
 }
 
-function drawTrace(svg: SVGSVGElement, lead: TraceLead, hops: Point[], pitch: number) {
+function drawTrace(
+  svg: SVGSVGElement,
+  lead: TraceLead,
+  hops: Point[],
+  pitch: number,
+  controls: Point[],
+) {
   const end = hops.at(-1);
   if (!end) return;
   const ground = lead.target.kind === 'ground';
@@ -196,7 +202,16 @@ function drawTrace(svg: SVGSVGElement, lead: TraceLead, hops: Point[], pitch: nu
   const x = end.x + (dir?.x ?? 0) * pitch * 1.85;
   const y = end.y + (dir?.y ?? 0) * pitch * 1.85;
   const high = dir ? dir.y < 0 || dir.x > 0 : !ground && y < 222;
-  const lane = high ? Math.max(18, y - 2 * pitch) : Math.min(407, y + 3 * pitch);
+  let lane = high ? Math.max(18, y - 2 * pitch) : Math.min(407, y + 3 * pitch);
+  // Keep the horizontal run clear of switches farther along the deck.
+  // For example the Up lead should pass above both Coin and Start.
+  for (const p of controls
+    .filter((p) => p.x > x + pitch)
+    .sort((a, b) => (high ? b.y - a.y : a.y - b.y))) {
+    const gap = Math.min(26, pitch);
+    if (Math.abs(p.y - lane) < gap)
+      lane = high ? Math.max(16, p.y - gap) : Math.min(410, p.y + gap);
+  }
   const bend = lead.pico <= 20 ? 'H616 V' + pin.y : 'H566 V8 H895 V' + pin.y;
   path('M' + x + ' ' + y + ' V' + lane + ' ' + bend + ' H' + pin.x);
 }
@@ -242,11 +257,17 @@ function drawControls(
   );
   const chain = lead.chain.map((row) => group.leads.find((l) => l.link === row));
   const points = chain.flatMap((l) => (l ? (at(l) ?? []) : []));
-  if (points.length === chain.length && !lead.issues.length)
-    drawTrace(svg, lead, points, Math.min(28, pitch));
   const candidates = group.leads.filter((l) => l.target.kind === lead.target.kind);
   const controls = new Map(candidates.map((l) => [l.target.part, l]));
   controls.set(lead.target.part, lead);
+  if (points.length === chain.length && !lead.issues.length)
+    drawTrace(
+      svg,
+      lead,
+      points,
+      Math.min(28, pitch),
+      [...controls.values()].flatMap((l) => at(l) ?? []),
+    );
   for (const l of controls.values()) {
     const point = at(l);
     if (!point) continue;

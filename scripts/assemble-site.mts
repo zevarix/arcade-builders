@@ -17,6 +17,9 @@ const assets = [
   'build.css',
   'ready.css',
   'assembly.css',
+  'controller.css',
+  'controller-live.css',
+  'controller-hardware.css',
   'assembly-motion.css',
   'assembly-trace.css',
   'assembly-usb.css',
@@ -84,6 +87,9 @@ for (const asset of assets) {
       'desktop.css',
       'ready.css',
       'assembly.css',
+      'controller.css',
+      'controller-live.css',
+      'controller-hardware.css',
       'assembly-motion.css',
       'assembly-trace.css',
       'assembly-usb.css',
@@ -218,6 +224,15 @@ for (const module of [
   'assembly-trace-model.mjs',
   'assembly-trace-figure.mjs',
   'assembly-stock.mjs',
+  'controller-guide.mjs',
+  'controller-hardware-input.mjs',
+  'controller-hardware-model.mjs',
+  'controller-hardware.mjs',
+  'controller-live-model.mjs',
+  'controller-live-panel.mjs',
+  'controller-live.mjs',
+  'controller-project.mjs',
+  'controller-studio.mjs',
   'exploded-editor.mjs',
   'exploded-model.mjs',
   'exploded-view.mjs',
@@ -487,7 +502,7 @@ for (const module of [
     module === 'caster-set.mjs' ||
       module === 'print-model.mjs' ||
       module.startsWith('accessory-') ||
-      /^(?:assembly|auto|outline|ready|qualification|machining|build|series|woodworking|electronics|structure|construction|exploded|cabinet-controls|library|art|wire|blank|sample|equipment|cabinet-board|cabinet-inspection|pocket|panel-pocket|trim|form|motion|station|sheet|legend|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|panel-section|reference-fit|inspection|deck|dxf)-/.test(
+      /^(?:controller|assembly|auto|outline|ready|qualification|machining|build|series|woodworking|electronics|structure|construction|exploded|cabinet-controls|library|art|wire|blank|sample|equipment|cabinet-board|cabinet-inspection|pocket|panel-pocket|trim|form|motion|station|sheet|legend|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|panel-section|reference-fit|inspection|deck|dxf)-/.test(
         module,
       ) ||
       module === 'pocket-tool.mjs' ||
@@ -526,7 +541,7 @@ async function copyModule(folder: string, module: string, compact: boolean) {
       // Compress studio controls, the lazy galleries, workshop tools and shared geometry.
       compress:
         compactStudio ||
-        /^(?:assembly|auto|outline|ready|qualification|machining|trial|modular|build|series|woodworking|electronics|accessory|caster|trim|structure|construction|exploded|form|station|sheet|motion|legend|wire|cost|art|blank|sample|cabinet|equipment|pcb|retainer|pocket|panel-pocket|recess|heritage|hardware)-/.test(
+        /^(?:controller|assembly|auto|outline|ready|qualification|machining|trial|modular|build|series|woodworking|electronics|accessory|caster|trim|structure|construction|exploded|form|station|sheet|motion|legend|wire|cost|art|blank|sample|cabinet|equipment|pcb|retainer|pocket|panel-pocket|recess|heritage|hardware)-/.test(
           module,
         )
           ? { passes: 2 }
@@ -539,7 +554,7 @@ async function copyModule(folder: string, module: string, compact: boolean) {
         module === 'caster-set.mjs' ||
         module === 'print-model.mjs' ||
         module.startsWith('accessory-') ||
-        /^(?:assembly|auto|outline|ready|qualification|machining|build|series|woodworking|electronics|structure|construction|exploded|cabinet-controls|library|art|wire|blank|sample|equipment|cabinet-board|cabinet-inspection|pocket|panel-pocket|trim|form|motion|station|sheet|legend|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|panel-section|reference-fit|inspection|deck|dxf)-/.test(
+        /^(?:controller|assembly|auto|outline|ready|qualification|machining|build|series|woodworking|electronics|structure|construction|exploded|cabinet-controls|library|art|wire|blank|sample|equipment|cabinet-board|cabinet-inspection|pocket|panel-pocket|trim|form|motion|station|sheet|legend|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|panel-section|reference-fit|inspection|deck|dxf)-/.test(
           module,
         ) ||
         module.startsWith('cabinet-') ||
