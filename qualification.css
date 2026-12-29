@@ -1,0 +1,144 @@
+#workspace #qualification-dialog {
+  width: min(45rem, calc(100% - 20px));
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+#qualification-dialog .dialog-body {
+  scroll-padding-block: 12px;
+}
+#qualification-dialog :is(h2, p, ul) {
+  margin: 0;
+}
+#qualification-dialog h2 {
+  font-size: 1.05rem;
+}
+.bq-id {
+  font-weight: 600;
+  color: var(--ink-2);
+  padding-bottom: 0.75rem;
+}
+.bq-home section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 12rem;
+  gap: 0.4rem 1rem;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 0.85rem 0;
+}
+.bq-home section p {
+  color: var(--ink-2);
+}
+.bq-home details {
+  grid-column: 1/-1;
+}
+.bq-links {
+  display: grid;
+  gap: 0.4rem;
+}
+.bq-paper,
+.bq-preview,
+#qualification-dialog .wr-callout {
+  padding: 0.75rem;
+  border-radius: 8px;
+  background: var(--panel);
+}
+.bq-paper {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+.bq-paper button {
+  flex: none;
+}
+#qualification-dialog :is(.wr-alert, [aria-invalid='true']) {
+  background: var(--amber-bg);
+  border-inline-start: 3px solid var(--amber-line);
+}
+.bq-trials,
+.bq-stock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.bq-grid,
+#qualification-dialog .wr-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+#qualification-dialog .wr-field {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.2rem;
+  color: var(--ink-2);
+  font-size: 0.92rem;
+}
+#qualification-dialog :is(input, select, button) {
+  min-height: 38px;
+  white-space: normal;
+  height: auto;
+}
+#qualification-dialog :is(input, select) {
+  min-width: 0;
+  width: 100%;
+  font-size: 1rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#qualification-dialog summary {
+  cursor: pointer;
+  font-weight: 600;
+  line-height: 1.4;
+  padding: 9px 0;
+}
+#qualification-dialog details > div {
+  border-top: 1px solid var(--line);
+  padding-block: 0.5rem;
+}
+#qualification-dialog :is(.bq-actions, .actions) {
+  border-top: 1px solid var(--line);
+  padding-top: 0.8rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+.bq-stock div:empty,
+#qualification-dialog p:empty {
+  display: none;
+}
+#bq-next {
+  margin-right: auto;
+}
+#trial-error {
+  font-weight: 600;
+  color: var(--ink);
+}
+#trial-prompt ul {
+  padding-left: 1.2rem;
+}
+@media (pointer: coarse) {
+  #qualification-dialog :is(input, select, button, summary) {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}
+@media (max-width: 570px) {
+  .bq-home section,
+  .bq-grid,
+  #qualification-dialog .wr-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bq-paper {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.3rem;
+  }
+  .bq-links {
+    grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr));
+  }
+  #qualification-dialog :is(.bq-actions, .actions) button {
+    flex: 1 1 auto;
+  }
+}

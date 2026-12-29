@@ -543,3 +543,23 @@
     display: none;
   }
 }
+#ready-qualify {
+  margin-left: auto;
+}
+@media (min-width: 471px) {
+  #ready-qualify span + span {
+    display: none;
+  }
+}
+@media (max-width: 470px) {
+  #ready-dialog .dialog-titlebar {
+    gap: 5px;
+    padding-inline: 10px 4px;
+  }
+  #ready-dialog h1 {
+    font-size: 16px;
+  }
+  #ready-qualify span:first-child {
+    display: none;
+  }
+}

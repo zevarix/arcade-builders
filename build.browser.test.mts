@@ -406,6 +406,14 @@ void test('Opt-in workshop autosave, private ZIP handoff and clear stay scoped t
       .waitFor();
     await r('review').click();
     await r('check-0').check();
+    await r('qualify').click();
+    await page.locator('#bq-trials').click();
+    await page.locator('#trial-check').selectOption('1');
+    await page.locator('#trial-outcome').selectOption('Blocked');
+    await page.locator('#trial-observation').fill('Waiting for a replacement panel');
+    await page.locator('#trial-evidence').fill('private-panel.jpg');
+    await page.locator('#trial-save').click();
+    await page.locator('#ready-check-1:disabled').waitFor();
     await r('close').click();
     await page.reload();
     await page.locator('#resume-cabinet').click();
@@ -431,6 +439,9 @@ void test('Opt-in workshop autosave, private ZIP handoff and clear stay scoped t
     backup = await fullBackup(page);
     assert.equal(await b('export').innerText(), 'Download full backup ZIP');
     const full = await project(backup);
+    const trial = required(full.workshop?.record.trials?.[0]);
+    assert.equal(trial.observation, 'Waiting for a replacement panel');
+    assert.equal(trial.evidence, 'private-panel.jpg');
     const attempt = required(full.workshop?.record.pieces[0]?.previous[0]);
     assert.equal(attempt.reason, 'Split veneer');
     assert.equal(attempt.marks[0], 'Done');
@@ -460,6 +471,7 @@ void test('Opt-in workshop autosave, private ZIP handoff and clear stay scoped t
     await page.locator('#cab-ready').press('Enter');
     assert.equal(await r('autosave').isChecked(), false);
     assert.ok(await r('check-0').isChecked());
+    assert.ok(await r('check-1').isDisabled());
     await r('progress').click();
     await part(page).filter({ hasText: 'P01-R1' }).waitFor();
     await part(page).locator('summary').first().click();

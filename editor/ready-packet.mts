@@ -1,3 +1,5 @@
+import { outstanding as checksLeft } from './qualification-checks.mjs';
+import { fitSheet } from './qualification-guide.mjs';
 import { storeZip, type ZipEntry } from './archive.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
 import { cabinetSnapshot } from './sheet-plan.mjs';
@@ -16,7 +18,7 @@ export async function shopDocuments(doc: Cabinet, w: Workshop, unit: Unit, revis
   const findings = await preflight(doc, unit);
   const plan = reviewWorkshop(doc, w, unit);
   const holds = [...plan.issues, ...plan.gates.missing, ...findings];
-  const outstanding = w.checks.filter((x) => !x).length;
+  const outstanding = checksLeft(w, revision);
   if (outstanding) holds.unshift(outstanding + ' physical checks outstanding.');
   const report = sequenceReport(plan.layout, unit, plan.labels, holds);
   return {
@@ -59,6 +61,7 @@ export async function shopPacket(
   add('01-stock-and-assembly.html', pages.bench());
   add('02-sheet-cuts.html', pages.sequence());
   add('03-labels.html', pages.sequence(true));
+  add('04-fit-sheet.html', fitSheet(doc, w, unit, revision));
   const opts: PrintOptions = {
     paper: unit === 'mm' ? 'a4' : 'letter',
     orientation: 'portrait',
@@ -76,6 +79,7 @@ export async function shopPacket(
     'Workshop ' + revision,
     '',
     'Start with 01-stock-and-assembly.html. Check open items before using the cut sequence and labels.',
+    'Use 04-fit-sheet.html for a dry fit. Record actual observations in Build qualification.',
     'For a portable job, open cabinet.json first and then workshop.json in Workshop Ready.',
     'Planning copy. Sheet totals cover placed parts only. Confirm all hardware, joints, clearances and support.',
     'PDFs show original face geometry for paper fitting, before end and trim adjustments. They are not machine toolpaths.',

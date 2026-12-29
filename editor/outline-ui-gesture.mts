@@ -142,7 +142,6 @@ export function bindGestures(session: OutlineSession, dialog: HTMLDialogElement)
         return;
       }
       begin(e, 'pen');
-      session.mirror = false;
       state.draft ??= { operation: session.operation, points: [] };
       state.draft.points.push(p);
       session.show();
@@ -246,7 +245,7 @@ export function bindGestures(session: OutlineSession, dialog: HTMLDialogElement)
           delete overlay.alignment.x;
         }
       }
-      translate(ps, next.selected, session.mirror, { x: v.x - p.x, y: v.y - p.y });
+      translate(ps, next.selected, session.mirrors(before), { x: v.x - p.x, y: v.y - p.y });
     } else {
       const [dx, dy] = vec(q, p),
         a = (Math.round((Math.atan2(dy, dx) * 4) / Math.PI) * Math.PI) / 4,
@@ -254,7 +253,7 @@ export function bindGestures(session: OutlineSession, dialog: HTMLDialogElement)
       editAnchors(
         ps,
         [k],
-        session.mirror,
+        session.mirrors(before),
         (r) =>
           adjustArm(r, arm, e.shiftKey ? [Math.cos(a) * d, Math.sin(a) * d] : [dx, dy], e.altKey),
         arm,
