@@ -179,6 +179,7 @@ void test('Shop packet ties both backup files, purchasing, labels, tile pages an
       '02-sheet-cuts.html',
       '03-labels.html',
       '04-fit-sheet.html',
+      '05-machining.html',
     ]) {
       const body = text(name);
       assert.ok(body.includes(revision), name);

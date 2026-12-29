@@ -23,6 +23,8 @@ The original plan places 10 of 12 blanks on three sheets. The count omits two de
 
 On the worksheet, compare the display body, viewing opening and mounting space. Check the receiver from the specified datum. Test each stick with the other still seated, including the latch, plugs and full removal path. Record each result separately. Check that you can also remove the display. Use the dimensions on your own revision after editing the shell or controller.
 
+For a recessed plate, open **Cabinet → Shell → Machining**. Choose one dock position and [plan its mounting cuts](../../build/panel-and-mounting/#plan-a-recessed-mount). Repeat for the other stick. **Update panel** changes only the selected panel. Cabinet **Undo** restores the previous revision. Workshop records stay with the revision they describe. After an edit, recheck the affected case, support, wiring and removal path.
+
 ## Decide what to make
 
 Open **Pre-cut review**. Check material decisions, construction issues and outstanding physical checks separately. A complete sheet layout can still contain example stock or unresolved joints. The summary separates conflicts from missing measurements. Select the **Missing measurements** count to narrow the design questions to one part. Choose **All parts** to return to the full list.
@@ -73,8 +75,9 @@ In a short or narrow window, expand **Save options** to find both file actions.
 For the job folder, record or discard rework drafts, then choose **Shop packet ZIP**. Extract it and read `read-first.txt`. Check the cabinet and workshop revisions and any missing patterns. The packet includes private files. Review them before sharing.
 
 1. Start with `01-stock-and-assembly.html`. Resolve holds and verify the physical checks before using `02-sheet-cuts.html` and `03-labels.html`.
-2. Print `proof.pdf` at **100%** on US Letter for inches or A4 for millimetres. Measure the **1 inch (25.4 mm)** square on both axes before using the tiled pattern PDFs. Export skipped drawings separately under **1:1 patterns**. The packet allows up to 600 pattern tiles.
-3. Keep `cabinet.json` and `workshop.json` together to resume the job. The HTML and paper copies describe the revision at export.
+2. Match `04-fit-sheet.html` to the cabinet. Open `05-machining.html` for the panel schedules and blank bench records. Check each dock position against the actual stick. Station outside diameters describe the layout only. Temporary hardware comparisons and uncommitted previews stay out of this packet. For the schedules alone, use **Machining → Download machining schedule**. These diagrams are for inspection only.
+3. Print `proof.pdf` at **100%** on US Letter for inches or A4 for millimetres. Measure the **1 inch (25.4 mm)** square on both axes before using the tiled pattern PDFs. Export skipped drawings separately under **1:1 patterns**. The packet allows up to 600 pattern tiles.
+4. Keep `cabinet.json` and `workshop.json` together to resume the job. The HTML and paper copies describe the revision at export.
 
 ## Follow one piece
 

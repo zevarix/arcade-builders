@@ -714,6 +714,13 @@ $('ungroup').addEventListener('click', () =>
     $('group-list').focus();
   }),
 );
+for (const id of ['panel-machining', 'part-machining'] as const) {
+  $(id).onclick = () => {
+    void import('./editor/machining-launch.mjs')
+      .then(({ controllerPanel }) => controllerPanel(editActions.getDesign, commit, part()?.id))
+      .catch(dialogError);
+  };
+}
 function openPockets(groupId?: string): void {
   void import('./editor/panel-pocket-dialog.mjs')
     .then(({ openPanelPocketDialog }) =>
