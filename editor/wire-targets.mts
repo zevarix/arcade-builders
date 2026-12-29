@@ -6,11 +6,11 @@ import { accessoryFaces, type Accessory } from './accessory-model.mjs';
 import { accessoryGeometry } from './accessory-geometry.mjs';
 import type { WirePanel, WireTarget } from './wire-model.mjs';
 
-type Contact = Pick<WireTarget, 'part' | 'name' | 'x' | 'y' | 'diameter'>;
+type Contact = Pick<WireTarget, 'part' | 'name' | 'x' | 'y' | 'diameter' | 'station' | 'role'>;
 type Light = 'off' | 'addressed' | 'solid';
 function add(
   panel: WirePanel,
-  control: Contact,
+  { role: assignment, ...control }: Contact,
   kind: string,
   light: Light = 'off',
   owner = panel.id,
@@ -18,6 +18,9 @@ function add(
 ) {
   const unknownMechanisms = kind === 'coin' && mechanisms === null;
   const pair = kind === 'coin' && mechanisms === 2;
+  const switchRole = ['button', 'auxiliary', 'aux'].includes(kind)
+    ? (assignment ?? control.name)
+    : '';
   const addTarget = (role: string, label: string, kind: WireTarget['kind'], optional = false) => {
     panel.targets.push({
       ...control,
@@ -25,6 +28,7 @@ function add(
       id: [owner, control.part, role].join(':'),
       kind,
       label,
+      ...(kind === 'signal' && switchRole ? { role: switchRole } : {}),
       ...(optional ? { optional: true } : {}),
       ...(unknownMechanisms && kind === 'signal' ? { unknownMechanisms } : {}),
     });
@@ -67,7 +71,16 @@ function controller(id: string, name: string, d: Design, lights?: Accessory[]): 
       : linked?.some((l) => l.lighting === 'solid')
         ? 'solid'
         : 'off';
-    add(panel, { part: p.id, name: p.label, x: p.x, y: p.y, diameter: p.diameter }, p.kind, light);
+    // The decorated starter keeps generic Button N names. Suggest its face
+    // roles for review, while preserving the physical terminal and name.
+    const assignment =
+      p.legend?.kind === 'text' && /^Button [1-8]$/i.test(p.label) ? p.legend.text : p.label;
+    add(
+      panel,
+      { part: p.id, name: p.label, x: p.x, y: p.y, diameter: p.diameter, role: assignment },
+      p.kind,
+      light,
+    );
   }
   return panel;
 }
@@ -92,7 +105,15 @@ function playerPanel(c: Cabinet, layout: NonNullable<Cabinet['players']>): WireP
       }
       add(
         panel,
-        { part: q.id, name: p.label + ' · ' + q.label, x, y, diameter: q.diameter },
+        {
+          part: q.id,
+          name: p.label + ' · ' + q.label,
+          x,
+          y,
+          diameter: q.diameter,
+          station: { id: p.id, name: p.label },
+          role: q.assignment.trim() || q.label,
+        },
         q.kind,
       );
     }

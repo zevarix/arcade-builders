@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 470" role="img" aria-labelledby="title desc">
+  <title id="title">Planning one switch lead on a panel</title>
+  <desc id="desc">Coordinates in inches start at the rear left. A switch at one across and six down is five inches from an encoder entry at four across and two down. A one-inch service loop adds up to a six-inch estimate.</desc>
+  <rect width="512" height="470" rx="15" fill="#f8f6ee"/>
+  <rect x="54" y="54" width="418" height="348" rx="12" fill="#fff" stroke="#395167" stroke-width="3"/>
+  <g fill="#192f42" font-family="system-ui, sans-serif" font-size="24" font-weight="650">
+    <text x="54" y="36">Rear left</text>
+    <text x="208" y="36">X</text>
+    <text x="14" y="106">Y</text>
+    <path d="M235 28H343l-11 -8m11 8l-11 8M22 122V203l-8 -11m8 11l8 -11" fill="none" stroke="#192f42" stroke-width="3"/>
+    <circle cx="54" cy="54" r="6" fill="#192f42"/>
+    <path d="M104 354V154H254" stroke="#395167" stroke-width="3" stroke-dasharray="8 6" fill="none"/>
+    <path d="M104 354L254 154" fill="none" stroke="#48349a" stroke-width="8"/>
+    <circle cx="104" cy="354" r="19" fill="#48349a"/>
+    <rect x="237" y="137" width="34" height="34" rx="5" fill="#186051"/>
+    <text x="286" y="163">Entry (4, 2)</text>
+    <text x="141" y="363">Switch (1, 6)</text>
+    <text x="143" y="139">3 in</text>
+    <text x="90" y="250" transform="rotate(-90 90 250)" text-anchor="middle">4 in</text>
+    <text x="201" y="277" fill="#48349a">5 in</text>
+    <text x="256" y="446" text-anchor="middle">5 in + 1 in loop = 6 in</text>
+  </g>
+</svg>

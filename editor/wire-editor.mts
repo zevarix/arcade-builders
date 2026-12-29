@@ -1,3 +1,4 @@
+import { estimateHarness } from './auto-wire-estimates.mjs';
 import { choiceField, decimalInput, fieldGrid, labeledField, readDecimal } from './desktop-dom.mjs';
 import { node, group } from './art-layers.mjs';
 import { shown, units } from './dom.mjs';
@@ -258,7 +259,9 @@ export function disconnect(a: Actions, l: Link) {
     );
 }
 export function changeLink(a: Actions, l: Link, change: Partial<Link>) {
-  a.save({ ...a.w, links: a.w.links.map((old) => (old === l ? { ...l, ...change } : old)) });
+  const edited = { ...l, ...change };
+  delete edited.auto;
+  a.save({ ...a.w, links: a.w.links.map((old) => (old === l ? edited : old)) });
 }
 export function connect(
   host: HTMLElement,
@@ -371,6 +374,7 @@ export function connect(
           via: sel.via,
           action: draft.action,
         };
+        delete entry.auto;
         const apply = () =>
           a.save({
             ...w,
@@ -389,6 +393,7 @@ export function connect(
             'Reassign',
             () => {
               entry.length = null;
+              delete entry.estimate;
               apply();
             },
           );
@@ -406,6 +411,23 @@ export function connect(
   host.append(control('disconnect', 'Disconnect', () => disconnect(a, link)));
   const edit = (change: Partial<Link>) => changeLink(a, link, change);
   const total = wireLength(link);
+  const estimate = estimateHarness(link, w, [panel]);
+  if (link.auto) host.append(control('lock', 'Lock from Auto-wire', () => edit({})));
+  else host.append(node('p', 'Manual · protected from Auto-wire'));
+  if (link.estimate && total === null)
+    host.append(
+      node(
+        'p',
+        estimate === null
+          ? 'Estimate unavailable. Check the panel, return and measurements.'
+          : 'Estimate · ' +
+              shown(estimate) +
+              ' ' +
+              units() +
+              ' including loop · measure before cutting.',
+      ),
+    );
+
   host.append(
     node('h3', 'Wire details'),
     fieldGrid(

@@ -1,5 +1,6 @@
 import { $, errorMessage, loadStyles, setDialogBusy, showDialog } from './dom.mjs';
-import { fieldGrid, labeledField } from './desktop-dom.mjs';
+import { autoElectronicsPreview } from './auto-electronics-preview.mjs';
+import { fieldGrid, labeledField, glyph, studioIcons } from './desktop-dom.mjs';
 import { download } from './downloads.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
 import type { Wiring } from './wire-model.mjs';
@@ -148,9 +149,30 @@ export async function openElectronics(
     editor.querySelector<HTMLElement>('select:enabled,input')?.focus();
   }
   function cancel() {
+    const preview = !!dialog.querySelector('#el-auto-preview');
     editing = false;
-    render('Edit cancelled.');
-    dialog.querySelector<HTMLElement>('button[aria-pressed=true]')?.focus();
+    render(preview ? 'Proposals discarded.' : 'Edit cancelled.');
+    dialog.querySelector<HTMLElement>(preview ? '#el-auto' : 'button[aria-pressed=true]')?.focus();
+  }
+  function previewWiring() {
+    const preview = autoElectronicsPreview(
+      doc,
+      plan,
+      wiring,
+      unit,
+      (next, id) => {
+        tab = 'trace';
+        apply(next, id);
+        focusRecord();
+      },
+      cancel,
+    );
+    editing = true;
+    note();
+    lock(true);
+    content.replaceChildren(preview);
+    body.scrollTop = 0;
+    preview.querySelector('h2')?.focus();
   }
   function lock(disabled: boolean) {
     for (const b of nav.querySelectorAll('button')) b.disabled = disabled;
@@ -166,7 +188,11 @@ export async function openElectronics(
     const items = bar();
     if (commit) {
       items.append(button('Add device', addDevice, 'add-device'));
-      if (plan.devices.length) items.append(button('Add connection', addLead, 'add-lead'));
+      if (plan.devices.length) {
+        const auto = button('Auto wiring', previewWiring, 'auto');
+        auto.prepend(glyph(studioIcons.wiring));
+        items.append(button('Add connection', addLead, 'add-lead'), auto);
+      }
     }
     return items;
   }

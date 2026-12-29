@@ -30,6 +30,7 @@ const assets = [
   'budget.css',
   'wiring.css',
   'wire-view.css',
+  'auto-wire.css',
   'electronics.css',
   'surfaces.css',
   'equipment.css',
@@ -406,6 +407,13 @@ for (const module of [
   'cost-model.mjs',
   'cost-output.mjs',
   'cost-studio.mjs',
+  'auto-electronics-preview.mjs',
+  'auto-electronics-routes.mjs',
+  'auto-electronics.mjs',
+  'auto-wire-estimates.mjs',
+  'auto-wire-cost.mjs',
+  'auto-wire-model.mjs',
+  'auto-wire-view.mjs',
   'wire-model.mjs',
   'wire-editor.mjs',
   'wire-presets.mjs',
@@ -450,7 +458,7 @@ for (const module of [
     module === 'caster-set.mjs' ||
       module === 'print-model.mjs' ||
       module.startsWith('accessory-') ||
-      /^(?:outline|ready|qualification|machining|build|series|woodworking|electronics|structure|construction|exploded|cabinet-controls|library|art|wire|blank|sample|equipment|cabinet-board|cabinet-inspection|pocket|panel-pocket|trim|form|motion|station|sheet|legend|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|panel-section|reference-fit|inspection|deck|dxf)-/.test(
+      /^(?:auto|outline|ready|qualification|machining|build|series|woodworking|electronics|structure|construction|exploded|cabinet-controls|library|art|wire|blank|sample|equipment|cabinet-board|cabinet-inspection|pocket|panel-pocket|trim|form|motion|station|sheet|legend|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|panel-section|reference-fit|inspection|deck|dxf)-/.test(
         module,
       ) ||
       module === 'pocket-tool.mjs' ||
@@ -489,7 +497,7 @@ async function copyModule(folder: string, module: string, compact: boolean) {
       // Compress studio controls, the lazy galleries, workshop tools and shared geometry.
       compress:
         compactStudio ||
-        /^(?:outline|ready|qualification|machining|trial|modular|build|series|woodworking|electronics|accessory|caster|trim|structure|construction|exploded|form|station|sheet|motion|legend|wire|cost|art|blank|sample|cabinet|equipment|pcb|retainer|pocket|panel-pocket|recess|heritage|hardware)-/.test(
+        /^(?:auto|outline|ready|qualification|machining|trial|modular|build|series|woodworking|electronics|accessory|caster|trim|structure|construction|exploded|form|station|sheet|motion|legend|wire|cost|art|blank|sample|cabinet|equipment|pcb|retainer|pocket|panel-pocket|recess|heritage|hardware)-/.test(
           module,
         )
           ? { passes: 2 }
@@ -502,7 +510,7 @@ async function copyModule(folder: string, module: string, compact: boolean) {
         module === 'caster-set.mjs' ||
         module === 'print-model.mjs' ||
         module.startsWith('accessory-') ||
-        /^(?:outline|ready|qualification|machining|build|series|woodworking|electronics|structure|construction|exploded|cabinet-controls|library|art|wire|blank|sample|equipment|cabinet-board|cabinet-inspection|pocket|panel-pocket|trim|form|motion|station|sheet|legend|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|panel-section|reference-fit|inspection|deck|dxf)-/.test(
+        /^(?:auto|outline|ready|qualification|machining|build|series|woodworking|electronics|structure|construction|exploded|cabinet-controls|library|art|wire|blank|sample|equipment|cabinet-board|cabinet-inspection|pocket|panel-pocket|trim|form|motion|station|sheet|legend|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|panel-section|reference-fit|inspection|deck|dxf)-/.test(
           module,
         ) ||
         module.startsWith('cabinet-') ||

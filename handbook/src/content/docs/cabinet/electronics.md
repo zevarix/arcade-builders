@@ -16,6 +16,18 @@ Open a cabinet in the [studio](../../../). Choose **Equipment → Electronics St
 
 Use **Trace** to follow a device or connection upstream and downstream. Compare the highlighted path with **Checks**. Move or remove attached connections before removing a device.
 
+## Preview cabinet connections
+
+After adding devices, choose **Auto wiring**. To include two removable sticks, [assign the controls in Wiring](../../studio/wiring/#preview-auto-wire) first. Attach one plug device to each dock panel. The preview uses the signal assignments to identify each board. A matching name alone leaves the connection open for review.
+
+Check the proposed USB paths, lighting and audio channels, and low-voltage connections. After swapping boards, resolve any mismatched plug assignments before routing. Enter the documented channel counts and resolve any overlapping outputs before assigning more channels.
+
+For a fan or other load, record its input voltage, per-unit load and source. The planner considers matching supplies and rails up to 24 V with recorded capacity. Connect each rail to its supply and record both limits. The planner leaves mains and protection decisions to the builder. Verify voltage type, polarity, connectors and ratings against the hardware documentation.
+
+Enter **Service loop per routed cable** or leave it blank for an unknown allowance. Zero means no extra cable. Use **Show route** where available to inspect the path between ports or part origins. The planner tries direct paths and bends around known obstructions. Check the review list for missing dimensions, blocked routes and uncertain endpoints. A proposed connection can still need manual waypoints.
+
+Choose **Cancel** to return unchanged or **Apply proposals** to accept the batch. Existing turns, loops and measured cuts stay in place. [Measure each cable](#measure-a-cable-route) and check clearance throughout door and controller travel before cutting.
+
 ## Trace two removable sticks
 
 In [Wiring](../../studio/wiring/), keep a separate board record for each physical encoder, even for two identical boards. Give them names such as Encoder A and Encoder B. Check the terminal assignments for each player before drafting the cabinet plan.

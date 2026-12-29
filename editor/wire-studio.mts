@@ -7,6 +7,7 @@ import {
   inspectorTabs,
   announce,
 } from './desktop-dom.mjs';
+import { estimateHarness } from './auto-wire-estimates.mjs';
 import { command, historyCommands, type Command } from './desktop-menu.mjs';
 import { loadStyles, errorMessage, units, shown } from './dom.mjs';
 import { node, group } from './art-layers.mjs';
@@ -172,6 +173,39 @@ export async function installWiring(h: Host) {
     h.refresh();
     show('Connect');
   }
+  async function autoWire() {
+    const snapshot = JSON.stringify([w, all]);
+    const project = state.project;
+    try {
+      const { openAutoWire } = await import('./auto-wire-view.mjs');
+      if (project !== state.project || stage.inert) return;
+      await openAutoWire({
+        wiring: w,
+        panels: all,
+        panelId: panel?.id ?? '',
+        unit: units(),
+        save(next) {
+          if (
+            project !== state.project ||
+            snapshot !==
+              JSON.stringify([state.project.wiring ?? emptyWiring(), wirePanels(state.project)])
+          ) {
+            h.message('The project changed. Reopen Auto-wire to review a fresh preview.', true);
+            return;
+          }
+          const lead =
+            next.links.find((l) => l.target === sel.target) ??
+            next.links.find((l) => !w.links.some((old) => old.id === l.id));
+          save(
+            next,
+            lead ? { target: lead.target, board: lead.board, pin: lead.pin, via: lead.via } : sel,
+          );
+        },
+      });
+    } catch (e) {
+      h.message(errorMessage(e), true);
+    }
+  }
   function actions() {
     return { w, sel, h, save, choose };
   }
@@ -325,6 +359,7 @@ export async function installWiring(h: Host) {
       'Terminal or return',
       'Wire ID',
       'Cut (' + units() + ')',
+      'Estimate (' + units() + ')',
     ]) {
       const cell = node('th', title);
       cell.scope = 'col';
@@ -346,6 +381,7 @@ export async function installWiring(h: Host) {
       row.append(name);
       if (l && path.includes(l.id)) row.className = 'wire-path';
       const length = l ? wireLength(l) : null;
+      const estimate = l ? estimateHarness(l, w, all) : null;
       for (const value of [
         l?.action ?? '—',
         t.kind === 'external'
@@ -362,6 +398,7 @@ export async function installWiring(h: Host) {
             : '—',
         l?.tag ?? '—',
         length === null ? 'Unknown' : shown(length),
+        estimate === null ? '—' : shown(estimate),
       ])
         row.insertCell().textContent = value;
     }
@@ -491,6 +528,7 @@ export async function installWiring(h: Host) {
       h.refresh();
     });
     tools.replaceChildren(
+      control('auto', 'Auto-wire', () => void autoWire(), true),
       mode,
       side,
       choiceField(
@@ -572,7 +610,7 @@ export async function installWiring(h: Host) {
       { label: 'Print wiring', run: () => output('html') },
       { label: 'Print cuts and labels', run: () => output('harness') },
     ],
-    Edit: historyCommands(undo, redo),
+    Edit: [...historyCommands(undo, redo), { label: 'Auto-wire…', run: () => void autoWire() }],
     Help: [
       {
         label: 'Wiring guide',

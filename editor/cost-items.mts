@@ -1,3 +1,4 @@
+import { harnessCosts } from './auto-wire-cost.mjs';
 import { outlineCosts } from './outline-cost.mjs';
 import { cabinetGeometry, customLayer } from './cabinet-geometry.mjs';
 import { Geo } from './outline-math.mjs';
@@ -74,7 +75,13 @@ export function costRevision(project: ArtProject): string {
     ...(project.wiring
       ? [
           project.wiring.boards.map((b) => [b.id, b.name, b.revision]),
-          project.wiring.links.map((l) => [l.target, l.board, l.length, l.slack]),
+          project.wiring.links.map((l) => [
+            l.target,
+            l.board,
+            l.length,
+            l.slack,
+            ...(l.estimate || l.plug ? [l.plug, l.estimate, l.pin, l.via, l.route] : []),
+          ]),
         ]
       : []),
     ...(project.workshop ? [project.workshop.revision] : []),
@@ -786,6 +793,7 @@ export function costItems(project: ArtProject, scope: Scope): CostItem[] {
   // Cabinet covers the shell and player stations. A mounted, docked or
   // snapshot controller contributes its harness only in Combined.
   const harness: CostItem[] = [];
+  let estimates = new Map<string, number>();
   const assigned = new Set<Station>();
   const referenced = new Set<string>();
   const w = project.wiring;
@@ -809,16 +817,9 @@ export function costItems(project: ArtProject, scope: Scope): CostItem[] {
         if (panel.design.boardReference) referenced.add(lead.board);
       }
     }
-    const known = leads.every((l) => l.length !== null && l.slack !== null);
-    harness.push({
-      id: 'wiring:wire',
-      name: 'Hookup wire',
-      category: 'electronics',
-      unit: 'ft',
-      quantity: known ? leads.reduce((s, l) => s + (l.length ?? 0) + (l.slack ?? 0), 0) / 12 : null,
-      source: leads.length + ' leads · Wiring',
-      hint: 'Enter measured length and slack on every wire. Includes unresolved leads. Check gauges and separate colors before buying.',
-    });
+    const costs = harnessCosts(project, w, leads, !!cabinet);
+    harness.push(...costs.items);
+    estimates = costs.estimates;
     for (const b of w.boards)
       if (mapped.has(b.id) && !referenced.has(b.id))
         harness.push({
@@ -880,6 +881,7 @@ export function costItems(project: ArtProject, scope: Scope): CostItem[] {
     ),
     ...(loose ? printStock(project, artFaces(project.design), true) : []),
   ];
-  if (cabinet?.electronics) includeElectronics(rows, cabinet, w, leads ?? [], referenced);
+  if (cabinet?.electronics)
+    includeElectronics(rows, cabinet, w, leads ?? [], referenced, estimates);
   return rows;
 }

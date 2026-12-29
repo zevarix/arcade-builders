@@ -22,6 +22,8 @@ export interface Encoder {
   terminals: Terminal[];
 }
 export interface Link {
+  auto?: true;
+  estimate?: { x: number; y: number; loop: number };
   id: string;
   target: string;
   board: string;
@@ -40,6 +42,8 @@ export interface Wiring {
   links: Link[];
 }
 export interface WireTarget {
+  station?: { id: string; name: string };
+  role?: string;
   id: string;
   panel: string;
   part: string;
@@ -171,8 +175,18 @@ function encoder(raw: unknown): Encoder {
     terminals: unique(list(r['terminals'], 128).map(terminal)),
   };
 }
+function anchor(raw: unknown) {
+  const r = record(raw, ['x', 'y', 'loop']);
+  const x = axis(r['x']),
+    y = axis(r['y']),
+    loop = distance(r['loop']);
+  if (x < 0 || y < 0 || loop === null) throw Error('Invalid encoder location or loop.');
+  return { x, y, loop };
+}
 function link(raw: unknown): Link {
   const r = record(raw, [
+    ...(raw && typeof raw === 'object' && Object.hasOwn(raw, 'auto') ? ['auto'] : []),
+    ...(raw && typeof raw === 'object' && Object.hasOwn(raw, 'estimate') ? ['estimate'] : []),
     'id',
     'target',
     'board',
@@ -198,7 +212,10 @@ function link(raw: unknown): Link {
   if (target.startsWith('players:') && target.endsWith(':external'))
     throw Error('A steering interface cannot be wired as a switch.');
   if (!tag.trim()) throw Error('Enter a wire ID.');
+  if ('auto' in r && r['auto'] !== true) throw Error('Invalid automatic wiring marker.');
   return {
+    ...('auto' in r ? { auto: true as const } : {}),
+    ...('estimate' in r ? { estimate: anchor(r['estimate']) } : {}),
     id: id(r['id']),
     target,
     board: id(r['board'], true),
