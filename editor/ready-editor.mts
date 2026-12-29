@@ -1,3 +1,7 @@
+import { firstBuild } from './ready-first-build.mjs';
+import { hardwarePanel } from './ready-hardware-view.mjs';
+import { fabricationPanel } from './ready-fabrication.mjs';
+import { readySamples } from './ready-samples.mjs';
 import { confirmed } from './qualification-checks.mjs';
 import { currentWorkshop } from './ready-storage.mjs';
 import { deviceControls } from './ready-device.mjs';
@@ -34,8 +38,12 @@ import { readyTemplates } from './ready-templates.mjs';
 let styled = false;
 const pages = [
   ['review', 'Pre-cut review'],
+  ['first', 'First build'],
   ['stock', 'Stock'],
+  ['dock', 'Dock'],
+  ['hardware', 'Hardware'],
   ['joints', 'Joints & screws'],
+  ['samples', 'Scrap samples'],
   ['templates', '1:1 patterns'],
   ['sequence', 'Cuts & labels'],
   ['progress', 'Progress'],
@@ -46,7 +54,7 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
   const { doc, digest } = await cabinetSnapshot(c);
   const findings = await preflight(doc, unit);
   if (!styled) {
-    await loadStyles('./ready.css');
+    await Promise.all([loadStyles('./ready.css'), loadStyles('./ready-first.css')]);
     styled = true;
   }
   if (!trigger.isConnected || document.getElementById('ready-dialog')) return;
@@ -117,9 +125,9 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
       (dirty ? ' · Unsaved' : '') +
       (drafts.size ? ' · ' + draftWarning() : '');
   }
-  function setup() {
+  function setup(hardwareEdit = false) {
     const checked = w.checks.some(Boolean);
-    revise(w);
+    revise(w, hardwareEdit);
     edit();
     if (checked || w.pieces.some((p) => p.recheck))
       status.textContent += ' Recheck physical confirmations and earlier work.';
@@ -233,29 +241,55 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
       box.append(sequenceView(plan.layout, unit, revision, plan.labels, review));
       return box;
     };
-    const view =
-      page === 'review'
-        ? reviewPanel(doc, w, plan, findings, edit, position, visit, revision)
-        : page === 'stock'
-          ? stockPanel(doc, w, unit, setup)
-          : page === 'joints'
-            ? jointEditor(doc, unit, w.joints, setup, showFastener, showMeasures, effective(doc, w))
-            : page === 'templates'
-              ? readyTemplates(doc, unit, revision)
-              : page === 'sequence'
-                ? sheet()
-                : progressPanel(
-                    w,
-                    plan,
-                    unit,
-                    (apply) => void task(async () => apply(await workshopDigest(w))),
-                    edit,
-                    drafts,
-                    summary,
-                  );
-    content.replaceChildren(view);
+    const sections: Record<Page, () => HTMLElement> = {
+      review: () => reviewPanel(doc, w, plan, findings, edit, position, visit, revision),
+      first: () =>
+        firstBuild(doc, w, unit, plan, revision, findings, {
+          edit,
+          go(id) {
+            if (id === 'qualify' || id === 'packet' || id === 'report')
+              document.getElementById('ready-' + id)?.click();
+            else visit(id);
+          },
+          apply(candidate) {
+            if (drafts.size) {
+              status.textContent =
+                'Record or discard drafts in Progress before carrying measurements.';
+              return;
+            }
+            void task(async () => {
+              w = candidate;
+              position.offset = 0;
+              edit();
+              const result = status.textContent;
+              await open('review');
+              status.textContent = 'Measurements carried. Recheck physical findings. ' + result;
+            });
+          },
+        }),
+      hardware: () => hardwarePanel(doc, w, unit, edit, () => setup(true)),
+      dock: () => fabricationPanel(doc, w, unit, setup, edit),
+      samples: () => readySamples(doc, w, unit, revision, edit),
+      stock: () => stockPanel(doc, w, unit, setup),
+      joints: () =>
+        jointEditor(doc, unit, w.joints, setup, showFastener, showMeasures, effective(doc, w)),
+      templates: () => readyTemplates(doc, unit, revision),
+      sequence: sheet,
+      progress: () =>
+        progressPanel(
+          w,
+          plan,
+          unit,
+          (apply) => void task(async () => apply(await workshopDigest(w))),
+          edit,
+          drafts,
+          summary,
+        ),
+    };
+    content.replaceChildren(sections[page]());
     for (const [key, b] of tabButtons) b.setAttribute('aria-pressed', String(key === page));
     current = page;
+    tabButtons.get(page)?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
     body.scrollTop = page === 'review' ? position.offset : 0;
     summary();
     status.textContent =
@@ -267,6 +301,7 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
     if (valid()) void task(() => open(id));
   }
   for (const [id, label] of pages) {
+    if (id === 'dock' && doc.mount?.source.kind !== 'arcade-builders-dock') continue;
     const b = readyButton(id, label, () => visit(id));
     tabButtons.set(id, b);
     tools.append(b);

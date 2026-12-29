@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 542" role="img" aria-labelledby="title desc">
+  <title id="title">Dock compact 32 floor seating study</title>
+  <desc id="desc">Front sections through two example cases, each 18 inches wide, 12 deep and 3 high without the top. Half-inch walls surround a 17 by 11 inch inset floor in C1. In C2 an 18 by 12 inch floor sits below the walls, reducing their height to 2.75 inches. Both floors are a quarter inch thick.</desc>
+  <defs>
+    <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse">
+      <path d="M-1 1L1 -1M0 7L7 0M6 8L8 6" fill="none" stroke="#353535" stroke-width="1.2"/>
+    </pattern>
+  </defs>
+  <rect width="512" height="542" rx="14" fill="#fff"/>
+  <g stroke="#202020" stroke-width="1.6" fill="none">
+    <rect x="9" y="9" width="494" height="524" rx="9"/>
+    <path d="M9 63H503M367 9V63M9 271H503M9 474H503"/>
+    <path d="M86 171V138M426 171V138M86 147H221M291 147H426M79 154L93 140M419 154L433 140
+             M76 177H36M76 237H36M44 177V237M38 183L50 171M38 243L50 231
+             M76 379H36M76 434H36M44 379V434M38 385L50 373M38 440L50 428
+             M76 373V340M436 373V340M76 349H221M291 349H436M69 356L83 342M429 356L443 342"/>
+    <g fill="url(#hatch)" stroke-width="2">
+      <rect x="76" y="177" width="10" height="60"/>
+      <rect x="426" y="177" width="10" height="60"/>
+      <rect x="76" y="379" width="10" height="55"/>
+      <rect x="426" y="379" width="10" height="55"/>
+    </g>
+    <path fill="#202020" d="M86 232H426V237H86ZM76 434H436V439H76Z"/>
+    <path stroke="#565656" stroke-dasharray="10 4 2 4" d="M256 166V249M256 368V451"/>
+  </g>
+  <g font-family="system-ui, sans-serif" font-size="23" fill="#161616" font-weight="650">
+    <text x="29" y="45" font-size="26">Dock compact 32</text>
+    <text x="435" y="44" text-anchor="middle">Inches</text>
+    <text x="29" y="108">C1 · Inset</text>
+    <text x="29" y="312">C2 · Under walls</text>
+    <g text-anchor="end" font-weight="500">
+      <text x="481" y="108">17 × 11 floor</text>
+      <text x="481" y="312">18 × 12 floor</text>
+    </g>
+    <g text-anchor="middle">
+      <text x="256" y="155">17</text>
+      <text x="256" y="357">18</text>
+      <text transform="translate(33 207) rotate(-90)">3</text>
+      <text transform="translate(33 407) rotate(-90)">2.75</text>
+      <text x="256" y="512" font-weight="500">Front sections · Example only</text>
+    </g>
+  </g>
+</svg>

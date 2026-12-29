@@ -1,3 +1,4 @@
+import { samplePdf } from './ready-sample-pdf.mjs';
 import { outstanding as checksLeft } from './qualification-checks.mjs';
 import { cabinetMachining } from './machining-guide.mjs';
 import { fitSheet } from './qualification-guide.mjs';
@@ -64,6 +65,10 @@ export async function shopPacket(
   add('03-labels.html', pages.sequence(true));
   add('04-fit-sheet.html', fitSheet(doc, w, unit, revision));
   add('05-machining.html', cabinetMachining(doc, unit, digest, revision));
+  entries.push({
+    name: '06-scrap-samples.pdf',
+    data: new Uint8Array(await samplePdf(doc, w, unit, revision, lib)),
+  });
   const opts: PrintOptions = {
     paper: unit === 'mm' ? 'a4' : 'letter',
     orientation: 'portrait',
@@ -83,6 +88,7 @@ export async function shopPacket(
     'Start with 01-stock-and-assembly.html. Check open items before using the cut sequence and labels.',
     'Use 04-fit-sheet.html for a dry fit. Record actual observations in Build qualification.',
     'Review each panel in 05-machining.html. Layout diameters are not opening sizes.',
+    'Use the First build steps in 01-stock-and-assembly.html for handoff. Check both axes in 06-scrap-samples.pdf at actual size before using scrap.',
     'For a portable job, open cabinet.json first and then workshop.json in Workshop Ready.',
     'Planning copy. Sheet totals cover placed parts only. Confirm all hardware, joints, clearances and support.',
     'PDFs show original face geometry for paper fitting, before end and trim adjustments. They are not machine toolpaths.',

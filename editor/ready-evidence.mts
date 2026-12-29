@@ -1,0 +1,27 @@
+import type { Cabinet } from './cabinet-model.mjs';
+import type { Workshop } from './ready-record.mjs';
+import { readJourney, unreview } from './ready-journey.mjs';
+import { readSamples } from './ready-sample-model.mjs';
+import { readHardware, resetHardware, hardwareKey } from './ready-hardware.mjs';
+import {
+  readFabrication,
+  resetFabrication,
+  fabricationRevision,
+} from './ready-fabrication-model.mjs';
+
+// Keep previous workshop identifiers stable when only progress or observations change.
+export function planInputs(w: Workshop) {
+  return [...fabricationRevision(w), ...(w.hardware?.length ? [hardwareKey(w)] : [])];
+}
+export function reopenChecks(w: Workshop, hardwareEdit = false) {
+  unreview(w);
+  resetFabrication(w);
+  if (!hardwareEdit) resetHardware(w);
+  w.checks.fill(false);
+}
+export function restoreEvidence(root: Record<string, unknown>, c: Cabinet, w: Workshop) {
+  if (Object.hasOwn(root, 'fabrication')) w.fabrication = readFabrication(root['fabrication'], c);
+  if (Object.hasOwn(root, 'hardware')) w.hardware = readHardware(root['hardware'], c, w.cabinet);
+  if (Object.hasOwn(root, 'journey')) w.journey = readJourney(root['journey']);
+  if (Object.hasOwn(root, 'samples')) w.samples = readSamples(root['samples'], c, w);
+}

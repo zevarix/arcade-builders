@@ -1,3 +1,8 @@
+import type { Journey } from './ready-journey.mjs';
+import type { SampleResult } from './ready-sample-model.mjs';
+import type { HardwareRecord } from './ready-hardware.mjs';
+import type { Fabrication } from './ready-fabrication-model.mjs';
+import { planInputs, reopenChecks, restoreEvidence } from './ready-evidence.mjs';
 import { readTrials, validDate, short, type Trial } from './qualification-record.mjs';
 import { alternate, narrowest } from './blank-sizes.mjs';
 import { close } from './blank-replay.mjs';
@@ -53,6 +58,10 @@ export interface Workshop {
   checks: boolean[];
   pieces: Piece[];
   trials?: Trial[];
+  fabrication?: Fabrication;
+  hardware?: HardwareRecord[];
+  samples?: SampleResult[];
+  journey?: Journey;
 }
 export const fileLimit = 1024 * 1024;
 const empty = () => steps.map((): Mark => 'Pending');
@@ -153,8 +162,8 @@ export function progress(p: Piece) {
     : 'Next · ' + steps[next];
 }
 export const copyId = (p: Piece, n = p.previous.length) => p.id + (n ? '-R' + n : '');
-export function revise(w: Workshop) {
-  w.checks.fill(false);
+export function revise(w: Workshop, hardwareEdit = false) {
+  reopenChecks(w, hardwareEdit);
   for (const p of w.pieces) if (p.marks.some((v) => v !== 'Pending')) p.recheck = true;
 }
 export function replacePiece(
@@ -180,7 +189,7 @@ export function replacePiece(
   p.recorded = null;
   p.recheck = false;
   p.marks = empty();
-  w.checks.fill(false);
+  reopenChecks(w);
 }
 export function workshopDigest(w: Workshop) {
   return enclosureDigest(
@@ -192,6 +201,7 @@ export function workshopDigest(w: Workshop) {
       w.parts,
       w.joints,
       w.pieces.map((p) => copyId(p)),
+      ...planInputs(w),
     ]),
   );
 }
@@ -271,8 +281,9 @@ function restore(data: unknown, w: Workshop, c: Cabinet) {
   const legacy =
     !!data && typeof data === 'object' && 'format' in data && data.format === 'arcade-workshop-v1';
   const fields = Object.keys(w).filter((k) => !legacy || k !== 'parts');
-  if (!legacy && data && typeof data === 'object' && Object.hasOwn(data, 'trials'))
-    fields.push('trials');
+  if (!legacy && data && typeof data === 'object')
+    for (const key of ['trials', 'fabrication', 'hardware', 'samples', 'journey'])
+      if (Object.hasOwn(data, key)) fields.push(key);
   const root = record(data, fields);
   if ((!legacy && root['format'] !== w.format) || root['cabinet'] !== w.cabinet) wrong();
   if (legacy) {
@@ -353,6 +364,7 @@ function restore(data: unknown, w: Workshop, c: Cabinet) {
       return { date, reason, revision, dimensions, marks: readMarks(marks) };
     });
   }
+  restoreEvidence(root, c, w);
   return w;
 }
 export function readWorkshop(json: string, c: Cabinet, digest: string) {

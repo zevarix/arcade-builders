@@ -982,6 +982,8 @@ void test('combined Pages build has working handbook navigation, local assets an
     const jointRoute = docs + 'cabinet/joint-fit/';
     const templatesRoute = docs + 'cabinet/templates/';
     const sequenceRoute = docs + 'cabinet/cut-sequence/';
+    const sampleImage =
+      'C1 has a 17 by 11 inch inset floor. C2 has an 18 by 12 inch floor under shorter walls.';
     const statesImage =
       'A coin door swings across the player area. A removable top blocks the display lift until taken off.';
     const cornersImage =
@@ -1032,6 +1034,19 @@ void test('combined Pages build has working handbook navigation, local assets an
           'Freestanding display',
           'Shop packet ZIP',
           '05-machining.html',
+          '06-scrap-samples.pdf',
+          'First build',
+          'Review hardware and measurements',
+          'Compare an earlier revision',
+          'Carry and recheck',
+          'Private handoff note',
+          'Shared receiver and supports',
+          '17 × 11 inch floor',
+          '18 × 12 inch floor',
+          '2.75 inches',
+          'Download sample PDF',
+          '1 inch (25.4 mm)',
+          'Fits sample',
           'Download machining schedule',
           'Save on device',
           '59½ × 95½ inches',
@@ -1382,7 +1397,13 @@ void test('combined Pages build has working handbook navigation, local assets an
       ],
       [electronicsRoute, [[electronicsImage, 'electronics-flow']]],
       [geometryRoute, [[geometryImage, 'geometry-studio']]],
-      [workshopRoute, [[statesImage, 'workshop-states']]],
+      [
+        workshopRoute,
+        [
+          [statesImage, 'workshop-states'],
+          [sampleImage, 'workshop-sample'],
+        ],
+      ],
       [
         jointRoute,
         [
@@ -2075,7 +2096,7 @@ void test('combined Pages build has working handbook navigation, local assets an
       [electronicsRoute, [electronicsImage]],
       [wiringRoute, [lengthImage]],
       [geometryRoute, [geometryImage]],
-      [workshopRoute, [statesImage]],
+      [workshopRoute, [statesImage, sampleImage]],
       [jointRoute, [engagementImage, cornersImage, penetrationImage]],
       [templatesRoute, [tileImage]],
       [sequenceRoute, [sequenceImage]],
