@@ -83,6 +83,7 @@ export function cabinetView(
       redraw();
     },
   );
+  let frame = 0;
   const camera = modelCamera(orbit, cameraBar, redraw, 'cab-camera-');
   const cutaway = document.createElement('button');
   cutaway.id = 'cab-cutaway';
@@ -96,9 +97,14 @@ export function cabinetView(
   key.id = 'cab-overlay-key';
   key.hidden = true;
   container.after(key);
-  const resize = new ResizeObserver(redraw);
+  // The camera toolbar and inspection key can resize the viewport during a redraw.
+  const resize = new ResizeObserver(() => {
+    if (!frame) frame = requestAnimationFrame(redraw);
+  });
   resize.observe(container);
   function redraw() {
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
     if (!shell) return;
     const three = view === '3d';
     const cut = three && settings.inside;

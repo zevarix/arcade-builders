@@ -102,6 +102,7 @@ void test('Unreadable records and competing saves are reported before any device
     await local.click();
     await status.filter({ hasText: 'changed in another tab' }).waitFor();
     await close.click();
+    await p.locator('#ready-dialog').waitFor({ state: 'detached' });
     await open();
     await status.filter({ hasText: 'Cannot read the saved workshop' }).waitFor();
     await local.click();
@@ -140,8 +141,18 @@ void test('Mixed sheet sizes follow Gravity lane through cuts, save, temporary p
         .first()
         .waitFor();
     }
+    // Move to Sheet layout as soon as the dialog closes, before its queued close event.
+    await p.locator('#ready-dialog').evaluate((dialog) => {
+      const observer = new MutationObserver(() => {
+        observer.disconnect();
+        document.getElementById('cab-blanks')?.focus();
+      });
+      observer.observe(dialog, { attributes: true, attributeFilter: ['open'] });
+    });
     await p.locator('#ready-close').click();
-    await p.locator('#cab-blanks').press('Enter');
+    await p.locator('#ready-dialog').waitFor({ state: 'detached' });
+    assert.equal(await p.evaluate(() => document.activeElement?.id), 'cab-blanks');
+    await p.keyboard.press('Enter');
     const preview = p.locator('#blank-alternate');
     assert.equal(await preview.inputValue(), '60x96');
     const diagrams = (width: number) =>

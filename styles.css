@@ -685,6 +685,11 @@ footer p {
 .layout-field select {
   width: 100%;
 }
+@media (max-width: 520px) {
+  #blank-editor label:has(#blank-cross, #blank-alternate) {
+    grid-column: 1 / -1;
+  }
+}
 #cut-dialog summary,
 #assembly-guide summary,
 #blank-editor summary,

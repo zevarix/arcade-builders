@@ -219,7 +219,7 @@ export async function openBlanks(c: Cabinet, unit: Unit, trigger: HTMLButtonElem
     'close',
     () => {
       d.remove();
-      trigger.focus();
+      if (document.activeElement === document.body) trigger.focus();
     },
     { once: true },
   );

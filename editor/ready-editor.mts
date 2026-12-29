@@ -340,7 +340,8 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
   const close = readyButton('close', 'Close workshop', async () => {
     if (!busy && (await confirmLoss())) dialog.close();
   });
-  const help = node('a', '', 'Workshop guide');
+  const help = node('a', '', 'Guide');
+  help.ariaLabel = 'Workshop guide';
   help.href = './docs/cabinet/workshop/';
   help.target = '_blank';
   help.rel = 'noopener noreferrer';
@@ -356,7 +357,7 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
   const full = node('input');
   full.type = 'checkbox';
   full.id = 'ready-precision';
-  precision.append(full, 'Show full precision');
+  precision.append(full, 'Full precision');
   const quick = node('div', 'wr-files');
   const packet = readyButton('packet', 'Shop packet ZIP', () => {
     if (!valid()) return;
@@ -404,7 +405,7 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
   dialog.onclose = () => {
     resize.disconnect();
     dialog.remove();
-    trigger.focus();
+    if (document.activeElement === document.body) trigger.focus();
   };
   await open('review');
   if (unreadable)
