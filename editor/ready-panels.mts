@@ -284,13 +284,13 @@ export function stockPanel(c: Cabinet, w: Workshop, unit: Unit, changed: () => v
     refresh();
   });
   function refresh() {
-    changed();
     try {
       update();
     } catch {
       preview.textContent = 'Correct sheet measurements first.';
       comparisons.replaceChildren();
     }
+    changed();
   }
   const numbers: HTMLElement[] = [];
   function update() {
@@ -398,12 +398,7 @@ export function stockPanel(c: Cabinet, w: Workshop, unit: Unit, changed: () => v
       const size = input.valueAsNumber / scale;
       if (key === 'cross' && !input.value && !input.validity.badInput) w.stock.cross = null;
       else w.stock[key] = size;
-      changed();
-      try {
-        update();
-      } catch {
-        preview.textContent = 'Check the sheet size, margins, stock and kerf.';
-      }
+      refresh();
     };
     fields.append(field(title + ' (' + unit + ')', input));
   }

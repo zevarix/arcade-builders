@@ -170,12 +170,15 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
         target.removeAttribute('aria-describedby');
     }
   });
-  function valid() {
+  function valid(reveal = true) {
     // WebKit can keep :invalid on a cleared optional date even when its
     // validity flags are clear. Read the current flags before routing focus.
     const invalid = Array.from(content.querySelectorAll('input')).find(
       (field) => field.willValidate && !field.validity.valid,
     );
+    // Automatic saves validate the record in saveWorkshop. Never move
+    // focus or run validation handlers in the middle of typing.
+    if (!reveal) return !invalid;
     if (invalid) {
       // Run field handlers to reveal filtered parts without the browser popover.
       invalid.checkValidity();

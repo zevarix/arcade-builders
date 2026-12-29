@@ -15,7 +15,7 @@ interface DeviceActions {
   current: () => Workshop;
   saved: boolean;
   status: HTMLElement;
-  valid: () => boolean;
+  valid: (reveal?: boolean) => boolean;
   task: (run: () => Promise<void>) => Promise<void>;
   drafts: ReworkDrafts;
   changed: (dirty: boolean) => void;
@@ -32,6 +32,13 @@ export function deviceControls(doc: Cabinet, digest: string, actions: DeviceActi
     let dirty = true;
     status.textContent = 'Save on device or download workshop JSON before leaving.';
     if (automatic.checked && previous !== null) {
+      // A partial number can serialize as null, which is a valid unknown
+      // measurement. Keep the last saved copy until the whole form is valid.
+      if (!valid(false)) {
+        status.textContent = 'Autosave paused. Finish the incomplete or invalid measurement.';
+        changed(true);
+        return;
+      }
       try {
         if (!autosaves(digest))
           throw Error('Autosave stopped. Check the saved workshop before replacing it.');

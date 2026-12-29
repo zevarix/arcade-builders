@@ -167,3 +167,50 @@ void test('Mixed sheet sizes follow Gravity lane through cuts, save, temporary p
         .waitFor();
     }
   }));
+
+void test('Autosave preserves the previous workshop through a partial measurement and a second edit', () =>
+  inStudio('desktop', async (page) => {
+    const gallery = await openGallery(page);
+    await gallery.locator('[data-preset="dock-32"]').click();
+    await gallery.getByRole('button', { name: 'Use cabinet' }).click();
+    const r = (key: string) => page.locator('#ready-' + key);
+    const saved = () =>
+      page.evaluate(() =>
+        Object.keys(localStorage)
+          .filter((k) => k.startsWith('arcade-planner/workshop/'))
+          .map((k) => localStorage.getItem(k))
+          .join(''),
+      );
+    await page.locator('#cab-ready').press('Enter');
+    await r('stock').click();
+    const cross = r('cross');
+    await cross.fill('0.75');
+    await r('autosave').click();
+    await r('status').filter({ hasText: 'saved on device' }).waitFor();
+    const before = await saved();
+    assert.match(before, /"cross":0.75/);
+    await cross.selectText();
+    await cross.press('-');
+    // Engines that reject the partial number outright still exercise the
+    // invalid-state guard on an optional input with an empty underlying value.
+    if (await cross.evaluate((e) => e instanceof HTMLInputElement && e.validity.valid)) {
+      await cross.evaluate((e) => {
+        if (!(e instanceof HTMLInputElement)) throw Error('Missing measurement');
+        e.value = '';
+        e.setCustomValidity('Incomplete measurement');
+        e.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    }
+    assert.equal(await saved(), before);
+    await r('kerf').fill('0.15');
+    assert.equal(await saved(), before);
+    await r('close').click();
+    await r('cancel').click();
+    await cross.evaluate((e) => {
+      if (e instanceof HTMLInputElement) e.setCustomValidity('');
+    });
+    await cross.fill('0.5');
+    assert.match(await saved(), /"cross":0.5/);
+    await cross.fill('');
+    assert.match(await saved(), /"cross":null/);
+  }));
