@@ -4,8 +4,9 @@ import { measurements, type Unit } from './plan-document.mjs';
 import { procurement, type CatalogPart } from './build-parts.mjs';
 import { mountedPieces } from './exploded-model.mjs';
 import { structuralMembers } from './structure-geometry.mjs';
-import { linkSnapshot } from './ready-storage.mjs';
-import { newWorkshop } from './ready-record.mjs';
+import { linkRecord } from './ready-storage.mjs';
+import { workshopRecord, readDeviceRecord } from './ready-presence.mjs';
+import { newWorkshop, readWorkshop } from './ready-record.mjs';
 import { reviewWorkshop, dimensions } from './ready-review.mjs';
 import { layoutSummary } from './blank-layout.mjs';
 import { node, button } from './legend-elements.mjs';
@@ -19,6 +20,13 @@ interface Row {
   detail: string;
 }
 const join = (...items: (string | undefined)[]) => items.filter(Boolean).join(' · ');
+
+// A read-only list must distinguish blocked storage from an absent job. A
+// restored project still takes precedence over anything on this device.
+async function linkSnapshot(c: Cabinet, digest: string) {
+  const raw = workshopRecord(digest, readDeviceRecord);
+  return raw === null ? undefined : linkRecord(c, readWorkshop(raw, c, digest));
+}
 
 export async function assemblyStock(
   project: ArtProject,

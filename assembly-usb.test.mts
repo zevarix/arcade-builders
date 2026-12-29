@@ -215,6 +215,24 @@ void test('Switch harnesses check the matching ground on each detachable control
     assert.equal(checks(), '');
     assert.match(checks([signal, direct]), /Return arrangement differs/);
     assert.match(checks([signal, ground]), /matching ground return/);
+    const otherStick = required(groups.find((g) => g !== group));
+    const otherGround = required(otherStick.leads.find((l) => l.target.kind === 'ground')?.link);
+    const foreign = { ...otherGround, board: root.board, pin: root.pin };
+    // Sharing the board does not make the other case a usable return path.
+    assert.match(
+      checks([signal, { ...ground, via: foreign.id }, foreign]),
+      /matching ground return/,
+    );
+    const incoming = { ...foreign, pin: '', via: direct.id };
+    assert.match(checks([signal, direct, incoming]), /Return arrangement differs/);
+    assert.match(
+      checks([signal, direct, { ...incoming, target: 'removed:ground' }]),
+      /Return arrangement differs/,
+    );
+    assert.match(
+      checks([signal, direct, { ...incoming, target: direct.target }]),
+      /matching ground return/,
+    );
     lead.switchHarness.returns = 'common';
     assert.equal(checks(), '');
     assert.equal(checks([signal, direct, root]), '');
