@@ -46,7 +46,7 @@ export interface Host {
   refresh: () => void;
   save: () => void;
   open: () => void;
-  zip: () => void;
+  zip: Command;
   question: (title: string, detail: string, label: string, apply: () => void) => void;
   message: (s: string, problem?: boolean) => void;
 }
@@ -337,7 +337,7 @@ export async function installBudget(h: Host) {
     File: [
       command('Save project', button('art-save')),
       { label: 'Open ZIP or JSON…', run: h.open },
-      { label: 'Download project ZIP', run: h.zip },
+      h.zip,
       { label: 'Export CSV', run: () => output('csv') },
       { label: 'Print sheet', run: () => output('html') },
     ],

@@ -79,9 +79,18 @@ void test('All 51 studies retain the installed conflicts and isolate simultaneou
     }
     if (r.findings.some((x) => x.includes('Open-service configuration load · possible conflict')))
       openLoads.push(l.id);
+    if (l.id === 'light-aim') {
+      // The optical aiming marks are separate from the nearer button stance.
+      // Preserve the warning to approach the cabinet to dock or unplug.
+      const distant = r.findings.filter((x) => x.includes('horizontal reach'));
+      assert.equal(distant.length, 4);
+      for (const n of [1, 2])
+        for (const part of ['holster', 'cable exit'])
+          assert.ok(distant.some((x) => x.startsWith('Player ' + n + ' ' + part + ' · conflict')));
+    }
     allConflicts += r.conflicts;
   }
-  assert.deepEqual([withService, intersections, allConflicts], [30, 100, 104]);
+  assert.deepEqual([withService, intersections, allConflicts], [30, 100, 108]);
   assert.deepEqual(extraction.sort(), ['opposed', 'pinball']);
   assert.deepEqual(openLoads.sort(), ['pinball', 'wall-slim']);
   assert.deepEqual(external, ['pedestal']);

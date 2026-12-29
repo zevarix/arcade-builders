@@ -64,8 +64,14 @@ export function buildStudio(actions: Actions) {
   exportScope.id = 'build-export-scope';
   exportScope.role = 'status';
   const fields = ['notes', 'costs', 'measurements'] as const;
+  function exportLabel() {
+    if (fields.every((key) => options[key])) return 'Download full backup ZIP';
+    return fields.some((key) => options[key]) ? 'Download custom ZIP' : 'Download shareable ZIP';
+  }
   function describeScope() {
     const excluded = fields.filter((key) => !options[key]).map((key) => privateFields[key]);
+    const download = outlet.querySelector('#build-export');
+    if (download) download.textContent = exportLabel();
     exportScope.textContent = excluded.length
       ? 'Shareable copy · Excludes ' + excluded.join(' · ') + '.'
       : 'Full project backup · Includes all three private groups.';
@@ -154,7 +160,7 @@ export function buildStudio(actions: Actions) {
     };
     const download = button(
       'export',
-      'Download build ZIP',
+      exportLabel(),
       () =>
         void run(
           () => actions.exportZip(privacy()),

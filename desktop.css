@@ -65,7 +65,8 @@ html.desktop :is(body, .shell, #workspace) {
   scrollbar-color: var(--line-2) transparent;
   scrollbar-width: thin;
 }
-#desk .glyph {
+#desk .glyph,
+:is(#dock-undo, #dock-redo) .glyph {
   display: block;
   width: 18px;
   height: 18px;
@@ -75,6 +76,12 @@ html.desktop :is(body, .shell, #workspace) {
   stroke-width: 1.65;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+:is(#dock-undo, #dock-redo) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 #desk :focus-visible {
   outline: 2px solid var(--detail);
@@ -91,7 +98,7 @@ html.desktop :is(body, .shell, #workspace) {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 30px !important;
+  min-height: 30px;
   height: auto;
   min-width: 0;
   width: auto;
@@ -285,6 +292,7 @@ html.desktop :is(body, .shell, #workspace) {
 }
 #desk #quick {
   gap: 10px;
+  grid-area: 2 / 1;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -352,7 +360,7 @@ html.desktop :is(body, .shell, #workspace) {
   border: 1px solid var(--line);
 }
 #desk #quick .studio-views button {
-  min-height: 24px !important;
+  min-height: 24px;
   font-size: 12px;
   padding: 4px 11px;
 }
@@ -789,7 +797,7 @@ body[data-tool='measure'] #desk #layout .component {
   flex: none;
 }
 #desk #statusbar #units {
-  min-height: 24px !important;
+  min-height: 24px;
   font-size: 11.5px;
   height: 25px;
   margin: 0;
@@ -802,7 +810,7 @@ body[data-tool='measure'] #desk #layout .component {
 }
 #desk #statusbar #d-notices {
   padding: 3px 6px;
-  min-height: 24px !important;
+  min-height: 24px;
 }
 #desk #flyout,
 #palette-list,
@@ -906,6 +914,14 @@ body[data-tool='measure'] #desk #layout .component {
 #aboutdesk footer {
   padding: 0 0 10px;
 }
+@media (min-width: 1151px) and (max-width: 1440px) {
+  #desk #quick {
+    gap: 6px;
+  }
+  #desk #quick .studio-views button {
+    padding-inline: 9px;
+  }
+}
 @media (max-width: 1150px) {
   #desk .wordmark {
     margin-right: 2px;
@@ -939,7 +955,7 @@ body[data-tool='measure'] #desk #layout .component {
     margin: 0;
     box-shadow: none;
     min-width: 40px;
-    min-height: 30px !important;
+    min-height: 30px;
     font-size: 12px;
   }
 }
@@ -987,7 +1003,7 @@ body[data-tool='measure'] #desk #layout .component {
   }
   #desk #quick .studio-views button {
     min-width: 32px;
-    min-height: 30px !important;
+    min-height: 30px;
   }
   #desk .wordmark img {
     width: 100px;
@@ -1407,6 +1423,14 @@ html.desktop select[aria-expanded='true'],
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
+#desk #cab-pane button.primary {
+  background: var(--ink);
+  color: var(--on-ink);
+  border-color: var(--ink);
+}
+#desk #cab-pane button.primary:hover:enabled {
+  background: var(--ink-hover);
+}
 #desk #resume-cabinet {
   text-wrap: balance;
   width: 100%;
@@ -1469,5 +1493,72 @@ html.desktop select[aria-expanded='true'],
 @media (max-width: 580px) {
   #desk #quick #studio-subject .glyph {
     display: none;
+  }
+}
+
+/* A visible, keyboard-reachable end stop for toolbars wider than the window. */
+#desk #quick:has(+ #quick-next:not([hidden])) {
+  margin-right: 32px;
+}
+#desk #quick-next:not([hidden]) {
+  grid-area: 2 / 1;
+  justify-self: end;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  border-inline-start: 1px solid var(--line);
+  background: var(--card);
+}
+@media (max-width: 1090px) {
+  #desk #quick-next:not([hidden]) {
+    box-shadow: -14px 0 12px -4px var(--card);
+  }
+}
+#quick-next.return .glyph {
+  transform: rotate(180deg);
+}
+@media (max-width: 360px) {
+  #desk:not(.cabinet, .artwork) #quick :is(#studio-subject, #browse-cabinets) {
+    font-size: 11.5px;
+    padding-inline: 3px;
+  }
+  #desk:not(.cabinet, .artwork) #quick #views button {
+    min-width: 34px;
+  }
+}
+#workspace :is(summary, a) {
+  min-height: 24px;
+}
+#workspace summary {
+  align-content: center;
+}
+#workspace :where(dialog, #dock) a {
+  display: inline-flex;
+  align-items: center;
+}
+@media (pointer: coarse) {
+  #desk {
+    grid-template-rows: 54px 53px auto minmax(0, 1fr) 45px;
+  }
+  #workspace
+    :is(summary, a, button, select, textarea, input:not([type='checkbox'], [type='radio'])),
+  #workspace label:has(> :is([type='checkbox'], [type='radio'])) {
+    min-height: 44px !important;
+  }
+  #workspace label:has(> :is([type='checkbox'], [type='radio'])) {
+    align-content: center;
+  }
+}
+@media (pointer: coarse) and (max-width: 580px) {
+  #desk {
+    grid-template-rows: 90px 53px auto minmax(0, 1fr) 45px;
+  }
+  #desk .topline {
+    grid-template-rows: 45px 44px;
   }
 }

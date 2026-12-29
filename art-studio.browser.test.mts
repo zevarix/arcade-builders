@@ -7,6 +7,7 @@ import { serve } from './scripts/serve.mts';
 import { browserEngine } from './tests/browser-engine.mts';
 import { required } from './tests/tooling-helpers.mts';
 import { studioChoice, tab, resizeBeforeMenu } from './tests/workspace.mts';
+import { openGallery } from './tests/legend-browser.mts';
 import { checkAccessibility } from './tests/accessibility.mts';
 
 const options = {
@@ -453,4 +454,25 @@ void test('Verified cutout edges follow the opening toggle at phone width in bot
       assert.equal(await edges.count(), 0);
       await a('holes').check();
     }
+  }));
+
+void test('Player names identify the artwork layer and its removal target', () =>
+  run(async (page) => {
+    const gallery = await openGallery(page);
+    await gallery.locator('[data-preset="dock-32"]').click();
+    await gallery.getByRole('button', { name: 'Use cabinet' }).click();
+    await page.locator('#cab-width').waitFor();
+    await studioChoice(page, 'Artwork');
+    const a = artwork(page);
+    const first = a('face').getByRole('option', { name: /Controller · Player 1/ });
+    await a('face').selectOption(required(await first.getAttribute('value')));
+    assert.doesNotMatch(await a('hint').innerText(), /arrow keys|Shift|Escape/);
+    await a('color').click();
+    const text = await page.locator('.art-stack button small').innerText();
+    assert.equal(text, 'Controller · Player 1');
+    await a('remove').click();
+    const prompt = await page.locator('dialog[open]').innerText();
+    assert.match(prompt, /Controller · Player 1/);
+    assert.doesNotMatch(prompt, /controller-/);
+    await a('cancel').click();
   }));

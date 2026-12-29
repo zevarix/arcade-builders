@@ -1,3 +1,4 @@
+import { wheel, dial } from './cabinet-detail.mjs';
 import { el } from './dom.mjs';
 import type { Point3 } from './enclosure-geometry.mjs';
 import type { stationScene } from './station-geometry.mjs';
@@ -14,24 +15,6 @@ function dot(
   attrs?: Record<string, number | string>,
 ) {
   return el('circle', { cx, cy, r, fill, ...attrs });
-}
-
-// Unit radius includes the grip. Leave the gaps between the spokes open.
-function wheel(transform: string, color: string) {
-  const rim = el('g', { transform, 'data-wheel-rim': true, fill: 'none' });
-  rim.append(
-    el('path', {
-      'data-wheel-spokes': true,
-      d: 'M-.86-.19L0 0 .86-.19M0 0V.88',
-      stroke: steel,
-      'stroke-width': 0.14,
-    }),
-    el('circle', { r: 0.88, stroke: dark, 'stroke-width': 0.24 }),
-    el('circle', { r: 0.88, stroke: color, 'stroke-width': 0.17 }),
-    el('path', { d: 'M-.72-.58A.92.92 0 0 1 .55-.74', stroke: '#fff8', 'stroke-width': 0.05 }),
-    el('circle', { r: 0.22, fill: color, stroke: dark, 'stroke-width': 0.08 }),
-  );
-  return rim;
 }
 
 export function drawStationControls(
@@ -77,7 +60,8 @@ export function drawStationControls(
       c = v.x - x,
       d = v.y - y;
     const cap = project(at(0, 0, h));
-    function face({ x: cx, y: cy }: Point3, fill: string) {
+    function face(point: Point3, fill: string) {
+      const { x: cx, y: cy } = point;
       // An exactly edge-on transform is singular. Show the actual projected diameter.
       if (Math.abs(a * d - b * c) < 1e-8) {
         const dx = Math.hypot(a, c),
@@ -91,16 +75,31 @@ export function drawStationControls(
       const matrix = 'matrix(' + [a, b, c, d, cx, cy].join(' ') + ')';
       return q.kind === 'wheel'
         ? wheel(matrix, fill)
-        : el('circle', { transform: matrix, r: 1, fill, stroke: ink, 'stroke-width': 0.08 });
+        : q.kind === 'spinner' && point === cap
+          ? dial(matrix, fill)
+          : el('circle', { transform: matrix, r: 1, fill, stroke: ink, 'stroke-width': 0.08 });
     }
     if (q.kind === 'wheel') {
-      if (h) layer.append(stem(cap, r * scale * 0.22, steel));
+      if (h) {
+        const lower = project(at(0, 0, Math.max(0, h - r * 0.12)));
+        layer.append(
+          stem(cap, r * scale * 0.22, steel),
+          el('circle', {
+            r: 0.88,
+            transform: 'matrix(' + [a, b, c, d, lower.x, lower.y].join(' ') + ')',
+            fill: 'none',
+            stroke: dark,
+            'stroke-width': 0.24,
+          }),
+        );
+      }
       layer.append(face(cap, q.color));
       continue;
     }
     layer.append(face(base, editor ? q.color : dark));
     if (q.kind === 'stick' || q.kind === 'trackball') {
-      if (!h && editor) continue;
+      if (!h && editor && (q.kind === 'stick' || q.height === 0)) continue;
+      // A ball with unknown height is a symbol centered on the deck plane.
       const ball = Math.min(r, q.kind === 'stick' ? Math.min(0.65, h / 2) : h || r);
       const center = project(at(0, 0, Math.max(0, h - ball)));
       const radius = Math.max(editor ? 0.7 : 0.07, ball * scale);

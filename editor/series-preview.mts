@@ -16,7 +16,7 @@ export function previewDetails(
   const geo = installationGeometry(c),
     i = c.installation;
   const points = [...geo.points, ...(c.players ? stationSolids(c).flatMap((p) => p.points) : [])];
-  if (i?.kind === 'wall') for (const p of geo.marks) points.push({ ...p, y: -i.standoff });
+  points.push(...geo.wall);
   const window = playingWindow(c);
   const parts = [];
   for (const a of c.accessories ?? []) {

@@ -1,3 +1,4 @@
+import { aboveBody, installationDetails, inspectionKey } from './cabinet-detail.mjs';
 import { outlineSolids, type OutlineSolids } from './outline-solids.mjs';
 import { drawOutlineSolid, fromAbove } from './outline-solid-view.mjs';
 import { equipmentView, type EquipmentView } from './equipment-view.mjs';
@@ -10,7 +11,7 @@ import { sideEdges, paintSurfaces, facePicker, visualController } from './surfac
 import type { Face } from './surface-model.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
 import type { Point3 } from './enclosure-geometry.mjs';
-import { el, shown, units } from './dom.mjs';
+import { el, readout, factor, units } from './dom.mjs';
 import { viewSwitcher } from './desktop-dom.mjs';
 import { modelCamera } from './model-camera.mjs';
 import { inspectShell, spansAt, stationNames } from './cabinet-model.mjs';
@@ -24,7 +25,7 @@ interface Point {
 }
 type View = 'Side' | 'Front' | 'Plan' | '3d';
 const path = (ps: Point[]) => ps.map((p) => p.x + ',' + p.y).join(' ');
-const value = (n: number) => shown(n) + ' ' + units();
+const value = (n: number) => readout(n * factor()) + ' ' + units();
 const slope = (n: number) => Number(n.toFixed(2)) + '°';
 function line(a: Point, b: Point, cls: string) {
   return el('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: cls });
@@ -104,16 +105,6 @@ export function cabinetView(
     const inspect = cut || parts.active();
     const detail = doc?.installation?.kind;
     key.hidden = !inspect;
-    if (inspect)
-      key.textContent =
-        (parts.active() ? 'Parts overlay' : 'Cutaway') +
-        (detail === 'wall'
-          ? ' · White circles mark rear mounts'
-          : detail === 'pedestal'
-            ? ' · White pins and amber connector'
-            : detail === 'driver'
-              ? ' · Rear cover and pedals exposed'
-              : ' · Hidden hardware visible');
     syncViews(view);
     // The camera toolbar takes space from the viewport only in 3D.
     cameraBar.hidden = !three;
@@ -173,7 +164,11 @@ export function cabinetView(
     const rear = Math.cos(a) < -1e-7;
     // A rear wall, side sheet or underside can hide the controls. Paint the
     // station with its ledge before these faces, leaving projecting wings visible.
-    const sheltered = three && !inspect && (Math.cos(a) < 1e-7 || b < -1e-7);
+    const sheltered =
+      three &&
+      !inspect &&
+      (Math.cos(a) < 1e-7 || b < -1e-7) &&
+      !(b > 1e-7 && aboveBody(doc, height));
     const layout =
       doc && (doc.form || doc.players || doc.motion)
         ? formView(doc, workspace, settings.hidden.has('display'), rear, inspect)
@@ -450,6 +445,8 @@ export function cabinetView(
     );
     if (layout) f.append(layout.draw(screenPoint, scale, !custom && !sheltered));
     if (hardware) f.append(hardware);
+    if (doc) installationDetails(doc, f, screenPoint, cut, rear, view === 'Front', settings.hidden);
+    if (inspect) key.textContent = inspectionKey(doc, f, parts.active());
     if (rev) f.append(rev.draw(screenPoint));
     f.append(grips);
     if (!three && focus) drawing.setAttribute('aria-label', view + ' of mounted controllers');

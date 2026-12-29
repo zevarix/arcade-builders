@@ -75,7 +75,7 @@ export function sequenceView(
     diagram.className = 'wr-diagram';
     // Keep tiny rectangles to scale. Use the keyed list below for labels
     // that won't fit at a readable size in the smallest cut view.
-    const { width, length } = layout.stock;
+    const { width, length } = layout.sheets[i]?.size ?? layout.stock;
     const size = Math.max(width, length) / 13;
     for (const label of svg.querySelectorAll('text')) {
       const box = label.previousElementSibling;
@@ -94,7 +94,14 @@ export function sequenceView(
     );
     diagram.append(svg);
     frame.append(diagram);
-    panel.append(frame);
+    const legend = text(
+      'p',
+      sheet.blanks
+        .map(([number, , name]) => number + ' ' + name?.replace(/ · (0|90)°$/, ''))
+        .join(' · '),
+    );
+    legend.className = 'wr-cut-key';
+    panel.append(legend, frame);
     if (sheet.steps.length) {
       const picker = document.createElement('select');
       picker.id = 'ready-cut-' + (i + 1);

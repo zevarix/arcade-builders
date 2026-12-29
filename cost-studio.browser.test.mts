@@ -285,13 +285,14 @@ void test('Budget privacy covers artwork and file menu exports, local recovery a
     const csv = (await download(p, '#cost-csv')).toString();
     assert.match(csv, /Private seller/);
     assert.match(csv, /Quarterly quote/);
+    assert.equal(await p.locator('#art-zip').innerText(), 'Download ZIP with budget details');
     const privateZip = await download(p, '#art-zip');
     const json = (data: Buffer) =>
       new TextDecoder().decode(required(readArtZip(data).get('project.json')));
     assert.match(json(privateZip), /Private seller/);
     const [publicZip] = await Promise.all([
       p.waitForEvent('download'),
-      menu(p, 'File', 'Download project ZIP'),
+      menu(p, 'File', 'Download shareable ZIP'),
     ]);
     assert.doesNotMatch(
       json(await readFile(required(await publicZip.path()))),
@@ -586,16 +587,25 @@ void test('Budget keeps mixed, unpriced purchases unknown when one line is fully
   run(async (p) => {
     const c = cost(p);
     await enter(p);
+    await c('tab-costs').click();
+    await c('settings').click();
+    await revise(p, { tax: '5', shipping: '15', contingency: '10' });
+    await c('tab-item').click();
     await buttonRow(p).click();
     for (const changes of [
-      { owned: '12', price: '' },
+      { owned: '6', price: '' },
       { owned: '0', price: '0' },
     ]) {
       await c('edit').click();
-      await revise(p, { quantity: '12', ...changes });
+      await revise(p, { quantity: '6', ...changes });
       assert.equal(await c('line-cash').innerText(), '$0.00');
       assert.equal(await c('cash').innerText(), 'Unknown');
       assert.equal(await c('total').innerText(), 'Unknown');
       assert.equal(await c('value').innerText(), 'Unknown');
+      await c('tab-costs').click();
+      const charges = await c('pane-costs').innerText();
+      assert.match(charges, /\$15\.00/);
+      assert.doesNotMatch(charges, /\$0\.00|\$16\.50|\$1\.50/);
+      await c('tab-item').click();
     }
   }));

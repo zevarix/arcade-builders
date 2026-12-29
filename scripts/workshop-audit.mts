@@ -37,10 +37,11 @@ const total = (values: number[]) => values.reduce((n, v) => n + v, 0);
 function check(r: Report, w: Workshop) {
   const { layout, rows } = r;
   const { sheets, stock, excluded, resolved } = layout;
-  const { width, length, edge, kerf } = stock;
+  const { edge, kerf } = stock;
   const seen = new Set<number>();
   const replay = cutSequence(layout);
   for (const [i, sheet] of sheets.entries()) {
+    const { width, length } = sheet.size ?? stock;
     const sequence = replay[i];
     assert.ok(sequence);
     assert.equal(sequence.blanks.size, sheet.parts.length);

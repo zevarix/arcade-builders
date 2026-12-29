@@ -29,8 +29,12 @@
   color: var(--ink-2);
   text-align: center;
 }
-#art-status {
+#desk #art-status {
   order: -1;
+  min-width: 0;
+  flex: 1 1 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   margin-right: auto;
   color: var(--ink-2);
 }

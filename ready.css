@@ -63,8 +63,9 @@
   background: var(--card);
   border-color: var(--line-2);
 }
-#ready-dialog .wr-tabs button[aria-pressed='true'] {
-  box-shadow: inset 0 -3px var(--ink);
+#ready-dialog #ready-placement.wr-alert {
+  background: var(--amber-bg);
+  border-color: var(--amber-line);
 }
 #ready-dialog .wr-metrics {
   display: grid;
@@ -166,6 +167,7 @@
   border-color: var(--red);
 }
 #ready-dialog .wr-alert .wr-verdict,
+#ready-dialog #ready-paper-summary.wr-alert,
 #ready-dialog #ready-stock-error {
   color: var(--red);
 }
@@ -203,6 +205,7 @@
 #ready-dialog .wr-missing h3 {
   position: sticky;
   top: calc(33px + 2.8rem);
+  border-bottom: 1px solid var(--line);
   background: var(--card);
   padding-block: 0.25rem;
   margin-bottom: 0;
@@ -244,6 +247,9 @@
 #ready-dialog .wr-drafts {
   font-weight: 650;
   font-size: 0.88rem;
+}
+#ready-dialog .wr-drafts:has(+ .wr-status:not(:empty))::after {
+  content: ' ·';
 }
 #ready-dialog .wr-foot {
   flex: none;
@@ -352,13 +358,21 @@
     padding: 0.2rem 0.4rem;
   }
 }
-@media (max-width: 449px) and (max-height: 450px), (max-height: 290px) {
-  #workspace #ready-dialog {
-    display: block;
-    overflow: auto;
+@media (max-width: 449px) and (max-height: 500px) {
+  #ready-dialog .wr-tabs {
+    display: flex;
+    overflow-x: auto;
+    padding: 2px;
   }
-  #ready-dialog .dialog-body {
-    overflow: visible;
+  #ready-dialog .wr-tabs button {
+    flex: none;
+    padding-inline: 8px;
+  }
+  #ready-dialog .dialog-titlebar {
+    padding-block: 2px;
+  }
+  #ready-dialog .wr-foot {
+    padding: 4px 6px;
   }
 }
 #ready-dialog .wr-row:has(.wr-spec) {
@@ -456,5 +470,75 @@
 @media (max-height: 500px) {
   #ready-dialog :is(.wr-jump, .wr-missing h3) {
     position: static;
+  }
+}
+
+#ready-dialog:has([aria-invalid='true']) #ready-status {
+  color: var(--red);
+}
+#ready-dialog .wr-before {
+  margin-top: 0.75rem;
+  padding-block: 0.45rem;
+}
+#ready-dialog #ready-find-missing {
+  color: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  padding: 0 0.2rem;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 0.2rem;
+  border: 0;
+}
+/* The local layer covers the shadow when the last row is in view. */
+#ready-dialog .dialog-body:has(#ready-check-0) {
+  background:
+    linear-gradient(var(--card), var(--card)) bottom / 100% 20px no-repeat local,
+    linear-gradient(transparent, color-mix(in srgb, var(--ink) 14%, transparent)) bottom / 100% 14px
+      no-repeat scroll;
+}
+@media (max-width: 680px) {
+  #ready-dialog .wr-before {
+    font-size: 0.81rem;
+    line-height: 1.3;
+    padding: 0.3rem 0.45rem;
+    margin-top: 0;
+  }
+  #ready-dialog .wr-check {
+    font-size: 0.86rem;
+    line-height: 1.3;
+    padding: 0.25rem 0;
+  }
+  #ready-dialog .wr-list {
+    margin-top: 0.4rem;
+    padding-inline: 0.5rem;
+  }
+  #ready-dialog .wr-header {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.25;
+  }
+  #ready-dialog .wr-header .wr-check {
+    padding: 0;
+    font-size: 0.8rem;
+  }
+  #ready-dialog .wr-tools:not([open]) {
+    width: auto;
+  }
+  #ready-dialog .wr-tools summary {
+    padding-block: 0;
+  }
+}
+@media (max-width: 680px) and (min-height: 501px) {
+  #ready-dialog .wr-actions {
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  }
+  #ready-dialog .wr-actions button {
+    font-size: 0.8rem;
+  }
+}
+@media (max-width: 375px) {
+  #ready-dialog #ready-save .glyph {
+    display: none;
   }
 }

@@ -1,3 +1,4 @@
+import type { CabinetHistory } from './cabinet-history.mjs';
 import { $, errorMessage, showDialog, shown, setDialogBusy } from './dom.mjs';
 import { decimalInput, fieldGrid, labeledField, readDecimal } from './desktop-dom.mjs';
 import { cabinetStructure, cabinetVersion, type Cabinet } from './cabinet-model.mjs';
@@ -58,6 +59,8 @@ export function openConstruction(
   unit: Unit,
   trigger: HTMLButtonElement,
   commit: (c: Cabinet) => void,
+  history: CabinetHistory,
+  jump: (index: number) => void,
 ) {
   if (!trigger.isConnected || document.getElementById('cut-dialog')) return;
   const m = measurements(unit).length;
@@ -121,6 +124,7 @@ export function openConstruction(
   const panelControls = node('div');
   const framing = structuralEditor(unit, {
     begin() {
+      back.disabled = true;
       panelControls.hidden = exports.hidden = trim.hidden = true;
       message.textContent = '';
     },
@@ -158,11 +162,32 @@ export function openConstruction(
       c.label +
         ' · ' +
         unit +
-        ' · Changes apply to this cabinet. Use Undo in the studio to reverse an edit.',
+        ' · Changes apply to this cabinet. Undo here steps back through edits made since opening this dialog.',
     ),
     grid,
     node('p', 'limits', limits),
   );
+  // Compare entries, not document identity. Reapplying the same measurement
+  // changes the draft object but must never undo a prior studio edit.
+  const initial = history.entries[history.index];
+  const canStep = () => history.canUndo && history.entries[history.index] !== initial;
+  let originalStock = '';
+  const back = button('undo', 'Undo joinery edit', () => {
+    if (busy || !canStep() || !bodyForm.hidden || panelControls.hidden) return;
+    if (thickness.validity.badInput || thickness.value !== originalStock) {
+      message.textContent = 'Set the edited stock or restore its previous value before undoing.';
+      thickness.focus();
+      return;
+    }
+    const previous = history.index;
+    jump(previous - 1);
+    const next = history.entries[history.index];
+    if (!next || previous === history.index) return;
+    current = next.doc;
+    render();
+    message.textContent = 'Last joinery edit undone.';
+  });
+  body.prepend(bar(back));
   dialog.append(title, body);
   let editing = -1;
   let read = () => template(face, 'dado');
@@ -222,6 +247,7 @@ export function openConstruction(
     panel.disabled = thickness.disabled = add.disabled = true;
     setStock.hidden = ops.hidden = add.hidden = exports.hidden = true;
     framing.section.hidden = true;
+    back.disabled = true;
     bodyForm.hidden = false;
     kind.value = op.kind;
     name.value = op.label;
@@ -317,7 +343,15 @@ export function openConstruction(
       node('h2', 'dimensions', p.label + ' · ' + m(p.w || null) + ' × ' + m(p.h || null)),
     );
     const svg = drawing(p);
-    if (svg) preview.append(new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement);
+    if (svg) {
+      const figure = node('figure');
+      figure.className = 'drawing-preview';
+      figure.append(
+        node('figcaption', '', 'Print preview'),
+        new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement,
+      );
+      preview.append(figure);
+    }
     checks.replaceChildren(
       node(
         'p',
@@ -337,6 +371,7 @@ export function openConstruction(
     saveCad.disabled = !p.ready;
   }
   function render() {
+    back.disabled = !canStep();
     panelControls.hidden = trim.hidden = false;
     framing.render(current, face);
     bodyForm.hidden = true;
@@ -348,7 +383,7 @@ export function openConstruction(
     setStock.hidden = thickness.disabled = side(face) || lid;
     panel.disabled = add.disabled = false;
     const stock = row?.thickness;
-    thickness.value = stock ? shown(stock) : '';
+    originalStock = thickness.value = stock ? shown(stock) : '';
     thickness.placeholder = 'Unknown';
     message.textContent = '';
     if (lid) message.textContent = 'Edit the top thickness in Geometry Studio → Top.';

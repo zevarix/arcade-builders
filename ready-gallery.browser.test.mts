@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { inStudio, openGallery } from './tests/legend-browser.mts';
+import { studioChoice } from './tests/workspace.mts';
+import { inStudio, openGallery, exportCabinet } from './tests/legend-browser.mts';
 import { legends } from './.build/editor/editor/legend-catalog.mjs';
 import { buildLegend } from './.build/editor/editor/legend-builder.mjs';
 import { structuralMembers } from './.build/editor/editor/structure-geometry.mjs';
@@ -17,8 +18,28 @@ void test('Each of the 51 Gallery starts opens Workshop Ready with the matching 
       const gallery = await openGallery(page);
       await gallery.locator('[data-preset="' + legend.id + '"]').click();
       await gallery.locator('.lg-detail').getByText(legend.workshop).first().waitFor();
+      if (legend.id === 'dock-32')
+        assert.match(await gallery.locator('.lg-detail').innerText(), /Assembled 69 in high/);
       await gallery.getByRole('button', { name: 'Use cabinet' }).click();
       await gallery.waitFor({ state: 'hidden' });
+      const summaryText = await page.locator('#cab-summary').innerText();
+      assert.doesNotMatch(summaryText, /Deck -?\d+\.\d{3}/, legend.id);
+      assert.doesNotMatch(await page.locator('#cab-guide').innerText(), /\d+\.\d{4,}/, legend.id);
+      if (legend.id === 'dock-32') {
+        const before = await exportCabinet(page);
+        await page.locator('#cab-tab-cab-equipment').click();
+        for (const label of ['Millimeters', 'Inches'] as const) {
+          await studioChoice(page, label);
+          for (const field of await page
+            .locator('#cab-equipment input[type=number]:visible')
+            .all()) {
+            await field.focus();
+            await field.blur();
+          }
+        }
+        assert.deepEqual(await exportCabinet(page), before);
+        await page.locator('#cab-tab-cab-shape').click();
+      }
       await page.locator('#cab-ready').click();
       await dialog.waitFor();
       await dialog.getByText(legend.workshop).first().waitFor();
@@ -27,14 +48,22 @@ void test('Each of the 51 Gallery starts opens Workshop Ready with the matching 
       assert.ok(count.includes(' · ' + expected + ' parts · '), legend.id + ' · ' + count);
       await dialog.locator('#ready-stock').click();
       const summary = await dialog.locator('#ready-placement').innerText();
-      assert.ok(
-        summary.includes(' of ' + stockSchedule(cabinet).length + ' blanks placed'),
-        legend.id,
-      );
+      assert.ok(summary.includes(' of ' + stockSchedule(cabinet).length + ' blanks '), legend.id);
       assert.doesNotMatch(summary, /\b1 sheets\b/);
+      if (await dialog.locator('#ready-placement.wr-alert').count()) {
+        assert.match(summary, /At least [1-9]\d* sheets? · \d+ of \d+ blanks unplaced/);
+        assert.ok(await dialog.locator('#ready-placement.wr-alert').isVisible(), legend.id);
+        assert.ok(
+          await dialog
+            .locator('details[open] summary')
+            .filter({ hasText: 'Review excluded panels' })
+            .isVisible(),
+          legend.id,
+        );
+      } else assert.match(summary, /All blanks placed/);
       if (legend.id === 'super-sprint') {
-        assert.match(summary, /2 of 12 blanks placed · 10 excluded/);
-        await dialog.getByText('Review excluded panels · 10').click();
+        assert.match(summary, /10 of 12 blanks unplaced/);
+        await dialog.getByText('Review excluded panels · 10').waitFor();
         const link = dialog.locator('details[open] button').first();
         const name = (await link.innerText()).split(' · ')[0] ?? '';
         await link.click();

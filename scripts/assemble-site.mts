@@ -209,6 +209,7 @@ for (const module of [
   'ready-part-fields.mjs',
   'ready-presence.mjs',
   'ready-storage.mjs',
+  'ready-device.mjs',
   'ready-editor.mjs',
   'ready-fasteners.mjs',
   'ready-joints.mjs',
@@ -223,6 +224,7 @@ for (const module of [
   'ready-templates.mjs',
   'blank-editor.mjs',
   'blank-layout.mjs',
+  'blank-sizes.mjs',
   'sample-check.mjs',
   'sample-editor.mjs',
   'cabinet-board-editor.mjs',
@@ -308,6 +310,7 @@ for (const module of [
   'outline-ui-session.mjs',
 
   'cabinet-view.mjs',
+  'cabinet-detail.mjs',
   'legend-builder.mjs',
   'legend-controls.mjs',
   'legend-specialty.mjs',

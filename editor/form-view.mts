@@ -27,6 +27,7 @@ export function formView(
   const box = [
     ...geo.points,
     ...geo.marks,
+    ...geo.wall,
     ...base,
     ...(stations?.box ?? []),
     ...(motion?.box ?? []),

@@ -1,3 +1,5 @@
+import { alternate, narrowest, secondSheet } from './blank-sizes.mjs';
+import { showConfirmation } from './confirmation.mjs';
 import { stockOptions } from './ready-options.mjs';
 import { partFields, purchasePanel } from './ready-part-fields.mjs';
 import { manifestPanel } from './ready-assemblies.mjs';
@@ -61,8 +63,30 @@ export function showFastener(
   feedback.replaceChildren(title, node('div', '', label), reasons, values);
 }
 
-export function readyButton(id: string, title: string, run: () => void) {
-  const b = button(title, run);
+export function confirmWorkshop(message: string, label: string): Promise<boolean> {
+  const dialog = node('dialog', 'cab-dialog');
+  dialog.id = 'ready-confirmation';
+  dialog.setAttribute('aria-label', label);
+  const body = node('p', '', message);
+  body.id = 'ready-question';
+  dialog.setAttribute('aria-describedby', body.id);
+  dialog.append(node('h1', '', label), body);
+  const workshop = document.getElementById('ready-dialog');
+  if (!workshop?.parentElement) return Promise.resolve(false);
+  workshop.parentElement.append(dialog);
+  return new Promise((resolve) => {
+    dialog.addEventListener('close', () => resolve(false), { once: true });
+    showConfirmation(dialog, {
+      label,
+      confirmId: 'ready-confirm',
+      cancelId: 'ready-cancel',
+      apply: () => resolve(true),
+      fallback: () => workshop.querySelector('button[aria-pressed=true]') ?? workshop,
+    });
+  });
+}
+export function readyButton(id: string, title: string, run: () => void | Promise<void>) {
+  const b = button(title, () => void run());
   b.id = 'ready-' + id;
   return b;
 }
@@ -171,22 +195,23 @@ export function reviewPanel(
     item.append(value, node('span', '', title));
     first.append(item);
   }
-  view.append(
-    first,
-    node(
-      'p',
-      'wr-callout' + (p.layout.excluded.length ? ' wr-alert' : ''),
-      layoutSummary(p.layout) +
-        '. ' +
-        findings.length +
-        ' design findings. Confirm materials, construction and physical fit separately.',
-    ),
-    node(
-      'p',
-      'group-hint',
-      'Cabinet → Review covers design checks. Confirm only what you observed here. A check mark cannot establish fit or load capacity.',
-    ),
+  const conflicts = findings.filter((x) => /conflict/i.test(x));
+  const unknown = findings.filter((x) => !/conflict/i.test(x) && /unknown/i.test(x));
+  const other = findings.filter((x) => !/conflict|unknown/i.test(x));
+  const warning = node(
+    'div',
+    'wr-callout wr-before' + (p.layout.excluded.length ? ' wr-alert' : ''),
+    layoutSummary(p.layout),
   );
+  const counts = node(
+    'div',
+    'wr-findings',
+    conflicts.length + (conflicts.length === 1 ? ' conflict' : ' conflicts'),
+  );
+  if (other.length) counts.append(' · ' + other.length + ' other checks');
+  if (!unknown.length) counts.append(' · 0 missing measurements');
+  warning.append(counts);
+  view.append(first, warning);
   const checklist = node('fieldset', 'wr-list');
   checklist.append(node('legend', '', 'Before the first cut'));
   for (const [i, t] of inspection(c).entries())
@@ -197,7 +222,14 @@ export function reviewPanel(
         changed();
       }),
     );
-  view.append(checklist);
+  view.append(
+    checklist,
+    node(
+      'p',
+      'group-hint',
+      'Cabinet → Review covers design checks. Confirm only what you observed here. A check mark cannot establish fit or load capacity.',
+    ),
+  );
   if (p.gates.missing.length) view.append(group('Material evidence to confirm', p.gates.missing));
   view.append(manifestPanel(p.manifest, showMeasures), accessPanel(findings, showMeasures));
   if (p.issues.length) {
@@ -211,19 +243,20 @@ export function reviewPanel(
     view.append(unresolved);
   }
   if (findings.length) {
-    const conflicts = findings.filter((x) => /conflict/i.test(x));
-    const unknown = findings.filter((x) => !/conflict/i.test(x) && /unknown/i.test(x));
-    const other = findings.filter((x) => !/conflict|unknown/i.test(x));
     if (conflicts.length) view.append(group('Possible conflicts', conflicts, true));
     if (unknown.length) {
       const missing = missingMeasurements(unknown, position);
-      first.after(
-        readyButton('find-missing', 'Find missing measurements', () => {
+      const find = readyButton(
+        'find-missing',
+        unknown.length + (unknown.length === 1 ? ' missing measurement' : ' missing measurements'),
+        () => {
           missing.open = true;
           missing.querySelector('select')?.focus({ preventScroll: true });
           missing.scrollIntoView({ block: 'start' });
-        }),
+        },
       );
+      find.title = 'Find missing measurements';
+      counts.append(' · ', find);
       view.append(missing);
     }
     if (other.length) view.append(group('Cabinet, hardware and access', other));
@@ -265,7 +298,7 @@ export function stockPanel(c: Cabinet, w: Workshop, unit: Unit, changed: () => v
     const edge = inputs.get('edge');
     if (!edge) return;
     edge.setCustomValidity('');
-    const half = Math.min(w.stock.width, w.stock.length) / 2;
+    const half = narrowest(w.stock) / 2;
     if (half > 0 && w.stock.edge >= half)
       edge.setCustomValidity(
         'Margin per edge must be less than ' +
@@ -298,19 +331,32 @@ export function stockPanel(c: Cabinet, w: Workshop, unit: Unit, changed: () => v
         const box = rotation.querySelector('input');
         if (box) box.checked = stock.rotate;
         w.stock = { ...stock };
+        extra.value = stock.alternate ?? '';
         refresh();
         preview.tabIndex = -1;
         preview.focus();
       }),
       purchasePanel(report.purchase, unit),
     );
+    const required =
+      layout.excluded.length + layout.sheets.reduce((n, sheet) => n + sheet.parts.length, 0);
     preview.classList.toggle('wr-alert', !!layout.excluded.length);
-    preview.textContent =
-      layoutSummary(layout) +
-      '. ' +
-      report.gates.materials +
-      '. Sheet counts include placed blanks only.';
+    preview.textContent = layout.excluded.length
+      ? (layout.sheets.length
+          ? 'At least ' +
+            layout.sheets.length +
+            (layout.sheets.length === 1 ? ' sheet' : ' sheets') +
+            ' · '
+          : '') +
+        layout.excluded.length +
+        ' of ' +
+        required +
+        (required === 1 ? ' blank' : ' blanks') +
+        ' unplaced. Review exclusions before buying.' +
+        (layout.resolved.length ? ' ' + layout.resolved.length + ' accounted for separately.' : '')
+      : layoutSummary(layout) + '.';
     excluded.hidden = !layout.excluded.length;
+    excluded.open = !excluded.hidden;
     excluded.replaceChildren(
       node('summary', '', 'Review excluded panels · ' + layout.excluded.length),
     );
@@ -361,6 +407,13 @@ export function stockPanel(c: Cabinet, w: Workshop, unit: Unit, changed: () => v
     };
     fields.append(field(title + ' (' + unit + ')', input));
   }
+  const extra = secondSheet('ready-alternate', w.stock, unit);
+  extra.onchange = () => {
+    if (extra.value) w.stock.alternate = alternate(extra.value);
+    else delete w.stock.alternate;
+    refresh();
+  };
+  fields.append(field('Optional second sheet size', extra));
   for (const [i, row] of reviewWorkshop(c, w, unit).labels.slice(0, w.decisions.length).entries()) {
     const item = node('div', 'wr-row'),
       select = node('select'),
@@ -593,8 +646,14 @@ export function progressPanel(
       item.open = more.open = true;
     };
     const hint = node('p', 'group-hint');
-    const discard = readyButton('discard-' + i, 'Discard draft', () => {
-      if (!confirm('Discard the unrecorded date and reason for ' + copyId(part) + '?')) return;
+    const discard = readyButton('discard-' + i, 'Discard draft', async () => {
+      if (
+        !(await confirmWorkshop(
+          'Discard the unrecorded date and reason for ' + copyId(part) + '?',
+          'Discard draft',
+        ))
+      )
+        return;
       clearDraft();
       status.textContent = 'Draft discarded. History unchanged.';
       more.querySelector('summary')?.focus();
@@ -620,18 +679,19 @@ export function progressPanel(
       displayDraft();
       updateDrafts();
     };
-    const swap = readyButton('replace-' + i, 'Record replacement', () => {
+    const swap = readyButton('replace-' + i, 'Record replacement', async () => {
       if (!date.value || !note.value.trim()) {
         status.textContent = 'Enter the date and reason for the replacement.';
         (!date.value ? date : note).focus();
         return;
       }
       if (
-        !confirm(
+        !(await confirmWorkshop(
           'Replace ' +
             copyId(part) +
             '? Its measurements and marks stay in history. The replacement starts over and physical confirmations clear.',
-        )
+          'Record replacement',
+        ))
       )
         return;
       const chosen = date.value,

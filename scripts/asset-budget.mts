@@ -357,6 +357,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
         names.map(async (n) => (await stat(join(output, 'editor/' + n + '.mjs'))).size),
       )
     ).reduce((a, b) => a + b, 0);
+  const mixedStock = await workshopBytes('blank-sizes');
+  const cabinetDetail = await workshopBytes('cabinet-detail');
   const workshopPlanning = await workshopBytes(
     'blank-replay',
     'ready-access',
@@ -369,6 +371,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
     'ready-part-fields',
     'ready-presence',
     'ready-storage',
+    'ready-device',
   );
   const readyBytes =
     (await stat(join(output, 'ready.css'))).size +
@@ -530,6 +533,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
         solidsBytes: sharedSolids,
         toolingRecordsBytes: toolingRecords,
         toolingRecordsLimit: 16 * 1024,
+        mixedStock,
+        mixedStockLimit: 4 * 1024,
+        cabinetDetail,
+        cabinetDetailLimit: 6 * 1024,
         workshopPlanning,
         workshopPlanningLimit: 56 * 1024,
         readyBytes,
@@ -686,6 +693,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(cabinetControls <= 24 * 1024, 'Cabinet controls exceed 24 KiB');
   assert.ok(detail <= 10 * 1024, 'Caster and panel details exceed 10 KiB');
   assert.ok(toolingRecords <= 16 * 1024, 'Saved tooling records exceed 16 KiB');
+  assert.ok(mixedStock <= 4 * 1024, 'Mixed stock exceeds 4 KiB');
+  assert.ok(cabinetDetail <= 6 * 1024, 'Specialty hardware and cutaway guides exceed 6 KiB');
   assert.ok(workshopPlanning <= 56 * 1024, 'Workshop planning exceeds 56 KiB');
   assert.ok(readyBytes <= 80 * 1024, 'Workshop Ready exceeds 80 KiB');
   assert.ok(sheetLayout <= 16 * 1024, 'Sheet layout exceeds 16 KiB');

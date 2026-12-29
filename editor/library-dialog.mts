@@ -190,6 +190,8 @@ export async function openLibraryDialog({ getDesign, open, download }: Actions):
     for (const input of [project, revision, projectName, revisionName, close, refresh])
       input.disabled = busy;
     create.disabled = busy || stale;
+    for (const action of [append, duplicate, load, work, json, zip, deleteRevision, deleteProject])
+      action.hidden = !hasProject;
     append.disabled = busy || stale || !hasProject;
     duplicate.disabled = busy || stale || !hasRevision;
     load.disabled = busy || stale || !hasRevision || !!active;

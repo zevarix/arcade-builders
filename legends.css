@@ -29,10 +29,12 @@
 }
 #legends a {
   color: inherit;
+  display: inline-flex;
+  align-items: center;
   text-underline-offset: 3px;
 }
 .lg-browse,
-.lg-detail {
+.lg-reading {
   min-height: 0;
   min-width: 0;
   padding: 18px 20px;
@@ -177,9 +179,16 @@
 .lg-detail {
   display: flex;
   flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.lg-reading {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   gap: 10px;
 }
-.lg-detail > * {
+.lg-reading > * {
   flex-shrink: 0;
 }
 #legends .lg-back,
@@ -286,9 +295,12 @@
     flex-direction: column;
   }
   #legends .lg-browse,
-  #legends .lg-detail {
+  #legends .lg-reading {
     border: 0;
     padding: 12px;
+    flex: 1;
+  }
+  #legends .lg-detail {
     flex: 1;
   }
   #legends .lg-back {
@@ -499,15 +511,41 @@
     padding: 12px;
   }
 }
+/* Keep controls and actions in separate rows, even when the preview scrolls. */
 #legends .lg-detail > .lg-actions {
-  position: sticky;
-  bottom: -1px;
-  padding-block: 5px;
-  background: var(--card);
-  box-shadow: 0 8px var(--card);
+  flex: none;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
 }
-#legends .lg-detail {
-  scroll-padding-bottom: 65px;
+.lg-browse:has(.lg-empty:not([hidden])) {
+  grid-column: 1 / -1;
+  border: 0;
+}
+#legends .lg-empty {
+  margin: 1rem auto;
+  text-align: center;
+}
+.lg-empty button {
+  margin: 0.4rem;
+}
+@media (max-height: 500px) {
+  #legends .dialog-titlebar {
+    padding-block: 2px;
+  }
+  #legends .lg-reading {
+    padding-block: 6px;
+    gap: 5px;
+  }
+  .lg-object {
+    height: clamp(84px, 25dvh, 120px);
+    padding: 4px;
+  }
+  .lg-turn {
+    padding-bottom: 4px;
+  }
+  #legends .lg-detail > .lg-actions {
+    padding-block: 4px;
+  }
 }
 #legends .lg-short {
   border-color: var(--red);

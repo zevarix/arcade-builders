@@ -3,7 +3,12 @@ import type { Component, Design, Point } from '../model.mjs';
 
 // A bounded suggestion, not a packing solver or a physical fit qualification.
 // Candidate coordinates are deterministic and independent of display units.
-export function suggestPlacement(design: Design, part: Component, preferred: Point): Point {
+export function suggestPlacement(
+  design: Design,
+  part: Component,
+  preferred: Point,
+  grid = 0,
+): Point {
   const { width, depth, radius } = design.panel;
   const r = planningDiameter(part) / 2;
   if (2 * r > width || 2 * r > depth)
@@ -23,8 +28,8 @@ export function suggestPlacement(design: Design, part: Component, preferred: Poi
   let best: Point | undefined,
     distance = Infinity;
   const consider = (x: number, y: number) => {
-    x = round(x);
-    y = round(y);
+    x = round(grid > 0 ? Math.round(x / grid) * grid : x);
+    y = round(grid > 0 ? Math.round(y / grid) * grid : y);
     const d = (x - preferred[0]) ** 2 + (y - preferred[1]) ** 2;
     if (d >= distance || !fits(x, y)) return;
     best = [x, y];
@@ -32,10 +37,12 @@ export function suggestPlacement(design: Design, part: Component, preferred: Poi
   };
   consider(...preferred);
   if (best && distance === 0) return best;
-  // Quarter-inch grid, plus exact edges and center. Bounded at 60 × 60 in.
+  // Test legal grid edges and center first, then nearby grid intersections.
   const candidates = (size: number, origin: number) => {
-    const result = [origin, size / 2, r + inset, size - r - inset];
-    for (let v = r + inset; v <= size - r - inset; v += 0.25) result.push(v);
+    const edge = grid > 0 ? Math.ceil((r + inset) / grid) * grid : r + inset;
+    const result = [origin, size / 2, edge, size - edge];
+    const step = grid > 0 ? Math.max(0.05, grid) : 0.25;
+    for (let v = edge; v <= size - r - inset; v += step) result.push(v);
     return result;
   };
   for (const y of candidates(depth, preferred[1]))

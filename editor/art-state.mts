@@ -59,6 +59,12 @@ export class ArtState {
   get face() {
     return this.faces.find((f) => f.id === this.selected);
   }
+  faceName(id: string) {
+    return (
+      this.faces.find((f) => f.id === id)?.name ??
+      (id.startsWith('controller-') ? 'Unavailable controller' : 'Unavailable surface')
+    );
+  }
   get layer() {
     return this.art.layers.find((l) => l.id === this.selection);
   }

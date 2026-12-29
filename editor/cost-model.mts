@@ -819,7 +819,9 @@ export function knownSubtotal(
   key: 'cash' | 'value' = 'cash',
   category?: Category,
 ) {
-  if (n !== 0) return n;
+  // Shipping can be known even when no purchase has a quote. Tax,
+  // contingency and cash required all depend on the purchase subtotal.
+  if ((category || key === 'value' ? n : result.cash) !== 0) return n;
   const active = result.lines.filter(
     (line) => !line.removed && !line.orphan && (!category || line.category === category),
   );
@@ -829,7 +831,7 @@ export function knownSubtotal(
       !(key === 'cash' && line.sharedWith) &&
       !(line.covered && line.needed !== null && line.covered >= line.needed),
   );
-  return independent.length && independent.every((line) => line[key] !== null) ? n : null;
+  return independent.every((line) => line[key] !== null) ? n : null;
 }
 export function knownAmount(
   result: Estimate,

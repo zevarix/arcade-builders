@@ -29,15 +29,15 @@ export const tableLegends: readonly Legend[] = [
       left: 0.75,
       right: 0.75,
       base: 25,
-      height: 31.5,
+      height: 30.75,
       rearY: 3.25,
       rear: 30,
       run: 25,
       front: 30,
-      rakeY: 2.25,
-      rakeZ: 30.5,
-      crownY: 2.5,
-      crownZ: 30.75,
+      rakeY: 3.25,
+      rakeZ: 30.25,
+      crownY: 3.25,
+      crownZ: 30.5,
     },
     colors: ['#00565f', '#162e3c', '#ffb74a'],
   },
@@ -129,6 +129,11 @@ export function setupTable(l: Legend, c: Cabinet) {
       : 'Disconnect video and power. Remove the player panel and bezel before lifting.',
   });
   if (!pin) {
+    // The rear rail ends flush with the removable top. No upright sign.
+    if (c.surfaces) {
+      const f = c.surfaces.faces;
+      f.marquee.color = f.underside.color = f.deck.color;
+    }
     if (c.players) {
       c.players.width = 52;
       c.players.mode = 'removable';

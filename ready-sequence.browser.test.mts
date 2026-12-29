@@ -31,6 +31,7 @@ void test('Workshop Ready steps change the cut line and print matching offline l
     await page.locator('#ready-sequence').press('Enter');
     const view = page.locator('#ready-cut-view');
     const input = view.locator('#ready-cut-1');
+    assert.match(await view.locator('.wr-cut-key').first().innerText(), /^\d+ \S+/);
     await input.waitFor();
     await page.setViewportSize({ width: 360, height: 812 });
     await ctx.setOffline(true);

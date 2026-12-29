@@ -193,7 +193,11 @@ export function readDecimal(
     : input.valueAsNumber / scale;
 }
 
-export function inspectorFields(save: () => void, invalid: (title: string) => void) {
+export function inspectorFields(
+  save: () => void,
+  invalid: (title: string) => void,
+  compact = false,
+) {
   function amount(
     title: string,
     value: number | null,
@@ -203,9 +207,15 @@ export function inspectorFields(save: () => void, invalid: (title: string) => vo
     const input = decimalInput();
     input.placeholder = 'Unknown';
     function display() {
-      input.value = value === null ? '' : raw ? readout(value) : shown(value);
-      if (raw && value !== null && input.valueAsNumber !== value) {
-        input.title = 'Stored value · ' + value;
+      const measured = value === null ? null : value * (raw ? 1 : factor());
+      input.value =
+        value === null || measured === null
+          ? ''
+          : raw || compact
+            ? readout(measured)
+            : shown(value);
+      if ((raw || compact) && measured !== null && input.valueAsNumber !== measured) {
+        input.title = 'Stored value · ' + measured;
         input.setAttribute('aria-description', input.title);
       } else {
         input.removeAttribute('title');

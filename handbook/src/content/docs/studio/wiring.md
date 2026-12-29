@@ -15,6 +15,8 @@ Open your controller or cabinet in the [studio](../../../), then choose **Wiring
 4. Select **G** on the same button and connect its return to the appropriate ground terminal. Keep P1 and P2 returns separate when using separate encoders. For a documented common ground, connect one return directly first. Use **Return via** to link another ground to that return on the same encoder.
 5. Select each joystick direction individually. The letters follow the player’s directions even when you turn the panel over. Record any lighting and power leads separately using the control terminal list. Leave unknown connections open for review in **Checks**.
 
+Leads approach an encoder from the edge of the diagram. Follow the numbered wire and select the terminal to highlight its route. Lines can overlap along the edge. The detour around the encoder title is for readability and does not set wire length.
+
 ## Trace twin sticks and wheels
 
 Open a [twin-stick or racing cabinet](../../cabinet/planning/#twin-sticks-and-steering-wheels), then select **Cabinet · Player deck** in **Wiring**.
@@ -41,7 +43,7 @@ Keep the player edge at the bottom. Switch to **Underside** to turn the panel le
 
 Follow the solid signal from the left button to the input. It crosses the dashed ground path at a gap. The two ground leads join at the filled dot on the right button. The drawing shows only the paths needed for this example.
 
-In **Diagram**, select a control terminal or an encoder terminal to trace its path and associated return. Use <kbd>Tab</kbd> to focus a terminal and <kbd>Enter</kbd> or <kbd>Space</kbd> to select it. On a small screen, use **Worksheet** to find a connection by name. You can change its assignment in **Connect** or use **Disconnect**. Check the affected wires before accepting a reassignment or replacing a board. Undo or redo a change from the toolbar.
+In **Diagram**, select a control terminal or an encoder terminal to trace its path and associated return. Use <kbd>Tab</kbd> to focus a terminal and <kbd>Enter</kbd> or <kbd>Space</kbd> to select it. On a small screen, choose **Tools → Worksheet** to find a connection by name. Choose **Tools → Diagram** to return to the drawing. In Diagram, **Tools** also offers the Front or Underside switch, panel choices and zoom levels. You can change its assignment in **Connect** or use **Disconnect**. Check the affected wires before accepting a reassignment or replacing a board. Undo or redo a change from the toolbar.
 
 ## Follow a lead inside the cabinet
 
@@ -81,6 +83,6 @@ From **Project**, choose **Print wiring** for an underside diagram, connections,
 
 To include the matching controller and cabinet plans with part and wire labels, use [Project Studio → Documents](../project/#print-the-workshop-documents).
 
-Choose **Export CSV** to work with the schedule in a spreadsheet. Use **Download project ZIP** to carry the editable project to another device. Reopen the ZIP and check the selected panel, encoder references and connector labels before continuing.
+Choose **Export CSV** to work with the schedule in a spreadsheet. Use **Download shareable ZIP** to carry the editable project to another device. Reopen the ZIP and check the selected panel, encoder references and connector labels before continuing.
 
 This worksheet records your plan. It cannot verify a physical installation, program a device or cover mains wiring.

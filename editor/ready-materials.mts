@@ -66,9 +66,10 @@ export function purchaseRows(
   for (const sheet of layout.sheets) {
     // Keep a quote with its original material and size when the groups reorder.
     // Only normalize display-unit roundoff in the key, never in the cuts.
+    const { width, length } = sheet.size ?? w.stock;
     const key = JSON.stringify([
       sheet.material,
-      ...[sheet.thickness, w.stock.width, w.stock.length].map((n) => n.toPrecision(14)),
+      ...[sheet.thickness, width, length].map((n) => n.toPrecision(14)),
     ]);
     const row = groups.get(key) ?? {
       count: 0,
@@ -76,7 +77,7 @@ export function purchaseRows(
       name:
         (sheet.material?.trim() ? sheet.material : 'Unknown material') +
         ' · ' +
-        [w.stock.width, w.stock.length, sheet.thickness].map(dim).join(' × '),
+        [width, length, sheet.thickness].map(dim).join(' × '),
     };
     row.count++;
     for (const part of sheet.parts) row.ids.push(labels[part.index - 1]?.id ?? part.name);

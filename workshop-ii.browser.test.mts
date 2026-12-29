@@ -104,8 +104,8 @@ void test('Unreadable records and competing saves are reported before any device
     await close.click();
     await open();
     await status.filter({ hasText: 'Cannot read the saved workshop' }).waitFor();
-    p.once('dialog', (d) => void d.dismiss());
     await local.click();
+    await p.locator('#ready-cancel').click();
     await close.click();
     await p.locator('#cab-blanks').press('Enter');
     await p
@@ -113,4 +113,57 @@ void test('Unreadable records and competing saves are reported before any device
       .filter({ hasText: 'Cannot read the saved workshop' })
       .waitFor();
     assert.equal(await p.evaluate((k) => localStorage.getItem(k), key), 'damaged');
+  }));
+
+void test('Mixed sheet sizes follow Gravity lane through cuts, save, temporary previews, print and Budget', () =>
+  inStudio('desktop', async (p) => {
+    const gallery = await openGallery(p);
+    await gallery.locator('[data-preset="pinball"]').click();
+    await gallery.getByRole('button', { name: 'Use cabinet' }).click();
+    await gallery.waitFor({ state: 'hidden' });
+    await p.locator('#cab-ready').press('Enter');
+    await p.locator('#ready-stock').click();
+    const extra = p.locator('#ready-alternate');
+    assert.equal(await extra.inputValue(), '');
+    await extra.selectOption('60x96');
+    assert.match(
+      await p.locator('#ready-placement').innerText(),
+      /At least 4 sheets · 2 of 12 blanks unplaced. Review exclusions before buying./,
+    );
+    await p.locator('#ready-local').click();
+    await p.locator('#ready-status').filter({ hasText: 'saved on device' }).waitFor();
+    await p.locator('#ready-sequence').press('Enter');
+    for (const width of [48, 60]) {
+      await p
+        .locator('#ready-cut-view summary')
+        .filter({ hasText: width + ' in × 96 in' })
+        .first()
+        .waitFor();
+    }
+    await p.locator('#ready-close').click();
+    await p.locator('#cab-blanks').press('Enter');
+    const preview = p.locator('#blank-alternate');
+    assert.equal(await preview.inputValue(), '60x96');
+    const diagrams = (width: number) =>
+      p.locator('#blank-editor svg[viewBox="0 0 ' + width + ' 96"]');
+    assert.equal(await diagrams(60).count(), 3);
+    assert.equal(await diagrams(48).count(), 1);
+    const download = p.waitForEvent('download');
+    await p.locator('#blank-print').click();
+    const layout = await readFile(required(await (await download).path()), 'utf8');
+    assert.equal(layout.match(/viewBox="0 0 60 96"/g)?.length, 3);
+    assert.equal(layout.match(/viewBox="0 0 48 96"/g)?.length, 1);
+    await preview.selectOption('');
+    assert.equal(await diagrams(60).count(), 0);
+    assert.match(await p.locator('#blank-editor').innerText(), /Temporary preview/);
+    await p.keyboard.press('Escape');
+    await studioChoice(p, 'Budget');
+    await p.locator('#cost-scope').selectOption('cabinet');
+    for (const width of [48, 60]) {
+      await p
+        .locator('.cost-row')
+        .filter({ hasText: width + ' in × 96 in' })
+        .first()
+        .waitFor();
+    }
   }));

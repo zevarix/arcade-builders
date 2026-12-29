@@ -551,6 +551,24 @@ function solid(p: Accessory, geo: AccessoryGeometry, project: Project) {
   const internal = face === 'inside';
   const ps = (internal ? geo.inside : geo.outside).map(project);
   const g = el('g');
+  // Seat the trim ring on the panel plane, behind the projecting button
+  // or cable socket. Its shape follows the true mounting footprint.
+  if (['flipper', 'nudge', 'launch', 'usb'].includes(kind)) {
+    const transform = plane(base);
+    if (transform)
+      g.append(
+        el('circle', {
+          transform,
+          cx: 50,
+          cy: 50,
+          r: 47,
+          fill: dark,
+          stroke: metal,
+          'stroke-width': 6,
+          'data-panel-seat': kind,
+        }),
+      );
+  }
   let quad = base;
   if (ps.length) {
     const body = el('g', { 'data-part-role': internal ? 'chassis' : 'outside' });
@@ -623,7 +641,8 @@ export function accessoryView(
   const box: Point3[] = [];
   const items = doc.accessories.flatMap((p) => {
     const geo = accessoryGeometry(doc, p);
-    if (!geo || (!inspect && (p.face === 'inside' || virtualPart(p.kind)))) return [];
+    if (!geo || (!active && !inside && virtualPart(p.kind)) || (!inspect && p.face === 'inside'))
+      return [];
     const cuts =
       active || measured
         ? accessoryCuts(p).map((cut) => ({ cut, corners: cutCorners(geo, cut) }))
@@ -684,10 +703,9 @@ export function accessoryView(
       (a, b) => a.origin.z - b.origin.z,
     )) {
       const chosen = p.id === selected;
+      const side = p.face === 'left' || p.face === 'right';
       const reverse =
-        p.face !== 'inside' &&
-        p.face !== 'floor' &&
-        project(geo.point(0, 0, 1)).z < origin.z - 1e-7;
+        p.face !== 'floor' && project(geo.point(0, 0, 1)).z < origin.z + (side ? 1e-7 : -1e-7);
       // The back face is opaque in solid views. Parts and Cutaway keep
       // hidden hardware inspectable regardless of the camera direction.
       if (!active && !inside && reverse && (p.face === 'back' || p.face === 'front')) continue;
@@ -698,7 +716,7 @@ export function accessoryView(
         'data-face': p.face,
         'data-lighting': p.lighting,
         'data-selected': chosen,
-        'data-reverse': reverse,
+        'data-reverse': reverse || p.face === 'inside' || (p.kind === 'pedal' && !!behindShell),
         'aria-label': title,
         role: 'group',
         color: p.color,
@@ -757,11 +775,7 @@ export function accessoryView(
         );
       // Floor pedals and far-side fittings can project beyond the cabinet.
       // Place them behind its opaque panels instead of dropping them entirely.
-      if (
-        solidShell &&
-        ((p.kind === 'pedal' && (under || !front)) ||
-          (reverse && (p.face === 'left' || p.face === 'right')))
-      )
+      if (solidShell && ((p.kind === 'pedal' && (under || !front)) || (reverse && side)))
         solidShell.prepend(g);
       else if (solidShell && p.face === 'display') {
         const display = solidShell.querySelector('[data-cab-face="display"],[data-equipment]');

@@ -306,6 +306,8 @@ void test('Undo restores the separate cabinet when a standalone controller was o
     await page.locator('#art-build').selectOption('controller');
     await handoff(page, data);
     await page.locator('#art-confirm').click();
+    await page.locator('#cab-stage').waitFor();
+    await studioChoice(page, 'Artwork');
     await studio(page);
     await b('undo').click();
     await b('close').click();
@@ -365,5 +367,108 @@ void test('Reattaching the cabinet in Artwork restores its private workshop for 
     assert.equal(shared.workshop, undefined);
     const restored = await project(await fullBackup(page));
     assert.equal(required(restored.workshop).record.stock.width, 60);
+  });
+});
+
+void test('Opt-in workshop autosave, private ZIP handoff and clear stay scoped to one cabinet', async () => {
+  let backup: Buffer | undefined;
+  let name = '';
+  const part = (page: Page) => page.locator('#ready-dialog .wr-list > details').first();
+  const ready = (page: Page) => (id: string) => page.locator('#ready-' + id);
+  const records = (page: Page) =>
+    page.evaluate(() =>
+      Object.keys(localStorage).filter((k) => k.startsWith('arcade-planner/workshop')),
+    );
+  await inStudio('desktop', async (page) => {
+    const r = ready(page);
+    const gallery = await openGallery(page);
+    await gallery.locator('[data-preset="dock-32"]').click();
+    await gallery.getByRole('button', { name: 'Use cabinet' }).click();
+    await page.locator('#cab-save').click();
+    await page.locator('#cab-message').filter({ hasText: 'Saved cabinet' }).waitFor();
+    name = await page.locator('#cab-name').inputValue();
+    await page.locator('#cab-ready').press('Enter');
+    assert.equal(await r('autosave').isChecked(), false);
+    assert.deepEqual(await records(page), []);
+    await r('autosave').click();
+    await r('status').filter({ hasText: 'saved on device' }).waitFor();
+    assert.ok(await r('autosave').isChecked());
+    await r('progress').click();
+    await part(page).locator('summary').first().click();
+    await r('stage-0-0').selectOption('Done');
+    await part(page).locator('details summary').click();
+    await r('date-0').fill('2026-12-28');
+    await r('reason-0').fill('Split veneer');
+    await r('replace-0').click();
+    await r('confirm').click();
+    await part(page)
+      .getByText(/Replacement recorded/)
+      .waitFor();
+    await r('review').click();
+    await r('check-0').check();
+    await r('close').click();
+    await page.reload();
+    await page.locator('#resume-cabinet').click();
+    await page.locator('#cab-stage').waitFor();
+    await page.locator('#cab-ready').press('Enter');
+    assert.ok(await r('autosave').isChecked());
+    assert.ok(await r('check-0').isChecked());
+    await r('progress').click();
+    await part(page).filter({ hasText: 'P01-R1' }).waitFor();
+    await r('close').click();
+    await studioChoice(page, 'Budget');
+    await page.locator('#cost-tab-costs').click();
+    await page.locator('#cost-settings').click();
+    await page.locator('#cost-shipping').fill('15');
+    await page.locator('#cost-apply').click();
+    await menu(page, 'File', 'Project Studio');
+    const b = build(page);
+    await b('export').waitFor();
+    assert.equal(await b('export').innerText(), 'Download shareable ZIP');
+    const shared = await project(await download(page));
+    assert.equal(shared.workshop, undefined);
+    assert.equal(shared.budget?.shipping, 0);
+    backup = await fullBackup(page);
+    assert.equal(await b('export').innerText(), 'Download full backup ZIP');
+    const full = await project(backup);
+    const attempt = required(full.workshop?.record.pieces[0]?.previous[0]);
+    assert.equal(attempt.reason, 'Split veneer');
+    assert.equal(attempt.marks[0], 'Done');
+    assert.equal(full.budget?.shipping, 15);
+    await b('close').click();
+    await studioChoice(page, 'Cabinet');
+    await page.locator('#cab-ready').press('Enter');
+    await r('clear').click();
+    await r('cancel').click();
+    assert.ok(await r('autosave').isChecked());
+    await r('clear').click();
+    await r('confirm').click();
+    await r('status').filter({ hasText: 'Device copy cleared' }).waitFor();
+    assert.deepEqual(await records(page), []);
+  });
+  await inStudio('desktop', async (page) => {
+    const r = ready(page);
+    await menu(page, 'File', 'Project Studio');
+    await build(page)('file').setInputFiles({
+      name: 'arcade-build.zip',
+      mimeType: 'application/zip',
+      buffer: required(backup),
+    });
+    await page.locator('#art-confirm').click();
+    await page.locator('#cab-stage').waitFor();
+    assert.equal(await page.locator('#cab-name').inputValue(), name);
+    await page.locator('#cab-ready').press('Enter');
+    assert.equal(await r('autosave').isChecked(), false);
+    assert.ok(await r('check-0').isChecked());
+    await r('progress').click();
+    await part(page).filter({ hasText: 'P01-R1' }).waitFor();
+    await part(page).locator('summary').first().click();
+    assert.match(await part(page).innerText(), /Split veneer/);
+    await r('close').click();
+    assert.deepEqual(await records(page), []);
+    await studioChoice(page, 'Budget');
+    await page.locator('#cost-tab-costs').click();
+    await page.locator('#cost-settings').click();
+    assert.equal(await page.locator('#cost-shipping').inputValue(), '15');
   });
 });

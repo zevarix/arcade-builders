@@ -389,3 +389,35 @@ void test('Pico cells retain each function, physical number and GPIO on both enc
   assert.match(print, /9 GP6/);
   assert.match(print, /player edge[^<]*(?:below|bottom)/i);
 });
+
+void test('Wires approach from outside both encoder header text areas on screen and in print', () => {
+  const { panel, wiring, a } = sample();
+  const board = required(wiring.boards[0]);
+  board.order = 'Left 1-20 down';
+  wiring.boards.push({ ...board, id: 'second' });
+  a.board = 'second';
+  for (const svg of [
+    wireDiagram(panel, wiring, { bottom: true, selected: a.target, board: '', pin: '' }),
+    printDiagram(panel, wiring, wiring.links),
+  ]) {
+    const headers = [...svg.matchAll(/<text x="28" y="([\d.]+)"[^>]*>E[12] · P1<\/text>/g)];
+    assert.equal(headers.length, 2);
+    assert.ok(svg.includes('>Left 1-20 down</text>'));
+    const path = required(
+      /data-link="a"[^>]*><title>[^<]*<\/title><path d="M([^"]+)"/.exec(svg)?.[1],
+    );
+    const points = path.split('L').map((p) => {
+      const [x, y] = p.split(' ').map(Number);
+      return { x: required(x), y: required(y) };
+    });
+    for (const header of headers) {
+      const base = Number(header[1]);
+      for (const [i, to] of points.entries()) {
+        const from = points[i - 1];
+        if (!from || Math.max(from.y, to.y) < base - 20 || Math.min(from.y, to.y) > base + 10)
+          continue;
+        assert.ok(Math.max(from.x, to.x) < 16 || Math.min(from.x, to.x) > 884);
+      }
+    }
+  }
+});

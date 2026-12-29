@@ -6,7 +6,7 @@ import { accessoryEditor } from './accessory-editor.mjs';
 import { trimEditor } from './trim-editor.mjs';
 
 import { formEditor, starter } from './form-editor.mjs';
-import { cabinetDimensions } from './review-geometry.mjs';
+import { cabinetReadout } from './review-geometry.mjs';
 import { formName } from './series-model.mjs';
 import { startCabinet } from './form-presets.mjs';
 import { showConfirmation } from './confirmation.mjs';
@@ -18,7 +18,17 @@ import { emptyReview } from './review-model.mjs';
 import { equipmentEditor } from './equipment-editor.mjs';
 import { reviewEditor } from './review-editor.mjs';
 import type { Design } from '../model.mjs';
-import { $, shown, round, units, errorMessage, loadStyles, showDialog } from './dom.mjs';
+import {
+  $,
+  shown,
+  round,
+  units,
+  factor,
+  readout,
+  errorMessage,
+  loadStyles,
+  showDialog,
+} from './dom.mjs';
 import {
   button,
   element,
@@ -327,6 +337,22 @@ export async function installCabinet(
     },
   });
   const partSwitch = div('parts-switch', partsTab);
+  const framingLink = action('framing', 'Framing · Joinery & cuts', () => openJoinery(framingLink));
+  partsTab.append(framingLink);
+  function openJoinery(trigger: HTMLButtonElement) {
+    task(async () => {
+      const c = doc;
+      if (c)
+        (await import('./construction-editor.mjs')).openConstruction(
+          c,
+          units(),
+          trigger,
+          commit,
+          timeline,
+          jump,
+        );
+    });
+  }
   const hardware = div('hardware', partsTab),
     edging = div('edging', partsTab);
   const hardwareBtn = action('show-hardware', 'Hardware', () => showEdge(false));
@@ -454,12 +480,7 @@ export async function installCabinet(
         const c = doc;
         if (c) await (await import('./exploded-editor.mjs')).openExploded(c, units(), trigger);
       }),
-    construction: (trigger) =>
-      task(async () => {
-        const c = doc;
-        if (c)
-          (await import('./construction-editor.mjs')).openConstruction(c, units(), trigger, commit);
-      }),
+    construction: openJoinery,
     blanks: (trigger) =>
       task(async () => {
         const c = doc;
@@ -490,6 +511,7 @@ export async function installCabinet(
         if (c) await (await import('./ready-editor.mjs')).openWorkshop(c, units(), trigger);
       }),
     );
+    trigger.classList.add('primary');
     trigger.prepend(glyph(studioIcons.workshop));
     return trigger;
   }
@@ -576,14 +598,18 @@ export async function installCabinet(
     outline.render(s, selected);
     for (const [k, input] of inputs)
       input.value = k === 'pitch' ? formatPitch(m.pitch) : display(s[k]);
-    const angle =
-      m.pitch === null ? 'Pitch unknown' : Number(m.pitch.toFixed(doc?.mount ? 4 : 2)) + '°';
+    const angle = m.pitch === null ? 'Pitch unknown' : readout(m.pitch, 2) + '°';
+    const pitch = node('span', '', 'Deck ' + angle);
+    if (m.pitch !== null && readout(m.pitch, 2) !== String(m.pitch)) {
+      pitch.title = 'Exact pitch · ' + m.pitch + '°';
+      pitch.setAttribute('aria-description', pitch.title);
+    }
     const heading = node('strong', '', doc ? formName(doc) : 'Upright');
     summary.replaceChildren(
       heading,
       editSurfaces,
       node('span', '', 'Inside ' + size(m.inside)),
-      node('span', '', 'Deck ' + angle),
+      pitch,
     );
     ledge.textContent = 'Along slope ' + size(m.length) + ' · Fall ' + size(m.drop);
     if (section !== null && m.profile.length) {
@@ -594,12 +620,13 @@ export async function installCabinet(
     } else spans.textContent = 'Enter a height to measure from the rear.';
     const next = doc && s !== doc.shell ? followSupports(doc, s) : doc;
     const assembled = redraw(s, selected, section, mounted.view(s), next);
-    if (m.profile.length && next && assembled) {
-      guide.textContent =
-        cabinetDimensions(next, assembled, (n) => (n === null ? 'Unknown' : shown(n)), units())
-          .map((row) => row.join(' ').replaceAll('≥ ', '≥\u00a0'))
-          .join(' · ') + (s.left === null || s.right === null ? ' · Stock unknown' : '');
-    } else guide.textContent = 'Complete the shell or choose File → New cabinet.';
+    const dimensions =
+      m.profile.length && next && assembled
+        ? cabinetReadout(next, assembled, units(), factor(), readout)
+        : null;
+    guide.textContent = dimensions?.short ?? 'Complete the shell or choose File → New cabinet.';
+    guide.title = dimensions?.detail ?? '';
+    guide.setAttribute('aria-description', guide.title);
     if (next?.surfaces?.preview) guide.textContent += ' · ' + placement(next);
   }
   function confirmRemoval(next: Cabinet, apply: () => void) {
@@ -1010,7 +1037,10 @@ export async function installCabinet(
             check.checked,
             describe(panel),
             doc ? replacement(doc, 'This replaces') : '',
-            show,
+            (next) => {
+              button('cab-camera-reset').click();
+              show(next);
+            },
           );
         } catch (e) {
           result.textContent = explain(e);

@@ -1,4 +1,4 @@
-import { workshopKey, workshopRecord, useWorkshop } from './ready-presence.mjs';
+import { restoredWorkshop, workshopKey, workshopRecord, useWorkshop } from './ready-presence.mjs';
 export { localRecord, useWorkshop } from './ready-presence.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
 import { cabinetSnapshot } from './sheet-plan.mjs';
@@ -14,12 +14,19 @@ export function currentWorkshop(c: Cabinet, digest: string) {
   const raw = workshopRecord(digest);
   return raw === null ? null : readWorkshop(raw, c, digest);
 }
-export function saveWorkshop(c: Cabinet, digest: string, w: Workshop, previous: string | null) {
-  const json = JSON.stringify(w);
-  readWorkshop(json, c, digest);
+// Consent is local to a cabinet revision. It never travels with a private backup.
+const autoKey = (digest: string) => 'arcade-planner/workshop-autosave/' + digest;
+export function autosaves(digest: string) {
+  try {
+    return !restoredWorkshop(digest) && localStorage.getItem(autoKey(digest)) === 'on';
+  } catch {
+    return false;
+  }
+}
+function updateDevice(digest: string, previous: string | null, write: () => void) {
   try {
     if (localStorage.getItem(workshopKey(digest)) !== previous) throw Error('conflict');
-    localStorage.setItem(workshopKey(digest), json);
+    write();
   } catch (e) {
     if (e instanceof Error && e.message === 'conflict')
       throw Error('Workshop changed in another tab. Download this JSON and reopen to compare.', {
@@ -29,6 +36,23 @@ export function saveWorkshop(c: Cabinet, digest: string, w: Workshop, previous: 
       cause: e,
     });
   }
+}
+export function allowAutosave(digest: string, previous: string, enabled: boolean) {
+  updateDevice(digest, previous, () => {
+    if (enabled) localStorage.setItem(autoKey(digest), 'on');
+    else localStorage.removeItem(autoKey(digest));
+  });
+}
+export function clearWorkshop(digest: string, previous: string) {
+  updateDevice(digest, previous, () => {
+    localStorage.removeItem(autoKey(digest));
+    localStorage.removeItem(workshopKey(digest));
+  });
+}
+export function saveWorkshop(c: Cabinet, digest: string, w: Workshop, previous: string | null) {
+  const json = JSON.stringify(w);
+  readWorkshop(json, c, digest);
+  updateDevice(digest, previous, () => localStorage.setItem(workshopKey(digest), json));
   useWorkshop();
   return json;
 }

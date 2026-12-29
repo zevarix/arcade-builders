@@ -216,7 +216,7 @@ void test('unpriced category sums are unknown, with explicit zero and owned stoc
 });
 
 void test('An owned or free item cannot establish a zero subtotal for other unpriced purchases', () => {
-  const initial = emptyBudget();
+  const initial = { ...emptyBudget(), shipping: 15, tax: 5, contingency: 10 };
   const items = [button, { ...button, id: 'unpriced', name: 'Pending quote' }];
   for (const fields of [{ owned: 12 }, { price: 0 }]) {
     const budget = updateLine(
@@ -226,7 +226,8 @@ void test('An owned or free item cannot establish a zero subtotal for other unpr
     );
     const result = estimate(budget, items, revision);
     const totals = required(entries(costCsv(budget, result, true)).at(-1));
-    for (const key of ['Purchases', 'Cash required', 'Build value'])
+    assert.equal(totals.get('Shipping'), '15');
+    for (const key of ['Purchases', 'Tax', 'Contingency', 'Cash required', 'Build value'])
       assert.equal(totals.get(key), 'Unknown');
     assert.match(
       costHtml(budget, result, true),

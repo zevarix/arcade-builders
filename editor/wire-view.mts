@@ -306,7 +306,7 @@ function banks(
         ty = y + 43 + row * 53;
       const here = view.board === b.id && view.pin === p.id;
       const on = here || active.has(k);
-      const terminal = { x, y: ty, entry: y - 10, lane: x - 43 + ((row % 4) - 1.5) * 1.8 };
+      const terminal = { x, y: ty, entry: y + 35, lane: x - 43 + ((row % 4) - 1.5) * 1.8 };
       pins.set(k, terminal);
       const status = p.status === 'available' ? '' : p.status === 'unknown' ? '?' : '!';
       const name = [title, p.label, p.kind, p.gpio ? 'GPIO ' + p.gpio : '', p.status]
@@ -483,13 +483,8 @@ function drawing(panel: WirePanel, w: Wiring, view: View, printed?: Link[]) {
     exits.set(l.id, { x: (maxWidth * ((i % 6) + 0.5)) / columns, y: box.edge + 44 + row * 27 });
   }
   const extra = Math.max(0, Math.ceil(offPanel.length / 6) - 1) * 27;
-  const { pins, headers, cells, height } = banks(
-    w,
-    view,
-    activePins,
-    printed,
-    box.edge + 67 + extra,
-  );
+  const bankTop = box.edge + 67 + extra;
+  const { pins, headers, cells, height } = banks(w, view, activePins, printed, bankTop);
   const background = box.scale
     ? rect(box.left, box.top, box.width, box.height, 11, card, line, 2)
     : caption(450, 102, 'Complete panel width and depth to place controls.', 15);
@@ -536,9 +531,15 @@ function drawing(panel: WirePanel, w: Wiring, view: View, printed?: Link[]) {
       markers += caption(first.x + 13, first.y - 6, '?', 14);
       continue;
     }
+    let end = last;
     if (!l.via && dest) {
-      // Approach each terminal between columns, leaving labels unobstructed.
+      // Run beside the bank headers, then between columns. Keep the wire
+      // number on the diagonal, clear of the board name and pin order.
+      const edge = dest.x < maxWidth / 2 ? 9 : maxWidth - 9;
+      end = { x: edge, y: bankTop - 10 };
       path.push(
+        end,
+        { x: edge, y: dest.entry },
         { x: dest.lane, y: dest.entry },
         { x: dest.lane, y: dest.y - 8 },
         { x: dest.x, y: dest.y - 8 },
@@ -561,15 +562,12 @@ function drawing(panel: WirePanel, w: Wiring, view: View, printed?: Link[]) {
         '</g>';
       continue;
     }
-    const dx = last.x - tail.x,
-      dy = last.y - tail.y;
     const tag = active && l.plug ? '#' + n + ' · ' + short(l.plug, 9) : '#' + n;
     const half = tag.length * 3.8 + 4;
     const positions = l.via ? [0.45, 0.62, 0.32, 0.78] : [0.68, 0.57, 0.76, 0.45, 0.88];
-    const end = dest && !l.via ? { x: dest.lane, y: dest.entry } : last;
     const candidates = positions.map((f) => ({
-      x: tail.x + f * (dest && !l.via ? end.x - tail.x : dx),
-      y: tail.y + f * (dest && !l.via ? end.y - tail.y : dy),
+      x: tail.x + f * (end.x - tail.x),
+      y: tail.y + f * (end.y - tail.y),
     }));
     const pos =
       candidates.find(

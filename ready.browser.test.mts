@@ -47,22 +47,31 @@ void test('An offline twin-dock bench record survives rework, failed imports and
     await p.locator('#ready-date-0').fill('2026-12-28');
     await p.locator('#ready-reason-0').fill('Edge <split> & chipped');
     assert.match(await dialog.locator('#ready-drafts').innerText(), /1 unrecorded draft/);
-    p.once('dialog', (d) => void d.accept());
-    assert.equal(await save('save'), beforeDraft);
+    const native: string[] = [];
+    p.on('dialog', (d) => {
+      native.push(d.message());
+      void d.dismiss();
+    });
+    const pendingSave = save('save');
+    await push('confirm');
+    assert.equal(await pendingSave, beforeDraft);
     await push('stock');
     await dialog.locator('#ready-width').waitFor();
     assert.match(await dialog.locator('#ready-count').innerText(), /1 unrecorded draft/);
     await push('progress');
     assert.equal(await p.locator('#ready-date-0').inputValue(), '2026-12-28');
     assert.equal(await p.locator('#ready-reason-0').inputValue(), 'Edge <split> & chipped');
-    p.once('dialog', (d) => void d.dismiss());
     await p.keyboard.press('Escape');
+    await p.locator('#ready-cancel:focus').waitFor();
+    await p.keyboard.press('Escape');
+    await p.locator('#ready-confirmation').waitFor({ state: 'detached' });
     assert.ok(await dialog.isVisible());
-    p.once('dialog', (d) => void d.dismiss());
     await push('discard-0');
+    await push('cancel');
     assert.equal(await p.locator('#ready-date-0').inputValue(), '2026-12-28');
-    p.once('dialog', (d) => void d.accept());
     await push('replace-0');
+    await push('confirm');
+    assert.deepEqual(native, []);
     await part.getByText(/Replacement recorded/).waitFor();
     const cleared = p.locator('#ready-date-0');
     assert.equal(await cleared.inputValue(), '');
@@ -211,7 +220,7 @@ void test('Short Workshop Ready windows expose file actions, retain the missing 
       });
       assert.ok(visible);
     }
-    p.once('dialog', (d) => void d.accept());
     await p.locator('#ready-close').tap();
+    await p.locator('#ready-confirm').tap();
     await p.locator('#ready-dialog').waitFor({ state: 'detached' });
   }));

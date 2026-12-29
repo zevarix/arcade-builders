@@ -567,7 +567,7 @@ export async function installWiring(h: Host) {
     File: [
       command('Save project', button('art-save')),
       { label: 'Open ZIP or JSON…', run: h.open },
-      { label: 'Download project ZIP', run: h.zip },
+      h.zip,
       { label: 'Export CSV', run: () => output('csv') },
       { label: 'Print wiring', run: () => output('html') },
       { label: 'Print cuts and labels', run: () => output('harness') },

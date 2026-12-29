@@ -1,6 +1,6 @@
 ---
-title: "Build budget"
-description: "Turn your controller and cabinet into a shopping list, price whole packs and filament, and share quantities without private quotes."
+title: 'Build budget'
+description: 'Turn your controller and cabinet into a shopping list, price whole packs and filament, and share quantities without private quotes.'
 sidebar:
   order: 4.5
 ---
@@ -21,6 +21,8 @@ Select a row to see its source in **Item**. Use the **pencil** to edit a row dir
 
 Quantities in the table are rounded for reading. Select the item and expand **Exact quantities and source** for the stored values, position IDs and design revision. The pricing units stay fixed when switching display units. Stock and finish use square feet, trim uses feet, and artwork uses roll inches or a sheet count. Without a saved workshop, **Sheet stock** gives an area estimate. Lay out the blanks with the correct thickness and cutting allowances before buying sheets. If several blanks share a sheet, you can remove their individual stock rows and add a single row for the verified sheet count. With a matching [Workshop Ready](../../cabinet/workshop/) record saved on this device, Cabinet and Combined use the workshop purchase list in place of the generic shell stock estimate. Check excluded parts and unknown prices before ordering. A partial layout can understate the required sheet count. After changing material or grain, save the workshop again and review changed quantities before reusing a quote.
 
+A workshop with two sheet sizes groups purchases by material, thickness and dimensions. Price each size separately. If the wider sheets carry the cabinet sides, check that both sides appear in the layout before accepting its quantities.
+
 For [artwork](../artwork/#prepare-the-print-package), check the roll or sheet layout. It already includes the planned margins and layout waste.
 
 ## Price the cabinet electronics
@@ -40,7 +42,7 @@ Choose **Arcade kits** in the Budget toolbar. Pick the **Happ 60-in-1** bundle o
 3. Review the active rows and the change to purchases. **Apply kit** commits the whole change. **Cancel** leaves your budget untouched.
 4. Use the pencil on the bundle row to enter a single pack price and quote date. Included quantities appear on the component rows. Only units beyond the allowance need separate prices. Removing the bundle means you must check each component's supply again.
 
-On a component, set **Supply** to **Included**, **Buy separately**, **Owned** or **Unknown**. For **Included**, enter the number in one bundle. **Owned** covers the entire requirement. For partial stock, choose **Buy separately** and set **Already owned**. An unknown supply stays unresolved even if you record a tentative price.
+On a component, set **Supply** to **Included**, **Buy separately**, **Owned** or **Unknown**. For **Included**, enter the number in one bundle. **Owned** covers the entire requirement. For partial stock, choose **Buy separately** and set **On hand**. An unknown supply stays unresolved even if you record a tentative price.
 
 Use **Counts toward** to match a component to an existing design row. For example, a kit with 12 buttons covers 12 of 14 matching buttons. The design still calls for 14, and its price applies to the remaining two. Put prices and stock for the first 12 on the kit. A match changes the shopping list only. Confirm fit, mounting and wiring independently.
 
@@ -52,7 +54,7 @@ Use **Counts toward** to match a component to an existing design row. For exampl
 ## Price a row
 
 1. Select a row and choose **Edit item**. To substitute a part, change the name, unit and quantity. These changes affect the budget only.
-2. Enter **Already owned**, **Units per pack** and **Pack price**. Use a pack of 1 for a single item. A blank price means unknown. Enter zero only for a confirmed zero cost.
+2. Enter **On hand**, **Units per pack** and **Pack price**. Use a pack of 1 for a single item. A blank price means unknown. Enter zero only for a confirmed zero cost.
 3. Add a waste percentage if needed. Record the vendor, URL, quote date and notes so you can check the price later.
 4. Choose **Apply** to recalculate the estimate or **Cancel** to discard your changes.
 
@@ -63,6 +65,8 @@ Waste increases the quantity needed before the studio subtracts usable stock. Pu
 ## Add tax and delivery
 
 **Partial** totals include only known amounts. **Unknown** means there is no applicable quote or quantity for that amount. A zero purchase can mean every required pack is already on hand, even when the build value is unknown. Enter a price of zero for a confirmed free part.
+
+If you have all six buttons but still need eight unpriced items, **Purchases** remains **Unknown**. Entering $15 for shipping shows the delivery charge. Tax, contingency and **With extras** stay unknown until you can estimate purchases.
 
 Open **Costs → Edit costs**. Use one currency for all quotes. Changing the currency clears prices, quote dates and shipping after confirmation. Enter the new amounts yourself.
 
@@ -76,7 +80,7 @@ Choose **3D print** for each printed section. Enter the part count and material.
 
 - Enter **Weight (g)** and record the file revision and print profile in **Slicer source**. Leave an unknown weight blank.
 - If the slicer already included supports, keep **Weight includes supports** checked. Otherwise, enter the extra support weight on the same per-part or batch basis.
-- Enter the weight and price of a full spool. **Usable stock (g)** is how much usable filament you already have.
+- Enter the weight and price of a full spool. **On hand (g)** is how much usable filament you already have.
 - Give sections that draw on the same stock the same **Shared spool group**. Joining a group adopts its material and supply settings. Changes to those settings apply to the group. The purchase appears once, under the first active item in the group.
 
 Four parts at 25 g each consume **100 g**. From a 1,000 g spool priced at $20, that is **$2 of filament**. With 60 g on hand you still need 40 g, so buy **one $20 spool**. You will have 960 g left. Making another four parts with that stock uses another $2 of material and requires no new spool. These figures assume no extra waste or fees.
@@ -101,9 +105,9 @@ Use **Project → Save on device** to keep the build, artwork and private budget
 
 Open [Project Studio → Purchases](../project/#order-only-the-missing-packs) to record orders and download a shopping list. For a private project backup that includes orders, use **Backup** there and enable all three privacy options.
 
-Under **Project**, leave **Include prices and notes** off for a shared copy. Turn it on to include private budget details in the following exports.
+Under **Project**, leave **Include budget prices and notes** off for a shared copy. Turn it on to include private budget details in the following exports.
 
-- **Download project ZIP** includes the editable project and original images. Choose **Open ZIP or JSON…** to reopen a copy.
+- **Download shareable ZIP** includes the editable project and original images. With private budget details selected, it changes to **Download ZIP with budget details**. Neither quick export includes the workshop record. Choose **Open ZIP or JSON…** to reopen a copy.
 - **Project JSON** retains image references. Keep the ZIP for moving originals to another device.
 - **Export CSV** gives a spreadsheet with the design revision and material quantities. The summary row keeps totals separate from individual costs.
 - **Print sheet** downloads an HTML document. Open it locally and use the browser's print command or save it as a PDF.

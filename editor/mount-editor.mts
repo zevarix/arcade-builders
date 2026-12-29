@@ -427,7 +427,9 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
     slider.value = '0';
     slider.disabled = true;
     readout.textContent = '0%';
-    playback.append(slider, readout);
+    const travel = node('div', '', 'control');
+    travel.append(slider, readout);
+    playback.append(travel);
   }
   function render(c: Cabinet) {
     const scroll = tab.parentElement?.scrollTop ?? 0;

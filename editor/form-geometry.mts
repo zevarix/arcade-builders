@@ -48,10 +48,12 @@ export function setupEnvelope(c: Cabinet) {
   const info = inspectShell(c.shell);
   const floor = floorLevel(c);
   const points: Point3[] = [];
+  let wall: Point3[] = [];
   const incomplete = new Set<string>();
   if (c.installation) {
     const assembly = installationGeometry(c);
     points.push(...assembly.points);
+    wall = assembly.wall;
     if (assembly.incomplete) incomplete.add('installation');
     if (c.installation.kind === 'driver')
       for (const p of pedals(c)) {
@@ -144,12 +146,14 @@ export function setupEnvelope(c: Cabinet) {
   if (c.motion && (!path?.drive.length || c.motion.rim === null || c.motion.backing === null))
     incomplete.add('motion');
   if (path) points.push(...path.drive);
-  function extend(b?: Bounds3) {
-    const set = b ? [...points, b.min, b.max] : points;
+  function extend(b?: Bounds3, extra: Point3[] = []) {
+    const set = [...points, ...extra];
+    if (b) set.push(b.min, b.max);
     return set.length ? bounds(set) : null;
   }
   return {
-    playing: extend(path?.play),
+    // Wall spacing changes installed depth, not hardware clearance or packed size.
+    playing: extend(path?.play, wall),
     packed: c.motion && path ? extend(path.stowed) : null,
     sweep: extend(path?.swept),
     incomplete: [...incomplete],
@@ -184,7 +188,9 @@ export function formReview(c: Cabinet, unit: Unit = 'in') {
     sweep ? Math.max(0, -sweep.min.y) : 0,
   );
   if (c.motion) note('Stowed minimum · ' + footprint(packed, unit));
-  note('Playing minimum · ' + footprint(playing, unit));
+  const wall =
+    c.installation?.kind === 'wall' ? ' · Behind shell ' + m(c.installation.standoff) : '';
+  note('Playing minimum · ' + footprint(playing, unit) + wall);
   if (incomplete.length)
     unknown('Complete ' + incomplete.join(', ') + '. Bounds include known geometry only.');
   if (f) {

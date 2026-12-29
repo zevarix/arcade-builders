@@ -166,6 +166,9 @@ void test('component edits, JSON round trip and actual-scale SVG export', async 
   try {
     await tab(page, 'controls');
     await page.locator('#add-button').click();
+    assert.equal(await page.locator('#tab-controls').getAttribute('aria-selected'), 'true');
+    const placed = component(await stored(page), await page.locator('#part-list').inputValue());
+    assert.ok(Number.isInteger(placed.x * 8) && Number.isInteger(placed.y * 8));
     assert.equal(await page.locator('.component').count(), 10);
     await tab(page, 'selected');
     await page.locator('#duplicate').click();

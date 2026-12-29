@@ -26,7 +26,8 @@ function match(a: Rect, b: Rect) {
 // Replay the winning guillotine splits, in placement order. A piece can be
 // consumed only once. Its final ID also names it on the cut that released it.
 export function replay(sheet: Sheet, n: number, stock: Stock) {
-  const { width, length, edge, kerf } = stock;
+  const { width, length } = sheet.size ?? stock;
+  const { edge, kerf } = stock;
   const id = 'S' + n;
   const cuts: Cut[] = [];
   const available: Piece[] = [];

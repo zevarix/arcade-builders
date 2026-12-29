@@ -34,9 +34,11 @@ export function showInstallation(
       const fill = c.surfaces?.faces.left.color ?? '#455563';
       const points = part.points.map(project);
       const { group, depth } = prism(points, part.name, 'installation', 'base-' + i);
-      group.setAttribute('stroke', accent);
-      group.setAttribute('stroke-width', String(stroke));
-      group.setAttribute('fill', fill);
+      // The generic mount prism uses UI colors. Installed furniture takes
+      // the cabinet finishes in both themes, including the sides.
+      group.style.stroke = accent;
+      group.style.strokeWidth = String(stroke);
+      group.style.fill = fill;
       const lid = group.querySelector('[data-face="1"]');
       if (lid) lid.setAttribute('fill', accent);
       group

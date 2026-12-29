@@ -1,3 +1,4 @@
+import { alternate, narrowest } from './blank-sizes.mjs';
 import { close } from './blank-replay.mjs';
 import { outlineReview } from './cabinet-geometry.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
@@ -313,7 +314,11 @@ function restore(data: unknown, w: Workshop, c: Cabinet) {
       };
     });
   }
-  const s = record(root['stock'], Object.keys(w.stock));
+  const rawStock = root['stock'];
+  const keys = Object.keys(w.stock);
+  if (!legacy && rawStock && typeof rawStock === 'object' && Object.hasOwn(rawStock, 'alternate'))
+    keys.push('alternate');
+  const s = record(rawStock, keys);
   w.stock = {
     width: measure(s['width']),
     length: measure(s['length']),
@@ -322,7 +327,8 @@ function restore(data: unknown, w: Workshop, c: Cabinet) {
     cross: s['cross'] === null ? null : measure(s['cross']),
     rotate: flag(s['rotate']),
   };
-  if (2 * w.stock.edge >= Math.min(w.stock.width, w.stock.length)) wrong();
+  if (keys.includes('alternate')) w.stock.alternate = alternate(s['alternate']);
+  if (2 * w.stock.edge >= narrowest(w.stock)) wrong();
   w.decisions = exactList(root['decisions'], w.decisions.length).map((d) => choice(d, decisions));
   w.checks = exactList(root['checks'], w.checks.length).map(flag);
   w.joints = readJoints(root['joints'], c, effective(c, w));

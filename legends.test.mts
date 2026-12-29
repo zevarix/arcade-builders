@@ -11,10 +11,12 @@ import { inspectEquipment } from './.build/editor/editor/equipment-checks.mjs';
 import { formName, wallMounted } from './.build/editor/editor/series-model.mjs';
 import {
   assembledLabels,
+  cabinetDimensions,
   reviewGeometry,
   supportLift,
 } from './.build/editor/editor/review-geometry.mjs';
 import { inspection } from './.build/editor/editor/ready-record.mjs';
+import { preflight } from './.build/editor/editor/ready-review.mjs';
 import { formReview } from './.build/editor/editor/form-geometry.mjs';
 import { formPlan } from './.build/editor/editor/form-plan.mjs';
 import { followFront } from './.build/editor/editor/form-points.mjs';
@@ -23,7 +25,7 @@ import { legends } from './.build/editor/editor/legend-catalog.mjs';
 import { fitMount } from './.build/editor/editor/mount-fit.mjs';
 import { inspectReview, studySourcePrefix } from './.build/editor/editor/review-checks.mjs';
 import { cabinetPlan } from './.build/editor/editor/sheet-plan.mjs';
-import { stationChecks } from './.build/editor/editor/station-geometry.mjs';
+import { stationChecks, stationScene } from './.build/editor/editor/station-geometry.mjs';
 import { followSupports } from './.build/editor/editor/support-follow.mjs';
 import { wirePanels } from './.build/editor/editor/wire-targets.mjs';
 import { required } from './tests/tooling-helpers.mts';
@@ -402,4 +404,58 @@ void test('Wall and tabletop studies keep their own installation instructions an
   assert.ok(!wallMounted(counter));
   assert.match(formPlan(counter, 'in'), /usable table/);
   assert.match(inspection(counter).join(' '), /tabletop/);
+});
+
+void test('Specialty stations, openings and clearances use the real deck and installation planes', async () => {
+  const opposed = await example('opposed');
+  const table = required(stationScene(opposed));
+  const top = required(table.top[0]).z;
+  assert.equal(top, 30.75);
+  assert.ok(inspectShell(opposed.shell).profile.every((p) => p.z <= top));
+  const aim = await example('light-aim');
+  const playerEdge = Math.max(...required(stationScene(aim)).top.map((p) => p.y));
+  const people = required(aim.accessories).filter((p) => p.kind === 'player');
+  assert.equal(people.length, 2);
+  for (const person of people) {
+    const position = required(accessoryGeometry(aim, person));
+    assert.ok(Math.min(...position.outside.map((p) => p.y)) > playerEdge);
+    assert.equal(person.playerDistance, null);
+  }
+  const pin = await example('pinball');
+  const [back, , edge] = required(stationScene(pin)).top;
+  assert.ok(back && edge);
+  near(
+    (Math.atan2(back.z - edge.z, edge.y - back.y) * 180) / Math.PI,
+    required(inspectShell(pin.shell).pitch),
+  );
+  const findings = await preflight(pin, 'in');
+  assert.equal(findings.length, new Set(findings).size);
+  assert.ok(findings.some((s) => s.startsWith('Playfield lift / Shared panel · conflict')));
+  assert.equal(formName(await example('pedestal')), 'Pedestal');
+  assert.equal(formName(await example('driver-seat')), 'Seated');
+});
+
+void test('Wall standoff belongs to playing space, surface height stays separate from transport height', async () => {
+  for (const id of ['wall', 'wall-slim', 'bartop']) {
+    const c = await example(id);
+    const { assembled } = reviewGeometry(c, null);
+    const summary = cabinetDimensions(c, assembled, String, 'in');
+    assert.ok(
+      summary.some(
+        ([name, value]) =>
+          name === (id === 'bartop' ? 'Surface height' : 'Base above floor') &&
+          value === String(c.form?.supportHeight) + ' in',
+      ),
+    );
+    assert.ok(!summary.some(([name]) => name === 'Support lift'));
+    if (id === 'wall-slim') {
+      const setup = formReview(c);
+      assert.ok(setup.checks.some((row) => row.message.includes('Behind shell 3 in')));
+      assert.equal(required(setup.playing).min.y, -3);
+      assert.ok(c.installation?.kind === 'wall');
+      c.installation.standoff = 5;
+      assert.equal(required(formReview(c).playing).min.y, -5);
+      assert.deepEqual(reviewGeometry(c, null).assembled, assembled);
+    }
+  }
 });
