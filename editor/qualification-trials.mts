@@ -2,7 +2,13 @@ import type { Cabinet } from './cabinet-model.mjs';
 import { errorMessage } from './dom.mjs';
 import { button, node } from './legend-elements.mjs';
 import type { Unit } from './plan-document.mjs';
-import { outcomes, recordTrial, trialBlocks, trialStatus } from './qualification-record.mjs';
+import {
+  observationDay,
+  outcomes,
+  recordTrial,
+  trialBlocks,
+  trialStatus,
+} from './qualification-record.mjs';
 import { inspection, type Workshop } from './ready-record.mjs';
 import { positionChecks } from './qualification-guide.mjs';
 
@@ -44,8 +50,7 @@ export function trialDesk(
   const fields = node('div', 'wr-fields');
   const date = node('input');
   date.type = 'date';
-  const now = new Date();
-  date.value = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  date.value = date.max = observationDay();
   date.required = true;
   const outcome = node('select');
   outcome.required = true;
@@ -93,8 +98,11 @@ export function trialDesk(
     () => {
       const result = outcomes.find((x) => x === outcome.value);
       status.textContent = '';
+      date.max = observationDay();
       if (!date.value || !date.validity.valid) {
-        status.textContent = 'Enter the observation date.';
+        status.textContent = date.validity.rangeOverflow
+          ? 'An observation cannot be in the future.'
+          : 'Enter the observation date.';
         date.focus();
         return;
       }

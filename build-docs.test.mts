@@ -272,7 +272,7 @@ void test('Private fabrication captures the projected Dock compact 32 workshop, 
     check: 0,
     revision: await workshopDigest(job),
     outcome: 'Blocked',
-    date: '2026-12-28',
+    date: '2025-12-28',
     observation: 'PrivateTrialObservation <inspect>',
     evidence: 'PrivateBenchPhoto & detail.png',
   });

@@ -5,7 +5,7 @@ import type { Blank } from './construction-stock.mjs';
 import { errorMessage, readout } from './dom.mjs';
 import { button, node } from './legend-elements.mjs';
 import type { Unit } from './plan-document.mjs';
-import { panelFit, sheetChoices, stockChangeError } from './qualification-fit.mjs';
+import { supplyChoice, panelFit, sheetChoices, stockChangeError } from './qualification-fit.mjs';
 import { decisions, evidence, grains, readWorkshop, type Workshop } from './ready-record.mjs';
 import { reviewWorkshop } from './ready-review.mjs';
 
@@ -62,6 +62,7 @@ export function stockDesk(
   close: () => void,
 ): HTMLElement {
   const draft = structuredClone(w);
+  const choose = supplyChoice(draft);
   const original = reviewWorkshop(c, w, unit);
   const scale = unit === 'mm' ? 25.4 : 1;
   const length = (n: number) => readout(n * scale) + ' ' + unit;
@@ -333,7 +334,9 @@ export function stockDesk(
   }
   pick.onchange = load;
   decision.onchange = () => {
-    draft.decisions[Number(pick.value)] = decisions[decision.selectedIndex] ?? 'Hold';
+    const part = choose(Number(pick.value), decisions[decision.selectedIndex] ?? 'Hold');
+    source.value = part.source;
+    basis.value = part.basis;
     preview();
   };
   extra.onchange = () => {
@@ -351,8 +354,8 @@ export function stockDesk(
           draft.stock[f === width ? 'width' : 'length'] = f.valueAsNumber / scale;
       } else if (f === basis) part.basis = evidence[basis.selectedIndex] ?? 'Unknown';
       else if (f === grain) part.grain = grains[grain.selectedIndex] ?? 'sheet';
-      else if (f === source) part.source = source.value.trim();
       else {
+        if (f === source) part.source = source.value.trim();
         if (part.basis === 'Measured') basis.value = part.basis = 'Unknown';
         if (f === material) part.material = material.value.trim();
         if (f === thickness && f.validity.valid)

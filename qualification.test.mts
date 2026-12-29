@@ -24,7 +24,7 @@ void test('An out-of-date pass cannot count as confirmation in the bench report 
     check: 0,
     revision: old,
     outcome: 'Passed',
-    date: '2026-12-28',
+    date: '2025-12-28',
     observation: '<private note>',
     evidence: 'photo&1',
   });

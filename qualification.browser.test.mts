@@ -108,6 +108,12 @@ void test('A failed check stays open through autosave and a retest requires a se
     await press('trial-reset');
     assert.ok(await check.isEnabled());
     assert.equal(await el('trial-observation').inputValue(), '');
+    const date = el('trial-date');
+    const today = await date.inputValue();
+    await date.fill('9999-12-31');
+    await press('trial-save');
+    assert.match(await el('trial-error').innerText(), /future/);
+    await date.fill(today);
     await el('trial-outcome').selectOption('Blocked');
     await el('trial-observation').fill('Left case catches on <trim>');
     await press('trial-save');
@@ -151,4 +157,35 @@ void test('A whole sheet suggestion leaves the wide pinball sides intact at low 
     await done();
     await press('ready-stock');
     assert.equal(await el('ready-alternate').inputValue(), '60x96');
+  }));
+
+void test('An order code never counts as a description of an opening in either stock editor', () =>
+  inStudio('desktop', async (page) => {
+    const { el, press, open, done } = await start(page, 'dock-32');
+    await open('stock');
+    await el('bq-part').selectOption('7');
+    await el('bq-decision').selectOption('Buy');
+    await el('bq-material').fill('Acrylic');
+    await el('bq-thickness').fill('0.25');
+    await el('bq-source').fill('Order 42');
+    await el('bq-basis').selectOption('Measured');
+    await el('bq-decision').selectOption('Opening');
+    assert.equal(await el('bq-source').inputValue(), '');
+    assert.ok(await el('bq-apply').isDisabled());
+    await el('bq-decision').selectOption('Buy');
+    assert.equal(await el('bq-source').inputValue(), 'Order 42');
+    assert.equal(await el('bq-basis').inputValue(), 'Unknown');
+    await el('bq-basis').selectOption('Measured');
+    await press('bq-apply');
+    await done();
+    await press('ready-stock');
+    await el('ready-decision-7').selectOption('Opening');
+    assert.equal(await el('ready-source-7').inputValue(), '');
+    assert.match(await el('ready-size-7').innerText(), /Record the opening/);
+    await el('ready-decision-7').selectOption('Buy');
+    assert.equal(await el('ready-source-7').inputValue(), 'Order 42');
+    await page.locator('.wr-spec').nth(7).locator('summary').click();
+    await el('ready-basis-7').selectOption('Measured');
+    await el('ready-source-7').fill('Revised order');
+    assert.equal(await el('ready-basis-7').inputValue(), 'Unknown');
   }));

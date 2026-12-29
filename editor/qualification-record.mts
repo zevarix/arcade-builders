@@ -12,6 +12,9 @@ export interface Trial {
 }
 const limit = 200;
 
+export function observationDay(now = new Date()) {
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
 export function validDate(s: string) {
   return (
     /^\d{4}-\d\d-\d\d$/.test(s) &&
@@ -55,9 +58,13 @@ function readTrial(v: unknown, count: number): Trial {
 }
 
 export function readTrials(input: unknown, checks: boolean[]) {
+  // Backups can cross the date line. A date later than the latest local
+  // day anywhere on Earth is invalid even for a transferred record.
+  const lastDay = new Date(Date.now() + 14 * 3600000).toISOString().slice(0, 10);
   const latest = new Map<number, Trial>();
   const trials = list(input, limit).map((v) => {
     const trial = readTrial(v, checks.length);
+    if (trial.date > lastDay) throw Error('An observation cannot be in the future.');
     const previous = latest.get(trial.check);
     if (previous && previous.date > trial.date)
       throw Error('Retests must follow the previous observation.');
@@ -92,6 +99,7 @@ export function trialBlocks(w: Workshop, check: number, revision: string) {
 
 export function recordTrial(w: Workshop, entry: Trial): Workshop {
   const trial = readTrial(entry, w.checks.length);
+  if (trial.date > observationDay()) throw Error('An observation cannot be in the future.');
   const previous = latest(w, trial.check);
   if (previous && previous.date > trial.date)
     throw Error('Use a date on or after the previous trial (' + previous.date + ').');

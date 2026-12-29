@@ -1,5 +1,6 @@
 import { node } from './legend-elements.mjs';
-import { grains, evidence, type Workshop } from './ready-record.mjs';
+import { supplyChoice } from './qualification-fit.mjs';
+import { decisions, grains, evidence, type Workshop } from './ready-record.mjs';
 import type { Unit } from './plan-document.mjs';
 import { amountText } from './ready-materials.mjs';
 import type { CostItem } from './cost-model.mjs';
@@ -20,7 +21,13 @@ export function purchasePanel(rows: CostItem[], unit: Unit) {
   d.append(list);
   return d;
 }
-export function partFields(w: Workshop, i: number, unit: Unit, change: () => void) {
+export function partFields(
+  w: Workshop,
+  i: number,
+  unit: Unit,
+  change: () => void,
+  decision?: HTMLSelectElement,
+) {
   const part = w.parts[i];
   if (!part) throw Error('Missing stock record.');
   const host = node('details', 'wr-spec'),
@@ -48,6 +55,9 @@ export function partFields(w: Workshop, i: number, unit: Unit, change: () => voi
     wrapper.append(input);
     body.append(wrapper);
   }
+  const unverify = () => {
+    if (part.basis === 'Measured') basis.value = part.basis = 'Unknown';
+  };
   function text(label: string, key: 'material' | 'source', max: number) {
     const input = node('input');
     if (!part) return;
@@ -55,11 +65,13 @@ export function partFields(w: Workshop, i: number, unit: Unit, change: () => voi
     input.value = part[key];
     input.autocomplete = 'off';
     input.oninput = () => {
+      if (part[key] !== input.value.trim()) unverify();
       part[key] = input.value.trim();
       update();
       change();
     };
     add(label, key, input);
+    return input;
   }
   text('Material', 'material', 70);
   if (!linear) {
@@ -79,8 +91,7 @@ export function partFields(w: Workshop, i: number, unit: Unit, change: () => voi
         return;
       }
       part.thickness = thickness.value ? thickness.valueAsNumber / scale : null;
-      if (part.thickness === null && part.basis === 'Measured')
-        basis.value = part.basis = 'Unknown';
+      unverify();
       update();
       change();
     };
@@ -110,7 +121,17 @@ export function partFields(w: Workshop, i: number, unit: Unit, change: () => voi
     change();
   };
   add('Evidence', 'basis', basis);
-  text('Source or specification', 'source', 160);
+  const source = text('Source or specification', 'source', 160);
+  if (decision && source) {
+    const choose = supplyChoice(w);
+    decision.onchange = () => {
+      choose(i, decisions[decision.selectedIndex] ?? 'Hold');
+      source.value = part.source;
+      basis.value = part.basis;
+      update();
+      change();
+    };
+  }
   host.append(title, body);
   return host;
 }

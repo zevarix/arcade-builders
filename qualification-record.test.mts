@@ -39,7 +39,7 @@ async function example() {
   const item: Trial = {
     check: required(slots[0]),
     revision,
-    date: '2026-12-28',
+    date: '2025-12-28',
     outcome: 'Needs correction',
     observation: 'Right case seated. Left release catches on harness.',
     evidence: 'trial.zip · check 2',
@@ -57,6 +57,7 @@ void test('Dock observations preserve retests, isolate slots and leave sign-off 
     assert.equal(trialStatus(w, check, revision), 'Unrecorded');
     w.checks[check] = true;
   }
+  assert.throws(() => recordTrial(w, { ...item, date: '9999-12-31' }), /future/);
   const failed = recordTrial(w, item);
   assert.equal(w.checks[left], true);
   assert.equal(failed.checks[left], false);
@@ -90,7 +91,7 @@ void test('Dock observations preserve retests, isolate slots and leave sign-off 
   const restored = readWorkshop(JSON.stringify(retested), doc, digest);
   assert.deepEqual(restored, retested);
   assert.equal(await workshopDigest(restored), revision);
-  assert.throws(() => recordTrial(restored, { ...item, date: '2026-12-27' }), /date/);
+  assert.throws(() => recordTrial(restored, { ...item, date: '2025-12-27' }), /date/);
   restored.stock.edge += 0.125;
   revise(restored);
   const revised = await workshopDigest(restored);
@@ -107,7 +108,7 @@ void test('Dock observations preserve retests, isolate slots and leave sign-off 
   });
   assert.equal(trialStatus(updated, left, revised), 'Passed');
   assert.ok(!updated.checks[left]);
-  replacePiece(updated, 0, '2026-12-28', 'Damaged edge', revised, 'Length 24 in');
+  replacePiece(updated, 0, '2025-12-28', 'Damaged edge', revised, 'Length 24 in');
   assert.equal(trialStatus(updated, left, await workshopDigest(updated)), 'Retest');
   assert.deepEqual(readWorkshop(JSON.stringify(updated), doc, digest), updated);
 });
@@ -122,6 +123,7 @@ void test('Workshop import rejects bad trials without changing the cabinet or re
     { check: 0.5 },
     { check: '2' },
     { revision: 'v1' },
+    { date: '9999-12-31' },
     { date: '2025-02-29' },
     { date: '2026-04-31' },
     { outcome: 'done' },
@@ -246,7 +248,7 @@ void test('Every preset maps its numbered checklist to private observations and 
       recorded = recordTrial(recorded, {
         check,
         revision,
-        date: '2026-12-28',
+        date: '2025-12-28',
         outcome: 'Passed',
         observation: 'Private test fixture',
         evidence: '',

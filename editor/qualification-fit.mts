@@ -86,3 +86,23 @@ export function stockChangeError(original: Workshop, trial: Workshop, index: num
       : 'Enter a source or part specification.';
   return;
 }
+
+// A supplier reference and the support plan for an opening have different
+// meanings. Keep both drafts while switching within the editor, but commit
+// only the relevant one. Both stock editors use this same transition.
+export function supplyChoice(w: Workshop) {
+  const other = new Map<number, string>();
+  return (i: number, next: Workshop['decisions'][number]) => {
+    const part = w.parts[i];
+    const before = w.decisions[i];
+    if (!part || !before) throw Error('Missing stock record.');
+    if ((before === 'Opening') !== (next === 'Opening')) {
+      const previous = part.source;
+      part.source = other.get(i) ?? '';
+      other.set(i, previous);
+    }
+    if (next !== before && part.basis === 'Measured') part.basis = 'Unknown';
+    w.decisions[i] = next;
+    return part;
+  };
+}

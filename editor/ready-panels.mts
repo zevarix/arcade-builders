@@ -441,20 +441,9 @@ export function stockPanel(c: Cabinet, w: Workshop, unit: Unit, changed: () => v
     label.htmlFor = select.id;
     sizes.id = 'ready-size-' + i;
     select.setAttribute('aria-describedby', sizes.id);
-    select.onchange = () => {
-      w.decisions[i] = decisions[select.selectedIndex] ?? 'Hold';
-      changed();
-      if (!view.querySelector(':invalid')) {
-        try {
-          update();
-        } catch {
-          preview.textContent = 'Correct sheet measurements first.';
-        }
-      }
-    };
     numbers.push(sizes);
     title.append(label, sizes);
-    item.append(title, select, partFields(w, i, unit, refresh));
+    item.append(title, select, partFields(w, i, unit, refresh, select));
     entries.append(item);
   }
   const frames = node('details');

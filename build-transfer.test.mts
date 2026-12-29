@@ -113,7 +113,7 @@ async function trialProject() {
   const record = recordTrial(initial, {
     check: 0,
     revision: await workshopDigest(initial),
-    date: '2026-12-28',
+    date: '2025-12-28',
     outcome: 'Needs correction',
     observation: 'PrivateTrialObservation',
     evidence: 'PrivateBenchPhoto.png',
