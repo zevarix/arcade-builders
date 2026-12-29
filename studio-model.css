@@ -304,7 +304,8 @@
 @media (max-width: 780px) {
   #desk:not(.cabinet):has(#studio-model) #deskbody {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: clamp(70%, 396px, 79%) minmax(0, 1fr);
+    /* Keep a full input reachable below the model when a save warning takes a row. */
+    grid-template-rows: minmax(0, clamp(70%, 396px, 79%)) minmax(clamp(56px, 42%, 106px), 1fr);
   }
   #desk.closed:has(#studio-model) #deskbody {
     grid-template-rows: minmax(0, 1fr);
