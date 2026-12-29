@@ -33,6 +33,8 @@ A separate LED strip with two 12-inch segments calls for 2 feet. Matching connec
 
 For a linked Wiring lead, a measured cabinet cut takes priority over the Wiring length plus slack. The route estimate fills a missing length only when the endpoints, turns and service loop are complete. Check unknown quantities and actual cuts before buying cable.
 
+For the remaining leads, [Auto-wire](../wiring/#estimate-lengths-on-a-panel) can provide panel estimates. **Hookup wire · estimate** includes planning lengths when each lead has a measurement or estimate. A missing length can leave the quantity unknown. **Wire terminations · allowance** counts two ends per lead. **Harness connectors · allowance** groups plug labels by encoder and leaves out connections already counted in Electronics. Compare these allowances with the actual terminals and connector sets before pricing them.
+
 ## Arcade kits
 
 Choose **Arcade kits** in the Budget toolbar. Pick the **Happ 60-in-1** bundle or the **Four-player parts plan**. [Check the inventories and source links](../../reference/arcade-kits/) before ordering. The second plan uses individual quotes.

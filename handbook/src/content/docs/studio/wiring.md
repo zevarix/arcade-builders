@@ -1,11 +1,41 @@
 ---
 title: "Trace and print control wiring"
-description: "Assign controls to encoder terminals, trace signal and ground paths under a panel, and print a numbered wiring worksheet."
+description: "Preview Auto-wire suggestions, check signal and return paths for detachable sticks, estimate each lead and print a numbered wiring worksheet."
 sidebar:
   order: 4.6
 ---
 
 Open your controller or cabinet in the [studio](../../../), then choose **Wiring** above the drawing. Pick a panel. You can plan connections offline, even if you have only a drawing of your board.
+
+## Preview Auto-wire
+
+Try [Dock compact 32](../../cabinet/planning/#start-with-two-players-on-casters) to plan two detachable sticks. Open **Edit → Auto-wire** in Wiring. On a small screen you can also use **Tools → Auto-wire**.
+
+1. Find the two **Dock** groups. Leave the loose **Controller** and any unrelated parts on **Skip this group**. Choose a separate encoder for each stick. For the example, select **Add a new Pico · GP2040-CE** for each. Check the [board revision, firmware and pin order](../../build/wiring/#read-the-pico-example) against the actual hardware.
+2. Enter **P1** and **P2** under **Plug and wire prefix**. Each stick keeps its own leads and return path even if both start from the same controller design.
+3. Direct returns use a separate available ground terminal for each control. The example stick needs nine returns and the Pico reference has seven available ground terminals. To preview a complete stick, choose **Chain returns on common ground** for that board after confirming support. Check each junction. The chain stays on its own stick.
+4. Inspect **Preview**. Each complete example has 12 signals and 9 returns, giving **21 leads per stick** and **42 leads** across the pair. Follow **Needs manual review** for held connections. A power or lighting terminal, a steering interface or an unknown switch count needs a separate check.
+5. Choose **Cancel** to discard the proposal or **Apply** to make the reviewed changes together. Use **Undo** to reverse the batch. Check both players in **Worksheet** and **Checks** before saving.
+
+**Checks** covers the whole project. If you wire only the dock pair, the separate **Controller** can still list unconnected controls. Check the panel name before changing a lead.
+
+### Check action suggestions
+
+The Pico example uses the four direction names. For the six-button starter it suggests **LP, MP, HP** on **B3, B4, R1** and **LK, MK, HK** on **B1, B2, R2**. For numbered buttons or actions 1 through 8 it suggests **B1, B2, B3, B4, R1, R2, L1, L2** in order. Coin and Start use S1 and S2. Compare these suggestions with the host’s actual input map. Applying them leaves the firmware unchanged.
+
+For a manual board, enter the documentation details in **Encoders**. The action must match an available signal terminal by name. A repeated direction on a twin-stick station, a reserved input or a terminal already in use can leave a control unassigned. Use **Connect** to map it yourself. Choose the cabinet’s [Auto wiring](../../cabinet/electronics/#preview-cabinet-connections) separately for equipment and USB paths.
+
+Reopen **Auto-wire** and select the relevant groups to recalculate. Review the previous and proposed connections. Manual edits, bends and recorded measurements protect leads from automatic changes. Choose **Lock from Auto-wire** in **Connect** to protect a generated lead without editing it. Removed controls can leave old assignments in **Checks**. Reassign or disconnect them after identifying the actual wires.
+
+### Estimate lengths on a panel
+
+In **Estimate lengths**, enter the encoder cable entry point and **Loop** for each selected group. Measure X to the right and Y toward the player from the rear left corner of the panel. Use the displayed units. Leave all three fields blank to keep existing estimates.
+
+![A switch at (1, 6) and an encoder entry at (4, 2) are 5 inches apart across a 3 by 4 inch offset.](../../../assets/diagrams/auto-wire-length.svg)
+
+For example, in inches, the switch center at **(1, 6)** is 3 inches across and 4 inches along the panel from the entry at **(4, 2)**. The straight run is 5 inches. Add a 1-inch loop for a **6-inch estimate**. A chained return runs to the next switch in the chain. Each lead gets its own loop.
+
+An estimate follows the drawing. It cannot account for every turn, terminal position or change in height. Check the separate estimate in the worksheet, printout or CSV. [Measure the real run and slack](#measure-a-removable-harness) before cutting.
 
 ## Connect the first button
 
@@ -75,7 +105,7 @@ Use the printed panel and encoder numbers to distinguish repeated names within t
 
 ## Estimate wire stock
 
-[Budget](../budget/) totals measured wire in feet for the chosen scope. For leads without a [cabinet route](../../cabinet/electronics/#measure-a-cable-route), a single missing length or slack leaves that quantity unknown. Resolve disconnected leads first. Each connected encoder counts once unless a physical board reference is already in the panel estimate. Check the actual board count and split stock by gauge and color before ordering.
+[Budget](../budget/#price-the-cabinet-electronics) totals wire in feet for the chosen scope. Check whether the quantity includes estimates. Resolve missing lengths and disconnected leads first. Compare the plug and termination allowances with the connectors on each harness. Check the actual board count and split stock by gauge and color before ordering.
 
 ## Take a copy to the bench
 

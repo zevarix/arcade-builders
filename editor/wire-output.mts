@@ -14,6 +14,7 @@ import {
   type Link,
   type WireTarget,
 } from './wire-model.mjs';
+import { estimateHarness } from './auto-wire-estimates.mjs';
 import { printDiagram } from './wire-view.mjs';
 
 const unknown = 'Unknown';
@@ -62,6 +63,7 @@ export function wireSchedule(w: Wiring, panels: WirePanel[], unit: Unit) {
       length,
       slack,
       total,
+      estimate: convert(estimateHarness(link, w, panels)),
       bends,
       board,
       terminal,
@@ -99,6 +101,7 @@ export function wireCsv(w: Wiring, panels: WirePanel[], unit: Unit = 'in') {
     'Source',
     'Status',
     'Control ID',
+    'Estimate incl. loop (' + unit + ')',
   ];
   const rows = wireSchedule(w, panels, unit).map((r) => [
     String(r.n),
@@ -122,6 +125,7 @@ export function wireCsv(w: Wiring, panels: WirePanel[], unit: Unit = 'in') {
     missing(r.board?.source),
     r.link.via ? 'Chain' : (r.terminal?.status ?? unknown),
     r.link.target,
+    r.estimate,
   ]);
   const assigned = new Set(w.links.map((l) => l.target));
   for (const p of panels)
@@ -149,6 +153,7 @@ export function wireCsv(w: Wiring, panels: WirePanel[], unit: Unit = 'in') {
         '',
         t.kind === 'external' ? 'Verify separately' : 'Unconnected',
         t.id,
+        unknown,
       ]);
     }
   return (
@@ -280,6 +285,7 @@ export function wireReport(w: Wiring, panels: WirePanel[], unit: Unit = 'in') {
     amount(r.length),
     amount(r.slack),
     amount(r.total),
+    amount(r.estimate),
   ]);
   const bends = rows.filter((r) => r.bends).map((r) => ['#' + r.n + ' · ' + r.link.tag, r.bends]);
   const content =
@@ -322,11 +328,11 @@ export function wireReport(w: Wiring, panels: WirePanel[], unit: Unit = 'in') {
     ) +
     section('Wire lengths and plugs') +
     paragraph(
-      'A length is known only when both the measured run and slack have been entered. Schematic routes and the drawn board positions do not determine wire length.',
+      'A length is known only when both the measured run and slack have been entered. Schematic routes and the drawn board positions do not determine wire length. Auto-wire estimates include the planned loop. Measure before cutting.',
     ) +
     reportTable(
       'Harness schedule',
-      ['Wire ID', 'Connector', 'Color', 'Measured', 'Slack', 'Total'],
+      ['Wire ID', 'Connector', 'Color', 'Measured', 'Slack', 'Total', 'Estimate incl. loop'],
       lengths,
     ) +
     reportTable(

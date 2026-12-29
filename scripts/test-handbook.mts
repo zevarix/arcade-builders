@@ -995,6 +995,9 @@ void test('combined Pages build has working handbook navigation, local assets an
     const sequenceImage =
       'Two ten-inch squares share a single saw gap after the four margins are removed.';
     const electronicsRoute = docs + 'cabinet/electronics/';
+    const wiringRoute = docs + 'studio/wiring/';
+    const lengthImage =
+      'A switch at (1, 6) and an encoder entry at (4, 2) are 5 inches apart across a 3 by 4 inch offset.';
     const electronicsImage =
       'One USB hub feeds two removable sticks. Port 1 reaches Encoder A through the Player 1 plug. Port 2 reaches Encoder B through the Player 2 plug.';
     const guideImage =
@@ -1162,6 +1165,9 @@ void test('combined Pages build has working handbook navigation, local assets an
         electronicsRoute,
         [
           'Draft from cabinet',
+          'Auto wiring',
+          'Service loop per routed cable',
+          'Apply proposals',
           'port 1 → Player 1 plug → Encoder A',
           'port 2 → Player 2 plug → Encoder B',
           'Trace in cabinet',
@@ -1244,8 +1250,14 @@ void test('combined Pages build has working handbook navigation, local assets an
       [docs + 'build/board-mounting/', ['96.30', '55 × 24', '30 mm', 'Revert', 'standoff']],
       [docs + 'build/modular/', ['Verify the posts before ordering', '112.987']],
       [
-        docs + 'studio/wiring/',
+        wiringRoute,
         [
+          'Preview Auto-wire',
+          'Chain returns on common ground',
+          '21 leads per stick',
+          '42 leads',
+          'Lock from Auto-wire',
+          '6-inch estimate',
           'Return via',
           '11.5 inches',
           'same encoder',
@@ -1393,8 +1405,9 @@ void test('combined Pages build has working handbook navigation, local assets an
       ],
       [accessoriesRoute, accessoryFigures],
       [
-        docs + 'studio/wiring/',
+        wiringRoute,
         [
+          [lengthImage, 'auto-wire-length'],
           [
             'The player edge stays below the controls. A signal crosses the dashed return without a dot, while two ground leads meet at a dot.',
             'wiring-bench',
@@ -1764,6 +1777,9 @@ void test('combined Pages build has working handbook navigation, local assets an
             '$2 of filament',
             'one $20 spool',
             'Include budget prices and notes',
+            'Hookup wire · estimate',
+            'Wire terminations · allowance',
+            'Harness connectors · allowance',
             'Arcade kits',
           ])
             assert.ok(guide.includes(detail), detail + ' missing from the budget guide');
@@ -2057,6 +2073,7 @@ void test('combined Pages build has working handbook navigation, local assets an
     assert.ok(await wraparound.isVisible());
     for (const [route, names] of [
       [electronicsRoute, [electronicsImage]],
+      [wiringRoute, [lengthImage]],
       [geometryRoute, [geometryImage]],
       [workshopRoute, [statesImage]],
       [jointRoute, [engagementImage, cornersImage, penetrationImage]],
@@ -2086,6 +2103,8 @@ void test('combined Pages build has working handbook navigation, local assets an
             await checkAccessibility(page, 'Cabinet Legends II mobile ' + mode);
           if (width === 320 && route === electronicsRoute)
             await checkAccessibility(page, 'Electronics Studio guide mobile ' + mode);
+          if (width === 320 && route === wiringRoute)
+            await checkAccessibility(page, 'Auto-wire guide mobile ' + mode);
           if (width === 320 && route === geometryRoute)
             await checkAccessibility(page, 'Geometry Studio guide mobile ' + mode);
           if (width === 320 && route === workshopRoute)

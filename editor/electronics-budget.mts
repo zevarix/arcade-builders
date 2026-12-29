@@ -102,6 +102,7 @@ function cables(
   plan: Electronics,
   wiring: Wiring | undefined,
   leads: Link[],
+  estimates: Map<string, number>,
 ) {
   const refs = attachments(c);
   const live = new Map(wiring?.links.map((l) => [l.id, l]));
@@ -142,13 +143,19 @@ function cables(
       const route = routes?.[0];
       const measured =
         wire.length === null || wire.slack === null ? null : wire.length + wire.slack;
-      return route?.cut ?? measured ?? (route ? estimate(route) : null);
+      return route?.cut ?? measured ?? (route ? estimate(route) : (estimates.get(wire.id) ?? null));
     });
     stock.quantity = feet(cuts);
+    const estimated = leads.filter((wire, i) => {
+      const route = mapped.get(wire.id)?.[0];
+      return cuts[i] != null && route?.cut == null && (wire.length === null || wire.slack === null);
+    }).length;
+    stock.name = estimated ? 'Hookup wire · estimate' : 'Hookup wire';
+    stock.source = leads.length + ' leads · Wiring · ' + estimated + ' estimated';
     stock.hint =
       'Includes ' +
       mapped.size +
-      ' routed leads. A final cut takes priority over Wiring length plus slack, then a route estimate. Resolve duplicate routes and missing lengths. Check gauges and colors.';
+      ' routed leads. A final cut takes priority over Wiring length plus slack, then a route estimate. Unmapped leads can use panel estimates. Resolve duplicate routes and missing lengths. Check gauges and colors.';
   }
   for (const [key, group] of groups) {
     const first = group[0];
@@ -195,8 +202,9 @@ export function includeElectronics(
   wiring: Wiring | undefined,
   leads: Link[],
   referenced: Set<string>,
+  estimates = new Map<string, number>(),
 ) {
   if (!c.electronics) return;
   devices(rows, c, c.electronics, wiring, referenced);
-  cables(rows, c, c.electronics, wiring, leads);
+  cables(rows, c, c.electronics, wiring, leads, estimates);
 }
