@@ -74,3 +74,38 @@ void test('Device save, reload, Sheet layout, Budget and packet agree on a priva
       /Private glazing order/,
     );
   }));
+
+void test('Unreadable records and competing saves are reported before any device copy can be lost', () =>
+  inStudio('desktop', async (p) => {
+    const gallery = await openGallery(p);
+    await gallery.locator('[data-preset="dock-43"]').click();
+    await gallery.locator('.primary:enabled').click();
+    await gallery.waitFor({ state: 'hidden' });
+    const open = () => p.locator('#cab-ready').press('Enter');
+    const local = p.locator('#ready-local');
+    const close = p.locator('#ready-close');
+    const status = p.locator('#ready-status');
+    await open();
+    await local.click();
+    await status.filter({ hasText: 'saved on device' }).waitFor();
+    const key = required(
+      await p.evaluate(() =>
+        Object.keys(localStorage).find((k) => k.startsWith('arcade-planner/workshop/')),
+      ),
+    );
+    await p.evaluate((k) => localStorage.setItem(k, 'damaged'), key);
+    await local.click();
+    await status.filter({ hasText: 'changed in another tab' }).waitFor();
+    await close.click();
+    await open();
+    await status.filter({ hasText: 'Cannot read the saved workshop' }).waitFor();
+    p.once('dialog', (d) => void d.dismiss());
+    await local.click();
+    await close.click();
+    await p.locator('#cab-blanks').press('Enter');
+    await p
+      .locator('#blank-editor')
+      .filter({ hasText: 'Cannot read the saved workshop' })
+      .waitFor();
+    assert.equal(await p.evaluate((k) => localStorage.getItem(k), key), 'damaged');
+  }));

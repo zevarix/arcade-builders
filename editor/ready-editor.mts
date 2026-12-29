@@ -66,11 +66,11 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
   status.role = 'status';
   let previous = localRecord(digest);
   let saved: ReturnType<typeof currentWorkshop> = null;
+  let unreadable = false;
   try {
     saved = currentWorkshop(doc, digest);
   } catch {
-    status.textContent =
-      'Cannot read the saved workshop. Starting a fresh preview. Saving on this device will ask before replacing it.';
+    unreadable = true;
   }
   let w = saved ?? newWorkshop(doc, digest),
     busy = false,
@@ -406,7 +406,10 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
     trigger.focus();
   };
   await open('review');
-  if (saved)
+  if (unreadable)
+    status.textContent =
+      'Cannot read the saved workshop. Starting a fresh preview. Saving on this device will ask before replacing it.';
+  else if (saved)
     status.textContent = 'Restored matching workshop · ' + (await workshopDigest(w)).slice(0, 12);
   $('workspace').append(dialog);
   showDialog(dialog);

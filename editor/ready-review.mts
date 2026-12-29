@@ -16,7 +16,15 @@ import {
 import { jointReview } from './ready-joints.mjs';
 import { sequenceHolds, type ReadyLabel } from './ready-sequence-model.mjs';
 import { layOutBlanks, layoutSummary } from './blank-layout.mjs';
-import { copyId, effective, progress, inspection, steps, type Workshop } from './ready-record.mjs';
+import {
+  copyId,
+  sameStock,
+  effective,
+  progress,
+  inspection,
+  steps,
+  type Workshop,
+} from './ready-record.mjs';
 
 export async function preflight(c: Cabinet, unit: Unit) {
   return (await accessReview(c, unit)).findings;
@@ -57,11 +65,11 @@ export function reviewWorkshop(c: Cabinet, w: Workshop, unit: Unit) {
           ? 'Held · correct joint'
           : progress(p);
     const thickness = row.thickness ?? (decision === 'Include' && i >= 2 ? w.stock.cross : null);
-    if (i < 2 && thickness !== c.shell[i === 0 ? 'left' : 'right'])
+    if (i < 2 && !sameStock(thickness, c.shell[i === 0 ? 'left' : 'right']))
       mismatches.push(
         id + ' · Side stock differs from Shell. Update the shell and recalculate the inside span.',
       );
-    if (row.outline === 'top' && c.geometry && thickness !== c.geometry.thickness)
+    if (row.outline === 'top' && c.geometry && !sameStock(thickness, c.geometry.thickness))
       mismatches.push(
         id + ' · Update Top thickness in Geometry Studio to match the workshop piece.',
       );
@@ -70,7 +78,7 @@ export function reviewWorkshop(c: Cabinet, w: Workshop, unit: Unit) {
       row.key === 'deck' &&
       !row.outline &&
       c.players?.mode === 'integrated' &&
-      c.players.thickness !== thickness
+      !sameStock(c.players.thickness, thickness)
     )
       mismatches.push(id + ' · Match the installed player panel thickness before cutting.');
     if (

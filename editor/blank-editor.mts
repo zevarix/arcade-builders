@@ -20,7 +20,11 @@ import {
 export async function openBlanks(c: Cabinet, unit: Unit, trigger: HTMLButtonElement) {
   const { doc, digest } = await cabinetSnapshot(c);
   const { savedWorkshop, initialWorkshop } = await import('./ready-storage.mjs');
-  const saved = await savedWorkshop(doc);
+  let warning = '';
+  const saved = await savedWorkshop(doc).catch(() => {
+    warning = 'Cannot read the saved workshop. Check Workshop Ready before ordering. ';
+    return null;
+  });
   const source = saved ?? (doc.review?.source ? await initialWorkshop(doc) : null);
   if (document.getElementById('blank-editor') || !trigger.isConnected) return;
   const rows = source?.rows ?? stockSchedule(doc);
@@ -79,9 +83,11 @@ export async function openBlanks(c: Cabinet, unit: Unit, trigger: HTMLButtonElem
   label.append(rotate, 'Allow 90° turns unless the part locks grain');
   const note = document.createElement('p'),
     tips = document.createElement('p');
-  const origin = source
-    ? (saved ? 'Saved Workshop revision ' : 'Workshop defaults · ') + source.revision.slice(0, 12)
-    : 'Shell study';
+  const origin =
+    warning +
+    (source
+      ? (saved ? 'Saved Workshop revision ' : 'Workshop defaults · ') + source.revision.slice(0, 12)
+      : 'Shell study');
   note.textContent =
     origin +
     '. Dimensions in ' +

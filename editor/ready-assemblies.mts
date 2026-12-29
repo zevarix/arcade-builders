@@ -5,7 +5,7 @@ import type { MeasuredEnclosure } from './enclosure-measurements.mjs';
 import { node } from './legend-elements.mjs';
 import { measurements, table, paragraph, type Unit } from './plan-document.mjs';
 import { fastenerReview, fastenerSources } from './ready-fasteners.mjs';
-import { copyId, type Workshop } from './ready-record.mjs';
+import { copyId, sameStock, type Workshop } from './ready-record.mjs';
 import { memberDetail, structuralMembers } from './structure-geometry.mjs';
 import { trimSchedule } from './trim-geometry.mjs';
 
@@ -306,7 +306,7 @@ function fitted(c: Cabinet, w: Workshop, unit: Unit, rows: Blank[]) {
       if (
         !separate &&
         rows[k]?.disposition === 'resolved' &&
-        cover.thickness !== rows[k]?.thickness
+        !sameStock(cover.thickness, rows[k]?.thickness)
       )
         holds.push('V3 · Reconcile the sourced insert thickness with the display cover.');
     } else if (!external) {

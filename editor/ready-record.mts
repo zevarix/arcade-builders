@@ -1,3 +1,4 @@
+import { close } from './blank-replay.mjs';
 import { outlineReview } from './cabinet-geometry.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
 import type { Stock } from './blank-layout.mjs';
@@ -221,6 +222,9 @@ function measure(v: unknown, zero = false) {
   return typeof v === 'number' && Number.isFinite(v) && v <= 1000 && (zero ? v >= 0 : v > 0)
     ? v
     : wrong();
+}
+export function sameStock(a: number | null | undefined, b: number | null | undefined) {
+  return a === b || (typeof a === 'number' && typeof b === 'number' && close(a, b));
 }
 export function effective(c: Cabinet, w: Workshop): Blank[] {
   return stockSchedule(c).map((row, i): Blank => {

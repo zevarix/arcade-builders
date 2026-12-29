@@ -14,11 +14,13 @@ import {
   readArtZip,
 } from './.build/editor/editor/art-archive.mjs';
 import { sharedProject, publicCopy } from './.build/editor/editor/build-privacy.mjs';
+import { emptyBudget, estimate, removeLine } from './.build/editor/editor/cost-model.mjs';
 import { costItems } from './.build/editor/editor/cost-items.mjs';
 import { cabinetSnapshot } from './.build/editor/editor/sheet-plan.mjs';
 import { newWorkshop, readWorkshop, workshopDigest } from './.build/editor/editor/ready-record.mjs';
 import { reviewWorkshop } from './.build/editor/editor/ready-review.mjs';
 import { linkWorkshop } from './.build/editor/editor/ready-storage.mjs';
+import { layoutPage } from './.build/editor/editor/blank-layout.mjs';
 import { shopPacket } from './.build/editor/editor/ready-packet.mjs';
 
 async function example(id = 'dock-32') {
@@ -92,7 +94,7 @@ void test('Legacy workshops keep original holds and progress, without implying m
 });
 
 void test('Dock compact 32 shares one revision with purchase lines and a private Project Studio archive', async () => {
-  const { doc, w } = await example();
+  const { doc, w, digest } = await example();
   const i = w.decisions.indexOf('Hold', 7);
   assert.equal(i, 7);
   const pane = required(w.parts[i]);
@@ -106,6 +108,9 @@ void test('Dock compact 32 shares one revision with purchase lines and a private
   pane.basis = 'Measured';
   const plan = reviewWorkshop(doc, w, 'in');
   assert.equal(plan.layout.resolved.length, 1);
+  const drawing = layoutPage(plan.layout, 'in', doc.label, digest);
+  assert.match(drawing, /Replaced by insert/);
+  assert.ok(!drawing.includes(pane.source));
   assert.equal(plan.layout.excluded.length, 1);
   assert.equal(required(plan.purchase.find((r) => r.id === 'shop:insert:P08')).quantity, 1);
   assert.equal(plan.layout.sheets.flatMap((s) => s.parts).length, 10);
@@ -197,4 +202,42 @@ void test('Shop packet ties both backup files, purchasing, labels, tile pages an
       }
     }
   }
+});
+
+void test('Removing a material in Budget cannot remove the next sheet or framing group after replanning', async () => {
+  const { doc, w } = await example();
+  const back = required(w.parts[11]);
+  back.material = 'Pine';
+  const rail = required(w.parts[w.decisions.length]);
+  rail.material = 'Oak';
+  const initial = reviewWorkshop(doc, w, 'in').purchase;
+  let budget = emptyBudget();
+  for (const name of ['Pine', 'Oak']) {
+    const line = required(
+      estimate(budget, initial, 'before').lines.find((l) => l.name.includes(name)),
+    );
+    budget = removeLine(budget, line);
+  }
+  w.decisions[11] = 'Hold';
+  rail.material = 'Timber';
+  const updated = reviewWorkshop(doc, w, 'in').purchase;
+  const result = estimate(budget, updated, 'after');
+  const materials = result.lines.filter((l) => /^shop:(sheet|linear):/.test(l.id) && !l.orphan);
+  assert.ok(materials.some((l) => l.name.includes('Plywood')));
+  assert.ok(materials.some((l) => l.name.includes('Timber')));
+  assert.ok(materials.every((l) => !l.removed));
+});
+
+void test('Metric measurements keep the same sheet group and shell fit at 19.05 mm', async () => {
+  const { doc, w } = await example('mk2');
+  const initial = reviewWorkshop(doc, w, 'in');
+  const sheetIds = (plan: typeof initial) =>
+    plan.purchase.map((r) => r.id).filter((id) => id.startsWith('shop:sheet:'));
+  for (const i of [0, 1, 6]) required(w.parts[i]).thickness = 19.05 / 25.4;
+  const mm = reviewWorkshop(doc, w, 'mm');
+  const mismatch = /Side stock differs|Match the installed player panel/;
+  assert.doesNotMatch(mm.issues.join(), mismatch);
+  assert.deepEqual(sheetIds(mm), sheetIds(initial));
+  required(w.parts[0]).thickness = 19 / 25.4;
+  assert.match(reviewWorkshop(doc, w, 'mm').issues.join(), mismatch);
 });

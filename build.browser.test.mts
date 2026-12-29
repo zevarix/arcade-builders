@@ -336,3 +336,34 @@ void test('Undo restores the separate cabinet when a standalone controller was o
     assert.equal(Number(await base.inputValue()), next + 1);
   });
 });
+
+void test('Reattaching the cabinet in Artwork restores its private workshop for a full backup only', async () => {
+  await inStudio('desktop', async (page) => {
+    const gallery = await openGallery(page);
+    await gallery.locator('[data-preset="dock-32"]').click();
+    await gallery.locator('.primary:enabled').click();
+    await gallery.waitFor({ state: 'hidden' });
+    await page.locator('#cab-ready').press('Enter');
+    await page.locator('#ready-stock').click();
+    await page.locator('#ready-width').fill('60');
+    await page.locator('#ready-local').click();
+    await page.locator('#ready-status').filter({ hasText: 'saved on device' }).waitFor();
+    await page.locator('#ready-close').click();
+    await studioChoice(page, 'Artwork');
+    await page.locator('#art-tab-project').click();
+    const control = page.locator('#art-build');
+    await control.selectOption('controller');
+    await studio(page);
+    const detached = await project(await fullBackup(page));
+    assert.equal(detached.cabinet, undefined);
+    assert.equal(detached.workshop, undefined);
+    await build(page)('close').click();
+    await control.selectOption('cabinet');
+    await studio(page);
+    const shared = await project(await download(page));
+    assert.ok(shared.cabinet);
+    assert.equal(shared.workshop, undefined);
+    const restored = await project(await fullBackup(page));
+    assert.equal(required(restored.workshop).record.stock.width, 60);
+  });
+});

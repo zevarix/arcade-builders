@@ -103,5 +103,12 @@ export function replay(sheet: Sheet, n: number, stock: Stock) {
 }
 
 export function shortKerfs(cuts: Cut[], kerf: number) {
-  return cuts.filter((c) => c.loss < kerf && !close(c.loss, kerf));
+  return cuts.filter((c) => {
+    if (c.loss >= kerf) return false;
+    if (c.trim) return !close(c.loss, kerf);
+    // Compare at source precision. Subtracting nearly equal spans first
+    // loses precision when the remaining strip is exactly the blade width.
+    const span = c.from === 'left' || c.from === 'right' ? c.source.w : c.source.h;
+    return !close(span, c.size + kerf);
+  });
 }

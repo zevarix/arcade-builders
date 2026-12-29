@@ -338,3 +338,21 @@ void test('Compare stock and replay all 51 measured-size studies without silentl
   assert.equal(tooWide.length, 9);
   assert.deepEqual(residual.sort(), ['off-road', 'xmen']);
 });
+
+void test('A decimal remainder of exactly one blade width is feasible in both units, a genuine shortfall stays visible', () => {
+  for (const [width, length, edge, kerf, size] of [
+    [48, 96, 0.25, 0.12, 47.38],
+    [1220 / 25.4, 2440 / 25.4, 5 / 25.4, 3.2 / 25.4, 1206.8 / 25.4],
+  ] as const) {
+    const stock = { ...sheet, width, length, edge, kerf };
+    const stockPlan = (w: number) =>
+      layOutBlanks([{ ...blank, width: w, span: 600 / 25.4 }], stock);
+    const plan = stockPlan(size);
+    assert.equal(plan.shortCuts, 0);
+    assert.deepEqual(sequenceHolds(plan), []);
+    replay(plan);
+    const tooClose = stockPlan(size + 0.00001);
+    assert.equal(tooClose.shortCuts, 1);
+    assert.match(sequenceHolds(tooClose).join(), /full kerf/);
+  }
+});

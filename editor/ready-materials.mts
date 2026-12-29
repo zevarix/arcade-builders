@@ -1,4 +1,4 @@
-import type { CostItem } from './cost-model.mjs';
+import { costFingerprint, type CostItem } from './cost-model.mjs';
 import type { Layout } from './blank-layout.mjs';
 import type { ReadyLabel } from './ready-sequence-model.mjs';
 import type { Workshop } from './ready-record.mjs';
@@ -64,7 +64,12 @@ export function purchaseRows(
 ) {
   const groups = new Map<string, { name: string; ids: string[]; count: number }>();
   for (const sheet of layout.sheets) {
-    const key = JSON.stringify([sheet.material, sheet.thickness, w.stock.width, w.stock.length]);
+    // Keep a quote with its original material and size when the groups reorder.
+    // Only normalize display-unit roundoff in the key, never in the cuts.
+    const key = JSON.stringify([
+      sheet.material,
+      ...[sheet.thickness, w.stock.width, w.stock.length].map((n) => n.toPrecision(14)),
+    ]);
     const row = groups.get(key) ?? {
       count: 0,
       ids: [],
@@ -78,11 +83,10 @@ export function purchaseRows(
     groups.set(key, row);
   }
   const rows: CostItem[] = [];
-  let i = 0;
   const partial = layout.excluded.length > 0;
-  for (const { name, count, ids } of groups.values()) {
+  for (const [key, { name, count, ids }] of groups) {
     rows.push({
-      id: 'shop:sheet:' + ++i,
+      id: 'shop:sheet:' + costFingerprint(key),
       name: (partial ? 'Placed only · ' : 'Sheet · ') + name,
       category: 'stock',
       quantity: count,
@@ -115,9 +119,10 @@ export function purchaseRows(
       source: verified ? p.material + ' · ' + p.source : 'Missing purchase specification',
     });
   }
-  for (const [k, group] of manifest.linear.entries()) {
+  for (const group of manifest.linear) {
     rows.push({
-      id: 'shop:linear:' + k,
+      id:
+        'shop:linear:' + costFingerprint(JSON.stringify([group.material, group.face, group.depth])),
       name:
         (group.material || 'Unknown material') + ' · ' + dim(group.face) + ' × ' + dim(group.depth),
       category: 'stock',

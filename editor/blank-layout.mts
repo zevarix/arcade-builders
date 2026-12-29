@@ -59,7 +59,7 @@ function arrange(
 ) {
   const { kerf } = stock;
   function narrow(a: number, b: number) {
-    return !same(a, b) && a - b < kerf && !same(a - b, kerf);
+    return !same(a, b) && a < b + kerf && !same(a, b + kerf);
   }
   const sheets: Sheet[] = [];
   for (const { w, h, index, name, rotate } of parts) {
@@ -455,7 +455,8 @@ export function layoutPage(
       table(
         'Accounted for separately',
         ['Item', 'Decision'],
-        layout.resolved.map((v) => [v.name, v.reason]),
+        // Freeform supplier and opening notes belong in private records.
+        layout.resolved.map((v) => [v.name, v.reason.split(' · ')[0] ?? 'Separate']),
       ) +
       sheets
         .map(

@@ -454,6 +454,21 @@ export async function installArtwork(
     future: Snapshot[] = [];
   let cursor: ArtProject | undefined;
   let workshopStore: typeof import('./ready-storage.mjs') | undefined;
+  async function syncWorkshop() {
+    const project = state.project;
+    if (!project.cabinet) return;
+    workshopStore ??= await import('./ready-storage.mjs');
+    const workshop = await workshopStore.linkWorkshop(project.cabinet);
+    if (
+      project !== state.project ||
+      JSON.stringify(workshop?.record) === JSON.stringify(project.workshop?.record)
+    )
+      return;
+    const updated = { ...project };
+    if (workshop) updated.workshop = workshop;
+    else delete updated.workshop;
+    state.project = updated;
+  }
   function syncHistory() {
     if (cursor !== state.project) {
       past.length = future.length = 0;
@@ -686,6 +701,7 @@ export async function installArtwork(
                 state.sources.adopt(sources);
                 try {
                   state.geometry(project.design, v === 'controller' ? undefined : available);
+                  await syncWorkshop();
                   await state.migrate();
                   standalone = v === 'controller';
                 } catch (error) {
@@ -925,20 +941,10 @@ export async function installArtwork(
       JSON.stringify(design) === JSON.stringify(state.project.design);
     state.geometry(sameDesign ? state.project.design : design, activeCabinet);
     let failure = '';
-    if (activeCabinet) {
-      workshopStore ??= await import('./ready-storage.mjs');
-      const workshop = await workshopStore.linkWorkshop(activeCabinet).catch(() => {
-        failure =
-          'Could not read the matching workshop. Check Workshop Ready before using stock estimates.';
-        return undefined;
-      });
-      if (JSON.stringify(workshop?.record) !== JSON.stringify(state.project.workshop?.record)) {
-        const updated = { ...state.project };
-        if (workshop) updated.workshop = workshop;
-        else delete updated.workshop;
-        state.project = updated;
-      }
-    }
+    await syncWorkshop().catch(() => {
+      failure =
+        'Could not read the matching workshop. Check Workshop Ready before using stock estimates.';
+    });
     revision ??= await artDraftInfo().catch(() => undefined);
     try {
       await state.migrate();
