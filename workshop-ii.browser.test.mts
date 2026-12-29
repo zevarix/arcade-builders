@@ -15,6 +15,7 @@ void test('Device save, reload, Sheet layout, Budget and packet agree on a priva
     await gallery.waitFor({ state: 'hidden' });
     await p.locator('#cab-save').click();
     await p.locator('#cab-message').filter({ hasText: 'Saved cabinet' }).waitFor();
+    const name = await p.locator('#cab-name').inputValue();
     const ready = (key: string) => p.locator('#ready-' + key);
     const open = async () => {
       await p.locator('#cab-ready').press('Enter');
@@ -41,6 +42,10 @@ void test('Device save, reload, Sheet layout, Budget and packet agree on a priva
     await ready('close').click();
     await p.reload();
     await p.locator('#resume-cabinet').click();
+    // The inspector is attached before the asynchronous cabinet read finishes.
+    // Wait for the stage and verify the saved selection before sending Enter.
+    await p.locator('#cab-stage').waitFor();
+    assert.equal(await p.locator('#cab-name').inputValue(), name);
     await open();
     assert.equal(await ready('placement').innerText(), summary);
     assert.equal(await ready('thickness-4').inputValue(), '0.47');
