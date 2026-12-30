@@ -1,9 +1,15 @@
+import { assemblyFasteners } from './assembly-fasteners.mjs';
+import type { Cabinet } from './cabinet-model.mjs';
+import type { Fastener } from './ready-fasteners.mjs';
 import type { CatalogPart } from './build-parts.mjs';
 import type { Guide, Piece } from './exploded-model.mjs';
 import { assemblyLayer, assemblyPalette, diagram, type AssemblyLayer } from './exploded-view.mjs';
 import { button, node } from './legend-elements.mjs';
 
 export interface AssemblyLinks {
+  cabinet?: Cabinet;
+  screws?: Fastener[] | undefined;
+  onStep?: (index: number, guided: boolean) => void;
   parts: readonly CatalogPart[];
   guided: () => void;
   wire?: (code: string) => void;
@@ -175,7 +181,7 @@ function inspector(p: Piece | undefined, links?: AssemblyLinks) {
 
 // Capture the pointer on the stable container. Replacing the projection must
 // not interrupt an orbit or turn the end of a drag into a part selection.
-function gestures(
+export function gestures(
   canvas: HTMLElement,
   yaw: HTMLInputElement,
   tilt: HTMLInputElement,
@@ -402,6 +408,10 @@ export function assemblyMotion(
     canvas.replaceChildren(new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement);
   }
 
+  const fasteners = links?.cabinet
+    ? assemblyFasteners(links.cabinet, g, links.screws, choose)
+    : undefined;
+
   function refresh() {
     const i = step.selectedIndex,
       s = g.steps[i];
@@ -431,6 +441,8 @@ export function assemblyMotion(
       if (p && links.stock && links.hasStock?.(p.code))
         linksBar.append(button('Show stock row', () => links.stock?.(p.code)));
     }
+    fasteners?.select(p);
+    links?.onStep?.(i, guided);
     browser.update(guided, i, pick.value, true);
     draw();
   }
@@ -485,6 +497,7 @@ export function assemblyMotion(
     node('p', 'am-info', 'Viewing a step does not confirm a physical check.'),
   );
   stage.append(header, cameras, canvas, active, help, ranges, tools, filters);
+  if (fasteners) stage.append(fasteners.root);
   const info = node('div', 'am-part');
   info.append(control('Inspect part', pick), details, linksBar);
   side.append(node('h2', '', 'Part inspector'), info, sequence);
@@ -492,5 +505,12 @@ export function assemblyMotion(
   root.classList.add('assembly-motion');
   root.replaceChildren(grid);
   move(0, undefined, false);
-  return { mode, select: (code: string) => choose(code, false), selected: () => pick.value };
+  return {
+    mode,
+    step: (index: number) => move(index),
+    select: (code: string) => choose(code, false),
+    selected: () => pick.value,
+    pause: () => fasteners?.pause(),
+    dispose: () => fasteners?.dispose(),
+  };
 }

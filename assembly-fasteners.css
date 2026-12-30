@@ -1,0 +1,47 @@
+#assembly-fasteners,
+.af-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+}
+#assembly-fasteners {
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--line);
+}
+#assembly-fasteners :is(button, select, input) {
+  min-height: 44px;
+}
+#assembly-fasteners button {
+  white-space: normal;
+}
+.af-diagram {
+  display: flex;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 0.55rem;
+  background: var(--panel);
+  padding: 0.25rem;
+}
+.af-diagram svg {
+  min-width: 0;
+  width: 64%;
+  max-height: 8rem;
+  stroke: var(--ink);
+}
+.af-diagram svg:first-child:not(:last-child) {
+  width: 36%;
+  border-inline-end: 1px solid var(--line-2);
+}
+.af-diagram svg:only-child {
+  width: 100%;
+}
+.af-action {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.af-caution {
+  background: var(--panel);
+  padding: 0.55rem;
+  border-inline-start: 3px solid var(--ink);
+}

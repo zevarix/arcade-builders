@@ -491,6 +491,18 @@ export async function checkAssetBudget(output: string): Promise<void> {
     (await stat(join(output, 'assembly-trace.css'))).size;
   const assemblyStock =
     (await workshopBytes('assembly-stock')) + (await stat(join(output, 'assembly.css'))).size;
+  const assemblyTools =
+    (await workshopBytes('assembly-kit')) +
+    (await stat(join(output, 'assembly-workshop.css'))).size;
+  const assemblyFasteners =
+    (await workshopBytes('assembly-fasteners', 'assembly-fasteners-model')) +
+    (await stat(join(output, 'assembly-fasteners.css'))).size;
+  const assemblyLabels =
+    (await workshopBytes('assembly-labels', 'assembly-labels-model')) +
+    (await stat(join(output, 'assembly-labels.css'))).size;
+  const assemblyInspect =
+    (await workshopBytes('assembly-inspect', 'assembly-inspect-model')) +
+    (await stat(join(output, 'assembly-inspect.css'))).size;
   const assemblyUsb =
     (await workshopBytes('assembly-usb')) + (await stat(join(output, 'assembly-usb.css'))).size;
   const exploded = await workshopBytes('exploded-editor', 'exploded-model', 'exploded-view');
@@ -634,6 +646,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
         assemblyMotion,
         assemblyTrace,
         assemblyStock,
+        assemblyTools,
+        assemblyFasteners,
+        assemblyLabels,
+        assemblyInspect,
         assemblyUsb,
         cabinetControls,
         detail,
@@ -764,6 +780,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(assemblyMotion <= 24 * 1024, 'Assembly motion exceeds 24 KiB');
   assert.ok(assemblyTrace <= 32 * 1024, 'Assembly wiring exceeds 32 KiB');
   assert.ok(assemblyStock <= 12 * 1024, 'Assembly stock and studio CSS exceed 12 KiB');
+  assert.ok(assemblyTools <= 12 * 1024, 'Assembly tools exceeds 12 KiB');
+  assert.ok(assemblyFasteners <= 12 * 1024, 'Assembly fasteners exceeds 12 KiB');
+  assert.ok(assemblyLabels <= 14 * 1024, 'Assembly labels exceeds 14 KiB');
+  assert.ok(assemblyInspect <= 18 * 1024, 'Assembly inspect exceeds 18 KiB');
   assert.ok(assemblyUsb <= 8 * 1024, 'Assembly USB view exceeds 8 KiB');
   assert.ok(exploded <= 32 * 1024, 'Assembly guide exceeds 32 KiB');
   assert.ok(cabinetControls <= 24 * 1024, 'Cabinet controls exceed 24 KiB');
