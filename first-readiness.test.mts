@@ -136,7 +136,7 @@ void test('Retests require a correction and fresh evidence. Failed and stale att
   const report = benchReport(doc, w, 'mm', rev, []);
   assert.match(report, /Still proud.*Failed.*Move bracket.*Passed/s);
   assert.match(report, /&lt;script&gt;gap/);
-  assert.doesNotMatch(report, /<script>gap/);
+  assert.doesNotMatch(report, /<script\b/i);
   w.stock.kerf += 0.01;
   const next = await workshopDigest(w);
   assert.notEqual(next, rev);

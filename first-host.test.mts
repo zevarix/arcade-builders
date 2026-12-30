@@ -136,7 +136,8 @@ void test('Batocera · exact private records require known outcomes and distinct
   for (const bad of [
     'oops',
     ' '.repeat(hostLimit + 1),
-    JSON.stringify(data).replace('{', '{"notes":"ignored",'),
+    // Duplicate the top-level notes key while preserving the nested results object.
+    '{"notes":"ignored",' + JSON.stringify(data).slice(1),
   ])
     assert.throws(() => readHost(bad, plan), /Invalid Batocera/);
 });

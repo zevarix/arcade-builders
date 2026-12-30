@@ -162,7 +162,7 @@ void test('On hand, whole packs and partial orders reconcile once, excluding sta
   const html = shoppingSheet(partial);
   assert.match(html, /Plate &lt;script&gt;/);
   assert.match(html, /1 pack left/);
-  assert.doesNotMatch(html, /<script>|Private (?:note|shop|supplier)|Hidden quote|10.99/);
+  assert.doesNotMatch(html, /<script\b|Private (?:note|shop|supplier)|Hidden quote|10\.99/i);
   for (const status of ['planned', 'cancelled', 'received', 'ordered'] as const) {
     const credit = status === 'received' || status === 'ordered';
     p.records.purchases = [{ ...order, status, packs: credit ? 3 : 0 }];
