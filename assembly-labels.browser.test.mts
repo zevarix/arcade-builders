@@ -78,9 +78,19 @@ for (const size of ['desktop', 'phone'] as const)
           await sheet.evaluate(() => getComputedStyle(document.body).backgroundColor),
           'rgb(255, 255, 255)',
         );
-        const square = required(await sheet.locator('.cal').boundingBox());
-        assert.equal(square.width, 192);
-        assert.equal(square.height, 192);
+        const calibration = sheet.locator('.cal');
+        assert.deepEqual(
+          await calibration.evaluate((el) => {
+            const style = getComputedStyle(el);
+            return [style.width, style.height, style.boxSizing];
+          }),
+          ['192px', '192px', 'border-box'],
+        );
+        // Firefox can return a fractional pixel in the transformed viewport rectangle.
+        const square = required(await calibration.boundingBox());
+        for (const side of [square.width, square.height]) {
+          assert.ok(Math.abs(side - 192) < 0.001, 'Expected a 2-inch side, got ' + side + 'px');
+        }
         await sheet.close();
         await labels.getByRole('button', { name: 'Inspect part M3' }).press('Enter');
         assert.equal(await p.inputValue('#assembly-part'), 'M3');
