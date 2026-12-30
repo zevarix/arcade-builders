@@ -9,7 +9,7 @@ In the [studio](../../../), choose **Cabinet**. Open a [Cabinet Legend](../plann
 
 ## Choose a tool
 
-Use the tool strip beside the cabinet drawing. The same commands are in **Edit**. On a small screen, use the outline selector to change layers and **Inspector** to reach measurements.
+Use the tool strip beside the cabinet drawing. The same commands are in **Edit**. On a small screen, use the outline selector to change layers and **Inspector** to reach measurements. If the window narrows while you type, the inspector stays open. Press <kbd>Tab</kbd> to commit the measurement. On a small screen, press <kbd>Esc</kbd> to close the inspector and return to the drawing.
 
 - **Side** opens **Cabinet side**. Change the perimeter shared by both side sheets. X increases from the back toward the player. Y increases upward from the shell base. The dashed profile marks the original shell stations that locate the other panels.
 - **Box** opens **Box footprint**. Shape the body beneath the controls. **Box height** includes the top. Treat the starting footprint as a proposal until you measure the walls, joints and hardware.

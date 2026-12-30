@@ -128,6 +128,20 @@ void test('A narrow dock edit changes only the selected player after acknowledge
     const dialog = page.locator('#cc-dialog');
     await dialog.waitFor();
     assert.equal(await page.inputValue('#cc-player'), '1');
+    // The closed picker must identify which docked copy is being edited.
+    assert.ok(
+      await dialog.locator('#cc-player').evaluate((select: HTMLSelectElement) => {
+        const style = getComputedStyle(select);
+        const context = document.createElement('canvas').getContext('2d');
+        if (!context) return false;
+        context.font = [style.fontWeight, style.fontSize, style.fontFamily].join(' ');
+        const width =
+          select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        return Array.from(select.options).every(
+          (option) => context.measureText(option.text).width <= width,
+        );
+      }),
+    );
     await page.selectOption('#cc-player', '0');
     await page.tap('#cc-cancel');
     await dialog.waitFor({ state: 'detached' });
@@ -161,6 +175,9 @@ void test('A narrow dock edit changes only the selected player after acknowledge
 
 void test('Editing a pinned panel updates the current cabinet snapshot in place', () =>
   inCabinet(false, async (page) => {
+    await page.fill('#design-title', 'Separate controller');
+    await page.press('#design-title', 'Enter');
+    const external = await standalone(page);
     await studioChoice(page, 'Cabinet');
     await page.check('#cab-bind');
     await page.click('#cab-legends');
@@ -169,6 +186,7 @@ void test('Editing a pinned panel updates the current cabinet snapshot in place'
     await gallery.getByRole('button', { name: 'Use cabinet' }).click();
     const before = await exportCabinet(page);
     assert.ok(before.source);
+    assert.equal(before.source.design.title, 'Separate controller');
     await page.click('#cab-tab-cab-source');
     await page.click('#cab-back');
     await page.fill('#cc-name', 'Pinned copy');
@@ -180,6 +198,8 @@ void test('Editing a pinned panel updates the current cabinet snapshot in place'
     assert.equal(after.players, undefined);
     await page.click('#cab-undo');
     assert.deepEqual(await exportCabinet(page), before);
+    await studioChoice(page, 'Controller');
+    assert.equal(await standalone(page), external);
   }));
 
 void test('Cabinet readouts preserve exact tilt, measurement source and deck finish across themes and units', () =>

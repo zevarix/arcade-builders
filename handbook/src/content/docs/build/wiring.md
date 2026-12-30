@@ -52,6 +52,8 @@ Use [Print cuts and labels](../../studio/wiring/#print-cuts-and-labels) to group
 
 Open **Wiring → Controller Studio → Guided wiring**. Choose the controller and contact. A loose controller and the two cases on a dock are separate choices. Only project assignments appear here. Use **Auto-wire** to review a proposal or close the dialog to assign a lead manually.
 
+For a Pico, expand **Pico pin detail** in **Guided wiring** or the live tester. Read the five pairs of pins from the component side with USB at the top. Select a mapped contact to follow a neighboring wire. Check the player name above the pins each time you switch cases.
+
 1. With USB disconnected, match the control, wire tag, plug and physical terminal to the parts in front of you. Select a direction or a terminal in the drawing to follow that lead. A dashed return can run through several contacts. Read every tag in order.
 2. Use **Mark installed** for the contact you checked, then **Next**. Use **Previous** or the contact picker to revisit a step. **On hold** means the assignment needs attention. A missing cut length still needs measurement. The drawing shows connections and cannot measure a route.
 3. Switch players and check the second case independently. After editing an assignment or its return path, look for **Recheck**. Clear the old record and inspect the connection again. Use Wiring undo and redo to correct accidental entries.

@@ -22,6 +22,7 @@ interface Stop {
 
 export interface InspectionRoute {
   id: string;
+  contact?: string;
   space: 'panel' | 'cabinet';
   section: string;
   title: string;
@@ -312,6 +313,7 @@ export function inspectionRoutes(
       routes.push({
         ...common,
         id: 'contact:' + g.id + ':' + i,
+        contact: target.id,
         title: [link?.tag, leadName(l), target.kind, link?.plug].filter(Boolean).join(' · '),
         codes,
         stops,

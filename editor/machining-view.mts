@@ -117,6 +117,14 @@ export async function openMachining(actions: Actions): Promise<Design | undefine
   status.role = 'status';
   status.tabIndex = 0;
   const foot = node('div', 'mc-foot');
+  const feedback = node('div', 'mc-feedback');
+  const checks = control('checks', '', () => {
+    const list = spec.querySelector('details');
+    if (!list) return;
+    list.open = true;
+    spec.scrollIntoView({ block: 'start' });
+    list.querySelector('summary')?.focus();
+  });
   const buttons = node('div', 'mc-row');
   let editor: ReturnType<typeof featureEditor>;
   const refs = new Map<string, string>();
@@ -162,7 +170,7 @@ export async function openMachining(actions: Actions): Promise<Design | undefine
   async function task(run: (next: Design) => Promise<void>) {
     if (busy || !candidate) return;
     const focus = document.activeElement;
-    busy = body.inert = buttons.inert = true;
+    busy = body.inert = buttons.inert = checks.inert = true;
     setDialogBusy(dialog, true);
     try {
       await run(candidate);
@@ -170,7 +178,7 @@ export async function openMachining(actions: Actions): Promise<Design | undefine
       status.textContent = errorMessage(e);
       status.classList.add('mc-alert');
     } finally {
-      busy = body.inert = buttons.inert = false;
+      busy = body.inert = buttons.inert = checks.inert = false;
       setDialogBusy(dialog, false);
       if (dialog.open && focus instanceof HTMLElement && dialog.contains(focus))
         focus.focus({ preventScroll: true });
@@ -242,9 +250,15 @@ export async function openMachining(actions: Actions): Promise<Design | undefine
     }
     spec.replaceChildren();
     spec.hidden = !row;
+    checks.hidden = !row?.warnings.length;
     if (row) {
       spec.append(node('strong', '', row.reference), node('p', '', row.limits));
-      if (row.warnings.length) spec.append(details('Hardware checks', row.warnings, true));
+      if (row.warnings.length) {
+        const n = row.warnings.length;
+        checks.textContent = n + (n === 1 ? ' check' : ' checks');
+        checks.setAttribute('aria-label', checks.textContent + ' for ' + row.label + ' hardware');
+        spec.append(details('Hardware checks', row.warnings, true));
+      }
     }
     drawing.replaceChildren(svg(machiningDrawing(next, p?.id)));
     section.replaceChildren();
@@ -350,7 +364,8 @@ export async function openMachining(actions: Actions): Promise<Design | undefine
   stage.append(summary, drawing, caption, section, review);
   work.append(inputs, stage);
   body.append(target, pickers, work);
-  foot.append(status, buttons);
+  feedback.append(status, checks);
+  foot.append(feedback, buttons);
   dialog.append(heading, body, foot);
   dialog.oncancel = (e) => {
     e.preventDefault();

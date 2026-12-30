@@ -55,6 +55,8 @@ export function openCabinetControls(
       target.selectedIndex = i;
   }
   target.style.minWidth = part.style.minWidth = '0';
+  const pickers = fieldGrid(labeledField('Player or panel', target), labeledField('Control', part));
+  pickers.style.gridTemplateColumns = 'repeat(auto-fit, minmax(min(100%, 12rem), 1fr))';
   const plan = el('svg', {
     role: 'img',
     'aria-label': 'Panel seen from above, rear edge at the top',
@@ -87,16 +89,7 @@ export function openCabinetControls(
   const actions = node('div', 'actions');
   actions.className = 'actions layout-dialog-actions';
   actions.append(cancel, apply);
-  body.append(
-    caption,
-    fieldGrid(labeledField('Player or panel', target), labeledField('Control', part)),
-    plan,
-    tip,
-    fields,
-    notice,
-    acknowledgement,
-    actions,
-  );
+  body.append(caption, pickers, plan, tip, fields, notice, acknowledgement, actions);
   dialog.append(heading, body);
 
   let selected: ControlTarget;

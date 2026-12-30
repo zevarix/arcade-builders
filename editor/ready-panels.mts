@@ -208,17 +208,18 @@ export function reviewPanel(
   const other = findings.filter((x) => !/conflict|unknown/i.test(x));
   const warning = node(
     'div',
-    'wr-callout wr-before' + (p.layout.excluded.length ? ' wr-alert' : ''),
-    layoutSummary(p.layout),
+    'wr-callout wr-before wr-findings' + (p.layout.excluded.length ? ' wr-alert' : ''),
+    layoutSummary(p.layout) +
+      ' · ' +
+      conflicts.length +
+      (conflicts.length === 1 ? ' design conflict' : ' design conflicts'),
   );
-  const counts = node(
-    'div',
-    'wr-findings',
-    conflicts.length + (conflicts.length === 1 ? ' conflict' : ' conflicts'),
-  );
-  if (other.length) counts.append(' · ' + other.length + ' other checks');
-  if (!unknown.length) counts.append(' · 0 missing measurements');
-  warning.append(counts);
+  if (other.length) warning.append(' · ' + other.length + ' other checks');
+  if (!unknown.length) warning.append(' · 0 missing measurements');
+  const links = node('div', 'wr-row');
+  if (p.layout.excluded.length)
+    links.append(readyButton('review-stock', 'Review exclusions', () => visit('stock')));
+  warning.append(links);
   const { machining, followUp } = precutReview(p, visit, group, showMeasures);
   view.append(first, warning, machining);
   const checklist = node('fieldset', 'wr-list');
@@ -267,7 +268,7 @@ export function reviewPanel(
         },
       );
       find.title = 'Find missing measurements';
-      counts.append(' · ', find);
+      links.append(find);
       view.append(missing);
     }
     if (other.length) view.append(group('Cabinet, hardware and access', other));

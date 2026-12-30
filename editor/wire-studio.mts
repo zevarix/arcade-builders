@@ -178,7 +178,7 @@ export async function installWiring(h: Host) {
     try {
       const { openController } = await import('./controller-studio.mjs');
       if (project === state.project && !stage.inert)
-        await openController(() => state.project, save, units(), panel?.id ?? '');
+        await openController(() => state.project, save, units(), sel.target);
     } catch (e) {
       h.message(errorMessage(e), true);
     }

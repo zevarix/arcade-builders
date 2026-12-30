@@ -56,7 +56,7 @@ export function controllerGuide(
   unit: Unit,
   root: HTMLElement,
   save: (w: Wiring) => void,
-  cursor: { group: string; contact: string },
+  cursor: { contact: string },
   mode: 'install' | 'firmware',
   auto: () => void,
 ) {
@@ -75,10 +75,7 @@ export function controllerGuide(
     );
     for (const message of holds) removed.append(node('p', '', message));
   } else removed.hidden = true;
-  const selected =
-    groups.find((g) => g.id === cursor.group) ??
-    groups.find((g) => g.panel.id === cursor.group) ??
-    groups[0];
+  const selected = groups.find((g) => g.targets.some((t) => t.id === cursor.contact)) ?? groups[0];
   if (!selected) {
     root.replaceChildren(removed, node('p', '', 'Add controls in the editor to begin.'));
     return;
@@ -95,17 +92,16 @@ export function controllerGuide(
     ),
   );
   toolbar.append(panel.wrap, print);
-  panel.select.onchange = () => {
-    cursor.group = panel.select.value;
-    cursor.contact = '';
-    render();
-  };
+  panel.select.onchange = render;
   root.replaceChildren(removed, toolbar, view);
   function render() {
     const group = groups.find((g) => g.id === panel.select.value);
     if (!group) return;
-    cursor.group = group.id;
     const leads = group.leads;
+    const current = group.targets.find((t) => t.id === cursor.contact);
+    const index = current ? leads.findIndex((l) => l.target === current) : 0;
+    const lead = leads[index];
+    if (lead) cursor.contact = lead.target.id;
     const shortcut = node('div', 'cs-tools');
     if (leads.some((l) => !l.link))
       shortcut.append(
@@ -116,13 +112,6 @@ export function controllerGuide(
       view.replaceChildren(node('h2', '', 'Firmware worksheet'), shortcut, ...firmware(leads));
       return;
     }
-    const index = Math.max(
-      0,
-      leads.findIndex((l) => l.target.id === cursor.contact),
-    );
-    const lead = leads[index];
-    if (!lead) return;
-    cursor.contact = lead.target.id;
     const states = leads.map((l) => progress(group, l));
     const progressText =
       states.filter((s) => s === 'Recorded').length + ' of ' + leads.length + ' recorded';
@@ -156,6 +145,24 @@ export function controllerGuide(
       );
     contact.select.onchange = () => select(leads[contact.select.selectedIndex], 'cs-contact');
     tools.append(contact.wrap);
+    if (!lead) {
+      // Optional targets without a wire have no checklist entry.
+      const choose = new Option('Choose a contact', '', false, true);
+      choose.disabled = true;
+      contact.select.add(choose);
+      const name = current ? current.name + ' · ' + current.label : 'Contact';
+      view.replaceChildren(
+        title,
+        tools,
+        node(
+          'p',
+          'cs-note',
+          name + ' is unassigned. Add the wire in Wiring or choose another contact.',
+        ),
+        shortcut,
+      );
+      return;
+    }
     for (const delta of [-1, 1]) {
       const btn = button(delta < 0 ? 'Previous' : 'Next', () =>
         select(leads[index + delta], btn.id),
@@ -207,6 +214,8 @@ export function controllerGuide(
       ),
       figure = node('div', 'tr-main tr-sheets');
     figure.append(traceFigure(group, lead, 0, unit, (l) => select(l, 'cs-contact')));
+    const detail = figure.querySelector<HTMLDetailsElement>('.tr-pins');
+    if (detail && view.querySelector('.tr-pins[open]')) detail.open = true;
     graph.append(figure);
     view.replaceChildren(title, tools, card, shortcut, graph, node('p', 'cs-note', boundaries));
   }

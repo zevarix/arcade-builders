@@ -19,7 +19,7 @@ export async function openController(
   current: () => ArtProject,
   save: (w: Wiring) => void,
   unit: Unit,
-  panel: string,
+  contact: string,
 ) {
   const project = current();
   styles ??= Promise.all(
@@ -45,8 +45,8 @@ export async function openController(
   nav.ariaLabel = 'Controller views';
   let cleanup: (() => void) | undefined;
   let active: View = 'hardware';
-  const cursor = { group: panel, contact: '' };
-  root.dataset['switchPanel'] = panel;
+  // The same physical contact identifies the lead across panels and player groups.
+  const cursor = { contact };
   const buttons = new Map<View, HTMLButtonElement>();
   const keys = ['hardware', 'install', 'firmware', 'live'] as const;
   for (const key of keys) {
@@ -72,7 +72,7 @@ export async function openController(
   }
   function render() {
     const p = current();
-    if (active === 'hardware') controllerHardware(p, unit, root, commit);
+    if (active === 'hardware') controllerHardware(p, unit, root, commit, cursor);
     else if (active === 'live') cleanup = controllerLive(p, unit, root);
     else
       controllerGuide(p, unit, root, commit, cursor, active, () => {

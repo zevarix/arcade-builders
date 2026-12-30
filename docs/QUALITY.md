@@ -16,6 +16,10 @@ Measure actual static assets rather than enforce unstable shared-runner timing: 
 
 The retainer model counts against the 16 KiB recess dialog budget. The two deck measurement modules count against the 16 KiB hardware dialog budget. The on-demand CAD inspection tools have a separate 16 KiB limit. Compare the printed and saved record with an asymmetric import and test a mismatched file before changing its record format.
 
+## Gallery and studio acceptance
+
+Run `npm run test:ux` for the 51 desktop and 51 touch Gallery handoffs. The [UX Review III register](UX-REVIEW-III.md) covers the findings, evidence, browser commands and production build check.
+
 ## Property-based testing
 
 The real fuzz suite is model.fuzz.test.ts (native ESM under the root package); the current OpenSSF detector recognizes .ts but not .mts. All compiler, lint and CI checks apply to it. The pinned fast-check development dependency exercises the real model and export

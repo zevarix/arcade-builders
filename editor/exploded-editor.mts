@@ -134,6 +134,7 @@ export async function openExploded(
   };
   let selected = '',
     lastWire = '',
+    contact = '',
     stepIndex = 0;
   const kits = stepKits(doc, g, stock);
   const motion = assemblyMotion(
@@ -200,14 +201,16 @@ export async function openExploded(
       'primary',
     ),
   );
-  let trace: Promise<{ focusPart: (code: string) => void }> | undefined,
-    devices: Promise<void> | undefined;
+  interface PartView {
+    focusPart: (code: string, contact?: string) => void;
+  }
+  let trace: Promise<PartView> | undefined, devices: Promise<void> | undefined;
   const failure = (root: HTMLElement) => {
     const note = node('p', '', 'Could not load this view. Switch views to retry.');
     note.setAttribute('role', 'alert');
     root.replaceChildren(note);
   };
-  const extras = new Map<HTMLElement, Promise<{ focusPart: (code: string) => void }>>();
+  const extras = new Map<HTMLElement, Promise<PartView>>();
   function navigate(view: View, focus = false, orderId?: string) {
     motion.pause();
     for (const [key, b] of buttons) b.setAttribute('aria-pressed', String(view === key));
@@ -232,13 +235,17 @@ export async function openExploded(
             : import('./assembly-labels.mjs').then((m) => m.assemblyLabels);
         loading = load.then((render) => {
           root.replaceChildren();
-          return render(project, unit, root, locate);
+          return render(project, unit, root, locate, (code, target) => {
+            selected = code;
+            contact = target ?? '';
+            lastWire = '';
+          });
         });
         extras.set(root, loading);
       }
       void loading
         .then((v) => {
-          if (!root.hidden && selected) v.focusPart(selected);
+          if (!root.hidden && selected) v.focusPart(selected, contact);
         })
         .catch(() => {
           extras.delete(root);
@@ -265,6 +272,7 @@ export async function openExploded(
                 part ?? (selected && group.caseCode === selected ? selected : group.panelCode);
               if (code) {
                 selected = code;
+                contact = lead.target.id;
                 lastWire = code;
               }
             },
@@ -274,7 +282,7 @@ export async function openExploded(
       void trace
         .then((t) => {
           if (!wiring.hidden && selected && selected !== lastWire) {
-            t.focusPart(selected);
+            t.focusPart(selected, contact);
             lastWire = selected;
           }
         })

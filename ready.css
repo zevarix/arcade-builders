@@ -466,7 +466,7 @@
     margin-top: 0.75rem;
     padding-block: 0.45rem;
   }
-  #ready-find-missing {
+  .wr-before button {
     color: inherit;
     font-size: inherit;
     font-weight: 600;

@@ -100,6 +100,7 @@ export function assemblyInspect(
   unit: Unit,
   root: HTMLElement,
   locate: (code: string) => void,
+  onRoute: (code: string, contact?: string) => void,
 ) {
   if (!project.cabinet) throw Error('Choose a cabinet to inspect its routes.');
   const { drawing, routes, holds } = inspectionRoutes(project.cabinet, unit, project.wiring);
@@ -263,24 +264,33 @@ export function assemblyInspect(
     }
     draw();
   }
-  function focusPart(code: string) {
+  function focusPart(code: string, contact?: string) {
     if (!drawing.parts.some((p) => p.code === code)) return;
     part.value = code;
-    if (!current()?.codes.includes(code)) {
+    const wire = contact && routes.find((r) => r.contact === contact && r.codes.includes(code));
+    if (wire) route.value = wire.id;
+    else if (!current()?.codes.includes(code)) {
       const match = routes.find((r) => r.codes.includes(code));
       if (match) route.value = match.id;
     }
     refresh();
   }
-  part.onchange = () => focusPart(part.value);
+  function choosePart(code: string) {
+    focusPart(code);
+    onRoute(code, current()?.contact);
+  }
+  part.onchange = () => choosePart(part.value);
   function chooseRoute() {
     const active = current();
     const code = active?.codes[0];
     if (code && active && !active.codes.includes(part.value)) part.value = code;
     refresh();
   }
-  route.onchange = chooseRoute;
-  gestures(canvas, orbit.input, tilt.input, zoom.input, draw, focusPart);
+  route.onchange = () => {
+    chooseRoute();
+    onRoute(part.value, current()?.contact);
+  };
+  gestures(canvas, orbit.input, tilt.input, zoom.input, draw, choosePart);
   const header = node('div', 'am-header');
   const actions = node('div', 'am-tools');
   actions.append(fit, reset);
