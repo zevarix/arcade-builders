@@ -43,6 +43,7 @@ import {
 export interface Host {
   history: HistoryToolbar;
   projectPanel: (host: HTMLElement) => void;
+  purchases: (id: string) => void;
   refresh: () => void;
   save: () => void;
   open: () => void;
@@ -192,7 +193,38 @@ export async function installBudget(h: Host) {
     kitsDialog(budget, costItems(state.project, scope(budget, state)), result, applyKit),
   );
   const scopes = node('div');
-  tools.append(add, kits, print, scopes);
+  let styled = false;
+  const shopping = control('shopping', 'Shopping list', () => {
+    if (shopping.disabled) return;
+    shopping.disabled = true;
+    void Promise.all([
+      import('./first-shopping-view.mjs'),
+      styled ? undefined : loadStyles('./first-shopping.css'),
+    ])
+      .then(([{ shoppingDialog }]) => {
+        styled = true;
+        shopping.disabled = false;
+        if (
+          stage.inert ||
+          !desk.classList.contains('budget') ||
+          document.querySelector('dialog[open]')
+        )
+          return;
+        shopping.focus({ preventScroll: true });
+        shoppingDialog(state.project, h.purchases, (id) => {
+          selected = id;
+          filter = 'All items';
+          renderStage();
+          show('Item');
+          reveal('center');
+        });
+      })
+      .catch((error: unknown) => {
+        shopping.disabled = false;
+        h.message(errorMessage(error), true);
+      });
+  });
+  tools.append(add, shopping, kits, print, scopes);
   function choose(line: CostLine) {
     if (
       current === 'Item' &&
@@ -344,6 +376,7 @@ export async function installBudget(h: Host) {
     Edit: [
       ...historyCommands(undo, redo),
       command('Add item', add),
+      command('Shopping list', shopping),
       command('Arcade kits', kits),
       command('Add 3D print', print),
     ],
@@ -359,5 +392,5 @@ export async function installBudget(h: Host) {
       const enabled = entry.enabled;
       entry.enabled = () => !stage.inert && (enabled?.() ?? true);
     }
-  return { stage, travel, tab, refresh, menus, outputs };
+  return { stage, travel, tab, refresh, menus, outputs, shopping };
 }

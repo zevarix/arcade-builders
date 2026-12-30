@@ -1,4 +1,4 @@
-import { firstBuild } from './ready-first-build.mjs';
+import { firstBuild, workshopHeader } from './ready-first-build.mjs';
 import { hardwarePanel } from './ready-hardware-view.mjs';
 import { fabricationPanel } from './ready-fabrication.mjs';
 import { readySamples } from './ready-samples.mjs';
@@ -50,7 +50,14 @@ const pages = [
 ] as const;
 type Page = (typeof pages)[number][0];
 
-export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonElement) {
+export async function openWorkshop(
+  c: Cabinet,
+  unit: Unit,
+  trigger: HTMLButtonElement,
+  design: import('../model.mjs').Design,
+  project: import('./art-model.mjs').ArtProject | undefined,
+  leaveWorkshop: (target: 'Budget' | 'Wiring') => void,
+) {
   const { doc, digest } = await cabinetSnapshot(c);
   const findings = await preflight(doc, unit);
   if (!styled) {
@@ -210,7 +217,7 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
     if (current === 'review') position.offset = body.scrollTop;
     const revision = await workshopDigest(w);
     if (w.trials) w.checks = w.checks.map((_, i) => confirmed(w, i, revision));
-    const plan = reviewWorkshop(doc, w, unit);
+    const plan = reviewWorkshop(doc, w, unit, revision);
     const sheet = () => {
       const box = node('div');
       const review = [...plan.issues, ...plan.gates.missing];
@@ -246,6 +253,15 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
       first: () =>
         firstBuild(doc, w, unit, plan, revision, findings, {
           edit,
+          async compatibility() {
+            const { firstReview } = await import('./first-review.mjs');
+            return firstReview(revision, doc, w, unit, design, project);
+          },
+          async leave(target) {
+            if (busy || !valid() || !(await confirmLoss())) return;
+            dialog.close();
+            leaveWorkshop(target);
+          },
           go(id) {
             if (id === 'qualify' || id === 'packet' || id === 'report')
               document.getElementById('ready-' + id)?.click();
@@ -384,13 +400,6 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
     close,
     read,
   );
-  const header = node('div', 'wr-header');
-  const precision = node('label', 'wr-check');
-  const full = node('input');
-  full.type = 'checkbox';
-  full.id = 'ready-precision';
-  precision.append(full, 'Full precision');
-  const quick = node('div', 'wr-files');
   const packet = readyButton('packet', 'Shop packet ZIP', () => {
     if (!valid()) return;
     if (drafts.size) {
@@ -409,19 +418,7 @@ export async function openWorkshop(c: Cabinet, unit: Unit, trigger: HTMLButtonEl
         'Private packet prepared. Read read-first.txt and verify the scale of proof.pdf.';
     });
   });
-  quick.append(local, packet, autoLabel, clear);
-  const scope = node(
-    'p',
-    'group-hint wr-scope',
-    'Private ZIP · Cabinet, workshop and ' + (unit === 'mm' ? 'A4' : 'US Letter') + ' patterns.',
-  );
-  if (matchMedia('(max-width: 520px), (max-height: 500px)').matches) {
-    const files = node('details', 'wr-tools');
-    files.append(node('summary', '', 'Save options'), quick, scope);
-    header.append(count, files, precision, help);
-  } else {
-    header.append(count, quick, precision, help, scope);
-  }
+  const header = workshopHeader(unit, count, help, local, packet, autoLabel, clear);
   body.append(header, content);
   const messages = node('div', 'wr-messages');
   messages.append(draftCount, status);

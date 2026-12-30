@@ -43,6 +43,7 @@ export async function assemblyStock(
     c,
     w,
     unit,
+    workshop?.revision,
   );
   const frame = structuralMembers(c);
   const codes = new Set(parts.map((p) => p.code));

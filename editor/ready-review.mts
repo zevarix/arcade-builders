@@ -1,3 +1,4 @@
+import { discrepancyCount } from './first-discrepancies.mjs';
 import { fabricationPlan, fabricationReport } from './ready-fabrication.mjs';
 import { hardwareReview, hardwareReport } from './ready-hardware.mjs';
 import { journeyReport } from './ready-journey.mjs';
@@ -39,7 +40,7 @@ export function dimensions(label: ReadyLabel, unit: Unit) {
   const m = measurements(unit).length;
   return [label.width, label.span, label.thickness].map(m).join(' × ');
 }
-export function reviewWorkshop(c: Cabinet, w: Workshop, unit: Unit) {
+export function reviewWorkshop(c: Cabinet, w: Workshop, unit: Unit, revision?: string) {
   const inputs = effective(c, w);
   const joint = jointReview(c, w.joints, unit, inputs);
   const manifest = workshopManifest(c, w, unit, joint.rows, joint.fasteners);
@@ -142,6 +143,8 @@ export function reviewWorkshop(c: Cabinet, w: Workshop, unit: Unit) {
   for (const [i, p] of w.pieces.entries())
     if (p.recheck)
       issues.push((labels[i]?.id ?? p.id) + ' · Recheck earlier work against changed settings.');
+  const open = discrepancyCount(w, revision);
+  if (open) issues.push(open + ' open discrepancies. Review First build.');
   const cuts = sequenceHolds(layout);
   const fabrication = fabricationPlan(c, w, unit);
   const hardware = hardwareReview(c, w, unit);
@@ -153,6 +156,7 @@ export function reviewWorkshop(c: Cabinet, w: Workshop, unit: Unit) {
     layout,
     labels,
     issues: construction,
+    openDiscrepancies: open,
     stockIssues,
     fabrication,
     hardware,
@@ -170,7 +174,7 @@ export function benchReport(
   revision: string,
   findings: string[],
 ) {
-  const plan = reviewWorkshop(c, w, unit);
+  const plan = reviewWorkshop(c, w, unit, revision);
   const { layout, labels, stockIssues, notes, manifest, purchase, gates } = plan;
   const captions = inspection(c);
   const m = measurements(unit).length;

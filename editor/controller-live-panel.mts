@@ -9,24 +9,6 @@ import {
 } from './controller-live-model.mjs';
 import type { Unit } from './plan-document.mjs';
 
-export function signalGroups(groups: TraceGroup[]) {
-  // One prompt per physical contact, even if imported wiring assigns it twice.
-  return groups
-    .map((g) => {
-      const seen = new Set<string>();
-      return {
-        ...g,
-        leads: g.leads.filter((l) => {
-          if (l.target.kind !== 'signal' || l.target.label === 'Interface' || seen.has(l.target.id))
-            return false;
-          seen.add(l.target.id);
-          return true;
-        }),
-      };
-    })
-    .filter((g) => g.leads.length);
-}
-
 const hint = (lead: TraceLead) =>
   [lead.link?.tag, lead.link?.action, pinName(lead), lead.link?.plug].filter(Boolean).join(' · ');
 

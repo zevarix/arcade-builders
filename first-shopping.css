@@ -1,0 +1,104 @@
+#workspace #first-shopping {
+  width: min(54rem, calc(100% - 20px));
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+#first-shopping .dialog-body p {
+  color: var(--ink-2);
+  margin: 4px 0;
+}
+#first-shopping .dialog-body .shopping-amounts {
+  color: var(--ink);
+}
+#first-shopping .eyebrow {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-2);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+#first-shopping .shopping-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+#first-shopping .shopping-filters button[aria-pressed='true'] {
+  color: var(--active-ink, var(--detail));
+  border-color: var(--tint, var(--detail));
+  background: var(--soft);
+  font-weight: 600;
+}
+#first-shopping input::placeholder {
+  color: var(--ink-2);
+  opacity: 1;
+}
+#first-shopping summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 12px 0;
+}
+#first-shopping .shopping-tools {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-top: 6px;
+}
+#first-shopping .dialog-body :is(input, button) {
+  border: 1px solid var(--line-2);
+  background-color: var(--card);
+  color: var(--ink);
+  border-radius: 6px;
+  font: inherit;
+  min-height: 36px;
+  min-width: 0;
+  padding: 6px 9px;
+}
+#first-shopping .dialog-body button:is(:hover, :focus-visible) {
+  background-color: var(--panel);
+}
+#first-shopping .shopping-count {
+  font-size: 12px;
+}
+#first-shopping ul {
+  margin: 10px 0 0;
+  padding: 0;
+}
+#first-shopping li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(15rem, 36%);
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+#first-shopping h2 {
+  font-size: 15px;
+  margin: 0;
+}
+#first-shopping .shopping-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: 6px;
+}
+#first-shopping .shopping-actions :is(strong, p) {
+  width: 100%;
+  margin: 0;
+}
+#first-shopping .shopping-actions strong {
+  color: var(--active-ink, var(--detail));
+}
+@media (max-width: 620px) {
+  #first-shopping .shopping-filters button {
+    padding-inline: 5px;
+  }
+  #first-shopping li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  #first-shopping .shopping-actions button {
+    flex: auto;
+  }
+}

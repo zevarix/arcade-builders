@@ -403,6 +403,18 @@ export async function checkAssetBudget(output: string): Promise<void> {
     'ready-storage',
     'ready-device',
   );
+  const readiness =
+    (await stat(join(output, 'first-shopping.css'))).size +
+    (await workshopBytes(
+      'first-shopping',
+      'first-shopping-view',
+      'first-discrepancies',
+      'first-log',
+      'first-compatibility',
+      'first-review',
+      'ready-prototype',
+      'ready-prototype-model',
+    ));
   const firstBuild =
     (await stat(join(output, 'ready-first.css'))).size +
     (await workshopBytes(
@@ -613,6 +625,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
         qualificationLimit: 32 * 1024,
         workshopPlanning,
         workshopPlanningLimit: 56 * 1024,
+        readiness,
+        readinessLimit: 32 * 1024,
         firstBuild,
         firstBuildLimit: 64 * 1024,
         readyBytes,
@@ -794,6 +808,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(machining <= 48 * 1024, 'Hardware machining exceeds 48 KiB');
   assert.ok(qualification <= 32 * 1024, 'Build qualification exceeds 32 KiB');
   assert.ok(workshopPlanning <= 56 * 1024, 'Workshop planning exceeds 56 KiB');
+  assert.ok(readiness <= 32 * 1024, 'First build readiness exceeds 32 KiB');
   assert.ok(firstBuild <= 64 * 1024, 'First build tools exceed 64 KiB');
   assert.ok(readyBytes <= 80 * 1024, 'Workshop Ready exceeds 80 KiB');
   assert.ok(sheetLayout <= 16 * 1024, 'Sheet layout exceeds 16 KiB');

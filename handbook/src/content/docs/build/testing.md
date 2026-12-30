@@ -28,6 +28,18 @@ The tester reads gamepads only after you start it. Pairings and readings stay in
 
 The [MDN Gamepad guide](https://developer.mozilla.org/en-US/docs/Web/API/Gamepad_API/Using_the_Gamepad_API) explains why a browser can wait for interaction and reuse an index after disconnection. [MDN’s getGamepads reference](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/getGamepads) covers access restrictions. The [W3C Gamepad draft](https://www.w3.org/TR/gamepad/) describes how browsers report buttons, axes and mappings. These readings cannot identify a GPIO terminal or certify continuity.
 
+## Batocera commissioning
+
+In **Wiring → Controller Studio → Live tester**, choose your panels and open **Batocera commissioning**. You can use this checklist on a phone beside the cabinet. It never polls the controllers or changes Batocera settings. **Swap players** in the live tester changes browser pairings only.
+
+1. For a first portable test, select the stick in P1 and **One player** in P2. Record the Batocera host, version and game. Identify the physical stick and port, for example “red tape · left hub port”. Save the check. Repeat with the second stick as the sole player.
+2. Select the two dock panels in their intended player order and start a paired record. Give identical USB devices distinct labels. Open **Planned inputs** to compare controls, assigned actions and terminals with what the host sees. Unassigned inputs still need testing.
+3. With controls at rest, connect each stick. Check player assignment in EmulationStation and in a game. Test every direction, button, supported diagonal, combination and release. Check the configured P1 hotkey and exit behavior. See Batocera’s [controller mapping guide](https://wiki.batocera.org/configure_a_controller) and [hotkey reference](https://wiki.batocera.org/basic_commands) for your configuration.
+4. Play simultaneously. Disconnect each stick in turn, watch the other player and check for stuck inputs. Reconnect, verify both mappings, then swap ports and record any reassignment needed. Restore the intended port arrangement and restart Batocera. Repeat the player and game checks.
+5. Record **Passed** or **Failed** only for observed results. Leave other checks **Untested** or **Skipped**. Include the date, symptoms and corrections. Keep a copy of a failed check before recording a retest. Changing the host or device labels resets results.
+
+Choose **Save on device** before leaving Live tester. **Restore check** loads the matching browser record after reopening the same project with the same panels, order, layout and wiring. **Forget check** deletes that saved record and leaves the form open. These records stay separate from project files and shared links. Keep a private **Download JSON** backup for **Open JSON**, especially on a shared or temporary browser. **Printable HTML** gives you an offline sheet with the planned inputs and reported outcomes. Review identifying details before sharing either file.
+
 ## Symptom checklist
 
 | Symptom | Check |

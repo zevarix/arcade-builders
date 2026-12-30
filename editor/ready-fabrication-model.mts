@@ -1,4 +1,5 @@
 import type { Cabinet } from './cabinet-model.mjs';
+import type { EnclosureBody } from './enclosure-model.mjs';
 import { inspectDock } from './dock-checks.mjs';
 import { sourceOf, type Dock, type Slot } from './dock-model.mjs';
 import { choice, list, record } from './enclosure-input.mjs';
@@ -256,56 +257,102 @@ function order(plan: Plan, r: Row, kind: 'case' | 'receiver', buy = false) {
     hint: 'Separate from cabinet sheets. Check unresolved cuts, hardware, kerf and waste before buying.',
   });
 }
-function caseRows(plan: Plan, dock: Dock, s: Slot, a: Case, id: string, unit: Unit) {
-  const e = sourceOf(dock, s);
-  const p = e.source.design.panel;
+export interface CaseShape {
+  depth: number;
+  height: number;
+  wall: Length;
+  base: Length;
+  joint: Case['joint'];
+  floor: Case['floor'];
+}
+type Body = Extract<EnclosureBody, { kind: 'rectangular' }>;
+
+export function caseStock(e: ReturnType<typeof sourceOf>, a: Case) {
   const b = e.body;
   if (b.kind !== 'rectangular') return invalid();
-  const m = measurements(unit).length;
-  const wall = a.walls.thickness ?? b.wallThickness,
-    base = a.base.thickness ?? b.baseThickness;
-  const setup: string[] = [];
-  // Replacing one estimate must not hide the other stick's allowances.
+  const shape: CaseShape = {
+    depth: b.depth,
+    height: b.rearTop,
+    wall: a.walls.thickness ?? b.wallThickness,
+    base: a.base.thickness ?? b.baseThickness,
+    joint: a.joint,
+    floor: a.floor,
+  };
+  const missing: string[] = [];
+  const mismatch: { name: string; model: number }[] = [];
   for (const [name, stock, model] of [
-    ['top', a.top, p.thickness],
+    ['top', a.top, e.source.design.panel.thickness],
     ['walls', a.walls, b.wallThickness],
     ['floor', a.base, b.baseThickness],
   ] as const) {
-    if (needs(stock))
-      plan.missing.push(id + sep + name + ' · Record material, measured thickness and source.');
-    if (stock.thickness && model && !close(stock.thickness, model))
-      setup.push(
-        name + ' stock differs from the pinned case (' + m(model) + '). Reconcile the case first.',
-      );
+    if (needs(stock)) missing.push(name);
+    if (stock.thickness && model && !close(stock.thickness, model)) mismatch.push({ name, model });
   }
-  if (a.joint === 'Undecided' || a.floor === 'Undecided')
-    setup.push('Choose the through walls and floor seating.');
-  if (!base || !wall) setup.push('Measure both wall stock and floor stock.');
-  if (b.rearTop !== b.frontTop)
-    setup.push(
+  return { body: b, shape, missing, mismatch };
+}
+
+// Fabrication and the temporary comparison share one rectangular layout.
+export function caseLayout(b: Body, shape: CaseShape) {
+  const { depth, height, wall, base, joint, floor } = shape;
+  const holds: string[] = [];
+  if (joint === 'Undecided' || floor === 'Undecided')
+    holds.push('Choose the through walls and floor seating.');
+  if (!base || !wall) holds.push('Measure both wall stock and floor stock.');
+  const level = b.rearTop === b.frontTop;
+  if (!level)
+    holds.push(
       'Sloping body · lay out the pitch and end bevels separately. Rectangular cuts withheld.',
     );
   if (
-    (wall && 2 * wall >= Math.min(b.width, b.depth)) ||
-    (base && base >= Math.min(b.rearTop, b.frontTop))
+    (wall && 2 * wall >= Math.min(b.width, depth)) ||
+    (base && base >= (level ? height : Math.min(b.rearTop, b.frontTop)))
   )
-    setup.push('Stock leaves no internal clearance.');
-  if (b.usableInterior && base && wall) {
-    const i = b.usableInterior;
-    if (
-      i.x < wall ||
+    holds.push('Stock leaves no internal clearance.');
+  const i = b.usableInterior;
+  if (
+    i &&
+    base &&
+    wall &&
+    (i.x < wall ||
       i.y < wall ||
       i.z < base ||
       i.x + i.width > b.width - wall ||
-      i.y + i.depth > b.depth - wall
-    )
-      setup.push('Measured stock intrudes into the recorded usable interior.');
-  }
-  const ready = !setup.length && wall && base;
-  const length = ready ? b.depth - (a.joint === 'Sides through' ? 0 : 2 * wall) : null;
-  const width = ready ? b.width - (a.joint === 'Ends through' ? 0 : 2 * wall) : null;
-  const height = ready ? b.rearTop - (a.floor === 'Inset' ? 0 : base) : null;
-  const inset = ready && a.floor === 'Inset' ? 2 * wall : 0;
+      i.y + i.depth > depth - wall ||
+      (level && i.z + i.height > height + 1e-9))
+  )
+    holds.push('Measured stock intrudes into the recorded usable interior.');
+  if (holds.length || !wall || !base) return { holds, blanks: null };
+  const inset = floor === 'Inset' ? 2 * wall : 0;
+  const blanks = {
+    length: depth - (joint === 'Sides through' ? 0 : 2 * wall),
+    width: b.width - (joint === 'Ends through' ? 0 : 2 * wall),
+    height: height - (floor === 'Inset' ? 0 : base),
+    floorWidth: b.width - inset,
+    floorDepth: depth - inset,
+  };
+  return { holds, blanks };
+}
+
+function caseRows(plan: Plan, dock: Dock, s: Slot, a: Case, id: string, unit: Unit) {
+  const e = sourceOf(dock, s);
+  const p = e.source.design.panel;
+  const { body, shape, missing, mismatch } = caseStock(e, a);
+  const { wall, base } = shape;
+  for (const name of missing)
+    plan.missing.push(id + sep + name + ' · Record material, measured thickness and source.');
+  const m = measurements(unit).length;
+  const layout = caseLayout(body, shape);
+  const setup = [
+    ...mismatch.map(
+      ({ name, model }) =>
+        name + ' stock differs from the pinned case (' + m(model) + '). Reconcile the case first.',
+    ),
+    ...layout.holds,
+  ];
+  const blanks = mismatch.length ? null : layout.blanks;
+  const length = blanks?.length ?? null;
+  const width = blanks?.width ?? null;
+  const height = blanks?.height ?? null;
   const join = a.joint + sep + a.floor;
   const rows: [string, string, Length, Length, Length, Stock, string][] = [
     [
@@ -321,15 +368,7 @@ function caseRows(plan: Plan, dock: Dock, s: Slot, a: Case, id: string, unit: Un
     ['Rt', 'Right wall', length, height, wall, a.walls, join],
     ['F', 'Front wall', width, height, wall, a.walls, join],
     ['R', 'Rear wall', width, height, wall, a.walls, join],
-    [
-      'B',
-      'Floor',
-      ready ? b.width - inset : null,
-      ready ? b.depth - inset : null,
-      base,
-      a.base,
-      join,
-    ],
+    ['B', 'Floor', blanks?.floorWidth ?? null, blanks?.floorDepth ?? null, base, a.base, join],
   ];
   for (const reason of setup) plan.holds.push(id + sep + reason);
   for (const [i, [key, name, w, h, t, stock, note]] of rows.entries()) {

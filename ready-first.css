@@ -43,3 +43,22 @@
     width: 100%;
   }
 }
+#ready-dialog .wr-prototype {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin-block: 0.9rem;
+  font-size: 0.9rem;
+}
+#ready-dialog .wr-prototype :is(th, td, caption) {
+  text-align: start;
+  vertical-align: top;
+  padding: 0.45rem 0.3rem;
+  border-bottom: 1px solid var(--line);
+}
+#ready-dialog .wr-prototype :is(caption, th) {
+  font-weight: 600;
+}
+#ready-dialog .wr-prototype tr > :last-child {
+  background: var(--panel);
+}

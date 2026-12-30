@@ -1,3 +1,4 @@
+import { firstLog } from './first-log.mjs';
 import { plannedHardware } from './ready-hardware.mjs';
 import { node, button } from './legend-elements.mjs';
 import { errorMessage } from './dom.mjs';
@@ -23,6 +24,8 @@ type Route =
   | 'report';
 interface Actions {
   edit: () => void;
+  compatibility: () => Promise<HTMLElement>;
+  leave: (target: 'Budget' | 'Wiring') => Promise<void>;
   go: (page: Route) => void;
   apply: (w: Workshop) => void;
 }
@@ -176,7 +179,24 @@ export function firstBuild(
       ['Bench report', 'report'],
     ],
   ];
-  if (plan.fabrication.rows.length) links[3]?.push(['Dock', 'dock']);
+  if (plan.fabrication.rows.length) {
+    links[1]?.push(['Compare case prototypes', 'dock']);
+    links[3]?.push(['Dock', 'dock']);
+  }
+  const fit = node('details', 'wr-carry');
+  fit.id = 'ready-fit';
+  const result = node('div');
+  fit.append(node('summary', '', 'Hardware compatibility · Mounts and wiring'), result);
+  fit.ontoggle = async () => {
+    if (!fit.open || result.firstChild) return;
+    result.textContent = 'Checking cabinet hardware…';
+    try {
+      result.replaceChildren(await actions.compatibility());
+    } catch (e) {
+      result.textContent = errorMessage(e);
+    }
+  };
+  view.append(fit, firstLog(c, w, plan, revision, actions.edit));
   const list = node('ol');
   for (const [i, step] of steps.entries()) {
     const item = node('li');
@@ -194,7 +214,15 @@ export function firstBuild(
     const nav = node('div', 'actions');
     for (const [title, target] of links[i] ?? [])
       nav.append(button(title, () => actions.go(target)));
+    if (i === 0) {
+      const shop = button('Shopping list', () => void actions.leave('Budget'));
+      shop.id = 'ready-shopping';
+      nav.append(shop, node('span', 'group-hint', 'Save on device first. Budget reads that copy.'));
+    }
     if (i === 4) {
+      const wire = button('Open Wiring', () => void actions.leave('Wiring'));
+      wire.id = 'ready-wiring';
+      nav.append(wire, node('span', 'group-hint', 'Controller Studio → Live tester → Batocera'));
       const link = node('a', '', 'Wiring guide');
       link.href = './docs/studio/wiring/';
       link.target = '_blank';
@@ -243,6 +271,10 @@ export function precutReview(
   );
   if (p.fabrication.rows.length) routes.append(button('Review dock', () => visit('dock')));
   followUp.append(routes);
+  if (p.openDiscrepancies)
+    followUp.prepend(
+      node('p', 'wr-callout', p.openDiscrepancies + ' open discrepancies. Review First build.'),
+    );
   const machining = node('details');
   machining.id = 'ready-machining';
   machining.append(
@@ -284,4 +316,33 @@ export function precutReview(
   if (p.fabrication.holds.length)
     followUp.append(group('Case and receiver holds', p.fabrication.holds));
   return { machining, followUp };
+}
+
+export function workshopHeader(
+  unit: Unit,
+  count: HTMLElement,
+  help: HTMLElement,
+  ...controls: HTMLElement[]
+) {
+  const header = node('div', 'wr-header');
+  const precision = node('label', 'wr-check');
+  const full = node('input');
+  full.type = 'checkbox';
+  full.id = 'ready-precision';
+  precision.append(full, 'Full precision');
+  const quick = node('div', 'wr-files');
+  quick.append(...controls);
+  const scope = node(
+    'p',
+    'group-hint wr-scope',
+    'Private ZIP · Cabinet, workshop and ' + (unit === 'mm' ? 'A4' : 'US Letter') + ' patterns.',
+  );
+  if (matchMedia('(max-width: 520px), (max-height: 500px)').matches) {
+    const files = node('details', 'wr-tools');
+    files.append(node('summary', '', 'Save options'), quick, scope);
+    header.append(count, files, precision, help);
+  } else {
+    header.append(count, quick, precision, help, scope);
+  }
+  return header;
 }

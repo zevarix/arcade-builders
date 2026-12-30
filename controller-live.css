@@ -32,7 +32,7 @@
   min-height: 38px;
   padding: 0.4rem 0.68rem;
 }
-.cl-tester :is(button, select, input, summary):focus-visible {
+.cl-tester :is(button, select, input, textarea, summary):focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 1px;
 }
@@ -190,4 +190,39 @@
   .cl-tester .cl-grid .cl-contact {
     padding: 0.4rem;
   }
+}
+.cl-host,
+.cl-host-tests {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.55rem;
+}
+.cl-host .cs-tools:not(:empty) {
+  margin: 0;
+}
+.cl-host textarea {
+  min-width: 0;
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  padding: 0.5rem;
+}
+.cl-host-tests label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding-top: 0.55rem;
+}
+.cl-host-tests select {
+  flex-shrink: 0;
+}
+.cl-host [role='status'] {
+  color: var(--ink);
 }

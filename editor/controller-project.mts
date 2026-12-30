@@ -29,6 +29,24 @@ export function controllerGroups(project: ArtProject) {
   return projectTraces(project).groups;
 }
 
+export function signalGroups(groups: TraceGroup[]) {
+  // One prompt per physical contact, even if imported wiring assigns it twice.
+  return groups
+    .map((g) => {
+      const seen = new Set<string>();
+      return {
+        ...g,
+        leads: g.leads.filter((l) => {
+          if (l.target.kind !== 'signal' || l.target.label === 'Interface' || seen.has(l.target.id))
+            return false;
+          seen.add(l.target.id);
+          return true;
+        }),
+      };
+    })
+    .filter((g) => g.leads.length);
+}
+
 export function firmwareAction(l: TraceLead) {
   if (!l.link || !l.pin || !l.board) return 'Unresolved';
   if (!l.pico) return 'Manual · check vendor map';
@@ -43,7 +61,7 @@ export function firmwareAction(l: TraceLead) {
     (!action ? 'verify action' : action === expected ? 'matches default' : 'differs from default')
   );
 }
-function endpoints(l: TraceLead) {
+export function endpoints(l: TraceLead) {
   return l.chain.map((row) => {
     const wire = { ...row };
     delete wire.installed;

@@ -522,7 +522,7 @@ export async function installArtwork(
     install(next, direction);
   }
   let styled = false;
-  function studio() {
+  function studio(purchase?: string) {
     void task(async () => {
       const [{ buildStudio }] = await Promise.all([
         import('./build-studio.mjs'),
@@ -560,6 +560,7 @@ export async function installArtwork(
         canUndo: () => past.length > 0,
         canRedo: () => future.length > 0,
         travel: projectTravel,
+        purchase,
       });
     });
   }
@@ -747,7 +748,7 @@ export async function installArtwork(
     }
     host.append(
       group(
-        action('studio', 'Project Studio…', studio),
+        action('studio', 'Project Studio…', () => studio()),
         action('local', 'Save on device', save, !revision),
         action('load', 'Open saved', () => openProject(), !revision?.generation),
         action(
@@ -929,11 +930,13 @@ export async function installArtwork(
     cabinet: Cabinet | undefined,
     name: 'Artwork' | 'Budget' | 'Wiring',
     trace?: import('./electronics-project.mjs').Trace,
+    fromWorkshop = false,
   ) {
     const budget = name === 'Budget';
     const host = {
       history,
       projectPanel,
+      purchases: studio,
       refresh,
       save,
       question,
@@ -945,7 +948,7 @@ export async function installArtwork(
     if (name === 'Wiring' && !wire)
       wire = await (await import('./wire-studio.mjs')).installWiring(host);
     includePrivate = false;
-    if (!trace && cabinet && cabinet.id !== available?.id) standalone = false;
+    if (cabinet && (fromWorkshop || (!trace && cabinet.id !== available?.id))) standalone = false;
     // A standalone controller still carries its separate cabinet in restore
     // snapshots. Never replay one over a newer edit in Cabinet.
     if (available && cabinet && sameCabinet(available, cabinet)) cabinet = available;
@@ -993,6 +996,7 @@ export async function installArtwork(
     if (failure) message(failure, true);
     else report();
     focusTab();
+    if (fromWorkshop && budget && cabinet && !failure) cost?.shopping.click();
     if (trace && name === 'Wiring' && !failure) wire?.showInWiring(trace);
   }
   function leave() {

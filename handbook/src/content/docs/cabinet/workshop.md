@@ -13,6 +13,22 @@ Open **First build** to work through Purchasing, Mockup, Pre-cut, Assembly, Wiri
 
 In **Pre-cut review**, choose **Review hardware and measurements**. In **Hardware**, match each planned part to the purchased model at its actual position. Record the measured opening or size, recess depth where applicable, clearance, fastener or retention method and fit evidence. Choose **Substitute** for a replacement and reconcile the design before cutting. Confirm measurements on the part in hand. After assembly, check installation, retention, travel and access separately. For each stick, check the encoder, plug labels and cable slack against the [wiring plan](../../studio/wiring/).
 
+### Check the order and the connections
+
+Choose **Save on device** before leaving Workshop. **Shopping list** opens [Budget](../../studio/budget/#reconcile-the-shopping-list) with the saved copy of the cabinet stock plan. Choose **Combined** in Budget to include the cabinet and both mounted sticks. The loose controller stays separate when a dock is present. Identify the two dock positions separately and count the shared receiver once. Download the private shopping sheet for the store.
+
+Expand **Hardware compatibility** in **First build**. Open a group and then a part to compare the plan with the measurements, installation record, switch connectors and project wiring. **Print review (HTML)** downloads the private comparison for that workshop revision. Bring it up to date after changing the wiring. A measured substitute or a recorded installation can still have a conflict.
+
+For each mounted stick, check the assigned encoder, board position, detachable plug and USB path. An unassigned contact needs a wiring plan. **Open Wiring** takes you to the project. Check **Controller Studio → Hardware** and the cable route in **Electronics**. Use the [Batocera checklist](../../build/testing/#batocera-commissioning) first with one stick, then with the other and finally with both.
+
+### Follow a discrepancy to its retest
+
+If a part behaves differently from the plan, open **Build discrepancies**. Select the player, piece, receiver or hardware position and choose **Add discrepancy**. Record what you expected and what you observed, including units. For example, a prototype might seat correctly with the cable removed but lift when the connector is in place.
+
+Describe the corrective work and enter fresh retest evidence. **Failed · keep open** keeps the attempt in the history. After another adjustment, repeat the test and record the result. Choose **Passed · close** only after observing a successful retest. Use **Reopen** if the problem returns. Changes to the workshop plan require a new check. Earlier attempts stay visible on the same cabinet record.
+
+Incomplete entries count as open. **Pre-cut review** and the cut sequence flag outstanding discrepancies. Save the workshop JSON or shop packet to keep this history. The private **Bench report** includes the observations and results. Keep the original cabinet and workshop pair when moving to another cabinet revision.
+
 ## Prepare for a dry fit
 
 Select **Build qualification** (**Qualify** on a phone). Match the workshop revision to the one on your paperwork. Start with the first unresolved item.
@@ -30,6 +46,16 @@ The original plan places 10 of 12 blanks on three sheets. The count omits two de
 On the worksheet, compare the display body, viewing opening and mounting space. Check the receiver from the specified datum. Test each stick with the other still seated, including the latch, plugs and full removal path. Record each result separately. Check that you can also remove the display. Use the dimensions on your own revision after editing the shell or controller.
 
 For a recessed plate, open **Cabinet → Shell → Machining**. Choose one dock position and [plan its mounting cuts](../../build/panel-and-mounting/#plan-a-recessed-mount). Repeat for the other stick. **Update panel** changes only the selected panel. Cabinet **Undo** restores the previous revision. Workshop records stay with the revision they describe. After an edit, recheck the affected case, support, wiring and removal path.
+
+### Try a portable case
+
+In **Dock → Compare case prototypes**, open **Compare C1** or **Compare C2**. Each trial starts from that stick’s current plan. On Dock compact 32, try an 11-inch case depth with ½-inch walls, a ¼-inch floor, **Sides through** and **Inset**. The floor shrinks to **17 × 10 inches**. The original 12-inch top projects 1 inch past the body. Check support at that edge.
+
+Switch **Mounting** between the receiver, a portable base and raised feet. With a 3-inch body, a ¾-inch top and ½-inch feet, the top sits 4¼ inches above the table.
+
+![An 11-inch case under a 12-inch top leaves a 1-inch overhang. Half-inch feet lift the top to 4¼ inches.](../../../assets/diagrams/portable-prototype.svg)
+
+The comparison assumes a level slab. Receiver room measures the space left at the front and top before hardware and allowances. Check the actual controls, hinge swing, plugs and release with the other stick in place. **Reset trial** reloads one plan. Leaving Dock discards both trials. Record your final choices on the actual case and repeat physical checks after any change.
 
 ### Compare the case floors
 

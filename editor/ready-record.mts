@@ -62,6 +62,7 @@ export interface Workshop {
   hardware?: HardwareRecord[];
   samples?: SampleResult[];
   journey?: Journey;
+  discrepancies?: import('./first-discrepancies.mjs').Discrepancy[];
 }
 export const fileLimit = 1024 * 1024;
 const empty = () => steps.map((): Mark => 'Pending');
@@ -284,7 +285,7 @@ function restore(data: unknown, w: Workshop, c: Cabinet) {
     !!data && typeof data === 'object' && 'format' in data && data.format === 'arcade-workshop-v1';
   const fields = Object.keys(w).filter((k) => !legacy || k !== 'parts');
   if (!legacy && data && typeof data === 'object')
-    for (const key of ['trials', 'fabrication', 'hardware', 'samples', 'journey'])
+    for (const key of ['trials', 'fabrication', 'hardware', 'samples', 'journey', 'discrepancies'])
       if (Object.hasOwn(data, key)) fields.push(key);
   const root = record(data, fields);
   if ((!legacy && root['format'] !== w.format) || root['cabinet'] !== w.cabinet) wrong();

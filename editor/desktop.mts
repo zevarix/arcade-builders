@@ -427,6 +427,7 @@ export function initializeDesktop(
       () => art?.wiring,
       (trace) => void enter('Wiring', false, trace),
       () => art?.assemblyProject,
+      (target) => void enter(target, false, undefined, false, true),
     ));
   }
   async function enter(
@@ -434,6 +435,7 @@ export function initializeDesktop(
     fresh = false,
     trace?: import('./electronics-project.mjs').Trace,
     browse = false,
+    fromWorkshop = false,
   ) {
     if (busy() || subject.disabled) return;
     const projectStudio = name === 'Project Studio';
@@ -466,7 +468,13 @@ export function initializeDesktop(
           },
           (target) => void enter(target),
         );
-        await art.open(state().design, pendingCabinet ?? cabinet?.current, name, trace);
+        await art.open(
+          state().design,
+          pendingCabinet ?? cabinet?.current,
+          name,
+          trace,
+          fromWorkshop,
+        );
         if (projectStudio) art.studio();
       }
     } catch {
