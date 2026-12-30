@@ -1950,14 +1950,33 @@ void test('3D opens first, selects the visible controls and keeps rotation separ
     await stage.press('ArrowLeft');
     const pose = await stage.getAttribute('aria-label');
     const grip = async (touch = false) => {
-      const target = stage.locator('[data-grip="stick"]');
-      await target.waitFor();
-      const r = await stage.evaluate((el) => {
-        const grip = el.querySelector('[data-grip="stick"]');
-        if (!grip) throw Error('Missing projected grip');
-        const { x, y, width, height } = grip.getBoundingClientRect();
-        return { x, y, width, height };
+      // A resize refits the camera and cancels any active gesture. Wait for
+      // the painted grip to settle before measuring the single tap or click.
+      await page.locator('#model-details').filter({ hasText: 'Panel only' }).waitFor();
+      await page.waitForFunction(async () => {
+        const center = () => {
+          const svg = document.querySelector<SVGSVGElement>('#model-stage');
+          const box = svg?.querySelector('[data-grip="stick"]')?.getBoundingClientRect();
+          if (
+            !svg ||
+            !box ||
+            svg.viewBox.baseVal.height !== svg.clientHeight ||
+            svg.viewBox.baseVal.width !== svg.clientWidth
+          )
+            return;
+          const x = box.x + box.width / 2,
+            y = box.y + box.height / 2;
+          return document.elementFromPoint(x, y)?.closest('[data-raised="stick"]')
+            ? { x, y }
+            : undefined;
+        };
+        const first = center();
+        if (!first) return false;
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        const second = center();
+        return !!second && first.x === second.x && first.y === second.y;
       });
+      const r = await stickGripBox(page);
       const x = r.x + r.width / 2,
         y = r.y + r.height / 2;
       if (touch) await page.touchscreen.tap(x, y);

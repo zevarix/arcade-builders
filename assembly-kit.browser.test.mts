@@ -106,7 +106,8 @@ for (const size of ['desktop', 'phone'] as const) {
         assert.equal(await wide.getAttribute('aria-pressed'), 'false');
         assert.equal(await wide.evaluate((e) => document.activeElement === e), true);
         await p.keyboard.press('Escape');
-        await dialog.waitFor({ state: 'detached' });
+        // The open attribute clears before the close handler restores focus.
+        await p.locator('#assembly-guide').waitFor({ state: 'detached' });
         assert.equal(await p.locator('#cab-assembly:focus').count(), 1);
         assert.deepEqual(await exportCabinet(p), before);
       }),
