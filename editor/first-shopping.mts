@@ -19,7 +19,7 @@ const packs = (n: number) => n + (n === 1 ? ' pack' : ' packs');
 const units = (n: number | null, unit: string) =>
   n === null ? 'unknown' : String(Number(n.toPrecision(10))) + (unit === 'each' ? '' : ' ' + unit);
 
-function classify(row: PurchaseRow, needed: number | null, provisional: boolean): State {
+function classify(row: PurchaseRow, provisional: boolean): State {
   const { line, missing, stale, state } = row;
   if (stale || line.coverageIssue || line.overflow || provisional) return 'review';
   if (
@@ -29,7 +29,7 @@ function classify(row: PurchaseRow, needed: number | null, provisional: boolean)
   )
     return 'select';
   if (missing > 0) return 'buy';
-  if (!needed) return 'none';
+  if (!row.needed) return 'none';
   if (state === 'Ordered') return 'ordered';
   // Even a partial match depends on the supplying kit arriving.
   if (line.covered) return 'kit';
@@ -61,14 +61,9 @@ function action(row: PurchaseRow, state: State) {
 }
 
 function reconcile(row: PurchaseRow, partial: boolean) {
-  const { line, peers } = row;
-  // Shared spools have one purchasing row but each contributor has its own demand.
+  const { line, peers, needed } = row;
   const parts = [line, ...peers];
-  const needed = parts.reduce<number | null>(
-    (sum, p) => (sum === null || p.needed === null ? null : sum + p.needed),
-    0,
-  );
-  const state = classify(row, needed, partial && line.id.startsWith('shop:sheet:'));
+  const state = classify(row, partial && line.id.startsWith('shop:sheet:'));
   const source = peers.length
     ? 'Shared spool · ' + parts.map((p) => p.name).join(', ')
     : line.custom || line.kit

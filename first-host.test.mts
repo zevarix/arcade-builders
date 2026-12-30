@@ -10,6 +10,9 @@ import {
 import { buildLegend } from './.build/editor/editor/legend-builder.mjs';
 import { legends } from './.build/editor/editor/legend-catalog.mjs';
 import { assemblyTraces } from './.build/editor/editor/assembly-trace-model.mjs';
+import { autoElectronics } from './.build/editor/editor/auto-electronics.mjs';
+import { draftPlan, withElectronics } from './.build/editor/editor/electronics-project.mjs';
+import { blankCable } from './.build/editor/editor/electronics-usb.mjs';
 import { controllerGroups } from './.build/editor/editor/controller-project.mjs';
 import {
   blankHost,
@@ -184,4 +187,42 @@ void test('Batocera · all 51 presets start untested and all six dock sticks rou
     }
   }
   assert.equal(detachable, 6);
+});
+
+void test('Batocera · shared USB data and host port changes invalidate both records, a branch edit stays local', async () => {
+  const p = await project();
+  const { plan } = autoElectronics(p.cabinet, draftPlan(p.cabinet), p.wiring);
+  const upstream = required(plan.leads.find((l) => l.label === 'Hub upstream'));
+  upstream.usb = { ...blankCable, data: 'data', path: 'hub' };
+  upstream.fromPort = '1';
+  const panels = () => sticks({ ...p, cabinet: withElectronics(p.cabinet, plan) });
+  const pair = await hostPlan(panels());
+  const record = fixture(pair);
+  record.results[required(pair.checks.find((c) => c.startsWith('P2 · Reconnect')))] = 'Passed';
+  const saved = JSON.stringify(record);
+  const single = async (index: number) => (await hostPlan([required(panels()[index])])).revision;
+  const first = await single(0),
+    second = await single(1);
+  upstream.usb.data = 'power';
+  const power = await hostPlan(panels());
+  assert.throws(() => readHost(saved, power), /Different panel/);
+  assert.notEqual(await single(0), first);
+  assert.notEqual(await single(1), second);
+  upstream.usb.data = 'data';
+  upstream.fromPort = '2';
+  const moved = await hostPlan(panels());
+  assert.throws(() => readHost(saved, moved), /Different panel/);
+  upstream.fromPort = '1';
+  const restored = await validateProject(
+    JSON.parse(JSON.stringify({ ...p, cabinet: withElectronics(p.cabinet, plan) })),
+  );
+  assert.deepEqual(readHost(saved, await hostPlan(sticks(restored))), record);
+  const plug = required(
+    plan.devices.find((d) => d.part === 'panel:' + required(panels()[0]).panel.id),
+  );
+  required(plan.leads.find((l) => l.from === plug.id && l.kind === 'usb')).connector = 'Adapter';
+  assert.notEqual(await single(0), first);
+  assert.equal(await single(1), second);
+  const changed = await hostPlan(panels());
+  assert.throws(() => readHost(saved, changed), /Different panel/);
 });

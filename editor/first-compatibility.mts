@@ -86,6 +86,7 @@ export function compatibility(
       if (!key) continue;
       const row = [
         l.target.label,
+        l.link && 'Assigned action · ' + (l.link.action || 'Unknown'),
         connection(l, unit),
         l.board?.name,
         l.pin && pinName(l),
@@ -99,14 +100,15 @@ export function compatibility(
       leads.set(key, rows);
     }
   }
-  for (const g of guideReview(project).groups) collect(g);
+  const { groups, cabinetHolds } = guideReview(project);
+  for (const g of groups) collect(g);
   const positions = hardwarePositions(project);
   const evidence = new Map(
     w.hardware?.filter((r) => r.cabinet === w.cabinet).map((r) => [r.key, r]),
   );
   const m = measurements(unit).length;
   // hardwarePlan emits one group per machining target before stations and equipment.
-  return hardwareReview(c, w, unit).groups.map((g, i) => {
+  const review = hardwareReview(c, w, unit).groups.map((g, i) => {
     const target = targets[i];
     const p = target && positions.find((p) => owner(p.panel.id) === target);
     const checks = [...g.issues, ...g.notes, ...(p ? boardChecks(p, project) : [])];
@@ -142,6 +144,15 @@ export function compatibility(
     });
     return { label: g.label, checks, rows, slot: target?.slot, panel: p?.panel.id };
   });
+  if (cabinetHolds.length)
+    review.push({
+      label: 'Removed cabinet contacts',
+      checks: cabinetHolds,
+      rows: [],
+      slot: undefined,
+      panel: undefined,
+    });
+  return review;
 }
 export const guidance =
   'Match the model, opening and clearance in Hardware. Check each assignment, harness and adapter in Wiring → Controller Studio → Hardware. Recorded work cannot establish fit or electrical compatibility.';

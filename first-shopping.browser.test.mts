@@ -76,3 +76,37 @@ for (const size of ['desktop', 'phone'] as const) {
     }),
   );
 }
+
+void test('Shopping and Purchases both show whole spool demand including an unweighed contributor', () =>
+  inStudio('desktop', async (page) => {
+    await studioChoice(page, 'Budget');
+    for (const name of ['Lid', 'Tray']) {
+      await page.click('#cost-print');
+      await page.fill('#cost-name', name);
+      await page.fill('#cost-quantity', '2');
+      await page.fill('#cost-spool-group', 'blue');
+      await page.fill('#cost-grams', name === 'Lid' ? '110' : '160');
+      await page.fill('#cost-pack', '500');
+      await page.fill('#cost-owned', '35');
+      await page.click('#cost-apply');
+      await page.locator('#cost-dialog').waitFor({ state: 'detached' });
+    }
+    async function compare(known: boolean) {
+      await page.click('#cost-shopping');
+      const spool = page.locator('[data-shopping-item]').filter({ hasText: 'Lid, Tray' });
+      assert.match(await spool.innerText(), known ? /Need 540 g/ : /Quantity unknown/);
+      await spool.getByRole('button', { name: /^Purchases/ }).click();
+      const result = await page.innerText('#build-studio');
+      assert.match(
+        result,
+        known ? /Required 540 g.*Budget packs 2/ : /Required Unknown g.*Budget packs Unknown/,
+      );
+      await page.click('#build-studio .dialog-close');
+    }
+    await compare(true);
+    await page.getByRole('button', { name: 'Edit Tray', exact: true }).click();
+    await page.fill('#cost-grams', '');
+    await page.click('#cost-apply');
+    await page.locator('#cost-dialog').waitFor({ state: 'detached' });
+    await compare(false);
+  }));

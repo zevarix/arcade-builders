@@ -1,3 +1,4 @@
+import { discrepancyCount } from './first-discrepancies.mjs';
 import { firstLog } from './first-log.mjs';
 import { plannedHardware } from './ready-hardware.mjs';
 import { node, button } from './legend-elements.mjs';
@@ -7,7 +8,7 @@ import type { Unit } from './plan-document.mjs';
 import { buildSteps, journey } from './ready-journey.mjs';
 import { compareWorkshop, fromFiles, carrySelected, type Origin } from './ready-carry.mjs';
 import type { Workshop } from './ready-record.mjs';
-import type { reviewWorkshop } from './ready-review.mjs';
+import { reviewWorkshop } from './ready-review.mjs';
 import { confirmWorkshop, readyButton } from './ready-panels.mjs';
 
 type Route =
@@ -196,7 +197,23 @@ export function firstBuild(
       result.textContent = errorMessage(e);
     }
   };
-  view.append(fit, firstLog(c, w, plan, revision, actions.edit));
+  const statuses: HTMLElement[] = [];
+  let open = plan.openDiscrepancies;
+  view.append(
+    fit,
+    firstLog(c, w, plan, revision, () => {
+      actions.edit();
+      // Refresh counts only when a hold opens or closes. Keep the active
+      // input and focus intact during edits.
+      const next = discrepancyCount(w, revision);
+      if (open === next) return;
+      open = next;
+      const summary = buildSteps(w, reviewWorkshop(c, w, unit, revision), revision, findings);
+      statuses.forEach((line, i) => {
+        line.textContent = summary[i]?.status ?? '';
+      });
+    }),
+  );
   const list = node('ol');
   for (const [i, step] of steps.entries()) {
     const item = node('li');
@@ -229,7 +246,9 @@ export function firstBuild(
       link.rel = 'noopener noreferrer';
       nav.append(link);
     }
-    item.append(prompt, node('p', '', step.action), node('p', 'group-hint', step.status), nav);
+    const status = node('p', 'group-hint', step.status);
+    statuses.push(status);
+    item.append(prompt, node('p', '', step.action), status, nav);
     list.append(item);
   }
   const label = node('label', 'wr-field', 'Private handoff note');

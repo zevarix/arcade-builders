@@ -217,15 +217,19 @@ void test('Shared spools count all demand once and reveal the correct missing pa
   const tray = { ...lid, id: 'custom-tray', name: 'Tray' };
   const b = addItem(emptyBudget(), lid, costRevision(p), { print, pack: 500, owned: 35 });
   p.budget = addItem(b, tray, costRevision(p), { print: { ...print, grams: 160 } });
+  const purchase = () => required(procurement(p).rows.find((r) => r.line.id === lid.id));
   const row = find(p, lid.id);
   assert.match(row.source, /Lid, Tray/);
   assert.equal(row.needed, 540);
+  assert.equal(purchase().needed, 540);
+  assert.equal(purchase().line.needed, 220);
   assert.equal(row.missing, 2);
   assert.ok(!shoppingPlan(p).rows.some((r) => r.line.id === tray.id));
   p.budget = addItem(b, tray, costRevision(p), { print: { ...print, grams: null } });
   assert.equal(find(p, lid.id).item, tray.id);
   assert.equal(find(p, lid.id).state, 'select');
   assert.equal(find(p, lid.id).needed, null);
+  assert.equal(purchase().needed, null);
 });
 
 void test('An unknown order stays open, existing stock requires no price and zero demand is not ownership', () => {

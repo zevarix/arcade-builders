@@ -1,5 +1,6 @@
-import { leadName, pinName, type TraceGroup } from './assembly-trace-model.mjs';
-import { endpoints, signalGroups } from './controller-project.mjs';
+import { leadName, pinName } from './assembly-trace-model.mjs';
+import { endpoints, signalGroups, type ControllerGroup } from './controller-project.mjs';
+import { port } from './electronics-checks.mjs';
 import { canonicalJson, enclosureDigest, readEnclosureJson } from './enclosure-model.mjs';
 import { choice, list, record } from './enclosure-input.mjs';
 import { facts, paragraph, table } from './plan-document.mjs';
@@ -10,7 +11,36 @@ const format = 'arcade-builders/batocera/1';
 export const hostBoundary =
   'Manual observations only. Verify on your Batocera host. Browser readings, wiring plans and saved records cannot confirm a working build.';
 
-export async function hostPlan(groups: TraceGroup[]) {
+// Follow every inbound USB path from the selected panel plug and encoders.
+// A shared hub's upstream cable affects both players. Another downstream
+// branch matters only if it takes one of the same output ports.
+function usbBinding(group: ControllerGroup) {
+  const plan = group.electronics;
+  if (!plan) return [];
+  const parts = new Set(['panel:' + group.panel.id]);
+  for (const lead of group.leads) if (lead.board) parts.add('encoder:' + lead.board.id);
+  const ids = new Set(plan.devices.filter((d) => parts.has(d.part)).map((d) => d.id));
+  if (!ids.size) return [];
+  const usb = plan.leads.filter((l) => l.kind === 'usb');
+  // Set iteration visits newly added IDs once, including on cyclic plans.
+  for (const id of ids) for (const lead of usb) if (lead.to === id) ids.add(lead.from);
+  const path = usb.filter((l) => ids.has(l.to));
+  const peers = usb.filter(
+    (l) =>
+      !ids.has(l.to) &&
+      port(l.fromPort) &&
+      path.some((p) => p.from === l.from && port(p.fromPort) === port(l.fromPort)),
+  );
+  return [
+    plan.devices
+      .filter((d) => ids.has(d.id))
+      .map((d) => [d.id, d.kind, d.part, d.label, d.quantity]),
+    path,
+    peers.map((l) => [l.id, l.from, l.fromPort, l.to]),
+  ];
+}
+
+export async function hostPlan(groups: ControllerGroup[]) {
   const digital = signalGroups(groups);
   if (
     !digital.length ||
@@ -33,6 +63,7 @@ export async function hostPlan(groups: TraceGroup[]) {
       g.targets,
       boards,
       g.leads.map((l) => [l.target.id, endpoints(l), l.issues]),
+      ...usbBinding(g),
     ];
   });
   if (!globalThis.crypto?.subtle)
@@ -114,7 +145,7 @@ export function readHost(text: string, plan: HostPlan): HostRecord {
   if (row['format'] !== format) throw invalid;
   if (row['revision'] !== plan.revision)
     throw Error(
-      'Different panel order, layout or wiring. Restore the matching project or start a new check.',
+      'Different panel order, layout, wiring or USB route. Restore the matching project or start a new check.',
     );
   try {
     const host = field(row['host'], 120);
@@ -139,7 +170,7 @@ export function hostHtml(plan: HostPlan, data: HostRecord) {
     '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;;style-src &apos;unsafe-inline&apos;"><title>Batocera commissioning</title><style>body{font:1rem/1.5 system-ui;margin:3%;overflow-wrap:anywhere}table{border-collapse:collapse;width:100%;table-layout:fixed;margin-top:1rem}th,td{padding:.4em;text-align:left;border:1px solid;vertical-align:top}tr{break-inside:avoid}dt,caption{font-weight:bold;text-align:left}dd{margin:0 0 .6em}@media print{body{font-size:9pt}}</style></head><body><h1>Batocera commissioning · private</h1>' +
     paragraph(hostBoundary) +
     facts([
-      ['Panel and wiring revision', plan.revision],
+      ['Panel, wiring and USB revision', plan.revision],
       ['Batocera host, version and game', checked.host || 'Unknown'],
       ...plan.players.map((p, i): [string, string] => [
         p.name,

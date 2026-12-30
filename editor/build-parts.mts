@@ -176,6 +176,7 @@ export function catalog(
 export interface PurchaseRow {
   line: CostLine;
   peers: CostLine[];
+  needed: number | null;
   order: Purchase['status'] | undefined;
   revision: string;
   supplier: string;
@@ -223,6 +224,11 @@ export function procurement(p: ArtProject) {
     const current = saved.get(line.id);
     saved.delete(line.id);
     const peers = line.print?.mode === 'filament' ? (shared.get(line.print.group) ?? []) : [];
+    // A shared spool has one purchase. Its demand is unknown if any contributor is unweighed.
+    const needed = peers.reduce<number | null>(
+      (sum, p) => (sum === null || p.needed === null ? null : sum + p.needed),
+      line.needed,
+    );
     const budgetStale = line.stale || peers.some((row) => row.stale);
     const revision = fingerprint([
       orderItem(line),
@@ -253,6 +259,7 @@ export function procurement(p: ArtProject) {
     rows.push({
       line,
       peers,
+      needed,
       revision,
       supplier,
       state,

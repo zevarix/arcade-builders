@@ -309,16 +309,18 @@ export function caseLayout(b: Body, shape: CaseShape) {
   )
     holds.push('Stock leaves no internal clearance.');
   const i = b.usableInterior;
+  // Match the enclosure reader’s numerical tolerance after unit conversion.
+  const epsilon = 1e-9;
   if (
     i &&
     base &&
     wall &&
-    (i.x < wall ||
-      i.y < wall ||
-      i.z < base ||
-      i.x + i.width > b.width - wall ||
-      i.y + i.depth > depth - wall ||
-      (level && i.z + i.height > height + 1e-9))
+    (i.x + epsilon < wall ||
+      i.y + epsilon < wall ||
+      i.z + epsilon < base ||
+      i.x + i.width > b.width - wall + epsilon ||
+      i.y + i.depth > depth - wall + epsilon ||
+      (level && i.z + i.height > height + epsilon))
   )
     holds.push('Measured stock intrudes into the recorded usable interior.');
   if (holds.length || !wall || !base) return { holds, blanks: null };

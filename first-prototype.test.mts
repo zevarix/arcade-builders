@@ -174,3 +174,18 @@ void test('Unreadable input, stock intrusion and unknown panel poses never repor
   e.body.frontTop = 2;
   assert.match(required(comparePrototype(item()).alternate).holds.join(' '), /Sloping/);
 });
+
+void test('Metric stock touching the recorded interior preserves the same blanks as inch stock', async () => {
+  const { item } = await fixture();
+  const a = item();
+  a.body.usableInterior = { x: 0.375, y: 0.375, z: 0.25, width: 16, depth: 10, height: 2 };
+  a.current.wall = 0.375;
+  const { current, alternate } = comparePrototype(a, { ...a.current, wall: 9.525 / 25.4 });
+  assert.ok(current?.blanks);
+  assert.deepEqual(alternate?.blanks, current.blanks);
+  for (const stock of [{ wall: 0.375001 }, { base: 0.250001 }]) {
+    const trial = comparePrototype(a, { ...a.current, ...stock });
+    assert.equal(trial.alternate?.blanks, null);
+    assert.match(required(trial.alternate).holds.join(' '), /intrudes/);
+  }
+});

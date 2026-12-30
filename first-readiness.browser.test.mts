@@ -40,7 +40,11 @@ for (const size of ['desktop', 'phone'] as const)
         assert.match(html, /Dock 1 · Player 1.*Dock 2 · Player 2/s);
         await p.click('#ready-fit > summary');
         await p.selectOption('#ready-affected', 'C2 · Player 2');
+        const steps = p.locator('.wr-first ol > li > .group-hint');
+        const before = await steps.allTextContents();
         await p.click('#ready-add-issue');
+        const after = await steps.allTextContents();
+        for (const i of [2, 5]) assert.notEqual(after[i], before[i]);
         const log = p.locator('#ready-log');
         const pass = log.getByRole('button', { name: 'Passed · close' });
         await log.getByLabel('Expected').fill('Flush');
@@ -74,9 +78,11 @@ for (const size of ['desktop', 'phone'] as const)
           await log.getByRole('button', { name: result }).click();
         }
         assert.match(await log.innerText(), /0 open of 1/);
+        assert.deepEqual(await steps.allTextContents(), before);
         const bench = await report('report');
         assert.match(bench, /Private &lt;gap&gt;.*Gap remains.*Fits after correction/s);
         await log.getByRole('button', { name: 'Reopen' }).click();
+        assert.deepEqual(await steps.allTextContents(), after);
         assert.ok(await pass.isDisabled());
         await report('save');
         await p.click('#ready-shopping');

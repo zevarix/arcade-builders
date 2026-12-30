@@ -151,6 +151,7 @@ export function traceModel(
   const wiring = example?.wiring ?? { boards: current?.boards ?? [], links: saved };
   const preview = !!example?.added.length;
   const holds = new Set(example?.holds);
+  const cabinetHolds = new Set<string>();
   const targets = new Map(raw.flatMap((g) => g.targets.map((t) => [t.id, g] as const)));
   const byId = new Map(wiring.links.map((l) => [l.id, l]));
   const byTarget = new Map<string, Link[]>();
@@ -169,8 +170,12 @@ export function traceModel(
     const bucket = byTarget.get(link.target) ?? [];
     bucket.push(link);
     byTarget.set(link.target, bucket);
-    if (!targets.has(link.target))
-      holds.add(link.tag + ' · Control or panel removed. Review this assignment in Wiring.');
+    if (!targets.has(link.target)) {
+      const message = link.tag + ' · Control or panel removed. Review this assignment in Wiring.';
+      holds.add(message);
+      if (c && !link.target.startsWith('controller:') && link.target.split(':')[1] === c.id)
+        cabinetHolds.add(message);
+    }
   }
 
   function trace(group: WireGroup, target: WireTarget, link?: Link): TraceLead {
@@ -254,7 +259,7 @@ export function traceModel(
     const code = codes.find((v) => v.id === group.id);
     if (code) groups.push({ ...group, ...code, leads });
   }
-  return { groups, preview, holds: [...holds], wiring };
+  return { groups, preview, holds: [...holds], cabinetHolds: [...cabinetHolds], wiring };
 }
 
 export function leadName({ target: t }: TraceLead) {

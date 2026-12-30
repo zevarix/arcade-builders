@@ -1,4 +1,4 @@
-import type { TraceGroup } from './assembly-trace-model.mjs';
+import type { ControllerGroup } from './controller-project.mjs';
 import { errorMessage } from './dom.mjs';
 import { download } from './downloads.mjs';
 import { button, node } from './legend-elements.mjs';
@@ -14,7 +14,7 @@ import {
   type HostPlan,
 } from './controller-host-model.mjs';
 
-export function hostChecklist(selection: () => TraceGroup[]) {
+export function hostChecklist(selection: () => ControllerGroup[]) {
   const box = node('details', 'cl-guide');
   box.id = 'cl-batocera';
   const summary = node('summary', '', 'Batocera commissioning');
@@ -114,7 +114,7 @@ export function hostChecklist(selection: () => TraceGroup[]) {
       node(
         'p',
         '',
-        'Private to this browser unless exported. Save before leaving Live tester. Restore with the same panels, order and wiring. Files can include identifying details.',
+        'Private to this browser unless exported. Save before leaving Live tester. Restore with the same panels, order, wiring and USB route. Files can include identifying details.',
       ),
       actions,
       file,

@@ -375,7 +375,7 @@ function purchases(
         'p',
         '',
         [
-          'Required ' + n(line.needed) + ' ' + line.unitNeeded,
+          'Required ' + n(row.needed) + ' ' + line.unitNeeded,
           'On hand ' + line.owned,
           'Pack of ' + line.pack,
           'Pack price ' + (line.price === null ? 'Unknown' : money(line.price, currency)),

@@ -14,7 +14,11 @@ import {
 } from './.build/editor/editor/ready-record.mjs';
 import { benchReport, reviewWorkshop } from './.build/editor/editor/ready-review.mjs';
 import { blankHardware, observation } from './.build/editor/editor/ready-hardware.mjs';
-import { compatibility, compatibilityReport } from './.build/editor/editor/first-compatibility.mjs';
+import {
+  comparisonId,
+  compatibility,
+  compatibilityReport,
+} from './.build/editor/editor/first-compatibility.mjs';
 import {
   discrepancyCount,
   newDiscrepancy,
@@ -157,4 +161,32 @@ void test('Retests require a correction and fresh evidence. Failed and stale att
     assert.throws(() =>
       readWorkshop(JSON.stringify({ ...w, discrepancies: [{ ...d, ...tamper }] }), doc, digest),
     );
+});
+
+void test('Hardware review exposes changed assignments and removed contacts from this cabinet only', async () => {
+  const { doc, digest } = await cabinetSnapshot(
+    await buildLegend(required(legends.find((l) => l.id === 'dock-32'))),
+  );
+  const w = newWorkshop(doc, digest);
+  const wiring = assemblyTraces(doc).wiring;
+  const design = defaultDesign();
+  const prior = { version: 1 as const, design, cabinet: doc, wiring, artwork: emptyArtwork() };
+  const review = () => compatibility(doc, w, 'in', design, prior);
+  const before = comparisonId(review());
+  const lead = required(wiring.links.find((l) => l.tag === 'P1-S'));
+  lead.action = 'Down';
+  assert.notEqual(comparisonId(review()), before);
+  assert.match(
+    required(required(review()[0]).rows[0]).wires.join(' '),
+    /Up · Assigned action · Down/,
+  );
+  for (const [tag, target] of [
+    ['OLD-C1', 'dock:' + doc.id + ':removed:slot'],
+    ['PRIVATE', 'controller:removed:signal'],
+    ['OTHER', 'dock:elsewhere:removed:slot'],
+  ] as const)
+    wiring.links.push({ ...lead, tag, target, id: tag });
+  const report = compatibilityReport(review(), await workshopDigest(w), 'in');
+  assert.match(report, /OLD-C1 · Control or panel removed/);
+  assert.doesNotMatch(report, /PRIVATE|OTHER/);
 });
