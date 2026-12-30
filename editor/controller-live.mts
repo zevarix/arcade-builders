@@ -1,9 +1,10 @@
 import type { ArtProject } from './art-model.mjs';
 import type { Unit } from './plan-document.mjs';
 import { button, node } from './legend-elements.mjs';
-import { controllerGroups } from './controller-project.mjs';
+import { controllerGroups, signalGroups } from './controller-project.mjs';
 import { livePads, LiveSession, type Contact } from './controller-live-model.mjs';
-import { livePanel, signalGroups } from './controller-live-panel.mjs';
+import { hostChecklist } from './controller-host.mjs';
+import { livePanel } from './controller-live-panel.mjs';
 
 const priority = (id: string) =>
   id.startsWith('dock:') || id.startsWith('players:')
@@ -11,10 +12,9 @@ const priority = (id: string) =>
     : id.startsWith('mount:') || id === 'controller'
       ? 1
       : 2;
-export function controllerLive(project: ArtProject, unit: Unit, root: HTMLElement): () => void {
-  const groups = signalGroups(controllerGroups(project)).sort(
-    (a, b) => priority(a.id) - priority(b.id),
-  );
+export function controllerLive(project: ArtProject, unit: Unit, root: HTMLElement) {
+  const allGroups = controllerGroups(project);
+  const groups = signalGroups(allGroups).sort((a, b) => priority(a.id) - priority(b.id));
   const session = new LiveSession();
   const tester = node('div', 'cl-tester');
   const banner = node('div', 'cl-banner');
@@ -69,7 +69,14 @@ export function controllerLive(project: ArtProject, unit: Unit, root: HTMLElemen
     if (i === 1) picker.append(new Option('One player', ''));
     for (const group of groups) picker.append(new Option(group.name, group.id));
     picker.value = i === 0 || priority(groups[i]?.id ?? '') === 0 ? (groups[i]?.id ?? '') : '';
+    let previous = picker.value;
     picker.onchange = () => {
+      if (!host.replace()) {
+        picker.value = previous;
+        return;
+      }
+      previous = picker.value;
+      host.render();
       session.players[i]?.reset();
       session.cancel(
         checkingManually
@@ -86,6 +93,10 @@ export function controllerLive(project: ArtProject, unit: Unit, root: HTMLElemen
     selectors.append(label);
     return picker;
   });
+  const host = hostChecklist(() =>
+    options.flatMap((picker) => allGroups.find((g) => g.id === picker.value) ?? []),
+  );
+  host.box.hidden = !groups.length;
   function buildPanels(changed?: number) {
     panels = options.flatMap((picker, number) => {
       const player = session.players[number];
@@ -124,7 +135,7 @@ export function controllerLive(project: ArtProject, unit: Unit, root: HTMLElemen
     hints.append(node('li', '', text));
   guide.append(hints);
   banner.append(actions, privacy, selectors, status, devices, instructions, transport);
-  tester.append(banner, panelList, guide);
+  tester.append(banner, host.box, panelList, guide);
   root.replaceChildren(tester);
   let live = false;
   let checkingManually = false;
@@ -245,5 +256,5 @@ export function controllerLive(project: ArtProject, unit: Unit, root: HTMLElemen
     buildPanels();
   }
   buildPanels();
-  return () => end(initial);
+  return { cleanup: () => end(initial), canLeave: host.replace };
 }

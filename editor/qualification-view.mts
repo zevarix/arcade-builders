@@ -27,7 +27,7 @@ export async function qualify(
     styled = true;
   }
   const revision = await workshopDigest(w);
-  const plan = reviewWorkshop(c, w, unit);
+  const plan = reviewWorkshop(c, w, unit, revision);
   const dialog = node('dialog');
   dialog.id = 'qualification-dialog';
   const title = node('h1', '', 'Build qualification');

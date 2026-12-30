@@ -10,6 +10,7 @@ import type { BuildRecords } from './build-records.mjs';
 import { documentation } from './build-docs.mjs';
 
 interface Actions {
+  purchase: string | undefined;
   current: () => ArtProject;
   save: (() => void) | undefined;
   currentSave: boolean;
@@ -92,7 +93,7 @@ export function buildStudio(actions: Actions) {
     label.append(check, ' ' + privateFields[key]);
     choices.append(label);
   }
-  let page: Page = 'backup';
+  let page: Page = actions.purchase ? 'purchases' : 'backup';
   const omitted = new Set<string>();
   let busy = false;
   async function run(fn: () => Promise<void> | void, message: string) {
@@ -261,11 +262,17 @@ export function buildStudio(actions: Actions) {
       host.append(node('h2', 'Offline workshop documents'), choices);
       documentation(host, p, privacy, say, omitted);
     } else
-      ledger(host, p, page, (r) => {
-        actions.records(r);
-        render();
-        say('Record updated in this build. Save on device or download a full backup to keep it.');
-      });
+      ledger(
+        host,
+        p,
+        page,
+        (r) => {
+          actions.records(r);
+          render();
+          say('Record updated in this build. Save on device or download a full backup to keep it.');
+        },
+        actions.purchase,
+      );
     body.scrollTop = 0;
   }
   render();

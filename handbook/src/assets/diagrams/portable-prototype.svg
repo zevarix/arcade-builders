@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 442" role="img" aria-labelledby="title desc">
+  <title id="title">Portable stick on raised feet</title>
+  <desc id="desc">Example side section in inches. The top is 12 inches deep and projects 1 inch beyond an 11 inch case at the front. Half-inch feet, a 3 inch body and a three-quarter-inch top put the playing surface 4¼ inches above the table.</desc>
+  <defs>
+    <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse">
+      <path d="M-1 1L1 -1M0 7L7 0M6 8L8 6" fill="none" stroke="#353535" stroke-width="1.2"/>
+    </pattern>
+  </defs>
+  <rect width="512" height="442" rx="14" fill="#fff"/>
+  <g stroke="#202020" stroke-width="1.6" fill="none">
+    <rect x="9" y="9" width="494" height="424" rx="9"/>
+    <path d="M9 63H503M367 9V63M9 378H503"/>
+    <path d="M80 165V92M416 165V92M80 101H219M277 101H416M73 108L87 94M409 108L423 94
+             M388 165V131M388 141H439M381 148L395 134M409 148L423 134
+             M74 171H37M45 171V290M39 177L51 165M39 296L51 284
+             M80 296V335M388 296V335M80 325H203M265 325H388M73 332L87 318M381 332L395 318"/>
+    <rect x="80" y="171" width="336" height="21" fill="#e2e2e2" stroke-width="2"/>
+    <g fill="url(#hatch)" stroke-width="2">
+      <rect x="80" y="192" width="14" height="84"/>
+      <rect x="374" y="192" width="14" height="84"/>
+    </g>
+    <path fill="#202020" d="M94 269H374V276H94ZM96 276H124V290H96ZM344 276H372V290H344Z"/>
+    <path d="M36 290H465" stroke-width="2.5"/>
+  </g>
+  <g font-family="system-ui, sans-serif" font-size="23" fill="#161616" font-weight="650">
+    <text x="29" y="45" font-size="26">Trial · Raised feet</text>
+    <text x="449" y="149">1</text>
+    <g text-anchor="middle">
+      <text x="435" y="44">Inches</text>
+      <text x="248" y="109">12</text>
+      <text x="234" y="333">11</text>
+      <text transform="translate(35 231) rotate(-90)">4¼</text>
+      <text x="234" y="239">3 high</text>
+      <text x="234" y="151" font-weight="500">¾ top</text>
+      <text x="256" y="364" font-weight="500">½ above tabletop</text>
+      <text x="256" y="416" font-weight="500">Side section · Example only</text>
+    </g>
+  </g>
+</svg>

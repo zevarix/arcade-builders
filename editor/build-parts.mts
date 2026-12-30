@@ -6,7 +6,7 @@ import { mounting } from './accessory-model.mjs';
 import { measurements, type Unit } from './plan-document.mjs';
 import { costItems, costRevision } from './cost-items.mjs';
 import { costFingerprint, emptyBudget, estimate, type CostLine } from './cost-model.mjs';
-import type { PartIdentity } from './build-records.mjs';
+import type { PartIdentity, Purchase } from './build-records.mjs';
 
 export interface CatalogPart extends PartIdentity {
   mount: string;
@@ -175,6 +175,9 @@ export function catalog(
 
 export interface PurchaseRow {
   line: CostLine;
+  peers: CostLine[];
+  needed: number | null;
+  order: Purchase['status'] | undefined;
   revision: string;
   supplier: string;
   state: string;
@@ -221,6 +224,11 @@ export function procurement(p: ArtProject) {
     const current = saved.get(line.id);
     saved.delete(line.id);
     const peers = line.print?.mode === 'filament' ? (shared.get(line.print.group) ?? []) : [];
+    // A shared spool has one purchase. Its demand is unknown if any contributor is unweighed.
+    const needed = peers.reduce<number | null>(
+      (sum, p) => (sum === null || p.needed === null ? null : sum + p.needed),
+      line.needed,
+    );
     const budgetStale = line.stale || peers.some((row) => row.stale);
     const revision = fingerprint([
       orderItem(line),
@@ -248,7 +256,19 @@ export function procurement(p: ArtProject) {
                 ? 'Cancelled'
                 : 'Planned';
     const supplier = current?.supplier ?? line.vendor;
-    rows.push({ line, revision, supplier, state, packs, missing, stale, budgetStale });
+    rows.push({
+      line,
+      peers,
+      needed,
+      revision,
+      supplier,
+      state,
+      packs,
+      order: current?.status,
+      missing,
+      stale,
+      budgetStale,
+    });
   }
   rows.sort(
     (a, b) =>
@@ -256,7 +276,13 @@ export function procurement(p: ArtProject) {
       a.state.localeCompare(b.state) ||
       a.line.name.localeCompare(b.line.name),
   );
-  return { rows, unmatched: [...saved.values()], currency: b.currency, scope };
+  return {
+    rows,
+    unmatched: [...saved.values()],
+    currency: b.currency,
+    scope,
+    revision: report.revision,
+  };
 }
 
 function cell(value: string | number | null) {

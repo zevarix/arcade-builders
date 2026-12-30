@@ -25,6 +25,23 @@ A workshop with two sheet sizes groups purchases by material, thickness and dime
 
 For [artwork](../artwork/#prepare-the-print-package), check the roll or sheet layout. It already includes the planned margins and layout waste.
 
+## Reconcile the shopping list
+
+Choose **Budget → Shopping list**. From **Workshop Ready → First build**, save on device before choosing **Shopping list** so Budget can use that workshop revision. Check the scope at the top. Choose **Combined** in Budget to see both detachable sticks and the shared receiver.
+
+Use a status button to filter items. Search by item or position, such as **Player 2**. A shared control row shows the whole demand across matching positions, even when only one position matches the search.
+
+- **Still to select** flags missing quantities, unknown kit supply or a receiver allowance that needs a decision. Choose **Budget item** to review a row. Resolve workshop stock in Workshop Ready and save again.
+- **To buy** shows the packs still needed after stock, kit credit and current orders. A missing price stays unknown. A partial sheet layout needs review before you place an order.
+- **On order** means enough packs are on the way. **On hand or received** means existing stock or a recorded delivery covers the remainder. **Via kit plan** points to demand handled elsewhere in the kit. Check the bundle and any extras separately.
+- **Review changes** flags changed estimates, orders or supply problems. Confirm changed items in Budget first. Recheck earlier orders in **Purchases** before counting them again.
+
+For example, the two Dock Compact 32 sticks need **12 action buttons** together. With **3 on hand** and **4 per pack**, Budget calls for three packs. Choose **Purchases** on that row and record two ordered packs. The list now shows **one pack left**. Update the same order when it arrives. Keep those delivered packs out of **On hand** to avoid counting them twice. The budget estimate stays unchanged.
+
+Expand **Hardware** to check model decisions by installation position. A substitute still needs review in [Workshop Ready](../../cabinet/workshop/). Recording a model leaves the stock count and fit checks unchanged.
+
+**Print private list** downloads an offline HTML copy with the list ID, design revision and all active items, including those hidden by the filter. It includes stock descriptions, order counts and hardware models. Check those details before sharing. Reopen the list after changes and compare list IDs before using an older copy.
+
 ## Price the cabinet electronics
 
 In **Cabinet** or **Combined**, compare the rows with [Electronics Studio](../../cabinet/electronics/). Attach a device to an existing part to keep its original row, price and stock. One supply with two output rails still counts as one supply. Check separately listed encoders, audio hardware and lighting against the assemblies you own.
@@ -105,7 +122,7 @@ Restore the reference dimensions to use the original quote again. When a quoted 
 
 Use **Project → Save on device** to keep the build, artwork and private budget together. **Open saved** restores the latest local save. **Previous revision** retrieves the preceding save. Browser storage is local to this device.
 
-Open [Project Studio → Purchases](../project/#order-only-the-missing-packs) to record orders and download a shopping list. For a private project backup that includes orders, use **Backup** there and enable all three privacy options.
+Open [Project Studio → Purchases](../project/#order-only-the-missing-packs) to record orders and download the missing packs as a CSV. For a private project backup that includes orders, use **Backup** there and enable all three privacy options.
 
 Under **Project**, leave **Include budget prices and notes** off for a shared copy. Turn it on to include private budget details in the following exports.
 

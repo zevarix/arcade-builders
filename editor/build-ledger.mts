@@ -76,11 +76,12 @@ export function ledger(
   p: ArtProject,
   mode: 'parts' | 'purchases' | 'service',
   save: Save,
+  purchase?: string,
 ) {
   const root = node('div', 'build-pane');
   const records = p.records ?? emptyRecords();
   const commit: Save = (r) => save(validateRecords(r));
-  if (mode === 'purchases') purchases(root, p, records, commit);
+  if (mode === 'purchases') purchases(root, p, records, commit, purchase);
   else {
     const { drawing, parts } = catalog(p, units());
     if (mode === 'service') service(root, parts, records, commit);
@@ -273,7 +274,13 @@ function service(root: HTMLElement, parts: CatalogPart[], records: BuildRecords,
   root.append(node('h3', '', 'Recorded work · ' + records.service.length), list);
 }
 
-function purchases(root: HTMLElement, p: ArtProject, records: BuildRecords, save: Save) {
+function purchases(
+  root: HTMLElement,
+  p: ArtProject,
+  records: BuildRecords,
+  save: Save,
+  purchase?: string,
+) {
   const { rows, unmatched, currency, scope } = procurement(p);
   const select = pick('purchase-item'),
     filter = pick('purchase-filter'),
@@ -294,7 +301,7 @@ function purchases(root: HTMLElement, p: ArtProject, records: BuildRecords, save
     ),
   );
   function refresh() {
-    const selected = select.value;
+    const selected = select.value || purchase;
     select.replaceChildren();
     let suppliers = 0;
     for (const [vendor, group] of groups) {
@@ -323,7 +330,7 @@ function purchases(root: HTMLElement, p: ArtProject, records: BuildRecords, save
       select.append(opt);
       suppliers++;
     }
-    if ([...select.options].some((o) => o.value === selected)) select.value = selected;
+    if (selected && [...select.options].some((o) => o.value === selected)) select.value = selected;
     select.disabled = !select.options.length;
     count.textContent =
       select.options.length +
@@ -368,7 +375,7 @@ function purchases(root: HTMLElement, p: ArtProject, records: BuildRecords, save
         'p',
         '',
         [
-          'Required ' + n(line.needed) + ' ' + line.unitNeeded,
+          'Required ' + n(row.needed) + ' ' + line.unitNeeded,
           'On hand ' + line.owned,
           'Pack of ' + line.pack,
           'Pack price ' + (line.price === null ? 'Unknown' : money(line.price, currency)),

@@ -1,5 +1,7 @@
 import type { Cabinet } from './cabinet-model.mjs';
 import type { Workshop } from './ready-record.mjs';
+import { prototypeCases } from './ready-prototype-model.mjs';
+import { prototypePanel } from './ready-prototype.mjs';
 import { node } from './legend-elements.mjs';
 import { measurements, table, paragraph, section, type Unit } from './plan-document.mjs';
 import {
@@ -135,8 +137,10 @@ export function fabricationPanel(
   const status = node('ul');
   const refreshers = new Map<string, (r: Row) => void>();
   root.append(node('h2', '', title), node('p', 'group-hint', scope), changes);
+  const prototypes = prototypeCases(c, w).map((item) => prototypePanel(item, unit));
   function draw() {
     const plan = fabricationPlan(c, w, unit);
+    for (const [i, item] of prototypeCases(c, w).entries()) prototypes[i]?.refresh(item);
     const notes = [...plan.missing, ...plan.holds];
     changes.textContent =
       plan.rows.length + ' lines · ' + notes.length + ' items to review before cutting.';
@@ -322,6 +326,20 @@ export function fabricationPanel(
     rx.append(node('h3', '', dock.slots[i]?.label));
     supply(rx, 'RX-' + (i + 1), a.support);
   }
+  root.append(
+    node('h3', '', 'Compare case prototypes'),
+    node(
+      'p',
+      'group-hint',
+      'Try each stick separately. Leaving Dock discards trials. They never change the plan, shopping list or confirmations.',
+    ),
+    ...prototypes.map(({ panel }) => panel),
+    node(
+      'p',
+      'group-hint',
+      'Blank area excludes the top, kerf and waste. Keep the slab at its original front edge. Heights start at the receiver datum or tabletop. Negative overhang leaves an exposed edge. Receiver room excludes hardware and allowances. Check each stick with the other seated.',
+    ),
+  );
   root.append(node('p', 'group-hint', caution), node('h3', '', 'To resolve'), status);
   draw();
   return root;

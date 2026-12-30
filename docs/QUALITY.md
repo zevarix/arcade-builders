@@ -1,5 +1,7 @@
 # Automated product quality
 
+[First Build Readiness](FIRST-BUILD-READINESS.md) covers the Workshop regression audit and the desktop and phone walkthroughs for every preset, including both detachable sticks.
+
 ## Baseline and gates
 
 The Build Room dialogs for modular copies, cabinet references and trial records share a 48 KiB staged cap including the reference stylesheet. The budget and measured assembly paths also count any shared modules they load. Exercise print bleed separately from drilling geometry, project draft eviction and stale saves, and independent browser access to each dialog.

@@ -43,7 +43,10 @@ export async function openController(
   dialog.setAttribute('aria-labelledby', title.id);
   nav.role = 'group';
   nav.ariaLabel = 'Controller views';
-  let cleanup: (() => void) | undefined;
+  let live: ReturnType<typeof controllerLive> | undefined;
+  dialog.addEventListener('cancel', (event) => {
+    if (live && !live.canLeave()) event.preventDefault();
+  });
   let active: View = 'hardware';
   // The same physical contact identifies the lead across panels and player groups.
   const cursor = { contact };
@@ -73,7 +76,7 @@ export async function openController(
   function render() {
     const p = current();
     if (active === 'hardware') controllerHardware(p, unit, root, commit, cursor);
-    else if (active === 'live') cleanup = controllerLive(p, unit, root);
+    else if (active === 'live') live = controllerLive(p, unit, root);
     else
       controllerGuide(p, unit, root, commit, cursor, active, () => {
         dialog.addEventListener('close', () => document.getElementById('wire-auto')?.click(), {
@@ -87,8 +90,9 @@ export async function openController(
       buttons.get(view)?.focus();
       return;
     }
-    cleanup?.();
-    cleanup = undefined;
+    if (live && !live.canLeave()) return;
+    live?.cleanup();
+    live = undefined;
     root.replaceChildren();
     active = view;
     root.id = 'controller-' + view;
@@ -102,7 +106,7 @@ export async function openController(
   dialog.addEventListener(
     'close',
     () => {
-      cleanup?.();
+      live?.cleanup();
       dialog.remove();
       trigger()?.focus();
     },

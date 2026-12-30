@@ -1,3 +1,4 @@
+import type { Electronics } from './electronics-model.mjs';
 import type { ArtProject } from './art-model.mjs';
 import {
   leadName,
@@ -21,12 +22,40 @@ import { measurements, paragraph, section, table, type Unit } from './plan-docum
 
 function projectTraces(project: ArtProject) {
   const panels = wirePanels(project);
-  const { groups, holds } = traceModel(project.cabinet, panels, project.wiring, false);
+  const { groups, holds, cabinetHolds } = traceModel(
+    project.cabinet,
+    panels,
+    project.wiring,
+    false,
+  );
   groups.sort((a, b) => Number(a.panel.id === 'controller') - Number(b.panel.id === 'controller'));
-  return { groups, holds };
+  return { groups, holds, cabinetHolds };
 }
-export function controllerGroups(project: ArtProject) {
-  return projectTraces(project).groups;
+export interface ControllerGroup extends TraceGroup {
+  electronics?: Electronics;
+}
+export function controllerGroups(project: ArtProject): ControllerGroup[] {
+  const { groups } = projectTraces(project);
+  const electronics = project.cabinet?.electronics;
+  return electronics ? groups.map((group) => ({ ...group, electronics })) : groups;
+}
+
+export function signalGroups(groups: TraceGroup[]) {
+  // One prompt per physical contact, even if imported wiring assigns it twice.
+  return groups
+    .map((g) => {
+      const seen = new Set<string>();
+      return {
+        ...g,
+        leads: g.leads.filter((l) => {
+          if (l.target.kind !== 'signal' || l.target.label === 'Interface' || seen.has(l.target.id))
+            return false;
+          seen.add(l.target.id);
+          return true;
+        }),
+      };
+    })
+    .filter((g) => g.leads.length);
 }
 
 export function firmwareAction(l: TraceLead) {
@@ -43,7 +72,7 @@ export function firmwareAction(l: TraceLead) {
     (!action ? 'verify action' : action === expected ? 'matches default' : 'differs from default')
   );
 }
-function endpoints(l: TraceLead) {
+export function endpoints(l: TraceLead) {
   return l.chain.map((row) => {
     const wire = { ...row };
     delete wire.installed;
@@ -87,9 +116,9 @@ export function installation(group: TraceGroup, l: TraceLead) {
   );
 }
 export function guideReview(project: ArtProject) {
-  const { groups, holds } = projectTraces(project),
+  const { groups, holds, cabinetHolds } = projectTraces(project),
     w = project.wiring;
-  if (!w) return { groups, holds };
+  if (!w) return { groups, holds, cabinetHolds };
   const positions = hardwarePositions(project);
   const blocked = new Set(
     w.links.filter((row) => {
@@ -115,7 +144,7 @@ export function guideReview(project: ArtProject) {
         l.issues.push('Recheck this encoder link in Hardware.');
     }
   }
-  return { groups, holds };
+  return { groups, holds, cabinetHolds };
 }
 export function guideGroups(project: ArtProject) {
   return guideReview(project).groups;

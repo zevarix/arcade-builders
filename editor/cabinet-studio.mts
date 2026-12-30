@@ -82,6 +82,7 @@ export async function installCabinet(
   wiring: () => import('./wire-model.mjs').Wiring | undefined,
   showInWiring: (trace: import('./electronics-project.mjs').Trace) => void,
   project: () => import('./art-model.mjs').ArtProject | undefined,
+  leaveWorkshop: (target: 'Budget' | 'Wiring') => void,
 ) {
   await Promise.all(
     [
@@ -512,7 +513,10 @@ export async function installCabinet(
     const trigger = action(id, 'Workshop Ready', () =>
       task(async () => {
         const c = doc;
-        if (c) await (await import('./ready-editor.mjs')).openWorkshop(c, units(), trigger);
+        if (c)
+          await (
+            await import('./ready-editor.mjs')
+          ).openWorkshop(c, units(), trigger, controller(), project(), leaveWorkshop);
       }),
     );
     trigger.classList.add('primary');

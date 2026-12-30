@@ -1,3 +1,4 @@
+import { discrepancyReport } from './first-discrepancies.mjs';
 import { list, record } from './enclosure-input.mjs';
 import { short } from './qualification-record.mjs';
 import { outstanding } from './qualification-checks.mjs';
@@ -116,6 +117,7 @@ export function journeyReport(w: Workshop, plan: Plan, revision: string, finding
     paragraph(
       (w.journey && w.journey.revision !== revision ? 'Earlier handoff · ' : 'Handoff · ') +
         (j.handoff || 'No note'),
-    )
+    ) +
+    discrepancyReport(w, revision)
   );
 }

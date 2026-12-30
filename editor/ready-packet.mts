@@ -18,7 +18,7 @@ import { paragraph, section, type Unit } from './plan-document.mjs';
 // Delay each page until requested so an export can omit whole categories.
 export async function shopDocuments(doc: Cabinet, w: Workshop, unit: Unit, revision: string) {
   const findings = await preflight(doc, unit);
-  const plan = reviewWorkshop(doc, w, unit);
+  const plan = reviewWorkshop(doc, w, unit, revision);
   const holds = [...plan.issues, ...plan.gates.missing, ...findings];
   const outstanding = checksLeft(w, revision);
   if (outstanding) holds.unshift(outstanding + ' physical checks outstanding.');
