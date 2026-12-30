@@ -100,7 +100,7 @@ export function assemblyInspect(
   unit: Unit,
   root: HTMLElement,
   locate: (code: string) => void,
-  onRoute: (code: string, contact?: string) => void,
+  onRoute: (code: string, contact: string | undefined, wholePart: boolean) => void,
 ) {
   if (!project.cabinet) throw Error('Choose a cabinet to inspect its routes.');
   const { drawing, routes, holds } = inspectionRoutes(project.cabinet, unit, project.wiring);
@@ -264,10 +264,16 @@ export function assemblyInspect(
     }
     draw();
   }
-  function focusPart(code: string, contact?: string) {
+  function focusPart(code: string, contact?: string, wholePart = false) {
     if (!drawing.parts.some((p) => p.code === code)) return;
     part.value = code;
-    const wire = contact && routes.find((r) => r.contact === contact && r.codes.includes(code));
+    // A case jump follows its whole return. A direct wire jump follows one segment.
+    const chain =
+      wholePart && contact
+        ? routes.find((r) => r.chainContacts?.includes(contact) && r.codes.includes(code))
+        : undefined;
+    const wire =
+      chain ?? (contact && routes.find((r) => r.contact === contact && r.codes.includes(code)));
     if (wire) route.value = wire.id;
     else if (!current()?.codes.includes(code)) {
       const match = routes.find((r) => r.codes.includes(code));
@@ -275,9 +281,15 @@ export function assemblyInspect(
     }
     refresh();
   }
+  function shareSelection() {
+    const active = current();
+    const match = active?.codes.includes(part.value) ? active : undefined;
+    // The first contact traces the complete chain back to its board.
+    onRoute(part.value, match?.contact ?? match?.chainContacts?.[0], !!match?.chainContacts);
+  }
   function choosePart(code: string) {
     focusPart(code);
-    onRoute(code, current()?.contact);
+    shareSelection();
   }
   part.onchange = () => choosePart(part.value);
   function chooseRoute() {
@@ -288,7 +300,7 @@ export function assemblyInspect(
   }
   route.onchange = () => {
     chooseRoute();
-    onRoute(part.value, current()?.contact);
+    shareSelection();
   };
   gestures(canvas, orbit.input, tilt.input, zoom.input, draw, choosePart);
   const header = node('div', 'am-header');

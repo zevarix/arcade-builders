@@ -135,6 +135,7 @@ export async function openExploded(
   let selected = '',
     lastWire = '',
     contact = '',
+    harnessPart = '',
     stepIndex = 0;
   const kits = stepKits(doc, g, stock);
   const motion = assemblyMotion(
@@ -202,7 +203,7 @@ export async function openExploded(
     ),
   );
   interface PartView {
-    focusPart: (code: string, contact?: string) => void;
+    focusPart: (code: string, contact?: string, wholePart?: boolean) => void;
   }
   let trace: Promise<PartView> | undefined, devices: Promise<void> | undefined;
   const failure = (root: HTMLElement) => {
@@ -235,9 +236,10 @@ export async function openExploded(
             : import('./assembly-labels.mjs').then((m) => m.assemblyLabels);
         loading = load.then((render) => {
           root.replaceChildren();
-          return render(project, unit, root, locate, (code, target) => {
+          return render(project, unit, root, locate, (code, target, wholePart) => {
             selected = code;
             contact = target ?? '';
+            harnessPart = wholePart ? code : '';
             lastWire = '';
           });
         });
@@ -245,7 +247,7 @@ export async function openExploded(
       }
       void loading
         .then((v) => {
-          if (!root.hidden && selected) v.focusPart(selected, contact);
+          if (!root.hidden && selected) v.focusPart(selected, contact, selected === harnessPart);
         })
         .catch(() => {
           extras.delete(root);
@@ -253,6 +255,7 @@ export async function openExploded(
         });
     }
     if (view === 'wiring') {
+      harnessPart = '';
       if (!trace) {
         wiring.textContent = 'Loading harness…';
         trace = import('./assembly-trace.mjs').then(({ assemblyTrace }) => {
@@ -263,6 +266,7 @@ export async function openExploded(
             wiring,
             (code) => {
               lastWire = code;
+              harnessPart = code;
               locate(code);
             },
             project.wiring,

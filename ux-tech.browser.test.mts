@@ -151,3 +151,50 @@ void test('An explicit integrated control overrides the previous wire on the sam
       assert.equal(await p.inputValue('#assembly-part'), code);
     }
   }));
+
+void test('A case jump shows the full return while direct routes keep the individual ground lead', () =>
+  inStudio('phone', async (p) => {
+    const gallery = await openGallery(p);
+    await gallery.locator('[data-preset="dock-32"]').tap();
+    await gallery.getByRole('button', { name: 'Use cabinet' }).tap();
+    await gallery.waitFor({ state: 'hidden' });
+    await p.press('#cab-assembly', 'Enter');
+    const harness = p.locator('#assembly-wiring');
+    const route = p.locator('#inspect-route');
+    const stops = p.locator('#inspect-stage [data-stop]');
+    await p.tap('#assembly-tab-wiring');
+    await harness.getByText('Player 2', { exact: true }).tap();
+    await harness.getByText('Ground chain', { exact: true }).tap();
+    await harness.getByRole('slider', { name: 'Trace wire' }).press('End');
+    assert.match(await harness.locator('.tr-summary').innerText(), /P2 · Start.*Pin 3/);
+    await p.tap('#assembly-tab-inspect');
+    await route.waitFor();
+    const single = await route.inputValue();
+    assert.match(single, /^contact:dock:/);
+    assert.equal(await stops.count(), 2);
+    await p.tap('#assembly-tab-wiring');
+    await harness.getByText('Case in 3D', { exact: true }).tap();
+    await p.tap('#assembly-tab-kit');
+    await p.tap('#assembly-tab-inspect');
+    assert.equal(await p.inputValue('#inspect-part'), 'M4');
+    const chain = await route.inputValue();
+    assert.match(chain, /^chain:dock:/);
+    assert.equal(await stops.count(), 9);
+    await route.selectOption(single);
+    await p.tap('#assembly-tab-wiring');
+    assert.match(await harness.locator('.tr-summary').innerText(), /P2 · Start.*Pin 3/);
+    await p.tap('#assembly-tab-inspect');
+    assert.equal(await route.inputValue(), single);
+    assert.equal(await stops.count(), 2);
+    await p.tap('#assembly-tab-wiring');
+    await harness.getByText('Signals', { exact: true }).tap();
+    await harness.locator('[data-pin="14"]').press('Space');
+    await p.tap('#assembly-tab-inspect');
+    await route.selectOption(chain);
+    await p.tap('#assembly-tab-kit');
+    await p.tap('#assembly-tab-inspect');
+    assert.equal(await route.inputValue(), chain);
+    await p.tap('#assembly-tab-wiring');
+    assert.match(await harness.locator('.tr-summary').innerText(), /P2 · Start.*Pin 3/);
+    assert.equal(await harness.locator('.tr-chain button').count(), 9);
+  }));
