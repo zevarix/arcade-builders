@@ -31,6 +31,8 @@ The playing view rounds the deck angle to two decimal places and the assembled m
 
 Keep **Cabinet** selected in the toolbar. Open **Edit → Edit cabinet controls** or choose **Edit cabinet controls** in the cabinet inspector’s **Controller** tab. If that tab says **Source changed**, the command still edits the copy in the cabinet. The toolbar’s **Controller** workspace opens your separate design.
 
+On a narrow screen, **Player or panel** appears above **Control**. Read the player name before editing a docked stick.
+
 Try **Midnight fighter**. Choose **Player 2** and **Block**. Drag the control in the top view, or enter **Right of anchor** and **Forward**. These offsets follow the player’s angle. The rear edge appears at the top. You can change the label, assignment, color and diameter. For control types, additional controls and station placement, use [Shell → Players](../players/).
 
 For a [docked stick](../modular-controls/), select the player first. For a fixed deck or controller snapshot, select the panel. The center coordinates start at its left and rear edges. Grouped controls move together. Check the measured opening independently of the visible diameter.

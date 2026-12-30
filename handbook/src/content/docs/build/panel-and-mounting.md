@@ -36,6 +36,8 @@ The editor flags the overlap for review. A hole that ends at the floor leaves no
 
 Use **Compare hardware** to check a specific [hardware reference](../../reference/hardware-profiles/) and variant. Match the button opening and thickness range, the lever plate and shaft clearance, or the selected trackball trim and unit basis. A plate bore can differ from the panel opening. A spinner knob diameter tells you nothing about its mounting bore. Leave missing measurements unknown. The reported local material excludes extra layers. Measure the actual grip distance before comparing a layered assembly.
 
+Select the check count beside the preview status to open **Hardware checks** for the current control. The count changes with the comparison and can include reminders to verify a measurement. Check each stick separately.
+
 For example, the [Seimitsu PS-14-G and PS-14-GN](../../reference/hardware-profiles/#buttons) both list a 30 mm nominal opening. The snap-in PS-14-G lists a 1.2–3 mm panel range. The threaded PS-14-GN has no panel range in the reference. A 2 mm grip lies inside the first range and leaves the second question open. Neither comparison establishes a safe wood thickness.
 
 Temporary comparisons appear on this panel’s **Print report** or **Print preview** only. They leave the saved hardware reference, openings, fastener locations and pocket depths unchanged. Open the downloaded HTML to print. The preview includes the unapplied draft. Use the drawings for inspection only.

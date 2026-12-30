@@ -58,7 +58,7 @@ Record the observation under **Scrap results**. Confirm both printed axes before
 
 ## Decide what to make
 
-Open **Pre-cut review**. Check material decisions, construction issues and outstanding physical checks separately. A complete sheet layout can still contain example stock or unresolved joints. The summary separates conflicts from missing measurements. Select the **Missing measurements** count to narrow the design questions to one part. Choose **All parts** to return to the full list.
+Open **Pre-cut review**. Check material decisions, construction issues and outstanding physical checks separately. A complete sheet layout can still contain example stock or unresolved joints. For a partial layout, choose **Review exclusions** to open **Stock**. Under **Review excluded panels**, choose the part to reach its decision. The design conflict count is separate from machining holds and missing measurements. Select the **Missing measurements** count to narrow the design questions to one part. Choose **All parts** to return to the full list.
 
 In **Stock → Panel decisions**, expand a material line. Identify each physical piece, including front returns under a projecting deck. Enter its material, measured thickness and **Source or specification**. Set **Evidence** to **Measured** only after checking the actual piece. Keep **Example** for a study and **Unknown** for missing data. Clearing a thickness restores the cabinet value where available. The cross-panel fallback can fill gaps in a layout preview. A joint still needs the actual thickness.
 

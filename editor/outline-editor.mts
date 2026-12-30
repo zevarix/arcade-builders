@@ -95,11 +95,11 @@ export function openOutlineEditor(
   let expanded = false;
   const abort = bindGestures(s, dialog);
   function pane(history: boolean, show: boolean) {
+    const restore = !show && inspector.contains(document.activeElement);
     logOpen = history && show;
     expanded = show;
-    if (!show && inspector.contains(document.activeElement))
-      scene.svg.focus({ preventScroll: true });
     s.show();
+    if (restore) scene.svg.focus({ preventScroll: true });
     if (show && !history) panel.scrollTop = 0;
   }
   const undo = action('undo', '', () => s.travel(-1));
@@ -289,9 +289,11 @@ export function openOutlineEditor(
     resolveLog();
   };
   function adapt() {
-    expanded = false;
-    logOpen = false;
-    s.show();
+    // Hiding a focused measurement would fire change and commit the draft.
+    const focused = document.activeElement;
+    expanded = small.matches && (logOpen || inspector.contains(focused));
+    s.show(s.message, s.problem);
+    if (focused && inspector.contains(focused)) focused.scrollIntoView({ block: 'nearest' });
   }
   small.addEventListener('change', adapt);
   const observer = new ResizeObserver(() => {

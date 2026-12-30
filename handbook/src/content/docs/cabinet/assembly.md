@@ -57,6 +57,8 @@ Try **Dock compact 32** with the default preview.
 3. Choose **Both** and inspect Player 2. Its matching pin numbers belong to a second board. Each stick has 12 signals and 9 return contacts, giving 21 contacts per stick and **42** across both. The lines illustrate connections. Measure each cable along the actual route.
 4. Choose **Case in 3D** or **Panel in 3D** to locate the selected stick. In **USB & devices**, check its detachable plug, encoder and every hop to the host. Record cable ends and data capability separately from internal switch leads in [Electronics Studio](../electronics/). Verify pin order, connector fit, strain relief and operation on both sticks.
 
+Expand **Pico pin detail** for a closer view of five rows around the selected pin. Select a contact in **Wiring harness** and open **3D routes** to see its path. Choose another contact there and return to the harness to follow the same player and wire. For a ground lead, opening **3D routes** directly shows one segment. Choose **Case in 3D** or **Panel in 3D** first to see the full return when the selected contact belongs to a mapped chain. Selecting **Ground chain** in the route list opens the harness at the contact that traces that whole return.
+
 ## Inspect a cable through a panel
 
 Open **3D routes** and choose a **Cable or contact**. Under **Part to inspect**, select a case or side. **Transparent** lets you see inside. **Cut away** hides that part. **Open shell** makes the cabinet sheets transparent. Choose **Fit route** for a closer view, **Restore view** to clear the changes or **Show in assembly** to locate the part in the exploded drawing. These controls leave the project geometry intact.

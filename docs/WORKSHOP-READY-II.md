@@ -105,57 +105,57 @@ Before and after show placed blanks / sheets. Held and other exclusions are disj
 
 | Preset                             | Before | After | Held | Other | Cuts | Construction | Unknown | Conflict | Shop checks |
 | ---------------------------------- | ------ | ----- | ---- | ----- | ---- | ------------ | ------- | -------- | ----------- |
-| Midnight fighter (mk2)             | 6/4    | 11/4  | 1    | 0     | 35   | 28           | 24      | 4        | 9           |
-| Rolling 32 (modern-32)             | 6/3    | 11/4  | 1    | 0     | 36   | 28           | 32      | 4        | 9           |
-| Arena duo (smash-tv)               | 6/4    | 11/4  | 1    | 0     | 37   | 28           | 24      | 4        | 9           |
-| Triple apex (super-sprint)         | 2/2    | 2/2   | 1    | 9     | 12   | 39           | 36      | 2        | 9           |
-| Maze runner (pac)                  | 6/3    | 11/3  | 1    | 0     | 29   | 28           | 24      | 2        | 9           |
-| Sewer squad (tmnt)                 | 2/2    | 2/2   | 1    | 9     | 12   | 39           | 24      | 4        | 9           |
-| Orbital pair (astro)               | 6/3    | 11/4  | 1    | 0     | 36   | 28           | 24      | 4        | 9           |
-| Twin dock (dock)                   | 6/3    | 10/4  | 2    | 0     | 35   | 36           | 136     | 0        | 11          |
-| Star patrol (galaga)               | 6/3    | 11/3  | 1    | 0     | 29   | 28           | 24      | 2        | 9           |
-| Girder climb (kong)                | 6/3    | 11/3  | 1    | 0     | 29   | 28           | 24      | 2        | 9           |
-| Horizon (defender)                 | 6/4    | 11/4  | 1    | 0     | 35   | 28           | 24      | 2        | 9           |
-| Twin wings (joust)                 | 6/4    | 11/4  | 1    | 0     | 35   | 28           | 24      | 4        | 9           |
-| Run circuit (umk3)                 | 6/4    | 11/4  | 1    | 0     | 32   | 28           | 24      | 4        | 9           |
-| Tournament blue (sf2)              | 6/4    | 11/4  | 1    | 0     | 31   | 28           | 24      | 4        | 9           |
-| Combo breaker (ki)                 | 6/4    | 11/4  | 1    | 0     | 35   | 28           | 24      | 4        | 9           |
-| Family rush (simpsons)             | 2/2    | 2/2   | 1    | 9     | 12   | 39           | 24      | 4        | 9           |
-| Fast break (nba)                   | 2/2    | 2/2   | 1    | 9     | 12   | 39           | 24      | 4        | 9           |
-| Six across (xmen)                  | 2/2    | 2/2   | 1    | 9     | 12   | 39           | 24      | 4        | 9           |
-| Dungeon party (gauntlet)           | 2/2    | 2/2   | 1    | 9     | 12   | 39           | 24      | 4        | 9           |
-| Porcelain twin (new-astro)         | 6/3    | 11/4  | 1    | 0     | 36   | 28           | 24      | 4        | 9           |
-| Blue canopy (blast)                | 6/3    | 11/4  | 1    | 0     | 34   | 28           | 24      | 4        | 9           |
-| Redline HD (vewlix)                | 6/3    | 11/4  | 1    | 0     | 36   | 28           | 24      | 4        | 9           |
-| Four across (mvs)                  | 6/4    | 11/4  | 1    | 0     | 35   | 28           | 24      | 4        | 9           |
-| Fairway (tee)                      | 6/4    | 11/4  | 1    | 0     | 36   | 28           | 27      | 2        | 9           |
-| Garden mini (centipede)            | 6/2    | 11/2  | 1    | 0     | 26   | 28           | 27      | 2        | 9           |
-| Vector dial (tempest)              | 6/4    | 11/4  | 1    | 0     | 33   | 28           | 27      | 2        | 9           |
-| Signal storm (robotron)            | 6/4    | 11/4  | 1    | 0     | 34   | 28           | 24      | 2        | 9           |
-| Circuit pair (championship-sprint) | 6/4    | 11/4  | 1    | 0     | 36   | 28           | 32      | 4        | 9           |
-| Dust rally (off-road)              | 2/2    | 2/2   | 1    | 9     | 12   | 39           | 36      | 2        | 9           |
-| Solo racer (solo-wheel)            | 6/4    | 11/4  | 1    | 0     | 35   | 28           | 26      | 0        | 8           |
-| Dock compact 32 (dock-32)          | 6/3    | 10/3  | 2    | 0     | 29   | 36           | 134     | 0        | 10          |
-| Dock wide 43 (dock-43)             | 6/3    | 10/4  | 2    | 0     | 36   | 36           | 134     | 0        | 10          |
-| Home fighter 42 (home-42)          | 6/3    | 11/4  | 1    | 0     | 37   | 28           | 30      | 0        | 8           |
-| Home solo 17 (home-17)             | 6/2    | 11/2  | 1    | 0     | 24   | 28           | 30      | 0        | 8           |
-| Room compact (deluxe)              | 6/2    | 11/3  | 1    | 0     | 29   | 28           | 22      | 0        | 8           |
-| Open pedestal (pedestal)           | 6/2    | 11/2  | 1    | 0     | 28   | 26           | 22      | 0        | 8           |
-| Parlor table (cocktail)            | 6/3    | 11/3  | 1    | 0     | 33   | 28           | 22      | 0        | 8           |
-| Wall bar (wall)                    | 5/1    | 9/2   | 1    | 0     | 24   | 22           | 23      | 0        | 8           |
-| Slim tower (slim)                  | 6/2    | 11/3  | 1    | 0     | 31   | 28           | 22      | 0        | 8           |
-| Wide 43 (modern-43)                | 2/2    | 2/2   | 1    | 9     | 12   | 39           | 24      | 4        | 9           |
-| Counter duo (bartop)               | 5/1    | 9/2   | 1    | 0     | 24   | 23           | 23      | 0        | 8           |
-| Studio 27 (modern-27)              | 6/4    | 11/4  | 1    | 0     | 34   | 28           | 24      | 4        | 9           |
-| Crosscurrents (opposed)            | 6/2    | 11/2  | 1    | 0     | 27   | 26           | 37      | 1        | 9           |
-| Gravity lane (pinball)             | 4/2    | 8/3   | 2    | 2     | 26   | 31           | 64      | 2        | 9           |
-| Mint arcade (candy-low)            | 6/3    | 11/3  | 1    | 0     | 28   | 28           | 26      | 0        | 10          |
-| Wall ribbon (wall-slim)            | 5/1    | 9/2   | 1    | 0     | 25   | 22           | 26      | 1        | 8           |
-| Lift-off duo (split-pedestal)      | 5/1    | 9/2   | 1    | 0     | 24   | 24           | 25      | 0        | 9           |
-| Slipstream seat (driver-seat)      | 6/3    | 11/3  | 1    | 0     | 28   | 28           | 29      | 0        | 9           |
-| Beacon pair (light-aim)            | 6/4    | 11/4  | 1    | 0     | 31   | 27           | 44      | 4        | 8           |
-| Long roll (ball-deck)              | 6/4    | 11/4  | 1    | 0     | 32   | 28           | 22      | 0        | 8           |
-| Counterspin (dial-deck)            | 6/4    | 11/4  | 1    | 0     | 36   | 28           | 22      | 0        | 8           |
+| Midnight fighter (mk2)             | 6/4    | 11/4  | 1    | 0     | 35   | 44           | 24      | 4        | 9           |
+| Rolling 32 (modern-32)             | 6/3    | 11/4  | 1    | 0     | 36   | 50           | 32      | 4        | 9           |
+| Arena duo (smash-tv)               | 6/4    | 11/4  | 1    | 0     | 37   | 36           | 24      | 4        | 9           |
+| Triple apex (super-sprint)         | 2/2    | 2/2   | 1    | 9     | 12   | 50           | 36      | 2        | 9           |
+| Maze runner (pac)                  | 6/3    | 11/3  | 1    | 0     | 29   | 32           | 24      | 2        | 9           |
+| Sewer squad (tmnt)                 | 2/2    | 2/2   | 1    | 9     | 12   | 57           | 24      | 4        | 9           |
+| Orbital pair (astro)               | 6/3    | 11/4  | 1    | 0     | 36   | 46           | 24      | 4        | 9           |
+| Twin dock (dock)                   | 6/3    | 10/4  | 2    | 0     | 35   | 71           | 136     | 0        | 11          |
+| Star patrol (galaga)               | 6/3    | 11/3  | 1    | 0     | 29   | 33           | 24      | 2        | 9           |
+| Girder climb (kong)                | 6/3    | 11/3  | 1    | 0     | 29   | 33           | 24      | 2        | 9           |
+| Horizon (defender)                 | 6/4    | 11/4  | 1    | 0     | 35   | 38           | 24      | 2        | 9           |
+| Twin wings (joust)                 | 6/4    | 11/4  | 1    | 0     | 35   | 36           | 24      | 4        | 9           |
+| Run circuit (umk3)                 | 6/4    | 11/4  | 1    | 0     | 32   | 46           | 24      | 4        | 9           |
+| Tournament blue (sf2)              | 6/4    | 11/4  | 1    | 0     | 31   | 46           | 24      | 4        | 9           |
+| Combo breaker (ki)                 | 6/4    | 11/4  | 1    | 0     | 35   | 46           | 24      | 4        | 9           |
+| Family rush (simpsons)             | 2/2    | 2/2   | 1    | 9     | 12   | 57           | 24      | 4        | 9           |
+| Fast break (nba)                   | 2/2    | 2/2   | 1    | 9     | 12   | 61           | 24      | 4        | 9           |
+| Six across (xmen)                  | 2/2    | 2/2   | 1    | 9     | 12   | 71           | 24      | 4        | 9           |
+| Dungeon party (gauntlet)           | 2/2    | 2/2   | 1    | 9     | 12   | 57           | 24      | 4        | 9           |
+| Porcelain twin (new-astro)         | 6/3    | 11/4  | 1    | 0     | 36   | 50           | 24      | 4        | 9           |
+| Blue canopy (blast)                | 6/3    | 11/4  | 1    | 0     | 34   | 50           | 24      | 4        | 9           |
+| Redline HD (vewlix)                | 6/3    | 11/4  | 1    | 0     | 36   | 50           | 24      | 4        | 9           |
+| Four across (mvs)                  | 6/4    | 11/4  | 1    | 0     | 35   | 42           | 24      | 4        | 9           |
+| Fairway (tee)                      | 6/4    | 11/4  | 1    | 0     | 36   | 34           | 27      | 2        | 9           |
+| Garden mini (centipede)            | 6/2    | 11/2  | 1    | 0     | 26   | 34           | 27      | 2        | 9           |
+| Vector dial (tempest)              | 6/4    | 11/4  | 1    | 0     | 33   | 34           | 27      | 2        | 9           |
+| Signal storm (robotron)            | 6/4    | 11/4  | 1    | 0     | 34   | 33           | 24      | 2        | 9           |
+| Circuit pair (championship-sprint) | 6/4    | 11/4  | 1    | 0     | 36   | 36           | 32      | 4        | 9           |
+| Dust rally (off-road)              | 2/2    | 2/2   | 1    | 9     | 12   | 53           | 36      | 2        | 9           |
+| Solo racer (solo-wheel)            | 6/4    | 11/4  | 1    | 0     | 35   | 33           | 26      | 0        | 8           |
+| Dock compact 32 (dock-32)          | 6/3    | 10/3  | 2    | 0     | 29   | 70           | 134     | 0        | 10          |
+| Dock wide 43 (dock-43)             | 6/3    | 10/4  | 2    | 0     | 36   | 70           | 134     | 0        | 10          |
+| Home fighter 42 (home-42)          | 6/3    | 11/4  | 1    | 0     | 37   | 49           | 30      | 0        | 8           |
+| Home solo 17 (home-17)             | 6/2    | 11/2  | 1    | 0     | 24   | 38           | 30      | 0        | 8           |
+| Room compact (deluxe)              | 6/2    | 11/3  | 1    | 0     | 29   | 37           | 22      | 0        | 8           |
+| Open pedestal (pedestal)           | 6/2    | 11/2  | 1    | 0     | 28   | 43           | 22      | 0        | 8           |
+| Parlor table (cocktail)            | 6/3    | 11/3  | 1    | 0     | 33   | 37           | 22      | 0        | 8           |
+| Wall bar (wall)                    | 5/1    | 9/2   | 1    | 0     | 24   | 31           | 23      | 0        | 8           |
+| Slim tower (slim)                  | 6/2    | 11/3  | 1    | 0     | 31   | 41           | 22      | 0        | 8           |
+| Wide 43 (modern-43)                | 2/2    | 2/2   | 1    | 9     | 12   | 73           | 24      | 4        | 9           |
+| Counter duo (bartop)               | 5/1    | 9/2   | 1    | 0     | 24   | 40           | 23      | 0        | 8           |
+| Studio 27 (modern-27)              | 6/4    | 11/4  | 1    | 0     | 34   | 50           | 24      | 4        | 9           |
+| Crosscurrents (opposed)            | 6/2    | 11/2  | 1    | 0     | 27   | 37           | 37      | 1        | 9           |
+| Gravity lane (pinball)             | 4/2    | 8/3   | 2    | 2     | 26   | 42           | 64      | 2        | 9           |
+| Mint arcade (candy-low)            | 6/3    | 11/3  | 1    | 0     | 28   | 47           | 26      | 0        | 10          |
+| Wall ribbon (wall-slim)            | 5/1    | 9/2   | 1    | 0     | 25   | 32           | 26      | 1        | 8           |
+| Lift-off duo (split-pedestal)      | 5/1    | 9/2   | 1    | 0     | 24   | 42           | 25      | 0        | 9           |
+| Slipstream seat (driver-seat)      | 6/3    | 11/3  | 1    | 0     | 28   | 35           | 29      | 0        | 9           |
+| Beacon pair (light-aim)            | 6/4    | 11/4  | 1    | 0     | 31   | 40           | 44      | 4        | 8           |
+| Long roll (ball-deck)              | 6/4    | 11/4  | 1    | 0     | 32   | 33           | 22      | 0        | 8           |
+| Counterspin (dial-deck)            | 6/4    | 11/4  | 1    | 0     | 36   | 37           | 22      | 0        | 8           |
 
 ## Matched thickness by preset
 

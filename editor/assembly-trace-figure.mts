@@ -1,5 +1,5 @@
 import { el } from './dom.mjs';
-import { node } from './legend-elements.mjs';
+import { button, node } from './legend-elements.mjs';
 import { measurements, type Unit } from './plan-document.mjs';
 import { leadName, pinName, type TraceGroup, type TraceLead } from './assembly-trace-model.mjs';
 
@@ -46,6 +46,49 @@ interface Point {
 }
 type Interactive = (lead: TraceLead, kind: string) => SVGGElement;
 const pinAt = (n: number) => ({ x: n <= 20 ? 704 : 824, y: 58 + (n <= 20 ? n - 1 : 40 - n) * 17 });
+function pinOwner(group: TraceGroup, lead: TraceLead, n: number) {
+  return n === lead.pico
+    ? lead
+    : group.leads.find((l) => l.board === lead.board && l.pico === n && !l.link?.via);
+}
+
+// Five rows around the selected pin, in the same orientation as the overview.
+function pinDetail(
+  group: TraceGroup,
+  lead: TraceLead,
+  index: number,
+  select: (l: TraceLead) => void,
+) {
+  const detail = node('details', 'tr-pins');
+  const bank = node('div', 'tr-bank');
+  detail.dataset['group'] = group.id;
+  detail.append(
+    node('summary', '', 'Pico pin detail · ' + group.name.replace('Dock · ', '')),
+    node('p', '', 'Component side · USB at top'),
+    bank,
+  );
+  if (!lead.board || !lead.pico) return detail;
+  const first = Math.min(16, Math.max(1, Math.min(lead.pico, 41 - lead.pico) - 2));
+  for (let row = first; row < first + 5; row++) {
+    for (const n of [row, 41 - row]) {
+      const pin = lead.board.terminals[n - 1];
+      if (!pin) continue;
+      const label = pin.gpio ? n + ' · ' + pin.gpio : pin.label;
+      const owner = pinOwner(group, lead, n);
+      if (!owner) {
+        bank.append(node('span', '', label));
+        continue;
+      }
+      const pick = button('', () => select(owner));
+      pick.dataset['traceKey'] = 'detail-' + index + '-' + owner.target.id;
+      pick.setAttribute('aria-pressed', String(owner === lead));
+      pick.append(node('strong', '', label), node('span', '', leadName(owner)));
+      bank.append(pick);
+    }
+  }
+  return detail;
+}
+
 function drawPico(
   svg: SVGSVGElement,
   group: TraceGroup,
@@ -77,9 +120,7 @@ function drawPico(
       { x, y } = pinAt(n),
       left = n <= 20,
       active = n === lead.pico;
-    const owner = active
-      ? lead
-      : group.leads.find((l) => l.board === lead.board && l.pin === pin && !l.link?.via);
+    const owner = pinOwner(group, lead, n);
     const g = owner ? interactive(owner, 'pin') : el('g');
     g.dataset['pin'] = String(n);
     if (!owner) g.append(el('title', {}, pin.label + ' ' + pin.gpio));
@@ -379,6 +420,7 @@ export function traceFigure(
   drawControls(svg, group, lead, interactive, key, unit);
   drawPico(svg, group, lead, interactive);
   fig.append(caption, svg);
+  if (lead.pico) fig.append(pinDetail(group, lead, index, select));
   if (!lead.pico && lead.board) {
     const details = node('details');
     details.append(node('summary', '', 'Logical terminal list · physical layout unverified'));

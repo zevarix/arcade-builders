@@ -181,6 +181,7 @@ function mountCard(
 
 function switches(
   root: HTMLElement,
+  cursor: { contact: string },
   panels: WirePanel[],
   w: Wiring,
   save: (w: Wiring) => void,
@@ -198,14 +199,14 @@ function switches(
     ),
   );
   const byTarget = new Map(w.links.map((l) => [l.target, l]));
-  const groups = panels.flatMap((panel) => {
+  const groups = panels.map((panel) => {
     const wires = panel.targets.flatMap((t) => {
       const link = byTarget.get(t.id);
       return link && (t.kind === 'signal' || t.kind === 'ground') ? [{ t, link }] : [];
     });
-    return wires.length ? [{ panel, wires }] : [];
+    return { panel, wires };
   });
-  if (!groups.length) {
+  if (!groups.some((g) => g.wires.length)) {
     block.append(
       node('p', 'ch-hold', 'Assign signal or ground leads in Wiring to record connector sizes.'),
     );
@@ -215,18 +216,28 @@ function switches(
   const pick = select(
     'panel',
     groups.map((g) => [g.panel.id, g.panel.name]),
-    root.dataset['switchPanel'],
+    panels.find((p) => p.targets.some((t) => t.id === cursor.contact))?.id,
   );
   const area = node('div');
   function draw() {
     const group = groups.find((g) => g.panel.id === pick.value);
     if (!group) return;
-    root.dataset['switchPanel'] = pick.value;
+    const current = group.panel.targets.find((t) => t.id === cursor.contact);
+    const selected = group.wires.find(({ t }) => t === current);
     const leads = select(
       'lead',
       group.wires.map(({ t, link }) => [link.id, link.tag + ' · ' + t.name + ' · ' + t.label]),
-      root.dataset['switchLead'],
+      selected?.link.id,
     );
+    // Never silently substitute another wire when a selected contact has no switch lead.
+    if (!selected && (current || !group.wires.length)) {
+      const name = current ? current.name + ' · ' + current.label : 'No assigned leads';
+      const missing = new Option(name, '', false, true);
+      missing.disabled = true;
+      leads.add(missing, 0);
+      leads.value = '';
+      leads.disabled = !group.wires.length;
+    }
     const total = group.wires.filter(
       ({ link }) => link.disconnect?.revision === disconnectRevision(link),
     ).length;
@@ -234,8 +245,18 @@ function switches(
     else fields.append(field('Controller', pick), field('Wiring lead', leads));
     function edit() {
       const l = group?.wires.find(({ link }) => link.id === leads.value)?.link;
-      if (!l) return;
-      root.dataset['switchLead'] = l.id;
+      if (!l) {
+        cursor.contact = current?.id ?? group?.panel.targets[0]?.id ?? '';
+        area.replaceChildren(
+          node(
+            'p',
+            'ch-hold',
+            'Choose an assigned signal or ground lead in Wiring to edit its connector.',
+          ),
+        );
+        return;
+      }
+      cursor.contact = l.target;
       const saved = l.disconnect;
       const revision = disconnectRevision(l);
       const size = (key: 'blade' | 'socket') =>
@@ -273,6 +294,14 @@ function switches(
       else sync();
       const actions = node('div', 'ch-actions');
       const write = (d?: Disconnect) => {
+        if (
+          d &&
+          saved?.revision === d.revision &&
+          saved.blade === d.blade &&
+          saved.socket === d.socket &&
+          saved.adapter === d.adapter
+        )
+          return;
         const link = { ...l };
         delete link.installed;
         if (d) link.disconnect = d;
@@ -325,6 +354,7 @@ export function controllerHardware(
   unit: Unit,
   root: HTMLElement,
   save: (w: Wiring) => void,
+  cursor: { contact: string },
 ): void {
   const w = project.wiring ?? { boards: [], links: [] };
   const positions = hardwarePositions(project);
@@ -366,6 +396,6 @@ export function controllerHardware(
     ),
     grid,
     orphan,
-    switches(root, panels, w, save, project, unit),
+    switches(root, cursor, panels, w, save, project, unit),
   );
 }

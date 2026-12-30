@@ -22,6 +22,8 @@ interface Stop {
 
 export interface InspectionRoute {
   id: string;
+  contact?: string;
+  chainContacts?: string[];
   space: 'panel' | 'cabinet';
   section: string;
   title: string;
@@ -273,6 +275,7 @@ export function inspectionRoutes(
         routes.push({
           ...common,
           id: 'chain:' + g.id,
+          chainContacts: longest.chain.map((wire) => wire.target),
           title: 'Ground chain · ' + longest.chain.length + ' contacts',
           stops,
           codes: panelCodes,
@@ -312,6 +315,7 @@ export function inspectionRoutes(
       routes.push({
         ...common,
         id: 'contact:' + g.id + ':' + i,
+        contact: target.id,
         title: [link?.tag, leadName(l), target.kind, link?.plug].filter(Boolean).join(' · '),
         codes,
         stops,

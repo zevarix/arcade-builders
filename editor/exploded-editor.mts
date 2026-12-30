@@ -134,6 +134,8 @@ export async function openExploded(
   };
   let selected = '',
     lastWire = '',
+    contact = '',
+    harnessPart = '',
     stepIndex = 0;
   const kits = stepKits(doc, g, stock);
   const motion = assemblyMotion(
@@ -200,14 +202,16 @@ export async function openExploded(
       'primary',
     ),
   );
-  let trace: Promise<{ focusPart: (code: string) => void }> | undefined,
-    devices: Promise<void> | undefined;
+  interface PartView {
+    focusPart: (code: string, contact?: string, wholePart?: boolean) => void;
+  }
+  let trace: Promise<PartView> | undefined, devices: Promise<void> | undefined;
   const failure = (root: HTMLElement) => {
     const note = node('p', '', 'Could not load this view. Switch views to retry.');
     note.setAttribute('role', 'alert');
     root.replaceChildren(note);
   };
-  const extras = new Map<HTMLElement, Promise<{ focusPart: (code: string) => void }>>();
+  const extras = new Map<HTMLElement, Promise<PartView>>();
   function navigate(view: View, focus = false, orderId?: string) {
     motion.pause();
     for (const [key, b] of buttons) b.setAttribute('aria-pressed', String(view === key));
@@ -232,13 +236,18 @@ export async function openExploded(
             : import('./assembly-labels.mjs').then((m) => m.assemblyLabels);
         loading = load.then((render) => {
           root.replaceChildren();
-          return render(project, unit, root, locate);
+          return render(project, unit, root, locate, (code, target, wholePart) => {
+            selected = code;
+            contact = target ?? '';
+            harnessPart = wholePart ? code : '';
+            lastWire = '';
+          });
         });
         extras.set(root, loading);
       }
       void loading
         .then((v) => {
-          if (!root.hidden && selected) v.focusPart(selected);
+          if (!root.hidden && selected) v.focusPart(selected, contact, selected === harnessPart);
         })
         .catch(() => {
           extras.delete(root);
@@ -246,6 +255,7 @@ export async function openExploded(
         });
     }
     if (view === 'wiring') {
+      harnessPart = '';
       if (!trace) {
         wiring.textContent = 'Loading harness…';
         trace = import('./assembly-trace.mjs').then(({ assemblyTrace }) => {
@@ -256,6 +266,7 @@ export async function openExploded(
             wiring,
             (code) => {
               lastWire = code;
+              harnessPart = code;
               locate(code);
             },
             project.wiring,
@@ -265,6 +276,7 @@ export async function openExploded(
                 part ?? (selected && group.caseCode === selected ? selected : group.panelCode);
               if (code) {
                 selected = code;
+                contact = lead.target.id;
                 lastWire = code;
               }
             },
@@ -274,7 +286,7 @@ export async function openExploded(
       void trace
         .then((t) => {
           if (!wiring.hidden && selected && selected !== lastWire) {
-            t.focusPart(selected);
+            t.focusPart(selected, contact);
             lastWire = selected;
           }
         })

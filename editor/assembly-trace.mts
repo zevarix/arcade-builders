@@ -346,6 +346,11 @@ export function assemblyTrace(
     const key = active && studio.contains(active) ? active.getAttribute('data-trace-key') : null;
     studio.classList.toggle('tr-return', lead.target.kind === 'ground');
     drawTools();
+    const opened = new Set(
+      [...sheets.querySelectorAll<HTMLDetailsElement>('.tr-pins[open]')].map(
+        (e) => e.dataset['group'],
+      ),
+    );
     sheets.replaceChildren();
     for (const g of shown()) {
       const l = g === group ? lead : peer(g, lead);
@@ -354,6 +359,8 @@ export function assemblyTrace(
         continue;
       }
       const fig = traceFigure(g, l, groups.indexOf(g), unit, (k) => select(g, k));
+      const detail = fig.querySelector<HTMLDetailsElement>('.tr-pins');
+      if (detail && opened.has(g.id)) detail.open = true;
       if (both) {
         const inspect = node('div', 'tr-inspect', l.link?.tag ?? 'Unassigned');
         inspect.append(
@@ -399,14 +406,17 @@ export function assemblyTrace(
   }
   draw();
   return {
-    focusPart(code: string) {
-      const g = groups.find(
+    focusPart(code: string, contact?: string) {
+      const matches = groups.filter(
         (g) => g.controlCodes.has(code) || g.caseCode === code || g.panelCode === code,
       );
+      const g = matches.find((m) => m.targets.some((t) => t.id === contact)) ?? matches[0];
       if (!g || !code) return;
       both = false;
       const control = g.controlCodes.get(code);
-      const specific = control ? g.leads.find((l) => l.target.part === control) : undefined;
+      const specific =
+        g.leads.find((l) => l.target.id === contact && (!control || l.target.part === control)) ??
+        (control ? g.leads.find((l) => l.target.part === control) : undefined);
       if (specific) select(g, specific);
       else if (g.panelCode === group.panelCode && g.panelCode === code) select(group, lead);
       else setGroup(g);
