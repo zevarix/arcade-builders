@@ -2,6 +2,8 @@
 
 Across 51 presets, the assembly guide contains 357 steps and 2017 parts and references. Each printable guide carries its cabinet revision. Part revisions remain stable across inches and millimeters. Each linked stock row points to a catalog part. With no workshop saved, the example layout leaves the current purchasing list unchanged.
 
+Tools and materials cover every assembly step and 191 service steps. All 462 fastener groups match a part. The checks follow the existing Budget rows and compare an empty harness with the proposed wiring applied to an in-memory project. The latter produces 1414 signal and return label pairs. Every projected dock return chain contains nine located contacts on its own stick.
+
 The three docks have 6 independent controller cases. Their previews contain 72 signals and 54 ground connections. Each return chain ends on its own board. Each top and each set of five case pieces points to its corresponding panel or body. Each dock also lists one receiver and two support lines.
 
 Proposals are examples. Unassigned contacts need review in Wiring. The USB ledger reads only recorded connections. Verify the physical encoder, firmware, harness pin order, cable data capability, service travel and stock before building.
@@ -60,4 +62,4 @@ Proposals are examples. Unassigned contacts need review in Wiring. The USB ledge
 | Long roll        |     7 |    29 |         22 |          22 |              6 |                   2 |                0 |
 | Counterspin      |     7 |    33 |         22 |          22 |             12 |                   4 |                0 |
 
-Run `npm run audit:assembly` to compare this report with the catalog. Regenerate after review with `node scripts/assembly-audit.mts`. Run `npm run test:assembly` for the desktop and phone walkthrough. Set `ASSEMBLY_LIVE` to the full deployed commit to check arcade.builders instead of the local editor.
+Run `npm run audit:assembly` to compare this report with the catalog. Regenerate after review with `node scripts/assembly-audit.mts`. Run `npm run test:assembly` for the desktop, tablet and phone walkthroughs. Set `ASSEMBLY_LIVE` to the full deployed commit to check arcade.builders instead of the local editor.

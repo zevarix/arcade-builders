@@ -105,6 +105,18 @@ function cases(
   });
 }
 
+// Keep the same ID on the USB ledger, 3D route and printed labels. Air
+// paths occupy rows in Other even though they never get wire labels.
+export function assemblyConnectionTitles(plan: Electronics): Map<string, string> {
+  const titles = new Map<string, string>();
+  const totals = { usb: 0, signal: 0, other: 0 };
+  for (const lead of plan.leads) {
+    const type = lead.kind === 'usb' || lead.kind === 'signal' ? lead.kind : 'other';
+    titles.set(lead.id, leadKinds[lead.kind] + ' ' + ++totals[type] + ' · ' + lead.label);
+  }
+  return titles;
+}
+
 export function usbLedger(c: Cabinet, unit: Unit, wiring?: Wiring) {
   const plan = c.electronics ?? emptyElectronics();
   const positions = attachments(c),
@@ -117,7 +129,8 @@ export function usbLedger(c: Cabinet, unit: Unit, wiring?: Wiring) {
   const label = (id: string) => labels.get(id) ?? 'Open end';
   const usb = plan.leads.filter((l) => l.kind === 'usb');
   const end = (id: string, port: string) => label(id) + (port ? ' / ' + port : '');
-  function connection(l: Lead, i: number): Entry {
+  const titles = assemblyConnectionTitles(plan);
+  function connection(l: Lead): Entry {
     const route = routePoints(positions, plan, l);
     const lines = [end(l.from, l.fromPort) + ' → ' + end(l.to, l.toPort)];
     const description = cableText(l);
@@ -157,7 +170,7 @@ export function usbLedger(c: Cabinet, unit: Unit, wiring?: Wiring) {
               length(l.cut),
       );
     return {
-      title: leadKinds[l.kind] + ' ' + (i + 1) + ' · ' + l.label,
+      title: titles.get(l.id) ?? l.label,
       lines,
       checks: checks(l.id),
     };

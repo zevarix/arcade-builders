@@ -9,14 +9,18 @@ import { guideNote, guidePage } from './exploded-view.mjs';
 import { emptyArtwork, type ArtProject } from './art-model.mjs';
 import { catalog } from './build-parts.mjs';
 import { assemblyPanelCodes } from './assembly-trace-model.mjs';
+import { stepKits, kitNotes, kitView } from './assembly-kit.mjs';
 import { assemblyMotion } from './assembly-motion.mjs';
 import { assemblyStock, stockView } from './assembly-stock.mjs';
 
 const views = {
   exploded: 'Exploded',
   steps: 'Guided assembly',
+  kit: 'Tools & materials',
   wiring: 'Wiring harness',
+  inspect: '3D routes',
   usb: 'USB & devices',
+  labels: 'Wire labels',
   stock: 'Stock & BOM',
 } as const;
 type View = keyof typeof views;
@@ -36,9 +40,16 @@ export async function openExploded(
   existing?: ArtProject,
 ) {
   styles ??= Promise.all(
-    ['assembly', 'assembly-motion', 'assembly-trace', 'assembly-usb'].map((name) =>
-      loadStyles('./' + name + '.css'),
-    ),
+    [
+      'assembly',
+      'assembly-motion',
+      'assembly-trace',
+      'assembly-usb',
+      'assembly-fasteners',
+      'assembly-workshop',
+      'assembly-inspect',
+      'assembly-labels',
+    ].map((name) => loadStyles('./' + name + '.css')),
   ).catch((e: unknown) => {
     styles = undefined;
     throw e;
@@ -70,12 +81,33 @@ export async function openExploded(
   nav.setAttribute('role', 'group');
   nav.setAttribute('aria-label', 'Assembly views');
   const main = pane('motion'),
+    kit = pane('kit'),
+    inspect = pane('inspect'),
+    labels = pane('labels'),
     wiring = pane('wiring'),
     usb = pane('usb'),
     materials = pane('stock');
   const buttons = new Map<View, HTMLButtonElement>();
-  const roots = { exploded: main, steps: main, wiring, usb, stock: materials };
-  for (const key of ['exploded', 'steps', 'wiring', 'usb', 'stock'] as const) {
+  const roots = {
+    exploded: main,
+    steps: main,
+    kit,
+    wiring,
+    inspect,
+    labels,
+    usb,
+    stock: materials,
+  };
+  for (const key of [
+    'exploded',
+    'steps',
+    'kit',
+    'wiring',
+    'inspect',
+    'usb',
+    'labels',
+    'stock',
+  ] as const) {
     const b = button(views[key], () => navigate(key));
     b.id = 'assembly-tab-' + key;
     b.setAttribute('aria-controls', roots[key].id);
@@ -101,7 +133,9 @@ export async function openExploded(
     list[(next + list.length) % list.length]?.focus();
   };
   let selected = '',
-    lastWire = '';
+    lastWire = '',
+    stepIndex = 0;
+  const kits = stepKits(doc, g, stock);
   const motion = assemblyMotion(
     g,
     main,
@@ -110,6 +144,11 @@ export async function openExploded(
     },
     {
       parts,
+      cabinet: doc,
+      screws: stock?.screws,
+      onStep: (i) => {
+        stepIndex = i;
+      },
       guided: () => navigate('steps', true),
       wire: () => navigate('wiring', true),
       stock: () => navigate('stock', true),
@@ -126,17 +165,38 @@ export async function openExploded(
     selected = code;
     navigate('exploded', true);
   }
+  const tools = kitView(
+    kit,
+    kits,
+    stock,
+    (i) => {
+      stepIndex = i;
+      if (i < g.steps.length) motion.step(i);
+    },
+    locate,
+    (id) => navigate('stock', true, id),
+    () => navigate('steps', true),
+  );
   const service = node('details');
   service.append(
     node('summary', '', 'Service and reassembly'),
     ...g.service.map((line) => node('p', '', line)),
+    button('Review service tools', () => {
+      navigate('kit', true);
+      tools.service();
+    }),
   );
   main.append(
     service,
     node('p', 'assembly-note', guideNote),
     button(
       'Save printable guide',
-      () => download(guidePage(g, doc.label, digest), 'text/html', 'assembly-guide.html'),
+      () =>
+        download(
+          guidePage(g, doc.label, digest, kitNotes(kits)),
+          'text/html',
+          'assembly-guide.html',
+        ),
       'primary',
     ),
   );
@@ -147,14 +207,44 @@ export async function openExploded(
     note.setAttribute('role', 'alert');
     root.replaceChildren(note);
   };
-  function navigate(view: View, focus = false) {
+  const extras = new Map<HTMLElement, Promise<{ focusPart: (code: string) => void }>>();
+  function navigate(view: View, focus = false, orderId?: string) {
+    motion.pause();
     for (const [key, b] of buttons) b.setAttribute('aria-pressed', String(view === key));
-    for (const root of [main, wiring, usb, materials]) root.hidden = roots[view] !== root;
+    for (const root of Object.values(roots)) root.hidden = roots[view] !== root;
     if (view === 'exploded' || view === 'steps') {
       if (selected && selected !== motion.selected()) motion.select(selected);
       motion.mode(view === 'steps');
     }
-    if (view === 'stock') stockView(stock, materials, selected, locate);
+    if (view === 'stock') stockView(stock, materials, selected, locate, orderId);
+    if (view === 'kit') {
+      if (selected && selected !== motion.selected()) motion.select(selected);
+      tools.draw(stepIndex);
+    }
+    if (view === 'inspect' || view === 'labels') {
+      const root = roots[view];
+      let loading = extras.get(root);
+      if (!loading) {
+        root.textContent = 'Loading…';
+        const load =
+          view === 'inspect'
+            ? import('./assembly-inspect.mjs').then((m) => m.assemblyInspect)
+            : import('./assembly-labels.mjs').then((m) => m.assemblyLabels);
+        loading = load.then((render) => {
+          root.replaceChildren();
+          return render(project, unit, root, locate);
+        });
+        extras.set(root, loading);
+      }
+      void loading
+        .then((v) => {
+          if (!root.hidden && selected) v.focusPart(selected);
+        })
+        .catch(() => {
+          extras.delete(root);
+          failure(root);
+        });
+    }
     if (view === 'wiring') {
       if (!trace) {
         wiring.textContent = 'Loading harness…';
@@ -222,6 +312,9 @@ export async function openExploded(
   body.append(
     node('div', 'assembly-id', doc.label + ' · ' + digest.slice(0, 12) + ' · Shell ' + g.outside),
     main,
+    kit,
+    inspect,
+    labels,
     wiring,
     usb,
     materials,
@@ -230,6 +323,7 @@ export async function openExploded(
   dialog.addEventListener(
     'close',
     () => {
+      motion.dispose();
       dialog.remove();
       trigger.focus();
     },
@@ -238,4 +332,24 @@ export async function openExploded(
   $('workspace').append(dialog);
   navigate('exploded');
   showDialog(dialog);
+  // Native modal dialogs cannot themselves be fullscreen elements. Use the
+  // whole visual viewport, including on tablets without the Fullscreen API.
+  const workshop = button('Full screen', () => expand(!dialog.classList.contains('aw-full')));
+  workshop.id = 'assembly-fullscreen';
+  workshop.setAttribute('aria-pressed', 'false');
+  dialog.querySelector('.dialog-close')?.before(workshop);
+  function expand(full: boolean) {
+    dialog.classList.toggle('aw-full', full);
+    workshop.textContent = full ? 'Exit full screen' : 'Full screen';
+    workshop.setAttribute('aria-pressed', String(full));
+    workshop.focus();
+    // A short landscape viewport scrolls the outer dialog, including its title.
+    if (dialog.scrollTop) dialog.scrollTop = 0;
+  }
+  dialog.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && dialog.classList.contains('aw-full') && !e.defaultPrevented) {
+      e.preventDefault();
+      expand(false);
+    }
+  });
 }

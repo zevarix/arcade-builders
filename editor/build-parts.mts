@@ -72,8 +72,10 @@ function controller(p: ArtProject, unit: Unit): Guide {
     outside,
     parts,
     service: [],
+    servicePlan: [],
     steps: [
       {
+        stage: 'controls',
         title: 'Fit the controller',
         action: 'Verify mounting holes, plate and underside clearance.',
         checks: [],

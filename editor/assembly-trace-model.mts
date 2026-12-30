@@ -1,6 +1,6 @@
 import { proposeWiring, wireGroups, type WireGroup } from './auto-wire-model.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
-import { mountedPieces } from './exploded-model.mjs';
+import { inAssembly, mountedPieces } from './exploded-model.mjs';
 import { cabinetPanels } from './wire-targets.mjs';
 import {
   gpEncoder,
@@ -69,7 +69,8 @@ export function assemblyPanelCodes(c: Cabinet, groups = wireGroups(cabinetPanels
   return groups.map((group) => {
     const [kind, , , slot] = group.panel.id.split(':');
     const mapped = codes.get(slot ?? c.mount?.source.id ?? '');
-    const accessory = c.accessories?.findIndex((a) => a.id === group.targets[0]?.part) ?? -1;
+    const accessory =
+      c.accessories?.findIndex((a) => a.id === group.targets[0]?.part && inAssembly(c, a)) ?? -1;
     const panelCode =
       kind === 'dock' || kind === 'mount'
         ? (mapped?.panelCode ?? '')

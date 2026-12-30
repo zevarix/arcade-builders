@@ -1,0 +1,102 @@
+#assembly-inspect {
+  container: inspect / inline-size;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.ai-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.8rem;
+  align-items: start;
+}
+.ai-grid :is(section, .ai-detail) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+}
+.ai-grid section {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  padding: clamp(0.6rem, 2cqw, 1rem);
+}
+.ai-grid :is(p, ol, ul, dl, dd) {
+  margin: 0;
+}
+.ai-grid :is(ol, ul) {
+  padding-inline-start: 1.5rem;
+}
+.ai-grid :is(select, button, input) {
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+}
+.ai-grid input[type='range'] {
+  accent-color: var(--ink);
+}
+.ai-grid dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.ai-grid dl div {
+  border-block-start: 1px solid var(--line);
+  padding-top: 0.4rem;
+}
+.ai-grid dd {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+.ai-stops li {
+  border-block-start: 1px solid var(--line);
+  padding: 0.4rem 0;
+}
+.ai-stops span {
+  display: block;
+}
+#inspect-stage {
+  --ai-rule: color-mix(in srgb, var(--line-2) 32%, transparent);
+  cursor: grab;
+  user-select: none;
+  touch-action: pan-y pinch-zoom;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background-color: var(--panel);
+  background-image:
+    linear-gradient(var(--ai-rule) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ai-rule) 1px, transparent 1px);
+  background-size: 1.5rem 1.5rem;
+  background-position: center;
+}
+#inspect-stage svg {
+  display: block;
+  width: 100%;
+  max-height: clamp(17rem, 42vh, 37rem);
+}
+#inspect-stage [data-piece] {
+  cursor: pointer;
+}
+#inspect-stage [data-clear] {
+  fill-opacity: 0.045;
+  stroke-opacity: 0.32;
+  pointer-events: stroke;
+}
+#inspect-stage [data-route] {
+  stroke: #311066;
+  stroke-width: 2;
+  fill: #ffdf68;
+  filter: drop-shadow(0 0 1px white);
+}
+#inspect-stage [data-route] line {
+  stroke: #6617ca;
+  stroke-width: 4;
+}
+#inspect-stage [data-stop='0'] {
+  fill: white;
+}
+@container inspect (min-width:48rem) {
+  .ai-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 34%);
+  }
+}

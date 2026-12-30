@@ -6,7 +6,7 @@ import { footprint } from './form-geometry.mjs';
 import { memberDetail } from './woodworking-geometry.mjs';
 import type { Design } from '../model.mjs';
 import { accessoryGeometry, supportHeight } from './accessory-geometry.mjs';
-import { accessoryFaces, casterBrakes, virtualPart } from './accessory-model.mjs';
+import { accessoryFaces, casterBrakes, virtualPart, type Accessory } from './accessory-model.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import { rectangle, toAssembly, type Point3 } from './enclosure-geometry.mjs';
 import { boxPoints, geometry } from './equipment-geometry.mjs';
@@ -30,14 +30,17 @@ export interface Piece {
   // Trailing faces are visible control symbols, never drill diameters.
   symbols?: number;
 }
+export type AssemblyStage =
+  'sides' | 'base' | 'supports' | 'frame' | 'equipment' | 'controls' | 'close';
 interface Step {
+  stage: AssemblyStage;
   title: string;
   action: string;
   checks: string[];
   parts: Piece[];
 }
-function step(title: string, action: string): Step {
-  return { title, action, checks: [], parts: [] };
+function step(stage: AssemblyStage, title: string, action: string): Step {
+  return { stage, title, action, checks: [], parts: [] };
 }
 // A flat face stays flat if the corresponding thickness is unknown.
 function prism(points: Point3[], count = 4): Point3[][] {
@@ -76,26 +79,32 @@ function piece(
 }
 function shellParts(c: Cabinet, unit: Unit) {
   const sides = step(
+    'sides',
     'Mark the sides',
     'Pair the side sheets. Mark the inside faces, rear datum, base and each front return. Check both outlines against the same profile.',
   );
   const base = step(
+    'base',
     'Locate the base',
     'Check the width between the sides at both ends. Mark support positions and confirm access to their fasteners before closing the shell.',
   );
   const frame = step(
+    'frame',
     'Dry-fit the shell',
     'Clamp the face spans between the sides. Compare both diagonals, the control slope and the display opening. Keep removable faces and the back loose.',
   );
   const equipment = step(
+    'equipment',
     'Fit equipment',
     'Confirm attachment points, ventilation and tool access. Check plugs and cable bends with the display and sign in place.',
   );
   const controls = step(
+    'controls',
     'Seat the controls',
     'Check the ledge against the playing surface. Verify bearing, reach, wiring slack and release clearance for each player.',
   );
   const close = step(
+    'close',
     'Check access and close',
     'Label removable connections. Rehearse opening and removal before fitting the back. Check retention and restraint with all panels in place.',
   );
@@ -188,6 +197,7 @@ function shellParts(c: Cabinet, unit: Unit) {
 }
 function supportParts(c: Cabinet, unit: Unit) {
   const supports = step(
+    'supports',
     'Dry-fit the supports',
     'Mark positions from the outside left, rear and base. Check bearing at each end, fastener access and diagonals with the service panel removed. Verify loads and joints on the actual build.',
   );
@@ -395,6 +405,12 @@ function playerParts(c: Cabinet, s: Step, unit: Unit) {
     );
   }
 }
+export function inAssembly(c: Cabinet, p: Accessory) {
+  return (
+    !virtualPart(p.kind) &&
+    (p.face !== 'floor' || (p.kind === 'pedal' && c.installation?.kind === 'driver'))
+  );
+}
 export function guide(c: Cabinet, unit: Unit) {
   const { sides, base, frame, equipment, controls, close, outside } = shellParts(c, unit);
   const m = measurements(unit).length;
@@ -410,11 +426,7 @@ export function guide(c: Cabinet, unit: Unit) {
     );
   }
   for (const [i, p] of (c.accessories ?? []).entries()) {
-    if (
-      virtualPart(p.kind) ||
-      (p.face === 'floor' && !(p.kind === 'pedal' && c.installation?.kind === 'driver'))
-    )
-      continue;
+    if (!inAssembly(c, p)) continue;
     const g = accessoryGeometry(c, p);
     const start = g?.point(0, 0),
       end = g?.point(0, 0, 2);
@@ -488,15 +500,29 @@ export function guide(c: Cabinet, unit: Unit) {
       prism(boxPoints(d.body) ?? []),
       true,
     );
-  const service = [
-    'Match the revision. Disconnect power and support each removable assembly before releasing it. Check the service opening, tool space and cable release in Review.',
+  // Group service work by the fittings it needs, without parsing display text.
+  const servicePlan: { stage: AssemblyStage; title: string; action: string; target?: string }[] = [
+    {
+      stage: 'close',
+      title: 'Prepare for access',
+      action:
+        'Match the revision. Disconnect power and support each removable assembly before releasing it. Check the service opening, tool space and cable release in Review.',
+    },
     ...(!c.review?.removals.length
       ? [
-          'Removal paths unknown. Add the equipment, direction, distance and connector plan in Review.',
+          {
+            stage: 'equipment' as const,
+            title: 'Plan equipment removal',
+            action:
+              'Removal paths unknown. Add the equipment, direction, distance and connector plan in Review.',
+          },
         ]
       : []),
-    ...(c.review?.removals ?? []).map(
-      (r) =>
+    ...(c.review?.removals ?? []).map((r) => ({
+      stage: 'equipment' as const,
+      target: r.target,
+      title: r.label,
+      action:
         r.label +
         ' · ' +
         r.direction +
@@ -505,18 +531,34 @@ export function guide(c: Cabinet, unit: Unit) {
         ' · connector plan ' +
         (r.connector || 'Unknown') +
         '.',
-    ),
+    })),
     ...(c.mount?.source.kind === 'arcade-builders-dock'
       ? [
-          'Record each controller slot and plug label. Verify release and travel with neighbors in place. Refit each controller to its original slot.',
+          {
+            stage: 'controls' as const,
+            title: 'Release and refit the sticks',
+            action:
+              'Record each controller slot and plug label. Verify release and travel with neighbors in place. Refit each controller to its original slot.',
+          },
         ]
       : []),
-    'Restore fasteners and retention. Match wire IDs to both ends, restore cable slack and recheck panel travel, ventilation and loaded supports. Record the physical trial.',
+    {
+      stage: 'close',
+      title: 'Refit and check',
+      action:
+        'Restore fasteners and retention. Match wire IDs to both ends, restore cable slack and recheck panel travel, ventilation and loaded supports. Record the physical trial.',
+    },
   ];
-  service.push(...familyChecks(c, unit));
+  for (const action of familyChecks(c, unit))
+    servicePlan.push({
+      stage: c.installation?.kind === 'pedestal' ? 'base' : 'controls',
+      title: 'Installation check',
+      action,
+    });
+  const service = servicePlan.map((entry) => entry.action);
   const steps = [sides, base, supportParts(c, unit), frame, equipment, controls, close].filter(
     (x) => x.parts.length || x.checks.length,
   );
-  return { unit, outside, service, steps, parts: steps.flatMap((x) => x.parts) };
+  return { unit, outside, service, servicePlan, steps, parts: steps.flatMap((x) => x.parts) };
 }
 export type Guide = ReturnType<typeof guide>;

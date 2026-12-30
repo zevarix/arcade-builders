@@ -141,6 +141,11 @@ export interface AssemblyView {
   tilt?: number;
   zoom?: number;
   callouts?: boolean;
+  /** A seated overlay uses the very same camera and viewport as the cabinet. */
+  overlay?: {
+    points: Point3[];
+    project: (screen: (p: Point3) => { x: number; y: number }) => void;
+  };
 }
 
 export function assemblyScene(g: Guide, codes: string[], only: boolean, view?: AssemblyView) {
@@ -170,6 +175,8 @@ export function diagram(
 ) {
   const visible = assemblyScene(g, codes, only, view);
   const points = visible.flatMap(({ p }) => p.faces.flat());
+  const overlay = view?.overlay;
+  if (overlay) points.push(...overlay.points);
   const title =
     'Assembly view · ' +
     (codes.join(', ') || 'check measurements') +
@@ -219,19 +226,20 @@ export function diagram(
     };
   });
   const projected = parts.flatMap((v) => v.faces.flat());
+  const anchors = overlay?.points.map((p) => project(p));
+  if (anchors) projected.push(...anchors);
   const x = range(projected, 'x'),
     y = range(projected, 'y');
   const scale = Math.min(438 / Math.max(x.span, 0.01), 452 / Math.max(y.span, 0.01));
   const zoom = view?.zoom ?? 1;
-  const focus = parts.find((row) => row.active)?.at;
+  const focus = anchors?.length ? center(anchors) : parts.find((row) => row.active)?.at;
+  // On a route, pan to the center of the anchors as the camera zooms in.
+  const pan = Math.max(0, zoom - 1) + (anchors?.length ? Math.min(1, Math.max(0, zoom - 1)) : 0);
   const screen = (p: Point3) => ({
-    x: n(
-      300 + ((p.x - x.mid) * zoom - ((focus?.x ?? x.mid) - x.mid) * Math.max(0, zoom - 1)) * scale,
-    ),
-    y: n(
-      250 + ((p.y - y.mid) * zoom - ((focus?.y ?? y.mid) - y.mid) * Math.max(0, zoom - 1)) * scale,
-    ),
+    x: n(300 + ((p.x - x.mid) * zoom - ((focus?.x ?? x.mid) - x.mid) * pan) * scale),
+    y: n(250 + ((p.y - y.mid) * zoom - ((focus?.y ?? y.mid) - y.mid) * pan) * scale),
   });
+  overlay?.project((p) => screen(project(p)));
   const coord = (p: Point3) => {
     const t = screen(p);
     return t.x + ' ' + t.y;
@@ -277,8 +285,9 @@ export function diagram(
       };
     }),
   );
-  // Paint the highlighted set last so the selected part remains visible through the shell.
-  layers.sort((l, r) => Number(l.active) - Number(r.active) || l.depth - r.depth);
+  // Lift highlighted parts in the assembly guide. A seated route instead
+  // preserves the depth order, even when the far side sheet is selected.
+  layers.sort((l, r) => (overlay ? 0 : Number(l.active) - Number(r.active)) || l.depth - r.depth);
   const selected = parts.filter((row) => row.active);
   const lines =
     !only && separation
@@ -310,7 +319,7 @@ export function diagram(
     '</svg>'
   );
 }
-export function guidePage(g: Guide, label: string, digest: string) {
+export function guidePage(g: Guide, label: string, digest: string, notes?: readonly string[][]) {
   // Keep each printed drawing local to its key. Repeating every device and
   // controller on every page would grow quadratically with a full dock.
   const shell = g.parts.filter((p) => /^\d+$/.test(p.code));
@@ -329,6 +338,7 @@ export function guidePage(g: Guide, label: string, digest: string) {
             '<article>' +
             section(i + 1 + ' · ' + s.title + (j ? ' (continued)' : '')) +
             paragraph(s.action) +
+            (j === 0 ? (notes?.[i] ?? []).map(paragraph).join('') : '') +
             diagram({ ...g, parts }, 86, i === g.steps.length - 1 ? 145 : 32, ids) +
             table(
               'Parts for step ' + (i + 1),

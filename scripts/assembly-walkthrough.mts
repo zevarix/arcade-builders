@@ -2,8 +2,13 @@ import assert from 'node:assert/strict';
 import { legends } from '../.build/editor/editor/legend-catalog.mjs';
 import { inStudio, openGallery, exportCabinet } from '../tests/legend-browser.mts';
 
-async function walkthrough(size: 'desktop' | 'phone') {
-  await inStudio(size, async (p) => {
+async function walkthrough(size: 'desktop' | 'phone' | 'tablet') {
+  await inStudio(size === 'tablet' ? 'phone' : size, async (p) => {
+    if (size === 'tablet') {
+      await p.setViewportSize({ width: 820, height: 1024 });
+      await p.emulateMedia({ colorScheme: 'light' });
+    }
+    const press = (id: string) => (size === 'desktop' ? p.press(id, 'Enter') : p.tap(id));
     const live = process.env['ASSEMBLY_LIVE'];
     if (live) {
       assert.match(live, /^[a-f0-9]{40}$/);
@@ -13,7 +18,7 @@ async function walkthrough(size: 'desktop' | 'phone') {
     const dialog = p.locator('#assembly-guide[open]');
     const open = async (name: string) => {
       const handle = dialog.locator('#assembly-tab-' + name);
-      if (size === 'phone') await handle.tap();
+      if (size !== 'desktop') await handle.tap();
       else await handle.press('Enter');
       assert.equal(await handle.getAttribute('aria-pressed'), 'true');
     };
@@ -34,6 +39,19 @@ async function walkthrough(size: 'desktop' | 'phone') {
       await gallery.waitFor({ state: 'hidden' });
       const original = await exportCabinet(p);
       await p.press('#cab-assembly', 'Enter');
+      await press('#assembly-fullscreen');
+      assert.equal(
+        await dialog.locator('#assembly-fullscreen').getAttribute('aria-pressed'),
+        'true',
+      );
+      assert.ok(
+        await dialog.evaluate(
+          (e) =>
+            Math.abs(e.clientHeight - innerHeight) <= 1 &&
+            Math.abs(e.clientWidth - innerWidth) <= 1,
+        ),
+        label,
+      );
       const separation = dialog.getByRole('slider', { name: 'Separation' });
       for (const key of ['Home', 'End']) {
         await separation.press(key);
@@ -41,11 +59,43 @@ async function walkthrough(size: 'desktop' | 'phone') {
         assert.ok(await dialog.locator('#assembly-view [data-piece]').count(), label);
       }
       await layout(label + ' exploded');
+      await dialog.locator('#fastener-group').selectOption('R1');
+      const hardware = dialog.locator('#assembly-fasteners');
+      const position = hardware.getByRole('slider', { name: 'Fastener sequence' });
+      await position.press('End');
+      assert.equal(await position.inputValue(), await position.getAttribute('max'));
+      await hardware.getByText('Remove', { exact: true }).click();
+      await hardware.getByText('Advance one', { exact: true }).click();
+      assert.equal(await position.inputValue(), '1');
+      await layout(label + ' fasteners');
       await open('steps');
       const step = dialog.getByRole('slider', { name: 'Step position' });
       await step.press('End');
       assert.equal(await step.inputValue(), await step.getAttribute('max'));
       await layout(label + ' steps');
+      const currentStep = Number(await step.inputValue());
+      await open('kit');
+      const task = dialog.locator('#assembly-kit-step');
+      assert.equal(Number(await task.inputValue()), currentStep - 1);
+      await dialog.locator('#assembly-kit').getByText('Next step', { exact: true }).click();
+      assert.match(await dialog.locator('#assembly-kit [role=status]').innerText(), /Service 1/);
+      assert.ok(await dialog.locator('#assembly-kit .ak-tools li').count(), label);
+      await layout(label + ' service');
+      await open('inspect');
+      await dialog.locator('#inspect-stage svg').waitFor();
+      await dialog.locator('#inspect-part').selectOption('1');
+      await press('#inspect-clear');
+      assert.ok(await dialog.locator('#inspect-stage [data-clear][data-piece="1"]').count(), label);
+      await press('#inspect-cut');
+      assert.equal(await dialog.locator('#inspect-stage [data-piece="1"]').count(), 0);
+      await press('#inspect-reset');
+      assert.ok(await dialog.locator('#inspect-stage [data-piece="1"]').count(), label);
+      await layout(label + ' cutaway');
+      await open('labels');
+      await dialog.locator('#al-count').waitFor();
+      assert.equal(await dialog.locator('.al-pair:not([data-kind="panel"])').count(), 0, label);
+      assert.ok(await dialog.locator('#al-holds li').count(), label);
+      await layout(label + ' labels');
       await open('wiring');
       const harness = dialog.locator('.tr-studio');
       await harness.waitFor();
@@ -72,6 +122,19 @@ async function walkthrough(size: 'desktop' | 'phone') {
           );
           await harness.getByText('Case in 3D', { exact: true }).click();
           assert.equal(await p.inputValue('#assembly-part'), 'M' + 2 * i);
+          await open('kit');
+          const slot = 'C' + i + '-';
+          assert.equal(await dialog.locator('[data-kit-stock^="' + slot + '"]').count(), 6);
+          await open('inspect');
+          assert.equal(await dialog.locator('#inspect-part').inputValue(), 'M' + 2 * i);
+          assert.equal(await dialog.locator('#inspect-stage [data-stop]').count(), 9);
+          assert.match(
+            await dialog.locator('.ai-detail').innerText(),
+            new RegExp('Dock · Player ' + i),
+          );
+          await open('labels');
+          assert.equal(await dialog.locator('.al-pair').count(), 1);
+          assert.match(await dialog.locator('.al-pair').innerText(), new RegExp('Case M' + 2 * i));
           await open('wiring');
         }
         await tools.getByText('Both', { exact: true }).click();
@@ -97,4 +160,4 @@ async function walkthrough(size: 'desktop' | 'phone') {
     console.log(size + ' · ' + legends.length + ' presets · ' + docks * 2 + ' independent sticks');
   });
 }
-for (const size of ['desktop', 'phone'] as const) await walkthrough(size);
+await Promise.all([walkthrough('desktop'), walkthrough('phone'), walkthrough('tablet')]);

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" viewBox="0 0 600 432" width="600" height="432" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="bold" fill="#183446">
+  <title id="title">Service path in a removable case</title>
+  <desc id="desc">Through a transparent side, a cable runs from the round port A through a measured waypoint to the square port B. A dashed outline above the panel shows the space needed to lift it. The actual cable needs slack for the motion.</desc>
+  <rect width="600" height="432" rx="12" fill="#f5f8fa"/>
+  <g stroke-linecap="round" stroke-linejoin="round" stroke="#305468" stroke-width="3">
+    <path d="M54 205l104-66h386l-104 66z" fill="#efc884"/>
+    <path d="M54 205h386v147H54z" fill="#cde7ed"/>
+    <path d="M440 205l104-66v147l-104 66z" fill="#add1db"/>
+    <path d="M54 352l104-66h386M158 139v147" opacity=".42" fill="none"/>
+    <path d="M54 118l104-66h386l-104 66z" fill="none" stroke-dasharray="9 8"/>
+    <path d="M104 188v-66m-11 14 11-14 11 14" stroke-width="5" fill="none"/>
+    <path d="M124 251l151 55 121-78" fill="none" stroke="#125c56" stroke-width="7"/>
+    <circle cx="124" cy="251" r="12" fill="#fff" stroke="#125c56" stroke-width="5"/>
+    <rect x="385" y="217" width="22" height="22" fill="#fff" stroke="#125c56" stroke-width="5"/>
+    <path d="M275 292l14 14-14 14-14-14z" fill="#fff" stroke="#125c56" stroke-width="5"/>
+    <path d="M275 323v53" stroke-width="2"/>
+  </g>
+  <text x="299" y="94" text-anchor="middle">Lift clearance</text>
+  <text x="300" y="181" text-anchor="middle">Removable panel</text>
+  <text x="92" y="257" text-anchor="middle">A</text>
+  <text x="363" y="235" text-anchor="middle">B</text>
+  <text x="275" y="406" text-anchor="middle">Measured waypoint</text>
+</svg>

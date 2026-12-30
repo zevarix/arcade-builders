@@ -1,7 +1,7 @@
 import type { ArtProject } from './art-model.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
 import { measurements, type Unit } from './plan-document.mjs';
-import { procurement, type CatalogPart } from './build-parts.mjs';
+import { procurement, type CatalogPart, type PurchaseRow } from './build-parts.mjs';
 import { mountedPieces } from './exploded-model.mjs';
 import { structuralMembers } from './structure-geometry.mjs';
 import { linkRecord } from './ready-storage.mjs';
@@ -11,7 +11,7 @@ import { reviewWorkshop, dimensions } from './ready-review.mjs';
 import { layoutSummary } from './blank-layout.mjs';
 import { node, button } from './legend-elements.mjs';
 
-interface Row {
+export interface Row {
   group: string;
   id: string;
   name: string;
@@ -39,13 +39,17 @@ export async function assemblyStock(
   const workshop = await linkSnapshot(c, digest).catch(() => null);
   if (workshop === null) return null;
   const w = workshop?.record ?? newWorkshop(c, digest);
-  const { layout, labels, rows, gates, fabrication, issues } = reviewWorkshop(c, w, unit);
+  const { layout, labels, rows, gates, fabrication, issues, manifest, purchase } = reviewWorkshop(
+    c,
+    w,
+    unit,
+  );
   const frame = structuralMembers(c);
   const codes = new Set(parts.map((p) => p.code));
   const valid = (code: string) => (codes.has(code) ? code : '');
   const list: Row[] = labels.map((label, i) => {
     const part = w.parts[i],
-      sheet = layout.sheets.findIndex((s) => s.parts.some((p) => p.index === i));
+      sheet = layout.sheets.findIndex((s) => s.parts.some((p) => p.index === i + 1));
     const panel = i < rows.length;
     return {
       group: panel ? 'Cabinet' : 'Framing',
@@ -57,7 +61,9 @@ export async function assemblyStock(
             ? codes.has('GT')
               ? 'GT'
               : 'P1'
-            : String(i + 1)
+            : rows[i]?.outline === 'box'
+              ? 'GB'
+              : String(i + 1)
           : (frame[i - rows.length]?.code ?? ''),
       ),
       status: join(
@@ -100,6 +106,15 @@ export async function assemblyStock(
   return {
     list,
     purchases,
+    // Read the canonical part IDs before Budget adds a workshop revision prefix.
+    sharedStock: new Map(
+      purchase
+        .filter((r) => /^shop:(sheet|linear):/.test(r.id))
+        .map((r) => [r.id, r.source.split(', ')]),
+    ),
+    excluded: new Set(layout.excluded.map((row) => row.name)),
+    fittings: manifest.fittings,
+    screws: w.joints.screws,
     revision: workshop?.revision,
     layout: layoutSummary(layout),
     gates,
@@ -107,11 +122,21 @@ export async function assemblyStock(
   };
 }
 
+export type AssemblyStock = Awaited<ReturnType<typeof assemblyStock>>;
+export function purchaseStatus({ line, state, missing }: PurchaseRow) {
+  return join(
+    state,
+    (line.needed === null ? 'Unknown' : Number(line.needed.toPrecision(6))) + ' ' + line.unitNeeded,
+    missing === null ? 'Check pack count' : missing + ' packs still needed',
+    line.coverageIssue ? 'Check kit coverage' : undefined,
+  );
+}
 export function stockView(
-  stock: Awaited<ReturnType<typeof assemblyStock>>,
+  stock: AssemblyStock,
   root: HTMLElement,
   selected: string,
   locate: (code: string) => void,
+  orderId?: string,
 ) {
   root.replaceChildren(node('h2', '', 'Stock & bill of materials'));
   if (!stock) {
@@ -148,17 +173,13 @@ export function stockView(
   for (const name of ['All stock', ...new Set(stock.list.map((r) => r.group)), bill])
     filter.add(new Option(name, name));
   const list = node('ul', 'stock-list');
-  const orders = purchases.rows.map(({ line, state, missing }): Row => ({
+  const orders = purchases.rows.map((row): Row => ({
     group: bill,
-    id: line.id,
-    name: line.name,
+    id: row.line.id,
+    name: row.line.name,
     code: '',
-    status: join(
-      state,
-      (line.needed ?? 'Unknown') + ' ' + line.unitNeeded,
-      missing === null ? 'Check pack count' : missing + ' packs still needed',
-    ),
-    detail: join(line.source, line.hint),
+    status: purchaseStatus(row),
+    detail: join(row.line.source, row.line.hint),
   }));
   const note = node('p', 'assembly-note');
   const sorted = stock.list
@@ -210,5 +231,9 @@ export function stockView(
 
   tools.append(filter, search, toggle, count);
   root.append(node('p', '', info), node('strong', '', layout), review, tools, note, list);
-  draw();
+  if (orderId) {
+    filter.value = bill;
+    search.value = orderId;
+  }
+  sync();
 }

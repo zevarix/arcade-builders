@@ -1,0 +1,100 @@
+.al-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.al-content :is(h2, p) {
+  margin: 0;
+}
+.al-tools,
+.al-jump {
+  display: flex;
+  gap: 0.5rem;
+  align-items: end;
+  flex-wrap: wrap;
+}
+.al-jump:empty {
+  display: none;
+}
+.al-tools :is(label, select, button) {
+  min-width: 0;
+  max-width: 100%;
+}
+.al-tools label {
+  display: grid;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+.al-tools :is(select, button),
+#al-holds summary {
+  min-height: 44px;
+}
+#al-holds {
+  border-block: 1px solid var(--line-2);
+}
+#al-holds summary {
+  padding-block: 0.7rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+#al-holds ul {
+  margin: 0 0 0.8rem;
+  padding-inline-start: 1.25rem;
+}
+#al-holds li + li {
+  margin-top: 0.5rem;
+}
+.al-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: 0.65rem;
+}
+.al-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  border: 1px solid var(--line-2);
+  background: var(--panel);
+  border-radius: 0.6rem;
+  padding: 0.8rem;
+  min-width: 0;
+}
+.al-pair > span,
+.al-title span {
+  color: var(--ink-2);
+  font-size: 0.87rem;
+}
+.al-title,
+.al-ends {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.al-title span {
+  text-transform: uppercase;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  font-weight: 650;
+}
+.al-ends {
+  align-items: stretch;
+  flex: 1;
+}
+.al-ends div {
+  display: flex;
+  gap: 0.5rem;
+  flex: 1 1 10rem;
+  min-width: 0;
+  padding: 0.6rem;
+  background: var(--card);
+  border: 1px dashed var(--line-2);
+}
+#al-count {
+  font-weight: 650;
+}
