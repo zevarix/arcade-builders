@@ -86,7 +86,7 @@ void test('Open pedestal stand workflow edits in/mm, switches arrangements, conf
 
     // 2. Selecting floor stand opens choice dialog; Cancel leaves cabinet byte-for-byte unchanged.
     await support.selectOption('floor');
-    const dialog = page.locator('#eq-stand-dialog[open]');
+    const dialog = page.locator('#eq-stand-dialog');
     await dialog.waitFor();
     assert.match(await dialog.innerText(), /Illustrative floor stand.*in/);
     assert.ok(
@@ -639,7 +639,7 @@ void test('Stand dropdowns, inspect() routing, keyboard/touch input, light/dark 
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
 
-    const dialog = page.locator('#eq-stand-dialog[open]');
+    const dialog = page.locator('#eq-stand-dialog');
     await dialog.waitFor();
     await checkAccessibility(page, 'Add stand dialog light theme');
     // Keyboard navigate from Cancel -> Start blank -> Use worked example.
@@ -770,7 +770,7 @@ void test('Stand dropdowns, inspect() routing, keyboard/touch input, light/dark 
         'Dropdown popup fits inside ' + cfg.name,
       );
       await mList.getByRole('option', { name: 'Separate floor stand (rear stand)' }).tap();
-      const mDialog = mp.locator('#eq-stand-dialog[open]');
+      const mDialog = mp.locator('#eq-stand-dialog');
       await mDialog.waitFor();
       assert.ok(
         await mDialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),

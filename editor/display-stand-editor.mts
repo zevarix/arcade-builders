@@ -159,25 +159,32 @@ function confirmStand(
   dialog.setAttribute('aria-labelledby', heading.id);
   dialog.append(heading, node('p', details));
   $('workspace').append(dialog);
-  let accepted = false;
-  dialog.addEventListener(
-    'close',
-    () => {
-      if (!accepted) onCancel?.();
-    },
-    { once: true },
-  );
+  let settled = false;
+  const finishCancel = () => {
+    if (settled) return;
+    settled = true;
+    onCancel?.();
+  };
+  dialog.addEventListener('close', finishCancel, { once: true });
   showConfirmation(dialog, {
     confirmId: 'eq-stand-confirm',
     cancelId: 'eq-stand-cancel',
     label: acceptLabel,
     validate: () => {
-      accepted = true;
+      settled = true;
       return true;
     },
     apply,
     fallback,
   });
+  const cancelBtn = dialog.querySelector<HTMLButtonElement>('#eq-stand-cancel');
+  if (cancelBtn) {
+    const closeDialog = cancelBtn.onclick;
+    cancelBtn.onclick = (event) => {
+      finishCancel();
+      closeDialog?.call(cancelBtn, event);
+    };
+  }
 }
 
 function chooseStandStart(
@@ -210,19 +217,27 @@ function chooseStandStart(
   );
   const actions = node('div');
   actions.className = 'actions layout-dialog-actions';
-  const cancel = button('Cancel', () => dialog.close());
+  let settled = false;
+  const finishCancel = () => {
+    if (settled) return;
+    settled = true;
+    onCancel?.();
+  };
+  const cancel = button('Cancel', () => {
+    finishCancel();
+    dialog.close();
+  });
   cancel.id = 'eq-stand-cancel';
-  let accepted = false;
   const blank = button('Start blank', () => {
     if (!dialog.open) return;
-    accepted = true;
+    settled = true;
     dialog.close();
     apply(blankDisplayStand(arrangement));
   });
   blank.id = 'eq-stand-blank';
   const worked = button('Use worked example', () => {
     if (!dialog.open) return;
-    accepted = true;
+    settled = true;
     dialog.close();
     apply(example);
   });
@@ -233,7 +248,7 @@ function chooseStandStart(
   dialog.append(heading, body, actions);
   dialog.onclose = () => {
     dialog.remove();
-    if (!accepted) onCancel?.();
+    finishCancel();
     if (document.activeElement !== document.body) return;
     if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
     if (document.activeElement === document.body) fallback().focus();
