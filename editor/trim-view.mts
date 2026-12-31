@@ -13,7 +13,7 @@ export function drawTrim(
     if (!edge?.point || edge.straight === null) continue;
     for (const { from, to } of spans) {
       const at = [from];
-      if (edge.customBreaks) at.push(...edge.customBreaks.filter((d) => d > from && d < to));
+      if (edge.breaks) at.push(...edge.breaks.filter((d) => d > from && d < to));
       else if (to > edge.straight) {
         const start = Math.max(from, edge.straight);
         if (start > from) at.push(start);

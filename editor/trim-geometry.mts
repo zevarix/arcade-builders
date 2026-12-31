@@ -15,9 +15,7 @@ export interface Edge {
   radius: number;
   stock: number | null;
   point?: (distance: number) => Point3;
-  customLength?: number;
-  customBreaks?: number[];
-  customCorner?: boolean;
+  breaks?: number[];
 }
 // Each return owns the segment from that point to the next station. When a
 // point is inserted, existing runs stay with their starts. Removing a point
@@ -38,10 +36,9 @@ export function adjustReturnTrim(c: Cabinet, index: number, delta: 1 | -1): Cabi
 export function edges(c: Cabinet): Edge[] {
   const shell = c.shell;
   const { width, left, right, rearY, rear } = shell;
-  const { profile, pitch, length, inside } = inspectShell(shell);
+  const { pitch, length, inside } = inspectShell(shell);
   const result: Edge[] = [];
   const spans = cabinetSpans(c);
-  const custom = c.geometry?.custom.includes('side');
   const names = profileNames(shell),
     count = shell.returns?.length ?? 0;
   for (const side of ['left', 'right'] as const) {
@@ -49,40 +46,31 @@ export function edges(c: Cabinet): Edge[] {
       const key = i < 2 ? i : i < 2 + count ? 'return-' + (i - 1) : i - count;
       const x = side === 'left' ? 0 : width;
       const segment = spans?.[i];
-      const a = segment?.start ?? profile[i],
-        j = (i + 1) % names.length,
-        b = segment?.end ?? profile[j];
-      const straight = a && b ? Math.hypot(b.y - a.y, b.z - a.z) : null;
-      const points = a && b ? [a, b, ...(segment?.transition.slice(1) ?? [])] : [];
-      const breaks = [0];
-      for (const [i, p] of points.entries()) {
-        const q = points[i + 1];
-        if (q) breaks.push((breaks.at(-1) ?? 0) + spanLength(p, q));
-      }
-      const length = breaks.at(-1) ?? 0;
-      const changed = !!custom && !!segment?.changed;
-      result.push({
+      const j = (i + 1) % names.length;
+      const edge: Edge = {
         id: side + ':' + key,
         name: (side === 'left' ? 'Left' : 'Right') + ' · ' + name + ' → ' + names[j],
-        straight: custom && !spans ? null : straight,
+        straight: segment ? spanLength(segment.start, segment.end) : null,
         radius: 0,
-        ...(changed ? { customLength: length, customBreaks: breaks, customCorner: true } : {}),
         stock: shell[side],
-        ...(!a || !b || !straight || x === null || (custom && !spans)
-          ? {}
-          : {
-              point: (distance: number) => {
-                if (distance >= length) return { x, ...(points.at(-1) ?? b) };
-                const i = breaks.findIndex((at, i) => i > 0 && at >= distance);
-                const j = i < 0 ? points.length - 1 : i;
-                const p = points[j - 1] ?? a,
-                  q = points[j] ?? b;
-                const start = breaks[j - 1] ?? 0;
-                const t = Math.min(1, Math.max(0, (distance - start) / spanLength(p, q)));
-                return { x, y: p.y + t * (q.y - p.y), z: p.z + t * (q.z - p.z) };
-              },
-            }),
-      });
+      };
+      result.push(edge);
+      if (!segment || x === null) continue;
+      const points = [segment.start, segment.end, ...segment.transition.slice(1)];
+      let total = 0;
+      const breaks = points.map((p, i) => (total += spanLength(points[i - 1] ?? p, p)));
+      if (segment.changed) edge.breaks = breaks;
+      edge.point = (distance) => {
+        if (distance >= total) return { x, ...(points.at(-1) ?? segment.end) };
+        const j = Math.max(
+          1,
+          breaks.findIndex((at) => at >= distance),
+        );
+        const p = points[j - 1] ?? segment.start,
+          q = points[j] ?? segment.end;
+        const t = (distance - (breaks[j - 1] ?? 0)) / spanLength(p, q);
+        return { x, y: p.y + t * (q.y - p.y), z: p.z + t * (q.z - p.z) };
+      };
     }
   }
   // Clockwise, beginning at the rear left tangent. Each edge owns its trailing arc.
@@ -197,19 +185,18 @@ export function measureTrim(run: TrimRun, edge?: Edge) {
   const path =
     !edge || edge.straight === null
       ? null
-      : (edge.customLength ?? edge.straight + (Math.PI * edge.radius) / 2);
+      : (edge.breaks?.at(-1) ?? edge.straight + (Math.PI * edge.radius) / 2);
   const spans: { from: number; to: number }[] = [];
   if (!bare) {
-    if (path === null || !path)
-      issues.push('Path length unknown. Check the shell or controller source.');
+    if (path === null || !path) issues.push('Check unknown path length.');
     else if (start === null && gap === null) spans.push({ from: 0, to: path });
     else if (start === null || gap === null || gap <= 0 || start + gap > path || gap === path)
-      issues.push('Give a gap start and positive length within the edge.');
+      issues.push('Set a positive gap within the edge.');
     else {
       if (start) spans.push({ from: 0, to: start });
       if (start + gap < path) spans.push({ from: start + gap, to: path });
     }
-    if (!edge?.point) issues.push('Position unknown or controller preview hidden.');
+    if (!edge?.point) issues.push('Unknown position or hidden preview.');
     if (!stock || !width) issues.push('Enter stock thickness and trim width.');
     if (width && stock && Math.abs(width - stock) > 1e-6)
       issues.push('Trim width differs from stock.');
@@ -224,15 +211,14 @@ export function measureTrim(run: TrimRun, edge?: Edge) {
   );
   const arc = Math.max(0, net - straight);
   if (arc > 1e-7) {
-    if (edge?.customCorner)
-      issues.push('Custom corner · verify the bend radius on the finished side.');
+    if (edge?.breaks) issues.push('Verify corner bends and chamfer joints.');
     else if (!run.radius) issues.push('Minimum bend radius unknown.');
     else if (edge && edge.radius < run.radius)
       issues.push('Corner tighter than the specified bend radius.');
   }
   const groove = !!(
     run.groove &&
-    !edge?.customCorner &&
+    !edge?.breaks &&
     run.finish === 'molding' &&
     resolved &&
     stock &&
@@ -246,11 +232,11 @@ export function measureTrim(run: TrimRun, edge?: Edge) {
   if (run.finish === 'molding' && !groove)
     issues.push(
       run.groove
-        ? 'Check slot width, depth and center within measured stock. Groove unresolved.'
-        : 'No groove requested. Verify the slot on scrap.',
+        ? 'Check slot width, depth and center in measured stock.'
+        : 'Verify slot on scrap.',
     );
   const validStock = !piece || allowance === null || piece > allowance;
-  if (!bare && !validStock) issues.push('Stock length must exceed the join allowance.');
+  if (!bare && !validStock) issues.push('Stock must exceed join allowance.');
   const joins =
     piece && validStock && resolved && allowance !== null
       ? spans.reduce(
@@ -261,7 +247,7 @@ export function measureTrim(run: TrimRun, edge?: Edge) {
       : null;
   const extra = joins === null ? 0 : joins * (allowance ?? 0);
   if (!bare && (!piece || allowance === null))
-    issues.push('Confirm stock length and allowance for joins. Continuous length shown.');
+    issues.push('Confirm stock length and join allowance.');
   if (!bare && waste === null) issues.push('Waste allowance unknown.');
   const required = bare
     ? 0

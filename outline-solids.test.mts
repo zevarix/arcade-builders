@@ -250,10 +250,13 @@ void test('Rounded side corners propagate through both sheets, stock, mask, trim
     const trim = edges(changed);
     const l = required(trim.find((e) => e.id === 'left:7'));
     const r = required(trim.find((e) => e.id === 'right:7'));
-    assert.equal(l.customLength, r.customLength);
-    assert.ok(required(l.customLength) > required(l.straight));
-    assert.deepEqual(l.point?.(required(l.customLength)), { x: 0, ...base.start });
-    assert.deepEqual(r.point?.(required(r.customLength)), { x: c.shell.width, ...base.start });
+    assert.equal(l.breaks?.at(-1), r.breaks?.at(-1));
+    assert.ok(required(l.breaks?.at(-1)) > required(l.straight));
+    assert.deepEqual(l.point?.(required(l.breaks?.at(-1))), { x: 0, ...base.start });
+    assert.deepEqual(r.point?.(required(r.breaks?.at(-1))), {
+      x: c.shell.width,
+      ...base.start,
+    });
     const assembly = guide(changed, 'in');
     const piece = required(assembly.parts.find((p) => p.code === '3'));
     assert.ok(piece.faces[0]?.some((p) => p.y === base.start.y && p.z === base.start.z));

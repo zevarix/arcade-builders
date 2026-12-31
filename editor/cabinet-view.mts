@@ -1,5 +1,4 @@
 import { aboveBody, installationDetails, inspectionKey } from './cabinet-detail.mjs';
-import { shellSpans } from './shell-spans.mjs';
 import { outlineSolids, type OutlineSolids } from './outline-solids.mjs';
 import { drawOutlineSolid, fromAbove } from './outline-solid-view.mjs';
 import { equipmentView, type EquipmentView } from './equipment-view.mjs';
@@ -332,18 +331,6 @@ export function cabinetView(
     const [p, q] = left.slice(ledgeIndex),
       [u, v] = right.slice(ledgeIndex);
     if (!p || !q || !u || !v) return;
-    const spans = shellSpans(profile, sheetProfile);
-    const ledgeSpan = spans?.[ledgeIndex];
-    const [deckRear, deckFront] = ledgeSpan
-      ? [ledgeSpan.end, ledgeSpan.start]
-      : [profile[ledgeIndex + 1], profile[ledgeIndex]];
-    const leftDeck = deckFront && deckRear ? [pos(0, deckFront), pos(0, deckRear)] : [p, q];
-    const rightDeck =
-      deckFront && deckRear
-        ? [pos(physicalWidth, deckFront), pos(physicalWidth, deckRear)]
-        : [u, v];
-    const [lp, lq] = leftDeck;
-    const [ru, rv] = rightDeck;
     const grips = document.createDocumentFragment();
     if (view === 'Side') {
       const side = surfaces.sheet(0, true, 'sheet');
@@ -414,16 +401,15 @@ export function cabinetView(
                   shell?.left === null ||
                   shell?.right === null)
               ) {
-                if (lp && lq && ru && rv)
-                  f.append(
-                    el('polygon', {
-                      points: path([lp, ru, rv, lq]),
-                      class: 'datum',
-                      'data-ledge': view,
-                      'data-cab-face': 'deck',
-                    }),
-                  );
-                if (lp && lq && ru && rv) f.append(line(lp, ru, 'ledge'), line(lq, rv, 'ledge'));
+                f.append(
+                  el('polygon', {
+                    points: path([p, u, v, q]),
+                    class: 'datum',
+                    'data-ledge': view,
+                    'data-cab-face': 'deck',
+                  }),
+                );
+                f.append(line(p, u, 'ledge'), line(q, v, 'ledge'));
               }
               mounted();
             },
