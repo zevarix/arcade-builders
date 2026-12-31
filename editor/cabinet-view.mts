@@ -328,8 +328,7 @@ export function cabinetView(
     const left = profile.map((p) => pos(0, p)),
       right = profile.map((p) => pos(physicalWidth, p));
     const ledgeIndex = 2 + (shell.returns?.length ?? 0);
-    const [p, q] = left.slice(ledgeIndex),
-      [u, v] = right.slice(ledgeIndex);
+    const [p, q, u, v] = surfaces.ledgePoints(ledgeIndex, physicalWidth);
     if (!p || !q || !u || !v) return;
     const grips = document.createDocumentFragment();
     if (view === 'Side') {
@@ -385,10 +384,11 @@ export function cabinetView(
       const ordered = facing >= 0 ? sheets : sheets.reverse();
       for (const [i, side] of ordered.entries()) {
         if (i === 1) {
-          for (const [j, l] of left.entries()) {
-            const r = right[j];
-            if (r && j !== ledgeIndex && j !== ledgeIndex + 1) f.append(line(l, r, 'guide'));
-          }
+          if (!outline?.side)
+            for (const [j, l] of left.entries()) {
+              const r = right[j];
+              if (r && j !== ledgeIndex && j !== ledgeIndex + 1) f.append(line(l, r, 'guide'));
+            }
           // Keep supports behind the deck and visible exterior faces.
           drawSupports();
           surfaces.panels(
@@ -436,7 +436,7 @@ export function cabinetView(
             i === 0 ? 'sheet far' : 'sheet',
           ),
         );
-        sideEdges(f, sheetProfile, project, outer, inner, a, b, !!outline?.side);
+        sideEdges(f, sheetProfile, project, outer, inner, a, b, surfaces.joins);
         if (three && !outline?.side)
           f.append(line(visible[ledgeIndex] ?? p, visible[ledgeIndex + 1] ?? q, 'ledge'));
       }

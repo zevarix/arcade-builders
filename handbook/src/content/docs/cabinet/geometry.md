@@ -11,7 +11,7 @@ In the [studio](../../../), choose **Cabinet**. Open a [Cabinet Legend](../plann
 
 Use the tool strip beside the cabinet drawing. The same commands are in **Edit**. On a small screen, use the outline selector to change layers and **Inspector** to reach measurements. If the window narrows while you type, the inspector stays open. Press <kbd>Tab</kbd> to commit the measurement. On a small screen, press <kbd>Esc</kbd> to close the inspector and return to the drawing.
 
-- **Side** opens **Cabinet side**. Change the perimeter shared by both side sheets. X increases from the back toward the player. Y increases upward from the shell base. The dashed profile marks the original shell stations that locate the other panels.
+- **Side** opens **Cabinet side**. Change the perimeter shared by both side sheets. X increases from the back toward the player. Y increases upward from the shell base. The dashed profile marks the original shell stations that locate mounted parts. When each original straight edge survives a rounded or chamfered side edit, the adjoining panel spans stop at the new tangent or setback points on both sides.
 - **Box** opens **Box footprint**. Shape the body beneath the controls. **Box height** includes the top. Treat the starting footprint as a proposal until you measure the walls, joints and hardware.
 - **Top** opens **Top panel**. Shape the playing surface and enter **Top thickness**. In both plan views the rear is at the top and the player edge is at the bottom. **Guides** shows the shell sides and the other outline. Toggle **Controls** to compare the fitted parts.
 - **Controls** on the Cabinet tool strip opens [Edit cabinet controls](../planning/#edit-cabinet-controls). Changing a perimeter leaves the control centers and saved cases in place.
@@ -39,6 +39,8 @@ Choose inches or millimeters before opening Geometry Studio. Enter **X** and **Y
 - **Curve** switches between corner and smooth points. Drag to set a tangent. Hold <kbd>Option</kbd> or <kbd>Alt</kbd> to move just one handle. **Round** uses a radius and approximates a circular arc. **Chamfer** uses a setback. Both need straight edges on either side.
 - Under **Precision**, **Mirror edits** starts on for symmetric box footprints and top panels. Editing a point or handle also moves its partner across X = 0. Turn it off for a one-sided edit. It stays off until you turn it back on or reopen Geometry Studio. The cabinet side, unfinished Pen strokes and asymmetric outlines stay unpaired. Opening a saved outline preserves its shape.
 - **Pan** moves the drawing. Press <kbd>F</kbd> to fit the outline again.
+
+For a rounded or chamfered cabinet side, inspect the adjoining spans in **3D** and **Assembly**. A 0.5-inch round at a right-angle step shortens each adjoining straight span by 0.5 inches. The strip between the tangent points is a closure preview, not a qualified bent or segmented part. Artwork masks cover the straight spans; the side masks and trim follow the shared outline. Confirm the stock, corner closure method, joints, tool access and trim bend limits before machining. A free-form replacement that cannot be matched to the original faces retains those faces as references; resolve their construction separately. Fitted controller cases and their machining files remain unchanged.
 
 ## Undo a Pen stroke
 

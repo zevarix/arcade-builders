@@ -176,6 +176,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
     await Promise.all(
       [
         'surfaces.css',
+        // Shared perimeter-derived surface geometry is loaded by the cabinet.
+        'editor/shell-spans.mjs',
         ...['model', 'view', 'editor'].map((s) => 'editor/surface-' + s + '.mjs'),
       ].map(async (file) => (await stat(join(output, file))).size),
     )

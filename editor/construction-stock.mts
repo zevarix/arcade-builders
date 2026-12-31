@@ -1,3 +1,4 @@
+import { cabinetSpans, spanLength } from './shell-spans.mjs';
 import { customLayer } from './cabinet-geometry.mjs';
 import { Geo, type Anchor } from './outline-math.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
@@ -14,6 +15,7 @@ export function shellSchedule(c: Cabinet) {
     span: height,
     thickness: c.shell[key],
   }));
+  const spans = cabinetSpans(c);
   const perimeter: Face[] = [
     'base',
     'front',
@@ -28,13 +30,20 @@ export function shellSchedule(c: Cabinet) {
   return [
     ...sides,
     ...perimeter.map((key, i) => {
-      const a = profile[i],
-        b = profile[(i + 1) % perimeter.length];
+      const segment = spans?.[i];
+      const a = segment?.start ?? profile[i],
+        b = segment?.end ?? profile[(i + 1) % perimeter.length];
       return {
         key,
         label: key === 'front' && i > 1 ? 'Front return ' + (i - 1) : names[key],
         width: inside,
-        span: a && b ? Math.hypot(a.y - b.y, a.z - b.z) : null,
+        span: a && b ? spanLength(a, b) : null,
+        ...(customLayer(c, 'side') && (!spans || segment?.changed)
+          ? {
+              disposition: 'unresolved' as const,
+              explanation: 'Custom side · confirm mating ends and corner closure before cutting.',
+            }
+          : {}),
         thickness: key === 'front' && i > 1 ? null : (c.construction?.stock[key] ?? null),
       };
     }),

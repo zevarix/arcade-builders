@@ -145,7 +145,8 @@ export function newWorkshop(c: Cabinet, cabinet: string): Workshop {
     cabinet,
     stock: { width: 48, length: 96, edge: 0.25, kerf: 0.125, cross: null, rotate: false },
     decisions: rows.map((r) =>
-      held.includes(r) && !(preset && r.key === 'deck' && c.players && !r.separate)
+      r.disposition === 'unresolved' ||
+      (held.includes(r) && !(preset && r.key === 'deck' && c.players && !r.separate))
         ? 'Hold'
         : 'Include',
     ),
@@ -240,8 +241,8 @@ export function effective(c: Cabinet, w: Workshop): Blank[] {
       !!row.width &&
       !!row.span &&
       (decision === 'Opening' || (!!part.material.trim() && !!part.thickness));
-    let disposition: Blank['disposition'] = 'make';
-    let explanation = '';
+    let disposition: Blank['disposition'] = row.disposition ?? 'make';
+    let explanation = row.explanation ?? '';
     if (external) {
       disposition = supplied ? 'resolved' : 'unresolved';
       explanation =
@@ -254,7 +255,7 @@ export function effective(c: Cabinet, w: Workshop): Blank[] {
             : 'Specify material, thickness and source');
     } else if (decision === 'Hold') {
       disposition = 'unresolved';
-      explanation = 'Held · choose stock, insert or opening';
+      explanation = row.explanation ?? 'Held · choose stock, insert or opening';
     }
     const label =
       row.key === 'deck' && !row.outline && c.players

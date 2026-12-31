@@ -395,6 +395,7 @@ for (const module of [
   'outline-ops.mjs',
   'outline-solid-view.mjs',
   'outline-solids.mjs',
+  'shell-spans.mjs',
   'outline-ui-gesture.mjs',
   'outline-ui-model.mjs',
   'outline-ui-panel.mjs',
@@ -551,6 +552,7 @@ async function copyModule(folder: string, module: string, compact: boolean) {
   const compactStudio =
     module.startsWith('desktop') ||
     module === 'confirmation.mjs' ||
+    module === 'shell-spans.mjs' ||
     module === 'support-follow.mjs';
   if (
     compact ||
