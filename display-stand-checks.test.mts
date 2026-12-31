@@ -6,6 +6,10 @@ import { suggestRoute } from './.build/editor/editor/auto-electronics-routes.mjs
 import { proposeWiring, wireGroups } from './.build/editor/editor/auto-wire-model.mjs';
 import { type Cabinet } from './.build/editor/editor/cabinet-model.mjs';
 import { lockingCasters } from './.build/editor/editor/caster-set.mjs';
+import {
+  accessInstallation,
+  standTransportEnvelope,
+} from './.build/editor/editor/display-stand-checks.mjs';
 import { standGeometry } from './.build/editor/editor/display-stand-geometry.mjs';
 import {
   blankDisplayStand,
@@ -24,7 +28,9 @@ import { legends } from './.build/editor/editor/legend-catalog.mjs';
 import { fitMount } from './.build/editor/editor/mount-fit.mjs';
 import { accessReview } from './.build/editor/editor/ready-access.mjs';
 import { inspectReview } from './.build/editor/editor/review-checks.mjs';
+import { reviewGeometry } from './.build/editor/editor/review-geometry.mjs';
 import { newPassage } from './.build/editor/editor/review-model.mjs';
+import { cabinetPlan } from './.build/editor/editor/sheet-plan.mjs';
 import { stationChecks } from './.build/editor/editor/station-geometry.mjs';
 import { examplePlayers } from './.build/editor/editor/station-model.mjs';
 import { gpEncoder, wiringChecks } from './.build/editor/editor/wire-model.mjs';
@@ -46,12 +52,12 @@ function measuredStand(c: Cabinet, arrangement: 'floor' | 'attached'): DisplaySt
     ...base,
     kind: arrangement === 'floor' ? 'purchased' : 'custom',
     source: 'Shop tape measurements · 2026-12',
-    setback: 3,
+    setback: 4.5,
     offsetX: 0,
-    bracketDepth: 2,
+    bracketDepth: 3.5,
     channelWidth: 2,
-    channelDepth: 1.75,
-    cableBend: 1.25,
+    channelDepth: 1.25,
+    cableBend: 1.5,
     rearService: 6,
     vesaWidth: 15.75,
     vesaHeight: 15.75,
@@ -59,14 +65,15 @@ function measuredStand(c: Cabinet, arrangement: 'floor' | 'attached'): DisplaySt
     loadRatingKg: 50,
     standMassKg: 14,
     stabilityNote: '10 deg tilt check verified on level floor.',
+    ...(base.coverDepth !== null ? { coverDepth: 4.5 } : {}),
     ...(arrangement === 'floor'
-      ? { baseWidth: 40, baseDepth: 18, baseHeight: 0.75, baseFrontOffset: 2 }
+      ? { baseWidth: 40, baseDepth: 18, baseHeight: 0.75, baseFrontOffset: 3.5 }
       : {
           postWidth: 2.5,
           postDepth: 2.5,
-          attachWidth: 40,
+          attachWidth: 22,
           attachHeight: 16,
-          attachDepth: 3,
+          attachDepth: 4.5,
           attachBottom: 12,
           attachFasteners: '4 × 5/16-18 carriage bolts through backing plate',
         }),
@@ -89,7 +96,7 @@ function readyCabinet(base: Cabinet, arrangement: 'floor' | 'attached'): Cabinet
   d.datum = { x: 0, up: 0, behind: 2 };
   d.bracket = { width: 16, height: 12, depth: 1.7, x: 0, up: 0, behind: 2.3 };
   // Place service zones clear of central post / VESA bracket and inside backClearance.
-  d.plug = { width: 4, height: 2, depth: 1.75, x: -13, up: -6, behind: 2 };
+  d.plug = { width: 4, height: 2, depth: 1.25, x: -13, up: -6, behind: 2 };
   d.vent = { width: 14, height: 2, depth: 1.5, x: 0, up: 8, behind: 2 };
   d.tool = { width: 3, height: 3, depth: 1.5, x: 13, up: -6, behind: 2 };
   d.button = { width: 2, height: 1, depth: 1, x: 15, up: -9, behind: 2 };
@@ -130,7 +137,7 @@ void test('clear floor and attached stands pass geometric checks while retaining
       'Controls space / stand solids',
       'Stand solid depth / rear wall',
       'Rear service space (temporary) / rear wall',
-      'Cable bend / available clearance',
+      'Plug + cable bend / rear post',
       'Stand cable channel / post section',
       'Stand cable route / pedestal rear entry',
       'Stand load rating / display mass',
@@ -174,7 +181,14 @@ void test('clear floor and attached stands pass geometric checks while retaining
       assert.ok(
         rows.some(
           (r) =>
-            r.label === 'Screen width overhang / stand crossbar' &&
+            r.label === 'Shell rear attachment / stand post span' &&
+            r.status === 'within entered limits',
+        ),
+      );
+      assert.ok(
+        rows.some(
+          (r) =>
+            r.label === 'Screen width overhang / cabinet shell' &&
             r.status === 'within entered limits',
         ),
       );
@@ -200,15 +214,36 @@ void test('clear floor and attached stands pass geometric checks while retaining
       arrangement,
     );
 
-    // 4-arg backward-compatible call without cabinet still runs stand checks cleanly.
+    // 4-arg backward-compatible call without cabinet: floor stand refuses to fabricate floorZ = 0,
+    // while shell-relative attached stand still checks bracket reach cleanly.
     const fourArg = inspectEquipment(c.shell, eq, null, false);
-    assert.ok(
-      fourArg.some(
-        (r) => r.label === 'Bracket reach / stand post' && r.status === 'within entered limits',
-      ),
-    );
+    if (arrangement === 'floor') {
+      assert.ok(
+        fourArg.some(
+          (r) => r.label === 'Stand · Room floor height · measurements' && r.status === 'unknown',
+        ),
+      );
+      assert.ok(
+        fourArg.some((r) => r.label === 'Bracket reach / stand post' && r.status === 'unknown'),
+      );
+    } else {
+      assert.ok(
+        fourArg.some(
+          (r) => r.label === 'Bracket reach / stand post' && r.status === 'within entered limits',
+        ),
+      );
+    }
     assert.ok(
       fourArg.some((r) => r.label === 'Stand solid depth / rear wall' && r.status === 'unknown'),
+    );
+
+    // Missing side stock keeps pedestal rear entry unknown instead of falsely passing.
+    const noStock = structuredClone(c);
+    noStock.shell.left = null;
+    assert.ok(
+      inspectEquipment(noStock.shell, required(noStock.equipment), null, false, noStock).some(
+        (r) => r.label === 'Stand cable route / pedestal rear entry' && r.status === 'unknown',
+      ),
     );
   }
 });
@@ -218,7 +253,7 @@ void test('floor base protrusion, caster interference, and attached plate limits
 
   // Floor base protruding forward into pedestal shell -> conflict.
   const hitShell = readyCabinet(pedestal, 'floor');
-  required(hitShell.equipment?.display?.stand).baseFrontOffset = 5;
+  required(hitShell.equipment?.display?.stand).baseFrontOffset = 6.5;
   assert.ok(
     findResult(
       inspectEquipment(hitShell.shell, required(hitShell.equipment), null, false, hitShell),
@@ -226,7 +261,7 @@ void test('floor base protrusion, caster interference, and attached plate limits
     ).some((r) => r.status === 'conflict'),
   );
 
-  // Rolling pedestal with 4 in casters: floor base sliding into rear casters -> conflict.
+  // Rolling pedestal with 4 in casters: floor base sliding into rear casters -> conflict, and sheet-plan sees it too.
   const rolling = readyCabinet(pedestal, 'floor');
   rolling.accessories = lockingCasters(rolling).added.map(({ id, label, x, up, follow }) => ({
     ...examplePart(rolling, 'caster'),
@@ -238,18 +273,21 @@ void test('floor base protrusion, caster interference, and attached plate limits
     brake: 'total' as const,
     inset: 0,
   }));
-  required(rolling.equipment?.display?.stand).baseFrontOffset = 8;
+  required(rolling.equipment?.display?.stand).baseFrontOffset = 9.5;
   assert.ok(
     inspectEquipment(rolling.shell, required(rolling.equipment), null, false, rolling).some(
       (r) => r.label.startsWith('Stand floor base / ') && r.status === 'conflict',
     ),
   );
+  const planHtml = await cabinetPlan(rolling, 'in');
+  assert.match(planHtml, /Stand floor base \//);
 
-  // Attached plate taller than shell back or too shallow to reach post -> conflict.
+  // Attached plate taller than shell back, too shallow for post reach, or too narrow for post span -> conflicts.
   const badAttach = readyCabinet(pedestal, 'attached');
   const attStand = required(badAttach.equipment?.display?.stand);
   attStand.attachHeight = 35;
   attStand.attachDepth = 1.5;
+  attStand.attachWidth = 14; // < postSpacing (16) + postWidth (2.5) = 18.5
   const attRows = inspectEquipment(
     badAttach.shell,
     required(badAttach.equipment),
@@ -265,6 +303,21 @@ void test('floor base protrusion, caster interference, and attached plate limits
   assert.ok(
     attRows.some(
       (r) => r.label === 'Shell rear attachment / stand post reach' && r.status === 'conflict',
+    ),
+  );
+  assert.ok(
+    attRows.some(
+      (r) => r.label === 'Shell rear attachment / stand post span' && r.status === 'conflict',
+    ),
+  );
+  // Single-post narrow attachment plate also catches post span conflict.
+  attStand.postCount = 1;
+  attStand.postSpacing = null;
+  attStand.postWidth = 4;
+  attStand.attachWidth = 3;
+  assert.ok(
+    inspectEquipment(badAttach.shell, required(badAttach.equipment), null, false, badAttach).some(
+      (r) => r.label === 'Shell rear attachment / stand post span' && r.status === 'conflict',
     ),
   );
 });
@@ -307,24 +360,28 @@ void test('bracket reach, post penetration, screen overhang, load rating and exa
     ).some((r) => r.label === 'Bracket reach / stand post' && r.status === 'unknown'),
   );
 
-  // Tilted display (15 deg): aligned clears, short bracket flags conflict.
+  // Tilted display (15 deg): deep bracket reaches crossbar cleanly, while bracketDepth = 0.01 floating in front flags conflict
+  // even when a tall bracket leans back near postFrontY at its top edge.
   const tilted = readyCabinet(pedestal, 'floor');
   required(tilted.equipment?.display).body.tilt = 15;
-  required(tilted.equipment?.display?.stand).setback = 4.25;
-  required(tilted.equipment?.display?.stand).bracketDepth = 2;
+  const tStand = required(tilted.equipment?.display?.stand);
+  tStand.setback = 4.25;
+  tStand.bracketDepth = 3.5;
   assert.ok(
     inspectEquipment(tilted.shell, required(tilted.equipment), null, false, tilted).some(
       (r) => r.label === 'Bracket reach / stand post' && r.status === 'within entered limits',
     ),
   );
-  required(tilted.equipment?.display?.stand).bracketDepth = 0.5;
+  tStand.setback = 3.8;
+  tStand.bracketHeight = 22;
+  tStand.bracketDepth = 0.01;
   assert.ok(
     inspectEquipment(tilted.shell, required(tilted.equipment), null, false, tilted).some(
       (r) => r.label === 'Bracket reach / stand post' && r.status === 'conflict',
     ),
   );
 
-  // Screen lateral overhang (narrow base -> conflict; moderate -> possible conflict; null -> unknown) & front overhang over deck.
+  // Screen lateral overhang: floor compares against baseWidth, attached compares against cabinet shell width.
   const overhang = readyCabinet(pedestal, 'floor');
   required(overhang.equipment?.display?.stand).baseWidth = 12;
   required(overhang.equipment?.display).body.y = 11;
@@ -355,8 +412,23 @@ void test('bracket reach, post penetration, screen overhang, load rating and exa
       (r) => r.label === 'Screen width overhang / stand base' && r.status === 'unknown',
     ),
   );
+  // Attached stand lateral overhang vs shell width (42 in): 55 in TV -> possible conflict, 90 in TV -> conflict.
+  const attOv = readyCabinet(pedestal, 'attached');
+  required(attOv.equipment?.display).body.width = 55;
+  assert.ok(
+    inspectEquipment(attOv.shell, required(attOv.equipment), null, false, attOv).some(
+      (r) =>
+        r.label === 'Screen width overhang / cabinet shell' && r.status === 'possible conflict',
+    ),
+  );
+  required(attOv.equipment?.display).body.width = 90;
+  assert.ok(
+    inspectEquipment(attOv.shell, required(attOv.equipment), null, false, attOv).some(
+      (r) => r.label === 'Screen width overhang / cabinet shell' && r.status === 'conflict',
+    ),
+  );
 
-  // Display mass exceeding load rating -> conflict; missing mass/rating -> unknown.
+  // Display mass exceeding load rating -> conflict; missing mass/rating -> unknown; kg NEVER put in length gap fields.
   const heavy = readyCabinet(pedestal, 'attached');
   required(heavy.equipment?.display).mass = 60;
   required(heavy.equipment?.display?.stand).loadRatingKg = 50;
@@ -365,11 +437,23 @@ void test('bracket reach, post penetration, screen overhang, load rating and exa
       (r) => r.label.includes('Stand load rating / display mass') && r.status === 'conflict',
     ),
   );
-  assert.ok(
-    inspectReview(heavy, null).findings.some(
-      (f) => f.id === 'stand-load' && f.status === 'conflict',
-    ),
+  const heavyLoad = required(
+    inspectReview(heavy, null).findings.find((f) => f.id === 'stand-load'),
   );
+  assert.equal(heavyLoad.status, 'conflict');
+  assert.equal(heavyLoad.gap, undefined);
+  assert.equal(heavyLoad.worst, undefined);
+  assert.equal(heavyLoad.limit, undefined);
+  assert.match(heavyLoad.next, /60 kg.*50 kg/);
+  required(heavy.equipment?.display).mass = 12;
+  const clearLoad = required(
+    inspectReview(heavy, null).findings.find((f) => f.id === 'stand-load'),
+  );
+  assert.equal(clearLoad.status, 'within entered limits');
+  assert.equal(clearLoad.gap, undefined);
+  assert.equal(clearLoad.worst, undefined);
+  assert.equal(clearLoad.limit, undefined);
+  assert.match(clearLoad.next, /12 kg.*50 kg/);
   required(heavy.equipment?.display?.stand).loadRatingKg = null;
   assert.ok(
     inspectEquipment(heavy.shell, required(heavy.equipment), null, false, heavy).some(
@@ -377,8 +461,33 @@ void test('bracket reach, post penetration, screen overhang, load rating and exa
     ),
   );
 
-  // Example stand NEVER passes physical suitability even if numeric evidence fields are populated.
-  for (const arrangement of ['floor', 'attached'] as const) {
+  // Built-in exampleFloorStand & exampleAttachedStand produce ZERO hard conflicts and NEVER pass physical suitability.
+  for (const [arrangement, buildEx] of [
+    ['floor', exampleFloorStand],
+    ['attached', exampleAttachedStand],
+  ] as const) {
+    const builtIn = structuredClone(pedestal);
+    required(builtIn.equipment?.display).stand = buildEx(builtIn);
+    const builtInRows = inspectEquipment(
+      builtIn.shell,
+      required(builtIn.equipment),
+      null,
+      false,
+      builtIn,
+    );
+    assert.deepEqual(
+      builtInRows.filter((r) => r.status === 'conflict'),
+      [],
+      arrangement + ' built-in example must have zero hard conflicts',
+    );
+    if (arrangement === 'attached') {
+      assert.deepEqual(
+        builtInRows.filter((r) => r.status === 'possible conflict'),
+        [],
+        'attached built-in example must have zero spurious overhang or cable-bend warnings',
+      );
+    }
+
     const ex = readyCabinet(pedestal, arrangement);
     required(ex.equipment?.display?.stand).kind = 'example';
     const exRows = inspectEquipment(ex.shell, required(ex.equipment), null, false, ex);
@@ -412,12 +521,15 @@ void test('bracket reach, post penetration, screen overhang, load rating and exa
     );
   }
 
-  // Blank stand keeps all missing measurements and evidence explicitly unknown.
+  // Blank stand keeps all missing measurements, cable bend, and evidence explicitly unknown.
   const blank = structuredClone(pedestal);
   required(blank.equipment?.display).stand = blankDisplayStand('floor');
   const blankRows = inspectEquipment(blank.shell, required(blank.equipment), null, false, blank);
   assert.ok(
     blankRows.some((r) => r.label.includes('Stand · Stand setback') && r.status === 'unknown'),
+  );
+  assert.ok(
+    blankRows.some((r) => r.label === 'Cable bend / behind display' && r.status === 'unknown'),
   );
   assert.ok(
     blankRows.some(
@@ -460,7 +572,7 @@ void test('vents, plugs, tool, button, temporary rear service space, cable bend,
     ),
   );
 
-  // With backClearance = null: both report unknown.
+  // With backClearance = null: both report unknown, and review prose uses plain English label (not camelCase).
   required(c.form).backClearance = null;
   rows = inspectEquipment(c.shell, eq, null, false, c);
   assert.ok(
@@ -471,12 +583,27 @@ void test('vents, plugs, tool, button, temporary rear service space, cable bend,
       (r) => r.label === 'Rear service space (temporary) / rear wall' && r.status === 'unknown',
     ),
   );
+  const revNoWall = required(
+    inspectReview(c, null).findings.find((f) => f.id === 'stand-rear-clear'),
+  );
+  assert.ok(revNoWall.next.includes('rear wall clearance (Behind shell)'));
+  assert.ok(!revNoWall.next.includes('backClearance'));
+
+  // rearService = 0 on incomplete stand stays unknown (does not drop sg.incomplete).
+  const zeroSvc = readyCabinet(pedestal, 'floor');
+  required(zeroSvc.equipment?.display?.stand).rearService = 0;
+  required(zeroSvc.equipment?.display?.stand).channelWidth = null;
+  assert.ok(
+    inspectEquipment(zeroSvc.shell, required(zeroSvc.equipment), null, false, zeroSvc).some(
+      (r) => r.label === 'Rear service space (temporary) / rear wall' && r.status === 'unknown',
+    ),
+  );
 
   // Block vent and plug with stand post & rear wall.
   required(c.form).backClearance = 4;
-  d.plug = { width: 4, height: 2, depth: 3.5, x: 0, up: 0, behind: 2 };
-  d.vent = { width: 6, height: 4, depth: 3.5, x: 0, up: 1, behind: 2 };
-  d.tool = { width: 3, height: 3, depth: 3.5, x: 0, up: -2, behind: 2 };
+  d.plug = { width: 4, height: 2, depth: 5, x: 0, up: 0, behind: 2 };
+  d.vent = { width: 6, height: 4, depth: 5, x: 0, up: 1, behind: 2 };
+  d.tool = { width: 3, height: 3, depth: 5, x: 0, up: -2, behind: 2 };
   rows = inspectEquipment(c.shell, eq, null, false, c);
   assert.ok(
     rows.some((r) => r.label === 'Connector space / Stand post' && r.status === 'conflict'),
@@ -486,24 +613,45 @@ void test('vents, plugs, tool, button, temporary rear service space, cable bend,
   assert.ok(rows.some((r) => r.label === 'Connector space / rear wall' && r.status === 'conflict'));
   assert.ok(rows.some((r) => r.label === 'Vent space / rear wall' && r.status === 'conflict'));
 
-  // Cable bend exceeding available depth -> conflict; blank -> unknown.
+  // Cable bend: plug.depth + cableBend vs postGap (3.5 in); plug.depth = null -> minimum-only unknown/conflict; blank postGap -> unknown.
   const bend = readyCabinet(pedestal, 'floor');
-  const bStand = required(bend.equipment?.display?.stand);
-  bStand.cableBend = 2.5;
+  const bDisp = required(bend.equipment?.display);
+  const bStand = required(bDisp.stand);
+  bStand.cableBend = 2.5; // 1.25 plug + 2.5 bend = 3.75 > 3.5 postGap -> conflict
   assert.ok(
     inspectEquipment(bend.shell, required(bend.equipment), null, false, bend).some(
-      (r) => r.label === 'Cable bend / available clearance' && r.status === 'conflict',
+      (r) => r.label === 'Plug + cable bend / rear post' && r.status === 'conflict',
+    ),
+  );
+  bDisp.plug.depth = null; // 2.5 bend <= 3.5 postGap, plug unknown -> unknown (never within entered limits)
+  assert.ok(
+    inspectEquipment(bend.shell, required(bend.equipment), null, false, bend).some(
+      (r) => r.label === 'Cable bend / behind display' && r.status === 'unknown',
+    ),
+  );
+  bStand.cableBend = 4; // 4 > 3.5 postGap even without plug depth -> conflict
+  assert.ok(
+    inspectEquipment(bend.shell, required(bend.equipment), null, false, bend).some(
+      (r) => r.label === 'Cable bend / behind display' && r.status === 'conflict',
     ),
   );
   bStand.cableBend = null;
   assert.ok(
     inspectEquipment(bend.shell, required(bend.equipment), null, false, bend).some(
-      (r) => r.label === 'Cable bend / available clearance' && r.status === 'unknown',
+      (r) => r.label === 'Cable bend / behind display' && r.status === 'unknown',
+    ),
+  );
+  bStand.cableBend = 1;
+  bStand.setback = null; // postGap === null -> unknown, never passes
+  assert.ok(
+    inspectEquipment(bend.shell, required(bend.equipment), null, false, bend).some(
+      (r) => r.label === 'Cable bend / behind display' && r.status === 'unknown',
     ),
   );
 
   // Channel wider than post -> conflict.
-  bStand.cableBend = 1.25;
+  bStand.setback = 4.5;
+  bStand.cableBend = 1.5;
   bStand.channelWidth = 5;
   assert.ok(
     inspectEquipment(bend.shell, required(bend.equipment), null, false, bend).some(
@@ -570,8 +718,8 @@ void test('electronics obstacles, stand cable route verification, and suggestRou
   assert.ok(!obs.bodies.some((b) => b.label.includes('Rear service')));
 
   // A stray wire slashing through the solid stand post is flagged as a conflict.
-  const leftDev = { ...newDevice('load'), label: 'Left probe', x: 10, y: -4.25, z: 30 };
-  const rightDev = { ...newDevice('load'), label: 'Right probe', x: 32, y: -4.25, z: 30 };
+  const leftDev = { ...newDevice('load'), label: 'Left probe', x: 10, y: -5.75, z: 30 };
+  const rightDev = { ...newDevice('load'), label: 'Right probe', x: 32, y: -5.75, z: 30 };
   const strayLead = newLead('signal', leftDev.id, rightDev.id);
   const strayInfo = routeInfo(c, { devices: [leftDev, rightDev], leads: [strayLead] }, strayLead);
   assert.ok([...strayInfo.hits].some((h) => h.owner === 'stand:post'));
@@ -599,12 +747,44 @@ void test('electronics obstacles, stand cable route verification, and suggestRou
   );
   assert.ok(!verified.findings.some((f) => f.message.includes('Path leaves the shell')));
 
+  // Airflow lead cannot route through solid steel stand posts even along sg.route!
+  const airLead = { ...newLead('air', tvDev.id, pcDev.id), points: suggested.points };
+  const airInfo = routeInfo(c, { devices: [tvDev, pcDev], leads: [airLead] }, airLead, scene);
+  assert.ok([...airInfo.hits].some((h) => h.owner === 'stand:post'));
+  const airAuto = suggestRoute(
+    c,
+    { devices: [tvDev, pcDev], leads: [newLead('air', tvDev.id, pcDev.id)] },
+    newLead('air', tvDev.id, pcDev.id),
+    scene,
+    null,
+  );
+  assert.ok('reason' in airAuto, 'Air leads must not auto-route through steel stand posts');
+
+  // Stand entry -> stand:pedestal produces NO duplicate zero-length waypoint at stand:pedestal.
+  const entryDev = { ...newDevice('load'), label: 'Stand entry', part: 'stand:entry' };
+  const pedDev = { ...newDevice('load'), label: 'Pedestal entry', part: 'stand:pedestal' };
+  const epLead = newLead('signal', entryDev.id, pedDev.id);
+  const epPlan = { devices: [entryDev, pedDev], leads: [epLead] };
+  const epSug = suggestRoute(c, epPlan, epLead, scene, 1);
+  assert.ok(!('reason' in epSug), 'reason' in epSug ? epSug.reason : '');
+  const sgRoute = standGeometry(c).route;
+  const routeEnd = required(sgRoute.at(-1));
+  assert.ok(
+    epSug.points.every(
+      (p) =>
+        Math.hypot((p.x ?? 0) - routeEnd.x, (p.y ?? 0) - routeEnd.y, (p.z ?? 0) - routeEnd.z) >
+        1e-4,
+    ),
+    'stand:entry -> stand:pedestal must not emit duplicate zero-length waypoint at stand:pedestal',
+  );
+  const epInfo = routeInfo(c, { devices: [entryDev, pedDev], leads: [epSug] }, epSug, scene);
+  assert.equal(epInfo.hits.size, 0);
+
   // Reverse direction (interior PC -> stand:entry) with an interior cross rail blocking straight entry detours cleanly.
   const withRail: Cabinet = {
     ...c,
     rails: [{ label: 'Rear rail', y: 4, z: 12, depth: 1.5, height: 2 }],
   };
-  const entryDev = { ...newDevice('load'), label: 'Stand entry', part: 'stand:entry' };
   const revLead = newLead('signal', pcDev.id, entryDev.id);
   const revPlan = { devices: [pcDev, entryDev], leads: [revLead] };
   const revScene = routeScene(withRail);
@@ -618,6 +798,74 @@ void test('electronics obstacles, stand cable route verification, and suggestRou
   );
   assert.equal(revInfo.hits.size, 0);
   assert.ok(!revInfo.findings.some((f) => f.message.includes('Path leaves the shell')));
+
+  // Important 5: Attached stand WITHOUT cable cover (route tangent to stand:attachment bottom face) succeeds cleanly!
+  const attNoCover = readyCabinet(pedestal, 'attached');
+  const attSt = required(attNoCover.equipment?.display?.stand);
+  attSt.coverWidth = attSt.coverHeight = attSt.coverDepth = null;
+  attSt.attachBottom = 8;
+  required(attNoCover.equipment).modules.push(pcMod);
+  const attScene = routeScene(attNoCover);
+  const attSug = suggestRoute(attNoCover, plan, tvLead, attScene, 2);
+  assert.ok(!('reason' in attSug), 'reason' in attSug ? attSug.reason : '');
+  const attInfo = routeInfo(
+    attNoCover,
+    { devices: [tvDev, pcDev], leads: [attSug] },
+    attSug,
+    attScene,
+  );
+  assert.equal(attInfo.hits.size, 0);
+  assert.ok(!attInfo.findings.some((f) => f.message.includes('Path leaves the shell')));
+
+  // True penetration through solid attachment plate (attachBottom = 0, exit at z = 2 inside [0..16]) is STILL caught!
+  const attPierce = structuredClone(attNoCover);
+  required(attPierce.equipment?.display?.stand).attachBottom = 0;
+  const pierceScene = routeScene(attPierce);
+  const pierceRoute = standGeometry(attPierce).route;
+  const pierceLead = {
+    ...tvLead,
+    points: pierceRoute.slice(1).map((p, i) => ({ ...p, label: 'P' + (i + 1) })),
+  };
+  const pierceInfo = routeInfo(
+    attPierce,
+    { devices: [tvDev, pcDev], leads: [pierceLead] },
+    pierceLead,
+    pierceScene,
+  );
+  assert.ok(
+    [...pierceInfo.hits].some((h) => h.owner === 'stand:attachment'),
+    'Penetration through middle of solid attachment plate must still flag conflict',
+  );
+
+  // Important 5: Floor stand WITHOUT cable cover with baseHeight >= 2 (route tangent to stand:base top face) succeeds cleanly!
+  const floorTallBase = readyCabinet(pedestal, 'floor');
+  const flSt = required(floorTallBase.equipment?.display?.stand);
+  flSt.coverWidth = flSt.coverHeight = flSt.coverDepth = null;
+  flSt.baseHeight = 2.5;
+  required(floorTallBase.equipment).modules.push(pcMod);
+  const flScene = routeScene(floorTallBase);
+  const flSug = suggestRoute(floorTallBase, plan, tvLead, flScene, 2);
+  assert.ok(!('reason' in flSug), 'reason' in flSug ? flSug.reason : '');
+  const flInfo = routeInfo(
+    floorTallBase,
+    { devices: [tvDev, pcDev], leads: [flSug] },
+    flSug,
+    flScene,
+  );
+  assert.equal(flInfo.hits.size, 0);
+  assert.ok(!flInfo.findings.some((f) => f.message.includes('Path leaves the shell')));
+
+  // Stray cable piercing through solid floor base at z = 1 (inside [0..2.5]) is STILL caught!
+  const baseLeft = { ...newDevice('load'), label: 'Base L', x: 15, y: -5, z: 1 };
+  const baseRight = { ...newDevice('load'), label: 'Base R', x: 27, y: -5, z: 1 };
+  const baseStray = newLead('signal', baseLeft.id, baseRight.id);
+  const baseHit = routeInfo(
+    floorTallBase,
+    { devices: [baseLeft, baseRight], leads: [baseStray] },
+    baseStray,
+    flScene,
+  );
+  assert.ok([...baseHit.hits].some((h) => h.owner === 'stand:base'));
 
   // Removing channelWidth stops silently routing down an unmeasured post.
   const noChannel = structuredClone(c);
@@ -898,7 +1146,7 @@ void test('review-checks transport, mass, overhang, accessReview and legacy free
   doorway.allowance = 0.5;
   doorway.orientation = 'rotated';
   required(attDoc.review).passages.push(doorway);
-  // Shell depth is 22 in (passes 23 in net doorway), but attached stand projects 5 in behind Y=0 -> depth 27 in (conflict!).
+  // Shell depth is 22 in (passes 23 in net doorway), but attached stand projects 7 in behind Y=0 -> depth 29 in (conflict!).
   const attRev = inspectReview(attDoc, null);
   assert.equal(attRev.totalMassKg, 46); // 24 + 6 + 2 + 14 attached stand
   assert.ok(
@@ -908,12 +1156,86 @@ void test('review-checks transport, mass, overhang, accessReview and legacy free
   assert.ok(
     attRev.findings.some((f) => f.id === 'stand-overhang' && f.status === 'possible conflict'),
   );
+
+  // Critical 2: Blank/incomplete attached stand MUST keep doorway clearance unknown (never pass!),
+  // while still flagging a doorway already narrower than the known shell minimum!
+  const blankAtt = readyCabinet(pedestal, 'attached');
+  required(blankAtt.equipment?.display).stand = blankDisplayStand('attached');
+  const wideDoor = newPassage();
+  wideDoor.label = 'Wide doorway';
+  wideDoor.width = 36;
+  wideDoor.height = 84;
+  wideDoor.allowance = 0.5;
+  wideDoor.orientation = 'rotated';
+  const tightDoor = newPassage();
+  tightDoor.label = 'Tight doorway';
+  tightDoor.width = 18;
+  tightDoor.height = 80;
+  tightDoor.allowance = 0.5;
+  tightDoor.orientation = 'rotated';
+  required(blankAtt.review).passages.push(wideDoor, tightDoor);
+  const blankAttRev = inspectReview(blankAtt, null);
+  assert.equal(blankAttRev.assembled.width, null);
+  assert.equal(blankAttRev.assembled.depth, null);
+  assert.equal(blankAttRev.assembled.height, null);
+  assert.equal(blankAttRev.assembled.maxZ, null);
+  assert.ok(
+    blankAttRev.findings.some((f) => f.id === 'tu-' + wideDoor.id && f.status === 'unknown'),
+    'Blank attached stand must keep wide doorway clearance unknown',
+  );
+  assert.ok(
+    blankAttRev.findings.some((f) => f.id === 't-' + tightDoor.id && f.status === 'conflict'),
+    'Blank attached stand still flags doorway narrower than known shell minimum',
+  );
+
+  // Critical 2: standTransportEnvelope is idempotent and preserves below-base cabinet extents (e.g. detachable pedestal).
+  const rg = reviewGeometry(attDoc, null);
+  const once = standTransportEnvelope(attDoc, rg.assembled, rg.extents);
+  const twice = standTransportEnvelope(attDoc, once, rg.extents);
+  assert.deepEqual(twice, once);
+  const belowBaseExtents = {
+    min: { x: 0, y: 0, z: -24 },
+    max: { x: 42, y: 22, z: 38.5 },
+  };
+  const withPedestal = standTransportEnvelope(attDoc, rg.assembled, belowBaseExtents);
+  const standTopZ = required(standGeometry(attDoc).cabinetTransportBox).max.z;
+  assert.ok(
+    withPedestal.minHeight !== undefined && withPedestal.minHeight >= standTopZ - -24 - 1e-6,
+    'Below-base cabinet extents must never be under-reported',
+  );
+
+  // Minor 9: Rear support contact extending behind attached stand produces no negative rear overhang warning.
+  const outrigger = readyCabinet(pedestal, 'attached');
+  required(outrigger.review).contacts.push({
+    id: 'rear-outrigger',
+    label: 'Rear outrigger',
+    kind: 'foot',
+    x: 21,
+    y: -10,
+    width: 30,
+    depth: 4,
+    height: 1,
+    locking: false,
+  });
+  assert.ok(
+    !inspectReview(outrigger, null).findings.some((f) => f.id === 'stand-overhang'),
+    'Support footprint extending past attached stand should not report negative overhang',
+  );
+
   // Missing standMassKg on attached stand leaves cabinet totalMassKg unknown!
   required(attDoc.equipment?.display?.stand).standMassKg = null;
   assert.equal(inspectReview(attDoc, null).totalMassKg, null);
 
-  // accessReview classifies stand access, service, support and transport findings cleanly.
+  // accessReview and accessInstallation classify stand access, service, bracket, support and transport findings cleanly.
   const access = await accessReview(floorDoc, 'in');
   assert.ok(access.groups.some((g) => g.state === 'Service' && g.input.includes('display stand')));
   assert.ok(access.groups.some((g) => g.state === 'Play' && g.input.includes('display stand')));
+  assert.deepEqual(accessInstallation('Display mounting bracket / cabinet shell'), [
+    'Play',
+    'Verify display stand load, clearance and stability',
+  ]);
+  assert.deepEqual(accessInstallation('Plug + cable bend / rear post'), [
+    'Service',
+    'Measure display stand access, service and cable paths',
+  ]);
 });

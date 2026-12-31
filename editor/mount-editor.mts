@@ -270,7 +270,7 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
           const next = { ...c, mount };
           await cabinetCodec.serialize(next);
           const describe = (e: MeasuredEnclosure, a: Mount) => {
-            const item = fitMount(c.shell, a, c.equipment)?.items[i];
+            const item = fitMount(c.shell, a, c.equipment, c)?.items[i];
             const warnings = item?.warnings ?? [];
             const dims =
               e.body.kind === 'rectangular'
@@ -441,7 +441,7 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
       if (!m) focus = false;
     }
     doc = c;
-    const fit = m ? fitMount(c.shell, m, c.equipment) : null;
+    const fit = m ? fitMount(c.shell, m, c.equipment, c) : null;
     preview = fit ? { fit, index, focus, spaces, t: 0, action: 'seated' } : null;
     play();
     tab.replaceChildren(node('h2', m ? m.source.label : 'Mount a controller'));
@@ -846,7 +846,7 @@ export function mountEditor(tab: HTMLElement, bar: HTMLElement, actions: Actions
     },
     view: (s: Shell): Preview | null => {
       if (!doc?.mount || s === doc.shell) return preview;
-      const fit = fitMount(s, doc.mount, doc.equipment);
+      const fit = fitMount(s, doc.mount, doc.equipment, doc);
       return fit ? { fit, index, focus, spaces, t: 0, action: 'seated' } : null;
     },
   };

@@ -15,6 +15,7 @@ import { bounds } from './enclosure-installed.mjs';
 import type { Result } from './equipment-checks.mjs';
 import { boxPoints, frame, physical, separation, type Part } from './equipment-geometry.mjs';
 import type { Display, Equipment, Measurement } from './equipment-model.mjs';
+import { blankForm } from './form-model.mjs';
 import type { Fit } from './mount-fit.mjs';
 import type { ReviewFinding, ReviewStatus } from './review-checks.mjs';
 import type { Envelope } from './review-geometry.mjs';
@@ -47,6 +48,7 @@ export function standContext(shell: Shell, equipment?: Equipment, cabinet?: Cabi
     label: '',
     shell,
     source: null,
+    form: { ...blankForm('upright'), supportHeight: null },
     ...(equipment ? { equipment } : {}),
   };
 }
@@ -195,36 +197,44 @@ function rearWallMetrics(c: Cabinet, sg: StandGeometry, stand: DisplayStand) {
     solidMargin: backClear !== null && solidRear !== null ? backClear - solidRear : null,
     serviceMargin:
       backClear !== null && serviceMinY !== null ? backClear - Math.max(0, -serviceMinY) : null,
-    serviceRef: servicePart?.minimum === true,
+    serviceRef: servicePart ? servicePart.minimum === true : sg.incomplete,
     backClear,
   };
 }
 
-function screenWidthCheck(d: Display, sg: StandGeometry, stand: DisplayStand) {
+function screenWidthCheck(c: Cabinet, d: Display, sg: StandGeometry, stand: DisplayStand) {
   const displayPts = boxPoints(d.body);
-  const label =
-    stand.arrangement === 'floor'
-      ? 'Screen width overhang / stand base'
-      : 'Screen width overhang / stand crossbar';
-  const supportParts: StandPart[] =
-    stand.arrangement === 'floor'
-      ? sg.parts.filter((p) => p.standRole === 'base')
-      : sg.parts.filter((p) => p.label === 'Stand crossbar' || p.standRole === 'attachment');
-  if (!displayPts || d.body.width === null || !supportParts.length)
-    return { label, kind: 'unknown' as const, gap: null, over: 0, ref: true };
+  const attached = stand.arrangement === 'attached';
+  const label = attached
+    ? 'Screen width overhang / cabinet shell'
+    : 'Screen width overhang / stand base';
+  let sMinX: number, sMaxX: number, ref: boolean;
+  if (attached) {
+    if (!displayPts || d.body.width === null || c.shell.width === null)
+      return { label, kind: 'unknown' as const, gap: null, over: 0, ref: true };
+    sMinX = 0;
+    sMaxX = c.shell.width;
+    ref = false;
+  } else {
+    const baseParts: StandPart[] = sg.parts.filter((p) => p.standRole === 'base');
+    if (!displayPts || d.body.width === null || !baseParts.length)
+      return { label, kind: 'unknown' as const, gap: null, over: 0, ref: true };
+    const sBox = bounds(baseParts.flatMap((p) => p.points));
+    sMinX = sBox.min.x;
+    sMaxX = sBox.max.x;
+    ref = baseParts.some((p) => p.reference);
+  }
   const dBox = bounds(displayPts),
-    sBox = bounds(supportParts.flatMap((p) => p.points)),
     dcx = (dBox.min.x + dBox.max.x) / 2,
-    sw = sBox.max.x - sBox.min.x,
-    over = Math.max(0, sBox.min.x - dBox.min.x, dBox.max.x - sBox.max.x),
-    ref = supportParts.some((p) => p.reference);
-  if (dcx < sBox.min.x - eps || dcx > sBox.max.x + eps || over > sw * 0.5 + eps)
+    sw = sMaxX - sMinX,
+    over = Math.max(0, sMinX - dBox.min.x, dBox.max.x - sMaxX);
+  if (dcx < sMinX - eps || dcx > sMaxX + eps || over > sw * 0.5 + eps)
     return { label, kind: 'conflict' as const, gap: -over, over, ref };
   if (over > eps) return { label, kind: 'possible conflict' as const, gap: -over, over, ref };
   return {
     label,
     kind: 'clear' as const,
-    gap: Math.min(dBox.min.x - sBox.min.x, sBox.max.x - dBox.max.x),
+    gap: Math.min(dBox.min.x - sMinX, sMaxX - dBox.max.x),
     over: 0,
     ref,
   };
@@ -319,6 +329,19 @@ export function inspectDisplayStand(
           if (reach < -eps) conflict('Shell rear attachment / stand post reach', reach, 0);
           else flush('Shell rear attachment / stand post reach', reach, p.reference);
         }
+        if (
+          stand.attachWidth !== null &&
+          stand.postWidth !== null &&
+          (stand.postCount === 1 || stand.postSpacing !== null)
+        ) {
+          const postSpan =
+            stand.postCount === 2 && stand.postSpacing !== null
+              ? stand.postSpacing + stand.postWidth
+              : stand.postWidth;
+          const spanDiff = stand.attachWidth - postSpan;
+          if (spanDiff < -eps) conflict('Shell rear attachment / stand post span', spanDiff, 0);
+          else flush('Shell rear attachment / stand post span', spanDiff, p.reference);
+        }
       } else if (stand.coverDepth !== null && stand.setback !== null) {
         const span = stand.coverDepth - stand.setback;
         if (span < -eps) conflict('Cable cover (non-structural) / stand post span', span, 0);
@@ -412,26 +435,30 @@ export function inspectDisplayStand(
     if (!tiltedBracket || stand.bracketDepth === null) unknown('Bracket reach / stand post');
     else {
       const bBox = bounds(tiltedBracket.points);
-      const shortfall = bBox.min.y - sg.postFrontY;
+      const mountBackY =
+        map && d.body.depth !== null
+          ? map(d.datum.x ?? 0, d.datum.up ?? 0, d.body.depth + stand.bracketDepth).y
+          : bBox.min.y;
+      const cbGap = crossbar ? separation(tiltedBracket, crossbar) : mountBackY - sg.postFrontY;
       const pastRear = sg.postRearY - bBox.min.y;
       const cbBox = crossbar ? bounds(crossbar.points) : null;
       const sMinX = cbBox ? cbBox.min.x : Math.min(...postBoxes.map((b) => b.min.x));
       const sMaxX = cbBox ? cbBox.max.x : Math.max(...postBoxes.map((b) => b.max.x));
       const xGap = Math.max(sMinX - bBox.max.x, bBox.min.x - sMaxX);
       if (xGap > eps) conflict('Bracket alignment / stand crossbar', -xGap, 0);
-      if (shortfall > eps) conflict('Bracket reach / stand post', -shortfall, 0);
-      else if (pastRear > eps) conflict('Bracket reach / stand post', -pastRear, 0);
+      if (pastRear > eps) conflict('Bracket reach / stand post', -pastRear, 0);
+      else if (cbGap > 0.5 + eps) conflict('Bracket reach / stand post', -cbGap, 0);
       else
         flush(
           'Bracket reach / stand post',
-          Math.max(0, sg.postFrontY - bBox.min.y),
+          Math.max(0, -cbGap),
           tiltedBracket.reference || posts.some((p) => p.reference),
         );
     }
   }
 
-  // 3. Screen overhang (lateral past base/crossbar + front over control deck).
-  const sw = screenWidthCheck(d, sg, stand);
+  // 3. Screen overhang (lateral past base/shell + front over control deck).
+  const sw = screenWidthCheck(c, d, sg, stand);
   if (sw.kind === 'unknown') unknown(sw.label);
   else if (sw.kind === 'conflict') conflict(sw.label, sw.gap, 0);
   else if (sw.kind === 'possible conflict')
@@ -494,23 +521,12 @@ export function inspectDisplayStand(
   clearance('Rear service space (temporary) / rear wall', wall.serviceMargin, 0, wall.serviceRef);
 
   // 5. Cable bend, channel section & post route down to pedestal rear.
-  if (stand.cableBend === null) unknown('Cable bend / available clearance');
-  else {
-    const postGap =
-      sg.displayRearY !== null && sg.postFrontY !== null ? sg.displayRearY - sg.postFrontY : null;
-    const rearRoom =
-      stand.bracketDepth !== null && postGap !== null
-        ? Math.min(stand.bracketDepth, postGap)
-        : (stand.bracketDepth ?? postGap);
-    const avail = [rearRoom, stand.channelDepth, d.plug.depth].filter(
-      (v): v is number => v !== null,
-    );
-    clearance(
-      'Cable bend / available clearance',
-      avail.length ? Math.min(...avail) - stand.cableBend : null,
-      0,
-    );
-  }
+  const postGap =
+    sg.displayRearY !== null && sg.postFrontY !== null ? sg.displayRearY - sg.postFrontY : null;
+  if (stand.cableBend === null || postGap === null) unknown('Cable bend / behind display');
+  else if (d.plug.depth !== null)
+    clearance('Plug + cable bend / rear post', postGap - d.plug.depth - stand.cableBend, 0);
+  else clearance('Cable bend / behind display', postGap - stand.cableBend, 0, true);
 
   clearance(
     'Stand cable channel / post section',
@@ -527,6 +543,7 @@ export function inspectDisplayStand(
   if (!entry || width === null || height === null)
     unknown('Stand cable route / pedestal rear entry');
   else {
+    const stockUnknown = c.shell.left === null || c.shell.right === null;
     clearance(
       'Stand cable route / pedestal rear entry',
       Math.min(
@@ -536,7 +553,7 @@ export function inspectDisplayStand(
         height - entry.z,
       ),
       0,
-      sg.incomplete,
+      sg.incomplete || stockUnknown,
     );
     for (const item of fit?.items ?? []) {
       const pts = item.envelope.length
@@ -605,18 +622,34 @@ export function standReviewObstacles(doc: Cabinet) {
     : [];
 }
 
-export function standTransportEnvelope(doc: Cabinet, env: Envelope): Envelope {
+export function standTransportEnvelope(
+  doc: Cabinet,
+  env: Envelope,
+  extents?: Bounds3 | null,
+): Envelope {
   const sg = standGeometry(doc);
-  const b = sg.active && sg.arrangement === 'attached' ? sg.cabinetTransportBox : null;
-  if (!b) return env;
+  if (!sg.active || sg.arrangement !== 'attached') return env;
+  const b = sg.cabinetTransportBox;
+  const unk = sg.incomplete;
+  if (!b)
+    return unk
+      ? {
+          ...env,
+          width: null,
+          depth: null,
+          height: null,
+          maxZ: null,
+        }
+      : env;
   const minX = env.minX === null ? b.min.x : Math.min(env.minX, b.min.x);
   const maxX = env.maxX === null ? b.max.x : Math.max(env.maxX, b.max.x);
   const minY = env.minY === null ? b.min.y : Math.min(env.minY, b.min.y);
   const maxY = env.maxY === null ? b.max.y : Math.max(env.maxY, b.max.y);
+  const lowZ = Math.min(-env.lift, b.min.z, extents?.min.z ?? -env.lift);
+  const highZ = Math.max(b.max.z, extents?.max.z ?? b.max.z);
   const minW = Math.max(env.minWidth ?? 0, maxX - minX);
   const minD = Math.max(env.minDepth ?? 0, maxY - minY);
-  const minH = Math.max(env.minHeight ?? 0, b.max.z + env.lift);
-  const unk = sg.incomplete;
+  const minH = Math.max(env.minHeight ?? 0, highZ - lowZ);
   return {
     ...env,
     width: unk || env.width === null ? null : Math.max(env.width, minW),
@@ -629,7 +662,7 @@ export function standTransportEnvelope(doc: Cabinet, env: Envelope): Envelope {
     maxX,
     minY,
     maxY,
-    maxZ: unk || env.maxZ === null ? null : Math.max(env.maxZ, b.max.z + env.lift),
+    maxZ: unk || env.maxZ === null ? null : Math.max(env.maxZ, minH),
   };
 }
 
@@ -688,17 +721,18 @@ export function standReviewFindings(
       );
     else if (ov > eps) {
       const fromFp = fp ? fp.minY + ov : ov;
-      add(
-        'stand-overhang',
-        'support',
-        'Attached stand rear overhang / support footprint',
-        'possible conflict',
-        `Projects ${r2(fromFp)} in behind support — run stability trial and verify anti-tip restraint.`,
-        -fromFp,
-      );
+      if (fromFp > eps)
+        add(
+          'stand-overhang',
+          'support',
+          'Attached stand rear overhang / support footprint',
+          'possible conflict',
+          `Projects ${r2(fromFp)} in behind support — run stability trial and verify anti-tip restraint.`,
+          -fromFp,
+        );
     }
   } else {
-    const sw = screenWidthCheck(d, sg, stand);
+    const sw = screenWidthCheck(doc, d, sg, stand);
     if (sw.kind === 'unknown')
       add(
         'stand-overhang',
@@ -729,7 +763,13 @@ export function standReviewFindings(
     okText: string,
   ) => {
     if (margin === null)
-      add(id, area, pair, 'unknown', 'Measure backClearance, stand depth and rear service room.');
+      add(
+        id,
+        area,
+        pair,
+        'unknown',
+        'Measure rear wall clearance (Behind shell), stand depth and rear service room.',
+      );
     else {
       const st = evalStatus(margin, 0, tol, ref || isExample);
       add(
@@ -759,7 +799,7 @@ export function standReviewFindings(
     'Verify rear plug, vent and fastener access without opening controls.',
   );
 
-  // 3. Load rating & physical review carry-through.
+  // 3. Load rating & physical review carry-through (masses stay in kg prose, never inch gap fields).
   if (d.mass === null || stand.loadRatingKg === null)
     add(
       'stand-load',
@@ -774,8 +814,7 @@ export function standReviewFindings(
       'support',
       'Display mass / stand load rating',
       'conflict',
-      `Display (${d.mass} kg) exceeds stand load rating (${stand.loadRatingKg} kg).`,
-      stand.loadRatingKg - d.mass,
+      `Display (${d.mass} kg) exceeds ${stand.loadRatingKg} kg rated load.`,
     );
   else
     add(
@@ -783,8 +822,9 @@ export function standReviewFindings(
       'support',
       'Display mass / stand load rating',
       isExample ? 'unknown' : 'within entered limits',
-      isExample ? EXAMPLE_MSG : 'Confirm VESA pattern and fastener rating physically.',
-      stand.loadRatingKg - d.mass,
+      isExample
+        ? EXAMPLE_MSG
+        : `Display (${d.mass} kg) within ${stand.loadRatingKg} kg rated load — confirm VESA pattern and fastener rating physically.`,
     );
 
   const missingEv = standEvidenceMissing(stand);
@@ -913,7 +953,11 @@ export function standRouteAccess(c: Cabinet) {
     ok = sg.active && sg.route.length >= 2 && channelValid(standOf(c)),
     start = sg.route[0],
     next = sg.route[1],
-    end = sg.route.at(-1);
+    end = sg.route.at(-1),
+    attPart = sg.parts.find((p) => p.standRole === 'attachment'),
+    basePart = sg.parts.find((p) => p.standRole === 'base'),
+    attBox = attPart ? bounds(attPart.points) : null,
+    baseBox = basePart ? bounds(basePart.points) : null;
   const isEntry = (
     a: Point3,
     b: Point3,
@@ -933,6 +977,10 @@ export function standRouteAccess(c: Cabinet) {
     (samePt(a, start) || samePt(b, start));
   const isPedestalExit = (a: Point3, b: Point3) =>
     !!end && ((samePt(a, end) && b.y >= -eps) || (samePt(b, end) && a.y >= -eps));
+  const onAttBottom = (a: Point3, b: Point3) =>
+    !!attBox && Math.abs(a.z - attBox.min.z) <= 1e-4 && Math.abs(b.z - attBox.min.z) <= 1e-4;
+  const aboveBase = (a: Point3, b: Point3) =>
+    !!baseBox && a.z >= baseBox.max.z - 1e-4 && b.z >= baseBox.max.z - 1e-4;
   return {
     active: sg.active,
     allowHit: (
@@ -949,6 +997,18 @@ export function standRouteAccess(c: Cabinet) {
         segOnRoute(a, b, sg.route)) ||
         (owner === 'display' && isRearExit(a, b)) ||
         (owner === 'stand:cover' && isPedestalExit(a, b)) ||
+        (owner === 'stand:attachment' &&
+          ((segOnRoute(a, b, sg.route) && onAttBottom(a, b)) ||
+            (isPedestalExit(a, b) &&
+              !!end &&
+              !!attBox &&
+              Math.abs(end.z - attBox.min.z) <= 1e-4))) ||
+        (owner === 'stand:base' &&
+          ((segOnRoute(a, b, sg.route) && aboveBase(a, b)) ||
+            (isPedestalExit(a, b) &&
+              !!baseBox &&
+              (aboveBase(a, b) ||
+                (baseBox.max.y <= eps && !!end && Math.abs(end.z - baseBox.max.z) <= 1e-4))))) ||
         (owner === 'stand:bracket' && isEntry(a, b, fp, tp, i, n))),
     isStandExterior: (
       a: Point3,
@@ -978,7 +1038,8 @@ export function standRouteWaypoints(
   const first = sg.route[0],
     last = sg.route.at(-1);
   if (!first || !last) return null;
-  const core = samePt(fwd ? a : b, first) ? sg.route.slice(1) : [...sg.route];
+  let core = samePt(fwd ? a : b, first) ? sg.route.slice(1) : [...sg.route];
+  if (samePt(fwd ? b : a, last)) core = core.slice(0, -1);
   return {
     waypoints: rev ? [...core].reverse() : core,
     anchor: last,
@@ -1006,10 +1067,10 @@ export function accessInstallation(name: string, slot?: string): [AccessState, s
   }
   if (name.startsWith('Freestanding display'))
     return ['Transport', 'Measure separate screen and stand'];
-  if (/^(Rear service|Stand cable|Cable bend|Cable cover)/.test(name))
+  if (/^(Rear service|Stand cable|Cable bend|Plug \+ cable bend|Cable cover)/.test(name))
     return ['Service', standSvcP];
   if (
-    /^(Stand |Display stand|Example display stand|Shell rear attachment|Bracket reach|Bracket alignment|Screen width overhang|Screen front overhang|Display housing \/ stand)/.test(
+    /^(Stand |Display stand|Example display stand|Display mounting bracket|Shell rear attachment|Bracket reach|Bracket alignment|Screen width overhang|Screen front overhang|Display housing \/ stand)/.test(
       name,
     )
   )

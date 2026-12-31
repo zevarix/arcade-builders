@@ -281,7 +281,7 @@ function mountedRows(items: MountedItem[]): MountedPiece[] {
   return rows;
 }
 export function mountedPieces(c: Cabinet): MountedPiece[] {
-  return mountedRows(c.mount ? (fitMount(c.shell, c.mount, c.equipment)?.items ?? []) : []);
+  return mountedRows(c.mount ? (fitMount(c.shell, c.mount, c.equipment, c)?.items ?? []) : []);
 }
 
 function playerParts(c: Cabinet, s: Step, unit: Unit) {
@@ -324,7 +324,7 @@ function playerParts(c: Cabinet, s: Step, unit: Unit) {
   }
   const mount = c.mount;
   if (mount) {
-    const fit = fitMount(c.shell, mount, c.equipment);
+    const fit = fitMount(c.shell, mount, c.equipment, c);
     if (!fit) {
       s.checks.push('Mount not drawn. Complete the ledge position and slope.');
       return;

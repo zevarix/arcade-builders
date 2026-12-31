@@ -114,7 +114,7 @@ export function setupEnvelope(c: Cabinet) {
       points.push(...s.points);
     }
   if (c.mount) {
-    const fit = fitMount(c.shell, c.mount, c.equipment);
+    const fit = fitMount(c.shell, c.mount, c.equipment, c);
     if (!fit) incomplete.add('mount');
     for (const b of fit?.blocks ?? []) points.push(...b.points);
     for (const i of fit?.items ?? []) {
@@ -217,7 +217,7 @@ export function formReview(c: Cabinet, unit: Unit = 'in') {
       'Check fasteners, connector slack and withdrawal. Use Mount for a measured lid and docking path.',
     );
   if (c.mount) {
-    const fit = fitMount(c.shell, c.mount, c.equipment);
+    const fit = fitMount(c.shell, c.mount, c.equipment, c);
     if (!fit) unknown('Complete mount placement.');
     for (const i of fit?.items ?? []) {
       if (i.hits.length)

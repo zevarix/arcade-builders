@@ -430,7 +430,7 @@ interface Travel {
   motion: Motion;
 }
 function surroundings(c: Cabinet) {
-  const fit = c.mount ? fitMount(c.shell, c.mount, c.equipment) : null;
+  const fit = c.mount ? fitMount(c.shell, c.mount, c.equipment, c) : null;
   const review = reviewGeometry(c, fit);
   const equip = c.equipment ? geometry(c.equipment) : null;
   const fixed: Volume[] = [],

@@ -37,7 +37,7 @@ export function suggestRoute(
 
   const from = plan.devices.find((d) => d.id === lead.from);
   const to = plan.devices.find((d) => d.id === lead.to);
-  const standPlan = standRouteWaypoints(c, from?.part, to?.part, a, b);
+  const standPlan = lead.kind === 'air' ? null : standRouteWaypoints(c, from?.part, to?.part, a, b);
   if (standPlan) {
     const validStand = (r: typeof direct) =>
       !r.hits.size &&

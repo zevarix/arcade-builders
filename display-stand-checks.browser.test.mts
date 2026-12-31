@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Page } from 'playwright';
+import { examplePart } from './.build/editor/editor/accessory-catalog.mjs';
 import { cabinetCodec, type Cabinet } from './.build/editor/editor/cabinet-model.mjs';
+import { lockingCasters } from './.build/editor/editor/caster-set.mjs';
 import {
+  exampleAttachedStand,
   exampleFloorStand,
   type DisplayStand,
 } from './.build/editor/editor/display-stand-model.mjs';
@@ -22,21 +25,18 @@ async function legend(id: string): Promise<Cabinet> {
   );
 }
 
-function measuredFloorStand(c: Cabinet): DisplayStand {
+function measuredStand(c: Cabinet, arrangement: 'floor' | 'attached' = 'floor'): DisplayStand {
+  const base = arrangement === 'floor' ? exampleFloorStand(c) : exampleAttachedStand(c);
   return {
-    ...exampleFloorStand(c),
-    kind: 'purchased',
+    ...base,
+    kind: arrangement === 'floor' ? 'purchased' : 'custom',
     source: 'Shop tape measurements · 2026-12',
-    setback: 3,
+    setback: 4.5,
     offsetX: 0,
-    bracketDepth: 2,
-    baseWidth: 40,
-    baseDepth: 18,
-    baseHeight: 0.75,
-    baseFrontOffset: 2,
+    bracketDepth: 3.5,
     channelWidth: 2,
-    channelDepth: 1.75,
-    cableBend: 1.25,
+    channelDepth: 1.25,
+    cableBend: 1.5,
     rearService: 6,
     vesaWidth: 15.75,
     vesaHeight: 15.75,
@@ -44,10 +44,22 @@ function measuredFloorStand(c: Cabinet): DisplayStand {
     loadRatingKg: 50,
     standMassKg: 14,
     stabilityNote: '10 deg tilt check verified on level floor.',
+    ...(base.coverDepth !== null ? { coverDepth: 4.5 } : {}),
+    ...(arrangement === 'floor'
+      ? { baseWidth: 40, baseDepth: 18, baseHeight: 0.75, baseFrontOffset: 3.5 }
+      : {
+          postWidth: 2.5,
+          postDepth: 2.5,
+          attachWidth: 22,
+          attachHeight: 16,
+          attachDepth: 4.5,
+          attachBottom: 12,
+          attachFasteners: '4 × 5/16-18 carriage bolts through backing plate',
+        }),
   };
 }
 
-function clearPedestal(base: Cabinet): Cabinet {
+function clearPedestal(base: Cabinet, arrangement: 'floor' | 'attached' = 'floor'): Cabinet {
   const c = structuredClone(base);
   const eq = required(c.equipment);
   const d = required(eq.display);
@@ -62,11 +74,11 @@ function clearPedestal(base: Cabinet): Cabinet {
   d.attachment = '4 × M8 into VESA plate';
   d.datum = { x: 0, up: 0, behind: 2 };
   d.bracket = { width: 16, height: 12, depth: 1.7, x: 0, up: 0, behind: 2.3 };
-  d.plug = { width: 4, height: 2, depth: 1.75, x: -13, up: -6, behind: 2 };
+  d.plug = { width: 4, height: 2, depth: 1.25, x: -13, up: -6, behind: 2 };
   d.vent = { width: 14, height: 2, depth: 1.5, x: 0, up: 8, behind: 2 };
   d.tool = { width: 3, height: 3, depth: 1.5, x: 13, up: -6, behind: 2 };
   d.button = { width: 2, height: 1, depth: 1, x: 15, up: -9, behind: 2 };
-  d.stand = measuredFloorStand(c);
+  d.stand = measuredStand(c, arrangement);
   if (c.form) c.form.backClearance = 30;
   if (c.review) {
     c.review.tolerance = 0.125;
@@ -91,7 +103,7 @@ async function importCabinet(page: Page, doc: Cabinet) {
   );
 }
 
-void test('live Equipment Review and Cabinet Review show actionable clear, blocked and unknown stand findings', () =>
+void test('live Equipment Review and Cabinet Review show actionable clear, blocked, unknown, rolling and attached stand findings', () =>
   inStudio('desktop', async (page) => {
     const pedestal = await legend('pedestal');
     const clearDoc = { ...clearPedestal(pedestal), label: 'Clear stand pedestal' };
@@ -99,12 +111,33 @@ void test('live Equipment Review and Cabinet Review show actionable clear, block
     const blockedDoc = { ...clearPedestal(pedestal), label: 'Blocked stand pedestal' };
     const bDisplay = required(blockedDoc.equipment?.display);
     const bStand = required(bDisplay.stand);
-    bStand.baseFrontOffset = 5;
+    bStand.baseFrontOffset = 6.5;
     bStand.bracketDepth = 1;
     bStand.cableBend = 2.5;
     bDisplay.mass = 60;
-    bDisplay.plug = { width: 4, height: 2, depth: 3.5, x: 0, up: 0, behind: 2 };
+    bDisplay.plug = { width: 4, height: 2, depth: 5, x: 0, up: 0, behind: 2 };
     if (blockedDoc.form) blockedDoc.form.backClearance = 15;
+
+    const rollingDoc = { ...clearPedestal(pedestal), label: 'Rolling stand pedestal' };
+    rollingDoc.accessories = lockingCasters(rollingDoc).added.map(
+      ({ id, label, x, up, follow }) => ({
+        ...examplePart(rollingDoc, 'caster'),
+        id,
+        label,
+        x,
+        up,
+        ...(follow ? { follow } : {}),
+        brake: 'total' as const,
+        inset: 0,
+      }),
+    );
+    required(rollingDoc.equipment?.display?.stand).baseFrontOffset = 9.5;
+    if (rollingDoc.form) rollingDoc.form.backClearance = 10;
+
+    const attachedDoc = {
+      ...clearPedestal(pedestal, 'attached'),
+      label: 'Attached stand pedestal',
+    };
 
     const unknownDoc = { ...structuredClone(pedestal), label: 'Example stand pedestal' };
     required(unknownDoc.equipment?.display).stand = exampleFloorStand(unknownDoc);
@@ -129,7 +162,8 @@ void test('live Equipment Review and Cabinet Review show actionable clear, block
     const eqAllClear = await page.locator('#cab-equipment').innerText();
     assert.match(eqAllClear, /Bracket reach \/ stand post · within entered limits/);
     assert.match(eqAllClear, /Stand floor base \/ cabinet shell · within entered limits/);
-    assert.match(eqAllClear, /Cable bend \/ available clearance · within entered limits/);
+    assert.match(eqAllClear, /Plug \+ cable bend \/ rear post · within entered limits/);
+    assert.match(eqAllClear, /Stand solid depth \/ rear wall · within entered limits/);
     assert.match(
       eqAllClear,
       /Stand load rating \/ display mass \(12 \/ 50 kg\) · within entered limits/,
@@ -141,6 +175,7 @@ void test('live Equipment Review and Cabinet Review show actionable clear, block
     await page.locator('#cab-review').getByRole('button', { name: 'Support', exact: true }).click();
     const revSupportClear = await page.locator('#cab-review').innerText();
     assert.match(revSupportClear, /Display mass \/ stand load rating/);
+    assert.match(revSupportClear, /Display \(12 kg\) within 50 kg rated load/);
     assert.match(revSupportClear, /Stand solid depth \/ rear wall/);
     assert.match(revSupportClear, /Display stand physical review/);
     await page.locator('#cab-review').getByRole('button', { name: 'Access', exact: true }).click();
@@ -165,24 +200,68 @@ void test('live Equipment Review and Cabinet Review show actionable clear, block
     const eqBlocked = await page.locator('#cab-equipment').innerText();
     assert.match(eqBlocked, /Stand floor base \/ cabinet shell · conflict/);
     assert.match(eqBlocked, /Bracket reach \/ stand post · conflict/);
-    assert.match(eqBlocked, /Cable bend \/ available clearance · conflict/);
+    assert.match(eqBlocked, /Plug \+ cable bend \/ rear post · conflict/);
     assert.match(
       eqBlocked,
       /Stand load rating \/ display mass · 60 kg exceeds 50 kg rated load · conflict/,
     );
     assert.match(eqBlocked, /Connector space \/ Stand post · conflict/);
+    assert.match(eqBlocked, /Stand solid depth \/ rear wall · conflict/);
     await checkAccessibility(page, 'Blocked display stand in Equipment Review');
 
     await page.locator('#cab-tab-cab-review').click();
     await page.locator('#cab-review').getByRole('button', { name: 'Support', exact: true }).click();
     const revBlocked = await page.locator('#cab-review').innerText();
-    assert.match(revBlocked, /Display \(60 kg\) exceeds stand load rating \(50 kg\)/);
+    assert.match(revBlocked, /Display \(60 kg\) exceeds 50 kg rated load/);
     assert.match(revBlocked, /Stand solid depth \/ rear wall/);
     assert.match(revBlocked, /✕ Conflict/);
     await page.locator('#cab-review').getByRole('button', { name: 'Access', exact: true }).click();
     assert.match(await page.locator('#cab-review').innerText(), /Short by/);
 
-    // 3. Unknown / Example stand never passes physical suitability.
+    // 3. Rolling pedestal (4 in locking casters) + backClearance conflict wired live into Equipment Review.
+    await importCabinet(page, rollingDoc);
+    await page.locator('#cab-tab-cab-equipment').click();
+    await page
+      .locator('#cab-equipment')
+      .getByRole('button', { name: 'Review', exact: true })
+      .click();
+    const eqRolling = await page.locator('#cab-equipment').innerText();
+    assert.match(eqRolling, /Stand floor base \/ Rear .*caster .*conflict/i);
+    assert.match(eqRolling, /Stand solid depth \/ rear wall · conflict/);
+    assert.match(eqRolling, /Rear service space \(temporary\) \/ rear wall · conflict/);
+
+    // 4. Attached upright stand in live Equipment Review and Cabinet Review.
+    await importCabinet(page, attachedDoc);
+    await page.locator('#cab-tab-cab-equipment').click();
+    await page
+      .locator('#cab-equipment')
+      .getByRole('button', { name: 'Review', exact: true })
+      .click();
+    assert.match(await page.locator('#cab-equipment').innerText(), /0 conflicts · 0 possible/);
+    for (const group of await page.locator('#cab-equipment details').all())
+      await group.evaluate((el) => el.setAttribute('open', ''));
+    const eqAttached = await page.locator('#cab-equipment').innerText();
+    assert.match(eqAttached, /Shell rear attachment \/ cabinet shell · within entered limits/);
+    assert.match(eqAttached, /Shell rear attachment \/ stand post span · within entered limits/);
+    assert.match(eqAttached, /Screen width overhang \/ cabinet shell · within entered limits/);
+    assert.match(eqAttached, /Plug \+ cable bend \/ rear post · within entered limits/);
+
+    await page.locator('#cab-tab-cab-review').click();
+    await page.locator('#cab-review').getByRole('button', { name: 'Support', exact: true }).click();
+    const revAttSupport = await page.locator('#cab-review').innerText();
+    assert.match(revAttSupport, /Attached stand rear overhang \/ support footprint/);
+    assert.match(revAttSupport, /Display \(12 kg\) within 50 kg rated load/);
+    await page
+      .locator('#cab-review')
+      .getByRole('button', { name: 'Transport', exact: true })
+      .click();
+    assert.match(
+      await page.locator('#cab-review').innerText(),
+      /Attached stand \(14 kg\) travels with cabinet; dismount display \(12 kg\) separately\./,
+    );
+    await checkAccessibility(page, 'Attached display stand in Cabinet Review');
+
+    // 5. Unknown / Example stand never passes physical suitability.
     await importCabinet(page, unknownDoc);
     await page.locator('#cab-tab-cab-equipment').click();
     await page
@@ -213,7 +292,7 @@ void test('editing one removable fight stick on an external-TV stand dock preser
     const d = required(eq.display);
     d.external = true;
     d.body = { ...d.body, y: 1, z: 50, tilt: 0 };
-    d.stand = measuredFloorStand(c);
+    d.stand = measuredStand(c);
     eq.source = 'Measured dock stand · 2026-12';
     eq.gap = 0.25;
     eq.tolerance = 0.125;

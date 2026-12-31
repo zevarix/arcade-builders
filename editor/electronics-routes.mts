@@ -110,7 +110,7 @@ export function routeInfo(c: Cabinet, plan: Electronics, lead: Lead, scene = rou
   }
   if (distance === 0) warn('unknown', 'Coincident endpoints. Measure the path separately.');
   const { shell, bodies, missing } = scene;
-  const standRoute = standRouteAccess(c);
+  const standRoute = air ? null : standRouteAccess(c);
   const hits = new Set<Obstacle>();
   let outside = false,
     standPath = false;
@@ -122,7 +122,7 @@ export function routeInfo(c: Cabinet, plan: Electronics, lead: Lead, scene = rou
       Math.min(a.x, b.x) < 0 ||
       (shell.width !== null && Math.max(a.x, b.x) > shell.width)
     ) {
-      if (standRoute.isStandExterior(a, b, from?.part, to?.part, i, points.length))
+      if (standRoute?.isStandExterior(a, b, from?.part, to?.part, i, points.length))
         standPath = true;
       else outside = true;
     }
@@ -130,7 +130,7 @@ export function routeInfo(c: Cabinet, plan: Electronics, lead: Lead, scene = rou
       if (
         (i === 1 && body.owner === from?.part) ||
         (i === points.length - 1 && body.owner === to?.part) ||
-        standRoute.allowHit(a, b, body.owner, from?.part, to?.part, i, points.length)
+        standRoute?.allowHit(a, b, body.owner, from?.part, to?.part, i, points.length)
       )
         continue;
       const f = body.local;

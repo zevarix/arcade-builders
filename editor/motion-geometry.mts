@@ -147,7 +147,7 @@ function obstacles(c: Cabinet, scene: MotionLayout, add: Report) {
   };
   const { width, rearY, run, rear, front, left, right } = c.shell;
   const m = c.motion;
-  const fit = c.mount ? fitMount(c.shell, c.mount, c.equipment) : null;
+  const fit = c.mount ? fitMount(c.shell, c.mount, c.equipment, c) : null;
   const review = reviewGeometry(c, fit);
   if (c.equipment) {
     const eq = geometry(c.equipment);

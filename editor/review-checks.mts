@@ -188,7 +188,7 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
     return {
       findings,
       evidence: [] as EvidenceStatus[],
-      assembled: standTransportEnvelope(doc, geom.assembled),
+      assembled: standTransportEnvelope(doc, geom.assembled, geom.extents),
       totalMassKg: null,
       physicalNotice: notice,
     };
@@ -660,7 +660,7 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
   // 4. Transport
   if (!rv.passages.length)
     add('t-none', 'transport', 'Transport passages', 'unknown', 'Add doorways or openings.');
-  const transportEnv = standTransportEnvelope(doc, env);
+  const transportEnv = standTransportEnvelope(doc, env, geom.extents);
   const stripEnv: Envelope = {
     ...env,
     width: rv.strip.width,
