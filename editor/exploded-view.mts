@@ -129,7 +129,8 @@ export function assemblyLayer(p: Piece): AssemblyLayer {
 function tones(p: Piece, active: boolean, interactive: boolean) {
   if (active) return ['#ffd691', '#efaa58', '#bf6d29'];
   if (interactive) return assemblyPalette[assemblyLayer(p)];
-  if (p.code.startsWith('E') || p.code.startsWith('A')) return ['#94aab9', '#7a94a6', '#627d8e'];
+  if (p.code.startsWith('E') || p.code.startsWith('A') || p.code.startsWith('T'))
+    return ['#94aab9', '#7a94a6', '#627d8e'];
   if (/^\d+$/.test(p.code)) return ['#d8e9e3', '#bedbd5', '#90b8b5'];
   return ['#a3d4d5', '#78b6b9', '#549193'];
 }

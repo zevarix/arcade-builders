@@ -6,6 +6,7 @@ import { installedHardware } from './form-transport.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import type { Bounds3, Point3 } from './enclosure-geometry.mjs';
 import { bounds } from './enclosure-installed.mjs';
+import { standGeometry } from './display-stand-geometry.mjs';
 import { boxPoints, geometry as equipmentGeometry, physical } from './equipment-geometry.mjs';
 import { previewOffset } from './equipment-model.mjs';
 import type { Fit, Motion } from './mount-fit.mjs';
@@ -48,6 +49,7 @@ export interface Envelope {
   overhangLeft: number;
   overhangRight: number;
   overhangFront: number;
+  overhangRear: number;
   lift: number;
 }
 
@@ -399,6 +401,7 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
 
   const footprint =
     minCX < Infinity ? { minX: minCX, maxX: maxCX, minY: minCY, maxY: maxCY } : null;
+  const stand = standGeometry(doc);
   let extents: Bounds3 | null = null;
   let assembled: Envelope = {
     width: null,
@@ -413,6 +416,7 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
     overhangLeft: 0,
     overhangRight: 0,
     overhangFront: 0,
+    overhangRear: 0,
     lift,
   };
   if (info.width !== null && info.height !== null && info.depth !== null) {
@@ -484,6 +488,10 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
       )
         unkX = unkY = unkZ = true;
     }
+    if (stand.active && stand.arrangement === 'attached') {
+      if (stand.cabinetTransportBox) expand(stand.cabinetTransportBox);
+      if (stand.incomplete) unkX = unkY = unkZ = true;
+    }
     if (hardware.outlines.side) expand(hardware.outlines.side);
     for (const x of knownDeckSides(doc)) {
       loadMinX = Math.min(loadMinX, x);
@@ -532,6 +540,7 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
       overhangLeft: Math.max(0, -loadMinX),
       overhangRight: Math.max(0, loadMaxX - info.width),
       overhangFront: Math.max(0, loadMaxY - info.depth),
+      overhangRear: Math.max(0, -loadMinY),
       lift,
     };
   }
@@ -556,7 +565,15 @@ export function reviewGeometry(doc: Cabinet, fit: Fit | null) {
       travel: null,
     });
   }
-  return { parts, missing, assembled, footprint, hardware, extents };
+  return {
+    parts,
+    missing,
+    assembled,
+    footprint,
+    hardware,
+    extents,
+    separateTransport: stand.separateTransportBox,
+  };
 }
 
 // A detachable pedestal travels with the assembly. A countertop or the

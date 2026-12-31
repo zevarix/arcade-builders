@@ -1,7 +1,9 @@
 import { el } from './dom.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
+import { cabinetEquipment } from './display-stand-geometry.mjs';
+import { drawExternalEquipment } from './display-stand-view.mjs';
 import type { Point3 } from './enclosure-geometry.mjs';
-import { geometry, type Part, type Role } from './equipment-geometry.mjs';
+import type { Part, Role } from './equipment-geometry.mjs';
 import { positioned } from './enclosure-service.mjs';
 
 export interface EquipmentView {
@@ -45,6 +47,8 @@ function shape(part: Part, points: Point3[], alert: boolean) {
     'data-role': role,
     role: 'group',
     'aria-label': label,
+    'pointer-events': 'visiblePainted',
+    style: 'cursor:pointer',
   });
   if (part.board) group.dataset['board'] = part.board;
   if (alert) {
@@ -86,28 +90,44 @@ function shape(part: Part, points: Point3[], alert: boolean) {
 }
 export function equipmentView(c: Cabinet | undefined, view: EquipmentView) {
   if (!c?.equipment) return;
-  const { parts, datum } = geometry(c.equipment);
-  const visible = parts.filter(
+  const { allParts, datum, stand } = cabinetEquipment(c);
+  const visible = allParts.filter(
     (p) => !view.hidden.has(p.owner) && (!['space', 'bay'].includes(p.role) || view.spaces),
   );
-  const box = visible.flatMap(({ points, travel, owner }) =>
-    travel && view.move === owner
-      ? [...points, ...points.map((v) => positioned(v, travel, 1))]
-      : points,
-  );
+  const externalDisplay = !!c.equipment.display?.external;
+  const isExternal = (p: Part) =>
+    p.owner === 'stand' || (externalDisplay && (p.owner === 'display' || p.owner === 'cover'));
+  const external = visible.filter(isExternal);
+  const interior = visible.filter((p) => !isExternal(p));
+  const box = [
+    ...visible.flatMap(({ points, travel, owner }) =>
+      travel && view.move === owner
+        ? [...points, ...points.map((v) => positioned(v, travel, 1))]
+        : points,
+    ),
+    ...(stand.active && !view.hidden.has('stand') ? stand.route : []),
+  ];
   const replace = (owner: string) =>
     visible.some((p) => p.owner === owner && p.role !== 'space' && p.role !== 'bay');
   const display = replace('display'),
     marquee = replace('marquee');
-  function draw(project: (p: Point3) => Point3) {
-    const g = el('g', { 'data-equipment': 'true' });
+  let defsAdded = false;
+  function attachDefs(g: SVGGElement) {
+    if (defsAdded) return;
+    defsAdded = true;
     const defs = el('defs');
     defs.append(
       gradient('eq-glass', ['#092035', '#285b79', '#193c5a', '#0c192f', '#091426']),
       gradient('eq-print', ['#116489', '#5ae6f4', '#6a83d2', '#cf467b']),
     );
     g.append(defs);
-    const rows = visible.map((p) => {
+  }
+  function draw(project: (p: Point3) => Point3): SVGGElement | null {
+    const showDatum = !!datum && !externalDisplay && view.spaces && !view.hidden.has('display');
+    if (externalDisplay && !interior.length && !showDatum) return null;
+    const g = el('g', { 'data-equipment': 'true' });
+    attachDefs(g);
+    const rows = interior.map((p) => {
       const path = p.travel;
       const points = p.points.map((v) =>
         project(path && view.move === p.owner ? positioned(v, path, view.travel) : v),
@@ -144,7 +164,7 @@ export function equipmentView(c: Cabinet | undefined, view: EquipmentView) {
       g.append(r.drawn);
       if (r.p.role === 'body' && glass && glass.depth > r.depth + 1e-7) g.append(glass.drawn);
     }
-    if (datum && view.spaces && !view.hidden.has('display')) {
+    if (showDatum && datum) {
       const { x, y } = project(datum);
       g.append(
         el('circle', {
@@ -160,6 +180,19 @@ export function equipmentView(c: Cabinet | undefined, view: EquipmentView) {
     }
     return g;
   }
-  return { box, draw, display, marquee };
+  function drawExternal(project: (p: Point3) => Point3, after?: boolean) {
+    return drawExternalEquipment({
+      parts: external,
+      stand,
+      datum: externalDisplay ? datum : null,
+      shellHeight: c?.shell.height ?? 0,
+      view,
+      project,
+      after,
+      shapePart: (p, pts) => shape(p, pts, view.boardAlerts.has(p.owner)),
+      attachDefs,
+    });
+  }
+  return { box, draw, drawExternal, display, marquee };
 }
 export type EquipmentDrawing = ReturnType<typeof equipmentView>;
