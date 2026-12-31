@@ -1,4 +1,5 @@
 import { editCabinetBoard } from './cabinet-board-editor.mjs';
+import { displayStandSection, inspectStandSection } from './display-stand-editor.mjs';
 import { maxBoards, profiles, type BoardPlacement } from './pcb-profile.mjs';
 import { fieldGrid as fields, inspectorFields } from './desktop-dom.mjs';
 import { shown, units, errorMessage, readout } from './dom.mjs';
@@ -167,6 +168,7 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
       open.clear();
     }
     if (!c.equipment?.display) settings.hidden.delete('display');
+    if (!c.equipment?.display?.stand) settings.hidden.delete('stand');
     if (!c.equipment?.display?.cover) {
       settings.hidden.delete('cover');
       if (settings.move === 'cover') settings.move = null;
@@ -402,26 +404,21 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
           }),
         );
       else {
+        const model = note('Model', d.model, (n) => (d.model = n));
+        model.dataset['displayHousing'] = '';
         tab.append(
+          ...displayStandSection({
+            cabinet: () => latest,
+            display: d,
+            open,
+            amount,
+            note,
+            details,
+            save,
+            fallback: () => tab.querySelector<HTMLElement>('select, button, input') ?? tab,
+          }),
           node('h2', 'Display housing'),
-          button(
-            'Freestanding display',
-            () => {
-              if (d.external) delete d.external;
-              else d.external = true;
-              save();
-            },
-            !!d.external,
-          ),
-          ...(d.external
-            ? [
-                node(
-                  'p',
-                  'The screen travels separately. Check its stand, cables and handling on site.',
-                ),
-              ]
-            : []),
-          note('Model', d.model, (n) => (d.model = n)),
+          model,
           ...body(d.body),
           node('p', 'Measure offsets from the center of the front face.'),
           details('Illuminated area', rect(d.active)),
@@ -652,7 +649,7 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
   // same visible name. The normal tabs and fields remain keyboard accessible.
   function inspect(owner: string, role: string, name: string) {
     current =
-      owner === 'display'
+      owner === 'display' || owner === 'stand'
         ? 'Display'
         : owner === 'cover'
           ? 'Bezel'
@@ -678,20 +675,26 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
         group = service;
       }
     } else if (current === 'Display') {
-      const section = new Map([
-        ['Active image', 'Illuminated area'],
-        ['Bracket', 'Bracket'],
-        ['Connector', 'Plug and cable'],
-        ['Controls', 'Button access'],
-        ['Vent', 'Vent space'],
-        ['Tool', 'Tool access'],
-      ]).get(name);
+      const section =
+        owner === 'stand'
+          ? inspectStandSection(role, name)
+          : new Map([
+              ['Active image', 'Illuminated area'],
+              ['Bracket', 'Bracket'],
+              ['Connector', 'Plug and cable'],
+              ['Controls', 'Button access'],
+              ['Vent', 'Vent space'],
+              ['Tool', 'Tool access'],
+            ]).get(name);
       const detail = Array.from(tab.querySelectorAll('details')).find(
         (d) => d.querySelector('summary')?.textContent === section,
       );
       if (detail) {
+        if (section) open.add(section);
         detail.open = true;
         group = detail;
+      } else if (owner === 'display') {
+        group = tab.querySelector<HTMLElement>('[data-display-housing]') ?? tab;
       }
     } else if (current === 'Marquee' && role !== 'bay') {
       group =

@@ -374,6 +374,7 @@ for (const module of [
   'equipment-model.mjs',
   'display-stand-model.mjs',
   'display-stand-geometry.mjs',
+  'display-stand-editor.mjs',
   'equipment-checks.mjs',
   'equipment-geometry.mjs',
   'equipment-view.mjs',
