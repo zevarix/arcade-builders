@@ -204,10 +204,17 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
     latest = c;
     latestFit = fit;
     // Preserve focus and the next click when a measurement commits on blur.
-    if (editing === c) {
+    // v13 cabinets clone the shell wrapper in seedGeometry while keeping equipment identical.
+    if (!rollback && editing && c.equipment === editing.equipment) {
       results(c, fit);
       standUpdate?.(c);
       return;
+    }
+    for (const group of tab.querySelectorAll('details')) {
+      const title = group.querySelector(':scope > summary')?.textContent;
+      if (!title) continue;
+      if (group.open) open.add(title);
+      else open.delete(title);
     }
     const active = document.activeElement;
     const restore =
