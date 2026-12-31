@@ -95,6 +95,7 @@ export function stepKits(c: Cabinet, g: Guide, stock: AssemblyStock) {
     const step = g.steps.find((s) => s.stage === stage);
     const parts = (step?.parts ?? []).filter((p) => {
       if (!target) return true;
+      if (target === 'display' && p.code.startsWith('T')) return true;
       const item = p.code.startsWith('E') && equipment[Number(p.code.slice(1)) - 1];
       return item && (item.owner === target || (target === 'display' && item.owner === 'cover'));
     });

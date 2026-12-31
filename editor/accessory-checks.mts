@@ -11,15 +11,10 @@ import {
 } from './accessory-geometry.mjs';
 import { accessoryCuts, isPC, virtualPart, type Accessory } from './accessory-model.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
+import { cabinetEquipment } from './display-stand-geometry.mjs';
 import type { Bounds3, Point3 } from './enclosure-geometry.mjs';
 import { bounds } from './enclosure-installed.mjs';
-import {
-  geometry,
-  profileContains,
-  section,
-  separation,
-  type Part,
-} from './equipment-geometry.mjs';
+import { profileContains, section, separation, type Part } from './equipment-geometry.mjs';
 import { fitMount, inspectPath, type Motion } from './mount-fit.mjs';
 import {
   boxCorners,
@@ -432,13 +427,13 @@ interface Travel {
 function surroundings(c: Cabinet) {
   const fit = c.mount ? fitMount(c.shell, c.mount, c.equipment, c) : null;
   const review = reviewGeometry(c, fit);
-  const equip = c.equipment ? geometry(c.equipment) : null;
+  const equip = c.equipment ? cabinetEquipment(c) : null;
   const fixed: Volume[] = [],
     electrical: Volume[] = [],
     travel: Travel[] = [];
   const missing = new Set<string>();
-  if (equip?.missing.length) missing.add('equipment dimensions');
-  for (const part of equip?.parts ?? []) {
+  if (equip?.missing.length || equip?.stand.incomplete) missing.add('equipment dimensions');
+  for (const part of equip?.allParts ?? []) {
     if (part.role === 'image') continue;
     const v = volume(
       part.label,
