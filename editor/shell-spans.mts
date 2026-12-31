@@ -44,7 +44,7 @@ export function shellSpans(profile: Station[], sheet: Station[] = profile): Shel
     );
     return [{ start, end, index }];
   });
-  const first = segments.findIndex((s) => s.index === 0);
+  const first = segments.findIndex((s, i) => s.index === 0 && segments.at(i - 1)?.index !== 0);
   if (first < 0) return null;
   const ordered = segments.slice(first).concat(segments.slice(0, first));
   let cursor = 0;
@@ -83,4 +83,28 @@ export function cabinetSpans(c: Cabinet) {
   if (!path) return shellSpans(profile);
   const sheet = Geo.flatten(path, 0.008).map(({ x, y }) => ({ y: x, z: y }));
   return shellSpans(profile, signedArea(path) < 0 ? sheet.reverse() : sheet);
+}
+
+// A side trim run owns the closure after its straight segment. Its length
+// remains measurable even when the right sheet cannot yet be positioned.
+export function spanPath(segment: ShellSpan, x: number | null) {
+  const points = [segment.start, segment.end, ...segment.transition.slice(1)];
+  let total = 0;
+  const breaks = points.map((p, i) => (total += spanLength(points[i - 1] ?? p, p)));
+
+  const point =
+    x === null
+      ? undefined
+      : (distance: number) => {
+          if (distance >= total) return { x, ...(points.at(-1) ?? segment.end) };
+          const j = Math.max(
+            1,
+            breaks.findIndex((at) => at >= distance),
+          );
+          const p = points[j - 1] ?? segment.start,
+            q = points[j] ?? segment.end;
+          const t = (distance - (breaks[j - 1] ?? 0)) / spanLength(p, q);
+          return { x, y: p.y + t * (q.y - p.y), z: p.z + t * (q.z - p.z) };
+        };
+  return { ...(segment.changed ? { breaks } : {}), ...(point ? { point } : {}) };
 }

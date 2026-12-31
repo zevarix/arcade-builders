@@ -122,8 +122,8 @@ function shellParts(c: Cabinet, unit: Unit) {
     const code = String(i + 1);
     // Keep the original station index for all other spans. The custom top
     // is drawn with the controls, so only retain a separate support ledge.
-    if (stock[i]?.outline === 'top') continue;
-    const dimensions = stock[i] ?? row;
+    const dimensions = stock[i];
+    if (!dimensions) continue;
     const detail = m(dimensions.width) + ' × ' + m(dimensions.span);
     if (side(key)) {
       const dir = key === 'left' ? -1 : 1;
@@ -165,18 +165,21 @@ function shellParts(c: Cabinet, unit: Unit) {
       points.push(
         ...points.map((p) => ({ x: p.x, y: p.y - d[1] * thickness, z: p.z - d[2] * thickness })),
       );
-    piece(
-      stage,
-      code,
-      label,
-      detail +
-        ' · stock ' +
-        m(thickness) +
-        (held ? ' · check whether the fitted part replaces this face' : ' · nominal span'),
-      d,
-      prism(points),
-      held,
-    );
+    if (dimensions.outline !== 'top')
+      piece(
+        stage,
+        code,
+        label,
+        detail +
+          ' · stock ' +
+          m(thickness) +
+          ' · ' +
+          (dimensions.explanation ??
+            (held ? 'check whether the fitted part replaces this face' : 'nominal span')),
+        d,
+        prism(points),
+        held || dimensions.disposition === 'unresolved',
+      );
     if (face?.transition.length && width !== null && left !== null && right !== null) {
       const r = width - right;
       const facets = face.transition.flatMap((a, j) => {

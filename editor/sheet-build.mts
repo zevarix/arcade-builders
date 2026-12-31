@@ -25,6 +25,7 @@ export function blankGroups(c: Cabinet, stock: Stock) {
   for (const row of stock) {
     const { key, width, thickness } = row;
     if (
+      row.disposition === 'unresolved' ||
       (key === 'deck' && (row.outline === 'box' || (!row.outline && (c.mount || c.players)))) ||
       (key === 'display' && c.equipment?.display) ||
       (key === 'marquee' && c.equipment?.marquee)
@@ -224,7 +225,7 @@ export function buildSequence(c: Cabinet, stock: Stock, unit: Unit) {
       held.map((p) => [
         p.label,
         m(p.width) + ' × ' + m(p.span),
-        'Confirm whether the fitted part replaces this face.',
+        p.explanation ?? 'Confirm whether the fitted part replaces this face.',
       ]),
     ) +
     paragraph(

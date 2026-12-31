@@ -1,4 +1,4 @@
-import { cabinetSpans, spanLength } from './shell-spans.mjs';
+import { cabinetSpans, spanLength, spanPath } from './shell-spans.mjs';
 import { inspectShell, profileNames, type Cabinet } from './cabinet-model.mjs';
 import { previewOffset } from './equipment-model.mjs';
 import { fitMount, transform } from './mount-fit.mjs';
@@ -36,7 +36,7 @@ export function adjustReturnTrim(c: Cabinet, index: number, delta: 1 | -1): Cabi
 export function edges(c: Cabinet): Edge[] {
   const shell = c.shell;
   const { width, left, right, rearY, rear } = shell;
-  const { pitch, length, inside } = inspectShell(shell);
+  const { pitch, inside } = inspectShell(shell);
   const result: Edge[] = [];
   const spans = cabinetSpans(c);
   const names = profileNames(shell),
@@ -55,22 +55,7 @@ export function edges(c: Cabinet): Edge[] {
         stock: shell[side],
       };
       result.push(edge);
-      if (!segment || x === null) continue;
-      const points = [segment.start, segment.end, ...segment.transition.slice(1)];
-      let total = 0;
-      const breaks = points.map((p, i) => (total += spanLength(points[i - 1] ?? p, p)));
-      if (segment.changed) edge.breaks = breaks;
-      edge.point = (distance) => {
-        if (distance >= total) return { x, ...(points.at(-1) ?? segment.end) };
-        const j = Math.max(
-          1,
-          breaks.findIndex((at) => at >= distance),
-        );
-        const p = points[j - 1] ?? segment.start,
-          q = points[j] ?? segment.end;
-        const t = (distance - (breaks[j - 1] ?? 0)) / spanLength(p, q);
-        return { x, y: p.y + t * (q.y - p.y), z: p.z + t * (q.z - p.z) };
-      };
+      if (segment) Object.assign(edge, spanPath(segment, x));
     }
   }
   // Clockwise, beginning at the rear left tangent. Each edge owns its trailing arc.
@@ -93,6 +78,7 @@ export function edges(c: Cabinet): Edge[] {
         stock,
         straight,
       };
+      if (id === 'deck' && ledge?.changed && straight !== null) item.breaks = [0, straight];
       if (project && w !== null && d !== null && straight !== null) {
         const angle = (i * Math.PI) / 2,
           u = Math.cos(angle),
@@ -109,6 +95,7 @@ export function edges(c: Cabinet): Edge[] {
       result.push(item);
     }
   }
+  const ledge = spans?.[2 + count];
   const seat =
     rearY === null || rear === null || pitch === null
       ? null
@@ -118,10 +105,12 @@ export function edges(c: Cabinet): Edge[] {
     'deck',
     'Ledge',
     inside,
-    length,
+    ledge ? spanLength(ledge.end, ledge.start) : null,
     0,
     null,
-    seat && left !== null ? (x, y) => seat(x + left, y, 0) : null,
+    ledge && pitch !== null && left !== null
+      ? (x, y) => transform({ x: left, ...ledge.end }, pitch, { x, y, z: 0 })
+      : null,
   );
   function controller(id: string, label: string, p: Panel, project: Project | null) {
     panel(id, label, p.width, p.depth, p.radius, p.thickness, project);

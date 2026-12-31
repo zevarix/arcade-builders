@@ -161,11 +161,11 @@ export function sideEdges(
   inner: Screen[],
   a: number,
   b: number,
-  custom = false,
+  joins?: Set<Station>,
 ) {
   const path = (ps: Screen[]) => ps.map((p) => p.x + ',' + p.y).join(' ');
   // Side profile winds counterclockwise in Y,Z. Paint the edges facing the camera.
-  const keys = custom ? [] : panelKeys(profile);
+  const keys = joins ? [] : panelKeys(profile);
   const edges = profile.map((s, j) => {
     const t = profile.at(j - 1) ?? s;
     return {
@@ -174,19 +174,36 @@ export function sideEdges(
       facing: (s.z - t.z) * Math.cos(a) * Math.cos(b) - (s.y - t.y) * Math.sin(b),
     };
   });
-  for (const { j, facing: sideFacing } of edges.sort((l, r) => l.z - r.z)) {
+  const strips: { j: number; z: number; outside: Screen[]; inside: Screen[] }[] = [];
+  const first = joins
+    ? Math.max(
+        0,
+        profile.findIndex((p) => !joins.has(p)),
+      )
+    : 0;
+  for (let i = 1; i <= edges.length; i++) {
+    const j = (first + i) % edges.length;
+    const edge = edges[j],
+      prev = profile.at(j - 1);
     const start = outer.at(j - 1),
       end = outer[j],
-      inside = inner[j],
-      tail = inner.at(j - 1);
-    if (start && end && inside && tail && sideFacing > 1e-8)
-      f.append(
-        el('polygon', {
-          points: path([start, end, inside, tail]),
-          class: keys[j] === 'deck' ? 'edge hot' : 'edge',
-        }),
-      );
+      tail = inner.at(j - 1),
+      face = inner[j];
+    if (!edge || !start || !end || !tail || !face || edge.facing <= 1e-8) continue;
+    const last = strips.at(-1);
+    if (prev && joins?.has(prev) && last?.outside.at(-1) === start) {
+      last.outside.push(end);
+      last.inside.push(face);
+      last.z = Math.max(last.z, edge.z);
+    } else strips.push({ j, z: edge.z, outside: [start, end], inside: [tail, face] });
   }
+  for (const { j, outside, inside } of strips.sort((l, r) => l.z - r.z))
+    f.append(
+      el('polygon', {
+        points: path(outside.concat(inside.reverse())),
+        class: keys[j] === 'deck' ? 'edge hot' : 'edge',
+      }),
+    );
 }
 
 // Edges follow the same counterclockwise Y,Z perimeter as the station grips.
@@ -324,6 +341,24 @@ export function paintSurfaces(
     if (!origin || !right || !down) return null;
     return face('deck', points, 'sheet surface-deck', origin, right, down, width, depth);
   }
+  const spans = shellSpans(profile, sheetProfile);
+  // A tessellation point inside a closure is not a seam in the side stock.
+  const joins =
+    sheetProfile === profile
+      ? undefined
+      : new Set(spans?.flatMap((span) => span.transition.slice(1, -1)));
+  function ledgePoints(i: number, width: number) {
+    const a = spans?.[i]?.start ?? profile[i],
+      b = spans?.[i]?.end ?? profile[i + 1];
+    return a && b
+      ? [
+          project({ x: 0, ...a }),
+          project({ x: 0, ...b }),
+          project({ x: width, ...a }),
+          project({ x: width, ...b }),
+        ]
+      : [];
+  }
   function panels(parent: DocumentFragment, deck: () => void, sheltered = false) {
     function devices() {
       if (equipment) parent.append(equipment.draw(project));
@@ -335,8 +370,8 @@ export function paintSurfaces(
     }
     const l = s.left,
       r = s.width - s.right;
-    const spans = shellSpans(profile, sheetProfile);
-    const rows = panelKeys(profile).flatMap((key, j) => {
+    const keys = panelKeys(profile);
+    const rows = keys.flatMap((key, j) => {
       const span = spans?.[(j + profile.length - 1) % profile.length];
       const top = span?.end ?? profile[j],
         bottom = span?.start ?? profile.at(j - 1);
@@ -395,7 +430,7 @@ export function paintSurfaces(
     });
     if (spans)
       for (const [i, span] of spans.entries()) {
-        const key = panelKeys(profile)[(i + 1) % profile.length];
+        const key = keys[(i + 1) % profile.length];
         if (!key || !surfaces.faces[key].visible || inside) continue;
         for (const [j, start] of span.transition.entries()) {
           const end = span.transition[j + 1];
@@ -415,8 +450,8 @@ export function paintSurfaces(
                 class: 'sheet surface-' + key,
                 'data-corner-closure': key,
                 'data-cab-face': key,
-                'stroke-width': 0,
               });
+              facet.style.stroke = 'none';
               const color = surfaces.faces[key].color;
               if (color) facet.style.fill = color;
               facet.append(el('title', {}, 'Corner closure · confirm construction method'));
@@ -435,5 +470,5 @@ export function paintSurfaces(
     }
     if (!drawn) devices();
   }
-  return { sheet, panels, deckFace, stationFace };
+  return { sheet, panels, deckFace, stationFace, ledgePoints, joins };
 }

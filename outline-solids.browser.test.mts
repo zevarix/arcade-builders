@@ -304,17 +304,20 @@ void test('Table glass follows the aperture and Cutaway distinguishes guides, co
 void test('Twin dock stepped receiver renders matching corner closure in 3D and survives reload', () =>
   inStudio('desktop', async (page) => {
     const gallery = await openGallery(page);
-    await gallery.locator('[data-preset="dock-32"]').click();
+    await gallery.locator('[data-preset="dock"]').click();
     await gallery.getByRole('button', { name: 'Use cabinet' }).click();
     await gallery.waitFor({ state: 'hidden' });
     await page.locator('#cab-outline-side').click();
     const stage = page.locator('#outline-stage');
     await stage.waitFor();
     assert.ok(await page.locator('#outline-mirror').isDisabled());
-    const corner = required(await stage.locator('[data-anchor="3"]').boundingBox());
-    await page.mouse.click(corner.x + corner.width / 2, corner.y + corner.height / 2);
-    await page.locator('#outline-setback').fill('0.5');
-    await page.locator('#outline-round').click();
+    // Work backwards so inserted tangent points do not renumber the next corner.
+    for (const i of [5, 4, 3, 2]) {
+      const corner = required(await stage.locator('[data-anchor="' + i + '"]').boundingBox());
+      await page.mouse.click(corner.x + corner.width / 2, corner.y + corner.height / 2);
+      await page.locator('#outline-setback').fill('0.5');
+      await page.locator('#outline-round').click();
+    }
     await page.locator('#outline-apply').click();
     await page.locator('#outline-editor').waitFor({ state: 'hidden' });
     const changed = await exportCabinet(page);
@@ -323,7 +326,23 @@ void test('Twin dock stepped receiver renders matching corner closure in 3D and 
     const svg = page.locator('#cab-stage');
     assert.ok((await svg.locator('[data-corner-closure="front"]').count()) > 1);
     assert.equal(await svg.locator('[data-cab-outline="side"]').count(), 2);
+    const closure = svg.locator('[data-corner-closure="deck"]');
+    assert.ok((await closure.count()) > 1);
+    assert.ok(
+      await closure.evaluateAll((nodes) =>
+        nodes.every((n) => getComputedStyle(n).stroke === 'none'),
+      ),
+    );
     assert.ok(!/NaN|Infinity/.test(await svg.innerHTML()));
+    await page.press('#cab-assembly', 'Enter');
+    const dialog = page.locator('#assembly-guide');
+    for (const code of ['GC4', 'GC5', 'GC6', 'GC7']) {
+      await dialog.locator('#assembly-part').selectOption(code);
+      assert.match(await dialog.getByRole('status').innerText(), /Corner closure/);
+      assert.ok(await dialog.locator('[data-piece="' + code + '"]').count());
+    }
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
     await page.locator('#cab-undo').click();
     assert.equal(await svg.locator('[data-corner-closure="front"]').count(), 0);
     await page.locator('#cab-redo').click();
