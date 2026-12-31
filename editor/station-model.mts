@@ -110,9 +110,8 @@ function measures(raw: unknown): PlayerMeasures {
   const out = exampleMeasures('standing');
   const ks = Object.keys(out);
   const row = record(raw, ks);
-  ks.forEach((k, i) => {
-    if (isMeasure(k, out)) out[k] = amount(row[k], i < 2 ? -500 : 0);
-  });
+  for (const k of ks)
+    if (isMeasure(k, out)) out[k] = amount(row[k], k === 'offset' || k === 'distance' ? -500 : 0);
   return out;
 }
 export function validatePlayers(raw: unknown): PlayerLayout {
@@ -162,6 +161,7 @@ export function validatePlayers(raw: unknown): PlayerLayout {
   const width = pos(r['width']);
   const depth = pos(r['depth']);
   const pockets = validateDeckPockets(r['pockets'], width, depth);
+  if (pockets?.some((p) => ids.has(p.id))) return invalid();
   return {
     mode,
     width,
