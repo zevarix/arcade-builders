@@ -137,7 +137,8 @@ function nearLine(mark: Mark, start: Point, end: Point, gap: number) {
   );
 }
 export function inspectPanel(c: Cabinet, panel: Face, wood = woodMembers(c)) {
-  const row = stockSchedule(c).find((r) => r.key === panel);
+  const stock = stockSchedule(c);
+  const row = stock.find((r) => r.key === panel);
   const w = row?.width ?? 0,
     h = row?.span ?? 0,
     thickness = row?.thickness ?? null;
@@ -158,6 +159,8 @@ export function inspectPanel(c: Cabinet, panel: Face, wood = woodMembers(c)) {
         [0, h],
       ];
   const issues: string[] = [];
+  const held = stock.find((r) => r.key === panel && r.disposition === 'unresolved');
+  if (held?.explanation) issues.push(held.explanation);
   const origin = path
     ? side(panel)
       ? 'Lower rear of the bounding blank. X toward player, Y up.'

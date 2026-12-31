@@ -300,3 +300,47 @@ void test('Table glass follows the aperture and Cutaway distinguishes guides, co
       await page.locator('#cab-cutaway').click();
     }
   }));
+
+void test('Twin dock stepped receiver renders matching corner closure in 3D and survives reload', () =>
+  inStudio('desktop', async (page) => {
+    const gallery = await openGallery(page);
+    await gallery.locator('[data-preset="dock-32"]').click();
+    await gallery.getByRole('button', { name: 'Use cabinet' }).click();
+    await gallery.waitFor({ state: 'hidden' });
+    await page.locator('#cab-outline-side').click();
+    const stage = page.locator('#outline-stage');
+    await stage.waitFor();
+    assert.ok(await page.locator('#outline-mirror').isDisabled());
+    const corner = required(await stage.locator('[data-anchor="3"]').boundingBox());
+    await page.mouse.click(corner.x + corner.width / 2, corner.y + corner.height / 2);
+    await page.locator('#outline-setback').fill('0.5');
+    await page.locator('#outline-round').click();
+    await page.locator('#outline-apply').click();
+    await page.locator('#outline-editor').waitFor({ state: 'hidden' });
+    const changed = await exportCabinet(page);
+    assert.ok(changed.geometry?.custom.includes('side'));
+    await page.locator('#cab-views').getByText('3D', { exact: true }).click();
+    const svg = page.locator('#cab-stage');
+    assert.ok((await svg.locator('[data-corner-closure="front"]').count()) > 1);
+    assert.equal(await svg.locator('[data-cab-outline="side"]').count(), 2);
+    assert.ok(!/NaN|Infinity/.test(await svg.innerHTML()));
+    await page.locator('#cab-undo').click();
+    assert.equal(await svg.locator('[data-corner-closure="front"]').count(), 0);
+    await page.locator('#cab-redo').click();
+    assert.ok((await svg.locator('[data-corner-closure="front"]').count()) > 1);
+    assert.equal(
+      await cabinetCodec.serialize(await exportCabinet(page)),
+      await cabinetCodec.serialize(changed),
+    );
+    await page.locator('#cab-save').click();
+    await page.waitForFunction(() =>
+      document.getElementById('cab-status')?.textContent?.includes('Local revision'),
+    );
+    await page.reload();
+    await page.waitForFunction(() => !document.getElementById('resume-cabinet')?.hidden);
+    const resume = page.locator('#resume-cabinet');
+    if (await resume.isVisible()) await resume.click();
+    else await studioChoice(page, 'Cabinet');
+    await page.locator('#cab-views').getByText('3D', { exact: true }).click();
+    assert.ok((await page.locator('#cab-stage [data-corner-closure="front"]').count()) > 1);
+  }));

@@ -1,3 +1,4 @@
+import { cabinetSpans, spanLength } from './shell-spans.mjs';
 import { outlineSolids } from './outline-solids.mjs';
 import { installationGeometry } from './series-geometry.mjs';
 import { familyChecks } from './series-fit.mjs';
@@ -114,6 +115,7 @@ function shellParts(c: Cabinet, unit: Unit) {
   const outside = [width, depth, height].map(m).join(' × ');
   const sheet = outlineSolids(c).side ?? profile;
   const stock = stockSchedule(c);
+  const spans = cabinetSpans(c);
   const sidesAt = (x: number) => sheet.map((p) => ({ x, ...p }));
   for (const [i, row] of shellSchedule(c).entries()) {
     const { key, label, span, thickness } = row;
@@ -138,8 +140,9 @@ function shellParts(c: Cabinet, unit: Unit) {
       );
       continue;
     }
-    const a = profile[i - 2],
-      b = profile[(i - 1) % profile.length];
+    const face = spans?.[i - 2];
+    const a = face?.start ?? profile[i - 2],
+      b = face?.end ?? profile[(i - 1) % profile.length];
     const points =
       a && b && width !== null && left !== null && right !== null
         ? [
@@ -150,7 +153,9 @@ function shellParts(c: Cabinet, unit: Unit) {
           ]
         : [];
     // Outward normal of the actual perimeter segment, including horizontal returns.
-    const d: Direction = a && b && span ? [0, (b.z - a.z) / span, (a.y - b.y) / span] : [0, 0, 0];
+    const length = a && b ? spanLength(a, b) : span;
+    const d: Direction =
+      a && b && length ? [0, (b.z - a.z) / length, (a.y - b.y) / length] : [0, 0, 0];
     const held =
       (key === 'deck' && !!(c.mount ?? c.players)) ||
       (key === 'display' && !!c.equipment?.display) ||
@@ -172,6 +177,31 @@ function shellParts(c: Cabinet, unit: Unit) {
       prism(points),
       held,
     );
+    if (face?.transition.length && width !== null && left !== null && right !== null) {
+      const r = width - right;
+      const facets = face.transition.flatMap((a, j) => {
+        const b = face.transition[j + 1];
+        return b
+          ? [
+              [
+                { x: left, ...a },
+                { x: r, ...a },
+                { x: r, ...b },
+                { x: left, ...b },
+              ],
+            ]
+          : [];
+      });
+      piece(
+        stage,
+        'GC' + code,
+        'Corner closure · ' + label,
+        'Reference only · specify material, bent or segmented construction and joints.',
+        d,
+        facets,
+        true,
+      );
+    }
   }
   for (const op of c.construction?.operations ?? []) {
     const stage = side(op.panel)

@@ -1,3 +1,4 @@
+import { shellSpans, spanLength } from './shell-spans.mjs';
 import type { OutlineSolid } from './outline-solids.mjs';
 import type { EquipmentDrawing } from './equipment-view.mjs';
 import { previewOffset } from './equipment-model.mjs';
@@ -334,9 +335,11 @@ export function paintSurfaces(
     }
     const l = s.left,
       r = s.width - s.right;
+    const spans = shellSpans(profile, sheetProfile);
     const rows = panelKeys(profile).flatMap((key, j) => {
-      const top = profile[j],
-        bottom = profile.at(j - 1);
+      const span = spans?.[(j + profile.length - 1) % profile.length];
+      const top = span?.end ?? profile[j],
+        bottom = span?.start ?? profile.at(j - 1);
       if ((key === 'display' && equipment?.display) || (key === 'marquee' && equipment?.marquee))
         return [];
       if (!top || !bottom || (!surfaces.faces[key].visible && key !== 'deck')) return [];
@@ -378,7 +381,7 @@ export function paintSurfaces(
               reverse ? d : b,
               reverse ? b : d,
               r - l,
-              Math.hypot(top.y - bottom.y, top.z - bottom.z),
+              spanLength(top, bottom),
               key === 'front' ? j - 2 : 0,
             ),
           );
@@ -390,6 +393,38 @@ export function paintSurfaces(
       const front = facing > 0 || (key === 'deck' && facing === 0 && a.z < d.z);
       return [{ draw, depth: a.z + c.z, front: key === 'deck' && sheltered ? -1 : Number(front) }];
     });
+    if (spans)
+      for (const [i, span] of spans.entries()) {
+        const key = panelKeys(profile)[(i + 1) % profile.length];
+        if (!key || !surfaces.faces[key].visible || inside) continue;
+        for (const [j, start] of span.transition.entries()) {
+          const end = span.transition[j + 1];
+          if (!end) continue;
+          const a = project({ x: l, ...end }),
+            b = project({ x: r, ...end }),
+            c = project({ x: r, ...start }),
+            d = project({ x: l, ...start });
+          const facing = (b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x);
+          if (Math.abs(facing) <= 1e-8) continue;
+          rows.push({
+            depth: a.z + c.z,
+            front: Number(facing > 0),
+            draw: () => {
+              const facet = el('polygon', {
+                points: [a, b, c, d].map((p) => p.x + ',' + p.y).join(' '),
+                class: 'sheet surface-' + key,
+                'data-corner-closure': key,
+                'data-cab-face': key,
+                'stroke-width': 0,
+              });
+              const color = surfaces.faces[key].color;
+              if (color) facet.style.fill = color;
+              facet.append(el('title', {}, 'Corner closure · confirm construction method'));
+              parent.append(facet);
+            },
+          });
+        }
+      }
     let drawn = false;
     for (const row of rows.sort((a, b) => a.front - b.front || a.depth - b.depth)) {
       if (row.front > 0 && !drawn) {

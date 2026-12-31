@@ -240,8 +240,8 @@ export function effective(c: Cabinet, w: Workshop): Blank[] {
       !!row.width &&
       !!row.span &&
       (decision === 'Opening' || (!!part.material.trim() && !!part.thickness));
-    let disposition: Blank['disposition'] = 'make';
-    let explanation = '';
+    let disposition: Blank['disposition'] = row.disposition ?? 'make';
+    let explanation = row.explanation ?? '';
     if (external) {
       disposition = supplied ? 'resolved' : 'unresolved';
       explanation =

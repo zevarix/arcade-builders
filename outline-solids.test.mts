@@ -8,7 +8,16 @@ import { cabinetGeometry, geometryChange } from './.build/editor/editor/cabinet-
 import { guide } from './.build/editor/editor/exploded-model.mjs';
 import { transform } from './.build/editor/editor/mount-fit.mjs';
 import { outlineSolids } from './.build/editor/editor/outline-solids.mjs';
-import { Geo } from './.build/editor/editor/outline-math.mjs';
+import { cabinetSpans } from './.build/editor/editor/shell-spans.mjs';
+import { stockSchedule } from './.build/editor/editor/construction-stock.mjs';
+import { inspectPanel } from './.build/editor/editor/construction-geometry.mjs';
+import { panelDxf } from './.build/editor/editor/construction-output.mjs';
+import { artFaces } from './.build/editor/editor/art-masks.mjs';
+import { edges } from './.build/editor/editor/trim-geometry.mjs';
+import { machiningTargets } from './.build/editor/editor/machining-cabinet.mjs';
+import { cabinetCodec } from './.build/editor/editor/cabinet-model.mjs';
+import { defaultDesign } from './.build/editor/model.mjs';
+import { Geo, cutCorner } from './.build/editor/editor/outline-math.mjs';
 import { newDisplay, emptyEquipment } from './.build/editor/editor/equipment-model.mjs';
 import { motionChecks } from './.build/editor/editor/motion-geometry.mjs';
 import { exampleMotion } from './.build/editor/editor/motion-model.mjs';
@@ -203,5 +212,92 @@ void test('Edited box and standalone top reserve space for service, ventilation 
         ),
       );
     }
+  }
+});
+
+void test('Rounded side corners propagate through both sheets, stock, mask, trim and assembly for all 51 presets', async () => {
+  assert.equal(legends.length, 51);
+  for (const legend of legends) {
+    const c = await buildLegend(legend);
+    const g = required(cabinetGeometry(c));
+    const before = required(cabinetSpans(c));
+    g.side = cutCorner(g.side, 0, 'round', 0.25);
+    const changed = geometryChange(c, g);
+    const spans = required(cabinetSpans(changed));
+    const base = required(spans[0]),
+      back = required(spans.at(-1));
+    assert.ok(Math.abs(base.start.y - 0.25) < 1e-8, legend.id);
+    assert.ok(Math.abs(back.end.z - 0.25) < 1e-8, legend.id);
+    assert.ok(back.transition.length > 2, legend.id);
+    assert.deepEqual(back.transition.at(-1), base.start, legend.id);
+    assert.deepEqual(changed.shell, c.shell, legend.id);
+    assert.deepEqual(changed.mount, c.mount, legend.id);
+    assert.deepEqual(machiningTargets(changed), machiningTargets(c), legend.id);
+    const stock = stockSchedule(changed);
+    const baseStock = required(stock.find((r) => r.key === 'base'));
+    const backStock = required(stock.find((r) => r.key === 'back'));
+    assert.equal(baseStock.span, required(c.shell.base) - 0.25, legend.id);
+    assert.equal(backStock.span, required(c.shell.height) - 0.25, legend.id);
+    assert.equal(baseStock.disposition, 'unresolved');
+    assert.equal(backStock.disposition, 'unresolved');
+    const check = inspectPanel(changed, 'base');
+    assert.equal(check.h, baseStock.span);
+    assert.ok(!check.ready);
+    assert.throws(() => panelDxf(check, 'in'));
+    const masks = artFaces(defaultDesign(), changed);
+    assert.equal(masks.find((f) => f.id === 'base')?.height, baseStock.span);
+    assert.equal(masks.find((f) => f.id === 'back')?.height, backStock.span);
+    const trim = edges(changed);
+    const l = required(trim.find((e) => e.id === 'left:7'));
+    const r = required(trim.find((e) => e.id === 'right:7'));
+    assert.equal(l.customLength, r.customLength);
+    assert.ok(required(l.customLength) > required(l.straight));
+    assert.deepEqual(l.point?.(required(l.customLength)), { x: 0, ...base.start });
+    assert.deepEqual(r.point?.(required(r.customLength)), { x: c.shell.width, ...base.start });
+    const assembly = guide(changed, 'in');
+    const piece = required(assembly.parts.find((p) => p.code === '3'));
+    assert.ok(piece.faces[0]?.some((p) => p.y === base.start.y && p.z === base.start.z));
+    assert.ok(assembly.parts.some((p) => p.code.startsWith('GC') && p.reference));
+    assert.deepEqual(
+      cabinetSpans(await cabinetCodec.parse(await cabinetCodec.serialize(changed))),
+      spans,
+    );
+    assert.deepEqual(
+      cabinetSpans(
+        geometryChange(c, {
+          ...g,
+          side: g.side
+            .slice()
+            .reverse()
+            .map(({ x, y, i, o }) => ({ x, y, ...(i ? { o: i } : {}), ...(o ? { i: o } : {}) })),
+        }),
+      ),
+      spans,
+    );
+    assert.deepEqual(required(cabinetSpans(c)), before);
+  }
+});
+
+void test('Twin dock stepped receiver returns round and chamfer independently of both removable cases', async () => {
+  for (const id of ['dock-32', 'dock-43']) {
+    const c = await preset(id);
+    const g = required(cabinetGeometry(c));
+    g.side = cutCorner(g.side, 3, 'round', 0.5);
+    g.side = cutCorner(g.side, 2, 'chamfer', 0.25);
+    const changed = geometryChange(c, g);
+    const before = required(cabinetSpans(c));
+    const after = required(cabinetSpans(changed));
+    assert.ok(required(after[2]).transition.length > 2);
+    assert.equal(required(after[1]).transition.length, 2);
+    assert.ok(required(after[2]).start.y > required(before[2]).start.y);
+    assert.ok(required(after[2]).end.y < required(before[2]).end.y);
+    assert.deepEqual(machiningTargets(changed), machiningTargets(c));
+    assert.equal(machiningTargets(changed).length, 2);
+    assert.deepEqual(changed.mount, c.mount);
+    const front = inspectPanel(changed, 'front');
+    assert.ok(!front.ready);
+    assert.throws(() => panelDxf(front, 'in'));
+    const assembly = guide(changed, 'in');
+    assert.ok(assembly.parts.some((p) => p.code === 'GC5' && p.reference));
   }
 });

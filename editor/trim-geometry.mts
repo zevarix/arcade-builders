@@ -1,3 +1,4 @@
+import { cabinetSpans, spanLength } from './shell-spans.mjs';
 import { inspectShell, profileNames, type Cabinet } from './cabinet-model.mjs';
 import { previewOffset } from './equipment-model.mjs';
 import { fitMount, transform } from './mount-fit.mjs';
@@ -14,6 +15,9 @@ export interface Edge {
   radius: number;
   stock: number | null;
   point?: (distance: number) => Point3;
+  customLength?: number;
+  customBreaks?: number[];
+  customCorner?: boolean;
 }
 // Each return owns the segment from that point to the next station. When a
 // point is inserted, existing runs stay with their starts. Removing a point
@@ -36,30 +40,47 @@ export function edges(c: Cabinet): Edge[] {
   const { width, left, right, rearY, rear } = shell;
   const { profile, pitch, length, inside } = inspectShell(shell);
   const result: Edge[] = [];
+  const spans = cabinetSpans(c);
+  const custom = c.geometry?.custom.includes('side');
   const names = profileNames(shell),
     count = shell.returns?.length ?? 0;
   for (const side of ['left', 'right'] as const) {
     for (const [i, name] of names.entries()) {
       const key = i < 2 ? i : i < 2 + count ? 'return-' + (i - 1) : i - count;
       const x = side === 'left' ? 0 : width;
-      const a = profile[i],
+      const segment = spans?.[i];
+      const a = segment?.start ?? profile[i],
         j = (i + 1) % names.length,
-        b = profile[j];
+        b = segment?.end ?? profile[j];
       const straight = a && b ? Math.hypot(b.y - a.y, b.z - a.z) : null;
+      const points = a && b ? [a, b, ...(segment?.transition.slice(1) ?? [])] : [];
+      const breaks = [0];
+      for (const [i, p] of points.entries()) {
+        const q = points[i + 1];
+        if (q) breaks.push((breaks.at(-1) ?? 0) + spanLength(p, q));
+      }
+      const length = breaks.at(-1) ?? 0;
+      const changed = !!custom && !!segment?.changed;
       result.push({
         id: side + ':' + key,
         name: (side === 'left' ? 'Left' : 'Right') + ' · ' + name + ' → ' + names[j],
-        straight,
+        straight: custom && !spans ? null : straight,
         radius: 0,
+        ...(changed ? { customLength: length, customBreaks: breaks, customCorner: true } : {}),
         stock: shell[side],
-        ...(!a || !b || !straight || x === null
+        ...(!a || !b || !straight || x === null || (custom && !spans)
           ? {}
           : {
-              point: (distance: number) => ({
-                x,
-                y: a.y + ((b.y - a.y) * distance) / straight,
-                z: a.z + ((b.z - a.z) * distance) / straight,
-              }),
+              point: (distance: number) => {
+                if (distance >= length) return { x, ...(points.at(-1) ?? b) };
+                const i = breaks.findIndex((at, i) => i > 0 && at >= distance);
+                const j = i < 0 ? points.length - 1 : i;
+                const p = points[j - 1] ?? a,
+                  q = points[j] ?? b;
+                const start = breaks[j - 1] ?? 0;
+                const t = Math.min(1, Math.max(0, (distance - start) / spanLength(p, q)));
+                return { x, y: p.y + t * (q.y - p.y), z: p.z + t * (q.z - p.z) };
+              },
             }),
       });
     }
@@ -173,7 +194,10 @@ export function measureTrim(run: TrimRun, edge?: Edge) {
     width,
   } = run;
   const bare = run.finish === 'bare';
-  const path = !edge || edge.straight === null ? null : edge.straight + (Math.PI * edge.radius) / 2;
+  const path =
+    !edge || edge.straight === null
+      ? null
+      : (edge.customLength ?? edge.straight + (Math.PI * edge.radius) / 2);
   const spans: { from: number; to: number }[] = [];
   if (!bare) {
     if (path === null || !path)
@@ -200,12 +224,15 @@ export function measureTrim(run: TrimRun, edge?: Edge) {
   );
   const arc = Math.max(0, net - straight);
   if (arc > 1e-7) {
-    if (!run.radius) issues.push('Minimum bend radius unknown.');
+    if (edge?.customCorner)
+      issues.push('Custom corner · verify the bend radius on the finished side.');
+    else if (!run.radius) issues.push('Minimum bend radius unknown.');
     else if (edge && edge.radius < run.radius)
       issues.push('Corner tighter than the specified bend radius.');
   }
   const groove = !!(
     run.groove &&
+    !edge?.customCorner &&
     run.finish === 'molding' &&
     resolved &&
     stock &&

@@ -1,6 +1,7 @@
 import { cabinetStructure, inspectShell, type Cabinet } from './cabinet-model.mjs';
 import { choice, list, record } from './enclosure-input.mjs';
 import { canonicalJson } from './enclosure-model.mjs';
+import { cabinetSpans } from './shell-spans.mjs';
 import { Geo, readOutline, type Anchor } from './outline-math.mjs';
 
 export const geometryLayers = ['side', 'box', 'top'] as const;
@@ -147,7 +148,9 @@ export function outlineReview(c: Cabinet): string[] {
           ' shell reference points lie off the edge. Review the adjacent panel ends and connections.',
       );
     issues.push(
-      'Custom sides · Check framing, edge trim and fastener locations against the new perimeter. Shell stations still locate the mating panels.',
+      cabinetSpans(c)
+        ? 'Custom sides · Straight spans follow surviving edges. Corner closures are previews only; verify bent or segmented stock, framing, trim and joints before cutting. Shell stations still locate mounted equipment.'
+        : 'Custom sides · No unique correspondence with the shell spans. Mating panels remain references; resolve their construction before cutting.',
     );
   }
   if (customLayer(c, 'box') || customLayer(c, 'top')) {

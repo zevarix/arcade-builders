@@ -12,6 +12,7 @@ import {
 import { inspectShell, type Cabinet, type Station } from './cabinet-model.mjs';
 import { cabinetGeometry, customLayer } from './cabinet-geometry.mjs';
 import { Geo, type Anchor } from './outline-math.mjs';
+import { cabinetSpans, spanLength } from './shell-spans.mjs';
 import { outlineSolids } from './outline-solids.mjs';
 import { stationSolids } from './station-geometry.mjs';
 import { names, type Face } from './surface-model.mjs';
@@ -420,6 +421,7 @@ function shellFaces(c: Cabinet) {
   const s = c.shell;
   const { profile, inside, depth, height } = inspectShell(s);
   const panels: ArtFace[] = [];
+  const spans = cabinetSpans(c);
   const side = customLayer(c, 'side') ? cabinetGeometry(c)?.side : undefined;
   const size = side && Geo.bounds(side);
   const sideDepth = size?.w ?? depth;
@@ -480,9 +482,31 @@ function shellFaces(c: Cabinet) {
   ) {
     if (!a || !b || inside === null || s.left === null || s.right === null || s.width === null)
       return;
-    const length = Math.hypot(a.y - b.y, a.z - b.z);
+    const same = (p: Station, q: Station) => spanLength(p, q) < 1e-7;
+    let adjusted = false;
+    if (side && spans) {
+      for (const [i, start] of profile.entries()) {
+        const end = profile[(i + 1) % profile.length];
+        const span = spans[i];
+        if (!end || !span) continue;
+        if (same(a, start) && same(b, end)) {
+          a = span.start;
+          b = span.end;
+        } else if (same(b, start) && same(a, end)) {
+          a = span.end;
+          b = span.start;
+        } else continue;
+        adjusted = span.changed;
+        break;
+      }
+    }
+    const length = spanLength(a, b);
     if (!length) return;
     const f = face(id, names[id], orientation, inside, length);
+    if (side && (!spans || adjusted))
+      f.warnings.push(
+        'Custom side · verify mating ends and corner closure; this mask covers only the planar strip.',
+      );
     const reverse = id === 'back';
     f.pose = {
       origin: { x: reverse ? s.width - s.right : s.left, ...a },
