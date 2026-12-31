@@ -9,6 +9,7 @@
   max-width: 100%;
   font-size: 12px;
   padding: 5px 7px;
+  white-space: normal;
 }
 #cab-equipment {
   overflow-wrap: anywhere;
@@ -31,7 +32,8 @@
   padding-bottom: 4px;
 }
 #cab-pane .eq-warn p:first-child,
-#cab-pane #eq-stock {
+#cab-pane #eq-stock,
+#cab-pane .eq-stand-warn {
   color: var(--amber);
 }
 #cab-viewport [data-role='space'] polygon {
