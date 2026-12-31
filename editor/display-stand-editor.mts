@@ -41,6 +41,11 @@ export interface StandEditorContext {
   fallback: () => HTMLElement;
 }
 
+export interface StandSection {
+  nodes: HTMLElement[];
+  update: (cabinet?: Cabinet) => void;
+}
+
 const SUPPORT_CHOICES: readonly (readonly [DisplaySupportMode, string])[] = [
   ['cabinet', 'Cabinet-mounted'],
   ['freestanding', 'Freestanding target (room position only)'],
@@ -115,6 +120,20 @@ function examplePreview(arrangement: DisplayStandArrangement, stand: DisplayStan
         ' × ' +
         dist(stand.attachHeight) +
         '.';
+}
+
+function missingSummary(missing: string[]): string {
+  if (!missing.length) return 'Stand geometry complete';
+  if (missing.length <= 3) return 'Missing geometry: ' + missing.join(', ');
+  return (
+    'Missing geometry (' +
+    missing.length +
+    '): ' +
+    missing.slice(0, 3).join(', ') +
+    ' + ' +
+    (missing.length - 3) +
+    ' more'
+  );
 }
 
 function supportFocus(fallback: () => HTMLElement): HTMLElement {
@@ -240,7 +259,7 @@ export function inspectStandSection(role: string, name: string): string {
   return 'Position & posts';
 }
 
-export function displayStandSection(ctx: StandEditorContext): HTMLElement[] {
+export function displayStandSection(ctx: StandEditorContext): StandSection {
   const d = ctx.display;
   const mode = currentSupportMode(d);
   const focusReturn = () => supportFocus(ctx.fallback);
@@ -257,6 +276,7 @@ export function displayStandSection(ctx: StandEditorContext): HTMLElement[] {
     mode,
     (next) => {
       if (next === mode) return;
+      supportSelect?.focus({ preventScroll: true });
       const expected = ctx.cabinet();
       const stillCurrent = () => ctx.cabinet() === expected;
 
@@ -278,10 +298,24 @@ export function displayStandSection(ctx: StandEditorContext): HTMLElement[] {
           );
           return;
         }
-        d.external = true;
-        d.stand = switchStandArrangement(d.stand, next);
-        ctx.open.add(next === 'attached' ? 'Pedestal attachment' : 'Floor base footprint');
-        ctx.save();
+        const toAttached = next === 'attached';
+        confirmStand(
+          toAttached ? 'Switch to pedestal-attached upright?' : 'Switch to separate floor stand?',
+          (toAttached
+            ? 'Clears floor base footprint measurements (base width, depth, height and front foot reach). Post height origin changes from Above room floor to Above attachment bottom (shell base Z = 0). '
+            : 'Clears pedestal attachment measurements and attachment fasteners (plate width, height, depth, bottom above shell base and attachment fasteners). Post height origin changes from Above attachment bottom to Above room floor. ') +
+            'Preserves display housing, bezel, controls, shared post, bracket and cable fields, and VESA, display fastener, load, mass and stability evidence. Undo restores the previous stand.',
+          toAttached ? 'Switch to attached upright' : 'Switch to floor stand',
+          () => {
+            if (!stillCurrent() || !d.stand) return;
+            d.external = true;
+            d.stand = switchStandArrangement(d.stand, next);
+            ctx.open.add(toAttached ? 'Pedestal attachment' : 'Floor base footprint');
+            ctx.save();
+          },
+          focusReturn,
+          restoreSelect,
+        );
         return;
       }
 
@@ -338,11 +372,11 @@ export function displayStandSection(ctx: StandEditorContext): HTMLElement[] {
         'The screen travels separately. Check its stand, cables and handling on site, or select a rear stand above.',
       ),
     );
-    return items;
+    return { nodes: items, update: () => undefined };
   }
 
   const stand = d.stand;
-  if (!stand) return items;
+  if (!stand) return { nodes: items, update: () => undefined };
 
   const attached = stand.arrangement === 'attached';
   const unit = units();
@@ -357,25 +391,25 @@ export function displayStandSection(ctx: StandEditorContext): HTMLElement[] {
   );
 
   const standSummary = node('p');
+  standSummary.id = 'eq-stand-summary';
   const evidenceSummary = node('p');
 
-  function updateStatus() {
-    if (!d.stand) return;
-    const c = ctx.cabinet();
-    const preview: Cabinet = c.equipment ? { ...c, equipment: { ...c.equipment, display: d } } : c;
+  function updateStatus(doc?: Cabinet) {
+    const activeDisplay = doc?.equipment?.display ?? d;
+    const activeStand = activeDisplay.stand;
+    if (!activeStand) return;
+    const base = doc ?? ctx.cabinet();
+    const preview: Cabinet =
+      doc ?? (base.equipment ? { ...base, equipment: { ...base.equipment, display: d } } : base);
     const sg = standGeometry(preview);
-    const missingEvidence = standEvidenceMissing(d.stand);
+    const missingEvidence = standEvidenceMissing(activeStand);
     const parts: string[] = [
-      d.stand.kind === 'example'
+      activeStand.kind === 'example'
         ? 'Example reference (unmeasured)'
-        : d.stand.kind === 'purchased'
+        : activeStand.kind === 'purchased'
           ? 'Purchased assembly'
           : 'Custom measured',
-      sg.incomplete
-        ? sg.missing.length +
-          ' unknown stand ' +
-          (sg.missing.length === 1 ? 'dimension' : 'dimensions')
-        : 'Stand geometry complete',
+      missingSummary(sg.missing),
       missingEvidence.length
         ? missingEvidence.length + ' evidence items unverified'
         : 'Stand evidence entered',
@@ -428,11 +462,19 @@ export function displayStandSection(ctx: StandEditorContext): HTMLElement[] {
       ctx.open.add('Position & posts');
       ctx.save();
     };
-    if (d.stand && hasStandData(d.stand)) {
+    const current = d.stand;
+    if (current && hasStandData(current)) {
+      const switching = current.arrangement !== arrangement;
+      const switchNotice = switching
+        ? arrangement === 'attached'
+          ? ' This switches from separate floor stand to pedestal-attached upright, clears floor base footprint measurements,'
+          : ' This switches from pedestal-attached upright to separate floor stand, clears pedestal attachment measurements and attachment fasteners,'
+        : ' This';
       confirmStand(
         arrangement === 'floor' ? 'Load floor stand example?' : 'Load attached upright example?',
         examplePreview(arrangement, example) +
-          ' This replaces the current stand dimensions and clears stand mounting evidence (VESA, fasteners, load rating, stand mass and stability note). Display dimensions, bezel and controls stay unchanged. Undo restores the previous setup.',
+          switchNotice +
+          ' replaces the current stand dimensions and clears stand mounting evidence (VESA, fasteners, load rating, stand mass and stability note). Display dimensions, bezel and controls stay unchanged. Undo restores the previous setup.',
         arrangement === 'floor' ? 'Load floor example' : 'Load attached example',
         run,
         focusReturn,
@@ -492,13 +534,19 @@ export function displayStandSection(ctx: StandEditorContext): HTMLElement[] {
   const postOrigin = node(
     'p',
     (attached
-      ? 'Behind shell rear Y = 0 · Above shell base Z = 0 · Post height: Above attachment bottom'
-      : 'Behind shell rear Y = 0 · From room floor · Post height: Above room floor') +
+      ? 'Behind shell rear Y = 0 · Positive horizontal offset shifts right · Above shell base Z = 0 · Post height: Above attachment bottom'
+      : 'Behind shell rear Y = 0 · Positive horizontal offset shifts right · From room floor · Post height: Above room floor') +
       ' (' +
       unit +
       ').',
   );
   postOrigin.id = 'eq-stand-post-origin';
+  const offsetField = standAmount(
+    'Horizontal offset from screen',
+    stand.offsetX,
+    (n) => (stand.offsetX = n),
+  );
+  offsetField.control?.setAttribute('aria-describedby', postOrigin.id);
   const postHeightField = standAmount(
     'Post height',
     stand.postHeight,
@@ -539,7 +587,7 @@ export function displayStandSection(ctx: StandEditorContext): HTMLElement[] {
       postOrigin,
       fields(
         standAmount('Setback behind shell rear', stand.setback, (n) => (stand.setback = n)),
-        standAmount('Horizontal offset from screen', stand.offsetX, (n) => (stand.offsetX = n)),
+        offsetField,
         ...(stand.postCount === 2
           ? [standAmount('Post spacing', stand.postSpacing, (n) => (stand.postSpacing = n))]
           : []),
@@ -658,5 +706,5 @@ export function displayStandSection(ctx: StandEditorContext): HTMLElement[] {
     ),
   );
 
-  return items;
+  return { nodes: items, update: updateStatus };
 }

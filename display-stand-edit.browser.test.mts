@@ -70,6 +70,19 @@ void test('Open pedestal stand workflow edits in/mm, switches arrangements, conf
     const support = page.locator('#eq-display-support');
     assert.equal(await support.inputValue(), 'freestanding');
     assert.equal(await panel.locator('summary', { hasText: 'Position & posts' }).count(), 0);
+    assert.equal(
+      await panel.getByRole('button', { name: 'Remove display and bezel', exact: true }).count(),
+      1,
+    );
+
+    // Direct support select switch without stand keeps focus on #eq-display-support.
+    await support.focus();
+    await support.selectOption('cabinet');
+    assert.equal(await support.inputValue(), 'cabinet');
+    assert.ok(await support.evaluate((el) => el === document.activeElement));
+    await support.selectOption('freestanding');
+    assert.equal(await support.inputValue(), 'freestanding');
+    assert.ok(await support.evaluate((el) => el === document.activeElement));
 
     // 2. Selecting floor stand opens choice dialog; Cancel leaves cabinet byte-for-byte unchanged.
     await support.selectOption('floor');
@@ -82,21 +95,35 @@ void test('Open pedestal stand workflow edits in/mm, switches arrangements, conf
     await page.locator('#eq-stand-cancel').click();
     await dialog.waitFor({ state: 'detached' });
     assert.equal(await support.inputValue(), 'freestanding');
+    assert.ok(await support.evaluate((el) => el === document.activeElement));
     assert.equal(await exportJson(page), freshJson);
 
-    // 3. Start blank creates blankDisplayStand('floor') with Unknown placeholders.
+    // 3. Start blank creates blankDisplayStand('floor') with Unknown placeholders and named missing geometry blockers.
     await support.selectOption('floor');
     await dialog.waitFor();
     await page.locator('#eq-stand-blank').click();
     await dialog.waitFor({ state: 'detached' });
     const blankDoc = await cabinetCodec.parse(await exportJson(page));
     assert.deepEqual(blankDoc.equipment?.display?.stand, blankDisplayStand('floor'));
+    assert.equal(
+      await panel
+        .getByRole('button', { name: 'Remove display, bezel and stand', exact: true })
+        .count(),
+      1,
+    );
+    assert.match(
+      await panel.locator('#eq-stand-summary').innerText(),
+      /Missing geometry \(\d+\): Stand setback/,
+    );
     assert.equal(await panel.getByLabel('Setback behind shell rear').inputValue(), '');
     assert.equal(
       await panel.getByLabel('Setback behind shell rear').getAttribute('placeholder'),
       'Unknown',
     );
-    assert.match(await panel.locator('#eq-stand-post-origin').innerText(), /Above room floor/);
+    assert.match(
+      await panel.locator('#eq-stand-post-origin').innerText(),
+      /Positive horizontal offset shifts right.*Above room floor/,
+    );
     assert.equal(await panel.locator('summary', { hasText: 'Floor base footprint' }).count(), 1);
     assert.equal(await panel.locator('summary', { hasText: 'Pedestal attachment' }).count(), 0);
 
@@ -116,21 +143,44 @@ void test('Open pedestal stand workflow edits in/mm, switches arrangements, conf
     assert.equal(exStand.standMassKg, null);
     assert.equal(exStand.stabilityNote, '');
 
-    // 5. Edit display housing + stand fields in inches, verify validation, then edit in mm.
+    // 5. Edit display housing + stand fields in inches, verify validation focus rollback, then edit in mm.
     await fillField(page, 'Tilt (°)', '8');
-    await page.locator('#eq-stand-kind').selectOption('purchased');
+    const kindSelect = page.locator('#eq-stand-kind');
+    await kindSelect.focus();
+    await kindSelect.selectOption('purchased');
+    assert.ok(await kindSelect.evaluate((el) => el === document.activeElement));
     await fillField(page, 'Source note', 'Measured Kanto floor stand');
-    await page.locator('#eq-stand-posts').selectOption('2');
+    const postsSelect = page.locator('#eq-stand-posts');
+    await postsSelect.focus();
+    await postsSelect.selectOption('2');
+    assert.ok(await postsSelect.evaluate((el) => el === document.activeElement));
     await panel.getByLabel('Post spacing', { exact: true }).waitFor();
 
-    // Validation check: postSpacing <= postWidth must be rejected.
+    // Validation check: postSpacing <= postWidth must be rejected AND restore focus on both Tab and Enter.
     await fillField(page, 'Post width', '4');
-    await fillField(page, 'Post spacing', '4');
+    const spacingInput = panel.getByLabel('Post spacing', { exact: true });
+    await spacingInput.fill('4');
+    await spacingInput.press('Tab');
     await page
       .locator('#cab-message')
       .filter({ hasText: /Post spacing must exceed post width/ })
       .waitFor();
-    assert.equal(await panel.getByLabel('Post spacing', { exact: true }).inputValue(), '');
+    assert.equal(await spacingInput.inputValue(), '');
+    assert.ok(
+      await spacingInput.evaluate((el) => el === document.activeElement),
+      'Tab validation rollback must keep focus on Post spacing',
+    );
+    await spacingInput.fill('3');
+    await spacingInput.press('Enter');
+    await page
+      .locator('#cab-message')
+      .filter({ hasText: /Post spacing must exceed post width/ })
+      .waitFor();
+    assert.equal(await spacingInput.inputValue(), '');
+    assert.ok(
+      await spacingInput.evaluate((el) => el === document.activeElement),
+      'Enter validation rollback must keep focus on Post spacing',
+    );
 
     await fillField(page, 'Post width', '2');
     await fillField(page, 'Post spacing', '14');
@@ -192,6 +242,46 @@ void test('Open pedestal stand workflow edits in/mm, switches arrangements, conf
     );
     assert.equal(await panel.getByLabel('Stand mass (kg)', { exact: true }).inputValue(), '16.5');
 
+    // Live standSummary sync when Display housing fields are cleared and restored.
+    const standSummary = panel.locator('#eq-stand-summary');
+    assert.match(
+      await standSummary.innerText(),
+      /Stand geometry complete · Stand evidence entered/,
+    );
+    assert.equal(
+      await standSummary.evaluate((el) => el.classList.contains('eq-stand-warn')),
+      false,
+    );
+    const origFromLeft = await panel.getByLabel('From left', { exact: true }).inputValue();
+    await fillField(page, 'From left', '');
+    assert.match(await standSummary.innerText(), /Missing geometry: Display X position/);
+    assert.equal(await standSummary.evaluate((el) => el.classList.contains('eq-stand-warn')), true);
+    await fillField(page, 'From left', origFromLeft);
+    assert.match(
+      await standSummary.innerText(),
+      /Stand geometry complete · Stand evidence entered/,
+    );
+    assert.equal(
+      await standSummary.evaluate((el) => el.classList.contains('eq-stand-warn')),
+      false,
+    );
+    const depthInput = panel.getByLabel('Depth', { exact: true }).first();
+    const origDepth = await depthInput.inputValue();
+    await depthInput.fill('');
+    await depthInput.press('Tab');
+    assert.match(await standSummary.innerText(), /Missing geometry: Display housing position/);
+    assert.equal(await standSummary.evaluate((el) => el.classList.contains('eq-stand-warn')), true);
+    await depthInput.fill(origDepth);
+    await depthInput.press('Tab');
+    assert.match(
+      await standSummary.innerText(),
+      /Stand geometry complete · Stand evidence entered/,
+    );
+    assert.equal(
+      await standSummary.evaluate((el) => el.classList.contains('eq-stand-warn')),
+      false,
+    );
+
     const editedFloorJson = await exportJson(page);
     const editedFloor = await cabinetCodec.parse(editedFloorJson);
     const efStand = required(editedFloor.equipment?.display?.stand);
@@ -210,8 +300,25 @@ void test('Open pedestal stand workflow edits in/mm, switches arrangements, conf
     await dialog.waitFor({ state: 'detached' });
     assert.equal(await exportJson(page), editedFloorJson);
 
-    // 7. Switching floor -> attached preserves display body, controls, shared stand fields and VESA/fastener evidence.
+    // 7. Switching floor -> attached confirms cleared base* fields and origin shift; Cancel restores select & JSON.
     await support.selectOption('attached');
+    await dialog.waitFor();
+    assert.match(
+      await dialog.innerText(),
+      /Clears floor base footprint.*Above room floor to Above attachment bottom.*Preserves display housing/i,
+    );
+    await page.locator('#eq-stand-cancel').click();
+    await dialog.waitFor({ state: 'detached' });
+    assert.equal(await support.inputValue(), 'floor');
+    assert.ok(await support.evaluate((el) => el === document.activeElement));
+    assert.equal(await exportJson(page), editedFloorJson);
+
+    await support.selectOption('attached');
+    await dialog.waitFor();
+    await page.locator('#eq-stand-confirm').click();
+    await dialog.waitFor({ state: 'detached' });
+    assert.equal(await support.inputValue(), 'attached');
+    assert.ok(await support.evaluate((el) => el === document.activeElement));
     assert.equal(await panel.locator('summary', { hasText: 'Floor base footprint' }).count(), 0);
     assert.equal(await panel.locator('summary', { hasText: 'Pedestal attachment' }).count(), 1);
     assert.match(
@@ -256,12 +363,79 @@ void test('Open pedestal stand workflow edits in/mm, switches arrangements, conf
       '4 x 5/16-18 bolts with backing plate',
     );
 
-    // Switching Post count 2 -> 1 clears postSpacing cleanly; Undo restores paired posts.
-    await page.locator('#eq-stand-posts').selectOption('1');
+    // Switching attached -> floor confirms cleared attachment fields & fasteners and origin shift; Cancel & Confirm + Undo work.
+    await support.selectOption('floor');
+    await dialog.waitFor();
+    assert.match(
+      await dialog.innerText(),
+      /Clears pedestal attachment measurements and attachment fasteners.*Above attachment bottom to Above room floor/i,
+    );
+    await page.locator('#eq-stand-cancel').click();
+    await dialog.waitFor({ state: 'detached' });
+    assert.equal(await support.inputValue(), 'attached');
+    assert.equal(await exportJson(page), editedAttachedJson);
+
+    await support.selectOption('floor');
+    await dialog.waitFor();
+    await page.locator('#eq-stand-confirm').click();
+    await dialog.waitFor({ state: 'detached' });
+    assert.equal(await support.inputValue(), 'floor');
+    const backToFloor = await cabinetCodec.parse(await exportJson(page));
+    assert.equal(backToFloor.equipment?.display?.stand?.arrangement, 'floor');
+    assert.equal(backToFloor.equipment?.display?.stand?.attachWidth, null);
+    assert.equal(backToFloor.equipment?.display?.stand?.attachFasteners, '');
+    assert.equal(backToFloor.equipment?.display?.stand?.fasteners, '4 x M8 x 25 mm steel bolts');
+    await page.locator('#cab-undo').click();
+    assert.equal(await exportJson(page), editedAttachedJson);
+
+    // Cross-arrangement Load floor example mentions switching arrangement & clearing attachment; Cancel preserves.
+    await panel.getByRole('button', { name: 'Load floor example', exact: true }).click();
+    await dialog.waitFor();
+    assert.match(
+      await dialog.innerText(),
+      /switches from pedestal-attached upright to separate floor stand.*clears pedestal attachment/i,
+    );
+    await page.locator('#eq-stand-cancel').click();
+    await dialog.waitFor({ state: 'detached' });
+    assert.equal(await exportJson(page), editedAttachedJson);
+
+    // Switching Post count 2 -> 1 -> 2 via <select> retains focus and clears/re-exposes postSpacing; Undo restores paired spacing.
+    await postsSelect.focus();
+    await postsSelect.selectOption('1');
+    assert.ok(await postsSelect.evaluate((el) => el === document.activeElement));
     assert.equal(await panel.getByLabel('Post spacing', { exact: true }).count(), 0);
     const singlePostDoc = await cabinetCodec.parse(await exportJson(page));
     assert.equal(singlePostDoc.equipment?.display?.stand?.postCount, 1);
     assert.equal(singlePostDoc.equipment?.display?.stand?.postSpacing, null);
+    await postsSelect.focus();
+    await postsSelect.selectOption('2');
+    assert.ok(await postsSelect.evaluate((el) => el === document.activeElement));
+    assert.equal(await panel.getByLabel('Post spacing', { exact: true }).inputValue(), '');
+    await page.locator('#cab-undo').click();
+    await page.locator('#cab-undo').click();
+    assert.equal(await exportJson(page), editedAttachedJson);
+
+    // Switching to Freestanding target via #eq-display-support <select>: Cancel restores select; Confirm removes stand keeping display & controls.
+    await support.selectOption('freestanding');
+    await dialog.waitFor();
+    await page.locator('#eq-stand-cancel').click();
+    await dialog.waitFor({ state: 'detached' });
+    assert.equal(await support.inputValue(), 'attached');
+    assert.equal(await exportJson(page), editedAttachedJson);
+
+    await support.selectOption('freestanding');
+    await dialog.waitFor();
+    await page.locator('#eq-stand-confirm').click();
+    await dialog.waitFor({ state: 'detached' });
+    assert.equal(await support.inputValue(), 'freestanding');
+    const viaSelectRemoved = await cabinetCodec.parse(await exportJson(page));
+    assert.equal(viaSelectRemoved.equipment?.display?.external, true);
+    assert.equal(viaSelectRemoved.equipment?.display?.stand, undefined);
+    assert.deepEqual(
+      viaSelectRemoved.equipment?.display?.body,
+      editedAttached.equipment?.display?.body,
+    );
+    assert.deepEqual(viaSelectRemoved.players, fresh.players);
     await page.locator('#cab-undo').click();
     assert.equal(await exportJson(page), editedAttachedJson);
 
@@ -475,7 +649,7 @@ void test('Stand dropdowns, inspect() routing, keyboard/touch input, light/dark 
     await dialog.waitFor({ state: 'detached' });
     assert.equal(await support.inputValue(), 'floor');
 
-    // Keyboard change Source kind via studio dropdown popup.
+    // Keyboard change Source kind via studio dropdown popup and verify focus stays on #eq-stand-kind.
     const kind = page.locator('#eq-stand-kind');
     await kind.focus();
     await page.keyboard.press('Space');
@@ -483,6 +657,23 @@ void test('Stand dropdowns, inspect() routing, keyboard/touch input, light/dark 
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
     assert.equal(await kind.inputValue(), 'purchased');
+    assert.ok(
+      await kind.evaluate((el) => el === document.activeElement),
+      'Focus must remain on #eq-stand-kind after keyboard dropdown choice',
+    );
+
+    // Keyboard change Post count via studio dropdown popup and verify focus stays on #eq-stand-posts.
+    const posts = page.locator('#eq-stand-posts');
+    await posts.focus();
+    await page.keyboard.press('Space');
+    await listbox.waitFor();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    assert.equal(await posts.inputValue(), '2');
+    assert.ok(
+      await posts.evaluate((el) => el === document.activeElement),
+      'Focus must remain on #eq-stand-posts after keyboard dropdown choice',
+    );
 
     // Verify facePicker -> cabinet-studio -> equipmentEditor.inspect('stand', role, name) routes every stand part.
     const inspectViaStage = async (
@@ -536,8 +727,11 @@ void test('Stand dropdowns, inspect() routing, keyboard/touch input, light/dark 
     await inspectViaStage('stand', 'space', 'Rear service clearance', 'Cable cover width');
     await inspectViaStage('display', 'body', 'Display housing', 'Model');
 
-    // Switch to attached upright and inspect Pedestal attachment.
+    // Switch to attached upright (confirming switch dialog) and inspect Pedestal attachment.
     await support.selectOption('attached');
+    await dialog.waitFor();
+    await page.locator('#eq-stand-confirm').click();
+    await dialog.waitFor({ state: 'detached' });
     await inspectViaStage('stand', 'stand', 'Shell rear attachment', 'Attachment plate width');
 
     // Check accessibility on desktop in both light and dark themes.
@@ -607,10 +801,13 @@ void test('Stand dropdowns, inspect() routing, keyboard/touch input, light/dark 
         );
       await checkAccessibility(mp, 'Floor stand ' + cfg.name);
 
-      // Switch to attached upright and check overflow & accessibility too.
+      // Switch to attached upright (confirming switch dialog) and check overflow & accessibility too.
       await mSupport.tap();
       await mList.waitFor();
       await mList.getByRole('option', { name: 'Pedestal-attached upright (bolted to rear)' }).tap();
+      await mDialog.waitFor();
+      await mp.locator('#eq-stand-confirm').tap();
+      await mDialog.waitFor({ state: 'detached' });
       await toggleSection(mp, 'Pedestal attachment', true);
       assert.ok(
         await mp.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
