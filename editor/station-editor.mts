@@ -499,6 +499,7 @@ export function stationEditor(host: HTMLElement, h: Hooks) {
         q.kind,
         (v) => {
           const next = newControl(v);
+          delete q.machining;
           Object.assign(q, next, { x: q.x, up: q.up, assignment: q.assignment });
           controlId = q.id;
           update(true, 'control-kind');

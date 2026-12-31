@@ -256,6 +256,8 @@ for (const module of [
   'exploded-view.mjs',
   'blank-replay.mjs',
   'machining-model.mjs',
+  'machining-deck-schema.mjs',
+  'machining-deck-model.mjs',
   'machining-contact.mjs',
   'machining-cabinet.mjs',
   'machining-launch.mjs',
