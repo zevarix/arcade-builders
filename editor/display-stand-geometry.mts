@@ -242,6 +242,11 @@ export function standGeometry(c: Cabinet): StandGeometry {
     }
   }
 
+  let postsEmitted = false;
+  let supportEmitted = false;
+  let crossbarEmitted = false;
+  let bracketEmitted = false;
+
   // Posts (single or paired).
   if (
     cx !== null &&
@@ -252,6 +257,7 @@ export function standGeometry(c: Cabinet): StandGeometry {
     postTopZ !== null &&
     (postCount === 1 || postSpacing !== null)
   ) {
+    postsEmitted = true;
     const ref = offsetRef || (!attached && baseHeight === null);
     const hw = postWidth / 2;
     const rows: [string, number][] =
@@ -285,6 +291,7 @@ export function standGeometry(c: Cabinet): StandGeometry {
     baseHeight !== null &&
     baseFrontOffset !== null
   ) {
+    supportEmitted = true;
     const fy = clean(postFrontY + baseFrontOffset);
     pushPart(
       'Stand floor base',
@@ -307,6 +314,7 @@ export function standGeometry(c: Cabinet): StandGeometry {
     attachDepth !== null &&
     attachBottom !== null
   ) {
+    supportEmitted = true;
     pushPart(
       'Shell rear attachment',
       'stand',
@@ -336,6 +344,7 @@ export function standGeometry(c: Cabinet): StandGeometry {
     mountZ !== null &&
     (bracketWidth !== null || (postCount === 2 && postSpacing !== null))
   ) {
+    crossbarEmitted = true;
     const span = postCount === 2 && postSpacing !== null ? postSpacing + postWidth : postWidth;
     const bw = Math.max(span, bracketWidth ?? span);
     const bh = bracketHeight !== null ? Math.min(3, Math.max(1.5, bracketHeight * 0.25)) : 2.5;
@@ -367,6 +376,7 @@ export function standGeometry(c: Cabinet): StandGeometry {
     bracketHeight !== null &&
     bracketDepth !== null
   ) {
+    bracketEmitted = true;
     const dx = d.datum.x ?? 0,
       dup = d.datum.up ?? 0,
       hw = bracketWidth / 2,
@@ -390,13 +400,25 @@ export function standGeometry(c: Cabinet): StandGeometry {
   }
 
   // Optional non-structural cable cover from shell rear Y = 0 to Y = -coverDepth.
+  const anyCover = coverWidth !== null || coverHeight !== null || coverDepth !== null;
   let coverBottomZ: number | null = null;
-  if (coverWidth !== null || coverHeight !== null || coverDepth !== null) {
+  if (anyCover) {
     if (coverWidth === null) missing.push('Cable cover width');
     if (coverHeight === null) missing.push('Cable cover height');
     if (coverDepth === null) missing.push('Cable cover depth');
-    if (cx !== null && coverWidth !== null && coverHeight !== null && coverDepth !== null) {
-      coverBottomZ = attached ? 0 : clean(Math.max(0, (floorZ ?? 0) + (baseHeight ?? 0)));
+    const z0 = attached
+      ? 0
+      : floorZ !== null
+        ? clean(Math.max(0, floorZ + (baseHeight ?? 0)))
+        : null;
+    if (
+      z0 !== null &&
+      cx !== null &&
+      coverWidth !== null &&
+      coverHeight !== null &&
+      coverDepth !== null
+    ) {
+      coverBottomZ = z0;
       pushPart(
         'Cable cover (non-structural)',
         'stand',
@@ -411,19 +433,25 @@ export function standGeometry(c: Cabinet): StandGeometry {
         ),
         0,
         false,
-        offsetRef,
+        offsetRef || (!attached && baseHeight === null),
         false,
       );
     }
   }
 
-  const setupPoints = [
-    ...(displayPoints ?? []),
-    ...parts.filter((p) => p.role !== 'space').flatMap((p) => p.points),
-  ];
+  const setupSolids = parts.filter((p) => p.role !== 'space');
+  const setupPoints = [...(displayPoints ?? []), ...setupSolids.flatMap((p) => p.points)];
   const setupBox = setupPoints.length ? bounds(setupPoints) : null;
 
   // Rear service clearance zone behind rearmost stand/display Y plane.
+  const setupComplete =
+    !!displayPoints &&
+    postsEmitted &&
+    supportEmitted &&
+    crossbarEmitted &&
+    bracketEmitted &&
+    (!anyCover || coverBottomZ !== null) &&
+    (attached || floorZ !== null);
   if (rearService !== null && rearService > 0 && setupBox) {
     pushPart(
       'Rear service clearance',
@@ -439,7 +467,7 @@ export function standGeometry(c: Cabinet): StandGeometry {
       ),
       0,
       false,
-      offsetRef,
+      offsetRef || !setupComplete || setupSolids.some((p) => p.reference),
       false,
     );
   }
@@ -464,6 +492,7 @@ export function standGeometry(c: Cabinet): StandGeometry {
     routeStart &&
     cx !== null &&
     postFrontY !== null &&
+    postWidth !== null &&
     postDepth !== null &&
     postBottomZ !== null &&
     postTopZ !== null &&
@@ -484,12 +513,20 @@ export function standGeometry(c: Cabinet): StandGeometry {
           : clean(Math.max(0, postBottomZ));
     if (shellH !== null) pedZ = clean(Math.min(shellH, Math.max(0, pedZ)));
     const exitZ = clean(Math.max(postBottomZ, Math.min(pedZ, entryZ)));
+    const entryX =
+      coverBottomZ !== null &&
+      coverWidth !== null &&
+      coverHeight !== null &&
+      Math.abs(px - cx) > coverWidth / 2
+        ? cx
+        : px;
 
     addRoute(route, routeStart);
     addRoute(route, { x: px, y: cy, z: entryZ });
     addRoute(route, { x: px, y: cy, z: exitZ });
     if (Math.abs(exitZ - pedZ) > 1e-8) addRoute(route, { x: px, y: cy, z: pedZ });
-    addRoute(route, { x: px, y: 0, z: pedZ });
+    if (Math.abs(entryX - px) > 1e-8) addRoute(route, { x: entryX, y: cy, z: pedZ });
+    addRoute(route, { x: entryX, y: 0, z: pedZ });
   }
 
   return {

@@ -31,7 +31,12 @@ import {
   geometry,
   separation,
 } from './.build/editor/editor/equipment-geometry.mjs';
-import { emptyEquipment, newDisplay, reviewKey } from './.build/editor/editor/equipment-model.mjs';
+import {
+  emptyEquipment,
+  newDisplay,
+  reviewKey,
+  validateEquipment,
+} from './.build/editor/editor/equipment-model.mjs';
 import { blankForm } from './.build/editor/editor/form-model.mjs';
 import { buildLegend } from './.build/editor/editor/legend-builder.mjs';
 import { legends } from './.build/editor/editor/legend-catalog.mjs';
@@ -643,18 +648,92 @@ void test('incomplete and unknown stand geometry stays explicit without fabricat
   assert.equal(gPartialCover.incomplete, true);
   assert.ok(gPartialCover.missing.some((m) => m.includes('Cable cover')));
 
-  // Unknown supportHeight leaves floorZ unresolved for floor stands, but attached stands still resolve in shell Z.
+  // Unknown supportHeight leaves floorZ unresolved for floor stands (omitting base, posts and floor cover,
+  // and marking rear service clearance as reference/minimum), while attached stands still resolve in shell Z.
   const unknownFloor = structuredClone(pedestal);
   unknownFloor.form = { ...blankForm('upright'), supportHeight: null };
   assert.equal(standFloorZ(unknownFloor).z, null);
   assert.equal(standFloorZ(unknownFloor).incomplete, true);
-  const gUnkFloor = standGeometry(
-    withStand(unknownFloor, measuredEvidence(exampleFloorStand(pedestal))),
-  );
+  const measuredFloor = measuredEvidence(exampleFloorStand(pedestal));
+  const gUnkFloor = standGeometry(withStand(unknownFloor, measuredFloor));
   assert.equal(gUnkFloor.incomplete, true);
   assert.equal(gUnkFloor.floorZ, null);
   assert.equal(
-    gUnkFloor.parts.some((p) => p.standRole === 'base' || p.standRole === 'post'),
+    gUnkFloor.parts.some(
+      (p) => p.standRole === 'base' || p.standRole === 'post' || p.standRole === 'cover',
+    ),
+    false,
+  );
+  const unkFloorService = required(gUnkFloor.parts.find((p) => p.standRole === 'service'));
+  assert.equal(unkFloorService.reference, true);
+  assert.equal(unkFloorService.minimum, true);
+
+  // Missing baseDepth omits base and marks rear service clearance as reference/minimum.
+  const noBaseDepth = standGeometry(withStand(pedestal, { ...measuredFloor, baseDepth: null }));
+  assert.equal(
+    noBaseDepth.parts.some((p) => p.standRole === 'base'),
+    false,
+  );
+  const noBaseDepthService = required(noBaseDepth.parts.find((p) => p.standRole === 'service'));
+  assert.equal(noBaseDepthService.reference, true);
+  assert.equal(noBaseDepthService.minimum, true);
+
+  // Missing baseHeight falls back to baseHeight ?? 0 on posts and cover, propagating reference/minimum to posts, cover and service.
+  const noBaseHeight = standGeometry(withStand(pedestal, { ...measuredFloor, baseHeight: null }));
+  assert.equal(
+    noBaseHeight.parts.some((p) => p.standRole === 'base'),
+    false,
+  );
+  for (const role of ['post', 'cover', 'service'] as const) {
+    const part = required(noBaseHeight.parts.find((p) => p.standRole === role));
+    assert.equal(part.reference, true, role);
+    assert.equal(part.minimum, true, role);
+  }
+
+  // Missing postWidth suppresses posts and route together.
+  const noPostWidth = standGeometry(withStand(pedestal, { ...measuredFloor, postWidth: null }));
+  assert.equal(
+    noPostWidth.parts.some((p) => p.standRole === 'post'),
+    false,
+  );
+  assert.deepEqual(noPostWidth.route, []);
+
+  // postHeight <= baseHeight reports missing 'Post height above floor base' and suppresses posts and route.
+  for (const postHeight of [0.75, 0.5]) {
+    const shortPost = standGeometry(
+      withStand(pedestal, { ...measuredFloor, baseHeight: 0.75, postHeight }),
+    );
+    assert.equal(shortPost.incomplete, true);
+    assert.ok(shortPost.missing.includes('Post height above floor base'));
+    assert.equal(
+      shortPost.parts.some((p) => p.standRole === 'post'),
+      false,
+    );
+    assert.deepEqual(shortPost.route, []);
+  }
+
+  // Incomplete floorLevel(c) (base caster with projection: null) marks standFloorZ incomplete and omits floor-referenced solids.
+  const unknownCaster = structuredClone(pedestal);
+  unknownCaster.accessories = [
+    {
+      ...examplePart(unknownCaster, 'caster'),
+      id: 'caster-unk',
+      label: 'Unknown caster',
+      x: 3,
+      up: 3,
+      inset: 0,
+      projection: null,
+    },
+  ];
+  assert.equal(standFloorZ(unknownCaster).z, null);
+  assert.equal(standFloorZ(unknownCaster).incomplete, true);
+  const gUnkCaster = standGeometry(withStand(unknownCaster, measuredFloor));
+  assert.equal(gUnkCaster.incomplete, true);
+  assert.equal(gUnkCaster.floorZ, null);
+  assert.equal(
+    gUnkCaster.parts.some(
+      (p) => p.standRole === 'base' || p.standRole === 'post' || p.standRole === 'cover',
+    ),
     false,
   );
 
@@ -663,6 +742,9 @@ void test('incomplete and unknown stand geometry stays explicit without fabricat
   );
   assert.equal(gUnkAttached.incomplete, false);
   assert.ok(gUnkAttached.parts.some((p) => p.standRole === 'post'));
+  const unkAttachedService = required(gUnkAttached.parts.find((p) => p.standRole === 'service'));
+  assert.equal(unkAttachedService.reference, false);
+  assert.equal(unkAttachedService.minimum, undefined);
 
   // cabinetEquipment combines equipment + stand parts and handles cabinets without equipment.
   const combined = cabinetEquipment(withStand(pedestal, exampleFloorStand(pedestal)));
@@ -673,19 +755,120 @@ void test('incomplete and unknown stand geometry stays explicit without fabricat
   assert.deepEqual(bareCombined.allParts, []);
 });
 
-void test('unit invariance, accessor rejection, distant setback, narrow shell and route fallbacks hold', async () => {
+void test('paired-post route enters cable cover horizontally and negative tilt clears bracket and housing', async () => {
   const pedestal = await legendById('pedestal');
 
-  // Accessor property and custom prototype rejected by strict record().
-  const withGetter = { ...exampleFloorStand(pedestal) };
-  Object.defineProperty(withGetter, 'setback', {
+  // Paired posts (spacing 16) with narrow central cable cover (width 4): route must enter Y = 0 inside cover X and Z bounds.
+  const pairedCover: DisplayStand = {
+    ...measuredEvidence(exampleAttachedStand(pedestal)),
+    postCount: 2,
+    postSpacing: 16,
+    postWidth: 2,
+    postDepth: 2,
+    offsetX: 0,
+    coverWidth: 4,
+    coverHeight: 10,
+    coverDepth: 3,
+  };
+  const sgPaired = standGeometry(withStand(pedestal, pairedCover));
+  const coverBox = bounds(required(sgPaired.parts.find((p) => p.standRole === 'cover')).points);
+  assert.ok(sgPaired.route.length >= 5);
+  const entry = required(sgPaired.route.at(-1));
+  const preEntry = required(sgPaired.route.at(-2));
+  near(entry.y, 0);
+  assert.ok(entry.x >= coverBox.min.x - 1e-6 && entry.x <= coverBox.max.x + 1e-6);
+  assert.ok(entry.z >= coverBox.min.z - 1e-6 && entry.z <= coverBox.max.z + 1e-6);
+  // Horizontal segment before pedestal entry aligns on X and Z with entry point.
+  near(preEntry.x, entry.x);
+  near(preEntry.z, entry.z);
+  assert.ok(preEntry.y < 0);
+
+  // Negative display tilt (-15 deg): bracket follows frame(body) and vertical posts clear housing and bracket.
+  const negTilt = structuredClone(pedestal);
+  const negDisplay = required(negTilt.equipment?.display);
+  negDisplay.body.tilt = -15;
+  negDisplay.datum = { x: 0, up: -1, behind: 2 };
+  const negHousing = { points: required(boxPoints(negDisplay.body)), tilt: -15 };
+  const negMap = required(frame(negDisplay.body));
+
+  for (const build of [exampleFloorStand, exampleAttachedStand]) {
+    const stand = build(negTilt);
+    const sg = standGeometry(withStand(negTilt, stand));
+    const bracket = required(sg.parts.find((p) => p.standRole === 'bracket' && p.tilt === -15));
+    const expectedFront = negMap(0, -1, required(negDisplay.body.depth));
+    const expectedBack = negMap(
+      0,
+      -1,
+      required(negDisplay.body.depth) + required(stand.bracketDepth),
+    );
+    const avg = (pts: typeof bracket.points) =>
+      pts.reduce(
+        (acc, p) => ({
+          x: acc.x + p.x / pts.length,
+          y: acc.y + p.y / pts.length,
+          z: acc.z + p.z / pts.length,
+        }),
+        { x: 0, y: 0, z: 0 },
+      );
+    const frontCenter = avg(bracket.points.slice(0, 4));
+    const backCenter = avg(bracket.points.slice(4, 8));
+    near(frontCenter.x, expectedFront.x);
+    near(frontCenter.y, expectedFront.y);
+    near(frontCenter.z, expectedFront.z);
+    near(backCenter.x, expectedBack.x);
+    near(backCenter.y, expectedBack.y);
+    near(backCenter.z, expectedBack.z);
+
+    for (const post of sg.parts.filter((p) => p.standRole === 'post')) {
+      assert.ok(separation(post, negHousing) >= -1e-6);
+      assert.ok(separation(post, bracket) >= -1e-6);
+    }
+  }
+});
+
+void test('unit invariance, accessor rejection, distant setback, narrow/tiny shell, source switch and route fallbacks hold', async () => {
+  const pedestal = await legendById('pedestal');
+
+  // Accessor property on DisplayStand rejected without invoking getter.
+  let standGetterCalled = false;
+  const withStandGetter = { ...exampleFloorStand(pedestal) };
+  Object.defineProperty(withStandGetter, 'setback', {
     enumerable: true,
-    get: () => 3,
+    get: () => {
+      standGetterCalled = true;
+      return 3;
+    },
   });
-  assert.throws(() => validateDisplayStand(withGetter));
+  assert.throws(() => validateDisplayStand(withStandGetter));
+  assert.equal(standGetterCalled, false);
+
+  // Accessor property on display.stand rejected by validateEquipment without invoking getter.
+  let equipmentGetterCalled = false;
+  const rawEquipment = structuredClone(required(pedestal.equipment));
+  const rawDisplay = required(rawEquipment.display);
+  rawDisplay.external = true;
+  Object.defineProperty(rawDisplay, 'stand', {
+    enumerable: true,
+    get: () => {
+      equipmentGetterCalled = true;
+      return exampleFloorStand(pedestal);
+    },
+  });
+  assert.throws(() => validateEquipment(rawEquipment));
+  assert.equal(equipmentGetterCalled, false);
+
   class CustomStand {}
   const customProto = Object.assign(new CustomStand(), exampleFloorStand(pedestal));
   assert.throws(() => validateDisplayStand(customProto));
+
+  // Switching an example stand updates illustrative source text; measured source stays intact.
+  const exFloor = exampleFloorStand(pedestal);
+  const exSwitchedAttached = switchStandArrangement(exFloor, 'attached');
+  assert.match(exSwitchedAttached.source, /attached upright/i);
+  const exSwitchedFloor = switchStandArrangement(exSwitchedAttached, 'floor');
+  assert.match(exSwitchedFloor.source, /floor stand/i);
+  const customStand = measuredEvidence(exFloor);
+  assert.equal(switchStandArrangement(customStand, 'attached').source, customStand.source);
 
   // Distant display setback keeps floor stand post fully seated on floor base and behind Y = 0.
   const distant = structuredClone(pedestal);
@@ -698,7 +881,7 @@ void test('unit invariance, accessor rejection, distant setback, narrow shell an
   assert.ok(distBase.min.y <= distPost.min.y + 1e-6);
   assert.ok(distBase.max.y >= distPost.max.y - 1e-6);
 
-  // Narrow, short shell yields valid single-post attached example inside shell width/height.
+  // Narrow, short and degenerate tiny shells yield valid attached examples passing validateDisplayStand.
   const narrow = structuredClone(pedestal);
   narrow.shell.width = 12;
   narrow.shell.height = 10;
@@ -708,6 +891,14 @@ void test('unit invariance, accessor rejection, distant setback, narrow shell an
   assert.equal(narrowStand.postSpacing, null);
   assert.ok(required(narrowStand.attachWidth) <= 12);
   assert.ok(required(narrowStand.attachBottom) + required(narrowStand.attachHeight) <= 10);
+
+  const tiny = structuredClone(pedestal);
+  tiny.shell.width = 0.1;
+  tiny.shell.height = 0.1;
+  const tinyStand = exampleAttachedStand(tiny);
+  assert.deepEqual(validateDisplayStand(tinyStand), tinyStand);
+  assert.ok(required(tinyStand.attachWidth) >= 0.25);
+  assert.ok(required(tinyStand.attachHeight) >= 0.25);
 
   // Route fallbacks: datum-only (no plug), then default display rear center (no plug/datum).
   const datumOnly = structuredClone(pedestal);

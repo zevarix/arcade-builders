@@ -103,6 +103,11 @@ type MeasureKey = {
 }[keyof DisplayStand];
 const MEASURE_KEYS = STAND_KEYS.filter((k): k is MeasureKey => !META_KEYS.has(k));
 
+const EXAMPLE_SOURCE: Record<DisplayStandArrangement, string> = {
+  floor: 'Illustrative floor stand · replace with your measurements',
+  attached: 'Illustrative attached upright · replace with your measurements',
+};
+
 // Worked examples leave all measured mounting, load and stability evidence blank.
 function exampleStand(c: Cabinet, arrangement: DisplayStandArrangement): DisplayStand {
   const d = c.equipment?.display;
@@ -141,6 +146,7 @@ function exampleStand(c: Cabinet, arrangement: DisplayStandArrangement): Display
   const shared = {
     ...blankDisplayStand(arrangement),
     kind: 'example' as const,
+    source: EXAMPLE_SOURCE[arrangement],
     setback,
     offsetX: 0,
     bracketWidth,
@@ -162,7 +168,6 @@ function exampleStand(c: Cabinet, arrangement: DisplayStandArrangement): Display
     const coverSpan = floorQ(Math.min(24, coverMaxTop - coverBottom));
     return {
       ...shared,
-      source: 'Illustrative floor stand · replace with your measurements',
       postCount: 1,
       postSpacing: null,
       postWidth: 4,
@@ -177,8 +182,14 @@ function exampleStand(c: Cabinet, arrangement: DisplayStandArrangement): Display
     };
   }
 
-  const attachWidth = roundQ(Math.min(shellW, Math.max(8, Math.min(22, shellW - 4))));
-  const attachHeight = floorQ(Math.min(shellH, Math.min(18, Math.max(4, shellH * 0.5))));
+  const attachWidth = Math.max(
+    0.25,
+    roundQ(Math.min(shellW, Math.max(8, Math.min(22, shellW - 4)))),
+  );
+  const attachHeight = Math.max(
+    0.25,
+    floorQ(Math.min(shellH, Math.min(18, Math.max(4, shellH * 0.5)))),
+  );
   const attachBottom = floorQ(Math.max(0, Math.min(12, shellH - attachHeight - 4)));
   const paired = attachWidth >= 14;
   const coverMaxTop = Math.min(
@@ -189,7 +200,6 @@ function exampleStand(c: Cabinet, arrangement: DisplayStandArrangement): Display
   const coverSpan = floorQ(Math.min(10, coverMaxTop));
   return {
     ...shared,
-    source: 'Illustrative attached upright · replace with your measurements',
     postCount: paired ? 2 : 1,
     postSpacing: paired ? floorQ(Math.min(16, attachWidth - 4)) : null,
     postWidth: paired ? 2 : roundQ(Math.min(3, Math.max(1, attachWidth / 3))),
@@ -216,10 +226,12 @@ export function switchStandArrangement(
   arrangement: DisplayStandArrangement,
 ): DisplayStand {
   if (stand.arrangement === arrangement) return { ...stand };
+  const source = stand.kind === 'example' ? EXAMPLE_SOURCE[arrangement] : stand.source;
   return arrangement === 'attached'
     ? {
         ...stand,
         arrangement,
+        source,
         baseWidth: null,
         baseDepth: null,
         baseHeight: null,
@@ -228,6 +240,7 @@ export function switchStandArrangement(
     : {
         ...stand,
         arrangement,
+        source,
         attachWidth: null,
         attachHeight: null,
         attachDepth: null,
