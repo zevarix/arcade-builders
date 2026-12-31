@@ -1,6 +1,7 @@
 import type { ArtProject } from './art-model.mjs';
 import { guide, mountedPieces, type Guide, type Piece } from './exploded-model.mjs';
 import { stockSchedule } from './construction-stock.mjs';
+import { standGeometry } from './display-stand-geometry.mjs';
 import { geometry } from './equipment-geometry.mjs';
 import { mounting } from './accessory-model.mjs';
 import { measurements, type Unit } from './plan-document.mjs';
@@ -136,6 +137,35 @@ export function catalog(
         counts.set(id, n);
         keys.set('E' + (i + 1), id + ':' + n);
       });
+    }
+    const stand = standGeometry(c);
+    if (stand.active) {
+      const counts = new Map<string, number>();
+      const kind = stand.arrangement ?? '';
+      stand.parts
+        .filter((a) => a.role !== 'space')
+        .forEach((a, i) => {
+          const code = 'T' + (i + 1);
+          const sub =
+            a.standRole === 'bracket'
+              ? a.label === 'Stand crossbar'
+                ? 'crossbar'
+                : 'bracket'
+              : a.standRole;
+          const id = 'stand:' + kind + ':' + sub;
+          const n = (counts.get(id) ?? 0) + 1;
+          counts.set(id, n);
+          keys.set(code, id + ':' + n);
+          revisions.set(code, [
+            stand.arrangement,
+            a.standRole,
+            a.structural,
+            a.reference,
+            a.travelsWithCabinet,
+            c.equipment?.display?.stand?.fasteners,
+            a.standRole === 'attachment' ? c.equipment?.display?.stand?.attachFasteners : '',
+          ]);
+        });
     }
     if (c.mount) {
       if (c.mount.source.kind === 'arcade-builders-dock')
