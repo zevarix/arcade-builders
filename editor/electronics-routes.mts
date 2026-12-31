@@ -1,4 +1,5 @@
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
+import { standRouteAccess } from './display-stand-checks.mjs';
 import type { Electronics, Finding, Lead } from './electronics-model.mjs';
 import type { Point3 } from './enclosure-geometry.mjs';
 import { profileContains } from './equipment-geometry.mjs';
@@ -109,8 +110,10 @@ export function routeInfo(c: Cabinet, plan: Electronics, lead: Lead, scene = rou
   }
   if (distance === 0) warn('unknown', 'Coincident endpoints. Measure the path separately.');
   const { shell, bodies, missing } = scene;
+  const standRoute = standRouteAccess(c);
   const hits = new Set<Obstacle>();
-  let outside = false;
+  let outside = false,
+    standPath = false;
   for (const [i, b] of points.entries()) {
     const a = points[i - 1];
     if (!a || !b) continue;
@@ -118,12 +121,16 @@ export function routeInfo(c: Cabinet, plan: Electronics, lead: Lead, scene = rou
       (shell.profile.length && !profileContains(shell.profile, [a, b])) ||
       Math.min(a.x, b.x) < 0 ||
       (shell.width !== null && Math.max(a.x, b.x) > shell.width)
-    )
-      outside = true;
+    ) {
+      if (standRoute.isStandExterior(a, b, from?.part, to?.part, i, points.length))
+        standPath = true;
+      else outside = true;
+    }
     for (const body of bodies) {
       if (
         (i === 1 && body.owner === from?.part) ||
-        (i === points.length - 1 && body.owner === to?.part)
+        (i === points.length - 1 && body.owner === to?.part) ||
+        standRoute.allowHit(a, b, body.owner, from?.part, to?.part, i, points.length)
       )
         continue;
       const f = body.local;
@@ -131,6 +138,11 @@ export function routeInfo(c: Cabinet, plan: Electronics, lead: Lead, scene = rou
     }
   }
   if (outside) warn('note', 'Path leaves the shell. Check the planned opening.');
+  else if (standPath)
+    warn(
+      'note',
+      'Path follows the display stand cable route into the pedestal rear. Check opening, bend radius and strain relief.',
+    );
   if (!shell.profile.length || shell.width === null) warn('unknown', 'Incomplete shell outline.');
   if (hits.size)
     warn(

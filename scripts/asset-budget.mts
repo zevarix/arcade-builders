@@ -393,6 +393,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
     ));
   const mixedStock = await workshopBytes('blank-sizes');
   const cabinetDetail = await workshopBytes('cabinet-detail');
+  const displayStand = await workshopBytes('display-stand-checks');
   const workshopPlanning = await workshopBytes(
     'blank-replay',
     'ready-access',
@@ -641,6 +642,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
         sampleCheckLimit: 16 * 1024,
         equipmentBytes: equipment,
         equipmentLimit: 56 * 1024,
+        displayStandBytes: displayStand,
+        displayStandLimit: 24 * 1024,
         reviewBytes: review,
         reviewLimit: 56 * 1024,
         surfaceBytes: surfaces,
@@ -818,6 +821,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(sheetLayout <= 16 * 1024, 'Sheet layout exceeds 16 KiB');
   assert.ok(sampleCheck <= 16 * 1024, 'Sample comparison exceeds 16 KiB');
   assert.ok(equipment <= 56 * 1024, 'Cabinet equipment exceeds 56 KiB');
+  assert.ok(displayStand <= 24 * 1024, 'Display stand modules exceed 24 KiB');
   assert.ok(review <= 56 * 1024, 'Cabinet review exceeds 56 KiB');
   assert.ok(surfaces <= 36 * 1024, 'Cabinet surfaces exceed 36 KiB');
   assert.ok(forms <= 96 * 1024, 'Forms and plans exceed 96 KiB');

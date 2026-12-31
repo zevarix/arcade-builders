@@ -9,6 +9,12 @@ import { bounds } from './enclosure-installed.mjs';
 import { boxPoints, geometry, physical, profileContains, section } from './equipment-geometry.mjs';
 import { inspectPath, type Fit } from './mount-fit.mjs';
 import {
+  standCabinetMass,
+  standReviewFindings,
+  standReviewObstacles,
+  standTransportEnvelope,
+} from './display-stand-checks.mjs';
+import {
   doorSegmentBounds,
   passageDimensions,
   reviewGeometry,
@@ -178,10 +184,11 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
       'unknown',
       'Add review measurements or load the editable worked example.',
     );
+    findings.push(...standReviewFindings(doc, tol, src, null));
     return {
       findings,
       evidence: [] as EvidenceStatus[],
-      assembled: geom.assembled,
+      assembled: standTransportEnvelope(doc, geom.assembled),
       totalMassKg: null,
       physicalNotice: notice,
     };
@@ -215,6 +222,7 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
   if (doc.equipment)
     for (const p of geometry(doc.equipment).parts.filter(physical))
       obs.push({ owner: p.owner, label: p.label, box: bounds(p.points), excl: false });
+  obs.push(...standReviewObstacles(doc));
   if (fit) {
     for (const b of fit.blocks)
       obs.push({ owner: '@mount', label: b.label, box: bounds(b.points), excl: false });
@@ -621,18 +629,23 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
   }
   const dMass =
       doc.equipment?.display && !doc.equipment.display.external ? doc.equipment.display.mass : 0,
+    standMass = standCabinetMass(doc),
     { cabinet: mc, controller: mp, other: mo } = rv.masses,
     totalMassKg =
-      mc !== null && mp !== null && mo !== null && dMass !== null ? r2(mc + mp + mo + dMass) : null;
+      mc !== null && mp !== null && mo !== null && dMass !== null && standMass.add !== null
+        ? r2(mc + mp + mo + dMass + standMass.add)
+        : null;
   if (totalMassKg === null)
     add(
       's-mass',
       'support',
       'Mass record (kg)',
       'unknown',
-      doc.equipment?.display?.external
-        ? 'Weigh cabinet, controller and other attached loads (kg). Weigh the separate display for handling.'
-        : 'Weigh cabinet, controller, display, other (kg).',
+      standMass.attached
+        ? 'Weigh cabinet, controller, attached display stand and other attached loads (kg). Weigh the separate display for handling.'
+        : doc.equipment?.display?.external
+          ? 'Weigh cabinet, controller and other attached loads (kg). Weigh the separate display for handling.'
+          : 'Weigh cabinet, controller, display, other (kg).',
     );
   else
     add(
@@ -647,6 +660,7 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
   // 4. Transport
   if (!rv.passages.length)
     add('t-none', 'transport', 'Transport passages', 'unknown', 'Add doorways or openings.');
+  const transportEnv = standTransportEnvelope(doc, env);
   const stripEnv: Envelope = {
     ...env,
     width: rv.strip.width,
@@ -661,7 +675,11 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
       });
       continue;
     }
-    const { gap: mg, status: st, missing } = passageClearance(p.stripped ? stripEnv : env, p, tol);
+    const {
+      gap: mg,
+      status: st,
+      missing,
+    } = passageClearance(p.stripped ? stripEnv : transportEnv, p, tol);
     if (mg === null) {
       add('tu-' + p.id, 'transport', p.label, 'unknown', missing, { inspect: ins });
       continue;
@@ -679,5 +697,6 @@ export function inspectReview(doc: Cabinet, fit: Fit | null, currentRevision?: s
       gapExtra(mg, 0, ins),
     );
   }
-  return { findings, evidence, assembled: env, totalMassKg, physicalNotice: notice };
+  findings.push(...standReviewFindings(doc, tol, src, fp));
+  return { findings, evidence, assembled: transportEnv, totalMassKg, physicalNotice: notice };
 }

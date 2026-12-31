@@ -8,6 +8,7 @@ import { bounds } from './enclosure-installed.mjs';
 import { boxPoints, geometry, physical } from './equipment-geometry.mjs';
 import { transform } from './mount-fit.mjs';
 import { sourceOf, type Box } from './dock-model.mjs';
+import { standAttachments, standWireObstacles } from './display-stand-checks.mjs';
 import type {
   Attachment,
   Device,
@@ -38,6 +39,7 @@ export function attachments(c: Cabinet) {
   for (const p of c.accessories ?? [])
     if (p.face !== 'floor' && !virtualPart(p.kind))
       add('accessory:' + p.id, 'Parts · ' + p.label, accessoryGeometry(c, p)?.point(0, 0));
+  result.push(...standAttachments(c));
   return result;
 }
 
@@ -156,6 +158,9 @@ export function obstacles(c: Cabinet) {
     bodies.push(support);
   }
   mounted(c, add);
+  const standObs = standWireObstacles(c);
+  bodies.push(...standObs.bodies);
+  for (const m of standObs.missing) missing.add(m);
   return { bodies, missing: [...missing] };
 }
 
