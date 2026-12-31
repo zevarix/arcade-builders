@@ -30,6 +30,7 @@ const colors: Record<Role, string> = {
   module: '#657895',
   space: 'var(--amber)',
   bracket: '#69727e',
+  stand: '#4c596b',
 };
 function gradient(id: string, colors: string[]) {
   const g = el('linearGradient', { id, x1: 0, y1: 0, x2: 1, y2: 1 });

@@ -1,5 +1,6 @@
 import { readBoards, type BoardPlacement } from './pcb-profile.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
+import { validateDisplayStand, type DisplayStand } from './display-stand-model.mjs';
 import { canonicalJson, enclosureDigest } from './enclosure-model.mjs';
 import { record, choice, list } from './enclosure-input.mjs';
 
@@ -38,6 +39,8 @@ export interface Cover {
 export interface Display {
   // Omitted for cabinet-mounted displays, preserving existing cabinet digests.
   external?: true;
+  // Omitted unless an external display stand is explicitly modeled.
+  stand?: DisplayStand;
   body: Body;
   active: Rectangle;
   datum: Datum;
@@ -239,11 +242,19 @@ function parseCover(raw: unknown): Cover {
 function parseDisplay(raw: unknown): Display {
   const d = newDisplay(),
     separate = !!raw && typeof raw === 'object' && Object.hasOwn(raw, 'external'),
-    r = record(raw, [...Object.keys(d), ...(separate ? ['external'] : [])]);
+    withStand = !!raw && typeof raw === 'object' && Object.hasOwn(raw, 'stand'),
+    r = record(raw, [
+      ...Object.keys(d),
+      ...(separate ? ['external'] : []),
+      ...(withStand ? ['stand'] : []),
+    ]);
+  if (withStand && (!separate || r['external'] !== true))
+    throw Error('Display stand requires an external display.');
   if (separate) {
     if (r['external'] !== true) throw Error('Invalid display placement.');
     d.external = true;
   }
+  if (withStand) d.stand = validateDisplayStand(r['stand']);
   d.body = measures(r['body'], body());
   d.active = measures(r['active'], rect());
   d.datum = measures(r['datum'], datum());
