@@ -1364,6 +1364,34 @@ void test('combined Pages build has working handbook navigation, local assets an
           'Physical inspection',
         ],
       ],
+      [
+        docs + 'cabinet/display-and-ventilation/',
+        [
+          'Plan a rear TV stand for an open pedestal',
+          'Independent rear floor stand',
+          'room floor datum',
+          'Z = −4 inches',
+          'Z = −3.25 inches',
+          'Y = −11.5 inches',
+          'non-structural cable shroud',
+          'Pedestal-attached rear upright',
+          'Z ≥ 0',
+          'Single lift with cabinet supports',
+          'attachBottom = 12 inches',
+          '60 inches above the room floor',
+          'not fabrication drawings',
+          'back panel DXF is withheld',
+        ],
+      ],
+      [
+        docs + 'reference/sources/',
+        [
+          'MC-1.10-5.26.21',
+          '71.70 × 67.79 × 116.71 in',
+          'without establishing a load-bearing connection',
+          'paired uprights, tube joiners, welded supports and cross tubes',
+        ],
+      ],
     ]);
     const accessoryFigures = [
       [
@@ -1681,6 +1709,23 @@ void test('combined Pages build has working handbook navigation, local assets an
         ],
       ],
       [
+        docs + 'cabinet/display-and-ventilation/',
+        [
+          [
+            'A display tilted 10 degrees toward the rear with a mounting datum behind its face and an arrow showing the bezel pulling toward the player',
+            'display-tilt',
+          ],
+          [
+            'Side section and rear elevation of an open pedestal with an independent rear floor stand, showing the room floor datum, setback behind Y = 0, paired posts, crossbar and VESA bracket, non-structural cable cover meeting the base, cable route and rear service space.',
+            'open-pedestal-floor-stand',
+          ],
+          [
+            'Side section and rear elevation of an open pedestal with a pedestal-attached rear upright, showing the shell rear attachment plate at Z >= 0 with single caster lift, paired upright posts, crossbar and VESA bracket, cable route and rear service clearance.',
+            'open-pedestal-attached-upright',
+          ],
+        ],
+      ],
+      [
         docs + 'reference/suzo-happ/',
         [
           [
@@ -1854,9 +1899,15 @@ void test('combined Pages build has working handbook navigation, local assets an
             'Wire terminations · allowance',
             'Harness connectors · allowance',
             'Arcade kits',
+            'display:stand-floor',
+            'display:stand-upright',
+            'shop:part:V2*',
           ])
             assert.ok(guide.includes(detail), detail + ' missing from the budget guide');
           await checkAccessibility(page, 'Build budget mobile');
+        }
+        if (route === docs + 'cabinet/display-and-ventilation/') {
+          await checkAccessibility(page, 'Display and rear TV stand mobile');
         }
         if (fitGuide) {
           const overflow = await page

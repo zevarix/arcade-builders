@@ -39,6 +39,7 @@ import { controlKinds } from './station-model.mjs';
 import { moduleKinds } from './equipment-model.mjs';
 import { faces as shellKeys, names } from './surface-model.mjs';
 import { includeElectronics } from './electronics-budget.mjs';
+import { markStandReplaced, standCostItems, standRevision } from './display-stand-plan.mjs';
 
 const squareFeet = (area: number) => area / 144;
 const dimension = (value: number) => String(Number(value.toFixed(4)));
@@ -124,6 +125,7 @@ export function costRevision(project: ArtProject): string {
     equipment?.display?.cover?.size,
     equipment?.display?.cover?.opening,
     equipment?.display?.cover?.thickness,
+    ...standRevision(equipment?.display),
     marquee?.body,
     marquee?.mode,
     insert?.width,
@@ -675,7 +677,7 @@ function cabinetItems(c: Cabinet, faces: ArtFace[]): CostItem[] {
     });
   }
   const display = equipment?.display;
-  if (display)
+  if (display) {
     rows.push({
       id: 'display:main',
       name: 'Main display',
@@ -685,6 +687,8 @@ function cabinetItems(c: Cabinet, faces: ArtFace[]): CostItem[] {
       source: display.model.trim() ? display.model : 'Cabinet · display',
       hint: 'Add brackets separately if needed. Enter one owned to reuse a display.',
     });
+    rows.push(...standCostItems(display));
+  }
   const marquee = equipment?.marquee;
   if (marquee?.mode === 'screen') {
     rows.push({
@@ -877,6 +881,7 @@ export function costItems(project: ArtProject, scope: Scope): CostItem[] {
       if (listed.has(id + 'L')) replaced.add('walls:controller-' + slot.slot);
     }
   }
+  if (project.workshop) markStandReplaced(replaced, project.workshop.items);
   const rows = [
     ...harness,
     ...measured,

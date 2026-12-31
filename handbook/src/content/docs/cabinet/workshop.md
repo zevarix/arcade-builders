@@ -95,6 +95,8 @@ In **Stock → Panel decisions**, expand a material line. Identify each physical
 
 An integrated player top can occupy the deck position. A detachable top needs its own support. Check **Fitted parts and assemblies** for the top, box, receiver, each occupied slot, screen and other inserts. A reference row points to an item already covered elsewhere. Check the [Combined budget](../../studio/budget/) before adding another copy.
 
+For an external display with a modeled [rear TV stand](../display-and-ventilation/#plan-a-rear-tv-stand-for-an-open-pedestal), **Fitted parts and assemblies** separates **V1** (reference display), **V2** (floor stand or pedestal-attached upright), **V2-M** (VESA bracket and fasteners), **V2-A** (attached upright rear shell attachment hardware, on attached arrangements only) and **V2-C** (optional non-structural cable cover). Example references and unverified VESA or shell attachment hardware stay **Reference only** with explicit holds until measured, and **Hardware** lists matching positions to record actual models, VESA dimensions and fasteners. When an attached upright is modeled, Joinery & cuts withholds the shell **back panel DXF** so unqualified attachment holes stay out of cut files while both detachable controller panels keep their own machining schedules and DXFs untouched.
+
 Under **Framing materials**, record the material and source for each rail, cleat or brace. **Linear stock estimate** groups members by section and material and includes a kerf per piece. Check available lengths, end losses and defects. Match **Framing cuts** to the actual member and use **Attachment and pilot plan** to review its fittings. A fastener count alone leaves hole locations open.
 
 ## Compare sheets before buying

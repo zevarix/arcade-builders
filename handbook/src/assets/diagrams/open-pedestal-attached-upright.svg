@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="540" viewBox="0 0 880 540" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" fill="#153448" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Open pedestal with pedestal-attached rear upright</title>
+  <desc id="desc">Side section and rear elevation of an open pedestal with a pedestal-attached rear upright carrying an exposed display. The upright mounts to a shell rear attachment plate at Z greater than or equal to 0 above the shell base so cabinet casters lift shell and upright together once without double-lifting. Paired upright posts carry the crossbar and VESA bracket, with a cable route into the rear shell and a shaded rear service clearance behind the upright.</desc>
+  <defs>
+    <pattern id="dots-a" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="1" fill="#d4e1e0"/>
+    </pattern>
+    <pattern id="floor-a" width="8" height="8" patternUnits="userSpaceOnUse">
+      <path d="M0 8L8 0" stroke="#7696a3" stroke-width="1.4"/>
+    </pattern>
+  </defs>
+  <rect width="880" height="540" rx="14" fill="#fbfbf6"/>
+  <rect width="880" height="540" rx="14" fill="url(#dots-a)"/>
+
+  <!-- Two framed panels -->
+  <rect x="18" y="18" width="424" height="468" rx="10" fill="#ffffff" stroke="#c3d4d8" stroke-width="2"/>
+  <rect x="454" y="18" width="408" height="468" rx="10" fill="#ffffff" stroke="#c3d4d8" stroke-width="2"/>
+
+  <!-- Panel headings -->
+  <text x="34" y="46" font-size="20" font-weight="700">Side section</text>
+  <text x="424" y="46" font-size="16" font-weight="700" text-anchor="end" fill="#425d6c">Rear ← → Player</text>
+  <text x="470" y="46" font-size="20" font-weight="700">Rear elevation</text>
+  <text x="846" y="46" font-size="16" font-weight="700" text-anchor="end" fill="#425d6c">Attached to rear shell</text>
+
+  <!-- LEFT PANEL: SIDE SECTION -->
+  <!-- Rear service clearance -->
+  <rect x="34" y="96" width="76" height="324" fill="#fdece4" stroke="#b24a20" stroke-width="2" stroke-dasharray="6 5"/>
+  <g font-size="15" font-weight="700" fill="#9e3b17" text-anchor="middle">
+    <text x="72" y="164">Rear</text>
+    <text x="72" y="183">service</text>
+    <text x="72" y="202">clearance</text>
+  </g>
+
+  <!-- Room floor line -->
+  <path d="M30 420H426" stroke="#153448" stroke-width="3"/>
+  <rect x="30" y="422" width="396" height="8" fill="url(#floor-a)"/>
+
+  <!-- Shell base datum Z = 0 above casters (single lift) -->
+  <path d="M120 390H418" stroke="#007569" stroke-width="2" stroke-dasharray="6 4"/>
+
+  <!-- Open pedestal shell on casters (single lift) -->
+  <path d="M244 390V262H334L404 272V300H374V390Z" fill="#dce9eb" stroke="#153448" stroke-width="3"/>
+  <path d="M322 262L404 272V288L322 279Z" fill="#78d8c3" stroke="#153448" stroke-width="2"/>
+  <path d="M350 264V250" stroke="#153448" stroke-width="4"/>
+  <circle cx="350" cy="245" r="6" fill="#df6435" stroke="#153448" stroke-width="2"/>
+  <rect x="370" y="264" width="12" height="5" rx="2" fill="#ffc659" stroke="#153448" stroke-width="1.5"/>
+
+  <!-- Casters (lifting shell + attached upright once together) -->
+  <g stroke="#153448" stroke-width="2">
+    <rect x="256" y="390" width="24" height="5" fill="#536e7c"/>
+    <circle cx="268" cy="408" r="11" fill="#334b5e"/>
+    <circle cx="268" cy="408" r="4" fill="#c8d8de"/>
+    <rect x="342" y="390" width="24" height="5" fill="#536e7c"/>
+    <circle cx="354" cy="408" r="11" fill="#334b5e"/>
+    <circle cx="354" cy="408" r="4" fill="#c8d8de"/>
+  </g>
+
+  <!-- Shell rear attachment plate & backing (Z >= 0) -->
+  <rect x="192" y="286" width="52" height="72" rx="3" fill="#007569" stroke="#153448" stroke-width="2.5"/>
+  <rect x="244" y="286" width="10" height="72" fill="#153448"/>
+  <!-- Bolt indicators through shell back -->
+  <path d="M228 302H260M228 342H260" stroke="#ffc659" stroke-width="3.5"/>
+
+  <!-- Attached upright post (starts at Z >= 0, NEVER extends to floor) -->
+  <rect x="174" y="114" width="18" height="244" rx="2" fill="#6d8b9b" stroke="#153448" stroke-width="2.5"/>
+  <!-- Crossbar & VESA bracket -->
+  <rect x="192" y="156" width="18" height="52" rx="2" fill="#153448"/>
+  <!-- Exposed TV housing and screen face -->
+  <rect x="210" y="96" width="20" height="154" rx="3" fill="#425d6c" stroke="#153448" stroke-width="2.5"/>
+  <path d="M230 106V240" stroke="#007569" stroke-width="6"/>
+
+  <!-- Non-structural lower cable cover (optional, Z >= 0) -->
+  <rect x="192" y="358" width="52" height="32" fill="#fff0cc" stroke="#9e5808" stroke-width="2" stroke-dasharray="6 4"/>
+
+  <!-- Cable route from TV rear -> down upright -> through rear shell -->
+  <path d="M210 216H183V374H244" fill="none" stroke="#b24a20" stroke-width="3.5" stroke-dasharray="8 4"/>
+  <circle cx="210" cy="216" r="5" fill="#b24a20"/>
+  <rect x="239" y="369" width="10" height="10" fill="#b24a20"/>
+
+  <!-- Side section callouts -->
+  <g stroke="#31526e" stroke-width="1.8" fill="none">
+    <path d="M232 132H278"/>
+    <path d="M183 114V79H166"/>
+    <path d="M254 322H268"/>
+    <path d="M183 374H168"/>
+  </g>
+  <text x="284" y="137" font-size="16" font-weight="700">Exposed TV</text>
+  <text x="284" y="157" font-size="15" fill="#425d6c">VESA bracket</text>
+  <text x="160" y="84" font-size="15" font-weight="700" text-anchor="end">Upright post</text>
+  <rect x="268" y="294" width="102" height="72" rx="6" fill="#ffffff" stroke="#c3d4d8" stroke-width="1.5"/>
+  <text x="319" y="314" font-size="14" font-weight="700" text-anchor="middle" fill="#005d52">Shell rear</text>
+  <text x="319" y="332" font-size="14" font-weight="700" text-anchor="middle" fill="#005d52">attachment</text>
+  <text x="319" y="352" font-size="13" font-weight="700" text-anchor="middle" fill="#425d6c">plate (Z ≥ 0)</text>
+  <rect x="94" y="350" width="74" height="44" rx="6" fill="#ffffff" stroke="#c3d4d8" stroke-width="1.5"/>
+  <text x="131" y="369" font-size="14" font-weight="700" text-anchor="middle" fill="#9e3b17">Cable</text>
+  <text x="131" y="387" font-size="14" font-weight="700" text-anchor="middle" fill="#9e3b17">route</text>
+
+  <!-- Single lift annotation -->
+  <text x="230" y="456" font-size="16" font-weight="700" text-anchor="middle" fill="#005d52">Z ≥ 0 shell datum · single lift with casters</text>
+
+  <!-- RIGHT PANEL: REAR ELEVATION -->
+  <!-- Room floor line -->
+  <path d="M472 420H846" stroke="#153448" stroke-width="3"/>
+  <rect x="472" y="422" width="374" height="8" fill="url(#floor-a)"/>
+
+  <!-- Shell base datum Z = 0 -->
+  <path d="M478 390H840" stroke="#007569" stroke-width="2" stroke-dasharray="6 4"/>
+
+  <!-- Pedestal rear panel on casters -->
+  <rect x="502" y="268" width="284" height="122" rx="3" fill="#dce9eb" stroke="#153448" stroke-width="3"/>
+  <g stroke="#153448" stroke-width="2">
+    <rect x="524" y="390" width="24" height="5" fill="#536e7c"/>
+    <circle cx="536" cy="408" r="11" fill="#334b5e"/>
+    <circle cx="536" cy="408" r="4" fill="#c8d8de"/>
+    <rect x="740" y="390" width="24" height="5" fill="#536e7c"/>
+    <circle cx="752" cy="408" r="11" fill="#334b5e"/>
+    <circle cx="752" cy="408" r="4" fill="#c8d8de"/>
+  </g>
+
+  <!-- Exposed TV back -->
+  <rect x="496" y="96" width="296" height="154" rx="5" fill="#dce9eb" stroke="#153448" stroke-width="3"/>
+  <rect x="586" y="130" width="116" height="82" rx="3" fill="#ffffff" stroke="#007569" stroke-width="2" stroke-dasharray="5 4"/>
+
+  <!-- Shell rear attachment plate -->
+  <rect x="556" y="286" width="176" height="72" rx="4" fill="#007569" stroke="#153448" stroke-width="2.5"/>
+  <!-- Corner through-bolt positions (conceptual only) -->
+  <g fill="#ffc659" stroke="#153448" stroke-width="1.8">
+    <circle cx="572" cy="302" r="5"/>
+    <circle cx="716" cy="302" r="5"/>
+    <circle cx="572" cy="342" r="5"/>
+    <circle cx="716" cy="342" r="5"/>
+  </g>
+
+  <!-- Paired upright posts anchored to plate -->
+  <rect x="578" y="116" width="18" height="242" rx="2" fill="#6d8b9b" stroke="#153448" stroke-width="2.5"/>
+  <rect x="692" y="116" width="18" height="242" rx="2" fill="#6d8b9b" stroke="#153448" stroke-width="2.5"/>
+
+  <!-- Crossbar & VESA rails -->
+  <rect x="556" y="158" width="176" height="24" rx="3" fill="#153448"/>
+  <rect x="602" y="128" width="12" height="86" rx="2" fill="#007569" stroke="#153448" stroke-width="1.8"/>
+  <rect x="674" y="128" width="12" height="86" rx="2" fill="#007569" stroke="#153448" stroke-width="1.8"/>
+
+  <!-- Cable route down left upright into rear shell entry -->
+  <path d="M612 208H587V374H644" fill="none" stroke="#b24a20" stroke-width="3.5" stroke-dasharray="8 4"/>
+  <circle cx="612" cy="208" r="5" fill="#b24a20"/>
+  <rect x="639" y="369" width="10" height="10" fill="#b24a20"/>
+
+  <!-- Rear elevation callouts -->
+  <g stroke="#31526e" stroke-width="1.8" fill="none">
+    <path d="M644 158V86"/>
+    <path d="M710 264H746"/>
+    <path d="M732 326H748"/>
+    <path d="M587 368H542"/>
+  </g>
+  <text x="644" y="79" font-size="16" font-weight="700" text-anchor="middle">Crossbar &amp; VESA bracket</text>
+  <rect x="746" y="242" width="102" height="60" rx="6" fill="#ffffff" stroke="#c3d4d8" stroke-width="1.5"/>
+  <text x="797" y="261" font-size="14" font-weight="700" text-anchor="middle">Paired</text>
+  <text x="797" y="278" font-size="14" font-weight="700" text-anchor="middle">upright</text>
+  <text x="797" y="295" font-size="14" font-weight="700" text-anchor="middle">posts</text>
+  <rect x="748" y="308" width="102" height="44" rx="6" fill="#ffffff" stroke="#c3d4d8" stroke-width="1.5"/>
+  <text x="799" y="327" font-size="14" font-weight="700" text-anchor="middle" fill="#005d52">Attachment</text>
+  <text x="799" y="344" font-size="14" font-weight="700" text-anchor="middle" fill="#005d52">plate</text>
+  <rect x="466" y="346" width="76" height="44" rx="6" fill="#ffffff" stroke="#c3d4d8" stroke-width="1.5"/>
+  <text x="504" y="365" font-size="14" font-weight="700" text-anchor="middle" fill="#9e3b17">Cable</text>
+  <text x="504" y="382" font-size="14" font-weight="700" text-anchor="middle" fill="#9e3b17">route</text>
+  <text x="658" y="456" font-size="16" font-weight="700" text-anchor="middle">Attachment holes excluded from panel DXFs</text>
+
+  <!-- Footer notice -->
+  <text x="440" y="519" font-size="18" font-weight="700" text-anchor="middle" fill="#9e3b17">Verify load rating, stability, anchorage &amp; fasteners physically</text>
+</svg>

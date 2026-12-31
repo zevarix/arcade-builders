@@ -6,6 +6,7 @@ import { node } from './legend-elements.mjs';
 import { measurements, table, paragraph, type Unit } from './plan-document.mjs';
 import { fastenerReview, fastenerSources } from './ready-fasteners.mjs';
 import { copyId, sameStock, type Workshop } from './ready-record.mjs';
+import { displayAssemblyParts } from './display-stand-plan.mjs';
 import { memberDetail, structuralMembers } from './structure-geometry.mjs';
 import { trimSchedule } from './trim-geometry.mjs';
 
@@ -245,29 +246,9 @@ function fitted(c: Cabinet, w: Workshop, unit: Unit, rows: Blank[]) {
   const d = c.equipment?.display;
   if (d) {
     const external = !!d.external;
-    item(
-      'V1',
-      external ? 'Freestanding display' : 'Main display',
-      [d.body.width, d.body.height, d.body.depth],
-      d.model + ' · ' + (external ? 'Separate from cabinet' : 'Body envelope'),
-    );
-    if (!external && d.model.startsWith('Freestanding example · ')) {
-      holds.push(
-        'V1 · Confirm placement. For a separate screen, select Freestanding display in Equipment.',
-      );
-    }
-    if (external) {
-      item(
-        'V2',
-        'Separate display stand or wall mount',
-        unknown,
-        'One mounting set · verify loaded support and attachment',
-        'hardware',
-      );
-      holds.push(
-        'V2 · Verify freestanding screen support and stability separately from the cabinet.',
-      );
-    }
+    const displayPlan = displayAssemblyParts(d, m);
+    parts.push(...displayPlan.parts);
+    holds.push(...displayPlan.holds);
     const k = rows.findIndex((r) => r.key === 'display');
     const cover = d.cover;
     if (cover) {

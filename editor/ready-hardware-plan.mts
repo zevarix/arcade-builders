@@ -6,6 +6,7 @@ import { deviceKinds } from './electronics-model.mjs';
 import { machiningTargets, stationSchedule, type MachiningTarget } from './machining-cabinet.mjs';
 import { machiningPlan } from './machining-model.mjs';
 import { profiles, type BoardPlacement } from './pcb-profile.mjs';
+import { standHardwareRows } from './display-stand-plan.mjs';
 import { measurements, type Unit } from './plan-document.mjs';
 
 export interface HardwareRow {
@@ -195,6 +196,7 @@ export function hardwarePlan(c: Cabinet, cabinet: string, unit: Unit) {
         operations: ['Opening height ' + m(display.cover.opening.height)],
         warnings: [],
       });
+    rows.push(...standHardwareRows(display, m));
   }
   if (marquee) {
     const insert = marquee[marquee.mode];
