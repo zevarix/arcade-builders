@@ -1,4 +1,4 @@
-import { $, errorMessage, showDialog, units } from './dom.mjs';
+import { $, errorMessage, readout, showDialog, units } from './dom.mjs';
 import { node, button } from './legend-elements.mjs';
 import { showConfirmation } from './confirmation.mjs';
 import type { Design } from '../model.mjs';
@@ -11,6 +11,7 @@ import { openMachining } from './machining-view.mjs';
 import {
   machiningTargets,
   applyMachining,
+  deckMachiningTarget,
   stationSchedule,
   type MachiningTarget,
 } from './machining-cabinet.mjs';
@@ -90,6 +91,7 @@ export async function cabinetPanels(
   const unit = units(),
     m = machiningMeasure(unit);
   const targets = machiningTargets(c);
+  const deck = deckMachiningTarget(c);
   const stations = stationSchedule(c);
   const dialog = node('dialog');
   dialog.id = 'mc-dialog';
@@ -108,13 +110,38 @@ export async function cabinetPanels(
     node(
       'p',
       'group-hint',
-      targets.length
-        ? 'Choose one workpiece. Each panel keeps its own recesses, openings and mounts.'
-        : 'This cabinet has no linked controller panel. The layout shows control positions only.',
+      targets.length && deck
+        ? 'Choose a pinned controller panel or edit the player deck directly. Each keeps its own openings, plates, mounts and recesses.'
+        : deck
+          ? 'Edit the existing player deck directly without creating a second controller. Visible diameters stay separate from measured bores.'
+          : targets.length
+            ? 'Choose one workpiece. Each panel keeps its own recesses, openings and mounts.'
+            : 'This cabinet has no linked controller panel or player stations.',
     ),
     group,
   );
   let busy = false;
+  async function editDeck(trigger: HTMLButtonElement) {
+    if (busy || !c) return;
+    busy = true;
+    try {
+      const { openDeckMachining } = await import('./machining-deck-view.mjs');
+      const changed = await openDeckMachining(c, unit, {
+        save(next) {
+          if (read() !== c) throw Error('Cabinet changed. Reopen machining.');
+          if (next === c) return;
+          commit(next, false, 'Machining · Player deck');
+          if (read() === c) throw Error('Could not apply player deck machining.');
+        },
+      });
+      if (changed) dialog.close();
+      else trigger.focus();
+    } catch (e) {
+      status.textContent = errorMessage(e);
+    } finally {
+      busy = false;
+    }
+  }
   async function edit(t: MachiningTarget, trigger: HTMLButtonElement) {
     if (busy) return;
     busy = true;
@@ -144,6 +171,31 @@ export async function cabinetPanels(
       busy = false;
     }
   }
+  if (deck) {
+    const openDeck = button('Edit player deck machining', () => void editDeck(openDeck), 'primary');
+    openDeck.id = 'mc-deck-edit';
+    openDeck.style.cssText = 'width:100%;min-height:44px;white-space:normal;height:auto';
+    openDeck.setAttribute('aria-haspopup', 'dialog');
+    const row = node('div');
+    row.append(
+      openDeck,
+      node(
+        'small',
+        'group-hint',
+        [deck.width, deck.depth, deck.thickness].map(m).join(' × ') +
+          ' · ' +
+          deck.mode +
+          ' · ' +
+          deck.stationCount +
+          (deck.stationCount === 1 ? ' station' : ' stations') +
+          ' · ' +
+          deck.controlCount +
+          ' controls' +
+          (deck.pitch !== null ? ' · ' + readout(deck.pitch, 2) + '° pitch' : ''),
+      ),
+    );
+    group.append(row);
+  }
   for (const [i, t] of targets.entries()) {
     const open = button(t.label, () => void edit(t, open));
     open.id = 'mc-panel-' + i;
@@ -171,7 +223,7 @@ export async function cabinetPanels(
       node(
         'p',
         'group-hint',
-        'Layout only · X right and Y toward the player from the rear left of the deck. Rotation is included. Measure each bore separately from the outside diameter.',
+        'Layout positions · X right and Y toward the player from the rear left of the deck. Rotation is included. Measure each bore separately from the outside diameter.',
       ),
     );
     for (const s of stations) {
@@ -196,7 +248,9 @@ export async function cabinetPanels(
       node(
         'p',
         'group-hint',
-        'To plan actual openings, measure and lay out the panel in Controller. Use Cabinet → Controller → Use current controller for a separate snapshot, or attach a measured case under Mount. Station layouts stay separate.',
+        deck
+          ? 'Player deck machining edits the existing stations directly. Separate controller snapshots and mounted cases stay independent under Controller or Mount.'
+          : 'To plan actual openings, measure and lay out the panel in Controller. Use Cabinet → Controller → Use current controller for a separate snapshot, or attach a measured case under Mount.',
       ),
     );
   const report = button(
