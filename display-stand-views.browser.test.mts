@@ -159,13 +159,14 @@ void test('Cabinet 2D and 3D views show full rear stand and TV with correct occl
           label + ' ' + view + ' dashed styling',
         );
 
-        // Rear 2D occlusion: stand and TV back must draw AFTER shell back wall and be hit-testable.
+        // Rear 2D occlusion: stand, TV back and cable route draw AFTER shell back wall and post is hit-testable.
         if (view === 'Rear') {
           assert.match((await root.getAttribute('aria-label')) ?? '', /^Rear /);
           const rearOk = await root.evaluate((svg) => {
             const back = svg.querySelector('[data-cab-face="back"]');
             const stands = [...svg.querySelectorAll('[data-gear="stand"]')];
             const display = svg.querySelector('[data-gear="display"]');
+            const route = svg.querySelector('[data-stand-route="true"]');
             const post = svg.querySelector('[data-gear="stand"][data-stand-role="post"]');
             const postBox = post?.getBoundingClientRect();
             const hit =
@@ -182,18 +183,31 @@ void test('Cabinet 2D and 3D views show full rear stand and TV with correct occl
                   (el) => back.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING,
                 )
               ),
+              routeAfterDisplay: !!(
+                display &&
+                route &&
+                display.compareDocumentPosition(route) & Node.DOCUMENT_POSITION_FOLLOWING
+              ),
               hitOwner: hit?.getAttribute('data-gear') ?? null,
             };
           });
           assert.equal(rearOk.afterBack, true, label + ' Rear draws stand after shell back');
+          assert.equal(
+            rearOk.routeAfterDisplay,
+            true,
+            label + ' Rear draws cable route after display',
+          );
           assert.equal(rearOk.hitOwner, 'stand', label + ' Rear post unobstructed');
         }
 
-        // Front 2D occlusion: rear stand behind shell draws BEFORE shell front wall, while TV above is unobstructed.
+        // Front 2D occlusion: rear stand behind shell draws BEFORE shell front wall,
+        // cable route precedes display housing, and exposed TV above is unobstructed.
         if (view === 'Front') {
           const frontOk = await root.evaluate((svg) => {
             const front = svg.querySelector('[data-cab-face="front"]');
             const stands = [...svg.querySelectorAll('[data-gear="stand"]')];
+            const display = svg.querySelector('[data-gear="display"]');
+            const route = svg.querySelector('[data-stand-route="true"]');
             const glass = svg.querySelector('[data-gear="display"][data-role="image"]');
             const gBox = glass?.getBoundingClientRect();
             const hit =
@@ -209,10 +223,20 @@ void test('Cabinet 2D and 3D views show full rear stand and TV with correct occl
                   (el) => el.compareDocumentPosition(front) & Node.DOCUMENT_POSITION_FOLLOWING,
                 )
               ),
+              routeBeforeDisplay: !!(
+                display &&
+                route &&
+                route.compareDocumentPosition(display) & Node.DOCUMENT_POSITION_FOLLOWING
+              ),
               displayHit: hit?.getAttribute('data-gear') ?? null,
             };
           });
           assert.equal(frontOk.standBeforeFront, true, label + ' Front occludes lower rear stand');
+          assert.equal(
+            frontOk.routeBeforeDisplay,
+            true,
+            label + ' Front keeps cable route behind display',
+          );
           assert.equal(frontOk.displayHit, 'display', label + ' Front exposed TV unobstructed');
         }
 
@@ -277,8 +301,13 @@ void test('Cabinet 2D and 3D views show full rear stand and TV with correct occl
         assert.equal(ok, true, label + ' 3D rear occlusion oblique=' + String(oblique));
       }
 
-      // Click stand part in 3D Back view -> opens Equipment inspector.
+      // Click stand part in 3D Back view -> opens Equipment -> Display sub-tab.
       await cameraChoice(page, 'Back', true);
+      await page.locator('#cab-tab-cab-equipment').click();
+      await page
+        .locator('#cab-equipment')
+        .getByRole('button', { name: 'Devices', exact: true })
+        .click();
       await page.locator('#cab-tab-cab-shape').click();
       await stage.locator('[data-gear="stand"][data-stand-role="post"]').first().waitFor();
       const post3d = await stage.evaluate((svg) => {
@@ -291,6 +320,14 @@ void test('Cabinet 2D and 3D views show full rear stand and TV with correct occl
       assert.equal(
         await page.locator('#cab-tab-cab-equipment').getAttribute('aria-selected'),
         'true',
+      );
+      assert.equal(
+        await page
+          .locator('#cab-equipment')
+          .getByRole('button', { name: 'Display', exact: true })
+          .getAttribute('aria-pressed'),
+        'true',
+        label + ' 3D stand click routes to Equipment -> Display',
       );
 
       // Show spaces toggles rear service clearance zone.
@@ -317,7 +354,12 @@ void test('Cabinet 2D and 3D views show full rear stand and TV with correct occl
         assert.match(await page.locator('#cab-overlay-key').innerText(), /Dashed supports/);
       await page.locator('#cab-cutaway').click();
 
-      // Click stand part in 2D Rear view -> opens Equipment inspector.
+      // Click stand part in 2D Rear view -> opens Equipment -> Display sub-tab.
+      await page.locator('#cab-tab-cab-equipment').click();
+      await page
+        .locator('#cab-equipment')
+        .getByRole('button', { name: 'Devices', exact: true })
+        .click();
       await page.locator('#cab-tab-cab-shape').click();
       await chooseView(page, 'Rear');
       const drawing = page.locator('#cab-drawing');
@@ -333,10 +375,23 @@ void test('Cabinet 2D and 3D views show full rear stand and TV with correct occl
         await page.locator('#cab-tab-cab-equipment').getAttribute('aria-selected'),
         'true',
       );
+      assert.equal(
+        await page
+          .locator('#cab-equipment')
+          .getByRole('button', { name: 'Display', exact: true })
+          .getAttribute('aria-pressed'),
+        'true',
+        label + ' 2D Rear stand click routes to Equipment -> Display',
+      );
     }
 
     // Station grip dragging in Side view must remain unobstructed by 2D gear picking,
-    // and clicking the stand in 2D Side view also opens Equipment.
+    // and clicking the stand in 2D Side view also opens Equipment -> Display.
+    await page.locator('#cab-tab-cab-equipment').click();
+    await page
+      .locator('#cab-equipment')
+      .getByRole('button', { name: 'Devices', exact: true })
+      .click();
     await page.locator('#cab-tab-cab-shape').click();
     await chooseView(page, 'Side');
     const drawing = page.locator('#cab-drawing');
@@ -351,6 +406,14 @@ void test('Cabinet 2D and 3D views show full rear stand and TV with correct occl
     assert.equal(
       await page.locator('#cab-tab-cab-equipment').getAttribute('aria-selected'),
       'true',
+    );
+    assert.equal(
+      await page
+        .locator('#cab-equipment')
+        .getByRole('button', { name: 'Display', exact: true })
+        .getAttribute('aria-pressed'),
+      'true',
+      '2D Side stand click routes to Equipment -> Display',
     );
     await page.locator('#cab-tab-cab-shape').click();
     const beforeFront = Number(await page.locator('#cab-front').inputValue());
@@ -526,4 +589,126 @@ void test('Split pedestal and legacy freestanding display without stand remain i
         await page.locator('#cab-cutaway').click();
       }
     }
+  }));
+
+void test('Tilted external TV with removable bezel keeps correct occlusion at high-pitch front and rear-3/4 orbits', () =>
+  inStudio('desktop', async (page) => {
+    const base = structuredClone(await legendById('pedestal'));
+    const display = required(base.equipment?.display);
+    display.external = true;
+    display.body.y = 1;
+    display.body.z = 54;
+    display.body.tilt = 15;
+    display.cover = {
+      size: { width: 40, height: 24, x: 0, up: 0 },
+      opening: { width: 36, height: 20, x: 0, up: 0 },
+      thickness: 0.25,
+      gap: 0.25,
+      pull: 4,
+      retention: 'Clip-on front bezel',
+    };
+    display.stand = measuredEvidence(exampleFloorStand(base));
+
+    await importCabinet(page, base, true);
+    await chooseView(page, '3D');
+    const stage = page.locator('#cab-stage');
+
+    // High-pitch front 3D orbit (yaw 0°, pitch 80°): shell top must NOT occlude elevated TV glass,
+    // and rear cable route must stay behind the TV.
+    await cameraChoice(page, 'Front', true);
+    for (let i = 0; i < 8; i++) await stage.press('ArrowDown');
+    assert.match((await stage.getAttribute('aria-label')) ?? '', /rotation 0°, tilt 80°/);
+    const highFront = await stage.evaluate((svg) => {
+      const topFace =
+        svg.querySelector('[data-cab-face="top"]') ??
+        svg.querySelector('[data-station-deck]') ??
+        svg.querySelector('[data-cab-face="front"]');
+      const glass = svg.querySelector('[data-gear="display"][data-role="image"]');
+      const housing = svg.querySelector('[data-gear="display"][data-role="body"]');
+      const route = svg.querySelector('[data-stand-route="true"]');
+      const covers = svg.querySelectorAll('[data-gear="cover"]');
+      const gBox = glass?.getBoundingClientRect();
+      const hit =
+        gBox &&
+        document
+          .elementFromPoint(gBox.x + gBox.width / 2, gBox.y + gBox.height / 2)
+          ?.closest('[data-gear]');
+      return {
+        glassAfterShell: !!(
+          topFace &&
+          glass &&
+          topFace.compareDocumentPosition(glass) & Node.DOCUMENT_POSITION_FOLLOWING
+        ),
+        routeBeforeHousing: !!(
+          route &&
+          housing &&
+          route.compareDocumentPosition(housing) & Node.DOCUMENT_POSITION_FOLLOWING
+        ),
+        glassHit: hit?.getAttribute('data-gear') ?? null,
+        coverCount: covers.length,
+        finite: !/NaN|Infinity/.test(svg.innerHTML),
+      };
+    });
+    assert.equal(highFront.finite, true);
+    assert.equal(highFront.coverCount, 4);
+    assert.equal(highFront.glassAfterShell, true, 'Elevated TV glass draws after shell top at 80°');
+    assert.equal(
+      highFront.routeBeforeHousing,
+      true,
+      'Cable route stays behind TV at high-pitch front orbit',
+    );
+    assert.equal(highFront.glassHit, 'display', 'TV glass unobstructed at 80° pitch');
+
+    // Rear-3/4 orbit (yaw 150°, pitch 30°) with tilted TV + removable bezel:
+    // Stand post and cable route must draw AFTER Display housing.
+    await cameraChoice(page, 'Back', true);
+    for (let i = 0; i < 3; i++) await stage.press('ArrowRight');
+    for (let i = 0; i < 3; i++) await stage.press('ArrowDown');
+    assert.match((await stage.getAttribute('aria-label')) ?? '', /rotation 150°, tilt 30°/);
+    const rearThreeQuarter = await stage.evaluate((svg) => {
+      const back = svg.querySelector('[data-cab-face="back"]');
+      const housing = svg.querySelector('[data-gear="display"][data-role="body"]');
+      const post = svg.querySelector('[data-gear="stand"][data-stand-role="post"]');
+      const route = svg.querySelector('[data-stand-route="true"]');
+      const covers = svg.querySelectorAll('[data-gear="cover"]');
+      return {
+        postAfterBack: !!(
+          back &&
+          post &&
+          back.compareDocumentPosition(post) & Node.DOCUMENT_POSITION_FOLLOWING
+        ),
+        postAfterHousing: !!(
+          housing &&
+          post &&
+          housing.compareDocumentPosition(post) & Node.DOCUMENT_POSITION_FOLLOWING
+        ),
+        routeAfterHousing: !!(
+          housing &&
+          route &&
+          housing.compareDocumentPosition(route) & Node.DOCUMENT_POSITION_FOLLOWING
+        ),
+        coverCount: covers.length,
+        finite: !/NaN|Infinity/.test(svg.innerHTML),
+      };
+    });
+    assert.equal(rearThreeQuarter.finite, true);
+    assert.equal(rearThreeQuarter.coverCount, 4);
+    assert.equal(rearThreeQuarter.postAfterBack, true);
+    assert.equal(
+      rearThreeQuarter.postAfterHousing,
+      true,
+      'Stand post draws after tilted Display housing with bezel at yaw 150° pitch 30°',
+    );
+    assert.equal(rearThreeQuarter.routeAfterHousing, true);
+
+    // Side view with 15° tilt shows tilted bracket and bezel cleanly without NaN/Infinity.
+    await chooseView(page, 'Side');
+    const sideFinite = await page.locator('#cab-drawing').evaluate((svg) => {
+      return (
+        svg.querySelectorAll('[data-gear="cover"]').length === 4 &&
+        svg.querySelectorAll('[data-gear="stand"][data-stand-role="bracket"]').length === 2 &&
+        !/NaN|Infinity/.test(svg.innerHTML)
+      );
+    });
+    assert.equal(sideFinite, true);
   }));

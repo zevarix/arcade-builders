@@ -156,14 +156,17 @@ export function catalog(
           const n = (counts.get(id) ?? 0) + 1;
           counts.set(id, n);
           keys.set(code, id + ':' + n);
+          const standCfg = c.equipment?.display?.stand;
           revisions.set(code, [
             stand.arrangement,
             a.standRole,
             a.structural,
             a.reference,
             a.travelsWithCabinet,
-            c.equipment?.display?.stand?.fasteners,
-            a.standRole === 'attachment' ? c.equipment?.display?.stand?.attachFasteners : '',
+            standCfg?.vesaWidth,
+            standCfg?.vesaHeight,
+            standCfg?.fasteners,
+            a.standRole === 'attachment' ? standCfg?.attachFasteners : '',
           ]);
         });
     }

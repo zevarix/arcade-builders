@@ -161,13 +161,18 @@ function compareOverlap(a: SortRow, b: SortRow, axes: readonly Axis[]): number {
     b.maxSY <= a.minSY + 1e-4
   )
     return 0;
+  let vote = 0;
   for (const axis of axes) {
     const [aLo, aHi] = spanOn(a.world, axis);
     const [bLo, bHi] = spanOn(b.world, axis);
-    if (aHi <= bLo + 1e-5) return axis.vn > 0 ? -1 : 1;
-    if (bHi <= aLo + 1e-5) return axis.vn > 0 ? 1 : -1;
+    let dir = 0;
+    if (aHi <= bLo + 1e-5) dir = axis.vn > 0 ? -1 : 1;
+    else if (bHi <= aLo + 1e-5) dir = axis.vn > 0 ? 1 : -1;
+    if (!dir) continue;
+    if (vote && vote !== dir) return 0;
+    vote = dir;
   }
-  return 0;
+  return vote;
 }
 
 // Painter's ordering using 3D separating planes gated on 2D screen overlap so tall
@@ -280,6 +285,11 @@ export function drawExternalEquipment({
       for (const p of pts) if (p.z > maxZ) maxZ = p.z;
       return maxZ > shellHeight + 1e-6 ? after : !after;
     }
+    if (vz > 1e-7) {
+      let minZ = Infinity;
+      for (const p of pts) if (p.z < minZ) minZ = p.z;
+      if (minZ >= shellHeight - 1e-6) return after;
+    }
     return !after;
   };
 
@@ -329,15 +339,19 @@ export function drawExternalEquipment({
     vy,
     vz,
   );
+  const routeRef = stand.incomplete || stand.parts.some((p) => p.role !== 'space' && p.reference);
+  const routeEl = routeIncluded ? standRoute(stand.route, project, routeRef) : null;
+  const routeBehindDisplay = after !== undefined && !rearView && !view.inside;
+  let routeAppended = false;
   for (const r of sorted) {
+    if (routeEl && routeBehindDisplay && !routeAppended && r.p.role === 'body') {
+      g.append(routeEl);
+      routeAppended = true;
+    }
     g.append(r.drawn);
     if (r.p.role === 'body' && glass && glass.depth > r.depth + 1e-7) g.append(glass.drawn);
   }
-  if (routeIncluded) {
-    const routeRef = stand.incomplete || stand.parts.some((p) => p.role !== 'space' && p.reference);
-    const routeEl = standRoute(stand.route, project, routeRef);
-    if (routeEl) g.append(routeEl);
-  }
+  if (routeEl && !routeAppended) g.append(routeEl);
   if (datumIncluded && datum) {
     const { x, y } = project(datum);
     g.append(

@@ -288,7 +288,7 @@ void test('Assembly Studio guide and catalog emit exact stand solids, explosion 
     }
   }
 
-  // Changing stand fasteners updates the catalog revision deterministically.
+  // Changing stand fasteners or VESA dimensions updates catalog revisions deterministically.
   const m1 = withStand(pedestal, measuredEvidence(exampleAttachedStand(pedestal)));
   const m2 = structuredClone(m1);
   required(m2.equipment?.display?.stand).attachFasteners = '6 × 3/8-16 hex bolts with lock nuts';
@@ -296,6 +296,14 @@ void test('Assembly Studio guide and catalog emit exact stand solids, explosion 
   const r2 = required(catalog(projectFor(m2)).parts.find((p) => p.part.includes(':attachment:')));
   assert.equal(r1.part, r2.part);
   assert.notEqual(r1.revision, r2.revision);
+
+  const m3 = structuredClone(m1);
+  required(m3.equipment?.display?.stand).vesaWidth = 11.81;
+  required(m3.equipment?.display?.stand).vesaHeight = 7.87;
+  const b1 = required(catalog(projectFor(m1)).parts.find((p) => p.part.includes(':bracket:')));
+  const b3 = required(catalog(projectFor(m3)).parts.find((p) => p.part.includes(':bracket:')));
+  assert.equal(b1.part, b3.part);
+  assert.notEqual(b1.revision, b3.revision);
 
   // All 51 existing Gallery presets emit zero stand pieces and remain unchanged.
   assert.equal(legends.length, 51);

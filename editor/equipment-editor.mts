@@ -652,7 +652,7 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
   // same visible name. The normal tabs and fields remain keyboard accessible.
   function inspect(owner: string, role: string, name: string) {
     current =
-      owner === 'display'
+      owner === 'display' || owner === 'stand'
         ? 'Display'
         : owner === 'cover'
           ? 'Bezel'
