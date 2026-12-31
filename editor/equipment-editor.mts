@@ -593,17 +593,23 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
         );
       function edit(board?: BoardPlacement) {
         const source = latest;
-        editCabinetBoard(source.shell, e, board, (boards, id) => {
-          if (source !== latest) {
-            actions.say('Cabinet changed. Reopen the board to edit it.', true);
-            return;
-          }
-          e.boards = boards;
-          settings.inside = true;
-          settings.hidden.delete(id);
-          save();
-          tab.querySelector<HTMLButtonElement>('[data-edit-board="' + id + '"]')?.focus();
-        });
+        editCabinetBoard(
+          source.shell,
+          e,
+          board,
+          (boards, id) => {
+            if (source !== latest) {
+              actions.say('Cabinet changed. Reopen the board to edit it.', true);
+              return;
+            }
+            e.boards = boards;
+            settings.inside = true;
+            settings.hidden.delete(id);
+            save();
+            tab.querySelector<HTMLButtonElement>('[data-edit-board="' + id + '"]')?.focus();
+          },
+          source,
+        );
       }
       tab.append(node('h2', 'Controller boards'));
       if ((e.boards?.length ?? 0) < maxBoards) tab.append(button('Add RP2040 board', () => edit()));

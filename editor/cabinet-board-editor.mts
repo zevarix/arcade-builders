@@ -3,7 +3,7 @@ import { boardEditor, placementDistance } from './pcb-editor.mjs';
 import { boardVolumes, type BoardPlacement } from './pcb-profile.mjs';
 import { validateEquipment, type Equipment } from './equipment-model.mjs';
 import { inspectEquipment } from './equipment-checks.mjs';
-import type { Shell } from './cabinet-model.mjs';
+import type { Cabinet, Shell } from './cabinet-model.mjs';
 
 // Keep changes in the dialog until the entire placement is valid. A change
 // of revision replaces the envelope and connector measurements as one edit.
@@ -12,6 +12,7 @@ export function editCabinetBoard(
   equipment: Equipment,
   selected: BoardPlacement | undefined,
   commit: (boards: BoardPlacement[], id: string) => void,
+  cabinet?: Cabinet,
 ) {
   const unit = units();
   const id = selected?.id ?? crypto.randomUUID();
@@ -54,9 +55,13 @@ export function editCabinetBoard(
   function preview() {
     try {
       const { boards, replacement } = candidate();
-      const issues = inspectEquipment(shell, { ...equipment, boards }).filter((r) =>
-        r.boards?.includes(id),
-      );
+      const issues = inspectEquipment(
+        shell,
+        { ...equipment, boards },
+        null,
+        false,
+        cabinet ? { ...cabinet, equipment: { ...equipment, boards } } : undefined,
+      ).filter((r) => r.boards?.includes(id));
       const hits = issues.filter((r) => r.status.includes('conflict'));
       feedback.textContent =
         'Shell and devices · ' +
