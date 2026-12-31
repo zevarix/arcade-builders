@@ -35,6 +35,8 @@ import { hardwarePlan } from './.build/editor/editor/ready-hardware-plan.mjs';
 import { newWorkshop } from './.build/editor/editor/ready-record.mjs';
 import { reviewWorkshop } from './.build/editor/editor/ready-review.mjs';
 import { linkRecord } from './.build/editor/editor/ready-storage.mjs';
+import { template } from './.build/editor/editor/ready-templates-model.mjs';
+import { emptyReview, newRemoval } from './.build/editor/editor/review-model.mjs';
 import { cabinetPlan, cabinetSnapshot } from './.build/editor/editor/sheet-plan.mjs';
 import { readStoredZip } from './tests/archive-reader.mts';
 import { required } from './tests/tooling-helpers.mts';
@@ -206,9 +208,31 @@ void test('Budget and Workshop reconcile floor stand and attached upright to sin
     'shop:part:V2-C',
     'shop:part:V2-M',
   ]);
-  assert.equal(byId(attachedShopBudget, 'shop:part:V2').category, 'stock');
+  assert.equal(byId(attachedBudgetOnly, 'display:stand-upright').category, 'hardware');
+  assert.equal(byId(attachedBudgetOnly, 'display:cable-cover').category, 'hardware');
+  assert.equal(byId(attachedShopBudget, 'shop:part:V2').category, 'hardware');
   assert.equal(byId(attachedShopBudget, 'shop:part:V2-A').category, 'hardware');
   assert.equal(byId(attachedShopBudget, 'shop:part:V2-M').category, 'hardware');
+  assert.equal(byId(attachedShopBudget, 'shop:part:V2-C').category, 'hardware');
+
+  // Floor stand with missing baseFrontOffset or postHeight <= baseHeight stays unverified (null qty + hold).
+  for (const invalidPatch of [
+    { baseFrontOffset: null },
+    { postHeight: 0.75, baseHeight: 0.75 },
+  ] as const) {
+    const badFloor = withStand(pedestal, {
+      ...measuredStand(exampleFloorStand(pedestal), 'purchased'),
+      ...invalidPatch,
+    });
+    assert.equal(
+      byId(costItems(makeProject(badFloor), 'cabinet'), 'display:stand-floor').quantity,
+      null,
+    );
+    const badSnap = await cabinetSnapshot(badFloor);
+    const badReport = reviewWorkshop(badSnap.doc, newWorkshop(badSnap.doc, badSnap.digest), 'in');
+    assert.equal(required(badReport.manifest.parts.find((p) => p.id === 'V2')).kind, 'reference');
+    assert.ok(badReport.manifest.holds.some((h) => h.includes('Complete missing rear TV stand')));
+  }
 
   // Attached upright with unknown attachment fasteners keeps display:stand-attachment as null allowance.
   const attachedNoBolts = withStand(pedestal, {
@@ -259,27 +283,71 @@ void test('Budget and Workshop reconcile floor stand and attached upright to sin
     assert.deepEqual(standLikeIds(withShop), standLikeIds(withoutShop));
   }
 
-  // Assembly kit stages modeled stand rows in the equipment step once.
-  const snap = await cabinetSnapshot(attachedCustom);
-  const proj = makeProject(snap.doc);
-  const { drawing, parts } = catalog(proj, 'in');
-  const stock = required(await assemblyStock(proj, snap.doc, snap.digest, 'in', parts));
-  const equipmentStep = required(
-    stepKits(snap.doc, drawing, stock).steps.find((s) =>
-      s.title.toLowerCase().includes('equipment'),
-    ),
-  );
-  const stagedStandIds = equipmentStep.orders
-    .map((o) => o.line.id)
-    .filter((id) => id.startsWith('display:'))
-    .sort();
-  assert.deepEqual(stagedStandIds, [
-    'display:cable-cover',
-    'display:main',
-    'display:stand-attachment',
-    'display:stand-upright',
-    'display:vesa-hardware',
-  ]);
+  // Assembly kit stages modeled stand rows once in equipment AND target === 'display' service steps
+  // both without Workshop and with linked Workshop.
+  const withDisplayService = (doc: Cabinet): Cabinet => {
+    const copy = structuredClone(doc);
+    copy.review = {
+      ...(copy.review ?? emptyReview()),
+      removals: [newRemoval('display', 'Display service removal')],
+    };
+    return copy;
+  };
+  const standOrderIds = (orders: readonly { line: { id: string } }[]) =>
+    orders
+      .map((o) => o.line.id)
+      .filter((id) => id.startsWith('display:') || id.startsWith('shop:part:V'))
+      .sort();
+
+  for (const [doc, expectedRaw, expectedShop] of [
+    [
+      withDisplayService(floorPurchased),
+      ['display:cable-cover', 'display:main', 'display:stand-floor', 'display:vesa-hardware'],
+      ['display:main', 'shop:part:V2', 'shop:part:V2-C', 'shop:part:V2-M'],
+    ],
+    [
+      withDisplayService(attachedCustom),
+      [
+        'display:cable-cover',
+        'display:main',
+        'display:stand-attachment',
+        'display:stand-upright',
+        'display:vesa-hardware',
+      ],
+      ['display:main', 'shop:part:V2', 'shop:part:V2-A', 'shop:part:V2-C', 'shop:part:V2-M'],
+    ],
+  ] as const) {
+    const snap = await cabinetSnapshot(doc);
+    const rawProj = makeProject(snap.doc);
+    const rawCat = catalog(rawProj, 'in');
+    const rawStock = required(
+      await assemblyStock(rawProj, snap.doc, snap.digest, 'in', rawCat.parts),
+    );
+    const rawKits = stepKits(snap.doc, rawCat.drawing, rawStock);
+    const rawEquip = required(
+      rawKits.steps.find((s) => s.title.toLowerCase().includes('equipment')),
+    );
+    const rawSvc = required(
+      rawKits.service.find((s) => s.title.includes('Display service removal')),
+    );
+    assert.deepEqual(standOrderIds(rawEquip.orders), [...expectedRaw]);
+    assert.deepEqual(standOrderIds(rawSvc.orders), [...expectedRaw]);
+
+    const linkedProj = await withLinkedWorkshop(rawProj);
+    const linkedCat = catalog(linkedProj, 'in');
+    const linkedStock = required(
+      await assemblyStock(linkedProj, snap.doc, snap.digest, 'in', linkedCat.parts),
+    );
+    const linkedKits = stepKits(snap.doc, linkedCat.drawing, linkedStock);
+    const linkedEquip = required(
+      linkedKits.steps.find((s) => s.title.toLowerCase().includes('equipment')),
+    );
+    const linkedSvc = required(
+      linkedKits.service.find((s) => s.title.includes('Display service removal')),
+    );
+    assert.deepEqual(standOrderIds(linkedEquip.orders), [...expectedShop]);
+    assert.deepEqual(standOrderIds(linkedSvc.orders), [...expectedShop]);
+  }
 });
 
 void test('switching stand arrangements and editing stand fields clears stale rows and updates costRevision', async () => {
@@ -463,10 +531,22 @@ void test('unqualified stand drilling is excluded from cabinet panel DXFs and do
     /Rear TV stand · outside DXF output/,
   );
 
-  // Attached upright: back panel DXF ZIP export is explicitly withheld; schedule notes hold; left panel still exports.
+  // Attached upright: inspectPanel(), direct panelDxf(), packagePanel(), schedule(), and 1:1 template()
+  // all uniformly withhold the back panel DXF; left panel still exports.
   const attachedDoc = withStand(
     readyShell,
     measuredStand(exampleAttachedStand(readyShell), 'custom'),
+  );
+  const attachedBack = inspectPanel(attachedDoc, 'back');
+  assert.equal(attachedBack.ready, false);
+  assert.ok(
+    attachedBack.issues.some((i) => i.includes('Rear TV upright attaches to the back panel')),
+  );
+  assert.throws(() => panelDxf(attachedBack, 'in'), /Resolve panel measurements and conflicts/);
+  assert.ok(
+    template(attachedDoc, 'back').issues.some((i) =>
+      i.includes('Rear TV upright attaches to the back panel'),
+    ),
   );
   await assert.rejects(
     packagePanel(attachedDoc, 'back', 'in'),

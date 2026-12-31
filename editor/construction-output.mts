@@ -242,9 +242,6 @@ export function schedule(c: Cabinet, u: Unit, digest: string, only?: Face) {
               ? o.count + ' pilots · ' + m(o.pitch) + ' pitch'
               : m(o.depth) + ' deep',
         ]);
-      const standHold = standPanelHold(c, face);
-      const panelReady = p.ready && !standHold;
-      const panelHolds = [...holds(p), ...(standHold ? [standHold] : [])];
       return (
         '<article>' +
         section(
@@ -259,9 +256,9 @@ export function schedule(c: Cabinet, u: Unit, digest: string, only?: Face) {
         paragraph('Panel coordinates · ' + p.origin) +
         drawing(p) +
         paragraph(
-          panelReady
+          p.ready
             ? 'Review geometry against the actual part.'
-            : 'DXF withheld. ' + panelHolds.join(' '),
+            : 'DXF withheld. ' + holds(p).join(' '),
         ) +
         table('Operations', ['Name', 'Type', 'Direction', 'Detail'], ops) +
         table('Local positions', ['Item', 'X / Y', 'Size', 'Cut'], detailRows(p, u)) +

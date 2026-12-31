@@ -176,5 +176,35 @@ void test('Budget, Workshop and HTML plan reconcile floor stand and attached upr
     assert.equal(await page.locator('[data-item="display:stand-attachment"]').count(), 0);
     assert.equal(await page.locator('[data-item="display:vesa-hardware"]').count(), 0);
     assert.equal(await page.locator('[data-item="display:cable-cover"]').count(), 0);
+
+    // 5. Joinery & cuts UI uniformly withholds back-panel DXF on attached upright (even with measured stock)
+    //    while keeping unaffected side panel DXF enabled.
+    await studioChoice(page, 'Cabinet');
+    await page.locator('#cab-construction').click();
+    const cuts = page.locator('#cut-dialog[open]');
+    await cuts.waitFor();
+    await page.selectOption('#cut-panel', 'back');
+    await page.fill('#cut-stock', '0.75');
+    await page.click('#cut-save-stock');
+    assert.match(await page.innerText('#cut-status'), /DXF withheld/);
+    assert.match(await page.innerText('#cut-status'), /Rear TV upright attaches to the back panel/);
+    assert.equal(await page.isDisabled('#cut-cad'), true);
+    await page.selectOption('#cut-panel', 'left');
+    assert.equal(await page.isEnabled('#cut-cad'), true);
+    await page.keyboard.press('Escape');
+    await cuts.waitFor({ state: 'hidden' });
+
+    // 6. Narrow mobile viewport (390×844): Budget stand rows stay legible and accessible without horizontal overflow.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await studioChoice(page, 'Budget');
+    await page.locator('#cost-stage').waitFor();
+    await page.locator('#cost-scope').selectOption('cabinet');
+    assert.equal(await page.locator('[data-item="shop:part:V2"]').count(), 1);
+    assert.equal(await page.locator('[data-item="shop:part:V2-A"]').count(), 1);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    assert.ok(overflow <= 2, 'unexpected horizontal overflow at 390px: ' + overflow);
+    await checkAccessibility(page, 'Budget with attached upright · mobile 390px');
   });
 });

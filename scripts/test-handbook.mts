@@ -1368,6 +1368,11 @@ void test('combined Pages build has working handbook navigation, local assets an
         docs + 'cabinet/display-and-ventilation/',
         [
           'Plan a rear TV stand for an open pedestal',
+          'Display support',
+          'Cabinet-mounted',
+          'Freestanding target',
+          'Separate floor stand',
+          'Pedestal-attached upright',
           'Independent rear floor stand',
           'room floor datum',
           'Z = −4 inches',
@@ -1386,8 +1391,11 @@ void test('combined Pages build has working handbook navigation, local assets an
       [
         docs + 'reference/sources/',
         [
+          'Play Mechanix',
           'MC-1.10-5.26.21',
           '71.70 × 67.79 × 116.71 in',
+          'W × D × H',
+          'different mounting details',
           'without establishing a load-bearing connection',
           'paired uprights, tube joiners, welded supports and cross tubes',
         ],
@@ -1720,7 +1728,7 @@ void test('combined Pages build has working handbook navigation, local assets an
             'open-pedestal-floor-stand',
           ],
           [
-            'Side section and rear elevation of an open pedestal with a pedestal-attached rear upright, showing the shell rear attachment plate at Z >= 0 with single caster lift, paired upright posts, crossbar and VESA bracket, cable route and rear service clearance.',
+            'Side section and rear elevation of an open pedestal with a pedestal-attached rear upright, showing setback behind Y = 0, the shell rear attachment plate at Z >= 0 with single caster lift, paired upright posts, crossbar and VESA bracket, non-structural cable cover, cable route and rear service clearance.',
             'open-pedestal-attached-upright',
           ],
         ],

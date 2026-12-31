@@ -54,10 +54,11 @@ function inspectStand(s: DisplayStand) {
   const fullCover = hasAll(s.coverWidth, s.coverHeight, s.coverDepth);
   const postsOk =
     hasAll(s.setback, s.postWidth, s.postDepth, s.postHeight) &&
-    (s.postCount === 1 || s.postSpacing !== null);
+    (s.postCount === 1 || s.postSpacing !== null) &&
+    (attached || (s.baseHeight !== null && (s.postHeight ?? 0) > s.baseHeight));
   const supOk = attached
     ? hasAll(s.attachWidth, s.attachHeight, s.attachDepth, s.attachBottom)
-    : hasAll(s.baseWidth, s.baseDepth, s.baseHeight);
+    : hasAll(s.baseWidth, s.baseDepth, s.baseHeight, s.baseFrontOffset);
   const src = s.source.trim();
   const fast = s.fasteners.trim();
   const attachFast = s.attachFasteners.trim();
@@ -214,7 +215,7 @@ export function standCostItems(display?: Display | null): CostItem[] {
       costRow(
         'display:cable-cover',
         COVER_LABEL,
-        'accessories',
+        'hardware',
         !example && fullCover,
         join(
           sizeU(m, s.coverWidth, s.coverHeight, s.coverDepth),
@@ -267,7 +268,7 @@ export function displayAssemblyParts(
     );
     if (!external && d.model.startsWith('Freestanding example · ')) {
       holds.push(
-        'V1 · Confirm placement. For a separate screen, select Freestanding display in Equipment.',
+        'V1 · Confirm placement. For a separate screen, choose Display support in Equipment.',
       );
     }
     if (external) {
@@ -323,7 +324,7 @@ export function displayAssemblyParts(
       'Load ' + kg(s.loadRatingKg),
       'Mass ' + kg(s.standMassKg),
     ),
-    standReady ? (s.kind === 'custom' ? 'component' : 'hardware') : 'reference',
+    standReady ? 'hardware' : 'reference',
   );
   add(
     'V2-M',
@@ -355,7 +356,7 @@ export function displayAssemblyParts(
         attached ? 'Shell rear to upright' : 'Shell rear to stand base',
         coverNote(example, fullCover),
       ),
-      !example && fullCover ? 'component' : 'reference',
+      !example && fullCover ? 'hardware' : 'reference',
     );
     if (!fullCover) holds.push('V2-C · Measure all cable cover dimensions.');
   }

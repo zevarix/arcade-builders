@@ -11,6 +11,7 @@ import { stockSchedule } from './construction-stock.mjs';
 import { side, names, type Face } from './surface-model.mjs';
 import { trimSchedule } from './trim-geometry.mjs';
 import { type Operation } from './construction-model.mjs';
+import { standPanelHold } from './display-stand-plan.mjs';
 import { segmentDistance, type Point } from '../model.mjs';
 
 export interface Mark {
@@ -161,6 +162,8 @@ export function inspectPanel(c: Cabinet, panel: Face, wood = woodMembers(c)) {
   const issues: string[] = [];
   const held = stock.find((r) => r.key === panel && r.disposition === 'unresolved');
   if (held?.explanation) issues.push(held.explanation);
+  const standHold = standPanelHold(c, panel);
+  if (standHold) issues.push(standHold);
   const origin = path
     ? side(panel)
       ? 'Lower rear of the bounding blank. X toward player, Y up.'

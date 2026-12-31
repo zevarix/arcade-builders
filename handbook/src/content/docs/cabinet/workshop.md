@@ -121,7 +121,7 @@ Open **Pre-cut review → Checks by operating state**. Expand an action to see t
 - **Play** checks fixed projections against the player's approach, knee room and sightline. A closed coin door still takes up space.
 - **Service** adds the moving door and the room to work. Clear the player area before opening. A swing through that area still matters even when play and servicing happen at different times. Check support and restraint with doors and drawers open.
 - **Extraction** keeps the blocked lift with the top fitted. Where a removable player panel blocks the path, compare the result after taking it off. A box, fan or frame can still obstruct the lift. Rehearse release, cable disconnection, tool room and lifting support on a mockup.
-- **Transport** checks the assembled cabinet. For a screen on its own stand, select **Equipment → Display → Freestanding display**. Check its position against the cabinet during play. Measure the separate screen, stand, cables and route independently.
+- **Transport** checks the assembled cabinet. For a separate screen (**Freestanding display**), choose **Equipment → Display → Display support** (**Freestanding target**, **Separate floor stand**, or **Pedestal-attached upright**). Check its position against the cabinet during play. Measure the separate screen, stand, cables and route independently.
 
 For a twin dock, mock up both cases together. Seat both, release one, disconnect its cable and lift it out. Reverse the roles. Verify the latch, knuckle space, plug bend and removal path at each position. Mark each physical check only after trying it. Record corrections against this revision. A clear list cannot establish strength or fit.
 
