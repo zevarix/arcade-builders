@@ -8,7 +8,8 @@ import { floorLevel, attachedHardware } from './accessory-geometry.mjs';
 import { knownDeckSides, stationSolids } from './station-geometry.mjs';
 import { motionLayout } from './motion-path.mjs';
 import { fitMount, transform } from './mount-fit.mjs';
-import { boxPoints, geometry, physical } from './equipment-geometry.mjs';
+import { cabinetEquipment } from './display-stand-geometry.mjs';
+import { boxPoints, physical } from './equipment-geometry.mjs';
 import { previewOffset } from './equipment-model.mjs';
 import { measurements, type Unit } from './plan-document.mjs';
 
@@ -101,12 +102,13 @@ export function setupEnvelope(c: Cabinet) {
   if (parts.incomplete) incomplete.add('hardware');
   for (const p of parts.bodies) points.push(p.box.min, p.box.max);
   if (c.equipment) {
-    const g = geometry(c.equipment);
-    for (const p of g.parts) {
+    const g = cabinetEquipment(c);
+    for (const p of g.allParts) {
       if (!physical(p) || p.role === 'space' || (path && p.owner === 'display')) continue;
       points.push(...p.points);
     }
     if (g.missing.length) incomplete.add('equipment');
+    if (g.stand.incomplete) incomplete.add('display stand');
   }
   if (c.players)
     for (const s of stationSolids(c)) {
@@ -166,9 +168,10 @@ export function footprint(b: Bounds3 | null, unit: Unit) {
 }
 export function formReview(c: Cabinet, unit: Unit = 'in') {
   const checks: FormCheck[] = [];
-  const note = (message: string) => checks.push({ level: 'note', message });
-  const unknown = (message: string) => checks.push({ level: 'unknown', message });
-  const conflict = (message: string) => checks.push({ level: 'conflict', message });
+  const push = (level: FormCheck['level']) => (message: string) => checks.push({ level, message });
+  const note = push('note'),
+    unknown = push('unknown'),
+    conflict = push('conflict');
   const { length: m } = measurements(unit);
   const f = c.form;
   const { playing, packed, sweep, incomplete } = setupEnvelope(c);
@@ -178,7 +181,7 @@ export function formReview(c: Cabinet, unit: Unit = 'in') {
   const datum = height === null || floor.incomplete ? null : height + floor.lift;
   let rearSpace = 0;
   if (wallMounted(c) && c.equipment)
-    for (const p of geometry(c.equipment).parts)
+    for (const p of cabinetEquipment(c).parts)
       if (p.role === 'space') for (const pt of p.points) rearSpace = Math.max(rearSpace, -pt.y);
   const requiredRear = Math.max(
     rearSpace,

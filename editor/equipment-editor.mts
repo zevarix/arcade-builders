@@ -1,4 +1,5 @@
 import { editCabinetBoard } from './cabinet-board-editor.mjs';
+import { displayStandSection, inspectStandSection } from './display-stand-editor.mjs';
 import { maxBoards, profiles, type BoardPlacement } from './pcb-profile.mjs';
 import { fieldGrid as fields, inspectorFields } from './desktop-dom.mjs';
 import { shown, units, errorMessage, readout } from './dom.mjs';
@@ -75,11 +76,35 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
   stock.id = 'eq-stock';
   stock.setAttribute('role', 'status');
   const open = new Set<string>();
+  type FocusKey = { selectId: string } | { label: string; section: string; device: string };
+  function fieldKey(el: Element): FocusKey | undefined {
+    if (el instanceof HTMLSelectElement && el.id) return { selectId: el.id };
+    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+      const label = el.closest('label')?.firstChild?.textContent?.trim();
+      if (!label) return undefined;
+      return {
+        label,
+        section:
+          el.closest('details')?.querySelector(':scope > summary')?.textContent?.trim() ?? '',
+        device: el.closest<HTMLElement>('[data-device]')?.dataset['device'] ?? '',
+      };
+    }
+    return undefined;
+  }
   let current: (typeof titles)[number] = 'Display',
     editing: Cabinet | undefined,
+    lastEdited: FocusKey | undefined,
+    standUpdate: ((doc: Cabinet) => void) | undefined,
     latest: Cabinet,
     latestFit: Fit | null,
     version = 0;
+  tab.addEventListener(
+    'change',
+    (event) => {
+      if (event.target instanceof Element) lastEdited = fieldKey(event.target);
+    },
+    true,
+  );
   function move(owner: 'marquee' | 'cover', fraction: number) {
     settings.move = owner;
     settings.travel = fraction;
@@ -152,7 +177,7 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
       report.append(group);
     }
   }
-  function render(c: Cabinet, fit: Fit | null) {
+  function render(c: Cabinet, fit: Fit | null, rollback = false) {
     const messages = stockConflicts(c, c.shell).map(
       ({ name, short }) => name + ' exceeds the inside width by ' + distance(short) + '.',
     );
@@ -167,6 +192,7 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
       open.clear();
     }
     if (!c.equipment?.display) settings.hidden.delete('display');
+    if (!c.equipment?.display?.stand) settings.hidden.delete('stand');
     if (!c.equipment?.display?.cover) {
       settings.hidden.delete('cover');
       if (settings.move === 'cover') settings.move = null;
@@ -178,10 +204,28 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
     latest = c;
     latestFit = fit;
     // Preserve focus and the next click when a measurement commits on blur.
-    if (editing === c) {
+    // v13 cabinets clone the shell wrapper in seedGeometry while keeping equipment identical.
+    if (!rollback && editing && c.equipment === editing.equipment) {
       results(c, fit);
+      standUpdate?.(c);
       return;
     }
+    for (const group of tab.querySelectorAll('details')) {
+      const title = group.querySelector(':scope > summary')?.textContent;
+      if (!title) continue;
+      if (group.open) open.add(title);
+      else open.delete(title);
+    }
+    const active = document.activeElement;
+    const restore =
+      rollback &&
+      lastEdited &&
+      (active === document.body || (active instanceof Element && tab.contains(active)))
+        ? lastEdited
+        : active instanceof Element && tab.contains(active)
+          ? fieldKey(active)
+          : undefined;
+    standUpdate = undefined;
     const scroll = tab.parentElement?.scrollTop ?? 0;
     const e = structuredClone(c.equipment ?? emptyEquipment());
     const d = e.display,
@@ -197,7 +241,7 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
         editing = field ? next : undefined;
         actions.commit(next);
       } catch (err) {
-        render(latest, latestFit);
+        render(latest, latestFit, true);
         actions.say(errorMessage(err), true);
       } finally {
         editing = undefined;
@@ -237,7 +281,7 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
     const { amount, note } = inspectorFields(
       () => save(true),
       (label) => {
-        render(latest, latestFit);
+        render(latest, latestFit, true);
         actions.say('Check ' + label + '.', true);
       },
       true,
@@ -402,26 +446,23 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
           }),
         );
       else {
+        const model = note('Model', d.model, (n) => (d.model = n));
+        model.dataset['displayHousing'] = '';
+        const standUi = displayStandSection({
+          cabinet: () => latest,
+          display: d,
+          open,
+          amount,
+          note,
+          details,
+          save,
+          fallback: () => tab.querySelector<HTMLElement>('select, button, input') ?? tab,
+        });
+        standUpdate = standUi.update;
         tab.append(
+          ...standUi.nodes,
           node('h2', 'Display housing'),
-          button(
-            'Freestanding display',
-            () => {
-              if (d.external) delete d.external;
-              else d.external = true;
-              save();
-            },
-            !!d.external,
-          ),
-          ...(d.external
-            ? [
-                node(
-                  'p',
-                  'The screen travels separately. Check its stand, cables and handling on site.',
-                ),
-              ]
-            : []),
-          note('Model', d.model, (n) => (d.model = n)),
+          model,
           ...body(d.body),
           node('p', 'Measure offsets from the center of the front face.'),
           details('Illuminated area', rect(d.active)),
@@ -440,7 +481,7 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
           ),
           row(
             visibility('display'),
-            button('Remove display and bezel', () => {
+            button(d.stand ? 'Remove display, bezel and stand' : 'Remove display and bezel', () => {
               e.display = null;
               save();
             }),
@@ -641,6 +682,23 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
     }
     results(c, fit);
     if (tab.parentElement) tab.parentElement.scrollTop = scroll;
+    if (restore && !document.querySelector('dialog[open]')) {
+      const target =
+        'selectId' in restore
+          ? document.getElementById(restore.selectId)
+          : Array.from(tab.querySelectorAll<HTMLElement>('input, textarea')).find((el) => {
+              const key = fieldKey(el);
+              return (
+                key !== undefined &&
+                !('selectId' in key) &&
+                key.label === restore.label &&
+                key.section === restore.section &&
+                key.device === restore.device
+              );
+            });
+      if (target instanceof HTMLElement && tab.contains(target))
+        target.focus({ preventScroll: true });
+    }
   }
   function toggleInside() {
     settings.inside = !settings.inside;
@@ -652,7 +710,7 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
   // same visible name. The normal tabs and fields remain keyboard accessible.
   function inspect(owner: string, role: string, name: string) {
     current =
-      owner === 'display'
+      owner === 'display' || owner === 'stand'
         ? 'Display'
         : owner === 'cover'
           ? 'Bezel'
@@ -678,20 +736,26 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
         group = service;
       }
     } else if (current === 'Display') {
-      const section = new Map([
-        ['Active image', 'Illuminated area'],
-        ['Bracket', 'Bracket'],
-        ['Connector', 'Plug and cable'],
-        ['Controls', 'Button access'],
-        ['Vent', 'Vent space'],
-        ['Tool', 'Tool access'],
-      ]).get(name);
+      const section =
+        owner === 'stand'
+          ? inspectStandSection(role, name)
+          : new Map([
+              ['Active image', 'Illuminated area'],
+              ['Bracket', 'Bracket'],
+              ['Connector', 'Plug and cable'],
+              ['Controls', 'Button access'],
+              ['Vent', 'Vent space'],
+              ['Tool', 'Tool access'],
+            ]).get(name);
       const detail = Array.from(tab.querySelectorAll('details')).find(
         (d) => d.querySelector('summary')?.textContent === section,
       );
       if (detail) {
+        if (section) open.add(section);
         detail.open = true;
         group = detail;
+      } else if (owner === 'display') {
+        group = tab.querySelector<HTMLElement>('[data-display-housing]') ?? tab;
       }
     } else if (current === 'Marquee' && role !== 'bay') {
       group =
