@@ -40,6 +40,8 @@ For example, the two Dock Compact 32 sticks need **12 action buttons** together.
 
 Expand **Hardware** to check model decisions by installation position. A substitute still needs review in [Workshop Ready](../../cabinet/workshop/). Recording a model leaves the stock count and fit checks unchanged.
 
+When a cabinet models a [rear TV stand](../../cabinet/display-and-ventilation/#plan-a-rear-tv-stand-for-an-open-pedestal) on an external display, Budget counts the display (`display:main`), the floor stand (`display:stand-floor`) or attached upright (`display:stand-upright`), VESA mounting hardware (`display:vesa-hardware`), rear shell attachment hardware (`display:stand-attachment`, attached only) and optional non-structural cable cover (`display:cable-cover`) once each. Example references and unverified VESA or attachment fasteners keep an unknown quantity (`Still to select`) until measured, while purchased assemblies and builder-measured stock distinguish confirmed rows. When a matching Workshop Ready record is saved on this device, confirmed `shop:part:V2*` rows replace the matching `display:*` stand rows so nothing is counted twice. Switching between floor stand, attached upright, plain room target and cabinet-mounted display updates the budget revision and drops obsolete rows from active totals and shopping lists (moving any saved quotes on removed IDs to **Excluded · Outside build**).
+
 **Print private list** downloads an offline HTML copy with the list ID, design revision and all active items, including those hidden by the filter. It includes stock descriptions, order counts and hardware models. Check those details before sharing. Reopen the list after changes and compare list IDs before using an older copy.
 
 ## Price the cabinet electronics

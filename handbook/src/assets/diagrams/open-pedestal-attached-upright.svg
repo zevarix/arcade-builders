@@ -1,0 +1,201 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 860" width="640" height="860" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Open pedestal with pedestal-attached rear upright</title>
+  <desc id="desc">Stacked side section and rear elevation conceptual schematic of an open pedestal on casters with a pedestal-attached rear upright bolted behind Y = 0 through a shell rear attachment plate at Z at or above 0, lifting once with casters, showing setback, paired upright posts, crossbar, VESA bracket, non-structural cable cover, cable route and rear service clearance. Conceptual planning figure, not a fabrication drawing.</desc>
+  <defs>
+    <pattern id="cover-hatch-a" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="10" stroke="#c27a34" stroke-width="2"/>
+    </pattern>
+  </defs>
+
+  <!-- Opaque light card for legibility in both Light and Dark reading modes -->
+  <rect width="640" height="860" rx="16" fill="#fbfbf6" stroke="#c7d4dc" stroke-width="2"/>
+
+  <!-- ===================== SIDE SECTION ===================== -->
+  <text x="28" y="40" font-size="22" font-weight="700" fill="#15354f">Pedestal-attached rear upright · side section</text>
+
+  <!-- Rear service clearance zone directly behind rearmost stand element (upright post) -->
+  <rect x="196" y="102" width="68" height="270" fill="#f9eee2" stroke="#9c4411" stroke-width="2" stroke-dasharray="7 5"/>
+  <path d="M202 124H258M209 118L202 124L209 130M251 118L258 124L251 130" fill="none" stroke="#9c4411" stroke-width="2"/>
+
+  <!-- Y = 0 rear datum -->
+  <text x="368" y="68" text-anchor="middle" font-size="17" font-weight="700" fill="#15354f">Y = 0</text>
+  <line x1="368" y1="76" x2="368" y2="372" stroke="#15354f" stroke-width="2" stroke-dasharray="6 5"/>
+
+  <!-- Shell rear attachment plate & standoff bracket (Z >= 0, clear of floor) -->
+  <rect x="286" y="278" width="82" height="38" rx="2" fill="#54798c" stroke="#15354f" stroke-width="2.5"/>
+  <rect x="358" y="270" width="10" height="54" fill="#3a5d70" stroke="#15354f" stroke-width="2"/>
+  <line x1="354" y1="286" x2="378" y2="286" stroke="#9c4411" stroke-width="3"/>
+  <line x1="354" y1="308" x2="378" y2="308" stroke="#9c4411" stroke-width="3"/>
+
+  <!-- Upright post (stops at attachment plate; no floor base) -->
+  <rect x="264" y="138" width="22" height="178" fill="#7c9aa8" stroke="#15354f" stroke-width="2.5"/>
+  <!-- Crossbar -->
+  <rect x="286" y="170" width="14" height="30" fill="#54798c" stroke="#15354f" stroke-width="2"/>
+  <!-- Tilted VESA bracket -->
+  <polygon points="300,148 313,149 307,208 294,207" fill="#0d6e6e" stroke="#15354f" stroke-width="2"/>
+  <!-- Exposed TV housing -->
+  <polygon points="316,102 336,104 323,234 303,232" fill="#234157" stroke="#15354f" stroke-width="2.5"/>
+  <line x1="333" y1="112" x2="321" y2="224" stroke="#6ec5dc" stroke-width="4"/>
+
+  <!-- Non-structural cable cover below attachment plate (above Z = 0) -->
+  <rect x="314" y="316" width="54" height="26" fill="#f7e4c4" stroke="#8c4710" stroke-width="2.5"/>
+  <rect x="314" y="316" width="54" height="26" fill="url(#cover-hatch-a)" opacity="0.5"/>
+
+  <!-- Cable route: TV rear -> post channel -> cover -> shell rear -->
+  <path d="M312 184H275V329H368" fill="none" stroke="#0b7a72" stroke-width="3.5" stroke-dasharray="7 5"/>
+  <circle cx="368" cy="329" r="4.5" fill="#0b7a72"/>
+
+  <!-- Open pedestal shell + casters (single lift) -->
+  <path d="M368 242H486L494 256H468V342H368Z" fill="#e5eef2" stroke="#15354f" stroke-width="2.5"/>
+  <line x1="426" y1="242" x2="426" y2="226" stroke="#15354f" stroke-width="3"/>
+  <circle cx="426" cy="222" r="6" fill="#9c4411"/>
+  <rect x="382" y="342" width="12" height="6" fill="#54798c"/>
+  <circle cx="388" cy="360" r="11" fill="#466070" stroke="#15354f" stroke-width="2"/>
+  <circle cx="388" cy="360" r="3.5" fill="#fbfbf6"/>
+  <rect x="442" y="342" width="12" height="6" fill="#54798c"/>
+  <circle cx="448" cy="360" r="11" fill="#466070" stroke="#15354f" stroke-width="2"/>
+  <circle cx="448" cy="360" r="3.5" fill="#fbfbf6"/>
+
+  <!-- Setback arrow between post front and Y = 0 -->
+  <path d="M289 264H365M296 258L289 264L296 270M358 258L365 264L358 270" fill="none" stroke="#15354f" stroke-width="2"/>
+  <text x="327" y="253" text-anchor="middle" font-size="16" font-weight="700" fill="#15354f">Setback</text>
+
+  <!-- Room floor line -->
+  <line x1="28" y1="372" x2="612" y2="372" stroke="#15354f" stroke-width="3"/>
+
+  <!-- Side section left callouts (right-aligned with generous buffer before leaders and service box) -->
+  <text x="182" y="122" text-anchor="end" font-size="17" font-weight="700" fill="#8b3b0e">Rear service</text>
+  <text x="182" y="144" text-anchor="end" font-size="17" fill="#8b3b0e">clearance</text>
+
+  <line x1="168" y1="196" x2="264" y2="196" stroke="#15354f" stroke-width="1.8"/>
+  <circle cx="264" cy="196" r="4" fill="#15354f"/>
+  <text x="158" y="202" text-anchor="end" font-size="17" font-weight="600" fill="#15354f">Upright post</text>
+
+  <line x1="168" y1="246" x2="275" y2="246" stroke="#0b7a72" stroke-width="1.8"/>
+  <circle cx="275" cy="246" r="4" fill="#0b7a72"/>
+  <text x="158" y="252" text-anchor="end" font-size="17" font-weight="600" fill="#0b7a72">Cable route</text>
+
+  <line x1="168" y1="298" x2="298" y2="298" stroke="#15354f" stroke-width="1.8"/>
+  <circle cx="298" cy="298" r="4" fill="#15354f"/>
+  <text x="158" y="302" text-anchor="end" font-size="17" font-weight="700" fill="#15354f">Attach plate</text>
+  <text x="158" y="322" text-anchor="end" font-size="16" fill="#15354f">(Z ≥ 0)</text>
+
+  <line x1="168" y1="356" x2="274" y2="356" stroke="#466070" stroke-width="1.8" stroke-dasharray="4 3"/>
+  <text x="158" y="362" text-anchor="end" font-size="16" font-weight="600" fill="#466070">No floor base</text>
+
+  <!-- Side section right callouts -->
+  <line x1="336" y1="114" x2="482" y2="114" stroke="#15354f" stroke-width="1.8"/>
+  <circle cx="336" cy="114" r="4" fill="#15354f"/>
+  <text x="490" y="120" font-size="17" font-weight="700" fill="#15354f">Exposed TV</text>
+
+  <line x1="308" y1="158" x2="482" y2="158" stroke="#0d6e6e" stroke-width="1.8"/>
+  <circle cx="308" cy="158" r="4" fill="#0d6e6e"/>
+  <text x="490" y="164" font-size="17" font-weight="700" fill="#0d6e6e">VESA bracket</text>
+
+  <line x1="293" y1="190" x2="482" y2="190" stroke="#15354f" stroke-width="1.8"/>
+  <circle cx="293" cy="190" r="4" fill="#15354f"/>
+  <text x="490" y="196" font-size="17" font-weight="600" fill="#15354f">Crossbar</text>
+
+  <line x1="472" y1="274" x2="482" y2="274" stroke="#15354f" stroke-width="1.8"/>
+  <text x="490" y="279" font-size="17" font-weight="600" fill="#15354f">Open pedestal</text>
+
+  <line x1="468" y1="342" x2="482" y2="342" stroke="#15354f" stroke-width="1.8" stroke-dasharray="4 3"/>
+  <text x="490" y="347" font-size="17" font-weight="700" fill="#15354f">Z = 0 · base</text>
+
+  <!-- Below floor line labels -->
+  <text x="28" y="401" font-size="17" font-weight="700" fill="#15354f">Room floor · single lift</text>
+  <path d="M341 336V395H354" fill="none" stroke="#8c4710" stroke-width="1.8"/>
+  <circle cx="341" cy="336" r="4" fill="#8c4710"/>
+  <text x="362" y="401" font-size="17" font-weight="700" fill="#8c4710">Non-structural cable cover</text>
+
+  <!-- ===================== DIVIDER ===================== -->
+  <line x1="28" y1="422" x2="612" y2="422" stroke="#c3d2da" stroke-width="2"/>
+
+  <!-- ===================== REAR ELEVATION ===================== -->
+  <text x="28" y="454" font-size="22" font-weight="700" fill="#15354f">Rear elevation (viewed from behind)</text>
+
+  <!-- Exposed TV rear silhouette -->
+  <rect x="108" y="476" width="284" height="142" rx="4" fill="#dceaf0" stroke="#15354f" stroke-width="2.5"/>
+
+  <!-- Pedestal rear panel (solid shell rear face on casters) -->
+  <rect x="142" y="630" width="216" height="94" fill="#e5eef2" stroke="#15354f" stroke-width="2.5"/>
+  <circle cx="168" cy="738" r="11" fill="#466070" stroke="#15354f" stroke-width="2"/>
+  <circle cx="168" cy="738" r="3.5" fill="#fbfbf6"/>
+  <circle cx="332" cy="738" r="11" fill="#466070" stroke="#15354f" stroke-width="2"/>
+  <circle cx="332" cy="738" r="3.5" fill="#fbfbf6"/>
+
+  <!-- Paired upright posts stopping at shell rear attachment plate -->
+  <rect x="190" y="520" width="20" height="148" fill="#7c9aa8" stroke="#15354f" stroke-width="2.5"/>
+  <rect x="290" y="520" width="20" height="148" fill="#7c9aa8" stroke="#15354f" stroke-width="2.5"/>
+
+  <!-- Shell rear attachment plate at Z >= 0 with bolts -->
+  <rect x="172" y="666" width="156" height="32" rx="3" fill="#54798c" stroke="#15354f" stroke-width="2.5"/>
+  <g fill="#fbfbf6" stroke="#9c4411" stroke-width="2">
+    <circle cx="186" cy="676" r="4"/>
+    <circle cx="314" cy="676" r="4"/>
+    <circle cx="186" cy="688" r="4"/>
+    <circle cx="314" cy="688" r="4"/>
+  </g>
+
+  <!-- Crossbar + VESA bracket -->
+  <rect x="166" y="540" width="168" height="20" rx="2" fill="#54798c" stroke="#15354f" stroke-width="2"/>
+  <rect x="206" y="518" width="88" height="64" rx="3" fill="#0d6e6e" stroke="#15354f" stroke-width="2"/>
+  <g fill="#fbfbf6">
+    <circle cx="220" cy="532" r="4"/>
+    <circle cx="280" cy="532" r="4"/>
+    <circle cx="220" cy="568" r="4"/>
+    <circle cx="280" cy="568" r="4"/>
+  </g>
+
+  <!-- Non-structural cable cover below attachment plate (consistent with Side section) -->
+  <rect x="224" y="698" width="52" height="26" fill="#f7e4c4" stroke="#8c4710" stroke-width="2.5"/>
+  <rect x="224" y="698" width="52" height="26" fill="url(#cover-hatch-a)" opacity="0.5"/>
+
+  <!-- Cable route down right post into cable cover -->
+  <path d="M250 582V600H300V711H276" fill="none" stroke="#0b7a72" stroke-width="3.5" stroke-dasharray="7 5"/>
+  <circle cx="276" cy="711" r="4.5" fill="#0b7a72"/>
+
+  <!-- Paired post spacing label in clear gap (widened pill for font safety) -->
+  <rect x="190" y="624" width="120" height="21" rx="4" fill="#fbfbf6" opacity="0.94"/>
+  <text x="250" y="640" text-anchor="middle" font-size="16" font-weight="700" fill="#15354f">Paired posts</text>
+  <path d="M214 654H286M221 649L214 654L221 659M279 649L286 654L279 659" fill="none" stroke="#15354f" stroke-width="1.8"/>
+
+  <!-- Room floor line -->
+  <line x1="28" y1="752" x2="612" y2="752" stroke="#15354f" stroke-width="3"/>
+
+  <!-- Rear elevation right callouts -->
+  <line x1="392" y1="496" x2="432" y2="496" stroke="#15354f" stroke-width="1.8"/>
+  <circle cx="392" cy="496" r="4" fill="#15354f"/>
+  <text x="440" y="502" font-size="17" font-weight="700" fill="#15354f">Exposed TV</text>
+
+  <line x1="294" y1="532" x2="432" y2="532" stroke="#0d6e6e" stroke-width="1.8"/>
+  <circle cx="294" cy="532" r="4" fill="#0d6e6e"/>
+  <text x="440" y="538" font-size="17" font-weight="700" fill="#0d6e6e">VESA bracket</text>
+
+  <path d="M334 554H402L418 572H432" fill="none" stroke="#15354f" stroke-width="1.8"/>
+  <circle cx="334" cy="554" r="4" fill="#15354f"/>
+  <text x="440" y="578" font-size="17" font-weight="600" fill="#15354f">Crossbar</text>
+
+  <line x1="300" y1="618" x2="432" y2="618" stroke="#0b7a72" stroke-width="1.8"/>
+  <circle cx="300" cy="618" r="4" fill="#0b7a72"/>
+  <text x="440" y="624" font-size="17" font-weight="600" fill="#0b7a72">Cable route</text>
+
+  <line x1="328" y1="676" x2="432" y2="676" stroke="#15354f" stroke-width="1.8"/>
+  <circle cx="328" cy="676" r="4" fill="#15354f"/>
+  <text x="440" y="676" font-size="17" font-weight="700" fill="#15354f">Attach plate</text>
+  <text x="440" y="696" font-size="15" font-weight="600" fill="#8b3b0e">(DXF withheld)</text>
+
+  <line x1="358" y1="724" x2="432" y2="724" stroke="#15354f" stroke-width="1.8" stroke-dasharray="4 3"/>
+  <text x="440" y="730" font-size="17" font-weight="700" fill="#15354f">Z = 0 · casters</text>
+
+  <!-- Below rear elevation floor line -->
+  <text x="28" y="780" font-size="17" font-weight="700" fill="#15354f">Room floor · single lift</text>
+  <path d="M250 714V774H344" fill="none" stroke="#8c4710" stroke-width="1.8"/>
+  <circle cx="250" cy="714" r="4" fill="#8c4710"/>
+  <text x="352" y="780" font-size="17" font-weight="700" fill="#8c4710">Non-structural cable cover</text>
+
+  <!-- ===================== DISCLAIMER BAR ===================== -->
+  <rect x="24" y="796" width="592" height="50" rx="8" fill="#f3ede1" stroke="#b58d58" stroke-width="1.5"/>
+  <text x="320" y="818" text-anchor="middle" font-size="16" font-weight="700" fill="#15354f">Conceptual planning figure — not a fabrication drawing.</text>
+  <text x="320" y="838" text-anchor="middle" font-size="15" fill="#3a4c59">Verify load rating, stability, shell backing and fasteners physically.</text>
+</svg>

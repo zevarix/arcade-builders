@@ -44,6 +44,39 @@ Use a rated mount compatible with the display's VESA pattern if it has one. Veri
 
 A removable bezel can conceal the gap around the active image without blocking ventilation openings. If adding a protective clear panel later, plan for safe edge treatment, service access, glare and retention.
 
+## Plan a rear TV stand for an open pedestal
+
+When an open pedestal uses an exposed freestanding display instead of a cabinet-enclosed monitor, choose **Equipment → Display → Display support** to switch between **Cabinet-mounted**, **Freestanding target** (the **Open pedestal** preset’s room-target display), **Separate floor stand**, and **Pedestal-attached upright**. Legacy room-target displays without a modeled stand keep their existing behavior unchanged.
+
+![Side and rear schematic of an open pedestal with a rear floor stand on the room floor datum, setback, posts, VESA bracket and cable cover.](../../../assets/diagrams/open-pedestal-floor-stand.svg)
+
+### Independent rear floor stand
+
+An independent floor stand sits on the **room floor datum** behind the pedestal’s rear face (`Y = 0`) at an explicit positive **setback**.
+
+- **Coordinate datum and lift.** Cabinet casters or pedestal supports lift the shell above the room floor, putting the room floor plane at `Z = −(lift + supportHeight)` in shell coordinates. On a `42 × 19 × 38.5 inch` Open pedestal with **4-inch locking casters**, the shell base sits at `Z = 0` (`4 inches` above the floor) and the room floor sits at **`Z = −4 inches`**. The floor stand base rests on `Z = −4 inches` independently of shell lift and never feeds back into cabinet lift.
+- **Worked floor-stand check.** With a `0.75-inch` floor base and a `60-inch` overall post height measured from the room floor, the posts span from `Z = −3.25 inches` to `Z = 56 inches` in shell coordinates (`60 inches` above the room floor). With a `3-inch` setback behind `Y = 0` and `2.5-inch` deep paired posts, the post rear sits at `Y = −5.5 inches`. Adding **6 inches of rear service clearance** behind the rearmost stand element reserves room back to **`Y = −11.5 inches`** (or `6 inches` behind the floor base rear if the base extends farther).
+- **Non-structural cable cover and cable route.** An optional rear cable cover (`width × height × depth`) spans from the shell rear (`Y = 0`) back to meet the floor stand base or posts. It is strictly a **non-structural cable shroud** — it never carries display weight or anchors the pedestal to the stand. Route display power and video cables from the rear plug into the nearer post’s cable channel (`width × depth`), down to the cover height, and horizontally into `Y = 0`, reserving your entered **cable bend allowance**.
+- **Transport.** The floor stand and exposed display travel separately from the pedestal shell.
+
+![Side and rear schematic of an open pedestal with a rear upright bolted at Z >= 0, lifting once with casters, with VESA bracket and cover.](../../../assets/diagrams/open-pedestal-attached-upright.svg)
+
+### Pedestal-attached rear upright
+
+A pedestal-attached rear upright bolts directly to the back of the pedestal shell through a **shell rear attachment plate** at **`Z ≥ 0`** above the shell base.
+
+- **Single lift with cabinet supports.** Because the attachment plate and upright posts use shell coordinates (`Z ≥ 0`), adding **4-inch casters** lifts the pedestal and attached upright **once together** without double-lifting. With `attachBottom = 12 inches` above the shell base and a `44-inch` upright post height, the post top sits at `Z = 56 inches` above the shell base, or **`60 inches` above the room floor** on 4-inch casters.
+- **Paired posts, crossbar and tilted bracket.** Single or paired upright posts (with center-to-center spacing strictly wider than the post width) support a horizontal crossbar at the display mount height and a tilted VESA bracket behind the display housing.
+- **Transport.** The rear upright travels with the cabinet shell in transport checks, while the exposed TV itself travels separately and any non-structural cable cover stays outside structural transport bounds.
+
+### Source kinds, hardware verification and DXF boundaries
+
+Every modeled stand records whether its dimensions come from an **example reference**, a **purchased assembly**, or **builder-measured custom stock**:
+
+- **Example references** supply starting planning geometry only and leave VESA mounting pattern, VESA fasteners, shell attachment fasteners, stand load rating (kg), stand mass (kg), and physical stability verification blank. Replace them with measured values before ordering or building.
+- **Purchased assemblies** and **builder-measured custom stock** still require confirming the actual VESA hole pattern, screw length, stand load rating, tipping resistance, and (for attached uprights) rear shell backing plate and through-bolt anchorage against the real hardware and display manual.
+- **No unqualified drilling in panel DXFs.** Both schematics above are conceptual planning figures — **not fabrication drawings**. Rear TV stand, VESA, and shell attachment holes are excluded from cabinet panel DXFs, and the shell **back panel DXF is withheld** when an attached rear upright is modeled so unqualified holes cannot enter CNC or laser cut files. Verify all reinforcement, fasteners, and hole patterns physically.
+
 ## Airflow
 
 Identify intake and exhaust paths for both the display and computer. Keep heat-producing equipment clear of blocked vents. Prefer a layout where cool air can enter and warm air exit without immediately recirculating. Filters, grilles and tight gaps can reduce airflow.

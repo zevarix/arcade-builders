@@ -20,6 +20,7 @@ import {
   table,
   type Unit,
 } from './plan-document.mjs';
+import { standExcludedNote, standPanelHold, standScheduleNote } from './display-stand-plan.mjs';
 import type { Point } from '../model.mjs';
 
 export function drawing(p: PanelCheck) {
@@ -272,6 +273,7 @@ export function schedule(c: Cabinet, u: Unit, digest: string, only?: Face) {
     u,
     paragraph(limits) +
       structuralSchedule(c, u, members) +
+      standScheduleNote(c, u) +
       panels +
       section('Cabinet supplies') +
       materials(c, u, members) +
@@ -325,6 +327,8 @@ export function panelDxf(p: PanelCheck, u: Unit) {
 }
 export async function packagePanel(c: Cabinet, face: Face, u: Unit) {
   const { doc, digest } = await cabinetSnapshot(c);
+  const standHold = standPanelHold(doc, face);
+  if (standHold) throw Error(standHold);
   const p = inspectPanel(doc, face);
   const { content, depths } = panelDxf(p, u);
   const enc = new TextEncoder();
@@ -337,7 +341,8 @@ export async function packagePanel(c: Cabinet, face: Face, u: Unit) {
       blindDepthFromInside: depths,
       limits,
       excluded:
-        'Edge slots, hardware and structural footprints, separate control panels and display cutouts. See schedule.',
+        'Edge slots, hardware and structural footprints, separate control panels and display cutouts. See schedule.' +
+        standExcludedNote(doc),
     },
     null,
     2,

@@ -36,24 +36,11 @@ import { textures } from './surface-model.mjs';
 import { stockSchedule } from './construction-stock.mjs';
 import { seriesPlan } from './series-fit.mjs';
 import { structuralSchedule } from './structure-geometry.mjs';
+import { standPlan } from './display-stand-plan.mjs';
 import { assemblyChecks, buildSequence } from './sheet-build.mjs';
 import { baseHeight, degrees, shellViews, slopeViews } from './sheet-views.mjs';
 
-const style = `
-.recovery{display:inline-block;background:#005d52;color:white;line-height:1.4;font-weight:650;padding:.75rem 1rem;border-radius:.3rem;text-decoration:none}
-.recovery:hover,.recovery:focus{text-decoration:underline}
-.reference{margin-block:.75rem;display:block}
-.reference svg{height:auto;width:100%;max-width:29rem;margin-inline:auto;font-size:16px;fill:#172b39}
-.reference polyline{stroke:#748995;stroke-width:1;stroke-dasharray:3 3}
-.reference [data-shape="mount"]{stroke:#904312;stroke-width:3;stroke-dasharray:6 2}
-.reference :is([data-shape=play],[data-shape=ledge]){stroke:#006659;stroke-width:3;stroke-dasharray:none}
-@media print{
-.recovery{display:none}
-.reference{margin-block:1%;width:66%;break-inside:avoid}
-.views .reference{display:inline-block;width:48%}
-.reference svg{max-height:78mm}
-}
-`;
+const style = `.recovery{display:inline-block;background:#005d52;color:white;line-height:1.4;font-weight:650;padding:.75rem 1rem;border-radius:.3rem;text-decoration:none}.recovery:hover,.recovery:focus{text-decoration:underline}.reference{margin-block:.75rem;display:block}.reference svg{height:auto;width:100%;max-width:29rem;margin-inline:auto;font-size:16px;fill:#172b39}.reference polyline{stroke:#748995;stroke-width:1;stroke-dasharray:3 3}.reference [data-shape="mount"]{stroke:#904312;stroke-width:3;stroke-dasharray:6 2}.reference :is([data-shape=play],[data-shape=ledge]){stroke:#006659;stroke-width:3;stroke-dasharray:none}@media print{.recovery{display:none}.reference{margin-block:1%;width:66%;break-inside:avoid}.views .reference{display:inline-block;width:48%}.reference svg{max-height:78mm}}`;
 
 type Length = (n: number | null) => string;
 const size = (m: Length, ...numbers: (number | null)[]) => numbers.map(m).join(' × ');
@@ -262,7 +249,8 @@ function equipment(c: Cabinet, m: Length) {
           .join(', '),
         m(b.lift),
       ]),
-    )
+    ) +
+    standPlan(c, m)
   );
 }
 

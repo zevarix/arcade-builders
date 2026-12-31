@@ -152,6 +152,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   ).reduce((a, b) => a + b, 0);
   const raisedControls = (await stat(join(output, 'editor', 'raised-controls.mjs'))).size;
   const displayStand = (await stat(join(output, 'editor/display-stand-editor.mjs'))).size;
+  const displayStandPlan = (await stat(join(output, 'editor/display-stand-plan.mjs'))).size;
   const equipment = (
     await Promise.all(
       [
@@ -646,6 +647,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
         sampleCheckLimit: 16 * 1024,
         displayStandBytes: displayStand,
         displayStandLimit: 24 * 1024,
+        displayStandPlanBytes: displayStandPlan,
+        displayStandPlanLimit: 16 * 1024,
         equipmentBytes: equipment,
         equipmentLimit: 56 * 1024,
         displayStandChecksBytes: displayStandChecks,
@@ -828,6 +831,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(sheetLayout <= 16 * 1024, 'Sheet layout exceeds 16 KiB');
   assert.ok(sampleCheck <= 16 * 1024, 'Sample comparison exceeds 16 KiB');
   assert.ok(displayStand <= 24 * 1024, 'Display stand editor exceeds 24 KiB');
+  assert.ok(displayStandPlan <= 16 * 1024, 'Open pedestal display stand plan exceeds 16 KiB');
   assert.ok(equipment <= 56 * 1024, 'Cabinet equipment exceeds 56 KiB');
   assert.ok(displayStandChecks <= 24 * 1024, 'Open pedestal display stand checks exceed 24 KiB');
   assert.ok(review <= 56 * 1024, 'Cabinet review exceeds 56 KiB');

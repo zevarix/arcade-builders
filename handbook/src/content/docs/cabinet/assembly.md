@@ -83,6 +83,8 @@ For Dock compact 32, the default layout places 10 of 12 cabinet blanks. Review P
 
 Choose **Show bill of materials** to review the current [Budget](../../studio/budget/) scope, pack counts and purchasing status. Stock and purchases describe the same job. Adding the two lists together can double-count material. Review missing quantities and any changed records before ordering.
 
+When an external display models a [rear TV stand](../display-and-ventilation/#plan-a-rear-tv-stand-for-an-open-pedestal), its equipment step links the display, stand or attached upright, VESA hardware, rear attachment hardware and optional non-structural cable cover once without duplicating rows between Budget and Workshop. Rear upright attachment holes stay outside panel DXFs; verify shell backing, fasteners and cable slack physically during dry-fit.
+
 ## Print and reopen for service
 
 **Save printable guide** downloads `assembly-guide.html`. Open it offline and print from your browser. It includes the entire sequence, suggested tools, fitting counts where available and the cabinet revision, even if you isolated one item. Save the [editable cabinet JSON](../plans/) separately. Match the full revision before using a printed ID after changes.

@@ -61,7 +61,8 @@ function ordersFor(
     if (stage === 'sides') return id === 'trim:sides' || /^edge:(left|right):/.test(id);
     if (stage === 'frame') return id === 'finish:shell' || /^edge:(?!left:|right:)/.test(id);
     if (stage === 'equipment') {
-      if (target === 'display') return /^(display:main|shop:part:V\d|motion:.+)$/.test(id);
+      if (target === 'display')
+        return /^(display:(?!marquee$).+|shop:part:V\d(?:-[A-Z])?|motion:.+)$/.test(id);
       if (target === 'marquee') return /^(display:marquee|shop:part:M\d)$/.test(id);
       if (target) return id === 'module:' + target || id === 'pcb:cabinet:' + target;
       return /^(display:|module:|motion:|pcb:cabinet:|electronics:(device|connector|cable):|shop:part:[VM])/.test(
