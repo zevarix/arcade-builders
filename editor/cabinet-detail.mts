@@ -153,7 +153,7 @@ export function installationDetails(
     );
   }
   const d = c.equipment?.display;
-  if (d?.external && !hidden.has('display') && !rear) {
+  if (d?.external && !d.stand && !hidden.has('display') && !rear) {
     const at = frame(d.body);
     if (at && d.body.height) {
       const end = at(0, -d.body.height / 2, 0);
@@ -226,7 +226,8 @@ export function inspectionKey(doc: Cabinet | undefined, root: DocumentFragment, 
   else if (kind === 'pedestal') message.push('White pins and amber connector');
   else if (kind === 'driver') message.push('Rear cover and pedals exposed');
   else message.push(parts ? 'Occluded hardware is faded' : 'Hidden hardware visible');
-  if (root.querySelector('[data-fit-guide]')) message.push('Dashed supports are references');
+  if (root.querySelector('[data-fit-guide],[data-stand-reference]'))
+    message.push('Dashed supports are references');
   if (root.querySelector('[data-depth=unknown]')) message.push('? Measure control depth');
   return message.join(' · ');
 }

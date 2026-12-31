@@ -23,7 +23,7 @@ interface Point {
   x: number;
   y: number;
 }
-type View = 'Side' | 'Front' | 'Plan' | '3d';
+type View = 'Side' | 'Front' | 'Rear' | 'Plan' | '3d';
 const path = (ps: Point[]) => ps.map((p) => p.x + ',' + p.y).join(' ');
 const value = (n: number) => readout(n * factor()) + ' ' + units();
 const slope = (n: number) => Number(n.toFixed(2)) + '°';
@@ -56,6 +56,7 @@ export function cabinetView(
   const orbit = el('svg', { role: 'img', id: 'cab-stage', tabindex: 0 });
   container.append(drawing, orbit);
   facePicker(orbit, onFace, inspect);
+  facePicker(drawing, onFace, inspect, false);
   accessoryPicker(orbit, parts);
   accessoryPicker(drawing, parts);
   let doc: Cabinet | undefined, controller: ReturnType<typeof visualController>;
@@ -76,6 +77,7 @@ export function cabinetView(
     [
       ['Side', 'Side'],
       ['Front', 'Front'],
+      ['Rear', 'Rear'],
       ['Plan', 'Plan'],
     ],
     (target) => {
@@ -143,7 +145,13 @@ export function cabinetView(
         `3D cabinet · rotation ${Math.round(camera.yaw)}°, tilt ${Math.round(camera.pitch)}°, zoom ${Math.round(camera.zoom * 100)}%`,
       );
     const physicalWidth = width ?? 0;
-    const a = three ? (camera.yaw * Math.PI) / 180 : view === 'Side' ? -Math.PI / 2 : 0;
+    const a = three
+      ? (camera.yaw * Math.PI) / 180
+      : view === 'Side'
+        ? -Math.PI / 2
+        : view === 'Rear'
+          ? Math.PI
+          : 0;
     const b = three ? (camera.pitch * Math.PI) / 180 : view === 'Plan' ? Math.PI / 2 : 0;
     function project(x: number, p: Station) {
       const horizontal = x * Math.cos(a) - p.y * Math.sin(a);
@@ -165,13 +173,14 @@ export function cabinetView(
         for (const points of [solid.top, solid.bottom])
           for (const p of points) body.push(project(p.x, p));
     const bare = controller?.(shell, pitch);
-    const controllers = (installed ?? bare)?.box.map((p) => project(p.x, p)) ?? [];
+    const p3 = (p: Point3) => project(p.x, p);
+    const controllers = (installed ?? bare)?.box.map(p3) ?? [];
     const focus = preview?.focus && controllers.length;
     const rear = Math.cos(a) < -1e-7;
     // A rear wall, side sheet or underside can hide the controls. Paint the
     // station with its ledge before these faces, leaving projecting wings visible.
     const sheltered =
-      three &&
+      (three || rear) &&
       !inspect &&
       (Math.cos(a) < 1e-7 || b < -1e-7) &&
       !(b > 1e-7 && aboveBody(doc, height));
@@ -202,11 +211,8 @@ export function cabinetView(
           ...body,
           ...(!three ? measured : []),
           ...controllers,
-          ...members.flatMap((member) => member.points.map((p) => project(p.x, p))),
-          ...(layout?.box.map((p) => project(p.x, p)) ?? []),
-          ...(equipment?.box.map((p) => project(p.x, p)) ?? []),
-          ...(rev?.box.map((p) => project(p.x, p)) ?? []),
-          ...(accessories?.box.map((p) => project(p.x, p)) ?? []),
+          ...members.flatMap((member) => member.points.map(p3)),
+          ...[layout, equipment, rev, accessories].flatMap((layer) => layer?.box.map(p3) ?? []),
         ];
     const xs = world.map((p) => p.x),
       ys = world.map((p) => p.y);
@@ -228,7 +234,7 @@ export function cabinetView(
       const r = project(x, p);
       return { x: x0 + scale * (r.x - minX), y: y0 + scale * (r.y - minY) };
     }
-    const screenPoint = (p: Point3) => ({ ...pos(p.x, p), z: project(p.x, p).z * scale });
+    const screenPoint = (p: Point3) => ({ ...pos(p.x, p), z: p3(p).z * scale });
     function drawSupports() {
       const rows = members.map(({ code, label, kind, points, issues }) => {
         const row = prism(points.map(screenPoint), code + ' · ' + label, kind, code);
@@ -331,6 +337,10 @@ export function cabinetView(
     const [p, q, u, v] = surfaces.ledgePoints(ledgeIndex, physicalWidth);
     if (!p || !q || !u || !v) return;
     const grips = document.createDocumentFragment();
+    const ext = (after?: boolean) => {
+      const g = equipment?.drawExternal(screenPoint, after);
+      if (g) f.append(g);
+    };
     if (view === 'Side') {
       const side = surfaces.sheet(0, true, 'sheet');
       side.querySelector('polygon')?.setAttribute('id', 'cab-profile');
@@ -338,7 +348,9 @@ export function cabinetView(
       if (outline?.side)
         f.append(el('polygon', { points: path(left), class: 'guide', 'pointer-events': 'none' }));
       drawSupports();
-      if (equipment) f.append(equipment.draw(screenPoint));
+      const eq = equipment?.draw(screenPoint);
+      if (eq) f.append(eq);
+      ext();
       if (probe !== null)
         for (const [rear, front] of spansAt(sheetProfile, probe)) {
           f.append(line(pos(0, { y: rear, z: probe }), pos(0, { y: front, z: probe }), 'section'));
@@ -375,6 +387,7 @@ export function cabinetView(
         grips.append(grip);
       }
     } else {
+      ext(false);
       // Extrude each measured sheet inwards. Unknown thickness leaves an outline.
       const sheets = [
         { outer: 0, stock: shell.left, sign: 1 },
@@ -451,6 +464,7 @@ export function cabinetView(
     );
     if (layout) f.append(layout.draw(screenPoint, scale, !custom && !sheltered));
     if (hardware) f.append(hardware);
+    if (view !== 'Side') ext(true);
     if (doc) installationDetails(doc, f, screenPoint, cut, rear, view === 'Front', settings.hidden);
     if (inspect) key.textContent = inspectionKey(doc, f, parts.active());
     if (rev) f.append(rev.draw(screenPoint));
