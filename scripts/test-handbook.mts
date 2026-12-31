@@ -1724,11 +1724,11 @@ void test('combined Pages build has working handbook navigation, local assets an
             'display-tilt',
           ],
           [
-            'Side section and rear elevation of an open pedestal with an independent rear floor stand, showing the room floor datum, setback behind Y = 0, paired posts, crossbar and VESA bracket, non-structural cable cover meeting the base, cable route and rear service space.',
+            'Side and rear schematic of an open pedestal with a rear floor stand on the room floor datum, setback, posts, VESA bracket and cable cover.',
             'open-pedestal-floor-stand',
           ],
           [
-            'Side section and rear elevation of an open pedestal with a pedestal-attached rear upright, showing setback behind Y = 0, the shell rear attachment plate at Z >= 0 with single caster lift, paired upright posts, crossbar and VESA bracket, non-structural cable cover, cable route and rear service clearance.',
+            'Side and rear schematic of an open pedestal with a rear upright bolted at Z >= 0, lifting once with casters, with VESA bracket and cover.',
             'open-pedestal-attached-upright',
           ],
         ],

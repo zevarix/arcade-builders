@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 860" width="640" height="860" role="img" aria-labelledby="title desc" font-family="system-ui, -apple-system, 'Segoe UI', Arial, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 860" width="640" height="860" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" stroke-linecap="round" stroke-linejoin="round">
   <title id="title">Open pedestal with independent rear floor stand</title>
   <desc id="desc">Stacked side section and rear elevation conceptual schematic of an open pedestal on casters with an independent rear floor stand behind Y = 0 on the room floor datum, showing setback, paired posts, crossbar, VESA bracket, non-structural cable cover meeting the stand base, cable route and rear service clearance. Conceptual planning figure, not a fabrication drawing.</desc>
   <defs>
@@ -14,8 +14,8 @@
   <text x="28" y="40" font-size="22" font-weight="700" fill="#15354f">Independent rear floor stand · side section</text>
 
   <!-- Rear service clearance zone -->
-  <rect x="142" y="102" width="68" height="270" fill="#f9eee2" stroke="#9c4411" stroke-width="2" stroke-dasharray="7 5"/>
-  <path d="M148 124H204M155 118L148 124L155 130M197 118L204 124L197 130" fill="none" stroke="#9c4411" stroke-width="2"/>
+  <rect x="150" y="102" width="60" height="270" fill="#f9eee2" stroke="#9c4411" stroke-width="2" stroke-dasharray="7 5"/>
+  <path d="M156 124H204M163 118L156 124L163 130M197 118L204 124L197 130" fill="none" stroke="#9c4411" stroke-width="2"/>
 
   <!-- Y = 0 rear datum -->
   <text x="368" y="68" text-anchor="middle" font-size="17" font-weight="700" fill="#15354f">Y = 0</text>
@@ -60,40 +60,40 @@
   <!-- Room floor datum line -->
   <line x1="28" y1="372" x2="612" y2="372" stroke="#15354f" stroke-width="3"/>
 
-  <!-- Side section left callouts -->
-  <text x="28" y="122" font-size="17" font-weight="700" fill="#8b3b0e">Rear service</text>
-  <text x="28" y="144" font-size="17" fill="#8b3b0e">clearance</text>
+  <!-- Side section left callouts (right-aligned with generous buffer before leaders) -->
+  <text x="138" y="122" text-anchor="end" font-size="17" font-weight="700" fill="#8b3b0e">Rear service</text>
+  <text x="138" y="144" text-anchor="end" font-size="17" fill="#8b3b0e">clearance</text>
 
-  <line x1="128" y1="212" x2="264" y2="212" stroke="#15354f" stroke-width="1.8"/>
+  <line x1="148" y1="212" x2="264" y2="212" stroke="#15354f" stroke-width="1.8"/>
   <circle cx="264" cy="212" r="4" fill="#15354f"/>
-  <text x="28" y="218" font-size="17" font-weight="600" fill="#15354f">Stand post</text>
+  <text x="138" y="218" text-anchor="end" font-size="17" font-weight="600" fill="#15354f">Stand post</text>
 
-  <line x1="132" y1="288" x2="275" y2="288" stroke="#0b7a72" stroke-width="1.8"/>
+  <line x1="148" y1="288" x2="275" y2="288" stroke="#0b7a72" stroke-width="1.8"/>
   <circle cx="275" cy="288" r="4" fill="#0b7a72"/>
-  <text x="28" y="294" font-size="17" font-weight="600" fill="#0b7a72">Cable route</text>
+  <text x="138" y="294" text-anchor="end" font-size="17" font-weight="600" fill="#0b7a72">Cable route</text>
 
-  <line x1="124" y1="364" x2="210" y2="364" stroke="#15354f" stroke-width="1.8"/>
+  <line x1="148" y1="364" x2="210" y2="364" stroke="#15354f" stroke-width="1.8"/>
   <circle cx="210" cy="364" r="4" fill="#15354f"/>
-  <text x="28" y="368" font-size="17" font-weight="600" fill="#15354f">Floor base</text>
+  <text x="138" y="368" text-anchor="end" font-size="17" font-weight="600" fill="#15354f">Floor base</text>
 
   <!-- Side section right callouts -->
-  <line x1="336" y1="114" x2="486" y2="114" stroke="#15354f" stroke-width="1.8"/>
+  <line x1="336" y1="114" x2="482" y2="114" stroke="#15354f" stroke-width="1.8"/>
   <circle cx="336" cy="114" r="4" fill="#15354f"/>
-  <text x="494" y="120" font-size="17" font-weight="700" fill="#15354f">Exposed TV</text>
+  <text x="490" y="120" font-size="17" font-weight="700" fill="#15354f">Exposed TV</text>
 
-  <line x1="308" y1="158" x2="486" y2="158" stroke="#0d6e6e" stroke-width="1.8"/>
+  <line x1="308" y1="158" x2="482" y2="158" stroke="#0d6e6e" stroke-width="1.8"/>
   <circle cx="308" cy="158" r="4" fill="#0d6e6e"/>
-  <text x="494" y="164" font-size="17" font-weight="700" fill="#0d6e6e">VESA bracket</text>
+  <text x="490" y="164" font-size="17" font-weight="700" fill="#0d6e6e">VESA bracket</text>
 
-  <line x1="293" y1="190" x2="486" y2="190" stroke="#15354f" stroke-width="1.8"/>
+  <line x1="293" y1="190" x2="482" y2="190" stroke="#15354f" stroke-width="1.8"/>
   <circle cx="293" cy="190" r="4" fill="#15354f"/>
-  <text x="494" y="196" font-size="17" font-weight="600" fill="#15354f">Crossbar</text>
+  <text x="490" y="196" font-size="17" font-weight="600" fill="#15354f">Crossbar</text>
 
-  <line x1="472" y1="274" x2="486" y2="274" stroke="#15354f" stroke-width="1.8"/>
-  <text x="494" y="279" font-size="17" font-weight="600" fill="#15354f">Open pedestal</text>
+  <line x1="472" y1="274" x2="482" y2="274" stroke="#15354f" stroke-width="1.8"/>
+  <text x="490" y="279" font-size="17" font-weight="600" fill="#15354f">Open pedestal</text>
 
-  <line x1="468" y1="342" x2="486" y2="342" stroke="#15354f" stroke-width="1.8" stroke-dasharray="4 3"/>
-  <text x="494" y="347" font-size="17" font-weight="700" fill="#15354f">Z = 0 · base</text>
+  <line x1="468" y1="342" x2="482" y2="342" stroke="#15354f" stroke-width="1.8" stroke-dasharray="4 3"/>
+  <text x="490" y="347" font-size="17" font-weight="700" fill="#15354f">Z = 0 · base</text>
 
   <!-- Below floor line labels -->
   <text x="28" y="401" font-size="17" font-weight="700" fill="#15354f">Room floor (Z = −4 in)</text>
@@ -140,8 +140,8 @@
   <path d="M250 582V604H300V712H276" fill="none" stroke="#0b7a72" stroke-width="3.5" stroke-dasharray="7 5"/>
   <circle cx="276" cy="712" r="4.5" fill="#0b7a72"/>
 
-  <!-- Paired post spacing label in clear gap -->
-  <rect x="197" y="638" width="106" height="22" rx="4" fill="#fbfbf6" opacity="0.94"/>
+  <!-- Paired post spacing label in clear gap (widened pill for font safety) -->
+  <rect x="190" y="638" width="120" height="22" rx="4" fill="#fbfbf6" opacity="0.94"/>
   <text x="250" y="655" text-anchor="middle" font-size="16" font-weight="700" fill="#15354f">Paired posts</text>
   <path d="M214 670H286M221 665L214 670L221 675M279 665L286 670L279 675" fill="none" stroke="#15354f" stroke-width="1.8"/>
 

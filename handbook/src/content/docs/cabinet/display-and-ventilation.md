@@ -48,7 +48,7 @@ A removable bezel can conceal the gap around the active image without blocking v
 
 When an open pedestal uses an exposed freestanding display instead of a cabinet-enclosed monitor, choose **Equipment → Display → Display support** to switch between **Cabinet-mounted**, **Freestanding target** (the **Open pedestal** preset’s room-target display), **Separate floor stand**, and **Pedestal-attached upright**. Legacy room-target displays without a modeled stand keep their existing behavior unchanged.
 
-![Side section and rear elevation of an open pedestal with an independent rear floor stand, showing the room floor datum, setback behind Y = 0, paired posts, crossbar and VESA bracket, non-structural cable cover meeting the base, cable route and rear service space.](../../../assets/diagrams/open-pedestal-floor-stand.svg)
+![Side and rear schematic of an open pedestal with a rear floor stand on the room floor datum, setback, posts, VESA bracket and cable cover.](../../../assets/diagrams/open-pedestal-floor-stand.svg)
 
 ### Independent rear floor stand
 
@@ -59,7 +59,7 @@ An independent floor stand sits on the **room floor datum** behind the pedestal�
 - **Non-structural cable cover and cable route.** An optional rear cable cover (`width × height × depth`) spans from the shell rear (`Y = 0`) back to meet the floor stand base or posts. It is strictly a **non-structural cable shroud** — it never carries display weight or anchors the pedestal to the stand. Route display power and video cables from the rear plug into the nearer post’s cable channel (`width × depth`), down to the cover height, and horizontally into `Y = 0`, reserving your entered **cable bend allowance**.
 - **Transport.** The floor stand and exposed display travel separately from the pedestal shell.
 
-![Side section and rear elevation of an open pedestal with a pedestal-attached rear upright, showing setback behind Y = 0, the shell rear attachment plate at Z >= 0 with single caster lift, paired upright posts, crossbar and VESA bracket, non-structural cable cover, cable route and rear service clearance.](../../../assets/diagrams/open-pedestal-attached-upright.svg)
+![Side and rear schematic of an open pedestal with a rear upright bolted at Z >= 0, lifting once with casters, with VESA bracket and cover.](../../../assets/diagrams/open-pedestal-attached-upright.svg)
 
 ### Pedestal-attached rear upright
 
