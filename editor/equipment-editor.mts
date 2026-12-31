@@ -128,7 +128,7 @@ export function equipmentEditor(tab: HTMLElement, actions: Actions) {
           if (version === rev) record.textContent = 'Unable to check recorded dimensions.';
         });
     } else record.textContent = 'No dimensions recorded for comparison.';
-    const results = inspectEquipment(doc.shell, e, fit, !!doc.mount).sort(
+    const results = inspectEquipment(doc.shell, e, fit, !!doc.mount, doc).sort(
       (a, b) => priority[a.status] - priority[b.status],
     );
     settings.boardAlerts = new Set(

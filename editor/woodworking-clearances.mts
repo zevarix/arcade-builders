@@ -22,7 +22,7 @@ export function framingClearances(c: Cabinet) {
     if (moving.service.length)
       zones.push({ label: 'Display service', box: moving.sweepOf(moving.service) });
   }
-  const mount = c.mount && fitMount(c.shell, c.mount, c.equipment);
+  const mount = c.mount && fitMount(c.shell, c.mount, c.equipment, c);
   for (const block of mount?.blocks ?? []) add(block.label, block.points);
   for (const item of mount?.items ?? []) {
     add(item.label + (item.remove ? ' removal' : ''), item.envelope, item.remove);

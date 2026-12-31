@@ -1,4 +1,5 @@
 import { inspectShell, type Cabinet, type Shell } from './cabinet-model.mjs';
+import { inspectDisplayStand, standContext } from './display-stand-checks.mjs';
 import { boardVolumes, boardLimits, mountingCenters } from './pcb-profile.mjs';
 import type { Equipment, Measurement } from './equipment-model.mjs';
 import {
@@ -44,6 +45,7 @@ export function inspectEquipment(
   e: Equipment,
   fit: Fit | null = null,
   mounted = false,
+  cabinet?: Cabinet,
 ): Result[] {
   const result: Result[] = [];
   const unknown = (label: string) => result.push({ label, status: 'unknown' });
@@ -91,7 +93,8 @@ export function inspectEquipment(
   if (gap === null || tolerance === null) unknown('Required gap or per-face tolerance');
   const d = e.display;
   if (d) {
-    if (d.external) unknown('Freestanding display · check stand, cables and transport separately');
+    if (d.external && !d.stand)
+      unknown('Freestanding display · check stand, cables and transport separately');
     for (const [field, value] of [
       ['Display model', d.model],
       ['Bracket compatibility', d.compatibility],
@@ -114,6 +117,8 @@ export function inspectEquipment(
       if (!retention) unknown('Cover retention');
       if (pull === null) unknown('Cover removal distance');
     }
+    if (d.external && d.stand)
+      result.push(...inspectDisplayStand(standContext(shell, e, cabinet), e, fit, parts));
   }
   const m = e.marquee;
   if (m) {

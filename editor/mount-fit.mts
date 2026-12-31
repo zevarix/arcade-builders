@@ -1,6 +1,14 @@
 import type { Equipment } from './equipment-model.mjs';
 import { geometry, physical } from './equipment-geometry.mjs';
-import { inspectShell, setPitch, spansAt, type Shell, type Station } from './cabinet-model.mjs';
+import { standMountTargets } from './display-stand-checks.mjs';
+import {
+  inspectShell,
+  setPitch,
+  spansAt,
+  type Cabinet,
+  type Shell,
+  type Station,
+} from './cabinet-model.mjs';
 import { assemblySolids, measuredAssembly, type Solid, type Assembly } from './assembly-solids.mjs';
 import { reference, type MeasuredEnclosure } from './enclosure-measurements.mjs';
 import {
@@ -352,7 +360,7 @@ export function matchLedge(shell: Shell, length: number, pitch: number) {
     throw Error('Check the ledge depth and angle.');
   return setPitch({ ...shell, run: length * Math.cos((pitch * Math.PI) / 180) }, pitch);
 }
-export function fitMount(shell: Shell, m: Mount, equipment?: Equipment) {
+export function fitMount(shell: Shell, m: Mount, equipment?: Equipment, cabinet?: Cabinet) {
   const { profile, pitch: angle } = inspectShell(shell);
   if (angle === null || shell.rearY === null || shell.rear === null) return null;
   const origin = transform({ x: 0, y: shell.rearY, z: shell.rear }, angle, m.at);
@@ -378,13 +386,17 @@ export function fitMount(shell: Shell, m: Mount, equipment?: Equipment) {
     })),
   ];
   const equipmentParts = equipment ? geometry(equipment) : null;
-  const targetsInCabinet =
-    equipmentParts?.parts
+  const standTargets = standMountTargets(shell, equipment, cabinet);
+  const targetsInCabinet = [
+    ...(equipmentParts?.parts
       .filter(physical)
-      .map((p) => ({ label: 'Equipment · ' + p.label, box: bounds(p.points) })) ?? [];
+      .map((p) => ({ label: 'Equipment · ' + p.label, box: bounds(p.points) })) ?? []),
+    ...standTargets.targets,
+  ];
   const { left, right, width } = shell;
   for (const item of items) {
     if (equipmentParts?.missing.length) item.unknown.push('Equipment dimensions');
+    if (standTargets.incomplete) item.unknown.push('Display stand dimensions');
     const targets = [...blocks, ...items.filter((t) => t !== item)].map((t) => ({
       label: t.label,
       box: bounds('points' in t ? t.points : t.envelope),

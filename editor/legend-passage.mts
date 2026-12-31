@@ -24,7 +24,7 @@ export function validDoorway({ width, height, allowance, orientation }: Doorway)
 }
 
 export function legendPassage(c: Cabinet, d: Doorway) {
-  const fit = c.mount ? fitMount(c.shell, c.mount, c.equipment) : null;
+  const fit = c.mount ? fitMount(c.shell, c.mount, c.equipment, c) : null;
   const { assembled } = reviewGeometry(c, fit);
   const dimensions = {
     width: assembled.width,

@@ -3,7 +3,8 @@ import { aperture, seatSpace, sightThrough } from './series-window.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import { activeScreen, accessoryGeometry, floorLevel } from './accessory-geometry.mjs';
 import { virtualPart } from './accessory-model.mjs';
-import { boxPoints, geometry, physical } from './equipment-geometry.mjs';
+import { boxPoints } from './equipment-geometry.mjs';
+import { sightObstacles } from './display-stand-checks.mjs';
 import { doorSweepBounds } from './review-geometry.mjs';
 import { bounds } from './enclosure-installed.mjs';
 import type { Bounds3, Point3 } from './enclosure-geometry.mjs';
@@ -199,11 +200,7 @@ function obstacles(c: Cabinet) {
       },
     });
   }
-  if (c.equipment)
-    for (const part of geometry(c.equipment).parts) {
-      if (!physical(part) || part.role === 'space' || part.owner === 'display') continue;
-      add(part.label, part.points);
-    }
+  out.push(...sightObstacles(c));
   return out;
 }
 

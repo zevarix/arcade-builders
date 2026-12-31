@@ -192,7 +192,7 @@ function panels(c: Cabinet, project: Project, layer: SVGGElement, prefix: string
   };
   const { width, left, right, rearY, rear } = c.shell;
   if (c.mount) {
-    const fit = fitMount(c.shell, c.mount, c.equipment);
+    const fit = fitMount(c.shell, c.mount, c.equipment, c);
     if (!fit) return;
     const items = fit.items.map((item, i) => ({ item, i, z: project(item.origin).z }));
     for (const { item, i } of items.sort((a, b) => a.z - b.z)) {
