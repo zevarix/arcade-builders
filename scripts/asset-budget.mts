@@ -151,6 +151,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
     )
   ).reduce((a, b) => a + b, 0);
   const raisedControls = (await stat(join(output, 'editor', 'raised-controls.mjs'))).size;
+  const displayStand = (await stat(join(output, 'editor/display-stand-editor.mjs'))).size;
   const displayStandPlan = (await stat(join(output, 'editor/display-stand-plan.mjs'))).size;
   const equipment = (
     await Promise.all(
@@ -394,6 +395,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
     ));
   const mixedStock = await workshopBytes('blank-sizes');
   const cabinetDetail = await workshopBytes('cabinet-detail');
+  const displayStandChecks = await workshopBytes('display-stand-checks');
+  const displayStandView = await workshopBytes('display-stand-view');
   const workshopPlanning = await workshopBytes(
     'blank-replay',
     'ready-access',
@@ -624,6 +627,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
         mixedStockLimit: 4 * 1024,
         cabinetDetail,
         cabinetDetailLimit: 6 * 1024,
+        displayStandViewBytes: displayStandView,
+        displayStandViewLimit: 12 * 1024,
         machining,
         machiningLimit: 48 * 1024,
         qualification,
@@ -640,10 +645,14 @@ export async function checkAssetBudget(output: string): Promise<void> {
         sheetLayoutLimit: 16 * 1024,
         sampleCheckBytes: sampleCheck,
         sampleCheckLimit: 16 * 1024,
+        displayStandBytes: displayStand,
+        displayStandLimit: 24 * 1024,
         displayStandPlanBytes: displayStandPlan,
         displayStandPlanLimit: 16 * 1024,
         equipmentBytes: equipment,
         equipmentLimit: 56 * 1024,
+        displayStandChecksBytes: displayStandChecks,
+        displayStandChecksLimit: 24 * 1024,
         reviewBytes: review,
         reviewLimit: 56 * 1024,
         surfaceBytes: surfaces,
@@ -812,6 +821,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(toolingRecords <= 16 * 1024, 'Saved tooling records exceed 16 KiB');
   assert.ok(mixedStock <= 4 * 1024, 'Mixed stock exceeds 4 KiB');
   assert.ok(cabinetDetail <= 6 * 1024, 'Specialty hardware and cutaway guides exceed 6 KiB');
+  assert.ok(displayStandView <= 12 * 1024, 'Open pedestal display stand views exceed 12 KiB');
   assert.ok(machining <= 48 * 1024, 'Hardware machining exceeds 48 KiB');
   assert.ok(qualification <= 32 * 1024, 'Build qualification exceeds 32 KiB');
   assert.ok(workshopPlanning <= 56 * 1024, 'Workshop planning exceeds 56 KiB');
@@ -820,8 +830,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(readyBytes <= 80 * 1024, 'Workshop Ready exceeds 80 KiB');
   assert.ok(sheetLayout <= 16 * 1024, 'Sheet layout exceeds 16 KiB');
   assert.ok(sampleCheck <= 16 * 1024, 'Sample comparison exceeds 16 KiB');
+  assert.ok(displayStand <= 24 * 1024, 'Display stand editor exceeds 24 KiB');
   assert.ok(displayStandPlan <= 16 * 1024, 'Open pedestal display stand plan exceeds 16 KiB');
   assert.ok(equipment <= 56 * 1024, 'Cabinet equipment exceeds 56 KiB');
+  assert.ok(displayStandChecks <= 24 * 1024, 'Open pedestal display stand checks exceed 24 KiB');
   assert.ok(review <= 56 * 1024, 'Cabinet review exceeds 56 KiB');
   assert.ok(surfaces <= 36 * 1024, 'Cabinet surfaces exceed 36 KiB');
   assert.ok(forms <= 96 * 1024, 'Forms and plans exceed 96 KiB');

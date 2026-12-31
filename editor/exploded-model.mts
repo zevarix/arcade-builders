@@ -10,6 +10,7 @@ import { accessoryGeometry, supportHeight } from './accessory-geometry.mjs';
 import { accessoryFaces, casterBrakes, virtualPart, type Accessory } from './accessory-model.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import { rectangle, toAssembly, type Point3 } from './enclosure-geometry.mjs';
+import { standGeometry, type StandPart } from './display-stand-geometry.mjs';
 import { boxPoints, geometry } from './equipment-geometry.mjs';
 import { previewOffset } from './equipment-model.mjs';
 import { fitMount, transform } from './mount-fit.mjs';
@@ -281,7 +282,7 @@ function mountedRows(items: MountedItem[]): MountedPiece[] {
   return rows;
 }
 export function mountedPieces(c: Cabinet): MountedPiece[] {
-  return mountedRows(c.mount ? (fitMount(c.shell, c.mount, c.equipment)?.items ?? []) : []);
+  return mountedRows(c.mount ? (fitMount(c.shell, c.mount, c.equipment, c)?.items ?? []) : []);
 }
 
 function playerParts(c: Cabinet, s: Step, unit: Unit) {
@@ -324,7 +325,7 @@ function playerParts(c: Cabinet, s: Step, unit: Unit) {
   }
   const mount = c.mount;
   if (mount) {
-    const fit = fitMount(c.shell, mount, c.equipment);
+    const fit = fitMount(c.shell, mount, c.equipment, c);
     if (!fit) {
       s.checks.push('Mount not drawn. Complete the ledge position and slope.');
       return;
@@ -511,6 +512,40 @@ export function guide(c: Cabinet, unit: Unit) {
       );
     if (missing.length)
       equipment.checks.push('Check missing equipment measurements · ' + missing.join(', ') + '.');
+  }
+  const stand = standGeometry(c);
+  if (stand.active) {
+    const physicalStand = stand.parts.filter((p) => p.role !== 'space');
+    const posts = physicalStand.filter((p) => p.standRole === 'post');
+    const direction = (p: StandPart): Direction => {
+      if (p.standRole === 'post') {
+        const idx = posts.indexOf(p);
+        const dx = posts.length === 2 ? (idx === 0 ? -0.55 : 0.55) : 0;
+        return [dx, -1.9, 0.35];
+      }
+      if (p.standRole === 'base') return [0, -1.9, -0.75];
+      if (p.standRole === 'attachment') return [0, -1.0, 0];
+      if (p.standRole === 'cover') return [0, -0.75, -0.55];
+      return p.label === 'Stand crossbar' ? [0, -1.35, 0.45] : [0, -0.8, 0.55];
+    };
+    for (const [i, p] of physicalStand.entries()) {
+      piece(
+        equipment,
+        'T' + (i + 1),
+        p.label,
+        footprint(bounds(p.points), unit) +
+          ' · ' +
+          (p.structural ? 'stand ' + p.standRole : 'non-structural cable cover') +
+          (p.reference ? ' · reference only' : ''),
+        direction(p),
+        prism(p.points),
+        p.reference,
+      );
+    }
+    if (stand.missing.length)
+      equipment.checks.push(
+        'Check missing display stand measurements · ' + stand.missing.join(', ') + '.',
+      );
   }
   playerParts(c, controls, unit);
   for (const p of c.review?.contacts ?? [])

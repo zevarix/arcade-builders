@@ -74,7 +74,7 @@ export async function documentSource(project: ArtProject, privacy: Privacy, unit
   const review = c
     ? inspectReview(
         c,
-        c.mount ? fitMount(c.shell, c.mount, c.equipment) : null,
+        c.mount ? fitMount(c.shell, c.mount, c.equipment, c) : null,
         await reviewRevision(c),
       )
     : null;

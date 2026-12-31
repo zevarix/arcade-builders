@@ -24,7 +24,7 @@ jobs:
               image: mcr.microsoft.com/playwright:v1.66.1-resolute@sha256:07fc423d482c7c7f6d901f2f0ed3b1c8d091210f10d413a4ea03d8d3a24ec8d7
               options: --shm-size=1g
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     # Firefox runs directly on the host. Only WebKit needs the packaged libraries.
     container: ${{ matrix.container || '' }}
     env:

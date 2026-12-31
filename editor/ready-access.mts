@@ -11,60 +11,22 @@ import { digitalReview } from './sheet-plan.mjs';
 import { measurements, table, type Unit } from './plan-document.mjs';
 import { names } from './surface-model.mjs';
 import { node } from './legend-elements.mjs';
-import type { ReviewFinding } from './review-checks.mjs';
+import {
+  accessInstallation,
+  accessReviewGroup,
+  type AccessState as State,
+} from './display-stand-checks.mjs';
 
-type State = 'Play' | 'Service' | 'Extraction' | 'Transport';
 interface Group {
   state: string;
   input: string;
   items: string[];
 }
 const gap = ' · ';
-const source = 'Record the measurement source, tolerance and clearance';
-const restraint = 'Record support, loads and restraint';
 const sweep = 'Measure hinge, travel and tool room';
 const lift = 'Measure the lift path and connector slack';
 const mounted = 'Measure bearing, retention and alignment';
 const controls = 'Check positions, reach and control bodies';
-
-function installation(name: string, slot?: string): [State, string] {
-  if (slot !== undefined) {
-    if (/removal|exit/i.test(slot)) return ['Extraction', lift];
-    if (/space|retention|service/i.test(slot))
-      return ['Service', 'Check connectors and latch access'];
-    if (/grip|lever/i.test(slot)) return ['Play', controls];
-    return ['Play', mounted];
-  }
-  if (name.startsWith('Freestanding display'))
-    return ['Transport', 'Measure separate screen and stand'];
-  if (/^(Measurement source|Required gap)/.test(name)) return ['Play', source];
-  if (/^(Bracket|Display mass|Rated orientation|Attachment evidence|Mount datum)/.test(name))
-    return ['Play', 'Verify display mass and mounting hardware'];
-  if (/^(Vent|Intake|Exhaust)/.test(name)) return ['Play', 'Trace the ventilation path'];
-  if (/^(Connector|Tool|Controls|Button access)/.test(name))
-    return ['Service', 'Measure plug, tool and button access'];
-  if (/removal|extraction| · remove$/i.test(name)) return ['Extraction', lift];
-  if (/lid|travel|service/i.test(name)) return ['Service', sweep];
-  if (/^(Display|Bezel|Opening|Active image)/.test(name))
-    return ['Play', 'Measure screen, bezel and clearances'];
-  if (
-    /^(Support|Restraint|Mount|Ledge|Left rail|Right rail|Overall width|Between stations|Pitch)/.test(
-      name,
-    )
-  )
-    return ['Play', mounted];
-  return ['Play', 'Check equipment and stock dimensions'];
-}
-function reviewGroup(f: ReviewFinding): [State, string] {
-  if (f.area === 'transport')
-    return ['Transport', 'Measure the passage, orientation and handling allowance'];
-  if (f.area === 'ventilation')
-    return ['Play', f.id === 'v-meta' ? source : 'Trace the ventilation path'];
-  if (f.area === 'support')
-    return f.id === 's-open' ? ['Service', 'Check stability under open load'] : ['Play', restraint];
-  if (f.inspect?.kind === 'removal') return ['Extraction', lift];
-  return ['Service', sweep];
-}
 
 // Keep each existing part name and numeric detail searchable. State and
 // corrective action are controlled values appended after all imported text.
@@ -82,7 +44,7 @@ function groupRows(rows: string[]) {
 }
 
 export async function accessReview(c: Cabinet, unit: Unit) {
-  const fit = c.mount ? fitMount(c.shell, c.mount, c.equipment) : null;
+  const fit = c.mount ? fitMount(c.shell, c.mount, c.equipment, c) : null;
   const m = measurements(unit).length;
   const { items, report } = await digitalReview(c, fit, m, false);
   const results = new Map<string, { level: string; action: string }>();
@@ -96,7 +58,7 @@ export async function accessReview(c: Cabinet, unit: Unit) {
   }
   for (const [name = 'Equipment', level = 'Unknown', detail = ''] of items)
     add(
-      ...installation(name, fit?.items.some((it) => it.label === name) ? detail : undefined),
+      ...accessInstallation(name, fit?.items.some((it) => it.label === name) ? detail : undefined),
       name,
       level,
       detail,
@@ -105,7 +67,7 @@ export async function accessReview(c: Cabinet, unit: Unit) {
   for (const f of report.findings) {
     if (f.status === 'not applicable' || f.status === 'within entered limits') continue;
     add(
-      ...reviewGroup(f),
+      ...accessReviewGroup(f),
       f.pair,
       f.status,
       f.removablePanel ? 'Blocked with player top fitted. ' + f.next : f.next,

@@ -58,7 +58,7 @@ export function positionChecks(c: Cabinet, unit: Unit, i: number) {
 // blank even when this build has a private history of completed observations.
 export function fitSheet(c: Cabinet, w: Workshop, unit: Unit, revision: string): string {
   const mount = c.mount;
-  const fit = mount ? fitMount(c.shell, mount, c.equipment) : null;
+  const fit = mount ? fitMount(c.shell, mount, c.equipment, c) : null;
   const shell = inspectShell(c.shell);
   const display = c.equipment?.display;
   const stamp = 'Workshop ' + revision.slice(0, 12);

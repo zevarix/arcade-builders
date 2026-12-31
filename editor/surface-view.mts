@@ -114,14 +114,16 @@ export function facePicker(
   svg: SVGSVGElement,
   pick: (key: Face) => void,
   inspect: (owner: string, role: string, name: string) => void,
+  faces = true,
 ) {
   let start: { run: () => void; id: number; x: number; y: number } | undefined;
   svg.addEventListener('pointerdown', (e) => {
     cancel();
     if (!e.isPrimary || e.button !== 0 || e.shiftKey || !(e.target instanceof Element)) return;
+    if (e.target.closest('[data-station]')) return;
     const gear = e.target.closest('[data-gear]');
     const owner = gear?.getAttribute('data-gear');
-    const key = e.target.closest('[data-cab-face]')?.getAttribute('data-cab-face');
+    const key = faces ? e.target.closest('[data-cab-face]')?.getAttribute('data-cab-face') : null;
     const tap = { id: e.pointerId, x: e.clientX, y: e.clientY };
     if (owner && gear) {
       const role = gear.getAttribute('data-role') ?? '';
@@ -361,7 +363,8 @@ export function paintSurfaces(
   }
   function panels(parent: DocumentFragment, deck: () => void, sheltered = false) {
     function devices() {
-      if (equipment) parent.append(equipment.draw(project));
+      const g = equipment?.draw(project);
+      if (g) parent.append(g);
     }
     if (!surfaces || s.left === null || s.right === null || s.width === null) {
       devices();

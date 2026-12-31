@@ -117,7 +117,7 @@ export function edges(c: Cabinet): Edge[] {
   }
   if (c.mount) {
     const s = c.mount.source;
-    const fit = fitMount(shell, c.mount, c.equipment);
+    const fit = fitMount(shell, c.mount, c.equipment, c);
     const panels =
       s.kind === 'arcade-builders-dock'
         ? s.slots.map((slot) => ({

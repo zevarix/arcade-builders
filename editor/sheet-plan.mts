@@ -387,7 +387,7 @@ export async function digitalReview(
           : 'Changed since review',
       key,
     ]);
-    for (const item of inspectEquipment(c.shell, c.equipment, fit, !!c.mount)) {
+    for (const item of inspectEquipment(c.shell, c.equipment, fit, !!c.mount, c)) {
       if (item.status === 'within entered limits') continue;
       items.push([
         item.label,
@@ -466,7 +466,7 @@ export async function cabinetSnapshot(c: Cabinet) {
 
 export async function cabinetPlan(c: Cabinet, unit: Unit, extra = '', includeEditable = true) {
   const { json, doc, digest } = await cabinetSnapshot(c);
-  const fit = doc.mount ? fitMount(doc.shell, doc.mount, doc.equipment) : null;
+  const fit = doc.mount ? fitMount(doc.shell, doc.mount, doc.equipment, doc) : null;
   const m = measurements(unit).length;
   const copy = includeEditable
     ? `<a class="recovery" download="cabinet-${digest.slice(0, 12)}.json" href="data:application/json;charset=utf-8,${encodeURIComponent(json)}">Save editable cabinet JSON</a>` +
