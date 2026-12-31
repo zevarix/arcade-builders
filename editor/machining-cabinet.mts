@@ -112,3 +112,10 @@ export async function applyMachining(c: Cabinet, target: MachiningTarget, draft:
   changed.design = design;
   return applyControls(c, targets);
 }
+
+export {
+  applyDeckMachiningDraft as applyDeckMachining,
+  deckMachiningTarget,
+  type DeckMachiningDraft,
+  type DeckMachiningTarget,
+} from './machining-deck-model.mjs';
