@@ -13,7 +13,16 @@ export const zoneLabels = {
 };
 export const zoneKeys = ['bracket', 'plug', 'tool', 'button', 'vent'] as const;
 export type Role =
-  'body' | 'image' | 'bracket' | 'cover' | 'bay' | 'printed' | 'screen' | 'space' | 'module';
+  | 'body'
+  | 'image'
+  | 'bracket'
+  | 'cover'
+  | 'bay'
+  | 'printed'
+  | 'screen'
+  | 'space'
+  | 'module'
+  | 'stand';
 export interface Part {
   owner: string;
   board?: BoardProfile;

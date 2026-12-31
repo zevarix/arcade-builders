@@ -156,6 +156,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
       [
         'equipment.css',
         'editor/cabinet-board-editor.mjs',
+        'editor/display-stand-model.mjs',
+        'editor/display-stand-geometry.mjs',
         ...['model', 'view', 'geometry', 'checks', 'editor'].map(
           (s) => 'editor/equipment-' + s + '.mjs',
         ),
