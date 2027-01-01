@@ -109,6 +109,7 @@ for (const asset of assets) {
       'machining.css',
       'wiring.css',
       'wire-view.css',
+      'auto-wire.css',
     ].includes(asset)
   ) {
     // Strip formatting around complete declarations in editor stylesheets.

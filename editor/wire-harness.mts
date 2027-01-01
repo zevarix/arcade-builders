@@ -135,13 +135,6 @@ export function harnessPlan(w: Wiring, panels: WirePanel[], unit: Unit = 'in') {
       if (!link.plug.trim()) holds.push('Label the removable connector.');
       if (['absent', 'unknown'].includes(source.panel.removalCable))
         holds.push('Check removal cable.');
-      if (
-        source.panel.removalCable === 'connected' &&
-        source.panel.removalTravel != null &&
-        link.slack !== null &&
-        link.slack < source.panel.removalTravel
-      )
-        holds.push('Slack below removal travel.');
     }
     if (
       link.via &&

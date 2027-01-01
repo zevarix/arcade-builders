@@ -108,6 +108,7 @@ export function targetHardwareKind(target: WireTarget): string {
 }
 
 export function specialtyRequirement(target: WireTarget): SpecialtyRequirement | undefined {
+  if (target.kind !== 'signal' && target.kind !== 'external') return undefined;
   const kind = targetHardwareKind(target);
   if (kind === 'wheel' || kind === 'pedal' || kind === 'trackball' || kind === 'spinner')
     return SPECIALTY[kind];
@@ -127,6 +128,7 @@ export function holdTargetsSummary(targets: WireTarget[]): {
   let externalCount = 0;
   const targetIds: string[] = [];
   for (const t of targets) {
+    if (t.optional) continue;
     targetIds.push(t.id);
     if (t.kind === 'external') externalCount++;
     else wireCount++;

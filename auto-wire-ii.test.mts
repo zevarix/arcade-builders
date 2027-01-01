@@ -3,17 +3,20 @@ import { test } from 'node:test';
 import { defaultDesign } from './.build/editor/model.mjs';
 import { emptyArtwork, type ArtProject } from './.build/editor/editor/art-model.mjs';
 import {
+  specialtyRequirement,
   summarizeHoldCategories,
   wireHoldCategories,
 } from './.build/editor/editor/auto-wire-catalog.mjs';
 import {
   detachableHarnessPlans,
   harnessBoundarySummary,
+  panelBoundaryPreview,
 } from './.build/editor/editor/auto-wire-harness.mjs';
 import { proposeWiring, wireGroups } from './.build/editor/editor/auto-wire-model.mjs';
 import {
   previewEncoderReplacement,
   reconcileWiringById,
+  wireReconciliationRevision,
 } from './.build/editor/editor/auto-wire-reconcile.mjs';
 import { disconnectRevision } from './.build/editor/editor/controller-hardware-model.mjs';
 import { costRevision } from './.build/editor/editor/cost-items.mjs';
@@ -375,17 +378,28 @@ void test('#746 Wire-ID reconciliation across 3D traces, labels, cut list, Budge
   assert.equal(rec.rows.find((r) => r.wireId === bent.id)?.locked, true);
   assert.equal(rec.rows.find((r) => r.wireId === manual.id)?.locked, true);
 
-  // Verify costRevision detects tag, route, pin, and disconnect changes even when plug is blank
+  // Verify costRevision stays stable for non-cost tag/route edits while wireReconciliationRevision tracks them
   const blankPlugProject = structuredClone(project);
   const sampleLink = required(blankPlugProject.wiring?.links[0]);
   sampleLink.plug = '';
-  const rev0 = costRevision(blankPlugProject);
+  const costRev0 = costRevision(blankPlugProject);
+  const wireRev0 = wireReconciliationRevision(blankPlugProject);
   sampleLink.tag = 'RENAMED-WIRE';
-  const rev1 = costRevision(blankPlugProject);
-  assert.notEqual(rev1, rev0, 'costRevision must track tag change when plug is blank');
+  assert.equal(
+    costRevision(blankPlugProject),
+    costRev0,
+    'costRevision must not invalidate saved print estimates on tag rename',
+  );
+  const wireRev1 = wireReconciliationRevision(blankPlugProject);
+  assert.notEqual(wireRev1, wireRev0, 'wireReconciliationRevision must track tag change');
   sampleLink.route.push({ x: 5, y: 6 });
-  const rev2 = costRevision(blankPlugProject);
-  assert.notEqual(rev2, rev1, 'costRevision must track route change when plug is blank');
+  assert.equal(
+    costRevision(blankPlugProject),
+    costRev0,
+    'costRevision must not invalidate saved print estimates on route edit',
+  );
+  const wireRev2 = wireReconciliationRevision(blankPlugProject);
+  assert.notEqual(wireRev2, wireRev1, 'wireReconciliationRevision must track route change');
 
   // Preview replacing P1's encoder while keeping P1 wire 0/1 locked and P2 untouched
   const p1Group = required(groups[0]);
@@ -613,4 +627,182 @@ void test('#745 Detachable harness boundary edge cases: short slack with null le
   );
   assert.equal(pWrong.state, 'mismatched');
   assert.ok(pWrong.mismatchReasons.some((r) => /terminal kind/i.test(r)));
+});
+
+void test('#732 PR #767 review regressions: lighting target, single Fire stick, case-insensitive plugs, blank pin / stale disconnect, and encoder-inside-stick USB slack', async () => {
+  // 1. Trackball LED/lighting target must NOT be classified as a quadrature specialty signal
+  assert.equal(
+    specialtyRequirement({
+      id: 'panel:tb:light-power',
+      panel: 'panel',
+      part: 'tb',
+      name: 'Trackball',
+      label: 'LED power',
+      kind: 'lighting',
+      x: 5,
+      y: 5,
+      diameter: 3,
+    }),
+    undefined,
+  );
+
+  // 2. Single stick renamed "Fire" in a standalone controller must keep plain direction roles
+  const fireDesign = defaultDesign();
+  const singleStick = required(fireDesign.parts.find((p) => p.kind === 'stick'));
+  singleStick.label = 'Fire';
+  const firePanel = required(
+    wirePanels({ version: 1, design: fireDesign, artwork: emptyArtwork() })[0],
+  );
+  const fireDirs = firePanel.targets.filter(
+    (t) => t.kind === 'signal' && t.part === singleStick.id,
+  );
+  assert.deepEqual(
+    fireDirs.map((t) => t.role ?? t.label),
+    ['Up', 'Down', 'Right', 'Left'],
+    'Single stick renamed Fire must not prefix directions',
+  );
+
+  // 3. Dock slot boundary edge cases: case-insensitive plug labels, blank pin, stale disconnect,
+  //    unwired slot preview, and encoder-inside-stick USB slack vs internal switch leads
+  const cab = await preset('dock-32');
+  const cabConn = structuredClone(cab);
+  if (cabConn.mount?.source.kind === 'arcade-builders-dock') {
+    const s1 = required(cabConn.mount.source.slots[0]);
+    s1.cable = 'connected';
+    if (s1.path) s1.path.distance = 8;
+    cabConn.mount.digest = await enclosureDigest(canonicalJson(cabConn.mount.source));
+  }
+  const panels = cabinetPanels(cabConn);
+  const p1Panel = required(panels.find((p) => p.id.startsWith('dock:')));
+  const p2Panel = required(panels.filter((p) => p.id.startsWith('dock:'))[1]);
+  const board = gpEncoder();
+  const base = proposeWiring({ boards: [board], links: [] }, panels, [
+    { group: p1Panel.id, board: board.id, prefix: 'P1-J1', chain: true },
+  ]);
+
+  // 3a. Unwired P2 dock slot must still appear in panelBoundaryPreview as Incomplete
+  const p2Preview = panelBoundaryPreview(p2Panel, panels, base.wiring, 'in');
+  assert.ok(p2Preview?.includes('Incomplete'), 'Unwired dock slot must appear as Incomplete');
+
+  // 3b. Case-insensitive plug labels ('P1-J1' vs 'p1-j1') must NOT raise multiple-plug mismatch
+  const mixedCase = structuredClone(base.wiring);
+  required(mixedCase.links[0]).plug = 'p1-j1';
+  for (const l of mixedCase.links) {
+    l.length = 12;
+    l.slack = 9;
+    l.disconnect = {
+      blade: '2.8 mm',
+      socket: '2.8 mm',
+      adapter: 'Direct',
+      revision: disconnectRevision(l),
+    };
+  }
+  const pMixed = required(
+    detachableHarnessPlans({
+      version: 1,
+      design: defaultDesign(),
+      cabinet: cabConn,
+      wiring: mixedCase,
+      artwork: emptyArtwork(),
+    }).find((p) => p.panelId === p1Panel.id),
+  );
+  assert.ok(
+    !pMixed.mismatchReasons.some((r) => /Multiple plug labels/i.test(r)),
+    'Case-insensitive plug labels must not trigger multiple-plug mismatch',
+  );
+
+  // 3c. Blank pin and stale disconnect must be classified as incomplete (not mismatch)
+  const blankAndStale = structuredClone(mixedCase);
+  const firstSig = required(blankAndStale.links.find((l) => l.action));
+  firstSig.pin = '';
+  const secondSig = required(blankAndStale.links.find((l) => l.action && l.id !== firstSig.id));
+  if (secondSig.disconnect) secondSig.disconnect.revision = 'stale-rev';
+  const pBlank = required(
+    detachableHarnessPlans({
+      version: 1,
+      design: defaultDesign(),
+      cabinet: cabConn,
+      wiring: blankAndStale,
+      artwork: emptyArtwork(),
+    }).find((p) => p.panelId === p1Panel.id),
+  );
+  assert.equal(pBlank.state, 'incomplete');
+  assert.equal(pBlank.mismatchReasons.length, 0);
+  assert.ok(pBlank.incompleteReasons.some((r) => /terminal assignment missing/i.test(r)));
+  assert.ok(pBlank.incompleteReasons.some((r) => /stale after wiring edit/i.test(r)));
+
+  // 3d. Encoder inside stick (USB crosses dock plug): short internal switch slack is NOT mismatched,
+  //     whereas short USB boundary lead slack IS mismatched
+  const withUsb = structuredClone(mixedCase);
+  for (const l of withUsb.links) l.slack = 1.5; // internal switch lead slack inside stick
+  const host = { ...newDevice('host'), label: 'Mini PC' };
+  const plug = {
+    ...newDevice('plug'),
+    label: 'P1 Dock Plug',
+    part: 'panel:' + p1Panel.id,
+    source: 'Neutrik NAUSB-W',
+  };
+  const encDev = {
+    ...newDevice('encoder'),
+    label: 'P1 Pico',
+    part: 'encoder:' + board.id,
+  };
+  const lead1 = {
+    ...newLead('usb', host.id, plug.id),
+    label: 'Host to P1 Plug',
+    fromPort: 'USB-A 1',
+    toPort: 'Rear USB',
+    connector: 'USB-A to USB-C',
+    cut: 24,
+    slack: 4,
+  };
+  const lead2 = {
+    ...newLead('usb', plug.id, encDev.id),
+    label: 'P1 Plug to Stick',
+    fromPort: 'Dock USB',
+    toPort: 'Pico USB-C',
+    connector: 'USB-C right-angle',
+    cut: 14,
+    slack: 3, // below 8" removalTravel!
+  };
+  const cabWithUsb = structuredClone(cabConn);
+  const electronics: Electronics = {
+    devices: [host, plug, encDev],
+    leads: [lead1, lead2],
+  };
+  cabWithUsb.electronics = electronics;
+  const pShortUsb = required(
+    detachableHarnessPlans({
+      version: 1,
+      design: defaultDesign(),
+      cabinet: cabWithUsb,
+      wiring: withUsb,
+      artwork: emptyArtwork(),
+    }).find((p) => p.panelId === p1Panel.id),
+  );
+  assert.equal(pShortUsb.state, 'mismatched');
+  assert.ok(
+    pShortUsb.mismatchReasons.some((r) => /USB lead.*below dock removal travel/i.test(r)),
+    'Short boundary USB lead must trigger mismatch',
+  );
+  assert.ok(
+    !pShortUsb.mismatchReasons.some((r) => /P1-J1.*below dock removal travel/i.test(r)),
+    'Internal switch leads inside removable stick must not be flagged for dock removal travel',
+  );
+  // Raising the boundary USB lead slack >= removalTravel resolves the slack mismatch
+  lead2.slack = 10;
+  lead1.slack = 10;
+  const pGoodUsb = required(
+    detachableHarnessPlans({
+      version: 1,
+      design: defaultDesign(),
+      cabinet: cabWithUsb,
+      wiring: withUsb,
+      artwork: emptyArtwork(),
+    }).find((p) => p.panelId === p1Panel.id),
+  );
+  assert.ok(
+    !pGoodUsb.mismatchReasons.some((r) => /below dock removal travel/i.test(r)),
+    'Adequate boundary USB slack should have zero travel mismatches even with short internal switch leads',
+  );
 });

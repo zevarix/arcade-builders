@@ -85,20 +85,11 @@ export function costRevision(project: ArtProject): string {
             b.revision,
             ...(b.mount ? [b.mount] : []),
           ]),
-          project.wiring.links.map((l) => [
-            l.id,
-            l.tag,
-            l.target,
-            l.board,
-            l.length,
-            l.slack,
-            l.plug,
-            l.pin,
-            l.via,
-            l.route,
-            l.estimate,
-            l.disconnect,
-          ]),
+          project.wiring.links.map((l) =>
+            l.plug
+              ? [l.target, l.board, l.length, l.slack, l.plug]
+              : [l.target, l.board, l.length, l.slack],
+          ),
         ]
       : []),
     ...(project.workshop ? [project.workshop.revision] : []),

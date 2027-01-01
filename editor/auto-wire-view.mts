@@ -1,4 +1,5 @@
 import type { MeasurementUnits } from '../model.mjs';
+import type { ArtProject } from './art-model.mjs';
 import { $, errorMessage, loadStyles, readout, showDialog } from './dom.mjs';
 import { decimalInput, labeledField, readDecimal } from './desktop-dom.mjs';
 import { button, node } from './legend-elements.mjs';
@@ -29,6 +30,7 @@ interface Actions {
   panels: WirePanel[];
   panelId: string;
   unit: MeasurementUnits;
+  project?: ArtProject;
   save: (w: Wiring) => void;
 }
 type Estimate = NonNullable<Link['estimate']>;
@@ -321,13 +323,18 @@ function renderPreview(root: HTMLElement, actions: Actions, result: ReturnType<t
         next.boards.find((b) => b.id === sel.choice.board)?.name ??
         sel.pico?.name ??
         sel.choice.board;
+      const fromOld = new Set(
+        wiring.links.filter((l) => sel.targets.has(l.target) && l.board === oldId).map((l) => l.id),
+      );
       const moved = next.links.filter(
-        (l) => sel.targets.has(l.target) && l.board === sel.choice.board && updated.has(l.id),
+        (l) => fromOld.has(l.id) && l.board === sel.choice.board && updated.has(l.id),
       ).length;
       const keptLocked = wiring.links.filter(
         (l) => sel.targets.has(l.target) && l.board === oldId && isLocked(l),
       ).length;
-      const untouchedSiblings = wiring.links.filter((l) => !sel.targets.has(l.target)).length;
+      const untouchedSiblings = wiring.links.filter(
+        (l) => !sel.targets.has(l.target) && !updated.has(l.id),
+      ).length;
       replacementEntries.push(
         oldBoard +
           ' → ' +
@@ -350,7 +357,7 @@ function renderPreview(root: HTMLElement, actions: Actions, result: ReturnType<t
   const replacement = review('Encoder replacement impact', replacementEntries, true);
   replacement.id = 'auto-wire-replacement';
   const boundaryEntries = panels
-    .map((panel) => panelBoundaryPreview(panel, panels, next, unit))
+    .map((panel) => panelBoundaryPreview(panel, panels, next, unit, actions.project))
     .filter((entry): entry is string => Boolean(entry));
   const boundaries = review('Detachable harness boundaries', boundaryEntries);
   boundaries.id = 'auto-wire-boundaries';

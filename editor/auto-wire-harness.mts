@@ -6,7 +6,13 @@ import {
 } from './controller-hardware-model.mjs';
 import type { Slot } from './dock-model.mjs';
 import { measurements, type Unit } from './plan-document.mjs';
-import type { Link, Terminal, WirePanel, Wiring } from './wire-model.mjs';
+import {
+  wiringChecks,
+  type Link,
+  type Terminal,
+  type WirePanel,
+  type Wiring,
+} from './wire-model.mjs';
 import { wirePanels } from './wire-targets.mjs';
 
 export type HarnessBoundaryState = 'ready-for-trial' | 'incomplete' | 'mismatched';
@@ -78,7 +84,7 @@ function resolveTerminal(
 }
 
 function isMismatchStop(stop: string): boolean {
-  return /cycle|conflicts|independent board|no cable|output port|plug assigned|upstream plug|hub input plug/i.test(
+  return /cycle|independent board|no cable|output port|plug assigned|upstream plug|hub input plug/i.test(
     stop,
   );
 }
@@ -97,7 +103,14 @@ function inspectPanelBoundary(
   const targets = new Map(panel.targets.map((t) => [t.id, t]));
   const slotLinks = wiring.links.filter((l) => targets.has(l.target));
   const boardIds = [...new Set(slotLinks.map((l) => l.board).filter(Boolean))];
-  const plugLabels = [...new Set(slotLinks.map((l) => l.plug.trim()).filter(Boolean))];
+  const plugMap = new Map<string, string>();
+  for (const l of slotLinks) {
+    const trimmed = l.plug.trim();
+    if (!trimmed) continue;
+    const key = norm(trimmed);
+    if (!plugMap.has(key)) plugMap.set(key, trimmed);
+  }
+  const plugLabels = [...plugMap.values()];
   const board = boardIds.length === 1 ? wiring.boards.find((b) => b.id === boardIds[0]) : undefined;
 
   const panelSets = new Map<string, Set<string>>(
@@ -178,22 +191,66 @@ function inspectPanelBoundary(
       ? 'Plug ' + plugLabels[0] + ' (disconnect point not placed in Electronics)'
       : 'Not recorded';
 
+  // When an encoder sits inside the removable stick (USB path crosses the dock boundary
+  // or the removable enclosure mounts the encoder PCB), switch leads move WITH the stick,
+  // so the boundary-crossing USB cable carries removal travel instead of internal switch leads.
+  const encoderInsideStick =
+    Boolean(
+      plugDevice && usbLeads.some((l) => l.from === plugDevice.id || l.to === plugDevice.id),
+    ) ||
+    Boolean(
+      pos?.boards.length &&
+      board &&
+      electronics?.devices.some((d) => d.kind === 'encoder' && d.part === 'encoder:' + board.id),
+    );
+  let minSlack: number | null = null;
+
   if (project) {
     if (!plugDevice) {
       incomplete.push('Detachable plug location not recorded in Electronics for this slot.');
+    } else if (!plugConnectors.length && !plugSource) {
+      incomplete.push('Mating plug half or connector specification not recorded.');
     }
     if (!usbLeads.length) {
       incomplete.push('USB path to host not traced for this controller.');
+    } else {
+      for (const lead of usbLeads) {
+        if (!lead.fromPort.trim() || !lead.toPort.trim() || !lead.connector.trim()) {
+          incomplete.push('USB lead ' + lead.label + ' is missing ports or connector stock.');
+        }
+        if (lead.cut === null || lead.slack === null) {
+          incomplete.push('USB lead ' + lead.label + ' is missing measured cut length or slack.');
+        }
+        const crossesBoundary =
+          !plugDevice || lead.from === plugDevice.id || lead.to === plugDevice.id;
+        if (crossesBoundary && lead.slack !== null) {
+          minSlack = minSlack === null ? lead.slack : Math.min(minSlack, lead.slack);
+          if (
+            removalCable === 'connected' &&
+            removalTravel !== null &&
+            lead.slack < removalTravel
+          ) {
+            mismatch.push(
+              'USB lead ' + lead.label + ' service slack is below dock removal travel.',
+            );
+          }
+        }
+      }
     }
     if (pos?.stops.length) {
+      const boardChecks = board
+        ? wiringChecks(wiring, allPanels).filter((c) => c.board === board.id)
+        : [];
       for (const stop of pos.stops) {
-        if (isMismatchStop(stop)) mismatch.push(stop);
+        if (/resolve encoder conflicts and document/i.test(stop)) {
+          if (boardChecks.some((c) => c.level === 'conflict')) mismatch.push(stop);
+          else incomplete.push(stop);
+        } else if (isMismatchStop(stop)) mismatch.push(stop);
         else incomplete.push(stop);
       }
     }
   }
 
-  let minSlack: number | null = null;
   const pins: HarnessPinBoundary[] = [];
   for (const link of slotLinks) {
     const target = targets.get(link.target);
@@ -203,18 +260,23 @@ function inspectPanelBoundary(
     const { terminal, chainInvalid } = resolveTerminal(link, wiring, byId);
     if (chainInvalid) pinMis.push('Ground chain crosses boards or loops.');
     if (!terminal) {
-      if (!link.via) pinMis.push('Assigned encoder terminal not found.');
+      if (!link.via) {
+        if (!link.pin.trim()) pinInc.push('Encoder terminal assignment missing.');
+        else pinMis.push('Assigned encoder terminal not found.');
+      }
     } else if (terminal.kind !== target.kind) {
       pinMis.push(
         'Assigned terminal kind (' + terminal.kind + ') does not match ' + target.kind + '.',
       );
+    } else if (terminal.status === 'unknown') {
+      pinInc.push('Assigned terminal ' + terminal.label + ' status is unknown.');
     } else if (terminal.status !== 'available') {
       pinMis.push('Assigned terminal ' + terminal.label + ' is ' + terminal.status + '.');
     } else if (!terminal.label.trim()) {
       pinInc.push('Documented encoder pin label missing (pinout not invented).');
     }
     if (!link.plug.trim()) pinInc.push('Plug label missing.');
-    if (link.slack !== null) {
+    if (!encoderInsideStick && link.slack !== null) {
       minSlack = minSlack === null ? link.slack : Math.min(minSlack, link.slack);
       if (removalCable === 'connected' && removalTravel !== null && link.slack < removalTravel) {
         pinMis.push('Measured service slack is below dock removal travel.');
@@ -230,7 +292,7 @@ function inspectPanelBoundary(
       if (mismatchedEnds(d)) pinMis.push('Switch blade and socket sizes do not match.');
       if (d.adapter === 'Needed') pinMis.push('Adapter required at switch disconnect.');
       if (d.revision !== disconnectRevision(link))
-        pinMis.push('Switch disconnect record is stale after wiring edit.');
+        pinInc.push('Switch disconnect record is stale after wiring edit; recheck connector.');
       if (
         d.blade === 'unknown' ||
         d.socket === 'unknown' ||
@@ -306,12 +368,13 @@ export function panelBoundaryPreview(
   allPanels: WirePanel[],
   wiring: Wiring,
   unit: Unit,
+  project?: ArtProject,
 ): string | undefined {
   if (!panel.id.startsWith('dock:')) return undefined;
-  const targets = new Set(panel.targets.map((t) => t.id));
-  if (!wiring.links.some((l) => targets.has(l.target))) return undefined;
   const byId = new Map(wiring.links.map((l) => [l.id, l]));
-  const plan = inspectPanelBoundary(panel, allPanels, wiring, byId);
+  const candidate = project ? { ...project, wiring } : undefined;
+  const positions = candidate ? hardwarePositions(candidate) : undefined;
+  const plan = inspectPanelBoundary(panel, allPanels, wiring, byId, candidate, positions);
   const len = measurements(unit).length;
   const tag =
     plan.state === 'mismatched'

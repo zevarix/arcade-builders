@@ -50,11 +50,7 @@ function add(
   if (kind === 'stick' || kind === 'fourWay') {
     const clean = assignment?.trim() ?? '';
     const prefix =
-      clean &&
-      (multiStick || /^(move|fire)$/i.test(clean)) &&
-      !/^(direction|stick|joystick|4-way)$/i.test(clean)
-        ? clean + ' '
-        : '';
+      multiStick && clean && !/^(direction|stick|joystick|4-way)$/i.test(clean) ? clean + ' ' : '';
     for (const direction of ['Up', 'Down', 'Right', 'Left'])
       addTarget(
         direction.toLowerCase(),
@@ -85,6 +81,7 @@ function add(
 
 function controller(id: string, name: string, d: Design, lights?: Accessory[]): WirePanel {
   const panel: WirePanel = { id, name, width: d.panel.width, depth: d.panel.depth, targets: [] };
+  const multiStick = d.parts.filter((p) => p.kind === 'stick').length > 1;
   for (const p of d.parts) {
     const linked = lights?.filter(
       (l) => l.kind === 'led' && l.face === 'deck' && l.control === p.id,
@@ -116,6 +113,9 @@ function controller(id: string, name: string, d: Design, lights?: Accessory[]): 
       },
       p.kind,
       light,
+      undefined,
+      undefined,
+      multiStick,
     );
   }
   return panel;

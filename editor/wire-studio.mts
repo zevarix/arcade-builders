@@ -194,6 +194,7 @@ export async function installWiring(h: Host) {
         panels: all,
         panelId: panel?.id ?? '',
         unit: units(),
+        project,
         save(next) {
           if (
             project !== state.project ||

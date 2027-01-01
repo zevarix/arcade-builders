@@ -330,6 +330,7 @@ export function proposeWiring(
     message: string,
     controlName: string,
     targetIds: string[] = [],
+    nextStep?: string,
   ) => {
     holds.push(message);
     details.push({
@@ -342,7 +343,7 @@ export function proposeWiring(
       wireCount: targetIds.length,
       externalCount: 0,
       message,
-      nextStep: holdNextStep(category, controlName),
+      nextStep: nextStep ?? holdNextStep(category, controlName),
     });
   };
 
@@ -353,6 +354,7 @@ export function proposeWiring(
         link.tag + ' · Control removed. Review the existing lead.',
         link.tag,
         [link.target],
+        'Reassign or disconnect the removed lead in Wiring.',
       );
   }
   for (const choice of choices) {
@@ -361,6 +363,8 @@ export function proposeWiring(
         'missing-evidence',
         'Control group removed. Refresh the selection.',
         choice.group,
+        [],
+        'Refresh Auto-wire and select an active control group.',
       );
   }
 
@@ -392,7 +396,14 @@ export function proposeWiring(
     };
     const board = wiring.boards.find((b) => b.id === pick.board);
     if (picks.length !== 1 || !board) {
-      recordHold('missing-evidence', 'Select one existing encoder.');
+      recordHold(
+        'missing-evidence',
+        'Select one existing encoder.',
+        group.targets,
+        group.name,
+        '',
+        'Select one existing encoder or choose Add a new Pico.',
+      );
       continue;
     }
     const issue = checkBoard(board, reference, pick.chain);
@@ -402,7 +413,14 @@ export function proposeWiring(
     }
     const plug = defaultPlug(group, groups, pick);
     if (plug.length > 48 || key(plug).length > 96 || /[\p{Cc}\u2028\u2029]/u.test(plug)) {
-      recordHold('missing-evidence', 'Use a single-line plug label up to 48 characters.');
+      recordHold(
+        'missing-evidence',
+        'Use a single-line plug label up to 48 characters.',
+        group.targets,
+        group.name,
+        '',
+        'Enter a single-line plug label up to 48 characters without control characters.',
+      );
       continue;
     }
     const belongsToGroup = (l: Link) =>
@@ -543,7 +561,12 @@ export function proposeWiring(
         } else connections.set(ground, '');
       }
       if (byTarget.size + targets.length - old.length > 2048) {
-        warn('unavailable-terminal', 'Wiring limit reached.');
+        warn(
+          'unavailable-terminal',
+          'Wiring limit reached.',
+          '',
+          'Remove unused leads or split wiring across separate projects to stay within 2,048 wires.',
+        );
         continue;
       }
       for (const [target, pin] of connections) {

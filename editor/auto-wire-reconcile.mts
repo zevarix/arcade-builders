@@ -30,6 +30,7 @@ export interface ReconciledWireRow {
 
 export interface WiringReconciliation {
   costRevision: string;
+  wiringRevision: string;
   wireCount: number;
   terminationEnds: number;
   wireFeet: number | null;
@@ -37,6 +38,45 @@ export interface WiringReconciliation {
   mismatches: string[];
   allConsistent: boolean;
   firmwareModified: false;
+}
+
+/**
+ * Revision string capturing every wiring field that affects traces, labels,
+ * terminal assignments, routes and disconnects (separate from costRevision so
+ * non-cost edits never invalidate saved print/slicer estimates).
+ */
+export function wireReconciliationRevision(project: ArtProject): string {
+  const wiring = project.wiring;
+  const shape = JSON.stringify([
+    costRevision(project),
+    ...(wiring
+      ? [
+          wiring.boards.map((b) => [b.id, b.name, b.revision, b.firmware, b.source, b.mount]),
+          wiring.links.map((l) => [
+            l.id,
+            l.tag,
+            l.target,
+            l.board,
+            l.pin,
+            l.via,
+            l.plug,
+            l.length,
+            l.slack,
+            l.route,
+            l.estimate,
+            l.disconnect,
+          ]),
+        ]
+      : []),
+  ]);
+  let a = 0x811c9dc5;
+  let b = 0x9e3779b9;
+  for (let i = 0; i < shape.length; i++) {
+    const ch = shape.charCodeAt(i);
+    a = Math.imul(a ^ ch, 0x01000193) >>> 0;
+    b = Math.imul(b ^ ch, 0x85ebca6b) >>> 0;
+  }
+  return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0');
 }
 
 /**
@@ -53,6 +93,7 @@ export function reconcileWiringById(project: ArtProject, unit: Unit = 'in'): Wir
   const scope = project.cabinet ? 'combined' : 'controller';
   const costs = costItems(project, scope);
   const rev = costRevision(project);
+  const wireRev = wireReconciliationRevision(project);
 
   const pairById = new Map(harness.pairs.map((p) => [p.linkId, p]));
   const cutById = new Map<string, number>();
@@ -186,6 +227,7 @@ export function reconcileWiringById(project: ArtProject, unit: Unit = 'in'): Wir
 
   return {
     costRevision: rev,
+    wiringRevision: wireRev,
     wireCount: wiring.links.length,
     terminationEnds: typeof endsRow?.quantity === 'number' ? endsRow.quantity : 0,
     wireFeet: typeof wireRow?.quantity === 'number' ? wireRow.quantity : null,

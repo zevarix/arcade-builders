@@ -109,14 +109,6 @@ export function labelPlan(project: ArtProject, unit: Unit): LabelPlan {
       if (split && link) issues.add('Resolve the split encoder assignment on this removable case.');
       if (target.kind !== 'signal' && target.kind !== 'ground')
         issues.add('Verify this interface separately.');
-      if (
-        link &&
-        g.panel.removalCable === 'connected' &&
-        g.panel.removalTravel != null &&
-        link.slack !== null &&
-        link.slack < g.panel.removalTravel
-      )
-        issues.add('Measured service slack is below dock removal travel.');
       if (!link || !board || !pin || issues.size) {
         hold(
           join(
