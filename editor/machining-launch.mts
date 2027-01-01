@@ -16,7 +16,6 @@ import {
   type MachiningTarget,
 } from './machining-cabinet.mjs';
 import { cabinetMachining, controllerMachining } from './machining-guide.mjs';
-import { stationChecks } from './station-geometry.mjs';
 
 function printer(name: string, file = name) {
   return async (d: Design, preview: boolean, unit: Unit, refs: ReadonlyMap<string, string>) => {
@@ -92,7 +91,7 @@ export async function cabinetPanels(
   const unit = units(),
     m = machiningMeasure(unit);
   const targets = machiningTargets(c);
-  const deck = deckMachiningTarget(c);
+  const deck = c.mount ? null : deckMachiningTarget(c);
   const stations = stationSchedule(c);
   const dialog = node('dialog');
   dialog.id = 'mc-dialog';
@@ -122,11 +121,37 @@ export async function cabinetPanels(
     group,
   );
   let busy = false;
+  async function downloadDeckSchedule(target: Cabinet, u: Unit, preview = false) {
+    const { doc, digest } = await cabinetSnapshot(target);
+    download(
+      cabinetMachining(doc, u, digest, undefined, undefined, preview),
+      'text/html;charset=utf-8',
+      'machining-' + digest.slice(0, 12) + (preview ? '-preview' : '') + '.html',
+    );
+  }
+  async function downloadDeckDxf(target: Cabinet, u: Unit) {
+    const [{ doc, digest }, { storeZip }, { buildDeckDxfPackage }, { deckMachiningConflicts }] =
+      await Promise.all([
+        cabinetSnapshot(target),
+        import('./archive.mjs'),
+        import('./machining-deck-dxf.mjs'),
+        import('./machining-deck-checks.mjs'),
+      ]);
+    const pkg = buildDeckDxfPackage(doc, u, { conflicts: deckMachiningConflicts(doc) });
+    const zip = storeZip(
+      pkg.files.map((f) => ({ name: f.name, data: new TextEncoder().encode(f.content) })),
+    );
+    download(zip, 'application/zip', 'deck-dxf-' + digest.slice(0, 12) + '-' + u + '.zip');
+    return pkg;
+  }
   async function editDeck(trigger: HTMLButtonElement) {
     if (busy || !c) return;
     busy = true;
     try {
-      const { openDeckMachining } = await import('./machining-deck-view.mjs');
+      const [{ openDeckMachining }, { deckMachiningConflicts }] = await Promise.all([
+        import('./machining-deck-view.mjs'),
+        import('./machining-deck-checks.mjs'),
+      ]);
       const changed = await openDeckMachining(c, unit, {
         save(next) {
           if (read() !== c) throw Error('Cabinet changed. Reopen machining.');
@@ -135,15 +160,12 @@ export async function cabinetPanels(
           if (read() === c) throw Error('Could not apply player deck machining.');
         },
         hooks: {
-          conflicts(draftCab) {
-            return stationChecks(draftCab)
-              .filter((item) => item.level === 'conflict')
-              .map((item) => ({
-                kind: /edge|margin|outline/i.test(item.message) ? 'edge' : 'neighbor',
-                ...(item.id ? { controlId: item.id } : {}),
-                message: item.message,
-              }));
+          fullChecks: true,
+          conflicts: (draftCab) => deckMachiningConflicts(draftCab),
+          exportDxf: async (draftCab, u) => {
+            await downloadDeckDxf(draftCab, u);
           },
+          printSchedule: (draftCab, u) => downloadDeckSchedule(draftCab, u, draftCab !== c),
         },
       });
       if (changed) dialog.close();
@@ -265,19 +287,19 @@ export async function cabinetPanels(
           : 'To plan actual openings, measure and lay out the panel in Controller. Use Cabinet → Controller → Use current controller for a separate snapshot, or attach a measured case under Mount.',
       ),
     );
+  let dxfBtn: HTMLButtonElement | null = null;
+  const setButtons = (off: boolean) => {
+    report.disabled = off;
+    if (dxfBtn) dxfBtn.disabled = off;
+  };
   const report = button(
     'Download machining schedule',
     () => {
       if (busy) return;
       busy = true;
-      report.disabled = true;
-      void cabinetSnapshot(c)
-        .then(({ doc, digest }) => {
-          download(
-            cabinetMachining(doc, unit, digest),
-            'text/html;charset=utf-8',
-            'machining-' + digest.slice(0, 12) + '.html',
-          );
+      setButtons(true);
+      void downloadDeckSchedule(c, unit)
+        .then(() => {
           status.textContent = 'Open the HTML to review or print this cabinet revision.';
         })
         .catch((e: unknown) => {
@@ -285,7 +307,7 @@ export async function cabinetPanels(
         })
         .finally(() => {
           busy = false;
-          report.disabled = false;
+          setButtons(false);
         });
     },
     'primary',
@@ -294,21 +316,12 @@ export async function cabinetPanels(
   report.style.cssText = 'min-height:44px;white-space:normal;height:auto;margin-top:12px';
   body.append(report);
   if (c.players && !c.mount) {
-    const dxfBtn = button('Download deck DXF ZIP', () => {
+    dxfBtn = button('Download deck DXF ZIP', () => {
       if (busy) return;
       busy = true;
-      dxfBtn.disabled = report.disabled = true;
-      void Promise.all([
-        cabinetSnapshot(c),
-        import('./archive.mjs'),
-        import('./machining-deck-dxf.mjs'),
-      ])
-        .then(([{ doc, digest }, { storeZip }, { buildDeckDxfPackage }]) => {
-          const pkg = buildDeckDxfPackage(doc, unit);
-          const zip = storeZip(
-            pkg.files.map((f) => ({ name: f.name, data: new TextEncoder().encode(f.content) })),
-          );
-          download(zip, 'application/zip', 'deck-dxf-' + digest.slice(0, 12) + '-' + unit + '.zip');
+      setButtons(true);
+      void downloadDeckDxf(c, unit)
+        .then((pkg) => {
           status.textContent =
             'Downloaded ' +
             pkg.dxfFiles.length +
@@ -325,7 +338,7 @@ export async function cabinetPanels(
         })
         .finally(() => {
           busy = false;
-          dxfBtn.disabled = report.disabled = false;
+          setButtons(false);
         });
     });
     dxfBtn.id = 'mc-deck-dxf';

@@ -171,6 +171,7 @@ export function cabinetMachining(
   digest: string,
   workshop?: string,
   options?: DeckDxfOptions,
+  preview = false,
 ) {
   const panels = machiningTargets(c).map((t) => panel(t.design, t.label, unit, t.revision));
   const deck = renderDeckMachiningArticle(c, unit, digest, options);
@@ -186,6 +187,7 @@ export function cabinetMachining(
     'Cabinet SHA-256 · ' + digest + (workshop ? ' · Workshop ' + workshop : ''),
     unit,
     panels.join(''),
+    preview,
   );
 }
 

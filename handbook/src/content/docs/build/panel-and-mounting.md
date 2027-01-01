@@ -13,7 +13,7 @@ A top panel has at least three distinct geometric problems: the holes through th
 
 Open **Controller → Panel → Hardware machining** for the current panel. For a cabinet, choose **Cabinet → Shell → Machining** and select the workpiece. A controller snapshot and each mounted case have separate measurements. With two detachable sticks, match the dock position and panel revision to the piece on your bench. Check each stick separately even if both started from the same design.
 
-If you see only **Station measurements**, the cabinet has a layout with outside diameters. Measure the openings on the hardware. Lay out a panel in Controller, then use **Cabinet → Controller → Use current controller** for a snapshot or attach the measured case under **Mount**.
+If the cabinet has player stations and no mounted dock, choose **Edit player deck machining** directly in **Cabinet → Shell → Machining** to measure those controls without building a second controller. For a separate controller snapshot, use **Cabinet → Controller → Use current controller**, or attach a measured case under **Mount**.
 
 ### Locate the cut
 
@@ -43,6 +43,37 @@ For example, the [Seimitsu PS-14-G and PS-14-GN](../../reference/hardware-profil
 Temporary comparisons appear on this panel’s **Print report** or **Print preview** only. They leave the saved hardware reference, openings, fastener locations and pocket depths unchanged. Open the downloaded HTML to print. The preview includes the unapplied draft. Use the drawings for inspection only.
 
 **Reset draft** clears the pending change. **Apply** commits one operation. Save a copy before updating a mounted panel. In Cabinet, **Update panel** clears the selected case’s layer, installation and lid measurements, its slot and removal checks and the shared mount’s support and restraint checks. Recheck these on the updated revision. Use **Undo** in the workspace where you applied the edit. A cabinet change leaves the separate Controller and the other dock position untouched. Save the new revision and [review the shop packet](../../cabinet/workshop/#prepare-the-shop-packet) before using earlier measurements.
+
+## Machine an existing player deck
+
+On cabinets with an integrated or removable player deck, open **Cabinet → Shell → Machining** and choose **Edit player deck machining**. This edits the existing station controls in place without creating a separate controller snapshot or altering mounted dock workpieces. Detachable dock sticks stay separate under their own panel buttons so each portable controller keeps its own revision.
+
+![Three-step flow from a rotated player station layout through section and clearance checks to reconciled DXF and HTML schedules](../../../assets/diagrams/station-machining-flow.svg)
+
+Every control on the deck carries one explicit status:
+
+- **Unmeasured** — only the station's visual outside diameter is known. Visual diameters (including steering wheel rims, spinner knobs and trackball balls) never become cutting instructions and stay withheld from DXF exports and verified artwork cutouts.
+- **Incomplete** — a hardware variant or partial entry is attached, but a required bore, depth or coordinate is still missing.
+- **Measured** — the bore and entered operations pass software geometry checks and propagate to DXF, printed schedules, [Artwork](../../studio/artwork/#check-the-measurements), Assembly Studio, [Workshop Ready](../../cabinet/workshop/#prepare-the-shop-packet) and Budget.
+- **Conflict** — an opening, recess, mounting plate, fastener, shared pocket or underside envelope collides with a neighbor, deck outline, T-molding slot, display window, cabinet framing or documented mounting-thickness range. Conflicting features are automatically withheld from DXF exports and verified cuts until resolved.
+
+### Worked example on a rotated four-player deck
+
+Start with a four-player deck that uses a **0.75 in (19.05 mm)** integrated slab with Player 1 rotated **12°** inward:
+
+1. Select Player 1's first button from the control list or click its dashed visual circle in the top view. Previewing a snap-in **Seimitsu PS-14-G** (30 mm / **1.1811 in** bore, documented 1.2–3 mm mounting range) immediately flags a **thickness conflict** against the bare 0.75 in slab without modifying your draft.
+2. Switch the preview to a screw-in **Seimitsu PS-14-DN** (**24 mm / 0.9449 in** bore) and choose **Use hardware values**. Toggling **Units** to **mm** displays **24** without drifting the stored canonical inches. Add a **1.4 in** diameter, **0.25 in** deep underside recess to leave **0.50 in (12.7 mm)** of local remaining web.
+3. Select Player 1's joystick and assign **Seimitsu LS-32 SE**. Because lever references leave the panel shaft opening to the builder, the control starts **Incomplete** until you enter the measured shaft bore (for example **24 mm / 0.9449 in**), after which you can also add any through or blind mounting holes/slots and an underside body envelope.
+4. Choose **Apply** to update only the edited deck controls while Players 2–4 stay untouched. Rotating Player 1 later under **Shell → Players** updates the deck coordinates while keeping the same control IDs and machining data attached. Cabinet **Undo** restores the previous revision byte-for-byte.
+
+### Reconcile DXF and printed schedules
+
+Use **Export DXF** or **Print schedule** directly from the player-deck editor (or **Download deck DXF ZIP** and **Download machining schedule** from the machining launcher):
+
+- The DXF ZIP contains `through-<unit>.dxf` for the deck outline and through cuts, separate depth-grouped DXFs for blind recesses, mounts and shared pockets, and `operations.json`. CAD coordinates use the **front-left** corner with +X to the right and +Y toward the rear.
+- The printable HTML schedule (`05-machining.html` in the shop packet) lists the exact same control IDs with **rear-left** layout coordinates (+Y toward player) in both inches and millimetres alongside front-left CAD coordinates in the selected schedule unit, separating **Exported** cuts from **Withheld** controls and conflict reasons. Exporting a schedule before applying changes labels it as an unapplied preview.
+
+Software checks cover 2D/3D deck geometry, framing members, T-molding grooves, display windows and documented button thickness ranges. They cannot verify material strength, screw thread engagement, cutter reach or physical part tolerances; confirm measurements on the parts in hand and test on matching scrap before cutting final panels.
 
 ## Measure the complete stack
 

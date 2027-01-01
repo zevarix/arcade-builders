@@ -1438,10 +1438,11 @@ export async function openDeckMachining(
       }
     }
     const err = errors.values().next().value ?? draftErr;
+    const blocked = Boolean(err) || preview !== null || pendingSub;
     resetBtn.disabled = !dirty && !errors.size && !preview && !pendingSub;
-    applyBtn.disabled = !dirty || Boolean(err) || preview !== null || pendingSub;
-    if (dxfBtn) dxfBtn.disabled = Boolean(err) || pendingSub;
-    if (schedBtn) schedBtn.disabled = Boolean(err) || pendingSub;
+    applyBtn.disabled = !dirty || blocked;
+    if (dxfBtn) dxfBtn.disabled = blocked;
+    if (schedBtn) schedBtn.disabled = blocked;
     status.classList.toggle('mc-alert', Boolean(err ?? basePlan.conflicts.length) || pendingSub);
     status.textContent =
       err ??

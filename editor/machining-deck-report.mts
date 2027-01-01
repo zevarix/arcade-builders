@@ -123,6 +123,7 @@ export function renderDeckMachiningArticle(
   digest: string,
   options?: DeckDxfOptions,
 ): string {
+  if (c.mount) return '';
   const checked: DeckDxfOptions = options?.conflicts
     ? options
     : { ...options, conflicts: deckMachiningConflicts(c, options) };
@@ -287,7 +288,7 @@ function summaryLine(rec: OperationReconciliation, unit: Unit): string {
 }
 
 export function deckReconciliationSummary(c: Cabinet, unit: Unit): string | null {
-  if (!c.players) return null;
+  if (c.mount || !c.players) return null;
   return summaryLine(
     reconcileDeckOperations(c, unit, { conflicts: deckMachiningConflicts(c) }),
     unit,
@@ -298,7 +299,7 @@ export function deckPacketAssets(
   c: Cabinet,
   unit: Unit,
 ): { summary: string; files: { name: string; content: string }[] } | null {
-  if (!c.players) return null;
+  if (c.mount || !c.players) return null;
   const rec = reconcileDeckOperations(c, unit, { conflicts: deckMachiningConflicts(c) });
   return {
     summary: summaryLine(rec, unit),
