@@ -276,8 +276,8 @@ export function groupBounds(active: ArtFace[], faces: ArtFace[] = active) {
   return {
     x,
     y,
-    width: Math.max(...active.map((f) => ox(f) + f.width)) - x,
-    height: Math.max(...active.map((f) => oy(f) + f.height)) - y,
+    width: Math.max(...active.map((f) => ox(f) - x + f.width)),
+    height: Math.max(...active.map((f) => oy(f) - y + f.height)),
     ox,
     oy,
   };
@@ -293,8 +293,8 @@ export function placement(layer: ArtLayer, face: ArtFace, faces: ArtFace[]) {
     active = group.length ? group : [face],
     box = groupBounds(active, faces),
     anchor = left ?? face,
-    x = box.x + box.width / 2 + layer.x - box.ox(anchor),
-    y = box.y + box.height / 2 + layer.y - box.oy(anchor);
+    x = box.x - box.ox(anchor) + box.width / 2 + layer.x,
+    y = box.y - box.oy(anchor) + box.height / 2 + layer.y;
   return {
     x: left ? face.width - x : x,
     y,
