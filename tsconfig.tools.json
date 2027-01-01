@@ -10,7 +10,6 @@
   "include": [
     "scripts/**/*.mts",
     "config/**/*.mts",
-    "*.test.mts",
     "tests/**/*.mts",
     "tests/**/*.ts",
     "hardware/**/*.mts"
