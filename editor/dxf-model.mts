@@ -9,22 +9,32 @@ import {
   inspectDesign,
   undersideProjection,
   plateProjection,
+  isDeckControl,
   at,
 } from '../model.mjs';
-import type { Point, MeasurementUnits } from '../model.mjs';
+import type { Component, Point, MeasurementUnits } from '../model.mjs';
 import { fabricationReview } from '../hardware/fabrication-review.mjs';
 import { clearanceReport } from '../hardware/planning-clearances.mjs';
 
-type Layer =
+export type Layer =
   | 'PANEL_OUTLINE'
   | 'PRIMARY_OPENINGS'
   | 'THROUGH_MOUNTS'
   | 'BLIND_RECESSES'
   | 'BLIND_MOUNTS'
   | 'BLIND_POCKETS';
-type Vertex = [number, number, number];
-type Geometry =
+export type Vertex = [number, number, number];
+export type Geometry =
   { kind: 'CIRCLE'; center: Point; radius: number } | { kind: 'LWPOLYLINE'; vertices: Vertex[] };
+export interface OmittedOpening {
+  partId: string;
+  label: string;
+  reason?: string;
+  operationType?: string;
+}
+export interface DxfBuildOptions {
+  includeOmissionDetails?: boolean;
+}
 interface Operation {
   source:
     | { kind: 'panel' }
@@ -49,7 +59,7 @@ export interface DxfPackage {
     origin: string;
     panel: { width: number; depth: number; thickness: number; cornerRadius: number };
     files: FileRecord[];
-    omittedOpenings: { partId: string; label: string }[];
+    omittedOpenings: OmittedOpening[];
     fabricationReview: string;
     advisories: string[];
     limitations: string[];
@@ -57,9 +67,18 @@ export interface DxfPackage {
 }
 const EPS = 1e-7;
 const QUARTER = Math.tan(Math.PI / 8);
-function decimal(value: number): number {
+export function decimal(value: number): number {
   if (!Number.isFinite(value)) throw Error('Non-finite DXF coordinate.');
   return Number(value.toFixed(12));
+}
+export function omittedOpeningReason(
+  part: Pick<Component, 'kind' | 'diameter'>,
+  units: MeasurementUnits,
+): string {
+  const size = Number((part.diameter * (units === 'mm' ? 25.4 : 1)).toFixed(4)) + ' ' + units;
+  return isDeckControl(part.kind)
+    ? 'Visible ' + part.kind + ' diameter (' + size + ') is not a bore; opening unknown.'
+    : 'Opening diameter unknown; no through bore exported.';
 }
 export function mapGeometry(g: Geometry, factor: number): Geometry {
   const coordinate = (n: number) => decimal(n * factor);
@@ -76,7 +95,7 @@ export function mapGeometry(g: Geometry, factor: number): Geometry {
 }
 // All boundary curves are expressed counterclockwise in CAD XY, with no
 // duplicated closing point. Arc segments carry the bulge on the start vertex.
-function rounded(x: number, y: number, w: number, h: number, r: number): Geometry {
+export function rounded(x: number, y: number, w: number, h: number, r: number): Geometry {
   const l = x - w / 2,
     b = y - h / 2,
     right = x + w / 2,
@@ -119,7 +138,7 @@ function rounded(x: number, y: number, w: number, h: number, r: number): Geometr
     }),
   };
 }
-function capsule(a: Point, b: Point, r: number, isSlot: boolean): Geometry {
+export function capsule(a: Point, b: Point, r: number, isSlot: boolean): Geometry {
   if (!isSlot) return { kind: 'CIRCLE', center: a, radius: r };
   const dx = b[0] - a[0],
     dy = b[1] - a[1],
@@ -224,7 +243,11 @@ export function writeDxf<
   return { content: tags.join('\r\n') + '\r\n', operations: records };
 }
 
-export function buildDxfPackage(raw: unknown, units: MeasurementUnits): DxfPackage {
+export function buildDxfPackage(
+  raw: unknown,
+  units: MeasurementUnits,
+  options?: DxfBuildOptions,
+): DxfPackage {
   if (units !== 'in' && units !== 'mm') throw Error('Unsupported DXF units.');
   const d = normalizeDesign(raw),
     p = d.panel,
@@ -256,7 +279,14 @@ export function buildDxfPackage(raw: unknown, units: MeasurementUnits): DxfPacka
   };
   const cuts: { label: string; a: Point; b: Point; radius: number }[] = [];
   for (const part of d.parts) {
-    if (part.hole === null) omittedOpenings.push({ partId: part.id, label: part.label });
+    if (part.hole === null)
+      omittedOpenings.push({
+        partId: part.id,
+        label: part.label,
+        ...(options?.includeOmissionDetails
+          ? { reason: omittedOpeningReason(part, units), operationType: 'primary-opening' }
+          : {}),
+      });
     else {
       const center: Point = [part.x, part.y],
         radius = part.hole / 2;
