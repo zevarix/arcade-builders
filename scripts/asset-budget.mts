@@ -385,6 +385,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
   const deckMachiningModel = await workshopBytes('machining-deck-schema', 'machining-deck-model');
   const deckMachiningChecks = await workshopBytes('machining-deck-core', 'machining-deck-checks');
   const deckMachiningPlan = await workshopBytes('machining-deck-plan');
+  const deckMachiningDrawing = await workshopBytes('machining-deck-drawing');
+  const deckMachiningView = await workshopBytes('machining-deck-view');
+  const deckMachiningDxf = await workshopBytes('machining-deck-dxf');
+  const deckMachiningReport = await workshopBytes('machining-deck-report');
   const qualification =
     (await stat(join(output, 'qualification.css'))).size +
     (await workshopBytes(
@@ -640,6 +644,14 @@ export async function checkAssetBudget(output: string): Promise<void> {
         deckMachiningChecksLimit: 32 * 1024,
         deckMachiningPlanBytes: deckMachiningPlan,
         deckMachiningPlanLimit: 16 * 1024,
+        deckMachiningDrawingBytes: deckMachiningDrawing,
+        deckMachiningDrawingLimit: 16 * 1024,
+        deckMachiningViewBytes: deckMachiningView,
+        deckMachiningViewLimit: 28 * 1024,
+        deckMachiningDxfBytes: deckMachiningDxf,
+        deckMachiningDxfLimit: 20 * 1024,
+        deckMachiningReportBytes: deckMachiningReport,
+        deckMachiningReportLimit: 12 * 1024,
         qualification,
         qualificationLimit: 32 * 1024,
         workshopPlanning,
@@ -835,6 +847,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(deckMachiningModel <= 16 * 1024, 'Deck machining model exceeds 16 KiB');
   assert.ok(deckMachiningChecks <= 32 * 1024, 'Deck machining checks exceed 32 KiB');
   assert.ok(deckMachiningPlan <= 16 * 1024, 'Deck machining plan exceeds 16 KiB');
+  assert.ok(deckMachiningDrawing <= 16 * 1024, 'Deck machining drawing exceeds 16 KiB');
+  assert.ok(deckMachiningView <= 28 * 1024, 'Deck machining view exceeds 28 KiB');
+  assert.ok(deckMachiningDxf <= 20 * 1024, 'Deck machining DXF exceeds 20 KiB');
+  assert.ok(deckMachiningReport <= 12 * 1024, 'Deck machining report exceeds 12 KiB');
   assert.ok(qualification <= 32 * 1024, 'Build qualification exceeds 32 KiB');
   assert.ok(workshopPlanning <= 56 * 1024, 'Workshop planning exceeds 56 KiB');
   assert.ok(readiness <= 32 * 1024, 'First build readiness exceeds 32 KiB');

@@ -1,12 +1,11 @@
-import { assessButtonHole, assessPanelThickness } from '../hardware/button-catalog.mjs';
 import { buttonProfiles, getButtonProfile, profileName } from '../hardware/button-profiles.mjs';
 import { hardwareCatalog, type ButtonProfile, type LeverProfile } from '../hardware/catalog.mjs';
 import type { PublishedPair } from '../hardware/deck-catalog.mjs';
 import { deckOptions, type DeckOption } from '../hardware/deck-profiles.mjs';
 import { outlineDistance } from '../model.mjs';
-import { customLayer } from './cabinet-geometry.mjs';
 import { cabinetStructure, cabinetVersion, inspectShell, type Cabinet } from './cabinet-model.mjs';
 import { canonicalJson } from './enclosure-model.mjs';
+import { deckHardwareDisclosures, deckThickness } from './machining-deck-core.mjs';
 import {
   deckControlKey,
   expectedHardwareCatalog,
@@ -71,7 +70,6 @@ export type {
 const MM = 25.4;
 const EPS = 1e-9;
 const TOL = 1e-7;
-const ROUNDING_IN = 0.000050001;
 const own = Object.hasOwn;
 const mmIn = (v: number | null) => (v === null ? null : v / MM);
 const notDoc = (what: string) => what + ' not documented.';
@@ -81,7 +79,7 @@ const MOUNT_PAT = 'Mounting hole pattern';
 const NO_THICK = notDoc('Panel thickness');
 const NO_UNDER = notDoc('Underside and connector envelope');
 const TOO_DEEP = ' depth meets or exceeds deck stock.';
-const DIFF_OPEN = 'Entered opening differs from ';
+const THIN = ' leaves remaining web under 0.125 in';
 const THICK = 'thickness';
 const POCKET = 'pocket';
 const titleOf = (
@@ -413,8 +411,6 @@ export function machiningFromHardware(
 export function deckMachiningTarget(c: Cabinet): DeckMachiningTarget | null {
   const l = c.players;
   if (!l) return null;
-  const thickness =
-    (!c.mount && customLayer(c, 'top') ? c.geometry?.thickness : null) ?? l.thickness;
   return {
     kind: 'deck',
     id: 'players',
@@ -422,7 +418,7 @@ export function deckMachiningTarget(c: Cabinet): DeckMachiningTarget | null {
     mode: l.mode,
     width: l.width,
     depth: l.depth,
-    thickness,
+    thickness: deckThickness(c),
     stationCount: l.stations.length,
     controlCount: l.stations.reduce((n, s) => n + s.controls.length, 0),
     pitch: inspectShell(c.shell).pitch,
@@ -462,6 +458,7 @@ export function deckMachiningPlan(
   const xyFmt = (px: number, py: number) => ' · X ' + fmt(px) + ' / Y ' + fmt(py);
   const dpFmt = (d: number) => ' · Depth ' + fmt(d);
   const tooDeep = (d: number) => thickness !== null && d >= thickness - EPS;
+  const isThin = (d: number) => thickness !== null && thickness - d < 0.125 - TOL;
   const placed = new Map(stationScene(c)?.controls.map((item) => [item.control.id, item]));
   const allConflicts = [...(options?.conflicts ?? [])];
   const rawPockets =
@@ -481,10 +478,8 @@ export function deckMachiningPlan(
       const cf: DeckConflict = { kind: THICK, pocketId: p.id, message: p.label + TOO_DEEP };
       pocketDepthConflict.set(p.id, cf);
       allConflicts.push(cf);
-    } else if (thickness - p.depth < 0.125 - TOL) {
-      pocketWarnings.push(
-        p.label + ' leaves remaining web under 0.125 in; verify stock strength on scrap.',
-      );
+    } else if (isThin(p.depth)) {
+      pocketWarnings.push(p.label + THIN + '; verify stock strength on scrap.');
     }
   }
   const controls: DeckMachiningControlPlan[] = [];
@@ -558,13 +553,18 @@ export function deckMachiningPlan(
         allConflicts.push(cf);
       };
 
+      const disclosures: string[] = [];
       const badRecess = mr !== undefined && tooDeep(mr.depth);
       if (badRecess) addThick('Blind recess' + TOO_DEEP);
+      else if (mr && isThin(mr.depth))
+        disclosures.push('Recess' + THIN + '; verify retention on scrap.');
       const badMount = new Set<number>();
       for (const [index, h] of (mm?.holes ?? []).entries()) {
-        if (h.kind === 'blind' && h.depth !== null && tooDeep(h.depth)) {
-          badMount.add(index);
-          addThick('Blind mount ' + (index + 1) + TOO_DEEP);
+        if (h.kind === 'blind' && h.depth !== null) {
+          if (tooDeep(h.depth)) {
+            badMount.add(index);
+            addThick('Blind mount ' + (index + 1) + TOO_DEEP);
+          } else if (isThin(h.depth)) disclosures.push('Blind mount ' + (index + 1) + THIN + '.');
         }
       }
 
@@ -609,19 +609,6 @@ export function deckMachiningPlan(
               : thickness;
 
       const unresolved: string[] = [];
-      const disclosures: string[] = [];
-      if (mr && !badRecess && thickness !== null && thickness - mr.depth < 0.125 - TOL)
-        disclosures.push('Recess leaves remaining web under 0.125 in; verify retention on scrap.');
-      for (const [index, h] of (mm?.holes ?? []).entries()) {
-        if (
-          h.kind === 'blind' &&
-          h.depth !== null &&
-          !badMount.has(index) &&
-          thickness !== null &&
-          thickness - h.depth < 0.125 - TOL
-        )
-          disclosures.push('Blind mount ' + (index + 1) + ' leaves remaining web under 0.125 in.');
-      }
       let blocking = badRecess || badMount.size > 0;
       if (x === null || u === null) {
         unresolved.push('Deck center coordinates incomplete.');
@@ -635,7 +622,7 @@ export function deckMachiningPlan(
           blocking = true;
         }
         if (hw) {
-          disclosures.push(...hw.disclosures);
+          disclosures.push(...hw.disclosures, ...deckHardwareDisclosures(m, hw, localThickness));
           for (const item of hw.unresolved) {
             if (
               (m.hole !== null && item.startsWith(OPEN)) ||
@@ -646,52 +633,6 @@ export function deckMachiningPlan(
             )
               continue;
             unresolved.push(item);
-          }
-          const bp = hw.buttonProfile;
-          if (bp) {
-            if (m.hole !== null && assessButtonHole(bp, m.hole * MM) === 'outside')
-              disclosures.push(DIFF_OPEN + 'reference.');
-            if (localThickness !== null) {
-              if (assessPanelThickness(bp, localThickness * MM) === 'outside-documented-range')
-                disclosures.push('Thickness outside documented range.');
-              else if (
-                bp.panelThicknessMm === null &&
-                bp.geometricMaxPanelMm != null &&
-                localThickness * MM > bp.geometricMaxPanelMm + 1e-6
-              )
-                disclosures.push(
-                  'Thickness exceeds ~' + bp.geometricMaxPanelMm + ' mm CAD thread ceiling.',
-                );
-            }
-          }
-          const lp = hw.leverProfile;
-          if (lp && m.hole !== null) {
-            const a = lp.alphaSpecification;
-            if (a && m.hole * MM < a.minimumPanelOpeningMm - EPS)
-              disclosures.push('Opening below ' + a.minimumPanelOpeningMm + ' mm panel minimum.');
-            else if (
-              lp.shaftOpeningDiameterMm !== null &&
-              Math.abs(m.hole - lp.shaftOpeningDiameterMm / MM) > ROUNDING_IN
-            )
-              disclosures.push(DIFF_OPEN + lp.shaftOpeningDiameterMm + ' mm callout.');
-          }
-          const opt = hw.deckOption;
-          if (opt) {
-            if (
-              opt.hole !== undefined &&
-              m.hole !== null &&
-              Math.abs(m.hole - opt.hole) > ROUNDING_IN
-            )
-              disclosures.push(DIFF_OPEN + 'selected option.');
-            if (opt.profile.kind === 'trackball' && localThickness !== null) {
-              const mx = opt.profile.maxPanelThickness;
-              const overIn = localThickness > mx.inches + EPS;
-              const overMm = localThickness * MM > mx.mm + EPS;
-              const lim = mx.mm + ' mm / ' + mx.inches + ' in';
-              if (overIn && overMm) disclosures.push('Thickness exceeds ' + lim + ' max.');
-              else if (overIn !== overMm)
-                disclosures.push('Unit limits (' + lim + ') disagree; confirm stack.');
-            }
           }
         } else if (m.hole === null) unresolved.push(OPEN + ' diameter required.');
         if (m.hole === null) blocking = true;

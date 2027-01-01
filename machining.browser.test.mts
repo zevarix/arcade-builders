@@ -118,5 +118,8 @@ void test('Compact station layout and report keep the actual bore open for measu
     await fit();
     const html = await save('mc-print');
     assert.doesNotMatch(html, /Through opening|NaN|undefined/);
-    assert.match(html, /Actual bore \/ fixing/);
+    assert.match(html, /Outside diameters are not bore sizes/);
+    assert.match(html, /DXF &amp; print operation reconciliation/);
+    assert.match(html, /Withheld \(unmeasured\)/);
+    assert.match(html, /Bench record · leave untested items blank/);
   }));

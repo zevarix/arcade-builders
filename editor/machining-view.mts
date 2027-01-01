@@ -52,7 +52,7 @@ export async function openMachining(actions: Actions): Promise<Design | undefine
   }
   if (document.getElementById('machining-dialog')) return;
   const { design: d } = actions;
-  const dialog = node('dialog');
+  const dialog = node('dialog', 'mc-dialog');
   dialog.id = 'machining-dialog';
   const heading = node('h1', '', 'Hardware machining');
   heading.id = 'machining-title';

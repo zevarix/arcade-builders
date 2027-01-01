@@ -746,18 +746,14 @@ export function deckMachiningConflicts(
           hit(ctrl, 'display', tag + ' mount ' + (h.index + 1) + wTail);
     }
 
+    const ptCap = (x: number, y: number): Capsule2 => ({ a: [x, y], b: [x, y], radius: 0 });
+    const cTouch = (cap: Capsule2, x: number, y: number, r: number) =>
+      segmentDistance(cap, ptCap(x, y)) <= cap.radius + r + TOL;
+
     for (const [k, { h, cap }] of caps.entries()) {
-      if (
-        hole !== null &&
-        segmentDistance(cap, { a: [ctrl.x, ctrl.u], b: [ctrl.x, ctrl.u], radius: 0 }) <=
-          cap.radius + hole / 2 + TOL
-      )
+      if (hole !== null && cTouch(cap, ctrl.x, ctrl.u, hole / 2))
         hit(ctrl, 'neighbor', tag + ' mount ' + (h.index + 1) + ' overlaps its own opening.');
-      if (
-        recess &&
-        segmentDistance(cap, { a: [recess.x, recess.u], b: [recess.x, recess.u], radius: 0 }) <=
-          cap.radius + recess.diameter / 2 + TOL
-      )
+      if (recess && cTouch(cap, recess.x, recess.u, recess.diameter / 2))
         hit(ctrl, 'neighbor', tag + ' mount ' + (h.index + 1) + ' overlaps its own recess.');
       for (let m = k + 1; m < caps.length; m++) {
         const other = caps[m];
@@ -797,52 +793,23 @@ export function deckMachiningConflicts(
     const ctrlX = ctrl.x;
     const ctrlU = ctrl.u;
     for (const op of deckOps) {
-      const hitsOp = (
-        fn: (r: Rect2) => boolean,
-        cf: (x: number, y: number, r: number) => boolean,
-      ) => op.rects.some(fn) || op.circles.some((cc) => cf(cc.x, cc.y, cc.r));
       const oTail = ' collides with ' + op.label + '.';
-      if (
-        hole !== null &&
-        hitsOp(
-          (r) => obbTouchesCircle(r, ctrlX, ctrlU, hole / 2),
-          (cx, cy, cr) => Math.hypot(ctrlX - cx, ctrlU - cy) <= hole / 2 + cr + TOL,
-        )
-      )
+      const circleOp = (x: number, y: number, r: number) =>
+        op.rects.some((b) => obbTouchesCircle(b, x, y, r)) ||
+        op.circles.some((cc) => Math.hypot(x - cc.x, y - cc.y) <= r + cc.r + TOL);
+      const rectOp = (b: Rect2) =>
+        op.rects.some((r) => platesTouch(b, r)) ||
+        op.circles.some((cc) => obbTouchesCircle(b, cc.x, cc.y, cc.r));
+      if (hole !== null && circleOp(ctrlX, ctrlU, hole / 2))
         hit(ctrl, 'framing', tag + ' opening' + oTail);
-      if (
-        recess &&
-        hitsOp(
-          (r) => obbTouchesCircle(r, recess.x, recess.u, recess.diameter / 2),
-          (cx, cy, cr) =>
-            Math.hypot(recess.x - cx, recess.u - cy) <= recess.diameter / 2 + cr + TOL,
-        )
-      )
+      if (recess && circleOp(recess.x, recess.u, recess.diameter / 2))
         hit(ctrl, 'framing', tag + ' recess' + oTail);
-      if (
-        plate &&
-        hitsOp(
-          (r) => platesTouch(plate, r),
-          (cx, cy, cr) => obbTouchesCircle(plate, cx, cy, cr),
-        )
-      )
-        hit(ctrl, 'framing', tag + ' mounting plate' + oTail);
-      if (
-        under &&
-        hitsOp(
-          (r) => platesTouch(under, r),
-          (cx, cy, cr) => obbTouchesCircle(under, cx, cy, cr),
-        )
-      )
-        hit(ctrl, 'framing', tag + ' underside' + oTail);
+      if (plate && rectOp(plate)) hit(ctrl, 'framing', tag + ' mounting plate' + oTail);
+      if (under && rectOp(under)) hit(ctrl, 'framing', tag + ' underside' + oTail);
       for (const { h, cap } of caps)
         if (
-          hitsOp(
-            (r) => capsuleTouchesObb(cap, r),
-            (cx, cy, cr) =>
-              segmentDistance(cap, { a: [cx, cy], b: [cx, cy], radius: 0 }) <=
-              cap.radius + cr + TOL,
-          )
+          op.rects.some((r) => capsuleTouchesObb(cap, r)) ||
+          op.circles.some((cc) => cTouch(cap, cc.x, cc.y, cc.r))
         )
           hit(ctrl, 'framing', tag + ' mount ' + (h.index + 1) + oTail);
     }
@@ -900,6 +867,7 @@ export function deckMachiningConflicts(
 
   // 2. Pairwise neighbor & underside conflicts across all controls (including rotated stations).
   const all = base.controls;
+  const ptCap2 = (x: number, y: number): Capsule2 => ({ a: [x, y], b: [x, y], radius: 0 });
   for (let i = 0; i < all.length; i++) {
     const a = all[i];
     if (!a || a.x === null || a.u === null) continue;
@@ -916,41 +884,39 @@ export function deckMachiningConflicts(
         else push({ kind, stationId: b.stationId, controlId: b.controlId, message });
       };
       const pairName = ctrlTag(a) + ' / ' + ctrlTag(b);
+      const sep = Math.hypot(a.x - b.x, a.u - b.u);
+      const encroaches = ' opening encroaches on neighbor control.';
 
       if (a.hole !== null && b.hole !== null) {
-        if (Math.hypot(a.x - b.x, a.u - b.u) <= (a.hole + b.hole) / 2 + TOL)
+        if (sep <= (a.hole + b.hole) / 2 + TOL)
           emit('neighbor', pairName + ' openings overlap or touch.');
       } else if (a.hole !== null && b.visibleDiameter !== null) {
-        if (Math.hypot(a.x - b.x, a.u - b.u) <= (a.hole + b.visibleDiameter) / 2 + TOL)
-          emit('neighbor', pairName + ' opening encroaches on neighbor control.');
+        if (sep <= (a.hole + b.visibleDiameter) / 2 + TOL) emit('neighbor', pairName + encroaches);
       } else if (b.hole !== null && a.visibleDiameter !== null) {
-        if (Math.hypot(a.x - b.x, a.u - b.u) <= (b.hole + a.visibleDiameter) / 2 + TOL)
-          emit('neighbor', pairName + ' opening encroaches on neighbor control.');
+        if (sep <= (b.hole + a.visibleDiameter) / 2 + TOL) emit('neighbor', pairName + encroaches);
       }
 
-      if (a.recess && b.recess) {
-        if (
-          Math.hypot(a.recess.x - b.recess.x, a.recess.u - b.recess.u) <=
+      if (
+        a.recess &&
+        b.recess &&
+        Math.hypot(a.recess.x - b.recess.x, a.recess.u - b.recess.u) <=
           (a.recess.diameter + b.recess.diameter) / 2 + TOL
-        )
-          emit('neighbor', pairName + ' recesses overlap or touch.');
-      }
-      if (a.recess) {
-        const bd = b.hole ?? b.visibleDiameter;
+      )
+        emit('neighbor', pairName + ' recesses overlap or touch.');
+      const checkRecessVs = (owner: DeckMachiningControlPlan, other: DeckMachiningControlPlan) => {
+        const d = other.hole ?? other.visibleDiameter;
         if (
-          bd !== null &&
-          Math.hypot(a.recess.x - b.x, a.recess.u - b.u) <= (a.recess.diameter + bd) / 2 + TOL
+          owner.recess &&
+          d !== null &&
+          other.x !== null &&
+          other.u !== null &&
+          Math.hypot(owner.recess.x - other.x, owner.recess.u - other.u) <=
+            (owner.recess.diameter + d) / 2 + TOL
         )
-          emit('neighbor', ctrlTag(a) + ' recess overlaps ' + ctrlTag(b) + '.');
-      }
-      if (b.recess) {
-        const ad = a.hole ?? a.visibleDiameter;
-        if (
-          ad !== null &&
-          Math.hypot(b.recess.x - a.x, b.recess.u - a.u) <= (b.recess.diameter + ad) / 2 + TOL
-        )
-          emit('neighbor', ctrlTag(b) + ' recess overlaps ' + ctrlTag(a) + '.');
-      }
+          emit('neighbor', ctrlTag(owner) + ' recess overlaps ' + ctrlTag(other) + '.');
+      };
+      checkRecessVs(a, b);
+      checkRecessVs(b, a);
 
       const aPlate = a.plate ? toRect(a.plate) : null;
       const bPlate = b.plate ? toRect(b.plate) : null;
@@ -961,45 +927,38 @@ export function deckMachiningConflicts(
 
       if (aPlate && bPlate && platesTouch(aPlate, bPlate))
         emit('neighbor', pairName + ' mounting plates overlap or touch.');
-      const checkPlateVs = (
-        pl: Rect2,
+      if (aUnder && bUnder && platesTouch(aUnder, bUnder))
+        emit('underside', pairName + ' underside envelopes overlap or touch.');
+      const checkBoxVs = (
+        box: Rect2,
+        name: string,
+        kind: DeckConflictKind,
         owner: DeckMachiningControlPlan,
         other: DeckMachiningControlPlan,
         otherCaps: Capsule2[],
-        otherUnder: Rect2 | null,
+        otherUnder?: Rect2 | null,
       ) => {
+        const pre = ctrlTag(owner) + ' ' + name + ' overlaps ' + ctrlTag(other) + ' ';
         const od = other.hole ?? other.visibleDiameter;
         if (
           od !== null &&
           other.x !== null &&
           other.u !== null &&
-          obbTouchesCircle(pl, other.x, other.u, od / 2)
+          obbTouchesCircle(box, other.x, other.u, od / 2)
         )
-          emit(
-            'neighbor',
-            ctrlTag(owner) + ' mounting plate overlaps ' + ctrlTag(other) + ' opening.',
-          );
+          emit(kind, pre + 'opening.');
         if (
           other.recess &&
-          obbTouchesCircle(pl, other.recess.x, other.recess.u, other.recess.diameter / 2)
+          obbTouchesCircle(box, other.recess.x, other.recess.u, other.recess.diameter / 2)
         )
-          emit(
-            'neighbor',
-            ctrlTag(owner) + ' mounting plate overlaps ' + ctrlTag(other) + ' recess.',
-          );
-        if (otherCaps.some((cap) => capsuleTouchesObb(cap, pl)))
-          emit(
-            'neighbor',
-            ctrlTag(owner) + ' mounting plate overlaps ' + ctrlTag(other) + ' mounts.',
-          );
-        if (otherUnder && platesTouch(pl, otherUnder))
-          emit(
-            'underside',
-            ctrlTag(owner) + ' mounting plate overlaps ' + ctrlTag(other) + ' underside.',
-          );
+          emit(kind, pre + 'recess.');
+        if (otherCaps.some((cap) => capsuleTouchesObb(cap, box))) emit(kind, pre + 'mounts.');
+        if (otherUnder && platesTouch(box, otherUnder)) emit('underside', pre + 'underside.');
       };
-      if (aPlate) checkPlateVs(aPlate, a, b, bCaps, bUnder);
-      if (bPlate) checkPlateVs(bPlate, b, a, aCaps, aUnder);
+      if (aPlate) checkBoxVs(aPlate, 'mounting plate', 'neighbor', a, b, bCaps, bUnder);
+      if (bPlate) checkBoxVs(bPlate, 'mounting plate', 'neighbor', b, a, aCaps, aUnder);
+      if (aUnder) checkBoxVs(aUnder, 'underside', 'underside', a, b, bCaps);
+      if (bUnder) checkBoxVs(bUnder, 'underside', 'underside', b, a, aCaps);
 
       if (
         aCaps.some((ca) =>
@@ -1012,64 +971,17 @@ export function deckMachiningConflicts(
         caps: Capsule2[],
         other: DeckMachiningControlPlan,
       ) => {
-        const ox = other.x;
-        const ou = other.u;
-        if (!caps.length || ox === null || ou === null) return;
+        if (!caps.length || other.x === null || other.u === null) return;
+        const pre = ctrlTag(owner) + ' mounts overlap ' + ctrlTag(other) + ' ';
         const od = other.hole ?? other.visibleDiameter;
-        if (
-          od !== null &&
-          caps.some(
-            (cap) =>
-              segmentDistance(cap, { a: [ox, ou], b: [ox, ou], radius: 0 }) <=
-              cap.radius + od / 2 + TOL,
-          )
-        )
-          emit('neighbor', ctrlTag(owner) + ' mounts overlap ' + ctrlTag(other) + ' opening.');
-        const oRecess = other.recess;
-        if (
-          oRecess &&
-          caps.some(
-            (cap) =>
-              segmentDistance(cap, {
-                a: [oRecess.x, oRecess.u],
-                b: [oRecess.x, oRecess.u],
-                radius: 0,
-              }) <=
-              cap.radius + oRecess.diameter / 2 + TOL,
-          )
-        )
-          emit('neighbor', ctrlTag(owner) + ' mounts overlap ' + ctrlTag(other) + ' recess.');
+        const hitC = (x: number, y: number, d: number) =>
+          caps.some((cap) => segmentDistance(cap, ptCap2(x, y)) <= cap.radius + d / 2 + TOL);
+        if (od !== null && hitC(other.x, other.u, od)) emit('neighbor', pre + 'opening.');
+        if (other.recess && hitC(other.recess.x, other.recess.u, other.recess.diameter))
+          emit('neighbor', pre + 'recess.');
       };
       checkMountsVs(a, aCaps, b);
       checkMountsVs(b, bCaps, a);
-
-      // Control-to-control underside collisions (including recesses and unmeasured neighbor footprints).
-      if (aUnder && bUnder && platesTouch(aUnder, bUnder))
-        emit('underside', pairName + ' underside envelopes overlap or touch.');
-      const checkUnderVs = (
-        under: Rect2,
-        owner: DeckMachiningControlPlan,
-        other: DeckMachiningControlPlan,
-        otherCaps: Capsule2[],
-      ) => {
-        const od = other.hole ?? other.visibleDiameter;
-        if (
-          od !== null &&
-          other.x !== null &&
-          other.u !== null &&
-          obbTouchesCircle(under, other.x, other.u, od / 2)
-        )
-          emit('underside', ctrlTag(owner) + ' underside overlaps ' + ctrlTag(other) + ' opening.');
-        if (
-          other.recess &&
-          obbTouchesCircle(under, other.recess.x, other.recess.u, other.recess.diameter / 2)
-        )
-          emit('underside', ctrlTag(owner) + ' underside overlaps ' + ctrlTag(other) + ' recess.');
-        if (otherCaps.some((cap) => capsuleTouchesObb(cap, under)))
-          emit('underside', ctrlTag(owner) + ' underside overlaps ' + ctrlTag(other) + ' mounts.');
-      };
-      if (aUnder) checkUnderVs(aUnder, a, b, bCaps);
-      if (bUnder) checkUnderVs(bUnder, b, a, aCaps);
     }
   }
 
