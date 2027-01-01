@@ -5,6 +5,8 @@ import { readFile } from 'node:fs/promises';
 import { dirname, resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const stylesRoot = resolve(root, 'styles');
+const authoredStylePath = /^\/[a-z0-9-]+\.css$/;
 const mime: Readonly<Record<string, string>> = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -22,7 +24,8 @@ export function serve(port = 0): Promise<Server> {
     async function respond(req: IncomingMessage, res: ServerResponse): Promise<void> {
       try {
         const path = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname);
-        const modulePath =
+        const isAuthoredStyle = authoredStylePath.test(path);
+        const mappedPath =
           [
             '/app.mjs',
             '/dev/studio.mjs',
@@ -35,10 +38,13 @@ export function serve(port = 0): Promise<Server> {
             '/svg-model.mjs',
           ].includes(path) || /^\/(?:editor|hardware)\/[a-z-]+\.mjs$/.test(path)
             ? '/.build/editor' + path
-            : path;
-        const file = resolve(root, '.' + (path === '/' ? '/index.html' : modulePath));
+            : isAuthoredStyle
+              ? '/styles' + path
+              : path;
+        const file = resolve(root, '.' + (path === '/' ? '/index.html' : mappedPath));
         if (
           !file.startsWith(root + sep) ||
+          (!isAuthoredStyle && (file === stylesRoot || file.startsWith(stylesRoot + sep))) ||
           (file.split(sep).at(-1) ?? '').startsWith('.') ||
           !Object.hasOwn(mime, extname(file))
         ) {

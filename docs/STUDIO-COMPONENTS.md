@@ -6,7 +6,7 @@ Use the Controller 2D editor as the visual and interaction reference. Switch vie
 
 | Surface                | Start here                                                                    | What belongs to the workspace                      |
 | ---------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------- |
-| Shell, rail and status | `editor/desktop-layout.mts`, `editor/desktop.mts`, `desktop.css`              | Tool availability and status content               |
+| Shell, rail and status | `editor/desktop-layout.mts`, `editor/desktop.mts`, `styles/desktop.css`       | Tool availability and status content               |
 | Menus and choices      | `editor/desktop-menu.mts`, `editor/select-menu.mts`                           | Named commands, values and disabled states         |
 | Inspector              | `editor/desktop-dom.mts`, `editor/desktop-inspector.mts`                      | Panel fields, validation and activation effects    |
 | Canvas                 | `editor/viewport.mts`, `editor/studio-model.mts`, `editor/cabinet-studio.mts` | Projection, hit testing, geometry and domain edits |
