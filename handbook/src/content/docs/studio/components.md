@@ -48,6 +48,14 @@ Select an action or auxiliary button and choose **Choose hardware reference** in
 
 You can edit the dimensions afterward. If they differ from the known reference, the inspector flags the difference. **Clear reference** removes the reference ID while keeping your dimensions. Saved dimensions are never silently recalculated, even if a catalog record changes. A reference with an unknown ID remains visible but inert. See the [hardware profile library](../../reference/hardware-profiles/) for sources and limits.
 
+### Hardware catalog browser and comparable parts
+
+When choosing or comparing parts offline, filter by category, terminal type (`.110"`, `.187"`, `.250"`, `5-pin-jst-ph`, `20-pin-header`), brand status or curated seller to inspect exact canonical variants before changing your design:
+
+- **Compare before applying:** Side-by-side variant comparison lists exact differences in switch inclusion (`included`, `optional`, `excluded`, `unknown`), terminal blades, nominal opening or range, panel thickness limits, unresolved dimensions and machining holds. Variants never merge by display name or finish.
+- **Preview, Cancel, Apply and Undo:** Previewing a comparable part inspects opening and thickness changes without modifying the open controller. **Cancel** leaves every control unchanged; **Apply** commits one undoable edit to the targeted control only, leaving sibling controls and other players' stations untouched; **Undo** restores the previous dimensions and reference ID cleanly.
+- **Shared canonical IDs with manual preservation:** Canonical part and variant IDs reconcile consistently across Controller Hardware, Mounting / Enclosure checks and [Build budget](../budget/) rows. Manual controls, custom measured openings (**Custom dimensions**) and unlinked parts remain untouched — catalog lookups never overwrite user measurements.
+
 ### Printable OSB button profiles
 
 The hardware chooser includes CAD-derived profiles for OpenStickCommunity printable screw-in buttons: **OSBMX v2**, **OSBLP v2**, **OSBHE v2**, and **OSBLP v2 - SiTong Edition** (24 mm and 30 mm).

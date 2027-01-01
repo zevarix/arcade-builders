@@ -1,0 +1,160 @@
+{
+  "version": 7,
+  "title": "American arcade fight stick reference",
+  "panel": {
+    "width": 18,
+    "depth": 12,
+    "thickness": 0.75,
+    "radius": 0.25,
+    "color": "#2d201d",
+    "trim": "#17191c"
+  },
+  "parts": [
+    {
+      "id": "stick",
+      "kind": "stick",
+      "label": "American bat-top lever",
+      "x": 4.1,
+      "y": 6.45,
+      "diameter": 2.2,
+      "hole": 1.378,
+      "color": "#bd252b",
+      "rim": "#17191c"
+    },
+    {
+      "id": "b1",
+      "kind": "button",
+      "label": "Light Punch",
+      "x": 9.85,
+      "y": 5.9138,
+      "diameter": 1.3188976377952757,
+      "hole": 1.1220472440944882,
+      "color": "#bd252b",
+      "rim": "#17191c",
+      "hardwareProfileId": "il-a0211",
+      "legend": { "kind": "text", "text": "LP", "ink": "auto" }
+    },
+    {
+      "id": "b2",
+      "kind": "button",
+      "label": "Medium Punch",
+      "x": 11.4,
+      "y": 5.5425,
+      "diameter": 1.3188976377952757,
+      "hole": 1.1220472440944882,
+      "color": "#bd252b",
+      "rim": "#17191c",
+      "hardwareProfileId": "il-a0211",
+      "legend": { "kind": "text", "text": "MP", "ink": "auto" }
+    },
+    {
+      "id": "b3",
+      "kind": "button",
+      "label": "Heavy Punch",
+      "x": 12.95,
+      "y": 5.4188,
+      "diameter": 1.3188976377952757,
+      "hole": 1.1220472440944882,
+      "color": "#bd252b",
+      "rim": "#17191c",
+      "hardwareProfileId": "il-a0211",
+      "legend": { "kind": "text", "text": "HP", "ink": "auto" }
+    },
+    {
+      "id": "b4",
+      "kind": "button",
+      "label": "Light Kick",
+      "x": 9.85,
+      "y": 7.5638,
+      "diameter": 1.3188976377952757,
+      "hole": 1.1220472440944882,
+      "color": "#e09f24",
+      "rim": "#17191c",
+      "hardwareProfileId": "il-a0211",
+      "legend": { "kind": "text", "text": "LK", "ink": "auto" }
+    },
+    {
+      "id": "b5",
+      "kind": "button",
+      "label": "Medium Kick",
+      "x": 11.4,
+      "y": 7.1925,
+      "diameter": 1.3188976377952757,
+      "hole": 1.1220472440944882,
+      "color": "#e09f24",
+      "rim": "#17191c",
+      "hardwareProfileId": "il-a0211",
+      "legend": { "kind": "text", "text": "MK", "ink": "auto" }
+    },
+    {
+      "id": "b6",
+      "kind": "button",
+      "label": "Heavy Kick",
+      "x": 12.95,
+      "y": 7.0688,
+      "diameter": 1.3188976377952757,
+      "hole": 1.1220472440944882,
+      "color": "#e09f24",
+      "rim": "#17191c",
+      "hardwareProfileId": "il-a0211",
+      "legend": { "kind": "text", "text": "HK", "ink": "auto" }
+    },
+    {
+      "id": "coin",
+      "kind": "auxiliary",
+      "label": "Coin",
+      "x": 11.2,
+      "y": 1.75,
+      "diameter": 1.3188976377952757,
+      "hole": 1.1220472440944882,
+      "color": "#f2f0e9",
+      "rim": "#17191c",
+      "hardwareProfileId": "il-a0213",
+      "legend": { "kind": "icon", "id": "coin", "ink": "auto" }
+    },
+    {
+      "id": "start",
+      "kind": "auxiliary",
+      "label": "Start",
+      "x": 13.2,
+      "y": 1.75,
+      "diameter": 1.3188976377952757,
+      "hole": 1.1220472440944882,
+      "color": "#f2f0e9",
+      "rim": "#17191c",
+      "hardwareProfileId": "il-a0213",
+      "legend": { "kind": "icon", "id": "player-one", "ink": "auto" }
+    },
+    {
+      "id": "select",
+      "kind": "auxiliary",
+      "label": "Select",
+      "x": 15.2,
+      "y": 1.75,
+      "diameter": 1.3188976377952757,
+      "hole": 1.1220472440944882,
+      "color": "#303840",
+      "rim": "#17191c",
+      "hardwareProfileId": "il-a0213",
+      "legend": { "kind": "icon", "id": "select", "ink": "auto" }
+    }
+  ],
+  "groups": [
+    {
+      "id": "action-buttons",
+      "label": "Action buttons",
+      "members": ["b1", "b2", "b3", "b4", "b5", "b6"]
+    }
+  ],
+  "panelPattern": {
+    "kind": "bands",
+    "background": "#2d201d",
+    "angle": 41,
+    "offset": 3.5,
+    "bands": [
+      { "color": "#bd252b", "width": 1.5, "gap": 0.35, "opacity": 0.85 },
+      { "color": "#e09f24", "width": 0.75, "gap": 0.35, "opacity": 0.88 },
+      { "color": "#f2f0e9", "width": 0.35, "gap": 11.5, "opacity": 0.65 }
+    ]
+  }
+}
