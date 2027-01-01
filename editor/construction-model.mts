@@ -1,3 +1,4 @@
+import { validateReturnStock } from './corner-model.mjs';
 import { attachmentKeys, readAttachment, type Attachment } from './woodworking-model.mjs';
 import { choice, invalid, list, record } from './enclosure-input.mjs';
 import { faces, isFace, side, type Face } from './surface-model.mjs';
@@ -41,6 +42,7 @@ export interface Operation {
 }
 export interface Construction {
   stock: Partial<Record<Face, number>>;
+  returnStock?: Record<string, number>;
   operations: Operation[];
 }
 export function template(panel: Face, kind: Kind): Operation {
@@ -64,7 +66,9 @@ function measure(n: unknown, min = 0.00001) {
   return typeof n === 'number' && Number.isFinite(n) && n >= min && n <= 1000 ? n : invalid();
 }
 export function validateConstruction(input: unknown): Construction {
-  const raw = record(input, ['stock', 'operations']);
+  const hasReturnStock =
+    !!input && typeof input === 'object' && Object.hasOwn(input, 'returnStock');
+  const raw = record(input, ['stock', 'operations', ...(hasReturnStock ? ['returnStock'] : [])]);
   const rows = raw['stock'];
   if (!rows || typeof rows !== 'object') return invalid();
   const stock: Construction['stock'] = {};
@@ -72,6 +76,7 @@ export function validateConstruction(input: unknown): Construction {
     if (!isFace(face) || side(face)) return invalid();
     stock[face] = measure(value);
   }
+  const returnStock = hasReturnStock ? validateReturnStock(raw['returnStock']) : undefined;
   const operations = list(raw['operations'], 96).map((item) => {
     const r = record(item, [...Object.keys(template('left', 'dado')), ...attachmentKeys(item)]);
     const k = r['kind'],
@@ -110,5 +115,9 @@ export function validateConstruction(input: unknown): Construction {
       return invalid();
     return op;
   });
-  return { stock, operations };
+  return {
+    stock,
+    ...(returnStock && Object.keys(returnStock).length ? { returnStock } : {}),
+    operations,
+  };
 }

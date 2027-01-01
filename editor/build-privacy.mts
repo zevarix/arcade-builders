@@ -131,6 +131,7 @@ export async function sharedProject(input: ArtProject, options: Privacy) {
       ])
         if (row.attachment) row.attachment.note = '';
       for (const part of c.accessories ?? []) if (part.loadNote !== undefined) part.loadNote = '';
+      for (const corner of c.geometry?.corners ?? []) if (corner.bent) corner.bent.note = '';
     }
     if (!options.measurements) {
       for (const station of c.players?.stations ?? []) {

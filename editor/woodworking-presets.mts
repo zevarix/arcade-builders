@@ -18,6 +18,7 @@ function extend(c: Cabinet, { rails, cleats, pieces }: Additions): Cabinet {
   if (cleats.length)
     next.construction = {
       stock: c.construction?.stock ?? {},
+      ...(c.construction?.returnStock ? { returnStock: c.construction.returnStock } : {}),
       operations: [...(c.construction?.operations ?? []), ...cleats],
     };
   if (pieces.length) next.woodworking = [...(c.woodworking ?? []), ...pieces];

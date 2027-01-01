@@ -19,6 +19,8 @@ import { artArea, artFaces, type ArtFace } from './art-masks.mjs';
 import type { ArtProject } from './art-model.mjs';
 import { printLayout } from './art-print-layout.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
+import { panelStockFor } from './corner-model.mjs';
+import { cornerBudgetRows, returnPropagatedSpan } from './corner-plan.mjs';
 import { costFingerprint, type Category, type CostItem, type Scope } from './cost-model.mjs';
 import { sourceOf } from './dock-model.mjs';
 import { deckBudgetMap } from './machining-deck-plan.mjs';
@@ -95,6 +97,7 @@ export function costRevision(project: ArtProject): string {
     ...(project.workshop ? [project.workshop.revision] : []),
     c?.shell,
     ...(c?.geometry?.custom.length ? [cabinetGeometry(c)] : []),
+    ...(c?.construction?.returnStock ? [c.construction.returnStock] : []),
     ...(c?.installation ? [c.installation] : []),
     ...(c?.form || c?.players || c?.motion
       ? [
@@ -629,20 +632,24 @@ function cabinetItems(c: Cabinet, faces: ArtFace[]): CostItem[] {
     });
     if (!glazing) finish = face && finish !== null ? finish + artArea(face) : null;
   }
-  for (const [i, a] of (c.shell.returns ?? []).entries()) {
-    const b = profile[3 + i];
-    const area = b && inside ? inside * Math.hypot(b.y - a.y, b.z - a.z) : null;
+  for (const [i] of (c.shell.returns ?? []).entries()) {
+    const span = returnPropagatedSpan(c, i);
+    const area = span !== null && inside ? inside * span : null;
+    const stock = panelStockFor(c, 'return-' + (i + 1));
     rows.push({
       id: 'stock:return-' + (i + 1),
       name: 'Front step ' + (i + 1) + ' stock',
       unit: 'ft²',
       category: 'stock',
       quantity: area === null ? null : squareFeet(area),
-      source: 'Cabinet · extra front segment',
+      source: 'Cabinet · extra front segment' + (stock ? ` · ${dimension(stock)} in stock` : ''),
       hint: 'Inside span along the finished slope. Confirm stock and joinery.',
     });
     finish = finish !== null && area !== null ? finish + area : null;
   }
+  const corners = cornerBudgetRows(c);
+  rows.push(...corners.rows);
+  if (finish !== null) finish += corners.finishSqIn;
   let perimeter = 0;
   const edge =
     c.geometry && customLayer(c, 'side')

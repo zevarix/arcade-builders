@@ -63,6 +63,7 @@ export interface Workshop {
   samples?: SampleResult[];
   journey?: Journey;
   discrepancies?: import('./first-discrepancies.mjs').Discrepancy[];
+  corners?: import('./corner-plan.mjs').WorkshopCornerRecord[];
 }
 export const fileLimit = 1024 * 1024;
 const empty = () => steps.map((): Mark => 'Pending');
@@ -71,6 +72,8 @@ function piece(id: string): Piece {
 }
 export const kerfCheck =
   'Measure the saw kerf on matching scrap and confirm margins, grain and available sheet sizes.';
+const presetOf = (c: Cabinet) =>
+  legends.find((l) => c.review?.source.startsWith(studySourcePrefix + l.title + ' · '));
 export function inspection(c: Cabinet, onDock?: (check: number, slot: number) => void) {
   const support = supportPrompt(c);
   const checks = [
@@ -82,13 +85,8 @@ export function inspection(c: Cabinet, onDock?: (check: number, slot: number) =>
     'Mock up the deck and cabinet. Check diagonals, restraints and access with the planned framing.' +
       (support ? ' ' + support : ''),
   ];
-  const legend = legends.find((l) =>
-    c.review?.source.startsWith(studySourcePrefix + l.title + ' · '),
-  );
-  if (legend) {
-    const tip = legend.workshop;
-    if (tip) checks.unshift(legend.title + ' · ' + tip);
-  }
+  const legend = presetOf(c);
+  if (legend?.workshop) checks.unshift(legend.title + ' · ' + legend.workshop);
   if (c.equipment?.display)
     checks.push('Confirm the actual display body, bezel overlap, mount, connectors and lift path.');
   for (const p of c.accessories ?? [])
@@ -109,9 +107,7 @@ export function inspection(c: Cabinet, onDock?: (check: number, slot: number) =>
 export function newWorkshop(c: Cabinet, cabinet: string): Workshop {
   const rows = stockSchedule(c);
   const { held } = blankGroups(c, rows);
-  const preset = legends.find((l) =>
-    c.review?.source.startsWith(studySourcePrefix + l.title + ' · '),
-  );
+  const preset = presetOf(c);
   const pieces = [
     ...rows.map((_, i) => piece('P' + String(i + 1).padStart(2, '0'))),
     ...structuralMembers(c).map((s) => piece(s.code)),
@@ -286,7 +282,9 @@ function restore(data: unknown, w: Workshop, c: Cabinet) {
     !!data && typeof data === 'object' && 'format' in data && data.format === 'arcade-workshop-v1';
   const fields = Object.keys(w).filter((k) => !legacy || k !== 'parts');
   if (!legacy && data && typeof data === 'object')
-    for (const key of ['trials', 'fabrication', 'hardware', 'samples', 'journey', 'discrepancies'])
+    for (const key of 'trials fabrication hardware samples journey discrepancies corners'.split(
+      ' ',
+    ))
       if (Object.hasOwn(data, key)) fields.push(key);
   const root = record(data, fields);
   if ((!legacy && root['format'] !== w.format) || root['cabinet'] !== w.cabinet) wrong();

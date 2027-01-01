@@ -45,6 +45,7 @@ For example, at a square **Back → Base** corner, choose **Previous panel throu
 - **Miter both edges** shows each bevel from square. Measure from the outside face. A positive bevel shortens the inside face. Confirm the setup on matching scrap.
 - Use **Separate or open edge** for an independent edge. **Review both ends** keeps the decision open. Lengths with unresolved ends are provisional.
 - **Total trim deduction** shortens the second panel for installed trim. **Extra blank length** adds roughing stock. Empty fields make no adjustment. Enter a measured zero when the deck trim takes up no length. Check custom profiles, inserts and supports against the actual assembly.
+- On a cabinet with rounded or chamfered side corners, unchanged sharp corners stay cuttable as long as the side outline traces uniquely to the shell spans. Side dado and groove checks align against the surviving tangent-shortened spans, and each resolved [corner closure](../geometry/#specify-rounded-and-stepped-corners) applies its tangent setback, extra setback and end-joint engagement exactly once. Any corner left **Reference only**, **Held**, **Stale** or **Ambiguous** keeps its adjoining blanks out of cutting output even when inclusion is requested. Stepped front returns unlock for side-recess pairing once their independent stock thickness is entered under **Joinery & cuts → Corners & stepped returns**.
 
 ## Check a fastener group
 

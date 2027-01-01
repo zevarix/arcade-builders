@@ -935,6 +935,8 @@ void test('combined Pages build has working handbook navigation, local assets an
     const geometryRoute = docs + 'cabinet/geometry/';
     const geometryImage =
       'A 44-inch top sits over a 40-inch box and 36-inch shell. Each front corner has a 2-inch chamfer.';
+    const cornerConstructionImage =
+      'Conceptual three-row schematic showing tangent setbacks applied once from the side outline, four 11.25-degree segmented staves with a single-application rabbet end joint, and the four corner construction modes.';
     const artworkDiagram =
       'One sunset spans the cabinet sides and front. The marquee detail shows bleed, trim and safe inset.';
     const accessoriesRoute = docs + 'cabinet/accessories/';
@@ -1480,7 +1482,13 @@ void test('combined Pages build has working handbook navigation, local assets an
         [['Rear-left datum, split lid and connector on a modular case', 'modular-datum']],
       ],
       [electronicsRoute, [[electronicsImage, 'electronics-flow']]],
-      [geometryRoute, [[geometryImage, 'geometry-studio']]],
+      [
+        geometryRoute,
+        [
+          [geometryImage, 'geometry-studio'],
+          [cornerConstructionImage, 'corner-construction-setbacks'],
+        ],
+      ],
       [
         workshopRoute,
         [
@@ -2213,7 +2221,7 @@ void test('combined Pages build has working handbook navigation, local assets an
       [electronicsRoute, [electronicsImage]],
       [wiringRoute, [lengthImage]],
       [boardRoute, [picoImage]],
-      [geometryRoute, [geometryImage]],
+      [geometryRoute, [geometryImage, cornerConstructionImage]],
       [workshopRoute, [statesImage, sampleImage]],
       [jointRoute, [engagementImage, cornersImage, penetrationImage]],
       [templatesRoute, [tileImage]],

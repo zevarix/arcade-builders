@@ -1,6 +1,7 @@
 import { customLayer } from './cabinet-geometry.mjs';
 import { Geo } from './outline-math.mjs';
 import { inspectShell, type Cabinet, type Station } from './cabinet-model.mjs';
+import { appendShellSeams } from './corner-plan.mjs';
 import { type Fit, transform } from './mount-fit.mjs';
 import { toAssembly } from './enclosure-geometry.mjs';
 import { floorLevel } from './accessory-geometry.mjs';
@@ -151,27 +152,19 @@ export function shellViews(c: Cabinet, unit: Unit) {
     },
   ];
   const playerIndex = 2 + (profile.length - anchors.length);
-  for (const [i, p] of profile.entries()) {
-    const kind = i === playerIndex || i === playerIndex + 1 ? 'ledge' : 'seam';
-    if (left !== null && right !== null) {
-      front.push({
-        kind,
-        points: [
-          [left, height - p.z],
-          [width - right, height - p.z],
-        ],
-      });
-      plan.push({
-        kind,
-        points: [
-          [left, p.y],
-          [width - right, p.y],
-        ],
-      });
-    }
-  }
-  const player = anchors[2],
-    rear = anchors[3];
+  const deckSpan = appendShellSeams(
+    c,
+    profile,
+    playerIndex,
+    height,
+    left,
+    right,
+    width,
+    front,
+    plan,
+  );
+  const player = deckSpan?.start ?? anchors[2],
+    rear = deckSpan?.end ?? anchors[3];
   if (player && rear)
     side.push({
       kind: 'ledge',

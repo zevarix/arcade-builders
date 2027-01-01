@@ -1,4 +1,6 @@
 import { cabinetSpans, spanLength } from './shell-spans.mjs';
+import { cornerAssemblyPieces } from './corner-plan.mjs';
+import { solveCorners } from './corner-solver.mjs';
 import { outlineSolids } from './outline-solids.mjs';
 import { installationGeometry } from './series-geometry.mjs';
 import { familyChecks } from './series-fit.mjs';
@@ -118,6 +120,7 @@ function shellParts(c: Cabinet, unit: Unit) {
   const sheet = outlineSolids(c).side ?? profile;
   const stock = stockSchedule(c);
   const spans = cabinetSpans(c);
+  const cornerSolution = solveCorners(c, unit);
   const sidesAt = (x: number) => sheet.map((p) => ({ x, ...p }));
   for (const [i, row] of shellSchedule(c).entries()) {
     const { key, label, span, thickness } = row;
@@ -182,31 +185,10 @@ function shellParts(c: Cabinet, unit: Unit) {
         prism(points),
         held || dimensions.disposition === 'unresolved',
       );
-    if (face?.transition.length && width !== null && left !== null && right !== null) {
-      const r = width - right;
-      const facets = face.transition.flatMap((a, j) => {
-        const b = face.transition[j + 1];
-        return b
-          ? [
-              [
-                { x: left, ...a },
-                { x: r, ...a },
-                { x: r, ...b },
-                { x: left, ...b },
-              ],
-            ]
-          : [];
-      });
-      piece(
-        stage,
-        'GC' + code,
-        'Corner closure · ' + label,
-        'Reference only · specify material, bent or segmented construction and joints.',
-        d,
-        facets,
-        true,
-      );
-    }
+    const built = cornerAssemblyPieces(cornerSolution, i - 2, face, d, width, left, right, unit);
+    for (const part of built.pieces)
+      piece(stage, part.code, part.name, part.detail, part.direction, part.faces, part.reference);
+    stage.checks.push(...built.checks);
   }
   for (const op of c.construction?.operations ?? []) {
     const stage = side(op.panel)

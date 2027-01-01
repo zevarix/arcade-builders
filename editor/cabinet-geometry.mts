@@ -1,4 +1,5 @@
 import { cabinetStructure, inspectShell, type Cabinet } from './cabinet-model.mjs';
+import { validateCornerConstructions, type CornerConstruction } from './corner-model.mjs';
 import { choice, list, record } from './enclosure-input.mjs';
 import { canonicalJson } from './enclosure-model.mjs';
 import { cabinetSpans } from './shell-spans.mjs';
@@ -15,10 +16,20 @@ export interface CabinetGeometry {
   height: number;
   thickness: number;
   custom: GeometryLayer[];
+  corners?: CornerConstruction[];
 }
 
 export function readGeometry(value: unknown): CabinetGeometry {
-  const data = record(value, ['side', 'box', 'top', 'height', 'thickness', 'custom']);
+  const hasCorners = !!value && typeof value === 'object' && Object.hasOwn(value, 'corners');
+  const data = record(value, [
+    'side',
+    'box',
+    'top',
+    'height',
+    'thickness',
+    'custom',
+    ...(hasCorners ? ['corners'] : []),
+  ]);
   const custom = list(data['custom'], geometryLayers.length).map((v) => choice(v, geometryLayers));
   const { height, thickness } = data;
   if (
@@ -32,6 +43,7 @@ export function readGeometry(value: unknown): CabinetGeometry {
     height < thickness
   )
     throw Error('Check the outline layers, box height and top thickness.');
+  const corners = hasCorners ? validateCornerConstructions(data['corners']) : [];
   return {
     side: readOutline(data['side']),
     box: readOutline(data['box']),
@@ -39,6 +51,7 @@ export function readGeometry(value: unknown): CabinetGeometry {
     height,
     thickness,
     custom,
+    ...(corners.length ? { corners } : {}),
   };
 }
 function rectangle(width: number, depth: number): Anchor[] {
@@ -95,6 +108,7 @@ export function cabinetGeometry(c: Cabinet): CabinetGeometry | null {
   if (stored.custom.includes('top')) ref.thickness = stored.thickness;
   ref.height = Math.max(ref.height, ref.thickness);
   ref.custom = stored.custom;
+  if (stored.corners?.length) ref.corners = stored.corners;
   return ref;
 }
 export function geometryChange(c: Cabinet, value: CabinetGeometry): Cabinet {

@@ -1,7 +1,7 @@
-import { cabinetSpans, spanLength } from './shell-spans.mjs';
 import { customLayer } from './cabinet-geometry.mjs';
 import { Geo, type Anchor } from './outline-math.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
+import { perimeterScheduleRows } from './corner-plan.mjs';
 import { names, type Face } from './surface-model.mjs';
 
 export function shellSchedule(c: Cabinet) {
@@ -15,39 +15,7 @@ export function shellSchedule(c: Cabinet) {
     span: height,
     thickness: c.shell[key],
   }));
-  const spans = cabinetSpans(c);
-  const perimeter: Face[] = [
-    'base',
-    'front',
-    ...(c.shell.returns ?? []).map(() => 'front' as const),
-    'deck',
-    'display',
-    'underside',
-    'marquee',
-    'top',
-    'back',
-  ];
-  return [
-    ...sides,
-    ...perimeter.map((key, i) => {
-      const segment = spans?.[i];
-      const a = segment?.start ?? profile[i],
-        b = segment?.end ?? profile[(i + 1) % perimeter.length];
-      return {
-        key,
-        label: key === 'front' && i > 1 ? 'Front return ' + (i - 1) : names[key],
-        width: inside,
-        span: a && b ? spanLength(a, b) : null,
-        ...(customLayer(c, 'side') && (!spans || segment?.changed)
-          ? {
-              disposition: 'unresolved' as const,
-              explanation: 'Custom side · confirm mating ends and corner closure before cutting.',
-            }
-          : {}),
-        thickness: key === 'front' && i > 1 ? null : (c.construction?.stock[key] ?? null),
-      };
-    }),
-  ];
+  return [...sides, ...perimeterScheduleRows(c, profile, inside)];
 }
 
 export interface Blank {
@@ -63,6 +31,7 @@ export interface Blank {
   thickness: number | null;
   outline?: 'box' | 'top' | 'side';
   separate?: boolean;
+  index?: number;
 }
 
 // Keep the perimeter indexes used by the named connections. A removable

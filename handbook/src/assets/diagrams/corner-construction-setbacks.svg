@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="596" viewBox="0 0 640 596" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" fill="#183646" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Tangent setbacks, single-application corner end joints, and four corner closure states</title>
+  <desc id="desc">Conceptual three-row schematic. Top row: a 0.50 inch round shortens each adjoining straight panel once to its tangent point. Middle row: four segmented staves bridge the corner with an 11.25 degree bevel per edge, applying extra setback and rabbet engagement once. Bottom row: segmented, purchased, bent skin with supplied bend data, and reference or held closures.</desc>
+  <rect width="640" height="596" rx="12" fill="#fbfbf6" stroke="#d5dde2" stroke-width="2"/>
+
+  <!-- Row 1: Tangent setbacks applied once -->
+  <rect x="20" y="16" width="600" height="172" rx="10" fill="#ffffff" stroke="#c8d6df" stroke-width="2"/>
+  <text x="36" y="42" font-size="18" font-weight="bold">1 · Tangent setbacks from the side outline (applied once)</text>
+
+  <!-- Corner diagram left side of Row 1 -->
+  <g transform="translate(46 58)">
+    <!-- Nominal dashed vertex -->
+    <path d="M12 108V16H146" fill="none" stroke="#6c8290" stroke-width="2" stroke-dasharray="6 5"/>
+    <!-- Surviving straight panels -->
+    <rect x="12" y="62" width="24" height="46" fill="#d9e9ef" stroke="#183646" stroke-width="2.5"/>
+    <rect x="64" y="16" width="82" height="24" fill="#c6ebe3" stroke="#07645a" stroke-width="2.5"/>
+    <!-- Rounded arc closure -->
+    <path d="M12 62 A46 46 0 0 1 64 16" fill="none" stroke="#973712" stroke-width="3.5"/>
+    <!-- Tangent points -->
+    <circle cx="12" cy="62" r="4.5" fill="#973712"/>
+    <circle cx="64" cy="16" r="4.5" fill="#973712"/>
+    <text x="44" y="92" font-size="14" font-weight="bold" fill="#183646">Front</text>
+    <text x="72" y="56" font-size="14" font-weight="bold" fill="#07645a">Return 1</text>
+    <text x="58" y="10" font-size="13.5" font-weight="bold" fill="#973712">0.50 in setback</text>
+  </g>
+
+  <!-- Callout text right side of Row 1 -->
+  <g font-size="15">
+    <text x="242" y="80" font-weight="bold" fill="#183646">Surviving span = nominal − tangent setback</text>
+    <text x="242" y="104" fill="#355161">• Each straight span stops at its traced tangent end.</text>
+    <text x="242" y="128" fill="#355161">• GC4..GC7 keep canonical IDs even if winding flips.</text>
+    <text x="242" y="152" fill="#973712" font-weight="bold">• Free-form edits without a unique match stay held.</text>
+    <text x="242" y="174" font-size="13.5" fill="#526b7a">Conceptual diagram — not a qualified machining drawing.</text>
+  </g>
+
+  <!-- Row 2: Segmented staves and single-application #602 end joints -->
+  <rect x="20" y="202" width="600" height="182" rx="10" fill="#ffffff" stroke="#c8d6df" stroke-width="2"/>
+  <text x="36" y="228" font-size="18" font-weight="bold">2 · Corner closure &amp; end joints (each applied once)</text>
+
+  <g transform="translate(42 246)">
+    <!-- Incoming panel with rabbet engagement -->
+    <rect x="10" y="76" width="24" height="44" fill="#d9e9ef" stroke="#183646" stroke-width="2.5"/>
+    <!-- 4 staves along quarter turn -->
+    <polygon points="10,76 18,46 36,52 30,76" fill="#f7e3c4" stroke="#8a4b12" stroke-width="2"/>
+    <polygon points="18,46 36,24 50,36 36,52" fill="#f7e3c4" stroke="#8a4b12" stroke-width="2"/>
+    <polygon points="36,24 62,12 70,28 50,36" fill="#f7e3c4" stroke="#8a4b12" stroke-width="2"/>
+    <polygon points="62,12 90,8 90,26 70,28" fill="#f7e3c4" stroke="#8a4b12" stroke-width="2"/>
+    <!-- Outgoing panel -->
+    <rect x="90" y="8" width="62" height="22" fill="#c6ebe3" stroke="#07645a" stroke-width="2.5"/>
+    <text x="58" y="64" font-size="13.5" font-weight="bold" fill="#8a4b12">GC4-1..4</text>
+    <text x="58" y="82" font-size="13" fill="#8a4b12">11.25° bevel</text>
+    <text x="42" y="114" font-size="13.5" font-weight="bold" fill="#183646">Rabbet end</text>
+  </g>
+
+  <g font-size="15">
+    <text x="234" y="266" font-weight="bold" fill="#183646">Worked example · 90° round, 4 staves</text>
+    <text x="234" y="290" fill="#355161">• Stave bevel = 90° ÷ (2 × 4) = 11.25° per edge.</text>
+    <text x="234" y="314" fill="#355161">• Extra setback 0.125 in + rabbet 0.25 − 0.03125 gap</text>
+    <text x="248" y="336" font-weight="bold" fill="#07645a">→ net +0.09375 in beyond tangent (once).</text>
+    <text x="234" y="362" fill="#355161">• Editing a radius invalidates only that corner.</text>
+  </g>
+
+  <!-- Row 3: Four methods and cut-output gate -->
+  <rect x="20" y="398" width="600" height="182" rx="10" fill="#ffffff" stroke="#c8d6df" stroke-width="2"/>
+  <text x="36" y="424" font-size="18" font-weight="bold">3 · Construction methods &amp; shop output gates</text>
+
+  <!-- 2x2 boxes -->
+  <g font-size="13.5">
+    <rect x="36" y="438" width="276" height="60" rx="8" fill="#edf6f4" stroke="#07645a" stroke-width="2"/>
+    <text x="48" y="460" font-weight="bold" fill="#07645a">Segmented assembly</text>
+    <text x="48" y="482" fill="#183646">Measured staves → cuts &amp; 3D Shell</text>
+
+    <rect x="328" y="438" width="276" height="60" rx="8" fill="#edf4f8" stroke="#183646" stroke-width="2"/>
+    <text x="340" y="460" font-weight="bold" fill="#183646">Purchased profile</text>
+    <text x="340" y="482" fill="#183646">Counted once in BOM · 0 sheet blanks</text>
+
+    <rect x="36" y="508" width="276" height="60" rx="8" fill="#fdf6ec" stroke="#8a4b12" stroke-width="2"/>
+    <text x="48" y="530" font-weight="bold" fill="#8a4b12">Bent skin (supplied data only)</text>
+    <text x="48" y="552" fill="#183646">Coupon/datasheet only · never inferred</text>
+
+    <rect x="328" y="508" width="276" height="60" rx="8" fill="#fdf0ec" stroke="#973712" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="340" y="530" font-weight="bold" fill="#973712">Reference / Held / Stale</text>
+    <text x="340" y="552" fill="#183646">Dashed · withheld even if Include</text>
+  </g>
+</svg>

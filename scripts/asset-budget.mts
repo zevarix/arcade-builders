@@ -389,6 +389,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
   const deckMachiningView = await workshopBytes('machining-deck-view');
   const deckMachiningDxf = await workshopBytes('machining-deck-dxf');
   const deckMachiningReport = await workshopBytes('machining-deck-report');
+  const cornerGeometry = await workshopBytes('corner-model', 'corner-geometry');
+  const cornerSolver = await workshopBytes('corner-solver');
+  const cornerPlan = await workshopBytes('corner-plan');
+  const cornerEditorBytes = await workshopBytes('corner-editor');
   const qualification =
     (await stat(join(output, 'qualification.css'))).size +
     (await workshopBytes(
@@ -910,4 +914,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(hardwareDialog <= 16 * 1024, 'Lazy hardware dialog exceeds 16 KiB');
   assert.ok(panelPocketDialog <= 16 * 1024, 'Lazy panel pocket dialog exceeds 16 KiB');
   assert.ok(connection <= 24 * 1024, 'Lazy connection workflow exceeds 24 KiB');
+  assert.ok(cornerGeometry <= 20 * 1024, 'Corner model and geometry exceed 20 KiB');
+  assert.ok(cornerSolver <= 20 * 1024, 'Corner construction solver exceeds 20 KiB');
+  assert.ok(cornerPlan <= 20 * 1024, 'Corner construction downstream plan exceeds 20 KiB');
+  assert.ok(cornerEditorBytes <= 24 * 1024, 'Corner construction editor exceeds 24 KiB');
 }

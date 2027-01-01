@@ -1,5 +1,6 @@
 import { cabinetGeometry, customLayer } from './cabinet-geometry.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
+import { deckPropagatedSpan } from './corner-plan.mjs';
 import type { CostItem } from './cost-model.mjs';
 import { Geo } from './outline-math.mjs';
 
@@ -16,7 +17,8 @@ export function outlineCosts(c: Cabinet): {
   const top = g && customLayer(c, 'top') ? g.top : null;
   const bottom = g && customLayer(c, 'box') ? g.box : null;
   const shared = !!deck && !c.mount;
-  const { inside, length } = inspectShell(c.shell);
+  const { inside } = inspectShell(c.shell);
+  const length = deckPropagatedSpan(c);
   let finish: number | null = 0;
   // Stock is a rectangular blank. Finish covers only the shaped face.
   // A removable or mounted assembly has a separate, sloped support ledge.

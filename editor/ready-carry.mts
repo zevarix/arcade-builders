@@ -1,5 +1,6 @@
 import { cabinetCodec, CABINET_FILE_LIMIT, type Cabinet } from './cabinet-model.mjs';
 import { stockSchedule } from './construction-stock.mjs';
+import { panelCornerSignature } from './corner-plan.mjs';
 import { structuralMembers } from './structure-geometry.mjs';
 import { cabinetSnapshot } from './sheet-plan.mjs';
 import { carryFabrication } from './ready-fabrication-model.mjs';
@@ -66,13 +67,23 @@ function stockTargets(c: Cabinet) {
     const shape = side
       ? [c.shell, c.geometry?.side]
       : face.key === 'deck'
-        ? [c.geometry, c.players, c.mount, c.source]
+        ? [
+            c.geometry?.custom.filter((k) => k !== 'side'),
+            c.geometry?.top,
+            c.geometry?.box,
+            c.geometry?.thickness,
+            c.players,
+            c.mount,
+            c.source,
+          ]
         : null;
+    const cornerSig = !side && !face.separate ? panelCornerSignature(c, i - 2) : null;
     return {
       name: face.label,
       signature: JSON.stringify([
         face,
         shape,
+        cornerSig,
         operations,
         c.accessories?.filter((a) => a.face === face.key),
         face.key === 'display' ? c.equipment : null,
@@ -212,8 +223,16 @@ export function compareWorkshop(source: Origin, c: Cabinet, w: Workshop, unit: U
         ? canMatchStock
         : unchanged &&
           same(
-            [work.stock, work.parts, work.joints, work.decisions, work.fabrication, work.hardware],
-            [w.stock, w.parts, w.joints, w.decisions, w.fabrication, w.hardware],
+            [
+              work.stock,
+              work.parts,
+              work.joints,
+              work.decisions,
+              work.fabrication,
+              work.hardware,
+              work.corners,
+            ],
+            [w.stock, w.parts, w.joints, w.decisions, w.fabrication, w.hardware, w.corners],
           );
     const reason =
       w.trials?.length === 200

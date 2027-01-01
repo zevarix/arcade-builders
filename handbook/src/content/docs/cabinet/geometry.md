@@ -40,7 +40,22 @@ Choose inches or millimeters before opening Geometry Studio. Enter **X** and **Y
 - Under **Precision**, **Mirror edits** starts on for symmetric box footprints and top panels. Editing a point or handle also moves its partner across X = 0. Turn it off for a one-sided edit. It stays off until you turn it back on or reopen Geometry Studio. The cabinet side, unfinished Pen strokes and asymmetric outlines stay unpaired. Opening a saved outline preserves its shape.
 - **Pan** moves the drawing. Press <kbd>F</kbd> to fit the outline again.
 
-For a rounded or chamfered cabinet side, inspect the adjoining spans in **3D** and **Assembly**. A 0.5-inch round at a right-angle step shortens each adjoining straight span by 0.5 inches. The strip between the tangent points is a closure preview, not a qualified bent or segmented part. Artwork masks cover the straight spans; the side masks and trim follow the shared outline. Confirm the stock, corner closure method, joints, tool access and trim bend limits before machining. A free-form replacement that cannot be matched to the original faces retains those faces as references; resolve their construction separately. Fitted controller cases and their machining files remain unchanged.
+For a rounded or chamfered cabinet side, inspect the adjoining spans in **3D** and **Assembly**. A 0.5-inch round at a right-angle step shortens each adjoining straight span by 0.5 inches. By default, the strip between the tangent points stays **Reference only** and is withheld from cutting and purchasing outputs. Artwork masks cover the straight spans; the side masks and trim follow the shared outline. A free-form replacement that cannot be matched uniquely to the original faces keeps those faces unresolved until traceable spans are restored. Fitted controller cases and their machining files remain unchanged.
+
+### Specify rounded and stepped corners
+
+Open **Shell → Joinery & cuts** and scroll to **Corners & stepped returns**. Each rounded, chamfered or stepped transition keeps a winding-invariant ID (for example **GC4** through **GC7** on the four-round 42-inch Twin dock) even if the custom side path reverses direction.
+
+![Conceptual three-row schematic showing tangent setbacks applied once from the side outline, four 11.25-degree segmented staves with a single-application rabbet end joint, and the four corner construction modes.](../../../assets/diagrams/corner-construction-setbacks.svg)
+
+1. Measure independent thickness for any stepped front return under **Stepped front return stock** so returns carry their own stock into joinery, sheet layout and Budget.
+2. Select a corner such as **GC4 · Front → Front return 1** and choose a construction method:
+   - **Reference only** keeps the closure dashed in Assembly Studio and excluded from sheet cutting and purchasing.
+   - **Purchased profile** records the profile description, measured length, source and end joints. It is counted once in purchasing and produces zero sheet blanks.
+   - **Segmented assembly** records material, measured stave thickness, segment count (2–32), measured facet width, internal backing/splines, fastener access and both end joints. For a 90° corner built from 4 equal staves, each stave edge bevel is **90° ÷ (2 × 4) = 11.25°**.
+   - **Bent skin** requires builder-supplied or manufacturer-documented **developed blank length**, **bend allowance** and **bend data basis** (measured test coupon or manufacturer datasheet), plus optional minimum bend radius. The studio never infers bend allowance, K-factor, strength or tool suitability from a geometric radius.
+3. Enter **extra setbacks** (beyond the traced tangent end), **end joints** (butt, miter, rabbet, dado or open) and **fastener & tool access**. For a rabbet or dado at either end, engagement equals **recess depth − end gap** and is applied once alongside the tangent setback. For example, a 0.5-inch round already shortens the adjoining straight span by 0.5 inch; adding a 0.125-inch extra setback and a 0.25-inch rabbet with a 0.03125-inch gap changes the surviving straight span by **−0.125 + (0.25 − 0.03125) = +0.09375 inch** once, never twice.
+4. Review the live preview for **Remaining** inputs or **Hold** messages, then choose **Apply corner** (or **Cancel** to leave the cabinet untouched). Editing a corner radius later invalidates only that corner's saved specification so incompatible stock or bend data stays held until reconfirmed; unaffected corners, unrelated panel decisions and both controller designs stay intact. Verify saw setup, forming springback, fastener access and fit on scrap before cutting cabinet stock.
 
 ## Undo a Pen stroke
 
