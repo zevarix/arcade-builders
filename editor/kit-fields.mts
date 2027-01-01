@@ -263,9 +263,9 @@ function budgetCatalogDetails(
     inDialog ? 'dialog-catalog' : 'catalog-compare',
     'Compare in catalog',
     () => {
-      void import('./catalog-browser.mjs').then(({ openCatalogBrowser }) =>
-        openCatalogBrowser({ itemId: line.id, trigger: compare }),
-      );
+      void import('./catalog-browser.mjs')
+        .then(({ openCatalogBrowser }) => openCatalogBrowser({ itemId: line.id, trigger: compare }))
+        .catch(() => undefined);
     },
   );
   box.append(group(compare));

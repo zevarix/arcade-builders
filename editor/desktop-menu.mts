@@ -99,9 +99,9 @@ export function initializeMenus(
         label: 'Hardware catalog…',
         hint: 'Parts & suppliers',
         run: () => {
-          void import('./catalog-browser.mjs').then(({ openCatalogBrowser }) =>
-            openCatalogBrowser({ trigger: element('menu-View') }),
-          );
+          void import('./catalog-browser.mjs')
+            .then(({ openCatalogBrowser }) => openCatalogBrowser({ trigger: element('menu-View') }))
+            .catch(() => undefined);
         },
       },
       null,
@@ -159,9 +159,9 @@ export function initializeMenus(
             label: 'Hardware catalog…',
             hint: 'Parts & suppliers',
             run: () => {
-              void import('./catalog-browser.mjs').then(({ openCatalogBrowser }) =>
-                openCatalogBrowser({ trigger: anchor }),
-              );
+              void import('./catalog-browser.mjs')
+                .then(({ openCatalogBrowser }) => openCatalogBrowser({ trigger: anchor }))
+                .catch(() => undefined);
             },
           },
         ];

@@ -214,12 +214,14 @@ function diagnostics(
   const inspectCatalog = button(
     'Inspect parts in catalog',
     () => {
-      void import('./catalog-browser.mjs').then(({ openCatalogBrowser }) =>
-        openCatalogBrowser({
-          ...(profileIds[0] ? { profileId: profileIds[0] } : { category: 'button' }),
-          trigger: inspectCatalog,
-        }),
-      );
+      void import('./catalog-browser.mjs')
+        .then(({ openCatalogBrowser }) =>
+          openCatalogBrowser({
+            ...(profileIds[0] ? { profileId: profileIds[0] } : { category: 'button' }),
+            trigger: inspectCatalog,
+          }),
+        )
+        .catch(() => undefined);
     },
     'inspect-catalog',
   );

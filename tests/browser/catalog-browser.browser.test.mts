@@ -268,16 +268,44 @@ void test('substitution preview preserves custom hole, matches canonical ID acro
     const beforeSub = parseDesign(await saveDesignJson(page));
     const b2Before = component(beforeSub, 'b2');
 
-    // Open Hardware chooser -> Browse supplier catalog -> Preview substitution -> Cancel
+    // Open Hardware chooser -> Browse supplier catalog -> verify scroll & focus preservation + Preview substitution -> Cancel
     await page.click('#hardware-choose');
     await page.locator('#hardware-dialog').waitFor();
     await page.click('#hardware-browse-catalog');
     const dialog = page.locator('#catalog-browser');
     await dialog.waitFor();
+    // Scroll down the full list, select a card, and confirm focus and scrollTop remain preserved.
+    const scrolled = await page.evaluate(() => {
+      const listPane = document.querySelector('#catalog-browser .catalog-list-pane');
+      if (!listPane) return 0;
+      listPane.scrollTop = 200;
+      return listPane.scrollTop;
+    });
+    if (scrolled > 0) {
+      const fifthCard = dialog.locator('button.catalog-card').nth(5);
+      const fifthId = await fifthCard.getAttribute('data-variant-id');
+      await fifthCard.click();
+      const focusAndScroll = await page.evaluate(() => {
+        const listPane = document.querySelector('#catalog-browser .catalog-list-pane');
+        const active = document.activeElement as HTMLElement | null;
+        return {
+          scrollTop: listPane?.scrollTop ?? 0,
+          activeVariantId: active?.dataset['variantId'] ?? null,
+        };
+      });
+      assert.equal(focusAndScroll.activeVariantId, fifthId);
+      assert.ok(focusAndScroll.scrollTop > 0, 'List scroll position should remain preserved');
+    }
     await page.fill('#catalog-search', 'OBSF-30');
     await page.click('[data-variant-id="sanwa-obsf-30-110"]');
     await page.click('#catalog-preview-sub');
     await page.locator('#catalog-sub-preview').waitFor();
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'catalog-preview-sub');
+    assert.equal(await page.isChecked('#catalog-preserve-hole'), true);
+    // Toggle preserve-hole off then back on and verify keyboard focus remains on the checkbox.
+    await page.click('#catalog-preserve-hole');
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'catalog-preserve-hole');
+    await page.click('#catalog-preserve-hole');
     assert.equal(await page.isChecked('#catalog-preserve-hole'), true);
     assert.match(
       await page.locator('#catalog-sub-guard').innerText(),

@@ -388,9 +388,11 @@ export function controllerHardware(
     (a, b) => Number(a.id === 'controller') - Number(b.id === 'controller'),
   );
   const catalog = button('Browse encoders & harnesses', () => {
-    void import('./catalog-browser.mjs').then(({ openCatalogBrowser }) =>
-      openCatalogBrowser({ category: 'encoder', trigger: catalog }),
-    );
+    void import('./catalog-browser.mjs')
+      .then(({ openCatalogBrowser }) =>
+        openCatalogBrowser({ category: 'encoder', trigger: catalog }),
+      )
+      .catch(() => undefined);
   });
   catalog.id = 'ch-catalog';
   root.replaceChildren(

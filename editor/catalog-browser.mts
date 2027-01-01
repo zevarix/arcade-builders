@@ -519,6 +519,15 @@ export function queryCatalogVariants(
       continue;
     }
 
+    const exactOffers = supplierCatalog.offersForVariant(variant.id);
+    const directKitOffers = allOffers.filter(
+      (offer) => offer.variantId === variant.id && offer.matchStatus === 'kit-bundle',
+    );
+    const directExactOrKitOffers = [...exactOffers, ...directKitOffers];
+    const exactOfferIds = directExactOrKitOffers.map((offer) => offer.id.toLowerCase());
+    const exactOfferSkus = directExactOrKitOffers
+      .map((offer) => offer.sku?.toLowerCase() ?? '')
+      .filter((sku) => sku.length > 0);
     const offerIds = allOffers.map((offer) => offer.id.toLowerCase());
     const offerSkus = allOffers
       .map((offer) => offer.sku?.toLowerCase() ?? '')
@@ -544,8 +553,8 @@ export function queryCatalogVariants(
       part.id.toLowerCase(),
       part.catalogProfileId?.toLowerCase() ?? '',
       variant.catalogProfileId?.toLowerCase() ?? '',
-      ...offerSkus,
-      ...offerIds,
+      ...exactOfferSkus,
+      ...exactOfferIds,
     ].filter((value) => value.length > 0);
 
     const haystack = [
@@ -800,7 +809,11 @@ export function validateCustomCatalogEntry(raw: unknown): CustomCatalogEntry {
     allowEmpty: true,
   });
   const sku = validateSafeText(r['sku'] ?? '', 128, 'sku', { allowEmpty: true });
-  const rawUrl = typeof r['url'] === 'string' ? r['url'].trim() : '';
+  const rawUrlValue = r['url'];
+  if (rawUrlValue !== undefined && rawUrlValue !== null && typeof rawUrlValue !== 'string') {
+    throw new Error('Invalid url: expected a string.');
+  }
+  const rawUrl = typeof rawUrlValue === 'string' ? rawUrlValue.trim() : '';
   const url = rawUrl === '' ? '' : validateSafePublicUrl(rawUrl);
   const notes = validateSafeText(r['notes'] ?? '', 512, 'notes', { allowEmpty: true });
   const createdOn = validateIsoDate(r['createdOn'], 'createdOn');
@@ -893,7 +906,11 @@ function makeCustomId(
 export function addCustomCatalogEntry(
   draft: CustomCatalogDraft,
   storage: Pick<Storage, 'getItem' | 'setItem'> | undefined = defaultStorage(),
-): { readonly entry: CustomCatalogEntry; readonly entries: CustomCatalogEntry[] } {
+): {
+  readonly entry: CustomCatalogEntry;
+  readonly entries: CustomCatalogEntry[];
+  readonly saved: boolean;
+} {
   const existing = readCustomCatalogEntries(storage);
   if (existing.length >= MAX_CUSTOM_ENTRIES) {
     throw new Error(`Maximum of ${MAX_CUSTOM_ENTRIES} local custom entries reached.`);
@@ -913,8 +930,8 @@ export function addCustomCatalogEntry(
     createdOn: today,
   });
   const next = [entry, ...existing];
-  saveCustomCatalogEntries(next, storage);
-  return { entry, entries: next };
+  const saved = saveCustomCatalogEntries(next, storage);
+  return { entry, entries: next, saved };
 }
 
 export function removeCustomCatalogEntry(
@@ -1497,6 +1514,7 @@ export async function openCatalogBrowser(options: CatalogBrowserOptions = {}): P
         preserveHoleChoice = hasCustomMeasuredHole(currentPart);
       }
       renderDetail();
+      document.getElementById('catalog-preview-sub')?.focus();
     };
     actionsRow.append(previewBtn);
 
@@ -1558,6 +1576,7 @@ export async function openCatalogBrowser(options: CatalogBrowserOptions = {}): P
     preserveBox.onchange = () => {
       preserveHoleChoice = preserveBox.checked;
       renderDetail();
+      document.getElementById('catalog-preserve-hole')?.focus();
     };
     preserveLabel.append(
       preserveBox,
@@ -1937,6 +1956,7 @@ export async function openCatalogBrowser(options: CatalogBrowserOptions = {}): P
         ? ` · ${result.customEntries.length} of ${result.totalCustom} local custom ${result.totalCustom === 1 ? 'entry' : 'entries'}`
         : '');
 
+    const savedScrollTop = listPane.scrollTop;
     listPane.replaceChildren();
     if (result.variants.length === 0 && result.customEntries.length === 0) {
       const empty = createNode('div', 'catalog-empty');
@@ -2005,6 +2025,12 @@ export async function openCatalogBrowser(options: CatalogBrowserOptions = {}): P
           previewVariantId = null;
           preserveHoleChoice = undefined;
           renderAll();
+          for (const card of listPane.querySelectorAll<HTMLButtonElement>('button.catalog-card')) {
+            if (card.dataset['variantId'] === variant.id) {
+              card.focus({ preventScroll: true });
+              break;
+            }
+          }
         };
         li.append(btn);
         list.append(li);
@@ -2045,6 +2071,11 @@ export async function openCatalogBrowser(options: CatalogBrowserOptions = {}): P
         removeBtn.onclick = () => {
           customEntries = removeCustomCatalogEntry(entry.id);
           renderAll();
+          const nextRemove = listPane.querySelector<HTMLButtonElement>(
+            '.catalog-custom-card button',
+          );
+          if (nextRemove) nextRemove.focus({ preventScroll: true });
+          else searchInput.focus();
         };
         actions.append(removeBtn);
         li.append(actions);
@@ -2053,6 +2084,7 @@ export async function openCatalogBrowser(options: CatalogBrowserOptions = {}): P
       listPane.append(heading, customList);
     }
 
+    listPane.scrollTop = savedScrollTop;
     renderDetail();
   }
 
@@ -2104,6 +2136,10 @@ export async function openCatalogBrowser(options: CatalogBrowserOptions = {}): P
       customForm.reset();
       cTermSelect.value = 'unknown';
       renderAll();
+      if (!result.saved) {
+        customError.textContent =
+          'Added for this session, but browser storage is unavailable so it will not persist after reload.';
+      }
     } catch (error) {
       customError.textContent = dom.errorMessage(error);
     }

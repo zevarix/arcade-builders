@@ -358,6 +358,45 @@ void test('local custom entries persist safely, reject hostile input, and never 
     }),
   );
 
+  assert.throws(() =>
+    validateCustomCatalogEntry({
+      id: 'custom-non-string-url',
+      manufacturer: 'Safe',
+      model: 'Array URL',
+      category: 'button',
+      terminal: 'unknown',
+      mountingHoleMm: 30,
+      sellerName: '',
+      sku: '',
+      url: ['javascript:alert(1)'],
+      notes: '',
+      createdOn: '2027-01-01',
+    }),
+  );
+
+  // Storage failure reports saved: false instead of failing silently.
+  const failingStorage = {
+    getItem: () => null,
+    setItem: () => {
+      throw new Error('QuotaExceededError');
+    },
+  };
+  const unsaved = addCustomCatalogEntry(
+    {
+      manufacturer: 'Local',
+      model: 'Offline Test',
+      category: 'button',
+      terminal: 'unknown',
+      mountingHoleMm: null,
+    },
+    failingStorage,
+  );
+  assert.equal(unsaved.saved, false);
+
+  // Direct kit offer ID ranks the kit variant first ahead of included component variants.
+  const kitMatch = queryCatalogVariants({ query: 'rac-sanwa-diy-kit-offer' });
+  assert.equal(kitMatch.variants[0]?.id, 'rac-sanwa-diy-kit');
+
   const remaining = removeCustomCatalogEntry(entry.id, storage);
   assert.equal(remaining.length, 0);
   assert.equal(readCustomCatalogEntries(storage).length, 0);
