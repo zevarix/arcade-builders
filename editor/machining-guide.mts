@@ -3,13 +3,12 @@ import type { Cabinet } from './cabinet-model.mjs';
 import { canonicalJson, enclosureDigest } from './enclosure-model.mjs';
 import { escapeText, paragraph, facts, section, table, type Unit } from './plan-document.mjs';
 import { machiningTargets } from './machining-cabinet.mjs';
+import { reconcileDesignOperations, type DeckDxfOptions } from './machining-deck-dxf.mjs';
 import {
   deckReconciliationSummary,
-  reconcileDesignOperations,
   renderDeckMachiningArticle,
   renderReconciliationTable,
-  type DeckDxfOptions,
-} from './machining-deck-dxf.mjs';
+} from './machining-deck-report.mjs';
 import { machiningDrawing } from './machining-drawing.mjs';
 import { machiningMeasure, machiningPlan } from './machining-model.mjs';
 
@@ -167,13 +166,7 @@ export function cabinetMachining(
   options?: DeckDxfOptions,
 ) {
   const panels = machiningTargets(c).map((t) => panel(t.design, t.label, unit, t.revision));
-  const deck = renderDeckMachiningArticle(
-    c,
-    unit,
-    digest,
-    checklist(c.label + ' · ' + digest.slice(0, 12) + ' · '),
-    options,
-  );
+  const deck = renderDeckMachiningArticle(c, unit, digest, options);
   if (deck) panels.push(deck);
   if (!panels.length)
     panels.push(

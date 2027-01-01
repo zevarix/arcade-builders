@@ -12,7 +12,7 @@ import { checkAccessibility } from './tests/accessibility.mts';
 import { browserEngine } from './tests/browser-engine.mts';
 import { required } from './tests/tooling-helpers.mts';
 
-void test('Printable HTML machining schedules render reconciled control IDs cleanly for rotated deck, specialty wheel and Twin dock with zero axe violations', async () => {
+void test('Printable HTML machining schedules render reconciled control IDs cleanly on desktop and mobile viewports with zero overflow and zero axe violations', async () => {
   const browser = await browserEngine.launch();
   try {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -31,6 +31,7 @@ void test('Printable HTML machining schedules render reconciled control IDs clea
     const bodyText = await page.locator('body').innerText();
     assert.ok(bodyText.includes(btn.id), 'Measured control ID visible in rendered schedule');
     assert.ok(bodyText.includes('Exported') && bodyText.includes('Withheld'));
+    assert.match(bodyText, /CAD origin:/);
     await checkAccessibility(page, 'Player deck machining schedule mm');
 
     // 2. Specialty steering wheel schedule keeps visible diameter withheld
@@ -46,6 +47,20 @@ void test('Printable HTML machining schedules render reconciled control IDs clea
     assert.equal(await page.locator('article').count(), 2);
     assert.match(await page.locator('body').innerText(), /DXF & print operation reconciliation/);
     await checkAccessibility(page, 'Twin dock reconciled machining schedule');
+
+    // 4. Narrow mobile viewport (390x844) keeps zero horizontal overflow and zero axe violations
+    const mobileCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const mobilePage = await mobileCtx.newPage();
+    await mobilePage.setContent(htmlMm);
+    const overflow = await mobilePage.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    assert.ok(
+      overflow <= 1,
+      'Mobile schedule must not overflow horizontally (got ' + overflow + ')',
+    );
+    await checkAccessibility(mobilePage, 'Player deck machining schedule mobile');
+    await mobileCtx.close();
   } finally {
     await browser.close();
   }
