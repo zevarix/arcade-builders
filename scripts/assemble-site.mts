@@ -260,6 +260,8 @@ for (const module of [
   'machining-deck-model.mjs',
   'machining-deck-drawing.mjs',
   'machining-deck-view.mjs',
+  'machining-deck-dxf.mjs',
+  'machining-deck-report.mjs',
   'machining-contact.mjs',
   'machining-cabinet.mjs',
   'machining-launch.mjs',

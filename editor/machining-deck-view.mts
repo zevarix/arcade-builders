@@ -255,7 +255,7 @@ export async function openDeckMachining(
   }
 
   // Dialog skeleton
-  const dialog = byId(node('dialog', 'mc-deck-dialog'), 'deck-machining-dialog');
+  const dialog = byId(node('dialog', 'mc-dialog'), 'deck-machining-dialog');
   const heading = byId(node('h1', '', 'Player deck machining'), 'dm-title');
   dialog.setAttribute('aria-labelledby', heading.id);
   const body = node('div', 'dialog-body');
