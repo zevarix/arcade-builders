@@ -29,7 +29,33 @@ Open the localhost URL printed by the server. For handbook development use:
 npm --prefix handbook run dev
 ```
 
-The editor runs locally and does not need an account or a backend service. Keep generated files out of commits.
+The editor runs locally and does not need an account or a backend service. Keep generated files (`.build/`, `_site/`, and `handbook/dist/`) out of commits.
+
+## Repository layout
+
+Place new files in their dedicated directory instead of adding new `.mts`, `.css`, or test files to the repository root:
+
+| Location | Contents and ownership |
+| --- | --- |
+| Root core `.mts` modules (8 retained exceptions) | `app.mts`, `model.mts`, `exports.mts`, `decal-model.mts`, `edit-model.mts`, `group-copy-model.mts`, `layout-model.mts`, and `svg-model.mts`. Retained at the root because `tsconfig.json` compiles `rootDir: "."` 1-to-1 into `.build/editor/<name>.mjs`, preserving public `/<name>.mjs` URLs, direct imports, coverage inputs, and asset budgets without dual-path shims. |
+| [editor/](editor/) | Studio UI, views, dialogs, geometry planners, and lazy feature modules. |
+| [hardware/](hardware/) | Source-reviewed hardware catalogs, planning clearances, and fabrication review modules. |
+| [styles/](styles/) | Authored editor stylesheets, served and assembled at public `/<name>.css` paths. |
+| [tests/unit/](tests/unit/) | Unit (`tests/unit/*.test.mts`) and fuzz (`tests/unit/*.fuzz.test.ts`) suites, auto-discovered by `scripts/run-tests.mts`. |
+| [tests/browser/](tests/browser/) | Playwright browser suites (`tests/browser/browser.test.mts` and `tests/browser/*.browser.test.mts`), auto-discovered by `scripts/run-tests.mts`. |
+| [tests/type-contract.test.mts](tests/type-contract.test.mts) | Compile-only TypeScript contract checks validated by `tsconfig.typecheck.json` and excluded from the runtime test runner. Shared test helpers live directly under [tests/](tests/). |
+| [scripts/](scripts/) | Node TypeScript build, audit, dev server, assembly, and tooling tests (`scripts/*.test.mts`, auto-discovered under `tooling` and `unit`). |
+| [handbook/](handbook/) | Starlight handbook source, original SVG diagrams, assets, and handbook-local tests. |
+| [vendor/](vendor/) | Pinned local third-party runtime assets with upstream licenses and credits. |
+
+Supporting directories hold [docs/](docs/) (architecture, audits, and policy docs), [brand/](brand/), [config/](config/), [dev/](dev/) (non-published studio component showcase), [examples/](examples/), [public/](public/) (published schemas and verification markers), and `.github/` (workflows and templates). Generated `.build/`, `_site/`, and `handbook/dist/` remain untracked.
+
+Only **30 tracked files** remain at the repository root, verified by [scripts/repo-layout.test.mts](scripts/repo-layout.test.mts) and reconciled in [TypeScript architecture](docs/TYPESCRIPT.md#retained-root-files):
+
+- **8 public core & entry-point `.mts` modules:** `app.mts`, `decal-model.mts`, `edit-model.mts`, `exports.mts`, `group-copy-model.mts`, `layout-model.mts`, `model.mts`, `svg-model.mts`.
+- **2 static hosting files:** `index.html`, `.nojekyll`.
+- **8 project/community docs & license:** `ACCESSIBILITY.md`, `AGENTS.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `LICENSE`, `README.md`, `SECURITY.md`, `SUPPORT.md`.
+- **12 toolchain & package configuration files:** `.editorconfig`, `.gitattributes`, `.gitignore`, `.nvmrc`, `.prettierignore`, `.prettierrc.json`, `eslint.config.mjs`, `package.json`, `package-lock.json`, `tsconfig.json`, `tsconfig.tools.json`, `tsconfig.typecheck.json`.
 
 ## Quality checks
 
@@ -64,7 +90,7 @@ Every starter, example and preset must produce an editable project. Add it to th
 
 Test a real edit after applying the preset, including removing or replacing an item and editing a former group member independently where applicable. Preview the effect of reapplying over that edit. Check cancellation, one-step undo and redo, reopening and editable export/import against the entire project. Exercise keyboard and pointer input and inspect a narrow layout. Include an unchanged sibling or original source in the assertions.
 
-The [cross-project checks](docs/EDITABLE-PRESETS.md#remaining-cross-project-checks) distinguish station edits, accessory removal and kit quantities. Identify the cases your tests cover and leave any unverified workflow listed in the inventory.
+The [cross-project checks](docs/EDITABLE-PRESETS.md#cross-project-checks) distinguish station edits, accessory removal and kit quantities. Identify the cases your tests cover and leave any unverified workflow listed in the inventory.
 
 ## Hardware and build contributions
 

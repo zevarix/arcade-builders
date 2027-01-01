@@ -26,10 +26,10 @@ Keep theme tokens separate from physical material colors. Scope feature styles t
 
 ## Artwork workspace
 
-Choose **Artwork** in the same selector. `desktop.mts` loads `editor/art-studio.mts` on demand. That module supplies File, Edit and Help commands, the history toolbar, canvas, Faces, Layers, Print and Project tabs, and workspace-specific save status. Keep the controller and cabinet histories independent. An offline project import may stage its cabinet until the first visit to Cabinet.
+Choose **Artwork** in the same selector. `editor/desktop.mts` loads `editor/art-studio.mts` on demand. That module supplies File, Edit and Help commands, the history toolbar, canvas, Faces, Layers, Print and Project tabs, and workspace-specific save status. Keep the controller and cabinet histories independent. An offline project import may stage its cabinet until the first visit to Cabinet.
 
-- Derive physical contours and opening evidence in `art-masks.mts`. Regenerate them from the latest design on entry. Changes to a crop or camera must leave build dimensions intact.
-- Share `art-render.mts` between the developed sheet, assembled preview and print output. Render preview blobs in the editor and full-resolution originals in the handoff. Keep camera state, guides and layer selection out of the printed ink.
+- Derive physical contours and opening evidence in `editor/art-masks.mts`. Regenerate them from the latest design on entry. Changes to a crop or camera must leave build dimensions intact.
+- Share `editor/art-render.mts` between the developed sheet, assembled preview and print output. Render preview blobs in the editor and full-resolution originals in the handoff. Keep camera state, guides and layer selection out of the printed ink.
 - Validate projects before replacing the live workspace. Preserve existing Controller and Cabinet save formats. Keep originals in the source store, separate from artwork undo history. Use the Artwork project ZIP to transfer them with the build.
 - Test both standalone and cabinet workflows, including unavailable faces and missing sources. Run the offline round trip in a fresh browser context. Check the separate on-demand budget in `scripts/asset-budget.mts`.
 
@@ -37,9 +37,9 @@ Choose **Artwork** in the same selector. `desktop.mts` loads `editor/art-studio.
 
 **Budget** reuses the project storage, menus, adjustable inspector and history controls. Keep the estimate separate from fabrication data. A change to the budget must never move, remove or rename a physical component.
 
-- `cost-items.mts` derives quantities from the current scope, including the actual dock positions and measured Artwork layout. Give new sources stable IDs. Keep unknown quantities explicit.
-- `cost-model.mts` validates optional budget data at the project boundary. It combines generated rows and manual entries with saved changes and marks stale overrides. The estimation code is shared by the studio, CSV and printable HTML.
-- `cost-studio.mts` loads the budget views and editing dialogs on demand. The active budget has its own undo history. Reopening a project clears that history.
+- `editor/cost-items.mts` derives quantities from the current scope, including the actual dock positions and measured Artwork layout. Give new sources stable IDs. Keep unknown quantities explicit.
+- `editor/cost-model.mts` validates optional budget data at the project boundary. It combines generated rows and manual entries with saved changes and marks stale overrides. The estimation code is shared by the studio, CSV and printable HTML.
+- `editor/cost-studio.mts` loads the budget views and editing dialogs on demand. The active budget has its own undo history. Reopening a project clears that history.
 - Keep local saves complete. Omit private budget fields by default from both workspace exports. Exercise both opt-in and shared project copies, including a fresh profile and offline recovery.
 
 ## Toolbar actions and drawing views

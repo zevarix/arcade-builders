@@ -174,14 +174,16 @@ Arcade Builders uses strict TypeScript and measured SVG geometry without a front
 
 | Source | Responsibility |
 | --- | --- |
-| [model.mts](model.mts) | Versioned design model, strict validation, measured geometry and group operations. |
-| [editor/](editor/) and [app.mts](app.mts) | Typed DOM, canvas, history, storage and interaction modules. |
-| [exports.mts](exports.mts) | Local SVG, PNG and PDF export adapters. |
-| [hardware/](hardware/) | Typed, source-attributed hardware dimensional records in millimeters. |
+| [model.mts](model.mts), [exports.mts](exports.mts) and sibling root core modules | Retained public core and entry-point `.mts` modules (8 files compiled 1-to-1 to `/<name>.mjs`): versioned design model, validation, layouts, decals, SVG, PNG and PDF exports. |
+| [editor/](editor/) and [app.mts](app.mts) | Typed DOM, canvas, history, storage, dialogs and workspace modules. |
+| [styles/](styles/) | Authored editor stylesheets served and assembled at public `/<name>.css` paths. |
+| [hardware/](hardware/) | Typed, source-attributed hardware dimensional records, clearances and fabrication review modules. |
+| [tests/](tests/) | Auto-discovered [unit/fuzz](tests/unit/) and [Playwright browser](tests/browser/) suites, shared helpers and compile-only [type contracts](tests/type-contract.test.mts). |
 | [handbook/](handbook/) | Searchable documentation and hardware research. |
-| [scripts/](scripts/) | Static build, discovery, test and asset tooling. |
+| [scripts/](scripts/) | Static build, discovery, test, audit and asset tooling. |
+| [vendor/](vendor/) | Pinned local third-party runtime assets with upstream licenses and credits. |
 
-The compiler produces browser ES modules in an ignored build directory. The static site is assembled from an explicit asset allowlist.
+The compiler produces browser ES modules in an ignored `.build/` directory. The static site is assembled from an explicit asset allowlist. See [repository layout](CONTRIBUTING.md#repository-layout) and [TypeScript architecture](docs/TYPESCRIPT.md#retained-root-files) for where new files belong.
 
 ```sh
 npx playwright install chromium
