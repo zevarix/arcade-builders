@@ -1205,6 +1205,17 @@ export async function openDeckMachining(
           : 'Use hardware values';
   }
 
+  const ctrlDom = new Map<
+    string,
+    {
+      opt: HTMLOptionElement;
+      btn: HTMLButtonElement;
+      pill: HTMLElement;
+      meta: HTMLElement;
+      idx: number;
+    }
+  >();
+
   function render() {
     const basePlan = evaluate();
     const activePlan = preview
@@ -1232,65 +1243,65 @@ export async function openDeckMachining(
       badge('unmeasured', 'Unmeasured: ' + basePlan.summary.unmeasured),
     );
 
-    const listFocused = controlList.contains(document.activeElement);
-    const listScroll = controlList.scrollTop;
-    controlSelect.replaceChildren();
-    controlList.replaceChildren();
-    const byStation = new Map<string, DeckMachiningControlPlan[]>();
-    for (const r of basePlan.controls) {
-      const arr = byStation.get(r.stationId) ?? [];
-      arr.push(r);
-      byStation.set(r.stationId, arr);
-    }
-    let idx = 0;
-    for (const st of cabinet.players?.stations ?? []) {
-      const gTitle =
-        st.label +
-        (st.angle !== null ? ' · ' + readout(st.angle, 1) + '°' : '') +
-        (st.artwork ? ' · ' + st.artwork : '');
-      const og = document.createElement('optgroup');
-      og.label = gTitle;
-      const card = node('div', 'dm-station-group');
-      card.append(node('div', 'dm-station-title', gTitle));
-      for (const r of byStation.get(st.id) ?? []) {
-        idx++;
-        og.append(new Option(idx + ' · ' + r.label + ' (' + STATES[r.state] + ')', r.key));
-        const btn = button('', () => selectControl(r.key), 'dm-ctrl-btn');
-        btn.dataset['key'] = r.key;
-        btn.setAttribute('aria-pressed', String(r.key === selectedKey));
-        const top = node('div', 'dm-ctrl-row');
-        top.append(node('strong', '', idx + ' · ' + r.label + ' · ' + r.kindLabel), badge(r.state));
-        btn.append(
-          top,
-          node(
-            'small',
-            'group-hint',
-            'X ' +
-              fmt(r.x) +
-              ' / U ' +
-              fmt(r.u) +
-              ' · Visual Ø ' +
-              fmt(r.visibleDiameter) +
-              ' (not a bore) · ' +
-              (r.hole !== null ? 'Bore Ø ' + fmt(r.hole) : 'Bore unmeasured'),
-          ),
-        );
-        card.append(btn);
+    if (!ctrlDom.size) {
+      const byStation = new Map<string, DeckMachiningControlPlan[]>();
+      for (const r of basePlan.controls) {
+        const arr = byStation.get(r.stationId) ?? [];
+        arr.push(r);
+        byStation.set(r.stationId, arr);
       }
-      controlSelect.append(og);
-      controlList.append(card);
-    }
-    controlSelect.value = selectedKey;
-    controlList.scrollTop = listScroll;
-    if (listFocused) {
-      for (const b of controlList.querySelectorAll<HTMLButtonElement>('.dm-ctrl-btn')) {
-        if (b.dataset['key'] === selectedKey) {
-          b.focus({ preventScroll: true });
-          break;
+      let idx = 0;
+      for (const st of cabinet.players?.stations ?? []) {
+        const gTitle =
+          st.label +
+          (st.angle !== null ? ' · ' + readout(st.angle, 1) + '°' : '') +
+          (st.artwork ? ' · ' + st.artwork : '');
+        const og = document.createElement('optgroup');
+        og.label = gTitle;
+        const card = node('div', 'dm-station-group');
+        card.append(node('div', 'dm-station-title', gTitle));
+        for (const r of byStation.get(st.id) ?? []) {
+          idx++;
+          const opt = new Option('', r.key);
+          og.append(opt);
+          const btn = button('', () => selectControl(r.key), 'dm-ctrl-btn');
+          btn.dataset['key'] = r.key;
+          const top = node('div', 'dm-ctrl-row');
+          const pill = badge(r.state);
+          const meta = node('small', 'group-hint');
+          top.append(node('strong', '', idx + ' · ' + r.label + ' · ' + r.kindLabel), pill);
+          btn.append(top, meta);
+          card.append(btn);
+          ctrlDom.set(r.key, { opt, btn, pill, meta, idx });
         }
+        controlSelect.append(og);
+        controlList.append(card);
       }
+      listSummary.textContent = 'Stations & controls · ' + basePlan.controls.length;
     }
-    listSummary.textContent = 'Stations & controls · ' + basePlan.controls.length;
+    for (const r of basePlan.controls) {
+      const el = ctrlDom.get(r.key);
+      if (!el) continue;
+      const optTxt = el.idx + ' · ' + r.label + ' (' + STATES[r.state] + ')';
+      if (el.opt.textContent !== optTxt) el.opt.textContent = optTxt;
+      const pressed = String(r.key === selectedKey);
+      if (el.btn.getAttribute('aria-pressed') !== pressed)
+        el.btn.setAttribute('aria-pressed', pressed);
+      const pillCls = 'dm-badge dm-state-' + r.state;
+      if (el.pill.className !== pillCls) el.pill.className = pillCls;
+      if (el.pill.textContent !== STATES[r.state]) el.pill.textContent = STATES[r.state];
+      const metaTxt =
+        'X ' +
+        fmt(r.x) +
+        ' / U ' +
+        fmt(r.u) +
+        ' · Visual Ø ' +
+        fmt(r.visibleDiameter) +
+        ' (not a bore) · ' +
+        (r.hole !== null ? 'Bore Ø ' + fmt(r.hole) : 'Bore unmeasured');
+      if (el.meta.textContent !== metaTxt) el.meta.textContent = metaTxt;
+    }
+    if (controlSelect.value !== selectedKey) controlSelect.value = selectedKey;
 
     const baseRow = basePlan.controls.find((r) => r.key === selectedKey);
     const activeRow = activePlan.controls.find((r) => r.key === selectedKey);
