@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { request as httpRequest } from 'node:http';
 import { cp, mkdtemp, readdir, readFile, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -15,6 +16,17 @@ import { serve } from './serve.mts';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const stylesDir = join(repoRoot, 'styles');
+
+function rawGetStatus(port: number, rawPath: string): Promise<number> {
+  return new Promise<number>((done, reject) => {
+    const req = httpRequest({ host: '127.0.0.1', port, method: 'GET', path: rawPath }, (res) => {
+      res.resume();
+      res.once('end', () => done(res.statusCode ?? 0));
+    });
+    req.once('error', reject);
+    req.end();
+  });
+}
 
 void test('repository root has zero CSS files and all 44 authored stylesheets live under styles/', async () => {
   const rootEntries = await readdir(repoRoot, { withFileTypes: true });
@@ -128,14 +140,22 @@ void test('dev server serves styles/*.css at /<name>.css, preserves vendor/dev C
     for (const blocked of [
       '/styles/styles.css',
       '/styles/cabinet.css',
+      '/STYLES/styles.css',
+      '/Styles/cabinet.css',
+      '/%53tyles/styles.css',
       '/styles/',
       '/styles',
       '/foo/%2e%2e/styles/styles.css',
+      '//styles/styles.css',
+      '//styles/cabinet.css',
+      '//anyhost/styles.css',
+      '/\\styles/styles.css',
+      '/styles%5cstyles.css',
+      '/styles.css%00',
       '/nonexistent-stylesheet.css',
     ]) {
-      const response = await fetch(origin + blocked);
-      assert.equal(response.status, 404, 'Expected 404 for ' + blocked);
-      await response.body?.cancel();
+      const status = await rawGetStatus(address.port, blocked);
+      assert.equal(status, 404, 'Expected 404 for raw request ' + blocked);
     }
   } finally {
     await new Promise<void>((done) => server.close(() => done()));

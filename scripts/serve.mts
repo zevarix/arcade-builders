@@ -1,11 +1,14 @@
 import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Server } from 'node:http';
+import { realpathSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { dirname, resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const stylesRoot = resolve(root, 'styles');
+const stylesRootLower = stylesRoot.toLowerCase();
+const stylesRootPrefixLower = (stylesRoot + sep).toLowerCase();
 const authoredStylePath = /^\/[a-z0-9-]+\.css$/;
 const mime: Readonly<Record<string, string>> = {
   '.html': 'text/html; charset=utf-8',
@@ -19,11 +22,38 @@ const mime: Readonly<Record<string, string>> = {
   '.webp': 'image/webp',
   '.md': 'text/plain; charset=utf-8',
 };
+function isMainEntry(): boolean {
+  const entry = process.argv[1];
+  if (!entry) return false;
+  const self = fileURLToPath(import.meta.url);
+  try {
+    return realpathSync(resolve(entry)) === realpathSync(self);
+  } catch {
+    return resolve(entry) === self;
+  }
+}
 export function serve(port = 0): Promise<Server> {
   return new Promise<Server>((done, reject) => {
     async function respond(req: IncomingMessage, res: ServerResponse): Promise<void> {
       try {
-        const path = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname);
+        const rawUrl = req.url ?? '/';
+        if (!rawUrl.startsWith('/') || rawUrl.startsWith('//') || rawUrl.startsWith('/\\')) {
+          res.writeHead(404);
+          res.end('Not found');
+          return;
+        }
+        const parsed = new URL(rawUrl, 'http://localhost');
+        if (parsed.origin !== 'http://localhost') {
+          res.writeHead(404);
+          res.end('Not found');
+          return;
+        }
+        const path = decodeURIComponent(parsed.pathname);
+        if (path.includes('\\') || path.includes('\0')) {
+          res.writeHead(404);
+          res.end('Not found');
+          return;
+        }
         const isAuthoredStyle = authoredStylePath.test(path);
         const mappedPath =
           [
@@ -42,9 +72,11 @@ export function serve(port = 0): Promise<Server> {
               ? '/styles' + path
               : path;
         const file = resolve(root, '.' + (path === '/' ? '/index.html' : mappedPath));
+        const fileLower = file.toLowerCase();
         if (
           !file.startsWith(root + sep) ||
-          (!isAuthoredStyle && (file === stylesRoot || file.startsWith(stylesRoot + sep))) ||
+          (!isAuthoredStyle &&
+            (fileLower === stylesRootLower || fileLower.startsWith(stylesRootPrefixLower))) ||
           (file.split(sep).at(-1) ?? '').startsWith('.') ||
           !Object.hasOwn(mime, extname(file))
         ) {
@@ -71,7 +103,7 @@ export function serve(port = 0): Promise<Server> {
     server.listen(port, '127.0.0.1', () => done(server));
   });
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMainEntry()) {
   const server = await serve(Number(process.env['PORT'] ?? 8080));
   const address = server.address();
   if (!address || typeof address === 'string') throw Error('Missing TCP server address');
