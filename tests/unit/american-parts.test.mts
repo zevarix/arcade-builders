@@ -415,6 +415,14 @@ void test('American, Japanese, and Korean lookup and comparison flows work throu
   assert.equal(index.getVariant('suzohapp-ultimate-concave-h-187')?.panelThicknessMm, null);
   assert.equal(index.getVariant('suzohapp-super-50-6084-00')?.switchVariantId, undefined);
   assert.deepEqual(
+    index.searchVariants('D449-V3AA').map((v) => v.id),
+    ['cherry-d44x-250'],
+  );
+  assert.deepEqual(
+    index.searchVariants('D449-V1AA').map((v) => v.id),
+    [],
+  );
+  assert.deepEqual(
     index.findByCatalogProfile('seimitsu-ps-14-g').variants.map((v) => v.id),
     ['seimitsu-ps-14-g-110'],
   );

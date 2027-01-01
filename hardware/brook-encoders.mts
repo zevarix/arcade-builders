@@ -45,7 +45,8 @@ export type BrookConnectionMode = 'wired' | 'wireless-and-wired';
 export type BrookConnectorKind =
   TerminalType | 'rgb-ws2812b-header' | 'oled-header' | 'wireless-antenna';
 
-export type BrookConnectorInstallState = 'pre-soldered' | 'solder-pads-only' | 'optional-accessory';
+export type BrookConnectorInstallState =
+  'pre-soldered' | 'solder-pads-only' | 'optional-accessory' | 'unverified';
 
 export type BrookOptionalHeaderStatus =
   'documented-header' | 'solder-pads-or-breakout-unverified' | 'unsupported' | 'unverified';
@@ -114,7 +115,7 @@ export interface BrookBoardSpec {
   readonly wireless: boolean;
   readonly wirelessDetails?: BrookWirelessDetails;
   readonly hasPreSoldered20Pin: boolean;
-  readonly hasScrewTerminals: boolean;
+  readonly hasScrewTerminals: boolean | 'unknown';
   readonly breakoutOrSolderingRequired: boolean;
   readonly ps5BluetoothOffOrModuleRequired: boolean;
   readonly connectors: readonly BrookConnectorSpec[];
@@ -1072,7 +1073,7 @@ export const brookBoardSpecs: Readonly<Record<BrookBoardVariantId, BrookBoardSpe
       antennaIncludedInSpecTable: true,
     },
     hasPreSoldered20Pin: true,
-    hasScrewTerminals: false,
+    hasScrewTerminals: 'unknown',
     breakoutOrSolderingRequired: false,
     ps5BluetoothOffOrModuleRequired: false,
     connectors: [
@@ -1084,6 +1085,14 @@ export const brookBoardSpecs: Readonly<Record<BrookBoardVariantId, BrookBoardSpe
         pitchMm: 2.54,
         notes:
           'Pre-soldered 2.54 mm (.100") male pin header compatible with standard 20-pin harnesses.',
+      },
+      {
+        id: 'j-screw-terminals',
+        label: 'Screw Terminal Blocks (Presence Unconfirmed)',
+        kind: 'screw-terminal',
+        installed: 'unverified',
+        notes:
+          'Official Gen-5W documentation does not confirm whether screw terminal blocks are fitted; verify physically before planning discrete screw-terminal wiring.',
       },
       {
         id: 'j-4pin-aux',
@@ -1364,7 +1373,7 @@ export function verifyBrookModelIsolation(
       if (
         !spec.breakoutOrSolderingRequired ||
         spec.hasPreSoldered20Pin ||
-        spec.hasScrewTerminals ||
+        spec.hasScrewTerminals !== false ||
         spec.optionalAccessories.fightingBoardCable !== 'requires-breakout-or-header-soldering'
       ) {
         issues.push(
@@ -1378,6 +1387,20 @@ export function verifyBrookModelIsolation(
       ) {
         issues.push(
           `Mini variant "${variantId}" terminals leaked full-size headers or omitted solder-pad.`,
+        );
+      }
+      if (
+        !spec.connectors.some(
+          (c) => c.kind === 'solder-pad' && c.installed === 'solder-pads-only',
+        ) ||
+        spec.connectors.some(
+          (c) =>
+            c.installed === 'pre-soldered' &&
+            (c.kind === '20-pin-header' || c.kind === 'screw-terminal'),
+        )
+      ) {
+        issues.push(
+          `Mini board "${variantId}" connectors inventory leaked pre-soldered 20-pin/screw terminals or omitted solder-pads-only entry.`,
         );
       }
       if (!spec.ps5BluetoothOffOrModuleRequired) {
@@ -1402,6 +1425,21 @@ export function verifyBrookModelIsolation(
       ) {
         issues.push(
           `Full-size board "${variantId}" must carry pre-soldered 20-pin header metadata.`,
+        );
+      }
+      if (
+        !spec.connectors.some((c) => c.kind === '20-pin-header' && c.installed === 'pre-soldered')
+      ) {
+        issues.push(
+          `Full-size board "${variantId}" connectors inventory must include a pre-soldered 20-pin header.`,
+        );
+      }
+      if (
+        spec.hasScrewTerminals === 'unknown' &&
+        !spec.connectors.some((c) => c.kind === 'screw-terminal' && c.installed === 'unverified')
+      ) {
+        issues.push(
+          `Board "${variantId}" with unknown screw terminals must mark screw-terminal connector as unverified.`,
         );
       }
       if (spec.ps5BluetoothOffOrModuleRequired) {

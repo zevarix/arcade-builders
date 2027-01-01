@@ -387,7 +387,9 @@ function isPublicHostname(host: string): boolean {
     host === 'localhost' ||
     host.endsWith('.localhost') ||
     host.endsWith('.local') ||
-    host.endsWith('.internal')
+    host.endsWith('.internal') ||
+    host === 'home.arpa' ||
+    host.endsWith('.home.arpa')
   ) {
     return false;
   }
@@ -1204,7 +1206,10 @@ function collectVariantUnknowns(variant: PartVariant, part: ManufacturerPart): r
   if (variant.evidenceIds.length === 0 && part.evidenceIds.length === 0) {
     items.push('No public manufacturer or seller evidence is linked to this variant.');
   }
-  if (variant.terminals.includes('unknown') || variant.terminals.length === 0) {
+  if (
+    variant.terminals.includes('unknown') ||
+    (variant.terminals.length === 0 && variant.switchIncluded !== 'excluded')
+  ) {
     items.push('Terminal connector type is not fully verified.');
   }
   if (variant.switchIncluded === 'unknown') {

@@ -834,23 +834,23 @@ export const controlVariants: readonly PartVariant[] = [
   {
     id: 'cherry-d44x-250',
     partId: 'cherry-zf-d44-switch',
-    label: 'Cherry / ZF D44X Pushbutton Microswitch (.250" / 6.3 mm QC, 75 cN, D449-V3AA / V1AA)',
+    label: 'Cherry / ZF D44X Pushbutton Microswitch (.250" / 6.3 mm Dog-Leg QC, 75 cN, D449-V3AA)',
     mpn: 'D449-V3AA',
     switchIncluded: 'not-applicable',
     terminals: ['.250-quick-disconnect'],
     mountingNote:
-      'SPDT snap-action button actuator; 75 cN (75 g) max operating force; 6.3 x 0.8 mm (.250") quick-connect tabs (ZF code V3 dog-leg on D449-V3AA, V1 straight on D449-V1AA); 10(3) A 125/250 VAC.',
+      'SPDT snap-action button actuator; 75 cN (75 g) max operating force; 6.3 x 0.8 mm (.250") dog-leg quick-connect tabs (ZF terminal code V3 on D449-V3AA); 10(3) A 125/250 VAC.',
     dimensionsMm: null,
     evidenceIds: ['ev-zf-d4-product-page', 'ev-zf-d4-datasheet', 'ev-zf-d449-v3aa-drawing'],
     unresolved: [
-      'Confirm straight (V1) versus dog-leg (V3) terminal profile and mated .250" quick-disconnect boot clearance inside the button or lever housing before crimping leads.',
+      'Straight .250" quick-connect switches (ZF V1 series) change connector clearance and require a separate verified variant/drawing; confirm mated V3 dog-leg .250" boot clearance inside the button or lever housing before crimping leads.',
       'Verify stamped 6.3 x 0.8 mm (.250") terminal code directly on the switch housing before ordering a harness.',
     ],
     conflicts: [
       'Part-number trap: some vendor notes cite D449-R1AA-G2 as a .250" switch, but ZF official D4 coding assigns R1 to 4.8 x 0.5 mm (.187") tabs (-CF vs -G2 marks US vs US+EU agency approvals) and V1/V3 (e.g. D449-V3AA) to 6.3 x 0.8 mm (.250") tabs. Verify the stamped code on the physical switch.',
     ],
     machiningHold:
-      'Machining hold (#90, #730): ZF line drawing D449-V3AA does not qualify button or panel cutouts; verify .250" connector depth and side clearance on the physical assembly.',
+      'Machining hold (#90, #730): ZF line drawing D449-V3AA does not qualify button or panel cutouts; verify .250" dog-leg connector depth and side clearance on the physical assembly.',
   },
   {
     id: 'cherry-d44y-187-lever',

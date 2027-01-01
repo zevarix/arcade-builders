@@ -134,7 +134,10 @@ void test('Brook Gen-5W explicitly preserves the hero-copy vs spec-table lithium
 
   assert.ok(gen5wVariant.terminals.includes('jst-2mm-battery'));
   assert.ok(!gen5wVariant.terminals.includes('screw-terminal'));
-  assert.equal(gen5wSpec.hasScrewTerminals, false);
+  assert.equal(gen5wSpec.hasScrewTerminals, 'unknown');
+  assert.ok(
+    gen5wSpec.connectors.some((c) => c.kind === 'screw-terminal' && c.installed === 'unverified'),
+  );
   assert.ok(
     gen5wSpec.conflicts.some(
       (c) =>
@@ -376,6 +379,26 @@ void test('verifyBrookModelIsolation catches injected cross-model leaks', () => 
   assert.ok(
     miniTerminalIssues.some(
       (msg) => msg.includes('brook-gen5x-mini') && msg.includes('leaked full-size headers'),
+    ),
+  );
+
+  // 5. Copying full-size connectors onto Gen-5 Mini without changing flags or PartVariant.terminals
+  const leakedMiniConnectors = {
+    ...brookBoardSpecs,
+    'brook-gen5-mini': {
+      ...brookBoardSpecs['brook-gen5-mini'],
+      connectors: brookBoardSpecs['brook-gen5-full'].connectors,
+    },
+  };
+  const miniConnectorIssues = verifyBrookModelIsolation({
+    evidence: brookEvidence,
+    parts: brookParts,
+    variants: brookVariants,
+    boardSpecs: leakedMiniConnectors,
+  });
+  assert.ok(
+    miniConnectorIssues.some(
+      (msg) => msg.includes('brook-gen5-mini') && msg.includes('connectors inventory leaked'),
     ),
   );
 });

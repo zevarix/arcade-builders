@@ -1281,6 +1281,8 @@ void test('review regressions: public URL edge cases, sold-separately inclusions
     'https://sub.localhost./item',
     'https://printer.local./item',
     'https://api.internal./item',
+    'https://home.arpa/item',
+    'https://printer.home.arpa/manual',
     'https://./item',
     'https://../item',
     'https://example.com./item',
@@ -1301,6 +1303,16 @@ void test('review regressions: public URL edge cases, sold-separately inclusions
     validateSafePublicUrl('https://xn--bcher-kva.example/item?id=42'),
     'https://xn--bcher-kva.example/item?id=42',
   );
+
+  // Documented bare switch-excluded variants with empty terminals[] must NOT be flagged as unverified terminals.
+  for (const bareId of ['il-psl-l-bare', 'suzohapp-competition-50-6070-101']) {
+    const bareComp = required(supplierCatalog.compareVariants(bareId));
+    assert.equal(
+      bareComp.unknowns.includes('Terminal connector type is not fully verified.'),
+      false,
+      `Expected documented bare variant "${bareId}" not to emit unverified terminal warning`,
+    );
+  }
 
   // Symmetric discontinued / unavailable + in-stock rejection
   const base = buildFixtureDataset();
