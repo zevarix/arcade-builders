@@ -1,14 +1,12 @@
 import type { MeasurementUnits, Point } from '../model.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
-import { deckMachiningConflicts } from './machining-deck-checks.mjs';
+import { inspectDeckMachining } from './machining-deck-checks.mjs';
 import {
   reconcileDeckFromPlan,
-  reconcileDeckOperations,
   type DeckDxfOptions,
   type OperationReconciliation,
   type ReconciledOperationRow,
 } from './machining-deck-dxf.mjs';
-import { deckMachiningPlan } from './machining-deck-model.mjs';
 import { machiningMeasure } from './machining-model.mjs';
 import { facts, paragraph, section, table, type Unit } from './plan-document.mjs';
 import { stationChecks } from './station-geometry.mjs';
@@ -123,10 +121,8 @@ export function renderDeckMachiningArticle(
   digest: string,
   options?: DeckDxfOptions,
 ): string {
-  const checked: DeckDxfOptions = options?.conflicts
-    ? options
-    : { ...options, conflicts: deckMachiningConflicts(c, options) };
-  const plan = deckMachiningPlan(c, unit, checked);
+  if (c.mount) return '';
+  const plan = options?.plan ?? inspectDeckMachining(c, unit, options);
   if (!plan) return '';
   const rec = reconcileDeckFromPlan(c, plan, unit);
   const m = machiningMeasure(unit);
@@ -287,19 +283,20 @@ function summaryLine(rec: OperationReconciliation, unit: Unit): string {
 }
 
 export function deckReconciliationSummary(c: Cabinet, unit: Unit): string | null {
-  if (!c.players) return null;
-  return summaryLine(
-    reconcileDeckOperations(c, unit, { conflicts: deckMachiningConflicts(c) }),
-    unit,
-  );
+  if (c.mount || !c.players) return null;
+  const plan = inspectDeckMachining(c, unit);
+  if (!plan) return null;
+  return summaryLine(reconcileDeckFromPlan(c, plan, unit), unit);
 }
 
 export function deckPacketAssets(
   c: Cabinet,
   unit: Unit,
 ): { summary: string; files: { name: string; content: string }[] } | null {
-  if (!c.players) return null;
-  const rec = reconcileDeckOperations(c, unit, { conflicts: deckMachiningConflicts(c) });
+  if (c.mount || !c.players) return null;
+  const plan = inspectDeckMachining(c, unit);
+  if (!plan) return null;
+  const rec = reconcileDeckFromPlan(c, plan, unit);
   return {
     summary: summaryLine(rec, unit),
     files: rec.deckPackage ? rec.deckPackage.files : [],

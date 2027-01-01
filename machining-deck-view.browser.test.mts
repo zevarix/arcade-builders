@@ -91,14 +91,16 @@ void test('Rotated 4-player deck supports non-mutating variant preview, single-p
     await dlg.locator('#dm-plan-svg [data-control-key="' + btnKey + '"]').click();
     assert.equal(await dlg.locator('#dm-control').inputValue(), btnKey);
 
-    // Preview Seimitsu PS-14-G (30 mm) then PS-14-D (24 mm) without mutating draft or cabinet
+    // Preview Seimitsu PS-14-G (30 mm snap-in: exceeds 0.75 in deck range -> Conflict)
+    // then PS-14-DN (24 mm screw-in -> Measured) without mutating draft or cabinet
     await dlg.locator('#dm-hardware').selectOption('button:seimitsu-ps-14-g');
     await dlg.locator('#dm-preview-panel').waitFor();
-    assert.match(await dlg.locator('#dm-preview-diff').innerText(), /Unmeasured → Measured/);
+    assert.match(await dlg.locator('#dm-preview-diff').innerText(), /Unmeasured → Conflict/);
     assert.match(await dlg.locator('#dm-preview-diff').innerText(), /1\.1811 in/);
     assert.equal(await dlg.locator('#dm-apply').isDisabled(), true);
 
-    await dlg.locator('#dm-hardware').selectOption('button:seimitsu-ps-14-d');
+    await dlg.locator('#dm-hardware').selectOption('button:seimitsu-ps-14-dn');
+    assert.match(await dlg.locator('#dm-preview-diff').innerText(), /Unmeasured → Measured/);
     assert.match(await dlg.locator('#dm-preview-diff').innerText(), /0\.9449 in/);
     assert.match(
       await dlg.locator('#dm-preview-unresolved').innerText(),
@@ -115,10 +117,10 @@ void test('Rotated 4-player deck supports non-mutating variant preview, single-p
     await page.locator('#mc-dialog').waitFor({ state: 'detached' });
     assert.equal(await exportJson(page), baselineJson);
 
-    // 2. Reopen, apply Seimitsu PS-14-D + blind recess to Player 1 Action 1, and incomplete LS-32 SE + shaft bore + blind slot + underside to Player 1 Joystick
+    // 2. Reopen, apply Seimitsu PS-14-DN + blind recess to Player 1 Action 1, and incomplete LS-32 SE + shaft bore + blind slot + underside to Player 1 Joystick
     const dlg2 = await openDeckDialog(page);
     await dlg2.locator('#dm-control').selectOption(btnKey);
-    await dlg2.locator('#dm-hardware').selectOption('button:seimitsu-ps-14-d');
+    await dlg2.locator('#dm-hardware').selectOption('button:seimitsu-ps-14-dn');
     await dlg2.locator('#dm-use-hardware').click();
     await dlg2.locator('#dm-preview-panel').waitFor({ state: 'hidden' });
     assert.match(await dlg2.locator('#dm-ctrl-head').innerText(), /Measured/);
@@ -194,7 +196,7 @@ void test('Rotated 4-player deck supports non-mutating variant preview, single-p
     assert.equal(edited.players?.stations[0]?.artwork, p1.artwork);
     assert.equal(edited.players?.stations[0]?.angle, p1.angle);
     const savedBtn = required(edited.players?.stations[0]?.controls.find((q) => q.id === p1Btn.id));
-    assert.equal(savedBtn.machining?.hardware?.id, 'seimitsu-ps-14-d');
+    assert.equal(savedBtn.machining?.hardware?.id, 'seimitsu-ps-14-dn');
     assert.equal(savedBtn.machining?.recess?.depth, 0.25);
     const savedStick = required(
       edited.players?.stations[0]?.controls.find((q) => q.id === p1Stick.id),

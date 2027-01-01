@@ -1252,6 +1252,8 @@ void test('combined Pages build has working handbook navigation, local assets an
           '3 to 32',
           '0.4944 in²',
           'Flat face inner diameter',
+          'Edit player deck machining',
+          'Seimitsu PS-14-DN',
         ],
       ],
       [
@@ -1595,6 +1597,10 @@ void test('combined Pages build has working handbook navigation, local assets an
           [
             'Both depths start at the original underside. A 0.375 in blind hole reaches 0.125 in past a 0.25 in pocket floor.',
             'machining-depth',
+          ],
+          [
+            'Three-step flow from a rotated player station layout through section and clearance checks to reconciled DXF and HTML schedules',
+            'station-machining-flow',
           ],
           [
             'Measured layer section distinguishing nominal total thickness and a recessed local clamp path',

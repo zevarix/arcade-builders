@@ -87,7 +87,10 @@ export type DeckWithheldOperationType =
   | 'control-machining'
   | 'blind-pocket';
 
-export type DeckDxfOptions = DeckMachiningPlanOptions;
+export interface DeckDxfOptions extends DeckMachiningPlanOptions {
+  preview?: boolean;
+  plan?: DeckMachiningPlan;
+}
 
 export interface DeckExportedOperation {
   id: string;
@@ -135,6 +138,7 @@ export interface DeckDxfFileRecord {
 
 export interface DeckOperationsManifest {
   version: 1;
+  preview?: true;
   units: MeasurementUnits;
   scale: 1 | 25.4;
   origin: string;
@@ -572,6 +576,7 @@ function buildDeckDxfFromPlan(
   c: Cabinet,
   plan: DeckMachiningPlan,
   units: MeasurementUnits,
+  preview = false,
 ): DeckDxfPackage {
   const factor = unitFactor(units);
   const { width, depth, thickness, mode, pitch } = plan.target;
@@ -1077,6 +1082,7 @@ function buildDeckDxfFromPlan(
 
   const manifest: DeckOperationsManifest = {
     version: 1,
+    ...(preview ? { preview: true as const } : {}),
     units,
     scale: factor,
     origin,
@@ -1091,7 +1097,12 @@ function buildDeckDxfFromPlan(
     files: fileRecords,
     exported,
     withheld,
-    warnings: plan.warnings,
+    warnings: preview
+      ? [
+          'UNAPPLIED PREVIEW: exported from an unsaved player-deck machining draft.',
+          ...plan.warnings,
+        ]
+      : plan.warnings,
     limitations: LIMITATIONS,
   };
   return {
@@ -1110,9 +1121,9 @@ export function buildDeckDxfPackage(
   options?: DeckDxfOptions,
 ): DeckDxfPackage {
   unitFactor(units);
-  const plan = deckMachiningPlan(c, units, options);
+  const plan = options?.plan ?? deckMachiningPlan(c, units, options);
   if (!plan) throw Error('Cabinet has no player deck.');
-  return buildDeckDxfFromPlan(c, plan, units);
+  return buildDeckDxfFromPlan(c, plan, units, options?.preview ?? false);
 }
 
 function summarizeExportedGeometry(op: DeckExportedOperation, units: MeasurementUnits): string {
@@ -1301,7 +1312,7 @@ export function reconcileDeckOperations(
   options?: DeckDxfOptions,
 ): OperationReconciliation {
   const scale = unitFactor(units);
-  const plan = deckMachiningPlan(c, units, options);
+  const plan = options?.plan ?? deckMachiningPlan(c, units, options);
   if (!plan)
     return makeRec(
       DECK_ID,
