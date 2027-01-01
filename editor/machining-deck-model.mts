@@ -472,12 +472,19 @@ export function deckMachiningPlan(
   for (const cf of allConflicts)
     if (cf.pocketId !== undefined && (cf.kind === POCKET || cf.kind === THICK))
       badPocketIds.add(cf.pocketId);
+  const pocketWarnings: string[] = [];
   for (const p of pockets) {
-    if (tooDeep(p.depth)) {
+    if (thickness === null) {
+      pocketWarnings.push('Deck pocket ' + p.label + ' requires measured deck thickness.');
+    } else if (tooDeep(p.depth)) {
       badPocketIds.add(p.id);
       const cf: DeckConflict = { kind: THICK, pocketId: p.id, message: p.label + TOO_DEEP };
       pocketDepthConflict.set(p.id, cf);
       allConflicts.push(cf);
+    } else if (thickness - p.depth < 0.125 - TOL) {
+      pocketWarnings.push(
+        p.label + ' leaves remaining web under 0.125 in; verify stock strength on scrap.',
+      );
     }
   }
   const controls: DeckMachiningControlPlan[] = [];
@@ -603,6 +610,18 @@ export function deckMachiningPlan(
 
       const unresolved: string[] = [];
       const disclosures: string[] = [];
+      if (mr && !badRecess && thickness !== null && thickness - mr.depth < 0.125 - TOL)
+        disclosures.push('Recess leaves remaining web under 0.125 in; verify retention on scrap.');
+      for (const [index, h] of (mm?.holes ?? []).entries()) {
+        if (
+          h.kind === 'blind' &&
+          h.depth !== null &&
+          !badMount.has(index) &&
+          thickness !== null &&
+          thickness - h.depth < 0.125 - TOL
+        )
+          disclosures.push('Blind mount ' + (index + 1) + ' leaves remaining web under 0.125 in.');
+      }
       let blocking = badRecess || badMount.size > 0;
       if (x === null || u === null) {
         unresolved.push('Deck center coordinates incomplete.');
@@ -757,7 +776,7 @@ export function deckMachiningPlan(
     }
   }
 
-  const warnings: string[] = [];
+  const warnings: string[] = [...pocketWarnings];
   if (l.width === null || l.depth === null) warnings.push('Measure deck width and depth.');
   if (thickness === null) warnings.push('Deck thickness unknown.');
   warnings.push('Verify hardware revisions, stack, wiring and fit on scrap.');

@@ -25,6 +25,7 @@ import {
   DEFAULT_PLATE_T,
   FLUSH_PROBE,
   LEVER_LABELS,
+  LEVER_LIMITS,
   mountCapsule,
   TOL,
   toRect,
@@ -39,7 +40,7 @@ import type {
   DeckMachiningPlanOptions,
   DeckPocket,
 } from './machining-deck-model.mjs';
-import { Geo } from './outline-math.mjs';
+import { Geo, type Anchor } from './outline-math.mjs';
 import { outlinesTouch } from './outline-math-intersections.mjs';
 import type { Unit } from './plan-document.mjs';
 import { aperture } from './series-window.mjs';
@@ -47,7 +48,7 @@ import { cleatCode, railCode } from './structure-model.mjs';
 import { trimSchedule } from './trim-geometry.mjs';
 import { perimeterCleat, woodMembers } from './woodworking-geometry.mjs';
 
-export { ctrlTag, deckBlankOffset, LEVER_LABELS, mountCapsule, TOL, type Capsule2 };
+export { ctrlTag, deckBlankOffset, LEVER_LABELS, LEVER_LIMITS, mountCapsule, TOL, type Capsule2 };
 
 const MM = 25.4;
 const RAD = Math.PI / 180;
@@ -299,7 +300,7 @@ function slabOverlapsProfile(
   pts: readonly Point3[],
   x0: number,
   x1: number,
-  profAnchors: readonly { x: number; y: number }[],
+  profAnchors: readonly Anchor[],
 ): boolean {
   if (pts.length < 8 || profAnchors.length < 3) return false;
   let minX = Infinity;
@@ -497,6 +498,20 @@ export function deckMachiningConflicts(
   const thickness = deckThickness(c);
   const customTop = !c.mount && customLayer(c, 'top') ? c.geometry?.top : undefined;
   const edgeKind: DeckConflictKind = customTop ? 'outline' : 'edge';
+  const blankBounds =
+    !customTop && l.mode === 'integrated'
+      ? (() => {
+          const b = stockSchedule(c).find((r) => r.key === 'deck' && !r.separate);
+          const off = deckBlankOffset(c);
+          return b && b.width !== null && b.span !== null && off
+            ? { x0: off.ox, x1: off.ox + b.width, y0: off.oy, y1: off.oy + b.span }
+            : null;
+        })()
+      : null;
+  const topPoly =
+    customTop && width !== null
+      ? Geo.flatten(customTop, 0.002).map((p): Point => [p.x + width / 2, p.y])
+      : null;
 
   const signedClearance = (pt: Point): number | null => {
     if (width === null || depth === null) return null;
@@ -505,7 +520,16 @@ export function deckMachiningConflicts(
       const d = Geo.nearest(customTop, p).d;
       return Geo.inside(customTop, p) ? d : -d;
     }
-    return Math.min(pt[0], width - pt[0], pt[1], depth - pt[1]);
+    const base = Math.min(pt[0], width - pt[0], pt[1], depth - pt[1]);
+    return blankBounds
+      ? Math.min(
+          base,
+          pt[0] - blankBounds.x0,
+          blankBounds.x1 - pt[0],
+          pt[1] - blankBounds.y0,
+          blankBounds.y1 - pt[1],
+        )
+      : base;
   };
   const circleBreaksOutline = (cx: number, cy: number, r: number): boolean => {
     const cl = signedClearance([cx, cy]);
@@ -529,21 +553,12 @@ export function deckMachiningConflicts(
       circleBreaksOutline(cap.b[0], cap.b[1], cap.radius)
     )
       return true;
-    if (customTop) {
-      const len = Math.hypot(cap.b[0] - cap.a[0], cap.b[1] - cap.a[1]);
-      if (len > EPS) {
-        const steps = Math.max(4, Math.ceil(len / 0.125));
-        for (let k = 1; k < steps; k++) {
-          const t = k / steps;
-          if (
-            circleBreaksOutline(
-              cap.a[0] + (cap.b[0] - cap.a[0]) * t,
-              cap.a[1] + (cap.b[1] - cap.a[1]) * t,
-              cap.radius,
-            )
-          )
-            return true;
-        }
+    if (topPoly && topPoly.length >= 2) {
+      for (let k = 0; k < topPoly.length; k++) {
+        const p = topPoly[k];
+        const q = topPoly[(k + 1) % topPoly.length];
+        if (p && q && segmentDistance(cap, { a: p, b: q, radius: 0 }) <= cap.radius + TOL)
+          return true;
       }
     }
     return false;
@@ -619,7 +634,10 @@ export function deckMachiningConflicts(
   const deckOps = deckOperationRects(c, framingOpIndices);
   const obstacles = cabinetObstacles(c);
   const shellInfo = inspectShell(c.shell);
-  const profAnchors = shellInfo.profile.map((p) => ({ x: p.y, y: p.z }));
+  const profAnchors: readonly Anchor[] =
+    customLayer(c, 'side') && c.geometry
+      ? c.geometry.side
+      : shellInfo.profile.map((p) => ({ x: p.y, y: p.z }));
   const shellLeft = c.shell.left;
   const shellRight = c.shell.right;
   const shellWidth = shellInfo.width;

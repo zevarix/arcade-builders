@@ -50,7 +50,7 @@ export async function assemblyStock(
   const deckInfo = deckAssemblyDetails(c, unit);
   const codes = new Set(parts.map((p) => p.code));
   const valid = (code: string) => (codes.has(code) ? code : '');
-  const deckIdx = deckRowIndex(rows);
+  const deckIdx = deckRowIndex(rows, c);
   const list: Row[] = labels.map((label, i) => {
     const part = w.parts[i],
       sheet = layout.sheets.findIndex((s) => s.parts.some((p) => p.index === i + 1));

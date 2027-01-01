@@ -1,3 +1,4 @@
+import { assessButtonHole, assessPanelThickness } from '../hardware/button-catalog.mjs';
 import { getButtonProfile, profileName } from '../hardware/button-profiles.mjs';
 import { deckOptions } from '../hardware/deck-profiles.mjs';
 import { outlineDistance, rectangleCorners, type Point } from '../model.mjs';
@@ -120,6 +121,16 @@ export const LEVER_LABELS: Readonly<Record<string, string>> = Object.fromEntries
   ).flatMap(([kp, lp, rows]) => rows.map(([k, l]) => [kp + k, lp + l] as const)),
 );
 
+// Catalog-parity documented panel opening specs (mm); verified against hardware/catalog.mts.
+export const LEVER_LIMITS: Readonly<Record<string, { min?: number; shaft?: number }>> = {
+  'il-a03442': { shaft: 35 },
+  'il-a03551': { shaft: 35 },
+  'ist-alpha-45r': { min: 35 },
+  'ist-alpha-47c': { min: 35 },
+  'ist-alpha-49s': { min: 35 },
+  'ist-alpha-n': { min: 35 },
+};
+
 export interface Rect2 {
   x: number;
   y: number;
@@ -180,7 +191,7 @@ export function deckProjector(c: Cabinet) {
     l.rise === null
   )
     return null;
-  const offset = l.mode === 'integrated' ? 0 : deckThickness(c);
+  const offset = l.mode === 'integrated' ? 0 : l.thickness;
   if (offset === null) return null;
   const center = (shellW - l.width) / 2;
   const z0 = rear + l.lift + l.rise;
@@ -302,13 +313,16 @@ export function coreDeckPlan(
       ? (validateDeckPockets(options.draft.pockets, l.width, l.depth) ?? [])
       : (l.pockets ?? []);
   const thickness = deckThickness(c);
+  const has3D = deckProjector(c) !== null;
   const allConflicts: DeckConflict[] = [...(options?.conflicts ?? [])];
   const badPocketIds = new Set(allConflicts.flatMap((cf) => (cf.pocketId ? [cf.pocketId] : [])));
   const tooDeep = (d: number) => thickness !== null && d >= thickness - EPS;
   const pocketDepthCf = new Map<string, DeckConflict>();
   const warnings: string[] = [];
   for (const p of pockets) {
-    if (tooDeep(p.depth)) {
+    if (thickness === null) {
+      warnings.push('Deck pocket ' + p.label + ' requires measured deck thickness.');
+    } else if (tooDeep(p.depth)) {
       const cf: DeckConflict = {
         kind: 'thickness',
         pocketId: p.id,
@@ -317,7 +331,7 @@ export function coreDeckPlan(
       pocketDepthCf.set(p.id, cf);
       allConflicts.push(cf);
       badPocketIds.add(p.id);
-    } else if (thickness !== null && thickness - p.depth < THIN_WEB - TOL) {
+    } else if (thickness - p.depth < THIN_WEB - TOL) {
       warnings.push(
         p.label + ' leaves remaining web under 0.125 in; verify stock strength on scrap.',
       );
@@ -332,8 +346,10 @@ export function coreDeckPlan(
       const raw =
         options?.previewControl?.key === key
           ? options.previewControl.machining
-          : options?.draft && Object.hasOwn(options.draft.controls, key)
-            ? options.draft.controls[key]
+          : options?.draft
+            ? Object.hasOwn(options.draft.controls, key)
+              ? options.draft.controls[key]
+              : undefined
             : q.machining;
       const m = validateControlMachining(raw, q.kind);
       const { recess: mr, plate: mp, mounts: mm, underside: mu } = m ?? {};
@@ -441,6 +457,52 @@ export function coreDeckPlan(
             : coveringPocket
               ? thickness - coveringPocket.depth
               : thickness;
+      if (m && hw) {
+        const bp = hw.buttonProfile;
+        if (bp) {
+          if (m.hole !== null && assessButtonHole(bp, m.hole * MM) === 'outside')
+            disclosures.push('Opening differs from reference.');
+          if (localThickness !== null) {
+            if (assessPanelThickness(bp, localThickness * MM) === 'outside-documented-range')
+              disclosures.push('Thickness outside documented range.');
+            else if (
+              bp.panelThicknessMm === null &&
+              bp.geometricMaxPanelMm != null &&
+              localThickness * MM > bp.geometricMaxPanelMm + 1e-6
+            )
+              disclosures.push(
+                'Thickness exceeds ~' + bp.geometricMaxPanelMm + ' mm CAD thread ceiling.',
+              );
+          }
+        }
+        if (m.hardware?.catalog === 'lever' && m.hole !== null) {
+          const lim = Object.hasOwn(LEVER_LIMITS, m.hardware.id)
+            ? LEVER_LIMITS[m.hardware.id]
+            : undefined;
+          if (lim?.min !== undefined && m.hole * MM < lim.min - EPS)
+            disclosures.push('Opening below ' + lim.min + ' mm panel minimum.');
+          else if (lim?.shaft !== undefined && Math.abs(m.hole - lim.shaft / MM) > 0.000050001)
+            disclosures.push('Opening differs from ' + lim.shaft + ' mm callout.');
+        }
+        const opt = hw.deckOption;
+        if (opt) {
+          if (
+            opt.hole !== undefined &&
+            m.hole !== null &&
+            Math.abs(m.hole - opt.hole) > 0.000050001
+          )
+            disclosures.push('Opening differs from selected option.');
+          if (opt.profile.kind === 'trackball' && localThickness !== null) {
+            const mx = opt.profile.maxPanelThickness;
+            const overIn = localThickness > mx.inches + EPS;
+            const overMm = localThickness * MM > mx.mm + EPS;
+            const lim = mx.mm + ' mm / ' + mx.inches + ' in';
+            if (overIn && overMm) disclosures.push('Thickness exceeds ' + lim + ' max.');
+            else if (overIn !== overMm)
+              disclosures.push('Unit limits (' + lim + ') disagree; confirm stack.');
+          }
+        }
+      }
       const unresolved: string[] = [];
       let blocking = badRecess || badMount.size > 0;
       if (x === null || u === null) {
@@ -461,11 +523,17 @@ export function coreDeckPlan(
           unresolved.push('Through-opening diameter required.');
           blocking = true;
         }
-        if (
-          (mr || coveringPocket || mm?.holes.some((h) => h.kind === 'blind')) &&
-          thickness === null
-        ) {
-          unresolved.push('Deck thickness required for blind cuts.');
+        if (!has3D) {
+          unresolved.push(
+            'Deck position, pitch or shell dimensions required for underside checks.',
+          );
+          blocking = true;
+        } else if (thickness === null) {
+          unresolved.push(
+            mr || coveringPocket || mm?.holes.some((h) => h.kind === 'blind')
+              ? 'Deck thickness required for blind cuts.'
+              : 'Deck thickness required for underside clearance checks.',
+          );
           blocking = true;
         }
       }

@@ -15,11 +15,14 @@ import { guide } from './.build/editor/editor/exploded-model.mjs';
 import { buildLegend } from './.build/editor/editor/legend-builder.mjs';
 import { legends } from './.build/editor/editor/legend-catalog.mjs';
 import { applyDeckMachining, machiningTargets } from './.build/editor/editor/machining-cabinet.mjs';
+import { stockSchedule } from './.build/editor/editor/construction-stock.mjs';
 import {
   deckMachiningConflicts,
   inspectDeckMachining,
   LEVER_LABELS,
+  LEVER_LIMITS,
 } from './.build/editor/editor/machining-deck-checks.mjs';
+import { deckProjector } from './.build/editor/editor/machining-deck-core.mjs';
 import {
   deckControlKey,
   deckMachiningPlan,
@@ -31,6 +34,7 @@ import {
   deckArtOpenings,
   deckAssemblyDetails,
   deckPanelHold,
+  deckRowIndex,
   deckWorkshopChecks,
 } from './.build/editor/editor/machining-deck-plan.mjs';
 import { hardwarePlan } from './.build/editor/editor/ready-hardware-plan.mjs';
@@ -745,4 +749,254 @@ void test('C3, I1, I2, I4, I5, M2: Shell/return/side-wall 3D checks, deck-level 
   const pDeckIn = required(catIn.parts.find((p) => p.code === 'P1'));
   const pDeckMm = required(catMm.parts.find((p) => p.code === 'P1'));
   assert.equal(pDeckIn.revision, pDeckMm.revision, 'Deck part revision must be unit-independent');
+});
+
+void test('PR #764 review regressions: blank bounds, exact slot concavity, custom side, missing 3D, removable separation, revisions, and disclosures', async () => {
+  const ped = await loadPreset('pedestal');
+  const s0 = required(ped.players?.stations[0]);
+  const btn = required(s0.controls.find((q) => q.kind === 'button'));
+  const stick = required(s0.controls.find((q) => q.kind === 'stick'));
+  const btnKey = deckControlKey(s0.id, btn.id);
+  const stickKey = deckControlKey(s0.id, stick.id);
+
+  // 1. Integrated rectangular deck exceeding shell blank in stockSchedule flags edge conflict
+  const wideDeck = structuredClone(ped);
+  required(wideDeck.players).width = (wideDeck.players?.width ?? 36) + 8;
+  const edgeBtn = required(wideDeck.players?.stations[0]?.controls.find((q) => q.id === btn.id));
+  edgeBtn.x = -(required(wideDeck.players?.stations[0]?.x) - 1);
+  const wideMach = applyDeckMachining(wideDeck, {
+    controls: { [btnKey]: { hole: 1.181 } },
+  });
+  assert.ok(
+    deckMachiningConflicts(wideMach).some((cf) => cf.kind === 'edge' && cf.controlId === btn.id),
+    'Bore outside integrated shell deck blank must trigger an edge conflict',
+  );
+
+  // 2. Exact capsule-vs-custom-top concavity detects a 0.005 in narrow notch missed by 0.125 in sampling
+  const geo = required(cabinetGeometry(ped));
+  const w = required(ped.players?.width);
+  const half = w / 2;
+  const d = required(ped.players?.depth);
+  // Notch protruding into the rear edge at deck X = 4.060..4.065 reaching Y = 1.02
+  const notchedTop = [
+    { x: -half, y: 0 },
+    { x: 4.06 - half, y: 0 },
+    { x: 4.06 - half, y: 1.02 },
+    { x: 4.065 - half, y: 1.02 },
+    { x: 4.065 - half, y: 0 },
+    { x: half, y: 0 },
+    { x: half, y: d },
+    { x: -half, y: d },
+  ];
+  const notched = geometryChange(ped, { ...geo, top: notchedTop });
+  const nS0 = required(notched.players?.stations[0]);
+  const nBtn = required(nS0.controls.find((q) => q.id === btn.id));
+  const slotDx = 4.5 - ((nS0.x ?? 0) + (nBtn.x ?? 0));
+  const slotDy = 1.0 - ((nS0.up ?? 0) + (nBtn.up ?? 0));
+  const notchMach = applyDeckMachining(notched, {
+    controls: {
+      [btnKey]: {
+        hole: 1.1,
+        mounts: {
+          pattern: 'Narrow slot',
+          holes: [
+            {
+              dx: slotDx,
+              dy: slotDy,
+              diameter: 0.02,
+              kind: 'through',
+              depth: null,
+              slot: { length: 1.0, angle: 0 },
+            },
+          ],
+        },
+      },
+    },
+  });
+  assert.ok(
+    deckMachiningConflicts(notchMach).some(
+      (cf) => cf.kind === 'outline' && cf.controlId === btn.id,
+    ),
+    'Narrow concavity intersecting slot centerline must trigger outline conflict',
+  );
+
+  // 3. Custom side outline is used for side-wall collision checks
+  const cutSide = geometryChange(ped, {
+    ...geo,
+    // Keep only rear vertical band y in [0, 3], removing front side wall where player controls sit
+    side: [
+      { x: 0, y: 0 },
+      { x: 3, y: 0 },
+      { x: 3, y: 36 },
+      { x: 0, y: 36 },
+    ],
+  });
+  const wallHitNominal = applyDeckMachining(ped, {
+    controls: {
+      [btnKey]: {
+        hole: 1.1,
+        underside: { width: 20, depth: 2, height: 2, offsetX: -12, offsetY: 0, angle: 0 },
+      },
+    },
+  });
+  const wallHitCut = applyDeckMachining(cutSide, {
+    controls: {
+      [btnKey]: {
+        hole: 1.1,
+        underside: { width: 20, depth: 2, height: 2, offsetX: -12, offsetY: 0, angle: 0 },
+      },
+    },
+  });
+  assert.ok(
+    deckMachiningConflicts(wallHitNominal).some((cf) => cf.message.includes('Left side wall')),
+  );
+  assert.ok(
+    !deckMachiningConflicts(wallHitCut).some((cf) => cf.message.includes('Left side wall')),
+    'Removed custom side-wall region must not falsely report side-wall collision',
+  );
+
+  // 4. Missing 3D projector or unknown deck thickness marks controls incomplete and withholds verified output
+  const noPitch = structuredClone(ped);
+  noPitch.shell.front = null;
+  const noPitchMach = applyDeckMachining(noPitch, { controls: { [btnKey]: { hole: 1.181 } } });
+  const noPitchPlan = required(inspectDeckMachining(noPitchMach, 'in'));
+  assert.equal(required(noPitchPlan.controls.find((r) => r.key === btnKey)).state, 'incomplete');
+  assert.equal(deckArtOpenings(noPitchMach).openings.filter((o) => o.verified).length, 0);
+  assert.ok(deckPanelHold(noPitchMach, 'deck')?.includes('incomplete'));
+
+  const noThick = structuredClone(ped);
+  required(noThick.players).thickness = null;
+  const noThickMach = applyDeckMachining(noThick, { controls: { [btnKey]: { hole: 1.181 } } });
+  const noThickPlan = required(inspectDeckMachining(noThickMach, 'in'));
+  assert.equal(required(noThickPlan.controls.find((r) => r.key === btnKey)).state, 'incomplete');
+  assert.equal(deckArtOpenings(noThickMach).openings.filter((o) => o.verified).length, 0);
+
+  // 5. Removable custom top uses players.thickness for placement offset (matching stationFrame)
+  const bartop = await loadPreset('bartop');
+  const btGeo = required(cabinetGeometry(bartop));
+  const btCustom = geometryChange(bartop, { ...btGeo, thickness: 1.25, custom: ['top'] });
+  const pNom = required(deckProjector(bartop));
+  const pCust = required(deckProjector(btCustom));
+  const aNom = pNom.panel(10, 5, 0);
+  const aCust = pCust.panel(10, 5, 0);
+  assert.ok(
+    Math.abs(aNom.z - aCust.z) < 1e-9 && Math.abs(aNom.y - aCust.y) < 1e-9,
+    'Removable custom top placement offset must match stationFrame (players.thickness)',
+  );
+
+  // 6. Isolated shared pocket with unknown deck thickness stays held across Workshop, Assembly, deckPanelHold, templates & samples
+  const isoPocketCab = structuredClone(ped);
+  required(isoPocketCab.players).thickness = null;
+  const isoPocket = applyDeckMachining(isoPocketCab, {
+    controls: {},
+    pockets: [
+      {
+        id: 'iso-pk',
+        label: 'Isolated pocket',
+        x: 18,
+        y: 5,
+        width: 3,
+        height: 2,
+        radius: 0.2,
+        depth: 0.25,
+      },
+    ],
+  });
+  assert.ok(deckPanelHold(isoPocket, 'deck')?.includes('deck thickness'));
+  assert.ok(deckWorkshopChecks(isoPocket).deckHold?.includes('incomplete'));
+  assert.ok(deckAssemblyDetails(isoPocket, 'in')?.stockStatus.includes('incomplete'));
+  const isoTpl = template(isoPocket, 'deck');
+  assert.equal(isoTpl.traces.filter((t) => t.label.includes('Isolated pocket')).length, 0);
+  assert.ok(
+    isoTpl.issues.some((msg) => msg.includes('Isolated pocket') && msg.includes('thickness')),
+  );
+
+  // 7 & 9. Removable bartop without custom top does not map to cabinet ledge and withholds ledge template traces
+  assert.equal(deckRowIndex(stockSchedule(bartop), bartop), -1);
+  assert.ok(deckRowIndex(stockSchedule(btCustom), btCustom) >= 0);
+  const btS0 = required(bartop.players?.stations[0]);
+  const btBtn = required(btS0.controls.find((q) => q.kind === 'button'));
+  const btEdited = applyDeckMachining(bartop, {
+    controls: { [deckControlKey(btS0.id, btBtn.id)]: { hole: 1.181 } },
+  });
+  const btTpl = template(btEdited, 'deck');
+  assert.equal(btTpl.traces.filter((t) => t.role === 'opening').length, 0);
+  assert.ok(btTpl.issues.some((msg) => msg.includes('withheld from the ledge template')));
+  const btWs = newWorkshop(btEdited, await enclosureDigest(canonicalJson(btEdited)));
+  const btSamples = samplePlans(btEdited, btWs);
+  assert.ok(btSamples.some((sp) => sp.stock === 'Removable player top'));
+
+  // 8. Changing a clear bore invalidates deckRevision in build-parts / assembly
+  const boreA = applyDeckMachining(ped, { controls: { [btnKey]: { hole: 1.181 } } });
+  const boreB = applyDeckMachining(ped, { controls: { [btnKey]: { hole: 1.1 } } });
+  const revA = required(
+    partCatalog(projectOf(boreA), 'in').parts.find((p) => p.code === 'P1'),
+  ).revision;
+  const revB = required(
+    partCatalog(projectOf(boreB), 'in').parts.find((p) => p.code === 'P1'),
+  ).revision;
+  assert.notEqual(revA, revB, 'Changing bore diameter must update deck revision');
+
+  // 11. LEVER_LIMITS matches hardwareCatalog 1-for-1 and IST Alpha 24 mm opening warns across Artwork, Assembly, Workshop & templates
+  const expectedLimits: Record<string, { min?: number; shaft?: number }> = {};
+  for (const prof of hardwareCatalog.profiles) {
+    if (prof.kind !== 'lever') continue;
+    const min =
+      'alphaSpecification' in prof ? prof.alphaSpecification?.minimumPanelOpeningMm : undefined;
+    const shaft = prof.shaftOpeningDiameterMm;
+    if (min != null || shaft != null)
+      expectedLimits[prof.id] = {
+        ...(min != null ? { min } : {}),
+        ...(shaft != null ? { shaft } : {}),
+      };
+  }
+  assert.deepEqual(LEVER_LIMITS, expectedLimits);
+  const alphaSmall = applyDeckMachining(ped, {
+    controls: {
+      [stickKey]: { hardware: { catalog: 'lever', id: 'ist-alpha-49s' }, hole: 24 / 25.4 },
+    },
+  });
+  assert.ok(
+    deckArtOpenings(alphaSmall).warnings.some((w) => w.includes('35 mm panel minimum')),
+    'Artwork warnings must surface IST Alpha 35 mm minimum',
+  );
+  assert.ok(
+    deckAssemblyDetails(alphaSmall, 'in')?.checks.some((c) => c.includes('35 mm panel minimum')),
+    'Assembly checks must surface IST Alpha 35 mm minimum',
+  );
+  assert.ok(
+    template(alphaSmall, 'deck').issues.some((i) => i.includes('35 mm panel minimum')),
+    'Template issues must surface IST Alpha 35 mm minimum',
+  );
+
+  // 12. Removing an entry from options.draft clears saved machining instead of falling back
+  const clearDraftPlan = required(inspectDeckMachining(boreA, 'in', { draft: { controls: {} } }));
+  assert.equal(required(clearDraftPlan.controls.find((r) => r.key === btnKey)).state, 'unmeasured');
+  assert.equal(clearDraftPlan.summary.measured, 0);
+
+  // 15. Thin-web recess disclosure & pocket thin-web advisory reach Workshop and templates
+  const thinCab = applyDeckMachining(ped, {
+    controls: {
+      [btnKey]: { hole: 1.1, recess: { diameter: 1.5, depth: 0.65, offsetX: 0, offsetY: 0 } },
+    },
+    pockets: [
+      {
+        id: 'thin-pk',
+        label: 'Thin zone',
+        x: 18,
+        y: 2.5,
+        width: 3,
+        height: 2,
+        radius: 0.2,
+        depth: 0.65,
+      },
+    ],
+  });
+  const hwGroups = hardwarePlan(thinCab, await enclosureDigest(canonicalJson(thinCab)), 'in');
+  const p1Group = required(hwGroups.find((g) => g.label === s0.label));
+  const btnRow = required(p1Group.rows.find((r) => r.key === 'station:' + btn.id));
+  assert.ok(btnRow.warnings.some((w) => w.includes('under 0.125 in')));
+  assert.ok(p1Group.notes.some((n) => n.includes('under 0.125 in')));
+  const thinTpl = template(thinCab, 'deck');
+  assert.ok(thinTpl.issues.some((i) => i.includes('under 0.125 in')));
 });

@@ -23,9 +23,11 @@ import type { Face } from './surface-model.mjs';
 
 const sameStock = (a: number, b: number) => Math.abs(a - b) <= 0.005;
 
-export function deckRowIndex(rows: readonly Blank[]): number {
+export function deckRowIndex(rows: readonly Blank[], c?: Cabinet): number {
   const top = rows.findIndex((r) => r.outline === 'top');
-  return top >= 0 ? top : rows.findIndex((r) => r.key === 'deck' && !r.separate);
+  if (top >= 0) return top;
+  if (c?.players?.mode === 'removable') return -1;
+  return rows.findIndex((r) => r.key === 'deck' && !r.separate);
 }
 
 export function deckBudgetMap(c: Cabinet): ReadonlyMap<string, string> {
@@ -77,6 +79,7 @@ export function deckArtOpenings(c: Cabinet): { openings: ArtOpening[]; warnings:
     const ax = ctrl.x - ox;
     const ay = ctrl.u - oy;
     if (ctrl.state === 'measured' && ctrl.hole !== null) {
+      for (const d of ctrl.disclosures) warnings.push(tag + ': ' + d);
       const r = ctrl.hole / 2;
       verifiedList.push({
         name: tag,
@@ -171,13 +174,19 @@ export function deckAssemblyDetails(c: Cabinet, unit: Unit = 'in') {
   const { measured, incomplete, conflict, unmeasured, total } = plan.summary;
   if (unmeasured === total && !plan.pockets.length) return null;
   const conflicts = Math.max(conflict, plan.conflicts.length);
+  const pocketIncomplete = plan.pockets.length > 0 && plan.target.thickness === null;
   const m = measurements(unit).length;
   const parts = [
     measured + '/' + total + ' verified opening' + (measured === 1 ? '' : 's'),
     ...(conflicts ? [conflicts + ' conflict' + (conflicts === 1 ? '' : 's')] : []),
     ...(incomplete ? [incomplete + ' incomplete'] : []),
     ...(plan.pockets.length
-      ? [plan.pockets.length + ' pocket' + (plan.pockets.length === 1 ? '' : 's')]
+      ? [
+          plan.pockets.length +
+            ' pocket' +
+            (plan.pockets.length === 1 ? '' : 's') +
+            (pocketIncomplete ? ' (thickness unknown)' : ''),
+        ]
       : []),
   ];
   const deckNote = parts.join(' · ');
@@ -200,9 +209,10 @@ export function deckAssemblyDetails(c: Cabinet, unit: Unit = 'in') {
         (incomplete === 1 ? '' : 's') +
         ' — complete measured dimensions in Machining.',
     );
-  // Canonical inch plan for unit-independent revisions.
-  const canonical = unit === 'in' ? plan : inspectDeckMachining(c, 'in');
-  for (const [idx, ctrl] of plan.controls.entries()) {
+  if (pocketIncomplete)
+    checks.push('Player deck machining · Measure deck thickness for shared blind pockets.');
+  const revControls: unknown[] = [];
+  for (const ctrl of plan.controls) {
     if (!ctrl.machining) continue;
     const status =
       ctrl.state === 'measured'
@@ -216,26 +226,27 @@ export function deckAssemblyDetails(c: Cabinet, unit: Unit = 'in') {
         .filter(Boolean)
         .join(' · '),
     );
-    const canonCtrl = canonical?.controls[idx];
+    for (const d of ctrl.disclosures) checks.push(ctrlTag(ctrl) + ' · ' + d);
     revisions.set(ctrl.controlId, [
       ctrl.state,
+      ctrl.x,
+      ctrl.u,
+      ctrl.angle,
       ctrl.machining,
-      (canonCtrl?.conflicts ?? ctrl.conflicts).map((x) => [x.kind, x.message]),
+      ctrl.conflicts.map((x) => [x.kind, x.message]),
     ]);
+    revControls.push([ctrl.controlId, ctrl.x, ctrl.u, ctrl.angle, ctrl.state, ctrl.machining]);
   }
   const deckRevision = [
     plan.summary,
+    plan.target.thickness,
     plan.pockets,
-    (canonical?.conflicts ?? plan.conflicts).map((x) => [
-      x.kind,
-      x.controlId,
-      x.pocketId,
-      x.message,
-    ]),
+    revControls,
+    plan.conflicts.map((x) => [x.kind, x.controlId, x.pocketId, x.message]),
   ];
   const stockStatus = conflicts
     ? 'Held · deck machining conflict'
-    : incomplete
+    : incomplete || pocketIncomplete
       ? 'Held · incomplete deck machining'
       : '';
   return { deckNote, controls, revisions, deckRevision, checks, stockStatus };
@@ -253,9 +264,11 @@ export function deckWorkshopHardware(
   if (!plan) return [];
   const m = measurements(unit).length;
   const groups: HardwareGroup[] = [];
-  const deckLevelIssues = plan.conflicts
-    .filter((cf) => cf.controlId === undefined)
-    .map((cf) => cf.message);
+  const pocketIncomplete = plan.pockets.length > 0 && plan.target.thickness === null;
+  const deckLevelIssues = [
+    ...plan.conflicts.filter((cf) => cf.controlId === undefined).map((cf) => cf.message),
+    ...(pocketIncomplete ? ['Measure deck thickness for shared blind pockets.'] : []),
+  ];
   for (const [i, s] of l.stations.entries()) {
     const stationCtrls = plan.controls.filter((ctrl) => ctrl.stationId === s.id);
     const rows = stationCtrls.map((ctrl, j): HardwareRow => {
@@ -316,9 +329,11 @@ export function deckWorkshopHardware(
       };
     });
     const notes = ['Player top · ' + m(plan.target.thickness) + ' stock'];
-    if (i === 0)
+    if (i === 0) {
       for (const [k, p] of plan.pockets.entries())
         notes.push('Pocket ' + (k + 1) + ' · ' + p.label + ' · Depth ' + m(p.depth));
+      for (const wMsg of plan.warnings) if (wMsg.includes('remaining web')) notes.push(wMsg);
+    }
     groups.push({
       label: s.label,
       revision: cabinet,
@@ -342,6 +357,7 @@ export function deckWorkshopChecks(c: Cabinet): {
   if (unmeasured === total && !plan.pockets.length)
     return { holds: [], deckHold: undefined, note: '' };
   const conflicts = Math.max(conflict, plan.conflicts.length);
+  const pocketIncomplete = plan.pockets.length > 0 && plan.target.thickness === null;
   const holds: string[] = [];
   for (const cf of plan.conflicts) holds.push('Player deck · ' + cf.message);
   if (incomplete)
@@ -352,9 +368,17 @@ export function deckWorkshopChecks(c: Cabinet): {
         (incomplete === 1 ? '' : 's') +
         ' have incomplete machining dimensions.',
     );
+  if (pocketIncomplete)
+    holds.push(
+      'Player deck · Measure deck thickness for ' +
+        plan.pockets.length +
+        ' shared blind pocket' +
+        (plan.pockets.length === 1 ? '' : 's') +
+        '.',
+    );
   const deckHold = conflicts
     ? 'Held · deck machining conflict'
-    : incomplete
+    : incomplete || pocketIncomplete
       ? 'Held · incomplete deck machining'
       : undefined;
   const note =
@@ -363,7 +387,8 @@ export function deckWorkshopChecks(c: Cabinet): {
     total +
     ' verified openings' +
     (conflicts ? ' · ' + conflicts + ' conflict' + (conflicts === 1 ? '' : 's') : '') +
-    (incomplete ? ' · ' + incomplete + ' incomplete' : '');
+    (incomplete ? ' · ' + incomplete + ' incomplete' : '') +
+    (pocketIncomplete ? ' · pocket thickness unknown' : '');
   return { holds, deckHold, note };
 }
 
@@ -394,6 +419,8 @@ export function deckPanelHold(c: Cabinet, panel: Face): string | null {
       (plan.summary.incomplete === 1 ? '' : 's') +
       '. Complete measured dimensions before CNC DXF export.'
     );
+  if (plan.pockets.length > 0 && plan.target.thickness === null)
+    return 'Measure deck thickness for shared blind pockets before CNC DXF export.';
   return null;
 }
 
@@ -428,15 +455,24 @@ export function deckTemplate(c: Cabinet, traces: DeckTemplateTrace[], issues: st
   const plan = inspectDeckMachining(c, 'in');
   if (!plan) return;
   if (plan.summary.unmeasured === plan.summary.total && !plan.pockets.length) return;
-  const off = deckBlankOffset(c) ?? { ox: 0, oy: 0 };
   const addIssue = (msg: string) => {
     if (!issues.includes(msg)) issues.push(msg);
   };
-  if (c.players.mode === 'removable')
-    addIssue('Removable player top sits above the cabinet ledge; verify separate top dimensions.');
+  if (c.players.mode === 'removable') {
+    addIssue(
+      'Removable player top is separate from the cabinet ledge; player-top machining traces withheld from the ledge template.',
+    );
+    return;
+  }
+  const off = deckBlankOffset(c) ?? { ox: 0, oy: 0 };
+  for (const wMsg of plan.warnings) if (wMsg.includes('remaining web')) addIssue(wMsg);
 
   const badPocketIds = new Set(plan.conflicts.flatMap((cf) => (cf.pocketId ? [cf.pocketId] : [])));
   for (const p of plan.pockets) {
+    if (plan.target.thickness === null) {
+      addIssue('Deck pocket · ' + p.label + ' withheld · Measure deck thickness before cutting.');
+      continue;
+    }
     if (badPocketIds.has(p.id)) {
       const msg = plan.conflicts.find((cf) => cf.pocketId === p.id)?.message ?? 'Pocket conflict.';
       addIssue('Deck pocket · ' + p.label + ' withheld · ' + msg);
@@ -452,6 +488,7 @@ export function deckTemplate(c: Cabinet, traces: DeckTemplateTrace[], issues: st
   for (const ctrl of plan.controls) {
     const tag = ctrlTag(ctrl);
     if (ctrl.state === 'measured' && ctrl.hole !== null && ctrl.x !== null && ctrl.u !== null) {
+      for (const d of ctrl.disclosures) addIssue(tag + ' · ' + d);
       traces.push({
         role: 'opening',
         label: tag + (ctrl.hardware ? ' · ' + ctrl.hardware.label : ''),
@@ -518,9 +555,13 @@ export function deckSamplePlans(
   const plan = inspectDeckMachining(c, 'in');
   if (!plan || (plan.summary.unmeasured === plan.summary.total && !plan.pockets.length)) return [];
 
-  const deckIdx = deckRowIndex(rows);
+  const deckIdx = deckRowIndex(rows, c);
   const deckPart = deckIdx >= 0 ? w.parts[deckIdx] : undefined;
-  const stock = deckPart?.material.trim() ? deckPart.material : 'Player deck';
+  const stock = deckPart?.material.trim()
+    ? deckPart.material
+    : c.players.mode === 'removable'
+      ? 'Removable player top'
+      : 'Player deck';
   const effThickness = plan.target.thickness;
   const thickness = effThickness ?? deckPart?.thickness ?? rows[deckIdx]?.thickness ?? null;
   const baseHolds: string[] = [];
@@ -530,7 +571,11 @@ export function deckSamplePlans(
     !deckPart.thickness ||
     deckPart.basis !== 'Measured'
   )
-    baseHolds.push('Verify actual deck stock against the plan.');
+    baseHolds.push(
+      deckIdx < 0 && c.players.mode === 'removable'
+        ? 'Verify separate removable player-top stock against the plan.'
+        : 'Verify actual deck stock against the plan.',
+    );
   if (deckPart?.thickness && effThickness && !sameStock(deckPart.thickness, effThickness))
     baseHolds.push('Entered stock differs from the player deck.');
 
@@ -552,9 +597,11 @@ export function deckSamplePlans(
     const pConflict = badPocketIds.has(p.id)
       ? plan.conflicts.find((cf) => cf.pocketId === p.id)?.message
       : undefined;
+    const missingT = effThickness === null;
     const holds = [
       ...baseHolds,
       ...(p.radius === 0 ? ['Check square corners against the cutter.'] : []),
+      ...(missingT ? ['Cut withheld — measure deck thickness before cutting pocket.'] : []),
       ...(pConflict ? ['Cut withheld — deck machining conflict: ' + pConflict] : []),
     ];
     pushSample(
@@ -571,7 +618,7 @@ export function deckSamplePlans(
         hardware: 'Shared deck pocket',
         holds,
       },
-      pConflict !== undefined,
+      pConflict !== undefined || missingT,
     );
   }
 

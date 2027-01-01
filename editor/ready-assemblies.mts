@@ -469,7 +469,7 @@ export function workshopManifest(
     notes,
     frameStatus,
     deckHold: deck.deckHold,
-    deckIdx: deckRowIndex(rows),
+    deckIdx: deckRowIndex(rows, c),
   };
 }
 type Manifest = ReturnType<typeof workshopManifest>;
