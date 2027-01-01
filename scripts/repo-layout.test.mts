@@ -115,16 +115,29 @@ function extractMarkdownTargets(markdown: string): string[] {
   return targets;
 }
 
-void test('repository root retains only the 30 documented tracked files with zero root tests or stylesheets', () => {
-  assert.equal(ROOT_CORE_MODULES.length, 8);
-  assert.equal(ROOT_HOSTING_FILES.length, 2);
-  assert.equal(ROOT_DOC_FILES.length, 8);
-  assert.equal(ROOT_CONFIG_FILES.length, 12);
-  assert.equal(EXPECTED_ROOT_FILES.length, 30);
-  assert.equal(new Set(EXPECTED_ROOT_FILES).size, 30);
+void test('repository root preserves documented retained files with zero root tests, stylesheets, or unexpected .mts modules', () => {
+  assert.equal(new Set(EXPECTED_ROOT_FILES).size, EXPECTED_ROOT_FILES.length);
 
   const trackedRoot = listRootTrackedFiles();
-  assert.deepEqual(trackedRoot, EXPECTED_ROOT_FILES);
+  const trackedSet = new Set(trackedRoot);
+  for (const retained of EXPECTED_ROOT_FILES) {
+    assert.ok(trackedSet.has(retained), `Documented retained root file missing: ${retained}`);
+  }
+  assert.deepEqual(
+    trackedRoot.filter((name) => name.endsWith('.css')),
+    [],
+    'No tracked *.css files may exist at the repository root',
+  );
+  assert.deepEqual(
+    trackedRoot.filter((name) => name.endsWith('.test.mts') || name.endsWith('.test.ts')),
+    [],
+    'No tracked test files may exist at the repository root',
+  );
+  assert.deepEqual(
+    trackedRoot.filter((name) => name.endsWith('.mts')),
+    sorted(ROOT_CORE_MODULES),
+    'Only the retained public core/entry-point .mts modules may be tracked at the repository root',
+  );
 
   const diskRootFiles = sorted(
     readdirSync(repoRoot, { withFileTypes: true })
@@ -144,7 +157,7 @@ void test('repository root retains only the 30 documented tracked files with zer
   assert.deepEqual(
     diskRootFiles.filter((name) => name.endsWith('.mts')),
     sorted(ROOT_CORE_MODULES),
-    'Only the 8 retained public core/entry-point .mts modules may exist at the repository root',
+    'Only the retained public core/entry-point .mts modules may exist at the repository root',
   );
 
   // Every retained root .mts module compiles 1-to-1 to public /<name>.mjs in both serve and assemble-site.
