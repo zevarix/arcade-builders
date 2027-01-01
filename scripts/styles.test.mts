@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import { request as httpRequest } from 'node:http';
-import { cp, mkdtemp, readdir, readFile, rm, stat, unlink, writeFile } from 'node:fs/promises';
+import {
+  cp,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  symlink,
+  unlink,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
@@ -28,23 +38,32 @@ function rawGetStatus(port: number, rawPath: string): Promise<number> {
   });
 }
 
-void test('repository root has zero CSS files and all 44 authored stylesheets live under styles/', async () => {
+void test('repository root has zero CSS files and all authored stylesheets live under styles/', async () => {
   const rootEntries = await readdir(repoRoot, { withFileTypes: true });
   const rootCss = rootEntries
-    .filter((entry) => entry.isFile() && entry.name.endsWith('.css'))
+    .filter((entry) => entry.name.endsWith('.css'))
     .map((entry) => entry.name);
   assert.deepEqual(rootCss, [], 'No authored *.css files should remain at repository root');
 
   const styleEntries = await readdir(stylesDir, { withFileTypes: true });
-  const styleFiles = styleEntries
-    .filter((entry) => entry.isFile() && entry.name.endsWith('.css'))
-    .map((entry) => entry.name)
-    .sort();
-  assert.equal(styleFiles.length, 44, 'Expected all 44 authored stylesheets under styles/');
-  assert.equal(authoredStylesheets.length, 44);
-  assert.equal(minifiedStylesheets.length, 28);
-  assert.equal(authoredStylesheets.length - minifiedStylesheets.length, 16);
+  const cssEntries = styleEntries.filter((entry) => entry.name.endsWith('.css'));
+  assert.ok(
+    cssEntries.every((entry) => entry.isFile()),
+    'Every *.css entry under styles/ must be a regular file',
+  );
+  const styleFiles = cssEntries.map((entry) => entry.name).sort();
+  assert.ok(styleFiles.length > 0, 'Expected authored stylesheets under styles/');
+  const authoredSet = new Set(authoredStylesheets);
+  const minifiedSet = new Set(minifiedStylesheets);
+  assert.equal(authoredSet.size, authoredStylesheets.length, 'Duplicate authoredStylesheets entry');
+  assert.equal(minifiedSet.size, minifiedStylesheets.length, 'Duplicate minifiedStylesheets entry');
   assert.deepEqual([...authoredStylesheets].sort(), styleFiles);
+  for (const name of minifiedStylesheets) {
+    assert.ok(
+      authoredSet.has(name),
+      'Minified stylesheet must belong to authoredStylesheets: ' + name,
+    );
+  }
 
   // Vendored and development-only stylesheets stay in their dedicated directories.
   for (const preserved of ['vendor/themes.css', 'vendor/mode-control.css', 'dev/studio.css']) {
@@ -92,11 +111,22 @@ void test('site assembler covers every stylesheet in styles/, emits to output ro
       }
     }
 
-    // Adding an unlisted stylesheet to styles/ fails closed.
+    // Adding an unlisted regular stylesheet to styles/ fails closed.
     const extraPath = join(copyStylesDir, 'unlisted-extra.css');
     await writeFile(extraPath, 'body { color: red; }\n', 'utf8');
     await assert.rejects(validateAuthoredStylesheets(copyStylesDir), /Unlisted stylesheets/);
     await unlink(extraPath);
+
+    // Adding an unlisted .css symlink to styles/ also fails closed.
+    const symlinkTarget = join(tempDir, 'linked.css');
+    const symlinkPath = join(copyStylesDir, 'unlisted-link.css');
+    await writeFile(symlinkTarget, 'body { color: blue; }\n', 'utf8');
+    await symlink(symlinkTarget, symlinkPath);
+    await assert.rejects(
+      validateAuthoredStylesheets(copyStylesDir),
+      /Non-regular stylesheet entries/,
+    );
+    await unlink(symlinkPath);
 
     // Removing an expected stylesheet from styles/ also fails closed.
     await unlink(join(copyStylesDir, 'styles.css'));
@@ -150,6 +180,7 @@ void test('dev server serves styles/*.css at /<name>.css, preserves vendor/dev C
       '//styles/cabinet.css',
       '//anyhost/styles.css',
       '/\\styles/styles.css',
+      '/foo\\..\\styles.css',
       '/styles%5cstyles.css',
       '/styles.css%00',
       '/nonexistent-stylesheet.css',

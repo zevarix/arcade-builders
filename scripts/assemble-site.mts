@@ -126,6 +126,12 @@ export async function validateAuthoredStylesheets(
       throw Error('Minified stylesheet missing from authoredStylesheets: ' + name);
   }
   const entries = await readdir(stylesDir, { withFileTypes: true });
+  const nonRegular = entries
+    .filter((entry) => entry.name.endsWith('.css') && !entry.isFile())
+    .map((entry) => entry.name)
+    .sort();
+  if (nonRegular.length > 0)
+    throw Error('Non-regular stylesheet entries in styles/: ' + nonRegular.join(', '));
   const disk = entries
     .filter((entry) => entry.isFile() && entry.name.endsWith('.css'))
     .map((entry) => entry.name)

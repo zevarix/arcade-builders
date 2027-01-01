@@ -37,7 +37,8 @@ export function serve(port = 0): Promise<Server> {
     async function respond(req: IncomingMessage, res: ServerResponse): Promise<void> {
       try {
         const rawUrl = req.url ?? '/';
-        if (!rawUrl.startsWith('/') || rawUrl.startsWith('//') || rawUrl.startsWith('/\\')) {
+        const rawPath = rawUrl.split(/[?#]/, 1)[0] ?? '';
+        if (!rawPath.startsWith('/') || rawPath.startsWith('//') || rawPath.includes('\\')) {
           res.writeHead(404);
           res.end('Not found');
           return;
