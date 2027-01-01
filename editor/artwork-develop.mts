@@ -1,37 +1,28 @@
 import { inspectShell, type Cabinet, type Station } from './cabinet-model.mjs';
-import {
-  cornerSegmentId,
-  cornerWrapId,
-  panelStockFor,
-  perimeterPartIds,
-  type CornerMethod,
-} from './corner-model.mjs';
-import {
-  solveCorners,
-  type CornerResolutionStatus,
-  type CornerSolution,
-  type SolvedCorner,
-} from './corner-solver.mjs';
+import { cornerSegmentId, cornerWrapId, panelStockFor, perimeterPartIds } from './corner-model.mjs';
+import { solveCorners, type CornerSolution, type SolvedCorner } from './corner-solver.mjs';
 import type { Point3 } from './enclosure-geometry.mjs';
-import { cabinetSpans, spanLength, type ShellSpan } from './shell-spans.mjs';
+import { Geo, signedArea } from './outline-math.mjs';
+import { cabinetSpans, shellSpans, spanLength, type ShellSpan } from './shell-spans.mjs';
 import type { ArtFace } from './art-masks.mjs';
 
 export type ArtDevelopmentKind =
   'planar' | 'segmented' | 'bent-wrap' | 'controller' | 'bezel' | 'marquee';
+
+export interface SideSeam {
+  u: number;
+  vTop: number;
+  vBot: number;
+}
 
 export interface ArtHeldFace {
   id: string;
   partId: string;
   code: string;
   name: string;
-  method: CornerMethod | 'ambiguous';
-  status: CornerResolutionStatus;
   prevPartId: string;
   nextPartId: string;
-  chordLength: number;
-  arcLength: number;
   reason: string;
-  missing: string[];
 }
 
 export interface ArtSeamLink {
@@ -40,42 +31,70 @@ export interface ArtSeamLink {
   edge: 'bottom-to-top' | 'left-to-right';
   gap: number;
   heldCornerId?: string;
-  seamY0?: number;
-  seamY1?: number;
+  fromSeg?: readonly [number, number, number, number];
+  toSeg?: readonly [number, number, number, number];
 }
 
 export interface DevelopedReturnSet {
-  // Ordered top-to-bottom along the front spine: return-N ... return-1.
   faces: ArtFace[];
-  // Resolved corner closures keyed by the vertex connecting prevPartId -> nextPartId.
-  closures: {
-    cornerId: string;
-    vertexKey: string;
-    prevPartId: string;
-    nextPartId: string;
-    code: string;
-    faces: ArtFace[];
-  }[];
+  closures: { id: string; prev: string; next: string; faces: ArtFace[] }[];
   held: ArtHeldFace[];
   solution: CornerSolution;
+  traceable: boolean;
 }
 
 const EPS = 1e-7;
 const EAST: Point3 = { x: 1, y: 0, z: 0 };
+const q = (v: number) => Number(v.toFixed(4));
 
-function rectanglePath(width: number, height: number): string {
-  return `M0 0h${width}v${height}H0Z`;
+function flatFace(
+  id: string,
+  development: ArtDevelopmentKind,
+  name: string,
+  orientation: string,
+  width: number,
+  height: number,
+  warnings: string[],
+  stock: number | null,
+  pose?: ArtFace['pose'],
+  partId = id,
+  code?: string,
+): ArtFace {
+  return {
+    id,
+    partId,
+    development,
+    name,
+    orientation,
+    width,
+    height,
+    x: 0,
+    y: 0,
+    path: `M0 0h${width}v${height}H0Z`,
+    openings: [],
+    warnings,
+    ...(code ? { code } : {}),
+    ...(pose ? { pose } : {}),
+    ...(stock !== null ? { stock } : {}),
+  };
+}
+
+export function trimPoint(from: Station, toward: Station, dist: number): Station {
+  const len = spanLength(from, toward);
+  if (dist <= EPS || len <= dist + EPS) return from;
+  const t = dist / len;
+  return { y: from.y + (toward.y - from.y) * t, z: from.z + (toward.z - from.z) * t };
 }
 
 function samplePolyline(pts: readonly Station[], count: number): Station[] {
-  const first = pts[0];
-  const last = pts[pts.length - 1];
+  const first = pts[0],
+    last = pts[pts.length - 1];
   if (!first || !last || pts.length < 2 || count < 1) return [...pts];
-  const cum: number[] = [0];
+  const cum = [0];
   let total = 0;
   for (let i = 1; i < pts.length; i++) {
-    const a = pts[i - 1];
-    const b = pts[i];
+    const a = pts[i - 1],
+      b = pts[i];
     if (a && b) total += spanLength(a, b);
     cum.push(total);
   }
@@ -85,409 +104,370 @@ function samplePolyline(pts: readonly Station[], count: number): Station[] {
     const target = (total * k) / count;
     let j = 1;
     while (j < cum.length - 1 && (cum[j] ?? 0) < target) j++;
-    const a = pts[j - 1];
-    const b = pts[j];
-    const lo = cum[j - 1] ?? 0;
-    const hi = cum[j] ?? total;
-    const t = hi > lo + EPS ? Math.max(0, Math.min(1, (target - lo) / (hi - lo))) : 0;
+    const a = pts[j - 1],
+      b = pts[j],
+      lo = cum[j - 1] ?? 0,
+      hi = cum[j] ?? total,
+      t = hi > lo + EPS ? Math.max(0, Math.min(1, (target - lo) / (hi - lo))) : 0;
     if (a && b) out.push({ y: a.y + t * (b.y - a.y), z: a.z + t * (b.z - a.z) });
   }
   out.push(last);
   return out;
 }
 
-function trimPoint(from: Station, toward: Station, dist: number): Station {
-  const len = spanLength(from, toward);
-  if (dist <= EPS || len <= dist + EPS) return from;
-  const t = dist / len;
-  return { y: from.y + (toward.y - from.y) * t, z: from.z + (toward.z - from.z) * t };
-}
-
-function returnDescriptor(index: number, top: Station, bottom: Station) {
-  const dy = Math.abs(top.y - bottom.y);
-  const dz = Math.abs(top.z - bottom.z);
-  if (dz <= 1e-4 && dy > 1e-4) {
-    const underside = top.y > bottom.y;
-    return {
-      name: 'Return ' + index + (underside ? ' · underside' : ' · step'),
-      orientation: underside
-        ? 'Player edge at top · kick edge at bottom'
-        : 'Rear at top · player at bottom',
-    };
-  }
-  if (dy <= 1e-4 && dz > 1e-4) {
-    return {
-      name: 'Return ' + index + ' · front face',
-      orientation: 'Front · top edge up',
-    };
-  }
-  return {
-    name: 'Return ' + index + ' · angled front',
-    orientation: 'Front · top edge up',
-  };
-}
-
-function makePose(leftX: number, top: Station, bottom: Station, reverseX = false) {
-  const len = spanLength(top, bottom);
+export function makePose(leftX: number, top: Station, bot: Station, rev = false) {
+  const len = spanLength(top, bot);
   if (len <= EPS) return undefined;
   return {
     origin: { x: leftX, y: top.y, z: top.z },
-    right: reverseX ? { x: -1, y: 0, z: 0 } : EAST,
-    down: { x: 0, y: (bottom.y - top.y) / len, z: (bottom.z - top.z) / len },
+    right: rev ? { x: -1, y: 0, z: 0 } : EAST,
+    down: { x: 0, y: (bot.y - top.y) / len, z: (bot.z - top.z) / len },
   };
 }
 
-function heldReason(solved: SolvedCorner): string {
-  if (solved.spec.method === 'purchased') {
-    const profile = solved.spec.purchased?.profile.trim();
-    return (
-      solved.geometry.code +
-      ' (' +
-      solved.geometry.prevLabel +
-      ' → ' +
-      solved.geometry.nextLabel +
-      '): purchased molding' +
-      (profile ? ' (' + profile + ')' : '') +
-      ' is excluded from flat print masks; finish separately.'
-    );
+export function trimSpanEnds(
+  p0: Station,
+  p1: Station,
+  startCorner: SolvedCorner | undefined,
+  endCorner: SolvedCorner | undefined,
+) {
+  let a = p0,
+    b = p1,
+    trimmed = false;
+  if (startCorner?.status === 'resolved' && startCorner.endAdjustment.extraSetback > EPS) {
+    a = trimPoint(a, b, startCorner.endAdjustment.extraSetback);
+    trimmed = true;
   }
-  return (
-    solved.holds[0] ??
-    solved.missing[0] ??
-    solved.geometry.code +
-      ' (' +
-      solved.geometry.prevLabel +
-      ' → ' +
-      solved.geometry.nextLabel +
-      '): corner closure withheld from flat artwork output until construction data is confirmed.'
-  );
+  if (endCorner?.status === 'resolved' && endCorner.startAdjustment.extraSetback > EPS) {
+    b = trimPoint(b, a, endCorner.startAdjustment.extraSetback);
+    trimmed = true;
+  }
+  return { start: a, end: b, trimmed };
 }
 
-// Develop selectable planar stepped returns (return-1..N) and confirmed #731
-// corner closures using canonical part IDs shared with Assembly Studio, Workshop
-// and Budget. Unsupported, unmeasured, stale or ambiguous curved wraps are
-// returned in `held` and never silently stretched across a gap.
-export function developCabinetSurfaces(c: Cabinet): DevelopedReturnSet {
-  const s = c.shell;
-  const { profile, inside } = inspectShell(s);
-  const solution = solveCorners(c, 'in');
-  const spans: ShellSpan[] | null = solution.inspection.spans ?? cabinetSpans(c);
-  const faces: ArtFace[] = [];
-  const closures: DevelopedReturnSet['closures'] = [];
-  const held: ArtHeldFace[] = [];
+export function verticalSideSeam(f: ArtFace, left: ArtFace | undefined): SideSeam | undefined {
+  if (!f.pose || !left?.pose) return undefined;
+  const u0 = f.pose.origin.y - left.pose.origin.y,
+    v0 = left.pose.origin.z - f.pose.origin.z,
+    u1 = u0 + f.pose.down.y * f.height,
+    v1 = v0 - f.pose.down.z * f.height;
+  return Math.abs(u0 - u1) > 1e-4 ||
+    v1 <= v0 + 1e-4 ||
+    Math.abs(v1 - v0 - f.height) > 1e-3 ||
+    u0 < -1e-4 ||
+    u0 > left.width + 1e-4
+    ? undefined
+    : { u: q(u0), vTop: q(v0), vBot: q(v1) };
+}
 
-  if (solution.inspection.ambiguousMessage && !solution.corners.length) {
-    held.push({
-      id: 'corner-ambiguous-side',
-      partId: 'corner-ambiguous-side',
-      code: 'GC?',
-      name: 'Custom side transitions',
-      method: 'ambiguous',
-      status: 'ambiguous',
-      prevPartId: 'front',
-      nextPartId: 'deck',
-      chordLength: 0,
-      arcLength: 0,
-      reason: solution.inspection.ambiguousMessage,
-      missing: ['Restore traceable side spans before developing curved artwork masks.'],
-    });
-  }
+function translatedSpans(c: Cabinet, profile: Station[]): ShellSpan[] | null {
+  const path = c.geometry?.custom.includes('side') ? c.geometry.side : undefined;
+  if (!path || !profile.length) return null;
+  const flat = Geo.flatten(path, 0.008).map(({ x, y }) => ({ y: x, z: y })),
+    pts = signedArea(path) < 0 ? flat.reverse() : flat,
+    dy = Math.min(...pts.map((p) => p.y)) - Math.min(...profile.map((p) => p.y)),
+    dz = Math.min(...pts.map((p) => p.z)) - Math.min(...profile.map((p) => p.z));
+  if (Math.abs(dy) < EPS && Math.abs(dz) < EPS) return null;
+  const raw = shellSpans(
+    profile,
+    pts.map((p) => ({ y: p.y - dy, z: p.z - dz })),
+  );
+  if (!raw) return null;
+  const sh = (p: Station): Station => ({ y: p.y + dy, z: p.z + dz });
+  return raw.map((g) => ({
+    start: sh(g.start),
+    end: sh(g.end),
+    transition: g.transition.map(sh),
+    changed: g.changed,
+  }));
+}
+
+export function developCabinetSurfaces(c: Cabinet): DevelopedReturnSet {
+  const s = c.shell,
+    { profile, inside } = inspectShell(s),
+    solution = solveCorners(c, 'in'),
+    spans = solution.inspection.spans ?? cabinetSpans(c) ?? translatedSpans(c, profile),
+    customSide = !!c.geometry?.custom.includes('side'),
+    faces: ArtFace[] = [],
+    closures: DevelopedReturnSet['closures'] = [],
+    held: ArtHeldFace[] = [],
+    hold = (
+      id: string,
+      code: string,
+      name: string,
+      prevPartId: string,
+      nextPartId: string,
+      reason: string,
+    ) => held.push({ id, partId: id, code, name, prevPartId, nextPartId, reason });
+
+  if (solution.inspection.ambiguousMessage && !solution.corners.length)
+    hold(
+      'corner-ambiguous-side',
+      'GC?',
+      'Custom side transitions',
+      'front',
+      'deck',
+      solution.inspection.ambiguousMessage,
+    );
 
   const leftX =
-    inside !== null && s.left !== null && s.right !== null && s.width !== null && profile.length > 0
-      ? s.left
-      : null;
-  const returns = s.returns ?? [];
-  const player =
-    s.rearY !== null && s.run !== null && s.front !== null
-      ? { y: s.rearY + s.run, z: s.front }
-      : null;
+      inside !== null && s.left !== null && s.right !== null && s.width !== null && profile.length
+        ? s.left
+        : null,
+    returns = s.returns ?? [],
+    player =
+      s.rearY !== null && s.run !== null && s.front !== null
+        ? { y: s.rearY + s.run, z: s.front }
+        : null;
 
   if (leftX !== null && inside !== null && returns.length && player) {
     const partIds = perimeterPartIds(c);
-    // Iterate top-to-bottom along the front spine: return-N down to return-1.
     for (let k = returns.length; k >= 1; k--) {
-      const spanIndex = 1 + k;
-      const partId = partIds[spanIndex] ?? 'return-' + k;
-      const nominalBottom = returns[k - 1];
-      const nominalTop = k === returns.length ? player : returns[k];
-      if (!nominalBottom || !nominalTop) continue;
-      const seg = spans?.[spanIndex];
-      let bottom = seg?.start ?? nominalBottom;
-      let top = seg?.end ?? nominalTop;
-      const bottomCorner = solution.byVertexIndex.get(spanIndex);
-      const topCorner = solution.byVertexIndex.get(spanIndex + 1);
-      if (bottomCorner?.status === 'resolved' && bottomCorner.endAdjustment.extraSetback > EPS) {
-        bottom = trimPoint(bottom, top, bottomCorner.endAdjustment.extraSetback);
-      }
-      if (topCorner?.status === 'resolved' && topCorner.startAdjustment.extraSetback > EPS) {
-        top = trimPoint(top, bottom, topCorner.startAdjustment.extraSetback);
-      }
-      const length = spanLength(top, bottom);
-      if (length <= EPS) continue;
-      const { name, orientation } = returnDescriptor(k, top, bottom);
-      const stock = panelStockFor(c, partId);
-      const warnings: string[] = [];
-      if (c.geometry?.custom.includes('side') && (!spans || seg?.changed)) {
-        const unresolvedEnds = [bottomCorner, topCorner].filter(
-          (corner): corner is SolvedCorner => corner !== undefined && corner.status !== 'resolved',
+      const idx = 1 + k,
+        partId = partIds[idx] ?? 'return-' + k,
+        nomBot = returns[k - 1],
+        nomTop = k === returns.length ? player : returns[k];
+      if (!nomBot || !nomTop) continue;
+      const seg = spans?.[idx];
+      if (customSide && !seg) {
+        hold(
+          partId,
+          'RET' + k,
+          'Return ' + k,
+          partIds[idx - 1] ?? (k === 1 ? 'front' : 'return-' + (k - 1)),
+          partIds[idx + 1] ?? 'deck',
+          `Custom side cannot trace ${partId}; return withheld.`,
         );
-        if (unresolvedEnds.length) {
-          warnings.push(
-            'Adjacent corner ' +
-              unresolvedEnds.map((u) => u.geometry.code).join(', ') +
-              ' is held; this mask covers only the surviving planar return.',
-          );
-        }
+        continue;
       }
-      const pose = makePose(leftX, top, bottom);
-      faces.push({
-        id: partId,
-        partId,
-        development: 'planar',
-        name,
-        orientation,
-        width: inside,
-        height: length,
-        x: 0,
-        y: 0,
-        path: rectanglePath(inside, length),
-        openings: [],
-        warnings,
-        ...(pose ? { pose } : {}),
-        ...(stock !== null ? { stock } : {}),
-      });
+      const botC = solution.byVertexIndex.get(idx),
+        topC = solution.byVertexIndex.get(idx + 1),
+        { start: bot, end: top } = trimSpanEnds(
+          seg?.start ?? nomBot,
+          seg?.end ?? nomTop,
+          botC,
+          topC,
+        ),
+        len = spanLength(top, bot);
+      if (len <= EPS) continue;
+      const flat = Math.abs(top.z - bot.z) <= 1e-4 && Math.abs(top.y - bot.y) > 1e-4,
+        under = flat && top.y > bot.y,
+        warnings: string[] = [];
+      if (customSide && seg?.changed) {
+        const unres = [botC, topC].filter((u): u is SolvedCorner => !!u && u.status !== 'resolved');
+        if (unres.length)
+          warnings.push(`Adjacent corner ${unres.map((u) => u.geometry.code).join(', ')} held.`);
+      }
+      faces.push(
+        flatFace(
+          partId,
+          'planar',
+          `Return ${k} · ${flat ? (under ? 'underside' : 'step') : Math.abs(top.y - bot.y) <= 1e-4 ? 'front face' : 'angled front'}`,
+          flat
+            ? under
+              ? 'Player edge at top · kick edge at bottom'
+              : 'Rear at top · player at bottom'
+            : 'Front · top edge up',
+          inside,
+          len,
+          warnings,
+          panelStockFor(c, partId),
+          makePose(leftX, top, bot),
+        ),
+      );
     }
   }
 
   const rightX = leftX !== null && s.width !== null && s.right !== null ? s.width - s.right : null;
   for (const solved of solution.corners) {
-    const geom = solved.geometry;
-    const prevSpan =
-      spans && profile.length
-        ? spans[(geom.vertexIndex - 1 + profile.length) % profile.length]
-        : undefined;
-    const nextSpan = spans?.[geom.vertexIndex];
-    const adjStart =
-      prevSpan && solved.startAdjustment.extraSetback > EPS
-        ? trimPoint(geom.start, prevSpan.start, solved.startAdjustment.extraSetback)
-        : geom.start;
-    const adjEnd =
-      nextSpan && solved.endAdjustment.extraSetback > EPS
-        ? trimPoint(geom.end, nextSpan.end, solved.endAdjustment.extraSetback)
-        : geom.end;
-    const rearDown = adjEnd.z < adjStart.z - EPS;
-    const poseOriginX = rearDown ? (rightX ?? leftX) : leftX;
-    const orientationLabel = rearDown
-      ? geom.prevLabel + ' at top · ' + geom.nextLabel + ' at bottom'
-      : geom.nextLabel + ' at top · ' + geom.prevLabel + ' at bottom';
+    const g = solved.geometry,
+      prevSpan =
+        spans && profile.length
+          ? spans[(g.vertexIndex - 1 + profile.length) % profile.length]
+          : undefined,
+      nextSpan = spans?.[g.vertexIndex],
+      adjStart =
+        prevSpan && solved.startAdjustment.extraSetback > EPS
+          ? trimPoint(g.start, prevSpan.start, solved.startAdjustment.extraSetback)
+          : g.start,
+      adjEnd =
+        nextSpan && solved.endAdjustment.extraSetback > EPS
+          ? trimPoint(g.end, nextSpan.end, solved.endAdjustment.extraSetback)
+          : g.end,
+      rearDown = adjEnd.z < adjStart.z - EPS,
+      originX = rearDown ? (rightX ?? leftX) : leftX,
+      orient = rearDown
+        ? `${g.prevLabel} at top · ${g.nextLabel} at bottom`
+        : `${g.nextLabel} at top · ${g.prevLabel} at bottom`,
+      pairLabel = `${g.prevLabel} → ${g.nextLabel}`,
+      { method, bent, purchased } = solved.spec;
     if (
       leftX !== null &&
-      poseOriginX !== null &&
+      originX !== null &&
       solved.status === 'resolved' &&
-      solved.spec.method === 'segmented' &&
-      solved.blanks.length > 0
+      method === 'segmented' &&
+      solved.blanks.length
     ) {
-      const count = solved.blanks.length;
-      const basePts = geom.transition.length >= 2 ? [...geom.transition] : [geom.start, geom.end];
-      if (spanLength(adjStart, geom.start) > EPS) basePts.unshift(adjStart);
-      if (spanLength(adjEnd, geom.end) > EPS) basePts.push(adjEnd);
-      const sampled = samplePolyline(basePts, count);
-      const closureFaces: ArtFace[] = [];
-      // Order top-to-bottom along the local vertical spine so seams stay contiguous.
+      const count = solved.blanks.length,
+        pts = g.transition.length >= 2 ? [...g.transition] : [g.start, g.end];
+      if (spanLength(adjStart, g.start) > EPS) pts.unshift(adjStart);
+      if (spanLength(adjEnd, g.end) > EPS) pts.push(adjEnd);
+      const sampled = samplePolyline(pts, count),
+        cFaces: ArtFace[] = [];
       for (let step = 0; step < count; step++) {
-        const idx = rearDown ? step : count - 1 - step;
-        const blank = solved.blanks[idx];
-        if (!blank) continue;
-        const k = idx + 1;
-        const ptTop = rearDown ? (sampled[idx] ?? adjStart) : (sampled[idx + 1] ?? adjEnd);
-        const ptBot = rearDown ? (sampled[idx + 1] ?? adjEnd) : (sampled[idx] ?? adjStart);
-        const pose = makePose(poseOriginX, ptTop, ptBot, rearDown);
-        closureFaces.push({
-          id: cornerSegmentId(geom.vertexKey, k),
-          partId: blank.partId,
-          code: blank.code,
-          development: 'segmented',
-          name:
-            blank.code +
-            ' · ' +
-            geom.prevLabel +
-            ' → ' +
-            geom.nextLabel +
-            ' seg ' +
-            k +
-            '/' +
-            count,
-          orientation: orientationLabel,
-          width: blank.width,
-          height: blank.span,
-          x: 0,
-          y: 0,
-          path: rectanglePath(blank.width, blank.span),
-          openings: [],
-          warnings: [
-            'Segmented corner stave (' +
-              blank.code +
-              ') · verify miter bevels and seam grain across adjoining panels before printing.',
-          ],
-          ...(pose ? { pose } : {}),
-          stock: blank.thickness,
-        });
+        const idx = rearDown ? step : count - 1 - step,
+          b = solved.blanks[idx];
+        if (!b) continue;
+        const ptTop = rearDown ? (sampled[idx] ?? adjStart) : (sampled[idx + 1] ?? adjEnd),
+          ptBot = rearDown ? (sampled[idx + 1] ?? adjEnd) : (sampled[idx] ?? adjStart),
+          pose =
+            Math.abs(spanLength(ptTop, ptBot) - b.span) <= 1e-3
+              ? makePose(originX, ptTop, ptBot, rearDown)
+              : undefined;
+        cFaces.push(
+          flatFace(
+            cornerSegmentId(g.vertexKey, idx + 1),
+            'segmented',
+            `${b.code} · ${pairLabel} seg ${idx + 1}/${count}`,
+            orient,
+            b.width,
+            b.span,
+            [`Stave ${b.code} · check bevels/grain.${pose ? '' : ' 3D omitted.'}`],
+            b.thickness,
+            pose,
+            b.partId,
+            b.code,
+          ),
+        );
       }
-      closures.push({
-        cornerId: geom.id,
-        vertexKey: geom.vertexKey,
-        prevPartId: geom.prevPartId,
-        nextPartId: geom.nextPartId,
-        code: geom.code,
-        faces: closureFaces,
-      });
+      closures.push({ id: g.id, prev: g.prevPartId, next: g.nextPartId, faces: cFaces });
     } else if (
       leftX !== null &&
-      poseOriginX !== null &&
       solved.status === 'resolved' &&
-      solved.spec.method === 'bent' &&
-      solved.spec.bent &&
-      solved.spec.bent.developedLength !== null &&
-      solved.spec.bent.bendAllowance !== null &&
-      solved.spec.bent.basis !== 'unknown' &&
-      solved.blanks.length === 1
+      method === 'bent' &&
+      bent &&
+      bent.developedLength !== null &&
+      bent.bendAllowance !== null &&
+      bent.basis !== 'unknown' &&
+      solved.blanks.length === 1 &&
+      solved.blanks[0]
     ) {
-      const blank = solved.blanks[0];
-      if (blank) {
-        const pose = makePose(
-          poseOriginX,
-          rearDown ? adjStart : adjEnd,
-          rearDown ? adjEnd : adjStart,
-          rearDown,
-        );
-        const wrapFace: ArtFace = {
-          id: cornerWrapId(geom.vertexKey),
-          partId: blank.partId,
-          code: blank.code,
-          development: 'bent-wrap',
-          name: blank.code + ' · Bent wrap (' + geom.prevLabel + ' → ' + geom.nextLabel + ')',
-          orientation: orientationLabel,
-          width: blank.width,
-          height: blank.span,
-          x: 0,
-          y: 0,
-          path: rectanglePath(blank.width, blank.span),
-          openings: [],
-          warnings: [
-            'Developed wrap length (' +
-              Number(blank.span.toFixed(4)) +
-              ' in) uses builder-supplied ' +
-              solved.spec.bent.basis +
-              ' bend data (allowance ' +
-              Number(solved.spec.bent.bendAllowance.toFixed(4)) +
-              ' in); verify forming and graphic stretch on a test coupon.',
-          ],
-          ...(pose ? { pose } : {}),
-          stock: blank.thickness,
-        };
-        closures.push({
-          cornerId: geom.id,
-          vertexKey: geom.vertexKey,
-          prevPartId: geom.prevPartId,
-          nextPartId: geom.nextPartId,
-          code: geom.code,
-          faces: [wrapFace],
-        });
-      }
-    } else {
-      held.push({
-        id: geom.id,
-        partId: geom.id,
-        code: geom.code,
-        name: geom.code + ' · ' + geom.prevLabel + ' → ' + geom.nextLabel,
-        method: solved.spec.method,
-        status: solved.status,
-        prevPartId: geom.prevPartId,
-        nextPartId: geom.nextPartId,
-        chordLength: geom.chordLength,
-        arcLength: geom.arcLength,
-        reason: heldReason(solved),
-        missing: [...solved.missing],
+      const b = solved.blanks[0];
+      closures.push({
+        id: g.id,
+        prev: g.prevPartId,
+        next: g.nextPartId,
+        faces: [
+          flatFace(
+            cornerWrapId(g.vertexKey),
+            'bent-wrap',
+            `${b.code} · Bent wrap (${pairLabel})`,
+            orient,
+            b.width,
+            b.span,
+            [
+              `Wrap (${q(b.span)} in, ${bent.basis}, allow ${q(bent.bendAllowance)} in); verify stretch on coupon. 3D omitted.`,
+            ],
+            b.thickness,
+            undefined,
+            b.partId,
+            b.code,
+          ),
+        ],
       });
+    } else {
+      const p = purchased?.profile.trim();
+      hold(
+        g.id,
+        g.code,
+        `${g.code} · ${pairLabel}`,
+        g.prevPartId,
+        g.nextPartId,
+        method === 'purchased'
+          ? `${g.code} (${pairLabel}): purchased molding${p ? ` (${p})` : ''} excluded.`
+          : (solved.holds[0] ?? solved.missing[0] ?? `${g.code} (${pairLabel}): closure withheld.`),
+      );
     }
   }
 
-  return { faces, closures, held, solution };
+  return { faces, closures, held, solution, traceable: !customSide || !!spans };
 }
 
 export function artHeldFaces(cabinet?: Cabinet): ArtHeldFace[] {
   return cabinet ? developCabinetSurfaces(cabinet).held : [];
 }
 
-// Identify physically adjacent seams on the developed 2D overview sheet.
 export function artSeamLinks(
   faces: readonly ArtFace[],
   held: readonly ArtHeldFace[],
+  traceableSides = true,
 ): ArtSeamLink[] {
-  const links: ArtSeamLink[] = [];
-  const byId = new Map(faces.map((f) => [f.id, f]));
-  const left = byId.get('left');
-  const front = byId.get('front');
-  const right = byId.get('right');
-  if (left && front && Math.abs(left.x + left.width - front.x) < 1e-4) {
-    const y0 = Math.max(0, front.y - left.y);
-    const y1 = Math.min(left.height, front.y + front.height - left.y);
-    links.push({
-      fromId: left.id,
-      toId: front.id,
-      edge: 'left-to-right',
-      gap: 0,
-      ...(y1 > y0 + 1e-4 ? { seamY0: Number(y0.toFixed(4)), seamY1: Number(y1.toFixed(4)) } : {}),
-    });
+  const links: ArtSeamLink[] = [],
+    byId = new Map(faces.map((f) => [f.id, f])),
+    left = byId.get('left'),
+    right = byId.get('right'),
+    front = byId.get('front');
+  if (traceableSides && left?.pose) {
+    const { y: sy, z: sz } = left.pose.origin;
+    for (const f of faces) {
+      if ((f.id !== 'front' && !f.id.startsWith('return-')) || !f.pose) continue;
+      const u0 = q(f.pose.origin.y - sy),
+        v0 = q(sz - f.pose.origin.z),
+        u1 = q(u0 + f.pose.down.y * f.height),
+        v1 = q(v0 - f.pose.down.z * f.height),
+        gap = f.sideSeam ? 0 : q(Math.abs(u1 - u0));
+      links.push({
+        fromId: left.id,
+        toId: f.id,
+        edge: 'left-to-right',
+        gap,
+        fromSeg: [u0, v0, u1, v1],
+        toSeg: [0, 0, 0, q(f.height)],
+      });
+      if (right?.pose)
+        links.push({
+          fromId: f.id,
+          toId: right.id,
+          edge: 'left-to-right',
+          gap,
+          fromSeg: [q(f.width), 0, q(f.width), q(f.height)],
+          toSeg: [q(right.width - u0), v0, q(right.width - u1), v1],
+        });
+    }
   }
-  if (front && right && Math.abs(front.x + front.width - right.x) < 1e-4) {
-    const y0 = Math.max(0, right.y - front.y);
-    const y1 = Math.min(front.height, right.y + right.height - front.y);
-    links.push({
-      fromId: front.id,
-      toId: right.id,
-      edge: 'left-to-right',
-      gap: 0,
-      ...(y1 > y0 + 1e-4 ? { seamY0: Number(y0.toFixed(4)), seamY1: Number(y1.toFixed(4)) } : {}),
-    });
-  }
-
-  // Sort center-column faces top-to-bottom where X spans match within tolerance.
-  const centerX = front?.x ?? (left ? left.x + left.width : undefined);
-  const centerW = front?.width;
-  if (centerX !== undefined && centerW !== undefined) {
+  const cx = front?.x ?? (left ? left.x + left.width : undefined),
+    cw = front?.width;
+  if (cx !== undefined && cw !== undefined) {
     const spine = faces
       .filter(
         (f) =>
           f.id !== 'left' &&
           f.id !== 'right' &&
           !f.controller &&
-          Math.abs(f.x - centerX) < 1e-4 &&
-          Math.abs(f.width - centerW) < 1e-4,
+          Math.abs(f.x - cx) < 1e-4 &&
+          Math.abs(f.width - cw) < 1e-4,
       )
       .sort((a, b) => a.y - b.y);
     for (let i = 0; i < spine.length - 1; i++) {
-      const upper = spine[i];
-      const lower = spine[i + 1];
-      if (!upper || !lower) continue;
-      const gap = Math.max(0, lower.y - (upper.y + upper.height));
-      const uPart = upper.partId ?? upper.id;
-      const lPart = lower.partId ?? lower.id;
-      const blocked = held.find(
-        (h) =>
-          (h.prevPartId === lPart && h.nextPartId === uPart) ||
-          (h.prevPartId === uPart && h.nextPartId === lPart),
-      );
-      if (gap < 1e-4 || blocked) {
+      const u = spine[i],
+        l = spine[i + 1];
+      if (!u || !l) continue;
+      const gap = Math.max(0, l.y - (u.y + u.height)),
+        up = u.partId ?? u.id,
+        lp = l.partId ?? l.id,
+        blocked = held.find(
+          (h) =>
+            (h.prevPartId === lp && h.nextPartId === up) ||
+            (h.prevPartId === up && h.nextPartId === lp),
+        );
+      if (gap < 1e-4 || blocked)
         links.push({
-          fromId: upper.id,
-          toId: lower.id,
+          fromId: u.id,
+          toId: l.id,
           edge: 'bottom-to-top',
-          gap: Number(gap.toFixed(4)),
+          gap: q(gap),
           ...(blocked ? { heldCornerId: blocked.id } : {}),
         });
-      }
     }
   }
   return links;

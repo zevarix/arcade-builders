@@ -15,6 +15,7 @@ import {
   validateArtSource,
   type ArtSource,
 } from './art-sources.mjs';
+import { migrateArtworkLayout } from './art-masks.mjs';
 import { validateProject, type ArtProject } from './art-model.mjs';
 import type { Design } from '../model.mjs';
 
@@ -122,7 +123,6 @@ async function unpack(
   references: References,
   bank: ArtSources,
   panelAssets: ImageAsset[],
-  allowMissing = false,
 ) {
   const { manifest, json } = entry;
   const raw = readEnclosureJson(json, maxProject);
@@ -138,7 +138,7 @@ async function unpack(
     if (!id) continue;
     const ref = manifest.sources.find((row) => row.ref.id === id)?.ref;
     if (!ref || !record(finish)) throw Error('Invalid embedded artwork for ' + face + '.');
-    finish['art'] = allowMissing && !bank.has(ref) ? null : await bank.original(ref);
+    finish['art'] = await bank.original(ref);
     legacy.push(ref);
   }
   const project = await validate(raw);
@@ -241,7 +241,12 @@ export async function stageArtArchive(
         'Project data or component revisions do not match the manifest. Open an intact backup.',
       );
   }
-  return { project, sources: staged, assets, version: current ? 4 : 3 };
+  return {
+    project: migrateArtworkLayout(project),
+    sources: staged,
+    assets,
+    version: current ? 4 : 3,
+  };
 }
 
 export async function openArtArchive(
@@ -264,9 +269,12 @@ interface Draft {
   current: DocumentRecord;
   previous?: DocumentRecord;
 }
+const DRAFTS = 'drafts',
+  ORIG = 'originals',
+  BACKUP = ' Open a backup ZIP.';
 function parseRecord(value: unknown): DocumentRecord {
   if (!record(value) || typeof value['json'] !== 'string')
-    throw Error('Invalid saved artwork. Open a backup ZIP.');
+    throw Error('Invalid saved artwork.' + BACKUP);
   return { json: checkedJson(value['json']), manifest: parseManifest(value['manifest']) };
 }
 function parseDraft(raw: unknown): Draft | undefined {
@@ -277,7 +285,7 @@ function parseDraft(raw: unknown): Draft | undefined {
     !Number.isSafeInteger(raw['generation']) ||
     raw['generation'] < 1
   )
-    throw Error('Invalid saved revision. Open a backup ZIP.');
+    throw Error('Invalid saved revision.' + BACKUP);
   return {
     generation: raw['generation'],
     current: parseRecord(raw['current']),
@@ -294,7 +302,7 @@ async function transaction<T>(
   const db = await openArtDatabase();
   try {
     return await new Promise<T>((resolve, reject) => {
-      const tx = db.transaction(['drafts', 'originals'], mode);
+      const tx = db.transaction([DRAFTS, ORIG], mode);
       let result: T;
       let error: unknown;
       tx.oncomplete = () => resolve(result);
@@ -306,7 +314,7 @@ async function transaction<T>(
                 'Artwork storage or quota failure. The saved project is unchanged. Download a ZIP.',
               ),
         );
-      const request: IDBRequest<unknown> = tx.objectStore('drafts').get('studio');
+      const request: IDBRequest<unknown> = tx.objectStore(DRAFTS).get('studio');
       request.onsuccess = () => {
         try {
           result = run(parseDraft(request.result), tx);
@@ -356,11 +364,11 @@ export async function saveArtDraft(
       throw Error(
         'Artwork and its previous revision exceed local storage. Export this project as a ZIP.',
       );
-    const originals = tx.objectStore('originals');
+    const originals = tx.objectStore(ORIG);
     for (const { ref } of old?.previous?.manifest.sources ?? [])
       if (!sizes.has(ref.id)) originals.delete(ref.id);
     for (const [id, bytes] of data) originals.put(bytes, id);
-    tx.objectStore('drafts').put(next, 'studio');
+    tx.objectStore(DRAFTS).put(next, 'studio');
     return info(next);
   });
 }
@@ -375,7 +383,7 @@ export async function loadArtDraft(
   const { entry, bytes, state } = await transaction('readonly', (draft, tx) => {
     const entry = previous ? draft?.previous : draft?.current;
     if (!entry) throw Error('No saved Artwork project for this revision.');
-    const store = tx.objectStore('originals');
+    const store = tx.objectStore(ORIG);
     const bytes = entry.manifest.sources.map(({ ref }) =>
       readOriginal(store, ref.id).catch(() => undefined),
     );
@@ -396,7 +404,7 @@ export async function loadArtDraft(
     missing.push(ref);
   }
   const assets: ImageAsset[] = [];
-  const project = await unpack(entry, validate, references, staged, assets, true);
+  const project = migrateArtworkLayout(await unpack(entry, validate, references, staged, assets));
   if (!deferImages) await storeImages(assets);
   sources.adopt(staged);
   return { project, missing, assets, ...state };
@@ -408,7 +416,7 @@ export async function removeArtOriginal(id: string): Promise<boolean> {
       doc?.manifest.sources.some((row) => row.ref.id === id),
     );
     if (retained) return false;
-    tx.objectStore('originals').delete(id);
+    tx.objectStore(ORIG).delete(id);
     return true;
   });
 }

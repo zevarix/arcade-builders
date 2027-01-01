@@ -402,6 +402,7 @@ export async function checkAssetBudget(output: string): Promise<void> {
   const artworkDevelopBytes = await workshopBytes('artwork-develop');
   const artworkProofBytes = await workshopBytes('artwork-proof');
   const artworkTilesBytes = await workshopBytes('artwork-tiles');
+  artworkStudio += artworkDevelopBytes + artworkProofBytes + artworkTilesBytes;
   const qualification =
     (await stat(join(output, 'qualification.css'))).size +
     (await workshopBytes(

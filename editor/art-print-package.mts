@@ -8,6 +8,7 @@ import { bounds, type ArtDocument, type ArtLayer } from './art-model.mjs';
 import { printExtent, printLayout, type PrintPage } from './art-print-layout.mjs';
 import type { ArtSource, ArtSources } from './art-sources.mjs';
 import type { ArtHeldFace } from './artwork-develop.mjs';
+import { bandSvg } from './artwork-proof.mjs';
 import { tileRegistrationSvg } from './artwork-tiles.mjs';
 import { escapeText } from './plan-document.mjs';
 
@@ -137,18 +138,18 @@ export function preflight(job: PrintJob) {
           (job.sources.preview(image)?.length ?? 0);
     }
     if (!layers.length && !face.controller?.panelPattern && !face.controller?.decals?.length)
-      issues.push('No visible Artwork layers. Check for a blank face in the proof.');
+      issues.push('No visible Artwork layers. Check the proof.');
     else if (!covered)
       issues.push(
         extra
-          ? 'Bleed or wrap may be uncovered. Extend a background beyond trim.'
+          ? 'Bleed or wrap may be uncovered. Extend background beyond trim.'
           : 'Check for unprinted areas near trim.',
       );
-    else if (!opaque) issues.push('Check image transparency for gaps in print coverage.');
+    else if (!opaque) issues.push('Check image transparency for coverage gaps.');
     if (edges.safe * 2 >= Math.min(face.width, face.height))
-      issues.push('The safe inset leaves no clear center.');
-    const verified = face.openings.filter((o) => o.verified).map((o) => o.name);
-    const omitted = face.openings.filter((o) => !o.verified).map((o) => o.name);
+      issues.push('Safe inset leaves no clear center.');
+    const verified = face.openings.filter((o) => o.verified).map((o) => o.name),
+      omitted = face.openings.filter((o) => !o.verified).map((o) => o.name);
     if (omitted.length) issues.push('Unverified cuts omitted · ' + omitted.join(', ') + '.');
     if (!edges.cuts) issues.push('Cut file disabled for this face.');
     warnings.push(...issues.map((issue) => face.name + ' · ' + issue));
@@ -181,96 +182,46 @@ export function preflight(job: PrintJob) {
 
 type Panel = ReturnType<typeof preflight>['panels'][number];
 function svg(title: string, width: number, height: number, body: string, scale = 1) {
-  return (
-    '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="' +
-    n(width) +
-    'in" height="' +
-    n(height) +
-    'in" viewBox="0 0 ' +
-    n(width * scale) +
-    ' ' +
-    n(height * scale) +
-    '"><title>' +
-    escapeText(title) +
-    '</title>' +
-    body +
-    '</svg>'
-  );
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${n(width)}in" height="${n(height)}in" viewBox="0 0 ${n(width * scale)} ${n(height * scale)}"><title>${escapeText(title)}</title>${body}</svg>`;
 }
-function label(panel: Panel) {
-  return (
-    panel.name +
-    ' (' +
-    panel.partId +
-    ') · ' +
-    panel.orientation +
-    ' · ' +
-    n(panel.finishedWidth) +
-    ' × ' +
-    n(panel.finishedHeight) +
-    ' in · ' +
-    panel.revision
-  );
+function label(p: Panel) {
+  return `${p.name} (${p.partId}) · ${p.orientation} · ${n(p.finishedWidth)} × ${n(p.finishedHeight)} in · ${p.revision}`;
 }
-function panelSvg(panel: Panel, role: string, body: string) {
+function panelSvg(p: Panel, role: string, body: string) {
   return svg(
-    label(panel) + ' · ' + role + ' · 1:1',
-    panel.width,
-    panel.height,
-    '<g transform="translate(' + n(panel.extra) + ' ' + n(panel.extra) + ')">' + body + '</g>',
+    `${label(p)} · ${role} · 1:1`,
+    p.width,
+    p.height,
+    `<g transform="translate(${n(p.extra)} ${n(p.extra)})">${body}</g>`,
   );
 }
-function trim(face: ArtFace) {
-  return '<path id="trim" d="' + face.path + '"/>';
-}
+const trim = (f: ArtFace) => `<path id="trim" d="${f.path}"/>`;
 function cuts(face: ArtFace) {
   return (
     '<g id="verified-cuts" fill="none" stroke="#101010" stroke-width=".01">' +
     trim(face) +
     face.openings
       .filter((o) => o.verified)
-      .map((o) => '<path d="' + o.path + '"><title>' + escapeText(o.name) + '</title></path>')
+      .map((o) => `<path d="${o.path}"><title>${escapeText(o.name)}</title></path>`)
       .join('') +
     '</g>'
   );
 }
 function guides(face: ArtFace, panel: Panel) {
-  // A centered stroke is twice the band width. Clip away the other half
-  // rather than scaling a contour, which distorts tapers and curved corners.
   const contour = [face.path, ...face.openings.filter((o) => o.verified).map((o) => o.path)].join(
-    ' ',
-  );
-  const outside =
-    'M-' +
-    n(panel.extra) +
-    ' -' +
-    n(panel.extra) +
-    'h' +
-    n(panel.width) +
-    'v' +
-    n(panel.height) +
-    'h-' +
-    n(panel.width) +
-    'Z ';
-  const band = (name: string, inside: boolean, extent: number, color: string) =>
-    extent
-      ? '<defs><clipPath id="' +
-        name +
-        '-mask"><path clip-rule="evenodd" d="' +
-        (inside ? contour : outside + face.path) +
-        '"/></clipPath></defs>' +
-        '<path id="' +
-        name +
-        '" d="' +
-        (inside ? contour : face.path) +
-        '" clip-path="url(#' +
-        name +
-        '-mask)" stroke="' +
-        color +
-        '" stroke-width="' +
-        n(2 * extent) +
-        '" stroke-linejoin="round" opacity=".36"/>'
-      : '';
+      ' ',
+    ),
+    outside = `M-${n(panel.extra)} -${n(panel.extra)}h${n(panel.width)}v${n(panel.height)}h-${n(panel.width)}Z ${face.path}`,
+    band = (name: string, inside: boolean, ext: number, color: string) =>
+      bandSvg(
+        name + '-mask',
+        inside ? contour : outside,
+        inside ? contour : face.path,
+        ext,
+        color,
+        '.36',
+        `id="${name}"`,
+      );
   return (
     '<g fill="none" stroke-width=".015">' +
     band('bleed', false, panel.extra, '#d38607') +
@@ -282,15 +233,7 @@ function guides(face: ArtFace, panel: Panel) {
     face.openings
       .map(
         (o) =>
-          '<path stroke="' +
-          (o.verified ? '#006459' : '#a04110') +
-          '" ' +
-          (o.verified ? '' : 'stroke-dasharray=".1 .07" ') +
-          'd="' +
-          o.path +
-          '"><title>' +
-          escapeText(o.name) +
-          '</title></path>',
+          `<path stroke="${o.verified ? '#006459' : '#a04110'}" ${o.verified ? '' : 'stroke-dasharray=".1 .07" '}d="${o.path}"><title>${escapeText(o.name)}</title></path>`,
       )
       .join('') +
     '</g>'
@@ -303,96 +246,64 @@ function proof(
   heldFaces: readonly ArtHeldFace[],
   urls: Map<string, string>,
 ) {
-  const box = bounds(job.faces);
-  const scale = Math.min(836 / box.width, 744 / box.height);
-  const rowStep = Math.min(
-    42,
-    Math.max(24, Math.floor(740 / Math.max(1, job.faces.length + (heldFaces.length ? 2 : 0)))),
-  );
-  const titleSize = rowStep >= 34 ? 16 : 13;
-  const subSize = rowStep >= 34 ? 14 : 11;
-  const content = [
-    '<rect width="1400" height="900" fill="white"/>',
-    '<g font-family="Arial, sans-serif" fill="#172237">',
-    '<text x="32" y="44" font-size="28" font-weight="bold">Artwork proof · scaled preview</text>',
-    '<text x="32" y="76" font-size="17">Do not cut or print to scale · Preview images only · Finished sizes in inches · ' +
-      escapeText(job.revision) +
-      '</text>',
-  ];
+  const box = bounds(job.faces),
+    scale = Math.min(836 / box.width, 744 / box.height),
+    rowStep = job.faces.length <= 18 ? 40 : 28,
+    ts = rowStep >= 34 ? 16 : 13,
+    ss = rowStep >= 34 ? 14 : 11,
+    canvasH = Math.max(
+      900,
+      Math.ceil((122 + job.faces.length * rowStep + (heldFaces.length ? 48 : 24)) / 100) * 100,
+    ),
+    t = (x: number, y: number, sz: number, body: string, extra = '') =>
+      `<text x="${n(x)}" y="${n(y)}" font-size="${sz}"${extra}>${body}</text>`,
+    content = [
+      `<rect width="1400" height="${canvasH}" fill="white"/><g font-family="Arial, sans-serif" fill="#172237">`,
+      t(32, 44, 28, 'Artwork proof · scaled preview', ' font-weight="bold"'),
+      t(
+        32,
+        76,
+        17,
+        `Do not cut or print to scale · Previews only · Inches · ${escapeText(job.revision)}`,
+      ),
+    ];
   for (const [index, face] of job.faces.entries()) {
     const panel = at(panels, index),
-      key = 'proof-' + index;
-    const x = 32 + (face.x - box.x) * scale,
-      y = 112 + (face.y - box.y) * scale;
-    const holes = face.openings
-      .filter((o) => o.verified)
-      .map((o) => o.path)
-      .join(' ');
-    const row = 122 + index * rowStep;
+      key = 'proof-' + index,
+      x = 32 + (face.x - box.x) * scale,
+      y = 112 + (face.y - box.y) * scale,
+      holes = face.openings
+        .filter((o) => o.verified)
+        .map((o) => o.path)
+        .join(' '),
+      row = 122 + index * rowStep;
     content.push(
-      '<g transform="translate(' + n(x) + ' ' + n(y) + ') scale(' + n(scale) + ')">',
-      '<defs><clipPath id="' +
-        key +
-        '"><path clip-rule="evenodd" d="' +
-        face.path +
-        ' ' +
-        holes +
-        '"/></clipPath></defs>',
-      '<g clip-path="url(#' + key + ')"><path fill="#e6eaf0" d="' + face.path + '"/>',
-      job.render(face, urls, key, 0),
-      '</g>',
-      '<path d="' +
-        face.path +
-        ' ' +
-        holes +
-        '" stroke="#354865" fill="none" stroke-width="' +
-        n(1 / scale) +
-        '"/></g>',
-      '<circle cx="' + n(x + 13) + '" cy="' + n(y + 13) + '" r="11" fill="#172237"/>',
-      '<text x="' +
-        n(x + 13) +
-        '" y="' +
-        n(y + 18) +
-        '" text-anchor="middle" fill="white" font-size="14">' +
-        (index + 1) +
-        '</text>',
-      '<text x="900" y="' +
-        row +
-        '" font-size="' +
-        titleSize +
-        '" font-weight="bold">' +
-        (index + 1) +
-        ' · ' +
-        escapeText(face.name) +
-        ' [' +
-        escapeText(panel.partId) +
-        '] · ' +
-        n(panel.finishedWidth) +
-        ' × ' +
-        n(panel.finishedHeight) +
-        '</text>',
-      '<text x="900" y="' +
-        (row + Math.round(rowStep * 0.42)) +
-        '" font-size="' +
-        subSize +
-        '">' +
-        escapeText(face.orientation) +
-        '</text>',
+      `<g transform="translate(${n(x)} ${n(y)}) scale(${n(scale)})"><defs><clipPath id="${key}"><path clip-rule="evenodd" d="${face.path} ${holes}"/></clipPath></defs>` +
+        `<g clip-path="url(#${key})"><path fill="#e6eaf0" d="${face.path}"/>${job.render(face, urls, key, 0)}</g>` +
+        `<path d="${face.path} ${holes}" stroke="#354865" fill="none" stroke-width="${n(1 / scale)}"/></g>` +
+        `<circle cx="${n(x + 13)}" cy="${n(y + 13)}" r="11" fill="#172237"/>` +
+        t(x + 13, y + 18, 14, String(index + 1), ' text-anchor="middle" fill="white"') +
+        t(
+          900,
+          row,
+          ts,
+          `${index + 1} · ${escapeText(face.name)} [${escapeText(panel.partId)}] · ${n(panel.finishedWidth)} × ${n(panel.finishedHeight)}`,
+          ' font-weight="bold"',
+        ) +
+        t(900, row + Math.round(rowStep * 0.42), ss, escapeText(face.orientation)),
     );
   }
-  if (heldFaces.length) {
-    const noteY = Math.min(882, 128 + job.faces.length * rowStep + 14);
+  if (heldFaces.length)
     content.push(
-      '<text x="900" y="' +
-        noteY +
-        '" font-size="13" font-weight="bold" fill="#9a3412">Withheld closures (' +
-        heldFaces.length +
-        '): ' +
-        escapeText(heldFaces.map((h) => h.partId).join(', ')) +
-        '</text>',
+      t(
+        900,
+        142 + job.faces.length * rowStep,
+        13,
+        `Withheld closures (${heldFaces.length}): ${escapeText(heldFaces.map((h) => h.partId).join(', '))}`,
+        ' font-weight="bold" fill="#9a3412"',
+      ),
     );
-  }
-  return svg('Scaled artwork proof', 14, 9, content.join('') + '</g>', 100);
+  return svg('Scaled artwork proof', 14, canvasH / 100, content.join('') + '</g>', 100);
 }
 
 function stockSheet(
@@ -406,40 +317,12 @@ function stockSheet(
   const pieces = page.pieces.map((place, i) => {
     const face = job.faces.find((f) => f.id === place.id);
     if (!face) throw Error('Print layout changed. Prepare it again.');
-    const { extra, height } = printExtent(face, job.artwork.print);
-    const prefix = 'piece-' + i;
-    // Clip first in page coordinates, then translate the full-resolution
-    // image behind the window. Overlapping tiles keep one physical origin.
+    const { extra, height } = printExtent(face, job.artwork.print),
+      prefix = 'piece-' + i;
     return (
-      '<defs><clipPath id="' +
-      prefix +
-      '"><rect x="' +
-      n(place.x) +
-      '" y="' +
-      n(place.y) +
-      '" width="' +
-      n(place.width) +
-      '" height="' +
-      n(place.height) +
-      '"/></clipPath></defs>' +
-      '<g clip-path="url(#' +
-      prefix +
-      ')"><title>' +
-      escapeText(face.name) +
-      '</title>' +
-      '<g transform="translate(' +
-      n(place.x - place.offsetX) +
-      ' ' +
-      n(place.y - place.offsetY) +
-      ') ' +
-      (place.rotated ? 'translate(' + n(height) + ' 0) rotate(90) ' : '') +
-      'translate(' +
-      n(extra) +
-      ' ' +
-      n(extra) +
-      ')">' +
-      job.render(face, urls, prefix, extra) +
-      '</g></g>' +
+      `<defs><clipPath id="${prefix}"><rect x="${n(place.x)}" y="${n(place.y)}" width="${n(place.width)}" height="${n(place.height)}"/></clipPath></defs>` +
+      `<g clip-path="url(#${prefix})"><title>${escapeText(face.name)}</title>` +
+      `<g transform="translate(${n(place.x - place.offsetX)} ${n(place.y - place.offsetY)}) ${place.rotated ? `translate(${n(height)} 0) rotate(90) ` : ''}translate(${n(extra)} ${n(extra)})">${job.render(face, urls, prefix, extra)}</g></g>` +
       (tile
         ? tileRegistrationSvg(
             page,
@@ -454,7 +337,7 @@ function stockSheet(
     );
   });
   return svg(
-    job.artwork.print.mode + ' ' + (index + 1) + ' · ' + job.revision + ' · 1:1',
+    `${job.artwork.print.mode} ${index + 1} · ${job.revision} · 1:1`,
     page.width,
     page.height,
     pieces.join(''),
@@ -531,21 +414,17 @@ export async function printPackage(job: PrintJob): Promise<Blob> {
   );
   const readme = [
     'Arcade Builders · Artwork · ' + job.revision,
-    'Measure scale-check.svg at 100% with fit, shrink and borderless expansion off. Check both axes before ordering.',
-    'Print files embed original pictures, including any private metadata. Review them before sharing.',
-    'The scaled proof uses previews. Gray shows the stock behind unprinted areas. Check lettering and fonts on the destination machine.',
-    'Print each -print.svg at actual size. Center the matching -guides.svg to inspect the trim outline, red safe inset, violet wrap and gold bleed. Dashed outlines are guides only.',
-    'The optional -cuts.svg files describe graphic trim and modeled through openings only. Check all dimensions against the build. Do not use these files for drilling or machining.',
-    'Allow for the printer’s non-printable margin. Confirm stock, color profile, wrap, resolution and cutting requirements with the print shop.',
-    'The print plan lists inches from the upper left. A rotated piece turns 90 degrees clockwise. Quantities use rectangular packing and estimate waste against finished graphics.',
+    'Print scale-check.svg at 100% (no fit, shrink or borderless scaling) and measure both axes first.',
+    'Print SVGs embed original images and any metadata; review before sharing. proof.svg uses previews (gray = unprinted stock); verify fonts on the destination computer.',
+    'Print -print.svg at 1:1. Align -guides.svg to check trim, red safe inset, violet wrap and gold bleed (dashed = guides only).',
+    'Optional -cuts.svg contains graphic trim and modeled through openings only — verify against the build; never use for drilling or machining.',
+    'Confirm non-printable margins, stock, color profile, wrap, resolution and cutting with your print shop. print-plan.json lists inches from top-left; rotated pieces turn 90° clockwise.',
     ...(print.panelsOnly
-      ? ['Only panel files requested. The placement plan is for estimating stock.']
-      : [
-          'Use either the numbered material files or individual panel art. Printing both creates duplicates.',
-        ]),
+      ? ['Panels only requested; layout estimates stock.']
+      : ['Print either the numbered stock sheets or individual panel files, not both.']),
     ...(print.mode === 'tile'
       ? [
-          'Trim page margins along the corner registration ticks and align overlapping artwork in order from left to right, then top to bottom. Tile offsets, grid positions and overlap are in print-plan.json.',
+          'Trim along corner ticks and align tiles left-to-right, top-to-bottom. Tile offsets, grid positions and overlap are in print-plan.json.',
         ]
       : []),
     ...(plan.heldFaces.length

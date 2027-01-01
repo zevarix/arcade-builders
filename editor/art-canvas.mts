@@ -27,42 +27,38 @@ export function sizeLabel(f: ArtFace) {
 }
 
 function sheet(frame: ArtFrame, solo: boolean, render: (face: ArtFace) => string) {
-  const faces = solo ? frame.faces.filter((f) => f.id === frame.selected) : frame.faces;
-  const box = bounds(faces);
-  const pad = Math.max(box.width, box.height) * 0.04;
-  const plates = faces.map((face) => {
-    const f = frame.layer;
-    const active = frame.selected === face.id;
-    const editing = f && !f.hidden && f.faces.includes(face.id) && active;
-    const w = f ? f.width * (1 - f.crop / 50) : 0,
-      h = f ? f.height * (1 - f.crop / 50) : 0;
-    const width = Math.min(
-      face.width / Math.max(8, face.name.length * 0.68),
-      face.height * 0.21,
-      pad * 0.48,
-    );
-    const tag =
-      !solo &&
-      faces.length > 1 &&
-      width > pad * 0.24 &&
-      !frame.project.artwork.layers.some((l) => !l.hidden && l.faces.includes(face.id))
-        ? `<g class="art-tag" pointer-events="none" font-size="${width}" transform="translate(${face.width / 2} ${face.height / 2})"><rect x="${-width * face.name.length * 0.34}" y="${-width * 0.85}" width="${width * face.name.length * 0.68}" height="${width * 1.7}" rx="${width * 0.25}"/><text text-anchor="middle" y="${width * 0.33}">${escapeText(face.name)}</text></g>`
-        : '';
-    const proofOverlay = frame.proofOverlay
-      ? proofOverlaySvg(
-          face,
-          frame.project.artwork.print,
-          frame.seams ?? [],
-          frame.staleFaces?.has(face.id) ?? false,
-        )
-      : '';
-    return `<g data-face="${face.id}" transform="translate(${face.x} ${face.y})"><title>${escapeText(face.name + ' · ' + sizeLabel(face))}</title>
-    ${render(face)}
-    ${proofOverlay}
-    <path class="art-trim${active ? ' current' : ''}" vector-effect="non-scaling-stroke" d="${face.path}"/>
-    ${editing ? `<rect class="art-selection" transform="${layerTransform(f, face, frame.faces)}" vector-effect="non-scaling-stroke" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" clip-path="none"/>` : ''}
-    ${tag}</g>`;
-  });
+  const faces = solo ? frame.faces.filter((f) => f.id === frame.selected) : frame.faces,
+    box = bounds(faces),
+    pad = Math.max(box.width, box.height) * 0.04,
+    ns = 'vector-effect="non-scaling-stroke"',
+    plates = faces.map((face) => {
+      const f = frame.layer,
+        active = frame.selected === face.id,
+        editing = f && !f.hidden && f.faces.includes(face.id) && active,
+        w = f ? f.width * (1 - f.crop / 50) : 0,
+        h = f ? f.height * (1 - f.crop / 50) : 0,
+        width = Math.min(
+          face.width / Math.max(8, face.name.length * 0.68),
+          face.height * 0.21,
+          pad * 0.48,
+        ),
+        tag =
+          !solo &&
+          faces.length > 1 &&
+          width > pad * 0.24 &&
+          !frame.project.artwork.layers.some((l) => !l.hidden && l.faces.includes(face.id))
+            ? `<g class="art-tag" pointer-events="none" font-size="${width}" transform="translate(${face.width / 2} ${face.height / 2})"><rect x="${-width * face.name.length * 0.34}" y="${-width * 0.85}" width="${width * face.name.length * 0.68}" height="${width * 1.7}" rx="${width * 0.25}"/><text text-anchor="middle" y="${width * 0.33}">${escapeText(face.name)}</text></g>`
+            : '',
+        proof = frame.proofOverlay
+          ? proofOverlaySvg(
+              face,
+              frame.project.artwork.print,
+              frame.seams ?? [],
+              frame.staleFaces?.has(face.id) ?? false,
+            )
+          : '';
+      return `<g data-face="${face.id}" transform="translate(${face.x} ${face.y})"><title>${escapeText(face.name + ' · ' + sizeLabel(face))}</title>${render(face)}${proof}<path class="art-trim${active ? ' current' : ''}" ${ns} d="${face.path}"/>${editing ? `<rect class="art-selection" transform="${layerTransform(f, face, frame.faces)}" ${ns} x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" clip-path="none"/>` : ''}${tag}</g>`;
+    });
   return `<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${solo ? 'Selected artwork surface' : 'Developed artwork overview'}" viewBox="${box.x - pad} ${box.y - pad} ${box.width + pad * 2} ${box.height + pad * 2}">${plates.join('')}</svg>`;
 }
 interface Gesture {
@@ -144,30 +140,20 @@ export function artCanvas(
     } = frame;
     views(mode);
     element('art-tools').hidden = mode === '3d';
-    if (touch.matches) {
-      hint.textContent =
-        mode === '3d'
-          ? 'Drag to orbit. Tap Fit to reset the camera.'
-          : tool === 'Pan'
-            ? 'Zoom in, then drag to pan. Tap Fit to see the whole sheet.'
+    const c = touch.matches,
+      act = c ? 'Drag' : 'Drag or use arrows',
+      reset = c ? 'Tap Fit to reset.' : 'Home resets.',
+      end = c ? 'Tap Undo to go back.' : 'Escape cancels.';
+    hint.textContent =
+      mode === '3d'
+        ? `${act} to orbit. ${reset}`
+        : tool === 'Pan'
+          ? `Zoom in, then ${act.toLowerCase()} to pan. ${reset}`
+          : tool === 'Align'
+            ? 'Tap a point or use alignment buttons to center.'
             : tool === 'Move'
-              ? 'Drag a layer to move it. Tap Undo to restore its position.'
-              : tool === 'Align'
-                ? 'Tap a point or use the alignment buttons to place the layer center.'
-                : 'Drag horizontally to ' + tool.toLowerCase() + '. Tap Undo to go back.';
-    } else
-      hint.textContent =
-        mode === '3d'
-          ? 'Drag or use arrows to orbit. Home resets the camera.'
-          : tool === 'Pan'
-            ? 'Zoom in, then drag or use arrows to pan. Home fits the view.'
-            : tool === 'Move'
-              ? 'Drag a layer or use arrow keys. Shift moves farther. Escape cancels.'
-              : tool === 'Align'
-                ? 'Tap a point or use the alignment buttons to place the layer center.'
-                : 'Drag horizontally or use arrow keys to ' +
-                  tool.toLowerCase() +
-                  '. Escape cancels.';
+              ? `${act} to move.${c ? '' : ' Shift steps farther.'} ${end}`
+              : `${c ? 'Drag' : 'Drag or use arrows'} horizontally to ${tool.toLowerCase()}. ${end}`;
     if (!faces.length) {
       stage.textContent = 'Finish the cabinet measurements to see printable surfaces.';
       return;

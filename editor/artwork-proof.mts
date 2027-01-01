@@ -10,27 +10,11 @@ export interface ArtProofMark {
   digest: string;
 }
 
-export interface ArtFaceProofMetrics {
-  width: number;
-  height: number;
-  stock: number | null;
-  bleed: number;
-  wrap: number;
-  safe: number;
-  verifiedOpenings: number;
-  guideOpenings: number;
-  cornerSignature: string;
-}
-
 export interface ArtFaceProofStatus {
   faceId: string;
   partId: string;
   name: string;
-  currentDigest: string;
-  recordedDigest: string | null;
   status: 'current' | 'needs-realignment' | 'unreviewed';
-  reasons: string[];
-  metrics: ArtFaceProofMetrics;
 }
 
 export interface ArtProofReport {
@@ -38,125 +22,106 @@ export interface ArtProofReport {
   stale: ArtFaceProofStatus[];
   currentCount: number;
   unreviewedCount: number;
-  mirroredTextIssues: string[];
 }
 
 const n = (v: number) => String(Number(v.toFixed(6)));
 const q = (v: number) => Number(v.toFixed(5));
+const NS = 'vector-effect="non-scaling-stroke"';
 
 function hash64(input: string): string {
-  // Deterministic 64-bit FNV-1a pair for fast synchronous proof fingerprinting.
-  let h1 = 0x811c9dc5;
-  let h2 = 0x9e3779b9;
+  let h1 = 0x811c9dc5,
+    h2 = 0x9e3779b9;
   for (let i = 0; i < input.length; i++) {
     const c = input.charCodeAt(i);
-    h1 ^= c;
-    h1 = Math.imul(h1, 0x01000193);
-    h2 ^= c + ((i & 0xff) << 1);
-    h2 = Math.imul(h2, 0x01000193);
+    h1 = Math.imul(h1 ^ c, 0x01000193);
+    h2 = Math.imul(h2 ^ (c + ((i & 0xff) << 1)), 0x01000193);
   }
   return (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
 }
 
-function cornerSignaturesForFace(
-  face: ArtFace,
-  cabinet?: Cabinet,
-  cachedSolution?: CornerSolution,
-): string {
+function cornerSig(face: ArtFace, cabinet?: Cabinet, cached?: CornerSolution): string {
   if (!cabinet || face.controller) return '';
-  const partId = face.partId ?? face.id;
-  if (partId === 'left' || partId === 'right') {
-    // Side outlines already carry full cubic paths in face.path; include corner method summary too.
-    const specs = (cabinet.geometry?.corners ?? [])
-      .map((s) => s.id + ':' + s.signature + ':' + s.method)
-      .sort();
-    return specs.join('|');
-  }
-  const solution = cachedSolution ?? solveCorners(cabinet, 'in');
-  const touching = solution.corners
+  const id = face.partId ?? face.id;
+  if (id === 'left' || id === 'right')
+    return (cabinet.geometry?.corners ?? [])
+      .map((s) => `${s.id}:${s.signature}:${s.method}`)
+      .sort()
+      .join('|');
+  return (cached ?? solveCorners(cabinet, 'in')).corners
     .filter(
-      (c) =>
-        c.geometry.id === partId ||
-        c.geometry.prevPartId === partId ||
-        c.geometry.nextPartId === partId ||
-        c.blanks.some((b) => b.partId === partId),
+      ({ geometry: g, blanks }) =>
+        g.id === id ||
+        g.prevPartId === id ||
+        g.nextPartId === id ||
+        blanks.some((b) => b.partId === id),
     )
-    .map(
-      (c) =>
-        c.geometry.id +
-        ':' +
-        c.geometry.signature +
-        ':' +
-        c.status +
-        ':' +
-        c.spec.method +
-        ':' +
-        String(c.spec.stock ?? '') +
-        ':' +
-        String(c.spec.setbackStart ?? '') +
-        ':' +
-        String(c.spec.setbackEnd ?? '') +
-        ':' +
-        String(c.spec.bent?.developedLength ?? '') +
-        ':' +
-        String(c.spec.bent?.bendAllowance ?? '') +
-        ':' +
-        String(c.spec.bent?.basis ?? '') +
-        ':' +
-        String(c.spec.segmented?.segments ?? '') +
-        ':' +
-        String(c.spec.segmented?.facetWidth ?? ''),
+    .map(({ geometry: g, status, spec: s }) =>
+      [
+        g.id,
+        g.signature,
+        status,
+        s.method,
+        s.stock ?? '',
+        s.setbackStart ?? '',
+        s.setbackEnd ?? '',
+        s.bent?.developedLength ?? '',
+        s.bent?.bendAllowance ?? '',
+        s.bent?.basis ?? '',
+        s.segmented?.segments ?? '',
+        s.segmented?.facetWidth ?? '',
+      ].join(':'),
     )
-    .sort();
-  return touching.join('|');
+    .sort()
+    .join('|');
 }
 
 export function faceProofSnapshot(
   face: ArtFace,
   print: PrintSettings,
   cabinet?: Cabinet,
-  cachedSolution?: CornerSolution,
-): { digest: string; metrics: ArtFaceProofMetrics } {
-  const edges = facePrint(print, face.id);
-  const cornerSignature = cornerSignaturesForFace(face, cabinet, cachedSolution);
-  const openings = face.openings.map((o) => [o.name, o.verified, o.path]);
-  const metrics: ArtFaceProofMetrics = {
-    width: q(face.width),
-    height: q(face.height),
-    stock: face.stock !== undefined ? q(face.stock) : null,
-    bleed: q(edges.bleed),
-    wrap: q(edges.wrap),
-    safe: q(edges.safe),
-    verifiedOpenings: face.openings.filter((o) => o.verified).length,
-    guideOpenings: face.openings.filter((o) => !o.verified).length,
-    cornerSignature,
+  cached?: CornerSolution,
+  allFaces?: readonly ArtFace[],
+  layers?: readonly ArtLayer[],
+): { digest: string } {
+  const e = facePrint(print, face.id);
+  const list = allFaces ? [...allFaces] : [face];
+  const linked = (layers ?? [])
+    .filter((l) => !l.hidden && l.faces.length > 1 && l.faces.includes(face.id))
+    .map((l) => {
+      const p = placement(l, face, list);
+      return [l.id, q(p.x), q(p.y), p.flip];
+    });
+  return {
+    digest:
+      'pf-' +
+      hash64(
+        JSON.stringify([
+          face.id,
+          face.partId ?? face.id,
+          face.development ?? 'planar',
+          q(face.width),
+          q(face.height),
+          q(face.radius ?? 0),
+          face.stock !== undefined ? q(face.stock) : null,
+          face.path,
+          face.openings.map((o) => [o.name, o.verified, o.path]),
+          [q(e.bleed), q(e.wrap), q(e.safe), e.cuts, e.rotate],
+          cornerSig(face, cabinet, cached),
+          linked,
+        ]),
+      ),
   };
-  const payload = JSON.stringify({
-    id: face.id,
-    partId: face.partId ?? face.id,
-    development: face.development ?? 'planar',
-    width: metrics.width,
-    height: metrics.height,
-    radius: q(face.radius ?? 0),
-    stock: metrics.stock,
-    path: face.path,
-    openings,
-    edges: [metrics.bleed, metrics.wrap, metrics.safe, edges.cuts, edges.rotate],
-    cornerSignature,
-  });
-  return { digest: 'pf-' + hash64(payload), metrics };
 }
 
 export function markProofsReviewed(
   faces: readonly ArtFace[],
   print: PrintSettings,
   cabinet?: Cabinet,
+  layers?: readonly ArtLayer[],
 ): Record<string, ArtProofMark> {
-  const solution = cabinet ? solveCorners(cabinet, 'in') : undefined;
+  const sol = cabinet ? solveCorners(cabinet, 'in') : undefined;
   const marks: Record<string, ArtProofMark> = {};
-  for (const face of faces) {
-    marks[face.id] = { digest: faceProofSnapshot(face, print, cabinet, solution).digest };
-  }
+  for (const f of faces) marks[f.id] = faceProofSnapshot(f, print, cabinet, sol, faces, layers);
   return marks;
 }
 
@@ -170,10 +135,8 @@ export function verifyMirroredText(
     if (layer.hidden || layer.kind !== 'text' || !layer.mirror) continue;
     for (const faceId of layer.faces) {
       const f = faces.find((item) => item.id === faceId);
-      if (!f) continue;
-      if (placement(layer, f, list).flip) {
-        issues.push('Text "' + layer.text + '" on ' + f.name + ' would mirror backwards.');
-      }
+      if (f && placement(layer, f, list).flip)
+        issues.push(`Text "${layer.text}" on ${f.name} would mirror backwards.`);
     }
   }
   return issues;
@@ -184,169 +147,134 @@ export function evaluateArtProofs(
   artwork: ArtDocument,
   cabinet?: Cabinet,
 ): ArtProofReport {
-  const solution = cabinet ? solveCorners(cabinet, 'in') : undefined;
-  const recorded = artwork.proofs ?? {};
+  const sol = cabinet ? solveCorners(cabinet, 'in') : undefined;
+  const rec = artwork.proofs ?? {};
   const rows: ArtFaceProofStatus[] = [];
   const stale: ArtFaceProofStatus[] = [];
-  let currentCount = 0;
-  let unreviewedCount = 0;
-
-  for (const face of faces) {
-    const { digest, metrics } = faceProofSnapshot(face, artwork.print, cabinet, solution);
-    const saved = Object.hasOwn(recorded, face.id) ? recorded[face.id] : undefined;
-    const recordedDigest = saved?.digest ?? null;
-    let status: ArtFaceProofStatus['status'];
-    const reasons: string[] = [];
-    if (!recordedDigest) {
-      status = 'unreviewed';
-      unreviewedCount++;
-    } else if (recordedDigest === digest) {
-      status = 'current';
-      currentCount++;
-    } else {
-      status = 'needs-realignment';
-      reasons.push(
-        face.name +
-          ' (' +
-          (face.partId ?? face.id) +
-          '): geometry, radius, stock, openings or margins changed since proof review; recheck trim and seam alignment.',
-      );
-    }
+  let currentCount = 0,
+    unreviewedCount = 0;
+  for (const f of faces) {
+    const { digest } = faceProofSnapshot(f, artwork.print, cabinet, sol, faces, artwork.layers);
+    const prev = Object.hasOwn(rec, f.id) ? rec[f.id]?.digest : undefined;
+    const status: ArtFaceProofStatus['status'] = !prev
+      ? (unreviewedCount++, 'unreviewed')
+      : prev === digest
+        ? (currentCount++, 'current')
+        : 'needs-realignment';
     const row: ArtFaceProofStatus = {
-      faceId: face.id,
-      partId: face.partId ?? face.id,
-      name: face.name,
-      currentDigest: digest,
-      recordedDigest,
+      faceId: f.id,
+      partId: f.partId ?? f.id,
+      name: f.name,
       status,
-      reasons,
-      metrics,
     };
     rows.push(row);
     if (status === 'needs-realignment') stale.push(row);
   }
-
-  return {
-    faces: rows,
-    stale,
-    currentCount,
-    unreviewedCount,
-    mirroredTextIssues: verifyMirroredText(artwork.layers, faces),
-  };
+  return { faces: rows, stale, currentCount, unreviewedCount };
 }
 
-// Compare two face snapshots directly (for tests, audits and live radius/stock diffs).
-export function affectedProofFaces(
-  beforeFaces: readonly ArtFace[],
-  afterFaces: readonly ArtFace[],
-  print: PrintSettings,
-  beforeCabinet?: Cabinet,
-  afterCabinet?: Cabinet,
-): string[] {
-  const marks = markProofsReviewed(beforeFaces, print, beforeCabinet);
-  const afterSolution = afterCabinet ? solveCorners(afterCabinet, 'in') : undefined;
-  const changed: string[] = [];
-  for (const face of afterFaces) {
-    const prev = marks[face.id]?.digest;
-    const next = faceProofSnapshot(face, print, afterCabinet, afterSolution).digest;
-    if (!prev || prev !== next) changed.push(face.id);
-  }
-  return changed;
+export function bandSvg(
+  clipId: string,
+  clipPath: string,
+  strokePath: string,
+  ext: number,
+  color: string,
+  opacity: string,
+  attr: string,
+  title = '',
+) {
+  return ext > 0
+    ? `<defs><clipPath id="${clipId}"><path clip-rule="evenodd" d="${clipPath}"/></clipPath></defs>` +
+        `<path ${attr} d="${strokePath}" clip-path="url(#${clipId})" stroke="${color}" stroke-width="${n(2 * ext)}" stroke-linejoin="round" opacity="${opacity}">${title ? `<title>${title}</title>` : ''}</path>`
+    : '';
 }
 
-// Crisp screen-space proof overlay (bleed, wrap, safe inset and seam alignment ticks)
-// that remains razor-sharp at 500% zoom via vector-effect="non-scaling-stroke".
 export function proofOverlaySvg(
   face: ArtFace,
   print: PrintSettings,
   seams: readonly ArtSeamLink[],
   stale = false,
 ): string {
-  const edges = facePrint(print, face.id);
-  const extra = edges.bleed + edges.wrap;
-  const parts: string[] = ['<g class="art-proof-overlay" fill="none" pointer-events="none">'];
+  const e = facePrint(print, face.id),
+    extra = e.bleed + e.wrap,
+    bl = `Bleed + wrap (${n(extra)} in)`,
+    wl = `Wrap (${n(e.wrap)} in)`,
+    sl = `Safe (${n(e.safe)} in)`,
+    p = ['<g class="art-proof-overlay" fill="none" pointer-events="none">'],
+    pathEl = (cls: string, d: string, color: string, sw: string, dash: string, title: string) =>
+      `<path class="art-proof-${cls}" d="${d}" stroke="${color}" stroke-width="${sw}"${dash ? ` stroke-dasharray="${dash}"` : ''} ${NS}><title>${escapeText(title)}</title></path>`;
   if (face.profile) {
-    // On shaped side profiles, follow the actual contour via evenodd clipping
-    // instead of drawing misleading rectangular bounding boxes.
-    const safeId = face.id.replace(/[^a-z0-9-]/gi, '');
-    const outside = `M${n(-extra)} ${n(-extra)}h${n(face.width + 2 * extra)}v${n(face.height + 2 * extra)}h${n(-(face.width + 2 * extra))}Z `;
-    const band = (cls: string, inside: boolean, extent: number, color: string, label: string) =>
-      extent > 0
-        ? `<defs><clipPath id="art-ov-${safeId}-${cls}"><path clip-rule="evenodd" d="${inside ? face.path : outside + face.path}"/></clipPath></defs>` +
-          `<path class="art-proof-${cls}" d="${face.path}" clip-path="url(#art-ov-${safeId}-${cls})" stroke="${color}" stroke-width="${n(2 * extent)}" stroke-linejoin="round" opacity=".28"><title>${escapeText(label)}</title></path>`
-        : '';
-    parts.push(
-      band('bleed', false, extra, '#d38607', `Bleed + wrap (${n(extra)} in)`),
-      band('wrap', false, edges.wrap, '#3943ce', `Wrap edge (${n(edges.wrap)} in)`),
-      band('safe', true, edges.safe, '#d6375a', `Safe inset (${n(edges.safe)} in)`),
+    const sid = face.id.replace(/[^a-z0-9-]/gi, ''),
+      out = `M${n(-extra)} ${n(-extra)}h${n(face.width + 2 * extra)}v${n(face.height + 2 * extra)}h${n(-(face.width + 2 * extra))}Z ${face.path}`,
+      add = (cls: string, inside: boolean, ext: number, color: string, lbl: string) =>
+        bandSvg(
+          `art-ov-${sid}-${cls}`,
+          inside ? face.path : out,
+          face.path,
+          ext,
+          color,
+          '.28',
+          `class="art-proof-${cls}"`,
+          lbl,
+        );
+    p.push(
+      add('bleed', false, extra, '#d38607', bl),
+      add('wrap', false, e.wrap, '#3943ce', wl),
+      add('safe', true, e.safe, '#d6375a', sl),
     );
   } else {
-    if (extra > 0) {
-      parts.push(
-        `<rect class="art-proof-bleed" x="${n(-extra)}" y="${n(-extra)}" width="${n(face.width + 2 * extra)}" height="${n(face.height + 2 * extra)}" stroke="#d38607" stroke-width="1.35" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"><title>Bleed + wrap (${n(extra)} in)</title></rect>`,
-      );
-    }
-    if (edges.wrap > 0) {
-      parts.push(
-        `<rect class="art-proof-wrap" x="${n(-edges.wrap)}" y="${n(-edges.wrap)}" width="${n(face.width + 2 * edges.wrap)}" height="${n(face.height + 2 * edges.wrap)}" stroke="#3943ce" stroke-width="1.25" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"><title>Wrap edge (${n(edges.wrap)} in)</title></rect>`,
-      );
-    }
-    if (edges.safe > 0 && edges.safe * 2 < Math.min(face.width, face.height)) {
-      parts.push(
-        `<rect class="art-proof-safe" x="${n(edges.safe)}" y="${n(edges.safe)}" width="${n(face.width - 2 * edges.safe)}" height="${n(face.height - 2 * edges.safe)}" stroke="#d6375a" stroke-width="1.2" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"><title>Safe inset (${n(edges.safe)} in)</title></rect>`,
-      );
-    }
+    const box = (cls: string, ins: number, color: string, sw: string, dash: string, lbl: string) =>
+      `<rect class="art-proof-${cls}" x="${n(ins)}" y="${n(ins)}" width="${n(face.width - 2 * ins)}" height="${n(face.height - 2 * ins)}" stroke="${color}" stroke-width="${sw}" stroke-dasharray="${dash}" ${NS}><title>${lbl}</title></rect>`;
+    if (extra > 0) p.push(box('bleed', -extra, '#d38607', '1.35', '6 4', bl));
+    if (e.wrap > 0) p.push(box('wrap', -e.wrap, '#3943ce', '1.25', '4 3', wl));
+    if (e.safe > 0 && e.safe * 2 < Math.min(face.width, face.height))
+      p.push(box('safe', e.safe, '#d6375a', '1.2', '3 3', sl));
   }
   const tick = Math.min(0.45, Math.max(0.15, Math.min(face.width, face.height) * 0.08));
-  for (const seam of seams) {
-    if (seam.fromId === face.id && seam.edge === 'bottom-to-top') {
-      const color = seam.heldCornerId ? '#b85000' : '#007a6c';
-      const dash = seam.heldCornerId ? ' stroke-dasharray="4 3"' : '';
-      const midX = face.width / 2;
-      parts.push(
-        `<path class="art-proof-seam" d="M0 ${n(face.height)}H${n(face.width)} M${n(midX)} ${n(face.height - tick)}V${n(face.height)}" stroke="${color}" stroke-width="2"${dash} vector-effect="non-scaling-stroke"><title>${escapeText(seam.heldCornerId ? 'Held corner transition (' + seam.heldCornerId + ')' : 'Contiguous seam to ' + seam.toId)}</title></path>`,
+  const seg = (
+    [x0, y0, x1, y1]: readonly [number, number, number, number],
+    color: string,
+    dash: string,
+    title: string,
+    sign: number,
+  ) => {
+    const dx = x1 - x0,
+      dy = y1 - y0,
+      len = Math.hypot(dx, dy);
+    if (len <= 1e-6) return '';
+    const mx = (x0 + x1) / 2,
+      my = (y0 + y1) / 2;
+    return pathEl(
+      'seam',
+      `M${n(x0)} ${n(y0)}L${n(x1)} ${n(y1)} M${n(mx)} ${n(my)}L${n(mx + (-dy / len) * tick * sign)} ${n(my + (dx / len) * tick * sign)}`,
+      color,
+      '2',
+      dash,
+      title,
+    );
+  };
+  for (const s of seams) {
+    if (s.fromId === face.id && s.edge === 'bottom-to-top') {
+      p.push(
+        pathEl(
+          'seam',
+          `M0 ${n(face.height)}H${n(face.width)} M${n(face.width / 2)} ${n(face.height - tick)}V${n(face.height)}`,
+          s.heldCornerId ? '#b85000' : '#007a6c',
+          '2',
+          s.heldCornerId ? '4 3' : '',
+          s.heldCornerId ? 'Held corner (' + s.heldCornerId + ')' : 'Seam to ' + s.toId,
+        ),
       );
-    } else if (seam.fromId === face.id && seam.edge === 'left-to-right') {
-      const y0 = seam.seamY0 ?? 0;
-      const y1 = seam.seamY1 ?? face.height;
-      const midY = (y0 + y1) / 2;
-      parts.push(
-        `<path class="art-proof-seam" d="M${n(face.width)} ${n(y0)}V${n(y1)} M${n(face.width - tick)} ${n(midY)}H${n(face.width)}" stroke="#007a6c" stroke-width="2" vector-effect="non-scaling-stroke"><title>${escapeText('Contiguous seam to ' + seam.toId)}</title></path>`,
-      );
+    } else if (s.edge === 'left-to-right') {
+      const turn = s.gap > 1e-4,
+        color = turn ? '#b85000' : '#007a6c',
+        dash = turn ? '4 3' : '';
+      if (s.fromId === face.id && s.fromSeg)
+        p.push(seg(s.fromSeg, color, dash, (turn ? 'Turn to ' : 'Seam to ') + s.toId, 1));
+      else if (s.toId === face.id && face.id === 'right' && s.toSeg)
+        p.push(seg(s.toSeg, color, dash, (turn ? 'Turn from ' : 'Seam from ') + s.fromId, -1));
     }
   }
-  if (stale) {
-    parts.push(
-      `<path class="art-proof-stale" d="${face.path}" stroke="#c2410c" stroke-width="2.5" stroke-dasharray="8 4" vector-effect="non-scaling-stroke"><title>Proof needs realignment</title></path>`,
-    );
-  }
-  parts.push('</g>');
-  return parts.join('');
-}
-
-// Original, procedural calibration stripe SVG for 500% zoom seam inspection and
-// print verification. Contains zero third-party artwork.
-export function calibrationStripeSvg(widthIn: number, heightIn: number): string {
-  const w = Math.max(1, widthIn);
-  const h = Math.max(1, heightIn);
-  const bandY = h * 0.42;
-  const bandH = Math.max(0.5, Math.min(3, h * 0.16));
-  const ticks: string[] = [];
-  for (let x = 1; x < w; x += 1) {
-    const major = x % 4 === 0;
-    const len = major ? bandH * 0.45 : bandH * 0.22;
-    ticks.push(`M${n(x)} ${n(bandY)}v${n(len)} M${n(x)} ${n(bandY + bandH)}v${n(-len)}`);
-  }
-  return (
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${n(w)}in" height="${n(h)}in" viewBox="0 0 ${n(w)} ${n(h)}">` +
-    `<title>Arcade Builders original seam calibration graphic</title>` +
-    `<rect width="${n(w)}" height="${n(h)}" fill="#162138"/>` +
-    `<rect y="${n(bandY)}" width="${n(w)}" height="${n(bandH)}" fill="#f59e0b"/>` +
-    `<rect y="${n(bandY + bandH * 0.35)}" width="${n(w)}" height="${n(bandH * 0.3)}" fill="#0f766e"/>` +
-    `<path d="M0 ${n(bandY)}L${n(w)} ${n(bandY + bandH)}" stroke="#f8fafc" stroke-width="${n(Math.max(0.04, bandH * 0.06))}"/>` +
-    `<path d="${ticks.join(' ')}" stroke="#0f172a" stroke-width="0.03"/>` +
-    `<text x="${n(w * 0.12)}" y="${n(bandY + bandH * 0.65)}" font-family="Arial, sans-serif" font-weight="900" font-size="${n(bandH * 0.45)}" fill="#ffffff">L-CAL</text>` +
-    `<text x="${n(w * 0.88)}" y="${n(bandY + bandH * 0.65)}" text-anchor="end" font-family="Arial, sans-serif" font-weight="900" font-size="${n(bandH * 0.45)}" fill="#ffffff">R-CAL</text>` +
-    `</svg>`
-  );
+  if (stale) p.push(pathEl('stale', face.path, '#c2410c', '2.5', '8 4', 'Proof needs realignment'));
+  return p.join('') + '</g>';
 }

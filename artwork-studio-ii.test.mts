@@ -23,14 +23,16 @@ import { preflight, printPackage } from './.build/editor/editor/art-print-packag
 import { renderArtwork } from './.build/editor/editor/art-render.mjs';
 import { ArtSources, originalId } from './.build/editor/editor/art-sources.mjs';
 import {
-  affectedProofFaces,
-  calibrationStripeSvg,
   evaluateArtProofs,
   markProofsReviewed,
   proofOverlaySvg,
   verifyMirroredText,
 } from './.build/editor/editor/artwork-proof.mjs';
-import { reconcileArtworkPrint } from './.build/editor/editor/artwork-tiles.mjs';
+import {
+  affectedProofFaces,
+  calibrationStripeSvg,
+  reconcileArtworkPrint,
+} from './tests/artwork-audit-helpers.mts';
 import { cabinetGeometry, geometryChange } from './.build/editor/editor/cabinet-geometry.mjs';
 import { defaultCornerConstruction } from './.build/editor/editor/corner-model.mjs';
 import { solveCorners } from './.build/editor/editor/corner-solver.mjs';
@@ -39,6 +41,7 @@ import { costItems } from './.build/editor/editor/cost-items.mjs';
 import { buildLegend } from './.build/editor/editor/legend-builder.mjs';
 import { legends } from './.build/editor/editor/legend-catalog.mjs';
 import { cutCorner } from './.build/editor/editor/outline-math.mjs';
+import { initialSurfaces } from './.build/editor/editor/surface-model.mjs';
 import { required } from './tests/tooling-helpers.mts';
 
 const face = (rows: ArtFace[], id: string) =>
@@ -156,7 +159,7 @@ void test('#752 seam alignment proof overlay, readable mirrored lettering and se
   assert.match(calibrationStripeSvg(42, 26.5), /L-CAL.*R-CAL/);
 
   // Stamp proofs reviewed, then edit ONLY return-1 stock thickness -> ONLY return-1 invalidates!
-  const proofs = markProofsReviewed(dev.faces, artwork.print, cab);
+  const proofs = markProofsReviewed(dev.faces, artwork.print, cab, artwork.layers);
   const validated = await validateProject({
     version: 1,
     design,
@@ -539,19 +542,85 @@ void test('review regressions: extraSetback strips & 3D joins, rear corner uprig
   near(face(segDev.faces, 'return-2').height, 2.6);
   near(face(segDev.faces, 'back').height, 66.25);
 
-  // 2. Segmented closure 3D pose meets setback-adjusted return-1 start with zero gap.
-  const ret1 = face(segDev.faces, 'return-1');
-  const seg3 = face(segDev.faces, `${cRet1.geometry.id}-seg-3`);
-  const ret1BottomY = required(ret1.pose).origin.y + required(ret1.pose).down.y * ret1.height;
-  near(required(seg3.pose).origin.y, ret1BottomY);
+  // 2. Oversized flat stave width (1.0 in on ~0.86 in chord) omits 3D planar pose to prevent overlap,
+  //    while a chord-matched segmented stave emits an exact zero-gap 3D pose anchored at setback ends.
+  const oversizedSeg3 = face(segDev.faces, `${cRet1.geometry.id}-seg-3`);
+  assert.equal(oversizedSeg3.pose, undefined, 'oversized stave omits unsupported 3D pose');
+  near(oversizedSeg3.height, 1.0);
+  const segChord = (pts: readonly { y: number; z: number }[], n: number) => {
+    const cum: number[] = [0];
+    let total = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1],
+        b = pts[i];
+      if (a && b) total += Math.hypot(b.y - a.y, b.z - a.z);
+      cum.push(total);
+    }
+    const target = total / n;
+    let j = 1;
+    while (j < cum.length - 1 && (cum[j] ?? 0) < target) j++;
+    const a = required(pts[j - 1]),
+      b = required(pts[j]),
+      lo = cum[j - 1] ?? 0,
+      hi = cum[j] ?? total;
+    const t = hi > lo ? (target - lo) / (hi - lo) : 0;
+    const p1 = { y: a.y + t * (b.y - a.y), z: a.z + t * (b.z - a.z) };
+    const p0 = required(pts[0]);
+    return Number(Math.hypot(p1.y - p0.y, p1.z - p0.z).toFixed(4));
+  };
+  const exactCab = {
+    ...roundedCab,
+    geometry: {
+      ...required(roundedCab.geometry),
+      corners: [
+        {
+          ...defaultCornerConstruction(cRet2.geometry.id, cRet2.geometry.signature, 'segmented'),
+          material: 'Baltic birch',
+          stock: 0.25,
+          source: 'Shop',
+          startJoint: 'butt' as const,
+          endJoint: 'butt' as const,
+          fastenerAccess: 'verified' as const,
+          segmented: {
+            segments: 3,
+            facetWidth: segChord(cRet2.geometry.transition, 3),
+            kerf: 0.125,
+            backing: 'Cleat',
+          },
+        },
+        {
+          ...defaultCornerConstruction(cRear.geometry.id, cRear.geometry.signature, 'segmented'),
+          material: 'Baltic birch',
+          stock: 0.25,
+          source: 'Shop',
+          startJoint: 'butt' as const,
+          endJoint: 'butt' as const,
+          fastenerAccess: 'verified' as const,
+          segmented: {
+            segments: 3,
+            facetWidth: segChord(cRear.geometry.transition, 3),
+            kerf: 0.125,
+            backing: 'Cleat',
+          },
+        },
+      ],
+    },
+  };
+  const exactDev = artDevelopment(design, exactCab);
+  const exactRet2 = face(exactDev.faces, 'return-2');
+  const exactSeg3 = face(exactDev.faces, `${cRet2.geometry.id}-seg-3`);
+  const ret2BottomZ =
+    required(exactRet2.pose).origin.z + required(exactRet2.pose).down.z * exactRet2.height;
+  near(required(exactSeg3.pose).origin.z, ret2BottomZ, 1e-3);
 
   // 3. Rear corner closure (top -> back) orients top-down facing -Y (matching back panel).
-  const rearSeg1 = face(segDev.faces, `${cRear.geometry.id}-seg-1`);
+  const rearSeg1 = face(exactDev.faces, `${cRear.geometry.id}-seg-1`);
   assert.match(rearSeg1.orientation, /Top at top · Back at bottom/);
   assert.equal(required(rearSeg1.pose).right.x, -1);
   assert.ok(required(rearSeg1.pose).down.z < 0, 'rear corner down vector points downward');
 
-  // 4. Editing bent.bendAllowance or bent.basis invalidates the wrap proof digest.
+  // 4. Bent wrap omits flat planar 3D pose (preserving flat developedLength) and editing
+  //    bent.bendAllowance or bent.basis invalidates the wrap proof digest.
   const mkBent = (bendAllowance: number, basis: 'measured' | 'manufacturer') => ({
     ...roundedCab,
     geometry: {
@@ -584,6 +653,8 @@ void test('review regressions: extraSetback strips & 3D joins, rear corner uprig
   const devB = artDevelopment(design, bentB);
   const devC = artDevelopment(design, bentC);
   const wrapId = `${cRet1.geometry.id}-wrap`;
+  assert.equal(face(devA.faces, wrapId).pose, undefined, 'curved bent wrap omits flat 3D pose');
+  near(face(devA.faces, wrapId).height, 1.5);
   assert.ok(
     affectedProofFaces(devA.faces, devB.faces, emptyArtwork().print, bentA, bentB).includes(wrapId),
   );
@@ -591,15 +662,381 @@ void test('review regressions: extraSetback strips & 3D joins, rear corner uprig
     affectedProofFaces(devA.faces, devC.faces, emptyArtwork().print, bentA, bentC).includes(wrapId),
   );
 
-  // 5. Shaped side proofOverlaySvg uses clipped path contour (no bounding-box rect) and bounded seam height.
+  // 5. Shaped side proofOverlaySvg uses clipped contour and places Twin dock's kick-panel
+  //    seam on the true mating edges (left x=23, right x=7) and return-2 on x=30 / x=0.
   const baseDev = artDevelopment(design, cab);
   const leftFace = face(baseDev.faces, 'left');
+  const rightFace = face(baseDev.faces, 'right');
+  const frontFace = face(baseDev.faces, 'front');
+  const ret2Face = face(baseDev.faces, 'return-2');
   const leftOverlay = proofOverlaySvg(leftFace, emptyArtwork().print, baseDev.seams, false);
+  const rightOverlay = proofOverlaySvg(rightFace, emptyArtwork().print, baseDev.seams, false);
   assert.match(leftOverlay, /clipPath id="art-ov-left-bleed"/);
   assert.doesNotMatch(leftOverlay, /<rect class="art-proof-bleed"/);
+  assert.match(leftOverlay, /M23 41\.5L23 68/, 'left kick seam sits on contour x=23');
+  assert.match(rightOverlay, /M7 41\.5L7 68/, 'right kick seam sits on contour x=7');
+  assert.match(leftOverlay, /M30 37\.5L30 41\.5/, 'left return-2 seam sits on contour x=30');
   const leftFrontSeam = required(
     baseDev.seams.find((s) => s.fromId === 'left' && s.toId === 'front'),
   );
-  assert.ok(leftFrontSeam.seamY0 !== undefined && leftFrontSeam.seamY0 > 30);
-  near((leftFrontSeam.seamY1 ?? 0) - (leftFrontSeam.seamY0 ?? 0), 26.5);
+  assert.deepEqual(leftFrontSeam.fromSeg, [23, 41.5, 23, 68]);
+  assert.ok(
+    baseDev.seams.some((s) => s.fromId === 'left' && s.toId === 'return-2' && s.gap === 0),
+    'left -> return-2 seam derived from contour',
+  );
+  // Linked crop across [left, front, right] matches at left x=23 <-> front x=0 and front x=40.5 <-> right x=7.
+  const kickWrap = { ...newLayer('pattern', [leftFace, frontFace, rightFace]), x: 1.5, y: -2 };
+  const pLeft = placement(kickWrap, leftFace, baseDev.faces);
+  const pFront = placement(kickWrap, frontFace, baseDev.faces);
+  const pRight = placement(kickWrap, rightFace, baseDev.faces);
+  near(pLeft.x - 23, pFront.x, 1e-4);
+  near(pFront.x - frontFace.width, pRight.x - 7, 1e-4);
+  near(pLeft.y - 41.5, pFront.y, 1e-4);
+  // Linked crop across [left, return-2, right] matches at left (30, 37.5) <-> return-2 (0, 0).
+  const lipWrap = { ...newLayer('pattern', [leftFace, ret2Face, rightFace]), x: -0.75, y: 0.5 };
+  const pLipLeft = placement(lipWrap, leftFace, baseDev.faces);
+  const pLipRet2 = placement(lipWrap, ret2Face, baseDev.faces);
+  near(pLipLeft.x - 30, pLipRet2.x, 1e-4);
+  near(pLipLeft.y - 37.5, pLipRet2.y, 1e-4);
+});
+
+void test('PR #769 regressions: legacy migration, upper/deck zero-gap adjacency, 4x32 proofs, custom-side returns, linked-layer proof digest, proof.svg height, forgotten sources, and printable tile margins', async () => {
+  const design = defaultDesign();
+  const cab = await buildPreset('dock');
+  const dev = artDevelopment(design, cab);
+
+  // A. Upper column + deck -> return-2 join with zero gap and contiguous seam ticks.
+  const deck = face(dev.faces, 'deck');
+  const ret2 = face(dev.faces, 'return-2');
+  near(deck.y + deck.height, ret2.y);
+  assert.ok(dev.seams.some((s) => s.fromId === 'deck' && s.toId === 'return-2' && s.gap === 0));
+
+  // Upper-column confirmed segmented corner (display -> deck) joins staves with 0 gap.
+  const g = required(cabinetGeometry(cab));
+  const rearDeckIdx = g.side.findIndex(
+    (p) =>
+      Math.abs(p.x - (cab.shell.rearY ?? -1)) < 1e-4 &&
+      Math.abs(p.y - (cab.shell.rear ?? -1)) < 1e-4,
+  );
+  assert.ok(rearDeckIdx >= 0);
+  const upperRounded = geometryChange(cab, {
+    ...g,
+    side: cutCorner(g.side, rearDeckIdx, 'round', 0.5),
+  });
+  const upperActive = required(inspectCorners(upperRounded).activeCorners[0]);
+  const upperSegCab = {
+    ...upperRounded,
+    geometry: {
+      ...required(upperRounded.geometry),
+      corners: [
+        {
+          ...defaultCornerConstruction(upperActive.id, upperActive.signature, 'segmented'),
+          material: 'Birch',
+          stock: 0.25,
+          source: 'Shop',
+          startJoint: 'butt' as const,
+          endJoint: 'butt' as const,
+          fastenerAccess: 'verified' as const,
+          segmented: { segments: 3, facetWidth: 0.45, kerf: 0.125, backing: 'Cleat' },
+        },
+      ],
+    },
+  };
+  const upperDev = artDevelopment(design, upperSegCab);
+  const uDisplay = face(upperDev.faces, 'display');
+  const uDeck = face(upperDev.faces, 'deck');
+  const uSeg3 = face(upperDev.faces, `${upperActive.id}-seg-3`);
+  const uSeg2 = face(upperDev.faces, `${upperActive.id}-seg-2`);
+  const uSeg1 = face(upperDev.faces, `${upperActive.id}-seg-1`);
+  near(uDisplay.y + uDisplay.height, uSeg3.y);
+  near(uSeg3.y + uSeg3.height, uSeg2.y);
+  near(uSeg2.y + uSeg2.height, uSeg1.y);
+  near(uSeg1.y + uSeg1.height, uDeck.y);
+
+  // B. Legacy pre-#734 Twin dock project (no artwork.layout) preserves deck/front face-local placement through v4 ZIP round-trip.
+  const preDeckY = 44.58585; // Approximate legacy deck origin; exact computed from legacy gap=1 column.
+  void preDeckY;
+  const legacyArt = {
+    layers: [
+      {
+        ...newLayer('pattern', [deck, face(dev.faces, 'front')]),
+        x: 2.25,
+        y: -3.5,
+      },
+    ],
+    print: printSettings(),
+  };
+  const legacyProject: ArtProject = { version: 1, design, cabinet: cab, artwork: legacyArt };
+  // Pack WITHOUT layout: 2 to simulate a pre-#734 v4 ZIP, then reopen and verify manifest + preserved placements.
+  const legacyZip = await buildArtArchive(
+    legacyProject,
+    references(legacyProject),
+    new ArtSources(),
+  );
+  const reopenedLegacy = await openArtArchive(
+    legacyZip,
+    validateProject,
+    references,
+    new ArtSources(),
+  );
+  assert.equal(reopenedLegacy.artwork.layout, 2);
+  assert.equal(
+    reopenedLegacy.artwork.layers.length,
+    2,
+    'shifted legacy deck+front layer split to preserve prior crops',
+  );
+  const migratedDeckLayer = required(
+    reopenedLegacy.artwork.layers.find((l) => l.faces.includes('deck')),
+  );
+  const migratedFrontLayer = required(
+    reopenedLegacy.artwork.layers.find((l) => l.faces.includes('front')),
+  );
+  // Pre-#734 Twin dock had deck.y = 44.58585..., deck.h = 14.0801..., front.y = 59.6660..., front.h = 26.5 -> gap 1.0 in.
+  const legDeckY =
+    face(dev.faces, 'marquee').height +
+    1 +
+    face(dev.faces, 'underside').height +
+    1 +
+    face(dev.faces, 'display').height +
+    1;
+  const legFrontY = legDeckY + deck.height + 1;
+  const legBoxMidY = (legDeckY + legFrontY + face(dev.faces, 'front').height) / 2;
+  near(placement(migratedDeckLayer, deck, dev.faces).y, legBoxMidY - 3.5 - legDeckY, 1e-3);
+  near(
+    placement(migratedFrontLayer, face(dev.faces, 'front'), dev.faces).y,
+    legBoxMidY - 3.5 - legFrontY,
+    1e-3,
+  );
+
+  // C. Four 32-stave corners (>128 total faces) round-trip artwork.proofs cleanly AND fit inside dynamic proof.svg.
+  let fourSide = g.side;
+  const targets4 = [
+    [23, 26.5],
+    [30, 26.5],
+    [cab.shell.rearY ?? 16, cab.shell.rear ?? 32],
+    [0, cab.shell.height ?? 68],
+  ] as const;
+  for (const [tx, ty] of targets4) {
+    const idx = fourSide.findIndex((p) => Math.abs(p.x - tx) < 1e-4 && Math.abs(p.y - ty) < 1e-4);
+    assert.ok(idx >= 0);
+    fourSide = cutCorner(fourSide, idx, 'round', 0.5);
+  }
+  const fourBase = geometryChange(cab, { ...g, side: fourSide });
+  const fourActive = inspectCorners(fourBase).activeCorners;
+  assert.equal(fourActive.length, 4);
+  const fourCab = {
+    ...fourBase,
+    geometry: {
+      ...required(fourBase.geometry),
+      corners: fourActive.map((c) => ({
+        ...defaultCornerConstruction(c.id, c.signature, 'segmented'),
+        material: 'Birch',
+        stock: 0.125,
+        source: 'Shop',
+        startJoint: 'butt' as const,
+        endJoint: 'butt' as const,
+        fastenerAccess: 'verified' as const,
+        segmented: { segments: 32, facetWidth: 0.05, kerf: 0.03, backing: 'Cleat' },
+      })),
+    },
+  };
+  const fourDev = artDevelopment(design, fourCab);
+  assert.ok(fourDev.faces.length > 136, '4x32 staves + shell + controllers exceed 128 faces');
+  const fourArt = {
+    ...emptyArtwork(),
+    layers: [newLayer('color', [face(fourDev.faces, 'front')])],
+  };
+  const fourProofs = markProofsReviewed(fourDev.faces, fourArt.print, fourCab, fourArt.layers);
+  const fourProj: ArtProject = {
+    version: 1,
+    design,
+    cabinet: fourCab,
+    artwork: { ...fourArt, proofs: fourProofs },
+  };
+  const fourZip = await buildArtArchive(fourProj, references(fourProj), new ArtSources());
+  const fourReopened = await openArtArchive(fourZip, validateProject, references, new ArtSources());
+  assert.equal(Object.keys(fourReopened.artwork.proofs ?? {}).length, fourDev.faces.length);
+
+  // One 32-stave corner (46 faces) + 1 held corner fits entirely inside dynamic proof.svg height (>900).
+  const one32Cab = {
+    ...fourBase,
+    geometry: {
+      ...required(fourBase.geometry),
+      corners: [
+        {
+          ...defaultCornerConstruction(
+            required(fourActive[0]).id,
+            required(fourActive[0]).signature,
+            'segmented',
+          ),
+          material: 'Birch',
+          stock: 0.125,
+          source: 'Shop',
+          startJoint: 'butt' as const,
+          endJoint: 'butt' as const,
+          fastenerAccess: 'verified' as const,
+          segmented: { segments: 32, facetWidth: 0.05, kerf: 0.03, backing: 'Cleat' },
+        },
+      ],
+    },
+  };
+  const one32Dev = artDevelopment(design, one32Cab);
+  assert.ok(one32Dev.faces.length >= 44 && one32Dev.held.length === 3);
+  const one32Art = {
+    ...emptyArtwork(),
+    layers: [newLayer('color', [face(one32Dev.faces, 'front')])],
+  };
+  const one32Zip = readArtZip(
+    new Uint8Array(
+      await (
+        await printPackage({
+          faces: one32Dev.faces,
+          held: one32Dev.held,
+          artwork: one32Art,
+          revision: '32-stave',
+          sources: new ArtSources(),
+          render: renderArtwork(one32Art, one32Dev.faces, design, one32Cab),
+        })
+      ).arrayBuffer(),
+    ),
+  );
+  const proofSvg = new TextDecoder().decode(required(one32Zip.get('proof.svg')));
+  const vbMatch = /viewBox="0 0 1400 (\d+)"/.exec(proofSvg);
+  const proofH = Number(vbMatch?.[1] ?? 0);
+  assert.ok(proofH > 900, 'proof.svg grows beyond 900 units for 44+ faces');
+  const yCoords = [...proofSvg.matchAll(/<text x="900" y="(\d+)"/g)].map((m) => Number(m[1]));
+  assert.ok(yCoords.length >= one32Dev.faces.length * 2 + 1);
+  assert.ok(
+    yCoords.every((y) => y < proofH),
+    'every legend row and withheld notice fits inside proof.svg viewBox',
+  );
+
+  // D. Untraceable custom side (4-point rectangle removing return steps) withholds return-1 & return-2.
+  const untraceableCab = geometryChange(cab, {
+    ...g,
+    side: [
+      { x: 0, y: 0 },
+      { x: 24, y: 0 },
+      { x: 24, y: 68 },
+      { x: 0, y: 68 },
+    ],
+  });
+  const untraceableDev = artDevelopment(design, untraceableCab);
+  assert.ok(!untraceableDev.faces.some((f) => f.id.startsWith('return-')));
+  assert.ok(untraceableDev.held.some((h) => h.partId === 'return-1'));
+  assert.ok(untraceableDev.held.some((h) => h.partId === 'return-2'));
+
+  // E. Geometry-driven linked-layer shift (increasing return-2 height) invalidates unchanged front,
+  //    while independently placed marquee & controllers remain current.
+  const linkedFront = newLayer('pattern', [
+    ret2,
+    face(dev.faces, 'return-1'),
+    face(dev.faces, 'front'),
+  ]);
+  const soloMarquee = newLayer('color', [face(dev.faces, 'marquee')]);
+  const linkedArt = { ...emptyArtwork(), layers: [linkedFront, soloMarquee] };
+  const linkedProofs = markProofsReviewed(dev.faces, linkedArt.print, cab, linkedArt.layers);
+  const tallerRet2Cab = {
+    ...cab,
+    shell: {
+      ...cab.shell,
+      front: (cab.shell.front ?? 30.5) + 2,
+    },
+  };
+  const tallerDev = artDevelopment(design, tallerRet2Cab);
+  const linkedReport = evaluateArtProofs(
+    tallerDev.faces,
+    { ...linkedArt, proofs: linkedProofs },
+    tallerRet2Cab,
+  );
+  assert.equal(
+    linkedReport.faces.find((r) => r.faceId === 'front')?.status,
+    'needs-realignment',
+    'front invalidates when linked layer crop shifts from taller return-2',
+  );
+  assert.equal(
+    linkedReport.faces.find((r) => r.faceId === 'marquee')?.status,
+    'current',
+    'independently placed marquee stays current',
+  );
+  for (const stick of tallerDev.faces.filter((f) => f.id.startsWith('controller-'))) {
+    assert.equal(linkedReport.faces.find((r) => r.faceId === stick.id)?.status, 'current');
+  }
+
+  // F. ArtSources.forget suppresses automatic rehydration in legacy() (legacy cabinet PNG) until relink.
+  const pngBytes = await sharp({
+    create: { width: 16, height: 16, channels: 3, background: '#114488' },
+  })
+    .png()
+    .toBuffer();
+  const dataUrl = 'data:image/png;base64,' + pngBytes.toString('base64');
+  const baseSurfaces = initialSurfaces();
+  baseSurfaces.faces.left.art = dataUrl;
+  const legacyArtCab = {
+    ...cab,
+    surfaces: baseSurfaces,
+  };
+  const srcBank = new ArtSources();
+  // Seed without createImageBitmap (not present in Node); forget() still blocks legacy() re-ingest.
+  const pngId = await originalId(Uint8Array.from(pngBytes).buffer);
+  const fakeRef = {
+    id: pngId,
+    name: 'Left side.png',
+    pixelWidth: 16,
+    pixelHeight: 16,
+    type: 'image/png' as const,
+  };
+  srcBank.forget(fakeRef);
+  const legRows = await srcBank.legacy(design, legacyArtCab);
+  assert.equal(legRows.find((r) => r.face === 'left')?.ref.id, pngId);
+  assert.equal(srcBank.has(fakeRef), false, 'legacy() does not re-ingest forgotten cabinet PNG');
+
+  // G. Printable tile registration marks stay strictly inside [margin, page - margin] for both margin=0.25 and margin=0.
+  for (const margin of [0.25, 0] as const) {
+    const tileArt = {
+      ...emptyArtwork(),
+      layers: [newLayer('color', [face(dev.faces, 'front')])],
+      print: {
+        ...printSettings(),
+        mode: 'tile' as const,
+        width: 8.5,
+        height: 11,
+        margin,
+        gap: 0.25,
+      },
+    };
+    const tileZip = readArtZip(
+      new Uint8Array(
+        await (
+          await printPackage({
+            faces: [face(dev.faces, 'front')],
+            held: [],
+            artwork: tileArt,
+            revision: 'Margin-' + margin,
+            sources: new ArtSources(),
+            render: renderArtwork(tileArt, [face(dev.faces, 'front')], design, cab),
+          })
+        ).arrayBuffer(),
+      ),
+    );
+    const tileSvg = new TextDecoder().decode(required(tileZip.get('tile-001.svg')));
+    assert.match(tileSvg, /id="tile-registration"/);
+    assert.match(tileSvg, /1 in/);
+    assert.match(tileSvg, /Tile 1\//);
+    const regGroup = /<g id="tile-registration"[^>]*>([\s\S]*?)<\/g>/.exec(tileSvg)?.[1] ?? '';
+    for (const m of regGroup.matchAll(/M(-?\d*\.?\d+) (-?\d*\.?\d+)/g)) {
+      const mx = Number(m[1]),
+        my = Number(m[2]);
+      assert.ok(
+        mx >= margin - 1e-4 && mx <= 8.5 - margin + 1e-4,
+        `tick x=${mx} inside margin=${margin}`,
+      );
+      assert.ok(
+        my >= margin - 1e-4 && my <= 11 - margin + 1e-4,
+        `tick y=${my} inside margin=${margin}`,
+      );
+    }
+    const textY = Number(/<text[^>]* y="([^"]+)"/.exec(regGroup)?.[1] ?? 0);
+    assert.ok(textY > margin && textY <= 11 - margin, `footer y=${textY} inside margin=${margin}`);
+  }
 });

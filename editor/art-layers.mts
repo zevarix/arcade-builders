@@ -55,34 +55,29 @@ export interface LayerActions {
   warning: (text: string, problem?: boolean) => void;
   markProofs?: () => void;
 }
+const warnNode = (text: string) => node('p', text, 'art-warning');
 function notes(s: ArtState) {
-  const box = node('div', '', 'art-notes');
-  const { cabinet, design } = s.project;
+  const box = node('div', '', 'art-notes'),
+    { cabinet, design } = s.project;
   if (cabinet?.source && canonicalJson(cabinet.source.design) !== canonicalJson(design))
     box.append(
-      node(
-        'p',
+      warnNode(
         'Controller changed. Preview retains the cabinet snapshot. Review the source in Cabinet before updating.',
-        'art-warning',
       ),
     );
   if (s.dormant.length)
     box.append(
-      node(
-        'p',
-        'Retained off sheet: ' +
-          s.dormant.map((id) => s.faceName(id)).join(', ') +
-          '. Restore those measurements or reassign their layers.',
-        'art-warning',
+      warnNode(
+        `Retained off sheet: ${s.dormant.map((id) => s.faceName(id)).join(', ')}. Restore those measurements or reassign their layers.`,
       ),
     );
-  for (const text of artWarnings(cabinet)) box.append(node('p', text, 'art-warning'));
+  for (const text of artWarnings(cabinet)) box.append(warnNode(text));
   return box;
 }
 export function facesPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
-  const face = s.face;
-  const report = s.proofReport;
-  const staleIds = new Set(report.stale.map((r) => r.faceId));
+  const face = s.face,
+    report = s.proofReport,
+    staleIds = new Set(report.stale.map((r) => r.faceId));
   host.replaceChildren(
     node('h2', 'Surfaces'),
     node('p', 'Choose a face on the sheet or from the list. Sizes follow the build.', 'lead'),
@@ -92,19 +87,22 @@ export function facesPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
   for (const f of s.faces) {
     const control = action('face-' + f.id, f.name, () => h.select(f.id));
     control.ariaPressed = String(f === face);
-    const idTag = f.partId && f.partId !== f.id ? ' · ' + f.partId : '';
-    const staleTag = staleIds.has(f.id) ? ' · Needs realignment' : '';
-    control.append(node('small', sizeLabel(f) + ' · ' + f.orientation + idTag + staleTag));
+    control.append(
+      node(
+        'small',
+        `${sizeLabel(f)} · ${f.orientation}${f.partId && f.partId !== f.id ? ' · ' + f.partId : ''}${staleIds.has(f.id) ? ' · Needs realignment' : ''}`,
+      ),
+    );
     list.append(control);
   }
   host.append(list);
   if (s.held.length) {
     const heldBox = node('div', '', 'art-notes');
     heldBox.id = 'art-held-faces';
-    heldBox.append(node('h3', 'Withheld corner closures · ' + s.held.length, 'sub'));
-    for (const item of s.held) {
-      heldBox.append(node('p', item.partId + ' · ' + item.reason, 'art-warning'));
-    }
+    heldBox.append(
+      node('h3', 'Withheld corner closures · ' + s.held.length, 'sub'),
+      ...s.held.map((item) => warnNode(item.partId + ' · ' + item.reason)),
+    );
     host.append(heldBox);
   }
   if (!face) return;
@@ -123,56 +121,42 @@ export function facesPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
       h.refresh(false);
     }),
   );
-  const proofBox = node('div', '', 'art-notes');
+  const proofBox = node('div', '', 'art-notes'),
+    sN = report.stale.length,
+    cN = report.currentCount,
+    uN = report.unreviewedCount;
   proofBox.id = 'art-proof-status';
-  if (report.stale.length) {
+  if (sN)
+    proofBox.append(
+      warnNode(
+        `${sN} surface${sN === 1 ? '' : 's'} changed since proof review: ${report.stale.map((r) => r.name).join(', ')}.`,
+      ),
+    );
+  else if (cN > 0)
     proofBox.append(
       node(
         'p',
-        report.stale.length +
-          ' surface' +
-          (report.stale.length === 1 ? '' : 's') +
-          ' changed since proof review: ' +
-          report.stale.map((r) => r.name).join(', ') +
-          '.',
-        'art-warning',
+        uN === 0
+          ? `All ${cN} surface proofs match current geometry.`
+          : `${cN} proof${cN === 1 ? '' : 's'} current · ${uN} unreviewed.`,
+        uN ? 'art-warning' : '',
       ),
     );
-  } else if (report.currentCount > 0 && report.unreviewedCount === 0) {
-    proofBox.append(
-      node('p', 'All ' + report.currentCount + ' surface proofs match current geometry.'),
-    );
-  } else if (report.currentCount > 0 && report.unreviewedCount > 0) {
-    proofBox.append(
-      node(
-        'p',
-        report.currentCount +
-          ' surface proof' +
-          (report.currentCount === 1 ? '' : 's') +
-          ' current · ' +
-          report.unreviewedCount +
-          ' unreviewed surface' +
-          (report.unreviewedCount === 1 ? '' : 's') +
-          ' need confirmation.',
-        'art-warning',
-      ),
-    );
-  }
-  if (h.markProofs) {
+  if (h.markProofs)
     proofBox.append(
       group(
-        action(
-          'mark-proofs',
-          report.stale.length ? 'Reconfirm proofs' : 'Mark proofs reviewed',
-          () => h.markProofs?.(),
+        action('mark-proofs', sN ? 'Reconfirm proofs' : 'Mark proofs reviewed', () =>
+          h.markProofs?.(),
         ),
       ),
     );
-  }
-  host.append(proofBox);
-  for (const text of face.warnings) host.append(node('p', text, 'art-warning'));
-  for (const o of face.openings)
-    host.append(node('p', o.name + ' · ' + (o.verified ? 'Measured cut' : 'Guide only')));
+  host.append(
+    proofBox,
+    ...face.warnings.map(warnNode),
+    ...face.openings.map((o) =>
+      node('p', o.name + ' · ' + (o.verified ? 'Measured cut' : 'Guide only')),
+    ),
+  );
 }
 // Canvas gestures report the working transform here before it enters history.
 // Only update the live region when the displayed result actually changes.
@@ -180,31 +164,17 @@ export function imageStatus(host: HTMLElement, state: ArtState, layer: ArtLayer)
   const source = layer.source;
   if (!source) return;
   const print = state.art.print,
-    ppi = imagePpi(source, layer);
-  const short = ppi < print.ppi;
-  const lines = [
-    source.pixelWidth +
-      ' × ' +
-      source.pixelHeight +
-      ' px · ' +
-      Math.floor(ppi) +
-      ' ppi' +
-      (short ? ' · below ' : ' · meets ') +
-      print.ppi +
-      ' ppi target',
-  ];
+    ppi = imagePpi(source, layer),
+    short = ppi < print.ppi,
+    lines = [
+      `${source.pixelWidth} × ${source.pixelHeight} px · ${Math.floor(ppi)} ppi${short ? ' · below ' : ' · meets '}${print.ppi} ppi target`,
+    ];
   if (short)
     lines.push(
-      'At target, size up to ' +
-        shown(source.pixelWidth / print.ppi) +
-        ' × ' +
-        shown(source.pixelHeight / print.ppi) +
-        ' ' +
-        units() +
-        ' before crop.',
+      `At target, size up to ${shown(source.pixelWidth / print.ppi)} × ${shown(source.pixelHeight / print.ppi)} ${units()} before crop.`,
     );
-  const missing = !state.sources.has(source);
-  const hidden = layer.hidden || !layer.opacity;
+  const missing = !state.sources.has(source),
+    hidden = layer.hidden || !layer.opacity;
   if (missing) lines.push('Original missing. Resolution uses saved dimensions only.');
   if (hidden) lines.push('Hidden or zero opacity. Excluded from print.');
   const notes = {
@@ -218,13 +188,7 @@ export function imageStatus(host: HTMLElement, state: ArtState, layer: ArtLayer)
   let warn = missing || short;
   for (const { name, state: result } of imageCoverage(layer, state.faces, print)) {
     if ((hidden || missing) && result !== 'unavailable') continue;
-    if (
-      result === 'unavailable' ||
-      result === 'outside' ||
-      result === 'partial' ||
-      result === 'short'
-    )
-      warn = true;
+    if (result !== 'trim' && result !== 'extended') warn = true;
     lines.push(name + ' · ' + notes[result]);
   }
   if (!hidden && !missing) {
@@ -237,7 +201,8 @@ export function imageStatus(host: HTMLElement, state: ArtState, layer: ArtLayer)
 }
 
 export function layersPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
-  const face = s.face;
+  const face = s.face,
+    hasFace = (id: string) => s.faces.some((f) => f.id === id);
   host.replaceChildren(node('h2', 'Layers'));
   if (face)
     host.append(
@@ -273,8 +238,8 @@ export function layersPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
         'lead',
       ),
     );
-  const list = node('div', '', 'art-stack');
-  const active = s.layer;
+  const list = node('div', '', 'art-stack'),
+    active = s.layer;
   function updateRow(a: HTMLButtonElement, l: ArtLayer) {
     const swatch = node('span', '', 'art-swatch');
     if (l.source) {
@@ -285,7 +250,7 @@ export function layersPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
     else
       swatch.style.background =
         l.kind === 'pattern'
-          ? 'repeating-linear-gradient(125deg,' + l.color + ' 0px 5px,' + l.accent + ' 5px 8px)'
+          ? `repeating-linear-gradient(125deg,${l.color} 0px 5px,${l.accent} 5px 8px)`
           : l.color;
     swatch.ariaHidden = 'true';
     const info = node('span', label(l));
@@ -302,15 +267,12 @@ export function layersPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
   for (const l of [...rows].reverse()) {
     const a = action('layer-' + l.id, '', () =>
       h.select(
-        l.faces.includes(s.selected)
-          ? s.selected
-          : (l.faces.find((id) => s.faces.some((f) => f.id === id)) ?? s.selected),
+        l.faces.includes(s.selected) ? s.selected : (l.faces.find(hasFace) ?? s.selected),
         l.id,
       ),
     );
     updateRow(a, l);
     a.ariaPressed = String(active === l);
-
     list.append(a);
   }
   host.append(list);
@@ -319,8 +281,8 @@ export function layersPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
     return;
   }
   let l = active;
-  const index = rows.indexOf(l);
-  const resolution = node('p');
+  const index = rows.indexOf(l),
+    resolution = node('p');
   resolution.id = 'art-coverage';
   resolution.role = 'status';
   const change = (patch: Partial<ArtLayer>, rebuild = true) =>
@@ -358,24 +320,24 @@ export function layersPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
   const missing = !!l.source && !s.sources.has(l.source);
   if (missing && l.source)
     host.append(
-      node('p', 'Missing ' + l.source.name + '. Choose the exact original file.', 'art-warning'),
+      warnNode('Missing ' + l.source.name + '. Choose the exact original file.'),
       action('relink', 'Relink original…', () => h.chooseFile('relink')),
     );
   if (l.source) {
-    const unavailable = l.faces.some((id) => !s.faces.some((f) => f.id === id));
-    const disabled = l.locked || l.hidden || !l.opacity || missing || unavailable;
-    const size = (mode: ImageFit, title: string) =>
-      action(
-        'image-' + mode,
-        title,
-        () =>
-          h.run(() => {
-            if (s.layer?.id !== l.id) return;
-            s.edit(sizeImage(s.layer, s.faces, s.art.print, mode));
-            h.refresh();
-          }),
-        disabled,
-      );
+    const unavailable = l.faces.some((id) => !hasFace(id)),
+      disabled = l.locked || l.hidden || !l.opacity || missing || unavailable,
+      size = (mode: ImageFit, title: string) =>
+        action(
+          'image-' + mode,
+          title,
+          () =>
+            h.run(() => {
+              if (s.layer?.id !== l.id) return;
+              s.edit(sizeImage(s.layer, s.faces, s.art.print, mode));
+              h.refresh();
+            }),
+          disabled,
+        );
     imageStatus(resolution, s, l);
     host.append(
       node('h3', 'Image bounds', 'sub'),
@@ -401,10 +363,7 @@ export function layersPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
       action('remove', 'Remove', () =>
         h.confirm(
           'Remove layer?',
-          label(l) +
-            ' will be removed from ' +
-            l.faces.map((id) => s.faceName(id)).join(', ') +
-            '. Undo restores it.',
+          `${label(l)} will be removed from ${l.faces.map((id) => s.faceName(id)).join(', ')}. Undo restores it.`,
           'Remove layer',
           () =>
             h.run(() => {
@@ -419,23 +378,25 @@ export function layersPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
   if ((l.kind === 'image' || l.kind === 'pattern') && l.faces.length === 1)
     host.append(check('flip', 'Flip horizontally', !!l.flipped, (on) => change({ flipped: on })));
   if (l.kind === 'text') {
-    const input = node('input');
-    input.id = 'art-lettering';
-    input.type = 'text';
-    input.value = l.text;
-    input.maxLength = 120;
-    input.onchange = () => change({ text: input.value }, false);
-    input.onkeydown = (e) => {
-      if (e.key === 'Enter') input.blur();
-    };
+    const input = Object.assign(node('input'), {
+      id: 'art-lettering',
+      type: 'text',
+      value: l.text,
+      maxLength: 120,
+      onchange: () => change({ text: input.value }, false),
+      onkeydown: (e: KeyboardEvent) => {
+        if (e.key === 'Enter') input.blur();
+      },
+    });
     host.append(labeledField('Lettering', input));
   }
   function paint(key: 'color' | 'accent', title: string) {
-    const input = node('input');
-    input.type = 'color';
-    input.value = l[key];
-    input.id = 'art-ink-' + key;
-    input.onchange = () => change({ [key]: input.value }, false);
+    const input = Object.assign(node('input'), {
+      type: 'color',
+      value: l[key],
+      id: 'art-ink-' + key,
+      onchange: () => change({ [key]: input.value }, false),
+    });
     return labeledField(title, input);
   }
   if (l.kind !== 'image')
@@ -450,13 +411,13 @@ export function layersPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
     title: string,
     raw = false,
   ) {
-    const input = decimalInput();
+    const input = decimalInput(),
+      scale = raw ? 1 : factor(),
+      fmt = (v: number) => (raw ? String(v) : shown(v));
     input.id = 'art-' + key;
-    const scale = raw ? 1 : factor();
-    const value = l[key];
-    input.value = raw ? String(value) : shown(value);
+    input.value = fmt(l[key]);
     function edit(layer: ArtLayer) {
-      const n = readDecimal(input, layer[key], raw ? String(layer[key]) : shown(layer[key]), scale);
+      const n = readDecimal(input, layer[key], fmt(layer[key]), scale);
       if (n === null || n === undefined) return;
       const patch: Partial<ArtLayer> = { [key]: n };
       if (s.proportional && key === 'width') patch.height = (layer.height * n) / layer.width;
@@ -483,7 +444,7 @@ export function layersPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
       if (layer?.id !== l.id) return;
       const patch = edit(layer);
       if (!patch) {
-        input.value = raw ? String(layer[key]) : shown(layer[key]);
+        input.value = fmt(layer[key]);
         imageStatus(resolution, s, layer);
         h.warning('Enter a number for ' + title + '.', true);
         return;
@@ -515,12 +476,12 @@ export function layersPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
     const align = (key: 'x' | 'y', k: number) => {
       const layer = s.layer;
       if (!layer) return;
-      const dim = key === 'x' ? 'width' : 'height';
-      const radians = (layer.angle * Math.PI) / 180;
-      const across = key === 'x' ? layer.height : layer.width;
-      const extent =
-        (Math.abs(Math.cos(radians)) * layer[dim] + Math.abs(Math.sin(radians)) * across) *
-        (1 - layer.crop / 50);
+      const dim = key === 'x' ? 'width' : 'height',
+        rad = (layer.angle * Math.PI) / 180,
+        across = key === 'x' ? layer.height : layer.width,
+        extent =
+          (Math.abs(Math.cos(rad)) * layer[dim] + Math.abs(Math.sin(rad)) * across) *
+          (1 - layer.crop / 50);
       change({ [key]: (k * (box[dim] - extent)) / 2 });
     };
     host.append(
@@ -551,30 +512,29 @@ export function layersPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
       node('p', 'Linked faces share a center. Reset fit covers the selection.'),
     );
     for (const f of s.faces) {
-      const chosen = l.faces.includes(f.id);
-      const box = check('link-' + f.id, f.name, chosen, (on) => {
-        const ids = on ? [...l.faces, f.id] : l.faces.filter((id) => id !== f.id);
-        if (!ids.length) {
-          h.refresh();
-          return;
-        }
-        change({ faces: ids, mirror: l.mirror && ids.includes('left') && ids.includes('right') });
-      });
+      const chosen = l.faces.includes(f.id),
+        box = check('link-' + f.id, f.name, chosen, (on) => {
+          const ids = on ? [...l.faces, f.id] : l.faces.filter((id) => id !== f.id);
+          if (!ids.length) {
+            h.refresh();
+            return;
+          }
+          change({ faces: ids, mirror: l.mirror && ids.includes('left') && ids.includes('right') });
+        });
       const input = box.querySelector('input');
       if (input) input.disabled = chosen && l.faces.length === 1;
       host.append(box);
     }
     if (
-      s.faces.some((f) => f.id === 'right') &&
-      s.faces.some((f) => f.id === 'left') &&
+      hasFace('right') &&
+      hasFace('left') &&
       (l.faces.includes('left') || l.faces.includes('right'))
-    ) {
+    )
       host.append(
         check('mirror', 'Mirror sides · keep text readable', l.mirror, (on) =>
           change({ mirror: on, faces: on ? [...new Set([...l.faces, 'left', 'right'])] : l.faces }),
         ),
       );
-    }
     if (face && l.faces.includes(face.id) && l.faces.length > 1)
       host.append(
         action('unlink', 'Unlink ' + face.name, () =>
@@ -592,9 +552,7 @@ export function layersPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
         action('separate', 'Separate all faces', () =>
           h.confirm(
             'Separate all faces?',
-            'Create ' +
-              l.faces.length +
-              ' independent layers in place. Undo restores the linked layer.',
+            `Create ${l.faces.length} independent layers in place. Undo restores the linked layer.`,
             'Separate all',
             () =>
               h.run(() => {
@@ -607,7 +565,7 @@ export function layersPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
           ),
         ),
       );
-    if (face && l.faces.some((id) => !s.faces.some((f) => f.id === id)))
+    if (face && l.faces.some((id) => !hasFace(id)))
       host.append(
         action('recover', 'Move to ' + face.name, () =>
           change({ faces: [face.id], mirror: false }),

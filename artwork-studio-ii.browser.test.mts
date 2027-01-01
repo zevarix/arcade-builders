@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import sharp from 'sharp';
 import { readArtZip } from './.build/editor/editor/art-archive.mjs';
-import { calibrationStripeSvg } from './.build/editor/editor/artwork-proof.mjs';
+import { calibrationStripeSvg } from './tests/artwork-audit-helpers.mts';
 import { serve } from './scripts/serve.mts';
 import { checkAccessibility } from './tests/accessibility.mts';
 import { browserEngine } from './tests/browser-engine.mts';

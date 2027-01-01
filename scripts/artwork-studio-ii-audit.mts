@@ -5,13 +5,12 @@ import { defaultDesign } from '../.build/editor/model.mjs';
 import { artDevelopment, type ArtFace } from '../.build/editor/editor/art-masks.mjs';
 import { emptyArtwork, newLayer, type ArtProject } from '../.build/editor/editor/art-model.mjs';
 import { printSettings } from '../.build/editor/editor/art-print.mjs';
+import { evaluateArtProofs, markProofsReviewed } from '../.build/editor/editor/artwork-proof.mjs';
 import {
   affectedProofFaces,
   calibrationStripeSvg,
-  evaluateArtProofs,
-  markProofsReviewed,
-} from '../.build/editor/editor/artwork-proof.mjs';
-import { reconcileArtworkPrint } from '../.build/editor/editor/artwork-tiles.mjs';
+  reconcileArtworkPrint,
+} from '../tests/artwork-audit-helpers.mts';
 import { cabinetGeometry, geometryChange } from '../.build/editor/editor/cabinet-geometry.mjs';
 import { defaultCornerConstruction } from '../.build/editor/editor/corner-model.mjs';
 import { inspectCorners } from '../.build/editor/editor/corner-geometry.mjs';
@@ -74,7 +73,7 @@ export async function renderArtworkIIReport(): Promise<string> {
       let closureNote = '0 curved corners';
       if (legend.id === 'dock') {
         // #752 selective invalidation: edit return-1 stock and confirm ONLY return-1 invalidates.
-        const marks = markProofsReviewed(dev.faces, artwork.print, cab);
+        const marks = markProofsReviewed(dev.faces, artwork.print, cab, artwork.layers);
         const stockEdited = {
           ...cab,
           construction: {

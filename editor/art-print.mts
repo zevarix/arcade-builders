@@ -53,7 +53,7 @@ export function printSettings(value?: unknown): PrintSettings {
   if (mode !== 'roll' && mode !== 'sheet' && mode !== 'tile') throw Error('Unknown print layout.');
   const faces: Record<string, FacePrint> = {};
   const entries = Object.entries(value['faces']);
-  if (entries.length > 256) throw Error('Too many artwork print settings.');
+  if (entries.length > 1024) throw Error('Too many artwork print settings.');
   for (const [id, edge] of entries) {
     if (!/^[a-z][A-Za-z0-9_-]{0,74}$/.test(id) || !record(edge))
       throw Error('Invalid artwork face settings.');

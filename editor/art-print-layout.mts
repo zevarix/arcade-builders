@@ -33,18 +33,33 @@ export function printExtent(face: ArtFace, settings: PrintSettings) {
   };
 }
 
+// Printable registration bands reserved strictly inside [margin, page - margin]
+// for tiled sheets so corner ticks, overlap marks, tile ID and 1-in scale bar
+// stay printable even when a printer enforces its documented non-printable margin.
+export const TILE_REG_SIDE = 0.12;
+export const TILE_REG_BOTTOM = 0.24;
+export const TILE_MIN_PRINTABLE_WIDTH = 2.2;
+
 export function printLayout(faces: ArtFace[], settings: PrintSettings) {
   if (!faces.length) throw Error('Measure at least one face to prepare print files.');
   const { mode, width, height, margin, gap } = settings;
-  const across = width - 2 * margin;
-  const down = mode === 'roll' ? Infinity : height - 2 * margin;
-  if (across <= 0 || down <= 0) throw Error('Reduce the margin or increase the stock size.');
+  const regSide = mode === 'tile' ? TILE_REG_SIDE : 0;
+  const regBottom = mode === 'tile' ? TILE_REG_BOTTOM : 0;
+  const printableW = width - 2 * margin;
+  const across = printableW - 2 * regSide;
+  const down = mode === 'roll' ? Infinity : height - 2 * margin - regSide - regBottom;
+  if (across <= 0 || down <= 0 || (mode === 'tile' && printableW < TILE_MIN_PRINTABLE_WIDTH))
+    throw Error(
+      mode === 'tile'
+        ? 'Reduce the margin or increase the paper size to fit tile registration marks.'
+        : 'Reduce the margin or increase the stock size.',
+    );
   if (mode === 'tile' && gap >= Math.min(across, down))
-    throw Error('Use an overlap smaller than the printable page.');
-  const pages: PrintPage[] = [];
+    throw Error('Use an overlap smaller than the printable tile area.');
+  const pages: PrintPage[] = [],
+    over256 = '. Increase the page size or reduce overlap.';
   function page() {
-    if (pages.length >= 256)
-      throw Error('More than 256 pages. Increase the page size or reduce overlap.');
+    if (pages.length >= 256) throw Error('More than 256 pages' + over256);
     const next: PrintPage = { width, height, pieces: [] };
     pages.push(next);
     return next;
@@ -55,27 +70,24 @@ export function printLayout(faces: ArtFace[], settings: PrintSettings) {
     used: number;
     height: number;
   }
-  const rows: Row[] = [];
-  const pieces = faces.map((face) => ({ face, ...printExtent(face, settings) }));
+  const rows: Row[] = [],
+    pieces = faces.map((face) => ({ face, ...printExtent(face, settings) }));
   // Largest first, with a fixed row height. Try empty space in existing rows
   // before opening a new row. Never reorder the creative overview.
   pieces.sort((a, b) => Math.max(b.width, b.height) - Math.max(a.width, a.height));
   for (const item of pieces) {
-    const id = item.face.id;
-    const choices = [{ width: item.width, height: item.height, rotated: false }];
+    const id = item.face.id,
+      choices = [{ width: item.width, height: item.height, rotated: false }];
     if (settings.rotate && item.edges.rotate && item.width !== item.height)
       choices.push({ width: item.height, height: item.width, rotated: true });
     if (mode === 'tile') {
       const count = (size: number, span: number) =>
-        Math.max(1, Math.ceil((size - gap) / (span - gap)));
-      const layouts = choices.map((option) => ({
-        ...option,
-        cols: count(option.width, across),
-        rows: count(option.height, down),
-      }));
-      const best = layouts.sort((a, b) => a.cols * a.rows - b.cols * b.rows)[0];
+          Math.max(1, Math.ceil((size - gap) / (span - gap))),
+        best = choices
+          .map((o) => ({ ...o, cols: count(o.width, across), rows: count(o.height, down) }))
+          .sort((a, b) => a.cols * a.rows - b.cols * b.rows)[0];
       if (!best || best.rows * best.cols + pages.length > 256)
-        throw Error('More than 256 tiles. Increase the paper size or reduce overlap.');
+        throw Error('More than 256 tiles' + over256);
       for (let r = 0; r < best.rows; r++) {
         const offsetY = r * (down - gap);
         for (let c = 0; c < best.cols; c++) {
@@ -83,8 +95,8 @@ export function printLayout(faces: ArtFace[], settings: PrintSettings) {
           page().pieces.push({
             id,
             rotated: best.rotated,
-            x: margin,
-            y: margin,
+            x: margin + regSide,
+            y: margin + regSide,
             offsetX,
             offsetY,
             width: Math.min(across, best.width - offsetX),

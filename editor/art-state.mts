@@ -1,6 +1,12 @@
 import type { Design } from '../model.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
-import { artDevelopment, type ArtFace, type ArtHeldFace, type ArtSeamLink } from './art-masks.mjs';
+import {
+  artDevelopment,
+  migrateArtworkLayout,
+  type ArtFace,
+  type ArtHeldFace,
+  type ArtSeamLink,
+} from './art-masks.mjs';
 import { evaluateArtProofs, type ArtProofReport } from './artwork-proof.mjs';
 import {
   emptyArtwork,
@@ -35,27 +41,23 @@ export class ArtState {
   urls = new Map<string, string>();
   saved: ArtProject | undefined;
   constructor(project: ArtProject, sources = new ArtSources()) {
-    this.project = project;
+    this.project = migrateArtworkLayout(project);
     this.sources = sources;
-    this.geometry(project.design, project.cabinet);
+    this.geometry(this.project.design, this.project.cabinet);
   }
   geometry(design: Design, cabinet?: Cabinet) {
-    if (this.project.design !== design || this.project.cabinet !== cabinet)
-      this.project = {
-        version: 1,
-        design,
-        ...(cabinet ? { cabinet } : {}),
-        ...(cabinet && this.project.cabinet === cabinet && this.project.workshop
-          ? { workshop: this.project.workshop }
-          : {}),
-        ...(cabinet && this.project.inactiveWorkshops
-          ? { inactiveWorkshops: this.project.inactiveWorkshops }
-          : {}),
-        ...(this.project.records ? { records: this.project.records } : {}),
-        ...(this.project.wiring ? { wiring: this.project.wiring } : {}),
-        ...(this.project.budget ? { budget: this.project.budget } : {}),
-        artwork: this.art,
-      };
+    if (this.project.design !== design || this.project.cabinet !== cabinet) {
+      const next: ArtProject = { ...this.project, design, artwork: this.art };
+      if (cabinet) {
+        if (this.project.cabinet !== cabinet) delete next.workshop;
+        next.cabinet = cabinet;
+      } else {
+        delete next.cabinet;
+        delete next.workshop;
+        delete next.inactiveWorkshops;
+      }
+      this.project = next;
+    }
     const dev = artDevelopment(design, cabinet);
     this.faces = dev.faces;
     this.held = dev.held;
