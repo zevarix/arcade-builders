@@ -115,14 +115,15 @@ function extractMarkdownTargets(markdown: string): string[] {
   return targets;
 }
 
-void test('repository root preserves documented retained files with zero root tests, stylesheets, or unexpected .mts modules', () => {
+void test('repository root matches documented retained files with zero unexpected tracked entries, root tests, or stylesheets', () => {
   assert.equal(new Set(EXPECTED_ROOT_FILES).size, EXPECTED_ROOT_FILES.length);
 
   const trackedRoot = listRootTrackedFiles();
-  const trackedSet = new Set(trackedRoot);
-  for (const retained of EXPECTED_ROOT_FILES) {
-    assert.ok(trackedSet.has(retained), `Documented retained root file missing: ${retained}`);
-  }
+  assert.deepEqual(
+    trackedRoot,
+    EXPECTED_ROOT_FILES,
+    'Tracked root files must match the documented retained root allowlist in EXPECTED_ROOT_FILES',
+  );
   assert.deepEqual(
     trackedRoot.filter((name) => name.endsWith('.css')),
     [],
