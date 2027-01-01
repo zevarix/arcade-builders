@@ -21,6 +21,7 @@ import {
   ctrlTag,
   deckBlankOffset,
   deckProjector,
+  deckThickness,
   DEFAULT_PLATE_T,
   FLUSH_PROBE,
   LEVER_LABELS,
@@ -301,6 +302,13 @@ function slabOverlapsProfile(
   profAnchors: readonly { x: number; y: number }[],
 ): boolean {
   if (pts.length < 8 || profAnchors.length < 3) return false;
+  let minX = Infinity;
+  let maxX = -Infinity;
+  for (const p of pts) {
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+  }
+  if (maxX <= x0 + TOL || minX >= x1 - TOL) return false;
   const raw: { x: number; y: number }[] = [];
   for (const p of pts) if (p.x >= x0 - TOL && p.x <= x1 + TOL) raw.push({ x: p.y, y: p.z });
   for (const [i, j] of PRISM_EDGES) {
@@ -486,7 +494,7 @@ export function deckMachiningConflicts(
 
   const width = l.width;
   const depth = l.depth;
-  const thickness = l.thickness;
+  const thickness = deckThickness(c);
   const customTop = !c.mount && customLayer(c, 'top') ? c.geometry?.top : undefined;
   const edgeKind: DeckConflictKind = customTop ? 'outline' : 'edge';
 

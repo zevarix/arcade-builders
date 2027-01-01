@@ -4,6 +4,7 @@ import { hardwareCatalog, type ButtonProfile, type LeverProfile } from '../hardw
 import type { PublishedPair } from '../hardware/deck-catalog.mjs';
 import { deckOptions, type DeckOption } from '../hardware/deck-profiles.mjs';
 import { outlineDistance } from '../model.mjs';
+import { customLayer } from './cabinet-geometry.mjs';
 import { cabinetStructure, cabinetVersion, inspectShell, type Cabinet } from './cabinet-model.mjs';
 import { canonicalJson } from './enclosure-model.mjs';
 import {
@@ -412,6 +413,8 @@ export function machiningFromHardware(
 export function deckMachiningTarget(c: Cabinet): DeckMachiningTarget | null {
   const l = c.players;
   if (!l) return null;
+  const thickness =
+    (!c.mount && customLayer(c, 'top') ? c.geometry?.thickness : null) ?? l.thickness;
   return {
     kind: 'deck',
     id: 'players',
@@ -419,7 +422,7 @@ export function deckMachiningTarget(c: Cabinet): DeckMachiningTarget | null {
     mode: l.mode,
     width: l.width,
     depth: l.depth,
-    thickness: l.thickness,
+    thickness,
     stationCount: l.stations.length,
     controlCount: l.stations.reduce((n, s) => n + s.controls.length, 0),
     pitch: inspectShell(c.shell).pitch,
@@ -454,10 +457,11 @@ export function deckMachiningPlan(
   const target = deckMachiningTarget(c);
   const l = c.players;
   if (!target || !l) return null;
+  const thickness = target.thickness;
   const fmt = machiningMeasure(unit);
   const xyFmt = (px: number, py: number) => ' · X ' + fmt(px) + ' / Y ' + fmt(py);
   const dpFmt = (d: number) => ' · Depth ' + fmt(d);
-  const tooDeep = (d: number) => l.thickness !== null && d >= l.thickness - EPS;
+  const tooDeep = (d: number) => thickness !== null && d >= thickness - EPS;
   const placed = new Map(stationScene(c)?.controls.map((item) => [item.control.id, item]));
   const allConflicts = [...(options?.conflicts ?? [])];
   const rawPockets =
@@ -585,17 +589,17 @@ export function deckMachiningPlan(
 
       const hasPocketConflict = pocketIssue || itemConflicts.some((cf) => cf.kind === POCKET);
       const localThickness =
-        l.thickness === null ||
+        thickness === null ||
         hasPocketConflict ||
         badRecess ||
         (mr !== undefined && m?.hole === null) ||
         itemConflicts.some((cf) => cf.kind === THICK)
           ? null
           : mr
-            ? l.thickness - mr.depth
+            ? thickness - mr.depth
             : coveringPocket
-              ? l.thickness - coveringPocket.depth
-              : l.thickness;
+              ? thickness - coveringPocket.depth
+              : thickness;
 
       const unresolved: string[] = [];
       const disclosures: string[] = [];
@@ -678,7 +682,7 @@ export function deckMachiningPlan(
         }
         if (
           (mr || coveringPocket || mm?.holes.some((h) => h.kind === 'blind')) &&
-          l.thickness === null
+          thickness === null
         ) {
           unresolved.push('Deck thickness required for blind cuts.');
           blocking = true;
@@ -755,7 +759,7 @@ export function deckMachiningPlan(
 
   const warnings: string[] = [];
   if (l.width === null || l.depth === null) warnings.push('Measure deck width and depth.');
-  if (l.thickness === null) warnings.push('Deck thickness unknown.');
+  if (thickness === null) warnings.push('Deck thickness unknown.');
   warnings.push('Verify hardware revisions, stack, wiring and fit on scrap.');
   return { target, unit, controls, pockets, conflicts: allConflicts, summary, warnings };
 }

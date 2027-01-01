@@ -315,7 +315,7 @@ export function deckWorkshopHardware(
         ...(conflict ? { conflict } : {}),
       };
     });
-    const notes = ['Player top · ' + m(l.thickness) + ' stock'];
+    const notes = ['Player top · ' + m(plan.target.thickness) + ' stock'];
     if (i === 0)
       for (const [k, p] of plan.pockets.entries())
         notes.push('Pocket ' + (k + 1) + ' · ' + p.label + ' · Depth ' + m(p.depth));
@@ -521,7 +521,8 @@ export function deckSamplePlans(
   const deckIdx = deckRowIndex(rows);
   const deckPart = deckIdx >= 0 ? w.parts[deckIdx] : undefined;
   const stock = deckPart?.material.trim() ? deckPart.material : 'Player deck';
-  const thickness = c.players.thickness ?? deckPart?.thickness ?? rows[deckIdx]?.thickness ?? null;
+  const effThickness = plan.target.thickness;
+  const thickness = effThickness ?? deckPart?.thickness ?? rows[deckIdx]?.thickness ?? null;
   const baseHolds: string[] = [];
   if (
     !deckPart?.material.trim() ||
@@ -530,11 +531,7 @@ export function deckSamplePlans(
     deckPart.basis !== 'Measured'
   )
     baseHolds.push('Verify actual deck stock against the plan.');
-  if (
-    deckPart?.thickness &&
-    c.players.thickness &&
-    !sameStock(deckPart.thickness, c.players.thickness)
-  )
+  if (deckPart?.thickness && effThickness && !sameStock(deckPart.thickness, effThickness))
     baseHolds.push('Entered stock differs from the player deck.');
 
   const out: SamplePlan[] = [];

@@ -159,6 +159,11 @@ export const mountCapsule = (h: DeckResolvedMountHole, ox = 0, oy = 0): Capsule2
 
 export const ctrlTag = (ctrl: DeckMachiningControlPlan) => ctrl.stationLabel + ' · ' + ctrl.label;
 
+export const deckThickness = (c: Cabinet): number | null =>
+  (!c.mount && customLayer(c, 'top') ? c.geometry?.thickness : null) ??
+  c.players?.thickness ??
+  null;
+
 // Exact pitched deck projection matching stationFrame(c) in station-geometry.mts.
 export function deckProjector(c: Cabinet) {
   const l = c.players;
@@ -175,7 +180,7 @@ export function deckProjector(c: Cabinet) {
     l.rise === null
   )
     return null;
-  const offset = l.mode === 'integrated' ? 0 : l.thickness;
+  const offset = l.mode === 'integrated' ? 0 : deckThickness(c);
   if (offset === null) return null;
   const center = (shellW - l.width) / 2;
   const z0 = rear + l.lift + l.rise;
@@ -296,9 +301,10 @@ export function coreDeckPlan(
     options?.draft && Object.hasOwn(options.draft, 'pockets')
       ? (validateDeckPockets(options.draft.pockets, l.width, l.depth) ?? [])
       : (l.pockets ?? []);
+  const thickness = deckThickness(c);
   const allConflicts: DeckConflict[] = [...(options?.conflicts ?? [])];
   const badPocketIds = new Set(allConflicts.flatMap((cf) => (cf.pocketId ? [cf.pocketId] : [])));
-  const tooDeep = (d: number) => l.thickness !== null && d >= l.thickness - EPS;
+  const tooDeep = (d: number) => thickness !== null && d >= thickness - EPS;
   const pocketDepthCf = new Map<string, DeckConflict>();
   const warnings: string[] = [];
   for (const p of pockets) {
@@ -311,7 +317,7 @@ export function coreDeckPlan(
       pocketDepthCf.set(p.id, cf);
       allConflicts.push(cf);
       badPocketIds.add(p.id);
-    } else if (l.thickness !== null && l.thickness - p.depth < THIN_WEB - TOL) {
+    } else if (thickness !== null && thickness - p.depth < THIN_WEB - TOL) {
       warnings.push(
         p.label + ' leaves remaining web under 0.125 in; verify stock strength on scrap.',
       );
@@ -382,7 +388,7 @@ export function coreDeckPlan(
       const disclosures: string[] = [];
       const badRecess = mr !== undefined && tooDeep(mr.depth);
       if (badRecess) addThick('Blind recess depth reaches or exceeds deck thickness.');
-      else if (mr && l.thickness !== null && l.thickness - mr.depth < THIN_WEB - TOL)
+      else if (mr && thickness !== null && thickness - mr.depth < THIN_WEB - TOL)
         disclosures.push('Recess leaves remaining web under 0.125 in; verify retention on scrap.');
       const badMount = new Set<number>();
       for (const [index, h] of (mm?.holes ?? []).entries()) {
@@ -390,7 +396,7 @@ export function coreDeckPlan(
           if (tooDeep(h.depth)) {
             badMount.add(index);
             addThick('Blind mount ' + (index + 1) + ' depth reaches or exceeds deck thickness.');
-          } else if (l.thickness !== null && l.thickness - h.depth < THIN_WEB - TOL) {
+          } else if (thickness !== null && thickness - h.depth < THIN_WEB - TOL) {
             disclosures.push(
               'Blind mount ' + (index + 1) + ' leaves remaining web under 0.125 in.',
             );
@@ -424,17 +430,17 @@ export function coreDeckPlan(
       }
       const hasPocketCf = pocketIssue || itemConflicts.some((cf) => cf.kind === 'pocket');
       const localThickness =
-        l.thickness === null ||
+        thickness === null ||
         hasPocketCf ||
         badRecess ||
         (mr !== undefined && m?.hole === null) ||
         itemConflicts.some((cf) => cf.kind === 'thickness')
           ? null
           : mr
-            ? l.thickness - mr.depth
+            ? thickness - mr.depth
             : coveringPocket
-              ? l.thickness - coveringPocket.depth
-              : l.thickness;
+              ? thickness - coveringPocket.depth
+              : thickness;
       const unresolved: string[] = [];
       let blocking = badRecess || badMount.size > 0;
       if (x === null || u === null) {
@@ -457,7 +463,7 @@ export function coreDeckPlan(
         }
         if (
           (mr || coveringPocket || mm?.holes.some((h) => h.kind === 'blind')) &&
-          l.thickness === null
+          thickness === null
         ) {
           unresolved.push('Deck thickness required for blind cuts.');
           blocking = true;
@@ -531,13 +537,13 @@ export function coreDeckPlan(
     mode: l.mode,
     width: l.width,
     depth: l.depth,
-    thickness: l.thickness,
+    thickness,
     stationCount: l.stations.length,
     controlCount: summary.total,
     pitch: sShell.pitch,
   };
   if (l.width === null || l.depth === null) warnings.push('Measure deck width and depth.');
-  if (l.thickness === null) warnings.push('Deck thickness unknown.');
+  if (thickness === null) warnings.push('Deck thickness unknown.');
   warnings.push('Verify hardware revisions, stack, wiring and fit on scrap.');
   return { target, unit, controls, pockets, conflicts: allConflicts, summary, warnings };
 }
@@ -546,7 +552,7 @@ export function deckFramingZones(c: Cabinet): { label: string; points: Point3[] 
   if (c.mount || !c.players) return [];
   const plan = coreDeckPlan(c, 'in');
   const proj = deckProjector(c);
-  const thickness = c.players.thickness;
+  const thickness = deckThickness(c);
   if (!plan || !proj || thickness === null) return [];
   const zones: { label: string; points: Point3[] }[] = [];
   for (const ctrl of plan.controls) {
