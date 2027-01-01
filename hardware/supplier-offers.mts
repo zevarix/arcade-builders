@@ -862,7 +862,7 @@ export const curatedOffers: readonly SupplierOffer[] = [
     sellerId: 'focus-attack',
     sellerName: 'Focus Attack',
     title: 'Suzo-Happ Player 1 Imprint Concave Long-Stem Pushbutton — White (Clearance)',
-    variantId: 'suzohapp-competition-convex-58-9616-l',
+    variantId: 'suzohapp-ultimate-concave-h-187',
     selectedOptions: [
       { name: 'Imprint', value: 'Player 1' },
       { name: 'Color', value: 'White' },
@@ -891,12 +891,12 @@ export const curatedOffers: readonly SupplierOffer[] = [
       },
     ],
     notes:
-      'Clearance listing ships as a bare long-stem button body with microswitch sold separately; confirm plunger profile and required switch tab width before ordering.',
+      'Clearance listing ships as a bare long-stem concave button body with microswitch sold separately; confirm switch holder orientation (horizontal vs vertical) and required switch tab width before ordering.',
     conflicts: [
-      'Clearance listing is a concave Player 1 imprint bare body rather than the convex 58-9616-L pushbutton assembly; do not substitute as an exact match without verifying plunger profile and microswitch inclusion.',
+      'Clearance listing ships without a microswitch and does not publish the exact Suzo-Happ suffix (horizontal vs vertical holder); do not treat as an exact drop-in match for suzohapp-ultimate-concave-h-187 until paired with a verified microswitch.',
     ],
     unresolved: [
-      'Clearance price, live stock, and exact Suzo-Happ part suffix were not recorded in the offline review snapshot.',
+      'Clearance price, live stock, switch-holder orientation (H vs V), and exact Suzo-Happ part suffix were not recorded in the offline review snapshot.',
     ],
   },
   // Retro Arcade Crafts DIY kit, Baolian collection, and FightBox controllers.

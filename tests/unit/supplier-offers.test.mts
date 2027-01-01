@@ -18,6 +18,7 @@ import {
   baseOffers,
   baseParts,
   baseVariants,
+  supplierCatalog,
 } from '../../hardware/supplier-catalog.mts';
 import {
   bundleEvidence,
@@ -138,9 +139,9 @@ function buildReferencedStubs(brookCableCategory: PartCategory = 'harness'): {
       unresolved: [],
     },
     {
-      id: 'suzohapp-competition-convex-58-9616-l',
+      id: 'suzohapp-ultimate-concave-h-187',
       partId: 'stub-suzohapp-competition',
-      label: 'Suzo-Happ Competition Convex 58-9616-L (.187")',
+      label: 'Suzo-Happ Ultimate Concave (.187", horizontal switch)',
       switchIncluded: 'included',
       terminals: ['.187-quick-disconnect'],
       mountingHoleMm: 28.575,
@@ -368,7 +369,7 @@ void test('one Focus Attack IL PSL-L listing produces distinct offers by selecte
   // Suzo-Happ concave clearance listing remains option-dependent and notes switch sold separately.
   const happOffer = required(index.getOffer('fa-suzohapp-concave-p1-white'));
   assert.equal(happOffer.matchStatus, 'option-dependent');
-  assert.equal(offerMatchesVariant(happOffer, 'suzohapp-competition-convex-58-9616-l'), false);
+  assert.equal(offerMatchesVariant(happOffer, 'suzohapp-ultimate-concave-h-187'), false);
   assert.ok(
     happOffer.inclusions.some(
       (inc) => inc.status === 'sold-separately' && inc.label.includes('Microswitch'),
@@ -694,4 +695,43 @@ void test('supplierCatalogReviewGuide documents repeatable offline policy and bu
       'curatedOffers' in built &&
       'supplierCatalogReviewGuide' in built,
   );
+});
+
+void test('integrated production supplierCatalog resolves #780, #781 and #782 records together cleanly', () => {
+  // Multi-seller exact match for Brook Gen-5 full-size board
+  assert.deepEqual(
+    supplierCatalog.offersForVariant('brook-gen5-full').map((o) => o.id),
+    ['fa-brook-gen5-full', 'rac-brook-gen5-full'],
+  );
+
+  // Brook Gen-5W battery conflict is preserved on comparison
+  const gen5w = required(supplierCatalog.compareVariants('brook-gen5w-full'));
+  assert.ok(gen5w.conflicts.some((c) => /battery/i.test(c)));
+
+  // IL PSL-L bare vs D44X .187" resolve separately from one Focus Attack URL
+  assert.deepEqual(
+    supplierCatalog.offersForVariant('il-psl-l-bare').map((o) => o.id),
+    ['fa-il-psl-l-blue-bare'],
+  );
+  assert.deepEqual(
+    supplierCatalog.offersForVariant('il-psl-l-d44x-187').map((o) => o.id),
+    ['fa-il-psl-l-blue-d44x-187'],
+  );
+
+  // Suzo-Happ concave bare clearance listing stays non-exact on suzohapp-ultimate-concave-h-187
+  assert.deepEqual(supplierCatalog.offersForVariant('suzohapp-ultimate-concave-h-187'), []);
+  assert.deepEqual(
+    supplierCatalog
+      .offersForVariant('suzohapp-ultimate-concave-h-187', { includeNonExact: true })
+      .map((o) => o.id),
+    ['fa-suzohapp-concave-p1-white'],
+  );
+
+  // Harness, lever adapter, kit, and unavailable FightBox R8 MK lookup
+  assert.equal(supplierCatalog.findBySku('FA-USA-WIRE-BUNDLE')[0]?.id, 'fa-usa-wire-bundle-offer');
+  assert.equal(
+    supplierCatalog.findBySku('FA-UFB20PIN-HARNESS')[0]?.id,
+    'fa-ufb20pin-harness-offer',
+  );
+  assert.equal(supplierCatalog.getOffer('rac-fightbox-r8-mk-offer')?.matchStatus, 'unavailable');
 });

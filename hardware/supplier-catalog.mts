@@ -1,4 +1,7 @@
 import { hardwareCatalog } from './catalog.mts';
+import { controlEvidence, controlParts, controlVariants } from './american-parts.mts';
+import { brookEvidence, brookParts, brookVariants } from './brook-encoders.mts';
+import { bundleEvidence, bundleParts, bundleVariants, curatedOffers } from './supplier-offers.mts';
 import {
   createSupplierCatalogIndex,
   validateSupplierDataset,
@@ -11,7 +14,7 @@ import {
 } from './supplier-schema.mts';
 
 // Anchor evidence records derived from already-reviewed manufacturer specifications
-// in hardware/catalog.mts. Follow-on catalog modules (#780, #781, #782) extend these
+// in hardware/catalog.mts. Catalog modules (#780, #781, #782) extend these
 // collections through this aggregator.
 export const baseEvidence: readonly EvidenceRecord[] = [
   {
@@ -146,10 +149,10 @@ const knownCatalogProfileIds = new Set(hardwareCatalog.profiles.map((profile) =>
 export const supplierCatalogDataset: SupplierCatalogDataset = validateSupplierDataset(
   {
     version: 1,
-    evidence: [...baseEvidence],
-    parts: [...baseParts],
-    variants: [...baseVariants],
-    offers: [...baseOffers],
+    evidence: [...baseEvidence, ...controlEvidence, ...brookEvidence, ...bundleEvidence],
+    parts: [...baseParts, ...controlParts, ...brookParts, ...bundleParts],
+    variants: [...baseVariants, ...controlVariants, ...brookVariants, ...bundleVariants],
+    offers: [...baseOffers, ...curatedOffers],
   },
   knownCatalogProfileIds,
 );

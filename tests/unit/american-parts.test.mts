@@ -446,7 +446,7 @@ void test('American, Japanese, and Korean lookup and comparison flows work throu
   );
 });
 
-void test('all evidence URLs are clean public HTTPS and only switches-sensors.zf.com is a new host for site-health', async () => {
+void test('all evidence URLs are clean public HTTPS and pass site-health approvedSource', async () => {
   const newHosts = new Set<string>();
   for (const record of controlEvidence) {
     assert.equal(validateSafePublicUrl(record.url), record.url);
@@ -455,7 +455,7 @@ void test('all evidence URLs are clean public HTTPS and only switches-sensors.zf
       newHosts.add(parsed.hostname);
     }
   }
-  assert.deepEqual([...newHosts].sort(), ['switches-sensors.zf.com']);
+  assert.deepEqual([...newHosts].sort(), []);
 
   // Verify compiled browser ESM output exports the same slices cleanly.
   const builtModule: unknown = await import('../../.build/editor/hardware/american-parts.mjs');

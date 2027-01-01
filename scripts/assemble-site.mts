@@ -658,7 +658,7 @@ export async function assembleSite(output: string): Promise<void> {
         // Compress studio controls, the lazy galleries, workshop tools and shared geometry.
         compress:
           compactStudio ||
-          /^(?:first|controller|assembly|auto|outline|ready|qualification|machining|trial|modular|build|series|woodworking|electronics|accessory|caster|trim|structure|construction|corner|dock|exploded|form|station|sheet|motion|legend|wire|cost|art|artwork|blank|sample|cabinet|equipment|display-stand|pcb|retainer|pocket|panel-pocket|recess|heritage|hardware|supplier)-/.test(
+          /^(?:first|controller|assembly|auto|outline|ready|qualification|machining|trial|modular|build|series|woodworking|electronics|accessory|caster|trim|structure|construction|corner|dock|exploded|form|station|sheet|motion|legend|wire|cost|art|artwork|blank|sample|cabinet|equipment|display-stand|pcb|retainer|pocket|panel-pocket|recess|heritage|hardware|supplier|american|brook)-/.test(
             module,
           )
             ? { passes: 2 }
@@ -706,6 +706,9 @@ export async function assembleSite(output: string): Promise<void> {
     'fabrication-review.mjs',
     'planning-clearances.mjs',
     'supplier-schema.mjs',
+    'american-parts.mjs',
+    'brook-encoders.mjs',
+    'supplier-offers.mjs',
     'supplier-catalog.mjs',
   ])
     await copyModule(
@@ -731,6 +734,9 @@ export async function assembleSite(output: string): Promise<void> {
         'crown-levers.mjs',
         'ist-levers.mjs',
         'supplier-schema.mjs',
+        'american-parts.mjs',
+        'brook-encoders.mjs',
+        'supplier-offers.mjs',
         'supplier-catalog.mjs',
       ].includes(module),
     );
