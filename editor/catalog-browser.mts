@@ -658,7 +658,9 @@ export function buildSubstitutionPreview(
   const manufacturerPart = variant ? supplierCatalog.getPart(variant.partId) : undefined;
   const profileId = variant?.catalogProfileId ?? manufacturerPart?.catalogProfileId ?? '';
   const profile = profileId ? getButtonProfile(profileId) : undefined;
-  const currentIdentity = canonicalCatalogIdentity(part?.hardwareProfileId ?? '');
+  const currentIdentity = canonicalCatalogIdentity(
+    part?.catalogVariantId ?? part?.hardwareProfileId ?? '',
+  );
   const proposedIdentity = canonicalCatalogIdentity(variantId);
   const hadCustomHole = part ? hasCustomMeasuredHole(part) : false;
   const keepHole = preserveMeasuredHole ?? hadCustomHole;
@@ -707,12 +709,23 @@ export function buildSubstitutionPreview(
         ...source,
         parts: source.parts.map((item) =>
           item.id === part.id
-            ? { ...item, diameter: nextDiameter, hardwareProfileId: profile.id }
+            ? {
+                ...item,
+                diameter: nextDiameter,
+                hardwareProfileId: profile.id,
+                catalogVariantId: variant.id,
+              }
             : item,
         ),
       });
     } else {
-      nextDesign = applyButtonProfile(source, part.id, profile.id);
+      const profiled = applyButtonProfile(source, part.id, profile.id);
+      nextDesign = normalizeDesign({
+        ...profiled,
+        parts: profiled.parts.map((item) =>
+          item.id === part.id ? { ...item, catalogVariantId: variant.id } : item,
+        ),
+      });
     }
 
     const updated = nextDesign.parts.find((item) => item.id === part.id);
@@ -906,12 +919,15 @@ function makeCustomId(
 export function addCustomCatalogEntry(
   draft: CustomCatalogDraft,
   storage: Pick<Storage, 'getItem' | 'setItem'> | undefined = defaultStorage(),
+  currentEntries?: readonly CustomCatalogEntry[],
 ): {
   readonly entry: CustomCatalogEntry;
   readonly entries: CustomCatalogEntry[];
   readonly saved: boolean;
 } {
-  const existing = readCustomCatalogEntries(storage);
+  const existing = currentEntries
+    ? currentEntries.map((item) => validateCustomCatalogEntry(item))
+    : readCustomCatalogEntries(storage);
   if (existing.length >= MAX_CUSTOM_ENTRIES) {
     throw new Error(`Maximum of ${MAX_CUSTOM_ENTRIES} local custom entries reached.`);
   }
@@ -937,10 +953,14 @@ export function addCustomCatalogEntry(
 export function removeCustomCatalogEntry(
   id: string,
   storage: Pick<Storage, 'getItem' | 'setItem'> | undefined = defaultStorage(),
-): CustomCatalogEntry[] {
-  const next = readCustomCatalogEntries(storage).filter((entry) => entry.id !== id);
-  saveCustomCatalogEntries(next, storage);
-  return next;
+  currentEntries?: readonly CustomCatalogEntry[],
+): { readonly entries: CustomCatalogEntry[]; readonly saved: boolean } {
+  const existing = currentEntries
+    ? currentEntries.map((item) => validateCustomCatalogEntry(item))
+    : readCustomCatalogEntries(storage);
+  const next = existing.filter((entry) => entry.id !== id);
+  const saved = saveCustomCatalogEntries(next, storage);
+  return { entries: next, saved };
 }
 
 function getBrookSpec(variantId: string): BrookBoardSpec | undefined {
@@ -1399,7 +1419,7 @@ export async function openCatalogBrowser(options: CatalogBrowserOptions = {}): P
       const partIdentity = canonicalCatalogIdentity(
         part.deckReference
           ? `${part.deckReference.profileId}/${part.deckReference.optionId}`
-          : (part.hardwareProfileId ?? ''),
+          : (part.catalogVariantId ?? part.hardwareProfileId ?? ''),
       );
       contextBar.textContent =
         `Selected control: ${part.label} · Canonical ID: ` +
@@ -1675,6 +1695,22 @@ export async function openCatalogBrowser(options: CatalogBrowserOptions = {}): P
         selectedVariantId = entry.variant.id;
         previewVariantId = null;
         preserveHoleChoice = undefined;
+        const visible = queryCatalogVariants(
+          { query, category, terminal, sellerId, mounting },
+          customEntries,
+        );
+        if (!visible.variants.some((item) => item.id === entry.variant.id)) {
+          query = '';
+          category = '';
+          terminal = '';
+          sellerId = '';
+          mounting = '';
+          searchInput.value = '';
+          categorySelect.value = '';
+          terminalSelect.value = '';
+          sellerSelect.value = '';
+          mountingSelect.value = '';
+        }
         renderAll();
         detailPane.focus();
       };
@@ -2069,8 +2105,13 @@ export async function openCatalogBrowser(options: CatalogBrowserOptions = {}): P
         const removeBtn = createNode('button', '', 'Remove');
         removeBtn.type = 'button';
         removeBtn.onclick = () => {
-          customEntries = removeCustomCatalogEntry(entry.id);
+          const removed = removeCustomCatalogEntry(entry.id, undefined, customEntries);
+          customEntries = removed.entries;
           renderAll();
+          if (!removed.saved) {
+            customError.textContent =
+              'Removed for this session, but browser storage is unavailable so the change will not persist after reload.';
+          }
           const nextRemove = listPane.querySelector<HTMLButtonElement>(
             '.catalog-custom-card button',
           );
@@ -2121,17 +2162,21 @@ export async function openCatalogBrowser(options: CatalogBrowserOptions = {}): P
       const holeMm = holeVal === '' ? null : Number(holeVal);
       const selectedCat = PART_CATEGORIES.find((item) => item === cCatSelect.value) ?? 'button';
       const selectedTerm = TERMINAL_TYPES.find((item) => item === cTermSelect.value) ?? 'unknown';
-      const result = addCustomCatalogEntry({
-        manufacturer: cMfr.input.value,
-        model: cModel.input.value,
-        category: selectedCat,
-        terminal: selectedTerm,
-        mountingHoleMm: holeMm,
-        sellerName: cSeller.input.value,
-        sku: cSku.input.value,
-        url: cUrl.input.value,
-        notes: cNotes.input.value,
-      });
+      const result = addCustomCatalogEntry(
+        {
+          manufacturer: cMfr.input.value,
+          model: cModel.input.value,
+          category: selectedCat,
+          terminal: selectedTerm,
+          mountingHoleMm: holeMm,
+          sellerName: cSeller.input.value,
+          sku: cSku.input.value,
+          url: cUrl.input.value,
+          notes: cNotes.input.value,
+        },
+        undefined,
+        customEntries,
+      );
       customEntries = result.entries;
       customForm.reset();
       cTermSelect.value = 'unknown';

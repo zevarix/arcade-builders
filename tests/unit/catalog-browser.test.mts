@@ -234,6 +234,43 @@ void test('buildSubstitutionPreview preserves custom measured holes by default a
   assert.equal(nominalPreview.preserveMeasuredHole, false);
   assert.ok(Math.abs((nominalPreview.nextHoleIn ?? 0) - 28.5 / 25.4) < 1e-6);
 
+  // Distinct catalog variants sharing one hardwareProfileId (il-a0211) keep exact variant IDs & Budget rows.
+  const barePreview = buildSubstitutionPreview(base, 'b1', 'il-psl-l-bare', false);
+  assert.equal(barePreview.ok, true);
+  const withBare = required(barePreview.nextDesign);
+  assert.equal(required(withBare.parts.find((p) => p.id === 'b1')).hardwareProfileId, 'il-a0211');
+  assert.equal(
+    required(withBare.parts.find((p) => p.id === 'b1')).catalogVariantId,
+    'il-psl-l-bare',
+  );
+  const d44xPreview = buildSubstitutionPreview(withBare, 'b2', 'il-psl-l-d44x-187', false);
+  assert.equal(d44xPreview.ok, true);
+  const withBothIl = required(d44xPreview.nextDesign);
+  assert.equal(
+    required(withBothIl.parts.find((p) => p.id === 'b2')).catalogVariantId,
+    'il-psl-l-d44x-187',
+  );
+  const bothItems = costItems(
+    { version: 1, design: withBothIl, artwork: emptyArtwork() },
+    'combined',
+  );
+  assert.equal(
+    required(bothItems.find((item) => item.id === 'control:button:il-psl-l-bare')).quantity,
+    1,
+  );
+  assert.equal(
+    required(bothItems.find((item) => item.id === 'control:button:il-psl-l-d44x-187')).quantity,
+    1,
+  );
+  assert.equal(
+    canonicalCatalogIdentity('control:button:il-psl-l-bare').canonicalId,
+    'il-psl-l / il-psl-l-bare',
+  );
+  assert.equal(
+    canonicalCatalogIdentity('control:button:il-psl-l-d44x-187').canonicalId,
+    'il-psl-l / il-psl-l-d44x-187',
+  );
+
   // Non-geometry variant (encoder) cannot mutate button geometry.
   const encoderPreview = buildSubstitutionPreview(base, 'b1', 'brook-gen5-full');
   assert.equal(encoderPreview.ok, false);
@@ -281,11 +318,11 @@ void test('dock, dock-32, and dock-43 keep Player 1 and Player 2 hardware substi
       { version: 1, design: updatedP1, cabinet: nextCabinet, artwork: emptyArtwork() },
       'combined',
     );
-    const sanwaRow = required(items.find((item) => item.id === 'control:button:sanwa-obsf-30'));
+    const sanwaRow = required(items.find((item) => item.id === 'control:button:sanwa-obsf-30-110'));
     assert.equal(sanwaRow.quantity, 1);
     assert.equal(
       canonicalCatalogIdentity(sanwaRow.id).canonicalId,
-      canonicalCatalogIdentity('sanwa-obsf-30').canonicalId,
+      canonicalCatalogIdentity('sanwa-obsf-30-110').canonicalId,
     );
   }
 });
@@ -374,31 +411,55 @@ void test('local custom entries persist safely, reject hostile input, and never 
     }),
   );
 
-  // Storage failure reports saved: false instead of failing silently.
+  // Storage failure reports saved: false and preserves consecutive session-only entries when currentEntries is passed.
   const failingStorage = {
     getItem: () => null,
     setItem: () => {
       throw new Error('QuotaExceededError');
     },
   };
-  const unsaved = addCustomCatalogEntry(
+  const unsaved1 = addCustomCatalogEntry(
     {
       manufacturer: 'Local',
-      model: 'Offline Test',
+      model: 'Offline First',
       category: 'button',
       terminal: 'unknown',
       mountingHoleMm: null,
     },
     failingStorage,
+    [],
   );
-  assert.equal(unsaved.saved, false);
+  assert.equal(unsaved1.saved, false);
+  assert.equal(unsaved1.entries.length, 1);
+  const unsaved2 = addCustomCatalogEntry(
+    {
+      manufacturer: 'Local',
+      model: 'Offline Second',
+      category: 'button',
+      terminal: 'unknown',
+      mountingHoleMm: null,
+    },
+    failingStorage,
+    unsaved1.entries,
+  );
+  assert.equal(unsaved2.saved, false);
+  assert.equal(unsaved2.entries.length, 2);
+  const removedSession = removeCustomCatalogEntry(
+    unsaved1.entry.id,
+    failingStorage,
+    unsaved2.entries,
+  );
+  assert.equal(removedSession.saved, false);
+  assert.equal(removedSession.entries.length, 1);
+  assert.equal(removedSession.entries[0]?.id, unsaved2.entry.id);
 
   // Direct kit offer ID ranks the kit variant first ahead of included component variants.
   const kitMatch = queryCatalogVariants({ query: 'rac-sanwa-diy-kit-offer' });
   assert.equal(kitMatch.variants[0]?.id, 'rac-sanwa-diy-kit');
 
   const remaining = removeCustomCatalogEntry(entry.id, storage);
-  assert.equal(remaining.length, 0);
+  assert.equal(remaining.saved, true);
+  assert.equal(remaining.entries.length, 0);
   assert.equal(readCustomCatalogEntries(storage).length, 0);
 
   // Corrupt storage data fails closed without throwing.

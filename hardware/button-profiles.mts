@@ -82,9 +82,12 @@ export function applyButtonProfile(
     );
   return normalizeDesign({
     ...source,
-    parts: source.parts.map((p) =>
-      p.id === partId ? { ...p, hole, diameter, hardwareProfileId: profile.id } : p,
-    ),
+    parts: source.parts.map((p) => {
+      if (p.id !== partId) return p;
+      const next = { ...p, hole, diameter, hardwareProfileId: profile.id };
+      delete next.catalogVariantId;
+      return next;
+    }),
   });
 }
 
@@ -95,6 +98,7 @@ export function clearButtonReference(design: Design, partId: string): Design {
       if (p.id !== partId) return p;
       const next = { ...p };
       delete next.hardwareProfileId;
+      delete next.catalogVariantId;
       return next;
     }),
   });

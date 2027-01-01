@@ -31,7 +31,7 @@ export function openMountDialog({ getDesign, getPart, commit, safe }: Actions): 
   container.replaceChildren();
   const profileId = part.deckReference
     ? part.deckReference.profileId + '/' + part.deckReference.optionId
-    : part.hardwareProfileId;
+    : (part.catalogVariantId ?? part.hardwareProfileId);
   const baseContext =
     part.label +
     ' · measurements in ' +

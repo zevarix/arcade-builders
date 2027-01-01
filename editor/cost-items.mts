@@ -66,6 +66,7 @@ export function costRevision(project: ArtProject): string {
         p.recess,
         p.underside,
         p.hardwareProfileId,
+        ...(p.catalogVariantId ? [p.catalogVariantId] : []),
         p.deckReference,
       ]),
       pockets?.map((p) => [p.id, p.width, p.depth, p.height, p.radius, p.x, p.y]),
@@ -280,7 +281,9 @@ function controlIdentity(part: Component, design: Design) {
   const ref = part.deckReference;
   const label = referenceName(part) ?? deckReferenceName(part);
   const type = PART_TYPES[part.kind];
-  const key = ref ? ref.profileId + ':' + ref.optionId : part.hardwareProfileId;
+  const key = ref
+    ? ref.profileId + ':' + ref.optionId
+    : (part.catalogVariantId ?? part.hardwareProfileId);
   const prefix = 'control:' + part.kind;
   // Only labels round. Different mounting dimensions need separate quotes
   // even if both names display the same size.

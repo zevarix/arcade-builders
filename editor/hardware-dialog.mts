@@ -90,10 +90,12 @@ export function initializeHardwareDialog({
   catalogBtn.onclick = () => {
     const current = draft?.source.parts.find((p) => p.id === draft?.partId);
     const initialProfileId =
-      select.value ||
-      (current?.deckReference
-        ? current.deckReference.profileId + '/' + current.deckReference.optionId
-        : current?.hardwareProfileId);
+      current?.catalogVariantId && (!select.value || select.value === current.hardwareProfileId)
+        ? current.catalogVariantId
+        : select.value ||
+          (current?.deckReference
+            ? current.deckReference.profileId + '/' + current.deckReference.optionId
+            : current?.hardwareProfileId);
     void import('./catalog-browser.mjs')
       .then(({ openCatalogBrowser }) =>
         safe(() => {
@@ -202,10 +204,12 @@ export function initializeHardwareDialog({
     samples.hidden = !readSample || !select.value;
     const current = draft?.source.parts.find((p) => p.id === draft?.partId);
     showCanonicalId(
-      select.value ||
-        (current?.deckReference
-          ? current.deckReference.profileId + '/' + current.deckReference.optionId
-          : current?.hardwareProfileId),
+      current?.catalogVariantId && (!select.value || select.value === current.hardwareProfileId)
+        ? current.catalogVariantId
+        : select.value ||
+            (current?.deckReference
+              ? current.deckReference.profileId + '/' + current.deckReference.optionId
+              : current?.hardwareProfileId),
     );
     if (draft && current && isDeckControl(current.kind)) {
       const option = deckOptions(current.kind).find((o) => optionKey(o) === select.value);

@@ -183,13 +183,11 @@ function diagnostics(
     );
   const profileIds = [
     ...new Set(
-      item.e.source.design.parts.flatMap((p) =>
-        p.deckReference
-          ? [p.deckReference.profileId + '/' + p.deckReference.optionId]
-          : p.hardwareProfileId
-            ? [p.hardwareProfileId]
-            : [],
-      ),
+      item.e.source.design.parts.flatMap((p) => {
+        if (p.deckReference) return [p.deckReference.profileId + '/' + p.deckReference.optionId];
+        const id = p.catalogVariantId ?? p.hardwareProfileId;
+        return id ? [id] : [];
+      }),
     ),
   ];
   if (profileIds.length) {

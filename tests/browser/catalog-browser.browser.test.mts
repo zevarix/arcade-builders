@@ -609,15 +609,64 @@ void test('dock, dock-32, and dock-43 preserve independent P1 and P2 hardware in
       // Budget shows BOTH independent canonical IDs cleanly on separate rows!
       await studioChoice(page, 'Budget');
       await page.locator('#cost-stage').waitFor();
-      await page.click('[data-item="control:button:sanwa-obsf-30"]');
+      await page.click('[data-item="control:button:sanwa-obsf-30-110"]');
       await page
         .locator('#cost-catalog-id')
         .filter({ hasText: 'sanwa-obsf-30 / sanwa-obsf-30-110' })
         .waitFor();
-      await page.click('[data-item="control:button:il-a0211"]');
+      await page.click('[data-item="control:button:il-psl-l-a0211-body"]');
       await page
         .locator('#cost-catalog-id')
         .filter({ hasText: 'il-psl-l / il-psl-l-a0211-body' })
         .waitFor();
     }
+  }));
+
+void test('preserves distinct catalogVariantId (il-psl-l-bare) across views and clears active filters when inspecting filtered-out alternatives', () =>
+  withSession(async (page) => {
+    await view(page, '2d');
+    await chooseControl(page, 'b1');
+    await tab(page, 'selected');
+    await page.click('#hardware-choose');
+    await page.locator('#hardware-dialog').waitFor();
+    await page.click('#hardware-browse-catalog');
+    const dialog = page.locator('#catalog-browser');
+    await dialog.waitFor();
+
+    // Filter to .187" quick-disconnect buttons, select il-psl-l-d44x-187, then click Inspect on a filtered-out alternative (e.g., sanwa-obsf-30-110 or il-psl-l-bare)
+    await page.selectOption('#catalog-terminal', '.187-quick-disconnect');
+    await page.locator('[data-variant-id="il-psl-l-d44x-187"]').click();
+    const bareSibling = page.locator('#catalog-siblings [data-comparable-variant="il-psl-l-bare"]');
+    await bareSibling.getByRole('button', { name: 'Inspect' }).click();
+    assert.equal(await page.inputValue('#catalog-terminal'), '');
+    await page
+      .locator('#catalog-detail-canonical')
+      .filter({ hasText: 'il-psl-l / il-psl-l-bare' })
+      .waitFor();
+
+    // Apply il-psl-l-bare and confirm Hardware, Mount, Budget, and reload all keep exact variant il-psl-l-bare
+    await page.click('#catalog-preview-sub');
+    await page.click('#catalog-sub-apply');
+    await dialog.waitFor({ state: 'detached' });
+    await page.locator('#hardware-dialog').waitFor({ state: 'hidden' });
+
+    const saved = parseDesign(await saveDesignJson(page));
+    assert.equal(component(saved, 'b1').hardwareProfileId, 'il-a0211');
+    assert.equal(component(saved, 'b1').catalogVariantId, 'il-psl-l-bare');
+
+    const expected = 'il-psl-l / il-psl-l-bare';
+    await page.click('#hardware-choose');
+    await page.locator('#hardware-canonical-id').filter({ hasText: expected }).waitFor();
+    await page.locator('#hardware-dialog').getByRole('button', { name: 'Cancel' }).click();
+    await page.locator('#hardware-dialog').waitFor({ state: 'hidden' });
+
+    await page.click('#mount-edit');
+    await page.locator('#mount-context').filter({ hasText: expected }).waitFor();
+    await page.locator('#mount-dialog').getByRole('button', { name: 'Cancel' }).click();
+    await page.locator('#mount-dialog').waitFor({ state: 'hidden' });
+
+    await studioChoice(page, 'Budget');
+    await page.locator('#cost-stage').waitFor();
+    await page.click('[data-item="control:button:il-psl-l-bare"]');
+    await page.locator('#cost-catalog-id').filter({ hasText: expected }).waitFor();
   }));

@@ -66,6 +66,7 @@ export interface Component {
   color: string;
   rim: string;
   hardwareProfileId?: string;
+  catalogVariantId?: string;
   legend?: ButtonLegend;
   deckReference?: { profileId: string; optionId: string };
   underside?: UndersideEnvelope;
@@ -1279,6 +1280,7 @@ export function normalizeDesign(raw: unknown): Design {
     ids.add(partId);
     const diameter = number(p['diameter'], 0.25, 8, 'visible diameter');
     const reference = p['hardwareProfileId'];
+    const catalogVariant = p['catalogVariantId'];
     const underside = p['underside'];
     const recess = p['recess'];
     if (recess !== undefined && (version === 1 || !isRecord(recess)))
@@ -1308,6 +1310,13 @@ export function normalizeDesign(raw: unknown): Design {
         !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(reference))
     )
       throw new Error('Invalid button hardware reference');
+    if (
+      catalogVariant !== undefined &&
+      (typeof catalogVariant !== 'string' ||
+        catalogVariant.length > 64 ||
+        !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(catalogVariant))
+    )
+      throw new Error('Invalid catalog variant reference');
     const hole =
       (deck || (version >= 12 && isButtonControl(p['kind']))) && p['hole'] === null
         ? null
@@ -1354,6 +1363,7 @@ export function normalizeDesign(raw: unknown): Design {
       color: color(p['color']),
       rim: color(p['rim']),
       ...(reference === undefined ? {} : { hardwareProfileId: reference }),
+      ...(catalogVariant === undefined ? {} : { catalogVariantId: catalogVariant }),
       ...(legend === undefined ? {} : { legend: normalizeLegend(legend) }),
       ...(savedDeckReference === undefined ? {} : { deckReference: savedDeckReference }),
       ...(underside === undefined ? {} : { underside: normalizeUnderside(underside) }),
