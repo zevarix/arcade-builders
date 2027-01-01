@@ -1,7 +1,7 @@
 import { choiceField, decimalInput, fieldGrid, labeledField, readDecimal } from './desktop-dom.mjs';
 import { factor, shown, units } from './dom.mjs';
 import {
-  bounds,
+  groupBounds,
   newLayer,
   separateAll,
   targets,
@@ -347,7 +347,7 @@ export function layersPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
         'p',
         unavailable
           ? 'Restore or unlink unavailable surfaces to size this image.'
-          : 'Fit centers the cropped image inside the selection. Fill spans each face. Fill bleed includes wrap. Outlines and openings can clip the image.',
+          : 'Fit centers inside selection; Fill spans each face; Fill bleed includes wrap. Outlines and openings can clip.',
       ),
     );
   }
@@ -472,7 +472,7 @@ export function layersPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
   );
   const linked = targets(l, s.faces);
   if (linked.length) {
-    const box = bounds(linked);
+    const box = groupBounds(linked, s.faces);
     const align = (key: 'x' | 'y', k: number) => {
       const layer = s.layer;
       if (!layer) return;
@@ -492,7 +492,7 @@ export function layersPanel(host: HTMLElement, s: ArtState, h: LayerActions) {
         action('top', 'Top', () => align('y', -1)),
         action('bottom', 'Bottom', () => align('y', 1)),
         action('reset', 'Reset fit', () => {
-          const fresh = newLayer(l.kind, linked, l.source);
+          const fresh = newLayer(l.kind, linked, l.source, s.faces);
           change({
             x: 0,
             y: 0,

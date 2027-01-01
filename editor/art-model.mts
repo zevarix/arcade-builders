@@ -230,11 +230,7 @@ export async function validateProject(raw: unknown): Promise<ArtProject> {
 }
 
 export function bounds(faces: ArtFace[]) {
-  if (!faces.length) throw Error('Choose a measured surface.');
-  const x = Math.min(...faces.map((f) => f.x)),
-    y = Math.min(...faces.map((f) => f.y));
-  const width = Math.max(...faces.map((f) => f.x + f.width)) - x,
-    height = Math.max(...faces.map((f) => f.y + f.height)) - y;
+  const { x, y, width, height } = groupBounds(faces, []);
   return { x, y, width, height };
 }
 export function targets(layer: ArtLayer, faces: ArtFace[]) {
@@ -270,33 +266,48 @@ function sideLinkedOrigins(
   if (right) origins.set('right', { x: bx + 2 * u + first.width - sideW, y: by });
   return origins;
 }
+export function groupBounds(active: ArtFace[], faces: ArtFace[] = active) {
+  if (!active.length) throw Error('Choose a measured surface.');
+  const origins = sideLinkedOrigins(active, faces),
+    ox = (f: ArtFace) => origins?.get(f.id)?.x ?? f.x,
+    oy = (f: ArtFace) => origins?.get(f.id)?.y ?? f.y,
+    x = Math.min(...active.map(ox)),
+    y = Math.min(...active.map(oy));
+  return {
+    x,
+    y,
+    width: Math.max(...active.map((f) => ox(f) + f.width)) - x,
+    height: Math.max(...active.map((f) => oy(f) + f.height)) - y,
+    ox,
+    oy,
+  };
+}
 // Centers stay relative to the developed group when the cabinet is resized.
 // Mirrored sides share the left face as the anchor. Never reflect lettering.
 export function placement(layer: ArtLayer, face: ArtFace, faces: ArtFace[]) {
   const left =
-    layer.mirror && face.id === 'right' && layer.faces.includes('left')
-      ? faces.find((f) => f.id === 'left')
-      : undefined;
-  const group = targets(layer, faces);
-  const active = group.length ? group : [face];
-  const origins = sideLinkedOrigins(active, faces);
-  const ox = (f: ArtFace) => origins?.get(f.id)?.x ?? f.x;
-  const oy = (f: ArtFace) => origins?.get(f.id)?.y ?? f.y;
-  const minX = Math.min(...active.map(ox)),
-    minY = Math.min(...active.map(oy));
-  const maxX = Math.max(...active.map((f) => ox(f) + f.width)),
-    maxY = Math.max(...active.map((f) => oy(f) + f.height));
-  const anchor = left ?? face;
-  const x = (minX + maxX) / 2 + layer.x - ox(anchor);
-  const y = (minY + maxY) / 2 + layer.y - oy(anchor);
+      layer.mirror && face.id === 'right' && layer.faces.includes('left')
+        ? faces.find((f) => f.id === 'left')
+        : undefined,
+    group = targets(layer, faces),
+    active = group.length ? group : [face],
+    box = groupBounds(active, faces),
+    anchor = left ?? face,
+    x = box.x + box.width / 2 + layer.x - box.ox(anchor),
+    y = box.y + box.height / 2 + layer.y - box.oy(anchor);
   return {
     x: left ? face.width - x : x,
     y,
     flip: layer.kind !== 'text' && !!left !== !!layer.flipped,
   };
 }
-export function newLayer(kind: LayerKind, faces: ArtFace[], source?: ArtSource): ArtLayer {
-  const box = bounds(faces);
+export function newLayer(
+  kind: LayerKind,
+  faces: ArtFace[],
+  source?: ArtSource,
+  allFaces: ArtFace[] = faces,
+): ArtLayer {
+  const box = groupBounds(faces, allFaces);
   let width = box.width,
     height = box.height;
   if (source) {

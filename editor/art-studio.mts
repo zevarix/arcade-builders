@@ -19,7 +19,7 @@ import { showConfirmation } from './confirmation.mjs';
 import type { HistoryToolbar } from './desktop.mjs';
 import { download } from './downloads.mjs';
 import { artCanvas, sizeLabel } from './art-canvas.mjs';
-import { artWarnings, artFaces } from './art-masks.mjs';
+import { artDevelopment, artWarnings } from './art-masks.mjs';
 import { renderArtwork } from './art-render.mjs';
 import {
   action,
@@ -815,7 +815,7 @@ export async function installArtwork(
                   state.saved = undefined;
                   refresh();
                   message(
-                    `Removed ${ref.name}${deleted ? ' from local storage' : ' from session (saved revisions kept)'}. Choose Relink original… to restore.`,
+                    `Removed ${ref.name}${deleted ? ' locally' : ' from session (saves kept)'}. Choose Relink original… to restore.`,
                   );
                 });
               },
@@ -1090,12 +1090,12 @@ export async function installArtwork(
       else delete updated.inactiveWorkshops;
       state.project = updated;
       available = next.cabinet;
-      state.faces = artFaces(state.project.design, state.project.cabinet);
+      Object.assign(state, artDevelopment(state.project.design, state.project.cabinet));
     },
     disappearing(before: Cabinet, next: Cabinet) {
       if (!state || standalone || !state.art.layers.length || before === next) return [];
       const decorated = new Set(state.art.layers.flatMap((l) => l.faces));
-      const remaining = new Set(artFaces(state.project.design, next).map((f) => f.id));
+      const remaining = new Set(artDevelopment(state.project.design, next).faces.map((f) => f.id));
       const dormantDockFaces = new Set(
         next.mount?.source.kind === 'arcade-builders-dock' && next.mount.source.configurations
           ? next.mount.source.configurations.flatMap((c) =>
@@ -1103,8 +1103,10 @@ export async function installArtwork(
             )
           : [],
       );
-      return artFaces(state.project.design, before)
-        .filter((f) => decorated.has(f.id) && !remaining.has(f.id) && !dormantDockFaces.has(f.id))
+      return artDevelopment(state.project.design, before)
+        .faces.filter(
+          (f) => decorated.has(f.id) && !remaining.has(f.id) && !dormantDockFaces.has(f.id),
+        )
         .map((f) => f.name);
     },
     open,

@@ -12,7 +12,7 @@ import {
 import { inspectShell, type Cabinet, type Station } from './cabinet-model.mjs';
 import { cabinetGeometry, customLayer } from './cabinet-geometry.mjs';
 import { Geo, type Anchor } from './outline-math.mjs';
-import { cabinetSpans, spanLength } from './shell-spans.mjs';
+import { spanLength } from './shell-spans.mjs';
 import { outlineSolids } from './outline-solids.mjs';
 import { stationSolids } from './station-geometry.mjs';
 import { names, type Face } from './surface-model.mjs';
@@ -450,7 +450,6 @@ function shellFaces(c: Cabinet) {
   const s = c.shell;
   const { profile, inside, depth, height } = inspectShell(s);
   const panels: ArtFace[] = [];
-  const spans = cabinetSpans(c);
   const side = customLayer(c, 'side') ? cabinetGeometry(c)?.side : undefined;
   const size = side && Geo.bounds(side);
   const sideDepth = size?.w ?? depth;
@@ -501,7 +500,8 @@ function shellFaces(c: Cabinet) {
     crown = p(s.crownY, s.crownZ),
     cap = p(s.crownY, height),
     back = p(0, height);
-  const developed = developCabinetSurfaces(c);
+  const developed = developCabinetSurfaces(c),
+    spans = developed.spans;
   function strip(
     id: Face,
     a: Station | null,
@@ -699,7 +699,11 @@ export function artDevelopment(
     used = new Set<string>(),
     pair = (x: string, y: string, a: string, b: string) =>
       (x === a && y === b) || (x === b && y === a),
-    order = [...UPPER, ...developed.faces.map((f) => f.id), ...(front ? [front.id] : [])],
+    order = [
+      ...UPPER,
+      ...(cabinet.shell.returns ?? []).map((_, i, a) => 'return-' + (a.length - i)),
+      ...(front ? [front.id] : []),
+    ],
     width =
       front?.width ??
       developed.faces[0]?.width ??

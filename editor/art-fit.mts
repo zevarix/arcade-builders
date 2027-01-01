@@ -1,5 +1,5 @@
 import type { ArtFace } from './art-masks.mjs';
-import { bounds, placement, targets, validateLayer, type ArtLayer } from './art-model.mjs';
+import { groupBounds, placement, targets, validateLayer, type ArtLayer } from './art-model.mjs';
 import { facePrint, type PrintSettings } from './art-print.mjs';
 import type { ArtSource } from './art-sources.mjs';
 
@@ -86,7 +86,7 @@ export function sizeImage(layer: ArtLayer, faces: ArtFace[], print: PrintSetting
     h = source.pixelHeight * visible;
   function scale() {
     if (mode === 'fit') {
-      const box = bounds(targets(layer, selected));
+      const box = groupBounds(targets(layer, selected), faces);
       const angle = (layer.angle * Math.PI) / 180;
       const a = Math.abs(Math.cos(angle)),
         b = Math.abs(Math.sin(angle));

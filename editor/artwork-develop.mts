@@ -40,6 +40,7 @@ export interface DevelopedReturnSet {
   closures: { id: string; prev: string; next: string; faces: ArtFace[] }[];
   held: ArtHeldFace[];
   solution: CornerSolution;
+  spans: ShellSpan[] | null;
   traceable: boolean;
 }
 
@@ -390,7 +391,7 @@ export function developCabinetSurfaces(c: Cabinet): DevelopedReturnSet {
     }
   }
 
-  return { faces, closures, held, solution, traceable: !customSide || !!spans };
+  return { faces, closures, held, solution, spans, traceable: !customSide || !!spans };
 }
 
 export function artHeldFaces(cabinet?: Cabinet): ArtHeldFace[] {

@@ -1040,3 +1040,105 @@ void test('PR #769 regressions: legacy migration, upper/deck zero-gap adjacency,
     assert.ok(textY > margin && textY <= 11 - margin, `footer y=${textY} inside margin=${margin}`);
   }
 });
+
+void test('Independent review regressions: withheld return gap, translated side seams, contour-linked bounds & narrow-tile labels', async () => {
+  const { groupBounds } = await import('./.build/editor/editor/art-model.mjs');
+  const { sizeImage } = await import('./.build/editor/editor/art-fit.mjs');
+  const { tileRegistrationSvg } = await import('./.build/editor/editor/artwork-tiles.mjs');
+  const design = defaultDesign();
+  const cab = await buildLegend(required(legends.find((l) => l.id === 'dock')));
+
+  // 1. Untraceable custom side withholds returns and keeps a 1-in gap between deck and front (no false seam).
+  const gUntrace = required(cabinetGeometry(cab));
+  const cabUntrace = geometryChange(cab, {
+    ...gUntrace,
+    custom: ['side'],
+    side: [
+      { x: 0, y: 0 },
+      { x: 30, y: 0 },
+      { x: 30, y: 68 },
+      { x: 0, y: 68 },
+    ],
+  });
+  const untraceDev = artDevelopment(design, cabUntrace);
+  assert.ok(untraceDev.held.some((h) => h.id === 'return-1'));
+  assert.ok(untraceDev.held.some((h) => h.id === 'return-2'));
+  const uDeck = face(untraceDev.faces, 'deck');
+  const uFront = face(untraceDev.faces, 'front');
+  assert.ok(
+    uFront.y - (uDeck.y + uDeck.height) >= 1 - 1e-4,
+    'withheld returns leave a gap between deck and front',
+  );
+  assert.equal(
+    untraceDev.seams.some((s) => s.fromId === 'deck' && s.toId === 'front' && s.gap < 1e-4),
+    false,
+    'no false zero-gap deck->front seam across withheld returns',
+  );
+
+  // 2. Rigidly translated custom side (+3 in Y, +2 in Z) translates front & strip poses identically to left/returns.
+  const gShift = required(cabinetGeometry(cab));
+  const cabShift = geometryChange(cab, {
+    ...gShift,
+    custom: ['side'],
+    side: gShift.side.map((p) => ({ ...p, x: p.x + 3, y: p.y + 2 })),
+  });
+  const shiftDev = artDevelopment(design, cabShift);
+  const sFront = face(shiftDev.faces, 'front');
+  assert.ok(sFront.sideSeam, 'translated front preserves vertical sideSeam');
+  assert.ok(Math.abs(sFront.sideSeam.u - 23) < 1e-4, 'front sideSeam u stays at 23 in');
+  assert.ok(Math.abs(sFront.sideSeam.vTop - 41.5) < 1e-4, 'front sideSeam vTop stays at 41.5 in');
+  assert.ok(Math.abs(sFront.sideSeam.vBot - 68) < 1e-4, 'front sideSeam vBot stays at 68 in');
+
+  // 3. groupBounds, newLayer (Reset fit) and sizeImage('fit') match sideLinkedOrigins (86.5 in, not 100.5 in).
+  const dev = artDevelopment(design, cab);
+  const linkedFaces = [face(dev.faces, 'left'), face(dev.faces, 'front'), face(dev.faces, 'right')];
+  const gBox = groupBounds(linkedFaces, dev.faces);
+  assert.ok(Math.abs(gBox.width - 86.5) < 1e-4, 'contour-linked width is 86.5 in');
+  const resetLayer = newLayer('color', linkedFaces, undefined, dev.faces);
+  assert.ok(Math.abs(resetLayer.width - 86.5) < 1e-4, 'Reset fit uses contour-linked width');
+  // Align Left on a 10-in layer keeps left edge at x = 0 on left side (not -7 in).
+  const logo = { ...newLayer('color', linkedFaces, undefined, dev.faces), width: 10, height: 10 };
+  logo.x = -(gBox.width - logo.width) / 2;
+  const leftCenter = placement(logo, face(dev.faces, 'left'), dev.faces);
+  assert.ok(Math.abs(leftCenter.x - 5) < 1e-4, 'Align Left lands flush at x=0 on left panel');
+  const imgLayer = newLayer(
+    'image',
+    linkedFaces,
+    {
+      id: 'b'.repeat(64),
+      name: 'wrap.png',
+      pixelWidth: 865,
+      pixelHeight: 680,
+      type: 'image/png',
+    },
+    dev.faces,
+  );
+  const fitted = sizeImage(imgLayer, dev.faces, printSettings(), 'fit');
+  assert.ok(Math.abs(fitted.width - 86.5) < 1e-4, 'Fit uses contour-linked 86.5 in span');
+
+  // 4. Narrow tiled paper (printableW = 2.2 in) truncates long UUID controller part IDs cleanly.
+  const ctrl = required(dev.faces.find((f) => f.id.startsWith('controller-')));
+  const narrowSvg = tileRegistrationSvg(
+    { width: 2.7, height: 4, pieces: [] },
+    {
+      id: ctrl.id,
+      rotated: false,
+      x: 0.37,
+      y: 0.37,
+      width: 1.96,
+      height: 3.14,
+      offsetX: 0,
+      offsetY: 0,
+      tileRow: 1,
+      tileCol: 1,
+      tileRows: 1,
+      tileCols: 1,
+    },
+    ctrl,
+    0.25,
+    0.25,
+    0,
+    1,
+  );
+  assert.match(narrowSvg, /T1\/1 R1C1 controlle…/);
+});

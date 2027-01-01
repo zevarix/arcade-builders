@@ -414,11 +414,11 @@ export async function printPackage(job: PrintJob): Promise<Blob> {
   );
   const readme = [
     'Arcade Builders · Artwork · ' + job.revision,
-    'Print scale-check.svg at 100% (no fit, shrink or borderless scaling) and measure both axes first.',
-    'Print SVGs embed original images and any metadata; review before sharing. proof.svg uses previews (gray = unprinted stock); verify fonts on the destination computer.',
-    'Print -print.svg at 1:1. Align -guides.svg to check trim, red safe inset, violet wrap and gold bleed (dashed = guides only).',
-    'Optional -cuts.svg contains graphic trim and modeled through openings only — verify against the build; never use for drilling or machining.',
-    'Confirm non-printable margins, stock, color profile, wrap, resolution and cutting with your print shop. print-plan.json lists inches from top-left; rotated pieces turn 90° clockwise.',
+    'Print scale-check.svg at 100% (no fit/shrink/borderless) and measure both axes first.',
+    'Print SVGs embed originals and metadata; review before sharing. proof.svg uses previews (gray = stock); verify fonts on the print machine.',
+    'Print -print.svg at 1:1; align -guides.svg for trim, safe inset, wrap and bleed (dashed = guides only).',
+    'Optional -cuts.svg has graphic trim and modeled through openings only — verify on the build; never for drilling or machining.',
+    'Confirm margins, stock, color profile, wrap, ppi and cutting with your print shop. print-plan.json uses inches from top-left; rotated pieces turn 90° clockwise.',
     ...(print.panelsOnly
       ? ['Panels only requested; layout estimates stock.']
       : ['Print either the numbered stock sheets or individual panel files, not both.']),

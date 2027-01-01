@@ -51,7 +51,7 @@ export function tileRegistrationSvg(
   const id = face.partId ?? face.id;
   const label =
     page.width - 2 * margin < 4.5
-      ? `T${tileIndex + 1}/${tileTotal} R${row}C${col} ${id}`
+      ? `T${tileIndex + 1}/${tileTotal} R${row}C${col} ${id.length > 10 ? id.slice(0, 9) + '…' : id}`
       : `Tile ${tileIndex + 1}/${tileTotal} · R${row}C${col} (${rows}×${cols}) · ${id} · Offset ${dim(place.offsetX)},${dim(place.offsetY)} in`;
   const txt = (x: number, extra: string, body: string) =>
     `<text x="${n(x)}" y="${n(fy)}"${extra} font-family="sans-serif" font-size=".062" fill="#101820">${body}</text>`;
