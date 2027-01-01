@@ -163,15 +163,17 @@ interface Asset {
   preview: string;
 }
 
+const NO_DB = 'Artwork storage is unavailable. Download a project ZIP instead.';
+const RELEASE = ' Save a ZIP and reopen it to release unused sources.';
+const DIFF = 'The saved image dimensions or type differ.';
+
 export function openArtDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     let request: IDBOpenDBRequest;
     try {
       request = indexedDB.open('arcade-builders-artwork', 1);
     } catch (error) {
-      reject(
-        Error('Artwork storage is unavailable. Download a project ZIP instead.', { cause: error }),
-      );
+      reject(Error(NO_DB, { cause: error }));
       return;
     }
     let blocked = false;
@@ -179,8 +181,7 @@ export function openArtDatabase(): Promise<IDBDatabase> {
       request.result.createObjectStore('drafts');
       request.result.createObjectStore('originals');
     };
-    request.onerror = () =>
-      reject(Error('Artwork storage is unavailable. Download a project ZIP instead.'));
+    request.onerror = () => reject(Error(NO_DB));
     request.onblocked = () => {
       blocked = true;
       reject(Error('Close other tabs to unlock Artwork storage or download a project ZIP.'));
@@ -208,6 +209,7 @@ export function readOriginal(store: IDBObjectStore, id: string) {
 export class ArtSources {
   private assets = new Map<string, Asset>();
   private panels = new Map<string, PanelImage>();
+  private forgotten = new Set<string>();
   private get(ref: ArtSource) {
     const asset = this.assets.get(ref.id);
     return asset && same(asset.ref, ref) ? asset : undefined;
@@ -229,19 +231,26 @@ export class ArtSources {
   async original(ref: ArtSource) {
     return imageData(this.blob(ref));
   }
+  forget(ref: ArtSource) {
+    this.assets.delete(ref.id);
+    this.forgotten.add(ref.id);
+  }
   // Publish a staged import only when every source and all geometry validated.
   adopt(staged: ArtSources, refs?: readonly ArtSource[]) {
     if (refs) {
       this.assets.clear();
       this.panels.clear();
+      this.forgotten.clear();
       for (const ref of distinctSources(refs)) {
         const asset = staged.get(ref);
         if (asset) this.assets.set(ref.id, asset);
+        if (staged.forgotten.has(ref.id)) this.forgotten.add(ref.id);
       }
       return;
     }
     this.assets = new Map(staged.assets);
     this.panels = new Map(staged.panels);
+    this.forgotten = new Set(staged.forgotten);
   }
   private ingest(file: Blob, name: string, expected?: ArtSource) {
     return sequential(async () => {
@@ -255,8 +264,8 @@ export class ArtSources {
           throw Error('Choose the exact original file or use Replace for a different image.');
         const found = this.assets.get(id);
         if (found) {
-          if (expected && !same(found.ref, expected))
-            throw Error('The saved image dimensions or type differ.');
+          if (expected && !same(found.ref, expected)) throw Error(DIFF);
+          this.forgotten.delete(id);
           return found.ref;
         }
         const entries = [...this.assets.values()];
@@ -264,9 +273,7 @@ export class ArtSources {
           entries.length >= artLimits.count ||
           entries.reduce((n, a) => n + a.original.size, file.size) > artLimits.originals
         )
-          throw Error(
-            'The working set allows 24 originals and 96 MiB. Save a ZIP and reopen it to release unused sources.',
-          );
+          throw Error('The working set allows 24 originals and 96 MiB.' + RELEASE);
         // Snapshot File bytes now. A file on disk can change after selection.
         const original = new Blob([bytes], { type: header.type });
         const { pixelWidth, pixelHeight, preview } = await renderPreview(
@@ -275,14 +282,12 @@ export class ArtSources {
           header.height,
         );
         const ref = { id, type: header.type, pixelWidth, pixelHeight, name };
-        if (expected && !same(ref, expected))
-          throw Error('The saved image dimensions or type differ.');
+        if (expected && !same(ref, expected)) throw Error(DIFF);
         if (entries.reduce((n, a) => n + a.preview.length, preview.length) > artLimits.previews)
-          throw Error(
-            'The preview cache would exceed 32 MiB. Save a ZIP and reopen it to release unused sources.',
-          );
+          throw Error('The preview cache would exceed 32 MiB.' + RELEASE);
         const source = Object.freeze(ref);
         this.assets.set(id, { ref: source, original, preview });
+        this.forgotten.delete(id);
         return source;
       } catch (error) {
         throw Error(
@@ -315,16 +320,19 @@ export class ArtSources {
   async load(refs: readonly ArtSource[]) {
     const pending = distinctSources(refs).filter((ref) => !this.has(ref));
     if (!pending.length) return [];
-    const db = await openArtDatabase().catch(() => undefined);
-    if (db) {
-      try {
-        for (const ref of pending) {
-          const store = db.transaction('originals').objectStore('originals');
-          const bytes = await readOriginal(store, ref.id).catch(() => undefined);
-          if (bytes) await this.ingest(new Blob([bytes]), ref.name, ref).catch(() => undefined);
+    const loadable = pending.filter((ref) => !this.forgotten.has(ref.id));
+    if (loadable.length) {
+      const db = await openArtDatabase().catch(() => undefined);
+      if (db) {
+        try {
+          for (const ref of loadable) {
+            const store = db.transaction('originals').objectStore('originals');
+            const bytes = await readOriginal(store, ref.id).catch(() => undefined);
+            if (bytes) await this.ingest(new Blob([bytes]), ref.name, ref).catch(() => undefined);
+          }
+        } finally {
+          db.close();
         }
-      } finally {
-        db.close();
       }
     }
     return pending.filter((ref) => !this.has(ref));
@@ -334,7 +342,7 @@ export class ArtSources {
     for (const { face, panel } of panelImages(design, cabinet)) {
       const ref = panelSource(panel);
       this.panels.set(panel.id, panel);
-      if (!this.has(ref)) {
+      if (!this.has(ref) && !this.forgotten.has(panel.id)) {
         const asset = await readImage(panel).catch(() => undefined);
         if (asset) await this.ingest(asset.blob, ref.name, ref);
       }
@@ -342,7 +350,26 @@ export class ArtSources {
     }
     for (const face of faces) {
       const data = cabinet?.surfaces?.faces[face].art;
-      if (data) rows.push({ face, ref: await this.add(embeddedPng(data), names[face] + '.png') });
+      if (!data) continue;
+      const blob = embeddedPng(data);
+      const bytes = await blob.arrayBuffer();
+      const id = await originalId(bytes);
+      const label = fileName(names[face] + '.png');
+      if (this.forgotten.has(id)) {
+        const header = imageHeader(new Uint8Array(bytes), false, true);
+        rows.push({
+          face,
+          ref: Object.freeze({
+            id,
+            type: header.type,
+            pixelWidth: header.width,
+            pixelHeight: header.height,
+            name: label,
+          }),
+        });
+      } else {
+        rows.push({ face, ref: await this.add(blob, label) });
+      }
     }
     return rows;
   }

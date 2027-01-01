@@ -105,11 +105,26 @@ Choose **Download print ZIP** and extract it to inspect the files.
 
 | File | Use |
 | --- | --- |
-| `proof.svg` | Scaled overview for visual review. |
+| `proof.svg` | Scaled overview for visual review, listing canonical part IDs and any withheld corner closures. |
 | `scale-check.svg` | Print at 100% with automatic fitting off. Measure the 1-inch and 100 mm marks before committing to a run. |
 | Each `-print.svg` | Full-size artwork with the requested edge allowances. |
 | Matching `-guides.svg` and optional `-cuts.svg` | Overlay the guides to check trim and safe areas. Use the cut paths for graphic trimming only. |
-| Numbered roll, sheet or tile SVGs | Print the arranged files once instead of printing each panel separately. Align overlapping tiles in page order. |
-| `print-plan.json` and `readme.txt` | Check face IDs, finished sizes, orientations, placements, quantities and omitted cuts. The plan records inches. |
+| Numbered roll, sheet or tile SVGs | Print the arranged files once instead of printing each panel separately. Tiled files (`tile-001.svg`, …) include corner crop ticks, overlap ticks, row/column order (`R1C1`), part ID and an inline 1-inch reference bar. |
+| `print-plan.json` and `readme.txt` | Check canonical part IDs, finished sizes, orientations, tile grid positions, quantities, withheld closures and omitted cuts. The plan records inches. |
 
 If a face cannot fit, increase the stock size, allow rotation or choose tiles. For a package above 256 MiB, try **Panel files only** to omit the extra copies on stock. For more than 256 tiles, use larger paper or reduce overlap. Keep the editable project ZIP for future changes.
+
+## Stepped front returns, corner closures and proof tracking
+
+Cabinets with a recessed front profile—such as **Twin dock**, **Dock compact 32** and **Dock wide 43**—develop each planar front return (`return-1`, `return-2`, …) as its own selectable surface alongside the preserved lower **Front · kick panel** (`front`). Contiguous planar returns stack flush along the center spine so a linked graphic spans **Return 2 · front face**, **Return 1 · underside**, **Front · kick panel** and both sides with one continuous physical origin.
+
+![Stepped front return artwork development, corner closure hold rules, selective proof invalidation and tiled registration marks](../../../assets/diagrams/artwork-seams-proofs.svg)
+
+1. **Identical part identities.** Every developed return (`return-1`, `return-2`), segmented corner stave (`corner-<vertex>-seg-1`, …), confirmed bent wrap (`corner-<vertex>-wrap`) and docked stick (`controller-<slot>`) uses the same canonical part ID across **Assembly Studio**, **Workshop Ready**, **Budget**, on-screen masks and the print package (`proof.svg`, `print-plan.json` and `readme.txt`).
+2. **Confirmed vs. withheld curved closures.** When a side corner is rounded or chamfered in [Geometry Studio](../../cabinet/geometry/), flat masks are emitted **only** when corner construction resolves to measured segmented staves or a bent skin with builder-supplied `developedLength`, `bendAllowance` and confirmed data basis (`measured` or `manufacturer`). Reference-only, missing-data, stale, ambiguous or purchased molding profiles appear under **Faces → Withheld corner closures** with an explicit reason, leave a clear seam break on the overview instead of silently stretching across a gap, and stay excluded from `-print.svg`, `-cuts.svg` and Budget media totals.
+3. **500% zoom seam proof and selective invalidation.** Turn on **Show bleed, trim, safe & seam proof** under **Faces** and zoom to **500%** (`+` in the toolbar) to inspect crisp non-scaling bleed, wrap, safe-inset and contiguous seam ticks alongside readable mirrored lettering (`Mirror sides · keep text readable`). Choose **Mark proofs reviewed** to record a per-surface proof digest. If you later change one return thickness or round one corner in **Cabinet**, only the affected surfaces flag **Needs realignment** while unrelated surfaces, kick-panel crops and both detachable controller masks remain current and untouched.
+4. **Worked Twin dock example.** On the 42-inch **Twin dock** (40.5-inch interior width between two 0.75-inch sides), **Return 2 · front face** measures **40.5 × 4 inches**, **Return 1 · underside** measures **40.5 × 7 inches**, and **Front · kick panel** measures **40.5 × 26.5 inches**. Linking a single calibration stripe across `left`, `front`, `return-1`, `return-2` and `right` keeps zero vertical gap across the front spine while leaving both docked stick panels (**Controller · Player 1** and **Controller · Player 2**, keyed by their own `controller-<slot-id>`) on their own independent masks. Switching **Print → Layout** to **Tiles** on US Letter (`8.5 × 11 in`, `0.25 in` margin, `0.25 in` overlap) reserves a printable registration band inside your page margin (`0.12 in` on sides/top and `0.24 in` at the bottom), numbers every `tile-NNN.svg` in row-major order (`R1C1`, `R1C2`, …) with corner alignment ticks and an inline 1-inch bar, and matches the **Budget → Artwork sheets** quantity exactly.
+5. **Missing-image recovery.** In **Project → Sources**, you can test or clear a cached original with **Remove local copy** (or reopen a JSON reference copy on a fresh browser) without losing any layer, transform or controller mask. Choose **Relink original…** with the exact original file, save a revision and reopen to confirm the full artwork and both controller masks are restored.
+
+Digital proofs, cut outlines and tile registration marks verify software layout only. Confirm physical panel fit, bend stretch, ink adhesion and hardware clearances on actual test stock before cutting or printing full graphics.
+

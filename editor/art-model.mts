@@ -12,6 +12,8 @@ import {
   type ArtSource,
 } from './art-sources.mjs';
 
+import type { ArtProofMark } from './artwork-proof.mjs';
+
 export interface ArtProject {
   version: 1;
   design: Design;
@@ -27,6 +29,8 @@ export interface ArtDocument {
   layers: ArtLayer[];
   print: PrintSettings;
   imported?: string[];
+  proofs?: Record<string, ArtProofMark>;
+  layout?: 2;
 }
 export type LayerKind = 'image' | 'text' | 'color' | 'pattern';
 export interface ArtLayer {
@@ -71,10 +75,31 @@ function color(raw: unknown) {
     throw Error('Invalid artwork color.');
   return raw;
 }
+const ID_RE = /^[a-zA-Z0-9_-]{1,80}$/;
 function key(raw: unknown) {
-  if (typeof raw !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(raw))
-    throw Error('Invalid artwork ID.');
+  if (typeof raw !== 'string' || !ID_RE.test(raw)) throw Error('Invalid artwork ID.');
   return raw;
+}
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+function validateProofs(raw: unknown): Record<string, ArtProofMark> | undefined {
+  if (raw === undefined) return undefined;
+  const entries = Object.entries(record(raw));
+  if (entries.length > 1024) throw Error('Too many artwork proof records.');
+  if (!entries.length) return undefined;
+  const out: Record<string, ArtProofMark> = {};
+  for (const [id, value] of entries) {
+    if (FORBIDDEN_KEYS.has(id) || !ID_RE.test(id)) throw Error('Invalid artwork proof face ID.');
+    const mark = record(value),
+      digest = mark['digest'];
+    if (
+      Object.keys(mark).length !== 1 ||
+      typeof digest !== 'string' ||
+      !/^pf-[0-9a-f]{16}$/.test(digest)
+    )
+      throw Error('Invalid artwork proof digest.');
+    out[id] = { digest };
+  }
+  return out;
 }
 export function validateLayer(raw: unknown): ArtLayer {
   const r = record(raw),
@@ -88,7 +113,7 @@ export function validateLayer(raw: unknown): ArtLayer {
   if (
     !Array.isArray(faces) ||
     !faces.length ||
-    faces.length > 24 ||
+    faces.length > 64 ||
     new Set(faces).size !== faces.length
   )
     throw Error('Choose one or more distinct faces.');
@@ -115,7 +140,7 @@ export function validateLayer(raw: unknown): ArtLayer {
   };
 }
 export function emptyArtwork(): ArtDocument {
-  return { layers: [], print: printSettings() };
+  return { layers: [], print: printSettings(), layout: 2 };
 }
 export function references(project: ArtProject) {
   const unique = new Map<string, ArtSource>();
@@ -137,9 +162,11 @@ export async function validateProject(raw: unknown): Promise<ArtProject> {
   const r = record(raw),
     a = record(r['artwork']),
     layers: unknown = a['layers'],
-    imported: unknown = a['imported'] ?? [];
+    imported: unknown = a['imported'] ?? [],
+    layout: unknown = a['layout'];
   if (r['version'] !== 1 || !Array.isArray(layers) || layers.length > layerLimit)
     throw Error('Unknown project version or too many artwork layers.');
+  if (layout !== undefined && layout !== 2) throw Error('Unknown artwork layout version.');
   if (
     !Array.isArray(imported) ||
     imported.length > 256 ||
@@ -148,10 +175,13 @@ export async function validateProject(raw: unknown): Promise<ArtProject> {
     )
   )
     throw Error('Invalid legacy image list.');
+  const proofs = validateProofs(a['proofs']);
   const artwork: ArtDocument = {
     layers: layers.map(validateLayer),
     print: printSettings(a['print']),
     imported: imported.map((v: unknown) => String(v)),
+    ...(proofs ? { proofs } : {}),
+    ...(layout === 2 ? { layout: 2 as const } : {}),
   };
   if (new Set(artwork.layers.map((l) => l.id)).size !== layers.length)
     throw Error('Duplicate layer ID.');
@@ -200,11 +230,7 @@ export async function validateProject(raw: unknown): Promise<ArtProject> {
 }
 
 export function bounds(faces: ArtFace[]) {
-  if (!faces.length) throw Error('Choose a measured surface.');
-  const x = Math.min(...faces.map((f) => f.x)),
-    y = Math.min(...faces.map((f) => f.y));
-  const width = Math.max(...faces.map((f) => f.x + f.width)) - x,
-    height = Math.max(...faces.map((f) => f.y + f.height)) - y;
+  const { x, y, width, height } = groupBounds(faces, []);
   return { x, y, width, height };
 }
 export function targets(layer: ArtLayer, faces: ArtFace[]) {
@@ -213,25 +239,75 @@ export function targets(layer: ArtLayer, faces: ArtFace[]) {
     ? linked.filter((f) => f.id !== 'right')
     : linked;
 }
+function sideLinkedOrigins(
+  group: ArtFace[],
+  faces: ArtFace[],
+): Map<string, { x: number; y: number }> | null {
+  const strips = group.filter((f) => f.id !== 'left' && f.id !== 'right');
+  const first = strips[0];
+  if (strips.length === group.length || !first?.sideSeam) return null;
+  const left = faces.find((f) => f.id === 'left'),
+    right = faces.find((f) => f.id === 'right'),
+    sideW = left?.width ?? right?.width,
+    u = first.sideSeam.u;
+  if (
+    sideW === undefined ||
+    !strips.every(
+      (f) =>
+        f.sideSeam && Math.abs(f.sideSeam.u - u) < 1e-4 && Math.abs(f.width - first.width) < 1e-4,
+    )
+  )
+    return null;
+  const bx = left ? left.x : first.x - u,
+    by = left ? left.y : (right?.y ?? first.y - first.sideSeam.vTop);
+  const origins = new Map<string, { x: number; y: number }>();
+  if (left) origins.set('left', { x: bx, y: by });
+  for (const f of strips) if (f.sideSeam) origins.set(f.id, { x: bx + u, y: by + f.sideSeam.vTop });
+  if (right) origins.set('right', { x: bx + 2 * u + first.width - sideW, y: by });
+  return origins;
+}
+export function groupBounds(active: ArtFace[], faces: ArtFace[] = active) {
+  if (!active.length) throw Error('Choose a measured surface.');
+  const origins = sideLinkedOrigins(active, faces),
+    ox = (f: ArtFace) => origins?.get(f.id)?.x ?? f.x,
+    oy = (f: ArtFace) => origins?.get(f.id)?.y ?? f.y,
+    x = Math.min(...active.map(ox)),
+    y = Math.min(...active.map(oy));
+  return {
+    x,
+    y,
+    width: Math.max(...active.map((f) => ox(f) - x + f.width)),
+    height: Math.max(...active.map((f) => oy(f) - y + f.height)),
+    ox,
+    oy,
+  };
+}
 // Centers stay relative to the developed group when the cabinet is resized.
 // Mirrored sides share the left face as the anchor. Never reflect lettering.
 export function placement(layer: ArtLayer, face: ArtFace, faces: ArtFace[]) {
   const left =
-    layer.mirror && face.id === 'right' && layer.faces.includes('left')
-      ? faces.find((f) => f.id === 'left')
-      : undefined;
-  const group = targets(layer, faces);
-  const box = bounds(group.length ? group : [face]);
-  const x = box.x + box.width / 2 + layer.x - (left ?? face).x;
-  const y = box.y + box.height / 2 + layer.y - (left ?? face).y;
+      layer.mirror && face.id === 'right' && layer.faces.includes('left')
+        ? faces.find((f) => f.id === 'left')
+        : undefined,
+    group = targets(layer, faces),
+    active = group.length ? group : [face],
+    box = groupBounds(active, faces),
+    anchor = left ?? face,
+    x = box.x - box.ox(anchor) + box.width / 2 + layer.x,
+    y = box.y - box.oy(anchor) + box.height / 2 + layer.y;
   return {
     x: left ? face.width - x : x,
     y,
     flip: layer.kind !== 'text' && !!left !== !!layer.flipped,
   };
 }
-export function newLayer(kind: LayerKind, faces: ArtFace[], source?: ArtSource): ArtLayer {
-  const box = bounds(faces);
+export function newLayer(
+  kind: LayerKind,
+  faces: ArtFace[],
+  source?: ArtSource,
+  allFaces: ArtFace[] = faces,
+): ArtLayer {
+  const box = groupBounds(faces, allFaces);
   let width = box.width,
     height = box.height;
   if (source) {
@@ -263,7 +339,7 @@ export function newLayer(kind: LayerKind, faces: ArtFace[], source?: ArtSource):
     locked: false,
   });
 }
-function separate(layer: ArtLayer, f: ArtFace, faces: ArtFace[], id: string) {
+export function separate(layer: ArtLayer, f: ArtFace, faces: ArtFace[], id: string) {
   const old = placement(layer, f, faces);
   return validateLayer({
     ...layer,

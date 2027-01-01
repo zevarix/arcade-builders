@@ -234,11 +234,11 @@ void test('art print tile windows overlap in physical units and unresolved guide
   job.artwork.print = { ...printSettings(), mode: 'tile', width: 8.5, height: 11, rotate: false };
   const { pages, panels } = preflight(job);
   assert.equal(pages.length, 6);
-  assert.equal(pages[1]?.pieces[0]?.offsetX, 7.75);
-  assert.equal(pages[3]?.pieces[0]?.offsetY, 10.25);
+  assert.ok(Math.abs((pages[1]?.pieces[0]?.offsetX ?? 0) - 7.51) < 1e-6);
+  assert.ok(Math.abs((pages[3]?.pieces[0]?.offsetY ?? 0) - 9.89) < 1e-6);
   const last = required(pages[5]?.pieces[0]);
-  assert.equal(last.offsetX + last.width, panel.width + 0.25);
-  assert.equal(last.offsetY + last.height, panel.height + 0.25);
+  assert.ok(Math.abs(last.offsetX + last.width - (panel.width + 0.25)) < 1e-6);
+  assert.ok(Math.abs(last.offsetY + last.height - (panel.height + 0.25)) < 1e-6);
   assert.deepEqual(panels[0]?.omitted, [first.name]);
   const { entries, text, measure } = await unpack(job);
   await measure('tile-006.svg', 8.5, 11);
@@ -251,13 +251,13 @@ void test('art print tile windows overlap in physical units and unresolved guide
     return pixel[3];
   }
   // The artwork extends through the bleed. Each tiled sheet clips the same
-  // artwork to its printable window, leaving the printer margin blank.
+  // artwork to its printable tile window inside the margin + registration band.
   assert.equal(await alpha('01-controller-print.svg', 2, 2), 255);
   assert.equal(await alpha('tile-001.svg', 2, 2), 0);
-  assert.equal(await alpha('tile-001.svg', 20, 20), 255);
-  assert.equal(await alpha('tile-006.svg', 20, 20), 255);
-  assert.equal(await alpha('tile-006.svg', 240, 20), 0);
-  assert.match(text('tile-002.svg'), /translate\(-7.5 0.25\)/);
+  assert.equal(await alpha('tile-001.svg', 30, 30), 255);
+  assert.equal(await alpha('tile-006.svg', 30, 30), 255);
+  assert.equal(await alpha('tile-006.svg', 300, 30), 0);
+  assert.match(text('tile-002.svg'), /translate\(-7\.14 0\.37\)/);
   assert.ok(!text('01-controller-cuts.svg').includes(first.path));
   assert.ok(text('01-controller-guides.svg').includes(first.path));
   assert.match(text('readme.txt'), /Unverified cuts omitted/);
@@ -334,10 +334,14 @@ void test('art print rejects invalid options and bounded tiling prevents unusabl
   assert.throws(() => printLayout([], normal), /Measure/);
   assert.throws(
     () => printLayout(faces, { ...normal, mode: 'tile', width: 1, height: 1, gap: 0.5 }),
+    /registration/,
+  );
+  assert.throws(
+    () => printLayout(faces, { ...normal, mode: 'tile', width: 3, height: 3, gap: 2.3 }),
     /overlap/,
   );
   assert.throws(
-    () => printLayout(faces, { ...normal, mode: 'tile', width: 1, height: 1, gap: 0.49 }),
+    () => printLayout(faces, { ...normal, mode: 'tile', width: 3, height: 3, gap: 2.1 }),
     /256/,
   );
 });

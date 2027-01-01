@@ -19,7 +19,7 @@ import { showConfirmation } from './confirmation.mjs';
 import type { HistoryToolbar } from './desktop.mjs';
 import { download } from './downloads.mjs';
 import { artCanvas, sizeLabel } from './art-canvas.mjs';
-import { artWarnings, artFaces } from './art-masks.mjs';
+import { artDevelopment, artWarnings } from './art-masks.mjs';
 import { renderArtwork } from './art-render.mjs';
 import {
   action,
@@ -51,7 +51,9 @@ import {
   loadArtDraft,
   buildArtArchive,
   stageArtArchive,
+  removeArtOriginal,
 } from './art-archive.mjs';
+import { markProofsReviewed } from './artwork-proof.mjs';
 import { printInspector } from './art-print-ui.mjs';
 import { canonicalJson, readEnclosureJson } from './enclosure-model.mjs';
 
@@ -75,49 +77,46 @@ function slot(parent: HTMLElement, id: string, className = '') {
   return e;
 }
 function shell() {
-  const toolbar = slot(element('quick'), 'toolbar');
-  const history = slot(toolbar, 'history');
-  const tools = slot(toolbar, 'tools', 'cluster');
-  const zoom = slot(toolbar, 'zooms', 'cluster');
-  zoom.append(action('zoom-out', ''), node('span'), action('zoom-in', ''), action('fit', ''));
-  const level = zoom.querySelector('span');
-  if (level) level.id = 'art-zoom';
+  const toolbar = slot(element('quick'), 'toolbar'),
+    history = slot(toolbar, 'history'),
+    tools = slot(toolbar, 'tools', 'cluster'),
+    zoom = slot(toolbar, 'zooms', 'cluster'),
+    level = Object.assign(node('span'), { id: 'art-zoom' });
+  zoom.append(action('zoom-out', ''), level, action('zoom-in', ''), action('fit', ''));
   slot(toolbar, 'views');
-  const scene = slot(element('stage'), 'scene');
-  const caption = slot(scene, 'caption');
-  const canvas = slot(scene, 'canvas');
-  canvas.tabIndex = 0;
-  canvas.role = 'region';
-  canvas.ariaLabel = 'Artwork canvas';
+  const scene = slot(element('stage'), 'scene'),
+    caption = slot(scene, 'caption'),
+    canvas = Object.assign(slot(scene, 'canvas'), {
+      tabIndex: 0,
+      role: 'region',
+      ariaLabel: 'Artwork canvas',
+    });
   canvas.setAttribute('aria-describedby', 'art-hint');
   slot(canvas, 'page');
   slot(scene, 'hint');
-  const feedback = slot(scene, 'message');
-  feedback.role = 'status';
-  const inspector = slot(element('dock'), 'inspector');
-  const nav = slot(inspector, 'tabs', 'studio-tabs');
-  nav.ariaLabel = 'Artwork inspector';
-  nav.role = 'tablist';
-  const panels = slot(inspector, 'panels');
-  const paths = [
-    'M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15M15 6v15',
-    'm2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5',
-    'M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6z',
-    studioIcons.project,
-  ];
+  const feedback = Object.assign(slot(scene, 'message'), { role: 'status' }),
+    inspector = slot(element('dock'), 'inspector'),
+    nav = Object.assign(slot(inspector, 'tabs', 'studio-tabs'), {
+      ariaLabel: 'Artwork inspector',
+      role: 'tablist',
+    }),
+    panels = slot(inspector, 'panels'),
+    paths = [
+      'M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15M15 6v15',
+      'm2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5',
+      'M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6z',
+      studioIcons.project,
+    ];
   for (const [index, key] of tabs.entries()) {
-    const b = action('tab-' + key.toLowerCase(), '');
+    const low = key.toLowerCase(),
+      b = action('tab-' + low, '');
     b.append(glyph(paths[index] ?? ''), node('span', key));
     nav.append(b);
-    slot(panels, 'pane-' + key.toLowerCase(), 'pane inspector-body');
+    slot(panels, 'pane-' + low, 'pane inspector-body');
   }
-  const status = slot(element('statusbar'), 'status');
-  status.role = 'status';
-  const title = slot(element('namewrap'), 'title');
-  const file = node('input');
-  file.type = 'file';
-  file.hidden = true;
-  file.id = 'art-file';
+  const status = Object.assign(slot(element('statusbar'), 'status'), { role: 'status' }),
+    title = slot(element('namewrap'), 'title'),
+    file = Object.assign(node('input'), { type: 'file', hidden: true, id: 'art-file' });
   scene.append(file);
   return {
     toolbar,
@@ -142,27 +141,27 @@ export async function installArtwork(
 ) {
   await loadStyles('./artwork.css');
   const ui = shell(),
-    desk = element('desk');
-  const active = () => desk.classList.contains('artwork');
-  const budgeting = () => desk.classList.contains('budget');
-  let cost: Awaited<ReturnType<typeof import('./cost-studio.mjs').installBudget>> | undefined;
-  const wiring = () => desk.classList.contains('wiring');
-  let wire: Awaited<ReturnType<typeof import('./wire-studio.mjs').installWiring>> | undefined;
-  const projectTool = () => budgeting() || wiring();
-  const activeTool = () => (wiring() ? wire : budgeting() ? cost : undefined);
-  let includePrivate = false;
-  let state: ArtState;
-  let revision: { generation: number; previous: boolean } | undefined;
-  let tab: Tab = 'Layers',
+    desk = element('desk'),
+    active = () => desk.classList.contains('artwork'),
+    budgeting = () => desk.classList.contains('budget'),
+    wiring = () => desk.classList.contains('wiring'),
+    projectTool = () => budgeting() || wiring(),
+    activeTool = () => (wiring() ? wire : budgeting() ? cost : undefined);
+  let cost: Awaited<ReturnType<typeof import('./cost-studio.mjs').installBudget>> | undefined,
+    wire: Awaited<ReturnType<typeof import('./wire-studio.mjs').installWiring>> | undefined,
+    includePrivate = false,
+    state: ArtState,
+    revision: { generation: number; previous: boolean } | undefined,
+    tab: Tab = 'Layers',
     busy = false,
     closed = false,
-    operation: Operation = 'add';
-  let standalone = false;
-  let relinkTarget: ArtSource | undefined;
-  let available: Cabinet | undefined;
-  const pane = (key: Tab) => element('art-pane-' + key.toLowerCase());
-  const tabButton = (key: Tab) => button('art-tab-' + key.toLowerCase());
-  const message = (text: string, problem = false) => announce(ui.feedback, text, problem);
+    operation: Operation = 'add',
+    standalone = false,
+    relinkTarget: ArtSource | undefined,
+    available: Cabinet | undefined;
+  const pane = (key: Tab) => element('art-pane-' + key.toLowerCase()),
+    tabButton = (key: Tab) => button('art-tab-' + key.toLowerCase()),
+    message = (text: string, problem = false) => announce(ui.feedback, text, problem);
   function guard(fn: () => void) {
     if (busy) return;
     try {
@@ -205,11 +204,10 @@ export async function installArtwork(
   ) {
     if (busy && !cancel) return;
     let accepted = false;
-    const dialog = node('dialog');
-    const heading = node('h1', title);
-    heading.id = 'art-question';
+    const dialog = node('dialog'),
+      heading = Object.assign(node('h1', title), { id: 'art-question' }),
+      description = node('p', detail);
     dialog.setAttribute('aria-labelledby', heading.id);
-    const description = node('p', detail);
     dialog.append(heading, description);
     if (cancel) {
       dialog.classList.add('build-preview');
@@ -238,8 +236,7 @@ export async function installArtwork(
   const show = inspectorTabs(tabs, tabButton, pane, (key, expand) => {
     tab = key;
     if (expand && desk.classList.contains('closed')) button('d-inspector').click();
-    ui.inspector.scrollTop = 0;
-    pane(key).scrollTop = 0;
+    ui.inspector.scrollTop = pane(key).scrollTop = 0;
     renderTab();
   });
   const canvas = artCanvas(
@@ -350,18 +347,18 @@ export async function installArtwork(
     if (e.dataTransfer) addFiles(Array.from(e.dataTransfer.files), 'add');
   };
 
+  const NO_STORE = 'Local storage unavailable. Download a project ZIP to keep your work.';
+  const ZIP_MIME = 'application/zip';
   function save() {
     if (!revision) {
-      message('Local storage unavailable. Download a project ZIP to keep your work.', true);
+      message(NO_STORE, true);
       return;
     }
     const write = () => {
       void task(async () => {
         revision ??= await artDraftInfo();
         if (revision.generation && !confirmed)
-          throw Error(
-            'Another Artwork project was saved. Reopen it or export this project as a ZIP.',
-          );
+          throw Error('Another Artwork project was saved. Reopen it or export a ZIP.');
         try {
           revision = await saveArtDraft(
             state.project,
@@ -379,9 +376,7 @@ export async function installArtwork(
         state.saved = state.project;
         refresh();
         message(
-          (projectTool() ? 'Saved project revision ' : 'Saved artwork revision ') +
-            revision.generation +
-            ' on this device.',
+          `Saved ${projectTool() ? 'project' : 'artwork'} revision ${revision.generation} on this device.`,
         );
       });
     };
@@ -389,7 +384,7 @@ export async function installArtwork(
     if (confirmed)
       question(
         'Save a new revision?',
-        'This saves the whole build, including any private budget details. The current save becomes the previous revision. Download a ZIP first if you need an older revision.',
+        'Saves the whole build (including private budget details) and moves the current save to previous revision. Export a ZIP first to keep older revisions.',
         'Save revision',
         write,
       );
@@ -405,14 +400,15 @@ export async function installArtwork(
     hint: 'Omits prices and notes',
     run: () => projectZip(),
   });
+  const fileBase = () =>
+    state.project.budget || state.project.wiring ? 'arcade-project' : 'arcade-artwork';
   function projectZip(full = false) {
     void task(async () => {
       const p = await portable(full);
-      const blob = await buildArtArchive(p, references(p), state.sources);
       download(
-        blob,
-        'application/zip',
-        state.project.budget || state.project.wiring ? 'arcade-project.zip' : 'arcade-artwork.zip',
+        await buildArtArchive(p, references(p), state.sources),
+        ZIP_MIME,
+        fileBase() + '.zip',
       );
       message('ZIP includes original images and their metadata.' + privacy(full));
     });
@@ -426,19 +422,13 @@ export async function installArtwork(
     return (
       pricing +
       (state.project.workshop || Object.keys(state.project.inactiveWorkshops ?? {}).length
-        ? ' Workshop omitted. Select all three private groups in Project Studio to include it.'
+        ? ' Workshop omitted. Enable all three private groups in Project Studio to include it.'
         : '')
     );
   }
   function projectJson(full = false) {
     void task(async () => {
-      download(
-        JSON.stringify(await portable(full)),
-        'application/json',
-        state.project.budget || state.project.wiring
-          ? 'arcade-project.json'
-          : 'arcade-artwork.json',
-      );
+      download(JSON.stringify(await portable(full)), 'application/json', fileBase() + '.json');
       message(
         'JSON keeps references. Use a project ZIP to include original files.' + privacy(full),
       );
@@ -483,9 +473,9 @@ export async function installArtwork(
   }
   function install(next: ArtState, travel?: 'undo' | 'redo') {
     syncHistory();
-    const leaving = snapshot();
-    const previous = (travel === 'undo' ? past : future).at(-1);
-    const companion = next.project.cabinet ?? (travel ? previous?.available : available);
+    const leaving = snapshot(),
+      previous = (travel === 'undo' ? past : future).at(-1),
+      companion = next.project.cabinet ?? (travel ? previous?.available : available);
     if (next.project.design !== state.project.design || companion !== available)
       replace(next.project, companion);
     available = companion;
@@ -538,8 +528,11 @@ export async function installArtwork(
         previousSave: !!revision?.previous,
         exportZip: async (options) => {
           const p = await sharedProject(state.project, options);
-          const blob = await buildArtArchive(p, references(p), state.sources);
-          download(blob, 'application/zip', 'arcade-build.zip');
+          download(
+            await buildArtArchive(p, references(p), state.sources),
+            ZIP_MIME,
+            'arcade-build.zip',
+          );
         },
         apply: async (p) => {
           const next = new ArtState(await validateProject(p), state.sources);
@@ -566,14 +559,15 @@ export async function installArtwork(
   }
   function openProject(file?: File, previous = false) {
     void task(async () => {
-      let sources = new ArtSources();
-      let project: ArtProject,
-        assets: ImageAsset[] = [];
-      let opened = revision,
-        complete = true;
-      let title = previous ? 'Previous revision' : 'Saved build';
+      const isJson = !!file && /\.json$/i.test(file.name);
+      let sources = new ArtSources(),
+        project: ArtProject,
+        assets: ImageAsset[] = [],
+        opened = revision,
+        complete = true,
+        title = previous ? 'Previous revision' : 'Saved build';
       if (file) {
-        if (/\.json$/i.test(file.name)) {
+        if (isJson) {
           if (file.size > 24 * 1024 * 1024) throw Error('Artwork JSON exceeds 24 MiB.');
           project = await validateProject(readEnclosureJson(await file.text(), 24 * 1024 * 1024));
           const refs = projectSources(project);
@@ -589,7 +583,7 @@ export async function installArtwork(
         const loaded = await loadArtDraft(validateProject, references, sources, previous, true);
         opened = { generation: loaded.generation, previous: loaded.previous };
         ({ project, assets } = loaded);
-        complete = loaded.missing.length === 0;
+        complete = !loaded.missing.length;
       }
       const staged = new ArtState(project, sources);
       try {
@@ -598,26 +592,18 @@ export async function installArtwork(
         distinctSources(refs);
         const missing = refs.filter((ref) => !sources.has(ref)).length;
         if (project.workshop) workshopStore ??= await import('./ready-storage.mjs');
-        const before = state.project;
-        const preview = await previewSummary(staged.project, before, available);
-        const details = [
-          title +
-            ' · ' +
-            refs.length +
-            (refs.length === 1 ? ' original' : ' originals') +
-            (missing ? ' · ' + missing + ' missing, relink after opening' : ''),
-          preview,
-          file
-            ? 'Shared copies can omit service history and notes, prices and orders, or measurements and review evidence. Missing fields are not merged.'
-            : '',
-          'This replaces the open controller, artwork, budget, wiring and workshop records.' +
-            (project.cabinet
-              ? ' It also replaces the cabinet.'
-              : ' The current cabinet stays separate.') +
-            ' Use File → Project Studio → Undo before editing or reloading to recover this build.',
-        ]
-          .filter(Boolean)
-          .join('\n\n');
+        const before = state.project,
+          preview = await previewSummary(staged.project, before, available),
+          details = [
+            `${title} · ${refs.length} original${refs.length === 1 ? '' : 's'}${missing ? ` · ${missing} missing, relink after opening` : ''}`,
+            preview,
+            file
+              ? 'Shared copies can omit service notes, prices/orders or measurements. Missing fields are not merged.'
+              : '',
+            `Replaces open controller, artwork, budget, wiring and workshop records.${project.cabinet ? ' Also replaces the cabinet.' : ' Current cabinet stays separate.'} Use File → Project Studio → Undo before editing or reloading to recover.`,
+          ]
+            .filter(Boolean)
+            .join('\n\n');
         question(
           'Open project?',
           details,
@@ -643,7 +629,7 @@ export async function installArtwork(
               // active Budget or Wiring inspector open on its imported data.
               if (
                 file &&
-                !/\.json$/i.test(file.name) &&
+                !isJson &&
                 state === staged &&
                 active() &&
                 !projectTool() &&
@@ -664,24 +650,20 @@ export async function installArtwork(
     const missing = projectSources(state.project).filter((ref) => !state.sources.has(ref));
     if (missing.length)
       message(
-        'Missing ' +
-          missing[0]?.name +
-          (missing.length > 1 ? ' and ' + (missing.length - 1) + ' more' : '') +
-          '. Open Project to relink the original files.',
+        `Missing ${missing[0]?.name}${missing.length > 1 ? ` and ${missing.length - 1} more` : ''}. Open Project to relink the original files.`,
         true,
       );
     else if (state.dormant.length)
-      message('Layers kept for unavailable faces. Restore geometry or reassign in Layers.', true);
+      message('Layers kept for unavailable faces; restore geometry or reassign in Layers.', true);
     else if (
       state.project.cabinet?.source &&
       canonicalJson(state.project.cabinet.source.design) !== canonicalJson(state.project.design)
     )
       message(
-        'Controller has changed. Cabinet keeps the earlier snapshot. Review its source before updating.',
+        'Controller changed. Cabinet keeps the earlier snapshot; review its source before updating.',
         true,
       );
-    else if (!revision)
-      message('Local storage unavailable. Download a project ZIP to keep your work.', true);
+    else if (!revision) message(NO_STORE, true);
     else if (revision.generation && !state.saved && !state.art.layers.length)
       message('A saved build is available in Project → Open saved.');
     else message('');
@@ -691,15 +673,14 @@ export async function installArtwork(
       node('h2', projectTool() ? 'Build project' : 'Artwork project'),
       node(
         'p',
-        'Save the build, artwork, originals, wiring and budget together. On-device saves keep private details and one previous revision.',
+        'Save build, artwork, originals, wiring and budget together. Device saves keep private details and one previous revision.',
         'lead',
       ),
     );
-    if (cursor === state.project && past.length) {
+    if (cursor === state.project && past.length)
       host.append(
         group(action('undo-project', 'Undo project change', () => projectTravel('undo'))),
       );
-    }
     if (available && !budgeting()) {
       host.append(
         choiceField(
@@ -737,7 +718,7 @@ export async function installArtwork(
               renderTab();
               question(
                 'Change printable surfaces?',
-                'Unavailable faces will be taken off the sheet. Their layers stay in the project for recovery.',
+                'Unavailable faces leave the sheet; their layers stay in the project for recovery.',
                 'Change build',
                 update,
               );
@@ -761,32 +742,33 @@ export async function installArtwork(
       node(
         'p',
         revision?.previous
-          ? 'Previous revision opens your earlier device save.'
+          ? 'Opens your earlier device save.'
           : revision?.generation
-            ? 'Save again to keep this version as the previous revision.'
-            : 'No previous revision yet. Save twice on this device to keep one.',
+            ? 'Save again to keep this as the previous revision.'
+            : 'Save twice on this device to keep a previous revision.',
       ),
       node('h3', 'Portable files', 'sub'),
     );
     const zipText = () =>
-      includePrivate ? 'Download ZIP with budget details' : 'Download shareable ZIP';
-    const zip = action('zip', zipText(), () => projectZip(includePrivate));
+        includePrivate ? 'Download ZIP with budget details' : 'Download shareable ZIP',
+      zip = action('zip', zipText(), () => projectZip(includePrivate));
     if (state.project.budget || budgeting()) {
-      const label = node('label', '', 'art-check');
-      const check = node('input');
-      check.type = 'checkbox';
-      check.id = 'project-private';
-      check.checked = includePrivate;
-      check.onchange = () => {
-        includePrivate = check.checked;
-        zip.textContent = zipText();
-      };
+      const label = node('label', '', 'art-check'),
+        check = Object.assign(node('input'), {
+          type: 'checkbox',
+          id: 'project-private',
+          checked: includePrivate,
+          onchange: () => {
+            includePrivate = check.checked;
+            zip.textContent = zipText();
+          },
+        });
       label.append(check, 'Include budget prices and notes');
       host.append(
         label,
         node(
           'p',
-          'Applies to exports below. Item names and counts stay visible. File menu copies always omit private budget details.',
+          'Applies below; names and counts stay visible. File menu copies omit private budget details.',
         ),
       );
     }
@@ -801,7 +783,7 @@ export async function installArtwork(
       ),
       node(
         'p',
-        'Shareable ZIP omits prices and notes. These exports always omit the workshop, service history, orders and private measurements. ZIP includes original files and their metadata. JSON keeps image references. For a full backup, enable all three private groups in Project Studio.',
+        'Shareable ZIP omits private records. ZIP embeds originals; JSON keeps references. Enable all three private groups in Project Studio for full backup.',
       ),
     );
     const refs = projectSources(state.project);
@@ -811,28 +793,42 @@ export async function installArtwork(
       host.append(
         node(
           'p',
-          ref.name +
-            ' · ' +
-            ref.pixelWidth +
-            ' × ' +
-            ref.pixelHeight +
-            ' px' +
-            (present ? '' : ' · Missing'),
+          `${ref.name} · ${ref.pixelWidth} × ${ref.pixelHeight} px${present ? '' : ' · Missing'}`,
           present ? '' : 'art-warning',
         ),
       );
-      if (!present) {
-        const relink = action('relink-source-' + ref.id, 'Relink original…', () =>
-          chooseFile('relink', ref),
-        );
-        relink.ariaLabel = 'Relink original for ' + ref.name;
-        host.append(relink);
-      }
+      const btn = present
+        ? action('remove-source-' + ref.id, 'Remove local copy', () =>
+            question(
+              'Remove local copy?',
+              `${ref.name} will be removed from this session; layers, transforms and masks stay intact. Use Relink original… to restore.`,
+              'Remove local copy',
+              () => {
+                void task(async () => {
+                  state.sources.forget(ref);
+                  const cachedUrl = state.urls.get(ref.id);
+                  if (cachedUrl) {
+                    URL.revokeObjectURL(cachedUrl);
+                    state.urls.delete(ref.id);
+                  }
+                  const deleted = await removeArtOriginal(ref.id).catch(() => false);
+                  state.saved = undefined;
+                  refresh();
+                  message(
+                    `Removed ${ref.name}${deleted ? ' locally' : ' from session (saves kept)'}. Choose Relink original… to restore.`,
+                  );
+                });
+              },
+            ),
+          )
+        : action('relink-source-' + ref.id, 'Relink original…', () => chooseFile('relink', ref));
+      btn.ariaLabel = (present ? 'Remove local copy of ' : 'Relink original for ') + ref.name;
+      host.append(btn);
     }
     host.append(
       node(
         'p',
-        'Up to 24 distinct PNG, JPEG or WebP images, 32 MiB and 48 megapixels each, 96 MiB combined. Retain a separate backup of your sources.',
+        'Up to 24 PNG, JPEG or WebP sources (32 MiB / 48 MP each, 96 MiB total). Keep a separate backup.',
       ),
     );
   }
@@ -843,12 +839,24 @@ export async function installArtwork(
     chooseFile,
     confirm: question,
     warning: message,
+    markProofs: () =>
+      guard(() => {
+        const proofs = markProofsReviewed(
+          state.faces,
+          state.art.print,
+          state.project.cabinet,
+          state.art.layers,
+        );
+        state.change({ ...state.art, proofs });
+        refresh();
+        message('Recorded proof alignment digests for ' + state.faces.length + ' surfaces.');
+      }),
   };
   function renderTab() {
-    const host = pane(tab);
-    const scroll = host.scrollTop;
-    const current = document.activeElement;
-    const id = current && host.contains(current) ? current.id : '';
+    const host = pane(tab),
+      scroll = host.scrollTop,
+      current = document.activeElement,
+      id = current && host.contains(current) ? current.id : '';
     if (tab === 'Faces') facesPanel(host, state, actions);
     if (tab === 'Layers') layersPanel(host, state, actions);
     if (tab === 'Project') projectPanel(host);
@@ -857,9 +865,15 @@ export async function installArtwork(
       printInspector(host, {
         selected: state.selected,
         faces: state.faces,
+        held: state.held,
         artwork,
         sources: state.sources,
-        warnings: artWarnings(cabinet),
+        warnings: [
+          ...state.proofReport.stale.map(
+            (r) => `${r.name} (${r.partId}) · proof needs realignment after geometry/stock edit.`,
+          ),
+          ...artWarnings(cabinet),
+        ],
         revision:
           state.saved === state.project
             ? 'Local ' + (revision?.generation ?? 0)
@@ -879,14 +893,19 @@ export async function installArtwork(
   function refresh(rebuild = true) {
     saveButton.disabled = !revision;
     if (
-      state.saved?.artwork === state.art &&
-      state.saved.design === state.project.design &&
-      state.saved.wiring === state.project.wiring &&
-      state.saved.budget === state.project.budget &&
-      state.saved.records === state.project.records &&
-      state.saved.workshop === state.project.workshop &&
-      state.saved.inactiveWorkshops === state.project.inactiveWorkshops &&
-      state.saved.cabinet === state.project.cabinet
+      state.saved &&
+      (
+        [
+          'artwork',
+          'design',
+          'wiring',
+          'budget',
+          'records',
+          'workshop',
+          'inactiveWorkshops',
+          'cabinet',
+        ] as const
+      ).every((k) => state.saved?.[k] === state.project[k])
     )
       state.saved = state.project;
     undo.disabled = !state.undo.length;
@@ -902,13 +921,8 @@ export async function installArtwork(
     );
     const saved =
       state.saved === state.project ? 'Saved · ' + (revision?.generation ?? 0) : 'Not saved';
-    announce(
-      ui.status,
-      saved +
-        ' · ' +
-        state.art.layers.length +
-        (state.art.layers.length === 1 ? ' layer' : ' layers'),
-    );
+    const n = state.art.layers.length;
+    announce(ui.status, `${saved} · ${n} layer${n === 1 ? '' : 's'}`);
     if (projectTool()) {
       activeTool()?.refresh(state, saved);
       return;
@@ -933,18 +947,18 @@ export async function installArtwork(
     trace?: import('./electronics-project.mjs').Trace,
     fromWorkshop = false,
   ) {
-    const budget = name === 'Budget';
-    const host = {
-      history,
-      projectPanel,
-      purchases: studio,
-      refresh,
-      save,
-      question,
-      message,
-      open: () => chooseFile('open'),
-      zip: quickZip(),
-    };
+    const budget = name === 'Budget',
+      host = {
+        history,
+        projectPanel,
+        purchases: studio,
+        refresh,
+        save,
+        question,
+        message,
+        open: () => chooseFile('open'),
+        zip: quickZip(),
+      };
     if (budget && !cost) cost = await (await import('./cost-studio.mjs')).installBudget(host);
     if (name === 'Wiring' && !wire)
       wire = await (await import('./wire-studio.mjs')).installWiring(host);
@@ -1067,25 +1081,21 @@ export async function installArtwork(
     studio,
     applyProjectSwitch(next: ArtProject) {
       if (!state || standalone) return;
-      const updated: ArtProject = {
-        ...state.project,
-        ...(next.cabinet ? { cabinet: next.cabinet } : {}),
-        ...(next.workshop ? { workshop: next.workshop } : {}),
-        ...(next.inactiveWorkshops && Object.keys(next.inactiveWorkshops).length
-          ? { inactiveWorkshops: next.inactiveWorkshops }
-          : {}),
-      };
-      if (!next.workshop) delete updated.workshop;
-      if (!next.inactiveWorkshops || !Object.keys(next.inactiveWorkshops).length)
-        delete updated.inactiveWorkshops;
+      const updated: ArtProject = { ...state.project };
+      if (next.cabinet) updated.cabinet = next.cabinet;
+      if (next.workshop) updated.workshop = next.workshop;
+      else delete updated.workshop;
+      if (next.inactiveWorkshops && Object.keys(next.inactiveWorkshops).length)
+        updated.inactiveWorkshops = next.inactiveWorkshops;
+      else delete updated.inactiveWorkshops;
       state.project = updated;
       available = next.cabinet;
-      state.faces = artFaces(state.project.design, state.project.cabinet);
+      Object.assign(state, artDevelopment(state.project.design, state.project.cabinet));
     },
     disappearing(before: Cabinet, next: Cabinet) {
       if (!state || standalone || !state.art.layers.length || before === next) return [];
       const decorated = new Set(state.art.layers.flatMap((l) => l.faces));
-      const remaining = new Set(artFaces(state.project.design, next).map((f) => f.id));
+      const remaining = new Set(artDevelopment(state.project.design, next).faces.map((f) => f.id));
       const dormantDockFaces = new Set(
         next.mount?.source.kind === 'arcade-builders-dock' && next.mount.source.configurations
           ? next.mount.source.configurations.flatMap((c) =>
@@ -1093,8 +1103,10 @@ export async function installArtwork(
             )
           : [],
       );
-      return artFaces(state.project.design, before)
-        .filter((f) => decorated.has(f.id) && !remaining.has(f.id) && !dormantDockFaces.has(f.id))
+      return artDevelopment(state.project.design, before)
+        .faces.filter(
+          (f) => decorated.has(f.id) && !remaining.has(f.id) && !dormantDockFaces.has(f.id),
+        )
         .map((f) => f.name);
     },
     open,

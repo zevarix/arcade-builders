@@ -399,6 +399,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
   const cornerSolver = await workshopBytes('corner-solver');
   const cornerPlan = await workshopBytes('corner-plan');
   const cornerEditorBytes = await workshopBytes('corner-editor');
+  const artworkDevelopBytes = await workshopBytes('artwork-develop');
+  const artworkProofBytes = await workshopBytes('artwork-proof');
+  const artworkTilesBytes = await workshopBytes('artwork-tiles');
+  artworkStudio += artworkDevelopBytes + artworkProofBytes + artworkTilesBytes;
   const qualification =
     (await stat(join(output, 'qualification.css'))).size +
     (await workshopBytes(
@@ -614,6 +618,12 @@ export async function checkAssetBudget(output: string): Promise<void> {
         budgetStudioLimit: 80 * 1024,
         artworkStudioBytes: artworkStudio,
         artworkStudioLimit: 128 * 1024,
+        artworkDevelopBytes,
+        artworkDevelopLimit: 16 * 1024,
+        artworkProofBytes,
+        artworkProofLimit: 16 * 1024,
+        artworkTilesBytes,
+        artworkTilesLimit: 16 * 1024,
         imageAssetsBytes: imageAssets,
         imageAssetsLimit: 16 * 1024,
         imageDialogBytes: imageDialog,
@@ -939,4 +949,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
   assert.ok(cornerSolver <= 20 * 1024, 'Corner construction solver exceeds 20 KiB');
   assert.ok(cornerPlan <= 20 * 1024, 'Corner construction downstream plan exceeds 20 KiB');
   assert.ok(cornerEditorBytes <= 24 * 1024, 'Corner construction editor exceeds 24 KiB');
+  assert.ok(artworkDevelopBytes <= 16 * 1024, 'Artwork surface development exceeds 16 KiB');
+  assert.ok(
+    artworkProofBytes <= 16 * 1024,
+    'Artwork proof overlays and invalidation exceed 16 KiB',
+  );
+  assert.ok(artworkTilesBytes <= 16 * 1024, 'Artwork tile marks and reconciliation exceed 16 KiB');
 }

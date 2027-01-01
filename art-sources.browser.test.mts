@@ -362,6 +362,25 @@ void test('Artwork migrates embedded faces and Controller PNGs without duplicati
         () => true,
       );
       await recovered.relink(ref, asset.blob);
+      // A missing legacy embedded cabinet PNG must stay blocked on draft load
+      // instead of clearing finish.art to null and dropping the face link.
+      await archive.saveArtDraft(project, [], bank, 1);
+      const legacyRef = legacy.find((r) => r.face === 'left')?.ref;
+      if (!legacyRef) throw Error('Legacy embedded cabinet reference missing');
+      const db2 = await openArtDatabase();
+      await new Promise<void>((resolve, reject) => {
+        const tx = db2.transaction('originals', 'readwrite');
+        tx.objectStore('originals').delete(legacyRef.id);
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(Error('Could not simulate lost embedded PNG'));
+      });
+      db2.close();
+      const blockedLegacy = await archive
+        .loadArtDraft(validateProject, references, new ArtSources())
+        .then(
+          () => false,
+          (err: unknown) => err instanceof Error && err.message.includes('Missing '),
+        );
       return {
         mounted,
         faces: legacy.map((r) => r.face),
@@ -372,6 +391,7 @@ void test('Artwork migrates embedded faces and Controller PNGs without duplicati
           restored.cabinet.surfaces.faces.right.art === png,
         wrong,
         relinked: recovered.has(ref),
+        blockedLegacy,
       };
     });
     assert.deepEqual(result, {
@@ -382,6 +402,7 @@ void test('Artwork migrates embedded faces and Controller PNGs without duplicati
       same: true,
       wrong: true,
       relinked: true,
+      blockedLegacy: true,
     });
   } finally {
     await browser.close();

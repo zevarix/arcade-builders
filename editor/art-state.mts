@@ -1,6 +1,13 @@
 import type { Design } from '../model.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
-import { artFaces, type ArtFace } from './art-masks.mjs';
+import {
+  artDevelopment,
+  migrateArtworkLayout,
+  type ArtFace,
+  type ArtHeldFace,
+  type ArtSeamLink,
+} from './art-masks.mjs';
+import { evaluateArtProofs, type ArtProofReport } from './artwork-proof.mjs';
 import {
   emptyArtwork,
   layerLimit,
@@ -21,38 +28,40 @@ export class ArtState {
   project: ArtProject;
   sources: ArtSources;
   faces: ArtFace[] = [];
+  held: ArtHeldFace[] = [];
+  seams: ArtSeamLink[] = [];
   selected = '';
   selection = '';
   proportional = true;
   openings = true;
   guides = true;
+  proofOverlay = false;
   undo: Revision[] = [];
   redo: Revision[] = [];
   urls = new Map<string, string>();
   saved: ArtProject | undefined;
   constructor(project: ArtProject, sources = new ArtSources()) {
-    this.project = project;
+    this.project = migrateArtworkLayout(project);
     this.sources = sources;
-    this.geometry(project.design, project.cabinet);
+    this.geometry(this.project.design, this.project.cabinet);
   }
   geometry(design: Design, cabinet?: Cabinet) {
-    if (this.project.design !== design || this.project.cabinet !== cabinet)
-      this.project = {
-        version: 1,
-        design,
-        ...(cabinet ? { cabinet } : {}),
-        ...(cabinet && this.project.cabinet === cabinet && this.project.workshop
-          ? { workshop: this.project.workshop }
-          : {}),
-        ...(cabinet && this.project.inactiveWorkshops
-          ? { inactiveWorkshops: this.project.inactiveWorkshops }
-          : {}),
-        ...(this.project.records ? { records: this.project.records } : {}),
-        ...(this.project.wiring ? { wiring: this.project.wiring } : {}),
-        ...(this.project.budget ? { budget: this.project.budget } : {}),
-        artwork: this.art,
-      };
-    this.faces = artFaces(design, cabinet);
+    if (this.project.design !== design || this.project.cabinet !== cabinet) {
+      const next: ArtProject = { ...this.project, design, artwork: this.art };
+      if (cabinet) {
+        if (this.project.cabinet !== cabinet) delete next.workshop;
+        next.cabinet = cabinet;
+      } else {
+        delete next.cabinet;
+        delete next.workshop;
+        delete next.inactiveWorkshops;
+      }
+      this.project = next;
+    }
+    const dev = artDevelopment(design, cabinet);
+    this.faces = dev.faces;
+    this.held = dev.held;
+    this.seams = dev.seams;
     this.selected =
       this.face?.id ?? this.faces.find((f) => f.id === 'marquee')?.id ?? this.faces[0]?.id ?? '';
   }
@@ -61,6 +70,22 @@ export class ArtState {
   }
   get face() {
     return this.faces.find((f) => f.id === this.selected);
+  }
+  private proofCache?: {
+    faces: readonly ArtFace[];
+    artwork: ArtDocument;
+    cabinet: Cabinet | undefined;
+    report: ArtProofReport;
+  };
+  get proofReport() {
+    const { faces, art, project } = this;
+    const cached = this.proofCache;
+    if (cached?.faces === faces && cached.artwork === art && cached.cabinet === project.cabinet) {
+      return cached.report;
+    }
+    const report = evaluateArtProofs(faces, art, project.cabinet);
+    this.proofCache = { faces, artwork: art, cabinet: project.cabinet, report };
+    return report;
   }
   faceName(id: string) {
     return (
@@ -90,8 +115,32 @@ export class ArtState {
           ''));
   }
   frame() {
-    const { project, faces, selected, layer, urls, proportional, openings, guides } = this;
-    return { project, faces, selected, layer, urls, proportional, openings, guides };
+    const {
+      project,
+      faces,
+      seams,
+      selected,
+      layer,
+      urls,
+      proportional,
+      openings,
+      guides,
+      proofOverlay,
+    } = this;
+    const staleFaces = new Set(this.proofReport.stale.map((row) => row.faceId));
+    return {
+      project,
+      faces,
+      seams,
+      selected,
+      layer,
+      urls,
+      proportional,
+      openings,
+      guides,
+      proofOverlay,
+      staleFaces,
+    };
   }
   remember(): Revision {
     return { artwork: this.art, selection: this.selection };

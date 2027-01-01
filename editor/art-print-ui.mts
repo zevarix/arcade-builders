@@ -1,3 +1,4 @@
+import { action, node } from './art-layers.mjs';
 import { choiceField, decimalInput, fieldGrid, labeledField, readDecimal } from './desktop-dom.mjs';
 import { el, errorMessage, shown, units } from './dom.mjs';
 import { download } from './downloads.mjs';
@@ -12,19 +13,7 @@ interface PrintContext extends PrintJob {
   message: (text: string, problem?: boolean) => void;
 }
 
-function node<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = '') {
-  const item = document.createElement(tag);
-  item.textContent = text;
-  if (className) item.className = className;
-  return item;
-}
-function press(title: string, id: string, run: () => void) {
-  const b = node('button', title);
-  b.type = 'button';
-  b.id = 'art-print-' + id;
-  b.onclick = run;
-  return b;
-}
+const press = (title: string, id: string, run: () => void) => action('print-' + id, title, run);
 function measure(value: number) {
   return shown(value) + ' ' + units();
 }
@@ -91,38 +80,37 @@ function stockMap(ctx: PrintContext, pages: PrintPage[]) {
       'group-hint',
     );
     title.role = 'status';
-    const diagram = el('svg', {
-      width: '100%',
-      height: 136,
-      viewBox: '0 0 ' + page.width + ' ' + page.height,
-      'aria-hidden': true,
-    });
+    const ns = 'non-scaling-stroke',
+      diagram = el('svg', {
+        width: '100%',
+        height: 136,
+        viewBox: `0 0 ${page.width} ${page.height}`,
+        'aria-hidden': true,
+      });
     diagram.append(
       el('rect', {
         width: page.width,
         height: page.height,
         fill: 'var(--ground)',
         stroke: 'var(--ink-3)',
-        'vector-effect': 'non-scaling-stroke',
+        'vector-effect': ns,
       }),
     );
     const names = node('ol', '', 'group-hint');
     names.style.listStylePosition = 'inside';
     for (const [j, p] of page.pieces.entries()) {
-      const selected = p.id === ctx.selected;
+      const sel = p.id === ctx.selected;
       diagram.append(
         el('rect', {
           x: p.x,
           y: p.y,
           width: p.width,
           height: p.height,
-          fill: selected ? 'var(--detail)' : 'var(--ink-3)',
-          'fill-opacity': selected ? 0.32 : 0.16,
-          stroke: selected ? 'var(--detail)' : 'var(--ink-2)',
-          'vector-effect': 'non-scaling-stroke',
+          fill: sel ? 'var(--detail)' : 'var(--ink-3)',
+          'fill-opacity': sel ? 0.32 : 0.16,
+          stroke: sel ? 'var(--detail)' : 'var(--ink-2)',
+          'vector-effect': ns,
         }),
-      );
-      diagram.append(
         el(
           'text',
           {
@@ -140,17 +128,12 @@ function stockMap(ctx: PrintContext, pages: PrintPage[]) {
           String(j + 1),
         ),
       );
-      const name = ctx.faces.find((f) => f.id === p.id)?.name ?? p.id;
-      names.append(
-        node(
-          'li',
-          name +
-            (p.rotated ? ' · 90° clockwise' : '') +
-            (ctx.artwork.print.mode === 'tile'
-              ? ' · Offset ' + measure(p.offsetX) + ', ' + measure(p.offsetY)
-              : ''),
-        ),
-      );
+      const name = ctx.faces.find((f) => f.id === p.id)?.name ?? p.id,
+        tileInfo =
+          ctx.artwork.print.mode === 'tile'
+            ? ` · ${p.tileRow && p.tileCol ? `Row ${p.tileRow} Col ${p.tileCol} · ` : ''}Offset ${measure(p.offsetX)}, ${measure(p.offsetY)}`
+            : '';
+      names.append(node('li', name + (p.rotated ? ' · 90° clockwise' : '') + tileInfo));
     }
     drawing.replaceChildren(title, diagram, names);
   }
@@ -193,11 +176,7 @@ export function printInspector(host: HTMLElement, ctx: PrintContext) {
   );
   host.replaceChildren(
     node('h2', 'Print package'),
-    node(
-      'p',
-      'Sizes in ' + units() + '. Use the printable margin and resolution supplied by your printer.',
-      'lead',
-    ),
+    node('p', `Sizes in ${units()}. Use your printer's printable margin and resolution.`, 'lead'),
     material,
   );
   if (settings.mode === 'tile') {
@@ -210,11 +189,11 @@ export function printInspector(host: HTMLElement, ctx: PrintContext) {
   }
   const selected = ctx.faces.find((f) => f.id === ctx.selected);
   if (selected) {
-    const options = facePrint(settings, selected.id);
-    const patch = (value: Partial<FacePrint>) =>
-      update({ faces: { ...settings.faces, [selected.id]: { ...options, ...value } } });
-    const edge = (key: 'bleed' | 'wrap' | 'safe', title: string) =>
-      numberField(ctx, key, title, options[key], (v) => patch({ [key]: v }));
+    const options = facePrint(settings, selected.id),
+      patch = (value: Partial<FacePrint>) =>
+        update({ faces: { ...settings.faces, [selected.id]: { ...options, ...value } } }),
+      edge = (key: 'bleed' | 'wrap' | 'safe', title: string) =>
+        numberField(ctx, key, title, options[key], (v) => patch({ [key]: v }));
     host.append(
       node('h3', selected.name, 'sub'),
       fieldGrid(
@@ -230,12 +209,11 @@ export function printInspector(host: HTMLElement, ctx: PrintContext) {
   }
   host.append(node('h3', 'Material and checks', 'sub'));
   const exportButton = press('Download print ZIP', 'export', () => {
-    async function run() {
+    void (async () => {
       exportButton.disabled = true;
       ctx.busy(true);
       try {
-        const archive = await printPackage(ctx);
-        download(archive, 'application/zip', 'artwork-print.zip');
+        download(await printPackage(ctx), 'application/zip', 'artwork-print.zip');
         ctx.message('Print package ready. Check the scale before ordering.');
       } catch (reason) {
         ctx.message(errorMessage(reason), true);
@@ -243,19 +221,18 @@ export function printInspector(host: HTMLElement, ctx: PrintContext) {
         exportButton.disabled = false;
         ctx.busy(false);
       }
-    }
-    void run();
+    })();
   });
   try {
-    const { pages, quantities, warnings, errors, panels } = preflight(ctx);
-    const count = quantities.sheetCount;
-    const quantity = count
-      ? count + (count === 1 ? ' sheet' : ' sheets')
-      : measure(quantities.rollLengthIn ?? 0) + ' of roll';
+    const { pages, quantities, warnings, errors, panels } = preflight(ctx),
+      count = quantities.sheetCount,
+      quantity = count
+        ? `${count} sheet${count === 1 ? '' : 's'}`
+        : `${measure(quantities.rollLengthIn ?? 0)} of roll`;
     host.append(
       node(
         'p',
-        quantity + ' · ' + quantities.wastePercent.toFixed(1) + '% estimated waste',
+        `${quantity} · ${quantities.wastePercent.toFixed(1)}% estimated waste`,
         'group-hint',
       ),
       stockMap(ctx, pages),
@@ -265,26 +242,19 @@ export function printInspector(host: HTMLElement, ctx: PrintContext) {
       host.append(
         node(
           'p',
-          panel.name +
-            ' with bleed and wrap · ' +
-            measure(panel.width) +
-            ' × ' +
-            measure(panel.height) +
-            (panel.images.length
-              ? ' · ' + panel.images.map((i) => Math.floor(i.ppi) + ' ppi').join(', ')
-              : ''),
+          `${panel.name} with bleed and wrap · ${measure(panel.width)} × ${measure(panel.height)}${panel.images.length ? ' · ' + panel.images.map((i) => Math.floor(i.ppi) + ' ppi').join(', ') : ''}`,
           'group-hint',
         ),
       );
     if (warnings.length) {
-      const review = node('details');
-      const list = node('ul');
+      const review = node('details'),
+        list = node('ul');
       list.style.overflowWrap = 'anywhere';
       for (const warning of warnings) list.append(node('li', warning));
       review.append(
         node(
           'summary',
-          'Review ' + warnings.length + ' print warning' + (warnings.length === 1 ? '' : 's'),
+          `Review ${warnings.length} print warning${warnings.length === 1 ? '' : 's'}`,
         ),
         list,
       );
@@ -299,7 +269,7 @@ export function printInspector(host: HTMLElement, ctx: PrintContext) {
   host.append(
     node(
       'p',
-      'The proof is scaled. Print SVGs at 100% and measure the scale check. Cut files describe artwork trim and measured openings only. Original images may contain private metadata.',
+      'Proof is scaled. Print SVGs at 100% and check scale-check.svg. Cut files describe trim and measured openings only. Originals may keep metadata.',
       'group-hint',
     ),
     exportButton,

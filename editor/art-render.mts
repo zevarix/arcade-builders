@@ -75,6 +75,9 @@ function controllerBase(design: Design, id: string) {
   return `<defs><pattern id="${id}-base" patternUnits="userSpaceOnUse" width="${tile.width}" height="1" patternTransform="${tile.transform}">${bands}</pattern></defs><rect width="${design.panel.width}" height="${design.panel.depth}" fill="url(#${id}-base)"/>`;
 }
 
+const ctrlOf = (face: ArtFace, design: Design, cabinet?: Cabinet) =>
+  face.controller ?? (face.id === 'controller' ? (cabinet?.source?.design ?? design) : undefined);
+
 // The unmasked artwork is shared with the print packager. Preview controls
 // and physical materials are deliberately outside the ink group.
 export function renderArtwork(
@@ -84,14 +87,12 @@ export function renderArtwork(
   cabinet?: Cabinet,
 ) {
   return (face: ArtFace, urls: Map<string, string>, prefix: string, extension = 0) => {
-    const controller =
-      face.controller ??
-      (face.id === 'controller' ? (cabinet?.source?.design ?? design) : undefined);
+    const controller = ctrlOf(face, design, cabinet),
+      legacy = controller?.panelImage?.id,
+      rows = art.layers.filter((l) => l.faces.includes(face.id) && !l.hidden && l.opacity > 0),
+      migrated = legacy && rows[0]?.source?.id === legacy ? rows[0] : undefined,
+      layer = (l: ArtLayer) => renderLayer(l, face, faces, urls, prefix, extension);
     let body = controller ? controllerBase(controller, prefix) : '';
-    const legacy = controller?.panelImage?.id;
-    const rows = art.layers.filter((l) => l.faces.includes(face.id) && !l.hidden && l.opacity > 0);
-    const migrated = legacy && rows[0]?.source?.id === legacy ? rows[0] : undefined;
-    const layer = (l: ArtLayer) => renderLayer(l, face, faces, urls, prefix, extension);
     if (migrated) body += layer(migrated);
     if (controller?.decals)
       body += (decalDefinition(controller) + decalSvg(controller)).replaceAll(
@@ -116,31 +117,28 @@ export function previewBody(
   openings: boolean,
   guides: boolean,
 ) {
-  const fill = face.controller
-    ? face.controller.panel.color
-    : face.id === 'controller'
-      ? (cabinet?.source?.design ?? design).panel.color
-      : isFace(face.id)
-        ? (cabinet?.surfaces?.faces[face.id].color ?? '#43485b')
-        : '#43485b';
-  const holes = openings ? face.openings.filter((x) => x.verified) : [];
-  const cuts = holes.map((x) => `<path d="${x.path}" fill="black"/>`).join('');
-  // Screen-space double stroke keeps the boundary visible against both
-  // a dark face and a pale work area. The print path uses renderArtwork.
-  const edges = holes
-    .map(
-      ({ path }) =>
-        `<g class="art-cutout" fill="none" pointer-events="none"><path d="${path}" stroke="#101820" stroke-width="3" vector-effect="non-scaling-stroke"/><path d="${path}" stroke="#fff" stroke-width="1.25" vector-effect="non-scaling-stroke"/></g>`,
-    )
-    .join('');
-  const guidesSvg = guides
-    ? face.openings
-        .filter((x) => !x.verified)
-        .map(
-          (o) =>
-            `<path d="${o.path}" fill="#ffbc4b" fill-opacity=".12" stroke="#ffbc4b" stroke-dasharray=".22 .13" stroke-width=".07"><title>${escapeText(o.name)}</title></path>`,
-        )
-        .join('')
-    : '';
+  const fill =
+      ctrlOf(face, design, cabinet)?.panel.color ??
+      (isFace(face.id) ? (cabinet?.surfaces?.faces[face.id].color ?? '#43485b') : '#43485b'),
+    holes = openings ? face.openings.filter((x) => x.verified) : [],
+    cuts = holes.map((x) => `<path d="${x.path}" fill="black"/>`).join(''),
+    ns = 'vector-effect="non-scaling-stroke"',
+    // Screen-space double stroke keeps the boundary visible against both
+    // a dark face and a pale work area. The print path uses renderArtwork.
+    edges = holes
+      .map(
+        ({ path }) =>
+          `<g class="art-cutout" fill="none" pointer-events="none"><path d="${path}" stroke="#101820" stroke-width="3" ${ns}/><path d="${path}" stroke="#fff" stroke-width="1.25" ${ns}/></g>`,
+      )
+      .join(''),
+    guidesSvg = guides
+      ? face.openings
+          .filter((x) => !x.verified)
+          .map(
+            (o) =>
+              `<path d="${o.path}" fill="#ffbc4b" fill-opacity=".12" stroke="#ffbc4b" stroke-dasharray=".22 .13" stroke-width=".07"><title>${escapeText(o.name)}</title></path>`,
+          )
+          .join('')
+      : '';
   return `<defs><clipPath id="${id}-outline"><path d="${face.path}"/></clipPath>${cuts ? `<mask id="${id}-holes" maskUnits="userSpaceOnUse" x="0" y="0" width="${face.width}" height="${face.height}"><rect width="${face.width}" height="${face.height}" fill="white"/>${cuts}</mask>` : ''}</defs><g clip-path="url(#${id}-outline)"><g${cuts ? ` mask="url(#${id}-holes)"` : ''}><path fill="${fill}" d="${face.path}"/>${body}</g>${edges}${guidesSvg}</g>`;
 }

@@ -12,7 +12,7 @@ import {
 import { inspectShell, type Cabinet, type Station } from './cabinet-model.mjs';
 import { cabinetGeometry, customLayer } from './cabinet-geometry.mjs';
 import { Geo, type Anchor } from './outline-math.mjs';
-import { cabinetSpans, spanLength } from './shell-spans.mjs';
+import { spanLength } from './shell-spans.mjs';
 import { outlineSolids } from './outline-solids.mjs';
 import { stationSolids } from './station-geometry.mjs';
 import { names, type Face } from './surface-model.mjs';
@@ -23,6 +23,29 @@ import { boxPoints, edges, frame, margins } from './equipment-geometry.mjs';
 import { previewOffset } from './equipment-model.mjs';
 import { sourceOf } from './dock-model.mjs';
 import { deckArtOpenings } from './machining-deck-plan.mjs';
+import { panelStockFor } from './corner-model.mjs';
+import {
+  artHeldFaces,
+  artSeamLinks,
+  developCabinetSurfaces,
+  makePose,
+  trimSpanEnds,
+  verticalSideSeam,
+  type ArtDevelopmentKind,
+  type ArtHeldFace,
+  type ArtSeamLink,
+  type SideSeam,
+} from './artwork-develop.mjs';
+import {
+  layerLimit,
+  placement,
+  separate,
+  validateLayer,
+  type ArtLayer,
+  type ArtProject,
+} from './art-model.mjs';
+
+export type { ArtDevelopmentKind, ArtHeldFace, ArtSeamLink, SideSeam };
 
 interface Pose {
   origin: Point3;
@@ -47,6 +70,9 @@ export interface ArtOpening {
 }
 export interface ArtFace {
   id: string;
+  partId?: string;
+  code?: string;
+  development?: ArtDevelopmentKind;
   name: string;
   orientation: string;
   width: number;
@@ -62,6 +88,7 @@ export interface ArtFace {
   profile?: Point[];
   radius?: number;
   stock?: number;
+  sideSeam?: SideSeam;
 }
 const east = { x: 1, y: 0, z: 0 };
 const south = { x: 0, y: 1, z: 0 };
@@ -89,9 +116,12 @@ function face(
   orientation: string,
   width: number,
   height: number,
+  development: ArtDevelopmentKind = 'planar',
 ): ArtFace {
   return {
     id,
+    partId: id,
+    development,
     name,
     orientation,
     width,
@@ -157,7 +187,7 @@ export function artArea(face: ArtFace) {
 
 function panel(design: Design, id = 'controller', name = 'Controller panel') {
   const { width, depth, radius, thickness } = design.panel;
-  const f = face(id, name, 'Rear at top · player at bottom', width, depth);
+  const f = face(id, name, 'Rear at top · player at bottom', width, depth, 'controller');
   f.path = rectangle(width, depth, radius);
   f.controller = design;
   f.radius = radius;
@@ -248,7 +278,7 @@ function controllers(c: Cabinet) {
         const p = toAssembly(local, { x, y, belowTop });
         return seat({ x: at.x + p.x, y: at.y + p.y, z: at.z + p.z });
       });
-    } else f.warnings.push('Complete the enclosure pose and ledge to view this panel in 3D.');
+    } else f.warnings.push('Complete enclosure pose and ledge for 3D preview.');
     return f;
   }
   if (m) {
@@ -273,10 +303,7 @@ function controllers(c: Cabinet) {
     const offset = previewOffset(c, width, left, right, f.width);
     const thickness = c.source.design.panel.thickness;
     f.pose = placed((x, y) => seat({ x: x + offset, y, z: thickness }));
-  } else
-    f.warnings.push(
-      'Complete the ledge, outside width and side stock for a 3D controller preview.',
-    );
+  } else f.warnings.push('Complete ledge, width and side stock for 3D controller preview.');
   return [f];
 }
 
@@ -288,7 +315,7 @@ function bezel(c: Cabinet) {
   if (!display || !cover) return;
   const { width, height } = cover.size;
   if (width === null || height === null) return;
-  const f = face('display', 'Display bezel', 'Front · top edge up', width, height);
+  const f = face('display', 'Display bezel', 'Front · top edge up', width, height, 'bezel');
   const pos = frame(display.body),
     outer = edges(cover.size),
     opening = edges(cover.opening);
@@ -296,10 +323,7 @@ function bezel(c: Cabinet) {
   if (pos && outer && gap !== null && thickness !== null) {
     f.pose = placed((x, y) => pos(outer.left + x, outer.high - y, -gap - thickness));
     f.stock = thickness;
-  } else
-    f.warnings.push(
-      'Complete display position, tilt, bezel offsets, thickness and gap to preview in 3D.',
-    );
+  } else f.warnings.push('Complete display pose, bezel offsets, thickness and gap for 3D preview.');
   const border = margins(cover.size, cover.opening);
   if (outer && opening && border && Math.min(...border) > 0) {
     const w = {
@@ -336,10 +360,10 @@ function sign(c: Cabinet) {
   if (marquee?.mode !== 'printed') return;
   const { width, height } = marquee.printed;
   if (width === null || height === null) return;
-  const f = face('marquee', 'Marquee insert', 'Front · top edge up', width, height);
+  const f = face('marquee', 'Marquee insert', 'Front · top edge up', width, height, 'marquee');
   const pos = frame(marquee.body);
   if (pos) f.pose = placed((x, y) => pos(x - width / 2, height / 2 - y, 0));
-  else f.warnings.push('Position the marquee bay and set tilt to preview the insert in 3D.');
+  else f.warnings.push('Set marquee bay position and tilt for 3D preview.');
   return f;
 }
 
@@ -417,8 +441,8 @@ function playingSurface(c: Cabinet, orientation: string) {
     const deck = deckArtOpenings(c);
     f.openings.push(...deck.openings);
     f.warnings.push(...deck.warnings);
-  } else f.warnings.push('Deck trim only. Verify openings and access against the actual controls.');
-  if (!f.pose) f.warnings.push('Complete the deck position to see it in the assembled preview.');
+  } else f.warnings.push('Deck trim only; verify openings and access against actual controls.');
+  if (!f.pose) f.warnings.push('Complete deck position for 3D preview.');
   return f;
 }
 
@@ -426,7 +450,6 @@ function shellFaces(c: Cabinet) {
   const s = c.shell;
   const { profile, inside, depth, height } = inspectShell(s);
   const panels: ArtFace[] = [];
-  const spans = cabinetSpans(c);
   const side = customLayer(c, 'side') ? cabinetGeometry(c)?.side : undefined;
   const size = side && Geo.bounds(side);
   const sideDepth = size?.w ?? depth;
@@ -445,7 +468,7 @@ function shellFaces(c: Cabinet) {
       const z = (size?.y ?? 0) + sideHeight;
       if (side) {
         shaped(f, side, y, z, left ? 1 : -1, -1);
-        f.warnings.push('Custom side outline. Check the seams and trim before printing.');
+        f.warnings.push('Custom side outline. Check seams and trim before printing.');
       } else {
         const points = profile.map<Point>((p) => [left ? p.y : sideDepth - p.y, sideHeight - p.z]);
         f.profile = points;
@@ -465,9 +488,7 @@ function shellFaces(c: Cabinet) {
         s.run !== null &&
         (s.rearY + s.run !== s.base || s.base !== depth)
       )
-        f.warnings.push(
-          'Custom front edge. Align artwork along the finished seam before printing.',
-        );
+        f.warnings.push('Custom front edge. Align artwork along finished seam before printing.');
       panels.push(f);
     }
   }
@@ -479,6 +500,8 @@ function shellFaces(c: Cabinet) {
     crown = p(s.crownY, s.crownZ),
     cap = p(s.crownY, height),
     back = p(0, height);
+  const developed = developCabinetSurfaces(c),
+    spans = developed.spans;
   function strip(
     id: Face,
     a: Station | null,
@@ -487,43 +510,51 @@ function shellFaces(c: Cabinet) {
   ) {
     if (!a || !b || inside === null || s.left === null || s.right === null || s.width === null)
       return;
-    const same = (p: Station, q: Station) => spanLength(p, q) < 1e-7;
+    const same = (u: Station, v: Station) => spanLength(u, v) < 1e-7;
     let adjusted = false;
     if (side && spans) {
       for (const [i, start] of profile.entries()) {
-        const end = profile[(i + 1) % profile.length];
-        const span = spans[i];
+        const end = profile[(i + 1) % profile.length],
+          span = spans[i];
         if (!end || !span) continue;
+        const {
+          start: p0,
+          end: p1,
+          trimmed,
+        } = trimSpanEnds(
+          span.start,
+          span.end,
+          developed.solution.byVertexIndex.get(i),
+          developed.solution.byVertexIndex.get((i + 1) % profile.length),
+        );
         if (same(a, start) && same(b, end)) {
-          a = span.start;
-          b = span.end;
+          a = p0;
+          b = p1;
         } else if (same(b, start) && same(a, end)) {
-          a = span.end;
-          b = span.start;
+          a = p1;
+          b = p0;
         } else continue;
-        adjusted = span.changed;
+        adjusted = trimmed || span.changed;
         break;
       }
     }
     const length = spanLength(a, b);
     if (!length) return;
     const f = face(id, names[id], orientation, inside, length);
+    const stock = panelStockFor(c, id);
+    if (stock !== null) f.stock = stock;
     if (side && (!spans || adjusted))
-      f.warnings.push(
-        'Custom side · verify mating ends and corner closure; this mask covers only the planar strip.',
-      );
-    const reverse = id === 'back';
-    f.pose = {
-      origin: { x: reverse ? s.width - s.right : s.left, ...a },
-      right: reverse ? { x: -1, y: 0, z: 0 } : east,
-      down: { x: 0, y: (b.y - a.y) / length, z: (b.z - a.z) / length },
-    };
+      f.warnings.push('Custom side · check mating ends and corner closure (planar strip only).');
+    const rev = id === 'back';
+    const pose = makePose(rev ? s.width - s.right : s.left, a, b, rev);
+    if (pose) f.pose = pose;
     return f;
   }
-  const marquee = c.equipment?.marquee ? sign(c) : strip('marquee', cap, crown);
-  const display = c.equipment?.display?.cover ? bezel(c) : strip('display', rake, rear);
-  if (display && !c.equipment?.display?.cover) {
-    const monitor = c.equipment?.display;
+  const eq = c.equipment,
+    marquee = eq?.marquee ? sign(c) : strip('marquee', cap, crown),
+    display = eq?.display?.cover ? bezel(c) : strip('display', rake, rear);
+  if (display && !eq?.display?.cover) {
+    const monitor = eq?.display;
     if (monitor) {
       const active = edges(monitor.active),
         pos = frame(monitor.body);
@@ -540,23 +571,27 @@ function shellFaces(c: Cabinet) {
   }
   if (display && c.motion?.kind === 'rotation') {
     const rotated = movedImage(c, 0);
-    if (!rotated || !guide(display, rotated, 'Rotated active screen · guide only', false))
-      display.warnings.push(
-        'Rotated image missing or outside this face. Measure the aperture at both stops.',
-      );
-    else
-      display.warnings.push(
-        'Rotated outline is a projected bounding box clipped to the display. Verify exposure and intermediate travel.',
-      );
+    display.warnings.push(
+      !rotated || !guide(display, rotated, 'Rotated active screen · guide only', false)
+        ? 'Rotated image missing or outside face; measure aperture at both stops.'
+        : 'Rotated guide is a clipped bounding box; verify exposure and travel.',
+    );
   }
   const front = strip('front', s.returns?.[0] ?? player, floor);
-  if (front && s.returns)
-    front.warnings.push(
-      'Front artwork ends at the first extra point. Measure the step and controller box faces separately.',
-    );
   if (front) {
+    if (s.returns)
+      front.warnings.push(
+        'Front kick panel ends at Return 1. Select returns individually or link across seams.',
+      );
     front.name = 'Front · kick panel';
     front.warnings.push('No measured coin-door opening. Front trim only.');
+  }
+  const leftFace = panels.find((f) => f.id === 'left');
+  if (developed.traceable && leftFace) {
+    for (const f of [...developed.faces, ...(front ? [front] : [])]) {
+      const seam = verticalSideSeam(f, leftFace);
+      if (seam) f.sideSeam = seam;
+    }
   }
   const orientation = 'Rear at top · player at bottom';
   const strips = [
@@ -564,13 +599,15 @@ function shellFaces(c: Cabinet) {
     strip('underside', crown, rake, 'Player edge at top'),
     display,
     playingSurface(c, orientation) ?? strip('deck', rear, player, orientation),
+    ...developed.faces,
     front,
     strip('back', back, zero, 'Rear · top edge up'),
     strip('top', back, cap, orientation),
     strip('base', floor, zero, 'Player edge at top'),
   ].filter((f) => f !== undefined);
   panels.push(...strips);
-  for (const item of c.equipment?.modules ?? []) {
+  for (const group of developed.closures) panels.push(...group.faces);
+  for (const item of eq?.modules ?? []) {
     const box = boxPoints(item.body);
     if (!box) continue;
     for (const f of panels) {
@@ -578,80 +615,231 @@ function shellFaces(c: Cabinet) {
         f.warnings.push(item.label + ': projected envelope only. No mounting cut specified.');
     }
   }
-  return panels;
+  return { panels, developed };
 }
 
 export function artWarnings(c?: Cabinet): string[] {
   if (!c) return [];
-  const { profile, inside } = inspectShell(c.shell);
-  const warnings: string[] = [];
+  const { profile, inside } = inspectShell(c.shell),
+    eq = c.equipment,
+    marquee = eq?.marquee,
+    cover = eq?.display?.cover,
+    warnings: string[] = [];
   if (!profile.length) warnings.push('Complete the side profile. Only measured faces are shown.');
   if (inside === null)
-    warnings.push('Enter outside width and both side thicknesses to size the panels between them.');
-  const marquee = c.equipment?.marquee;
+    warnings.push('Enter outside width and both side thicknesses to size interior panels.');
   if (marquee?.mode === 'screen') warnings.push('Digital marquee selected. No printable insert.');
   else if (marquee && (marquee.printed.width === null || marquee.printed.height === null))
     warnings.push('Enter printed insert width and height for the marquee.');
-  const cover = c.equipment?.display?.cover;
   if (cover && (cover.size.width === null || cover.size.height === null))
     warnings.push('Enter bezel width and height for the display.');
-  if (c.equipment?.modules.length)
+  if (eq?.modules.length)
     warnings.push(
-      'Speaker and accessory envelopes do not specify holes. Confirm their openings separately.',
+      'Speaker and accessory envelopes do not specify holes. Confirm openings separately.',
     );
+  for (const held of artHeldFaces(c))
+    warnings.push(`Withheld corner mask · ${held.partId} · ${held.reason}`);
   return warnings;
 }
 
-export function artFaces(design: Design, cabinet?: Cabinet): ArtFace[] {
-  if (!cabinet) {
-    const f = panel(design);
-    f.pose = { origin: { ...zero, z: design.panel.thickness }, right: east, down: south };
-    return [f];
-  }
-  const faces = shellFaces(cabinet),
-    controls = controllers(cabinet);
-  const get = (id: string) => faces.find((f) => f.id === id);
-  const left = get('left'),
-    right = get('right'),
-    front = get('front');
-  const column = ['marquee', 'underside', 'display', 'deck'].flatMap((id) => get(id) ?? []);
-  const extra = ['back', 'top', 'base'].flatMap((id) => get(id) ?? []);
-  const gap = 1;
-  // Align a vertical front flush with the player edges of both sides.
-  // Wider inserts move to a separate column instead of overlapping the sides.
-  const width = front?.width ?? Math.max(0, ...column.map((f) => f.width));
-  const center = column.filter((f) => f.width <= width);
-  extra.push(...column.filter((f) => f.width > width));
-  let y = 0;
-  const x = left?.width ?? 0;
-  for (const f of center) {
-    f.x = x + (width - f.width) / 2;
-    f.y = y;
-    y += f.height + gap;
-  }
-  const start = Math.max(0, y + (front?.height ?? 0) - (left?.height ?? 0));
+function placeSides(
+  left: ArtFace | undefined,
+  right: ArtFace | undefined,
+  x: number,
+  width: number,
+  start: number,
+) {
   if (left) left.y = start;
   if (right) {
     right.y = start;
     right.x = x + width;
   }
-  if (front) {
-    front.x = x;
-    front.y = Math.max(y, start + (left?.height ?? 0) - front.height);
-  }
-  const edge = x + width + (right?.width ?? 0);
-  let lower = Math.max(y, start + (left?.height ?? 0), (front?.y ?? 0) + (front?.height ?? 0));
+}
+
+function placePeripherals(
+  x: number,
+  width: number,
+  right: ArtFace | undefined,
+  lower: number,
+  controls: ArtFace[],
+  extra: ArtFace[],
+) {
   for (const f of controls) {
     f.x = Math.max(0, x + (width - f.width) / 2);
-    f.y = lower + (lower ? gap : 0);
+    f.y = lower + (lower ? 1 : 0);
     lower = f.y + f.height;
   }
   let shelf = 0;
-  const spare = Math.max(edge, ...controls.map((f) => f.x + f.width));
+  const spare = Math.max(x + width + (right?.width ?? 0), ...controls.map((f) => f.x + f.width));
   for (const f of extra) {
-    f.x = spare + (spare ? gap : 0);
+    f.x = spare + (spare ? 1 : 0);
     f.y = shelf;
-    shelf += f.height + gap;
+    shelf += f.height + 1;
   }
-  return [...faces, ...controls];
+}
+
+const UPPER = ['marquee', 'underside', 'display', 'deck'] as const;
+const EXTRA = ['back', 'top', 'base'] as const;
+
+export function artDevelopment(
+  design: Design,
+  cabinet?: Cabinet,
+): { faces: ArtFace[]; held: ArtHeldFace[]; seams: ArtSeamLink[] } {
+  if (!cabinet) {
+    const f = panel(design);
+    f.pose = { origin: { ...zero, z: design.panel.thickness }, right: east, down: south };
+    return { faces: [f], held: [], seams: [] };
+  }
+  const { panels: faces, developed } = shellFaces(cabinet),
+    controls = controllers(cabinet),
+    get = (id: string) => faces.find((f) => f.id === id),
+    left = get('left'),
+    right = get('right'),
+    front = get('front'),
+    used = new Set<string>(),
+    pair = (x: string, y: string, a: string, b: string) =>
+      (x === a && y === b) || (x === b && y === a),
+    order = [
+      ...UPPER,
+      ...(cabinet.shell.returns ?? []).map((_, i, a) => 'return-' + (a.length - i)),
+      ...(front ? [front.id] : []),
+    ],
+    width =
+      front?.width ??
+      developed.faces[0]?.width ??
+      Math.max(0, ...UPPER.flatMap((id) => get(id)?.width ?? [])),
+    extra = EXTRA.flatMap((id) => get(id) ?? []),
+    spineFaces: ArtFace[] = [];
+  for (const id of order) {
+    const f = get(id);
+    if (f) (f.width > width + 1e-6 ? extra : spineFaces).push(f);
+  }
+  const spine: { f: ArtFace; g: number }[] = [];
+  for (let i = 0; i < spineFaces.length; i++) {
+    const f = spineFaces[i],
+      next = spineFaces[i + 1];
+    if (!f) continue;
+    if (!next) {
+      spine.push({ f, g: 0 });
+      continue;
+    }
+    const match = developed.closures.find(
+      (c) => !used.has(c.id) && pair(c.next, c.prev, f.id, next.id),
+    );
+    if (match) {
+      used.add(match.id);
+      spine.push({ f, g: 0 }, ...match.faces.map((cf) => ({ f: cf, g: 0 })));
+    } else {
+      const idx = order.indexOf(f.id),
+        join =
+          idx >= 0 &&
+          order.indexOf(next.id) === idx + 1 &&
+          f.development === 'planar' &&
+          next.development === 'planar' &&
+          !developed.held.some((h) => pair(h.nextPartId, h.prevPartId, f.id, next.id));
+      spine.push({ f, g: join ? 0 : 1 });
+    }
+  }
+  for (const c of developed.closures) if (!used.has(c.id)) extra.push(...c.faces);
+  const x = left?.width ?? 0,
+    spineH = spine.reduce((s, r) => s + r.f.height + r.g, 0),
+    leftH = left?.height ?? 0,
+    start = Math.max(0, spineH - leftH);
+  placeSides(left, right, x, width, start);
+  let cy = Math.max(0, leftH - spineH);
+  for (const r of spine) {
+    r.f.x = x + (width - r.f.width) / 2;
+    r.f.y = cy;
+    cy += r.f.height + r.g;
+  }
+  placePeripherals(x, width, right, Math.max(start + leftH, cy), controls, extra);
+  const all = [...faces, ...controls];
+  return {
+    faces: all,
+    held: developed.held,
+    seams: artSeamLinks(all, developed.held, developed.traceable),
+  };
+}
+
+function legacyLayoutFaces(base: ArtFace[]): ArtFace[] {
+  const faces = base.map((f) => {
+    const c = { ...f };
+    delete c.sideSeam;
+    return c;
+  });
+  const get = (id: string) => faces.find((f) => f.id === id),
+    left = get('left'),
+    right = get('right'),
+    front = get('front'),
+    column = UPPER.flatMap((id) => get(id) ?? []),
+    extra = EXTRA.flatMap((id) => get(id) ?? []),
+    width = front?.width ?? Math.max(0, ...column.map((f) => f.width)),
+    x = left?.width ?? 0;
+  let y = 0;
+  for (const f of column) {
+    if (f.width > width) extra.push(f);
+    else {
+      f.x = x + (width - f.width) / 2;
+      f.y = y;
+      y += f.height + 1;
+    }
+  }
+  const leftH = left?.height ?? 0,
+    start = Math.max(0, y + (front?.height ?? 0) - leftH);
+  placeSides(left, right, x, width, start);
+  if (front) {
+    front.x = x;
+    front.y = Math.max(y, start + leftH - front.height);
+  }
+  placePeripherals(
+    x,
+    width,
+    right,
+    Math.max(y, start + leftH, (front?.y ?? 0) + (front?.height ?? 0)),
+    faces.filter((f) => f.controller),
+    extra,
+  );
+  return faces;
+}
+
+export function migrateArtworkLayout(project: ArtProject): ArtProject {
+  if (!project.cabinet || project.artwork.layout === 2) return project;
+  if (!project.artwork.layers.some((l) => l.faces.length > 1))
+    return { ...project, artwork: { ...project.artwork, layout: 2 } };
+  const next = artDevelopment(project.design, project.cabinet).faces,
+    prev = legacyLayoutFaces(next),
+    pm = new Map(prev.map((f) => [f.id, f])),
+    nm = new Map(next.map((f) => [f.id, f])),
+    layers: ArtLayer[] = [];
+  let changed = false;
+  for (const l of project.artwork.layers) {
+    const shifted =
+      l.faces.length > 1 &&
+      l.faces.some((id) => {
+        const a = pm.get(id),
+          b = nm.get(id);
+        if (!a || !b) return false;
+        const p0 = placement(l, a, prev),
+          p1 = placement(l, b, next);
+        return Math.abs(p0.x - p1.x) > 1e-4 || Math.abs(p0.y - p1.y) > 1e-4 || p0.flip !== p1.flip;
+      });
+    if (!shifted) {
+      layers.push(l);
+      continue;
+    }
+    changed = true;
+    const copies = l.faces.map((id, i) => {
+      const f = pm.get(id),
+        cid = i ? crypto.randomUUID() : l.id;
+      return f
+        ? separate(l, f, prev, cid)
+        : validateLayer({ ...l, id: cid, faces: [id], mirror: false });
+    });
+    layers.push(...(layers.length + copies.length <= layerLimit ? copies : [l]));
+  }
+  return { ...project, artwork: { ...project.artwork, ...(changed ? { layers } : {}), layout: 2 } };
+}
+
+export function artFaces(design: Design, cabinet?: Cabinet): ArtFace[] {
+  return artDevelopment(design, cabinet).faces;
 }

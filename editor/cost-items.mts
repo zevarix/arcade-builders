@@ -18,6 +18,7 @@ import {
 import { artArea, artFaces, type ArtFace } from './art-masks.mjs';
 import type { ArtProject } from './art-model.mjs';
 import { printLayout } from './art-print-layout.mjs';
+import { artHeldFaces, type ArtHeldFace } from './artwork-develop.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import { panelStockFor } from './corner-model.mjs';
 import { cornerBudgetRows, returnPropagatedSpan } from './corner-plan.mjs';
@@ -780,7 +781,12 @@ function cabinetItems(c: Cabinet, faces: ArtFace[]): CostItem[] {
   return rows;
 }
 
-function printStock(project: ArtProject, faces: ArtFace[], standalone = false): CostItem[] {
+function printStock(
+  project: ArtProject,
+  faces: ArtFace[],
+  standalone = false,
+  held: readonly ArtHeldFace[] = [],
+): CostItem[] {
   const { layers, print } = project.artwork;
   const hasInk = faces.some(
     ({ id, controller }) =>
@@ -804,10 +810,12 @@ function printStock(project: ArtProject, faces: ArtFace[], standalone = false): 
         : dimension(print.width) + ' × ' + dimension(print.height) + ' in'),
   };
   try {
-    // Match the complete print package, including blank faces in the layout.
     const { quantities } = printLayout(faces, print);
     row.quantity = quantities.rollLengthIn ?? quantities.sheetCount;
-    row.hint = `${faces.length} faces including blanks · ${dimension(squareFeet(quantities.purchasedSqIn))} ft². Layout waste and margins already included.`;
+    const heldNote = held.length
+      ? ` ${held.length} held closure${held.length === 1 ? '' : 's'} excluded.`
+      : '';
+    row.hint = `${faces.length} faces including blanks · ${dimension(squareFeet(quantities.purchasedSqIn))} ft². Layout waste and margins already included.${heldNote}`;
   } catch (error) {
     row.hint = error instanceof Error ? error.message : 'Check the Artwork print settings.';
   }
@@ -916,6 +924,7 @@ export function costItems(project: ArtProject, scope: Scope): CostItem[] {
     }
   }
   if (project.workshop) markStandReplaced(replaced, project.workshop.items);
+  const held = artHeldFaces(cabinet);
   const rows = [
     ...harness,
     ...measured,
@@ -940,6 +949,7 @@ export function costItems(project: ArtProject, scope: Scope): CostItem[] {
       project,
       scope === 'cabinet' ? faces.filter((f) => !f.controller) : faces,
       !cabinet,
+      held,
     ),
     ...(loose ? printStock(project, artFaces(project.design), true) : []),
   ];
