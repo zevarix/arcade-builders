@@ -19,6 +19,7 @@ interface LabelGroup {
 }
 export interface LabelPair {
   group: string;
+  linkId?: string;
   kind: 'signal' | 'return' | 'plug' | 'panel' | 'cable';
   title: string;
   a: string;
@@ -108,6 +109,14 @@ export function labelPlan(project: ArtProject, unit: Unit): LabelPlan {
       if (split && link) issues.add('Resolve the split encoder assignment on this removable case.');
       if (target.kind !== 'signal' && target.kind !== 'ground')
         issues.add('Verify this interface separately.');
+      if (
+        link &&
+        g.panel.removalCable === 'connected' &&
+        g.panel.removalTravel != null &&
+        link.slack !== null &&
+        link.slack < g.panel.removalTravel
+      )
+        issues.add('Measured service slack is below dock removal travel.');
       if (!link || !board || !pin || issues.size) {
         hold(
           join(
@@ -125,6 +134,7 @@ export function labelPlan(project: ArtProject, unit: Unit): LabelPlan {
       const connector = d ? d.blade + ' to ' + d.socket + ' · Adapter ' + d.adapter : '';
       plan.pairs.push({
         group,
+        linkId: link.id,
         kind: target.kind === 'ground' ? 'return' : 'signal',
         title: link.tag,
         a: contact(g, l, unit),

@@ -13,7 +13,7 @@ import { guide, mountedPieces, type Guide } from './exploded-model.mjs';
 import { measurements, type Unit } from './plan-document.mjs';
 import { doorSweepBounds, reviewGeometry } from './review-geometry.mjs';
 import { stationScene } from './station-geometry.mjs';
-import type { WirePanel, Wiring } from './wire-model.mjs';
+import { wireLength, type WirePanel, type Wiring } from './wire-model.mjs';
 
 interface Stop {
   label: string;
@@ -22,6 +22,8 @@ interface Stop {
 
 export interface InspectionRoute {
   id: string;
+  linkId?: string;
+  wireLength?: number | null;
   contact?: string;
   chainContacts?: string[];
   space: 'panel' | 'cabinet';
@@ -262,7 +264,7 @@ export function inspectionRoutes(
     const longest = g.leads
       .filter((l) => l.target.kind === 'ground' && l.pin && !l.issues.length)
       .sort((a, b) => b.chain.length - a.chain.length)[0];
-    if (longest && longest.chain.length > 2) {
+    if (longest && longest.chain.length >= 2) {
       const stops = longest.chain.flatMap((wire) => {
         const row = g.leads.find((l) => l.link === wire);
         if (!row || row.issues.length) return [];
@@ -315,6 +317,7 @@ export function inspectionRoutes(
       routes.push({
         ...common,
         id: 'contact:' + g.id + ':' + i,
+        ...(link ? { linkId: link.id, wireLength: wireLength(link) } : {}),
         contact: target.id,
         title: [link?.tag, leadName(l), target.kind, link?.plug].filter(Boolean).join(' · '),
         codes,

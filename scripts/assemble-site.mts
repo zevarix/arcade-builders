@@ -107,6 +107,8 @@ for (const asset of assets) {
       'first-shopping.css',
       'qualification.css',
       'machining.css',
+      'wiring.css',
+      'wire-view.css',
     ].includes(asset)
   ) {
     // Strip formatting around complete declarations in editor stylesheets.
@@ -500,6 +502,8 @@ for (const module of [
   'auto-electronics.mjs',
   'auto-wire-estimates.mjs',
   'auto-wire-cost.mjs',
+  'auto-wire-catalog.mjs',
+  'auto-wire-harness.mjs',
   'auto-wire-model.mjs',
   'auto-wire-view.mjs',
   'wire-model.mjs',

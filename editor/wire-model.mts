@@ -69,6 +69,7 @@ export interface WireTarget {
 }
 export interface WirePanel {
   removalCable?: import('./dock-model.mjs').Slot['cable'];
+  removalTravel?: number | null;
   id: string;
   name: string;
   width: number | null;

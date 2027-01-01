@@ -18,22 +18,29 @@ function add(
   light: Light = 'off',
   owner = panel.id,
   mechanisms: number | null = null,
+  multiStick = false,
 ) {
   const unknownMechanisms = kind === 'coin' && mechanisms === null;
   const pair = kind === 'coin' && mechanisms === 2;
-  const switchRole = ['button', 'auxiliary', 'aux'].includes(kind)
+  const switchRole = ['button', 'auxiliary', 'aux', 'flipper', 'nudge', 'launch'].includes(kind)
     ? (assignment ?? control.name)
     : '';
-  const addTarget = (role: string, label: string, kind: WireTarget['kind'], optional = false) => {
+  const addTarget = (
+    role: string,
+    label: string,
+    targetKind: WireTarget['kind'],
+    optional = false,
+    actionRole = switchRole,
+  ) => {
     panel.targets.push({
       ...control,
       panel: panel.id,
       id: [owner, control.part, role].join(':'),
-      kind,
+      kind: targetKind,
       label,
-      ...(kind === 'signal' && switchRole ? { role: switchRole } : {}),
+      ...(targetKind === 'signal' && actionRole ? { role: actionRole } : {}),
       ...(optional ? { optional: true } : {}),
-      ...(unknownMechanisms && kind === 'signal' ? { unknownMechanisms } : {}),
+      ...(unknownMechanisms && targetKind === 'signal' ? { unknownMechanisms } : {}),
     });
   };
   if (kind === 'wheel' || kind === 'pedal') {
@@ -41,8 +48,21 @@ function add(
     return;
   }
   if (kind === 'stick' || kind === 'fourWay') {
+    const clean = assignment?.trim() ?? '';
+    const prefix =
+      clean &&
+      (multiStick || /^(move|fire)$/i.test(clean)) &&
+      !/^(direction|stick|joystick|4-way)$/i.test(clean)
+        ? clean + ' '
+        : '';
     for (const direction of ['Up', 'Down', 'Right', 'Left'])
-      addTarget(direction.toLowerCase(), direction, 'signal');
+      addTarget(
+        direction.toLowerCase(),
+        direction,
+        'signal',
+        false,
+        prefix ? prefix + direction : '',
+      );
   } else if (kind === 'coin') {
     // Existing door leads keep their identities. The extra prefix pairs the
     // second signal with its own return for tracing and encoder checks.
@@ -109,6 +129,7 @@ function playerPanel(c: Cabinet, layout: NonNullable<Cabinet['players']>): WireP
     targets: [],
   };
   for (const p of layout.stations) {
+    const multiStick = p.controls.filter((q) => q.kind === 'stick').length > 1;
     for (const q of p.controls) {
       let x = null,
         y = null;
@@ -132,6 +153,10 @@ function playerPanel(c: Cabinet, layout: NonNullable<Cabinet['players']>): WireP
           role: q.assignment.trim() || q.label,
         },
         q.kind,
+        'off',
+        panel.id,
+        null,
+        multiStick,
       );
     }
   }
@@ -232,6 +257,7 @@ export function cabinetPanels(c: Cabinet): WirePanel[] {
         enclosure.source.design,
       );
       panel.removalCable = slot.cable;
+      panel.removalTravel = slot.path?.distance ?? null;
       panels.push(panel);
     }
   } else if (source)

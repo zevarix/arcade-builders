@@ -20,6 +20,7 @@ import {
   table,
   type Unit,
 } from './plan-document.mjs';
+import { detachableHarnessPlans, harnessBoundarySummary } from './auto-wire-harness.mjs';
 import { cableText } from './electronics-usb.mjs';
 import { costFingerprint } from './cost-model.mjs';
 import type { Workshop } from './ready-record.mjs';
@@ -103,6 +104,7 @@ export function compatibility(
   const { groups, cabinetHolds } = guideReview(project);
   for (const g of groups) collect(g);
   const positions = hardwarePositions(project);
+  const boundaries = new Map(detachableHarnessPlans(project).map((b) => [b.panelId, b]));
   const evidence = new Map(
     w.hardware?.filter((r) => r.cabinet === w.cabinet).map((r) => [r.key, r]),
   );
@@ -111,7 +113,13 @@ export function compatibility(
   const review = hardwareReview(c, w, unit).groups.map((g, i) => {
     const target = targets[i];
     const p = target && positions.find((p) => owner(p.panel.id) === target);
-    const checks = [...g.issues, ...g.notes, ...(p ? boardChecks(p, project) : [])];
+    const boundary = p ? boundaries.get(p.panel.id) : undefined;
+    const checks = [
+      ...g.issues,
+      ...g.notes,
+      ...(p ? boardChecks(p, project) : []),
+      ...(boundary ? harnessBoundarySummary(boundary, unit) : []),
+    ];
     const rows = g.rows.map((part) => {
       const r = evidence.get(part.key) ?? blankHardware(part.key, w.cabinet);
       const status = hardwareStatus(part, r);

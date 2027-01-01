@@ -8,8 +8,10 @@ interface Cut {
   stock: string;
   length: number;
   wires: string[];
+  wireIds: string[];
 }
 interface Pair {
+  linkId: string;
   wire: string;
   control: string;
   terminal: string;
@@ -133,6 +135,13 @@ export function harnessPlan(w: Wiring, panels: WirePanel[], unit: Unit = 'in') {
       if (!link.plug.trim()) holds.push('Label the removable connector.');
       if (['absent', 'unknown'].includes(source.panel.removalCable))
         holds.push('Check removal cable.');
+      if (
+        source.panel.removalCable === 'connected' &&
+        source.panel.removalTravel != null &&
+        link.slack !== null &&
+        link.slack < source.panel.removalTravel
+      )
+        holds.push('Slack below removal travel.');
     }
     if (
       link.via &&
@@ -140,7 +149,7 @@ export function harnessPlan(w: Wiring, panels: WirePanel[], unit: Unit = 'in') {
     )
       holds.push('Check return path to encoder.');
     const wire = wireName(r);
-    pairs.push({ wire, control, terminal, connector, color, length, holds });
+    pairs.push({ linkId: link.id, wire, control, terminal, connector, color, length, holds });
     if (length === null || holds.length || !source) continue;
     // Group on actual identities and unrounded inches, never on printed
     // panel names or a rounded display length.
@@ -150,8 +159,10 @@ export function harnessPlan(w: Wiring, panels: WirePanel[], unit: Unit = 'in') {
       stock: r.kind + ' · ' + color,
       length,
       wires: [],
+      wireIds: [],
     };
     group.wires.push(wire);
+    group.wireIds.push(link.id);
     groups.set(key, group);
     count++;
     total += length;
