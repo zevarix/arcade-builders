@@ -4,23 +4,23 @@ Use the Controller 2D editor as the visual and interaction reference. Switch vie
 
 ## Where changes belong
 
-| Surface | Start here | What belongs to the workspace |
-| --- | --- | --- |
-| Shell, rail and status | `editor/desktop-layout.mts`, `editor/desktop.mts`, `desktop.css` | Tool availability and status content |
-| Menus and choices | `editor/desktop-menu.mts`, `editor/select-menu.mts` | Named commands, values and disabled states |
-| Inspector | `editor/desktop-dom.mts`, `editor/desktop-inspector.mts` | Panel fields, validation and activation effects |
-| Canvas | `editor/viewport.mts`, `editor/studio-model.mts`, `editor/cabinet-studio.mts` | Projection, hit testing, geometry and domain edits |
+| Surface                | Start here                                                                    | What belongs to the workspace                      |
+| ---------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------- |
+| Shell, rail and status | `editor/desktop-layout.mts`, `editor/desktop.mts`, `desktop.css`              | Tool availability and status content               |
+| Menus and choices      | `editor/desktop-menu.mts`, `editor/select-menu.mts`                           | Named commands, values and disabled states         |
+| Inspector              | `editor/desktop-dom.mts`, `editor/desktop-inspector.mts`                      | Panel fields, validation and activation effects    |
+| Canvas                 | `editor/viewport.mts`, `editor/studio-model.mts`, `editor/cabinet-studio.mts` | Projection, hit testing, geometry and domain edits |
 
 ## Workspace differences
 
-| Surface | Controller 2D and 3D | Cabinet |
-| --- | --- | --- |
-| Header and workspace selector | Shared title area, menus, theme and inspector controls. The selector opens the cabinet on demand. | The cabinet title and File, Edit and Help commands apply to the current upright. Returning restores the panel and its selection. |
-| Toolbar and rail | The rail offers selection and component tools. From 3D, Measure returns to Appearance. The toolbar also exposes drawing zoom and snapping in 2D. | The rail stays hidden. Cabinet history and save operate on the upright. On narrow screens, the File and Edit menus keep these actions available. |
-| Viewport | A fitted drawing with rulers in 2D. In 3D, Navigate and Move separate camera gestures from control edits. | Side, Front and Plan use the shell profile. The shared 3D camera sits above the drawing so the viewport must be measured after toggling it. |
-| Inspector and fields | Five tabs share one row. Selection and tool changes can open a specific panel. | Seven tabs normally use two rows. Short split layouts scroll the entire inspector. Measurements, missing values and validation belong to the cabinet. |
-| Choices and dialogs | Use the shared choice menu for commands, the select adapter for values and `showDialog` for the modal frame. | Reuse the same helpers. Cabinet confirmations own their copy, cancellation and commit behavior. |
-| Status and shortcuts | The footer shows selection, units and dimensions. Dialogs and text fields keep their own editing commands. | The same footer shows cabinet status and units. Save and history keys target the cabinet while this workspace is active. |
+| Surface                       | Controller 2D and 3D                                                                                                                             | Cabinet                                                                                                                                               |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Header and workspace selector | Shared title area, menus, theme and inspector controls. The selector opens the cabinet on demand.                                                | The cabinet title and File, Edit and Help commands apply to the current upright. Returning restores the panel and its selection.                      |
+| Toolbar and rail              | The rail offers selection and component tools. From 3D, Measure returns to Appearance. The toolbar also exposes drawing zoom and snapping in 2D. | The rail stays hidden. Cabinet history and save operate on the upright. On narrow screens, the File and Edit menus keep these actions available.      |
+| Viewport                      | A fitted drawing with rulers in 2D. In 3D, Navigate and Move separate camera gestures from control edits.                                        | Side, Front and Plan use the shell profile. The shared 3D camera sits above the drawing so the viewport must be measured after toggling it.           |
+| Inspector and fields          | Five tabs share one row. Selection and tool changes can open a specific panel.                                                                   | Seven tabs normally use two rows. Short split layouts scroll the entire inspector. Measurements, missing values and validation belong to the cabinet. |
+| Choices and dialogs           | Use the shared choice menu for commands, the select adapter for values and `showDialog` for the modal frame.                                     | Reuse the same helpers. Cabinet confirmations own their copy, cancellation and commit behavior.                                                       |
+| Status and shortcuts          | The footer shows selection, units and dimensions. Dialogs and text fields keep their own editing commands.                                       | The same footer shows cabinet status and units. Save and history keys target the cabinet while this workspace is active.                              |
 
 Keep theme tokens separate from physical material colors. Scope feature styles to their content so loading a feature cannot restyle another feature's navigation.
 
@@ -93,15 +93,15 @@ The page reads the local editor markup for the checked DOM registry. It reuses t
 
 ## Regression checks
 
-Run `npm run build:editor` and then `node --test --test-name-pattern="shared inspector|shared view|shared fields|shared dropdown|shared confirmation|shared toolbar|shared status|studio showcase" browser.test.mts cabinet.browser.test.mts`. Repeat with `TEST_BROWSER=firefox` and `TEST_BROWSER=webkit`. Run the full repository checks before delivery.
+Run `npm run build:editor` and then `node --test --test-name-pattern="shared inspector|shared view|shared fields|shared dropdown|shared confirmation|shared toolbar|shared status|studio showcase" tests/browser/browser.test.mts tests/browser/cabinet.browser.test.mts`. Repeat with `TEST_BROWSER=firefox` and `TEST_BROWSER=webkit`. Run the full repository checks before delivery.
 
 The visual test compares actual screenshots of the 3D button in Controller and Cabinet within each browser. It checks that the button is unobscured, its text is painted and its fill changes with selection. It compares a centered crop so different toolbar padding and small font rendering differences are harmless. Extend the comparison when another workspace adopts these switches.
 
-| Check | What to exercise |
-| --- | --- |
-| Wide and 320 px, both themes | Switch drawings, compare active and inactive controls and return to Controller after loading Cabinet. Check that selection and each workspace’s history survive. |
-| Short landscape at 568 × 320 | Scroll to a complete field, switch modes and verify Cancel is visible in Reset. Wait for the resize event before opening a keyboard menu. |
-| Keyboard and touch | Traverse tabs and long choices. Check hidden panels, disabled actions, nested Escape, confirmation focus and undo. |
-| Local data and loading | Block storage in a fresh browser context. Check recovery and JSON export. Run the existing offline and project round-trip tests, then inspect both deployment asset reports. |
+| Check                        | What to exercise                                                                                                                                                             |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Wide and 320 px, both themes | Switch drawings, compare active and inactive controls and return to Controller after loading Cabinet. Check that selection and each workspace’s history survive.             |
+| Short landscape at 568 × 320 | Scroll to a complete field, switch modes and verify Cancel is visible in Reset. Wait for the resize event before opening a keyboard menu.                                    |
+| Keyboard and touch           | Traverse tabs and long choices. Check hidden panels, disabled actions, nested Escape, confirmation focus and undo.                                                           |
+| Local data and loading       | Block storage in a fresh browser context. Check recovery and JSON export. Run the existing offline and project round-trip tests, then inspect both deployment asset reports. |
 
 See [#338](https://github.com/zevarix/arcade-builders/issues/338) for the rollout and acceptance evidence.

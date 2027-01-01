@@ -12,7 +12,7 @@ The [WebKit job](../.github/workflows/quality-matrix.yml) uses the [official Pla
 
 The initial Chromium model/export unit coverage baseline is 97.14% lines, 86.57% branches and 98.73% functions. The coverage regression limits are 95%, 84% and 95% respectively. The remaining uncovered PNG rendering paths are exercised in browser tests; Node coverage is not whole-application browser coverage. Review missed paths before tightening limits.
 
-Axe checks the editor and handbook in both modes, including selected dialogs and mobile workflows. Automated violations fail the check. Review incomplete rules manually, especially color contrast on dynamic SVG. The [editor suite](../browser.test.mts) counts 128 palette choices. It does not check contrast for every palette. A passing scan cannot establish WCAG conformance.
+Axe checks the editor and handbook in both modes, including selected dialogs and mobile workflows. Automated violations fail the check. Review incomplete rules manually, especially color contrast on dynamic SVG. The [editor suite](../tests/browser/browser.test.mts) counts 128 palette choices. It does not check contrast for every palette. A passing scan cannot establish WCAG conformance.
 
 Measure actual static assets rather than enforce unstable shared-runner timing: the core editor has a 600 KiB uncompressed budget, the workspace has 96 KiB, the viewport has 12 KiB and the lazy PDF library has a separate 600 KiB limit. Both assembled site-base tests enforce these budgets. The measured layout engine loads only on explicit Layout use; the lazy dialog remains bounded at 16 KiB and the combined dialog/engine at 24 KiB, with both included in separate byte accounting. Node coverage retains the extracted engine and the lazy SVG serializer. The lazy console preset generator is also covered by model tests across all three platforms, both player counts and every supported eight-button arrangement; its module and dialog each have a 16 KiB cap. Local image decode/store, image dialog and stored ZIP reader have independently measured lazy budgets; no image workflow code or image payload is downloaded at startup. Adjust only after reviewing the measured baseline and the value of a change. Failure screenshots from isolated test contexts are retained for five days in Actions; no user projects or real personal data.
 
@@ -24,7 +24,7 @@ Run `npm run test:ux` for the 51 desktop and 51 touch Gallery handoffs. The [UX 
 
 ## Property-based testing
 
-The real fuzz suite is model.fuzz.test.ts (native ESM under the root package); the current OpenSSF detector recognizes .ts but not .mts. All compiler, lint and CI checks apply to it. The pinned fast-check development dependency exercises the real model and export
+The real fuzz suite is `tests/unit/model.fuzz.test.ts` (native ESM under the root package); the current OpenSSF detector recognizes .ts but not .mts. All compiler, lint and CI checks apply to it. The pinned fast-check development dependency exercises the real model and export
 code with generated valid designs, arbitrary JSON, malformed nested values,
 group translations and membership changes, layout geometry, and Unicode/XML
 edge cases. It runs seven properties at 300 successful generated cases each, plus
@@ -57,7 +57,7 @@ The public-site workflow runs after a successful main Validate workflow, daily, 
 
 The [certificate cutover](https://github.com/zevarix/arcade-builders/issues/3) is complete. HTTPS is required and a certificate error fails the smoke check. The workflow only allows the limited read-only HTTP fallback for a recognized certificate error while that issue is open. It never bypasses certificate verification or sends designs over HTTP.
 
-The offline site-health test in `npm test` checks the URLs in the [source register](../handbook/src/content/docs/reference/sources.md) and both hardware catalogs. A new host fails the test until it has been reviewed. Check the destination against the publisher, then list its exact hostname in `sourceHosts` in [site-health.mts](../scripts/site-health.mts). For a shared archive, approve only the reviewed item URL in `approvedSource` and test that other items are excluded. Run `node --test site-health.test.mts` after compiling the editor.
+The offline site-health test in `npm test` checks the URLs in the [source register](../handbook/src/content/docs/reference/sources.md) and both hardware catalogs. A new host fails the test until it has been reviewed. Check the destination against the publisher, then list its exact hostname in `sourceHosts` in [site-health.mts](../scripts/site-health.mts). For a shared archive, approve only the reviewed item URL in `approvedSource` and test that other items are excluded. Run `node --test tests/unit/site-health.test.mts` after compiling the editor.
 
 The daily or manual `npm run check:sources` task sends requests to a rotating batch of six registered URLs. Only HTTPS requests are used, with limited redirects to the register's approved hosts, bounded timeouts, pacing and confirmation of hard 404/410 responses. Timeout/rate-limit/403 responses are inconclusive; confirmed missing sources fail the check for maintainer review. This is not a license, accuracy or manufacturer-availability audit.
 

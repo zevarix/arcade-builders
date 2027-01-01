@@ -25,7 +25,7 @@ Run from a clean checkout on the repository's pinned Node version:
 ```sh
 npm ci
 npm run build:editor
-node --test dxf.test.mts
+node --test tests/unit/dxf.test.mts
 node scripts/dxf-qualification-fixtures.mts /path/to/new/dxf-fixtures
 ```
 

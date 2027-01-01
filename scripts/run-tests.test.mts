@@ -307,12 +307,22 @@ void test('repository discovery retains every baseline suite member and partitio
     (entry) => !unitSet.has(entry) && !unitSet.has('tests/unit/' + entry),
   );
   assert.deepEqual(missingUnit, [], 'missing baseline unit/fuzz/tooling tests');
+  assert.deepEqual(
+    unit.filter((p) => !p.includes('/')),
+    [],
+    'unit/fuzz tests must live under tests/unit or scripts, not repo root',
+  );
 
   // Every baseline 9d2d0a04 browser entry (including bare browser.test.mts) must survive discovery once.
   const missingBrowser = BASELINE_BROWSER_TESTS.filter(
     (entry) => !browserSet.has(entry) && !browserSet.has('tests/browser/' + entry),
   );
   assert.deepEqual(missingBrowser, [], 'missing baseline browser tests');
+  assert.deepEqual(
+    browser.filter((p) => !p.includes('/')),
+    [],
+    'browser tests must live under tests/browser, not repo root',
+  );
 
   // Every fuzz and tooling test belongs to the unit suite and never the browser suite.
   assert.ok(
