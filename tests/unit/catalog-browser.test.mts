@@ -254,14 +254,15 @@ void test('buildSubstitutionPreview preserves custom measured holes by default a
     { version: 1, design: withBothIl, artwork: emptyArtwork() },
     'combined',
   );
-  assert.equal(
-    required(bothItems.find((item) => item.id === 'control:button:il-psl-l-bare')).quantity,
-    1,
+  const bareRow = required(bothItems.find((item) => item.id === 'control:button:il-psl-l-bare'));
+  const d44xRow = required(
+    bothItems.find((item) => item.id === 'control:button:il-psl-l-d44x-187'),
   );
-  assert.equal(
-    required(bothItems.find((item) => item.id === 'control:button:il-psl-l-d44x-187')).quantity,
-    1,
-  );
+  assert.equal(bareRow.quantity, 1);
+  assert.equal(d44xRow.quantity, 1);
+  assert.notEqual(bareRow.name, d44xRow.name);
+  assert.match(bareRow.name, /il-psl-l-bare/);
+  assert.match(d44xRow.name, /il-psl-l-d44x-187/);
   assert.equal(
     canonicalCatalogIdentity('control:button:il-psl-l-bare').canonicalId,
     'il-psl-l / il-psl-l-bare',

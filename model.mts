@@ -1312,7 +1312,9 @@ export function normalizeDesign(raw: unknown): Design {
       throw new Error('Invalid button hardware reference');
     if (
       catalogVariant !== undefined &&
-      (typeof catalogVariant !== 'string' ||
+      (!isButtonControl(p['kind']) ||
+        reference === undefined ||
+        typeof catalogVariant !== 'string' ||
         catalogVariant.length > 64 ||
         !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(catalogVariant))
     )

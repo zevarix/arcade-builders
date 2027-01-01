@@ -90,7 +90,9 @@ export function initializeHardwareDialog({
   catalogBtn.onclick = () => {
     const current = draft?.source.parts.find((p) => p.id === draft?.partId);
     const initialProfileId =
-      current?.catalogVariantId && (!select.value || select.value === current.hardwareProfileId)
+      keepSavedVariant &&
+      current?.catalogVariantId &&
+      (!select.value || select.value === current.hardwareProfileId)
         ? current.catalogVariantId
         : select.value ||
           (current?.deckReference
@@ -109,6 +111,7 @@ export function initializeHardwareDialog({
             trigger: catalogBtn,
             onSelectProfile: (id) => {
               if (Array.from(select.options).some((option) => option.value === id)) {
+                keepSavedVariant = false;
                 select.value = id;
                 measured.value = '';
                 preview();
@@ -141,6 +144,7 @@ export function initializeHardwareDialog({
   $('hardware-dimensions').before(field, samples);
   let draft: { source: Design; partId: string } | null = null;
   let candidate: Design | null = null;
+  let keepSavedVariant = true;
 
   function previewDeck(source: Design, current: Component, option: DeckOption): void {
     const feedback = $('hardware-feedback');
@@ -204,7 +208,9 @@ export function initializeHardwareDialog({
     samples.hidden = !readSample || !select.value;
     const current = draft?.source.parts.find((p) => p.id === draft?.partId);
     showCanonicalId(
-      current?.catalogVariantId && (!select.value || select.value === current.hardwareProfileId)
+      keepSavedVariant &&
+        current?.catalogVariantId &&
+        (!select.value || select.value === current.hardwareProfileId)
         ? current.catalogVariantId
         : select.value ||
             (current?.deckReference
@@ -357,12 +363,14 @@ export function initializeHardwareDialog({
         new Option('Choose a button reference', ''),
         ...manufacturers.values(),
       );
+      keepSavedVariant = true;
       select.value = getButtonProfile(current.hardwareProfileId)?.id ?? '';
       dialog.returnValue = '';
       preview();
       showDialog(dialog);
     });
   select.addEventListener('change', () => {
+    keepSavedVariant = false;
     measured.value = '';
     preview();
   });

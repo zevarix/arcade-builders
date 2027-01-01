@@ -2105,10 +2105,12 @@ export async function openCatalogBrowser(options: CatalogBrowserOptions = {}): P
         const removeBtn = createNode('button', '', 'Remove');
         removeBtn.type = 'button';
         removeBtn.onclick = () => {
+          customError.textContent = '';
           const removed = removeCustomCatalogEntry(entry.id, undefined, customEntries);
           customEntries = removed.entries;
           renderAll();
           if (!removed.saved) {
+            customDetails.open = true;
             customError.textContent =
               'Removed for this session, but browser storage is unavailable so the change will not persist after reload.';
           }

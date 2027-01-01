@@ -292,7 +292,11 @@ function controlIdentity(part: Component, design: Design) {
   const dimensions = ' · Ø' + dimension(part.diameter) + ' in · ' + bore;
   if (key && label) {
     const id = prefix + ':' + key;
-    const name = type.label + ' · ' + label;
+    const name =
+      type.label +
+      ' · ' +
+      label +
+      (!ref && part.catalogVariantId ? ' (' + part.catalogVariantId + ')' : '');
     // Use the same comparison as Hardware. Keep the existing key for
     // matching references, including openings the catalog doesn't specify.
     const option = ref && getDeckOption(part);

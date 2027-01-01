@@ -610,12 +610,30 @@ void test('documented button geometry is explicit, exact, isolated and backward-
       () =>
         normalizeDesign({
           ...initial,
-          parts: [{ ...original, catalogVariantId: invalid }],
+          parts: [{ ...original, hardwareProfileId: 'il-a0211', catalogVariantId: invalid }],
           groups: [],
         }),
       /Invalid catalog variant reference/,
     );
   }
+  assert.throws(
+    () =>
+      normalizeDesign({
+        ...initial,
+        parts: [{ ...original, catalogVariantId: 'il-psl-l-bare' }],
+        groups: [],
+      }),
+    /Invalid catalog variant reference/,
+  );
+  assert.throws(
+    () =>
+      normalizeDesign({
+        ...initial,
+        parts: [{ ...component(initial, 'stick'), catalogVariantId: 'il-psl-l-bare' }],
+        groups: [],
+      }),
+    /Invalid catalog variant reference/,
+  );
 });
 
 void test('extended controls preserve version-one designs and require explicit version two', () => {
