@@ -1296,7 +1296,7 @@ export async function openDeckMachining(
     ];
     const prevOpen = new Map<string, boolean>();
     for (const d of reviewWrap.querySelectorAll<HTMLDetailsElement>('details[id]'))
-      prevOpen.set(d.id, d.open);
+      if (!d.hidden) prevOpen.set(d.id, d.open);
     const reviewItem = (id: string, title: string, items: readonly string[], defOpen = false) =>
       detailsList(id, title, items, prevOpen.get(id) ?? defOpen);
     reviewWrap.replaceChildren(

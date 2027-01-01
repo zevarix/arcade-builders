@@ -493,10 +493,19 @@ void test('Desktop 2-column layout, active preview apply guard, pocket & cross-f
     });
     assert.equal(focusedKey, deckControlKey(p1.id, b1.id));
 
-    // 3. Cross-field hole <-> recess validation recovers cleanly when recess is removed
+    // 3. Cross-field hole <-> recess validation and auto-expanding review sections
     await dlg.locator('#dm-hole').fill('1');
     await dlg.locator('#dm-sec-recess > summary').click();
     await dlg.locator('#dm-recess-dia').fill('1.5');
+    await dlg.locator('#dm-recess-depth').fill('1');
+    assert.equal(
+      await dlg.locator('#dm-operations').evaluate((e: HTMLDetailsElement) => e.open),
+      true,
+    );
+    assert.equal(
+      await dlg.locator('#dm-conflicts').evaluate((e: HTMLDetailsElement) => e.open),
+      true,
+    );
     await dlg.locator('#dm-recess-depth').fill('0.2');
     assert.equal(await dlg.locator('#dm-apply').isDisabled(), false);
 
