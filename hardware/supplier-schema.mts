@@ -301,11 +301,18 @@ const ISO_CURRENCY_PATTERN = /^[A-Z]{3}$/;
 const FORBIDDEN_TEXT_CHARS = /[\p{Cc}\ud800-\udfff\ufffe\uffff\u202a-\u202e\u2066-\u2069<>]/u;
 const FORBIDDEN_URL_CHARS = /[\s\p{Cc}\ud800-\udfff\ufffe\uffff\u202a-\u202e\u2066-\u2069<>\\"`]/u;
 const IPV4_PATTERN = /^\d+(?:\.\d+){3}$/;
+const DNS_LABEL_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+const PUBLIC_TLD_PATTERN = /^(?:[a-z]{2,63}|xn--[a-z0-9-]{2,59})$/;
 
 const TRACKING_PARAM_NAMES = new Set([
   'fbclid',
   'gclid',
+  'gbraid',
+  'wbraid',
+  'dclid',
+  'srsltid',
   'ref',
+  'ref_',
   'aff',
   'affiliate',
   'tag',
@@ -362,6 +369,33 @@ function isTrackingParamName(rawKey: string): boolean {
   return key.startsWith('utm_') || TRACKING_PARAM_NAMES.has(key);
 }
 
+function isPublicHostname(host: string): boolean {
+  if (
+    !host ||
+    host.length > 253 ||
+    host.startsWith('.') ||
+    host.endsWith('.') ||
+    host.includes('..') ||
+    host.startsWith('[') ||
+    IPV4_PATTERN.test(host)
+  ) {
+    return false;
+  }
+  const labels = host.split('.');
+  if (labels.length < 2) return false;
+  if (
+    host === 'localhost' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal')
+  ) {
+    return false;
+  }
+  const tld = labels[labels.length - 1] ?? '';
+  if (!PUBLIC_TLD_PATTERN.test(tld)) return false;
+  return labels.every((label) => DNS_LABEL_PATTERN.test(label));
+}
+
 export function validateSafePublicUrl(raw: unknown): string {
   if (typeof raw !== 'string') {
     throw new Error('Invalid URL: expected a string.');
@@ -386,20 +420,11 @@ export function validateSafePublicUrl(raw: unknown): string {
   if (!rawAuthority || rawAuthority.includes('@') || parsed.username || parsed.password) {
     throw new Error('Invalid URL: embedded credentials are not permitted.');
   }
-  if (parsed.port || /:\d+$/.test(rawAuthority)) {
+  if (parsed.port || rawAuthority.includes(':')) {
     throw new Error('Invalid URL: custom or explicit ports are not permitted.');
   }
   const host = parsed.hostname.toLowerCase();
-  if (
-    !host ||
-    !host.includes('.') ||
-    host === 'localhost' ||
-    host.endsWith('.localhost') ||
-    host.endsWith('.local') ||
-    host.endsWith('.internal') ||
-    IPV4_PATTERN.test(host) ||
-    host.startsWith('[')
-  ) {
+  if (!isPublicHostname(host)) {
     throw new Error('Invalid URL: expected a public hostname.');
   }
   for (const key of parsed.searchParams.keys()) {
@@ -408,7 +433,7 @@ export function validateSafePublicUrl(raw: unknown): string {
     }
   }
   if (parsed.search.length > 1) {
-    for (const pair of parsed.search.slice(1).split('&')) {
+    for (const pair of parsed.search.slice(1).split(/[&;]/)) {
       const key = pair.split('=', 1)[0] ?? '';
       if (key && isTrackingParamName(key)) {
         throw new Error(`Invalid URL: tracking query parameter "${key}" is not permitted.`);
@@ -964,6 +989,14 @@ function validateSupplierOffer(
       `Conflicting status in ${prefix}: discontinued availability cannot use matchStatus "exact-match".`,
     );
   }
+  if (
+    (matchStatus === 'discontinued' || matchStatus === 'unavailable') &&
+    availability === 'in-stock'
+  ) {
+    throw new Error(
+      `Conflicting status in ${prefix}: matchStatus "${matchStatus}" cannot use availability "in-stock".`,
+    );
+  }
   if (matchedPart) {
     if (packUnit === 'kit' && matchStatus !== 'kit-bundle' && matchedPart.category !== 'kit') {
       throw new Error(
@@ -1335,7 +1368,11 @@ export function createSupplierCatalogIndex(dataset: SupplierCatalogDataset): Sup
     }
     const inclusionVariantIds = new Set<string>();
     for (const inclusion of offer.inclusions) {
-      if (inclusion.variantId && inclusion.variantId !== offer.variantId) {
+      if (
+        inclusion.variantId &&
+        inclusion.variantId !== offer.variantId &&
+        (inclusion.status === 'default-included' || inclusion.status === 'paid-addon')
+      ) {
         inclusionVariantIds.add(inclusion.variantId);
       }
     }
@@ -1473,6 +1510,15 @@ export function createSupplierCatalogIndex(dataset: SupplierCatalogDataset): Sup
           continue;
         }
 
+        const directExactOrKitOffers = [
+          ...(exactOffersByVariantId.get(variant.id) ?? []),
+          ...(directNonExactByVariantId.get(variant.id) ?? []).filter(
+            (o) => o.matchStatus === 'kit-bundle',
+          ),
+        ];
+        const exactSkus = directExactOrKitOffers
+          .map((o) => o.sku?.toLowerCase() ?? '')
+          .filter((s) => s.length > 0);
         const skus = relatedOffers
           .map((o) => o.sku?.toLowerCase() ?? '')
           .filter((s) => s.length > 0);
@@ -1483,7 +1529,7 @@ export function createSupplierCatalogIndex(dataset: SupplierCatalogDataset): Sup
           part.id.toLowerCase(),
           part.catalogProfileId?.toLowerCase() ?? '',
           variant.catalogProfileId?.toLowerCase() ?? '',
-          ...skus,
+          ...exactSkus,
         ].filter((s) => s.length > 0);
 
         const haystack = [

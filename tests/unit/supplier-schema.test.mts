@@ -1266,3 +1266,231 @@ void test('validateSupplierDataset validates leadBreakdown and rejects self-refe
   assert.throws(() => validateSupplierDataset({ ...base, version: 2 }), /dataset\.version/);
   assert.throws(() => validateSupplierDataset(null), /expected an object/);
 });
+
+void test('review regressions: public URL edge cases, sold-separately inclusions, status symmetry and SKU ranking', () => {
+  // Trailing-dot, degenerate hostnames, empty port colons, semicolon query delimiters, click IDs
+  const rejectedUrls = [
+    'https://localhost./item',
+    'https://sub.localhost./item',
+    'https://printer.local./item',
+    'https://api.internal./item',
+    'https://./item',
+    'https://../item',
+    'https://example.com./item',
+    'https://.example.com/item',
+    'https://example..com/item',
+    'https://example.123/item',
+    'https://example.com:/item',
+    'https://example.com/item?a=1;utm_source=x',
+    'https://example.com/item?srsltid=abc123',
+    'https://example.com/item?gbraid=abc&wbraid=def',
+    'https://example.com/item?ref_=nav_item',
+    'https://example.com/item?dclid=999',
+  ];
+  for (const url of rejectedUrls) {
+    assert.throws(() => validateSafePublicUrl(url), `expected rejected URL: ${url}`);
+  }
+  assert.equal(
+    validateSafePublicUrl('https://xn--bcher-kva.example/item?id=42'),
+    'https://xn--bcher-kva.example/item?id=42',
+  );
+
+  // Symmetric discontinued / unavailable + in-stock rejection
+  const base = buildFixtureDataset();
+  assert.throws(
+    () =>
+      validateSupplierDataset({
+        ...base,
+        offers: [
+          ...base.offers,
+          {
+            id: 'conflict-discontinued-in-stock',
+            sellerId: 'seller-a',
+            sellerName: 'Seller A Arcade',
+            title: 'Conflicting discontinued in-stock listing',
+            variantId: 'brook-gen5-full',
+            packUnit: 'board',
+            packQty: 1,
+            url: 'https://seller-a.example/products/gen5-conflict-disc',
+            reviewedOn: '2026-12-30',
+            sourceKind: 'seller-listing',
+            matchStatus: 'discontinued',
+            availability: 'in-stock',
+            inclusions: [],
+          },
+        ],
+      }),
+    /Conflicting status/,
+  );
+  assert.throws(
+    () =>
+      validateSupplierDataset({
+        ...base,
+        offers: [
+          ...base.offers,
+          {
+            id: 'conflict-unavailable-in-stock',
+            sellerId: 'seller-a',
+            sellerName: 'Seller A Arcade',
+            title: 'Conflicting unavailable in-stock listing',
+            variantId: 'brook-gen5-full',
+            packUnit: 'board',
+            packQty: 1,
+            url: 'https://seller-a.example/products/gen5-conflict-unavail',
+            reviewedOn: '2026-12-30',
+            sourceKind: 'seller-listing',
+            matchStatus: 'unavailable',
+            availability: 'in-stock',
+            inclusions: [],
+          },
+        ],
+      }),
+    /Conflicting status/,
+  );
+
+  // sold-separately and unknown inclusions must NOT index the offer as supplying that variant,
+  // while default-included / paid-addon kit inclusions keep the kit SKU ranked ahead of constituents.
+  const enriched = validateSupplierDataset({
+    ...base,
+    parts: [
+      ...base.parts,
+      {
+        id: 'brook-20pin-harness',
+        manufacturer: 'Brook',
+        family: 'Harness',
+        model: 'Fighting Board Cable',
+        category: 'harness',
+        branded: true,
+        evidenceIds: ['ev-board-spec'],
+        unresolved: [],
+      },
+      {
+        id: 'bundle-gen5-kit',
+        manufacturer: 'Seller A Arcade',
+        family: 'Bundle',
+        model: 'Gen-5 + Cable Kit',
+        category: 'kit',
+        branded: true,
+        evidenceIds: ['ev-board-spec'],
+        unresolved: [],
+      },
+    ],
+    variants: [
+      ...base.variants,
+      {
+        id: 'brook-20pin-harness-v1',
+        partId: 'brook-20pin-harness',
+        label: '20-pin fighting board cable',
+        terminals: ['20-pin-header', '.110-quick-disconnect'],
+        switchIncluded: 'not-applicable',
+        evidenceIds: ['ev-board-spec'],
+        unresolved: [],
+      },
+      {
+        id: 'bundle-gen5-kit-v1',
+        partId: 'bundle-gen5-kit',
+        label: 'Gen-5 + 20-pin harness kit',
+        terminals: ['20-pin-header', '.110-quick-disconnect'],
+        switchIncluded: 'not-applicable',
+        evidenceIds: ['ev-board-spec'],
+        unresolved: [],
+      },
+    ],
+    offers: [
+      ...base.offers,
+      {
+        id: 'seller-d-bare-board',
+        sellerId: 'seller-d',
+        sellerName: 'Seller D Bare',
+        title: 'Brook Gen-5 Bare Board Only',
+        sku: 'BARE-BOARD-SKU',
+        variantId: 'brook-gen5-full',
+        packUnit: 'board',
+        packQty: 1,
+        url: 'https://seller-d.example/products/brook-gen5-bare',
+        reviewedOn: '2026-12-30',
+        sourceKind: 'seller-listing',
+        matchStatus: 'exact-match',
+        availability: 'in-stock',
+        inclusions: [
+          {
+            label: '20-pin cable sold separately',
+            variantId: 'brook-20pin-harness-v1',
+            qty: 1,
+            unit: 'harness',
+            status: 'sold-separately',
+          },
+          {
+            label: 'Unknown switch sample',
+            variantId: 'cherry-d449-r1aa-cf',
+            qty: 1,
+            unit: 'switch',
+            status: 'unknown',
+          },
+        ],
+        conflicts: ['Bare board listing mentions optional harness in description.'],
+      },
+      {
+        id: 'seller-a-gen5-kit-bundle',
+        sellerId: 'seller-a',
+        sellerName: 'Seller A Arcade',
+        title: 'Brook Gen-5 + 20-Pin Cable Kit',
+        sku: 'KIT-GEN5-CABLE',
+        variantId: 'bundle-gen5-kit-v1',
+        packUnit: 'kit',
+        packQty: 1,
+        url: 'https://seller-a.example/products/gen5-cable-kit',
+        reviewedOn: '2026-12-30',
+        sourceKind: 'seller-listing',
+        matchStatus: 'kit-bundle',
+        availability: 'in-stock',
+        inclusions: [
+          {
+            label: 'Brook Gen-5 board',
+            variantId: 'brook-gen5-full',
+            qty: 1,
+            unit: 'board',
+            status: 'default-included',
+          },
+          {
+            label: '20-pin harness',
+            variantId: 'brook-20pin-harness-v1',
+            qty: 1,
+            unit: 'harness',
+            status: 'default-included',
+          },
+        ],
+      },
+    ],
+  });
+  const idx = createSupplierCatalogIndex(enriched);
+
+  // Bare board with sold-separately harness must NOT appear as supplying the harness or unknown switch
+  assert.deepEqual(
+    idx.offersForVariant('brook-20pin-harness-v1', { includeNonExact: true }).map((o) => o.id),
+    ['seller-a-gen5-kit-bundle'],
+  );
+  assert.deepEqual(
+    idx.searchVariants('', { sellerId: 'seller-d' }).map((v) => v.id),
+    ['brook-gen5-full'],
+  );
+  assert.deepEqual(
+    idx.searchVariants('BARE-BOARD-SKU').map((v) => v.id),
+    ['brook-gen5-full'],
+  );
+  const harnessComp = required(idx.compareVariants('brook-20pin-harness-v1'));
+  assert.equal(
+    harnessComp.nonExactOffers.some((o) => o.id === 'seller-d-bare-board'),
+    false,
+  );
+  assert.equal(
+    harnessComp.conflicts.some((c) => c.includes('Bare board listing')),
+    false,
+  );
+
+  // Searching a kit SKU ranks the kit variant first (rank 0) ahead of included constituents (rank 2)
+  const kitSearch = idx.searchVariants('KIT-GEN5-CABLE').map((v) => v.id);
+  assert.equal(kitSearch[0], 'bundle-gen5-kit-v1');
+  assert.ok(kitSearch.includes('brook-20pin-harness-v1'));
+  assert.ok(kitSearch.includes('brook-gen5-full'));
+});
