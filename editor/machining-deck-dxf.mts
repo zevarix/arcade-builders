@@ -77,7 +77,15 @@ export type DeckOperationType =
   | 'blind-pocket';
 
 export type DeckWithheldOperationType =
-  'primary-opening' | 'mount-pattern' | 'control-machining' | 'blind-pocket';
+  | 'primary-opening'
+  | 'blind-recess'
+  | 'through-mount'
+  | 'through-slot'
+  | 'blind-mount'
+  | 'blind-slot'
+  | 'mount-pattern'
+  | 'control-machining'
+  | 'blind-pocket';
 
 export type DeckDxfOptions = DeckMachiningPlanOptions;
 
@@ -113,6 +121,7 @@ export interface DeckWithheldOperation {
   operationType: DeckWithheldOperationType;
   reasonCode: WithheldReasonCode;
   reason: string;
+  geometrySummary?: string;
   visibleDiameter?: number;
   centerTopView?: Point;
 }
@@ -288,6 +297,11 @@ function makeRec(
   };
 }
 
+function cadSlotAngle(angle: number): number {
+  const v = ((-angle % 180) + 180) % 180;
+  return Math.abs(v - 180) < 1e-9 || Math.abs(v) < 1e-9 ? 0 : decimal(v);
+}
+
 function slotEndpoints(x: number, u: number, diameter: number, length: number, angle: number) {
   const half = (length - diameter) / 2;
   const r = angle * RAD;
@@ -304,6 +318,8 @@ function deckOutlineGeometry(c: Cabinet, width: number, depth: number) {
       geometry: rounded(width / 2, depth / 2, width, depth, 0),
       centerTopViewIn: [width / 2, depth / 2] as Point,
       centerCadIn: [width / 2, depth / 2] as Point,
+      minCadXIn: 0,
+      minCadYIn: 0,
       widthIn: width,
       heightIn: depth,
     };
@@ -335,6 +351,8 @@ function deckOutlineGeometry(c: Cabinet, width: number, depth: number) {
     geometry: { kind: 'LWPOLYLINE' as const, vertices },
     centerTopViewIn: [cx, cu] as Point,
     centerCadIn: [cx, depth - cu] as Point,
+    minCadXIn: decimal(width / 2 + b.x),
+    minCadYIn: decimal(depth - (b.y + b.h)),
     widthIn: b.w,
     heightIn: b.h,
   };
@@ -451,6 +469,22 @@ function segClearOfEdges(
   );
 }
 
+function circleFitsOutline(
+  c: Cabinet,
+  width: number,
+  depth: number,
+  x: number,
+  u: number,
+  diameter: number,
+  edges: readonly [Point, Point][] | null,
+): boolean {
+  const pt: Point = [x, u];
+  return (
+    panelMargin(c, width, depth, x, u, diameter) > EPS &&
+    segClearOfEdges(pt, pt, diameter / 2, edges)
+  );
+}
+
 function pocketFitsOutline(
   c: Cabinet,
   width: number,
@@ -465,7 +499,10 @@ function pocketFitsOutline(
   );
 }
 
-function mountOpType(kind: 'through' | 'blind' | undefined, slotted: boolean): DeckOperationType {
+function mountOpType(
+  kind: 'through' | 'blind' | undefined,
+  slotted: boolean,
+): 'through-mount' | 'through-slot' | 'blind-mount' | 'blind-slot' {
   return kind === 'blind'
     ? slotted
       ? 'blind-slot'
@@ -487,6 +524,48 @@ function mountSummary(
       : 'Ø ' + m(diameter),
     depth != null ? 'Depth ' + m(depth) : '',
   );
+}
+
+function emitWithheldControl(
+  row: DeckMachiningControlPlan,
+  fmt: (v: number | null) => string,
+  defaultOpType: DeckWithheldOperationType,
+  emit: (
+    controlLabel: string,
+    operationType: DeckWithheldOperationType,
+    centerIn: Point | null,
+    geometrySummary: string | undefined,
+    visibleDiameterIn?: number | null,
+  ) => void,
+) {
+  const centerIn: Point | null = row.x !== null && row.u !== null ? [row.x, row.u] : null;
+  const hasKnownCuts =
+    row.hole !== null || row.recess !== null || (row.mounts?.holes.length ?? 0) > 0;
+  if (!hasKnownCuts) {
+    emit(row.label, defaultOpType, centerIn, undefined, row.visibleDiameter);
+    return;
+  }
+  if (row.hole !== null) emit(row.label, OP_PRIMARY, centerIn, 'Ø ' + fmt(row.hole));
+  else emit(row.label, OP_PRIMARY, centerIn, undefined, row.visibleDiameter);
+  if (row.recess)
+    emit(
+      row.label + ' recess',
+      'blind-recess',
+      [row.recess.x, row.recess.u],
+      sep('Ø ' + fmt(row.recess.diameter), 'Depth ' + fmt(row.recess.depth)),
+    );
+  for (const h of row.mounts?.holes ?? [])
+    emit(
+      row.label + ' mount ' + (h.index + 1),
+      mountOpType(h.kind, Boolean(h.slot)),
+      [h.x, h.u],
+      mountSummary(
+        fmt,
+        h.diameter,
+        h.slot ? { length: h.slot.length, angle: cadSlotAngle(h.slot.angle) } : undefined,
+        h.kind === 'blind' ? h.depth : null,
+      ),
+    );
 }
 
 function buildDeckDxfFromPlan(
@@ -524,10 +603,32 @@ function buildDeckDxfFromPlan(
   const openings: CutSeg[] = [];
   const recesses: CutSeg[] = [];
   const mounts: CutSeg[] = [];
+  const neighborEnvelopes: CutSeg[] = [];
 
   for (const row of plan.controls) {
-    if (row.state !== 'measured' || row.hole === null || row.x === null || row.u === null) continue;
-    if (panelMargin(c, width, depth, row.x, row.u, row.hole) <= EPS)
+    if (row.state !== 'measured' || row.hole === null || row.x === null || row.u === null) {
+      if (row.x !== null && row.u !== null) {
+        const envDia = row.hole ?? row.visibleDiameter;
+        if (envDia !== null && envDia > 0)
+          neighborEnvelopes.push({
+            key: row.key,
+            label: row.label + (row.hole === null ? ' visible envelope' : ''),
+            a: [row.x, row.u],
+            b: [row.x, row.u],
+            radius: envDia / 2,
+          });
+        if (row.recess)
+          neighborEnvelopes.push({
+            key: row.key,
+            label: row.label + ' recess',
+            a: [row.recess.x, row.recess.u],
+            b: [row.recess.x, row.recess.u],
+            radius: row.recess.diameter / 2,
+          });
+      }
+      continue;
+    }
+    if (!circleFitsOutline(c, width, depth, row.x, row.u, row.hole, topEdges))
       addConflict(row.key, row.label + ' opening' + OUT_OF_BOUNDS);
     openings.push({
       key: row.key,
@@ -542,7 +643,17 @@ function buildDeckDxfFromPlan(
         addConflict(row.key, row.label + ' blind recess remaining material below DXF limit.');
       else if (row.localThickness === null)
         addConflict(row.key, row.label + ' recess conflicts with a shared deck pocket.');
-      if (panelMargin(c, width, depth, row.recess.x, row.recess.u, row.recess.diameter) <= EPS)
+      if (
+        !circleFitsOutline(
+          c,
+          width,
+          depth,
+          row.recess.x,
+          row.recess.u,
+          row.recess.diameter,
+          topEdges,
+        )
+      )
         addConflict(row.key, row.label + ' recess' + OUT_OF_BOUNDS);
       recesses.push({
         key: row.key,
@@ -576,7 +687,7 @@ function buildDeckDxfFromPlan(
       if (
         panelMargin(c, width, depth, a[0], a[1], h.diameter) <= EPS ||
         panelMargin(c, width, depth, b[0], b[1], h.diameter) <= EPS ||
-        (h.slot && !segClearOfEdges(a, b, h.diameter / 2, topEdges))
+        !segClearOfEdges(a, b, h.diameter / 2, topEdges)
       )
         addConflict(row.key, mLabel + OUT_OF_BOUNDS);
       mounts.push({ key: row.key, label: mLabel, a, b, radius: h.diameter / 2 });
@@ -605,6 +716,16 @@ function buildDeckDxfFromPlan(
       checkSegPair(at(recesses, i), at(recesses, j), 'overlap or touch.');
   for (const rc of recesses)
     for (const op of openings) if (op.key !== rc.key) checkSegPair(rc, op, 'overlap or touch.');
+  const checkNeighbor = (seg: CutSeg) => {
+    for (const env of neighborEnvelopes) {
+      if (env.key === seg.key) continue;
+      if (segmentDistance(seg, env) <= seg.radius + env.radius + EPS)
+        addConflict(seg.key, seg.label + ' / ' + env.label + ' overlap or touch.');
+    }
+  };
+  for (const op of openings) checkNeighbor(op);
+  for (const rc of recesses) checkNeighbor(rc);
+  for (const mt of mounts) checkNeighbor(mt);
 
   const pocketGeoms = new Map<string, Geometry>();
   for (let i = 0; i < plan.pockets.length; i++) {
@@ -736,6 +857,7 @@ function buildDeckDxfFromPlan(
     reasonCode: WithheldReasonCode,
     reason: string,
     centerIn: Point | null,
+    geometrySummary?: string,
     visibleDiameterIn?: number | null,
   ) => {
     withheld.push({
@@ -747,6 +869,7 @@ function buildDeckDxfFromPlan(
       operationType,
       reasonCode,
       reason,
+      ...(geometrySummary ? { geometrySummary } : {}),
       ...(visibleDiameterIn != null ? { visibleDiameter: out(visibleDiameterIn) } : {}),
       ...(centerIn ? { centerTopView: outPt(centerIn) } : {}),
     });
@@ -757,17 +880,24 @@ function buildDeckDxfFromPlan(
     const centerIn: Point | null = row.x !== null && row.u !== null ? [row.x, row.u] : null;
     if (row.state !== 'measured' || extra.length > 0 || row.hole === null || !centerIn) {
       const info = classifyWithheld(row, plan, fmt, extra);
-      pushWithheld(
-        row.stationId,
-        row.stationLabel,
-        row.controlId,
-        row.label,
-        row.kind,
+      emitWithheldControl(
+        row,
+        fmt,
         info.operationType,
-        info.reasonCode,
-        info.reason,
-        centerIn,
-        row.visibleDiameter,
+        (controlLabel, opType, pt, geomSummary, visDia) =>
+          pushWithheld(
+            row.stationId,
+            row.stationLabel,
+            row.controlId,
+            controlLabel,
+            row.kind,
+            opType,
+            info.reasonCode,
+            info.reason,
+            pt,
+            geomSummary,
+            visDia,
+          ),
       );
       continue;
     }
@@ -833,7 +963,7 @@ function buildDeckDxfFromPlan(
         hCad,
         {
           diameter: out(h.diameter),
-          ...(h.slot ? { length: out(h.slot.length), angle: h.slot.angle } : {}),
+          ...(h.slot ? { length: out(h.slot.length), angle: cadSlotAngle(h.slot.angle) } : {}),
         },
       );
       if (h.kind === 'blind') {
@@ -873,6 +1003,7 @@ function buildDeckDxfFromPlan(
         err?.code ?? 'conflict',
         err?.msgs.join(' ') ?? 'Pocket geometry unavailable.',
         pCenter,
+        pocketDesc(fmt, pocket),
       );
       continue;
     }
@@ -934,11 +1065,21 @@ function buildDeckDxfFromPlan(
       emitFile('blind-' + String(index + 1).padStart(2, '0') + '-' + units + '.dxf', ops, d),
     );
 
+  const origin =
+    outline.custom && (Math.abs(outline.minCadXIn) > EPS || Math.abs(outline.minCadYIn) > EPS)
+      ? CAD_ORIGIN +
+        ' (nominal deck datum; custom outline min CAD ' +
+        fmt(outline.minCadXIn) +
+        ' / ' +
+        fmt(outline.minCadYIn) +
+        ')'
+      : CAD_ORIGIN;
+
   const manifest: DeckOperationsManifest = {
     version: 1,
     units,
     scale: factor,
-    origin: CAD_ORIGIN,
+    origin,
     deck: {
       width: out(width),
       depth: out(depth),
@@ -1004,31 +1145,44 @@ function blockedDeckRows(
   detail: string,
 ): ReconciledOperationRow[] {
   const m = machiningMeasure(units);
-  const rows: ReconciledOperationRow[] = plan.controls.map((r) => {
-    const cIn: Point | null = r.x !== null && r.u !== null ? [r.x, r.u] : null;
-    return makeRow(
-      r.stationId,
-      r.stationLabel,
-      r.controlId,
-      r.label,
-      r.kind,
-      OP_PRIMARY,
-      'withheld',
-      cIn ? [decimal(cIn[0] * scale), decimal(cIn[1] * scale)] : null,
-      cIn,
-      null,
-      r.hole !== null
-        ? 'Ø ' + m(r.hole)
-        : r.visibleDiameter !== null
-          ? 'Outside Ø ' + m(r.visibleDiameter)
-          : '—',
-      null,
-      null,
-      null,
-      code,
-      detail,
+  const rows: ReconciledOperationRow[] = [];
+  for (const r of plan.controls) {
+    const info =
+      code === 'missing-deck-dimensions' || r.state === 'measured'
+        ? {
+            operationType: OP_PRIMARY as DeckWithheldOperationType,
+            reasonCode: code,
+            reason: detail,
+          }
+        : classifyWithheld(r, plan, m, []);
+    emitWithheldControl(
+      r,
+      m,
+      info.operationType,
+      (controlLabel, opType, centerIn, geomSummary, visDia) => {
+        rows.push(
+          makeRow(
+            r.stationId,
+            r.stationLabel,
+            r.controlId,
+            controlLabel,
+            r.kind,
+            opType,
+            'withheld',
+            centerIn ? [decimal(centerIn[0] * scale), decimal(centerIn[1] * scale)] : null,
+            centerIn,
+            null,
+            geomSummary ?? (visDia != null ? 'Outside Ø ' + m(visDia) : '—'),
+            null,
+            null,
+            null,
+            info.reasonCode,
+            info.reason,
+          ),
+        );
+      },
     );
-  });
+  }
   for (const p of plan.pockets)
     rows.push(
       makeRow(
@@ -1128,7 +1282,8 @@ export function reconcileDeckFromPlan(
           ? [decimal(w.centerTopView[0] / scale), decimal(w.centerTopView[1] / scale)]
           : null,
         null,
-        w.visibleDiameter !== undefined ? 'Outside Ø ' + m(w.visibleDiameter / scale) : '—',
+        w.geometrySummary ??
+          (w.visibleDiameter !== undefined ? 'Outside Ø ' + m(w.visibleDiameter / scale) : '—'),
         null,
         null,
         null,

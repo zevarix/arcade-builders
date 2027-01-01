@@ -10,6 +10,7 @@ import {
 import { deckMachiningPlan } from './machining-deck-model.mjs';
 import { machiningMeasure } from './machining-model.mjs';
 import { facts, paragraph, section, table, type Unit } from './plan-document.mjs';
+import { stationChecks } from './station-geometry.mjs';
 
 const DECK_ID = 'deck';
 const POCKET_KIND = 'pocket';
@@ -137,15 +138,22 @@ export function renderDeckMachiningArticle(
   }
   const counts = { measured: 0, incomplete: 0, conflict: 0, unmeasured: 0 };
   const extraChecks: string[][] = [];
+  const packageBlocked = rec.exportBlockedReason !== null;
   const controlRows = plan.controls.map((row) => {
     const list = withheldByKey.get(row.stationId + ':' + row.controlId) ?? [];
     const blocked = list.filter((w) => w.operationType !== OP_MOUNT_PAT);
     const mountNotes = list.filter((w) => w.operationType === OP_MOUNT_PAT);
-    const state = blocked.some((w) => w.reasonCode === 'conflict') ? 'conflict' : row.state;
+    const state =
+      !packageBlocked && blocked.some((w) => w.reasonCode === 'conflict') ? 'conflict' : row.state;
     counts[state]++;
-    if (state === 'conflict' && row.state !== 'conflict')
-      for (const w of blocked)
+    if (!packageBlocked && state === 'conflict' && row.state !== 'conflict') {
+      const seen = new Set<string>();
+      for (const w of blocked) {
+        if (seen.has(w.detail)) continue;
+        seen.add(w.detail);
         extraChecks.push([sep(row.controlId, row.stationLabel, row.label), w.detail]);
+      }
+    }
     const scheduled =
       blocked.length === 0 && row.state === 'measured' && row.operations.length
         ? [
@@ -153,9 +161,11 @@ export function renderDeckMachiningArticle(
             ...mountNotes.map((w) => 'Mount pattern withheld · ' + w.detail),
           ].join('; ')
         : blocked.length
-          ? blocked
-              .map((w) => 'Withheld (' + (w.reasonCode ?? state) + ') · ' + w.detail)
-              .join('; ')
+          ? [
+              ...new Set(
+                blocked.map((w) => 'Withheld (' + (w.reasonCode ?? state) + ') · ' + w.detail),
+              ),
+            ].join('; ')
           : 'Withheld (' + state + ') · ' + (row.unresolved.join(' ') || 'Unmeasured.');
     return [
       sep(row.controlId, row.stationLabel + ' [' + row.stationId + ']', row.label, row.kindLabel),
@@ -171,7 +181,11 @@ export function renderDeckMachiningArticle(
 
   const pocketRows = plan.pockets.map((pk) => {
     const match = rec.rows.find((r) => r.controlId === pk.id && r.operationType === OP_POCKET);
-    if (match?.status === 'withheld' && !plan.conflicts.some((cf) => cf.pocketId === pk.id))
+    if (
+      !packageBlocked &&
+      match?.status === 'withheld' &&
+      !plan.conflicts.some((cf) => cf.pocketId === pk.id)
+    )
       extraChecks.push([sep(pk.id, pk.label), match.detail]);
     return [
       sep(pk.id, pk.label),
@@ -183,9 +197,13 @@ export function renderDeckMachiningArticle(
     ];
   });
 
+  const layoutChecks = stationChecks(c)
+    .filter((sc) => sc.level === 'conflict')
+    .map((sc) => ['Layout (visible envelope)', sc.message]);
   const checks: string[][] = [
     ...(rec.exportBlockedReason ? [['Deck DXF', rec.exportBlockedReason]] : []),
     ...plan.warnings.map((w) => ['Deck', w]),
+    ...layoutChecks,
     ...plan.conflicts.map((cf) => [
       cf.controlId ?? cf.pocketId ?? 'Deck',
       sep(cf.kind, cf.message),
@@ -249,9 +267,7 @@ export function renderDeckMachiningArticle(
   );
 }
 
-export function deckReconciliationSummary(c: Cabinet, unit: Unit): string | null {
-  if (!c.players) return null;
-  const rec = reconcileDeckOperations(c, unit);
+function summaryLine(rec: OperationReconciliation, unit: Unit): string {
   return (
     '05-machining.html · Player deck reconciliation (' +
     unit +
@@ -264,4 +280,21 @@ export function deckReconciliationSummary(c: Cabinet, unit: Unit): string | null
     ' controls.' +
     (rec.exportBlockedReason ? ' Blocked: ' + rec.exportBlockedReason : '')
   );
+}
+
+export function deckReconciliationSummary(c: Cabinet, unit: Unit): string | null {
+  if (!c.players) return null;
+  return summaryLine(reconcileDeckOperations(c, unit), unit);
+}
+
+export function deckPacketAssets(
+  c: Cabinet,
+  unit: Unit,
+): { summary: string; files: { name: string; content: string }[] } | null {
+  if (!c.players) return null;
+  const rec = reconcileDeckOperations(c, unit);
+  return {
+    summary: summaryLine(rec, unit),
+    files: rec.deckPackage ? rec.deckPackage.files : [],
+  };
 }

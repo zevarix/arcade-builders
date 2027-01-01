@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as pdf from 'pdf-lib';
+import { defaultDesign } from './.build/editor/model.mjs';
 import { readArtZip } from './.build/editor/editor/art-archive.mjs';
 import { cabinetGeometry } from './.build/editor/editor/cabinet-geometry.mjs';
 import { cabinetCodec, type Cabinet } from './.build/editor/editor/cabinet-model.mjs';
@@ -19,7 +20,7 @@ import {
   machiningFromHardware,
   type ControlMachining,
 } from './.build/editor/editor/machining-deck-model.mjs';
-import { cabinetMachining } from './.build/editor/editor/machining-guide.mjs';
+import { cabinetMachining, controllerMachining } from './.build/editor/editor/machining-guide.mjs';
 import { shopPacket } from './.build/editor/editor/ready-packet.mjs';
 import { newWorkshop } from './.build/editor/editor/ready-record.mjs';
 import { cabinetSnapshot } from './.build/editor/editor/sheet-plan.mjs';
@@ -263,6 +264,19 @@ void test('Inch and metric player-deck DXF read-back verifies circles, polylines
     assert.equal(slotPoly.layer, 'THROUGH_MOUNTS');
     assert.equal(slotPoly.vertices.length, 4);
     assert.equal(slotPoly.vertices.filter((v) => Math.abs(Math.abs(v[2]) - 1) < 1e-6).length, 2);
+    const straightIdx = slotPoly.vertices.findIndex((v) => Math.abs(v[2]) < 1e-6);
+    const sv0 = required(slotPoly.vertices[straightIdx]);
+    const sv1 = required(slotPoly.vertices[(straightIdx + 1) % 4]);
+    const polyCadAngle =
+      ((((Math.atan2(sv1[1] - sv0[1], sv1[0] - sv0[0]) * 180) / Math.PI) % 180) + 180) % 180;
+    assert.ok(
+      Math.abs(polyCadAngle - expectedSlotAngle) < 1e-3,
+      'Emitted DXF capsule axis angle (' +
+        polyCadAngle +
+        ') must match manifest CAD angle (' +
+        expectedSlotAngle +
+        ')',
+    );
 
     // Verify rotated non-zero recess offset in blind-02-in.dxf (depth 0.25)
     const blindRecessFile = required(
@@ -342,13 +356,13 @@ void test('Inch and metric player-deck DXF read-back verifies circles, polylines
     );
   };
 
-  const beforeRot = checkDeck(machined, 102);
+  const beforeRot = checkDeck(machined, 78);
 
-  // Rotate Player 1 from 12° -> 24° and confirm DXF read-back coordinates & slot angle update identically
+  // Rotate Player 1 from 12° -> 24° and confirm DXF read-back coordinates & reflected CAD slot angle update identically
   const rotated = structuredClone(machined);
   required(rotated.players?.stations[0]).angle = 24;
   const validatedRot = await cabinetCodec.parse(await cabinetCodec.serialize(rotated));
-  const afterRot = checkDeck(validatedRot, 114);
+  const afterRot = checkDeck(validatedRot, 66);
   assert.ok(
     Math.hypot(
       afterRot.centerCad[0] - beforeRot.centerCad[0],
@@ -474,7 +488,10 @@ void test('Collision guards withhold overlapping openings, blind mounts, recesse
   });
   const rcPkg = buildDeckDxfPackage(recessClash, 'in');
   assert.equal(rcPkg.dxfFiles.length, 1, 'Overlapping recesses emit no blind DXF');
-  assert.equal(rcPkg.manifest.withheld.filter((w) => w.reasonCode === 'conflict').length, 2);
+  const rcConflicts = rcPkg.manifest.withheld.filter((w) => w.reasonCode === 'conflict');
+  assert.equal(rcConflicts.length, 4);
+  assert.equal(rcConflicts.filter((w) => w.operationType === 'blind-recess').length, 2);
+  assert.equal(rcConflicts.filter((w) => w.operationType === 'primary-opening').length, 2);
 
   // 4. Overlapping pockets -> both withheld
   const pocketClash = applyDeckMachining(tmnt, {
@@ -574,10 +591,22 @@ void test('Collision guards withhold overlapping openings, blind mounts, recesse
   const blockedRec = reconcileDeckOperations(closeDepths, 'in');
   assert.ok(blockedRec.exportBlockedReason?.includes('Blind depth separation'));
   assert.equal(blockedRec.exportedCount, 0);
-  assert.equal(blockedRec.withheldCount, blockedRec.controlCount);
+  // Both measured controls enumerate primary opening + blind recess separately, while unmeasured siblings preserve 'unmeasured'
+  assert.equal(blockedRec.withheldCount, blockedRec.controlCount + 2);
+  assert.equal(
+    blockedRec.rows.filter((r) => r.operationType === 'blind-recess' && r.reasonCode === 'conflict')
+      .length,
+    2,
+  );
+  assert.equal(
+    blockedRec.rows.filter((r) => r.reasonCode === 'unmeasured').length,
+    blockedRec.controlCount - 2,
+  );
   const blockedHtml = cabinetMachining(closeDepths, 'in', 'blocked-rev-1');
   assert.match(blockedHtml, /DXF export blocked/);
   assert.match(blockedHtml, /Blind depth separation/);
+  // Planned states preserved on package-wide block (2 measured, 0 conflict) and Deck DXF blocker listed once
+  assert.match(blockedHtml, /2 measured · 0 incomplete · 0 conflict/);
   const summaryLine = required(deckReconciliationSummary(closeDepths, 'in'));
   assert.match(summaryLine, /Blocked: Blind depth separation/);
   const snap = await cabinetSnapshot(closeDepths);
@@ -711,4 +740,170 @@ void test('All six detachable panels across Twin dock, Dock compact 32 and Dock 
     ),
   );
   assert.ok(blockedRec.rows.some((r) => r.operationType === 'blind-pocket'));
+});
+
+void test('Custom top thickness, flattened curve chord guard, unmeasured neighbor collision, shifted datum disclosure, per-op withheld rows, layout report checks, panel blocker, and shopPacket deck DXFs', async () => {
+  const tmnt = await preset('tmnt');
+  const s0 = required(tmnt.players?.stations[0]);
+  const b1 = required(s0.controls.find((q) => q.kind === 'button'));
+  const b2 = required(s0.controls.filter((q) => q.kind === 'button')[1]);
+  const k1 = deckControlKey(s0.id, b1.id);
+  const k2 = deckControlKey(s0.id, b2.id);
+
+  // 1. Custom top geometry.thickness (0.25 in) overrides stale players.thickness (0.75 in)
+  const thinCustom = structuredClone(tmnt);
+  thinCustom.geometry = {
+    ...required(cabinetGeometry(thinCustom)),
+    thickness: 0.25,
+    custom: ['top'],
+  };
+  const deepOnThin = applyDeckMachining(thinCustom, {
+    controls: {
+      [k1]: {
+        hole: 1.18,
+        recess: { diameter: 1.4, depth: 0.5, offsetX: 0, offsetY: 0 },
+        mounts: {
+          pattern: 'P',
+          holes: [{ kind: 'through', diameter: 0.2, depth: null, dx: 0.9, dy: 0 }],
+        },
+      },
+    },
+  });
+  const thinPkg = buildDeckDxfPackage(deepOnThin, 'in');
+  assert.equal(thinPkg.manifest.deck.thickness, 0.25);
+  assert.equal(
+    thinPkg.dxfFiles.length,
+    1,
+    '0.5 in blind recess on 0.25 in custom top must be withheld',
+  );
+  // Per-operation withheld enumeration preserves primary-opening, blind-recess, and through-mount rows
+  const withheldK1 = thinPkg.manifest.withheld.filter((w) => w.controlId === b1.id);
+  assert.ok(withheldK1.some((w) => w.operationType === 'primary-opening'));
+  assert.ok(withheldK1.some((w) => w.operationType === 'blind-recess'));
+  assert.ok(withheldK1.some((w) => w.operationType === 'through-mount'));
+
+  // 2. Shifted/asymmetric custom top discloses nominal datum & custom outline min CAD X/Y offsets
+  const shifted = structuredClone(await preset('solo-wheel'));
+  const sw = required(shifted.players?.width);
+  const sd = required(shifted.players?.depth);
+  const sGeom = required(cabinetGeometry(shifted));
+  shifted.geometry = {
+    ...sGeom,
+    custom: ['top'],
+    top: [
+      { x: -sw / 2 + 1.5, y: 0.5 },
+      { x: sw / 2, y: 0.5 },
+      { x: sw / 2, y: sd - 0.75 },
+      { x: -sw / 2 + 1.5, y: sd - 0.75 },
+    ],
+  };
+  const shiftedPkg = buildDeckDxfPackage(shifted, 'in');
+  assert.match(
+    shiftedPkg.manifest.origin,
+    /nominal deck datum; custom outline min CAD 1\.5 in \/ 0\.75 in/,
+  );
+  assert.match(
+    cabinetMachining(shifted, 'in', 'shift-rev-1'),
+    /nominal deck datum; custom outline min CAD/,
+  );
+
+  // 3. Flattened outward curve chord catches circular bore placed between chord and analytic curve
+  const curved = structuredClone(await preset('solo-wheel'));
+  const cw = required(curved.players?.width);
+  const cd = required(curved.players?.depth);
+  const cGeom = required(cabinetGeometry(curved));
+  // Shallow outward Bezier curve along rear edge (y=0) bowing to y = -0.0018 (below 0.002 flattening tolerance -> single chord at y=0!)
+  curved.geometry = {
+    ...cGeom,
+    custom: ['top'],
+    top: [
+      { x: -cw / 2, y: 0, o: [cw / 3, -0.0024] },
+      { x: cw / 2, y: 0, i: [-cw / 3, -0.0024] },
+      { x: cw / 2, y: cd },
+      { x: -cw / 2, y: cd },
+    ],
+  };
+  const cs0 = required(curved.players?.stations[0]);
+  const cBtn = required(cs0.controls.find((q) => q.kind === 'button'));
+  cs0.x = cw / 2;
+  cs0.up = 0.5;
+  cs0.angle = 0;
+  cBtn.x = 0;
+  cBtn.up = 0;
+  // Analytic curve passes through y = -0.0018 (distance 0.5018 -> diam 1.0036 clears analytically),
+  // whereas the emitted 0.002-flattened chord runs straight at y = 0 (distance 0.5000 -> diam 1.0015 crosses chord!)
+  const chordCab = applyDeckMachining(curved, {
+    controls: { [deckControlKey(cs0.id, cBtn.id)]: { hole: 1.0015 } },
+  });
+  const chordPkg = buildDeckDxfPackage(chordCab, 'in');
+  assert.ok(
+    chordPkg.manifest.withheld.some((w) => w.controlId === cBtn.id && w.reasonCode === 'conflict'),
+    'Circular cut crossing flattened custom-top chord must be withheld',
+  );
+
+  // 4. Measured mount overlapping unmeasured neighbor's visible envelope is withheld while neighbor stays unmeasured
+  const neighborCab = applyDeckMachining(tmnt, {
+    controls: {
+      [k1]: {
+        hole: 1.18,
+        mounts: {
+          pattern: 'HitNeighbor',
+          holes: [
+            {
+              kind: 'through',
+              diameter: 0.25,
+              depth: null,
+              dx: required(b2.x) - required(b1.x),
+              dy: required(b2.up) - required(b1.up),
+            },
+          ],
+        },
+      },
+    },
+  });
+  const nPkg = buildDeckDxfPackage(neighborCab, 'in');
+  assert.ok(
+    nPkg.manifest.withheld.some((w) => w.controlId === b1.id && w.reasonCode === 'conflict'),
+  );
+  assert.ok(
+    nPkg.manifest.withheld.some((w) => w.controlId === b2.id && w.reasonCode === 'unmeasured'),
+  );
+
+  // 5. stationChecks overlapping visible bodies appear in Check before machining even when bores are small
+  const tightLayout = structuredClone(tmnt);
+  const ts0 = required(tightLayout.players?.stations[0]);
+  const tb1 = required(ts0.controls.find((q) => q.kind === 'button'));
+  const tb2 = required(ts0.controls.filter((q) => q.kind === 'button')[1]);
+  tb2.x = required(tb1.x) + 0.5;
+  tb2.up = required(tb1.up);
+  const tightMach = applyDeckMachining(tightLayout, {
+    controls: { [k1]: { hole: 0.2 }, [k2]: { hole: 0.2 } },
+  });
+  const tightHtml = cabinetMachining(tightMach, 'in', 'tight-rev-1');
+  assert.match(tightHtml, /Layout \(visible envelope\)/);
+
+  // 6. Panel report displays rec.exportBlockedReason on empty 8x8 panel with radius 4 - 1e-9
+  const badPanel = structuredClone(defaultDesign());
+  badPanel.parts = [];
+  badPanel.panel.width = 8;
+  badPanel.panel.depth = 8;
+  badPanel.panel.radius = 4 - 1e-9;
+  const badPanelHtml = await controllerMachining(badPanel, 'Bad Panel', 'in');
+  assert.match(badPanelHtml, /DXF export blocked/);
+  assert.match(badPanelHtml, /Panel DXF/);
+
+  // 7. shopPacket includes matching deck-dxf/through-in.dxf, blind-01-in.dxf, and operations.json
+  const readyCab = applyDeckMachining(tmnt, {
+    controls: {
+      [k1]: { hole: 1.18, recess: { diameter: 1.4, depth: 0.2, offsetX: 0, offsetY: 0 } },
+    },
+  });
+  const snap = await cabinetSnapshot(readyCab);
+  const pkt = await shopPacket(snap.doc, newWorkshop(snap.doc, snap.digest), 'in', pdf);
+  const zip = readArtZip(new Uint8Array(await pkt.arrayBuffer()));
+  assert.ok(zip.has('deck-dxf-through-in.dxf'), 'shopPacket includes deck-dxf-through-in.dxf');
+  assert.ok(zip.has('deck-dxf-blind-01-in.dxf'), 'shopPacket includes deck-dxf-blind-01-in.dxf');
+  assert.ok(zip.has('deck-dxf-operations.json'), 'shopPacket includes deck-dxf-operations.json');
+  const readFirst = new TextDecoder().decode(required(zip.get('read-first.txt')));
+  assert.ok(readFirst.includes('deck-dxf-through-in.dxf'));
 });

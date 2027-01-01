@@ -5,6 +5,7 @@ import { escapeText, paragraph, facts, section, table, type Unit } from './plan-
 import { machiningTargets } from './machining-cabinet.mjs';
 import { reconcileDesignOperations, type DeckDxfOptions } from './machining-deck-dxf.mjs';
 import {
+  deckPacketAssets,
   deckReconciliationSummary,
   renderDeckMachiningArticle,
   renderReconciliationTable,
@@ -98,17 +99,19 @@ function panel(
   const shared = plan.pockets.map((cut, i) => ['Panel pocket ' + (i + 1), cut]);
   const checks = plan.parts.flatMap((p, i) => p.warnings.map((s) => [numbers[i] ?? p.label, s]));
   const { width, depth, thickness } = design.panel;
+  const factRows: [string, string][] = [
+    ['Panel revision', digest.slice(0, 12)],
+    ['Use', 'Inspection only'],
+    ['Width × depth', m(width) + ' × ' + m(depth)],
+    ['Full thickness', m(thickness)],
+    ['Controls', String(plan.parts.length)],
+    ['DXF reconciliation', rec.exportedCount + ' exported · ' + rec.withheldCount + ' withheld'],
+  ];
+  if (rec.exportBlockedReason) factRows.push(['DXF export blocked', rec.exportBlockedReason]);
   return (
     '<article>' +
     section(name) +
-    facts([
-      ['Panel revision', digest.slice(0, 12)],
-      ['Use', 'Inspection only'],
-      ['Width × depth', m(width) + ' × ' + m(depth)],
-      ['Full thickness', m(thickness)],
-      ['Controls', String(plan.parts.length)],
-      ['DXF reconciliation', rec.exportedCount + ' exported · ' + rec.withheldCount + ' withheld'],
-    ]) +
+    facts(factRows) +
     '<figure>' +
     machiningDrawing(design) +
     '<figcaption>Top view · Amber pockets · Blue dashed plates · Violet blind fasteners · White through cuts · Dashed openings unknown. Numbers match the schedule below.</figcaption></figure>' +
@@ -132,7 +135,11 @@ function panel(
     table(
       tag + 'Check before machining',
       ['Location', 'Unresolved or physical check'],
-      [...plan.warnings.map((s) => ['Panel', s]), ...checks],
+      [
+        ...(rec.exportBlockedReason ? [['Panel DXF', rec.exportBlockedReason]] : []),
+        ...plan.warnings.map((s) => ['Panel', s]),
+        ...checks,
+      ],
     ) +
     '</div>' +
     checklist(tag) +
@@ -184,4 +191,8 @@ export function cabinetMachining(
 
 export function machiningReconciliationSummary(c: Cabinet, unit: Unit): string | null {
   return deckReconciliationSummary(c, unit);
+}
+
+export function machiningPacketAssets(c: Cabinet, unit: Unit) {
+  return deckPacketAssets(c, unit);
 }

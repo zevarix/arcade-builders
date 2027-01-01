@@ -14,6 +14,7 @@ import {
   stationSchedule,
   type MachiningTarget,
 } from './machining-cabinet.mjs';
+import { buildDeckDxfPackage } from './machining-deck-dxf.mjs';
 import { cabinetMachining, controllerMachining } from './machining-guide.mjs';
 
 function printer(name: string, file = name) {
@@ -226,7 +227,43 @@ export async function cabinetPanels(
   );
   report.id = 'mc-print';
   report.style.cssText = 'min-height:44px;white-space:normal;height:auto;margin-top:12px';
-  body.append(report, status);
+  body.append(report);
+  if (c.players && !c.mount) {
+    const dxfBtn = button('Download deck DXF ZIP', () => {
+      if (busy) return;
+      busy = true;
+      dxfBtn.disabled = report.disabled = true;
+      void Promise.all([cabinetSnapshot(c), import('./archive.mjs')])
+        .then(([{ doc, digest }, { storeZip }]) => {
+          const pkg = buildDeckDxfPackage(doc, unit);
+          const zip = storeZip(
+            pkg.files.map((f) => ({ name: f.name, data: new TextEncoder().encode(f.content) })),
+          );
+          download(zip, 'application/zip', 'deck-dxf-' + digest.slice(0, 12) + '-' + unit + '.zip');
+          status.textContent =
+            'Downloaded ' +
+            pkg.dxfFiles.length +
+            ' DXF file' +
+            (pkg.dxfFiles.length === 1 ? '' : 's') +
+            ' + operations.json (' +
+            pkg.manifest.exported.length +
+            ' exported, ' +
+            pkg.manifest.withheld.length +
+            ' withheld).';
+        })
+        .catch((e: unknown) => {
+          status.textContent = errorMessage(e);
+        })
+        .finally(() => {
+          busy = false;
+          dxfBtn.disabled = report.disabled = false;
+        });
+    });
+    dxfBtn.id = 'mc-deck-dxf';
+    dxfBtn.style.cssText = 'min-height:44px;white-space:normal;height:auto;margin-top:8px';
+    body.append(dxfBtn);
+  }
+  body.append(status);
   dialog.append(title, body);
   dialog.oncancel = (e) => {
     if (busy) e.preventDefault();

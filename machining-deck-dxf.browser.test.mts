@@ -65,3 +65,33 @@ void test('Printable HTML machining schedules render reconciled control IDs clea
     await browser.close();
   }
 });
+
+void test('Cabinet machining launcher downloads deck DXF ZIP with matching operations.json', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { readArtZip } = await import('./.build/editor/editor/art-archive.mjs');
+  const { inStudio, openGallery } = await import('./tests/legend-browser.mts');
+  await inStudio('desktop', async (page) => {
+    const gallery = await openGallery(page);
+    await gallery.locator('[data-preset="pedestal"]').click();
+    await gallery.locator('.primary:enabled').click();
+    await gallery.waitFor({ state: 'hidden' });
+    await page.locator('#cab-machining').click();
+    await page.locator('#mc-dialog').waitFor();
+    const dl = page.waitForEvent('download');
+    await page.locator('#mc-deck-dxf').click();
+    const download = await dl;
+    assert.match(download.suggestedFilename(), /^deck-dxf-[a-f0-9]{12}-in\.zip$/);
+    const bytes = new Uint8Array(await readFile(required(await download.path())));
+    const files = readArtZip(bytes);
+    assert.ok(files.has('through-in.dxf'));
+    assert.ok(files.has('operations.json'));
+    const manifest = JSON.parse(
+      new TextDecoder().decode(required(files.get('operations.json'))),
+    ) as {
+      version: number;
+      units: string;
+    };
+    assert.equal(manifest.version, 1);
+    assert.equal(manifest.units, 'in');
+  });
+});
