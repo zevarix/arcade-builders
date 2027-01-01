@@ -1,4 +1,4 @@
-@import '../../../keycaps.css';
+@import '../../../styles/keycaps.css';
 
 /* Stack each shortcut under its action when the two columns get too tight. */
 .sl-markdown-content table:has(kbd) td:last-child span {
