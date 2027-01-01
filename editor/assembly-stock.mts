@@ -10,6 +10,7 @@ import { newWorkshop, readWorkshop } from './ready-record.mjs';
 import { reviewWorkshop, dimensions } from './ready-review.mjs';
 import { layoutSummary } from './blank-layout.mjs';
 import { node, button } from './legend-elements.mjs';
+import { deckAssemblyDetails } from './machining-deck-plan.mjs';
 
 export interface Row {
   group: string;
@@ -46,12 +47,14 @@ export async function assemblyStock(
     workshop?.revision,
   );
   const frame = structuralMembers(c);
+  const deckInfo = deckAssemblyDetails(c, unit);
   const codes = new Set(parts.map((p) => p.code));
   const valid = (code: string) => (codes.has(code) ? code : '');
   const list: Row[] = labels.map((label, i) => {
     const part = w.parts[i],
       sheet = layout.sheets.findIndex((s) => s.parts.some((p) => p.index === i + 1));
     const panel = i < rows.length;
+    const deckRow = panel && rows[i]?.key === 'deck' && !rows[i]?.separate;
     return {
       group: panel ? 'Cabinet' : 'Framing',
       id: label.id,
@@ -72,8 +75,14 @@ export async function assemblyStock(
         label.status,
         part?.basis,
         w.pieces[i]?.recheck ? 'Recheck' : undefined,
+        deckRow && !label.status.includes('deck machining') ? deckInfo?.stockStatus : undefined,
       ),
-      detail: join(dimensions(label, unit), part?.material, part?.source),
+      detail: join(
+        dimensions(label, unit),
+        part?.material,
+        part?.source,
+        deckRow ? deckInfo?.deckNote : undefined,
+      ),
     };
   });
   const mount = c.mount?.source;

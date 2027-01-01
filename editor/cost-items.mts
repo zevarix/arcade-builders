@@ -111,8 +111,18 @@ export function costRevision(project: ArtProject): string {
               p.x,
               p.up,
               p.angle,
-              p.controls.map((q) => [q.id, q.kind, q.x, q.up, q.diameter, q.height, q.depth]),
+              p.controls.map((q) => [
+                q.id,
+                q.kind,
+                q.x,
+                q.up,
+                q.diameter,
+                q.height,
+                q.depth,
+                ...(q.machining ? [q.machining] : []),
+              ]),
             ]),
+            ...(c.players.pockets?.length ? [c.players.pockets] : []),
           ],
           c.motion,
         ]
@@ -544,7 +554,15 @@ function cabinetItems(c: Cabinet, faces: ArtFace[]): CostItem[] {
           unit: 'each',
           quantity: 1,
           category: 'controls',
-          source: [controlKinds[q.kind], q.assignment, (q.diameter ?? '?') + ' in'].join(' · '),
+          source: [
+            controlKinds[q.kind],
+            q.assignment,
+            (q.diameter ?? '?') + ' in',
+            q.machining?.hardware?.id ??
+              (q.machining?.hole ? dimension(q.machining.hole) + ' in bore' : ''),
+          ]
+            .filter(Boolean)
+            .join(' · '),
           hint:
             q.kind === 'wheel'
               ? 'Outside rim diameter. Check whether the sensor, interface and mounting hardware are included.'

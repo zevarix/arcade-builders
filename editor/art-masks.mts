@@ -22,6 +22,7 @@ import { reference, type MeasuredEnclosure } from './enclosure-measurements.mjs'
 import { boxPoints, edges, frame, margins } from './equipment-geometry.mjs';
 import { previewOffset } from './equipment-model.mjs';
 import { sourceOf } from './dock-model.mjs';
+import { deckArtOpenings } from './machining-deck-plan.mjs';
 
 interface Pose {
   origin: Point3;
@@ -412,7 +413,11 @@ function playingSurface(c: Cabinet, orientation: string) {
     const [origin, right, , down] = stationSolids(c).find((s) => s.id === 'deck')?.points ?? [];
     if (origin && right && down) pose(origin, right, down);
   }
-  f.warnings.push('Deck trim only. Verify openings and access against the actual controls.');
+  if (player) {
+    const deck = deckArtOpenings(c);
+    f.openings.push(...deck.openings);
+    f.warnings.push(...deck.warnings);
+  } else f.warnings.push('Deck trim only. Verify openings and access against the actual controls.');
   if (!f.pose) f.warnings.push('Complete the deck position to see it in the assembled preview.');
   return f;
 }

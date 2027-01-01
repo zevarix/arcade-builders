@@ -69,7 +69,9 @@ export function reviewWorkshop(c: Cabinet, w: Workshop, unit: Unit, revision?: s
         ? (spec.explanation ?? 'Held')
         : blocked
           ? 'Held · correct joint'
-          : progress(p);
+          : row.key === 'deck' && !row.separate && manifest.deckHold
+            ? manifest.deckHold
+            : progress(p);
     const thickness = row.thickness ?? (decision === 'Include' && i >= 2 ? w.stock.cross : null);
     if (i < 2 && !sameStock(thickness, c.shell[i === 0 ? 'left' : 'right']))
       mismatches.push(

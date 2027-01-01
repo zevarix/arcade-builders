@@ -6,6 +6,7 @@ import { inspectDock, extent, shift } from './dock-checks.mjs';
 import { accessKeys, sourceOf, type Dock, type Slot } from './dock-model.mjs';
 import { deriveEnclosureGeometry, type Bounds3 } from './enclosure-geometry.mjs';
 import { measurements, type Unit } from './plan-document.mjs';
+import { deckTemplate } from './machining-deck-plan.mjs';
 
 export type Drawing = Face | 'dock-top' | 'dock-front' | 'dock-side';
 export const strokes = {
@@ -90,6 +91,7 @@ function panelTraces(c: Cabinet, id: Face) {
   // Sheet Y is down. Upright panels are specified bottom-up.
   if (side(id) || id === 'front' || id === 'display' || id === 'back' || id === 'marquee')
     for (const mark of traces) mark.points = mark.points.map(([x, y]) => [x, h - y]);
+  if (id === 'deck') deckTemplate(c, traces, issues);
   if (id === 'front' && c.shell.returns?.length)
     issues.push('Main front only. Check each front return separately.');
   return { traces, issues, origin };

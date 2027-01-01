@@ -9,6 +9,7 @@ import { copyId, sameStock, type Workshop } from './ready-record.mjs';
 import { displayAssemblyParts } from './display-stand-plan.mjs';
 import { memberDetail, structuralMembers } from './structure-geometry.mjs';
 import { trimSchedule } from './trim-geometry.mjs';
+import { deckWorkshopChecks } from './machining-deck-plan.mjs';
 
 type Length = number | null;
 type Size = [Length, Length, Length];
@@ -452,7 +453,23 @@ export function workshopManifest(
     );
     for (const msg of t.issues) holds.push(t.name + sep + msg);
   }
-  return { unit, parts, linear: [...groups.values()], cuts, fittings, holds, notes, frameStatus };
+  const deck = deckWorkshopChecks(c);
+  if (deck.holds.length) holds.push(...deck.holds);
+  if (deck.note) {
+    const target = parts.find((p) => p.id === 'D2') ?? parts.find((p) => p.id === 'D1');
+    if (target) target.note += sep + deck.note;
+  }
+  return {
+    unit,
+    parts,
+    linear: [...groups.values()],
+    cuts,
+    fittings,
+    holds,
+    notes,
+    frameStatus,
+    deckHold: deck.deckHold,
+  };
 }
 type Manifest = ReturnType<typeof workshopManifest>;
 function sections(manifest: Manifest) {
