@@ -410,8 +410,10 @@ void test('American, Japanese, and Korean lookup and comparison flows work throu
   );
   assert.deepEqual(
     sanwa30Match.variants.map((v) => v.id),
-    ['sanwa-obsf-30-110', 'sanwa-obsf-30-sw68'],
+    ['sanwa-obsf-30-110'],
   );
+  assert.equal(index.getVariant('suzohapp-ultimate-concave-h-187')?.panelThicknessMm, null);
+  assert.equal(index.getVariant('suzohapp-super-50-6084-00')?.switchVariantId, undefined);
   assert.deepEqual(
     index.findByCatalogProfile('seimitsu-ps-14-g').variants.map((v) => v.id),
     ['seimitsu-ps-14-g-110'],

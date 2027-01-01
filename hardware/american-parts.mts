@@ -574,11 +574,11 @@ export const controlVariants: readonly PartVariant[] = [
     mountingHoleMm: 28.575,
     mountingNote:
       '1-1/8 in (28.575 mm) nominal opening; 1.30 in (33.02 mm) bezel; 0.87 in (22.10 mm) plunger; horizontal microswitch orientation (2007-2008 catalog p. 143).',
-    panelThicknessMm: { min: null, max: 19.05 },
+    panelThicknessMm: null,
     evidenceIds: ['ev-suzohapp-2007-p143'],
     unresolved: [
       'Confirm whether the specific seller SKU ships with a horizontal .187" microswitch installed or as a bare body, and verify switch brand (modern OEM/e-Switch vs legacy Cherry D44X).',
-      'Minimum panel thickness, retaining nut outside dimensions, and horizontal switch/connector clearance remain unverified from catalog p. 143.',
+      'Supported panel thickness range, retaining nut outside dimensions, and horizontal switch/connector clearance remain unverified from catalog p. 143.',
     ],
     machiningHold:
       'Machining hold (#90, #730): historical Suzo-Happ catalog dimensions are for identification only, not a qualified drilling template. Test the 28.575 mm opening, nut clearance and horizontal wired envelope on scrap.',
@@ -654,7 +654,6 @@ export const controlVariants: readonly PartVariant[] = [
     partId: 'suzohapp-super-joystick',
     label: 'Suzo-Happ Super 4/8-Way Flippable Joystick (50-6084-00 / 50-6084-100)',
     mpn: '50-6084-00',
-    switchVariantId: 'cherry-d44y-187-lever',
     switchIncluded: 'included',
     terminals: ['.187-quick-disconnect'],
     mountingHoleMm: null,

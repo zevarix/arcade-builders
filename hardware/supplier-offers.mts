@@ -233,9 +233,15 @@ export const bundleVariants: readonly PartVariant[] = [
         role: 'ground',
       },
       {
-        label: '4-pin L3/R3/Touchpad harness (3 signal + 1 ground, .110" QD)',
-        terminal: '.110-quick-disconnect',
+        label: '4-pin JST PH 2.0 mm L3/R3/Touchpad board-side connector',
+        terminal: '4-pin-jst-ph',
         count: 1,
+        role: 'aux',
+      },
+      {
+        label: '4-pin L3/R3/Touchpad switch ends (3 signal + 1 ground, .110" QD)',
+        terminal: '.110-quick-disconnect',
+        count: 4,
         role: 'aux',
       },
     ],
@@ -259,7 +265,7 @@ export const bundleVariants: readonly PartVariant[] = [
         label: '20-pin .100" female board header (pins 19–20 VCC unused)',
         terminal: '20-pin-header',
         count: 1,
-        role: 'power',
+        role: 'adapter',
       },
       {
         label: '5-pin JST PH joystick plug (Sanwa JLF native; Seimitsu LS flipped)',
@@ -916,6 +922,7 @@ export const curatedOffers: readonly SupplierOffer[] = [
     inclusions: [
       {
         label: 'Sanwa JLF-TP-8YT joystick assembly',
+        variantId: 'sanwa-jlf-tp-8yt-5pin',
         qty: 1,
         unit: 'lever',
         status: 'default-included',
@@ -929,6 +936,7 @@ export const curatedOffers: readonly SupplierOffer[] = [
       },
       {
         label: 'Sanwa OBSF-24 snap-in option pushbutton set (verify exact count/color on listing)',
+        variantId: 'sanwa-obsf-24-110',
         qty: 1,
         unit: 'set',
         status: 'default-included',

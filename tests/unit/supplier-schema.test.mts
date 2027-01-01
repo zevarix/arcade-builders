@@ -1097,8 +1097,8 @@ void test('backward reads preserve existing saved designs and budgets while vali
 
   // Optional catalog links parse valid IDs and reject hostile values
   assert.deepEqual(
-    readOptionalCatalogLink({ variantId: 'sanwa-obsf-30-sw68', offerId: 'sanwa-shop-obsf-30' }),
-    { variantId: 'sanwa-obsf-30-sw68', offerId: 'sanwa-shop-obsf-30' },
+    readOptionalCatalogLink({ variantId: 'sanwa-obsf-30-110', offerId: 'sanwa-shop-obsf-30' }),
+    { variantId: 'sanwa-obsf-30-110', offerId: 'sanwa-shop-obsf-30' },
   );
   assert.deepEqual(readOptionalCatalogLink({ variantId: 'il-psl-l-a0211-body' }), {
     variantId: 'il-psl-l-a0211-body',
@@ -1110,7 +1110,14 @@ void test('backward reads preserve existing saved designs and budgets while vali
 
 void test('production supplierCatalog validates against hardwareCatalog profiles and passes offline citation checks', async () => {
   assert.equal(supplierCatalogDataset.version, 1);
-  assert.ok(supplierCatalog.findByCatalogProfile('sanwa-obsf-30').variants.length >= 1);
+  assert.deepEqual(
+    supplierCatalog.findByCatalogProfile('sanwa-obsf-30').variants.map((v) => v.id),
+    ['sanwa-obsf-30-110'],
+  );
+  assert.deepEqual(
+    supplierCatalog.offersForVariant('sanwa-obsf-30-110').map((o) => o.id),
+    ['fa-sanwa-obsf-30-black', 'sanwa-shop-obsf-30'],
+  );
   assert.ok(supplierCatalog.findByCatalogProfile('il-a0211').variants.length >= 1);
 
   const publicUrls = supplierCatalog.allPublicUrls();

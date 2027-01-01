@@ -96,6 +96,26 @@ function buildReferencedStubs(brookCableCategory: PartCategory = 'harness'): {
       branded: true,
     },
     {
+      id: 'stub-sanwa-jlf',
+      manufacturer: 'Sanwa Denshi',
+      family: 'JLF',
+      model: 'JLF-TP-8YT',
+      category: 'lever',
+      evidenceIds: ['ev-stub-780-components'],
+      unresolved: [],
+      branded: true,
+    },
+    {
+      id: 'stub-sanwa-obsf-24',
+      manufacturer: 'Sanwa Denshi',
+      family: 'OBSF',
+      model: 'OBSF-24',
+      category: 'button',
+      evidenceIds: ['ev-stub-780-components'],
+      unresolved: [],
+      branded: true,
+    },
+    {
       id: 'stub-brook-fighting-board-cable',
       manufacturer: 'Brook',
       family: 'Fighting Board Cable',
@@ -155,6 +175,25 @@ function buildReferencedStubs(brookCableCategory: PartCategory = 'harness'): {
       switchIncluded: 'included',
       terminals: ['.110-quick-disconnect'],
       mountingHoleMm: 30,
+      evidenceIds: ['ev-stub-780-components'],
+      unresolved: [],
+    },
+    {
+      id: 'sanwa-obsf-24-110',
+      partId: 'stub-sanwa-obsf-24',
+      label: 'Sanwa OBSF-24 snap-in with SW-68 (.110")',
+      switchIncluded: 'included',
+      terminals: ['.110-quick-disconnect'],
+      mountingHoleMm: 24,
+      evidenceIds: ['ev-stub-780-components'],
+      unresolved: [],
+    },
+    {
+      id: 'sanwa-jlf-tp-8yt-5pin',
+      partId: 'stub-sanwa-jlf',
+      label: 'Sanwa JLF-TP-8YT 5-pin joystick',
+      switchIncluded: 'included',
+      terminals: ['5-pin-jst-ph'],
       evidenceIds: ['ev-stub-780-components'],
       unresolved: [],
     },
@@ -380,7 +419,7 @@ void test('one Focus Attack IL PSL-L listing produces distinct offers by selecte
   // Sanwa OBSF-30 and Baolian collection offers match their expected strictness.
   assert.deepEqual(
     index.offersForVariant('sanwa-obsf-30-110').map((o) => o.id),
-    ['fa-sanwa-obsf-30-black'],
+    ['fa-sanwa-obsf-30-black', 'sanwa-shop-obsf-30'],
   );
   const baolianOffer = required(index.getOffer('rac-baolian-buttons-collection'));
   assert.equal(baolianOffer.matchStatus, 'option-dependent');
@@ -404,7 +443,8 @@ void test('wiring bundles, lever-only adapter, USB feed-through, DIY kit, and Fi
       { count: 1, terminal: '.187-quick-disconnect', role: 'ground' },
       { count: 3, terminal: '.110-quick-disconnect', role: 'aux' },
       { count: 1, terminal: '.110-quick-disconnect', role: 'ground' },
-      { count: 1, terminal: '.110-quick-disconnect', role: 'aux' },
+      { count: 1, terminal: '4-pin-jst-ph', role: 'aux' },
+      { count: 4, terminal: '.110-quick-disconnect', role: 'aux' },
     ],
   );
   assert.ok(usaBundleVariant.mountingNote?.includes('2–3 mm'));
@@ -431,7 +471,7 @@ void test('wiring bundles, lever-only adapter, USB feed-through, DIY kit, and Fi
       role: lead.role,
     })),
     [
-      { count: 1, terminal: '20-pin-header', role: 'power' },
+      { count: 1, terminal: '20-pin-header', role: 'adapter' },
       { count: 1, terminal: '5-pin-jst-ph', role: 'lever' },
       { count: 8, terminal: '.110-quick-disconnect', role: 'signal' },
       { count: 3, terminal: '.110-quick-disconnect', role: 'aux' },
@@ -734,4 +774,23 @@ void test('integrated production supplierCatalog resolves #780, #781 and #782 re
     'fa-ufb20pin-harness-offer',
   );
   assert.equal(supplierCatalog.getOffer('rac-fightbox-r8-mk-offer')?.matchStatus, 'unavailable');
+
+  // Consolidated Sanwa OBSF-30 exact variant resolves both Focus Attack and Sanwa Official Shop
+  assert.deepEqual(
+    supplierCatalog.offersForVariant('sanwa-obsf-30-110').map((o) => o.id),
+    ['fa-sanwa-obsf-30-black', 'sanwa-shop-obsf-30'],
+  );
+  // RAC Sanwa DIY kit indexes JLF-TP-8YT and OBSF-24 inclusions as non-exact kit offers
+  assert.deepEqual(
+    supplierCatalog
+      .offersForVariant('sanwa-jlf-tp-8yt-5pin', { includeNonExact: true })
+      .map((o) => o.id),
+    ['rac-sanwa-diy-kit-offer'],
+  );
+  assert.deepEqual(
+    supplierCatalog
+      .offersForVariant('sanwa-obsf-24-110', { includeNonExact: true })
+      .map((o) => o.id),
+    ['rac-sanwa-diy-kit-offer'],
+  );
 });

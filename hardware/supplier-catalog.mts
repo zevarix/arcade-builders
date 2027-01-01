@@ -74,25 +74,6 @@ export const baseParts: readonly ManufacturerPart[] = [
 
 export const baseVariants: readonly PartVariant[] = [
   {
-    id: 'sanwa-obsf-30-sw68',
-    partId: 'sanwa-obsf-30',
-    label: 'OBSF-30 snap-in with SW-68 microswitch',
-    mpn: 'OBSF-30',
-    catalogProfileId: 'sanwa-obsf-30',
-    switchIncluded: 'included',
-    terminals: ['unknown'],
-    mountingHoleMm: 30,
-    mountingNote: '30 ± 0.1 mm nominal snap-in opening; max 3.9 mm panel thickness (min unstated).',
-    panelThicknessMm: { min: null, max: 3.9 },
-    evidenceIds: ['ev-sanwa-obsf-30-official'],
-    unresolved: [
-      'Confirm terminal tab width (.110" / 2.8 mm) against the SW-68 specification or physical sample.',
-      'Verify clip seating, flange clearance and wired depth on the actual panel.',
-    ],
-    machiningHold:
-      'Official listing is not a qualified drilling template; confirm clip seating on a sample.',
-  },
-  {
     id: 'il-psl-l-a0211-body',
     partId: 'il-psl-l',
     label: 'PSL-L (A0211) long-stem concave body (switch option selected separately)',
@@ -122,7 +103,7 @@ export const baseOffers: readonly SupplierOffer[] = [
     sellerName: 'Sanwa Denshi Official Shop',
     title: 'OBSF-30 Snap-In Pushbutton (SW-68)',
     sku: 'OBSF-30',
-    variantId: 'sanwa-obsf-30-sw68',
+    variantId: 'sanwa-obsf-30-110',
     packUnit: 'each',
     packQty: 1,
     url: 'https://www.sanwa-d.shop/shopdetail/000000000109/',
@@ -133,7 +114,7 @@ export const baseOffers: readonly SupplierOffer[] = [
     inclusions: [
       {
         label: 'OBSF-30 button assembly with SW-68 microswitch',
-        variantId: 'sanwa-obsf-30-sw68',
+        variantId: 'sanwa-obsf-30-110',
         qty: 1,
         unit: 'each',
         status: 'default-included',
