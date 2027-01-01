@@ -9,6 +9,7 @@ import { crown303SourceNotes, crownLeverSourceNotes } from '../hardware/crown-le
 import { crownSourceNotes } from '../hardware/crown-buttons.mts';
 import { hardwareCatalog } from '../hardware/catalog.mts';
 import { controlDeckCatalog } from '../hardware/deck-catalog.mts';
+import { supplierCatalog } from '../hardware/supplier-catalog.mts';
 
 const publicRoot = 'https://arcade.builders/';
 const repo = 'https://github.com/zevarix/arcade-builders';
@@ -391,6 +392,7 @@ export async function reviewedSourceUrls(): Promise<URL[]> {
               : [p.dimensionalIllustration.url, ...p.attachments.map((a) => a.listing.url)]),
           ]),
         )
+        .concat(supplierCatalog.allPublicUrls())
         .map((u) => new URL(u).href),
     ),
   ]

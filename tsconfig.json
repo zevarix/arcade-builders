@@ -26,5 +26,12 @@
     "allowUnusedLabels": false,
     "isolatedModules": true
   },
-  "include": ["model.mts", "exports.mts", "app.mts", "editor/**/*.mts", "dev/studio.mts"]
+  "include": [
+    "model.mts",
+    "exports.mts",
+    "app.mts",
+    "editor/**/*.mts",
+    "hardware/**/*.mts",
+    "dev/studio.mts"
+  ]
 }

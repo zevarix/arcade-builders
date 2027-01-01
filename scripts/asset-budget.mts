@@ -363,6 +363,9 @@ export async function checkAssetBudget(output: string): Promise<void> {
   const exportWorkflow = (await stat(join(output, 'editor/export-workflow.mjs'))).size;
   const fabrication = (await stat(join(output, 'hardware/fabrication-review.mjs'))).size;
   const clearanceModel = (await stat(join(output, 'hardware/planning-clearances.mjs'))).size;
+  const supplierCatalogBytes =
+    (await stat(join(output, 'hardware/supplier-schema.mjs'))).size +
+    (await stat(join(output, 'hardware/supplier-catalog.mjs'))).size;
   const clearanceDialog = (await stat(join(output, 'editor/clearance-dialog.mjs'))).size;
   const svgModel = (await stat(join(output, 'svg-model.mjs'))).size;
   const archive = (await stat(join(output, 'editor/archive.mjs'))).size;
@@ -811,6 +814,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
         panelPocketDialogLimit: 16 * 1024,
         connectionBytes: connection,
         connectionLimit: 24 * 1024,
+        supplierCatalogBytes,
+        supplierCatalogLimit: 48 * 1024,
       },
     }),
   );
@@ -955,4 +960,8 @@ export async function checkAssetBudget(output: string): Promise<void> {
     'Artwork proof overlays and invalidation exceed 16 KiB',
   );
   assert.ok(artworkTilesBytes <= 16 * 1024, 'Artwork tile marks and reconciliation exceed 16 KiB');
+  assert.ok(
+    supplierCatalogBytes <= 48 * 1024,
+    'Lazy supplier catalog schema and index exceed 48 KiB',
+  );
 }
