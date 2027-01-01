@@ -1,5 +1,6 @@
 import type { MeasurementUnits, Point } from '../model.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
+import { deckMachiningConflicts } from './machining-deck-checks.mjs';
 import {
   reconcileDeckFromPlan,
   reconcileDeckOperations,
@@ -122,7 +123,10 @@ export function renderDeckMachiningArticle(
   digest: string,
   options?: DeckDxfOptions,
 ): string {
-  const plan = deckMachiningPlan(c, unit, options);
+  const checked: DeckDxfOptions = options?.conflicts
+    ? options
+    : { ...options, conflicts: deckMachiningConflicts(c, options) };
+  const plan = deckMachiningPlan(c, unit, checked);
   if (!plan) return '';
   const rec = reconcileDeckFromPlan(c, plan, unit);
   const m = machiningMeasure(unit);
@@ -284,7 +288,10 @@ function summaryLine(rec: OperationReconciliation, unit: Unit): string {
 
 export function deckReconciliationSummary(c: Cabinet, unit: Unit): string | null {
   if (!c.players) return null;
-  return summaryLine(reconcileDeckOperations(c, unit), unit);
+  return summaryLine(
+    reconcileDeckOperations(c, unit, { conflicts: deckMachiningConflicts(c) }),
+    unit,
+  );
 }
 
 export function deckPacketAssets(
@@ -292,7 +299,7 @@ export function deckPacketAssets(
   unit: Unit,
 ): { summary: string; files: { name: string; content: string }[] } | null {
   if (!c.players) return null;
-  const rec = reconcileDeckOperations(c, unit);
+  const rec = reconcileDeckOperations(c, unit, { conflicts: deckMachiningConflicts(c) });
   return {
     summary: summaryLine(rec, unit),
     files: rec.deckPackage ? rec.deckPackage.files : [],

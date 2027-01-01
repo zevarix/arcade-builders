@@ -8,6 +8,7 @@ import { measurements, type Unit } from './plan-document.mjs';
 import { costItems, costRevision } from './cost-items.mjs';
 import { costFingerprint, emptyBudget, estimate, type CostLine } from './cost-model.mjs';
 import type { PartIdentity, Purchase } from './build-records.mjs';
+import { deckAssemblyDetails } from './machining-deck-plan.mjs';
 
 export interface CatalogPart extends PartIdentity {
   mount: string;
@@ -120,13 +121,25 @@ export function catalog(
       );
     });
     c.review?.doors.forEach((d, i) => keys.set('S' + (i + 1), 'door:' + d.id));
+    const deckInfo = deckAssemblyDetails(c, unit);
+    if (deckInfo?.deckRevision) revisions.set('P1', deckInfo.deckRevision);
     c.players?.stations
       .flatMap((v) => v.controls)
       .forEach((q, i) => {
-        keys.set('P' + (i + 2), 'control:' + q.id);
+        const code = 'P' + (i + 2);
+        keys.set(code, 'control:' + q.id);
+        const rev = deckInfo?.revisions.get(q.id);
+        if (rev !== undefined) revisions.set(code, rev);
         details.set(
-          'P' + (i + 2),
-          q.kind + ' · Diameter ' + m(q.diameter) + ' · Installed depth ' + m(q.depth),
+          code,
+          [
+            q.kind,
+            'Diameter ' + m(q.diameter),
+            'Installed depth ' + m(q.depth),
+            deckInfo?.controls.get(q.id),
+          ]
+            .filter(Boolean)
+            .join(' · '),
         );
       });
     if (c.equipment) {

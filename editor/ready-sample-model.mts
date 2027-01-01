@@ -8,6 +8,7 @@ import { observationDay, short, validDate } from './qualification-record.mjs';
 import { controlKey, hardwareStatus } from './ready-hardware.mjs';
 import { jointReview } from './ready-joints.mjs';
 import { effective, sameStock, type Workshop } from './ready-record.mjs';
+import { deckSamplePlans } from './machining-deck-plan.mjs';
 
 export const sampleOutcomes = ['Needs adjustment', 'Fits sample', 'Stopped'] as const;
 
@@ -216,6 +217,9 @@ export function samplePlans(c: Cabinet, w: Workshop, unit: Unit = 'in'): SampleP
         });
     }
   }
+  plans.push(
+    ...deckSamplePlans(c, w, rows, groups, (ref, rec) => Boolean(hardwareStatus(ref, rec).hold)),
+  );
   return plans;
 }
 
@@ -251,7 +255,7 @@ export function readSamples(raw: unknown, c?: Cabinet, w?: Workshop): SampleResu
     ]);
     if (
       typeof id !== 'string' ||
-      !/^(?:J[1-9]\d{0,2}|T[1-9]\d{0,2}(?:P[1-9]\d{0,2}|C[1-9]\d{0,2}(?:B|R|M[1-9]\d{0,2})))$/.test(
+      !/^(?:J[1-9]\d{0,2}|(?:T[1-9]\d{0,2}|D)(?:P[1-9]\d{0,2}|C[1-9]\d{0,2}(?:B|R|M[1-9]\d{0,2})))$/.test(
         id,
       ) ||
       (ids && !ids.has(id)) ||

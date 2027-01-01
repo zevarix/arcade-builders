@@ -19,6 +19,7 @@ import { shellSchedule, stockSchedule } from './construction-stock.mjs';
 import { stationSolids } from './station-geometry.mjs';
 import { structuralMembers } from './structure-geometry.mjs';
 import { names, side } from './surface-model.mjs';
+import { deckAssemblyDetails } from './machining-deck-plan.mjs';
 
 type Direction = [number, number, number];
 export interface Piece {
@@ -310,19 +311,27 @@ function playerParts(c: Cabinet, s: Step, unit: Unit) {
       [0, 1.6, 0.8],
       prism([...top.top, ...top.bottom], top.top.length),
     );
+  const deckInfo = deckAssemblyDetails(c, unit);
   for (const [i, p] of groups.entries()) {
+    const extra = i === 0 ? deckInfo?.deckNote : deckInfo?.controls.get(p.id);
     piece(
       s,
       'P' + (i + 1),
       p.label,
-      (i === 0 ? 'Player deck' : 'Control envelope') +
-        (p.unknown ? ' · incomplete measurements' : ''),
+      [
+        i === 0 ? 'Player deck' : 'Control envelope',
+        p.unknown ? 'incomplete measurements' : '',
+        extra,
+      ]
+        .filter(Boolean)
+        .join(' · '),
       [0, 1.6, i ? 1.2 : 0.8],
       top && !c.mount && p.id === 'deck'
         ? prism([...top.top, ...top.bottom], top.top.length)
         : prism(p.points),
     );
   }
+  if (deckInfo?.checks.length) s.checks.push(...deckInfo.checks);
   const mount = c.mount;
   if (mount) {
     const fit = fitMount(c.shell, mount, c.equipment, c);

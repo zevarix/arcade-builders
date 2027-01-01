@@ -5,6 +5,7 @@ import type { Point3, Bounds3 } from './enclosure-geometry.mjs';
 import { motionLayout } from './motion-path.mjs';
 import { fitMount, type Motion } from './mount-fit.mjs';
 import { stationSolids } from './station-geometry.mjs';
+import { deckFramingZones } from './machining-deck-core.mjs';
 
 // Reserve the full measured envelopes, including the sweep between end stops.
 // A box overlap is a prompt to inspect the fit, not a claim of contact.
@@ -15,6 +16,7 @@ export function framingClearances(c: Cabinet) {
       zones.push({ label, box: motion ? segmentBounds(points, motion, 0, 1) : bounds(points) });
   }
   for (const part of stationSolids(c)) add(part.label, part.points);
+  for (const zone of deckFramingZones(c)) add(zone.label, zone.points);
   const moving = motionLayout(c);
   if (moving) {
     zones.push({ label: 'Display travel', box: moving.swept });

@@ -3,7 +3,10 @@ import { accessoryFaces, mounting, virtualPart } from './accessory-model.mjs';
 import type { Cabinet } from './cabinet-model.mjs';
 import { sourceOf } from './dock-model.mjs';
 import { deviceKinds } from './electronics-model.mjs';
-import { machiningTargets, stationSchedule, type MachiningTarget } from './machining-cabinet.mjs';
+import { machiningTargets, type MachiningTarget } from './machining-cabinet.mjs';
+import { deckMachiningConflicts } from './machining-deck-checks.mjs';
+import { deckMachiningPlan } from './machining-deck-model.mjs';
+import { deckWorkshopHardware } from './machining-deck-plan.mjs';
 import { machiningPlan } from './machining-model.mjs';
 import { profiles, type BoardPlacement } from './pcb-profile.mjs';
 import { standHardwareRows } from './display-stand-plan.mjs';
@@ -114,42 +117,14 @@ export function hardwarePlan(c: Cabinet, cabinet: string, unit: Unit) {
       issues: plan.warnings.slice(0, plan.panelIssues),
     });
   }
-  const schedule = stationSchedule(c);
-  for (const [i, s] of (c.players?.stations ?? []).entries()) {
-    const rows = s.controls.map((part, j): HardwareRow => {
-      const control = schedule[i]?.controls[j];
-      if (!control) throw Error('Station control unavailable.');
-      return {
-        key: 'station:' + part.id,
-        label: j + 1 + ' · ' + part.label,
-        reference: control.kind,
-        dimension: 'Opening Ø',
-        size: null,
-        recess: null,
-        operations: [
-          'Center X ' +
-            m(control.x) +
-            ' · Y ' +
-            m(control.y) +
-            ' · Visible Ø ' +
-            m(control.diameter),
-        ],
-        warnings: [
-          'Measure the bore independently. The visible diameter only describes the control.',
-        ],
-        ...(control.x === null || control.y === null
-          ? { conflict: 'Locate this control on the deck.' }
-          : {}),
-      };
-    });
-    groups.push({
-      label: s.label,
-      revision: cabinet,
-      rows,
-      notes: ['Player top · ' + m(c.players?.thickness ?? null) + ' stock'],
-      issues: [],
-    });
-  }
+  groups.push(
+    ...deckWorkshopHardware(
+      c,
+      cabinet,
+      unit,
+      c.players ? deckMachiningPlan(c, unit, { conflicts: deckMachiningConflicts(c) }) : null,
+    ),
+  );
   const rows: HardwareRow[] = [];
   for (const a of c.accessories ?? []) {
     if (virtualPart(a.kind)) continue;

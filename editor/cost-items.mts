@@ -21,6 +21,7 @@ import { printLayout } from './art-print-layout.mjs';
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import { costFingerprint, type Category, type CostItem, type Scope } from './cost-model.mjs';
 import { sourceOf } from './dock-model.mjs';
+import { deckBudgetMap } from './machining-deck-plan.mjs';
 import { profiles, type BoardPlacement } from './pcb-profile.mjs';
 import { modularMaterials } from './modular-model.mjs';
 import type { MeasuredEnclosure } from './enclosure-measurements.mjs';
@@ -111,8 +112,18 @@ export function costRevision(project: ArtProject): string {
               p.x,
               p.up,
               p.angle,
-              p.controls.map((q) => [q.id, q.kind, q.x, q.up, q.diameter, q.height, q.depth]),
+              p.controls.map((q) => [
+                q.id,
+                q.kind,
+                q.x,
+                q.up,
+                q.diameter,
+                q.height,
+                q.depth,
+                ...(q.machining ? [q.machining] : []),
+              ]),
             ]),
+            ...(c.players.pockets?.length ? [c.players.pockets] : []),
           ],
           c.motion,
         ]
@@ -536,6 +547,7 @@ function cabinetItems(c: Cabinet, faces: ArtFace[]): CostItem[] {
   const deck = c.players;
   const { profile, inside } = inspectShell(c.shell);
   if (deck) {
+    const labels = deckBudgetMap(c);
     for (const p of deck.stations)
       for (const q of p.controls) {
         rows.push({
@@ -544,7 +556,14 @@ function cabinetItems(c: Cabinet, faces: ArtFace[]): CostItem[] {
           unit: 'each',
           quantity: 1,
           category: 'controls',
-          source: [controlKinds[q.kind], q.assignment, (q.diameter ?? '?') + ' in'].join(' · '),
+          source: [
+            controlKinds[q.kind],
+            q.assignment,
+            (q.diameter ?? '?') + ' in',
+            labels.get(q.id) ?? '',
+          ]
+            .filter(Boolean)
+            .join(' · '),
           hint:
             q.kind === 'wheel'
               ? 'Outside rim diameter. Check whether the sensor, interface and mounting hardware are included.'

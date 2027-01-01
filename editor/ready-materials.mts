@@ -36,6 +36,7 @@ export function readiness(
           ' · Confirm material and measure thickness or section.',
       );
     }
+    if (/^Held · (?:incomplete )?deck/.test(l.status)) missing.push(l.id + ' · ' + l.status + '.');
   }
   const shortfall = layout.excluded.length;
   const materials =

@@ -1,17 +1,18 @@
-import { assessButtonHole, assessPanelThickness } from '../hardware/button-catalog.mjs';
 import { buttonProfiles, getButtonProfile, profileName } from '../hardware/button-profiles.mjs';
 import { hardwareCatalog, type ButtonProfile, type LeverProfile } from '../hardware/catalog.mjs';
 import type { PublishedPair } from '../hardware/deck-catalog.mjs';
 import { deckOptions, type DeckOption } from '../hardware/deck-profiles.mjs';
 import { outlineDistance } from '../model.mjs';
-import { customLayer } from './cabinet-geometry.mjs';
 import { cabinetStructure, cabinetVersion, inspectShell, type Cabinet } from './cabinet-model.mjs';
 import { canonicalJson } from './enclosure-model.mjs';
+import { deckHardwareDisclosures, deckThickness } from './machining-deck-core.mjs';
 import {
   deckControlKey,
   expectedHardwareCatalog,
+  stationLocalToDeck,
   validateControlMachining,
   validateDeckPockets,
+  wrapDeckAngle as wrapAngle,
   type ControlHardwareCatalog,
   type ControlHardwareRef,
   type ControlMachining,
@@ -27,6 +28,7 @@ import {
   type DeckMachiningDraft,
   type DeckMachiningTarget,
   type DeckPocket,
+  type DeckPoint,
 } from './machining-deck-schema.mjs';
 import { machiningMeasure } from './machining-model.mjs';
 import type { Unit } from './plan-document.mjs';
@@ -36,10 +38,15 @@ import {
   validatePlayers,
   type ControlKind,
   type PlayerLayout,
-  type PlayerStation,
 } from './station-model.mjs';
 
-export { deckControlKey, expectedHardwareCatalog, validateControlMachining, validateDeckPockets };
+export {
+  deckControlKey,
+  expectedHardwareCatalog,
+  stationLocalToDeck,
+  validateControlMachining,
+  validateDeckPockets,
+};
 export { isEmptyControlMachining } from './machining-deck-schema.mjs';
 export type {
   ControlHardwareCatalog,
@@ -57,13 +64,12 @@ export type {
   DeckMachiningDraft,
   DeckMachiningTarget,
   DeckPocket,
+  DeckPoint,
 };
 
 const MM = 25.4;
-const RAD = Math.PI / 180;
 const EPS = 1e-9;
 const TOL = 1e-7;
-const ROUNDING_IN = 0.000050001;
 const own = Object.hasOwn;
 const mmIn = (v: number | null) => (v === null ? null : v / MM);
 const notDoc = (what: string) => what + ' not documented.';
@@ -73,7 +79,7 @@ const MOUNT_PAT = 'Mounting hole pattern';
 const NO_THICK = notDoc('Panel thickness');
 const NO_UNDER = notDoc('Underside and connector envelope');
 const TOO_DEEP = ' depth meets or exceeds deck stock.';
-const DIFF_OPEN = 'Entered opening differs from ';
+const THIN = ' leaves remaining web under 0.125 in';
 const THICK = 'thickness';
 const POCKET = 'pocket';
 const titleOf = (
@@ -112,12 +118,6 @@ export interface ResolvedControlHardware {
   deckOption?: DeckOption;
   unresolved: string[];
   disclosures: string[];
-}
-
-export interface DeckPoint {
-  x: number;
-  u: number;
-  angle: number;
 }
 
 export interface DeckMachiningPlanOptions {
@@ -212,32 +212,8 @@ export interface DeckMachiningPlan {
 
 const deckId = (o: DeckOption) => o.profile.id + '/' + o.id;
 const rnd = (v: number, d = 2) => Number(v.toFixed(d));
-const wrapAngle = (deg: number) => {
-  let w = deg;
-  while (w <= -180) w += 360;
-  while (w > 180) w -= 360;
-  return w === 0 ? 0 : w;
-};
 const ownControl = (controls: Record<string, ControlMachining | undefined>, key: string) =>
   own(controls, key) ? controls[key] : undefined;
-
-// Rigid station-local -> deck transform matching stationFrame(c) (#650).
-export function stationLocalToDeck(
-  station: Pick<PlayerStation, 'x' | 'up' | 'angle'>,
-  localX: number,
-  localU: number,
-  localAngle = 0,
-): DeckPoint | null {
-  const { x, up, angle } = station;
-  if (x === null || up === null || angle === null) return null;
-  const c = Math.cos(angle * RAD);
-  const s = Math.sin(angle * RAD);
-  return {
-    x: x + c * localX - s * localU,
-    u: up + s * localX + c * localU,
-    angle: wrapAngle(angle + localAngle),
-  };
-}
 
 function makeResolved(
   ref: ControlHardwareRef,
@@ -435,8 +411,6 @@ export function machiningFromHardware(
 export function deckMachiningTarget(c: Cabinet): DeckMachiningTarget | null {
   const l = c.players;
   if (!l) return null;
-  const thickness =
-    (!c.mount && customLayer(c, 'top') ? c.geometry?.thickness : null) ?? l.thickness;
   return {
     kind: 'deck',
     id: 'players',
@@ -444,7 +418,7 @@ export function deckMachiningTarget(c: Cabinet): DeckMachiningTarget | null {
     mode: l.mode,
     width: l.width,
     depth: l.depth,
-    thickness,
+    thickness: deckThickness(c),
     stationCount: l.stations.length,
     controlCount: l.stations.reduce((n, s) => n + s.controls.length, 0),
     pitch: inspectShell(c.shell).pitch,
@@ -484,6 +458,7 @@ export function deckMachiningPlan(
   const xyFmt = (px: number, py: number) => ' · X ' + fmt(px) + ' / Y ' + fmt(py);
   const dpFmt = (d: number) => ' · Depth ' + fmt(d);
   const tooDeep = (d: number) => thickness !== null && d >= thickness - EPS;
+  const isThin = (d: number) => thickness !== null && thickness - d < 0.125 - TOL;
   const placed = new Map(stationScene(c)?.controls.map((item) => [item.control.id, item]));
   const allConflicts = [...(options?.conflicts ?? [])];
   const rawPockets =
@@ -494,12 +469,17 @@ export function deckMachiningPlan(
   for (const cf of allConflicts)
     if (cf.pocketId !== undefined && (cf.kind === POCKET || cf.kind === THICK))
       badPocketIds.add(cf.pocketId);
+  const pocketWarnings: string[] = [];
   for (const p of pockets) {
-    if (tooDeep(p.depth)) {
+    if (thickness === null) {
+      pocketWarnings.push('Deck pocket ' + p.label + ' requires measured deck thickness.');
+    } else if (tooDeep(p.depth)) {
       badPocketIds.add(p.id);
       const cf: DeckConflict = { kind: THICK, pocketId: p.id, message: p.label + TOO_DEEP };
       pocketDepthConflict.set(p.id, cf);
       allConflicts.push(cf);
+    } else if (isThin(p.depth)) {
+      pocketWarnings.push(p.label + THIN + '; verify stock strength on scrap.');
     }
   }
   const controls: DeckMachiningControlPlan[] = [];
@@ -573,13 +553,18 @@ export function deckMachiningPlan(
         allConflicts.push(cf);
       };
 
+      const disclosures: string[] = [];
       const badRecess = mr !== undefined && tooDeep(mr.depth);
       if (badRecess) addThick('Blind recess' + TOO_DEEP);
+      else if (mr && isThin(mr.depth))
+        disclosures.push('Recess' + THIN + '; verify retention on scrap.');
       const badMount = new Set<number>();
       for (const [index, h] of (mm?.holes ?? []).entries()) {
-        if (h.kind === 'blind' && h.depth !== null && tooDeep(h.depth)) {
-          badMount.add(index);
-          addThick('Blind mount ' + (index + 1) + TOO_DEEP);
+        if (h.kind === 'blind' && h.depth !== null) {
+          if (tooDeep(h.depth)) {
+            badMount.add(index);
+            addThick('Blind mount ' + (index + 1) + TOO_DEEP);
+          } else if (isThin(h.depth)) disclosures.push('Blind mount ' + (index + 1) + THIN + '.');
         }
       }
 
@@ -624,7 +609,6 @@ export function deckMachiningPlan(
               : thickness;
 
       const unresolved: string[] = [];
-      const disclosures: string[] = [];
       let blocking = badRecess || badMount.size > 0;
       if (x === null || u === null) {
         unresolved.push('Deck center coordinates incomplete.');
@@ -638,7 +622,7 @@ export function deckMachiningPlan(
           blocking = true;
         }
         if (hw) {
-          disclosures.push(...hw.disclosures);
+          disclosures.push(...hw.disclosures, ...deckHardwareDisclosures(m, hw, localThickness));
           for (const item of hw.unresolved) {
             if (
               (m.hole !== null && item.startsWith(OPEN)) ||
@@ -650,54 +634,12 @@ export function deckMachiningPlan(
               continue;
             unresolved.push(item);
           }
-          const bp = hw.buttonProfile;
-          if (bp) {
-            if (m.hole !== null && assessButtonHole(bp, m.hole * MM) === 'outside')
-              disclosures.push(DIFF_OPEN + 'reference.');
-            if (localThickness !== null) {
-              if (assessPanelThickness(bp, localThickness * MM) === 'outside-documented-range')
-                disclosures.push('Thickness outside documented range.');
-              else if (
-                bp.panelThicknessMm === null &&
-                bp.geometricMaxPanelMm != null &&
-                localThickness * MM > bp.geometricMaxPanelMm + 1e-6
-              )
-                disclosures.push(
-                  'Thickness exceeds ~' + bp.geometricMaxPanelMm + ' mm CAD thread ceiling.',
-                );
-            }
-          }
-          const lp = hw.leverProfile;
-          if (lp && m.hole !== null) {
-            const a = lp.alphaSpecification;
-            if (a && m.hole * MM < a.minimumPanelOpeningMm - EPS)
-              disclosures.push('Opening below ' + a.minimumPanelOpeningMm + ' mm panel minimum.');
-            else if (
-              lp.shaftOpeningDiameterMm !== null &&
-              Math.abs(m.hole - lp.shaftOpeningDiameterMm / MM) > ROUNDING_IN
-            )
-              disclosures.push(DIFF_OPEN + lp.shaftOpeningDiameterMm + ' mm callout.');
-          }
-          const opt = hw.deckOption;
-          if (opt) {
-            if (
-              opt.hole !== undefined &&
-              m.hole !== null &&
-              Math.abs(m.hole - opt.hole) > ROUNDING_IN
-            )
-              disclosures.push(DIFF_OPEN + 'selected option.');
-            if (opt.profile.kind === 'trackball' && localThickness !== null) {
-              const mx = opt.profile.maxPanelThickness;
-              const overIn = localThickness > mx.inches + EPS;
-              const overMm = localThickness * MM > mx.mm + EPS;
-              const lim = mx.mm + ' mm / ' + mx.inches + ' in';
-              if (overIn && overMm) disclosures.push('Thickness exceeds ' + lim + ' max.');
-              else if (overIn !== overMm)
-                disclosures.push('Unit limits (' + lim + ') disagree; confirm stack.');
-            }
-          }
         } else if (m.hole === null) unresolved.push(OPEN + ' diameter required.');
         if (m.hole === null) blocking = true;
+        if (l.width === null || l.depth === null) {
+          unresolved.push('Deck width and depth required.');
+          blocking = true;
+        }
         if (
           (mr || coveringPocket || mm?.holes.some((h) => h.kind === 'blind')) &&
           thickness === null
@@ -775,7 +717,7 @@ export function deckMachiningPlan(
     }
   }
 
-  const warnings: string[] = [];
+  const warnings: string[] = [...pocketWarnings];
   if (l.width === null || l.depth === null) warnings.push('Measure deck width and depth.');
   if (thickness === null) warnings.push('Deck thickness unknown.');
   warnings.push('Verify hardware revisions, stack, wiring and fit on scrap.');
