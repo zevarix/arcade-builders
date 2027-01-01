@@ -655,7 +655,10 @@ void test('Collision guards withhold overlapping openings, blind mounts, recesse
     ],
   });
   const xssHtml = cabinetMachining(xssMach, 'in', 'xss-rev-1');
-  assert.doesNotMatch(xssHtml, /<script>|<img src=x|<b>Pocket<\/b>/);
+  const xssLower = xssHtml.toLowerCase();
+  assert.equal(xssLower.includes('<script'), false);
+  assert.equal(xssLower.includes('<img src=x'), false);
+  assert.equal(xssLower.includes('<b>pocket</b>'), false);
   assert.ok(xssHtml.includes('&lt;script&gt;alert(&quot;cab&quot;)&lt;/script&gt;'));
   assert.ok(xssHtml.includes('&lt;img src=x onerror=alert(1)&gt;'));
 });
