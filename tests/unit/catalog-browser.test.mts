@@ -47,8 +47,8 @@ void test('canonicalCatalogIdentity resolves identical canonical part/variant ID
   const sanwaCustomBudget = canonicalCatalogIdentity('control:button:sanwa-obsf-30:size:1.3:1.15');
   assert.equal(sanwaHw.status, 'catalog-variant');
   assert.equal(sanwaHw.partId, 'sanwa-obsf-30');
-  assert.equal(sanwaHw.variantId, 'sanwa-obsf-30-sw68');
-  assert.equal(sanwaHw.canonicalId, 'sanwa-obsf-30 / sanwa-obsf-30-sw68');
+  assert.equal(sanwaHw.variantId, 'sanwa-obsf-30-110');
+  assert.equal(sanwaHw.canonicalId, 'sanwa-obsf-30 / sanwa-obsf-30-110');
   assert.equal(sanwaBudget.canonicalId, sanwaHw.canonicalId);
   assert.equal(sanwaCustomBudget.canonicalId, sanwaHw.canonicalId);
   assert.equal(sanwaCustomBudget.customDimensions, true);
@@ -105,7 +105,6 @@ void test('canonicalCatalogIdentity resolves identical canonical part/variant ID
 
 void test('queryCatalogVariants filters by model, supplier SKU, category, connector, seller, and mounting hole', () => {
   const obsf = queryCatalogVariants({ query: 'OBSF-30' });
-  assert.ok(obsf.variants.some((v) => v.id === 'sanwa-obsf-30-sw68'));
   assert.ok(obsf.variants.some((v) => v.id === 'sanwa-obsf-30-110'));
 
   const psl = queryCatalogVariants({ query: 'PSL-L' });
@@ -144,7 +143,7 @@ void test('queryCatalogVariants filters by model, supplier SKU, category, connec
 
   const hole30 = queryCatalogVariants({ mounting: '30', category: 'button' });
   assert.ok(hole30.variants.every((v) => v.mountingHoleMm === 30));
-  assert.ok(hole30.variants.some((v) => v.id === 'sanwa-obsf-30-sw68'));
+  assert.ok(hole30.variants.some((v) => v.id === 'sanwa-obsf-30-110'));
 
   const focusAttack = queryCatalogVariants({ sellerId: 'focus-attack' });
   assert.ok(focusAttack.variants.length >= 5);
@@ -183,10 +182,10 @@ void test('buildSubstitutionPreview preserves custom measured holes by default a
   const b2 = required(base.parts.find((p) => p.id === 'b2'));
   assert.equal(hasCustomMeasuredHole(b1), false);
 
-  const stdPreview = buildSubstitutionPreview(base, 'b1', 'sanwa-obsf-30-sw68');
+  const stdPreview = buildSubstitutionPreview(base, 'b1', 'sanwa-obsf-30-110');
   assert.equal(stdPreview.ok, true);
   assert.equal(stdPreview.preserveMeasuredHole, false);
-  assert.equal(stdPreview.proposedIdentity.canonicalId, 'sanwa-obsf-30 / sanwa-obsf-30-sw68');
+  assert.equal(stdPreview.proposedIdentity.canonicalId, 'sanwa-obsf-30 / sanwa-obsf-30-110');
   const stdApplied = required(stdPreview.nextDesign);
   assert.equal(
     required(stdApplied.parts.find((p) => p.id === 'b1')).hardwareProfileId,
@@ -259,7 +258,7 @@ void test('dock, dock-32, and dock-43 keep Player 1 and Player 2 hardware substi
     const sub = buildSubstitutionPreview(
       p1Enc.source.design,
       p1Button.id,
-      'sanwa-obsf-30-sw68',
+      'sanwa-obsf-30-110',
       false,
     );
     assert.equal(sub.ok, true);

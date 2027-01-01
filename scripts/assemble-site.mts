@@ -51,6 +51,7 @@ export const authoredStylesheets: readonly string[] = [
   'mount.css',
   'review.css',
   'palette-picker.css',
+  'catalog.css',
 ];
 export const minifiedStylesheets: readonly string[] = [
   'forms.css',
@@ -81,6 +82,7 @@ export const minifiedStylesheets: readonly string[] = [
   'wire-view.css',
   'auto-wire.css',
   'artwork.css',
+  'catalog.css',
 ];
 const minifiedStylesheetSet = new Set(minifiedStylesheets);
 const assets: readonly string[] = [
@@ -611,6 +613,8 @@ export async function assembleSite(output: string): Promise<void> {
     'dock-restore.mjs',
     'dock-reconcile.mjs',
     'dock-swap-dialog.mjs',
+    'catalog-browser.mjs',
+    'fightstick-references.mjs',
   ]) {
     await copyModule(
       'editor',
@@ -618,7 +622,7 @@ export async function assembleSite(output: string): Promise<void> {
       module === 'caster-set.mjs' ||
         module === 'print-model.mjs' ||
         module.startsWith('accessory-') ||
-        /^(?:first|controller|assembly|auto|outline|ready|qualification|machining|build|series|woodworking|electronics|structure|construction|corner|dock|exploded|cabinet-controls|library|art|artwork|wire|blank|sample|equipment|display-stand|cabinet-board|cabinet-inspection|pocket|panel-pocket|trim|form|motion|station|sheet|legend|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|panel-section|reference-fit|inspection|deck|dxf)-/.test(
+        /^(?:first|controller|assembly|auto|outline|ready|qualification|machining|build|series|woodworking|electronics|structure|construction|corner|dock|exploded|cabinet-controls|library|art|artwork|wire|blank|sample|equipment|display-stand|cabinet-board|cabinet-inspection|pocket|panel-pocket|trim|form|motion|station|sheet|legend|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|panel-section|reference-fit|inspection|deck|dxf|catalog|fightstick)-/.test(
           module,
         ) ||
         module === 'pocket-tool.mjs' ||
@@ -658,7 +662,7 @@ export async function assembleSite(output: string): Promise<void> {
         // Compress studio controls, the lazy galleries, workshop tools and shared geometry.
         compress:
           compactStudio ||
-          /^(?:first|controller|assembly|auto|outline|ready|qualification|machining|trial|modular|build|series|woodworking|electronics|accessory|caster|trim|structure|construction|corner|dock|exploded|form|station|sheet|motion|legend|wire|cost|art|artwork|blank|sample|cabinet|equipment|display-stand|pcb|retainer|pocket|panel-pocket|recess|heritage|hardware|supplier|american|brook)-/.test(
+          /^(?:first|controller|assembly|auto|outline|ready|qualification|machining|trial|modular|build|series|woodworking|electronics|accessory|caster|trim|structure|construction|corner|dock|exploded|form|station|sheet|motion|legend|wire|cost|art|artwork|blank|sample|cabinet|equipment|display-stand|pcb|retainer|pocket|panel-pocket|recess|heritage|hardware|supplier|american|brook|catalog|fightstick)-/.test(
             module,
           )
             ? { passes: 2 }
@@ -671,7 +675,7 @@ export async function assembleSite(output: string): Promise<void> {
           module === 'caster-set.mjs' ||
           module === 'print-model.mjs' ||
           module.startsWith('accessory-') ||
-          /^(?:first|controller|assembly|auto|outline|ready|qualification|machining|build|series|woodworking|electronics|structure|construction|corner|dock|exploded|cabinet-controls|library|art|artwork|wire|blank|sample|equipment|display-stand|cabinet-board|cabinet-inspection|pocket|panel-pocket|trim|form|motion|station|sheet|legend|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|panel-section|reference-fit|inspection|deck|dxf)-/.test(
+          /^(?:first|controller|assembly|auto|outline|ready|qualification|machining|build|series|woodworking|electronics|structure|construction|corner|dock|exploded|cabinet-controls|library|art|artwork|wire|blank|sample|equipment|display-stand|cabinet-board|cabinet-inspection|pocket|panel-pocket|trim|form|motion|station|sheet|legend|heritage|pcb|modular|trial|enclosure|panel-image|panel-pattern|plan|hardware|retainer|recess|panel-section|reference-fit|inspection|deck|dxf|catalog|fightstick)-/.test(
             module,
           ) ||
           module.startsWith('cabinet-') ||

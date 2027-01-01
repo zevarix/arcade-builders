@@ -369,6 +369,11 @@ export async function checkAssetBudget(output: string): Promise<void> {
   const americanPartsBytes = (await stat(join(output, 'hardware/american-parts.mjs'))).size;
   const brookEncodersBytes = (await stat(join(output, 'hardware/brook-encoders.mjs'))).size;
   const supplierOffersBytes = (await stat(join(output, 'hardware/supplier-offers.mjs'))).size;
+  const catalogBrowserBytes =
+    (await stat(join(output, 'editor/catalog-browser.mjs'))).size +
+    (await stat(join(output, 'catalog.css'))).size;
+  const fightstickReferencesBytes = (await stat(join(output, 'editor/fightstick-references.mjs')))
+    .size;
   const clearanceDialog = (await stat(join(output, 'editor/clearance-dialog.mjs'))).size;
   const svgModel = (await stat(join(output, 'svg-model.mjs'))).size;
   const archive = (await stat(join(output, 'editor/archive.mjs'))).size;
@@ -825,6 +830,10 @@ export async function checkAssetBudget(output: string): Promise<void> {
         brookEncodersLimit: 56 * 1024,
         supplierOffersBytes,
         supplierOffersLimit: 44 * 1024,
+        catalogBrowserBytes,
+        catalogBrowserLimit: 56 * 1024,
+        fightstickReferencesBytes,
+        fightstickReferencesLimit: 24 * 1024,
       },
     }),
   );
@@ -979,4 +988,12 @@ export async function checkAssetBudget(output: string): Promise<void> {
   );
   assert.ok(brookEncodersBytes <= 56 * 1024, 'Lazy Brook encoder catalog exceeds 56 KiB');
   assert.ok(supplierOffersBytes <= 44 * 1024, 'Lazy curated supplier offers exceed 44 KiB');
+  assert.ok(
+    catalogBrowserBytes <= 56 * 1024,
+    'Lazy hardware catalog browser and styles exceed 56 KiB',
+  );
+  assert.ok(
+    fightstickReferencesBytes <= 24 * 1024,
+    'Lazy editable fight-stick reference builders exceed 24 KiB',
+  );
 }

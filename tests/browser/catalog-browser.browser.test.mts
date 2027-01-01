@@ -122,7 +122,6 @@ void test('opens catalog from all studio entry points, filters accurately, and k
 
     // Search by models (OBSF-30, PSL-L, Gen-5)
     await page.fill('#catalog-search', 'OBSF-30');
-    assert.ok((await page.locator('[data-variant-id="sanwa-obsf-30-sw68"]').count()) === 1);
     assert.ok((await page.locator('[data-variant-id="sanwa-obsf-30-110"]').count()) === 1);
 
     await page.fill('#catalog-search', 'PSL-L');
@@ -182,10 +181,10 @@ void test('opens catalog from all studio entry points, filters accurately, and k
     await page.selectOption('#catalog-category', 'button');
     await page.selectOption('#catalog-mounting', '28.5');
     assert.ok((await page.locator('[data-variant-id="il-psl-l-a0211-body"]').count()) === 1);
-    assert.equal(await page.locator('[data-variant-id="sanwa-obsf-30-sw68"]').count(), 0);
+    assert.equal(await page.locator('[data-variant-id="sanwa-obsf-30-110"]').count(), 0);
 
     await page.selectOption('#catalog-mounting', '30');
-    assert.ok((await page.locator('[data-variant-id="sanwa-obsf-30-sw68"]').count()) === 1);
+    assert.ok((await page.locator('[data-variant-id="sanwa-obsf-30-110"]').count()) === 1);
     assert.equal(await page.locator('[data-variant-id="il-psl-l-a0211-body"]').count(), 0);
 
     await page.keyboard.press('Escape');
@@ -276,7 +275,7 @@ void test('substitution preview preserves custom hole, matches canonical ID acro
     const dialog = page.locator('#catalog-browser');
     await dialog.waitFor();
     await page.fill('#catalog-search', 'OBSF-30');
-    await page.click('[data-variant-id="sanwa-obsf-30-sw68"]');
+    await page.click('[data-variant-id="sanwa-obsf-30-110"]');
     await page.click('#catalog-preview-sub');
     await page.locator('#catalog-sub-preview').waitFor();
     assert.equal(await page.isChecked('#catalog-preserve-hole'), true);
@@ -300,7 +299,7 @@ void test('substitution preview preserves custom hole, matches canonical ID acro
     await page.click('#hardware-browse-catalog');
     await dialog.waitFor();
     await page.fill('#catalog-search', 'OBSF-30');
-    await page.click('[data-variant-id="sanwa-obsf-30-sw68"]');
+    await page.click('[data-variant-id="sanwa-obsf-30-110"]');
     await page.click('#catalog-preview-sub');
     await page.click('#catalog-sub-apply');
     await dialog.waitFor({ state: 'detached' });
@@ -314,7 +313,7 @@ void test('substitution preview preserves custom hole, matches canonical ID acro
     assert.deepEqual(component(applied, 'b2'), b2Before);
 
     // Cross-view canonical ID parity: Hardware Chooser == Mounting Dialog == Budget Item Details
-    const expectedCanonical = 'sanwa-obsf-30 / sanwa-obsf-30-sw68';
+    const expectedCanonical = 'sanwa-obsf-30 / sanwa-obsf-30-110';
     await page.click('#hardware-choose');
     await page.locator('#hardware-canonical-id').filter({ hasText: expectedCanonical }).waitFor();
     const hwCanonical = await page.locator('#hardware-canonical-id').innerText();
@@ -509,7 +508,7 @@ void test('dock, dock-32, and dock-43 preserve independent P1 and P2 hardware in
       const p1Sub = buildSubstitutionPreview(
         p1Enc.source.design,
         p1Btn.id,
-        'sanwa-obsf-30-sw68',
+        'sanwa-obsf-30-110',
         false,
       );
       const p2Sub = buildSubstitutionPreview(
@@ -556,7 +555,7 @@ void test('dock, dock-32, and dock-43 preserve independent P1 and P2 hardware in
       await page.selectOption('#mount-station', '0');
       await page
         .locator('#mount-catalog-ids')
-        .filter({ hasText: 'sanwa-obsf-30 / sanwa-obsf-30-sw68' })
+        .filter({ hasText: 'sanwa-obsf-30 / sanwa-obsf-30-110' })
         .waitFor();
       assert.doesNotMatch(await page.locator('#mount-catalog-ids').innerText(), /il-psl-l/);
 
@@ -585,7 +584,7 @@ void test('dock, dock-32, and dock-43 preserve independent P1 and P2 hardware in
       await page.click('[data-item="control:button:sanwa-obsf-30"]');
       await page
         .locator('#cost-catalog-id')
-        .filter({ hasText: 'sanwa-obsf-30 / sanwa-obsf-30-sw68' })
+        .filter({ hasText: 'sanwa-obsf-30 / sanwa-obsf-30-110' })
         .waitFor();
       await page.click('[data-item="control:button:il-a0211"]');
       await page

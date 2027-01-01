@@ -1810,7 +1810,7 @@ export async function openCatalogBrowser(options: CatalogBrowserOptions = {}): P
         'Headers / terminals',
         brookSpec.breakoutOrSolderingRequired
           ? 'Solder pads only (breakout or soldering required)'
-          : `20-pin header: ${brookSpec.hasPreSoldered20Pin ? 'pre-soldered' : 'no'} · Screw terminals: ${brookSpec.hasScrewTerminals ? 'yes' : 'no'}`,
+          : `20-pin header: ${brookSpec.hasPreSoldered20Pin ? 'pre-soldered' : 'no'} · Screw terminals: ${brookSpec.hasScrewTerminals === true ? 'yes' : brookSpec.hasScrewTerminals === 'unknown' ? 'unverified' : 'no'}`,
       );
       renderSpecRow(
         boardDl,
