@@ -36,9 +36,9 @@ try {
       '--test-coverage-lines=95',
       '--test-coverage-branches=84',
       '--test-coverage-functions=95',
-      'model.test.mts',
-      'exports.test.mts',
-      'dxf.test.mts',
+      'tests/unit/model.test.mts',
+      'tests/unit/exports.test.mts',
+      'tests/unit/dxf.test.mts',
     ],
     { stdio: 'inherit' },
   );

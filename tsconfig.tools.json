@@ -11,8 +11,8 @@
     "scripts/**/*.mts",
     "config/**/*.mts",
     "*.test.mts",
-    "*.test.ts",
     "tests/**/*.mts",
+    "tests/**/*.ts",
     "hardware/**/*.mts"
   ]
 }

@@ -4,13 +4,13 @@ on:
     paths:
       - 'editor/dxf-model.mts'
       - 'editor/panel-section-model.mts'
-      - 'panel-section.test.mts'
+      - 'tests/unit/panel-section.test.mts'
       - 'editor/inspection-model.mts'
-      - 'precision.test.mts'
+      - 'tests/unit/precision.test.mts'
       - 'model.mts'
       - 'decal-model.mts'
       - 'hardware/**'
-      - 'dxf.test.mts'
+      - 'tests/unit/dxf.test.mts'
       - 'tests/dxf-fixture.mts'
       - 'scripts/dxf-qualification-fixtures.mts'
       - 'scripts/qualify-dxf.py'
@@ -37,7 +37,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build:editor
-      - run: node --test dxf.test.mts panel-section.test.mts
+      - run: node --test tests/unit/dxf.test.mts tests/unit/panel-section.test.mts
       - run: node scripts/dxf-qualification-fixtures.mts "$RUNNER_TEMP/dxf-fixtures"
       - name: Install isolated-runner LibreCAD
         run: |
