@@ -129,29 +129,39 @@ export async function cabinetPanels(
       'machining-' + digest.slice(0, 12) + (preview ? '-preview' : '') + '.html',
     );
   }
-  async function downloadDeckDxf(target: Cabinet, u: Unit) {
-    const [{ doc, digest }, { storeZip }, { buildDeckDxfPackage }, { deckMachiningConflicts }] =
+  async function downloadDeckDxf(target: Cabinet, u: Unit, preview = false) {
+    const [{ doc, digest }, { storeZip }, { buildDeckDxfPackage }, { inspectDeckMachining }] =
       await Promise.all([
         cabinetSnapshot(target),
         import('./archive.mjs'),
         import('./machining-deck-dxf.mjs'),
         import('./machining-deck-checks.mjs'),
       ]);
-    const pkg = buildDeckDxfPackage(doc, u, { conflicts: deckMachiningConflicts(doc) });
+    const plan = inspectDeckMachining(doc, u);
+    const pkg = buildDeckDxfPackage(doc, u, {
+      ...(plan ? { plan } : {}),
+      ...(preview ? { preview: true } : {}),
+    });
     const zip = storeZip(
       pkg.files.map((f) => ({ name: f.name, data: new TextEncoder().encode(f.content) })),
     );
-    download(zip, 'application/zip', 'deck-dxf-' + digest.slice(0, 12) + '-' + u + '.zip');
+    download(
+      zip,
+      'application/zip',
+      'deck-dxf-' + digest.slice(0, 12) + (preview ? '-preview' : '') + '-' + u + '.zip',
+    );
     return pkg;
   }
   async function editDeck(trigger: HTMLButtonElement) {
     if (busy || !c) return;
     busy = true;
     try {
-      const [{ openDeckMachining }, { deckMachiningConflicts }] = await Promise.all([
-        import('./machining-deck-view.mjs'),
-        import('./machining-deck-checks.mjs'),
-      ]);
+      const [{ openDeckMachining }, { inspectDeckMachining }, { stationChecks }] =
+        await Promise.all([
+          import('./machining-deck-view.mjs'),
+          import('./machining-deck-checks.mjs'),
+          import('./station-geometry.mjs'),
+        ]);
       const changed = await openDeckMachining(c, unit, {
         save(next) {
           if (read() !== c) throw Error('Cabinet changed. Reopen machining.');
@@ -161,9 +171,22 @@ export async function cabinetPanels(
         },
         hooks: {
           fullChecks: true,
-          conflicts: (draftCab) => deckMachiningConflicts(draftCab),
+          plan: (draftCab, u, extra, resolve) => {
+            const p = inspectDeckMachining(
+              draftCab,
+              u,
+              extra.length || resolve
+                ? { ...(extra.length ? { conflicts: extra } : {}), ...(resolve ? { resolve } : {}) }
+                : undefined,
+            );
+            if (p)
+              for (const sc of stationChecks(draftCab))
+                if (sc.level === 'conflict')
+                  p.warnings.push('Layout (visible envelope) · ' + sc.message);
+            return p;
+          },
           exportDxf: async (draftCab, u) => {
-            await downloadDeckDxf(draftCab, u);
+            await downloadDeckDxf(draftCab, u, draftCab !== c);
           },
           printSchedule: (draftCab, u) => downloadDeckSchedule(draftCab, u, draftCab !== c),
         },

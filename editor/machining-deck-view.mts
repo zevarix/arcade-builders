@@ -12,6 +12,7 @@ import {
   deckMachiningTarget,
   extractDeckMachiningDraft,
   machiningFromHardware,
+  resolveControlHardware,
   type ControlHardwareRef,
   type ControlMachining,
   type ControlMachiningProvenance,
@@ -20,6 +21,8 @@ import {
   type DeckConflict,
   type DeckMachiningControlPlan,
   type DeckMachiningDraft,
+  type DeckMachiningPlan,
+  type DeckMachiningPlanOptions,
   type DeckPocket,
 } from './machining-deck-model.mjs';
 import { validateControlMachining, validateDeckPockets } from './machining-deck-schema.mjs';
@@ -30,6 +33,12 @@ import type { Unit } from './plan-document.mjs';
 
 export interface DeckMachiningHooks {
   conflicts?: (c: Cabinet) => DeckConflict[];
+  plan?: (
+    c: Cabinet,
+    unit: Unit,
+    extra: DeckConflict[],
+    resolve?: DeckMachiningPlanOptions['resolve'],
+  ) => DeckMachiningPlan | null;
   fullChecks?: boolean;
   exportDxf?: (c: Cabinet, unit: Unit) => void | Promise<void>;
   printSchedule?: (c: Cabinet, unit: Unit) => void | Promise<void>;
@@ -87,6 +96,8 @@ const byId = <T extends HTMLElement>(elNode: T, id: string) => {
   elNode.id = id;
   return elNode;
 };
+const idBtn = (id: string, label: string, fn: () => void, cls?: string) =>
+  byId(button(label, fn, cls), id);
 
 function parseHwKey(value: string): ControlHardwareRef | null {
   const i = value.indexOf(':');
@@ -211,7 +222,8 @@ export async function openDeckMachining(
 
   function evaluate(previewControl?: { key: string; machining: ControlMachining | undefined }) {
     const conflicts: DeckConflict[] = [];
-    if (hooks?.conflicts) {
+    let effCab: Cabinet | null = null;
+    if (hooks?.conflicts || hooks?.plan) {
       try {
         const eff: DeckMachiningDraft = previewControl
           ? {
@@ -219,7 +231,8 @@ export async function openDeckMachining(
               ...(Object.hasOwn(draft, 'pockets') ? { pockets: draft.pockets } : {}),
             }
           : draft;
-        conflicts.push(...hooks.conflicts(applyDeckMachiningDraft(cabinet, eff)));
+        effCab = applyDeckMachiningDraft(cabinet, eff);
+        if (hooks.conflicts) conflicts.push(...hooks.conflicts(effCab));
       } catch {
         // Keep base plan evaluation available if hook fails on transient state.
       }
@@ -241,11 +254,15 @@ export async function openDeckMachining(
           });
       }
     }
-    const plan = deckMachiningPlan(cabinet, unit, {
-      draft,
-      ...(previewControl ? { previewControl } : {}),
-      ...(conflicts.length ? { conflicts } : {}),
-    });
+    const plan =
+      (effCab && hooks?.plan
+        ? hooks.plan(effCab, unit, conflicts, resolveControlHardware)
+        : null) ??
+      deckMachiningPlan(cabinet, unit, {
+        draft,
+        ...(previewControl ? { previewControl } : {}),
+        ...(conflicts.length ? { conflicts } : {}),
+      });
     if (!plan) throw Error('Player deck plan unavailable.');
     if (!hooks?.fullChecks)
       plan.warnings.push(
@@ -302,16 +319,13 @@ export async function openDeckMachining(
   previewPanel.hidden = true;
   const previewDiff = byId(node('div', 'dm-preview-diff'), 'dm-preview-diff');
   const previewNotes = byId(node('div', 'dm-preview-notes'), 'dm-preview-unresolved');
-  const useHwBtn = byId(button('Use hardware values', applyPreview, 'primary'), 'dm-use-hardware');
-  const cancelPreviewBtn = byId(
-    button('Cancel preview', () => {
-      preview = null;
-      hwSelect.value = choiceOf(getM());
-      render();
-      hwSelect.focus();
-    }),
-    'dm-discard-preview',
-  );
+  const useHwBtn = idBtn('dm-use-hardware', 'Use hardware values', applyPreview, 'primary');
+  const cancelPreviewBtn = idBtn('dm-discard-preview', 'Cancel preview', () => {
+    preview = null;
+    hwSelect.value = choiceOf(getM());
+    render();
+    hwSelect.focus();
+  });
   const previewBtns = node('div', 'mc-row');
   previewBtns.append(useHwBtn, cancelPreviewBtn);
   previewPanel.append(
@@ -343,26 +357,25 @@ export async function openDeckMachining(
     ),
   );
 
-  // 2. Blind recess
+  const mcGrid = (...els: HTMLElement[]) => {
+    const g = node('div', 'mc-grid');
+    g.append(...els);
+    return g;
+  };
   const recess = makeSection('dm-sec-recess', 'Blind recess', 'dm-recess-err');
   const rDia = numField('dm-recess-dia', 'Diameter', commitRecess);
   const rDep = numField('dm-recess-depth', 'Depth from underside', commitRecess);
   const rX = numField('dm-recess-x', 'X offset', commitRecess);
   const rY = numField('dm-recess-y', 'Y offset', commitRecess);
-  const rGrid = node('div', 'mc-grid');
-  rGrid.append(rDia.holder, rDep.holder, rX.holder, rY.holder);
-  const rRemove = byId(
-    button('Remove recess', () => {
-      rDia.set(null);
-      rDep.set(null);
-      rX.set(0);
-      rY.set(0);
-      commitRecess();
-    }),
-    'dm-recess-remove',
-  );
+  const rRemove = idBtn('dm-recess-remove', 'Remove recess', () => {
+    rDia.set(null);
+    rDep.set(null);
+    rX.set(0);
+    rY.set(0);
+    commitRecess();
+  });
   recess.sec.append(
-    rGrid,
+    mcGrid(rDia.holder, rDep.holder, rX.holder, rY.holder),
     rRemove,
     recess.err,
     node(
@@ -380,22 +393,17 @@ export async function openDeckMachining(
   const pX = numField('dm-plate-x', 'X offset', commitPlate);
   const pY = numField('dm-plate-y', 'Y offset', commitPlate);
   const pA = numField('dm-plate-angle', 'Angle', commitPlate, true);
-  const pGrid = node('div', 'mc-grid');
-  pGrid.append(pW.holder, pD.holder, pT.holder, pX.holder, pY.holder, pA.holder);
-  const pRemove = byId(
-    button('Remove plate', () => {
-      pW.set(null);
-      pD.set(null);
-      pT.set(null);
-      pX.set(0);
-      pY.set(0);
-      pA.set(0);
-      commitPlate();
-    }),
-    'dm-plate-remove',
-  );
+  const pRemove = idBtn('dm-plate-remove', 'Remove plate', () => {
+    pW.set(null);
+    pD.set(null);
+    pT.set(null);
+    pX.set(0);
+    pY.set(0);
+    pA.set(0);
+    commitPlate();
+  });
   plate.sec.append(
-    pGrid,
+    mcGrid(pW.holder, pD.holder, pT.holder, pX.holder, pY.holder, pA.holder),
     pRemove,
     plate.err,
     node('p', 'group-hint', 'Station-local reference plate.'),
@@ -426,8 +434,7 @@ export async function openDeckMachining(
   const mDy = numField('dm-mount-dy', 'Y offset', clearMErr);
   const mLen = numField('dm-mount-len', 'Slot length', clearMErr);
   const mAng = numField('dm-mount-angle', 'Slot angle', clearMErr, true);
-  const mGrid = node('div', 'mc-grid');
-  mGrid.append(
+  const mGrid = mcGrid(
     fieldWrap('Operation', mKind),
     fieldWrap('Shape', mShape),
     mDia.holder,
@@ -437,16 +444,13 @@ export async function openDeckMachining(
     mLen.holder,
     mAng.holder,
   );
-  const mSave = byId(button('Add fastener', saveMount), 'dm-mount-save');
-  const mDiscard = byId(
-    button('Discard inputs', () => {
-      loadMounts();
-      render();
-    }),
-    'dm-mount-discard',
-  );
-  const mRem = byId(button('Remove fastener', removeMount), 'dm-mount-remove');
-  const mClr = byId(button('Clear all mounts', clearMounts), 'dm-mounts-clear');
+  const mSave = idBtn('dm-mount-save', 'Add fastener', saveMount);
+  const mDiscard = idBtn('dm-mount-discard', 'Discard inputs', () => {
+    loadMounts();
+    render();
+  });
+  const mRem = idBtn('dm-mount-remove', 'Remove fastener', removeMount);
+  const mClr = idBtn('dm-mounts-clear', 'Clear all mounts', clearMounts);
   const mBtns = node('div', 'mc-row');
   mBtns.append(mSave, mDiscard, mRem, mClr);
   mounts.sec.append(
@@ -466,22 +470,17 @@ export async function openDeckMachining(
   const uX = numField('dm-under-x', 'X offset', commitUnder);
   const uY = numField('dm-under-y', 'Y offset', commitUnder);
   const uA = numField('dm-under-angle', 'Angle', commitUnder, true);
-  const uGrid = node('div', 'mc-grid');
-  uGrid.append(uW.holder, uD.holder, uH.holder, uX.holder, uY.holder, uA.holder);
-  const uRemove = byId(
-    button('Remove underside', () => {
-      uW.set(null);
-      uD.set(null);
-      uH.set(null);
-      uX.set(0);
-      uY.set(0);
-      uA.set(0);
-      commitUnder();
-    }),
-    'dm-under-remove',
-  );
+  const uRemove = idBtn('dm-under-remove', 'Remove underside', () => {
+    uW.set(null);
+    uD.set(null);
+    uH.set(null);
+    uX.set(0);
+    uY.set(0);
+    uA.set(0);
+    commitUnder();
+  });
   under.sec.append(
-    uGrid,
+    mcGrid(uW.holder, uD.holder, uH.holder, uX.holder, uY.holder, uA.holder),
     uRemove,
     under.err,
     node('p', 'group-hint', 'Measured body, switch, and connector clearance below deck.'),
@@ -505,23 +504,18 @@ export async function openDeckMachining(
   const kH = numField('dm-pocket-h', 'Front to back', clearPErr);
   const kR = numField('dm-pocket-r', 'Corner radius', clearPErr);
   const kD = numField('dm-pocket-depth', 'Depth from underside', clearPErr);
-  const kGrid = node('div', 'mc-grid');
-  kGrid.append(kX.holder, kY.holder, kW.holder, kH.holder, kR.holder, kD.holder);
-  const kSave = byId(button('Add pocket', savePocket), 'dm-pocket-save');
-  const kDiscard = byId(
-    button('Discard inputs', () => {
-      loadPockets();
-      render();
-    }),
-    'dm-pocket-discard',
-  );
-  const kRem = byId(button('Remove pocket', removePocket), 'dm-pocket-remove');
+  const kSave = idBtn('dm-pocket-save', 'Add pocket', savePocket);
+  const kDiscard = idBtn('dm-pocket-discard', 'Discard inputs', () => {
+    loadPockets();
+    render();
+  });
+  const kRem = idBtn('dm-pocket-remove', 'Remove pocket', removePocket);
   const kBtns = node('div', 'mc-row');
   kBtns.append(kSave, kDiscard, kRem);
   pock.sec.append(
     fieldWrap('Pocket', kSel),
     fieldWrap('Pocket label', kLab),
-    kGrid,
+    mcGrid(kX.holder, kY.holder, kW.holder, kH.holder, kR.holder, kD.holder),
     kBtns,
     pock.err,
     node('p', 'group-hint', 'Deck-coordinate underside pockets (X right, U toward player).'),
@@ -573,36 +567,21 @@ export async function openDeckMachining(
   status.tabIndex = 0;
   const footBtns = node('div', 'mc-row');
   const dxfBtn = hooks?.exportDxf
-    ? byId(
-        button('Export DXF', () => void runHook('dxf')),
-        'dm-export-dxf',
-      )
+    ? idBtn('dm-export-dxf', 'Export DXF', () => void runHook('dxf'))
     : null;
   const schedBtn = hooks?.printSchedule
-    ? byId(
-        button('Print schedule', () => void runHook('schedule')),
-        'dm-print-schedule',
-      )
+    ? idBtn('dm-print-schedule', 'Print schedule', () => void runHook('schedule'))
     : null;
-  const resetBtn = byId(
-    button('Reset draft', () => {
-      draft = extractDeckMachiningDraft(cabinet);
-      preview = null;
-      errors.clear();
-      loadControl();
-      loadPockets();
-      render();
-    }),
-    'dm-reset',
-  );
-  const cancelBtn = byId(
-    button('Cancel', () => requestClose()),
-    'dm-cancel',
-  );
-  const applyBtn = byId(
-    button('Apply', () => void commitDraft(), 'primary'),
-    'dm-apply',
-  );
+  const resetBtn = idBtn('dm-reset', 'Reset draft', () => {
+    draft = extractDeckMachiningDraft(cabinet);
+    preview = null;
+    errors.clear();
+    loadControl();
+    loadPockets();
+    render();
+  });
+  const cancelBtn = idBtn('dm-cancel', 'Cancel', () => requestClose());
+  const applyBtn = idBtn('dm-apply', 'Apply', () => void commitDraft(), 'primary');
   if (dxfBtn) footBtns.append(dxfBtn);
   if (schedBtn) footBtns.append(schedBtn);
   footBtns.append(resetBtn, cancelBtn, applyBtn);

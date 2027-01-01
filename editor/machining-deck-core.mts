@@ -239,24 +239,30 @@ export function lightHardware(
   ref: ControlHardwareRef,
   kind: ControlKind,
 ): ResolvedControlHardware | null {
+  const base = {
+    ref,
+    manufacturer: '',
+    hole: null as number | null,
+    plateThicknessIn: null,
+    retainerOutsideRadiusIn: null,
+    panelThicknessMm: null as ResolvedControlHardware['panelThicknessMm'],
+    unresolved: [] as string[],
+    disclosures: [] as string[],
+  };
   if (ref.catalog === 'button') {
     const bp = getButtonProfile(ref.id);
     if (!bp) return null;
     const h = bp.holeDiameterMm;
     return {
-      ref,
+      ...base,
       label: profileName(bp),
       manufacturer: bp.manufacturer,
       model: bp.model,
       hole: h !== null ? h / MM : null,
-      plateThicknessIn: null,
-      retainerOutsideRadiusIn: null,
       panelThicknessMm: bp.panelThicknessMm
         ? { min: bp.panelThicknessMm.min, max: bp.panelThicknessMm.max }
         : null,
       buttonProfile: bp,
-      unresolved: [],
-      disclosures: [],
     };
   }
   if (ref.catalog === 'deck') {
@@ -265,35 +271,18 @@ export function lightHardware(
     if (!opt) return null;
     const mx = 'maxPanelThickness' in opt.profile ? opt.profile.maxPanelThickness : undefined;
     return {
-      ref,
+      ...base,
       label:
         opt.profile.manufacturer + ' ' + opt.profile.model + (opt.label ? ' · ' + opt.label : ''),
       manufacturer: opt.profile.manufacturer,
       model: opt.profile.model,
       hole: opt.hole ?? null,
-      plateThicknessIn: null,
-      retainerOutsideRadiusIn: null,
-      panelThicknessMm: null,
       ...(mx ? { maxPanelThickness: mx } : {}),
       deckOption: opt,
-      unresolved: [],
-      disclosures: [],
     };
   }
   const label = Object.hasOwn(LEVER_LABELS, ref.id) ? LEVER_LABELS[ref.id] : undefined;
-  if (!label) return null;
-  return {
-    ref,
-    label,
-    manufacturer: '',
-    model: label,
-    hole: null,
-    plateThicknessIn: null,
-    retainerOutsideRadiusIn: null,
-    panelThicknessMm: null,
-    unresolved: [],
-    disclosures: [],
-  };
+  return label ? { ...base, label, model: label } : null;
 }
 
 const cfApplies = (cf: DeckConflict, sId: string, cId: string, key: string) =>
@@ -406,7 +395,7 @@ export function coreDeckPlan(
             : q.machining;
       const m = validateControlMachining(raw, q.kind);
       const { recess: mr, plate: mp, mounts: mm, underside: mu } = m ?? {};
-      const hw = m?.hardware ? lightHardware(m.hardware, q.kind) : null;
+      const hw = m?.hardware ? (options?.resolve ?? lightHardware)(m.hardware, q.kind) : null;
       const at = (dx: number, dy: number, a = 0) =>
         q.x !== null && q.up !== null ? stationLocalToDeck(s, q.x + dx, q.up + dy, a) : null;
       const rectAt = (
@@ -508,7 +497,8 @@ export function coreDeckPlan(
             : coveringPocket
               ? thickness - coveringPocket.depth
               : thickness;
-      if (m && hw) disclosures.push(...deckHardwareDisclosures(m, hw, localThickness));
+      if (m && hw)
+        disclosures.push(...hw.disclosures, ...deckHardwareDisclosures(m, hw, localThickness));
       const unresolved: string[] = [];
       let blocking = badRecess || badMount.size > 0;
       if (x === null || u === null) {
@@ -525,8 +515,21 @@ export function coreDeckPlan(
           unresolved.push('Reference unavailable (' + m.hardware.id + ').');
           blocking = true;
         }
+        if (hw) {
+          for (const item of hw.unresolved) {
+            if (!(
+              (m.hole !== null && item.startsWith('Through-o')) ||
+              (mp && item.startsWith('Plate e')) ||
+              (mp?.thickness != null && item.startsWith('Plate t')) ||
+              (mm && item.startsWith('Mounting h')) ||
+              (mu && item.startsWith('Underside a'))
+            ))
+              unresolved.push(item);
+          }
+        }
         if (m.hole === null) {
-          unresolved.push('Through-opening diameter required.');
+          if (!unresolved.some((item) => item.startsWith('Through-o')))
+            unresolved.push('Through-opening diameter required.');
           blocking = true;
         }
         if (!has3D) {
@@ -627,79 +630,56 @@ export function deckFramingZones(c: Cabinet): { label: string; points: Point3[] 
   if (c.mount || !c.players) return [];
   const plan = coreDeckPlan(c, 'in');
   const proj = deckProjector(c);
-  const thickness = deckThickness(c);
-  if (!plan || !proj || thickness === null) return [];
+  const t = deckThickness(c);
+  if (!plan || !proj || t === null) return [];
   const zones: { label: string; points: Point3[] }[] = [];
+  const bot = -t - FLUSH_PROBE;
+  const add = (label: string, r: Rect2, top: number, b = bot) =>
+    zones.push({ label, points: proj.prismFromRect(r, top, b).points });
+  const blindTop = (d: number) => -t + Math.min(d, t);
   for (const ctrl of plan.controls) {
     if (!ctrl.machining || ctrl.x === null || ctrl.u === null) continue;
     const tag = ctrlTag(ctrl);
+    const ca = ctrl.angle ?? 0;
     if (ctrl.hole !== null)
-      zones.push({
-        label: tag + ' opening',
-        points: proj.prismFromRect(
-          { x: ctrl.x, y: ctrl.u, width: ctrl.hole, depth: ctrl.hole, angle: ctrl.angle ?? 0 },
-          FLUSH_PROBE,
-          -thickness - FLUSH_PROBE,
-        ).points,
-      });
-    if (ctrl.recess)
-      zones.push({
-        label: tag + ' recess',
-        points: proj.prismFromRect(
-          {
-            x: ctrl.recess.x,
-            y: ctrl.recess.u,
-            width: ctrl.recess.diameter,
-            depth: ctrl.recess.diameter,
-            angle: ctrl.angle ?? 0,
-          },
-          -thickness + Math.min(ctrl.recess.depth, thickness),
-          -thickness - FLUSH_PROBE,
-        ).points,
-      });
+      add(
+        tag + ' opening',
+        { x: ctrl.x, y: ctrl.u, width: ctrl.hole, depth: ctrl.hole, angle: ca },
+        FLUSH_PROBE,
+      );
+    if (ctrl.recess) {
+      const d = ctrl.recess.diameter;
+      add(
+        tag + ' recess',
+        { x: ctrl.recess.x, y: ctrl.recess.u, width: d, depth: d, angle: ca },
+        blindTop(ctrl.recess.depth),
+      );
+    }
     if (ctrl.plate)
-      zones.push({
-        label: tag + ' mounting plate',
-        points: proj.prismFromRect(
-          toRect(ctrl.plate),
-          -thickness,
-          -thickness - (ctrl.plate.thickness ?? DEFAULT_PLATE_T),
-        ).points,
-      });
+      add(
+        tag + ' mounting plate',
+        toRect(ctrl.plate),
+        -t,
+        -t - (ctrl.plate.thickness ?? DEFAULT_PLATE_T),
+      );
     if (ctrl.underside)
-      zones.push({
-        label: tag + ' underside',
-        points: proj.prismFromRect(
-          toRect(ctrl.underside),
-          -thickness,
-          -(thickness + ctrl.underside.height),
-        ).points,
-      });
+      add(tag + ' underside', toRect(ctrl.underside), -t, -(t + ctrl.underside.height));
     for (const h of ctrl.mounts?.holes ?? []) {
       const w = h.slot ? h.slot.length : h.diameter;
-      const a = h.slot ? h.slot.angle : (ctrl.angle ?? 0);
-      const hTop =
-        h.kind === 'blind' && h.depth !== null
-          ? -thickness + Math.min(h.depth, thickness)
-          : FLUSH_PROBE;
-      zones.push({
-        label: tag + ' mount ' + (h.index + 1),
-        points: proj.prismFromRect(
-          { x: h.x, y: h.u, width: w, depth: h.diameter, angle: a },
-          hTop,
-          -thickness - FLUSH_PROBE,
-        ).points,
-      });
+      const a = h.slot ? h.slot.angle : ca;
+      const top = h.kind === 'blind' && h.depth !== null ? blindTop(h.depth) : FLUSH_PROBE;
+      add(
+        tag + ' mount ' + (h.index + 1),
+        { x: h.x, y: h.u, width: w, depth: h.diameter, angle: a },
+        top,
+      );
     }
   }
   for (const p of plan.pockets)
-    zones.push({
-      label: /\bpocket\b/i.test(p.label) ? p.label : p.label + ' pocket',
-      points: proj.prismFromRect(
-        { x: p.x, y: p.y, width: p.width, depth: p.height, angle: 0 },
-        -thickness + Math.min(p.depth, thickness),
-        -thickness - FLUSH_PROBE,
-      ).points,
-    });
+    add(
+      /\bpocket\b/i.test(p.label) ? p.label : p.label + ' pocket',
+      { x: p.x, y: p.y, width: p.width, depth: p.height, angle: 0 },
+      blindTop(p.depth),
+    );
   return zones;
 }

@@ -23,7 +23,7 @@ import {
   inspectDeckMachining,
 } from '../.build/editor/editor/machining-deck-checks.mjs';
 import {
-  reconcileDeckOperations,
+  reconcileDeckFromPlan,
   reconcileDesignOperations,
   type OperationReconciliation,
 } from '../.build/editor/editor/machining-deck-dxf.mjs';
@@ -40,9 +40,19 @@ import {
 } from '../.build/editor/editor/machining-deck-plan.mjs';
 import { cabinetMachining } from '../.build/editor/editor/machining-guide.mjs';
 import { cabinetSnapshot } from '../.build/editor/editor/sheet-plan.mjs';
+import { assertParity254, parseDxf, type ParsedDxf } from '../tests/dxf-parse.mts';
 import { required } from '../tests/tooling-helpers.mts';
 
 const SPECIALTY_KINDS = new Set(['wheel', 'spinner', 'trackball']);
+
+function dxfMap(rec: OperationReconciliation): Map<string, ParsedDxf> {
+  const files = rec.deckPackage
+    ? rec.deckPackage.dxfFiles
+    : rec.designPackage
+      ? rec.designPackage.files.filter((f) => f.name.endsWith('.dxf'))
+      : [];
+  return new Map(files.map((f) => [f.name, parseDxf(f.content)]));
+}
 
 function assertUnitRows(
   recIn: OperationReconciliation,
@@ -53,24 +63,43 @@ function assertUnitRows(
   assert.equal(recIn.withheldCount, recMm.withheldCount, label + ' withheld count parity');
   assert.deepEqual(recIn.controlIds, recMm.controlIds, label + ' control ID parity');
   assert.equal(recIn.rows.length, recMm.rows.length, label + ' row count parity');
+  const inDxfs = dxfMap(recIn);
+  const mmDxfs = dxfMap(recMm);
+  assert.equal(inDxfs.size, mmDxfs.size, label + ' DXF file count parity');
+  const inEntries = [...inDxfs.entries()];
+  const mmEntries = [...mmDxfs.entries()];
+  for (let i = 0; i < inEntries.length; i++) {
+    const [inName, inParsed] = required(inEntries[i]);
+    const [mmName, mmParsed] = required(mmEntries[i]);
+    assert.equal(inName.replace('-in.dxf', ''), mmName.replace('-mm.dxf', ''), label + ' DXF name');
+    assertParity254(inParsed, mmParsed, label + ' ' + inName);
+  }
   for (let i = 0; i < recIn.rows.length; i++) {
     const a = required(recIn.rows[i]);
     const b = required(recMm.rows[i]);
     assert.equal(a.controlId, b.controlId, label + ' row controlId');
     assert.equal(a.operationType, b.operationType, label + ' row operationType');
     assert.equal(a.status, b.status, label + ' row status');
+    assert.equal(a.handle, b.handle, label + ' row handle parity');
     assert.equal(Boolean(a.centerCad), Boolean(b.centerCad), label + ' CAD presence parity');
     if (a.centerCad && b.centerCad) {
       assert.ok(Math.abs(a.centerCad[0] * 25.4 - b.centerCad[0]) < 1e-3, label + ' CAD X scale');
       assert.ok(Math.abs(a.centerCad[1] * 25.4 - b.centerCad[1]) < 1e-3, label + ' CAD Y scale');
     }
+    if (a.status === 'exported' && a.file && a.handle && b.file && b.handle) {
+      const parsedIn = required(inDxfs.get(a.file), label + ' missing in DXF ' + a.file);
+      const parsedMm = required(mmDxfs.get(b.file), label + ' missing mm DXF ' + b.file);
+      assert.ok(parsedIn.handles.includes(a.handle), label + ' in handle ' + a.handle);
+      assert.ok(parsedMm.handles.includes(b.handle), label + ' mm handle ' + b.handle);
+    }
   }
 }
 
 function checkReconciledUnits(c: Cabinet, digest: string, label: string) {
-  const conflicts = deckMachiningConflicts(c);
-  const recIn = reconcileDeckOperations(c, 'in', { conflicts });
-  const recMm = reconcileDeckOperations(c, 'mm', { conflicts });
+  const planIn = required(inspectDeckMachining(c, 'in'), label + ' plan in');
+  const planMm = required(inspectDeckMachining(c, 'mm'), label + ' plan mm');
+  const recIn = reconcileDeckFromPlan(c, planIn, 'in');
+  const recMm = reconcileDeckFromPlan(c, planMm, 'mm');
   assertUnitRows(recIn, recMm, label);
   const htmlIn = cabinetMachining(c, 'in', digest);
   const htmlMm = cabinetMachining(c, 'mm', digest);
@@ -425,7 +454,11 @@ export async function machiningDeckAudit(): Promise<string> {
   const badShop = deckWorkshopChecks(conflictCab);
   assert.ok(badShop.holds.length >= 2);
   assert.equal(badShop.deckHold, 'Held · deck machining conflict');
-  const badRec = reconcileDeckOperations(conflictCab, 'in', { conflicts: badConflicts });
+  const badRec = reconcileDeckFromPlan(
+    conflictCab,
+    required(inspectDeckMachining(conflictCab, 'in')),
+    'in',
+  );
   assert.ok(
     badRec.rows.some(
       (r) => r.controlId === pedB0.id && r.status === 'withheld' && r.reasonCode === 'conflict',

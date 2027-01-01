@@ -124,6 +124,7 @@ export interface DeckMachiningPlanOptions {
   draft?: DeckMachiningDraft;
   previewControl?: { key: string; machining: ControlMachining | undefined };
   conflicts?: readonly DeckConflict[];
+  resolve?: (ref: ControlHardwareRef, kind: ControlKind) => ResolvedControlHardware | null;
 }
 
 export interface DeckResolvedRecess {

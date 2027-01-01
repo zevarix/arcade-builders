@@ -33,6 +33,7 @@ async function openDeckDialog(page: Page) {
 
 interface ManifestShape {
   version: number;
+  preview?: boolean;
   units: string;
   exported: { controlId: string; operationType: string; file: string }[];
   withheld: { controlId: string; reasonCode: string }[];
@@ -91,7 +92,7 @@ void test('Rotated 4-player deck live in-dialog & launcher DXF/HTML exports, act
     const dlg = await openDeckDialog(page);
     // fullChecks: true removes the temporary partial-checks notice and exposes export hooks
     assert.doesNotMatch(
-      await dlg.locator('#dm-warnings').innerText(),
+      (await dlg.locator('#dm-warnings').textContent()) ?? '',
       /Visible station and deck-edge pocket checks only/i,
     );
     assert.equal(await dlg.locator('#dm-export-dxf').isVisible(), true);
@@ -111,13 +112,14 @@ void test('Rotated 4-player deck live in-dialog & launcher DXF/HTML exports, act
     await dlg.locator('#dm-recess-dia').fill('1.4');
     await dlg.locator('#dm-recess-depth').fill('0.25');
 
-    // Switch dialog units to mm and export live DXF ZIP directly from the editor
+    // Switch dialog units to mm and export live unapplied-draft DXF ZIP directly from the editor
     await dlg.locator('#dm-unit').selectOption('mm');
     const mmZip = await downloadDeckZip(page, '#dm-export-dxf');
-    const digestMatch = /^deck-dxf-([a-f0-9]{12})-mm\.zip$/.exec(mmZip.filename);
-    assert.ok(digestMatch, 'Unexpected DXF filename: ' + mmZip.filename);
+    const digestMatch = /^deck-dxf-([a-f0-9]{12})-preview-mm\.zip$/.exec(mmZip.filename);
+    assert.ok(digestMatch, 'Unexpected draft preview DXF filename: ' + mmZip.filename);
     const draftDigest = required(digestMatch[1]);
     assert.equal(mmZip.manifest.version, 1);
+    assert.equal(mmZip.manifest.preview, true);
     assert.equal(mmZip.manifest.units, 'mm');
     assert.ok(mmZip.files.has('through-mm.dxf'));
     assert.ok([...mmZip.files.keys()].some((k) => /^blind-.*-mm\.dxf$/.test(k)));

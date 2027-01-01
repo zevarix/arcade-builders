@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import * as pdf from 'pdf-lib';
 import { defaultDesign } from './.build/editor/model.mjs';
@@ -9,6 +10,7 @@ import { buildDxfPackage } from './.build/editor/editor/dxf-model.mjs';
 import { buildLegend } from './.build/editor/editor/legend-builder.mjs';
 import { legends } from './.build/editor/editor/legend-catalog.mjs';
 import { applyDeckMachining, machiningTargets } from './.build/editor/editor/machining-cabinet.mjs';
+import { inspectDeckMachining } from './.build/editor/editor/machining-deck-checks.mjs';
 import {
   buildDeckDxfPackage,
   reconcileDeckOperations,
@@ -25,145 +27,10 @@ import { shopPacket } from './.build/editor/editor/ready-packet.mjs';
 import { newWorkshop } from './.build/editor/editor/ready-record.mjs';
 import { cabinetSnapshot } from './.build/editor/editor/sheet-plan.mjs';
 import { stationScene } from './.build/editor/editor/station-geometry.mjs';
+import { machiningDeckAudit } from './scripts/machining-deck-audit.mts';
 import { dxfExample } from './tests/dxf-fixture.mts';
+import { assertParity254, parseDxf } from './tests/dxf-parse.mts';
 import { required } from './tests/tooling-helpers.mts';
-
-interface ParsedCircle {
-  handle: string;
-  layer: string;
-  cx: number;
-  cy: number;
-  r: number;
-}
-interface ParsedPoly {
-  handle: string;
-  layer: string;
-  closed: boolean;
-  vertices: [number, number, number][];
-}
-interface ParsedDxf {
-  insunits: number | null;
-  measurement: number | null;
-  layers: Set<string>;
-  handles: string[];
-  circles: ParsedCircle[];
-  polylines: ParsedPoly[];
-}
-
-function parseDxf(content: string): ParsedDxf {
-  const lines = content.replace(/\r\n/g, '\n').split('\n');
-  const pairs: [number, string][] = [];
-  for (let i = 0; i + 1 < lines.length; i += 2) {
-    const code = Number(lines[i]?.trim());
-    const val = lines[i + 1]?.trim() ?? '';
-    if (Number.isFinite(code)) pairs.push([code, val]);
-  }
-  let insunits: number | null = null;
-  let measurement: number | null = null;
-  const layers = new Set<string>();
-  for (let i = 0; i + 1 < pairs.length; i++) {
-    const [c, v] = required(pairs[i]);
-    const [nc, nv] = required(pairs[i + 1]);
-    if (c === 9 && v === '$INSUNITS' && nc === 70) insunits = Number(nv);
-    if (c === 9 && v === '$MEASUREMENT' && nc === 70) measurement = Number(nv);
-    if (c === 0 && v === 'LAYER') {
-      for (let j = i + 1; j < pairs.length && pairs[j]?.[0] !== 0; j++)
-        if (pairs[j]?.[0] === 2) layers.add(required(pairs[j])[1]);
-    }
-  }
-  const handles: string[] = [];
-  const circles: ParsedCircle[] = [];
-  const polylines: ParsedPoly[] = [];
-  let inEntities = false;
-  let i = 0;
-  while (i < pairs.length) {
-    const [c, v] = required(pairs[i]);
-    if (c === 2 && v === 'ENTITIES') {
-      inEntities = true;
-      i++;
-      continue;
-    }
-    if (inEntities && c === 0 && v === 'ENDSEC') break;
-    if (inEntities && c === 0 && (v === 'CIRCLE' || v === 'LWPOLYLINE')) {
-      const kind = v;
-      i++;
-      let handle = '';
-      let layer = '';
-      let cx = 0;
-      let cy = 0;
-      let r = 0;
-      let closed = false;
-      const vertices: [number, number, number][] = [];
-      let vx: number | null = null;
-      while (i < pairs.length && pairs[i]?.[0] !== 0) {
-        const [ec, ev] = required(pairs[i]);
-        if (ec === 5) handle = ev;
-        else if (ec === 8) layer = ev;
-        else if (ec === 70 && kind === 'LWPOLYLINE') closed = (Number(ev) & 1) === 1;
-        else if (ec === 10) {
-          if (kind === 'CIRCLE') cx = Number(ev);
-          else vx = Number(ev);
-        } else if (ec === 20) {
-          if (kind === 'CIRCLE') cy = Number(ev);
-          else if (vx !== null) {
-            vertices.push([vx, Number(ev), 0]);
-            vx = null;
-          }
-        } else if (ec === 42 && kind === 'LWPOLYLINE' && vertices.length) {
-          required(vertices.at(-1))[2] = Number(ev);
-        } else if (ec === 40 && kind === 'CIRCLE') r = Number(ev);
-        i++;
-      }
-      handles.push(handle);
-      if (kind === 'CIRCLE') circles.push({ handle, layer, cx, cy, r });
-      else polylines.push({ handle, layer, closed, vertices });
-      continue;
-    }
-    i++;
-  }
-  return { insunits, measurement, layers, handles, circles, polylines };
-}
-
-function assertValidDxfMeta(parsed: ParsedDxf, units: 'in' | 'mm') {
-  assert.equal(parsed.insunits, units === 'in' ? 1 : 4);
-  assert.equal(parsed.measurement, units === 'in' ? 0 : 1);
-  // Handles are unique and strictly monotonically increasing hex values
-  const nums = parsed.handles.map((h) => Number.parseInt(h, 16));
-  assert.equal(new Set(parsed.handles).size, parsed.handles.length);
-  for (let i = 1; i < nums.length; i++)
-    assert.ok(required(nums[i]) > required(nums[i - 1]), 'Handles strictly monotonic');
-  for (const c of parsed.circles) assert.ok(parsed.layers.has(c.layer), 'Circle layer declared');
-  for (const p of parsed.polylines) {
-    assert.ok(parsed.layers.has(p.layer), 'Polyline layer declared');
-    assert.equal(p.closed, true, 'All deck contours and slots are closed LWPOLYLINEs');
-  }
-}
-
-function assertParity254(dxfIn: ParsedDxf, dxfMm: ParsedDxf) {
-  assertValidDxfMeta(dxfIn, 'in');
-  assertValidDxfMeta(dxfMm, 'mm');
-  assert.equal(dxfIn.circles.length, dxfMm.circles.length);
-  assert.equal(dxfIn.polylines.length, dxfMm.polylines.length);
-  for (const [idx, cIn] of dxfIn.circles.entries()) {
-    const cMm = required(dxfMm.circles[idx]);
-    assert.equal(cIn.layer, cMm.layer);
-    assert.ok(Math.abs(cMm.cx / 25.4 - cIn.cx) < 1e-4);
-    assert.ok(Math.abs(cMm.cy / 25.4 - cIn.cy) < 1e-4);
-    assert.ok(Math.abs(cMm.r / 25.4 - cIn.r) < 1e-4);
-  }
-  for (const [idx, pIn] of dxfIn.polylines.entries()) {
-    const pMm = required(dxfMm.polylines[idx]);
-    assert.equal(pIn.layer, pMm.layer);
-    assert.equal(pIn.closed, pMm.closed);
-    assert.equal(pIn.vertices.length, pMm.vertices.length);
-    for (const [vi, vIn] of pIn.vertices.entries()) {
-      const vMm = required(pMm.vertices[vi]);
-      assert.ok(Math.abs(vMm[0] / 25.4 - vIn[0]) < 1e-4, 'Polyline X 25.4x parity');
-      assert.ok(Math.abs(vMm[1] / 25.4 - vIn[1]) < 1e-4, 'Polyline Y 25.4x parity');
-      assert.ok(Math.abs(vMm[2] - vIn[2]) < 1e-6, 'Polyline arc bulge unitless parity');
-    }
-  }
-}
 
 async function preset(id: string): Promise<Cabinet> {
   return buildLegend(required(legends.find((l) => l.id === id)));
@@ -906,4 +773,56 @@ void test('Custom top thickness, flattened curve chord guard, unmeasured neighbo
   assert.ok(zip.has('deck-dxf-operations.json'), 'shopPacket includes deck-dxf-operations.json');
   const readFirst = new TextDecoder().decode(required(zip.get('read-first.txt')));
   assert.ok(readFirst.includes('deck-dxf-through-in.dxf'));
+});
+
+void test('Hardware Machining II audit reproduces the 51-preset report and serialized DXF 25.4x entity parity', async () => {
+  const report = await readFile(
+    new URL('./docs/HARDWARE-MACHINING-II.md', import.meta.url),
+    'utf8',
+  );
+  assert.equal(await machiningDeckAudit(), report.replaceAll('\r\n', '\n'));
+});
+
+void test('Unknown integrated deck thickness holds through bores as Incomplete across plan, DXF, and HTML reconciliation, and preview flag marks unsaved DXF manifests', async () => {
+  const tmnt = await preset('tmnt');
+  const s0 = required(tmnt.players?.stations[0]);
+  const b1 = required(s0.controls.find((q) => q.kind === 'button'));
+  const k1 = deckControlKey(s0.id, b1.id);
+
+  const noThick = structuredClone(tmnt);
+  required(noThick.players).thickness = null;
+  const mach = applyDeckMachining(noThick, {
+    controls: { [k1]: { hole: 1.1811 } },
+  });
+  const plan = required(inspectDeckMachining(mach, 'in'));
+  const row = required(plan.controls.find((r) => r.key === k1));
+  assert.equal(
+    row.state,
+    'incomplete',
+    'Unknown deck thickness must hold through bore as Incomplete',
+  );
+  assert.ok(row.unresolved.some((u) => /thickness/i.test(u)));
+
+  const pkg = buildDeckDxfPackage(mach, 'in', { plan });
+  assert.equal(
+    pkg.manifest.exported.some((op) => op.controlId === b1.id),
+    false,
+    'Unknown-thickness through bore must not export to DXF',
+  );
+  assert.ok(
+    pkg.manifest.withheld.some((op) => op.controlId === b1.id),
+    'Unknown-thickness through bore must be withheld in manifest',
+  );
+  const html = cabinetMachining(mach, 'in', 'unknown-thick-1');
+  assert.match(html, /incomplete/i);
+  assert.doesNotMatch(html, /1 measured/);
+
+  // Verify preview flag marks unsaved draft DXF manifests cleanly
+  const ready = applyDeckMachining(tmnt, { controls: { [k1]: { hole: 1.1811 } } });
+  const readyPlan = required(inspectDeckMachining(ready, 'in'));
+  const previewPkg = buildDeckDxfPackage(ready, 'in', { plan: readyPlan, preview: true });
+  assert.equal(previewPkg.manifest.preview, true);
+  assert.ok(previewPkg.manifest.warnings.some((w) => w.includes('UNAPPLIED PREVIEW')));
+  const finalPkg = buildDeckDxfPackage(ready, 'in', { plan: readyPlan });
+  assert.equal(finalPkg.manifest.preview, undefined);
 });
