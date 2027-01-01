@@ -246,7 +246,7 @@ export function layOutBlanks(rows: Blank[], stock: Stock) {
   }));
   const groups: Group[] = [];
   const sorted = rows
-    .map((r, i) => ({ ...r, index: i + 1 }))
+    .map((r, i) => ({ ...r, index: r.index ?? i + 1 }))
     .sort((a, b) => (b.width ?? 0) * (b.span ?? 0) - (a.width ?? 0) * (a.span ?? 0));
   // Keep all blockers visible, even when stock thickness or a joint is unknown.
   for (const {

@@ -6,6 +6,7 @@ import { directions, types } from './construction-model.mjs';
 import { list, record } from './enclosure-input.mjs';
 import { names, side } from './surface-model.mjs';
 import { measurements, type Unit } from './plan-document.mjs';
+import { cabinetSpans } from './shell-spans.mjs';
 import {
   fastenerReview,
   fastenerSources,
@@ -73,7 +74,9 @@ export function readJoints(raw: unknown, c: Cabinet, effective?: Blank[]): Joint
         typeof target === 'number' &&
         Number.isInteger(target) &&
         (target === -1 ||
-          (target >= 2 && target < count && (!!effective || !frontReturn(c, target))))
+          (target >= 2 &&
+            target < count &&
+            (!!effective || !frontReturn(c, target) || rows[target]?.thickness !== null)))
       )
     )
       bad();
@@ -109,6 +112,7 @@ function joinery(c: Cabinet, data: JointData, unit: Unit, effective?: Blank[]) {
   const m = measurements(unit).length;
   const rows = (effective ?? stockSchedule(c)).map((r) => ({ ...r }));
   const { profile } = inspectShell(c.shell);
+  const spans = cabinetSpans(c);
   const holds: string[] = [],
     notes: string[] = [];
   const blocked = new Set<number>();
@@ -203,8 +207,9 @@ function joinery(c: Cabinet, data: JointData, unit: Unit, effective?: Blank[]) {
       const vertical = ['along', 'left', 'right'].includes(op.direction);
       // Side coordinates increase from the rear toward the player and from the floor up.
       // A sloped face does not have a matching axis-aligned side operation.
-      const a = profile[index - 2],
-        b = profile[(index - 1) % profile.length];
+      const seg = spans?.[index - 2];
+      const a = seg?.start ?? profile[index - 2],
+        b = seg?.end ?? profile[(index - 1) % profile.length];
       if (a && b) {
         const along = vertical ? b.z - a.z : b.y - a.y;
         if (Math.abs(vertical ? b.y - a.y : b.z - a.z) > epsilon)
@@ -408,7 +413,7 @@ export function jointEditor(
       choose.add(new Option('Separate part, no width change', '-1'));
       for (const [j, r] of rows.entries())
         if (j >= 2 && !r.separate) {
-          const unavailable = !effective && frontReturn(c, j);
+          const unavailable = !effective && frontReturn(c, j) && r.thickness === null;
           const option = new Option(
             r.label + ' · ' + (unavailable ? 'Check separately' : m(r.thickness) + ' stock'),
             String(j),

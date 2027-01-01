@@ -14,6 +14,7 @@ import {
   type Construction,
 } from './construction-model.mjs';
 import { inspectPanel } from './construction-geometry.mjs';
+import { cornerEditor } from './corner-editor.mjs';
 import { structuralEditor } from './structure-editor.mjs';
 import { attachmentFields } from './woodworking-fields.mjs';
 import { attachmentText } from './woodworking-model.mjs';
@@ -122,29 +123,34 @@ export function openConstruction(
   );
   const trim = node('details', 'trim');
   const panelControls = node('div');
-  const framing = structuralEditor(unit, {
+  const subHooks = (other: () => HTMLElement) => ({
     begin() {
       back.disabled = true;
-      panelControls.hidden = exports.hidden = trim.hidden = true;
+      panelControls.hidden = exports.hidden = trim.hidden = other().hidden = true;
       message.textContent = '';
     },
-    preview(draft, target) {
+    preview(draft: Cabinet | null, target?: Face) {
       if (draft) draw(draft, target);
       else {
         preview.replaceChildren();
         checks.replaceChildren();
       }
     },
-    finish(next, notice, target) {
+    finish(next: Cabinet | null, notice: string, target?: Face) {
       if (next) applyCabinet(next);
-      if (target) {
-        face = target;
-        panel.value = target;
-      }
+      if (target) face = panel.value = target;
       render();
       message.textContent = notice;
     },
   });
+  const framing = structuralEditor(
+    unit,
+    subHooks(() => corners.section),
+  );
+  const corners = cornerEditor(
+    unit,
+    subHooks(() => framing.section),
+  );
   panelControls.append(
     fieldGrid(labeledField('Panel', panel), labeledField('Stock (' + unit + ')', thickness)),
     setStock,
@@ -153,7 +159,7 @@ export function openConstruction(
     add,
     bodyForm,
   );
-  left.append(panelControls, framing.section, message);
+  left.append(panelControls, corners.section, framing.section, message);
   right.append(preview, checks, exports, trim);
   body.append(
     node(
@@ -195,7 +201,11 @@ export function openConstruction(
   const state = (): Construction => current.construction ?? { stock: {}, operations: [] };
   function adopt(next: Construction) {
     const updated = { ...current };
-    if (next.operations.length || Object.keys(next.stock).length)
+    if (
+      next.operations.length ||
+      Object.keys(next.stock).length ||
+      Object.keys(next.returnStock ?? {}).length
+    )
       updated.construction = validateConstruction(next);
     else delete updated.construction;
     applyCabinet(updated);
@@ -246,7 +256,7 @@ export function openConstruction(
     const op = state().operations[index] ?? template(face, 'dado');
     panel.disabled = thickness.disabled = add.disabled = true;
     setStock.hidden = ops.hidden = add.hidden = exports.hidden = true;
-    framing.section.hidden = true;
+    framing.section.hidden = corners.section.hidden = true;
     back.disabled = true;
     bodyForm.hidden = false;
     kind.value = op.kind;
@@ -373,6 +383,7 @@ export function openConstruction(
   function render() {
     back.disabled = !canStep();
     panelControls.hidden = trim.hidden = false;
+    corners.render(current, face);
     framing.render(current, face);
     bodyForm.hidden = true;
     ops.hidden = exports.hidden = add.hidden = false;
@@ -448,7 +459,7 @@ export function openConstruction(
   };
   thickness.oninput = () => {
     panel.disabled = add.disabled = savePlan.disabled = saveCad.disabled = true;
-    ops.inert = framing.section.inert = true;
+    ops.inert = framing.section.inert = corners.section.inert = true;
     checks.replaceChildren();
     message.textContent = 'Set stock to apply the new thickness.';
   };
@@ -468,7 +479,7 @@ export function openConstruction(
     }
   };
   dialog.oncancel = (e) => {
-    if (busy || framing.cancelDraft()) e.preventDefault();
+    if (busy || corners.cancelDraft() || framing.cancelDraft()) e.preventDefault();
     else if (!bodyForm.hidden) {
       e.preventDefault();
       cancel.click();

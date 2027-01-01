@@ -65,6 +65,7 @@ export function purchaseRows(
   manifest: Manifest,
   labels: ReadyLabel[],
   fabrication: ReturnType<typeof fabricationPlan>,
+  cornerPurchase: CostItem[] = [],
 ) {
   const groups = new Map<string, { name: string; ids: string[]; count: number }>();
   for (const sheet of layout.sheets) {
@@ -161,6 +162,7 @@ export function purchaseRows(
       source: f.id + ' · ' + f.note,
     });
   if (w.fabrication) rows.push(...fabrication.purchase);
+  if (cornerPurchase.length) rows.push(...cornerPurchase);
   return rows;
 }
 export function amountText(row: CostItem, unit: Unit) {

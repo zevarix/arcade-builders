@@ -1,4 +1,5 @@
 import { discrepancyCount } from './first-discrepancies.mjs';
+import { applyWorkshopCorners, markExcludedBlanks } from './corner-plan.mjs';
 import { fabricationPlan, fabricationReport } from './ready-fabrication.mjs';
 import { hardwareReview, hardwareReport } from './ready-hardware.mjs';
 import { journeyReport } from './ready-journey.mjs';
@@ -73,14 +74,11 @@ export function reviewWorkshop(c: Cabinet, w: Workshop, unit: Unit, revision?: s
             ? manifest.deckHold
             : progress(p);
     const thickness = row.thickness ?? (decision === 'Include' && i >= 2 ? w.stock.cross : null);
+    const bad = (s: string) => mismatches.push(id + ' · ' + s);
     if (i < 2 && !sameStock(thickness, c.shell[i === 0 ? 'left' : 'right']))
-      mismatches.push(
-        id + ' · Side stock differs from Shell. Update the shell and recalculate the inside span.',
-      );
+      bad('Side stock differs from Shell. Update the shell and recalculate the inside span.');
     if (row.outline === 'top' && c.geometry && !sameStock(thickness, c.geometry.thickness))
-      mismatches.push(
-        id + ' · Update Top thickness in Geometry Studio to match the workshop piece.',
-      );
+      bad('Update Top thickness in Geometry Studio to match the workshop piece.');
     if (
       decision === 'Include' &&
       row.key === 'deck' &&
@@ -88,15 +86,13 @@ export function reviewWorkshop(c: Cabinet, w: Workshop, unit: Unit, revision?: s
       c.players?.mode === 'integrated' &&
       !sameStock(c.players.thickness, thickness)
     )
-      mismatches.push(id + ' · Match the installed player panel thickness before cutting.');
+      bad('Match the installed player panel thickness before cutting.');
     if (
       external &&
       decision === 'Opening' &&
       ['base', 'left', 'right', 'back', 'deck'].includes(row.key)
     )
-      mismatches.push(
-        id + ' · Opening replaces a supporting panel. Check the frame and load path.',
-      );
+      bad('Opening replaces a supporting panel. Check the frame and load path.');
     labels.push({
       id,
       name: row.label,
@@ -115,7 +111,8 @@ export function reviewWorkshop(c: Cabinet, w: Workshop, unit: Unit, revision?: s
       explanation: status,
     };
   });
-  for (const [i, s] of structuralMembers(c).entries()) {
+  const framing = structuralMembers(c);
+  for (const [i, s] of framing.entries()) {
     const p = w.pieces[rows.length + i];
     if (!p) throw Error('Missing framing record.');
     const span = s.wood?.width ?? s.cleat?.width ?? s.depth;
@@ -135,13 +132,9 @@ export function reviewWorkshop(c: Cabinet, w: Workshop, unit: Unit, revision?: s
     labels.push(label);
     if (held) issues.push(label.id + ' · ' + label.status);
   }
-  const layout = layOutBlanks(rows, w.stock);
-  for (const blocked of layout.excluded) {
-    const held = labels.find((l) => l.id + ' · ' + l.name === blocked.name);
-    if (held && !held.status.startsWith('Replaced'))
-      held.status = blocked.reason.startsWith('Held') ? blocked.reason : 'Held · ' + blocked.reason;
-    issues.push(blocked.name + ' · ' + blocked.reason);
-  }
+  const corners = applyWorkshopCorners(c, rows.length, framing.length, labels, issues, unit);
+  const layout = layOutBlanks([...rows, ...corners.blanks], w.stock);
+  markExcludedBlanks(layout.excluded, labels, issues);
   for (const [i, p] of w.pieces.entries())
     if (p.recheck)
       issues.push((labels[i]?.id ?? p.id) + ' · Recheck earlier work against changed settings.');
@@ -152,7 +145,7 @@ export function reviewWorkshop(c: Cabinet, w: Workshop, unit: Unit, revision?: s
   const hardware = hardwareReview(c, w, unit);
   const stockIssues = [...new Set([...issues, ...mismatches, ...manifest.holds, ...cuts])];
   const construction = [...new Set([...stockIssues, ...fabrication.holds, ...hardware.holds])];
-  const purchase = purchaseRows(w, layout, manifest, labels, fabrication);
+  const purchase = purchaseRows(w, layout, manifest, labels, fabrication, corners.purchase);
   const gates = readiness(w, layout, labels, construction, fabrication.missing);
   return {
     layout,
@@ -162,7 +155,8 @@ export function reviewWorkshop(c: Cabinet, w: Workshop, unit: Unit, revision?: s
     stockIssues,
     fabrication,
     hardware,
-    notes: joint.notes,
+    corners,
+    notes: [...joint.notes, ...corners.notes],
     rows,
     manifest,
     purchase,
@@ -177,11 +171,17 @@ export function benchReport(
   findings: string[],
 ) {
   const plan = reviewWorkshop(c, w, unit, revision);
-  const { layout, labels, stockIssues, notes, manifest, purchase, gates } = plan;
+  const { layout, labels, stockIssues, notes, manifest, purchase, gates, corners } = plan;
   const captions = inspection(c);
   const m = measurements(unit).length;
   const stock = w.stock;
   const title = 'Workshop Ready · ' + c.label;
+  const col = (name: string, heading: string, items: string[]) =>
+    table(
+      name,
+      [heading],
+      items.map((x) => [x]),
+    );
   return documentHtml(
     'cabinet',
     title,
@@ -221,26 +221,15 @@ export function benchReport(
       journeyReport(w, plan, revision, findings) +
       hardwareReport(c, w, unit) +
       fabricationReport(c, w, unit) +
+      corners.reportHtml +
       sourcingTable(w, labels, purchase, unit) +
       manifestTables(manifest) +
       assemblyChecks(c, m) +
-      table(
-        'Stock and joint review',
-        ['Check'],
-        stockIssues.map((x) => [x]),
-      ) +
+      col('Stock and joint review', 'Check', stockIssues) +
       accessReport(findings) +
-      table(
-        'Design findings by state',
-        ['Part, finding and next check'],
-        findings.map((f) => [f]),
-      ) +
+      col('Design findings by state', 'Part, finding and next check', findings) +
       observationReport(captions, w, revision) +
-      table(
-        'Joint and fastener details',
-        ['Measured or planned'],
-        notes.map((n) => [n]),
-      ) +
+      col('Joint and fastener details', 'Measured or planned', notes) +
       table(
         'Blank and framing schedule',
         ['ID', 'Part', 'Width × span × stock or length × face × projection', 'State'],

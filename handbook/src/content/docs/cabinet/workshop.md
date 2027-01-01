@@ -99,6 +99,8 @@ For an external display with a modeled [rear TV stand](../display-and-ventilatio
 
 Under **Framing materials**, record the material and source for each rail, cleat or brace. **Linear stock estimate** groups members by section and material and includes a kerf per piece. Check available lengths, end losses and defects. Match **Framing cuts** to the actual member and use **Attachment and pilot plan** to review its fittings. A fastener count alone leaves hole locations open.
 
+When a cabinet has rounded or chamfered side corners, **01-stock-and-assembly.html** includes a **Corner construction and closures** table summarizing every active transition. Resolved segmented staves and bent skins with builder-supplied bend data enter the sheet layout (**02-sheet-cuts.html**), cut labels (**03-labels.html**) and Budget once alongside the tangent-shortened shell panels; resolved purchased profiles are counted once in purchasing with zero sheet blanks. Corners left **Reference only**, **Held**, **Stale** or **Ambiguous** stay out of cutting and purchasing output even if a panel decision is set to **Include**. Revising one stepped return or corner invalidates only the affected panels when carrying forward an earlier workshop record, preserving unrelated panel decisions and both controller designs.
+
 ## Compare sheets before buying
 
 1. Replace the example sheet dimensions, edge margin and kerf with measurements. Each margin must be less than half the shorter sheet dimension. Set the grain rule. **Keep grain direction** and **Allow turns** on an individual panel override the sheet setting.

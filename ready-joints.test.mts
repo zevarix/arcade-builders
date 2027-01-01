@@ -517,7 +517,19 @@ void test('Custom box bottom and shaped top use their own stock once. Identical 
     if (id === 'dock-32') assert.equal(m.parts.filter((x) => x.id.endsWith('-T')).length, 2);
     const ends = newCorners(rows);
     required(ends[0]).fit = 'previous';
-    assert.match(required(finishCuts(c, rows, ends, 'in').connections[0]), /changed side/);
+    // Unchanged traced sharp corner stays cuttable under #731
+    assert.match(required(finishCuts(c, rows, ends, 'in').connections[0]), /owns the corner/);
+    // Ambiguous custom side without unique span correspondence still holds with /changed side/
+    const amb = structuredClone(c);
+    const ag = required(amb.geometry);
+    ag.side[0] = { x: required(ag.side[0]).x + 2, y: required(ag.side[0]).y + 1.5 };
+    assert.match(
+      required(
+        finishCuts(amb, effective(amb, newWorkshop(amb, 'a'.repeat(64))), ends, 'in')
+          .connections[0],
+      ),
+      /changed side|unique/,
+    );
   }
 });
 

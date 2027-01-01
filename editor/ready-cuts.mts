@@ -1,5 +1,7 @@
 import { inspectShell, type Cabinet } from './cabinet-model.mjs';
 import type { Blank } from './construction-stock.mjs';
+import { cornerCutDecision } from './corner-plan.mjs';
+import { solveCorners } from './corner-solver.mjs';
 import { choice, list, record } from './enclosure-input.mjs';
 import { measurements, type Unit } from './plan-document.mjs';
 
@@ -66,6 +68,7 @@ export function finishCuts(c: Cabinet, source: Blank[], input: Corner[] | undefi
   const rows = source.map((r) => ({ ...r }));
   const { profile } = inspectShell(c.shell);
   const corners = input ?? newCorners(rows);
+  const cornerSolution = solveCorners(c, unit);
   const holds: string[] = [],
     notes: string[] = [];
   const blocked = new Set<number>();
@@ -101,6 +104,32 @@ export function finishCuts(c: Cabinet, source: Blank[], input: Corner[] | undefi
       return message;
     };
     const separate = [before, after].some((panel) => panel.disposition === 'resolved');
+    const decision = cornerCutDecision(
+      c,
+      cornerSolution,
+      i,
+      before.thickness,
+      after.thickness,
+      unit,
+    );
+    if (decision.kind === 'hold') {
+      if (cornerSolution.byVertexIndex.has(i)) return issue(decision.reason, decision.stop);
+      if (choice.fit !== 'review' && choice.fit !== 'open')
+        return issue(decision.reason, decision.stop);
+    }
+    if (decision.kind === 'resolved') {
+      if (separate) return issue('Verify the separate insert or opening at this edge.');
+      if (before.outline || after.outline)
+        return issue(
+          'A custom outline replaces this edge. Measure its ends on the actual profile.',
+          true,
+        );
+      end.end = decision.prevEnd;
+      start.start = decision.nextStart;
+      const message = title + ' · ' + decision.note;
+      notes.push(message);
+      return message;
+    }
     if (choice.fit === 'review') {
       if (separate) return issue('Verify the separate insert or opening at this edge.');
       return issue(
@@ -124,11 +153,6 @@ export function finishCuts(c: Cabinet, source: Blank[], input: Corner[] | undefi
     if (before.outline || after.outline)
       return issue(
         'A custom outline replaces this edge. Measure its ends on the actual profile.',
-        true,
-      );
-    if (c.geometry?.custom.includes('side'))
-      return issue(
-        'Recheck the changed side against the original shell stations before fitting these ends.',
         true,
       );
     const ta = before.thickness,
@@ -229,10 +253,15 @@ export function finishCuts(c: Cabinet, source: Blank[], input: Corner[] | undefi
       blocked.add(index);
     }
     const next = corners[(index - 1) % corners.length];
+    const startResolved = cornerSolution.byVertexIndex.get(index - 2)?.status === 'resolved';
+    const endResolved =
+      cornerSolution.byVertexIndex.get((index - 1) % corners.length)?.status === 'resolved';
     const open =
       blocked.has(index) ||
       !next ||
-      [corners[index - 2]?.fit, next.fit].some((x) => x === 'review' || x === 'open');
+      (!startResolved &&
+        (corners[index - 2]?.fit === 'review' || corners[index - 2]?.fit === 'open')) ||
+      (!endResolved && (next.fit === 'review' || next.fit === 'open'));
     const active = [trim, allowance, start.inside, end.inside, start.outside, end.outside].some(
       Boolean,
     );

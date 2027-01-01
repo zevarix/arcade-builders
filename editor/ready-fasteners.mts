@@ -127,7 +127,7 @@ export function fastenerReview(c: Cabinet, data: Fastener[], unit: Unit) {
   });
   const features = featuresByOperation({
     ...c,
-    construction: { stock: c.construction?.stock ?? {}, operations },
+    construction: { ...c.construction, stock: c.construction?.stock ?? {}, operations },
   });
   return sources.map((source, i) => {
     const row = data[i];

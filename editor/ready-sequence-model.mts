@@ -136,13 +136,16 @@ export function sequenceReport(
       label.sheet !== false ||
       !label.width ||
       !label.span ||
-      !label.thickness ||
+      (!label.thickness && !label.status.startsWith('Purchased')) ||
       /\b(?:hold|held|replaced)\b/i.test(label.status)
     )
       continue;
     pieces.push([
       label.id + ' · ' + label.name,
-      m(label.width) + ' × ' + m(label.span) + ' · ' + m(label.thickness) + ' thick',
+      m(label.width) +
+        ' × ' +
+        m(label.span) +
+        (label.thickness ? ' · ' + m(label.thickness) + ' thick' : ''),
       'Separate stock',
       label.face + ' · Mark inside',
       label.step + ' · ' + label.status,

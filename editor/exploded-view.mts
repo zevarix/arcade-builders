@@ -120,7 +120,7 @@ export const assemblyPalette = {
 export type AssemblyLayer = keyof typeof assemblyPalette;
 export function assemblyLayer(p: Piece): AssemblyLayer {
   if (p.reference) return 'References';
-  if (/^\d+$/.test(p.code)) return 'Shell';
+  if (/^(?:\d+|GC\d+(?:-\d+)?)$/.test(p.code)) return 'Shell';
   if (/^[RKW]/.test(p.code)) return 'Framing';
   if (p.code.startsWith('E')) return 'Electronics';
   if (/^[PMCG]/.test(p.code)) return 'Controllers';
@@ -131,7 +131,7 @@ function tones(p: Piece, active: boolean, interactive: boolean) {
   if (interactive) return assemblyPalette[assemblyLayer(p)];
   if (p.code.startsWith('E') || p.code.startsWith('A') || p.code.startsWith('T'))
     return ['#94aab9', '#7a94a6', '#627d8e'];
-  if (/^\d+$/.test(p.code)) return ['#d8e9e3', '#bedbd5', '#90b8b5'];
+  if (/^(?:\d+|GC\d+(?:-\d+)?)$/.test(p.code)) return ['#d8e9e3', '#bedbd5', '#90b8b5'];
   return ['#a3d4d5', '#78b6b9', '#549193'];
 }
 
@@ -323,7 +323,7 @@ export function diagram(
 export function guidePage(g: Guide, label: string, digest: string, notes?: readonly string[][]) {
   // Keep each printed drawing local to its key. Repeating every device and
   // controller on every page would grow quadratically with a full dock.
-  const shell = g.parts.filter((p) => /^\d+$/.test(p.code));
+  const shell = g.parts.filter((p) => /^(?:\d+|GC\d+(?:-\d+)?)$/.test(p.code));
   const content =
     paragraph('Shell W × D × H · ' + g.outside) +
     paragraph(guideNote + ' Each drawing shows the listed parts against the shell.') +

@@ -27,6 +27,8 @@ Lettered IDs identify fitted parts or review items in this revision. A dashed ou
 
 In **Dry-fit the supports**, match R codes to cross rails and K codes to panel cleats. W codes identify [woodworking pieces](../construction/#start-with-the-framing). An opening frame has four entries with the same W number. H and S mark the header and sill. L and R identify the two stiles. Use the stock length on a diagonal brace and check its two end centers before marking a cut.
 
+For a custom rounded or chamfered side, **GC** codes identify each corner closure (such as **GC4** through **GC7** on a four-round Twin dock). Unresolved, stale or reference-only closures stay dashed in the **References** layer. Once specified in [Joinery & cuts → Corners & stepped returns](../geometry/#specify-rounded-and-stepped-corners), resolved segmented staves (**GC4-1** through **GC4-N**), purchased profiles and bent skins with supplied bend data render as solid parts in the **Shell** layer and appear in the printable assembly guide.
+
 ## Check the assembly order
 
 Select a component and choose **Go to assembly step**. In **Guided assembly**, drag **Step position** or use the arrow keys. Earlier groups stay seated. The current group follows the separation slider. Later groups stay hidden until you reach them. Read the checks for each step, including those with no drawing.
