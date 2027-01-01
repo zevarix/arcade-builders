@@ -9,6 +9,7 @@ import { crown303SourceNotes, crownLeverSourceNotes } from '../hardware/crown-le
 import { crownSourceNotes } from '../hardware/crown-buttons.mts';
 import { hardwareCatalog } from '../hardware/catalog.mts';
 import { controlDeckCatalog } from '../hardware/deck-catalog.mts';
+import { supplierCatalog } from '../hardware/supplier-catalog.mts';
 
 const publicRoot = 'https://arcade.builders/';
 const repo = 'https://github.com/zevarix/arcade-builders';
@@ -237,11 +238,14 @@ const sourceHosts = new Set([
   'shop.gamerfinger.com',
   'shopbottools.com',
   'starlight.astro.build',
+  'store.brookgaming.com',
   'stores.horiusa.com',
+  'switches-sensors.zf.com',
   'wiki.arcadecontrols.com',
   'www.acrylite.co',
   'www.apawood.org',
   'www.bao-lian.com',
+  'www.brookaccessory.com',
   'www.hse.gov.uk',
   'www.industrias-lorenzo.com',
   'www.osha.gov',
@@ -268,6 +272,19 @@ const reviewedPartPages = new Set([
   'https://i.ebayimg.com/images/g/VE4AAOSwSh1nqlNs/s-l1600.webp',
   'https://na.suzohapp.com/products/pushbuttons/58-9610-L',
   'https://na.suzohapp.com/products/pushbuttons/58-9616-L',
+  'https://focusattack.com/187-to-5-pin-conversion-harness/',
+  'https://focusattack.com/20-pin-joystick-button-harness/',
+  'https://focusattack.com/brook-gen-5-native-ps4-ps5-switch-switch-2-pc-fighting-board/',
+  'https://focusattack.com/bundle-american-wiring-for-afs-happ-il-enclosure/',
+  'https://focusattack.com/electrical/cabling/by-type/usb/',
+  'https://focusattack.com/il-psl-l-translucent-concave-long-stem-pushbutton-blue/',
+  'https://focusattack.com/sanwa-obsf-30mm-pushbuttons-black/',
+  'https://focusattack.com/suzo-happ-player-1-imprint-concave-long-stem-pushbutton-white/',
+  'https://retroarcadecrafts.com/collections/baolian-buttons',
+  'https://retroarcadecrafts.com/products/brook-gaming-gen-5-series-fighting-board-ps5-ps4-switch-pc',
+  'https://retroarcadecrafts.com/products/fightbox-m8-arcade-game-controller-for-pc-ps-xbox-switch',
+  'https://retroarcadecrafts.com/products/fightbox-r8-mortal-kombat-arcade-fight-stick',
+  'https://retroarcadecrafts.com/products/original-sanwa-jlf-tp-8yt-joystick-obsf-30-24-buttons-usb-board-arcade-diy-kits',
 ]);
 
 // Restrict construction references to the individual guides and manual reviewed.
@@ -391,6 +408,7 @@ export async function reviewedSourceUrls(): Promise<URL[]> {
               : [p.dimensionalIllustration.url, ...p.attachments.map((a) => a.listing.url)]),
           ]),
         )
+        .concat(supplierCatalog.allPublicUrls())
         .map((u) => new URL(u).href),
     ),
   ]
